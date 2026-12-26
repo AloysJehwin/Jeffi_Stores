@@ -2,9 +2,11 @@
 
 import { pageHrefFrom, type PageUrls } from '@/lib/admin/page-urls'
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import Link from 'next/link'
 import { Star } from 'lucide-react'
@@ -16,9 +18,13 @@ import ProductDetailModal from '@/components/admin/product-preview/ProductPrevie
 import ProductLabelModal from './_components/ProductLabelModal'
 import ProductsMobileList from './_components/ProductsMobileList'
 import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
+import type { Picked } from '@/components/admin/channels/ChannelChoice'
+import PickedBar, { pickedCls } from '@/components/admin/channels/PickedBar'
+import SalesChannelsDialog, { useMyChannels } from '@/components/admin/channels/SalesChannelsDialog'
 import HoverCard from '@/components/ui/HoverCard'
 import CopySku from '@/components/ui/CopySku'
 import { DataTable, badgeCls, useActionToast, type DataCol, type LoadPage } from '@/components/admin/kit'
+import Ltr from '@/components/ui/Ltr'
 
 interface Props {
   products: any[]
@@ -72,7 +78,7 @@ function StockCell({ product }: { product: any }) {
                           {!hasSubs && <span className={`font-semibold shrink-0 ${qtyColor(vInv)}`}>{vInv}</span>}
                         </div>
                         {hasSubs && (
-                          <div className="ml-2 mt-0.5 space-y-0.5">
+                          <div className="ms-2 mt-0.5 space-y-0.5">
                             {v.sub_variants.map((sv: any) => {
                               const svInv = Number(sv.inventory_quantity || 0)
                               return (
@@ -111,14 +117,18 @@ function StockCell({ product }: { product: any }) {
 
 function PriceCell({ product }: { product: any }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
+  // India keeps its Rs. figures; abroad a price keeps its cents in the store's currency.
+  const shown = (n: unknown) => (india ? `Rs. ${rs(n)}` : f.money(Number(n || 0)))
   const price = product.has_variants ? product.variant_min_price : product.base_price
   const mrp = product.has_variants ? product.variant_min_mrp : product.mrp
   return (
     <div className="flex items-baseline justify-end gap-1.5 text-sm font-semibold text-foreground tabular-nums">
       <span>
-        {product.has_variants ? t('products.table.fromPrice', { price: rs(price) }) : `Rs. ${rs(price)}`}
+        {product.has_variants ? (india ? t('products.table.fromPrice', { price: rs(price) }) : t('products.abroad.fromPrice', { price: shown(price) })) : shown(price)}
       </span>
-      {mrp && Number(mrp) > Number(price || 0) && <span className="text-xs text-foreground-muted line-through font-normal">Rs. {rs(mrp)}</span>}
+      {mrp && Number(mrp) > Number(price || 0) && <span className="text-xs text-foreground-muted line-through font-normal">{shown(mrp)}</span>}
     </div>
   )
 }
@@ -152,6 +162,28 @@ export default function ProductsTableClient({
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const router = useRouter()
   const [gone, setGone] = useState<Set<string>>(new Set())
+
+  // Ticked for the sales channels; `all` is what the filters match, loaded or not. A change of the filters starts over.
+  const tn = useTranslations('admin.core')
+  const tk = useTranslations('admin.kit')
+  const tp = useTranslations('admin.marketing.channelProducts')
+  const f = useStoreFormatters()
+  const filters = useSearchParams().toString()
+  const pickable = useMyChannels().length > 0
+  const [ticked, setTicked] = useState<Set<string>>(new Set())
+  const [all, setAll] = useState(false)
+  // What the dialog was opened for: the list behind it may load anew meanwhile.
+  const [choosing, setChoosing] = useState<{ what: Picked; picked: string } | null>(null)
+  const pick = (next: Set<string>) => {
+    setAll(false)
+    setTicked(next)
+  }
+  const picked = all ? total : ticked.size
+  const choose = () =>
+    setChoosing({
+      what: all ? { filter: filters } : { ids: [...ticked] },
+      picked: all ? tp('pick.all', { count: f.number(picked) }) : tk('filters.selected', { count: f.number(picked) }),
+    })
 
   async function handleToggleActive(productId: string, currentActive: boolean) {
     const next = !currentActive
@@ -211,7 +243,7 @@ export default function ProductsTableClient({
                   onClick={e => e.stopPropagation()}
                   className="text-sm font-medium text-foreground hover:text-accent-500 transition-colors truncate block w-full"
                 >
-                  {product.is_featured && <Star className="inline w-3 h-3 mr-1 -mt-0.5 fill-current text-yellow-500" />}
+                  {product.is_featured && <Star className="inline w-3 h-3 me-1 -mt-0.5 fill-current text-yellow-500" />}
                   {product.name}
                 </Link>
               }
@@ -231,7 +263,7 @@ export default function ProductsTableClient({
                     <p className="text-sm font-semibold text-foreground leading-tight truncate" title={product.name}>{product.name}</p>
                     <p className="text-xs text-foreground-muted mt-0.5">
                       <span className="inline-flex max-w-full items-center gap-1 font-mono">
-                        <span className="min-w-0 break-all">{product.sku}</span>
+                        <span className="min-w-0 break-all"><Ltr>{product.sku}</Ltr></span>
                         {product.sku && <CopySku sku={product.sku} />}
                       </span>
                     </p>
@@ -271,7 +303,7 @@ export default function ProductsTableClient({
       sortParam: 'sku',
       render: product => (
         <span className="inline-flex items-center gap-1 font-mono text-xs text-foreground-secondary">
-          <span className="max-w-[160px] truncate" title={product.sku || undefined}>{product.sku}</span>
+          <span className="max-w-[160px] truncate" title={product.sku || undefined}><Ltr>{product.sku}</Ltr></span>
           {product.sku && <CopySku sku={product.sku} />}
         </span>
       ),
@@ -306,8 +338,17 @@ export default function ProductsTableClient({
 
   return (
     <>
+      {picked > 0 && (
+        <PickedBar all={all} number={picked} total={total} onAll={() => setAll(true)} onClear={() => pick(new Set())} className="mb-3">
+          <button type="button" onClick={choose} aria-haspopup="dialog" className={pickedCls}>
+            {tn('nav.groups.salesChannels')}
+          </button>
+        </PickedBar>
+      )}
       <DataTable<any>
         mode="server"
+        selectable={pickable}
+        selection={{ selected: ticked, all, onChange: pick }}
         loadPage={loadPage}
         rows={products}
         cols={cols}
@@ -378,6 +419,18 @@ export default function ProductsTableClient({
         ]}
       />
 
+      {choosing && (
+        <SalesChannelsDialog
+          {...choosing}
+          onClose={changed => {
+            setChoosing(null)
+            if (!changed) return
+            pick(new Set())
+            // The filters may ask for what was just changed.
+            router.refresh()
+          }}
+        />
+      )}
       <ProductDetailModal product={selected} onClose={() => setSelected(null)} />
       <ProductLabelModal product={labelProduct} onClose={() => setLabelProduct(null)} />
       {draftProduct && (

@@ -68,7 +68,7 @@ function poster(): CodeNode {
   const b = builder('16:9')
   return b.section('flex flex-col gap-4 bg-primary-900 px-5 py-10 text-white', [
     b.el('h1', 'font-display text-4xl font-semibold leading-tight', { left: 6, top: 14, width: 52 }, 5.4, 'Pieces made to be kept for years'),
-    b.el('p', 'text-base text-primary-100', { left: 6, top: 52, width: 42 }, 1.9, 'Small batches from our workshop, packed with care and delivered across India.'),
+    b.el('p', 'text-base text-primary-100', { left: 6, top: 52, width: 42 }, 1.9, 'Small batches from our workshop, packed with care and delivered to your door.'),
     b.link(`${BUTTON} bg-white text-primary-900`, { left: 6, top: 74, width: 22 }, 1.7, '/products', 'Shop the collection'),
     b.picture('w-full rounded-2xl md:rounded-[1.6cqw]', { left: 62, top: 8, width: 32 }, '4:5', 'A handmade piece from our latest collection'),
   ])

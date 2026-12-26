@@ -54,7 +54,7 @@ export default function AssignPanel({ warehouses, initial = [], onDone }: { ware
       {picked.length > 0 && (
         <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
           {picked.map(p => (
-            <span key={p.id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-accent-500/10 py-1 pl-2.5 pr-1 text-xs text-accent-600 dark:text-accent-400">
+            <span key={p.id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-accent-500/10 py-1 ps-2.5 pe-1 text-xs text-accent-600 dark:text-accent-400">
               <span className="truncate">{p.label}</span>
               <button type="button" onClick={() => setPicked(x => x.filter(y => y.id !== p.id))} className="rounded-full p-0.5 hover:bg-accent-500/20" aria-label={t('products.removePicked', { name: p.label })}>
                 <X className="h-3 w-3" />

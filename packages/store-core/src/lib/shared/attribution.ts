@@ -115,12 +115,15 @@ export function attributionFromCookieHeader(
   return null
 }
 
-/** Browser only: capture the current URL into the cookie and return the effective attribution. */
-export function captureAttribution(now: number = Date.now()): Attribution | null {
+/**
+ * Browser only: capture the current URL (or `landing`, a URL seen earlier in this page's life) into the cookie and
+ * return the effective attribution.
+ */
+export function captureAttribution(now: number = Date.now(), landing?: { search: string; path: string }): Attribution | null {
   if (typeof document === 'undefined') return null
   try {
     const existing = attributionFromCookieHeader(document.cookie, now)
-    const incoming = parseLandingParams(window.location.search, window.location.pathname, now)
+    const incoming = parseLandingParams(landing?.search ?? window.location.search, landing?.path ?? window.location.pathname, now)
     const next = mergeAttribution(existing, incoming, now)
     if (incoming && next) {
       const secure = window.location.protocol === 'https:' ? '; Secure' : ''
@@ -130,4 +133,11 @@ export function captureAttribution(now: number = Date.now()): Attribution | null
   } catch {
     return null
   }
+}
+
+/** Browser only: drop the attribution cookie (advertising consent taken back). */
+export function clearAttributionCookie(): void {
+  if (typeof document === 'undefined') return
+  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `${ATTRIBUTION_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`
 }

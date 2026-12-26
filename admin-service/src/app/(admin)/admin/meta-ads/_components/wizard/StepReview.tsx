@@ -19,7 +19,7 @@ export function Problems({ title, items }: { title: string; items: string[] }) {
   return (
     <div className="rounded-lg border border-red-500/40 bg-red-500/5 p-3 text-sm" role="status">
       <p className="mb-1 font-medium text-red-600 dark:text-red-400">{title}</p>
-      <ul className="list-disc space-y-0.5 pl-5 break-words">
+      <ul className="list-disc space-y-0.5 ps-5 break-words">
         {items.map(p => (
           <li key={p}>{p}</li>
         ))}
@@ -90,7 +90,7 @@ export default function StepReview({ spec, b, problems, outcome }: { spec: Spec;
             </p>
           )}
           {!outcome.ok && outcome.problems.length > 0 && (
-            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs break-words">
+            <ul className="mt-1 list-disc space-y-0.5 ps-5 text-xs break-words">
               {outcome.problems.map(p => (
                 <li key={p}>{p}</li>
               ))}

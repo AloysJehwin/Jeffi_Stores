@@ -30,7 +30,11 @@ vi.mock('@/lib/shared/email-business', () => ({
   sendRfqSubmittedEmail: mockSendRfqSubmittedEmail,
 }))
 
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
+
 import { GET, POST } from '@storefront/app/api/(public)/business/rfqs/route'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 const APPROVED_USER = {
@@ -119,6 +123,7 @@ describe('GET /api/business/rfqs', () => {
 describe('POST /api/business/rfqs', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
     mockQuery.mockResolvedValue({ rows: [] })
     mockSendRfqSubmittedEmail.mockResolvedValue(undefined)
   })
@@ -179,6 +184,27 @@ describe('POST /api/business/rfqs', () => {
     // rfq_number should have /1 suffix when no prior exists
     const insertParams = mockQueryOne.mock.calls[1][1]
     expect(Array.isArray(insertParams) ? insertParams[0] : insertParams).toMatch(/\/1$/)
+  })
+
+  it("numbers a request in the store's own year", async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-25T12:00:00Z'), toFake: ['Date'] })
+    try {
+      const numbered = async () => {
+        mockQueryOne.mockReset()
+        mockAuthenticateBusiness.mockResolvedValue(APPROVED_USER)
+        mockQueryOne.mockResolvedValueOnce({ max_seq: '4' }).mockResolvedValueOnce(NEW_RFQ).mockResolvedValueOnce(null)
+        await POST(makePost({ items: SAMPLE_ITEMS }) as any)
+        return [mockQueryOne.mock.calls[0][1][0], mockQueryOne.mock.calls[1][1][0]]
+      }
+      expect(await numbered()).toEqual(['RFQ/26-27/DEC/%', 'RFQ/26-27/DEC/5'])
+      vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+      expect(await numbered()).toEqual(['RFQ/2026/DEC/%', 'RFQ/2026/DEC/5'])
+      // Already January in Berlin.
+      vi.setSystemTime(new Date('2026-12-31T23:30:00Z'))
+      expect(await numbered()).toEqual(['RFQ/2027/JAN/%', 'RFQ/2027/JAN/5'])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('inserts each item via query', async () => {

@@ -6,6 +6,7 @@ vi.mock('@/components/visitor/site/code/common/SiteCard', () => ({
   ProductItem: ({ product }: any) => <div data-testid="product-item">{product.name}</div>,
 }))
 vi.mock('@/components/visitor/site/code/common/tiles', () => ({ ImagePlaceholder: () => <i data-testid="placeholder" /> }))
+vi.mock('@/lib/region/store-region-server', async () => ({ getStoreRegion: async () => (await import('@/lib/region/store-region')).INDIA_REGION }))
 
 import {
   SignInPreview,
@@ -48,6 +49,12 @@ describe('SignInPreview / SignUpPreview', () => {
     expect(screen.getByText(/Jeffi/)).toBeInTheDocument()
   })
 
+  it('abroad: no channel to pick, the code comes by email', () => {
+    render(<SignInPreview store="Laden" country="DE" />)
+    expect(screen.getByText('Send OTP')).toBeInTheDocument()
+    for (const c of ['SMS', 'WhatsApp']) expect(screen.queryByText(c)).toBeNull()
+  })
+
   it('nothing in them is a real control', () => {
     const { container } = render(<SignInPreview store="Jeffi" />)
     expect(container.querySelector('button, input, a')).toBeNull()
@@ -65,6 +72,14 @@ describe('AccountPreview', () => {
     expect(screen.getAllByText('Shipped').length).toBeGreaterThan(0)
     expect(screen.getByText('Default Address')).toBeInTheDocument()
     expect(screen.getByText('Recent Orders')).toBeInTheDocument()
+  })
+
+  it('abroad: a shopper at home in the store’s country', async () => {
+    render(await AccountPreview({ data: dataWith(three), country: 'DE' }))
+    expect(screen.getAllByText('Alex Morgan').length).toBeGreaterThan(0)
+    expect(screen.getByText('10115 Sample Town')).toBeInTheDocument()
+    expect(screen.getByText('Germany')).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/Priya|Chennai|Tamil Nadu/)
   })
 
   it('says there are no orders when the catalogue is empty or fails', async () => {

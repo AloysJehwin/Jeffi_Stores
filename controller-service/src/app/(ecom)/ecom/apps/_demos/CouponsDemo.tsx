@@ -14,8 +14,8 @@ function Ticket({ typing, off, note }: { typing: boolean; off: string; note: str
   const notch = <span aria-hidden className="absolute top-1/2 h-6 w-6 -translate-y-1/2 rounded-full org-frame" />
   return (
     <div className="relative rounded-3xl org-band-burgundy px-6 py-5 text-center">
-      <span className="absolute -left-3 inset-y-0 w-6">{notch}</span>
-      <span className="absolute -right-3 inset-y-0 w-6">{notch}</span>
+      <span className="absolute -start-3 inset-y-0 w-6">{notch}</span>
+      <span className="absolute -end-3 inset-y-0 w-6">{notch}</span>
       <p className="font-mono text-2xl font-black tracking-[0.2em] sm:text-3xl"><Typed text={CODE} run={typing} ms={70} /></p>
       <div aria-hidden className="my-3 border-t-2 border-dashed" style={{ borderColor: 'var(--org-gold)' }} />
       <p className="font-display text-xl font-black">{off}</p>
@@ -52,7 +52,7 @@ export default function CouponsDemo() {
                 <Stamp when={beat >= 1} tilt={-2} className="w-full align-top">
                   <Ticket typing={beat >= 2} off={off} note={`${t('apps.demos.coupons.maxDiscount')} ${rs(500)}`} />
                 </Stamp>
-                <Stamp when={beat >= 4} tilt={14} className="absolute -top-3 right-0">
+                <Stamp when={beat >= 4} tilt={14} className="absolute -top-3 end-0">
                   <span className="grid h-14 w-14 place-items-center rounded-full border-2 border-dashed ecom-accent-border bg-surface-elevated font-display text-sm font-black org-burgundy-text">15%</span>
                 </Stamp>
               </div>

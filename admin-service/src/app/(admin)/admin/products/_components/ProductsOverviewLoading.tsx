@@ -4,10 +4,10 @@ import { LoadingAttention, LoadingTableCard } from './loading-parts'
 
 export type Issue = 'no_price' | 'no_image' | 'no_hsn' | 'no_gst' | 'no_cost' | 'no_description' | 'out_of_stock'
 
-/** Catalogue health checks, also used by the loaded overview. */
-export function useIssues(): { id: Issue; label: string }[] {
+/** Catalogue health checks, also used by the loaded overview. HSN codes and GST rates matter only on India's invoices. */
+export function useIssues(india = true): { id: Issue; label: string }[] {
   const t = useTranslations('admin.commerce')
-  return [
+  const all: { id: Issue; label: string }[] = [
     { id: 'no_price', label: t('products.issues.noPrice') },
     { id: 'no_image', label: t('products.issues.noImage') },
     { id: 'no_hsn', label: t('products.issues.noHsn') },
@@ -16,12 +16,13 @@ export function useIssues(): { id: Issue; label: string }[] {
     { id: 'no_description', label: t('products.issues.noDescription') },
     { id: 'out_of_stock', label: t('products.issues.outOfStock') },
   ]
+  return india ? all : all.filter(i => i.id !== 'no_hsn' && i.id !== 'no_gst')
 }
 
 /** The products overview body (below the period bar and filters) while its data loads. */
-export default function ProductsOverviewLoading() {
+export default function ProductsOverviewLoading({ india = true }: { india?: boolean }) {
   const t = useTranslations('admin.commerce')
-  const issues = useIssues()
+  const issues = useIssues(india)
   const product = t('products.columns.product')
   const units = t('products.overview.units')
   const sales = t('products.overview.sales')

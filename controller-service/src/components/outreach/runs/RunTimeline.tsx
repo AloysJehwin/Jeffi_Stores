@@ -23,7 +23,7 @@ const Json = ({ label, v }: { label: string; v: unknown }) =>
   v == null || (typeof v === 'object' && !Object.keys(v as object).length) ? null : (
     <div>
       <p className="text-[11px] font-medium text-foreground-muted">{label}</p>
-      <pre className="max-h-48 overflow-auto rounded bg-surface-secondary p-2 text-[11px] text-foreground">{mask(JSON.stringify(v, null, 2))}</pre>
+      <pre dir="ltr" className="max-h-48 overflow-auto rounded bg-surface-secondary p-2 text-[11px] text-foreground">{mask(JSON.stringify(v, null, 2))}</pre>
     </div>
   )
 
@@ -104,7 +104,7 @@ export default function RunTimeline({ steps, logs, graph, workflowId, runId, fin
                 {finished && (s.status === 'waiting' || s.status === 'blocked') ? <Badge tone="muted">{tr('timeline.stopped')}</Badge> : <Badge tone={STEP_TONE[s.status] ?? 'muted'}>{rt.stepStatus(s.status)}</Badge>}
                 {s.port && <span className="min-w-0 break-words text-xs text-foreground-muted">→ {portName(nodeOf(s.node_id), s.port, tw)}</span>}
                 {s.attempt > 1 && <span className="text-xs text-foreground-muted">{tr('timeline.attempt', { attempt: s.attempt })}</span>}
-                <span className="ml-auto text-xs text-foreground-muted">{rt.when(s.started_at)} · {took(s)}</span>
+                <span className="ms-auto text-xs text-foreground-muted">{rt.when(s.started_at)} · {took(s)}</span>
               </div>
               {s.error && <p className="mt-1 break-words text-xs text-red-600 dark:text-red-400">{s.error}</p>}
               {isOpen && (

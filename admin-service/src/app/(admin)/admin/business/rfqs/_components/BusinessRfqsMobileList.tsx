@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
@@ -10,6 +10,8 @@ import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/
 import { StatusBadge } from '@/components/admin/kit/status'
 import { EmptyState } from '@/components/admin/kit/states'
 import { rfqStatus, fmtDay } from '../../_status'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import Ltr from '@/components/ui/Ltr'
 
 interface RfqItem {
   id: string
@@ -28,7 +30,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-2 border-b border-border-default last:border-b-0">
       <span className="text-xs text-foreground-muted flex-shrink-0">{label}</span>
-      <span className="text-sm text-foreground text-right break-all">{value}</span>
+      <span className="text-sm text-foreground text-end break-all">{value}</span>
     </div>
   )
 }
@@ -36,7 +38,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 export default function BusinessRfqsMobileList({ rfqs }: { rfqs: RfqItem[] }) {
   const router = useRouter()
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const statuses = rfqStatus(t)
   const [selected, setSelected] = useState<RfqItem | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
@@ -55,13 +57,13 @@ export default function BusinessRfqsMobileList({ rfqs }: { rfqs: RfqItem[] }) {
         <MobileListCard key={r.id} ariaLabel={t('business.openItem', { name: r.rfq_number })} onTap={() => setSelected(r)}>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="font-mono text-xs font-semibold text-foreground truncate">{r.rfq_number}</p>
+              <p className="font-mono text-xs font-semibold text-foreground [overflow-wrap:anywhere]"><Ltr>{r.rfq_number}</Ltr></p>
               <p className="text-sm text-foreground truncate mt-0.5">{r.company_name || '—'}</p>
             </div>
             <StatusBadge status={r.status} map={statuses} />
           </div>
           <div className="mt-2 text-xs text-foreground-secondary">
-            {t('business.rfqs.mobileSummary', { count: Number(r.item_count), n: formatNumber(Number(r.item_count)), date: fmtDay(r.created_at, locale) })}
+            {t('business.rfqs.mobileSummary', { count: Number(r.item_count), n: formatNumber(Number(r.item_count)), date: fmtDay(r.created_at, sf) })}
           </div>
         </MobileListCard>
       ))}
@@ -88,7 +90,7 @@ export default function BusinessRfqsMobileList({ rfqs }: { rfqs: RfqItem[] }) {
             <Field label={t('business.col.email')} value={selected.email} />
             <Field label={t('business.col.items')} value={selected.item_count} />
             <Field label={t('business.col.status')} value={<StatusBadge status={selected.status} map={statuses} />} />
-            <Field label={t('business.col.submitted')} value={fmtDay(selected.created_at, locale)} />
+            <Field label={t('business.col.submitted')} value={fmtDay(selected.created_at, sf)} />
           </div>
         )}
       </MobileDetailSheet>

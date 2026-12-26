@@ -25,10 +25,18 @@ vi.mock('@/components/admin/channels/ui', () => ({
 }))
 vi.mock('@/components/admin/LineItemsSection', async orig => ({
   ...(await orig<any>()),
-  default: ({ items, onChange }: any) => (
+  default: ({ items, onChange, onStoreTax }: any) => (
     <div>
+      <button type="button" onClick={() => onStoreTax({ lines: [{ name: 'Sales tax', rate: 8, taxable: 2360, amount: 188.8 }], added: 188.8, included: false, pending: false })}>tax-on-top</button>
+      <button type="button" onClick={() => onStoreTax({ lines: [], added: 0, included: false, pending: true })}>tax-pending</button>
       <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Drill', unit_price: '1180', quantity: 2, gst_rate: 18, inventory_quantity: null }])}>fill-line</button>
       <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Saw', unit_price: '500', quantity: 20, gst_rate: 18, inventory_quantity: 5 }])}>fill-overstock</button>
+      <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Book', unit_price: '1180', quantity: 2, gst_rate: 0, inventory_quantity: null }])}>fill-zero</button>
+      <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Drill', unit_price: '1180', quantity: 2, gst_rate: 18, discount_pct: 10, inventory_quantity: null }])}>fill-discount</button>
+      <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Drill', unit_price: '1180', quantity: 2, gst_rate: 18, inventory_quantity: null }, { ...items[0], id: 'line-2', product_name: 'Bag', unit_price: '105', quantity: 1, gst_rate: 5, inventory_quantity: null }])}>fill-mixed</button>
+      {/* A catalogue line whose price was typed, its MRP moved with it as the form does, beside one nobody touched. */}
+      <button type="button" onClick={() => onChange([{ ...items[0], product_id: 'p1', product_name: 'Drill', unit_price: '1500', mrp: 1500, quantity: 1, gst_rate: 18, inventory_quantity: null }, { ...items[0], id: 'line-2', product_id: 'p2', product_name: 'Saw', unit_price: 590, mrp: 590, quantity: 1, gst_rate: 18, inventory_quantity: null }])}>fill-typed</button>
+      <button type="button" onClick={() => onChange([{ ...items[0], product_name: 'Coffee — 250 g', variant_name: '250 g', unit_price: '100', quantity: 1, gst_rate: 5, inventory_quantity: null }, { ...items[0], id: 'line-2', product_name: 'Tea', variant_name: '100 g', unit_price: '50', quantity: 1, gst_rate: 5, inventory_quantity: null }])}>fill-options</button>
     </div>
   ),
 }))
@@ -50,6 +58,12 @@ vi.mock('@/components/admin/RowActions', () => ({
 vi.mock('@/components/admin/BatchPickerModal', () => ({ default: () => null }))
 vi.mock('@/components/admin/SerialEntryModal', () => ({ default: () => null, SerialPicker: () => null }))
 vi.mock('@admin/app/(admin)/admin/cash-sale/_components/CashSaleMobileList', () => ({ default: () => null }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import CashSaleClient from '@admin/app/(admin)/admin/cash-sale/CashSaleClient'
 
@@ -59,6 +73,8 @@ const sale = (over: Record<string, unknown> = {}) => ({
 })
 const sales = [sale(), sale({ id: 's2', order_number: 'ORD-2', invoice_number: null, total_amount: '500', taxable_amount: '0', cgst_amount: '0', sgst_amount: '0', payment_status: 'refunded', status: 'cancelled', notes: null })]
 const fetchMock = vi.fn()
+// The page's own requests, without the saved card layouts its list's KPI cards ask for.
+const listCalls = () => fetchMock.mock.calls.map(c => String(c[0])).filter(u => !u.includes('/analytics/layouts'))
 const json = (ok: boolean, body: unknown = {}, status = ok ? 200 : 400) => ({ ok, status, json: async () => body })
 const views: string[] = []
 
@@ -72,6 +88,7 @@ describe('CashSaleClient', () => {
   beforeEach(() => {
     sp = new URLSearchParams()
     filterQuery = ''
+    region = undefined
     views.length = 0
     for (const m of [replace, push, showToast, confirm, flush, lock.claim, lock.markLocked]) m.mockReset()
     flush.mockResolvedValue(undefined)
@@ -92,7 +109,7 @@ describe('CashSaleClient', () => {
   it('lists cash sales with receipt links, amounts, payment and cancelled badges', async () => {
     draw()
     expect(await screen.findByRole('link', { name: 'RC-1' })).toHaveAttribute('href', expect.stringContaining('/admin/cash-sale/s1/view'))
-    expect(String(fetchMock.mock.calls[0][0])).toContain('/api/admin/cash-sale?page=1')
+    expect(listCalls()[0]).toContain('/api/admin/cash-sale?page=1')
     expect(screen.getByText('₹1,180.00')).toBeInTheDocument()
     expect(screen.getByText(/Taxable ₹/)).toBeInTheDocument()
     expect(screen.getByText('paid')).toBeInTheDocument()
@@ -181,9 +198,144 @@ describe('CashSaleClient', () => {
     expect(screen.getByText('RC-9')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Print \/ Download Receipt/ })).toHaveAttribute('href', 'https://cdn.test/rc9.pdf')
     expect(screen.getByText('Notes: Gift wrap')).toBeInTheDocument()
-    expect(screen.getByText('upi')).toBeInTheDocument()
+    expect(screen.getByText('UPI')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'View All Sales' }))
     expect(await screen.findByRole('link', { name: 'RC-1' })).toBeInTheDocument()
+  })
+
+  it('a catalogue line sells at the price typed on the bill, and one nobody touched at its MRP', async () => {
+    draw()
+    await openNew()
+    fireEvent.click(screen.getByText('fill-typed'))
+    expect(screen.getAllByText('₹2,090.00').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Sale' }))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Receipt RC-9 created', 'success'))
+    const post = fetchMock.mock.calls.find(c => c[0] === '/api/admin/invoices/cash-sale' && c[1]?.method === 'POST')!
+    expect(JSON.parse(post[1].body).items.map((i: any) => i.unit_price)).toEqual([1500, 590])
+  })
+
+  it('a line at 0% adds no GST in an Indian store', async () => {
+    draw()
+    await openNew()
+    fireEvent.click(screen.getByText('fill-zero'))
+    expect(screen.getByText('GST (est.)').nextSibling).toHaveTextContent('₹0.00')
+    expect(screen.getAllByText('₹2,360.00').length).toBeGreaterThan(0)
+  })
+
+  describe('a German store', () => {
+    beforeEach(() => {
+      region = GERMANY
+    })
+
+    it('lists sales in euros, with no taxable line', async () => {
+      draw()
+      await screen.findByRole('link', { name: 'RC-1' })
+      expect(screen.queryByText('₹1,180.00')).not.toBeInTheDocument()
+      expect(screen.getAllByText('€1,180.00').length).toBeGreaterThan(0)
+      expect(screen.queryByText(/Taxable/)).not.toBeInTheDocument()
+    })
+
+    it('takes cash or card, shows no GST, and posts card', async () => {
+      draw()
+      await openNew()
+      expect(screen.queryByRole('radio', { name: 'UPI' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('radio', { name: 'UPI (QR Scan)' })).not.toBeInTheDocument()
+      fireEvent.click(screen.getByText('fill-line'))
+      expect(screen.getAllByText('€2,360.00').length).toBeGreaterThan(0)
+      expect(screen.queryByText('GST (est.)')).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('radio', { name: 'Card' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Complete Sale' }))
+      await waitFor(() => expect(showToast).toHaveBeenCalledWith('Receipt RC-9 created', 'success'))
+      const post = fetchMock.mock.calls.find(c => c[0] === '/api/admin/invoices/cash-sale' && c[1]?.method === 'POST')!
+      expect(JSON.parse(post[1].body)).toMatchObject({ paymentMode: 'card' })
+      expect(await screen.findByRole('heading', { name: 'Receipt' })).toBeInTheDocument()
+      expect(screen.getByText('card')).toBeInTheDocument()
+      expect(screen.queryByText('GST (18%)')).not.toBeInTheDocument()
+      expect(screen.getAllByText('€2,360.00').length).toBeGreaterThan(0)
+    })
+  })
+
+  it('collects a tax that comes on top of the prices, on the bill and on the receipt', async () => {
+    region = { country: 'US', currency: 'USD', timeZone: 'America/New_York', taxRegime: 'simple', pricesIncludeTax: false, fyStartMonth: 1, isIndia: false }
+    const plain = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) =>
+      url === '/api/admin/invoices/cash-sale' && init?.method === 'POST' ? json(true, { invoiceNumber: 'RC-9', saleId: 's9', totalAmount: 2548.8 }) : plain(url, init))
+    draw()
+    await openNew()
+    fireEvent.click(screen.getByText('fill-line'))
+    fireEvent.click(screen.getByText('tax-pending'))
+    expect(screen.getByText('…')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('tax-on-top'))
+    expect(screen.getByText('Sales tax 8%')).toBeInTheDocument()
+    expect(screen.getByText('$2,548.80')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Sale' }))
+    expect(await screen.findByRole('heading', { name: 'Receipt' })).toBeInTheDocument()
+    expect(screen.getByText('$188.80')).toBeInTheDocument()
+    expect(screen.getByText('$2,548.80')).toBeInTheDocument()
+  })
+
+  // The server answers each line after its discount and the tax it saved, as the receipt PDF prints them.
+  const answering = (answer: Record<string, unknown>) => {
+    const plain = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) =>
+      url === '/api/admin/invoices/cash-sale' && init?.method === 'POST' ? json(true, { invoiceNumber: 'RC-9', saleId: 's9', ...answer }) : plain(url, init))
+  }
+
+  it('the receipt shows a discounted line at its reduced amount and the GST the server worked out', async () => {
+    answering({ totalAmount: 2124, lineTotals: [2124], taxAmount: 324.02, taxLines: null, pricesIncludeTax: null })
+    draw()
+    await openNew()
+    fireEvent.click(screen.getByText('fill-discount'))
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Sale' }))
+    expect(await screen.findByRole('heading', { name: 'Receipt' })).toBeInTheDocument()
+    expect(screen.queryByText('₹2,360.00')).not.toBeInTheDocument()
+    expect(screen.getAllByText('₹2,124.00').length).toBeGreaterThan(1)
+    expect(screen.getByText('GST (18%)').nextSibling).toHaveTextContent('₹324.02')
+    // 2 × 1,180 less 2,124: the discount as the paper prints it.
+    expect(screen.getByText('Drill').parentElement).toHaveTextContent('Discount -₹236.00')
+  })
+
+  it("the receipt names a line's option once: under the name only where the name doesn't hold it", async () => {
+    draw()
+    await openNew()
+    fireEvent.click(screen.getByText('fill-options'))
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Sale' }))
+    expect(await screen.findByRole('heading', { name: 'Receipt' })).toBeInTheDocument()
+    expect(screen.getByText('Coffee — 250 g').parentElement!.children).toHaveLength(1)
+    expect(screen.getByText('Tea').nextSibling).toHaveTextContent('100 g')
+    expect(screen.queryByText(/^Discount/)).not.toBeInTheDocument()
+  })
+
+  it("names one rate in the receipt's GST line, and none when the lines carry two", async () => {
+    draw()
+    await openNew()
+    fireEvent.click(screen.getByText('fill-mixed'))
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Sale' }))
+    expect(await screen.findByRole('heading', { name: 'Receipt' })).toBeInTheDocument()
+    expect(screen.queryByText('GST (18%)')).not.toBeInTheDocument()
+    expect(screen.getByText('GST')).toBeInTheDocument()
+  })
+
+  it("the receipt of a store abroad lists the tax the server saved, not the bill's estimate", async () => {
+    region = { country: 'US', currency: 'USD', timeZone: 'America/New_York', taxRegime: 'simple', pricesIncludeTax: false, fyStartMonth: 1, isIndia: false }
+    answering({
+      totalAmount: 2293.92,
+      lineTotals: [2124],
+      taxAmount: 169.92,
+      taxLines: [{ name: 'State tax', rate: 6, taxable: 2124, amount: 127.44 }, { name: 'City tax', rate: 2, taxable: 2124, amount: 42.48 }],
+      pricesIncludeTax: false,
+    })
+    draw()
+    await openNew()
+    fireEvent.click(screen.getByText('fill-discount'))
+    fireEvent.click(screen.getByText('tax-on-top'))
+    fireEvent.click(screen.getByRole('button', { name: 'Complete Sale' }))
+    expect(await screen.findByRole('heading', { name: 'Receipt' })).toBeInTheDocument()
+    expect(screen.queryByText('Sales tax 8%')).not.toBeInTheDocument()
+    expect(screen.getByText('State tax 6%').nextSibling).toHaveTextContent('$127.44')
+    expect(screen.getByText('City tax 2%').nextSibling).toHaveTextContent('$42.48')
+    expect(screen.queryByText('$2,360.00')).not.toBeInTheDocument()
+    expect(screen.getByText('$2,293.92')).toBeInTheDocument()
   })
 
   it('UPI QR shows the payment QR first and creates no sale until paid', async () => {

@@ -4,6 +4,7 @@
 // i18n-keys: mobile.specs.warrantyType.*
 
 import { currentLocale, getTranslations } from '../../i18n'
+import { currentRegion } from '../../stores/regionStore'
 
 export type HandlingFlag = 'fragile' | 'hazardous' | 'flammable' | 'perishable'
 
@@ -204,6 +205,8 @@ export function buildSpecGroups(p: Src): { handling: HandlingFlag[]; groups: Spe
   const partNumber = columnOrSpec('brand_part_number') || text(p.mpn)
   const mpn = text(p.mpn)
   const gst = numeric(p.gst_percentage)
+  // HSN codes and GST rates are Indian; other stores list neither.
+  const india = currentRegion().isIndia
   const origin = text(p.country_of_origin)
   const condition = text(p.condition)
   const gender = text(p.target_gender)
@@ -268,8 +271,8 @@ export function buildSpecGroups(p: Src): { handling: HandlingFlag[]; groups: Spe
       row('MPN', mpn.toLowerCase() === partNumber.toLowerCase() ? '' : mpn),
       row('GTIN / EAN', text(p.gtin) || text(p.barcode)),
       row('ISBN', text(p.isbn)),
-      row(tr('label.hsnCode'), columnOrSpec('hsn_code')),
-      row(tr('label.gstRate'), gst != null && gst >= 0 ? `${trimmed(gst)}%` : ''),
+      row(tr('label.hsnCode'), india ? columnOrSpec('hsn_code') : ''),
+      row(tr('label.gstRate'), india && gst != null && gst >= 0 ? `${trimmed(gst)}%` : ''),
     ]),
   ].filter((g): g is SpecGroup => g !== null)
 

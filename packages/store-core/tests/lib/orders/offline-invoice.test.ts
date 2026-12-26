@@ -5,7 +5,7 @@ vi.mock('@/lib/catalog/product-label', () => ({ productLabel: (i: any) => i.prod
 vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: vi.fn(), getBusinessValues: vi.fn(async () => ({ businessStateCode: '33' })) }))
 vi.mock('@/lib/catalog/digital-guard', () => ({ findDigitalProductIds: vi.fn(async () => []) }))
 vi.mock('@/lib/shared/db', () => ({ withTransaction: vi.fn() }))
-vi.mock('@/lib/catalog/gst', () => ({ isInterState: vi.fn(() => false), round2: (n: number) => Math.round(n * 100) / 100 }))
+vi.mock('@/lib/catalog/gst', () => ({ round2: (n: number) => Math.round(n * 100) / 100 }))
 vi.mock('@/lib/orders/issue-invoice', () => ({ issueOrderInvoice: vi.fn(async () => ({ invoiceNumber: 'JS/26-27/001' })) }))
 vi.mock('@/lib/orders/inventory-deduct', () => ({
   deductOrderStock: vi.fn(async () => {}),
@@ -25,6 +25,7 @@ vi.mock('@/lib/shared/validate', async () => {
   return { zNonEmpty: z.string().min(1) }
 })
 vi.mock('@/lib/admin/draft-locks', () => ({ lockNewDraft: vi.fn(async () => {}) }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn(async () => ({ country: 'IN' })) }))
 
 import { assignmentsOf, createOfflineInvoice, OfflineInvoiceError } from '@/lib/orders/offline-invoice'
 import { withTransaction } from '@/lib/shared/db'
@@ -33,6 +34,8 @@ import { priceInvoiceLines } from '@/lib/documents/invoice-line-items'
 import { checkLineStock, deductOrderStock, InsufficientStockError } from '@/lib/orders/inventory-deduct'
 import { sendInvoiceFinalizedEmail } from '@/lib/email'
 import { lockNewDraft } from '@/lib/admin/draft-locks'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { issueOrderInvoice } from '@/lib/orders/issue-invoice'
 
 const data = { customerName: 'Ravi', customerEmail: 'r@x.in', items: [{ product_id: 'p1' }], paymentMode: 'upi_qr' } as any
 const none = { batchAssignments: [], serialAssignments: [] }
@@ -96,6 +99,63 @@ describe('createOfflineInvoice', () => {
   it('paid by QR: a total that differs from the payment is refused before any write', async () => {
     await expect(createOfflineInvoice(data, none, { qrPayment: { ...QR, amountPaise: 100 } })).rejects.toMatchObject({ status: 409 })
     expect(withTransaction).not.toHaveBeenCalled()
+  })
+
+  it("saves the customer's address in the store's country", async () => {
+    const saved = () => client.query.mock.calls.filter(c => String(c[0]).includes('INSERT INTO addresses')).at(-1)![1].slice(-2)
+    await createOfflineInvoice(data, none, { dryRun: true })
+    expect(saved()).toEqual(['India', 'IN'])
+    vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'DE' } as any)
+    await createOfflineInvoice(data, none, { dryRun: true })
+    expect(saved()).toEqual(['Germany', 'DE'])
+  })
+
+  it("splits GST by the buyer's state, GSTIN or not; with no state recorded the store's own", async () => {
+    const igst = async (order: object) => {
+      await createOfflineInvoice({ ...data, ...order }, none, { dryRun: true })
+      return (vi.mocked(priceInvoiceLines).mock.calls.at(-1)?.[1] as { orderIsIgst: boolean }).orderIsIgst
+    }
+    expect(await igst({ state: 'Karnataka' })).toBe(true)
+    expect(await igst({ state: 'Tamil Nadu' })).toBe(false)
+    expect(await igst({})).toBe(false)
+  })
+
+  it('prices a counter order abroad at its typed price, in the store currency; an Indian one as before', async () => {
+    const actual = await vi.importActual<typeof import('@/lib/documents/invoice-line-items')>('@/lib/documents/invoice-line-items')
+    vi.mocked(priceInvoiceLines).mockImplementation(actual.priceInvoiceLines)
+    vi.mocked(getFeatureFlags).mockResolvedValue({ gstEnabled: false, inventoryValidationEnabled: true } as any)
+    const counter = { ...data, paymentMode: 'cash', items: [{ product_id: 'p1', product_name: 'Widget', unit_price: 100, quantity: 1 }] }
+    // subtotal, tax_amount, total_amount of the order row
+    const stored = () => client.query.mock.calls.filter(c => String(c[0]).includes('INSERT INTO orders')).at(-1)![1].slice(4, 7)
+    vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false } as any)
+    await createOfflineInvoice(counter, none, { dryRun: true })
+    expect(stored()).toEqual([100, 0, 100])
+    expect(priceInvoiceLines).toHaveBeenLastCalledWith(counter.items, expect.objectContaining({ taxRegime: 'none', currency: 'EUR' }))
+    vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'IN', currency: 'INR', timeZone: 'Asia/Kolkata', taxRegime: 'in_gst', fyStartMonth: 4, isIndia: true } as any)
+    await createOfflineInvoice(counter, none, { dryRun: true })
+    // GST off in India still charges the ex-GST equivalent of the typed price, as it always has.
+    expect(stored()).toEqual([84.75, 0, 84.75])
+  })
+
+  it('adds the sales tax of an American store, in the answer and the email', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'US', currency: 'USD', timeZone: 'America/New_York', taxRegime: 'simple', pricesIncludeTax: false, fyStartMonth: 1, isIndia: false } as any)
+    const saved = client.query.getMockImplementation()!
+    client.query.mockImplementation(async (sql: string) =>
+      sql.includes('FROM tax_rates') ? { rows: [{ name: 'Sales tax', country: 'US', tax_class: 'standard', rate: '7.25' }] }
+      : sql.includes('p.tax_class') ? { rows: [{ id: 'line-1', total_price: 100, tax_class: 'standard' }] }
+      : sql.startsWith('SELECT o.subtotal') ? { rows: [{ subtotal: 100, total_amount: 100, currency: 'USD' }] }
+      : saved(sql))
+    const out = await createOfflineInvoice({ ...data, paymentMode: 'cash' }, none)
+    expect(out.totalAmount).toBe(107.25)
+    expect(vi.mocked(sendInvoiceFinalizedEmail).mock.calls.at(-1)?.[3]).toBe(107.25)
+  })
+
+  it('numbers the invoice with the region it read before the transaction', async () => {
+    const de = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+    vi.mocked(getStoreRegion).mockResolvedValueOnce(de as any)
+    await createOfflineInvoice(data, none, { dryRun: true })
+    expect(issueOrderInvoice).toHaveBeenCalledWith(client, 'o1', expect.any(Date), de)
+    expect(vi.mocked(getStoreRegion).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(withTransaction).mock.invocationCallOrder[0])
   })
 
   it('refuses digital products', async () => {

@@ -20,6 +20,10 @@ import type { ScenarioDraftFields } from '@/lib/campaigns/scenario-drafts'
 import { compileScenarioSpec, emptyScenarioSpec, normalizeScenarioSpec, type ScenarioSpec } from '@/lib/campaigns/scenario-builder'
 import { validateScenarioSql } from '@/lib/campaigns/sql-safety'
 import ScenarioFilterBuilder from './_components/ScenarioFilterBuilder'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useUnitWord } from '@/components/shared/UnitLabel'
 
 interface Validation {
   ok: boolean
@@ -35,7 +39,7 @@ interface DryRun {
   count: number
   sample: string[]
   productCount: number | null
-  productSample: Array<{ name: string; price: number | null; image_url: string | null }>
+  productSample: Array<{ name: string; price: number | null; price_varies?: boolean; pack?: string | null; image_url: string | null }>
   elapsedMs: number | null
 }
 
@@ -55,7 +59,17 @@ function slugify(s: string): string {
 
 export default function NewScenarioClient({ initialDraftId }: { initialDraftId?: string | null }) {
   const t = useTranslations('admin.customers')
+  const tk = useTranslations('admin.kit')
+  const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const currency = useStoreConfig().region?.currency
   const router = useRouter()
+  const unitWord = useUnitWord()
+  const priceOf = (p: DryRun['productSample'][number]) => {
+    const n = Math.round(p.price ?? 0)
+    const price = (india ? `₹${formatNumber(n)}` : sf.money(n, { fractionDigits: 0 })) + (p.pack ? ` / ${unitWord(p.pack)}` : '')
+    return p.price_varies ? tk('abroad.fromPrice', { price }) : price
+  }
   const { showToast } = useToast()
   const confirm = useConfirm()
 
@@ -81,6 +95,8 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
 
   const [generating, setGenerating] = useState(false)
   const [generateError, setGenerateError] = useState<string | null>(null)
+  // What the AI had to leave out, in its own words.
+  const [fillNote, setFillNote] = useState('')
   const [dryRunning, setDryRunning] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -287,6 +303,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
     if (!aiPrompt.trim()) return
     setGenerating(true)
     setGenerateError(null)
+    setFillNote('')
     try {
       const res = await fetch('/api/admin/campaigns/scenarios/generate-filters', {
         method: 'POST',
@@ -300,6 +317,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
         return
       }
       setSpec(normalizeScenarioSpec(data.spec))
+      setFillNote(typeof data.note === 'string' ? data.note : '')
       if (data.name && !name.trim()) setName(data.name)
       if (data.kind && !kind.trim()) setKind(data.kind)
       if (data.description && !description.trim()) setDescription(data.description)
@@ -311,7 +329,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
   }
 
   function reviewQuery() {
-    const c = compileScenarioSpec(spec)
+    const c = compileScenarioSpec(spec, currency)
     setSql(c.sql)
     setProductSql(c.productSql ?? '')
     setExplanation(c.summary)
@@ -395,7 +413,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
   const backStep = step === 'save' || step === 'dry_run' ? 'review_sql' : step === 'review_sql' ? 'describe' : null
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div className="flex items-center gap-2 text-sm">
         <Link
           href={ap(LIST)}
@@ -409,9 +427,9 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       {draftId && <DraftLockBanner lock={lock} scope="campaigns:write" />}
 
       <LockedFieldset readOnly={lock.readOnly}>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
 
-      <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+      <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
         <div className="flex flex-wrap items-center gap-2 mb-1">
           {STEP_KEYS.map((label, idx) => {
             const active = idx === stepIndex[step]
@@ -440,7 +458,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       </div>
 
       {step === 'describe' && (
-        <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-4">
+        <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 space-y-4">
           <div>
             <h2 className="text-lg font-bold text-foreground">{t('scenarios.describe.title')}</h2>
             <p className="text-sm text-foreground-secondary mt-1">
@@ -487,6 +505,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
                   <FormButton type="button" variant="secondary" onClick={fillFilters} disabled={!aiPrompt.trim()} pending={generating} pendingLabel={t('scenarios.builder.filling')}>
                     {t('scenarios.builder.fillButton')}
                   </FormButton>
+                  {fillNote && <p role="status" className="text-xs text-foreground-secondary">{fillNote}</p>}
                 </div>
               </RequireAi>
             </div>
@@ -497,7 +516,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
       )}
 
       {(step === 'review_sql' || step === 'dry_run' || step === 'save') && (
-        <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-4">
+        <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 space-y-4">
           <div>
             <h2 className="text-lg font-bold text-foreground">{t('scenarios.new.reviewTitle')}</h2>
             <p className="text-sm text-foreground-secondary mt-1">
@@ -505,7 +524,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
             </p>
           </div>
 
-          <div className="p-3 bg-surface-secondary rounded-lg border-l-2 border-accent-500">
+          <div className="p-3 bg-surface-secondary rounded-lg border-s-2 border-accent-500">
             <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-1">
               {t('scenarios.new.explanation')}
             </p>
@@ -550,13 +569,13 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
                 <p>
                   {t.rich('scenarios.new.tables', {
                     tables: validation.tablesReferenced.join(', '),
-                    code: c => <code className="font-mono">{c}</code>,
+                    code: c => <code dir="ltr" className="font-mono">{c}</code>,
                   })}
                 </p>
               )}
               {!validationOk && (
                 <p>
-                  {t('scenarios.new.reason', { reason: validation.reason ?? '' })} {validation.matched && <code>({validation.matched})</code>}
+                  {t('scenarios.new.reason', { reason: validation.reason ?? '' })} {validation.matched && <code dir="ltr">({validation.matched})</code>}
                 </p>
               )}
             </div>
@@ -569,7 +588,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
                   {t('scenarios.new.productQueryReadOnly')}
                 </label>
                 <span className="text-[10px] text-foreground-muted">
-                  {t.rich('scenarios.new.rendersAs', { token: '{itemsHtml}', code: c => <code className="font-mono">{c}</code> })}
+                  {t.rich('scenarios.new.rendersAs', { token: '{itemsHtml}', code: c => <code dir="ltr" className="font-mono">{c}</code> })}
                 </span>
               </div>
               <textarea
@@ -663,7 +682,7 @@ export default function NewScenarioClient({ initialDraftId }: { initialDraftId?:
                             <p className="text-xs font-semibold text-foreground truncate" title={p.name}>{p.name}</p>
                             {p.price != null && (
                               <p className="text-[10px] text-foreground-muted">
-                                ₹{formatNumber(Math.round(p.price))}
+                                {priceOf(p)}
                               </p>
                             )}
                           </div>

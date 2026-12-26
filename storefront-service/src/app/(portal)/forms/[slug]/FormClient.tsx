@@ -2,10 +2,12 @@
 
 import { useState, useRef } from 'react'
 import Image from 'next/image'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Star, X, Paperclip, Lock, PartyPopper, Camera } from 'lucide-react'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { withSign } from '@/components/visitor/prices'
+import Ltr from '@/components/ui/Ltr'
 
 interface CustomField {
   id: string
@@ -37,7 +39,7 @@ interface SuccessData {
 function StarRating({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const t = useTranslations('portal.forms')
   return (
-    <div className="-ml-2 flex">
+    <div className="-ms-2 flex">
       {[1, 2, 3, 4, 5].map(star => (
         <button
           key={star}
@@ -92,7 +94,7 @@ function ImageFieldUpload({ fieldId, label, required }: { fieldId: string; label
                 if (ref.current) ref.current.value = ''
               }}
               aria-label={t('removeFile')}
-              className="hit-44 absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center"
+              className="hit-44 absolute top-2 end-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -124,7 +126,7 @@ function ImageFieldUpload({ fieldId, label, required }: { fieldId: string; label
 export default function FormClient({ form }: { form: ReviewForm }) {
   const t = useTranslations('portal.forms')
   const tc = useTranslations('common')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   const config = useStoreConfig()
   const [email, setEmail] = useState('')
   const [file, setFile] = useState<File | null>(null)
@@ -205,7 +207,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
       success.discountType === 'percentage'
         ? t('success.percentOff', { value: String(success.discountValue) })
         : success.discountValue
-          ? t('success.amountOff', { value: String(success.discountValue) })
+          ? t('success.amountOff', { value: withSign(String(success.discountValue), config.region?.currency) })
           : null
 
     return (
@@ -219,12 +221,12 @@ export default function FormClient({ form }: { form: ReviewForm }) {
             <>
               <div className="bg-gradient-to-r from-orange-500 to-orange-600 rounded-xl p-5 text-white space-y-1">
                 {discountText && <p className="text-sm font-medium opacity-90">{discountText}</p>}
-                <p className="break-all text-3xl font-black tracking-widest">{success.couponCode}</p>
+                <p className="break-all text-3xl font-black tracking-widest"><Ltr>{success.couponCode}</Ltr></p>
                 {success.couponDescription && <p className="text-sm opacity-80">{success.couponDescription}</p>}
                 {success.validUntil && (
                   <p className="text-xs opacity-70 mt-1">
                     {t('success.validUntil', {
-                      date: formatDate(success.validUntil, locale, { day: 'numeric', month: 'long', year: 'numeric' }),
+                      date: fmt.date(success.validUntil, { day: 'numeric', month: 'long', year: 'numeric' }),
                     })}
                   </p>
                 )}
@@ -239,7 +241,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
 
           <a
             href={config.identity.web || '/'}
-            className="block w-full py-3 bg-gray-800 hover:bg-gray-900 text-white rounded-xl font-semibold transition-colors"
+            className="block w-full py-3 max-md:min-h-control bg-gray-800 hover:bg-gray-900 text-white rounded-xl font-semibold transition-colors"
           >
             {t('success.shopNow', { name: config.identity.name })}
           </a>
@@ -271,7 +273,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
               href={form.google_review_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 w-full py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-semibold transition-colors"
+              className="flex items-center justify-center gap-2 w-full py-3 max-md:min-h-control bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-semibold transition-colors"
             >
               {t('google.open')}
             </a>
@@ -339,7 +341,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                 type="email" inputMode="email" autoComplete="email" autoCapitalize="off" spellCheck={false}
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent text-[16px] sm:text-sm"
+                className="w-full px-3 py-2.5 max-md:h-control border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent text-[16px] sm:text-sm"
                 // i18n-ignore
                 placeholder="you@example.com"
                 required
@@ -373,7 +375,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                           setPreview(null)
                         }}
                         aria-label={t('removeFile')}
-                        className="hit-44 absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600"
+                        className="hit-44 absolute top-2 end-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -426,7 +428,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                           setPreview(null)
                         }}
                         aria-label={t('removeFile')}
-                        className="hit-44 absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600"
+                        className="hit-44 absolute top-2 end-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -464,7 +466,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
                       name={`field_${field.id}`}
                       type="text"
                       required={field.required}
-                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 text-[16px] sm:text-sm"
+                      className="w-full px-3 py-2.5 max-md:h-control border border-gray-200 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-400 text-[16px] sm:text-sm"
                     />
                   </div>
                 )}
@@ -505,7 +507,7 @@ export default function FormClient({ form }: { form: ReviewForm }) {
             <button
               type="submit"
               disabled={submitting || (screenshotRequired && !file) || !email}
-              className="w-full py-3.5 bg-green-500 hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-bold transition-colors flex items-center justify-center gap-2"
+              className="w-full py-3.5 max-md:min-h-control bg-green-500 hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-bold transition-colors flex items-center justify-center gap-2"
             >
               {submitting ? (
                 <>

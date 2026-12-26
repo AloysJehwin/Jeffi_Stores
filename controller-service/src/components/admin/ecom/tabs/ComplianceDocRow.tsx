@@ -70,7 +70,7 @@ export default function ComplianceDocRow({
           {review && <div className="mt-0.5 text-xs text-foreground-muted break-words">{review}</div>}
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <span className="mr-1">{badge}</span>
+          <span className="me-1">{badge}</span>
           <IconButton size="sm" icon={Eye} label={t('tenantTabs.shared.view')} href={href} target="_blank" />
           {!open && <IconButton size="sm" icon={pending ? ClipboardCheck : Pencil} label={pending ? t('tenantTabs.kyc.docRow.review') : t('tenantTabs.kyc.docRow.change')} onClick={() => setOpen(true)} />}
         </div>

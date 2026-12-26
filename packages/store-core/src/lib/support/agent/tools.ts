@@ -2,17 +2,20 @@ import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { getCustomerTool } from '@/lib/customer-agent/tools'
 import { trackOrder } from '@/lib/shipping/track'
-import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
+import { checkoutServiceability } from '@/lib/shipping/serviceability'
 import { getOrderItemsPolicy } from '@/lib/catalog/return-policy'
-import { getBusinessValues } from '@/lib/catalog/site-controls'
-import { getPolicyBySlug } from '@/lib/legals/policies'
+import { returnChargeFor } from '@/lib/orders/return-charge'
 import { platformBrandName } from '@/lib/catalog/brand'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { calendarDay, formatMoney, INDIA_REGION, type StoreRegion } from '@jeffi/i18n'
+import type { PromptLocale } from '@/lib/ai/prompt-locale'
 import { addressChangeBlockReason, ADDRESS_SNAPSHOT_COLUMNS } from '@/lib/orders/address-change'
 import { ORDER_ADDRESS_SELECT } from '@/lib/orders/address-change-request'
 import { CANCELLABLE_STATUSES } from '@/lib/orders/orders'
-import { RETURN_REASONS } from '@/lib/orders/returns'
+import { monthlyLimitApplies, RETURNABLE_ORDER_STATUSES, RETURN_REASONS } from '@/lib/orders/returns'
 import type { SessionRow } from '../sessions'
 import type { OrderCardPayload, SupportPayload } from '../types'
+import { supportPolicy } from './policy-copy'
 
 // The policy texts name the platform (as "<brand> Stores" or "<brand> Commerce"); the store's own name replaces it.
 const PLATFORM_NAME_RE = () => new RegExp(`${platformBrandName().split(' ')[0]} (Stores|Commerce)`, 'g')
@@ -53,6 +56,8 @@ export interface SupportTool {
   inputSchema: ToolSchema
   /** Needs a linked customer account (WhatsApp numbers we can't match get product help only). */
   account?: boolean
+  /** A store outside India's description and input, where India's name its rules. */
+  abroad?: (loc: PromptLocale) => Partial<Pick<SupportTool, 'description' | 'inputSchema'>>
   run: (input: Record<string, any>, ctx: SupportToolCtx) => Promise<SupportToolResult>
 }
 
@@ -66,11 +71,45 @@ const NO_ACCOUNT = {
 const inr = (n: unknown) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`
 const day = (v: unknown) => (v ? new Date(v as string).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : null)
 
+// A region that can't be read answers India, as everywhere else.
+const storeRegion = (): Promise<StoreRegion> => getStoreRegion().catch(() => INDIA_REGION)
+
+interface Formats {
+  money: (n: unknown, currency?: string | null) => string
+  day: (v: unknown) => string | null
+  date: (v: unknown) => string | null
+  /** A parcel's number under the name customers there know, abroad with who carries it. */
+  parcel: (number: unknown, carrier?: string | null, link?: string | null) => Record<string, unknown>
+}
+
+const INDIA_FORMATS: Formats = { money: n => inr(n), day, date: day, parcel: awb => ({ awb }) }
+
+// India's text as before. Abroad: money in the order's currency (else the store's) with its cents, moments on the
+// store's clock, and calendar days (DATE columns, a courier's delivery date) as they are.
+function formatsFor(region: StoreRegion): Formats {
+  if (region.isIndia) return INDIA_FORMATS
+  const text = (d: Date, timeZone: string) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone })
+  return {
+    money: (n, currency) => formatMoney(Number(n) || 0, { currency: currency || region.currency, locale: 'en' }),
+    day: v => (v ? text(new Date(v as string), region.timeZone) : null),
+    date: v => (v && !Number.isNaN(new Date(v as string).getTime()) ? text(new Date(`${calendarDay(v as string)}T00:00:00Z`), 'UTC') : null),
+    parcel: (trackingNumber, carrier, trackingLink) => ({ trackingNumber, carrier: carrier ?? null, ...(trackingLink ? { trackingLink } : {}) }),
+  }
+}
+
+const formats = async (): Promise<Formats> => formatsFor(await storeRegion())
+
+/** The five latest, newest first: Delhivery lists its scans the other way round from the store's own updates. */
+function latestScans<T extends { date: string | null }>(scans: T[]): T[] {
+  const at = (s?: T) => Date.parse(s?.date ?? '')
+  return at(scans[0]) > at(scans[scans.length - 1]) ? scans.slice(0, 5) : scans.slice(-5).reverse()
+}
+
 async function findOrder(userId: string, orderNumber: unknown): Promise<any | null> {
   const n = String(orderNumber ?? '').trim().replace(/^#/, '')
   if (!n) return null
   return queryOne(
-    `SELECT o.id, o.order_number, o.status, o.payment_status, o.payment_mode, o.total_amount, o.awb_number,
+    `SELECT o.id, o.order_number, o.status, o.payment_status, o.payment_mode, o.total_amount, o.currency, o.awb_number, o.courier_name,
             o.shipment_status, o.shipping_provider, o.courier_edd, o.created_at, o.delivered_at, o.shipped_at, o.cancelled_at, o.updated_at
        FROM orders o
       WHERE o.user_id = $1 AND o.status <> 'draft' AND upper(o.order_number) = upper($2)
@@ -126,17 +165,22 @@ export const SUPPORT_TOOLS: SupportTool[] = [
       },
     },
     account: true,
+    abroad: () => ({
+      description:
+        "The customer's recent orders (newest first) with status, payment status, total and tracking number. The chat shows them as order cards, so don't repeat every field in your reply.",
+    }),
     run: async ({ limit, status }, ctx) => {
       const lim = Math.min(10, Math.max(1, Number(limit) || 5))
       const rows = await queryMany<any>(
-        `SELECT o.id, o.order_number, o.status, o.payment_status, o.total_amount, o.created_at, o.delivered_at, o.awb_number, o.shipment_status
+        `SELECT o.id, o.order_number, o.status, o.payment_status, o.total_amount, o.currency, o.created_at, o.delivered_at, o.awb_number, o.courier_name, o.shipment_status
            FROM orders o WHERE o.user_id = $1 AND o.status <> 'draft' ${status ? 'AND o.status = $3' : ''}
           ORDER BY o.created_at DESC LIMIT $2`,
         status ? [ctx.userId, lim, String(status)] : [ctx.userId, lim]
       )
       if (!rows.length) return { data: { orders: [], note: status ? `No ${status} orders.` : 'This customer has no orders yet.' } }
+      const f = await formats()
       return {
-        data: { orders: rows.map(r => ({ number: r.order_number, status: r.status, payment: r.payment_status, total: inr(r.total_amount), placed: day(r.created_at), delivered: day(r.delivered_at), shipment: r.shipment_status, awb: r.awb_number })) },
+        data: { orders: rows.map(r => ({ number: r.order_number, status: r.status, payment: r.payment_status, total: f.money(r.total_amount, r.currency), placed: f.day(r.created_at), delivered: f.day(r.delivered_at), shipment: r.shipment_status, ...f.parcel(r.awb_number, r.courier_name) })) },
         payloads: [await orderCards(ctx.userId!, rows.map(r => r.id))],
       }
     },
@@ -153,20 +197,21 @@ export const SUPPORT_TOOLS: SupportTool[] = [
         `SELECT id AS order_item_id, product_name, variant_name, quantity::int, total_price, is_digital FROM order_items WHERE order_id = $1 ORDER BY id`,
         [o.id]
       )
+      const f = await formats()
       return {
         data: {
           number: o.order_number,
           status: o.status,
           payment: { status: o.payment_status, mode: o.payment_mode },
-          total: inr(o.total_amount),
-          placed: day(o.created_at),
-          shipped: day(o.shipped_at),
-          delivered: day(o.delivered_at),
-          cancelled: day(o.cancelled_at),
+          total: f.money(o.total_amount, o.currency),
+          placed: f.day(o.created_at),
+          shipped: f.day(o.shipped_at),
+          delivered: f.day(o.delivered_at),
+          cancelled: f.day(o.cancelled_at),
           shipment: o.shipment_status,
-          expectedDelivery: day(o.courier_edd),
-          awb: o.awb_number,
-          items: items.map(i => ({ ...i, total_price: inr(i.total_price) })),
+          expectedDelivery: f.date(o.courier_edd),
+          ...f.parcel(o.awb_number, o.courier_name),
+          items: items.map(i => ({ ...i, total_price: f.money(i.total_price, o.currency) })),
         },
         payloads: [await orderCards(ctx.userId!, [o.id])],
       }
@@ -183,24 +228,25 @@ export const SUPPORT_TOOLS: SupportTool[] = [
       if (!o.awb_number) {
         return { data: { number: o.order_number, status: o.status, note: 'Not shipped yet; no courier tracking. Orders ship after they are packed.' } }
       }
+      const f = await formats()
       try {
         const t = await trackOrder(o)
-        if (!t) return { data: { number: o.order_number, status: o.status, awb: o.awb_number, note: 'The courier has no scans yet.' } }
+        if (!t) return { data: { number: o.order_number, status: o.status, ...f.parcel(o.awb_number, o.courier_name), note: 'The courier has no scans yet.' } }
         return {
           data: {
             number: o.order_number,
-            awb: t.awb,
+            ...f.parcel(t.awb, t.carrier, t.trackingUrl),
             courierStatus: t.status,
             shipmentStatus: t.shipmentStatus,
             updatedAt: t.statusDateTime,
-            expectedDelivery: day(t.expectedDelivery ?? o.courier_edd),
+            expectedDelivery: f.date(t.expectedDelivery ?? o.courier_edd),
             instructions: t.instructions,
-            latestScans: t.scans.slice(-5).reverse(),
+            latestScans: latestScans(t.scans),
           },
           payloads: [{ type: 'links', links: [{ label: 'Track order', href: `/orders/${o.id}` }] }],
         }
       } catch (err) {
-        return { data: { number: o.order_number, status: o.status, shipment: o.shipment_status, expectedDelivery: day(o.courier_edd), error: `Live tracking unavailable: ${err instanceof Error ? err.message : err}` } }
+        return { data: { number: o.order_number, status: o.status, shipment: o.shipment_status, expectedDelivery: f.date(o.courier_edd), error: `Live tracking unavailable: ${err instanceof Error ? err.message : err}` } }
       }
     },
   },
@@ -213,10 +259,10 @@ export const SUPPORT_TOOLS: SupportTool[] = [
     run: async ({ orderNumber }, ctx) => {
       const o = await findOrder(ctx.userId!, orderNumber)
       if (!o) return notFound(orderNumber)
-      if (o.status !== 'delivered') return { data: { number: o.order_number, status: o.status, eligible: false, why: 'Only delivered orders can be returned or replaced.' } }
+      if (!RETURNABLE_ORDER_STATUSES.includes(o.status)) return { data: { number: o.order_number, status: o.status, eligible: false, why: 'Only delivered orders can be returned or replaced.' } }
       const delivered = new Date(o.delivered_at || o.updated_at)
       const daysSince = Math.floor((Date.now() - delivered.getTime()) / 86_400_000)
-      const [policies, items, open, monthly, values] = await Promise.all([
+      const [policies, items, open, monthly, charge] = await Promise.all([
         getOrderItemsPolicy(o.id),
         queryMany<any>(`SELECT id AS order_item_id, product_id, product_name, variant_name, quantity::int, is_digital FROM order_items WHERE order_id = $1 ORDER BY id`, [o.id]),
         queryOne<any>(`SELECT id, type, status, created_at FROM return_requests WHERE order_id = $1 AND status NOT IN ('rejected', 'completed') LIMIT 1`, [o.id]),
@@ -225,17 +271,18 @@ export const SUPPORT_TOOLS: SupportTool[] = [
             WHERE o.user_id = $1 AND rr.status <> 'rejected' AND date_trunc('month', rr.created_at) = date_trunc('month', now())`,
           [ctx.userId]
         ),
-        getBusinessValues().catch(() => null),
+        returnChargeFor(o.id).catch(() => 0),
       ])
       const byProduct = new Map(policies.map(p => [String(p.product_id), p]))
+      const f = await formats()
       return {
         data: {
           number: o.order_number,
-          deliveredOn: day(delivered),
+          deliveredOn: f.day(delivered),
           daysSinceDelivery: daysSince,
-          openRequest: open ? { type: open.type, status: open.status, since: day(open.created_at) } : null,
-          monthlyLimitReached: Number(monthly?.n ?? 0) >= Number(process.env.MONTHLY_RETURN_LIMIT || 1),
-          returnCharge: inr(values?.returnStandardCharge ?? 0),
+          openRequest: open ? { type: open.type, status: open.status, since: f.day(open.created_at) } : null,
+          monthlyLimitReached: Number(monthly?.n ?? 0) >= Number(process.env.MONTHLY_RETURN_LIMIT || 1) && (await monthlyLimitApplies()),
+          returnCharge: f.money(charge),
           reasons: RETURN_REASONS,
           items: items.map(i => {
             const p = byProduct.get(String(i.product_id))
@@ -264,16 +311,17 @@ export const SUPPORT_TOOLS: SupportTool[] = [
       const rr = await queryOne<any>(`SELECT id, type, status, reason, created_at, resolved_at, rvp_awb_number, admin_notes FROM return_requests WHERE order_id = $1 ORDER BY created_at DESC LIMIT 1`, [o.id])
       const items = rr ? await queryMany<any>(`SELECT refund_amount FROM return_request_items WHERE return_request_id = $1`, [rr.id]) : []
       const gross = items.reduce((s, i) => s + (Number(i.refund_amount) || 0), 0)
-      const charge = rr?.type === 'refund' ? Math.min((await getBusinessValues().catch(() => null))?.returnStandardCharge ?? 0, gross) : 0
+      const charge = rr?.type === 'refund' ? Math.min(await returnChargeFor(o.id).catch(() => 0), gross) : 0
+      const f = await formats()
       return {
         data: {
           number: o.order_number,
           orderStatus: o.status,
           paymentStatus: o.payment_status,
           paymentMode: o.payment_mode,
-          cancelledOn: day(o.cancelled_at),
+          cancelledOn: f.day(o.cancelled_at),
           returnRequest: rr
-            ? { type: rr.type, status: rr.status, reason: rr.reason, raised: day(rr.created_at), resolved: day(rr.resolved_at), pickupAwb: rr.rvp_awb_number, note: rr.admin_notes, refund: rr.type === 'refund' ? { gross: inr(gross), returnCharge: inr(charge), net: inr(gross - charge) } : null }
+            ? { type: rr.type, status: rr.status, reason: rr.reason, raised: f.day(rr.created_at), resolved: f.day(rr.resolved_at), pickupAwb: rr.rvp_awb_number, note: rr.admin_notes, refund: rr.type === 'refund' ? { gross: f.money(gross, o.currency), returnCharge: f.money(charge, o.currency), net: f.money(gross - charge, o.currency) } : null }
             : null,
         },
       }
@@ -289,7 +337,7 @@ export const SUPPORT_TOOLS: SupportTool[] = [
     },
     run: async ({ topic }, ctx) => {
       const slug = ({ returns: 'return-refund-policy', shipping: 'shipping-policy', cancellation: 'cancellation-policy', warranty: 'warranty-policy', faq: 'faq', privacy: 'privacy-policy', terms: 'terms-and-conditions' } as Record<string, string>)[String(topic)]
-      const p = slug ? getPolicyBySlug(slug) : null
+      const p = slug ? await supportPolicy(slug, await storeRegion(), ctx.session.customer_lang) : null
       if (!p) return { data: { error: 'Unknown topic' } }
       const text = p.sections.map(s => `${s.heading}\n${Array.isArray(s.body) ? s.body.join('\n') : s.body}`).join('\n\n').replace(PLATFORM_NAME_RE(), ctx.brand)
       return { data: { title: p.title, text: text.slice(0, 6000), link: `/legal/${p.slug}` } }
@@ -299,10 +347,24 @@ export const SUPPORT_TOOLS: SupportTool[] = [
     name: 'check_pincode',
     description: 'Whether the store delivers to a 6-digit pincode, and whether cash on delivery is available there.',
     inputSchema: { type: 'object', properties: { pincode: { type: 'string' } }, required: ['pincode'] },
-    run: async ({ pincode }) => {
+    abroad: loc => ({
+      description: `Whether the store delivers to a postal code: in ${loc.country}, unless the customer names another country.`,
+      inputSchema: { type: 'object', properties: { pincode: { type: 'string', description: 'The postal code' }, country: { type: 'string', description: `Two-letter country code, when not ${loc.country}` } }, required: ['pincode'] },
+    }),
+    run: async ({ pincode, country }) => {
+      const region = await storeRegion()
+      if (!region.isIndia) {
+        // The store's shipping zones answer; there is no cash on delivery abroad.
+        const code = String(pincode ?? '').trim()
+        if (!code || code.length > 12) return { data: { error: 'Ask for the postal code.' } }
+        const to = /^[a-z]{2}$/i.test(String(country ?? '').trim()) ? String(country).trim().toUpperCase() : region.country
+        const s = await checkoutServiceability(code, { country: to })
+        const note = s.miss === 'country' ? "The store doesn't deliver to this country." : s.miss === 'area' ? "The store doesn't deliver to this postal code." : null
+        return { data: { postalCode: code, country: to, delivers: s.serviceable, note } }
+      }
       const pin = String(pincode ?? '').replace(/\D/g, '')
       if (pin.length !== 6) return { data: { error: 'A pincode has 6 digits.' } }
-      const s = await checkPincodeServiceability(pin)
+      const s = await checkoutServiceability(pin)
       return { data: { pincode: pin, delivers: s.serviceable, cod: s.cod, district: s.district ?? null, state: s.state ?? null, note: s.error ?? null } }
     },
   },
@@ -334,13 +396,14 @@ export const SUPPORT_TOOLS: SupportTool[] = [
       if (!o) return notFound(orderNumber)
       if (!CANCELLABLE_STATUSES.includes(o.status)) return { data: { error: `Order ${o.order_number} is ${o.status}; it can't be cancelled now.` } }
       const paid = !['unpaid', 'failed', 'pending'].includes(String(o.payment_status)) && o.payment_mode !== 'cod'
+      const f = await formats()
       return {
         data: { proposed: true, number: o.order_number, paid },
         proposal: {
           kind: 'cancel_order',
           args: { orderId: o.id, orderNumber: o.order_number, reason: reason ? String(reason).slice(0, 300) : null },
           title: `Cancel order #${o.order_number}?`,
-          detail: `${inr(o.total_amount)} · ${o.status}${paid ? ' · paid orders are refunded to the original payment method after the store approves' : ''}`,
+          detail: `${f.money(o.total_amount, o.currency)} · ${o.status}${paid ? ' · paid orders are refunded to the original payment method after the store approves' : ''}`,
           confirmLabel: 'Cancel order',
         },
       }
@@ -365,7 +428,7 @@ export const SUPPORT_TOOLS: SupportTool[] = [
     run: async ({ orderNumber, type, reason, description, itemIds }, ctx) => {
       const o = await findOrder(ctx.userId!, orderNumber)
       if (!o) return notFound(orderNumber)
-      if (o.status !== 'delivered') return { data: { error: 'Only delivered orders can be returned.' } }
+      if (!RETURNABLE_ORDER_STATUSES.includes(o.status)) return { data: { error: 'Only delivered orders can be returned.' } }
       const ids = (Array.isArray(itemIds) ? itemIds : []).map(String)
       const items = await queryMany<any>(`SELECT id, product_name, quantity::int FROM order_items WHERE order_id = $1 AND id = ANY($2::uuid[])`, [o.id, ids]).catch(() => [])
       if (!items.length || items.length !== ids.length) return { data: { error: 'Those items are not on this order. Use the order_item_ids from get_return_options.' } }

@@ -11,6 +11,12 @@ vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
 vi.mock('@/lib/client/agent-events', () => ({ useAgentChanges: () => {} }))
 vi.mock('@/components/admin/change-log', () => ({ ChangeLog: () => <div>changelog</div> }))
 vi.mock('@/components/admin/replies/RecordReplies', () => ({ default: ({ canWrite }: any) => <div>replies:{String(canWrite)}</div> }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import QuotationDetailClient from '@admin/app/(admin)/admin/quotations/[id]/QuotationDetailClient'
 
@@ -44,6 +50,7 @@ const fetchMock = vi.fn()
 
 describe('QuotationDetailClient', () => {
   beforeEach(() => {
+    region = undefined
     confirm.mockResolvedValue(true)
     fetchMock.mockReset()
     fetchMock.mockResolvedValue(json(true, { quotation, items }))
@@ -65,6 +72,29 @@ describe('QuotationDetailClient', () => {
     expect(screen.getByRole('link', { name: /Download PDF/ })).toHaveAttribute('href', '/api/admin/quotations/q1/pdf')
   })
 
+  it('shows HSN and the GST rate for an Indian store, and neither for a German one', async () => {
+    const { unmount } = render(asAdmin(<QuotationDetailClient id="q1" />))
+    expect((await screen.findAllByText('GST 18%')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('HSN').length).toBeGreaterThan(0)
+    unmount()
+    region = GERMANY
+    fetchMock.mockResolvedValue(json(true, { quotation: { ...quotation, consignee_addr1: 'Musterweg 3', consignee_city: 'Hamburg', consignee_state: null, consignee_pincode: '20095' }, items }))
+    render(asAdmin(<QuotationDetailClient id="q1" />))
+    expect((await screen.findAllByText('Drill')).length).toBeGreaterThan(0)
+    expect(screen.getByText('Musterweg 3, 20095 Hamburg')).toBeInTheDocument()
+    expect(screen.queryByText('HSN')).not.toBeInTheDocument()
+    expect(screen.queryByText('GST%')).not.toBeInTheDocument()
+    expect(screen.queryByText('GST 18%')).not.toBeInTheDocument()
+    expect(screen.queryByText('8467')).not.toBeInTheDocument()
+  })
+
+  it('names the VAT a German quotation holds under its total', async () => {
+    region = GERMANY
+    fetchMock.mockResolvedValue(json(true, { quotation: { ...quotation, tax_lines: [{ name: 'VAT', rate: 19, taxable: 1000, amount: 190 }], prices_include_tax: true }, items }))
+    render(asAdmin(<QuotationDetailClient id="q1" />))
+    expect((await screen.findByText('Including VAT 19%')).nextSibling).toHaveTextContent('€190.00')
+  })
+
   it('recomputes totals from the items when the stored subtotal is zero', async () => {
     fetchMock.mockResolvedValue(json(true, { quotation: { ...quotation, subtotal: '0', cgst_amount: '0', sgst_amount: '0', total_amount: '0' }, items }))
     render(asAdmin(<QuotationDetailClient id="q1" />))
@@ -83,6 +113,16 @@ describe('QuotationDetailClient', () => {
     const patch = fetchMock.mock.calls.find(c => c[1]?.method === 'PATCH')!
     expect(patch[0]).toBe('/api/admin/quotations/q1')
     expect(JSON.parse(patch[1].body)).toEqual({ status: 'final' })
+    expect(screen.getAllByText('Final').length).toBeGreaterThan(0)
+  })
+
+  it('says the customer was not emailed, and why, when the quotation is final but its mail did not go', async () => {
+    render(asAdmin(<QuotationDetailClient id="q1" />))
+    fetchMock.mockResolvedValueOnce(json(true, { quotation: { ...quotation, status: 'final' }, emailed: false, emailError: 'Wallet balance is below the amount needed.' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Finalize Quotation' }))
+    await waitFor(() =>
+      expect(showToast).toHaveBeenCalledWith('Quotation finalized. The email to the customer was not sent: Wallet balance is below the amount needed.', 'warning')
+    )
     expect(screen.getAllByText('Final').length).toBeGreaterThan(0)
   })
 

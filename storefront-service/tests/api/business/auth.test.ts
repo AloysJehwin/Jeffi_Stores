@@ -23,6 +23,7 @@ vi.mock('@/lib/auth/otp', () => ({
 
 vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
+  queryMany: vi.fn().mockResolvedValue([]),
   query: vi.fn().mockResolvedValue({ rows: [] }),
 }))
 
@@ -46,6 +47,7 @@ import { POST as loginPOST } from '@storefront/app/api/(public)/business/login/r
 import { POST as signupPOST } from '@storefront/app/api/(public)/business/signup/route'
 import * as otpLib from '@/lib/auth/otp'
 import * as db from '@/lib/shared/db'
+import { invalidateStoreRegionCache } from '@/lib/region/store-region-server'
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -57,10 +59,10 @@ function loginRequest(body: object) {
   })
 }
 
-function signupRequest(body: object) {
+function signupRequest(body: object, headers: Record<string, string> = {}) {
   return new Request('http://localhost/api/business/signup', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   })
 }
@@ -246,6 +248,17 @@ describe('POST /api/business/signup', () => {
     })
   })
 
+  describe('a GST number that is none', () => {
+    it.each(['ABC123', '27AAPFU0939F1Z', '27AAPFU0939F1ZVX', 'DE123456789'])('returns 400 for %s and saves nothing', async gstNumber => {
+      vi.mocked(otpLib.isOTPVerified).mockResolvedValue(true)
+      const res = await signupPOST(signupRequest({ ...VALID_SIGNUP_BODY, gstNumber }) as any)
+      expect(res.status).toBe(400)
+      expect((await res.json()).error).toBe("This isn't a valid GSTIN. It has 15 characters, like 29ABCDE1234F1Z5.")
+      expect(db.queryOne).not.toHaveBeenCalled()
+      expect(db.query).not.toHaveBeenCalled()
+    })
+  })
+
   describe('OTP not verified', () => {
     it('returns 400 when OTP has not been verified', async () => {
       vi.mocked(otpLib.isOTPVerified).mockResolvedValue(false)
@@ -287,6 +300,18 @@ describe('POST /api/business/signup', () => {
       expect((await res.json()).error).toMatch(/date of birth/i)
     })
 
+    it('may be left empty in a store in Europe', async () => {
+      invalidateStoreRegionCache()
+      vi.mocked(db.queryMany).mockResolvedValueOnce([{ key: 'store_country', value: 'DE' }])
+      vi.mocked(otpLib.isOTPVerified).mockResolvedValue(true)
+      vi.mocked(db.queryOne).mockResolvedValueOnce(null).mockResolvedValueOnce(NEW_BIZ_USER)
+
+      const res = await signupPOST(signupRequest({ ...VALID_SIGNUP_BODY, phone: '+4915112345678', gstNumber: '', dateOfBirth: '' }) as any)
+      invalidateStoreRegionCache()
+      expect(res.status).toBe(200)
+      expect(vi.mocked(db.queryOne).mock.calls[1][1]?.at(-1)).toBeNull()
+    })
+
     it('stores the date of birth on the new business user', async () => {
       vi.mocked(otpLib.isOTPVerified).mockResolvedValue(true)
       vi.mocked(db.queryOne).mockResolvedValueOnce(null).mockResolvedValueOnce(NEW_BIZ_USER)
@@ -324,6 +349,16 @@ describe('POST /api/business/signup', () => {
       expect(body.message).toMatch(/created/i)
       expect(body.approvalStatus).toBe('pending')
       expect(body.user.id).toBe('biz-new-1')
+    })
+
+    it('saves the language the portal showed them', async () => {
+      vi.mocked(otpLib.isOTPVerified).mockResolvedValue(true)
+      vi.mocked(db.queryOne).mockResolvedValueOnce(null).mockResolvedValueOnce(NEW_BIZ_USER)
+
+      await signupPOST(signupRequest(VALID_SIGNUP_BODY, { 'accept-language': 'hi-IN,en;q=0.5' }) as any)
+      const insert = vi.mocked(db.queryOne).mock.calls.find(c => String(c[0]).includes('INSERT INTO users'))
+      expect(String(insert?.[0])).toMatch(/date_of_birth, preferred_locale\)[\s\S]*\$6, \$7\)/)
+      expect(insert?.[1]?.at(-1)).toBe('hi')
     })
 
     it('inserts business_profiles row on successful signup', async () => {
@@ -366,10 +401,10 @@ describe('POST /api/business/signup', () => {
       vi.mocked(db.queryOne).mockResolvedValueOnce(null).mockResolvedValueOnce(NEW_BIZ_USER)
       vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
 
-      await signupPOST(signupRequest({ ...VALID_SIGNUP_BODY, gstNumber: 'lowercase123' }) as any)
+      await signupPOST(signupRequest({ ...VALID_SIGNUP_BODY, gstNumber: ' 27aapfu0939f1zv ' }) as any)
       expect(db.query).toHaveBeenCalledWith(
         expect.stringContaining('business_profiles'),
-        expect.arrayContaining(['LOWERCASE123'])
+        expect.arrayContaining(['27AAPFU0939F1ZV'])
       )
     })
   })

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { FileText, Package, X } from 'lucide-react'
@@ -12,6 +12,8 @@ import QuantityInput from '@/components/shared/QuantityInput'
 import { applyDiscount } from '@/lib/catalog/pricing'
 import { bp } from '@/lib/shared/business-path'
 import { unitInForce } from '@jeffi/api-contracts/src/selling-units'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreCurrency } from '@/components/business/store-money'
 
 interface SubVariantOption {
   id: string
@@ -95,14 +97,14 @@ function PriceBreakdown({
   unitLabel,
 }: {
   currentPrice: number
-  requestedPrice: string
+  requestedPrice: number | null
   discountPct: string
   unitLabel?: string
 }) {
   const t = useTranslations('business.quoteButton')
-  const target = requestedPrice ? parseFloat(requestedPrice) : null
+  const fmt = useStoreFormatters()
   const pct = discountPct ? parseFloat(discountPct) : null
-  const derived = target ?? (pct != null && pct > 0 && pct < 100 ? applyDiscount(currentPrice, pct) : null)
+  const derived = requestedPrice ?? (pct != null && pct > 0 && pct < 100 ? applyDiscount(currentPrice, pct) : null)
   const effectivePct = derived != null ? Math.round(((currentPrice - derived) / currentPrice) * 100) : null
   const saving = derived != null ? currentPrice - derived : null
   const minAllowed = applyDiscount(currentPrice, MAX_DISCOUNT_PCT)
@@ -110,11 +112,11 @@ function PriceBreakdown({
 
   return (
     <div className="ui-card rounded-xl border border-accent-200 dark:border-accent-800 bg-accent-50 dark:bg-accent-900/20 overflow-hidden">
-      <div className="px-3 py-2.5 grid grid-cols-3 divide-x divide-accent-200 dark:divide-accent-800">
-        <div className="min-w-0 pr-2 text-center">
+      <div className="px-3 py-2.5 grid grid-cols-3 divide-x rtl:divide-x-reverse divide-accent-200 dark:divide-accent-800">
+        <div className="min-w-0 pe-2 text-center">
           <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-0.5 break-words">{t('current')}</p>
           <p className="text-xs font-bold text-foreground tabular-nums [overflow-wrap:anywhere]">
-            ₹{currentPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {fmt.money(currentPrice)}
           </p>
         </div>
         <div className="min-w-0 px-2 text-center">
@@ -123,11 +125,11 @@ function PriceBreakdown({
             className={`text-xs font-bold tabular-nums [overflow-wrap:anywhere] ${overLimit ? 'text-red-500' : derived != null ? 'text-accent-600 dark:text-accent-400' : 'text-foreground-muted'}`}
           >
             {derived != null
-              ? `₹${derived.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+              ? fmt.money(derived)
               : '—'}
           </p>
         </div>
-        <div className="min-w-0 pl-2 text-center">
+        <div className="min-w-0 ps-2 text-center">
           <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-0.5 break-words">{t('discount')}</p>
           <p
             className={`text-xs font-bold [overflow-wrap:anywhere] ${overLimit ? 'text-red-500' : effectivePct != null && effectivePct > 0 ? 'text-green-600 dark:text-green-400' : 'text-foreground-muted'}`}
@@ -141,7 +143,7 @@ function PriceBreakdown({
           <p className="text-[10px] font-medium text-red-600 dark:text-red-400">
             {t('maxDiscount', {
               percent: MAX_DISCOUNT_PCT,
-              amount: minAllowed.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+              amount: fmt.money(minAllowed),
             })}
           </p>
         </div>
@@ -150,7 +152,7 @@ function PriceBreakdown({
         <div className="px-3 py-1.5 bg-green-50 dark:bg-green-900/20 border-t border-green-100 dark:border-green-900/40 text-center">
           <p className="text-[10px] font-medium text-green-700 dark:text-green-400">
             {t('saving', {
-              amount: saving.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+              amount: fmt.money(saving),
               unit: unitLabel || t('unit'),
             })}
           </p>
@@ -222,12 +224,28 @@ function resolveItemState(item: QuoteItem, f: FieldState) {
   }
 }
 
+const startField = (item: QuoteItem): FieldState => ({
+  quantity: item.quantity || 1,
+  quantityRaw: String(item.quantity || 1),
+  unit: item.unit || 'Nos',
+  unitMin: item.unitMin ?? 1,
+  unitMax: item.unitMax ?? null,
+  unitStep: item.unitStep ?? 1,
+  unitFactor: item.unitFactor ?? 1,
+  unitDimension: item.unitDimension ?? 'count',
+  requested_price: '',
+  discount_pct: '',
+  notes: '',
+  selectedVariantId: item.variantId || '',
+  selectedSubVariantId: item.subVariantId || '',
+})
+
 function itemHasInput(f: FieldState) {
   return !!(f.requested_price || f.discount_pct || f.notes)
 }
 
 export default function RequestQuoteButton({
-  items,
+  items: onPage,
   className,
   label,
   unitMeta,
@@ -235,31 +253,20 @@ export default function RequestQuoteButton({
 }: Props) {
   const t = useTranslations('business.quoteButton')
   const tc = useTranslations('common')
+  const fmt = useStoreFormatters()
+  const { symbol, read, typed } = useStoreCurrency()
   const { user } = useAuth()
   const { showToast } = useToast()
   const router = useRouter()
 
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const uid = useId()
   const [activeIdx, setActiveIdx] = useState(0)
 
-  const [fields, setFields] = useState<FieldState[]>(() =>
-    items.map(item => ({
-      quantity: item.quantity || 1,
-      quantityRaw: String(item.quantity || 1),
-      unit: item.unit || 'Nos',
-      unitMin: item.unitMin ?? 1,
-      unitMax: item.unitMax ?? null,
-      unitStep: item.unitStep ?? 1,
-      unitFactor: item.unitFactor ?? 1,
-      unitDimension: item.unitDimension ?? 'count',
-      requested_price: '',
-      discount_pct: '',
-      notes: '',
-      selectedVariantId: item.variantId || '',
-      selectedSubVariantId: item.subVariantId || '',
-    }))
-  )
+  // The dialog asks for the lines it was opened with, one field each: those of the page change when a cart line goes.
+  const [items, setItems] = useState(onPage)
+  const [fields, setFields] = useState(() => onPage.map(startField))
   const [overallNotes, setOverallNotes] = useState('')
 
   useEffect(() => {
@@ -268,6 +275,8 @@ export default function RequestQuoteButton({
       prev.map((f, idx) => {
         if (idx !== activeIdx) return f
         const newMin = unitMeta.min
+        // The page's quantity stays while it is in this unit and fits it; another unit starts at its minimum.
+        const keep = f.unit === unitMeta.key && f.quantity >= newMin && (unitMeta.max == null || f.quantity <= unitMeta.max)
         return {
           ...f,
           unit: unitMeta.key,
@@ -276,8 +285,7 @@ export default function RequestQuoteButton({
           unitStep: unitMeta.step,
           unitFactor: unitMeta.factor,
           unitDimension: unitMeta.dimension,
-          quantity: newMin,
-          quantityRaw: String(newMin),
+          ...(keep ? {} : { quantity: newMin, quantityRaw: String(newMin) }),
         }
       })
     )
@@ -335,29 +343,19 @@ export default function RequestQuoteButton({
   }
 
   function handleOpen() {
-    setFields(
-      items.map(item => ({
-        quantity: item.quantity || 1,
-        quantityRaw: String(item.quantity || 1),
-        unit: item.unit || 'Nos',
-        unitDimension: item.unitDimension ?? 'count',
-        unitMin: item.unitMin ?? 1,
-        unitMax: item.unitMax ?? null,
-        unitStep: item.unitStep ?? 1,
-        unitFactor: item.unitFactor ?? 1,
-        requested_price: '',
-        discount_pct: '',
-        notes: '',
-        selectedVariantId: item.variantId || '',
-        selectedSubVariantId: item.subVariantId || '',
-      }))
-    )
+    setItems(onPage)
+    setFields(onPage.map(startField))
     setOverallNotes('')
     setActiveIdx(0)
     setOpen(true)
   }
 
   async function handleSubmit() {
+    const unread = fields.findIndex(f => f.requested_price.trim() && read(f.requested_price) === null)
+    if (unread >= 0) {
+      setActiveIdx(unread)
+      return showToast(t('badPrice', { item: items[unread].description, example: typed(1499.95) }), 'error')
+    }
     setLoading(true)
     try {
       const payload = {
@@ -365,10 +363,8 @@ export default function RequestQuoteButton({
         items: items.map((item, i) => {
           const f = fields[i]
           const resolved = resolveItemState(item, f)
-          let requested_price: number | null = null
-          if (f.requested_price) {
-            requested_price = parseFloat(f.requested_price)
-          } else if (f.discount_pct && resolved.currentPrice) {
+          let requested_price = read(f.requested_price)
+          if (requested_price == null && f.discount_pct && resolved.currentPrice) {
             requested_price = applyDiscount(resolved.currentPrice, parseFloat(f.discount_pct))
           }
           // enforce 30% cap — silently clamp; PriceBreakdown already warns the user
@@ -415,9 +411,8 @@ export default function RequestQuoteButton({
 
   const hasOverLimit = fields.some((f, i) => {
     const resolved = resolveItemState(items[i], f)
-    if (!resolved.currentPrice || !f.requested_price) return false
-    const target = parseFloat(f.requested_price)
-    if (isNaN(target)) return false
+    const target = read(f.requested_price)
+    if (!resolved.currentPrice || target == null) return false
     return target < applyDiscount(resolved.currentPrice, MAX_DISCOUNT_PCT)
   })
 
@@ -432,7 +427,7 @@ export default function RequestQuoteButton({
         onClick={handleOpen}
         className={
           className ||
-          'ui-btn w-full flex items-center justify-center gap-2 px-6 py-3 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors'
+          'ui-btn w-full flex items-center justify-center gap-2 px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors'
         }
       >
         <FileText className="w-4 h-4 shrink-0" />
@@ -448,11 +443,11 @@ export default function RequestQuoteButton({
             />
 
             <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 pointer-events-none">
-              <div className="ui-raised bg-surface-elevated border border-border-default rounded-2xl shadow-2xl w-full max-w-4xl pointer-events-auto flex flex-col max-h-[94dvh]">
+              <div role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`} className="ui-raised bg-surface-elevated border border-border-default rounded-2xl shadow-2xl w-full max-w-4xl pointer-events-auto flex flex-col max-h-[94dvh]">
                 {/* Header */}
-                <div className="flex items-center justify-between gap-3 pl-4 pr-2 sm:pl-5 sm:pr-3 py-2 sm:py-3 border-b border-border-default shrink-0">
+                <div className="flex items-center justify-between gap-3 ps-4 pe-2 sm:ps-5 sm:pe-3 py-2 sm:py-3 border-b border-border-default shrink-0">
                   <div className="min-w-0">
-                    <h2 className="ui-heading text-base font-semibold text-foreground">{t('title')}</h2>
+                    <h2 id={`${uid}-title`} className="ui-heading text-base font-semibold text-foreground">{t('title')}</h2>
                     {multiItem && (
                       <p className="text-xs text-foreground-muted mt-0.5">
                         {t('itemsHint', { count: items.length })}
@@ -463,7 +458,7 @@ export default function RequestQuoteButton({
                     type="button"
                     onClick={() => !loading && setOpen(false)}
                     aria-label={tc('actions.close')}
-                    className="ui-btn shrink-0 w-11 h-11 flex items-center justify-center rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
+                    className="ui-btn shrink-0 w-11 max-md:w-control h-11 max-md:h-control flex items-center justify-center rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -473,7 +468,7 @@ export default function RequestQuoteButton({
                 <div className="flex flex-col sm:flex-row flex-1 min-h-0 overflow-y-auto overscroll-contain sm:overflow-visible">
                   {/* LEFT — product info / item list */}
                   <div
-                    className={`flex flex-col shrink-0 border-b sm:border-b-0 sm:border-r border-border-default ${multiItem ? 'sm:w-64 max-h-40 sm:max-h-none' : 'sm:w-72'}`}
+                    className={`flex flex-col shrink-0 border-b sm:border-b-0 sm:border-e border-border-default ${multiItem ? 'sm:w-64 max-h-40 sm:max-h-none' : 'sm:w-72'}`}
                   >
                     {multiItem ? (
                       /* Cart: scrollable item list */
@@ -487,10 +482,10 @@ export default function RequestQuoteButton({
                             <button
                               key={i}
                               onClick={() => setActiveIdx(i)}
-                              className={`w-full text-left px-3 py-2.5 flex items-start gap-2.5 transition-colors border-l-2 ${
+                              className={`w-full text-start px-3 py-2.5 max-md:min-h-control flex items-start gap-2.5 transition-colors border-s-2 ${
                                 isActive
-                                  ? 'bg-accent-50 dark:bg-accent-900/20 border-l-accent-500'
-                                  : 'hover:bg-surface-secondary border-l-transparent'
+                                  ? 'bg-accent-50 dark:bg-accent-900/20 border-s-accent-500'
+                                  : 'hover:bg-surface-secondary border-s-transparent'
                               }`}
                             >
                               <div className="ui-media w-10 h-10 rounded-lg border border-border-default bg-surface flex-shrink-0 overflow-hidden">
@@ -530,7 +525,7 @@ export default function RequestQuoteButton({
                                   )}
                                   {hasInput && (
                                     <span
-                                      className="ml-auto w-1.5 h-1.5 rounded-full bg-accent-500 flex-shrink-0"
+                                      className="ms-auto w-1.5 h-1.5 rounded-full bg-accent-500 flex-shrink-0"
                                       title={t('targetSet')}
                                     />
                                   )}
@@ -589,10 +584,11 @@ export default function RequestQuoteButton({
                         {hasVariantSelector && (
                           <div className="space-y-2">
                             <div>
-                              <label className="block text-xs font-medium text-foreground-secondary mb-1">
+                              <label htmlFor={`${uid}-variant`} className="block text-xs font-medium text-foreground-secondary mb-1">
                                 {t('variant')} <span className="text-red-500">*</span>
                               </label>
                               <CustomSelect
+                                id={`${uid}-variant`}
                                 value={activeField.selectedVariantId}
                                 options={activeItem.variants!.map(v => ({ value: v.id, label: v.variant_name }))}
                                 onChange={varId => updateVariantSelection(activeIdx, varId, '')}
@@ -601,10 +597,11 @@ export default function RequestQuoteButton({
                             </div>
                             {activeSubVariants.length > 0 && (
                               <div>
-                                <label className="block text-xs font-medium text-foreground-secondary mb-1">
+                                <label htmlFor={`${uid}-size`} className="block text-xs font-medium text-foreground-secondary mb-1">
                                   {t('sizeOption')}
                                 </label>
                                 <CustomSelect
+                                  id={`${uid}-size`}
                                   value={activeField.selectedSubVariantId}
                                   options={activeSubVariants.map(sv => ({ value: sv.id, label: sv.sub_variant_name }))}
                                   onChange={svId =>
@@ -624,11 +621,7 @@ export default function RequestQuoteButton({
                               {t('currentPrice')}
                             </p>
                             <p className="text-xl font-bold text-primary-600 dark:text-primary-400">
-                              ₹
-                              {activeResolved.currentPrice.toLocaleString('en-IN', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
+                              {fmt.money(activeResolved.currentPrice)}
                             </p>
                             {activeItem.businessDiscountPct && activeItem.businessDiscountPct > 0 && (
                               <p className="text-[10px] text-accent-600 dark:text-accent-400 mt-0.5">
@@ -682,11 +675,7 @@ export default function RequestQuoteButton({
                               )}
                               {activeResolved.currentPrice != null && activeResolved.currentPrice > 0 && (
                                 <span className="text-xs font-bold text-primary-600 dark:text-primary-400">
-                                  ₹
-                                  {activeResolved.currentPrice.toLocaleString('en-IN', {
-                                    minimumFractionDigits: 2,
-                                    maximumFractionDigits: 2,
-                                  })}
+                                  {fmt.money(activeResolved.currentPrice)}
                                 </span>
                               )}
                             </div>
@@ -695,8 +684,8 @@ export default function RequestQuoteButton({
                       )}
 
                       {/* Quantity + Unit */}
-                      <div>
-                        <label className="block text-xs font-medium text-foreground-secondary mb-1">
+                      <div role="group" aria-labelledby={`${uid}-qty`}>
+                        <label id={`${uid}-qty`} className="block text-xs font-medium text-foreground-secondary mb-1">
                           {t('quantity')} <span className="text-red-500">*</span>
                         </label>
                         <QuantityInput
@@ -729,42 +718,43 @@ export default function RequestQuoteButton({
                         </p>
                         <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-[11px] text-foreground-muted mb-1">
-                              {t('perUnit', { unit: activeField.unit || t('unit') })}
+                            <label htmlFor={`${uid}-price`} className="block text-[11px] text-foreground-muted mb-1">
+                              {t('perUnit', { unit: activeField.unit || t('unit'), currency: symbol })}
                             </label>
                             <div className="relative">
-                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted text-sm">
-                                ₹
+                              <span className="absolute start-3 top-1/2 -translate-y-1/2 text-foreground-muted text-sm">
+                                {symbol}
                               </span>
                               <input
-                                type="number"
-                                min={0}
-                                step={0.01}
+                                type="text"
+                                inputMode="decimal"
+                                id={`${uid}-price`}
                                 value={activeField.requested_price}
                                 onChange={e => updateField(activeIdx, 'requested_price', e.target.value)}
                                 placeholder={
                                   activeResolved.currentPrice
-                                    ? t('example', { amount: (activeResolved.currentPrice * 0.9).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })
+                                    ? t('example', { amount: fmt.number(activeResolved.currentPrice * 0.9, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })
                                     : t('example', { amount: '350.00' })
                                 }
-                                className="ui-input w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                                className={`ui-input w-full ${symbol.length > 1 ? 'ps-12' : 'ps-7'} pe-3 py-2 max-md:h-control text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500`}
                               />
                             </div>
                           </div>
                           <div>
-                            <label className="block text-[11px] text-foreground-muted mb-1">{t('percentDiscount')}</label>
+                            <label htmlFor={`${uid}-discount`} className="block text-[11px] text-foreground-muted mb-1">{t('percentDiscount')}</label>
                             <div className="relative">
                               <input
                                 type="number"
                                 min={0}
                                 max={MAX_DISCOUNT_PCT}
                                 step={0.1}
+                                id={`${uid}-discount`}
                                 value={activeField.discount_pct}
                                 onChange={e => updateField(activeIdx, 'discount_pct', e.target.value)}
                                 placeholder={t('example', { amount: '10' })}
-                                className="ui-input w-full pl-3 pr-8 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                                className="ui-input w-full ps-3 pe-8 py-2 max-md:h-control text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                               />
-                              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted text-sm">
+                              <span className="absolute end-3 top-1/2 -translate-y-1/2 text-foreground-muted text-sm">
                                 %
                               </span>
                             </div>
@@ -773,7 +763,7 @@ export default function RequestQuoteButton({
                         {activeResolved.currentPrice != null && activeResolved.currentPrice > 0 && (
                           <PriceBreakdown
                             currentPrice={activeResolved.currentPrice}
-                            requestedPrice={activeField.requested_price}
+                            requestedPrice={read(activeField.requested_price)}
                             discountPct={activeField.discount_pct}
                             unitLabel={activeField.unit || undefined}
                           />
@@ -782,16 +772,17 @@ export default function RequestQuoteButton({
 
                       {/* Item notes */}
                       <div>
-                        <label className="block text-xs font-medium text-foreground-secondary mb-1">
+                        <label htmlFor={`${uid}-item-notes`} className="block text-xs font-medium text-foreground-secondary mb-1">
                           {t('itemNotes')}{' '}
                           <span className="text-foreground-muted font-normal">{t('itemNotesHint')}</span>
                         </label>
                         <input
                           type="text"
+                          id={`${uid}-item-notes`}
                           value={activeField.notes}
                           onChange={e => updateField(activeIdx, 'notes', e.target.value)}
                           placeholder={t('itemNotesPlaceholder')}
-                          className="ui-input w-full px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                          className="ui-input w-full px-3 py-2 max-md:h-control text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                         />
                       </div>
 
@@ -801,7 +792,7 @@ export default function RequestQuoteButton({
                           <button
                             onClick={() => setActiveIdx(i => Math.max(0, i - 1))}
                             disabled={activeIdx === 0}
-                            className="min-h-11 px-2 -ml-2 text-xs text-accent-600 dark:text-accent-400 disabled:opacity-30 hover:underline"
+                            className="min-h-11 px-2 -ms-2 text-xs text-accent-600 dark:text-accent-400 disabled:opacity-30 hover:underline"
                           >
                             {t('previousItem')}
                           </button>
@@ -811,7 +802,7 @@ export default function RequestQuoteButton({
                           <button
                             onClick={() => setActiveIdx(i => Math.min(items.length - 1, i + 1))}
                             disabled={activeIdx === items.length - 1}
-                            className="min-h-11 px-2 -mr-2 text-xs text-accent-600 dark:text-accent-400 disabled:opacity-30 hover:underline"
+                            className="min-h-11 px-2 -me-2 text-xs text-accent-600 dark:text-accent-400 disabled:opacity-30 hover:underline"
                           >
                             {t('nextItem')}
                           </button>
@@ -820,13 +811,14 @@ export default function RequestQuoteButton({
 
                       {/* Overall notes (always visible in right panel) */}
                       <div className="pt-2 border-t border-border-default">
-                        <label className="block text-xs font-medium text-foreground-secondary mb-1">
+                        <label htmlFor={`${uid}-notes`} className="block text-xs font-medium text-foreground-secondary mb-1">
                           {t('additionalNotes')}{' '}
                           <span className="text-foreground-muted font-normal">
                             {t('additionalNotesHint')}
                           </span>
                         </label>
                         <textarea
+                          id={`${uid}-notes`}
                           value={overallNotes}
                           onChange={e => setOverallNotes(e.target.value)}
                           rows={2}
@@ -846,8 +838,8 @@ export default function RequestQuoteButton({
                       <div className="flex gap-3">
                         <button
                           onClick={handleSubmit}
-                          disabled={loading || !fields.some(itemHasInput) || hasOverLimit}
-                          className="ui-btn flex-1 min-w-0 min-h-11 flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          disabled={loading || hasOverLimit}
+                          className="ui-btn flex-1 min-w-0 min-h-11 max-md:min-h-control flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 max-md:py-2 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {loading && (
                             <span className="inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -857,7 +849,7 @@ export default function RequestQuoteButton({
                         <button
                           onClick={() => setOpen(false)}
                           disabled={loading}
-                          className="ui-btn shrink-0 min-h-11 px-4 sm:px-5 py-2.5 border border-border-default text-sm font-medium rounded-lg hover:bg-surface-secondary transition-colors disabled:opacity-60"
+                          className="ui-btn shrink-0 min-h-11 max-md:min-h-control px-4 sm:px-5 py-2.5 max-md:py-1.5 border border-border-default text-sm font-medium rounded-lg hover:bg-surface-secondary transition-colors disabled:opacity-60"
                         >
                           {tc('actions.cancel')}
                         </button>

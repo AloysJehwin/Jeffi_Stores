@@ -11,6 +11,7 @@ import NewChatPanel from '@/components/admin/support/NewChatPanel'
 import { WaActiveDot, WaActivity, WaWindowChip } from '@/components/admin/support/WaStatus'
 import { OpsApiProvider, WHATSAPP_API } from '@/components/admin/support/ops-api'
 import { dayLabel, sameDay, timeLabel } from '@/components/chat/format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { WaChatFilter, WaChatList } from '@/lib/support/inbox-types'
 import { isPhoneOnlyText } from '@/lib/support/phone-only'
 import { withLiveWindow, type SupportEvent, type SupportSession } from '@/lib/support/types'
@@ -44,7 +45,8 @@ function fits(c: SupportSession, filter: WaChatFilter, label: string | null, me:
   return true
 }
 
-const rowTime = (iso: string | null) => (!iso ? '' : sameDay(iso, new Date().toISOString()) ? timeLabel(iso) : dayLabel(iso))
+const rowTime = (iso: string | null, timeZone?: string, country?: string) =>
+  !iso ? '' : sameDay(iso, new Date().toISOString(), timeZone) ? timeLabel(iso, 'en', timeZone, country) : dayLabel(iso, undefined, 'en', undefined, timeZone, country)
 
 function Preview({ c, q }: { c: SupportSession; q: string }) {
   const t = useTranslations('admin.customers')
@@ -57,12 +59,12 @@ function Preview({ c, q }: { c: SupportSession; q: string }) {
       {m.sender === 'admin' ? t('waApp.list.youPrefix') : ai ? t('waApp.list.aiPrefix') : ''}
       {isPhoneOnlyText(m.text) ? (
         <>
-          <Smartphone className="mr-0.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden />
+          <Smartphone className="me-0.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden />
           {t('waApp.list.phoneOnly')}
         </>
       ) : m.text || (
         <>
-          <Paperclip className="mr-0.5 inline h-3.5 w-3.5 align-[-2px]" />
+          <Paperclip className="me-0.5 inline h-3.5 w-3.5 align-[-2px]" />
           {t('waApp.attachment')}
         </>
       )}
@@ -84,6 +86,7 @@ interface RowProps {
 }
 
 function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRead, onSession }: RowProps) {
+  const { timeZone, country } = useStoreConfig().region ?? {}
   const t = useTranslations('admin.customers')
   const [menu, setMenu] = useState<null | 'main' | 'labels'>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -95,24 +98,24 @@ function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRe
     setMenu(null)
     await fn()
   }
-  const item = 'flex w-full items-center gap-2 px-3 py-2 max-md:min-h-11 text-left text-sm text-foreground hover:bg-surface-secondary'
+  const item = 'flex w-full items-center gap-2 px-3 py-2 max-md:min-h-11 text-start text-sm text-foreground hover:bg-surface-secondary'
 
   return (
     <li className={`group relative border-b border-border-default/40 ${selected ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
       <button type="button" onClick={() => {
           onSelect()
           if (q && c.searchHit) focusMessage({ chatId: c.id, messageId: c.searchHit.messageId })
-        }} aria-current={selected ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
+        }} aria-current={selected ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 max-md:min-h-control text-start">
         <span className="relative shrink-0">
           <WaAvatar name={title} colorKey={c.customer.phone ?? c.id} />
-          <span className="absolute -bottom-0.5 -right-0.5">
+          <span className="absolute -bottom-0.5 -end-0.5">
             <WaActiveDot expiresAt={c.waWindowExpiresAt} />
           </span>
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
             <span className={`min-w-0 flex-1 truncate text-[15px] ${unread ? 'font-semibold text-foreground' : 'font-medium text-foreground'}`}>{title}</span>
-            <span className={`shrink-0 text-xs ${unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(c.lastMessageAt)}</span>
+            <span className={`shrink-0 text-xs ${unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(c.lastMessageAt, timeZone, country)}</span>
           </span>
           <span className="mt-0.5 flex items-center gap-1.5">
             <span className={`min-w-0 flex-1 truncate text-[13px] ${unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>
@@ -132,7 +135,7 @@ function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRe
             )}
           </span>
           {/* Right padding clears the "…" button. */}
-          <span className={`mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 ${canWrite ? 'pr-7' : ''}`}>
+          <span className={`mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 ${canWrite ? 'pe-7' : ''}`}>
             <WaActivity expiresAt={c.waWindowExpiresAt} />
             <WaWindowChip short expiresAt={c.waWindowExpiresAt} />
             {c.blocked && <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-red-600 dark:text-red-400">{t('waApp.list.blocked')}</span>}
@@ -140,7 +143,7 @@ function ChatRow({ c, q, selected, canWrite, me, labels, onSelect, onPatch, onRe
         </span>
       </button>
       {canWrite && (
-        <div className="absolute bottom-2.5 right-2">
+        <div className="absolute bottom-2.5 end-2">
           <button
             ref={trigger}
             type="button"
@@ -394,23 +397,23 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
   }
 
   const allLabels = useMemo(() => [...new Set([...labels, ...rows.flatMap(r => r.labels ?? [])])].sort((a, b) => a.localeCompare(b)), [labels, rows])
-  const chip = (on: boolean) => `h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
+  const chip = (on: boolean) => `h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors max-md:relative max-md:hit-44 ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
 
   return (
     <div data-tour="whatsapp.chats" className="flex min-h-0 flex-1 flex-col bg-surface">
       <div className="space-y-2 px-3 pb-2 pt-2.5">
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
             <input
               value={qInput}
               onChange={e => setQInput(e.target.value)}
               aria-label={t('waApp.list.searchChats')}
               placeholder={t('waApp.list.searchPlaceholder')}
-              className="h-9 w-full rounded-lg bg-surface-secondary pl-9 pr-8 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
+              className="h-9 max-md:h-control w-full rounded-lg bg-surface-secondary ps-9 pe-8 max-md:pe-11 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
             />
             {qInput && (
-              <button type="button" aria-label={t('waApp.list.clearSearch')} onClick={() => setQInput('')} className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
+              <button type="button" aria-label={t('waApp.list.clearSearch')} onClick={() => setQInput('')} className="absolute end-2 max-md:end-0 top-1/2 flex h-5 max-md:h-control w-5 max-md:w-control -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
@@ -424,22 +427,22 @@ export default function ChatList({ selectedId, onSelect, externalChat }: { selec
               aria-label={t('waApp.list.newChat')}
               title={t('waApp.list.newChat')}
               data-tour="whatsapp.newChat"
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
+              className={`flex h-9 max-md:h-control w-9 max-md:w-control shrink-0 items-center justify-center rounded-full ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
             >
               <Plus className="h-5 w-5" />
             </button>
           )}
         </div>
-        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('waApp.list.filterChats')}>
+        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 max-md:py-2" role="group" aria-label={t('waApp.list.filterChats')}>
           {FILTERS.map(f => (
             <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={chip(filter === f)}>
               {t(`waApp.list.filter.${f}`)}
-              {counts[f] > 0 ? <span className={`ml-1.5 tabular-nums ${f === 'unread' ? 'font-semibold' : 'opacity-70'}`}>{counts[f]}</span> : null}
+              {counts[f] > 0 ? <span className={`ms-1.5 tabular-nums ${f === 'unread' ? 'font-semibold' : 'opacity-70'}`}>{counts[f]}</span> : null}
             </button>
           ))}
         </div>
         {allLabels.length > 0 && (
-          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('waApp.list.filterByLabel')}>
+          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 max-md:py-2" role="group" aria-label={t('waApp.list.filterByLabel')}>
             {allLabels.map(l => (
               <button key={l} type="button" aria-pressed={label === l} onClick={() => setLabel(label === l ? null : l)} className={`${chip(label === l)} inline-flex items-center gap-1`}>
                 <Tag className="h-3 w-3" /> {l}

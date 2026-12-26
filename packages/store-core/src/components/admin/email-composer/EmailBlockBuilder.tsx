@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signOf } from '@/components/admin/kit/format'
 import ImageUrlInput from '@/components/admin/ImageUrlInput'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import ScenarioFillDialog from '@/components/admin/messaging-templates/ScenarioFillDialog'
@@ -23,6 +25,7 @@ import { useIsMobile } from '@/hooks/useIsMobile'
 import { CAMPAIGN_VARIABLES } from '@/components/admin/email-composer/campaign-variables'
 import type { ComposerVariable } from '@/components/admin/email-composer/variables'
 import { renderBlocks, type EmailBlock, type EmailProduct } from '@/lib/templates/blocks'
+import { unitSymbol } from '@jeffi/api-contracts/src/unit-symbol'
 import type { EditorFieldSnapshot, UndoHandle } from '@/lib/ai/scenario-fill-apply'
 import type {
   TemplateMode,
@@ -88,6 +91,12 @@ const inputCls =
 // Search the catalogue and keep a snapshot of each pick (name, link, image, price) in the block.
 function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (items: EmailProduct[]) => void }) {
   const t = useTranslations('admin.customers')
+  const tk = useTranslations('admin.kit')
+  const sign = signOf(useStoreConfig().region?.currency)
+  const cost = (p: EmailProduct) => {
+    const price = `${sign}${p.price}${p.pack ? ` / ${unitSymbol(p.pack)}` : ''}`
+    return p.from ? tk('abroad.fromPrice', { price }) : price
+  }
   const [q, setQ] = useState('')
   const [results, setResults] = useState<EmailProduct[]>([])
   const [loading, setLoading] = useState(false)
@@ -110,9 +119,9 @@ function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (
   return (
     <div className="space-y-2">
       <div className="relative">
-        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
-        <input className={`${inputCls} pl-8`} value={q} onChange={e => setQ(e.target.value)} placeholder={t('composer.products.search')} />
-        {loading && <Loader2 className="w-3.5 h-3.5 animate-spin absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted" />}
+        <Search className="w-3.5 h-3.5 absolute start-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
+        <input className={`${inputCls} ps-8`} value={q} onChange={e => setQ(e.target.value)} placeholder={t('composer.products.search')} />
+        {loading && <Loader2 className="w-3.5 h-3.5 animate-spin absolute end-3 top-1/2 -translate-y-1/2 text-foreground-muted" />}
       </div>
       {results.length > 0 && (
         <div className="max-h-52 overflow-y-auto rounded-lg border border-border-default divide-y divide-border-default">
@@ -124,12 +133,12 @@ function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (
                 type="button"
                 disabled={picked}
                 onClick={() => onChange([...items, r])}
-                className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-surface-secondary disabled:opacity-50"
+                className="flex w-full items-center gap-3 px-3 py-2 max-md:min-h-control text-start hover:bg-surface-secondary disabled:opacity-50"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {r.image ? <img src={r.image} alt="" className="w-9 h-9 shrink-0 rounded object-cover bg-surface-secondary" /> : <span className="w-9 h-9 shrink-0 rounded bg-surface-secondary" />}
                 <span className="flex-1 min-w-0 text-sm text-foreground truncate" title={r.name}>{r.name}</span>
-                {r.price && <span className="shrink-0 text-xs text-foreground-muted">₹{r.price}</span>}
+                {r.price && <span className="shrink-0 text-xs text-foreground-muted">{cost(r)}</span>}
                 <span className="shrink-0 text-xs text-accent-500">{picked ? t('composer.products.added') : t('composer.products.add')}</span>
               </button>
             )
@@ -143,7 +152,7 @@ function ProductPicker({ items, onChange }: { items: EmailProduct[]; onChange: (
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {it.image ? <img src={it.image} alt="" className="w-8 h-8 shrink-0 rounded object-cover bg-surface-secondary" /> : <span className="w-8 h-8 shrink-0 rounded bg-surface-secondary" />}
               <span className="flex-1 min-w-0 text-sm text-foreground truncate" title={it.name}>{it.name}</span>
-              {it.price && <span className="shrink-0 text-xs text-foreground-muted">₹{it.price}</span>}
+              {it.price && <span className="shrink-0 text-xs text-foreground-muted">{cost(it)}</span>}
               <button type="button" aria-label={t('composer.products.remove')} onClick={() => onChange(items.filter((_, x) => x !== i))} className="shrink-0 text-foreground-muted hover:text-red-500">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -205,12 +214,12 @@ function BlockRow({
         <div className="flex gap-2">
           <div className="relative flex-1 min-w-0">
             <input
-              className={`${inputCls} pr-10`}
+              className={`${inputCls} pe-10`}
               value={block.text}
               onChange={e => onPatch({ ...block, text: e.target.value })}
               placeholder={t('composer.block.headingPlaceholder', { token: '{variables}' })}
             />
-            <AIEnrichButton placement="in-field" anchorClassName="absolute right-2 top-1/2 -translate-y-1/2" fieldLabel="Email heading" value={block.text} onChange={text => onPatch({ ...block, text })} scope="mailer:write" format="plain" maxLength={90} variables={varNames} write context="A heading inside a marketing email block." />
+            <AIEnrichButton placement="in-field" anchorClassName="absolute end-2 top-1/2 -translate-y-1/2" fieldLabel="Email heading" value={block.text} onChange={text => onPatch({ ...block, text })} scope="mailer:write" format="plain" maxLength={90} variables={varNames} write context="A heading inside a marketing email block." />
           </div>
           <div className="w-32 shrink-0">
             <AdminSelect
@@ -234,7 +243,7 @@ function BlockRow({
             minHeight={120}
             allowSource={false}
           />
-          <AIEnrichButton placement="in-field" anchorClassName="absolute right-3 bottom-3 z-10" fieldLabel="Email text block (HTML)" value={block.html} onChange={html => onPatch({ ...block, html })} scope="mailer:write" format="html" variables={varNames} write context="A paragraph block inside a marketing email; no buttons or images." />
+          <AIEnrichButton placement="in-field" anchorClassName="absolute end-3 bottom-3 z-10" fieldLabel="Email text block (HTML)" value={block.html} onChange={html => onPatch({ ...block, html })} scope="mailer:write" format="html" variables={varNames} write context="A paragraph block inside a marketing email; no buttons or images." />
         </div>
       )}
 
@@ -254,12 +263,12 @@ function BlockRow({
           />
           <div className="relative">
             <input
-              className={`${inputCls} pr-10`}
+              className={`${inputCls} pe-10`}
               value={block.alt ?? ''}
               onChange={e => onPatch({ ...block, alt: e.target.value })}
               placeholder={t('composer.block.altPlaceholder')}
             />
-            <AIEnrichButton placement="in-field" anchorClassName="absolute right-2 top-1/2 -translate-y-1/2" fieldLabel="Image alt text" value={block.alt ?? ''} onChange={alt => onPatch({ ...block, alt })} scope="mailer:write" format="plain" maxLength={100} context="Short alt text describing an image in a marketing email, for screen readers and when images are blocked." />
+            <AIEnrichButton placement="in-field" anchorClassName="absolute end-2 top-1/2 -translate-y-1/2" fieldLabel="Image alt text" value={block.alt ?? ''} onChange={alt => onPatch({ ...block, alt })} scope="mailer:write" format="plain" maxLength={100} context="Short alt text describing an image in a marketing email, for screen readers and when images are blocked." />
           </div>
           <input
             className={inputCls}
@@ -278,12 +287,12 @@ function BlockRow({
         <div className="flex gap-2">
           <div className="relative flex-1 min-w-0">
             <input
-              className={`${inputCls} pr-10`}
+              className={`${inputCls} pe-10`}
               value={block.text}
               onChange={e => onPatch({ ...block, text: e.target.value })}
               placeholder={t('composer.button.text')}
             />
-            <AIEnrichButton placement="in-field" anchorClassName="absolute right-2 top-1/2 -translate-y-1/2" fieldLabel="Button text" value={block.text} onChange={text => onPatch({ ...block, text })} scope="mailer:write" format="label" maxLength={30} write context="Call-to-action button in a marketing email." />
+            <AIEnrichButton placement="in-field" anchorClassName="absolute end-2 top-1/2 -translate-y-1/2" fieldLabel="Button text" value={block.text} onChange={text => onPatch({ ...block, text })} scope="mailer:write" format="label" maxLength={30} write context="Call-to-action button in a marketing email." />
           </div>
           <input
             className={`${inputCls} flex-1 min-w-0`}
@@ -311,12 +320,12 @@ function BlockRow({
       {block.type === 'coupon' && (
         <div className="space-y-2">
           <div className="relative">
-            <input className={`${inputCls} pr-10`} value={block.heading ?? ''} onChange={e => onPatch({ ...block, heading: e.target.value })} placeholder={t('composer.block.couponHeadingPlaceholder')} />
-            <AIEnrichButton placement="in-field" anchorClassName="absolute right-2 top-1/2 -translate-y-1/2" fieldLabel="Coupon heading" value={block.heading ?? ''} onChange={heading => onPatch({ ...block, heading })} scope="mailer:write" format="plain" maxLength={90} variables={varNames} write context="The heading above a discount coupon code box in a marketing email." />
+            <input className={`${inputCls} pe-10`} value={block.heading ?? ''} onChange={e => onPatch({ ...block, heading: e.target.value })} placeholder={t('composer.block.couponHeadingPlaceholder')} />
+            <AIEnrichButton placement="in-field" anchorClassName="absolute end-2 top-1/2 -translate-y-1/2" fieldLabel="Coupon heading" value={block.heading ?? ''} onChange={heading => onPatch({ ...block, heading })} scope="mailer:write" format="plain" maxLength={90} variables={varNames} write context="The heading above a discount coupon code box in a marketing email." />
           </div>
           <div className="relative">
-            <input className={`${inputCls} pr-10`} value={block.note ?? ''} onChange={e => onPatch({ ...block, note: e.target.value })} placeholder={t('composer.block.couponNotePlaceholder')} />
-            <AIEnrichButton placement="in-field" anchorClassName="absolute right-2 top-1/2 -translate-y-1/2" fieldLabel="Coupon note" value={block.note ?? ''} onChange={note => onPatch({ ...block, note })} scope="mailer:write" format="plain" maxLength={120} variables={varNames} write context={`A short note under a discount coupon code in a marketing email, such as how or when to use it.${block.heading ? ` Coupon heading: "${block.heading}".` : ''}`} />
+            <input className={`${inputCls} pe-10`} value={block.note ?? ''} onChange={e => onPatch({ ...block, note: e.target.value })} placeholder={t('composer.block.couponNotePlaceholder')} />
+            <AIEnrichButton placement="in-field" anchorClassName="absolute end-2 top-1/2 -translate-y-1/2" fieldLabel="Coupon note" value={block.note ?? ''} onChange={note => onPatch({ ...block, note })} scope="mailer:write" format="plain" maxLength={120} variables={varNames} write context={`A short note under a discount coupon code in a marketing email, such as how or when to use it.${block.heading ? ` Coupon heading: "${block.heading}".` : ''}`} />
           </div>
           <p className="text-[11px] text-foreground-muted">{t('composer.block.couponHint')}</p>
         </div>
@@ -438,7 +447,7 @@ function Builder({ blocks, onChange, extraVariables, scenarioFill, hideTypes }: 
             key={p.type}
             type="button"
             onClick={() => addBlock(p.type)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border-default bg-surface text-xs font-medium text-foreground hover:bg-foreground/5"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 max-md:min-h-control rounded-lg border border-border-default bg-surface text-xs font-medium text-foreground hover:bg-foreground/5"
           >
             <Plus className="w-3 h-3" /> {p.icon} {t(`composer.palette.${p.type}`)}
           </button>

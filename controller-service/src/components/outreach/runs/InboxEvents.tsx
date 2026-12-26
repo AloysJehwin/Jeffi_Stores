@@ -19,7 +19,7 @@ export default function InboxEvents({ events }: { events: RunExtras['events'] })
           <span className="min-w-0 break-all font-mono text-xs text-foreground">{e.kind}</span>
           <Badge tone={TONE[e.status] ?? 'muted'}>{rt.eventStatus(e.status)}</Badge>
           <span className="text-xs text-foreground-muted">{e.attempts > 1 ? tr('events.attempts', { when: rt.when(e.created_at), count: e.attempts }) : rt.when(e.created_at)}</span>
-          <code className="min-w-0 max-w-full flex-1 basis-40 truncate text-[11px] text-foreground-secondary" title={JSON.stringify(e.data)}>{JSON.stringify(e.data)}</code>
+          <code dir="ltr" className="min-w-0 max-w-full flex-1 basis-40 truncate text-[11px] text-foreground-secondary" title={JSON.stringify(e.data)}>{JSON.stringify(e.data)}</code>
         </li>
       ))}
     </ul>

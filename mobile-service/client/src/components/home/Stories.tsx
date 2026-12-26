@@ -10,6 +10,7 @@ import { useImageSource } from '../../hooks/useImageSource'
 import { isGroupSeen, openStories, useStoryStore } from '../../stores/storyStore'
 import { accent, useTokens } from '../../theme'
 import type { SectionProps, StoriesData, StoryGroup } from '../../types/home'
+import { RTL } from '../../ui/rtl'
 
 // A row of story rings; tapping one opens the full-screen viewer (StoryViewerHost at the root). Like the
 // web's grid-auto-cols-[minmax(…,1fr)] row, a few groups share the full width and many scroll.
@@ -50,8 +51,10 @@ function Row({ groups, seen }: { groups: StoryGroup[]; seen: Record<string, numb
   const x = useSharedValue(0)
   const viewport = useSharedValue(0)
   const content = useSharedValue(0)
+  const rtl = RTL
   const onScroll = useAnimatedScrollHandler(e => {
-    x.value = e.contentOffset.x
+    // From the first ring in both directions: the start fade sits where the row starts.
+    x.value = rtl ? Math.max(0, e.contentSize.width - e.layoutMeasurement.width - e.contentOffset.x) : e.contentOffset.x
   })
   const leftFade = useAnimatedStyle(() => ({ opacity: interpolate(x.value, [0, FADE], [0, 1], Extrapolation.CLAMP) }))
   const rightFade = useAnimatedStyle(() => ({

@@ -1,4 +1,20 @@
 {
+  "stripe": {
+    "title": "Card",
+    "hint": "Pay by card on Stripe's secure page. Your order is confirmed as soon as the payment goes through.",
+    "processing": "Your payment is being confirmed. The order appears here in a moment.",
+    "errors": {
+      "unauthorized": "Please sign in again.",
+      "invalid_draft": "Your checkout expired. Please review your order and try again.",
+      "forbidden": "This checkout belongs to another account.",
+      "cart_empty": "Your cart is empty.",
+      "cart_changed": "Your cart changed. Please review your order and try again.",
+      "cart_limit": "Your cart is over the limit.",
+      "stock": "Something in your cart is out of stock.",
+      "zero_total": "The order total must be more than zero.",
+      "unavailable": "Card payment isn't available right now. Choose another way to pay."
+    }
+  },
   "addons": {
     "title": "Services & warranty",
     "lineTotal": "Services & cover on this item: {amount}",
@@ -68,7 +84,7 @@
     "couponApplied": "{code} applied",
     "couponCode": "Coupon code",
     "apply": "Apply",
-    "subtotalItems": "Subtotal ({count} items)",
+    "subtotalItems": "{count, plural, one {Subtotal ({count} item)} other {Subtotal ({count} items)}}",
     "inclGst": "Incl. GST",
     "couponLine": "Coupon ({code})",
     "total": "Total",
@@ -110,7 +126,8 @@
     },
     "returns": {
       "title": "Easy Returns",
-      "text": "7-day return policy"
+      "text": "7-day return policy",
+      "textEurope": "14-day return policy"
     },
     "genuine": {
       "title": "Genuine Products",
@@ -136,9 +153,11 @@
     "inclGstRate": "incl. {amount} GST @ {percent}%",
     "noMethodCart": "No payment method is available for this cart.",
     "notServiceable": "Delivery is not available to this pincode. Please use a different delivery address.",
+    "noCourier": "This store can't deliver orders yet, so no address will work for now. Please contact the store.",
     "contactUs": "Contact Us",
     "contactSoon": "Contact details coming soon.",
     "cannotAccept": "We are unable to accept orders right now due to a technical issue. Please try again later or contact support.",
+    "digitalNeedsOnlinePay": "This store can't take an online payment yet, so digital products can't be ordered here.",
     "processing": "Processing...",
     "placingOrder": "Placing Order...",
     "pay": "Pay {amount}",
@@ -149,6 +168,7 @@
     "placing": "Placing…",
     "payNow": "Pay now",
     "placeOrderShort": "Place order",
+    "orderAndPay": "Order and pay",
     "razorpayDescription": "Order Payment",
     "problem": {
       "selectAddress": "Please select a delivery address",
@@ -330,7 +350,7 @@
       "enterCharge": "Enter Delhivery charge",
       "repriceHelp": "From the Delhivery shipment page. Enter the weight and the cost is calculated at Delhivery's own rates, or enter the amount directly if you have it — the amount wins.",
       "weightLabel": "Charged weight (kg)",
-      "amountLabel": "Charged amount (₹)",
+      "amountLabel": "Charged amount ({currency})",
       "pricing": "Pricing…"
     },
     "manual": {
@@ -396,7 +416,8 @@
       "expired": "This coupon has expired",
       "usageLimit": "This coupon has reached its usage limit",
       "userLimit": "You have already used this coupon the maximum number of times",
-      "minPurchase": "Minimum purchase of {amount} required for this coupon"
+      "minPurchase": "Minimum purchase of {amount} required for this coupon",
+      "signIn": "Sign in to use this coupon."
     },
     "shipping": {
       "invalidDestination": "Invalid destination pincode",
@@ -489,7 +510,7 @@
       "unavailable": "UPI payments are not available",
       "startFailed": "Failed to start the UPI payment",
       "unavailableForStore": "UPI payments are not available for this store",
-      "minimum": "UPI payments need at least ₹1",
+      "minimum": "UPI payments need at least {amount}",
       "noUpiId": "This store has no UPI ID to pay to",
       "notSetUp": "UPI is not set up",
       "notFound": "Payment not found",
@@ -835,9 +856,16 @@
     "rowHint": "Pay the store directly, then send us the payment details",
     "title": "Pay with {method}",
     "amountLabel": "Amount to pay",
+    "currencyLabel": "Currency",
     "orderRef": "If you can add a note to the payment, write {number}.",
     "qrAlt": "QR code to pay with {method}",
     "openLink": "Open payment link",
+    "codeHint": "Scan it with your banking app: the amount is filled in.",
+    "pixCopy": "PIX copy and paste code",
+    "notes": {
+      "paypal": "In PayPal, pay for goods and services, never with Friends and Family.",
+      "noProtection": "A payment this way is not covered by a buyer protection of the payment service."
+    },
     "unavailable": "This payment method is not available any more. Please contact the store.",
     "recordTitle": "Tell us about your payment",
     "referenceLabel": "Transaction ID",
@@ -856,6 +884,7 @@
     "errors": {
       "reference": "Enter the transaction ID from your payment.",
       "referenceOrFile": "Enter the transaction ID or add a screenshot of the payment.",
+      "referenceFormat": "A transaction ID has 4 to 64 characters: letters A to Z, digits, spaces and # / . _ -",
       "notManual": "This order is not waiting for a payment by this method.",
       "unavailable": "This payment method is not available right now. Please choose another."
     },
@@ -869,7 +898,17 @@
       "interac": "Interac e-Transfer",
       "pix": "PIX",
       "mpesa": "M-Pesa",
-      "other": "Other"
+      "other": "Other",
+      "sepa": "SEPA bank transfer",
+      "uk_bank": "UK bank transfer",
+      "promptpay": "PromptPay",
+      "paynow": "PayNow",
+      "duitnow": "DuitNow",
+      "qrph": "QR Ph",
+      "spei": "SPEI",
+      "payid": "PayID",
+      "twint": "TWINT",
+      "swish": "Swish"
     },
     "fields": {
       "account": {
@@ -882,13 +921,58 @@
         "interac": "Interac e-Transfer email",
         "pix": "PIX key",
         "mpesa": "M-Pesa number or till",
-        "other": "Pay to"
+        "other": "Pay to",
+        "sepa": "IBAN",
+        "uk_bank": "Account number",
+        "promptpay": "PromptPay ID (mobile number or ID number)",
+        "paynow": "PayNow UEN or mobile number",
+        "duitnow": "DuitNow ID",
+        "qrph": "Account or mobile number",
+        "spei": "CLABE",
+        "payid": "PayID",
+        "twint": "TWINT mobile number",
+        "swish": "Swish number"
       },
       "holder": "Account holder",
       "bankName": "Bank",
       "swift": "SWIFT / BIC",
       "routing": "Routing number / sort code",
-      "bankAddress": "Bank address"
+      "bankAddress": "Bank address",
+      "sortCode": "Sort code"
+    }
+  },
+  "reviewAmounts": {
+    "minOrderToast": "Minimum order value is {min}. Add {more} more to proceed.",
+    "minOrderNote": "Minimum order {min} — add {more} more to proceed.",
+    "inclGst": "incl. {amount} GST @ {rate}%",
+    "freeAbove": "Free delivery on orders above {amount}"
+  },
+  "zones": {
+    "countryNotServed": "We don't deliver to this country. Please use a different delivery address.",
+    "areaNotServed": "We don't deliver to this area. Please use a different delivery address.",
+    "tooHeavy": "This order is too heavy for us to ship to this address. Please remove some items.",
+    "invalidPostcode": "Enter a valid postcode for this country.",
+    "invalidCountry": "Choose a valid country.",
+    "deliversHere": "We deliver to this address.",
+    "dutyTitle": "Import duties and taxes",
+    "dutyBody": "This order crosses a border. Duties, taxes and customs fees aren't included in this total and may be collected from you on delivery."
+  },
+  "paypal": {
+    "title": "PayPal",
+    "hint": "Pay on PayPal's page with your PayPal account or a card.",
+    "errors": {
+      "unauthorized": "Sign in to pay with PayPal.",
+      "invalid_draft": "This checkout has expired. Go back and try again.",
+      "forbidden": "This checkout belongs to another account.",
+      "cart_empty": "Your cart is empty.",
+      "cart_changed": "Your cart changed. Check it and try again.",
+      "cart_limit": "Your cart is over the store's limit.",
+      "stock": "Something in your cart is out of stock.",
+      "zero_total": "There is nothing to pay.",
+      "not_whole": "PayPal takes this currency in whole amounts only, and this total isn't one. Choose another way to pay.",
+      "currency": "PayPal doesn't take this store's currency. Choose another way to pay.",
+      "unavailable": "PayPal can't be reached right now. Try again or choose another way to pay.",
+      "declined": "PayPal declined the payment. Your cart is still here: try again or choose another way to pay."
     }
   }
 }

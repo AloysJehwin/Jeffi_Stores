@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { query } from '@/lib/shared/db'
 import { validateScenarioSql } from '@/lib/campaigns/sql-safety'
+import { SCENARIO_PRICE_SQL } from '@/lib/campaigns/scenario-builder'
 import { aiChat, AiClientError } from '@/lib/shared/ai-client'
 import { aiDenial } from '@/lib/auth/ai-scope'
 import { adminApi } from '@/lib/i18n/api-text'
@@ -42,7 +43,7 @@ CRITICAL RULES — violating any returns a useless response:
    - order_items (id, order_id, product_id, quantity, price)
    - cart_items (id, user_id, product_id, variant_id, quantity, saved_for_later, updated_at)
    - wishlist_items (user_id, product_id, snapshot_price, snapshot_in_stock, snapshot_taken_at)
-   - products (id, name, slug, base_price, inventory_quantity, is_featured, is_active, created_at)
+   - products (id, name, slug, base_price, has_variants, inventory_quantity, is_featured, is_active, created_at)
    - product_variants (id, product_id, price, inventory_quantity, is_active)
    - product_images (id, product_id, image_url, display_order)
    - product_reviews (id, user_id, product_id, rating, created_at)
@@ -68,6 +69,7 @@ CRITICAL RULES — violating any returns a useless response:
 13. Do not call pg_* functions, current_setting, dblink, etc.
 14. CTEs (WITH ...) are allowed.
 15. The "explanation" must describe in one paragraph WHO the SQL targets and WHEN it fires, AND if product_sql is present, what products it picks.
+16. A product with has_variants = TRUE is priced by its variants; its base_price is 0 or out of date. Wherever you filter, sort or compare products by price, use ${SCENARIO_PRICE_SQL} instead of p.base_price.
 
 Example for "Welcome new customers who signed up in the last 24 hours and show them our featured products":
 {

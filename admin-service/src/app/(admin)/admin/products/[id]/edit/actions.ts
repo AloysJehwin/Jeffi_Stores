@@ -1,6 +1,7 @@
 'use server'
 
 import { extraFieldsSetSql, normalizeExtraFields } from '@/lib/catalog/product-extra-fields'
+import { pushColumnSets, readProductDetails } from '@/lib/catalog/product-details'
 import { redirect } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
@@ -8,8 +9,9 @@ import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { publishProductDraft, openOrdersForProduct } from '@/lib/catalog/product-draft'
+import { alignShelvesWithStock } from '@/lib/catalog/shelf'
 import { RIBBON_TEXT_MAX, parseRibbon } from '@/lib/catalog/ribbon'
-import { generateProductSku, generateVariantSku } from '@/lib/catalog/sku'
+import { generateProductSku, generateVariantSku, typedSku } from '@/lib/catalog/sku'
 import { productsWriteError } from '@/lib/catalog/product-action-auth'
 import {
   DRAFT_NAME_PLACEHOLDER,
@@ -30,10 +32,12 @@ import {
   variantSkuCollisionMsg,
 } from '@/lib/catalog/product-validation'
 import { round2 } from '@/lib/catalog/gst'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { storePriceMsg } from '@/lib/catalog/store-price-msg'
 import { optionDeliveryColumns } from '@/lib/shipping/option-delivery'
 import { normalizeDigitalProduct } from '@/lib/catalog/digital-units'
 import { normalizeSubscriptionPrice, normalizeSubscriptionPrices } from '@/lib/subscriptions/sellable'
-import { cycleLimitsError, normalizeCycleCount } from '@/lib/subscriptions/intervals'
+import { cycleLimitsError } from '@/lib/subscriptions/intervals'
 import {
   applyDraftSubVariantPrices,
   applyLiveSubVariantPrices,
@@ -124,6 +128,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
   const denied = await productsWriteError()
   if (denied) return { error: denied }
   const t = await getTranslations('admin.commerce')
+  const region = await getStoreRegion()
 
   const intent = formData.get('intent') as string | null
   const isPublish = intent === 'publish'
@@ -162,7 +167,8 @@ export async function updateProduct(productId: string, formData: FormData): Prom
   const costPrice = money(formData.get('cost_price')) ?? 0
   const supplierId = ((formData.get('supplier_id') as string) || '').trim() || null
   const discountPct = money(formData.get('discount_pct')) ?? 0
-  const gstRaw = (formData.get('gst_percentage') as string) || '18'
+  // No GST outside India: the rate is 0 whatever the form sends, as the database's price_as_entered() keeps it.
+  const gstRaw = region.isIndia ? (formData.get('gst_percentage') as string) || '18' : '0'
   const gstPercentage = parseFloat(gstRaw)
   const hsnCode = (formData.get('hsn_code') as string) || null
   const mpn = (formData.get('mpn') as string) || null
@@ -241,8 +247,8 @@ export async function updateProduct(productId: string, formData: FormData): Prom
             cost: formData.get('cost_price') as string,
             discountPct: formData.get('discount_pct') as string,
           },
-      { requirePrice: isPublish && !hasVariants }
-    ).map(m => msgText(t, m))
+      { requirePrice: isPublish && !hasVariants, currency: region.currency }
+    ).flatMap(m => storePriceMsg(m, region)).map(m => msgText(t, m))
   )
   if (hasVariants) {
     // A variant whose prices still equal the live row is not re-judged against its MRP:
@@ -266,8 +272,8 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         ...priceMsgs(
           productScope.variant(v.variant_name),
           { price: v.price, mrp: v.mrp, priceExGst: v.price_ex_gst, mrpExGst: v.mrp_ex_gst, cost: v.cost_price },
-          { requirePrice: isPublish && !subsOn, skipMrpCheck: samePrices(v, liveVariantPrices.get(v.id)) }
-        ).map(m => msgText(t, m))
+          { requirePrice: isPublish && !subsOn, skipMrpCheck: samePrices(v, liveVariantPrices.get(v.id)), currency: region.currency }
+        ).flatMap(m => storePriceMsg(m, region)).map(m => msgText(t, m))
       )
     }
   }
@@ -324,85 +330,16 @@ export async function updateProduct(productId: string, formData: FormData): Prom
 
   const skuFromForm = ((formData.get('sku') as string) || '').trim().toUpperCase() || null
 
-  // Extra fields collected for draft fields JSONB (mirrors all SET clauses below)
-  const extraDeliveryDays = intOrNull(formData.get('extra_delivery_days')) ?? 0
-  const barcode = (formData.get('barcode') as string) || null
-  const isbn = (formData.get('isbn') as string) || null
-  const asin = (formData.get('asin') as string) || null
-  const brandPartNumber = (formData.get('brand_part_number') as string) || null
-  const countryOfOrigin = ((formData.get('country_of_origin') as string) || '').slice(0, 2).toUpperCase() || null
-  const shelfLifeDays = intOrNull(formData.get('shelf_life_days'))
-  const grade = (formData.get('grade') as string) || null
-  const color = (formData.get('color') as string) || null
-  const colorHex = (formData.get('color_hex') as string) || null
-  const volumeMl = floatOrNull(formData.get('volume_ml'))
-  const netWeightGrams = intOrNull(formData.get('net_weight_grams'))
-  const fragile = formData.get('fragile') === 'true'
-  const hazardous = formData.get('hazardous') === 'true'
-  const flammable = formData.get('flammable') === 'true'
-  const perishable = !isDigitalProduct && formData.get('perishable') === 'true'
-  const serialized = !isDigitalProduct && formData.get('serialized') === 'true'
-  const certifications = (formData.get('certifications') as string)
-    ? (formData.get('certifications') as string)
-        .split(',')
-        .map(s => s.trim())
-        .filter(Boolean)
-    : null
-  const complianceStandard = (formData.get('compliance_standard') as string) || null
-  const safetyRating = (formData.get('safety_rating') as string) || null
-  const warrantyMonths = intOrNull(formData.get('warranty_months'))
-  const warrantyType = (formData.get('warranty_type') as string) || null
-  const condition = (formData.get('condition') as string) || 'new'
-  const isCodAllowed = formData.get('is_cod_allowed') !== 'false'
-  const launchDate = (formData.get('launch_date') as string) || null
-  const discontinueDate = (formData.get('discontinue_date') as string) || null
-  const sortOrderVal = intOrNull(formData.get('sort_order')) ?? 0
-  const handlingDays = intOrNull(formData.get('handling_days')) ?? 1
-  const shippingClass = (formData.get('shipping_class') as string) || 'standard'
-  const isOversized = formData.get('is_oversized') === 'true'
-  const isDigital = formData.get('is_digital') === 'true'
-  const licenseType = (formData.get('license_type') as string) || null
-  const fileFormat = (formData.get('file_format') as string) || null
-  const platformCompatibility = (formData.get('platform_compatibility') as string)
-    ? (formData.get('platform_compatibility') as string)
-        .split(',')
-        .map(s => s.trim())
-        .filter(Boolean)
-    : null
-  const isSubscription = formData.get('is_subscription') === 'true'
-  const subscriptionIntervals = (formData.get('subscription_intervals') as string)
-    ? (formData.get('subscription_intervals') as string)
-        .split(',')
-        .map(s => s.trim())
-        .filter(Boolean)
-    : []
-  const subscriptionInterval = subscriptionIntervals[0] ?? null
-  const subscriptionPrice = hasVariants ? null : normalizeSubscriptionPrice(formData.get('subscription_price'))
-  const subscriptionPrices = hasVariants ? {} : normalizeSubscriptionPrices(formData.get('subscription_prices'))
+  // The detail columns, read as createProduct reads them.
+  const details = readProductDetails(k => formData.get(k), { isDigital: isDigitalProduct, hasVariants, specifications })
+  const { perishable, serialized, is_digital: isDigital } = details.columns
   const subVariantPrices = hasVariants
     ? parseSubVariantPriceEntries(formData.get('sub_variant_subscription_prices'))
     : []
-  const subscriptionTotalCycles = normalizeCycleCount(formData.get('subscription_total_cycles'))
-  const subscriptionMinCycles = normalizeCycleCount(formData.get('subscription_min_cycles'))
-  const cyclesError = isSubscription ? cycleLimitsError(subscriptionTotalCycles, subscriptionMinCycles) : null
-  if (cyclesError) return { error: cyclesError }
-  const isBundle = formData.get('is_bundle') === 'true'
-  const metaTitle = (formData.get('meta_title') as string) || null
-  const metaDescription = (formData.get('meta_description') as string) || null
-  const isSearchable = formData.get('is_searchable') !== 'false'
-  const inventorySync = !isDigitalProduct && formData.get('inventory_sync') === 'true'
-  const lowStockThreshold = floatOrNull(formData.get('low_stock_threshold'))
-  const taxClass = (formData.get('tax_class') as string) || 'standard'
-  const inclusiveTax = formData.get('inclusive_tax') === 'true'
-  const ageMin = intOrNull(formData.get('age_min'))
-  const ageMax = intOrNull(formData.get('age_max'))
-  const targetGender = (formData.get('target_gender') as string) || null
-  const targetAudience = (formData.get('target_audience') as string)
-    ? (formData.get('target_audience') as string)
-        .split(',')
-        .map(s => s.trim())
-        .filter(Boolean)
+  const cyclesError = details.columns.is_subscription
+    ? cycleLimitsError(details.columns.subscription_total_cycles, details.columns.subscription_min_cycles)
     : null
+  if (cyclesError) return { error: cyclesError }
 
   // Plain-field columns (Legal Metrology, usage, …): only the ones the form posted.
   const extraFields = normalizeExtraFields(k => (formData.has(k) ? formData.get(k) : undefined))
@@ -468,7 +405,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
     if (hasDraft) {
       const draftVariants = rawVariants
         ? activeVariants.map((v: any) => ({
-            ...roundMoneyFields(v),
+            ...roundMoneyFields(v, undefined, region.currency),
             sku:
               String(v.sku || '').trim() ||
               (String(v.variant_name ?? '').trim() ? generateVariantSku(productSku, String(v.variant_name)) : ''),
@@ -526,60 +463,9 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         sku: productSku,
         mpn: hasVariants ? null : mpn,
         gtin: hasVariants ? null : gtin,
-        extra_delivery_days: extraDeliveryDays,
-        barcode,
-        isbn,
-        asin,
-        brand_part_number: brandPartNumber,
-        country_of_origin: countryOfOrigin,
-        shelf_life_days: shelfLifeDays,
-        grade,
-        specifications,
-        color,
-        color_hex: colorHex,
-        volume_ml: volumeMl,
-        net_weight_grams: netWeightGrams,
-        fragile,
-        hazardous,
-        flammable,
-        perishable,
-        serialized,
-        certifications,
-        compliance_standard: complianceStandard,
-        safety_rating: safetyRating,
-        warranty_months: warrantyMonths,
-        warranty_type: warrantyType,
-        condition,
-        is_cod_allowed: isCodAllowed,
-        launch_date: launchDate,
-        discontinue_date: discontinueDate,
-        sort_order: sortOrderVal,
-        handling_days: handlingDays,
-        shipping_class: shippingClass,
-        is_oversized: isOversized,
-        is_digital: isDigital,
-        license_type: licenseType,
-        file_format: fileFormat,
-        platform_compatibility: platformCompatibility,
-        is_subscription: isSubscription,
-        subscription_intervals: subscriptionIntervals,
-        subscription_interval: subscriptionInterval,
-        subscription_price: subscriptionPrice,
-        subscription_prices: subscriptionPrices,
-        subscription_total_cycles: subscriptionTotalCycles,
-        subscription_min_cycles: subscriptionMinCycles,
-        is_bundle: isBundle,
-        meta_title: metaTitle,
-        meta_description: metaDescription,
-        is_searchable: isSearchable,
-        tax_class: taxClass,
-        inclusive_tax: inclusiveTax,
-        age_min: ageMin,
-        age_max: ageMax,
-        target_gender: targetGender,
-        target_audience: targetAudience,
-        inventory_sync: inventorySync,
-        low_stock_threshold: lowStockThreshold,
+        ...details.columns,
+        ...details.stock,
+        ...details.channel,
         ...extraFields,
         ...ribbon?.value,
         _faqs: formData.get('_faqs') ?? undefined,
@@ -634,18 +520,27 @@ export async function updateProduct(productId: string, formData: FormData): Prom
     }
 
     // No edit-draft: a create-draft (is_draft = true) edited in place, or a stale live form publishing.
-    const persistedNames = activeVariants
-      .filter(v => String(v.variant_name ?? '').trim())
-      .map(v => String(v.variant_name))
+    const namedVariants = activeVariants.filter(v => String(v.variant_name ?? '').trim())
+    const before = new Map(
+      (hasVariants
+        ? await queryMany<{ id: string; sku: string | null; variant_name: string | null }>('SELECT id, sku, variant_name FROM product_variants WHERE product_id = $1', [productId])
+        : []
+      ).map(v => [v.id, v])
+    )
+    const typedVariantSku = (v: any) => typedSku(v.sku, { parentSku: live.sku, names: [before.get(v.id)?.variant_name, v.variant_name] })
+    const variantSkuFor = (v: any) => typedVariantSku(v) || generateVariantSku(productSku, String(v.variant_name))
     if (hasVariants) {
-      const collision = variantSkuCollisionMsg(persistedNames, n => generateVariantSku(productSku, n))
+      const collision = variantSkuCollisionMsg(
+        namedVariants.map(v => ({ name: String(v.variant_name), sku: typedVariantSku(v) })),
+        n => generateVariantSku(productSku, n)
+      )
       if (collision) return { error: msgText(t, collision) }
     }
     const conflict = await skuConflictMsg(
       { query },
       {
         productSku,
-        variantSkus: hasVariants ? persistedNames.map(n => generateVariantSku(productSku, n)) : [],
+        variantSkus: hasVariants ? namedVariants.map(variantSkuFor) : [],
         productId,
       }
     )
@@ -749,95 +644,8 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         )
         params.push(mpn, gtin)
       }
-      setClauses.push(`extra_delivery_days = $${params.length + 1}`)
-      params.push(extraDeliveryDays)
-      setClauses.push(
-        `barcode = $${params.length + 1}`,
-        `isbn = $${params.length + 2}`,
-        `asin = $${params.length + 3}`,
-        `brand_part_number = $${params.length + 4}`,
-        `country_of_origin = $${params.length + 5}`,
-        `shelf_life_days = $${params.length + 6}`
-      )
-      params.push(barcode, isbn, asin, brandPartNumber, countryOfOrigin, shelfLifeDays)
-      setClauses.push(`grade = $${params.length + 1}`, `specifications = $${params.length + 2}`)
-      params.push(grade, specifications)
-      setClauses.push(
-        `color = $${params.length + 1}`,
-        `color_hex = $${params.length + 2}`,
-        `volume_ml = $${params.length + 3}`,
-        `net_weight_grams = $${params.length + 4}`,
-        `fragile = $${params.length + 5}`,
-        `hazardous = $${params.length + 6}`,
-        `flammable = $${params.length + 7}`,
-        `perishable = $${params.length + 8}`,
-        `serialized = $${params.length + 9}`
-      )
-      params.push(color, colorHex, volumeMl, netWeightGrams, fragile, hazardous, flammable, perishable, serialized)
-      setClauses.push(
-        `certifications = $${params.length + 1}`,
-        `compliance_standard = $${params.length + 2}`,
-        `safety_rating = $${params.length + 3}`,
-        `warranty_months = $${params.length + 4}`,
-        `warranty_type = $${params.length + 5}`
-      )
-      params.push(certifications, complianceStandard, safetyRating, warrantyMonths, warrantyType)
-      setClauses.push(
-        `condition = $${params.length + 1}`,
-        `is_cod_allowed = $${params.length + 2}`,
-        `launch_date = $${params.length + 3}`,
-        `discontinue_date = $${params.length + 4}`,
-        `sort_order = $${params.length + 5}`
-      )
-      params.push(condition, isCodAllowed, launchDate, discontinueDate, sortOrderVal)
-      setClauses.push(
-        `handling_days = $${params.length + 1}`,
-        `shipping_class = $${params.length + 2}`,
-        `is_oversized = $${params.length + 3}`
-      )
-      params.push(handlingDays, shippingClass, isOversized)
-      setClauses.push(
-        `is_digital = $${params.length + 1}`,
-        `license_type = $${params.length + 2}`,
-        `file_format = $${params.length + 3}`,
-        `platform_compatibility = $${params.length + 4}`
-      )
-      params.push(isDigital, licenseType, fileFormat, platformCompatibility)
-      setClauses.push(
-        `is_subscription = $${params.length + 1}`,
-        `subscription_intervals = $${params.length + 2}`,
-        `subscription_interval = $${params.length + 3}`,
-        `subscription_price = $${params.length + 4}`,
-        `subscription_total_cycles = $${params.length + 5}`,
-        `subscription_min_cycles = $${params.length + 6}`,
-        `subscription_prices = $${params.length + 7}::jsonb`
-      )
-      params.push(
-        isSubscription,
-        subscriptionIntervals,
-        subscriptionInterval,
-        subscriptionPrice,
-        subscriptionTotalCycles,
-        subscriptionMinCycles,
-        JSON.stringify(subscriptionPrices)
-      )
-      setClauses.push(`is_bundle = $${params.length + 1}`)
-      params.push(isBundle)
-      setClauses.push(
-        `meta_title = $${params.length + 1}`,
-        `meta_description = $${params.length + 2}`,
-        `is_searchable = $${params.length + 3}`
-      )
-      params.push(metaTitle, metaDescription, isSearchable)
-      setClauses.push(`tax_class = $${params.length + 1}`, `inclusive_tax = $${params.length + 2}`)
-      params.push(taxClass, inclusiveTax)
-      setClauses.push(
-        `age_min = $${params.length + 1}`,
-        `age_max = $${params.length + 2}`,
-        `target_gender = $${params.length + 3}`,
-        `target_audience = $${params.length + 4}`
-      )
-      params.push(ageMin, ageMax, targetGender, targetAudience)
+      pushColumnSets(setClauses, params, details.columns)
+      pushColumnSets(setClauses, params, details.channel)
 
       // Create-draft edited in place: Publish clears is_draft (and is_active = true above); a draft
       // save keeps it a draft and inactive.
@@ -919,29 +727,8 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         } else {
           await query('UPDATE products SET inventory_quantity = $1 WHERE id = $2', [converted, productId])
         }
-
-        // Keep shelf_stock rows — update total quantity across locations to match converted qty
-        const shelfRows = await queryOne<{ cnt: string }>(
-          `SELECT COUNT(*)::text AS cnt FROM shelf_stock WHERE product_id = $1`,
-          [productId]
-        )
-        const shelfCount = parseInt(shelfRows?.cnt ?? '0') || 0
-        if (shelfCount === 1) {
-          await query(`UPDATE shelf_stock SET quantity = $1, updated_at = now() WHERE product_id = $2`, [
-            converted,
-            productId,
-          ])
-        } else if (shelfCount > 1) {
-          // Distribute proportionally; zero out if converted is 0
-          await query(
-            `UPDATE shelf_stock SET quantity = CASE WHEN $1::numeric = 0 THEN 0
-             ELSE ROUND(quantity / NULLIF((SELECT SUM(quantity) FROM shelf_stock WHERE product_id = $2), 0) * $1::numeric, 4)
-           END, updated_at = now() WHERE product_id = $2`,
-            [converted, productId]
-          )
-        }
       }
-      // If serialized was toggled OFF, count in-stock serials → set as inventory_quantity, clean up serials + batches + shelf_stock
+      // If serialized was toggled OFF, count in-stock serials → set as inventory_quantity, clean up serials + batches
       if (prevRow?.serialized && !serialized) {
         // Capture per-grain counts BEFORE deleting the serials (order matters:
         // deleting first would leave nothing to count and strand the stock).
@@ -967,25 +754,6 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         // Only delete batches if NOT still perishable (perishable cleanup above handles that case)
         if (!perishable) {
           await query('DELETE FROM product_batches WHERE product_id = $1', [productId])
-          // Keep shelf_stock — update qty to match converted count
-          const shelfRows = await queryOne<{ cnt: string }>(
-            `SELECT COUNT(*)::text AS cnt FROM shelf_stock WHERE product_id = $1`,
-            [productId]
-          )
-          const shelfCount = parseInt(shelfRows?.cnt ?? '0') || 0
-          if (shelfCount === 1) {
-            await query(`UPDATE shelf_stock SET quantity = $1, updated_at = now() WHERE product_id = $2`, [
-              converted,
-              productId,
-            ])
-          } else if (shelfCount > 1) {
-            await query(
-              `UPDATE shelf_stock SET quantity = CASE WHEN $1::numeric = 0 THEN 0
-               ELSE ROUND(quantity / NULLIF((SELECT SUM(quantity) FROM shelf_stock WHERE product_id = $2), 0) * $1::numeric, 4)
-             END, updated_at = now() WHERE product_id = $2`,
-              [converted, productId]
-            )
-          }
         }
 
         // Write the converted stock back at the CORRECT grain so it shows in inventory.
@@ -1024,6 +792,10 @@ export async function updateProduct(productId: string, formData: FormData): Prom
           await query(`UPDATE products SET inventory_quantity = $1 WHERE id = $2`, [converted, productId])
         }
       }
+
+      // The bins stay: they follow the stock written back above.
+      if ((prevRow?.perishable && !perishable) || (prevRow?.serialized && !serialized && !perishable))
+        await alignShelvesWithStock(client, productId)
 
       // Runs after the tracking toggle-OFF cleanup above so nothing re-adds stock.
       if (isDigital) await normalizeDigitalProduct({ query }, productId)
@@ -1184,7 +956,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
               await query('DELETE FROM product_variants WHERE id = $1 AND product_id = $2', [variant.id, productId])
             } else if (isPersisted && !variant._isDeleted) {
               if (!String(variant.variant_name ?? '').trim()) continue
-              const variantSku = generateVariantSku(productSku, variant.variant_name)
+              const variantSku = variantSkuFor(variant)
               await query(
                 `UPDATE product_variants SET sku = $1, variant_name = $2, price = $3, mrp = $4, mrp_ex_gst = $5, price_ex_gst = $6, stock_status = $7, mpn = $8, gtin = $9, pricing_type = $10, unit = $11, numeric_value = $12, weight_grams = $13, package_type = $14, length_cm = $15, breadth_cm = $16, height_cm = $17, sub_variant_type = $18, variant_type = $19, discount_pct = $20,
                  gtin_source = CASE WHEN gtin IS DISTINCT FROM $9::varchar THEN CASE WHEN $9::varchar IS NULL THEN NULL ELSE 'manual' END ELSE gtin_source END,
@@ -1232,13 +1004,14 @@ export async function updateProduct(productId: string, formData: FormData): Prom
                   optionDeliveryColumns(variant)?.charge ?? null,
                 ]
               )
-              const subVariants = await queryMany<{ id: string; sub_variant_name: string }>(
-                'SELECT id, sub_variant_name FROM product_sub_variants WHERE variant_id = $1',
+              const subVariants = await queryMany<{ id: string; sub_variant_name: string; sku: string | null }>(
+                'SELECT id, sub_variant_name, sku FROM product_sub_variants WHERE variant_id = $1',
                 [variant.id]
               )
               for (const sv of subVariants || []) {
                 if (!sv.sub_variant_name) continue
-                const newSubSku = generateVariantSku(variantSku, sv.sub_variant_name)
+                const newSubSku =
+                  typedSku(sv.sku, { parentSku: before.get(variant.id)?.sku, names: [sv.sub_variant_name] }) || generateVariantSku(variantSku, sv.sub_variant_name)
                 await query('UPDATE product_sub_variants SET sku = $1, discount_pct = $2 WHERE id = $3', [
                   newSubSku,
                   discountPct,
@@ -1247,7 +1020,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
               }
             } else if (!isPersisted && !variant._isDeleted) {
               if (!variant.variant_name) continue
-              const variantSku = generateVariantSku(productSku, variant.variant_name)
+              const variantSku = variantSkuFor(variant)
               await query(
                 `INSERT INTO product_variants (product_id, sku, variant_name, price, mrp, mrp_ex_gst, price_ex_gst, stock_status, mpn, gtin, pricing_type, unit, numeric_value, weight_grams, package_type, length_cm, breadth_cm, height_cm, sub_variant_type, variant_type, discount_pct, asin, asin_match, isbn, is_active, subscription_price, subscription_prices, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge)
                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22::text, CASE WHEN $22::text IS NOT NULL THEN 'manual' ELSE NULL END, $23, true, $24, $25::jsonb, CASE WHEN $10::varchar IS NOT NULL THEN 'manual' END, CASE WHEN $10::varchar IS NOT NULL THEN NOW() END, $26, $27)`,

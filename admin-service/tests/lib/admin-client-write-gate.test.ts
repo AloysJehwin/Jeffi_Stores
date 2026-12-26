@@ -46,6 +46,16 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'admin-service/src/app/(admin)/admin/tasks/_components/dashboard/DashboardClient.tsx',
   'admin-service/src/app/(admin)/admin/tasks/_components/settings/NotificationSettings.tsx',
   'admin-service/src/app/(admin)/admin/tasks/_components/issue/WatchersReminders.tsx',
+  // An enquiry's answer by WhatsApp or mail and its reminder: EnquiryAsk and EnquiryWork open them only with
+  // useCanWrite('whatsapp' | 'mailer' | 'tasks') beside enquiries; TextOnWhatsAppButton gates the first on an order.
+  'packages/store-core/src/components/admin/whatsapp/WhatsAppTextDialog.tsx',
+  'admin-service/src/app/(admin)/admin/enquiries/[id]/_components/MailBuyerDialog.tsx',
+  'admin-service/src/app/(admin)/admin/enquiries/[id]/_components/RemindDialog.tsx',
+  // The sites enquiries come from: SourcesClient hands both its useCanWrite('enquiries').
+  'admin-service/src/app/(admin)/admin/enquiries/sources/_components/NotifyCard.tsx',
+  'admin-service/src/app/(admin)/admin/enquiries/sources/_components/SourceCard.tsx',
+  // The shipping bill of an export: the order page hands it its own orders:write.
+  'admin-service/src/app/(admin)/admin/orders/[id]/_components/ExportPapers.tsx',
   // Platform control plane: gated by host + isPlatformAdmin, not a tenant scope.
   'controller-service/src/components/admin/ecom/tabs/KycActionButtons.tsx',
   // Approve or reject one licence in the KYC tab: its review route checks isPlatformAdmin.
@@ -129,6 +139,9 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   // Shared modal committed via a parent-owned onConfirm — the gate sits on each caller's
   // open control (cash-sale, quotations, invoices, order status), not the modal.
   'packages/store-core/src/components/admin/BatchPickerModal.tsx',
+  // Approve and Reject carry the scope the payments route names: financial:write, or orders:write in a store abroad whose
+  // plan has no Finance (lib/payments/bank-transfer/access.ts). The route checks it again.
+  'admin-service/src/app/(admin)/admin/financial/upi/BankProofReview.tsx',
   // UPI QR dialog: opened only by an already-gated create (invoice, quotation convert, cash sale); its cancel and
   // new-QR calls act on that intent and the routes re-check the kind's :write scope (QR_INTENT_SCOPE).
   'packages/store-core/src/components/admin/payments/QrPaymentDialog.tsx',
@@ -180,6 +193,12 @@ const ALLOWED_WITHOUT_CLIENT_GATE = new Set([
   'controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/CampaignBuilder.tsx',
   'controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/ConnectionPanel.tsx',
   'controller-service/src/app/(controller)/controller/marketing/meta-ads/_components/ReportViews.tsx',
+  // Finance > Receivables: opens only from the row's "Mark paid", which ReceivablesTab shows with useCanWrite('orders:write').
+  'admin-service/src/app/(admin)/admin/financial/_components/MarkPaidDialog.tsx',
+  // Pieces of a marketplace return: opens only from the returns list's check actions, hidden without useCanWrite(`${channel}_orders`).
+  'packages/store-core/src/components/admin/marketplace/ReturnPiecesCheck.tsx',
+  // eBay's categories in the connect panel, which passes canWrite from useCanWrite(channel).
+  'packages/store-core/src/components/admin/marketplace/EbayCategories.tsx',
   // Promote dialog: opens only from PostGroup's button, shown with useCanWrite('social') and 'meta_ads_campaigns'; the route checks both.
   'packages/store-core/src/components/admin/social/PromoteDialog.tsx',
 ])

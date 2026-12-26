@@ -6,6 +6,8 @@ import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { controlPlanePool, getOwnerTenants, type TenantRow } from '@/lib/tenant-registry'
 import { getOwnedShowcase } from '@/lib/showcase/store'
 import { getWalletBalance } from '@/lib/payments/wallet'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
+import { INDIA_REGION, isIndiaStore } from '@/lib/region'
 import { defaultContact } from './contact'
 import { getDomainPricing, quoteTld, tldOf, tldPrices } from './pricing'
 import { listOrders, type DomainOrder } from './orders'
@@ -65,15 +67,25 @@ export async function ownerOrderView(o: DomainOrder): Promise<OwnerOrderView> {
 
 /** Everything the owner's Domains card needs: the store's orders, or with siteId that Showcase site's. */
 export async function ownerDomainsState(tenant: TenantRow, owner: { email: string; name?: string | null }, siteId: string | null = null) {
-  const [orders, wallet, settings, kyc] = await Promise.all([
+  const [orders, wallet, settings, kyc, region] = await Promise.all([
     listOrders(tenant.id, siteId),
     getWalletBalance(tenant.id),
     getDomainPricing(),
     controlPlanePool()
-      .query(`SELECT business_name, business_type, business_address, mobile, warehouse FROM tenant_kyc WHERE tenant_id = $1`, [tenant.id])
+      .query(
+        `SELECT business_name, business_type, business_address, mobile, warehouse, address_line, address_city, address_state, address_pincode
+           FROM tenant_kyc WHERE tenant_id = $1`,
+        [tenant.id]
+      )
       .then(r => r.rows[0] ?? null)
       .catch(() => null),
+    readTenantRegion(tenant.id).catch(() => INDIA_REGION),
   ])
+  // A store abroad: its country, and the business address in parts (the pickup address keeps no parts).
+  const country = isIndiaStore(region) ? null : region.country
+  const address = kyc?.address_line
+    ? { line: kyc.address_line, city: kyc.address_city ?? '', region: kyc.address_state ?? '', postcode: kyc.address_pincode ?? '' }
+    : null
   return {
     enabled: domainPurchaseEnabled(),
     orders: await Promise.all(orders.map(ownerOrderView)),
@@ -88,6 +100,8 @@ export async function ownerDomainsState(tenant: TenantRow, owner: { email: strin
       businessType: kyc?.business_type,
       businessAddress: kyc?.business_address,
       warehouse: kyc?.warehouse,
+      ...(country ? { country, address } : {}),
     }),
+    ...(country ? { country } : {}),
   }
 }

@@ -5,6 +5,8 @@ import { cropRazorpayQr } from '@/lib/payments/upi-qr'
 import { recordPaymentDetails, routeCapturedPayment, type Store } from '@/lib/payments/capture'
 import { resolveRazorpayCreds } from '@/lib/integrations/resolve'
 import { isFlagship } from '@/lib/payments/webhook-tenant'
+import { isRazorpayCurrency } from '@/lib/payments/razorpay-currency'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { currentBrandNameAsync } from '@/lib/catalog/brand'
 import { KINDS, resultLinks } from './kinds'
@@ -60,6 +62,9 @@ export async function createQrIntent(opts: {
 }): Promise<{ intentId: string; qrImageUrl: string; amount: number; expiresAt: string }> {
   const raw = opts.payload
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new QrIntentError('payload must be an object')
+  // The amount goes to Razorpay as paise: a total in euros would be collected as that many rupees.
+  if (!isRazorpayCurrency((await getStoreRegion()).currency))
+    throw new QrIntentError('UPI QR collects rupees only; this store sells in another currency', 409)
   const v = await KINDS[opts.kind].validate(raw as Record<string, any>, opts.actor)
   if (!(v.amountPaise > 0)) throw new QrIntentError('Nothing to pay: the total is ₹0')
 

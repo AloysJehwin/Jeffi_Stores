@@ -279,7 +279,8 @@ export async function translateMessage(request: NextRequest, ctx: ChatCtx, messa
     const { lang } = parsed.data
     const row = z.string().uuid().safeParse(messageId).success ? await queryOne<{ message: string; lang: string | null; translations: Record<string, string> | null }>(`SELECT message, lang, translations FROM support_messages WHERE id = $1 AND session_id = $2`, [messageId, ctx.session.id]) : null
     if (!row) return NextResponse.json({ error: 'Message not found' }, { status: 404 })
-    const from = classifyText(row.message).lang ?? row.lang
+    // The chat's language tells a German or French message from English, which share the script.
+    const from = classifyText(row.message, ctx.session.customer_lang).lang ?? row.lang
     const cached = row.translations?.[lang]
     if (cached) return NextResponse.json({ translation: { text: cached, lang }, from })
     if (!row.message.trim()) return NextResponse.json({ error: 'Nothing to translate' }, { status: 400 })
@@ -341,7 +342,7 @@ export async function translateChatReply(request: NextRequest, ctx: ChatCtx) {
       `SELECT message FROM support_messages WHERE session_id = $1 AND sender IN ('customer', 'user') AND message <> '' ORDER BY created_at DESC LIMIT 12`,
       [ctx.session.id]
     )
-    const lang = customerLanguage(recent.map(r => r.message).reverse(), ctx.session.customer_lang)
+    const lang = customerLanguage(recent.map(r => r.message).reverse(), ctx.session.customer_lang, ctx.session.customer_lang)
     const r = await translateReply(parsed.data.text, lang)
     if (r.same) return NextResponse.json({ lang, same: true, text: parsed.data.text })
     if (!r.text) return NextResponse.json({ error: 'Could not translate the reply', lang, walletEmpty: r.walletEmpty }, { status: r.walletEmpty ? 402 : 502 })

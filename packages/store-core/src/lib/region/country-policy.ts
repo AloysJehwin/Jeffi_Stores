@@ -2,13 +2,14 @@
 // guide and the admin nav apply them with. Client-safe.
 import { countryInfo } from '@jeffi/i18n'
 import type { FeatureFlags } from '@/lib/catalog/site-controls'
+import { channelScopes, sharedRouteSpecs } from '../marketplace/channels'
 import { INDIA_REGION, type StoreRegion } from './store-region'
 
 type BooleanFlag = { [K in keyof FeatureFlags]: FeatureFlags[K] extends boolean ? K : never }[keyof FeatureFlags]
 
 // GST filings, Delhivery, the Indian marketplaces and their ads, and Razorpay subscriptions. delhivery:read stays out: it
 // also opens the store's platform wallet (/admin/wallet, /admin/pay). E-invoice and e-way bill sit under gst:*;
-// Razorpay settlements and Shiprocket have no scope of their own.
+// Razorpay settlements and Shiprocket have no scope of their own. Enquiries: IndiaMART, TradeIndia and JustDial.
 export const INDIA_ONLY_SCOPES: readonly string[] = Object.freeze([
   'gst:read', 'gst:write',
   'delhivery:write',
@@ -19,21 +20,37 @@ export const INDIA_ONLY_SCOPES: readonly string[] = Object.freeze([
   'amazon_ads:read', 'amazon_ads:write', 'flipkart_ads:read', 'flipkart_ads:write',
   'myntra_ads:read', 'myntra_ads:write', 'ajio_ads:read', 'ajio_ads:write',
   'subscriptions:read', 'subscriptions:write',
+  'enquiries:read', 'enquiries:write',
+  // Sales channels of the description offered in India only, after the first ones above.
+  ...sharedRouteSpecs()
+    .filter(c => c.countries === 'IN')
+    .flatMap(c => Object.values(channelScopes(c.id))),
 ])
 
-// Built for India first and not yet ready elsewhere: Google and Meta ads (with the Conversions API) and Merchant Center feeds.
+// Built for India first and not yet ready elsewhere. Google Ads: the admin's account form and campaign wizard still default
+// to rupees, India's clock and Indian targeting. Meta ads: budgets go out in hundredths and against India's minimum, wrong
+// for currencies Meta counts in whole units (yen, won). Merchant Center: the promotion form words a money-off title in
+// rupees. The product feed needs none of these scopes and already follows the store's country and currency. WhatsApp: the
+// inbox and its number are linked for Indian stores alone.
 export const NOT_YET_INTL_SCOPES: readonly string[] = Object.freeze([
   'google_ads:read', 'google_ads:write', 'google_ads_campaigns:write',
   'meta_ads:read', 'meta_ads:write', 'meta_ads_campaigns:write',
   'merchant_sync:read', 'merchant_sync:write', 'merchant_sync:settings_write',
+  'whatsapp:read', 'whatsapp:write',
 ])
 
 // Site Controls switches that read false outside India: Indian payment rails, GST, Delhivery AWBs, Razorpay
-// subscriptions, and platform SMS and WhatsApp (the admin assistant's included), which reach Indian numbers only.
+// subscriptions, and platform SMS and WhatsApp (the admin assistant's included), which reach Indian numbers only (a
+// number bound to a store abroad shows in `reach` instead). Digital products are unlocked by an online payment: abroad,
+// the store's own Stripe or PayPal account (ONLINE_PAYMENT_FLAGS).
 export const INDIA_ONLY_FLAGS: readonly string[] = Object.freeze([
   'razorpayEnabled', 'upiEnabled', 'codEnabled', 'bankTransferEnabled', 'razorpayBankTransferEnabled',
   'gstEnabled', 'autoAwbEnabled', 'subscriptionsEnabled', 'smsEnabled', 'whatsappEnabled', 'agentWhatsappEnabled',
+  'digitalProductsEnabled',
 ] satisfies BooleanFlag[])
+
+/** India-only switches a store abroad gets back once it takes an online payment (its connected Stripe or PayPal account). */
+export const ONLINE_PAYMENT_FLAGS: readonly string[] = Object.freeze(['digitalProductsEnabled'] satisfies BooleanFlag[])
 
 export const INDIA_ONLY_CARRIERS: readonly string[] = Object.freeze(['delhivery', 'shiprocket'])
 
@@ -54,10 +71,16 @@ export function regionMaskedScopes(region: Pick<StoreRegion, 'country'>): Readon
   return isIndiaStore(region) ? NO_SCOPES : MASKED_SCOPES
 }
 
-/** Outside India the India-only switches read false, whatever site_settings says. India gets its flags back untouched. */
-export function maskIndiaOnlyFlags(flags: FeatureFlags, region: Pick<StoreRegion, 'country'>): FeatureFlags {
+/**
+ * Outside India the India-only switches read false, whatever site_settings says; with an online payment (`onlinePayment`)
+ * the ONLINE_PAYMENT_FLAGS keep their saved value. India gets its flags back untouched.
+ */
+export function maskIndiaOnlyFlags(flags: FeatureFlags, region: Pick<StoreRegion, 'country'>, opts: { onlinePayment?: boolean } = {}): FeatureFlags {
   if (isIndiaStore(region)) return flags
   const masked = { ...flags }
-  for (const key of INDIA_ONLY_FLAGS as readonly BooleanFlag[]) masked[key] = false
+  for (const key of INDIA_ONLY_FLAGS as readonly BooleanFlag[]) {
+    if (opts.onlinePayment && ONLINE_PAYMENT_FLAGS.includes(key)) continue
+    masked[key] = false
+  }
   return masked
 }

@@ -1,17 +1,26 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
-import { formatMoney, formatNumber } from '@jeffi/i18n'
+import { useLocale, useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY, ltrText } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import MobileCheckoutBar from '@/components/visitor/cart/MobileCheckoutBar'
-import { pickUnitPrice } from '@/lib/catalog/pricing'
+import { cartLineUnitPrice } from '@/lib/orders/cart-line-price'
+import { roundStoreLine } from '@/lib/orders/store-money'
+import { isEuropeanStore } from '@/lib/legals/europe'
 import { PaymentSections, UpiManualDialog } from '@/components/payments'
+import StripePayRow from '@/components/shared/StripePayRow'
+import PaypalPayRow, { PaypalDeclined } from '@/components/shared/PaypalPayRow'
+import { isHosted } from '@/components/shared/hosted-pay'
 import type { CheckoutParts } from './context'
 import { badgeColumns } from './TrustBadges'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
 import PriorPriceNote from '@/components/shared/PriorPrice'
+import { TaxRows } from '@/components/shared/CheckoutTax'
 import { shownPrior } from '@/lib/catalog/prior-price-shared'
 import { LineDeliveryNote, OptionChargeNote } from '@/components/shared/DeliverySpeed'
 
@@ -54,6 +63,8 @@ export function CheckoutError({ c }: P) {
 export function OrderItemsList({ c }: P) {
   const { isBuyNow, buyNowItem, cartItems, gstEnabled } = c
   const t = useTranslations('checkout')
+  const fmt = useStoreFormatters()
+  const currency = useStoreConfig().region?.currency ?? DEFAULT_CURRENCY
   return (
     <div className="space-y-4">
       {isBuyNow && buyNowItem ? (
@@ -95,12 +106,12 @@ export function OrderItemsList({ c }: P) {
             <div className="flex flex-wrap gap-1 mt-1">
               {buyNowItem.variantName && (
                 <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
-                  {buyNowItem.variantName}
+                  <bdi>{buyNowItem.variantName}</bdi>
                 </span>
               )}
               {buyNowItem.subVariantName && (
                 <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
-                  {buyNowItem.subVariantName}
+                  <bdi>{buyNowItem.subVariantName}</bdi>
                 </span>
               )}
             </div>
@@ -111,7 +122,7 @@ export function OrderItemsList({ c }: P) {
                 (buyNowItem.buyMode && buyNowItem.buyMode !== 'unit') ||
                 !!(buyNowItem.buyUnit && buyNowItem.buyUnit !== 'unit')
               const effectiveBuyNowQty = isBuyNowFractional ? buyNowItem.qty : Math.round(buyNowItem.qty)
-              const buyNowTotal = buyNowItem.price * effectiveBuyNowQty
+              const buyNowTotal = roundStoreLine(buyNowItem.price * effectiveBuyNowQty, currency)
               const displayUnit =
                 buyNowItem.buyUnit && buyNowItem.buyUnit !== 'unit'
                   ? buyNowItem.buyUnit
@@ -120,9 +131,9 @@ export function OrderItemsList({ c }: P) {
                     : null
               return (
                 <>
-                <div className="flex items-center justify-between mt-2">
+                <div className="flex items-center justify-between gap-3 mt-2">
                   <p className="text-sm text-foreground-secondary">
-                    {formatMoney(buyNowItem.price)}{' '}
+                    {fmt.money(buyNowItem.price)}{' '}
                     ×{' '}
                     {isBuyNowFractional ? (
                       <>
@@ -143,7 +154,7 @@ export function OrderItemsList({ c }: P) {
                       <>
                         {' '}
                         <span className="line-through text-foreground-muted">
-                          {formatMoney(buyNowItem.mrp)}
+                          {fmt.money(buyNowItem.mrp)}
                         </span>{' '}
                         <span className="text-accent-600 dark:text-accent-400 font-semibold">
                           {t('parts.percentOff', { percent: Math.round(((buyNowItem.mrp - buyNowItem.price) / buyNowItem.mrp) * 100) })}
@@ -151,8 +162,8 @@ export function OrderItemsList({ c }: P) {
                       </>
                     )}
                   </p>
-                  <p className="text-sm font-semibold text-foreground">
-                    {formatMoney(buyNowTotal)}
+                  <p className="shrink-0 whitespace-nowrap text-sm font-semibold text-foreground">
+                    {fmt.money(buyNowTotal)}
                   </p>
                 </div>
                 {buyNowItem.mrp != null && buyNowItem.mrp > buyNowItem.price && <PriorPriceNote prior={buyNowItem.prior} />}
@@ -172,7 +183,7 @@ export function OrderItemsList({ c }: P) {
                 return (
                   <p className="text-[11px] text-foreground-muted mt-0.5">
                     {t('checkoutScreen.inclGstRate', {
-                      amount: formatNumber(gst, { style: 'currency', currency: 'INR', minimumFractionDigits: 3, maximumFractionDigits: 3 }),
+                      amount: fmt.number(gst, { style: 'currency', currency, minimumFractionDigits: 3, maximumFractionDigits: 3 }),
                       percent: buyNowItem.gstPercentage,
                     })}
                   </p>
@@ -186,22 +197,14 @@ export function OrderItemsList({ c }: P) {
             item.products.product_images?.find((img: any) => img.is_primary) ||
             item.products.product_images?.[0]
           const isFractional = item.buy_mode && item.buy_mode !== 'unit'
+          // GST off: the ex-GST price times the unit's factor, as the order charges it.
           const price = !gstEnabled
-            ? pickUnitPrice(
-                {
-                  inclusive: item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price,
-                  exGst:
-                    item.sub_variant?.price_ex_gst ??
-                    item.variant?.price_ex_gst ??
-                    item.products.price_ex_gst,
-                },
-                false
-              )
+            ? cartLineUnitPrice(item, false, currency)
             : isFractional
               ? item.price_at_addition
               : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
           const effectiveQty = isFractional ? Number(item.quantity) : Math.round(Number(item.quantity))
-          const itemTotal = price * effectiveQty
+          const itemTotal = roundStoreLine(price * effectiveQty, currency)
           const mrp = item.sub_variant?.mrp ?? item.variant?.mrp ?? item.products.mrp ?? null
           const showMrp = mrp !== null && Number(mrp) > Number(price)
           const discountPct = showMrp ? Math.round(((Number(mrp) - Number(price)) / Number(mrp)) * 100) : 0
@@ -246,19 +249,19 @@ export function OrderItemsList({ c }: P) {
                 <div className="flex flex-wrap gap-1 mt-1">
                   {item.variant && (
                     <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
-                      {item.variant.variant_name}
+                      <bdi>{item.variant.variant_name}</bdi>
                     </span>
                   )}
                   {item.sub_variant && (
                     <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
-                      {item.sub_variant.sub_variant_name}
+                      <bdi>{item.sub_variant.sub_variant_name}</bdi>
                     </span>
                   )}
                 </div>
                 <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
                 <AddonLineList addons={item.addons} />
                 <p className="text-sm text-foreground-secondary mt-1">
-                  {formatMoney(Number(price))} ×{' '}
+                  {fmt.money(Number(price))} ×{' '}
                   {isFractional ? (
                     <>
                       {Number(Number(item.quantity).toFixed(6)).toString()}
@@ -278,7 +281,7 @@ export function OrderItemsList({ c }: P) {
                     <>
                       {' '}
                       <span className="line-through text-foreground-muted">
-                        {formatMoney(Number(mrp))}
+                        {fmt.money(Number(mrp))}
                       </span>{' '}
                       <span className="text-accent-600 dark:text-accent-400 font-semibold">
                         {t('parts.percentOff', { percent: discountPct })}
@@ -288,7 +291,7 @@ export function OrderItemsList({ c }: P) {
                 </p>
                 <PriorPriceNote prior={prior} />
                 <p className="text-sm font-semibold text-foreground mt-1">
-                  {formatMoney(itemTotal)}
+                  {fmt.money(itemTotal)}
                 </p>
               </div>
             </div>
@@ -303,6 +306,8 @@ export function OrderItemsList({ c }: P) {
 export function DeliveryAddress({ c }: P) {
   const { address } = c
   const t = useTranslations('checkout')
+  const locale = useLocale()
+  const country = addressCountry(address)
   return (
     <>
       <div className="flex justify-between items-center gap-3 mb-4">
@@ -316,15 +321,24 @@ export function DeliveryAddress({ c }: P) {
       </div>
       <div className="ui-card bg-surface p-4 rounded-lg">
         <p className="font-semibold text-foreground">{address.full_name}</p>
-        <p className="text-foreground-secondary mt-2">{address.address_line1}</p>
-        {address.address_line2 && <p className="text-foreground-secondary">{address.address_line2}</p>}
+        <p className="text-foreground-secondary mt-2"><bdi>{address.address_line1}</bdi></p>
+        {address.address_line2 && <p className="text-foreground-secondary"><bdi>{address.address_line2}</bdi></p>}
         {address.landmark && (
           <p className="text-foreground-secondary text-sm">{t('parts.landmark', { landmark: address.landmark })}</p>
         )}
         <p className="text-foreground-secondary">
-          {address.city}, {address.state} {address.postal_code}
+          <bdi>
+            {country === 'IN' ? (
+              <>
+                {address.city}, {address.state} {address.postal_code}
+              </>
+            ) : (
+              localityLine(address)
+            )}
+          </bdi>
         </p>
-        {address.phone && <p className="text-foreground-secondary mt-2">{t('parts.phone', { phone: address.phone })}</p>}
+        {country !== 'IN' && <p className="text-foreground-secondary">{countryLine(address, locale)}</p>}
+        {address.phone && <p className="text-foreground-secondary mt-2">{t('parts.phone', { phone: ltrText(address.phone, locale) })}</p>}
       </div>
     </>
   )
@@ -349,12 +363,15 @@ export function OrderNotes({ c }: P) {
 
 /** The payment choices (UPI, Razorpay, COD as the store and the order allow) and why none may be possible. */
 export function PaymentMethod({ c }: P) {
-  const { finalTotal, upiEnabled, isRazorpayEnabled, codAvailable, bankAvailable, manualMethods, paymentMethod, choosePayment, noPaymentMethod, serviceable } = c
+  const { finalTotal, upiEnabled, isRazorpayEnabled, codAvailable, bankAvailable, manualMethods, paymentMethod, choosePayment, noPaymentMethod, serviceable, stripeOn, paypalOn } = c
   const t = useTranslations('checkout')
   return (
     <>
       <h2 className="ui-heading text-xl font-bold text-foreground mb-4">{t('parts.paymentMethod')}</h2>
       <div className="space-y-3">
+        {stripeOn && <StripePayRow checked={paymentMethod === 'stripe'} onSelect={() => choosePayment('stripe')} />}
+        {paypalOn && <PaypalDeclined />}
+        {paypalOn && <PaypalPayRow checked={paymentMethod === 'paypal'} onSelect={() => choosePayment('paypal')} />}
         <PaymentSections
           amountInr={finalTotal}
           upi={upiEnabled}
@@ -362,7 +379,7 @@ export function PaymentMethod({ c }: P) {
           bankTransfer={bankAvailable}
           cod={codAvailable}
           manualMethods={manualMethods}
-          value={paymentMethod}
+          value={isHosted(paymentMethod) ? null : paymentMethod}
           onChange={choosePayment}
         />
         {noPaymentMethod && (
@@ -372,7 +389,7 @@ export function PaymentMethod({ c }: P) {
         )}
         {!serviceable && (
           <p className="text-sm text-red-600 dark:text-red-400">
-            {t('checkoutScreen.notServiceable')}
+            {c.notServiceableText ?? t('checkoutScreen.notServiceable')}
           </p>
         )}
       </div>
@@ -382,8 +399,9 @@ export function PaymentMethod({ c }: P) {
 
 export function TrustStrip() {
   const t = useTranslations('checkout')
+  const europe = isEuropeanStore(useStoreConfig().region?.country)
   return (
-    <div className="ui-card mt-8 bg-surface-elevated rounded-lg border border-border-default p-4">
+    <div className="ui-card mt-8 max-md:mt-4 bg-surface-elevated rounded-lg border border-border-default p-4">
       <div className="grid gap-3" style={badgeColumns(2)}>
         <div className="flex items-center gap-3">
           <svg
@@ -420,7 +438,7 @@ export function TrustStrip() {
           </svg>
           <div>
             <p className="text-xs font-semibold text-foreground">{t('trustBadges.returns.title')}</p>
-            <p className="text-xs text-foreground-muted">{t('trustBadges.returns.text')}</p>
+            <p className="text-xs text-foreground-muted">{europe ? t('trustBadges.returns.textEurope') : t('trustBadges.returns.text')}</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -470,61 +488,71 @@ export function TrustStrip() {
 export function SummaryLines({ c }: P) {
   const { isBuyNow, cartCount, subtotal, gstEnabled, tax, couponCode, discountAmount, shippingCharge, paymentMethod, codFee, finalTotal, addonsTotal } = c
   const t = useTranslations('checkout')
+  const fmt = useStoreFormatters()
+  const abroad = useStoreConfig().region?.isIndia === false
   return (
     <div className="space-y-3 mb-6">
-      <div className="flex justify-between text-foreground-secondary">
+      <div className="flex justify-between gap-3 text-foreground-secondary">
         <span>{isBuyNow ? t('parts.subtotal') : t('parts.subtotalItems', { count: cartCount })}</span>
-        <span>
-          {formatMoney(subtotal)}
+        <span className="shrink-0 whitespace-nowrap">
+          {fmt.money(subtotal)}
         </span>
       </div>
       {!isBuyNow && gstEnabled && (
-        <div className="flex justify-between text-foreground-muted text-sm">
+        <div className="flex justify-between gap-3 text-foreground-muted text-sm">
           <span>{t('parts.inclGst')}</span>
-          <span>
-            {formatMoney(tax)}
+          <span className="shrink-0 whitespace-nowrap">
+            {fmt.money(tax)}
           </span>
         </div>
       )}
       {couponCode && discountAmount > 0 && (
-        <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
+        <div className="flex justify-between gap-3 text-green-600 dark:text-green-400 text-sm font-medium">
           <span>{t('parts.couponLine', { code: couponCode })}</span>
-          <span>
-            −{formatMoney(discountAmount)}
+          <span className="shrink-0 whitespace-nowrap">
+            −{fmt.money(discountAmount)}
           </span>
         </div>
       )}
       {addonsTotal > 0 && (
-        <div className="flex justify-between text-foreground-secondary text-sm">
+        <div className="flex justify-between gap-3 text-foreground-secondary text-sm">
           <span>{t('addons.summary')}</span>
-          <span>{formatMoney(addonsTotal)}</span>
+          <span className="shrink-0 whitespace-nowrap">{fmt.money(addonsTotal)}</span>
         </div>
       )}
       {shippingCharge != null && (
-        <div className="flex justify-between text-foreground-secondary text-sm">
+        <div className="flex justify-between gap-3 text-foreground-secondary text-sm">
           <span>{t('parts.delivery')}</span>
-          <span>
-            {shippingCharge === 0 ? t('parts.free') : formatMoney(shippingCharge)}
+          <span className="shrink-0 whitespace-nowrap">
+            {shippingCharge === 0 ? t('parts.free') : fmt.money(shippingCharge)}
           </span>
         </div>
       )}
       {!!shippingCharge && <OptionChargeNote amount={c.optionCharge} className="-mt-2 text-xs text-foreground-muted" />}
       {paymentMethod === 'cod' && codFee > 0 && (
-        <div className="flex justify-between text-foreground-secondary text-sm">
+        <div className="flex justify-between gap-3 text-foreground-secondary text-sm">
           <span>{t('parts.codFee')}</span>
-          <span>
-            {formatMoney(codFee)}
+          <span className="shrink-0 whitespace-nowrap">
+            {fmt.money(codFee)}
           </span>
         </div>
       )}
+      {c.dutyNotice && (
+        <div className="rounded-lg border border-border-default px-3 py-2 text-xs text-foreground-secondary">
+          <p className="font-medium text-foreground">{t('zones.dutyTitle')}</p>
+          <p className="mt-0.5">{t('zones.dutyBody')}</p>
+        </div>
+      )}
+      <TaxRows tax={c.storeTax ?? null} place="above" />
       <div className="border-t border-border-default pt-3">
-        <div className="flex justify-between text-lg font-bold text-foreground">
+        <div className="flex justify-between gap-3 text-lg font-bold text-foreground">
           <span>{t('parts.total')}</span>
-          <span>
-            {formatMoney(finalTotal)}
+          <span className="shrink-0 whitespace-nowrap">
+            {fmt.money(finalTotal)}
           </span>
         </div>
-        <p className="text-xs text-foreground-muted mt-1">{t('parts.allTaxes')}</p>
+        <TaxRows tax={c.storeTax ?? null} place="below" />
+        {!abroad && <p className="text-xs text-foreground-muted mt-1">{t('parts.allTaxes')}</p>}
       </div>
     </div>
   )
@@ -561,30 +589,37 @@ export function StoreContact({ c }: P) {
   )
 }
 
+/** In Europe the button that places the order must say it costs money, whatever the method (§ 312j (3) BGB). */
+const useOrderAndPay = () => isEuropeanStore(useStoreConfig().region?.country)
+
 /** The place-order / pay button, or the notice when no payment method is available. */
 export function PlaceOrderButton({ c }: P) {
-  const { noPaymentMethod, submitDisabled, isSubmitting, isOnlinePay, finalTotal, paymentMethod } = c
+  const { noPaymentMethod, hasDigital, submitDisabled, isSubmitting, isOnlinePay, finalTotal, paymentMethod } = c
+  const orderAndPay = useOrderAndPay()
   const t = useTranslations('checkout')
+  const fmt = useStoreFormatters()
   return (
     noPaymentMethod ? (
       <div className="ui-card bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg">
-        {t('checkoutScreen.cannotAccept')}
+        {t(hasDigital ? 'checkoutScreen.digitalNeedsOnlinePay' : 'checkoutScreen.cannotAccept')}
       </div>
     ) : (
       <button
         id="checkout-summary-cta"
         type="submit"
         disabled={submitDisabled}
-        className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
+        className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
       >
         {isSubmitting ? (
           <>
-            <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2"></div>
+            <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2"></div>
             {isOnlinePay ? t('checkoutScreen.processing') : t('checkoutScreen.placingOrder')}
           </>
+        ) : orderAndPay ? (
+          t('checkoutScreen.orderAndPay')
         ) : isOnlinePay ? (
           <>
-            <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-5 h-5 me-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -592,12 +627,12 @@ export function PlaceOrderButton({ c }: P) {
                 d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
               />
             </svg>
-            {t('checkoutScreen.pay', { amount: formatMoney(finalTotal) })}
+            {t('checkoutScreen.pay', { amount: fmt.money(finalTotal) })}
           </>
         ) : paymentMethod === 'cod' ? (
           <>
             {t('checkoutScreen.payOnDelivery')}
-            <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-5 h-5 ms-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -609,7 +644,7 @@ export function PlaceOrderButton({ c }: P) {
         ) : (
           <>
             {t('checkoutScreen.placeOrder')}
-            <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-5 h-5 ms-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
           </>
@@ -635,19 +670,21 @@ export function BackToReview() {
 export function CheckoutMobileBar({ c }: P) {
   const { noPaymentMethod, paymentMethod, finalTotal, submitDisabled, isSubmitting, isOnlinePay } = c
   const t = useTranslations('checkout')
+  const fmt = useStoreFormatters()
+  const orderAndPay = useOrderAndPay()
   if (noPaymentMethod) return null
   return (
     <MobileCheckoutBar
       watchId="checkout-summary-cta"
       label={paymentMethod === 'cod' ? t('checkoutScreen.barTotalCod') : t('parts.total')}
-      amount={formatMoney(finalTotal)}
+      amount={fmt.money(finalTotal)}
     >
       <button
         type="submit"
         disabled={submitDisabled}
-        className="ui-btn shrink-0 min-h-[44px] px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
+        className="ui-btn min-h-[44px] max-md:min-h-control px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm leading-tight font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        {isSubmitting ? t('checkoutScreen.placing') : isOnlinePay ? t('checkoutScreen.payNow') : t('checkoutScreen.placeOrderShort')}
+        {isSubmitting ? t('checkoutScreen.placing') : orderAndPay ? t('checkoutScreen.orderAndPay') : isOnlinePay ? t('checkoutScreen.payNow') : t('checkoutScreen.placeOrderShort')}
       </button>
     </MobileCheckoutBar>
   )

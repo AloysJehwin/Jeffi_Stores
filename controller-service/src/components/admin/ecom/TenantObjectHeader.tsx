@@ -1,9 +1,9 @@
 import type { TenantDetailData } from '@controller/lib/ecom/detail'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { DetailHeader } from '@/components/admin/kit/actions'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { archiveRetentionDays } from '@/lib/tenant-registry/archives'
-import { CLOUD_LABEL, FlagshipBadge, TenantStatus, storeHost } from './cells'
+import { CLOUD_LABEL, FlagshipBadge, TenantStatus, abroadText, storeHost } from './cells'
 import TenantActions from './TenantActions'
 import PurgeCustomerButton from './PurgeCustomerButton'
 import KpiStrip from './detail/KpiStrip'
@@ -19,6 +19,8 @@ export { apiServices }
 export default function TenantObjectHeader({ d, back, section }: { d: TenantDetailData; back: { href: string; label: string }; section: DetailSection }) {
   const { t, job } = d
   const tr = useTranslations('controller.console')
+  const locale = useLocale()
+  const abroad = d.isStore ? abroadText(t, locale) : null
   // Jeffi Stores shows the same controls, disabled: the release pipeline deploys it (the API refuses them too).
   const locked = t.kind === 'flagship' ? tr('tenantDetail.pipelineReason') : undefined
   return (
@@ -31,6 +33,7 @@ export default function TenantObjectHeader({ d, back, section }: { d: TenantDeta
             <TenantStatus status={t.status} />
             {t.kind === 'flagship' && <FlagshipBadge />}
             {d.isStore && <span className={badgeCls('muted')}>{CLOUD_LABEL[t.cloud] ?? t.cloud}</span>}
+            {abroad && <span className={badgeCls('muted')}>{abroad}</span>}
             {d.kycPending && <span className={badgeCls('amber')}>{tr('tenantDetail.header.reviewPending')}</span>}
           </>
         }

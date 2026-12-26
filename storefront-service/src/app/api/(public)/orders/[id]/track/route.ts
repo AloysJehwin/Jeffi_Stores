@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { runWithAuditActor } from '@/lib/auth/audit-context'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
+import { fromPortal } from '@/lib/orders/order-owner'
 import { queryOne } from '@/lib/shared/db'
 import { trackOrder, TrackingError } from '@/lib/shipping/track'
 import { getTranslations } from 'next-intl/server'
@@ -13,31 +15,11 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
     const authUser = await authenticateUser(request)
     if (!authUser) return NextResponse.json({ error: t('errors.orders.unauthorized') }, { status: 401 })
 
-    const isBusiness = authUser.isBusiness === true || request.headers.get('x-auth-portal') === 'business'
-
-    let order: { awb_number: string | null; status: string; shipment_status: string | null; shipping_provider?: string | null } | null
-    if (isBusiness) {
-      const bizUser = await queryOne<{ email: string; phone: string | null }>(
-        'SELECT email, phone FROM users WHERE id = $1',
-        [authUser.userId]
-      )
-      const email = bizUser?.email || ''
-      const phone = bizUser?.phone || null
-      order = await queryOne(
-        `SELECT awb_number, status, shipment_status, shipping_provider FROM orders
-         WHERE id = $1 AND status != 'draft' AND (
-           user_id = $2 OR
-           customer_email = $3 OR
-           ($4::text IS NOT NULL AND customer_phone = $4)
-         )`,
-        [id, authUser.userId, email, phone]
-      )
-    } else {
-      order = await queryOne(`SELECT awb_number, status, shipment_status, shipping_provider FROM orders WHERE id = $1 AND user_id = $2`, [
-        id,
-        authUser.userId,
-      ])
-    }
+    const order = await queryOne<{ awb_number: string | null; status: string; shipment_status: string | null; shipping_provider?: string | null }>(
+      `SELECT awb_number, status, shipment_status, shipping_provider FROM orders
+        WHERE id = $1 AND ${ownOrderSql('orders', '$2', fromPortal(authUser, request))}`,
+      [id, authUser.userId]
+    )
 
     if (!order) return NextResponse.json({ error: t('errors.orders.notFound') }, { status: 404 })
     try {

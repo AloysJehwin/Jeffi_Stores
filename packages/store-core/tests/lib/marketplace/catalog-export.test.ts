@@ -33,6 +33,7 @@ function unit(over: Partial<SellableUnit> = {}): SellableUnit {
     name: 'Crew Tee',
     brandId: null,
     brandBlocked: false,
+    listed: true,
     variantName: 'Red',
     subVariantName: 'M',
     ourSku: 'TEE-RED-M',

@@ -1,4 +1,5 @@
 import { queryMany } from '@/lib/shared/db'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import type { AuditI18n } from '@/lib/admin/audit-summary'
 
 // A record's change log, read from admin_audit_log: rows the audit trigger writes (table names, with
@@ -43,6 +44,7 @@ export const CHANGE_LOG_KINDS: Record<string, ChangeKind> = {
     children: { business_profiles: 'Business account', business_discounts: 'Category discount', customer_profiles: 'Company details' },
   },
   rfq: { scope: 'business_rfqs:read', types: ['business_rfqs', 'rfq'] },
+  enquiry: { scope: 'enquiries:read', types: ['channel_enquiries'] },
   subscription: { scope: 'subscriptions:read', types: ['subscriptions', 'subscription'] },
   coupon: { scope: 'coupons:read', types: ['coupons', 'coupon'] },
   offer: { scope: 'coupons:read', types: ['product_offers', 'offer'] },
@@ -59,8 +61,10 @@ export const CHANGE_LOG_KINDS: Record<string, ChangeKind> = {
 
 // Draft locks and sign-ins are about the editor, not the record.
 const NOT_CHANGES = ['lock', 'unlock', 'handover', 'takeover', 'request_access', 'request_approve', 'request_decline', 'request_cancel', 'request_expire', 'export', 'login', 'logout']
-// Columns that change as a side effect (image placeholders, search indexes), not edits worth reading.
-const NOISE = /^(blurhash.*|.*_hash|search_vector|embedding.*|.*_tsv)$/
+// Columns that change as a side effect (image placeholders, search indexes, who switched it off), not edits worth reading.
+const NOISE = /^(blurhash.*|.*_hash|search_vector|embedding.*|.*_tsv|off_with)$/
+// Outside India the database keeps these equal to the price beside them (price_as_entered), so they say nothing new.
+const PRICE_COPY = /^(price|mrp|subscription_price)_ex_gst$/
 const GROUP_GAP_MS = 5_000
 const MAX_ROWS = 100
 
@@ -166,8 +170,24 @@ function cancelReinserts(parts: ChangePart[], keys: Map<ChangePart, string>): Ch
   return drop.size ? parts.filter(p => !drop.has(p)) : parts
 }
 
+/**
+ * Two updates of one field in one save, `later` read first (newest rows lead): the first "from" and the last "to". Rows of
+ * one transaction share their time, so the values say which came first (x→y, then y→z).
+ */
+function joinChange(later: FieldChange, earlier: FieldChange): void {
+  const first = norm(earlier.from) === norm(later.to) && norm(later.from) !== norm(earlier.to) ? later : earlier
+  const last = first === later ? earlier : later
+  const { from, fromLabel } = first
+  const { to, toLabel } = last
+  Object.assign(later, { from, to })
+  if (fromLabel) later.fromLabel = fromLabel
+  else delete later.fromLabel
+  if (toLabel) later.toLabel = toLabel
+  else delete later.toLabel
+}
+
 /** One save is several rows (the order + its items, the trigger row + the route's own row): one item. */
-function group(rows: Row[], kind: ChangeKind, parentTypes: Set<string>, withIp: boolean): ChangeItem[] {
+function group(rows: Row[], kind: ChangeKind, parentTypes: Set<string>, withIp: boolean, isIndia: boolean): ChangeItem[] {
   const items: ChangeItem[] = []
   const reinsertKey = new Map<ChangePart, string>()
   let last: { item: ChangeItem; key: string; at: number } | null = null
@@ -177,7 +197,7 @@ function group(rows: Row[], kind: ChangeKind, parentTypes: Set<string>, withIp: 
     const isChild = !parentTypes.has(r.entity_type)
     const childLabel = isChild ? (kind.children?.[r.entity_type] ?? r.entity_type) : null
     const auto = !!r.metadata?.auto
-    const diff = Object.entries(r.diff ?? {}).filter(([field, v]) => !NOISE.test(field) && isRealChange(v?.from, v?.to))
+    const diff = Object.entries(r.diff ?? {}).filter(([field, v]) => !NOISE.test(field) && (isIndia || !PRICE_COPY.test(field)) && isRealChange(v?.from, v?.to))
     // An update whose only changes were noise says nothing.
     if (r.action === 'update' && r.diff && !diff.length && (r.metadata?.auto || !r.summary)) continue
     const changes: FieldChange[] = diff.map(([field, v]) => ({
@@ -201,7 +221,11 @@ function group(rows: Row[], kind: ChangeKind, parentTypes: Set<string>, withIp: 
     if (last && last.key === key && last.at - at <= GROUP_GAP_MS && last.item.parts.length < 50) {
       const same = last.item.parts.find(p => p.entityType === part.entityType && p.entityId === part.entityId && p.action === part.action)
       if (same) {
-        for (const c of changes) if (!same.changes.some(x => x.field === c.field)) same.changes.push(c)
+        for (const c of changes) {
+          const had = same.changes.find(x => x.field === c.field)
+          if (had) joinChange(had, c)
+          else same.changes.push(c)
+        }
       } else last.item.parts.push(part)
       if (!auto && r.summary) {
         last.item.summary = r.summary
@@ -225,6 +249,8 @@ function group(rows: Row[], kind: ChangeKind, parentTypes: Set<string>, withIp: 
   }
   // Explicit rows with nothing else to say are their summary; keep the part list to real changes.
   for (const item of items) {
+    // A field that ends as it began changed nothing.
+    for (const p of item.parts) p.changes = p.changes.filter(c => isRealChange(c.from, c.to))
     item.parts = cancelReinserts(item.parts, reinsertKey)
     item.parts.sort((a, b) => Number(!!a.child) - Number(!!b.child))
     item.parts = item.parts.filter(p => p.changes.length || p.action === 'create' || p.action === 'delete' || (!p.child && !!item.summary))
@@ -275,7 +301,7 @@ export async function getChangeLog(
   const more = rows.length > limit
   const shown = more ? rows.slice(0, limit) : rows
   return {
-    items: group(shown, kind, new Set(kind.types), !!opts.withIp),
+    items: group(shown, kind, new Set(kind.types), !!opts.withIp, (await getStoreRegion()).isIndia),
     next: more ? encodeCursor(shown[shown.length - 1]) : null,
   }
 }

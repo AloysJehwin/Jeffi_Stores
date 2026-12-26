@@ -393,7 +393,8 @@ describe('POST /api/cart — subVariantId only (no variantId)', () => {
     // product lookup
     vi.mocked(queryOne)
       .mockResolvedValueOnce({ id: PRODUCT_ID, base_price: 100, price_ex_gst: 90, is_active: true } as any) // product
-      .mockResolvedValueOnce({ id: '550e8400-e29b-41d4-a716-446655440005', price: 120 } as any) // subVariant
+      .mockResolvedValueOnce({ id: '550e8400-e29b-41d4-a716-446655440005', variant_id: VARIANT_ID, price: 120 } as any) // subVariant
+      .mockResolvedValueOnce({ id: VARIANT_ID, price: 110 } as any) // its variant
     vi.mocked(query).mockResolvedValue({ rows: [{ quantity: 1, inserted: true }], rowCount: 1 } as any)
   })
 
@@ -407,6 +408,9 @@ describe('POST /api/cart — subVariantId only (no variantId)', () => {
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.message).toBe('Item added to cart')
+    // The line names its option as well, so its units and price are found.
+    const insert = vi.mocked(query).mock.calls.find(c => String(c[0]).includes('INSERT INTO cart_items'))!
+    expect(insert[1]!.slice(1, 6)).toEqual([PRODUCT_ID, VARIANT_ID, '550e8400-e29b-41d4-a716-446655440005', 1, 120])
   })
 })
 
@@ -415,7 +419,7 @@ describe('POST /api/cart — subVariantId + variantId', () => {
     vi.mocked(authenticateAnyUser).mockResolvedValue({ userId: USER_ID } as any)
     vi.mocked(queryOne)
       .mockResolvedValueOnce({ id: PRODUCT_ID, base_price: 100, price_ex_gst: 90, is_active: true } as any) // product
-      .mockResolvedValueOnce({ id: '550e8400-e29b-41d4-a716-446655440005', price: 130 } as any) // subVariant
+      .mockResolvedValueOnce({ id: '550e8400-e29b-41d4-a716-446655440005', variant_id: VARIANT_ID, price: 130 } as any) // subVariant
       .mockResolvedValueOnce({ id: VARIANT_ID, price: 110 } as any) // variant
     vi.mocked(query).mockResolvedValue({ rows: [{ quantity: 1, inserted: true }], rowCount: 1 } as any)
   })
@@ -474,12 +478,20 @@ describe('POST /api/cart — variant not found', () => {
   })
 })
 
+/** The product's units; the cart holds no line without one. */
+const sellsIn = (row: { unit: string; factor: string; max_qty?: string }) =>
+  vi.mocked(queryMany).mockImplementation(async sql =>
+    String(sql).includes('product_units')
+      ? [{ product_id: PRODUCT_ID, variant_id: null, sub_variant_id: null, dimension: 'count', is_base: true, qty_step: '1', min_qty: '1', max_qty: null, ...row }]
+      : []
+  )
+
 describe('POST /api/cart — buyMode factor multiplication', () => {
   beforeEach(() => {
     vi.mocked(authenticateAnyUser).mockResolvedValue({ userId: USER_ID } as any)
     vi.mocked(queryOne)
       .mockResolvedValueOnce({ id: PRODUCT_ID, base_price: 100, price_ex_gst: 90, is_active: true } as any) // product
-      .mockResolvedValueOnce({ factor: '12', is_base: false }) // unit row
+    sellsIn({ unit: 'dozen', factor: '12' })
     vi.mocked(query).mockResolvedValue({ rows: [{ quantity: 1, inserted: true }], rowCount: 1 } as any)
   })
 
@@ -611,10 +623,9 @@ describe('PATCH /api/cart — digital line', () => {
 })
 
 describe('POST /api/cart — selling-unit max counts the existing line', () => {
-  const unitRow = { unit: 'pc', factor: '1', dimension: 'count', qty_step: '1', min_qty: '1', max_qty: '100' }
-
   beforeEach(() => {
     vi.mocked(authenticateAnyUser).mockResolvedValue({ userId: USER_ID } as any)
+    sellsIn({ unit: 'pc', factor: '1', max_qty: '100' })
     vi.mocked(query)
       .mockReset()
       .mockResolvedValue({ rows: [{ quantity: 100, inserted: false }], rowCount: 1 } as any)
@@ -624,8 +635,6 @@ describe('POST /api/cart — selling-unit max counts the existing line', () => {
     vi.mocked(queryOne)
       .mockReset()
       .mockResolvedValueOnce({ id: PRODUCT_ID, name: 'Bolt', base_price: 10, is_active: true } as any) // product
-      .mockResolvedValueOnce({ factor: '1', is_base: true } as any) // unit factor
-      .mockResolvedValueOnce(unitRow as any) // unit constraint
       .mockResolvedValueOnce(existing == null ? null : ({ quantity: String(existing) } as any)) // active line
   }
 
@@ -673,7 +682,7 @@ describe('POST /api/cart — selling-unit max counts the existing line', () => {
   it('only counts active (not saved-for-later) lines of the same unit', async () => {
     mockLookups(0)
     await add(1)
-    const lineSql = String(vi.mocked(queryOne).mock.calls[3]![0])
+    const lineSql = String(vi.mocked(queryOne).mock.calls[1]![0])
     expect(lineSql).toMatch(/buy_mode = \$5/)
     expect(lineSql).toMatch(/saved_for_later, FALSE\) = FALSE/)
   })
@@ -694,17 +703,11 @@ describe('PATCH /api/cart — quantity respects max_qty', () => {
         product_id: PRODUCT_ID,
         variant_id: null,
         sub_variant_id: null,
+        buy_mode: 'pc',
         buy_unit: 'pc',
         is_digital: false,
       } as any)
-      .mockResolvedValueOnce({
-        unit: 'pc',
-        factor: '1',
-        dimension: 'count',
-        qty_step: '1',
-        min_qty: '1',
-        max_qty: '100',
-      } as any)
+    sellsIn({ unit: 'pc', factor: '1', max_qty: '100' })
     vi.mocked(query)
       .mockReset()
       .mockResolvedValue({ rows: [], rowCount: 1 } as any)

@@ -4,6 +4,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne } from '@jeffi/tenancy'
 import { sendQuotationFinalizedEmail } from '../../lib/mail'
+import { mailFailure } from '../../lib/mail-outcome'
 import { quotationReply } from '../../lib/reply-context'
 import { lockedByOther } from '../../lib/draft-locks'
 
@@ -27,7 +28,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const viewUrl = await documentUrl('quotation', qt.view_token)
 
-    await sendQuotationFinalizedEmail(
+    const sent = await sendQuotationFinalizedEmail(
       qt.consignee_email,
       qt.consignee_name || '',
       qt.quote_number,
@@ -35,6 +36,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       viewUrl,
       await quotationReply(qt)
     )
+    // Not sent (an empty wallet is 402): say so, in the message service's words.
+    const failed = mailFailure(sent)
+    if (failed) return NextResponse.json({ error: failed.error }, { status: failed.status })
 
     return NextResponse.json({ success: true })
   } catch (err: any) {

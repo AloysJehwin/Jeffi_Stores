@@ -21,7 +21,7 @@ export function BrowserFrame({
         <span className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 shrink-0 rounded-full" style={{ background: 'var(--org-burgundy)' }} />
         <span className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 shrink-0 rounded-full" style={{ background: 'var(--org-gold)' }} />
         <span className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 shrink-0 rounded-full" style={{ background: 'var(--org-sage-deep)', opacity: 0.6 }} />
-        <span className="ml-2 sm:ml-3 min-w-0 flex-1 max-w-[340px] truncate rounded-full bg-surface-elevated px-3 sm:px-4 py-1 sm:py-1.5 text-[11px] sm:text-xs font-mono text-foreground-secondary">
+        <span className="ms-2 sm:ms-3 min-w-0 flex-1 max-w-[340px] truncate rounded-full bg-surface-elevated px-3 sm:px-4 py-1 sm:py-1.5 text-[11px] sm:text-xs font-mono text-foreground-secondary">
           {caption}
         </span>
       </div>

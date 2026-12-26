@@ -6,9 +6,13 @@ import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { attributeConversion } from '@/lib/shared/marketing'
 import { hashCartItems, verifyDraftToken } from '@/lib/orders/order-draft'
 import { loadActiveCart, cartItemsForHash, cartSubtotal, cartTaxAmount, validateCouponForUser, commitOrder, type CommitHooks } from '@/lib/orders/order-commit'
+import { fromMinorUnits, toMinorUnits } from '@jeffi/i18n'
+import { moneyCurrency, moneyText, orderCurrencySql } from '@/lib/orders/store-money'
+import { RAZORPAY_CURRENCY } from '@/lib/payments/razorpay-currency'
 import { notifyAccessGranted } from '@/lib/shared/notify'
 import { createDraftInvoice, generateOrderInvoice } from '@/lib/documents/invoice'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
+import { orderCustomer } from '@/lib/orders/order-customer'
 import { afterOrderPlaced, placedOrderStatus } from '@/lib/orders/placement'
 import { settleVariantChangePayment } from '@/lib/orders/variant-change'
 import { logActivity } from '@/lib/shared/activity'
@@ -17,6 +21,7 @@ import { recordCapturedPayment } from '@/lib/payments/route-settlement'
 import { resolveRazorpayCreds } from '@/lib/integrations/resolve'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
+import { mayContactBuyer } from '@/lib/marketplace/buyer-contact'
 import { isCentralAccount } from '@/lib/payments/account-kind'
 import { enqueueOutbox, outboxEnabled } from '@/lib/reliability/outbox'
 import { orderEffectEvents } from '@/lib/reliability/order-effects'
@@ -69,7 +74,8 @@ export async function routeCapturedPayment(opts: {
   })
 }
 
-const paiseToInr = (p: unknown) => (p == null || p === '' ? null : Number(p) / 100)
+// Gateways report amounts in the currency's smallest unit: paise, cents, or whole yen.
+const minorToMajor = (p: unknown, currency?: string | null) => (p == null || p === '' ? null : fromMinorUnits(Number(p), moneyCurrency(currency)))
 
 /**
  * Fills a payment row with how it was paid, as Razorpay reports it: method, card/bank/wallet/UPI,
@@ -97,38 +103,60 @@ export async function recordPaymentDetails(payment: any, opts: { account?: 'plat
       payment.bank ?? null,
       payment.wallet ?? null,
       payment.vpa ?? payment.upi?.vpa ?? null,
-      paiseToInr(payment.fee),
-      paiseToInr(payment.tax),
+      minorToMajor(payment.fee, payment.currency),
+      minorToMajor(payment.tax, payment.currency),
       opts.capturedAt ?? null,
     ]
   )
 }
 
-function sendPaidNotifications(user: any, order: any, items: any[]) {
-  const name = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Customer'
-  sendOrderConfirmationEmail(user.email, order, items).catch(() => {})
-  sendNewOrderNotification(order, items, user).catch(() => {})
-  sendPaymentStatusUpdate(user.email, name, order.order_number, order.id, 'paid', parseFloat(order.total_amount)).catch(() => {})
+/** `user` is null for an order without an account: its mails go to the address on it. */
+function sendPaidNotifications(user: any, order: any, items: any[], announced?: boolean) {
+  const { email, name } = orderCustomer({ ...order, users: user })
+  const to = mayContactBuyer(order.source) ? email : null
+  if (!announced) {
+    if (to) sendOrderConfirmationEmail(to, order, items).catch(() => {})
+    sendNewOrderNotification(order, items, user).catch(() => {})
+  }
+  if (to) sendPaymentStatusUpdate(to, name, order.order_number, order.id, 'paid', parseFloat(order.total_amount)).catch(() => {})
 }
 
 async function notifyOrderPaid(userId: string | null, orderId: string, announced?: boolean) {
-  if (!userId) return
-  const user = await queryOne('SELECT * FROM users WHERE id = $1', [userId])
+  const user = userId ? await queryOne('SELECT * FROM users WHERE id = $1', [userId]) : null
   const order = await queryOne('SELECT * FROM orders WHERE id = $1', [orderId])
   const items = await queryMany('SELECT * FROM order_items WHERE order_id = $1', [orderId])
-  if (!user || !order) return
-  if (announced) {
-    const name = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Customer'
-    sendPaymentStatusUpdate(user.email, name, order.order_number, order.id, 'paid', parseFloat(order.total_amount)).catch(() => {})
-  } else sendPaidNotifications(user, order, items || [])
-  attributeConversion(userId, orderId).catch(() => {})
+  if ((userId && !user) || !order) return
+  sendPaidNotifications(user, order, items || [], announced)
 }
 
 /** A paid order linked to a WhatsApp chat gets its invoice and receipt there (never throws, never awaited). */
 const notifyChatPaid = (orderId: string) => void import('@/lib/whatsapp/paid').then(m => m.afterOrderPaid(orderId)).catch(() => {})
 
+/** Money that came in before now (`p`; NULL = now, by order_paid_day()): never before its order. */
+const paidAtSql = (p: string) =>
+  `paid_at = CASE WHEN ${p}::timestamptz IS NULL THEN paid_at ELSE LEAST(GREATEST(${p}::timestamptz, created_at), NOW()) END`
+
 /** Clears the paid-for cart, as checkout does. */
 const CLEAR_CART = 'DELETE FROM cart_items WHERE user_id = $1 AND COALESCE(saved_for_later, FALSE) = FALSE'
+const ORDER_CURRENCY = orderCurrencySql('$1')
+/** Staff text for an amount in the currency's smallest unit: rupees read exactly as before (₹12.34), yen whole. */
+export function minorText(minor: number, currency?: string | null): string {
+  const code = moneyCurrency(currency)
+  const major = fromMinorUnits(minor, code)
+  return moneyText(major, code, major.toFixed(2))
+}
+
+/** An order total in the currency's smallest unit. */
+export const totalMinor = (total: string | number, currency?: string | null): number => toMinorUnits(Number(total), moneyCurrency(currency))
+
+/**
+ * Whether a captured amount pays what was expected, both in the currency's smallest unit. One unit of slack, as before;
+ * a currency the gateway names must be the expected one (Razorpay's UPI path names none).
+ */
+export function capturedMatches(captured: { amount: unknown; currency?: string | null }, expected: { minor: number; currency?: string | null }): boolean {
+  if (captured.currency && moneyCurrency(captured.currency) !== moneyCurrency(expected.currency)) return false
+  return Math.abs(Number(captured.amount) - expected.minor) <= 1
+}
 
 export type CaptureOutcome = 'paid' | 'already_paid' | 'committed' | 'adjustment' | 'variant_change' | 'needs_action' | 'unmatched'
 
@@ -175,10 +203,15 @@ export async function markOrderPaid(opts: {
   insertIfMissing?: boolean
   /** Confirmed to the customer when it was placed (bank transfer): only the payment mail, and their cart stays. */
   announced?: boolean
+  /** When the money came in, for one that is confirmed later; now without it. */
+  paidAt?: Date | null
+  /** What staff approved. Without it the row that was waiting keeps its amount, the one its gateway took. */
+  amount?: string | number | null
 }): Promise<'paid'> {
   const { record, paymentId } = opts
   const gateway = opts.gw?.gateway ?? 'razorpay'
   const orderId = record.order_id
+  const session = opts.gatewayResponse.razorpay_order_id ?? opts.gatewayResponse.merchant_order_id ?? null
   // A storefront order starts where Site Controls says (pending, or confirmed and then processing).
   const placed = await placedOrderStatus()
   let flipped = false
@@ -188,22 +221,24 @@ export async function markOrderPaid(opts: {
     const upd = await client.query(
       `UPDATE orders SET payment_status = 'paid',
         status = CASE WHEN status = 'pending' THEN (CASE WHEN source = 'online' THEN $2 ELSE 'confirmed' END) ELSE status END,
-        updated_at = NOW()
+        ${paidAtSql('$3')}, updated_at = NOW()
        WHERE id = $1 AND payment_status != 'paid'`,
-      [orderId, placed]
+      [orderId, placed, opts.paidAt ?? null]
     )
     flipped = (upd.rowCount ?? 0) > 0
+    // One row, that of the session that was paid: a payment window opened twice leaves one waiting each time.
     const pu = await client.query(
       `UPDATE payments
-       SET transaction_id = $1, status = 'completed',
+       SET transaction_id = $1, status = 'completed', amount = COALESCE($6::numeric, amount),
            gateway_response = $2, vpa = COALESCE($5, vpa), updated_at = NOW()
-       WHERE order_id = $3 AND payment_gateway = $4 AND status = 'pending'`,
-      [paymentId, JSON.stringify(opts.gatewayResponse), orderId, gateway, opts.gw?.vpa ?? null]
+       WHERE id = (SELECT id FROM payments WHERE order_id = $3 AND payment_gateway = $4 AND status = 'pending'
+                    ORDER BY transaction_id = $7::text DESC NULLS LAST, created_at DESC LIMIT 1)`,
+      [paymentId, JSON.stringify(opts.gatewayResponse), orderId, gateway, opts.gw?.vpa ?? null, opts.amount ?? null, session]
     )
     if (opts.insertIfMissing && !pu.rowCount) {
       await client.query(
-        `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response, vpa)
-         VALUES ($1, $2, $3, $4, $5, 'completed', $6, $7) ON CONFLICT (transaction_id) DO NOTHING`,
+        `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response, vpa, currency)
+         VALUES ($1, $2, $3, $4, $5, 'completed', $6, $7, ${ORDER_CURRENCY}) ON CONFLICT (transaction_id) DO NOTHING`,
         [orderId, opts.gw?.method ?? gateway, gateway, paymentId, record.total_amount, JSON.stringify(opts.gatewayResponse), opts.gw?.vpa ?? null]
       )
     }
@@ -227,6 +262,7 @@ export async function markOrderPaid(opts: {
     return 'paid'
   }
   await notifyOrderPaid(record.user_id, orderId, opts.announced)
+  if (record.user_id) attributeConversion(record.user_id, orderId).catch(() => {})
 
   if (flipped) void afterOrderPlaced(orderId)
   if (flipped) notifyChatPaid(orderId)
@@ -234,8 +270,8 @@ export async function markOrderPaid(opts: {
   return 'paid'
 }
 
-/** Applies a captured payment to the store this runs in. 'unmatched': nothing here was waiting for it. */
-export async function applyCapturedPayment(payment: any, store: Store): Promise<CaptureOutcome> {
+/** Applies a captured payment to the store this runs in, `paidAt` when it is found late. 'unmatched': nothing here was waiting for it. */
+export async function applyCapturedPayment(payment: any, store: Store, paidAt?: Date | null): Promise<CaptureOutcome> {
   const rzpOrderId = payment.order_id
   const paymentId = payment.id
   const amountPaise = Number(payment.amount) || 0
@@ -277,9 +313,9 @@ export async function applyCapturedPayment(payment: any, store: Store): Promise<
 
   // A bank transfer arrives when the customer sends it: possibly after a cancellation, or for the wrong amount.
   const transfer = payment.method === 'bank_transfer'
-  const short = transfer && amountPaise + 1 < Math.round(parseFloat(record.total_amount) * 100)
+  const short = transfer && amountPaise + 1 < totalMinor(record.total_amount, RAZORPAY_CURRENCY)
   if (transfer && (short || record.order_status === 'cancelled')) {
-    const why = short ? `₹${(amountPaise / 100).toFixed(2)} of ₹${record.total_amount} arrived` : 'the order was already cancelled'
+    const why = short ? `${minorText(amountPaise, RAZORPAY_CURRENCY)} of ${moneyText(record.total_amount, RAZORPAY_CURRENCY)} arrived` : 'the order was already cancelled'
     if (record.user_id) createAutoTask({
       userId: record.user_id,
       sourceKind: 'contact_failed_payment',
@@ -299,11 +335,12 @@ export async function applyCapturedPayment(payment: any, store: Store): Promise<
     store,
     // Its order was confirmed to the customer when they chose bank transfer.
     announced: transfer || record.payment_method === 'bank_transfer',
+    paidAt,
   })
 }
 
 /** A payment-link payment: the order the link was made for is paid. */
-export async function applyLinkPayment(link: any, payment: any, store: Store): Promise<CaptureOutcome> {
+export async function applyLinkPayment(link: any, payment: any, store: Store, paidAt?: Date | null): Promise<CaptureOutcome> {
   const linkId = link?.id
   if (!linkId) return 'unmatched'
   const order = await queryOne(
@@ -316,6 +353,8 @@ export async function applyLinkPayment(link: any, payment: any, store: Store): P
   if (order.payment_status === 'paid') return 'already_paid'
   // The link entity carries no payment list; the event's payment entity does.
   const paymentId = payment?.id || link.payments?.[0]?.payment_id || null
+  // What came in is what the link was made for: the order may have changed since.
+  const took = minorToMajor(payment?.amount, RAZORPAY_CURRENCY) || parseFloat(order.total_amount)
 
   const placed = await placedOrderStatus()
   let flipped = false
@@ -326,22 +365,22 @@ export async function applyLinkPayment(link: any, payment: any, store: Store): P
         payment_status = 'paid',
         status = CASE WHEN status = 'pending' THEN (CASE WHEN source = 'online' THEN $2 ELSE 'confirmed' END) ELSE status END,
         payment_link_status = 'paid',
-        updated_at = NOW()
+        ${paidAtSql('$3')}, updated_at = NOW()
        WHERE id = $1 AND payment_status != 'paid'`,
-      [order.id, placed]
+      [order.id, placed, paidAt ?? null]
     )
     flipped = (upd.rowCount ?? 0) > 0
     await client.query(
-      `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response)
-       VALUES ($1, 'razorpay', 'razorpay_link', $2, $3, 'completed', $4)
+      `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response, currency)
+       VALUES ($1, 'razorpay', 'razorpay_link', $2, $3, 'completed', $4, ${ORDER_CURRENCY})
        ON CONFLICT DO NOTHING`,
-      [order.id, paymentId || linkId, parseFloat(order.total_amount), JSON.stringify({ ...link, razorpay_payment_id: paymentId })]
+      [order.id, paymentId || linkId, took, JSON.stringify({ ...link, razorpay_payment_id: paymentId })]
     )
     if (order.user_id) await client.query(CLEAR_CART, [order.user_id])
     if (flipped && outboxEnabled()) {
       queued = await enqueueOutbox(client, orderEffectEvents({
         orderId: order.id, ref: paymentId || linkId, userId: order.user_id, mails: 'paid', advance: true, chat: true,
-        settle: paymentId ? { store, paymentId, totalAmountInr: parseFloat(order.total_amount), orderId: order.id, orderRef: order.order_number } : null,
+        settle: paymentId ? { store, paymentId, totalAmountInr: took, orderId: order.id, orderRef: order.order_number } : null,
       }))
     }
   })
@@ -351,23 +390,18 @@ export async function applyLinkPayment(link: any, payment: any, store: Store): P
     return 'paid'
   }
 
-  if (order.user_id) {
-    const user = await queryOne('SELECT * FROM users WHERE id = $1', [order.user_id])
-    const fullOrder = await queryOne('SELECT * FROM orders WHERE id = $1', [order.id])
-    const items = await queryMany('SELECT * FROM order_items WHERE order_id = $1', [order.id])
-    if (user && fullOrder) sendPaidNotifications(user, fullOrder, items || [])
-  }
+  await notifyOrderPaid(order.user_id, order.id)
 
   if (flipped) void afterOrderPlaced(order.id)
   if (flipped) notifyChatPaid(order.id)
   if (flipped && paymentId) {
-    routeCapturedPayment({ store, paymentId, totalAmountInr: parseFloat(order.total_amount), orderId: order.id, orderRef: order.order_number }).catch(() => {})
+    routeCapturedPayment({ store, paymentId, totalAmountInr: took, orderId: order.id, orderRef: order.order_number }).catch(() => {})
   }
   return 'paid'
 }
 
 /** A UPI QR payment (invoice QR): the order the QR was made for is paid. */
-export async function applyQrPayment(qr: any, payment: any, store: Store): Promise<CaptureOutcome> {
+export async function applyQrPayment(qr: any, payment: any, store: Store, paidAt?: Date | null): Promise<CaptureOutcome> {
   const qrId = qr?.id
   if (!qrId) return 'unmatched'
   const order = await queryOne<{
@@ -387,21 +421,22 @@ export async function applyQrPayment(qr: any, payment: any, store: Store): Promi
   if (!order) return 'unmatched'
   if (order.payment_status === 'paid') return 'already_paid'
 
-  const upd = await query(`UPDATE orders SET payment_status = 'paid', updated_at = NOW() WHERE razorpay_qr_id = $1 AND payment_status != 'paid'`, [qrId])
+  const upd = await query(`UPDATE orders SET payment_status = 'paid', ${paidAtSql('$2')}, updated_at = NOW() WHERE razorpay_qr_id = $1 AND payment_status != 'paid'`, [qrId, paidAt ?? null])
   const flipped = (upd.rowCount ?? 0) > 0
   // The QR entity has no payment list; the event's payment entity names the payment.
   const paymentId = payment?.id || qr.payments?.[0]?.razorpay_payment_id || null
+  const took = minorToMajor(payment?.amount, RAZORPAY_CURRENCY) || parseFloat(order.total_amount)
   await query(
-    `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response)
-     VALUES ($1, 'upi', 'razorpay_qr', $2, $3, 'completed', $4)
+    `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response, currency)
+     VALUES ($1, 'upi', 'razorpay_qr', $2, $3, 'completed', $4, ${ORDER_CURRENCY})
      ON CONFLICT DO NOTHING`,
-    [order.id, paymentId || qrId, parseFloat(order.total_amount), JSON.stringify({ ...qr, razorpay_payment_id: paymentId })]
+    [order.id, paymentId || qrId, took, JSON.stringify({ ...qr, razorpay_payment_id: paymentId })]
   )
   if (flipped) await queueAdsConversion(order.id, order)
   if (flipped) notifyChatPaid(order.id)
 
   if (flipped && paymentId) {
-    routeCapturedPayment({ store, paymentId, totalAmountInr: parseFloat(order.total_amount), orderId: order.id, orderRef: order.order_number }).catch(() => {})
+    routeCapturedPayment({ store, paymentId, totalAmountInr: took, orderId: order.id, orderRef: order.order_number }).catch(() => {})
   }
   return 'paid'
 }
@@ -421,15 +456,15 @@ export async function commitDraftFromCapture(
   rzpOrderId: string,
   payment: any,
   store: Store,
-  opts: { via?: string; gw?: CaptureGateway; paid?: boolean; inTransaction?: CommitHooks['inTransaction'] } = {}
+  opts: { via?: string; gw?: CaptureGateway; paid?: boolean; inTransaction?: CommitHooks['inTransaction']; ignoreDraftExpiry?: boolean } = {}
 ): Promise<DraftCommit> {
   const paymentId = payment.id
   const paid = opts.paid !== false
   const label = opts.gw?.label ?? 'Razorpay'
-  const intent = await queryOne<{ id: string; draft_token: string; user_id: string; amount_paise: number }>(
+  const intent = await queryOne<{ id: string; draft_token: string; user_id: string; amount_paise: number; currency?: string | null }>(
     `UPDATE pending_payment_intents SET committed = true
      WHERE razorpay_order_id = $1 AND committed = false
-     RETURNING id, draft_token, user_id, amount_paise`,
+     RETURNING id, draft_token, user_id, amount_paise, currency`,
     [rzpOrderId]
   )
   if (!intent) return { status: 'not_claimed' }
@@ -449,13 +484,15 @@ export async function commitDraftFromCapture(
     return { status: 'needs_action', reason: title }
   }
 
-  // A bank transfer can arrive long after the checkout's 30 minutes.
-  const draft = payment.method === 'bank_transfer' ? await verifyDraftToken(intent.draft_token, { ignoreExpiry: true }) : await verifyDraftToken(intent.draft_token)
-  if (!draft) return manual('Payment captured but draft expired', `${label} captured ₹${(intent.amount_paise / 100).toFixed(2)} but the checkout session expired.`)
+  // A bank transfer can arrive long after the checkout's 30 minutes; a gateway whose own session held the checkout open
+  // (Stripe) says so with ignoreDraftExpiry. The amount and the cart are still checked below.
+  const draft = payment.method === 'bank_transfer' || opts.ignoreDraftExpiry ? await verifyDraftToken(intent.draft_token, { ignoreExpiry: true }) : await verifyDraftToken(intent.draft_token)
+  if (!draft) return manual('Payment captured but draft expired', `${label} captured ${minorText(intent.amount_paise, intent.currency)} but the checkout session expired.`)
 
   const capturedPaise = payment.amount
-  if (Math.abs(capturedPaise - intent.amount_paise) > 1) {
-    return manual('Payment amount mismatch', `Expected ₹${(intent.amount_paise / 100).toFixed(2)}, captured ₹${(capturedPaise / 100).toFixed(2)}.`)
+  if (!capturedMatches(payment, { minor: intent.amount_paise, currency: intent.currency })) {
+    const got = payment.currency ? moneyCurrency(payment.currency) : intent.currency
+    return manual('Payment amount mismatch', `Expected ${minorText(intent.amount_paise, intent.currency)}, captured ${minorText(capturedPaise, got)}.`)
   }
 
   const user = await queryOne<any>(`SELECT * FROM users WHERE id = $1`, [intent.user_id])

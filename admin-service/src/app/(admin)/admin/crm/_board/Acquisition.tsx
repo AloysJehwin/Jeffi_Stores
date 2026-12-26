@@ -6,7 +6,9 @@ import { SegmentedPills } from '@/components/admin/dashboard'
 import { DonutSplit } from '@/components/admin/kit/charts'
 import type { ChannelRow, SignupMethodRow } from '@/lib/crm/overview'
 import type { GeoRow } from '@/lib/shared/crm-insights-shared'
-import { BoardCard, EmptyNote, Meter, SERIES, STAGE_COLOR, accent, inrShort, num, sum } from './ui'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { addressHasRegion } from '@/lib/shared/address-formats'
+import { BoardCard, EmptyNote, Meter, SERIES, STAGE_COLOR, accent, sum, useBoardFormats } from './ui'
 
 const PALETTE = [accent(500), SERIES.returning, SERIES.warn, STAGE_COLOR.loyal, SERIES.bad, SERIES.muted]
 
@@ -18,6 +20,7 @@ function useLabel(prefix: string) {
 
 /** Revenue by the channel each order came through. */
 export function ChannelsCard({ rows }: { rows: ChannelRow[] }) {
+  const { inrShort, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   // i18n-keys: admin.customers.crmBoard.sources.channel.*
   const label = useLabel('crmBoard.sources.channel')
@@ -46,6 +49,7 @@ export function ChannelsCard({ rows }: { rows: ChannelRow[] }) {
 
 /** How this period's sign-ups created their account. */
 export function SignupsCard({ rows }: { rows: SignupMethodRow[] }) {
+  const { num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   // i18n-keys: admin.customers.crmBoard.sources.method.*
   const label = useLabel('crmBoard.sources.method')
@@ -62,7 +66,7 @@ export function SignupsCard({ rows }: { rows: SignupMethodRow[] }) {
                 <span className="text-foreground-secondary">{label(r.method)}</span>
                 <span className="tabular-nums">
                   <b className="font-semibold text-foreground">{num(r.customers)}</b>
-                  <span className="ml-1.5 text-[11px] text-foreground-muted">{Math.round((r.customers / total) * 100)}%</span>
+                  <span className="ms-1.5 text-[11px] text-foreground-muted">{Math.round((r.customers / total) * 100)}%</span>
                 </span>
               </div>
               <Meter value={r.customers / total} color={PALETTE[i % PALETTE.length]} thick />
@@ -78,8 +82,13 @@ type Geo = 'states' | 'cities'
 
 /** Where customers live, by state or city. */
 export function GeographyCard({ states, cities, windowNote }: { states: GeoRow[]; cities: GeoRow[]; windowNote?: string }) {
+  const { inrShort, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
-  const [by, setBy] = useState<Geo>('states')
+  const [picked, setBy] = useState<Geo>('states')
+  // A country whose addresses name no state (most of Europe) has towns only.
+  const region = useStoreConfig().region
+  const townsOnly = !!region && !addressHasRegion(region.country)
+  const by: Geo = townsOnly ? 'cities' : picked
   const rows = (by === 'states' ? states : cities).slice(0, 7)
   const max = Math.max(1, ...rows.map(r => r.customers))
   return (
@@ -87,7 +96,7 @@ export function GeographyCard({ states, cities, windowNote }: { states: GeoRow[]
       title={t('crmBoard.sources.geography')}
       hint={windowNote}
       action={
-        <SegmentedPills
+        townsOnly ? undefined : <SegmentedPills
           size="sm"
           ariaLabel={t('crmBoard.sources.geography')}
           options={[
@@ -107,9 +116,9 @@ export function GeographyCard({ states, cities, windowNote }: { states: GeoRow[]
             <div key={`${r.name}-${r.state ?? ''}`} className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-2 text-[11px]">
               <span title={r.state ? `${r.name}, ${r.state}` : r.name} className="truncate text-foreground-secondary">{r.name}</span>
               <Meter value={r.customers / max} color={accent(500)} thick />
-              <span className="text-right tabular-nums">
+              <span className="text-end tabular-nums">
                 <b className="font-semibold text-foreground">{num(r.customers)}</b>
-                <span className="ml-1.5 text-foreground-muted">{inrShort(r.revenue)}</span>
+                <span className="ms-1.5 text-foreground-muted">{inrShort(r.revenue)}</span>
               </span>
             </div>
           ))}

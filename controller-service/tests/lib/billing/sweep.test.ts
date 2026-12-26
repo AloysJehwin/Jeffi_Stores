@@ -41,6 +41,8 @@ vi.mock('@controller/lib/billing/lines', async () => {
 })
 vi.mock('@controller/lib/billing/entitlements', () => ({ extendEntitlements: vi.fn().mockResolvedValue([]) }))
 vi.mock('@controller/lib/billing/notify', () => ({ notifyBilling: vi.fn().mockResolvedValue(undefined) }))
+const design = vi.hoisted(() => ({ sweepDesignPayments: vi.fn() }))
+vi.mock('@controller/lib/site-studio/design-payment', () => design)
 const onBillingSubscription = vi.hoisted(() => vi.fn())
 vi.mock('@controller/lib/billing/webhook', () => ({ onBillingSubscription }))
 
@@ -64,8 +66,20 @@ beforeEach(() => {
   subs.current = null
   lines.list = []
   rz.cancelSubscription.mockResolvedValue({})
+  design.sweepDesignPayments.mockResolvedValue(0)
   delete process.env.RAZORPAY_KEY_ID
   delete process.env.RAZORPAY_KEY_SECRET
+})
+
+describe('site designs', () => {
+  it('settles design payments nobody confirmed; a failure there stops no other step', async () => {
+    design.sweepDesignPayments.mockResolvedValue(2)
+    expect(await runBillingSweep()).toMatchObject({ designsSettled: 2, failed: [] })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    design.sweepDesignPayments.mockRejectedValue(new Error('Razorpay is down'))
+    expect(await runBillingSweep()).toMatchObject({ designsSettled: 0, failed: [{ what: 'designs', error: 'Razorpay is down' }] })
+  })
 })
 
 describe('trials', () => {
@@ -122,6 +136,18 @@ describe('grace and ends', () => {
     expect(trigger).toHaveBeenCalledWith(expect.objectContaining({ action: 'deprovision', tenantId: T, reason: 'missed_payment' }))
     // Lowered prices whose date has come apply first.
     expect(st.calls[0].sql).toContain('amount_paise = next_amount_paise')
+  })
+})
+
+describe('closing an Optional store', () => {
+  it('closes it on the day its owner chose and forgets the day', async () => {
+    st.answers.push({ frag: 'WHERE closes_at <= now()', rows: [{ id: T }] }, { frag: 'SELECT slug, status FROM tenants', rows: [{ slug: 'acme', status: 'active' }] })
+    const run = await runBillingSweep()
+    expect(run).toMatchObject({ storesClosed: 1, linesEnded: 0, failed: [] })
+    expect(st.calls.find(c => c.sql.includes('WHERE closes_at <= now()'))!.sql).toContain("kind = 'store' AND NOT payment_required")
+    expect(setSubscriptionStatus).toHaveBeenCalledWith(T, 'cancelled', 'terminated')
+    await vi.waitFor(() => expect(trigger).toHaveBeenCalledWith(expect.objectContaining({ action: 'deprovision', tenantId: T, reason: 'owner_cancel' })))
+    expect(st.calls.find(c => c.sql.includes('SET closes_at = NULL'))!.params).toEqual([T])
   })
 })
 

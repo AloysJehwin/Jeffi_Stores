@@ -48,16 +48,16 @@ export default function Stepper({ steps, at, label, children }: { steps: Step[];
                 transition={{ duration: 0.45, delay: i * 0.09, ease: EASE }}
                 className={`rounded-2xl border bg-surface-elevated ${isOpen ? 'border-[color:var(--org-gold)]' : 'border-border-default'}`}
               >
-                <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? -1 : i)} className="flex w-full min-w-0 items-center gap-3 rounded-2xl px-4 py-3 text-left">
+                <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? -1 : i)} className="flex w-full min-w-0 items-center gap-3 rounded-2xl px-4 py-3 text-start">
                   <Node n={i + 1} done={i < at} now={i === at} />
                   <span className="min-w-0 flex-1 break-words text-sm font-semibold text-foreground">{s.title}</span>
                   <ChevronDown className={`h-4 w-4 shrink-0 text-foreground-muted transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden />
                 </button>
-                <div className="break-words px-4 pb-3 text-sm text-foreground-secondary sm:pl-[3.75rem]">{s.body}</div>
+                <div className="break-words px-4 pb-3 text-sm text-foreground-secondary sm:ps-[3.75rem]">{s.body}</div>
                 <AnimatePresence initial={false}>
                   {isOpen && s.more && (
                     <motion.div key="more" initial={reduce ? false : { height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} transition={{ duration: 0.35, ease: EASE }} className="overflow-hidden">
-                      <div className="org-gold-soft mx-4 mb-3 break-words rounded-xl px-3 py-2 text-xs text-foreground sm:ml-[3.75rem]">{s.more}</div>
+                      <div className="org-gold-soft mx-4 mb-3 break-words rounded-xl px-3 py-2 text-xs text-foreground sm:ms-[3.75rem]">{s.more}</div>
                     </motion.div>
                   )}
                 </AnimatePresence>

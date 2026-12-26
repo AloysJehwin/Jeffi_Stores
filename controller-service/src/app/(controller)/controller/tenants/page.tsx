@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/admin/kit/layout'
 import { TabActionsHost } from '@/components/admin/channels/ui'
 import { planMix, planSlugs } from '@/lib/tenant-registry'
 import { loadEcomRows } from '@controller/lib/ecom/rows'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { EcomHero, PlanMixChart, EcomFilters } from '@controller/components/admin/ecom/EcomUI'
 import { inr } from '@controller/components/admin/ecom/cells'
 import EcomTabs, { ecomTab } from '../_components/EcomTabs'
@@ -24,10 +25,10 @@ export default async function EcomCustomersPage({ searchParams }: { searchParams
   const tab = ecomTab(sp)
   if (tab === 'overview')
     return (
-      <div className="p-4 sm:p-6 space-y-5">
+      <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
         <PageHeader title={t('tenants.title')} description={t('tenants.description')} />
         <TabActionsHost>
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <EcomTabs base="/tenants" active="overview" listLabel={t('tenants.listLabel')} />
             <Suspense>
               <EcomCustomersOverview />
@@ -40,12 +41,13 @@ export default async function EcomCustomersPage({ searchParams }: { searchParams
   const [{ rows, fleet, totals }, mix, plans] = await Promise.all([loadEcomRows(filters), planMix(), planSlugs()])
 
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <PageHeader title={t('tenants.title')} description={t('tenants.description')} />
       <EcomTabs base="/tenants" active="list" listLabel={t('tenants.listLabel')} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <WidgetArea area="console.tenants.list.hero" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <EcomHero
+          key="customers"
           label={t('tenants.mrr')}
           value={inr(totals.mrr)}
           note={fleet ? undefined : t('overview.fleetUnknown')}
@@ -58,8 +60,8 @@ export default async function EcomCustomersPage({ searchParams }: { searchParams
             { value: inr(totals.awsMonth), label: t('tenants.tiles.awsCost') },
           ]}
         />
-        <PlanMixChart mix={mix} />
-      </div>
+        <PlanMixChart key="plan_mix" mix={mix} title={t('tenants.planMix.title')} />
+      </WidgetArea>
 
       <EcomFilters plans={plans} />
 

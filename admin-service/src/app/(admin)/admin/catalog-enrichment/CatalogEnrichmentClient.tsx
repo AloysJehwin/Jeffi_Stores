@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState, Fragment } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { ProposedFills } from '@/components/admin/enrichment/ProposedFills'
 import { CheckCircle, XCircle, Loader2, Sparkles, Play, ChevronDown, ChevronUp } from 'lucide-react'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
@@ -73,7 +73,7 @@ function TagList({ tags, max = 4, className = '' }: { tags: string[] | null; max
 export default function CatalogEnrichmentPage() {
   const { showToast } = useToast()
   const t = useTranslations('admin.commerce')
-  const format = createFormatters(useLocale())
+  const format = useStoreFormatters()
   const columns = [t('enrichment.columns.product'), t('enrichment.columns.aiDescription'), t('enrichment.columns.useCases'), t('enrichment.columns.status'), t('enrichment.columns.proposed'), t('enrichment.columns.actions')]
   const listTab = useListTab()
   const tab = useSearchParams().get('tab') === 'entities' ? 'entities' : listTab
@@ -304,7 +304,7 @@ export default function CatalogEnrichmentPage() {
                   <thead className="border-b border-border-default bg-surface-secondary/50">
                     <tr>
                       {statusFilter === 'proposed' && (
-                        <th className="pl-4 py-3 w-8">
+                        <th className="ps-4 py-3 w-8">
                           <input
                             type="checkbox"
                             checked={allProposedSelected}
@@ -315,22 +315,22 @@ export default function CatalogEnrichmentPage() {
                           />
                         </th>
                       )}
-                      <th className="px-4 py-2.5 text-left text-xs font-medium text-foreground-muted">
+                      <th className="px-4 py-2.5 text-start text-xs font-medium text-foreground-muted">
                         {t('enrichment.columns.product')}
                       </th>
-                      <th className="px-4 py-2.5 text-left text-xs font-medium text-foreground-muted hidden md:table-cell">
+                      <th className="px-4 py-2.5 text-start text-xs font-medium text-foreground-muted hidden md:table-cell">
                         {t('enrichment.columns.aiDescription')}
                       </th>
-                      <th className="px-4 py-2.5 text-left text-xs font-medium text-foreground-muted hidden lg:table-cell">
+                      <th className="px-4 py-2.5 text-start text-xs font-medium text-foreground-muted hidden lg:table-cell">
                         {t('enrichment.columns.useCases')}
                       </th>
-                      <th className="px-4 py-2.5 text-left text-xs font-medium text-foreground-muted hidden sm:table-cell">
+                      <th className="px-4 py-2.5 text-start text-xs font-medium text-foreground-muted hidden sm:table-cell">
                         {t('enrichment.columns.status')}
                       </th>
-                      <th className="px-4 py-2.5 text-left text-xs font-medium text-foreground-muted hidden sm:table-cell">
+                      <th className="px-4 py-2.5 text-start text-xs font-medium text-foreground-muted hidden sm:table-cell">
                         {t('enrichment.columns.proposed')}
                       </th>
-                      <th className="px-4 py-2.5 text-right text-xs font-medium text-foreground-muted">
+                      <th className="px-4 py-2.5 text-end text-xs font-medium text-foreground-muted">
                         {t('enrichment.columns.actions')}
                       </th>
                     </tr>
@@ -342,7 +342,7 @@ export default function CatalogEnrichmentPage() {
                           className={`hover:bg-surface-secondary/50 transition-colors ${selected.has(item.id) ? 'bg-accent-500/5' : ''}`}
                         >
                           {statusFilter === 'proposed' && (
-                            <td className="pl-4 py-3 w-8">
+                            <td className="ps-4 py-3 w-8">
                               {item.status === 'proposed' && (
                                 <input
                                   type="checkbox"
@@ -383,7 +383,7 @@ export default function CatalogEnrichmentPage() {
                           <td className="px-4 py-3 hidden sm:table-cell text-xs text-foreground-muted whitespace-nowrap">
                             {format.date(item.proposed_at, { day: 'numeric', month: 'numeric', year: 'numeric' })}
                           </td>
-                          <td className="px-4 py-3 text-right">
+                          <td className="px-4 py-3 text-end">
                             <div className="flex items-center justify-end gap-1 max-md:gap-4">
                               <IconButton
                                 size="sm"

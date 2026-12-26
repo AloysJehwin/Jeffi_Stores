@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
+import { useId, useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
 import Popover from '@/components/ui/Popover'
 import { useKitWord } from './kit/dialog'
 import { Check, ChevronDown } from 'lucide-react'
@@ -58,6 +58,9 @@ export default function AdminSelect({
   md = false,
   ariaLabel,
 }: AdminSelectProps) {
+  const ownId = useId()
+  // A visible label names the list even where the caller gives no id.
+  const buttonId = id ?? (label ? ownId : undefined)
   const [internalValue, setInternalValue] = useState(defaultValue)
   const [isOpen, setIsOpen] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(-1)
@@ -144,7 +147,7 @@ export default function AdminSelect({
   return (
     <div className={displayLabel.length > 24 ? `min-w-0 ${className}` : className}>
       {label && (
-        <label htmlFor={id} className="block text-sm font-medium text-foreground-secondary mb-2">
+        <label htmlFor={buttonId} className="block text-sm font-medium text-foreground-secondary mb-2">
           {label}
         </label>
       )}
@@ -155,7 +158,7 @@ export default function AdminSelect({
         <button
           ref={buttonRef}
           type="button"
-          id={id}
+          id={buttonId}
           role="combobox"
           aria-label={ariaLabel}
           aria-expanded={isOpen}
@@ -163,9 +166,9 @@ export default function AdminSelect({
           disabled={disabled}
           onClick={() => (isOpen ? setIsOpen(false) : openDropdown())}
           onKeyDown={handleKeyDown}
-          className={`w-full bg-surface border text-left transition-all cursor-pointer flex items-center justify-between
+          className={`w-full bg-surface border text-start transition-all cursor-pointer flex items-center justify-between
             ${compact || xs ? 'rounded' : 'rounded-lg'}
-            ${compact ? 'px-2 py-0.5 text-xs gap-1 leading-none' : xs ? 'field-xs gap-1' : sm ? 'field-sm gap-2' : 'field-md gap-2'}
+            ${compact ? 'px-2 py-0.5 text-xs gap-1 leading-none max-md:h-control max-md:py-0 max-md:text-[16px]' : xs ? 'field-xs gap-1' : sm ? 'field-sm gap-2' : 'field-md gap-2'}
             ${isOpen ? 'border-accent-500 ring-2 ring-accent-500' : 'border-border-secondary hover:border-border-default'}
             focus:outline-none focus-visible:border-accent-500 focus-visible:ring-2 focus-visible:ring-accent-500/40
             ${error ? 'border-red-400 ring-red-500' : ''}
@@ -213,9 +216,9 @@ export default function AdminSelect({
                         onClick={() => !option.disabled && handleSelect(option.value)}
                         onMouseEnter={() => setHighlightedIndex(index)}
                         onMouseLeave={() => setHighlightedIndex(-1)}
-                        className={`w-full text-left transition-colors flex items-center justify-between max-md:min-h-11
+                        className={`w-full text-start transition-colors flex items-center justify-between max-md:min-h-control
                         ${compact || xs ? 'px-2.5 py-1 text-xs' : sm ? 'px-3 py-1.5 max-md:py-2.5 text-sm' : 'px-4 py-2 max-md:py-2.5 text-sm'}
-                        ${option.indent ? (compact || xs ? 'pl-5' : sm ? 'pl-6' : 'pl-8') : ''}
+                        ${option.indent ? (compact || xs ? 'ps-5' : sm ? 'ps-6' : 'ps-8') : ''}
                         ${highlightedIndex === index ? 'bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300' : 'text-foreground-secondary'}
                         ${option.value === currentValue ? 'font-semibold text-accent-600 dark:text-accent-400' : ''}
                         ${option.disabled ? 'opacity-50 cursor-not-allowed' : ''}

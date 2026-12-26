@@ -149,7 +149,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
               </div>
               <div className="p-5 space-y-3">
                 <div className="flex items-center gap-2">
-                  <code className="flex-1 min-w-0 px-3 py-[7px] bg-surface-secondary rounded-lg text-xs font-mono text-foreground border border-border-default break-all select-all">
+                  <code dir="ltr" className="flex-1 min-w-0 px-3 py-[7px] bg-surface-secondary rounded-lg text-xs font-mono text-foreground border border-border-default break-all select-all">
                     {created.api_key}
                   </code>
                   <button
@@ -163,7 +163,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
                 <p className="text-xs text-foreground-muted">
                   {t('serviceAccounts.add.keyHint')}
                 </p>
-                <pre className="text-xs font-mono bg-surface-secondary rounded-lg p-3 border border-border-default overflow-x-auto text-foreground-secondary whitespace-pre-wrap">{`curl ${publicOrigin}/v1/admin/service-accounts \\
+                <pre dir="ltr" className="text-xs font-mono bg-surface-secondary rounded-lg p-3 border border-border-default overflow-x-auto text-foreground-secondary whitespace-pre-wrap">{`curl ${publicOrigin}/v1/admin/service-accounts \\
   -H 'Authorization: Bearer ${created.api_key}'`}</pre>
                 <p className="text-xs text-foreground-muted">
                   {t.rich('serviceAccounts.add.docs', {
@@ -182,7 +182,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
                 {t('serviceAccounts.add.certDetails')}
               </p>
             </div>
-            <div className="p-5 space-y-5">
+            <div className="p-5 space-y-5 max-md:space-y-4">
               {/* Name */}
               <div>
                 <p className="text-xs text-foreground-muted mb-1">{t('serviceAccounts.add.accountName')}</p>
@@ -193,7 +193,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
               <div>
                 <p className="text-xs text-foreground-muted mb-1.5">{t('serviceAccounts.add.p12Password')}</p>
                 <div className="flex items-center gap-2">
-                  <code className="flex-1 min-w-0 px-3 py-[5px] bg-surface-secondary rounded-lg text-sm font-mono text-foreground border border-border-default break-all select-all">
+                  <code dir="ltr" className="flex-1 min-w-0 px-3 py-[5px] bg-surface-secondary rounded-lg text-sm font-mono text-foreground border border-border-default break-all select-all">
                     {created.p12_password}
                   </code>
                   <button
@@ -201,6 +201,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
                     onClick={copyPassword}
                     className="shrink-0 h-control w-8 inline-flex items-center justify-center rounded-lg bg-surface-secondary hover:bg-surface text-foreground-muted hover:text-foreground border border-border-default transition-colors"
                     title={t('serviceAccounts.add.copyPassword')}
+                    aria-label={t('serviceAccounts.add.copyPassword')}
                   >
                     {copied ? (
                       <svg
@@ -268,7 +269,7 @@ export default function AddServiceAccountForm({ allowedKeys, host, publicOrigin 
                 <p className="text-xs text-foreground-muted">
                   {t('serviceAccounts.add.usageHint')}
                 </p>
-                <pre className="text-xs font-mono bg-surface-secondary rounded-lg p-3 border border-border-default overflow-x-auto text-foreground-secondary whitespace-pre-wrap">{`openssl pkcs12 -in ${created.name}.p12 \\
+                <pre dir="ltr" className="text-xs font-mono bg-surface-secondary rounded-lg p-3 border border-border-default overflow-x-auto text-foreground-secondary whitespace-pre-wrap">{`openssl pkcs12 -in ${created.name}.p12 \\
   -clcerts -nokeys -out cert.pem -nodes
 openssl pkcs12 -in ${created.name}.p12 \\
   -nocerts -out key.pem -nodes
@@ -321,7 +322,7 @@ curl --cert cert.pem --key key.pem \\
                 required
                 hint={
                   <>
-                    {t.rich('serviceAccounts.add.nameHint', { name: name || '…', code: chunks => <code className="bg-surface-secondary px-1 rounded">{chunks}</code> })}
+                    {t.rich('serviceAccounts.add.nameHint', { name: name || '…', code: chunks => <code dir="ltr" className="bg-surface-secondary px-1 rounded">{chunks}</code> })}
                   </>
                 }
               >
@@ -344,7 +345,7 @@ curl --cert cert.pem --key key.pem \\
             description={
               <>
                 {t('serviceAccounts.add.scopesHint')}
-                {selectedScopes.length > 0 && <span className="ml-2 text-accent-500 font-medium">{t('serviceAccounts.add.selected', { count: selectedScopes.length })}</span>}
+                {selectedScopes.length > 0 && <span className="ms-2 text-accent-500 font-medium">{t('serviceAccounts.add.selected', { count: selectedScopes.length })}</span>}
               </>
             }
             aside={

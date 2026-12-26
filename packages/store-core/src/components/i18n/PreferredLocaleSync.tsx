@@ -17,7 +17,8 @@ function synced(userId: string): boolean {
   return false
 }
 
-/** Storefront only: on sign-in, the language saved on the account follows the customer to this device. */
+/** Storefront only: on sign-in, the language saved on the account follows the customer to this device; an account with none
+ *  takes the one they read the shop in. */
 export default function PreferredLocaleSync() {
   const userId = useAuthOptional()?.user?.id
   const { locale, defaultLocale, enabled, prefixed } = useLocaleRouting()
@@ -29,9 +30,11 @@ export default function PreferredLocaleSync() {
     void ownLocaleAction()
       .catch(() => null)
       .then(saved => {
-        const plan = planLocaleSync({ saved, cookie: readLocaleCookie(), current: locale, enabled })
-        if (plan.kind === 'adopt') void saveLocaleAction(plan.locale).catch(() => null)
-        else if (plan.kind === 'apply') {
+        const plan = planLocaleSync({ saved, cookie: readLocaleCookie(), current: locale, defaultLocale, enabled })
+        if (plan.kind === 'adopt') {
+          rememberLocale(plan.locale)
+          void saveLocaleAction(plan.locale).catch(() => null)
+        } else if (plan.kind === 'apply') {
           if (plan.reload) void switchLanguage(plan.locale, { defaultLocale, prefixed })
           else rememberLocale(plan.locale)
         }

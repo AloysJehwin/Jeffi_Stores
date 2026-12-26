@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { orderAddressSql } from '@jeffi/gst'
+import { ebayAddressSql, ebayParcelSql, withEbayAddress } from '@/lib/marketplace/ebay/store'
 import { queryOne } from '@/lib/shared/db'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -8,13 +10,14 @@ import { adminApi } from '@/lib/i18n/api-text'
 import { localeColumns } from '@jeffi/i18n/documents'
 
 async function fetchOrder(id: string): Promise<PackingSlipOrder | null> {
-  const row = await queryOne(
+  const row = await queryOne<PackingSlipOrder & { ebay_address?: unknown }>(
     `SELECT o.id, o.order_number, o.created_at, o.customer_name, o.customer_phone,
             o.total_amount, o.discount_amount, o.business_discount_amount, o.shipping_amount,
             o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount, o.is_igst,
             (SELECT COUNT(*) FROM order_items d WHERE d.order_id = o.id AND d.is_digital)::int AS digital_item_count,
             ${localeColumns('users.id = o.user_id')},
-            row_to_json(a) AS shipping_address,
+            ${orderAddressSql('o')} AS shipping_address, ${ebayAddressSql('o')} AS ebay_address,
+            ${ebayParcelSql('o')},
             json_agg(json_build_object(
               'product_name', COALESCE(oi.product_name, p.name, 'Product'),
               'variant_name', oi.variant_name,
@@ -34,17 +37,16 @@ async function fetchOrder(id: string): Promise<PackingSlipOrder | null> {
               'sgst_amount', oi.sgst_amount,
               'igst_amount', oi.igst_amount,
               'image_url', pi.thumbnail_url
-            ) ORDER BY oi.created_at) AS items
+            ) ORDER BY oi.created_at, oi.id) AS items
      FROM orders o
-     LEFT JOIN addresses a ON a.id = o.shipping_address_id
      LEFT JOIN order_items oi ON oi.order_id = o.id AND oi.is_digital IS NOT TRUE
      LEFT JOIN products p ON p.id = oi.product_id
      LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary = true
      WHERE o.id = $1
-     GROUP BY o.id, a.id`,
+     GROUP BY o.id`,
     [id]
   )
-  return row || null
+  return row ? withEbayAddress(row) : null
 }
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

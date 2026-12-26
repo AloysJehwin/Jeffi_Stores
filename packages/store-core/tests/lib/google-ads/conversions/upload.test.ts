@@ -216,6 +216,21 @@ describe('Google Ads API payloads', () => {
   })
 })
 
+describe('store abroad', () => {
+  it("sends the row's own currency and reads a number without a calling code in the store's", () => {
+    const row = due({ currency_code: 'USD', customer_phone: '2125550123' })
+    expect(buildPurchaseEvent(row, true, '1')).toMatchObject({
+      currency: 'USD',
+      userData: { userIdentifiers: [{ emailAddress: sha256Hex('janedoe@gmail.com') }, { phoneNumber: sha256Hex('+12125550123') }] },
+    })
+    const click = buildClickConversion(row, { action: ACTION, timeZone: 'America/New_York', identifiers: true, phoneCountry: '1' })
+    expect(click).toMatchObject({ currencyCode: 'USD', conversionDateTime: '2026-10-15 05:00:00-04:00' })
+    expect(click.userIdentifiers).toContainEqual({ userIdentifierSource: 'FIRST_PARTY', hashedPhoneNumber: sha256Hex('+12125550123') })
+    const purchase = { conversion_at: row.conversion_at, gclid: 'g1', gbraid: null, wbraid: null }
+    expect(buildAdjustmentEvent({ ...row, kind: 'restatement', value: '50.00' }, purchase, true, NOW, '1')).toMatchObject({ currency: 'USD', conversionValue: 50 })
+  })
+})
+
 describe('Data Manager payloads', () => {
   it('builds a purchase event: transaction id, RFC 3339 time, WEB source, click id, consent and hashed identifiers', () => {
     expect(buildPurchaseEvent(due({}), true)).toEqual({

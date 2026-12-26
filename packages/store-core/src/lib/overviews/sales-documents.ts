@@ -1,15 +1,17 @@
 import { bucketFor, previousPeriod, type Bucket, type Period } from '@/lib/overview/period'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
 
 // SQL fragments shared by the sales-document overviews (invoices, quotations, cash sale,
 // subscriptions). Every query takes the same args: $1 previous start, $2 current start, $3 current end.
 
 export const BOUNDS = `b AS (
-  SELECT ($1::date)::timestamp AT TIME ZONE 'Asia/Kolkata' AS p0,
-         ($2::date)::timestamp AT TIME ZONE 'Asia/Kolkata' AS c0,
-         ($3::date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata' AS c1)`
+  SELECT ($1::date)::timestamp AT TIME ZONE ${STORE_TZ} AS p0,
+         ($2::date)::timestamp AT TIME ZONE ${STORE_TZ} AS c0,
+         ($3::date + 1)::timestamp AT TIME ZONE ${STORE_TZ} AS c1)`
 
-export const TODAY_IST = `(now() AT TIME ZONE 'Asia/Kolkata')::date`
-export const istDay = (col: string) => `(${col} AT TIME ZONE 'Asia/Kolkata')::date`
+/** Today, and a timestamp's day, on the store's clock. */
+export const TODAY = `(now() AT TIME ZONE ${STORE_TZ})::date`
+export const storeDay = (col: string) => `(${col} AT TIME ZONE ${STORE_TZ})::date`
 
 const SERIES_START: Record<Bucket, string> = {
   day: '$2::date::timestamp',
@@ -21,7 +23,7 @@ const SERIES_START: Record<Bucket, string> = {
 export const bucketsCte = (bucket: Bucket) =>
   `k AS (SELECT generate_series(${SERIES_START[bucket]}, $3::date::timestamp, INTERVAL '1 ${bucket}') AS bucket)`
 export const inBucket = (col: string, bucket: Bucket) =>
-  `date_trunc('${bucket}', ${col} AT TIME ZONE 'Asia/Kolkata') = k.bucket`
+  `date_trunc('${bucket}', ${col} AT TIME ZONE ${STORE_TZ}) = k.bucket`
 
 export function periodArgs(period: Period) {
   const previous = previousPeriod(period)
@@ -29,6 +31,10 @@ export function periodArgs(period: Period) {
 }
 
 export type Row = Record<string, unknown>
+/** The tax on order or counter sale `t`: its GST, or abroad the store's own, which leaves the GST columns empty. */
+export const taxOn = (t: string) =>
+  `CASE WHEN ${t}.tax_lines IS NULL THEN COALESCE(${t}.cgst_amount, 0) + COALESCE(${t}.sgst_amount, 0) + COALESCE(${t}.igst_amount, 0) ELSE COALESCE(${t}.tax_amount, 0) END`
+
 export const num = (v: unknown) => (v == null ? 0 : Number(v) || 0)
 export const numOrNull = (v: unknown) => (v == null ? null : Number.isFinite(Number(v)) ? Number(v) : null)
 export const str = (v: unknown, fallback = '') => (v == null ? fallback : String(v))

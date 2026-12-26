@@ -1,13 +1,14 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { isRtl } from '@/lib/shared/reading-direction'
 
 const SLOP_PX = 10
 const TAP_MS = 300
 const CLICK_GUARD_MS = 600
 
 export interface SwipeOptions {
-  /** 1 when swiped left (next), -1 when swiped right (previous). */
+  /** 1 for next, -1 for previous. Next is a swipe to the left, or to the right in right-to-left text. */
   onSwipe: (direction: 1 | -1) => void
   threshold?: number
   /** A quick press that barely moved. */
@@ -96,7 +97,7 @@ export function useSwipe({
         release()
         if (horizontal) draggedAt.current = performance.now()
         if (Math.abs(dx) > threshold && Math.abs(dx) > Math.abs(dy)) {
-          onSwipe(dx < 0 ? 1 : -1)
+          onSwipe(dx < 0 !== isRtl(e.currentTarget) ? 1 : -1)
           return
         }
         if (onTap && performance.now() - s.t < TAP_MS && Math.abs(dx) < SLOP_PX && Math.abs(dy) < SLOP_PX) onTap(e)

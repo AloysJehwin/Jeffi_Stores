@@ -470,3 +470,9 @@ ALTER TABLE ONLY public.order_item_addons
     ADD CONSTRAINT order_item_addons_order_item_id_fkey FOREIGN KEY (order_item_id) REFERENCES public.order_items(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.order_item_addons
     ADD CONSTRAINT order_item_addons_addon_id_fkey FOREIGN KEY (addon_id) REFERENCES public.product_addons(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.withdrawal_requests
+    ADD CONSTRAINT withdrawal_requests_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.withdrawal_requests
+    ADD CONSTRAINT withdrawal_requests_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.withdrawal_requests
+    ADD CONSTRAINT withdrawal_requests_handled_by_fkey FOREIGN KEY (handled_by) REFERENCES public.admins(id) ON DELETE SET NULL;

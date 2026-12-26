@@ -19,6 +19,7 @@ export function RunsTrend({ series }: { series: DayStat[] }) {
       <TrendLines
         months={series.map(d => d.day)}
         granularity="day"
+        unit="count"
         ariaLabel={tc('runsPerDayAria')}
         lines={[
           { key: 'started', label: tc('started'), color: 'rgb(59 130 246)', points: series.map(d => d.started) },
@@ -37,6 +38,7 @@ export function FailureTrend({ series }: { series: DayStat[] }) {
       <TrendLines
         months={series.map(d => d.day)}
         granularity="day"
+        unit="percent"
         ariaLabel={tc('failureRateAria')}
         lines={[{ key: 'rate', label: tc('failureRate'), color: 'rgb(239 68 68)', points: series.map(d => (d.started ? Math.round((d.failed / d.started) * 1000) / 10 : 0)) }]}
       />

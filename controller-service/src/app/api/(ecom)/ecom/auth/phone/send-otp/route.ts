@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { controlPlanePool, normalizeOwnerPhone } from '@/lib/tenant-registry'
 import { sendPhoneCode } from '@controller/lib/ecom/phone-auth'
 import { controllerApi } from '@/lib/i18n/api-text'
+import { foreignNumber } from '@controller/lib/region/signup-countries'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,6 +11,7 @@ export const dynamic = 'force-dynamic'
 export async function POST(request: NextRequest) {
   try {
     const { phone } = await request.json().catch(() => ({}))
+    if (foreignNumber(phone)) return NextResponse.json({ error: await controllerApi('codesReachIndianNumbersOnly') }, { status: 400 })
     const p = normalizeOwnerPhone(String(phone || ''))
     let email: string | null = null
     if (p) {

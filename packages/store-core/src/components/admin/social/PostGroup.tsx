@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { CalendarClock, ExternalLink, Megaphone, Pencil, RotateCcw, Send, Trash2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { numStr, signed } from '@/components/admin/kit/format'
 import IconButton from '@/components/ui/IconButton'
 import DateTimePicker from '@/components/ui/DateTimePicker'
 import ImageUrlInput from '@/components/admin/ImageUrlInput'
@@ -20,11 +22,13 @@ const BASE = '/api/admin/social-posts'
 // Stored as the post's last_error by the server.
 const IG_REMOVED_NOTE = 'Deleted from Instagram'
 const PROMOTABLE = ['fb', 'ig', 'ig_reel']
-const money = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`
+const money = (v: number, currency?: string) => signed(Math.round(v), currency)
 
 /** One compose (all its networks) with per-post actions. */
 export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange: () => void }) {
   const t = useTranslations('admin.marketing')
+  const region = useStoreConfig().region
+  const currency = region?.currency
   const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const canPromote = useCanWrite('meta_ads_campaigns') && canWrite
@@ -52,13 +56,15 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
     const failed = !r.ok || (kind === 'publish' && r.data.ok === false)
     if (failed) showToast(r.data.error || tc('status.failed'), 'error')
     else {
+      const saved: Post | undefined = r.data.post
+      const ahead = saved && new Date(saved.scheduled_at) > new Date()
       const done = {
         publish: t('socialPosts.post.posted'),
-        retry: t('socialPosts.post.queuedAgain'),
+        retry: ahead ? t('socialPosts.post.queuedAgainFor', { time: when(saved.scheduled_at, region) }) : t('socialPosts.post.queuedAgain'),
         cancel: tc('status.cancelled'),
         schedule: t('socialPosts.post.scheduled'),
       }
-      showToast(done[kind], 'success')
+      showToast(saved?.approval_status === 'pending' ? t('socialPosts.post.waitsForApproval') : done[kind], 'success')
     }
     onChange()
   }
@@ -90,7 +96,7 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
           <p className="text-sm text-foreground line-clamp-2 whitespace-pre-line break-words" title={head.caption || undefined}>{head.caption || <span className="text-foreground-muted">{t('socialPosts.calendar.captionFromProduct')}</span>}</p>
           {head.hashtags && <p className="text-xs text-blue-600 dark:text-blue-400 truncate" title={head.hashtags}>{head.hashtags}</p>}
           <p className="text-xs text-foreground-muted mt-0.5">
-            {when(head.scheduled_at)}
+            {when(head.scheduled_at, region)}
             {head.source && head.source !== 'manual' ? ` - ${head.source}` : ''}
           </p>
         </div>
@@ -105,7 +111,7 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
                 <Badge tone={STATUS_TONE[p.status]}>{statusLabel(t, p.status)}</Badge>
                 {/* i18n-keys: admin.marketing.socialPosts.post.approvalBadge.* */}
                 {p.approval_status !== 'none' && <Badge tone={APPROVAL_TONE[p.approval_status]}>{t(`socialPosts.post.approvalBadge.${p.approval_status}`)}</Badge>}
-                <div className="ml-auto flex items-center gap-0.5 max-md:gap-4">
+                <div className="ms-auto flex items-center gap-0.5 max-md:gap-4">
                   {p.permalink && (
                     <IconButton icon={ExternalLink} size="sm" label={t('socialPosts.post.viewPost')} href={p.permalink} target="_blank" />
                   )}
@@ -157,7 +163,7 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
               {(byPost[p.id] ?? []).map(pr => (
                 <p key={pr.id} className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted tabular-nums">
                   <Badge tone="blue">{t('socialPosts.post.promoted')}</Badge>
-                  <span>{t('socialPosts.post.promotedLine', { spend: money(pr.spend), results: pr.results.toLocaleString('en-IN'), type: pr.resultType ? t(`socialPosts.post.resultType.${pr.resultType}`) : '' })}</span>
+                  <span>{t('socialPosts.post.promotedLine', { spend: money(pr.spend, currency), results: numStr(pr.results, currency), type: pr.resultType ? t(`socialPosts.post.resultType.${pr.resultType}`) : '' })}</span>
                   <a className="underline" href={metaAdsPagePath(surface)}>{t('socialPosts.post.viewCampaign')}</a>
                 </p>
               ))}
@@ -174,7 +180,7 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
               {p.last_error && (p.status === 'failed' || (p.status === 'pending' && p.attempts > 0)) && (
                 <p className="text-xs text-red-500 break-words">
                   {p.last_error}
-                  {p.status === 'pending' && p.next_attempt_at ? ` - ${t('socialPosts.post.retryAt', { attempt: p.attempts + 1, time: when(p.next_attempt_at) })}` : ''}
+                  {p.status === 'pending' && p.next_attempt_at ? ` - ${t('socialPosts.post.retryAt', { attempt: p.attempts + 1, time: when(p.next_attempt_at, region) })}` : ''}
                 </p>
               )}
               {editing === p.id && (
@@ -210,7 +216,7 @@ function EditPost({ post, onDone }: { post: Post; onDone: (saved: boolean) => vo
 
   async function save() {
     setSaving(true)
-    const r = await api(`${BASE}/${post.id}`, {
+    const r = await api<{ post?: Post }>(`${BASE}/${post.id}`, {
       method: 'PATCH',
       json: {
         caption: caption.trim() || null,
@@ -224,7 +230,7 @@ function EditPost({ post, onDone }: { post: Post; onDone: (saved: boolean) => vo
     })
     setSaving(false)
     if (!r.ok) return showToast(r.data.error || t('socialPosts.post.saveFailed'), 'error')
-    showToast(tc('status.saved'), 'success')
+    showToast(r.data.post?.approval_status === 'pending' ? t('socialPosts.post.savedWaiting') : tc('status.saved'), 'success')
     onDone(true)
   }
 
@@ -242,7 +248,7 @@ function EditPost({ post, onDone }: { post: Post; onDone: (saved: boolean) => vo
           multiline
           context={`A ${label(post.platform)} post.`}
         >
-          <textarea rows={3} className={`${inputCls} pr-8`} value={caption} onChange={e => setCaption(e.target.value)} />
+          <textarea rows={3} className={`${inputCls} pe-8`} value={caption} onChange={e => setCaption(e.target.value)} />
         </AIEnrichButton>
       </div>
       <div>
@@ -262,7 +268,7 @@ function EditPost({ post, onDone }: { post: Post; onDone: (saved: boolean) => vo
               write
               context={`Title of a ${label(post.platform)} post.${caption ? ` Caption: ${caption.slice(0, 300)}` : ''}`}
             >
-              <input className={`${inputCls} pr-8`} value={title} onChange={e => setTitle(e.target.value)} />
+              <input className={`${inputCls} pe-8`} value={title} onChange={e => setTitle(e.target.value)} />
             </AIEnrichButton>
           </div>
         )}

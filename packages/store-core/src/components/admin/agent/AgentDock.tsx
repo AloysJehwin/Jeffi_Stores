@@ -5,8 +5,10 @@ import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { Bot, ChevronDown, History, Maximize2, Plus, Sparkles } from 'lucide-react'
 import AgentChatPanel, { chatTitle } from './AgentChatPanel'
+import { signLabel } from '@/components/admin/kit/format'
 import { useAdminAgent } from '@/contexts/AdminAgentContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { PageContext } from '@/lib/admin-agent/conversations'
 import { localizedNavLabel } from '@/lib/admin/nav-i18n'
 
@@ -60,9 +62,12 @@ function kindName(t: Translate, kind: string): string {
   return t.has(key) ? t(key) : kind // i18n-keys: admin.core.agent.kinds.*
 }
 
-function suggestionsFor(pc: PageContext | null, filters: number, t: Translate): Suggestion[] {
+// A row's inner id; a task's key or a campaign's kind can be read as it is.
+const ROW_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
+function suggestionsFor(pc: PageContext | null, filters: number, t: Translate, currency?: string): Suggestion[] {
   // i18n-keys: admin.core.agent.suggest.*
-  const make = (id: string): Suggestion => ({ label: t(`agent.suggest.${id}.label`), prompt: t(`agent.suggest.${id}.prompt`), fill: FILL.has(id) })
+  const make = (id: string): Suggestion => ({ label: t(`agent.suggest.${id}.label`), prompt: signLabel(t(`agent.suggest.${id}.prompt`), currency), fill: FILL.has(id) })
   const kind = pc?.entity?.kind
   if (kind) {
     if (FOR_ENTITY[kind]) return FOR_ENTITY[kind].map(make)
@@ -77,6 +82,7 @@ export default function AgentDock() {
   const { chat, enabled, showButton, open, onAgentPage, inlineChat, pageContext, openAgent, closeAgent, toggleAgent, expandToFull } = useAdminAgent()
   const [showHistory, setShowHistory] = useState(false)
   const [filters, setFilters] = useState(0)
+  const currency = useStoreConfig().region?.currency
   const t = useTranslations('admin.core')
   const locale = useLocale()
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -108,10 +114,13 @@ export default function AgentDock() {
   // The section comes from the URL; English shows it as it is.
   const section = pageContext?.section
   const sectionName = !section ? t('agent.adminSection') : locale === 'en' ? section : localizedNavLabel(t, section)
+  const entity = pageContext?.entity
   const where = info.readOnly
     ? t('agent.sharedBy', { name: info.ownerName || t('agent.anotherAdmin') })
-    : pageContext?.entity
-      ? t('agent.onEntity', { kind: kindName(t, pageContext.entity.kind), id: pageContext.entity.id.slice(0, 8) })
+    : entity
+      ? ROW_ID.test(entity.id)
+        ? t('agent.onThis', { kind: kindName(t, entity.kind) })
+        : t('agent.onEntity', { kind: kindName(t, entity.kind), id: entity.id })
       : `${t('agent.onSection', { section: sectionName })}${filters ? ` · ${t('agent.filters', { count: filters })}` : ''}`
   const btn = 'p-1.5 max-sm:p-3 rounded-lg text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors'
 
@@ -121,12 +130,12 @@ export default function AgentDock() {
         <button
           type="button"
           onClick={toggleAgent}
-          className="fixed z-40 right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] w-12 h-12 rounded-full shadow-lg bg-gradient-to-br from-accent-500 to-secondary-500 text-white hidden md:flex items-center justify-center hover:scale-105 transition-transform focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
+          className="fixed z-40 end-4 bottom-[max(1rem,env(safe-area-inset-bottom))] w-12 h-12 rounded-full shadow-lg bg-gradient-to-br from-accent-500 to-secondary-500 text-white hidden md:flex items-center justify-center hover:scale-105 transition-transform focus:outline-none focus:ring-2 focus:ring-accent-500 focus:ring-offset-2"
           title={t('agent.assistant')}
           aria-label={t('agent.open')}
         >
           <Bot className="w-5 h-5" />
-          {chat.loading && <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />}
+          {chat.loading && <span className="absolute top-0.5 end-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />}
         </button>
       )}
 
@@ -135,7 +144,7 @@ export default function AgentDock() {
           ref={dialogRef}
           role="dialog"
           aria-label={t('agent.assistant')}
-          className="fixed z-50 inset-0 sm:inset-auto sm:right-4 sm:bottom-4 sm:w-[420px] sm:h-[min(640px,calc(100dvh-5rem))] flex flex-col bg-surface-elevated sm:rounded-2xl border border-border-default shadow-2xl overflow-hidden pt-[env(safe-area-inset-top)] sm:pt-0"
+          className="fixed z-50 inset-0 sm:inset-auto sm:end-4 sm:bottom-4 sm:w-[420px] sm:h-[min(640px,calc(100dvh-5rem))] flex flex-col bg-surface-elevated sm:rounded-2xl border border-border-default shadow-2xl overflow-hidden pt-[env(safe-area-inset-top)] sm:pt-0"
         >
           <Suspense fallback={null}>
             <FilterCount onChange={setFilters} />
@@ -192,7 +201,7 @@ export default function AgentDock() {
                   {t('agent.intro')}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
-                  {suggestionsFor(pageContext, filters, t).map(s => (
+                  {suggestionsFor(pageContext, filters, t, currency).map(s => (
                     <button
                       key={s.label}
                       onClick={() => {
@@ -200,7 +209,7 @@ export default function AgentDock() {
                         chat.setInput(s.prompt)
                         requestAnimationFrame(() => dialogRef.current?.querySelector('textarea')?.focus())
                       }}
-                      className="px-2.5 py-1.5 max-md:py-2.5 rounded-full border border-border-default text-xs text-foreground hover:border-accent-500 hover:bg-surface-secondary transition-colors"
+                      className="px-2.5 py-1.5 max-md:min-h-control rounded-full border border-border-default text-xs text-foreground hover:border-accent-500 hover:bg-surface-secondary transition-colors"
                     >
                       {s.label}
                     </button>

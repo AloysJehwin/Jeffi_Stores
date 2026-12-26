@@ -5,8 +5,8 @@ import type { Period } from '@/lib/overview/period'
 import type { StoreProfitRow } from '@controller/lib/overviews/profitability'
 import { inr, pctOf, profitHref } from './palette'
 
-const th = 'pb-2 pl-3 first:pl-0 text-[11px] font-medium uppercase tracking-wide text-foreground-muted'
-const td = 'py-2 pl-3 text-right text-sm tabular-nums text-foreground'
+const th = 'pb-2 ps-3 first:ps-0 text-[11px] font-medium uppercase tracking-wide text-foreground-muted'
+const td = 'py-2 ps-3 text-end text-sm tabular-nums text-foreground'
 
 /** Every store billed or costing something this period: income, direct spend by kind, profit and margin. */
 export function StoreProfitCard({ rows, period }: { rows: StoreProfitRow[]; period: Period }) {
@@ -20,23 +20,23 @@ export function StoreProfitCard({ rows, period }: { rows: StoreProfitRow[]; peri
           <table className="w-full min-w-[920px]">
             <thead>
               <tr>
-                <th className={`${th} text-left`}>{t('profitability.stores.cols.store')}</th>
-                <th className={`${th} text-right`}>{t('profitability.stores.cols.income')}</th>
-                <th className={`${th} text-right`}>{t('profitability.stores.cols.ai')}</th>
-                <th className={`${th} text-right`}>{t('profitability.stores.cols.servers')}</th>
-                <th className={`${th} text-right`}>{t('profitability.stores.cols.messaging')}</th>
-                <th className={`${th} text-right`}>{t('profitability.stores.cols.domains')}</th>
-                <th className={`${th} text-right`}>{t('profitability.stores.cols.fees')}</th>
-                <th className={`${th} text-right`}>{t('profitability.stores.cols.overhead')}</th>
-                <th className={`${th} text-right`}>{t('profitability.stores.cols.spend')}</th>
-                <th className={`${th} text-right`}>{t('profitability.stores.cols.profit')}</th>
-                <th className={`${th} text-right`}>{t('profitability.stores.cols.margin')}</th>
+                <th className={`${th} text-start`}>{t('profitability.stores.cols.store')}</th>
+                <th className={`${th} text-end`}>{t('profitability.stores.cols.income')}</th>
+                <th className={`${th} text-end`}>{t('profitability.stores.cols.ai')}</th>
+                <th className={`${th} text-end`}>{t('profitability.stores.cols.servers')}</th>
+                <th className={`${th} text-end`}>{t('profitability.stores.cols.messaging')}</th>
+                <th className={`${th} text-end`}>{t('profitability.stores.cols.domains')}</th>
+                <th className={`${th} text-end`}>{t('profitability.stores.cols.fees')}</th>
+                <th className={`${th} text-end`}>{t('profitability.stores.cols.overhead')}</th>
+                <th className={`${th} text-end`}>{t('profitability.stores.cols.spend')}</th>
+                <th className={`${th} text-end`}>{t('profitability.stores.cols.profit')}</th>
+                <th className={`${th} text-end`}>{t('profitability.stores.cols.margin')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-default">
               {rows.map(r => (
                 <tr key={r.id}>
-                  <td className="max-w-[14rem] truncate py-2 pr-2 text-sm text-foreground" title={r.name}>
+                  <td className="max-w-[14rem] truncate py-2 pe-2 text-sm text-foreground" title={r.name}>
                     <Link href={profitHref(period, r.id)} className="font-medium hover:text-accent-600">
                       {r.name}
                     </Link>

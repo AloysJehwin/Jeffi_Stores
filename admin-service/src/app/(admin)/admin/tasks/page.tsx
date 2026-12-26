@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl'
 import AdminTasksClient from './AdminTasksClient'
 import TasksTabs from './TasksTabs'
 import NewTaskAction from './_components/NewTaskAction'
+import DashboardSettingsAction from './_components/dashboard/DashboardSettingsAction'
 import { PageBody, PageHeader } from '@/components/admin/kit/layout'
 
 export const dynamic = 'force-dynamic'
@@ -18,6 +19,7 @@ export default function AdminTasksPage() {
         actions={
           <Suspense fallback={null}>
             <NewTaskAction />
+            <DashboardSettingsAction />
           </Suspense>
         }
       />

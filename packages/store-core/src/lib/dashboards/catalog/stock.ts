@@ -1,4 +1,7 @@
 import type { Cube, Measure } from './types'
+import { PRODUCT_SHELF_SQL } from '@/lib/filters/entities/inventory'
+import { LEDGER_REFERENCE } from '@/lib/filters/entities/shared'
+import { EFFECTIVE_PRICE_SQL } from '@/lib/queries/shared'
 
 // Catalogue, stock, purchasing and returns.
 
@@ -48,8 +51,8 @@ export const productMeasures: Measure[] = [
   m('products', 'low_stock', 'stock', `COUNT(*) FILTER (WHERE p.is_active AND ${LOW})`, 'count', null, { scope: 'inventory:read', better: 'down' }),
   m('products', 'stock_units', 'stock', 'COALESCE(SUM(GREATEST(p.inventory_quantity, 0)), 0)', 'number', null, { scope: 'inventory:read' }),
   m('products', 'stock_value_cost', 'stock', 'COALESCE(SUM(GREATEST(p.inventory_quantity, 0) * COALESCE(p.cost_price, 0)), 0)', 'money', null, { scope: 'inventory:read' }),
-  m('products', 'stock_value_price', 'stock', 'COALESCE(SUM(GREATEST(p.inventory_quantity, 0) * COALESCE(p.base_price, 0)), 0)', 'money', null, { scope: 'inventory:read' }),
-  m('products', 'avg_price', 'products', 'AVG(p.base_price) FILTER (WHERE p.is_active)', 'money', null),
+  m('products', 'stock_value_price', 'stock', `COALESCE(SUM(${PRODUCT_SHELF_SQL}), 0)`, 'money', null, { scope: 'inventory:read' }),
+  m('products', 'avg_price', 'products', `AVG(${EFFECTIVE_PRICE_SQL}) FILTER (WHERE p.is_active)`, 'money', null),
   m('products', 'sales_count', 'products', 'COALESCE(SUM(p.sales_count), 0)', 'count', null),
 ]
 
@@ -117,7 +120,7 @@ export const movesCube: Cube = {
   joins: { p: 'LEFT JOIN products p ON p.id = it.product_id' },
   dims: {
     type: { sql: `COALESCE(it.transaction_type, 'other')`, kind: 'text', label: 'movementType' },
-    reference: { sql: `COALESCE(it.reference_type, 'manual')`, kind: 'text', label: 'reference' },
+    reference: { sql: `COALESCE(${LEDGER_REFERENCE}, 'manual')`, kind: 'text', label: 'reference' },
     product: { sql: 'it.product_id::text', name: `COALESCE(p.name, 'Deleted product')`, kind: 'text', label: 'product', joins: ['p'] },
   },
 }

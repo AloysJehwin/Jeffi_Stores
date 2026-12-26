@@ -125,9 +125,9 @@ export default function ExtensionsEditor({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {draft.notes.length > 0 && (
-        <ul className="text-xs text-foreground-muted list-disc pl-4 space-y-0.5">
+        <ul className="text-xs text-foreground-muted list-disc ps-4 space-y-0.5">
           {draft.notes.map(n => (
             <li key={n}>{n}</li>
           ))}

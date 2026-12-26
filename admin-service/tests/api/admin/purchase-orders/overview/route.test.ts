@@ -11,6 +11,10 @@ vi.mock('@jeffi/list-filters', () => ({
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/overview/period', () => ({ parsePeriod: vi.fn(() => ({ from: 'F', to: 'T' })) }))
 vi.mock('@/lib/overviews/purchase-orders', () => ({ getPurchaseOrderOverview: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
 
 import { GET } from '@admin/app/api/(admin)/admin/purchase-orders/overview/route'
 import { requireAdminScope } from '@/lib/auth/jwt'

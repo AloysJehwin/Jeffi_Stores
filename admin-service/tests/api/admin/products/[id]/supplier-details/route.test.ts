@@ -44,6 +44,8 @@ describe('GET /api/admin/products/[id]/supplier-details', () => {
         { supplier_id: 's2', unit_cost: '90', variant_id: 'v1', sub_variant_id: null },
         { supplier_id: 's1', unit_cost: '70', variant_id: 'v1', sub_variant_id: null },
         { supplier_id: 's3', unit_cost: '10', variant_id: null, sub_variant_id: null },
+        // On its supplier's list by hand, not bought yet: no price, so never the cheapest.
+        { supplier_id: 's4', unit_cost: '0.00', variant_id: 'v1', sub_variant_id: null },
       ])
       .mockResolvedValueOnce([
         { unit_cost: '80', order_date: '2025-02-01', supplier_name: 'B', variant_id: 'v1', sub_variant_id: null },
@@ -51,7 +53,7 @@ describe('GET /api/admin/products/[id]/supplier-details', () => {
       ])
     const body = await (await call()).json()
     const NIL = '00000000-0000-0000-0000-000000000000'
-    expect(body.suppliers.map((s: { supplier_id: string }) => s.supplier_id)).toEqual(['s3', 's1', 's2'])
+    expect(body.suppliers.map((s: { supplier_id: string }) => s.supplier_id)).toEqual(['s4', 's3', 's1', 's2'])
     expect(body.bestByLeaf).toEqual({ [`v1:${NIL}`]: 's1', [`${NIL}:${NIL}`]: 's3' })
     expect(body.lastPurchaseByLeaf[`v1:${NIL}`]).toEqual({ price: 80, date: '2025-02-01', supplierName: 'B' })
     expect(body.lowestHistByLeaf[`v1:${NIL}`]).toBe(60)

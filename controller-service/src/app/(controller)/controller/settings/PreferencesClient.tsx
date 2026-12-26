@@ -31,7 +31,7 @@ export default function PreferencesClient() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Card title={tc('language')}>
         <PreferredLanguageField className="max-w-sm" />
       </Card>

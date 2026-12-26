@@ -178,6 +178,26 @@ describe('GET /api/admin/gst/gstr1', () => {
     expect(contentType).toContain('text/csv')
   })
 
+  it('gives an export its type, port code and shipping bill in the CSV, in columns only a period with exports has', async () => {
+    const csv = async () => (await (await GET(makeReq('http://localhost/api/admin/gst/gstr1?from=2024-04-01&to=2024-04-30&format=csv'))).text()).split('\n')
+    expect((await csv())[0]).toMatch(/,IRN,IRN Ack No$/)
+    const abroad = { ...sampleRows[0], invoice_number: 'INV-009', invoice_date: '2024-04-28', buyer_gstin: null, is_igst: true, cgst_amount: '0', sgst_amount: '0', igst_amount: '180' }
+    vi.mocked(queryMany).mockImplementation(async (sql: string) =>
+      (/AS refunded_at/.test(sql)
+        ? []
+        : [
+            sampleRows[0],
+            { ...abroad, export_type: 'igst', export_port_code: 'INMAA1', export_shipping_bill_no: '1234567', export_shipping_bill_date: '2024-04-29' },
+            { ...abroad, invoice_number: 'INV-010', invoice_date: '2024-04-30', export_type: 'lut', igst_amount: '0' },
+          ]) as any
+    )
+    const [head, home, taxed, free] = await csv()
+    expect(head).toMatch(/,IRN,IRN Ack No,Export Type,Port Code,Shipping Bill No,Shipping Bill Date$/)
+    expect(home).toMatch(/,B2B,1000,90,90,0,180\.00,1180,,,,,,$/)
+    expect(taxed).toMatch(/^INV-009,.*,Export,1000,0,0,180,180\.00,1180,,,WPAY,INMAA1,1234567,29\/4\/2024$/)
+    expect(free).toMatch(/^INV-010,.*,Export,1000,0,0,0,0\.00,1180,,,WOPAY,,,$/)
+  })
+
   it('returns 500 on database error', async () => {
     vi.mocked(queryMany).mockRejectedValue(new Error('Connection timeout'))
 

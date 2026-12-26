@@ -7,6 +7,7 @@ import { Bot, MessageSquare, Slash, LayoutGrid, BarChart3, Plus, History, Users 
 import AgentChatPanel, { chatTitle } from '@/components/admin/agent/AgentChatPanel'
 import { useAdminAgent } from '@/contexts/AdminAgentContext'
 import { useAdminHost } from '@/contexts/AdminHostContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ap } from '@/lib/shared/admin-path'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
@@ -17,7 +18,7 @@ import { badgeCls } from '@/components/admin/kit/tones'
 const SLASH_COMMANDS = [
   {
     command: '/find-customer',
-    example: '/find-customer aloys@gmail.com',
+    example: '/find-customer asha@example.com',
     id: 'findCustomer',
   },
   { command: '/products-top', example: '/products-top', id: 'productsTop' },
@@ -42,6 +43,8 @@ interface ToolEntry {
   name: string
   mutating: boolean
   prompt: string
+  /** The assistant has it in an Indian store only (`abroad: null` in its tool list). */
+  indiaOnly?: boolean
 }
 interface ToolGroup {
   id: string
@@ -422,6 +425,18 @@ const TOOL_GROUPS: ToolGroup[] = [
         mutating: true,
         prompt: 'Propose a bulk action on customers (activate, deactivate, flag, add or remove a tag):',
       },
+      {
+        name: 'list_enquiries',
+        mutating: false,
+        indiaOnly: true,
+        prompt: 'Which enquiries are waiting for an answer?',
+      },
+      {
+        name: 'propose_update_enquiry',
+        mutating: true,
+        indiaOnly: true,
+        prompt: 'Assign an enquiry or set its status:',
+      },
     ],
   },
   {
@@ -521,11 +536,13 @@ const TOOL_GROUPS: ToolGroup[] = [
         name: 'list_pending_pickups',
         mutating: false,
         prompt: 'List all orders pending pickup',
+        indiaOnly: true,
       },
       {
         name: 'list_recent_pickups',
         mutating: false,
         prompt: 'Show recent Delhivery pickups',
+        indiaOnly: true,
       },
       {
         name: 'list_payables',
@@ -551,6 +568,7 @@ const TOOL_GROUPS: ToolGroup[] = [
         name: 'get_gst_summary',
         mutating: false,
         prompt: 'Show GST summary for this quarter',
+        indiaOnly: true,
       },
       {
         name: 'list_recent_transactions',
@@ -561,11 +579,13 @@ const TOOL_GROUPS: ToolGroup[] = [
         name: 'propose_create_pickup_request',
         mutating: true,
         prompt: 'Schedule a Delhivery pickup for order:',
+        indiaOnly: true,
       },
       {
         name: 'propose_sync_delhivery_statuses',
         mutating: true,
         prompt: 'Sync Delhivery shipment statuses',
+        indiaOnly: true,
       },
       {
         name: 'propose_pay_payable',
@@ -576,6 +596,7 @@ const TOOL_GROUPS: ToolGroup[] = [
         name: 'propose_export_gstr1',
         mutating: true,
         prompt: 'Export GSTR-1 for the month:',
+        indiaOnly: true,
       },
     ],
   },
@@ -633,6 +654,7 @@ export default function AdminAgentPage() {
   const { chat } = useAdminAgent()
   const router = useRouter()
   const host = useAdminHost()
+  const india = useStoreIsIndia()
   const [tab, setTab] = useState<Tab>('chat')
   const [showHistory, setShowHistory] = useState(false)
   const [urlReady, setUrlReady] = useState(false)
@@ -756,7 +778,7 @@ export default function AdminAgentPage() {
                 setTab('chat')
                 chat.sendMessage(cmd.example)
               }}
-              className="w-full text-left px-3 py-2.5 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors"
+              className="w-full text-start px-3 py-2.5 max-md:min-h-control rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors"
             >
               <p className="text-sm font-mono text-accent-500">{cmd.example}</p>
               <p className="text-xs text-foreground-muted mt-0.5">{t(`agent.slash.${cmd.id}`)}</p>
@@ -775,7 +797,7 @@ export default function AdminAgentPage() {
       )}
 
       {tab === 'tools' && (
-        <div className="flex-1 overflow-y-auto p-4 space-y-6">
+        <div className="flex-1 overflow-y-auto p-4 space-y-6 max-md:space-y-4">
           <p className="text-xs text-foreground-muted">
             {t.rich('agent.toolsHint', { badge: c => <span className={badgeCls('amber')}>{c}</span> })}
           </p>
@@ -785,14 +807,14 @@ export default function AdminAgentPage() {
                 {t(`agent.group.${group.id}`)}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                {group.tools.map(tool => (
+                {group.tools.filter(tool => india || !tool.indiaOnly).map(tool => (
                   <button
                     key={tool.name}
                     onClick={() => {
                       setTab('chat')
                       chat.sendMessage(tool.prompt)
                     }}
-                    className="text-left px-3 py-2.5 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors group"
+                    className="text-start px-3 py-2.5 max-md:min-h-control rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors group"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-sm font-medium text-foreground group-hover:text-accent-500 leading-snug">

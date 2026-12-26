@@ -1,12 +1,15 @@
 import { useTranslations } from 'next-intl'
 import { LoadingKpis, LoadingSection, Sk } from '@/components/admin/kit/skeleton'
 
+/** The overview's tiles; cash on delivery is India's only. */
+export const packingKpis = (india: boolean) => (['toPack', 'onHold', 'packed', 'awaitingPickup', 'handedOver', 'cod'] as const).filter(k => india || k !== 'cod')
+
 /** The packing overview body while its data loads. */
-export default function PackingOverviewSkeleton() {
+export default function PackingOverviewSkeleton({ india = true }: { india?: boolean }) {
   const t = useTranslations('admin.packing')
   return (
     <div className="space-y-3">
-      <LoadingKpis labels={(['toPack', 'onHold', 'packed', 'awaitingPickup', 'handedOver', 'cod'] as const).map(k => t(`overview.kpi.${k}`))} />
+      <LoadingKpis labels={packingKpis(india).map(k => t(`overview.kpi.${k}`))} />
       <div className="grid gap-4 lg:grid-cols-2">
         <LoadingSection title={t('overview.waiting')} lines={4} />
         <LoadingSection title={t('overview.held')} lines={4} />
@@ -18,7 +21,7 @@ export default function PackingOverviewSkeleton() {
 /** The bench split (list card + work card) while warehouses or the route load. */
 export function PackingSplitSkeleton() {
   return (
-    <div className="grid gap-5 lg:h-full lg:grid-cols-[320px_minmax(0,1fr)]" aria-hidden>
+    <div className="grid gap-5 max-md:gap-4 lg:h-full lg:grid-cols-[320px_minmax(0,1fr)]" aria-hidden>
       <div className="space-y-2 rounded-xl border border-border-default bg-surface-elevated p-3">
         <Sk className="h-control w-full" />
         {Array.from({ length: 6 }).map((_, i) => (
@@ -28,7 +31,7 @@ export function PackingSplitSkeleton() {
           </div>
         ))}
       </div>
-      <div className="min-h-[28rem] rounded-xl border border-border-default bg-surface-elevated p-5">
+      <div className="min-h-[28rem] rounded-xl border border-border-default bg-surface-elevated p-5 max-md:p-4">
         <Sk className="h-3 w-32" />
         <Sk className="mt-3 h-6 w-64" />
         <div className="mt-6 grid gap-3 sm:grid-cols-2">

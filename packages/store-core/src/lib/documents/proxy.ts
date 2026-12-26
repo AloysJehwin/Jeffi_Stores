@@ -3,6 +3,7 @@ import { createHmac } from 'node:crypto'
 import { authenticateAdmin, authenticateAnyUser } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { messagingTenant } from '@/lib/messaging/library'
+import { fromPortal } from '@/lib/orders/order-owner'
 import { resilientFetch } from '@jeffi/resilience'
 
 // Invoice / quotation / purchase-order APIs live in document-service. These Next routes keep their
@@ -77,5 +78,5 @@ export async function proxyUserOrAdminDocs(request: NextRequest, path: string): 
   if (admin) return forward(request, path, { adminId: admin.adminId, role: admin.role, scopes: admin.scopes })
   const user = await authenticateAnyUser(request)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  return forward(request, path, { userId: user.userId })
+  return forward(request, path, { userId: user.userId, ...(fromPortal(user, request) && { portal: true }) })
 }

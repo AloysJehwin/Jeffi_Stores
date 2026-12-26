@@ -99,6 +99,8 @@ export function makeHomepageDraftDb() {
       state.live[table] = state.live[table].filter(r => keep.has(r.id))
       return { rows: [], rowCount: before - state.live[table].length }
     }
+    // No hold from its making is left on the page.
+    if (sql.startsWith('SELECT 1 FROM draft_locks')) return { rows: [], rowCount: 0 }
     throw new Error(`unexpected SQL: ${sql.slice(0, 80)}`)
   }
 

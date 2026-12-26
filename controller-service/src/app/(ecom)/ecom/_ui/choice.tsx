@@ -2,6 +2,7 @@
 
 import { useRef, type ComponentType, type KeyboardEvent, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
+import { arrowStep } from '@/lib/shared/reading-direction'
 
 // One selection vocabulary for the ecom portal (tokens in ecom.css): selected = ink, hover = sand, focus-visible = terracotta ring.
 
@@ -9,7 +10,7 @@ export const focusRing = 'ecom-focus'
 export const fieldCls = 'ecom-field border-border-default'
 export const currentRowCls = 'ecom-current'
 export const choiceCardCls = (on: boolean, radius = 'rounded-2xl') =>
-  `org-square relative ${radius} border text-left transition-colors ${focusRing} ${on ? 'border-[var(--sel-bg)] shadow-[0_0_0_1px_var(--sel-bg)]' : 'border-border-default hover:border-foreground-muted'}`
+  `org-square relative ${radius} border text-start transition-colors ${focusRing} ${on ? 'border-[var(--sel-bg)] shadow-[0_0_0_1px_var(--sel-bg)]' : 'border-border-default hover:border-foreground-muted'}`
 
 export function SelectedMark({ className = '' }: { className?: string }) {
   return (
@@ -44,9 +45,10 @@ function useRoving<T extends string>(options: Choice<T>[], onPick: (v: T) => voi
   const onKeyDown = (e: KeyboardEvent, i: number) => {
     const enabled = options.map((o, j) => (o.disabled ? -1 : j)).filter(j => j >= 0)
     const at = enabled.indexOf(i)
+    const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : arrowStep(e.key, e.currentTarget as HTMLElement)
     const next =
-      e.key === 'ArrowRight' || e.key === 'ArrowDown' ? enabled[(at + 1) % enabled.length]
-      : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? enabled[(at - 1 + enabled.length) % enabled.length]
+      step === 1 ? enabled[(at + 1) % enabled.length]
+      : step === -1 ? enabled[(at - 1 + enabled.length) % enabled.length]
       : e.key === 'Home' ? enabled[0]
       : e.key === 'End' ? enabled[enabled.length - 1]
       : undefined
@@ -71,12 +73,13 @@ export function Segmented<T extends string>({ options, value, onChange, ariaLabe
   className?: string
 }) {
   const { refs, onKeyDown } = useRoving(options, onChange)
-  const pad = size === 'sm' ? 'px-3 py-1.5 text-xs max-sm:min-h-10' : 'px-4 py-1.5 text-sm max-sm:min-h-11 max-sm:px-3'
+  // Phones: options inside a 3 px track, so the bar has the height of every other control (docs/MOBILE_UI.md).
+  const pad = size === 'sm' ? 'px-3 py-1.5 text-xs max-md:min-h-segment max-md:py-0.5' : 'px-4 py-1.5 text-sm max-md:min-h-segment max-md:py-0.5 max-sm:px-3'
   const fit = wrap === 'fill' ? 'max-sm:min-w-0 max-sm:flex-1 max-sm:basis-0 max-sm:shrink max-sm:justify-center max-sm:whitespace-normal max-sm:text-center max-sm:leading-tight' : ''
   const track = wrap === 'fill' ? 'max-sm:flex max-sm:w-full' : wrap === 'rows' ? 'max-sm:flex-wrap max-sm:rounded-3xl' : ''
   return (
     <div role="tablist" aria-label={ariaLabel}
-      className={`ecom-scroll-x inline-flex max-w-full snap-x gap-0.5 overflow-x-auto rounded-full org-sand p-1 ${track} ${className}`}>
+      className={`ecom-scroll-x inline-flex max-w-full snap-x gap-0.5 overflow-x-auto rounded-full org-sand p-1 max-md:p-[3px] ${track} ${className}`}>
       {options.map((o, i) => {
         const on = o.value === value
         const Icon = o.icon
@@ -98,15 +101,15 @@ export function Segmented<T extends string>({ options, value, onChange, ariaLabe
 /** Toggle chips (single or multi): ink + ✓ when on, outline + sand hover when off. */
 export function ChoiceChips<T extends string>(props: { options: Choice<T>[]; ariaLabel?: string; size?: 'sm' | 'md'; className?: string } & Selection<T>) {
   const { options, ariaLabel, size = 'sm', className = '' } = props
-  const pad = size === 'sm' ? 'px-3 py-1.5 text-xs max-sm:min-h-10' : 'px-4 py-2 text-sm max-sm:min-h-11'
+  const pad = size === 'sm' ? 'px-3 py-1.5 text-xs max-md:min-h-control' : 'px-4 py-2 max-md:py-1.5 text-sm max-md:min-h-control'
   return (
     <div role="group" aria-label={ariaLabel} className={`flex flex-wrap gap-2 ${className}`}>
       {options.map(o => {
         const on = isOn(props, o.value)
         return (
           <button key={o.value} type="button" aria-pressed={on} disabled={o.disabled} title={o.title} onClick={() => choose(props, o.value)}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border font-semibold transition-colors disabled:opacity-40 ${pad} ${focusRing} ${on ? 'ecom-sel border-transparent' : 'border-border-secondary text-foreground-secondary ecom-hover hover:text-foreground'}`}>
-            {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap max-md:max-w-full max-md:whitespace-normal max-md:text-start rounded-full border font-semibold transition-colors disabled:opacity-40 ${pad} ${focusRing} ${on ? 'ecom-sel border-transparent' : 'border-border-secondary text-foreground-secondary ecom-hover hover:text-foreground'}`}>
+            {on && <Check className="h-3.5 w-3.5 max-md:shrink-0" strokeWidth={3} />}
             {o.label}
           </button>
         )
@@ -142,11 +145,11 @@ export function ChoiceCards<T extends string>(props: {
             {o.content ?? (
               <>
                 {Icon && <Icon className="mb-2 h-5 w-5 text-foreground-secondary" />}
-                <div className="pr-6 text-sm font-semibold text-foreground">{o.label}</div>
+                <div className="pe-6 text-sm font-semibold text-foreground">{o.label}</div>
                 {o.description && <div className="mt-1 text-xs text-foreground-secondary">{o.description}</div>}
               </>
             )}
-            {on && <SelectedMark className="absolute right-3 top-3" />}
+            {on && <SelectedMark className="absolute end-3 top-3" />}
           </button>
         )
       })}

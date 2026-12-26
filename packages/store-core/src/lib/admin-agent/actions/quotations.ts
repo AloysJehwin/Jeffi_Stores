@@ -1,3 +1,4 @@
+import { INDIA_REGION } from '@jeffi/i18n'
 import { documentUrl } from '@/lib/shared/customer-links'
 import { sendQuotationFinalizedEmail } from '@/lib/email'
 import { queryOne } from '@/lib/shared/db'
@@ -12,8 +13,10 @@ export async function createQuotation(action: AgentAction, cookieHeader: string)
   const res = await callInternalApi(cookieHeader, 'POST', '/api/admin/quotations', body)
   if (!res.ok) return { result: null, error: apiError(res.data, `Quotation create failed (${res.status})`) }
   const q = res.data?.quotation ?? {}
+  // A quote in another currency names it, so the outcome reads in it.
+  const currency = typeof q.currency === 'string' && q.currency !== INDIA_REGION.currency ? { currency: q.currency } : {}
   return {
-    result: { quotationId: q.id, quoteNumber: q.quote_number, total: Number(q.total_amount), viewToken: q.view_token },
+    result: { quotationId: q.id, quoteNumber: q.quote_number, total: Number(q.total_amount), viewToken: q.view_token, ...currency },
     error: null,
   }
 }

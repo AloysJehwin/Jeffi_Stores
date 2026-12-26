@@ -3,14 +3,15 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useState } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Plus } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Banner, Dialog, FormField, Kpi, NumberInput, Section, Table, TextInput, useActionToast, type Col, SplitRow } from '@/components/admin/kit'
-import { useOverviewData } from '@/components/admin/kit/period'
+import { useOverviewData, useStoreDay } from '@/components/admin/kit/period'
 import { CardTable } from '@/components/admin/kit/card-table'
 import { PayablesTabSkeleton } from './FinanceSkeletons'
 import { KeyedTrendCard, type TrendPoint } from '@/components/admin/kit/charts'
@@ -23,7 +24,7 @@ import {
   type AgingDonutRow,
 } from './finance'
 import { PayablesPayModal } from './PayablesPayModal'
-import { StatusBadge, formatINR } from './shared'
+import { StatusBadge, useWholeMoney } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // Client-side mirror of the server contract (see api/.../payables/summary.ts). Narrowed once here.
@@ -97,7 +98,7 @@ export function PayablesTab({ initialData: _initialData }: { initialData?: unkno
   const canWrite = useCanWrite('financial:write')
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <FinancePeriodBar
         onRefresh={reload}
         busy={loading}
@@ -145,7 +146,8 @@ export function PayablesTab({ initialData: _initialData }: { initialData?: unkno
 
 function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (b: Bill) => void }) {
   const t = useTranslations('admin.commerce')
-  const fmt = createFormatters(useLocale())
+  const fmt = useStoreFormatters()
+  const money = useWholeMoney()
   const c = d.current
   const p = d.previous
 
@@ -196,20 +198,20 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
       render: r =>
         r.due_date ? (
           <span className={r.days_overdue ? 'text-red-500 dark:text-red-400' : 'text-foreground-muted'}>
-            {r.due_date}
+            {fmt.date(r.due_date, { day: '2-digit', month: 'short', year: 'numeric' })}
             {r.days_overdue ? ` · ${t('financial.payables.daysLate', { days: r.days_overdue })}` : ''}
           </span>
         ) : (
           <span className="text-foreground-muted">—</span>
         ),
     },
-    { key: 'total', label: t('financial.col.amount'), num: true, render: r => formatINR(r.total_amount) },
-    { key: 'paid', label: t('financial.col.paid'), num: true, render: r => formatINR(r.paid_amount) },
+    { key: 'total', label: t('financial.col.amount'), num: true, render: r => money(r.total_amount) },
+    { key: 'paid', label: t('financial.col.paid'), num: true, render: r => money(r.paid_amount) },
     {
       key: 'due_now',
       label: t('financial.col.dueNow'),
       num: true,
-      render: r => <span className="font-medium">{formatINR(remaining(r))}</span>,
+      render: r => <span className="font-medium">{money(remaining(r))}</span>,
     },
     { key: 'status', label: t('financial.col.status'), render: r => <StatusBadge status={r.status} /> },
     {
@@ -217,7 +219,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
       label: '',
       render: r =>
         canWrite ? (
-          <div className="text-right">
+          <div className="text-end">
             <button
               type="button"
               onClick={() => onPay(r)}
@@ -248,23 +250,23 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
         ),
     },
     { key: 'bills_open', label: t('financial.col.openBills'), num: true, render: r => fmt.number(r.bills_open) },
-    { key: 'overdue', label: t('financial.col.overdue'), num: true, render: r => formatINR(r.overdue) },
-    { key: 'outstanding', label: t('financial.col.outstanding'), num: true, render: r => formatINR(r.outstanding) },
+    { key: 'overdue', label: t('financial.col.overdue'), num: true, render: r => money(r.overdue) },
+    { key: 'outstanding', label: t('financial.col.outstanding'), num: true, render: r => money(r.outstanding) },
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="financial.payables.kpis">
         <Kpi
           label={t('financial.kpi.outstanding')}
-          value={formatINR(c.outstanding)}
+          value={money(c.outstanding)}
           delta={delta(c.outstanding, p.outstanding)}
           invert
           highlight
         />
-        <Kpi label={t('financial.kpi.overdue')} value={formatINR(c.overdue)} delta={delta(c.overdue, p.overdue)} invert />
-        <Kpi label={t('financial.kpi.dueThisWeek')} value={formatINR(c.due_this_week)} sub={t('financial.payables.nextSevenDays')} />
-        <Kpi label={t('financial.kpi.paidInPeriod')} value={formatINR(c.paid)} delta={delta(c.paid, p.paid)} />
+        <Kpi label={t('financial.kpi.overdue')} value={money(c.overdue)} delta={delta(c.overdue, p.overdue)} invert />
+        <Kpi label={t('financial.kpi.dueThisWeek')} value={money(c.due_this_week)} sub={t('financial.payables.nextSevenDays')} />
+        <Kpi label={t('financial.kpi.paidInPeriod')} value={money(c.paid)} delta={delta(c.paid, p.paid)} />
         <Kpi
           label={t('financial.kpi.openBills')}
           value={fmt.number(c.bills_open)}
@@ -275,7 +277,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
 
       {c.overdue > 0 && (
         <Banner ok={false}>
-          {t('financial.payables.pastDue', { amount: formatINR(c.overdue) })}
+          {t('financial.payables.pastDue', { amount: money(c.overdue) })}
         </Banner>
       )}
 
@@ -297,7 +299,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
           <AgingDonutCard
             title={t('financial.section.aging')}
             rows={agingRows}
-            total={formatINR(c.outstanding)}
+            total={money(c.outstanding)}
             centerLabel={t('financial.kpi.outstanding')}
           />
         }
@@ -323,6 +325,7 @@ function Body({ d, canWrite, onPay }: { d: Overview; canWrite: boolean; onPay: (
 // Add-bill dialog; posts to the untouched POST /api/admin/financial/payables route.
 function AddBillDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   const tc = useTranslations('common')
   const toast = useActionToast()
   const [saving, setSaving] = useState(false)
@@ -383,11 +386,11 @@ function AddBillDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
         <FormField label={t('financial.col.supplier')} required>
           <TextInput value={form.supplier_name} onChange={e => upd('supplier_name')(e.target.value)} />
         </FormField>
-        <FormField label="GSTIN">
+        <FormField label={india ? 'GSTIN' : t('financial.abroad.taxId')}>
           <TextInput
             className="font-mono"
-            maxLength={15}
-            placeholder="00XXXXX0000X0Z0" // i18n-ignore
+            maxLength={india ? 15 : 20}
+            placeholder={india ? '00XXXXX0000X0Z0' : undefined} // i18n-ignore
             value={form.supplier_gstin}
             onChange={e => upd('supplier_gstin')(e.target.value.toUpperCase())}
           />
@@ -418,9 +421,11 @@ function AddBillDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () 
 function PayModalHost({ bill, onClose }: { bill: Bill; onClose: () => void }) {
   const t = useTranslations('admin.commerce')
   const toast = useActionToast()
+  // The store's today: a UTC date proposed yesterday's date before 05:30 in India.
+  const { today } = useStoreDay()
   const [payForm, setPayForm] = useState({
     amount: remaining(bill).toFixed(2),
-    payment_date: new Date().toISOString().slice(0, 10),
+    payment_date: today,
     payment_method: 'bank_transfer',
     reference: '',
   })

@@ -1,4 +1,4 @@
-import { vi, describe, it, expect, beforeEach } from 'vitest'
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),
@@ -40,6 +40,12 @@ vi.mock('@/lib/shared/validate', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/shared/validate')>()
   return { ...actual }
 })
+// India unless a test sets a store abroad; a plain function, so clearAllMocks leaves it alone.
+const store = vi.hoisted(() => ({ region: null as null | Record<string, unknown> }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: async () => store.region ?? INDIA_REGION }
+})
 
 // Mock global fetch for Delhivery API
 const mockFetch = vi.fn()
@@ -51,6 +57,7 @@ import { packIntoCartons, fallbackShippingRate } from '@/lib/shipping/shipping'
 import { getDeliverySettings, applyDeliveryRules } from '@/lib/shipping/delivery-settings'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { checkPincodeServiceability, listDelhiveryPickupLocations } from '@/lib/shipping/delhivery'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const mockQueryMany = vi.mocked(queryMany)
 const mockPackIntoCartons = vi.mocked(packIntoCartons)
@@ -658,5 +665,100 @@ describe('POST /api/shipping/rate', () => {
     expect(json.charge).toBe(0)
     expect(json.codFee).toBe(40)
     expect(json.totalCharge).toBe(40)
+  })
+})
+
+// A store abroad prices from its own zones (no carrier, no Indian delivery settings), in its currency.
+describe('POST /api/shipping/rate — shipping zones abroad', () => {
+  const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+  const zone = (id: string, name: string, countries: string[], sort: number, over: Record<string, unknown> = {}) => ({
+    id,
+    name,
+    countries,
+    postcodes: [],
+    sort_order: sort,
+    base_rate: '0',
+    weight_bands: [],
+    free_shipping_threshold: null,
+    transit_days_min: null,
+    transit_days_max: null,
+    is_active: true,
+    ...over,
+  })
+  const ZONES = [
+    zone('z-de', 'Germany', ['DE'], 0, { base_rate: '4.90', free_shipping_threshold: '50.00', transit_days_min: 1, transit_days_max: 3 }),
+    zone('z-eu', 'EU', ['AT', 'FR', 'NL'], 1, { weight_bands: [{ upToKg: 0.5, price: 9.9 }, { upToKg: 2, price: 14.9 }] }),
+    zone('z-uk', 'UK', ['GB'], 2, { base_rate: '19.90' }),
+    zone('z-hk', 'Hong Kong', ['HK'], 3, { base_rate: '29.90' }),
+  ]
+  // The cart's variant rows, then the zones.
+  const quote = (body: object) => {
+    mockQueryMany.mockResolvedValueOnce([mockVariantRow]).mockResolvedValueOnce(ZONES as any)
+    return POST(makeRequest(body) as any)
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockGetBusinessValues.mockResolvedValue({ codSurchargeFlat: 40, codSurchargePct: 2, shippingMinCharge: 0, shippingMaxCharge: 200, delhiveryOriginPincode: '492001', defaultProductWeightG: 500, defaultWeightG: 50, pickupLocation: '' } as any)
+  })
+  afterEach(() => {
+    store.region = null
+  })
+
+  it('prices a German postcode from the zones in euros, where India still wants a 6-digit pincode', async () => {
+    let res = await POST(makeRequest({ destinationPin: '10117', country: 'DE', cartItems: [variantCartItem] }) as any)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toContain('pincode')
+
+    store.region = GERMANY
+    res = await quote({ destinationPin: '10117', country: 'DE', cartItems: [variantCartItem], subtotal: 20, isCod: true })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ charge: 4.9, codFee: 0, totalCharge: 4.9, zone: 'Germany', source: 'zone', serviceable: true, transitDaysMin: 1, transitDaysMax: 3, freeShippingThreshold: 50 })
+    expect(mockCheckServiceability).not.toHaveBeenCalled()
+    expect(mockFallbackRate).not.toHaveBeenCalled()
+    expect(mockGetDeliverySettings).not.toHaveBeenCalled()
+    expect(mockFetch).not.toHaveBeenCalled()
+  })
+
+  it("uses the store's own country when none is sent, waives at the threshold and bands by weight", async () => {
+    let res = await POST(makeRequest({ destinationPin: '1010', country: 'AT', cartItems: [variantCartItem] }) as any)
+    expect(res.status).toBe(400)
+
+    store.region = GERMANY
+    expect(await (await quote({ destinationPin: '10117', cartItems: [variantCartItem], subtotal: 60 })).json()).toMatchObject({ charge: 0, source: 'free_threshold', zone: 'Germany' })
+    // 2 x 500 g = 1 kg: the band up to 2 kg.
+    res = await quote({ destinationPin: '1010', country: 'AT', cartItems: [variantCartItem] })
+    expect(await res.json()).toMatchObject({ charge: 14.9, zone: 'EU', chargedWeightGrams: 1000, source: 'zone' })
+    res = await quote({ destinationPin: 'sw1a 1aa', country: 'United Kingdom', cartItems: [variantCartItem] })
+    expect(await res.json()).toMatchObject({ charge: 19.9, zone: 'UK' })
+  })
+
+  it('answers not serviceable, with the reason, for a country in no zone', async () => {
+    let res = await POST(makeRequest({ destinationPin: '94105', country: 'US', cartItems: [variantCartItem] }) as any)
+    expect(res.status).toBe(400)
+
+    store.region = GERMANY
+    res = await quote({ destinationPin: '94105', country: 'US', cartItems: [variantCartItem] })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ serviceable: false, refusal: 'country', charge: 0, totalCharge: 0 })
+  })
+
+  it("checks the postcode by the destination's rules, and takes none where a country has none", async () => {
+    let res = await POST(makeRequest({ destinationPin: '', country: 'HK', cartItems: [variantCartItem] }) as any)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toContain('pincode')
+
+    store.region = GERMANY
+    res = await POST(makeRequest({ destinationPin: '1234', country: 'DE', cartItems: [variantCartItem] }) as any)
+    expect(res.status).toBe(400)
+    const error = (await res.json()).error
+    expect(error).toBe('Enter a valid postcode for this country.')
+    expect(error).not.toMatch(/pincode/i)
+    res = await POST(makeRequest({ destinationPin: '10117', country: 'Atlantis', cartItems: [variantCartItem] }) as any)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe('Choose a valid country.')
+    res = await quote({ destinationPin: '', country: 'HK', cartItems: [variantCartItem] })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ charge: 29.9, zone: 'Hong Kong', serviceable: true })
   })
 })

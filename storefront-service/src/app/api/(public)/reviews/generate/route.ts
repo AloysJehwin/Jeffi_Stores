@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { aiChat } from '@/lib/shared/ai-client'
 import { storefrontAiGate } from '@/lib/shared/storefront-ai'
 import { parseBody } from '@/lib/shared/validate'
+import { storeLocaleForPrompt } from '@/lib/catalog/brand'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { LOCALE_INFO, isLocale } from '@jeffi/i18n'
 
@@ -36,16 +37,19 @@ export async function POST(request: NextRequest) {
     // The draft comes in the shopper's language; the tags arrive as their stored English values.
     const locale = await getLocale().catch(() => 'en')
     const language = isLocale(locale) && locale !== 'en' ? LOCALE_INFO[locale].english : null
-    const voice = language
-      ? `- Write it in ${language}, in ${language} script, the casual way people type it; product and brand names stay as written`
-      : `- Mix English with how Indians naturally speak (phrases like "only", "na", "actually", "tbh", "overall good product" style)`
+    const { isIndia, english } = await storeLocaleForPrompt()
+    const voice = !isIndia
+      ? `- Write it in ${language ?? english}, the casual way people type it; product and brand names stay as written`
+      : language
+        ? `- Write it in ${language}, in ${language} script, the casual way people type it; product and brand names stay as written`
+        : `- Mix English with how Indians naturally speak (phrases like "only", "na", "actually", "tbh", "overall good product" style)`
 
-    const prompt = `You are helping an Indian online shopper write a product review. Write a short, genuine customer review for the product "${productName}".
+    const prompt = `You are helping an ${isIndia ? 'Indian ' : ''}online shopper write a product review. Write a short, genuine customer review for the product "${productName}".
 
 Rules:
 - The customer is ${feel} with the product (${rating}/5 stars)
 - ${tagLine}
-- Write like a real Indian person typing casually — include minor grammar imperfections, occasional missing articles ("the", "a"), run-on sentences, informal phrasing
+- Write like a real ${isIndia ? 'Indian ' : ''}person typing casually — include minor grammar imperfections, occasional missing articles ("the", "a"), run-on sentences, informal phrasing
 ${voice}
 - 2–4 sentences max
 - Do NOT use hashtags, bullet points, or markdown

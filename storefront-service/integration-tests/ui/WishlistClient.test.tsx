@@ -26,10 +26,12 @@ const startBuyNow = vi.fn()
 vi.mock('@/lib/client/buy-now', () => ({ startBuyNow: (...a: any[]) => startBuyNow(...a) }))
 
 import WishlistClient from '@storefront/app/(storefront)/wishlist/WishlistClient'
+import { StoreConfigProvider, type StoreConfig } from '@/contexts/StoreConfigContext'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const fetchMock = vi.fn()
 const item = (i: number, over: Record<string, any> = {}, prod: Record<string, any> = {}) => ({
-  id: `w${i}`, product_id: `p${i}`, snapshot_price: null, snapshot_in_stock: null, inventory_in_stock: null,
+  id: `w${i}`, product_id: `p${i}`, snapshot_price: null, current_price: 1180, snapshot_in_stock: null, inventory_in_stock: null,
   products: {
     id: `p${i}`, name: `Product ${i}`, slug: `product-${i}`, base_price: 1180, price_ex_gst: 1000, mrp: 1500, has_variants: false, stock_status: 'In Stock',
     variant_stock_total: 0, variant_min_price: null, variant_min_mrp: null, product_images: [{ thumbnail_url: `/t${i}.png`, is_primary: true }], fragile: null, hazardous: null, flammable: null, ...prod,
@@ -61,6 +63,13 @@ describe('WishlistClient', () => {
     expect(await screen.findByText('Your wishlist is empty')).toBeInTheDocument()
   })
 
+  it('says the pack a price is for and what it holds', async () => {
+    load([item(1, {}, { base_price: 236, price_ex_gst: 200, mrp: null, pack: { unit: 'box', display_label: null, dimension: 'count', factor: 10, min_qty: 1, qty_step: 1 } })])
+    render(<WishlistClient />)
+    expect(await screen.findByText('₹236.00 / box')).toBeInTheDocument()
+    expect(screen.getByText('1 box = 10 pc')).toBeInTheDocument()
+  })
+
   it('lists saved products with price (GST included), MRP, discount, stock and the featured strip', async () => {
     load([item(1), item(2, {}, { has_variants: true, variant_min_price: 800, variant_stock_total: 0, stock_status: 'In Stock', mrp: null })])
     render(<WishlistClient />)
@@ -72,6 +81,18 @@ describe('WishlistClient', () => {
     expect(screen.getByText('From ₹800.00')).toBeInTheDocument()
     expect(screen.getAllByText('Inclusive of all taxes')).toHaveLength(2)
     expect(screen.getByTestId('featured')).toBeInTheDocument()
+  })
+
+  it('says in a store in Europe that delivery is extra, not of a digital product', async () => {
+    load([item(1), item(2, {}, { is_digital: true })])
+    const region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    render(
+      <StoreConfigProvider initialConfig={{ region, deliveryExtra: true, flags: {} } as StoreConfig}>
+        <WishlistClient />
+      </StoreConfigProvider>
+    )
+    await screen.findByText('Product 2')
+    expect(screen.getAllByRole('link', { name: 'delivery' }).map(a => a.getAttribute('href'))).toEqual(['/legal/shipping-policy'])
   })
 
   it('filters by stock', async () => {
@@ -100,6 +121,15 @@ describe('WishlistClient', () => {
     expect(addToCart).toHaveBeenCalledWith('p1', 1)
     expect(wl.remove).toHaveBeenCalledWith('p1')
     expect(screen.queryByText('Product 1')).not.toBeInTheDocument()
+  })
+
+  it('says so when the server put a pack into the cart', async () => {
+    load([item(1)])
+    addToCart.mockResolvedValue({ quantity: 1, unit: { unit: 'box', display_label: null, dimension: 'count' } })
+    wl.remove.mockResolvedValue(true)
+    render(<WishlistClient />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add to Cart' }))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('1 box added to cart!', 'success'))
   })
 
   it('when it could not leave the wishlist it just says the item was added', async () => {
@@ -158,6 +188,13 @@ describe('WishlistClient', () => {
     expect(screen.getByText(/Was/)).toBeInTheDocument()
   })
 
+  it('a product with options: the drop of its lowest option', async () => {
+    load([item(1, { snapshot_price: '125.00', current_price: '100.00' }, { base_price: 0, price_ex_gst: null, mrp: null, has_variants: true, variant_stock_total: 2, variant_min_price: 100 })])
+    render(<WishlistClient />)
+    expect(await screen.findByText('Price dropped 20%')).toBeInTheDocument()
+    expect(screen.getByText(/Was/)).toHaveTextContent(/125/)
+  })
+
   it('digital products offer Buy Now, which goes to checkout', async () => {
     load([item(1, {}, { is_digital: true })])
     startBuyNow.mockResolvedValue({ ok: true, href: '/checkout?buy=1' })
@@ -168,17 +205,27 @@ describe('WishlistClient', () => {
     expect(addToCart).not.toHaveBeenCalled()
   })
 
-  it('a failed Buy Now toasts and the button comes back; a digital product with variants opens its page', async () => {
-    load([item(1, {}, { is_digital: true }), item(2, {}, { is_digital: true, has_variants: true, variant_stock_total: 3, variant_min_price: 500 })])
+  it('a product with options leads to its page to choose one, digital or not', async () => {
+    const options = { has_variants: true, variant_stock_total: 3, variant_min_price: 500 }
+    load([item(1, {}, options), item(2, {}, { ...options, is_digital: true }), item(3, {}, { ...options, variant_stock_total: 0 })])
+    render(<WishlistClient />)
+    const buttons = await screen.findAllByRole('button', { name: 'Choose options' })
+    fireEvent.click(buttons[0])
+    fireEvent.click(buttons[1])
+    expect(push.mock.calls).toEqual([['/products/product-1'], ['/products/product-2']])
+    expect(buttons[2]).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /Add to Cart|Buy Now/ })).toBeNull()
+    expect([addToCart, startBuyNow].map(f => f.mock.calls.length)).toEqual([0, 0])
+  })
+
+  it('a failed Buy Now toasts and the button comes back', async () => {
+    load([item(1, {}, { is_digital: true })])
     startBuyNow.mockResolvedValue({ ok: false, error: 'Sign in first' })
     render(<WishlistClient />)
     await screen.findByText('Product 1')
-    const buttons = screen.getAllByRole('button', { name: 'Buy Now' })
-    fireEvent.click(buttons[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Buy Now' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Sign in first', 'error'))
-    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Buy Now' })[0]).toBeEnabled())
-    fireEvent.click(screen.getAllByRole('button', { name: 'Buy Now' })[1])
-    expect(push).toHaveBeenCalledWith('/products/product-2')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Buy Now' })).toBeEnabled())
   })
 
   describe('AI-designed wishlist (card mode)', () => {

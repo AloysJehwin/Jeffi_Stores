@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { useTranslations } from 'next-intl'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { createFormatters } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { buildWhere, normalizeQuery, sortClause, type FilterQuery, type SortDef } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
@@ -11,7 +11,7 @@ import { TabAction } from '@/components/admin/channels/ui'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { queryMany, queryCount, queryOne } from '@/lib/shared/db'
-import { BRANDS_ENTITY } from '@/lib/filters/entities/brands'
+import { BRANDS_ENTITY, BRAND_PRODUCTS_SQL } from '@/lib/filters/entities/brands'
 import { BRAND_ALIASES, BRAND_FIELDS, BRAND_SEARCH } from '@/lib/filters/fields/brands'
 import { Kpi, ListFilters, PageBody, PageHeader, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import BrochureButton from '@/components/admin/BrochureButton'
@@ -44,7 +44,7 @@ async function getFilteredBrands(q: FilterQuery, opts: { page?: number; limit?: 
   const offset = ((opts.page || 1) - 1) * limit
   const order = sortClause({ get: k => opts.sp?.[k] ?? null }, BRAND_SORT)
   const [brands, total] = await Promise.all([
-    queryMany(`SELECT b.* FROM brands b ${w.where} ${order} LIMIT $${w.nextIdx} OFFSET $${w.nextIdx + 1}`, [
+    queryMany(`SELECT b.*, ${BRAND_PRODUCTS_SQL}::int AS on_sale FROM brands b ${w.where} ${order} LIMIT $${w.nextIdx} OFFSET $${w.nextIdx + 1}`, [
       ...w.params,
       limit,
       offset,
@@ -73,7 +73,7 @@ async function BrandsStats({ q }: { q: FilterQuery }) {
   const inactiveBrands = totalBrands - activeBrands
   const t = await getTranslations('admin.commerce')
   const tc = await getTranslations('common')
-  const f = createFormatters(await getLocale())
+  const f = await getStoreFormatters()
 
   return (
     <div className="animate-fade-in space-y-4">
@@ -205,7 +205,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
     <PageBody>
       <PageHeader title={t('brands.title')} description={t('brands.description')} />
 
-      <TabActionsHost>
+      <TabActionsHost keepLine={tab === 'list'}>
       <div data-tour="brands.tabs">
       <TabLinks
         tabs={[

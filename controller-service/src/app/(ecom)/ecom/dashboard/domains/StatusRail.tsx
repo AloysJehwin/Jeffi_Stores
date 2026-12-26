@@ -28,10 +28,10 @@ export default function StatusRail({ steps, at, busy = false, className = '' }: 
         return (
           <li key={s.id} aria-current={now ? 'step' : undefined} className="relative flex min-w-0 items-start gap-2.5 pb-3 last:pb-0 sm:flex-1 sm:flex-col sm:gap-1.5 sm:pb-0">
             {i < steps.length - 1 && (
-              <span aria-hidden className="org-sand absolute bottom-0 left-[0.6875rem] top-6 w-0.5 overflow-hidden sm:bottom-auto sm:left-7 sm:right-1 sm:top-[0.6875rem] sm:h-0.5 sm:w-auto">
+              <span aria-hidden className="org-sand absolute bottom-0 start-[0.6875rem] top-6 w-0.5 overflow-hidden sm:bottom-auto sm:start-7 sm:end-1 sm:top-[0.6875rem] sm:h-0.5 sm:w-auto">
                 {done && (
                   <motion.span
-                    className="block h-full w-full origin-top sm:origin-left"
+                    className="block h-full w-full origin-top sm:origin-left sm:rtl:origin-right"
                     style={{ background: 'var(--org-burgundy)' }}
                     initial={reduce ? false : { scaleX: 0, scaleY: 0 }}
                     animate={{ scaleX: 1, scaleY: 1 }}
@@ -49,7 +49,7 @@ export default function StatusRail({ steps, at, busy = false, className = '' }: 
             >
               {done ? <Check className="h-3.5 w-3.5" aria-hidden /> : now ? <Waiting className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} aria-hidden /> : <span className="text-[10px] font-semibold">{i + 1}</span>}
             </motion.span>
-            <span className={`flex min-w-0 max-w-full items-center gap-2 break-words pt-1 text-xs sm:pr-2 sm:pt-0 ${done || now ? 'text-foreground' : 'text-foreground-muted'}`}>
+            <span className={`flex min-w-0 max-w-full items-center gap-2 break-words pt-1 text-xs sm:pe-2 sm:pt-0 ${done || now ? 'text-foreground' : 'text-foreground-muted'}`}>
               <span className="min-w-0 break-words">{s.label}</span>
               {live && i === steps.length - 1 && <span aria-hidden className="ecom-live-dot shrink-0" />}
             </span>

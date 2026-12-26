@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, query } from '@/lib/shared/db'
@@ -8,7 +9,7 @@ import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { checkWalletForShipment, chargeDeliveryEstimate } from '@/lib/payments/wallet'
 import { resolveShippingAccount } from '@/lib/shipping/delhivery-account'
 import { fallbackShippingRate } from '@/lib/shipping/shipping'
-import { orderItemFactorSql } from '@/lib/orders/unit-conversion'
+import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 import { marketplaceRefusal } from '@/lib/marketplace/order-guard'
 import { adminApi } from '@/lib/i18n/api-text'
 
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         sa.city, sa.state, sa.postal_code, sa.phone AS consignee_phone,
         u.email AS user_email
       FROM orders o
-      LEFT JOIN addresses sa ON sa.id = o.shipping_address_id
+      ${orderAddressJoinSql('sa', 'o')}
       LEFT JOIN users u ON u.id = o.user_id
       WHERE o.id = $1
     `,
@@ -89,7 +90,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const orderItems = await queryOne<{ total_weight: number; total_qty: number }>(
       `
       SELECT
-        COALESCE(SUM(COALESCE(oi.weight_grams, pv.weight_grams, p.weight_grams, 500) * COALESCE(oi.base_quantity, oi.quantity::numeric * COALESCE(${orderItemFactorSql()}, 1))), 500) AS total_weight,
+        COALESCE(SUM(COALESCE(oi.weight_grams, pv.weight_grams, p.weight_grams, 500) * ${orderItemPiecesSql()}), 500) AS total_weight,
         COALESCE(SUM(oi.quantity::numeric), 1) AS total_qty
       FROM order_items oi
       LEFT JOIN products p ON p.id = oi.product_id

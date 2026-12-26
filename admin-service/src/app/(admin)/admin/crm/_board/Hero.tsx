@@ -5,30 +5,44 @@ import { useLocale, useTranslations } from 'next-intl'
 import { DashCard, DeltaChip } from '@/components/admin/dashboard'
 import { TIP_CLASS, useIndexNav } from '@/components/admin/dashboard/viz'
 import { formatBucket } from '@/components/admin/kit/charts'
+import { sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
 import type { CrmOverviewData, TrendRow } from '@/lib/crm/overview'
-import { NowTag, SERIES, STAGES, STAGE_COLOR, deltaPct, inrShort, num, sum, type Stage } from './ui'
+import { NowTag, SERIES, STAGES, STAGE_COLOR, deltaPct, sum, type Stage, useBoardFormats } from './ui'
 import { buyersOf, lifecycle } from './data'
 
 /** The page's focal card: who bought this period, and where the whole base sits in its lifecycle. */
 export default function Hero({ data }: { data: CrmOverviewData }) {
+  const { inrShort, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const k = data.current
   const p = data.prior
   const stages = lifecycle(data.rfm, data.leads)
   const total = sum(STAGES.map(s => stages[s]))
+  // The DashCard takes the slot; the rest of the look is drawn here. No link: the card has controls of its own.
+  const { look, valueStyle, note } = useOwnCard()
   return (
     <DashCard className="overflow-hidden">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="flex min-w-0 flex-col">
-          <p className="text-xs font-medium text-foreground-muted">{t('crmBoard.hero.active')}</p>
-          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-[38px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground sm:text-[46px]">{num(k.activeCustomers)}</span>
-            <DeltaChip value={deltaPct(k.activeCustomers, p.activeCustomers)} />
-            <span className="text-[11px] text-foreground-muted">{t('crmBoard.hero.before', { n: num(p.activeCustomers) })}</span>
-          </div>
-          <p className="mt-2.5 text-xs text-foreground-secondary">
-            {t('crmBoard.hero.summary', { orders: num(k.orders), revenue: inrShort(k.revenue), first: num(k.firstTimeBuyers) })}
+          <p className="text-xs font-medium text-foreground-muted">
+            {t('crmBoard.hero.active')}
+            {note}
           </p>
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className={`${sizeOf(look, ['text-[30px]', 'text-[38px]', 'text-[46px]'])} font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground ${sizeOf(look, ['sm:text-[38px]', 'sm:text-[46px]', 'sm:text-[54px]'])}`} style={valueStyle}>{num(k.activeCustomers)}</span>
+            {!look?.hideDelta && (
+              <>
+                <DeltaChip value={deltaPct(k.activeCustomers, p.activeCustomers)} />
+                <span className="text-[11px] text-foreground-muted">{t('crmBoard.hero.before', { n: num(p.activeCustomers) })}</span>
+              </>
+            )}
+          </div>
+          {look?.after}
+          {!look?.hideSub && (
+            <p className="mt-2.5 text-xs text-foreground-secondary">
+              {t('crmBoard.hero.summary', { orders: num(k.orders), revenue: inrShort(k.revenue), first: num(k.firstTimeBuyers) })}
+            </p>
+          )}
           <Lifecycle stages={stages} total={total} />
         </div>
         <BuyerBars rows={data.trend} bucket={data.bucket} />
@@ -38,6 +52,7 @@ export default function Hero({ data }: { data: CrmOverviewData }) {
 }
 
 function Lifecycle({ stages, total }: { stages: Record<Stage, number>; total: number }) {
+  const { num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const [hot, setHot] = useState<Stage | null>(null)
   // i18n-keys: admin.customers.crmBoard.stage.*
@@ -62,7 +77,7 @@ function Lifecycle({ stages, total }: { stages: Record<Stage, number>; total: nu
               title={`${name(s)}: ${num(stages[s])}`}
               onPointerEnter={() => setHot(s)}
               onPointerLeave={() => setHot(null)}
-              className="h-full transition-opacity duration-150 first:rounded-l-full last:rounded-r-full"
+              className="h-full transition-opacity duration-150 first:rounded-s-full last:rounded-e-full"
               style={{ flex: `${stages[s]} 1 0px`, minWidth: 6, background: STAGE_COLOR[s], opacity: hot && hot !== s ? 0.35 : 1 }}
             />
           ))}
@@ -79,7 +94,7 @@ function Lifecycle({ stages, total }: { stages: Record<Stage, number>; total: nu
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: STAGE_COLOR[s] }} />
             <span className="min-w-0 flex-1 truncate text-foreground-secondary">{name(s)}</span>
             <span className="font-semibold tabular-nums text-foreground">{num(stages[s])}</span>
-            <span className="w-8 text-right text-[11px] tabular-nums text-foreground-muted">{share(stages[s])}</span>
+            <span className="w-8 text-end text-[11px] tabular-nums text-foreground-muted">{share(stages[s])}</span>
           </li>
         ))}
       </ul>
@@ -88,6 +103,7 @@ function Lifecycle({ stages, total }: { stages: Record<Stage, number>; total: nu
 }
 
 function BuyerBars({ rows, bucket }: { rows: TrendRow[]; bucket: CrmOverviewData['bucket'] }) {
+  const { num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const tk = useTranslations('admin.kit')
   const locale = useLocale()
@@ -122,6 +138,7 @@ function BuyerBars({ rows, bucket }: { rows: TrendRow[]; bucket: CrmOverviewData
         <p className="flex flex-1 items-center justify-center py-12 text-xs text-foreground-muted">{t('crmBoard.hero.noBuyers')}</p>
       ) : (
         <div
+          dir="ltr"
           className="relative mt-5 flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 rounded-lg"
           tabIndex={0}
           role="group"
@@ -133,7 +150,7 @@ function BuyerBars({ rows, bucket }: { rows: TrendRow[]; bucket: CrmOverviewData
           <div className="relative flex h-44 items-end gap-[2px] border-b border-border-default sm:gap-1">
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-border-default" />
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-border-default" />
-            <span aria-hidden="true" className="absolute right-0 top-0 -translate-y-full pb-0.5 text-[10px] tabular-nums text-foreground-muted">{num(max)}</span>
+            <span aria-hidden="true" className="absolute end-0 top-0 -translate-y-full pb-0.5 text-[10px] tabular-nums text-foreground-muted">{num(max)}</span>
             {rows.map((r, i) => {
               const n = buyersOf(r)
               return (

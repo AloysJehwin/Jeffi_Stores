@@ -1,7 +1,8 @@
-import { useLocale, useTranslations } from 'next-intl'
+import { useLocale, useTimeZone, useTranslations } from 'next-intl'
 import { priorDate } from '@/lib/site/data/format'
 import { Heart, Star } from 'lucide-react'
-import { CardIcon, QUICK_ADD_CLASS, WISHLIST_CLASS, aboveLink, cardWord, type CardIconName } from './shared'
+import { IndiaOnly } from '@/components/visitor/ByRegion'
+import { CardIcon, QUICK_ADD_CLASS, WISHLIST_CLASS, aboveLink, cardWord, iconRow, type CardIconName } from './shared'
 
 // The card parts drawn on the server: the price, discount, stock and rating marks (plain text the AI styles with
 // className, safe inside a link), and the inert look-alikes of the card's buttons for the studio preview.
@@ -9,6 +10,8 @@ import { CardIcon, QUICK_ADD_CLASS, WISHLIST_CLASS, aboveLink, cardWord, type Ca
 /** The fields the marks read; anything else in the value is ignored. */
 export interface MarkProduct {
   price?: { formatted?: unknown } | null
+  /** What the pack holds that the price is for, where only packs are sold. */
+  packNote?: unknown
   mrp?: { formatted?: unknown } | null
   discountPct?: unknown
   /** The owner's ribbon: { text } for their own, null for none, absent for automatic. */
@@ -26,10 +29,12 @@ const text = (v: unknown) => (typeof v === 'string' ? v : '')
 function PriorMark({ prior, className }: { prior: MarkProduct['prior']; className?: string }) {
   const t = useTranslations('common.priorPrice')
   const locale = useLocale()
+  // next-intl carries the store's zone (the request config), the same one the note's sentence is dated in.
+  const timeZone = useTimeZone()
   const price = text(prior?.formatted)
   if (!price) return null
   const since = text(prior?.since)
-  const date = since ? priorDate(since, locale) : ''
+  const date = since ? priorDate(since, locale, timeZone) : ''
   return (
     <span className={className || 'block basis-full text-[11px] font-normal leading-tight opacity-70'} title={text(prior?.note) || undefined} data-prior-price>
       {date ? t('shortSince', { date, price }) : t('short', { price })}
@@ -50,7 +55,7 @@ export function PriceTagMark({ product: p, mrp = true, discount = false, from = 
         <>
           {' '}
           <s className="text-[0.85em] font-normal opacity-60">
-            <span className="sr-only">MRP </span>
+            <IndiaOnly><span className="sr-only">MRP </span></IndiaOnly>
             {was}
           </s>
         </>
@@ -61,6 +66,7 @@ export function PriceTagMark({ product: p, mrp = true, discount = false, from = 
           <span className="text-[0.85em]">{t('percentOff', { percent: pct })}</span>
         </>
       )}
+      {text(p.packNote) && <span className="block basis-full text-[11px] font-normal leading-tight opacity-70" data-pack>{text(p.packNote)}</span>}
       {p.prior && <PriorMark prior={p.prior} />}
     </span>
   )
@@ -124,7 +130,7 @@ export function RatingStarsMark({ product: p, count = true, className }: { produ
 /** QuickAdd in the studio preview: how it looks, without a cart behind it. */
 export function QuickAddMark({ text: label, icon, className }: { text: string; icon: CardIconName; className?: string }) {
   return (
-    <span role="presentation" className={aboveLink(className || QUICK_ADD_CLASS)}>
+    <span role="presentation" className={aboveLink(iconRow(className || QUICK_ADD_CLASS))}>
       <CardIcon name={icon} />
       {label && <span>{label}</span>}
     </span>
@@ -134,7 +140,7 @@ export function QuickAddMark({ text: label, icon, className }: { text: string; i
 /** WishlistToggle in the studio preview. */
 export function WishlistMark({ label, className }: { label?: string; className?: string }) {
   return (
-    <span role="presentation" className={aboveLink(className || WISHLIST_CLASS)}>
+    <span role="presentation" className={aboveLink(iconRow(className || WISHLIST_CLASS))}>
       <Heart aria-hidden className="h-[1.1em] w-[1.1em] shrink-0" strokeWidth={2} />
       {label && <span>{label}</span>}
     </span>

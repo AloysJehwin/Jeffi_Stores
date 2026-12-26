@@ -13,18 +13,20 @@ import {
   type ApprovalStatus,
   type GatedChannel,
 } from '@/lib/channels/brand-approvals'
+import { channelScopes, sharedRouteSpecs } from '@/lib/marketplace/channels'
 
 export const dynamic = 'force-dynamic'
 
 // Literal write scopes (the scope audit reads them from this file).
-const WRITE_SCOPE: Record<GatedChannel, string> = {
+const WRITE_SCOPE = {
   gmc: 'merchant_sync:write',
   amazon: 'amazon:write',
   meta_ads: 'meta_ads:write',
   myntra: 'myntra:write',
   ajio: 'ajio:write',
   flipkart: 'flipkart:write',
-}
+  ...Object.fromEntries(sharedRouteSpecs().map(c => [c.id, channelScopes(c.id).write])),
+} as Record<GatedChannel, string>
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

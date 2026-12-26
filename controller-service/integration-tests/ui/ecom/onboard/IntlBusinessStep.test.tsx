@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 
 import IntlBusinessStep from '@controller/app/(ecom)/ecom/onboard/IntlBusinessStep'
-import { initialKyb, type KybState } from '@controller/app/(ecom)/ecom/onboard/kyb'
+import { initialKyb, prefillBusiness, type KybState } from '@controller/app/(ecom)/ecom/onboard/kyb'
+import { prefillIntl } from '@controller/app/(ecom)/ecom/onboard/kyb-intl'
 
 function Step({ country }: { country: string }) {
   const [value, setValue] = useState<KybState>(() => initialKyb({}))
@@ -33,5 +34,15 @@ describe('IntlBusinessStep', () => {
     render(<Step country="US" />)
     expect(screen.getByLabelText(/Tax ID/)).toBeInTheDocument()
     expect(screen.getByText('The business’s tax number, if it has one.')).toBeInTheDocument()
+  })
+
+  it("starts from the Store step's whole address, in India's way only in India", () => {
+    const from = (address: { address: string; city: string; state: string; pincode: string } | null) =>
+      prefillBusiness(initialKyb({}), { storeName: 'Werkbank Berlin', ownerName: 'Greta Muster', address })
+    const berlin = { address: 'Invalidenstraße 117', city: 'Berlin', state: '', pincode: '10115' }
+    const singapore = { address: '1 Orchard Road', city: 'Singapore', state: '', pincode: '238823' }
+    expect(prefillIntl(from(null), berlin)).toMatchObject({ tradeName: 'Werkbank Berlin', signatoryName: 'Greta Muster', addrState: '', intlKyb: { line1: 'Invalidenstraße 117', city: 'Berlin', region: '', postcode: '10115' } })
+    expect(prefillIntl(from(null), singapore).intlKyb).toMatchObject({ region: '', postcode: '238823' })
+    expect(from({ address: '12 MG Road', city: 'Coimbatore', state: '', pincode: '641001' })).toMatchObject({ addrLine: '12 MG Road', addrState: 'Tamil Nadu', addrPin: '641001' })
   })
 })

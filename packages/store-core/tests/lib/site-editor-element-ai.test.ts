@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest'
 const m = vi.hoisted(() => ({ chat: vi.fn(), picture: vi.fn() }))
 vi.mock('@/lib/site/studio/ai', () => ({ chat: m.chat }))
 vi.mock('@/lib/ai/stock', () => ({ pictureFor: m.picture, searchTerms: (s: string) => s.split(/\s+/).slice(0, 4).join(' ') }))
+vi.mock('@/lib/region/store-region-server', async () => ({ getStoreRegion: vi.fn(async () => (await import('@jeffi/i18n')).INDIA_REGION) }))
 
 import { cleanWords, reworkText, shapeOf, slotPicture } from '@/lib/site/studio/element-ai'
 import { pageCredits } from '@/lib/ai/stock-credits'
@@ -36,6 +37,21 @@ describe('element actions', () => {
     const req = m.picture.mock.calls[0][0]
     expect(req.stock).toMatchObject({ shape: 'square', seed: 7, skipGallery: true })
     expect(req.ai).toMatchObject({ width: 1024, height: 1024, quality: 'draft', skipGallery: true })
+  })
+
+  it("names the site's country: the store's own, or the one the caller gives", async () => {
+    m.chat.mockReset().mockResolvedValue('Fresh tea')
+    await reworkText({ text: 'Tea', action: 'rewrite' })
+    await reworkText({ text: 'Tea', action: 'rewrite', country: 'DE' })
+    expect(m.chat.mock.calls[0][0][0].content).toMatch(/^You edit the words on an Indian business website\. /)
+    expect(m.chat.mock.calls[1][0][0].content).toMatch(/^You edit the words on a business website in Germany\. /)
+    m.picture.mockReset().mockResolvedValue(null)
+    await slotPicture({ subject: 'tea', category: 'tea shop', seed: 1, ref: 'r' })
+    await slotPicture({ subject: 'tea', category: 'tea shop', seed: 1, ref: 'r', country: 'DE' })
+    expect(m.picture.mock.calls.map(c => c[0].ai.prompt)).toEqual([
+      'tea. For a tea shop business in India. Photographic, natural light, no text, no logos, no watermarks.',
+      'tea. For a tea shop business in Germany. Photographic, natural light, no text, no logos, no watermarks.',
+    ])
   })
 
   it('credits only the stock photos a page still shows', () => {

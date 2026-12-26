@@ -16,7 +16,17 @@ CREATE TABLE public.shipping_zones (
     per_kg_rate numeric(10,2) DEFAULT 0,
     free_shipping_threshold numeric(12,2),
     is_active boolean DEFAULT true,
-    created_at timestamp with time zone DEFAULT now()
+    created_at timestamp with time zone DEFAULT now(),
+    -- Rates for stores outside India (lib/shipping/zones.ts); India keeps its carrier quotes. '*' = every other country.
+    countries text[] DEFAULT '{}'::text[] NOT NULL,
+    -- Postcode prefixes ('SW1A', 'BT*') or ranges of same-length numbers ('10000...14999'); none = the whole country.
+    postcodes text[] DEFAULT '{}'::text[] NOT NULL,
+    -- The first active zone by sort_order that takes a destination prices it.
+    sort_order integer DEFAULT 0 NOT NULL,
+    -- [{"upToKg": 1, "price": 4.9}, ...]; empty = base_rate is a flat price.
+    weight_bands jsonb DEFAULT '[]'::jsonb NOT NULL,
+    transit_days_min integer,
+    transit_days_max integer
 );
 
 

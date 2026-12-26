@@ -96,6 +96,16 @@ describe('Recurring', () => {
     expect(apiMock).toHaveBeenCalledWith('/api/admin/social/recurring')
   })
 
+  it("writes a rule's runs as the rest of the admin writes a time, on the rule's own clock, with the weekday", async () => {
+    rules = [
+      rule({ nextRunAt: '2026-12-26T04:30:00Z', upcoming: ['2026-12-26T04:30:00Z', '2027-01-01T04:30:00Z'] }),
+      rule({ id: 'r2', name: 'Berlin tip', timeZone: 'Europe/Berlin', nextRunAt: '2026-12-26T09:00:00Z' }),
+    ]
+    renderIt()
+    expect(await screen.findAllByText(/^Next: Sat, 26 Dec 2026, 10:00 am · /)).toHaveLength(2)
+    expect(screen.getByText(/: Fri, 1 Jan 2027, 10:00 am$/)).toBeInTheDocument()
+  })
+
   it('says so when there are none', async () => {
     rules = []
     renderIt()

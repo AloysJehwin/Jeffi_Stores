@@ -1,17 +1,25 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),
   queryMany: vi.fn(),
   queryOne: vi.fn(),
 }))
+// Undefined reads as India; a test abroad sets the region.
+const region = vi.hoisted(() => ({ getStoreRegion: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => region)
 
 import { OPERATIONS_TOOLS } from '@/lib/admin-agent/tools/operations'
+import { toolFor } from '@/lib/admin-agent/region'
+import { countryLocale } from '@/lib/ai/prompt-locale'
 import * as db from '@/lib/shared/db'
 
 const mockQueryMany = vi.mocked(db.queryMany)
 const mockQueryOne = vi.mocked(db.queryOne)
 const mockQuery = vi.mocked(db.query)
+
+// The P&L's first query: one month's sales of one source.
+const plRow = (r: Record<string, unknown>) => ({ month: '2024-10', source: 'online', revenue: '0', cogs: '0', tax_collected: '0', order_count: 0, ...r })
 
 function getTool(name: string) {
   return OPERATIONS_TOOLS.find(t => t.name === name)!
@@ -104,17 +112,29 @@ describe('admin-agent/tools/operations', () => {
   })
 
   describe('get_pl_summary', () => {
-    it('returns P&L summary', async () => {
-      mockQueryOne.mockResolvedValueOnce({ revenue: '200000', cogs: '120000', tax: '0', orders: 10 })
-      const result = await getTool('get_pl_summary').handler({})
-      expect((result as any).revenue).toBe(200000)
-      expect((result as any).gross_profit).toBe(80000)
+    it('tells the P&L of the month: refunds, cost of goods and the bills paid come off', async () => {
+      mockQueryMany
+        .mockResolvedValueOnce([plRow({ revenue: '200000', cogs: '120000', order_count: 10 })])
+        .mockResolvedValueOnce([{ month: '2024-10', refunds: '5000' }])
+        .mockResolvedValueOnce([{ month: '2024-10', operating_expenses: '15000' }])
+      const result = await getTool('get_pl_summary').handler({ month: '2024-10' })
+      expect(result).toMatchObject({ revenue: 200000, refunds: 5000, net_revenue: 195000, cogs: 120000, gross_profit: 75000, operating_expenses: 15000, operating_profit: 60000, order_count: 10 })
     })
 
     it('accepts month parameter', async () => {
-      mockQueryOne.mockResolvedValueOnce({ revenue: '150000', cogs: '90000', tax: '0', orders: 8 })
       const result = await getTool('get_pl_summary').handler({ month: '2024-10' })
-      expect((result as any).month).toBe('2024-10')
+      expect(result).toMatchObject({ month: '2024-10', from: '2024-10-01', to: '2024-10-31' })
+      expect(mockQueryMany.mock.calls[0][1]).toEqual(['2024-10-01', '2024-10-31'])
+    })
+
+    it('counts the tax on its sales for a store abroad, GST on the invoices in India', async () => {
+      const taxOf = async () => {
+        mockQueryMany.mockResolvedValueOnce([plRow({ revenue: '119', tax_collected: '19' })])
+        return ((await getTool('get_pl_summary').handler({ month: '2024-10' })) as any).tax_collected
+      }
+      expect(await taxOf()).toBe(0)
+      region.getStoreRegion.mockResolvedValue({ country: 'DE', currency: 'EUR', isIndia: false })
+      expect(await taxOf()).toBe(19)
     })
   })
 
@@ -541,19 +561,18 @@ describe('admin-agent/tools/operations', () => {
 
   describe('get_pl_summary', () => {
     it('returns gross_margin_pct=0 when revenue is zero', async () => {
-      mockQueryOne.mockResolvedValueOnce({ revenue: '0', cogs: '0', tax: '0', orders: 0 })
+      mockQueryMany.mockResolvedValueOnce([plRow({ revenue: '0' })])
       const result = await getTool('get_pl_summary').handler({})
       expect((result as any).gross_margin_pct).toBe(0)
     })
 
     it('computes gross_margin_pct correctly', async () => {
-      mockQueryOne.mockResolvedValueOnce({ revenue: '100000', cogs: '60000', tax: '0', orders: 5 })
+      mockQueryMany.mockResolvedValueOnce([plRow({ revenue: '100000', cogs: '60000', order_count: 5 })])
       const result = await getTool('get_pl_summary').handler({})
       expect((result as any).gross_margin_pct).toBe(40)
     })
 
-    it('handles null row from DB gracefully', async () => {
-      mockQueryOne.mockResolvedValueOnce(null)
+    it('reads a month without sales as zero', async () => {
       const result = await getTool('get_pl_summary').handler({})
       expect((result as any).revenue).toBe(0)
       expect((result as any).order_count).toBe(0)
@@ -577,6 +596,15 @@ describe('admin-agent/tools/operations', () => {
       const result = await getTool('get_gst_summary').handler({})
       // output tax = 9000+9000 = 18000, itc = 4500, net = 13500
       expect((result as any).net_tax_payable).toBe(13500)
+    })
+
+    it('names the tax of suppliers without a GSTIN beside what can be claimed, and leaves it in the tax payable', async () => {
+      mockQueryOne
+        .mockResolvedValueOnce({ taxable: '1000', cgst: '90', sgst: '90', igst: '0', invoices: 1 })
+        .mockResolvedValueOnce({ taxable: '500', tax: '60', lines: 1, no_gstin_taxable: '40', no_gstin_tax: '7.2', no_gstin_lines: 2 })
+      const result = (await getTool('get_gst_summary').handler({ month: '2024-03' })) as any
+      expect(result.net_tax_payable).toBe(120)
+      expect(result.input_itc).toEqual({ taxable: 500, tax: 60, line_count: 1, not_claimable_supplier_without_gstin: { taxable: 40, tax: 7.2, line_count: 2 } })
     })
 
     it('handles null rows gracefully', async () => {
@@ -736,5 +764,40 @@ describe('admin-agent/tools/operations', () => {
       const result = await getTool('propose_export_gstr1').handler({ month: '2024-11' })
       expect((result as any).proposed).toBe(false)
     })
+  })
+})
+
+describe('propose_pay_payable abroad', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    region.getStoreRegion.mockResolvedValue({ country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'simple', fyStartMonth: 1, isIndia: false })
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-24T23:30:00Z'))
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it("records the payment in the store's currency, dated on its clock", async () => {
+    mockQueryOne.mockResolvedValueOnce({ id: 'pay2', expense_number: 'EXP-002', supplier_name: 'BigVendor', total_amount: '75000', status: 'pending', paid_amount: '0' })
+    const r = (await getTool('propose_pay_payable').handler({ payableId: 'pay2', paymentMode: 'bank_transfer' })) as any
+    expect(r.confirmation).toBe('Record €75,000.00 payment to BigVendor (EXP-002) via bank_transfer?')
+    expect(r.payload.paidAt).toBe('2026-12-25')
+    const text = JSON.stringify(r.ui_blocks)
+    expect(text).toContain('€0.00')
+    expect(text).toContain('over the €50,000 threshold')
+    expect(text).not.toContain('₹')
+  })
+
+  it('takes no UPI there', async () => {
+    await expect(getTool('propose_pay_payable').handler({ payableId: 'pay2', paymentMode: 'upi' })).rejects.toThrow('paymentMode must be one of: cash, bank_transfer, cheque, other')
+    expect(JSON.stringify(toolFor(getTool('propose_pay_payable'), countryLocale('DE'))!.inputSchema)).not.toMatch(/upi|utr/i)
+  })
+})
+
+describe('courier pickups', () => {
+  it("are an Indian store's only", () => {
+    for (const name of ['list_pending_pickups', 'list_recent_pickups', 'propose_create_pickup_request', 'propose_sync_delhivery_statuses']) {
+      expect(toolFor(getTool(name), countryLocale('DE')), name).toBeNull()
+      expect(toolFor(getTool(name), countryLocale('IN')), name).toBe(getTool(name))
+    }
   })
 })

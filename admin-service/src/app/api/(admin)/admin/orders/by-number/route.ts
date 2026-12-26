@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   if (!q) return NextResponse.json({ error: 'q is required' }, { status: 400 })
 
   const order = await queryOne(
-    'SELECT id, order_number, status, payment_status, customer_name FROM orders WHERE order_number = $1',
+    'SELECT id, order_number, status, payment_status, customer_name, awb_number FROM orders WHERE order_number = $1',
     [q]
   )
 

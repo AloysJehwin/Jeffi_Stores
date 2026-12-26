@@ -2,11 +2,12 @@
 
 import { ExternalLink } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { inr } from '@/components/admin/support/ops-api'
+import { useMoneyText } from '@/components/admin/support/ops-api'
 import type { ProductRefPayload } from '@/lib/support/types'
 
 /** A catalog product the customer asked about. */
 export default function ProductRefCard({ p }: { p: ProductRefPayload }) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const matched = !!p.productId
   return (
@@ -19,7 +20,7 @@ export default function ProductRefCard({ p }: { p: ProductRefPayload }) {
       )}
       <div className="min-w-0 flex-1">
         <p className="text-xs font-semibold text-foreground truncate">{p.name || p.retailerId}</p>
-        {p.price != null && <p className="text-xs text-foreground-secondary tabular-nums">{inr(p.price)}</p>}
+        {p.price != null && <p className="text-xs text-foreground-secondary tabular-nums">{money(p.price)}</p>}
         {matched ? (
           <p className="mt-0.5 flex flex-wrap gap-x-3 text-[11px]">
             {p.url && (

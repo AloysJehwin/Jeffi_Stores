@@ -1,6 +1,8 @@
 import { queryOne } from '@/lib/shared/db'
 import { normalizeCustomerId, type GoogleAdsClient } from './client'
 import { isReviewRequest } from '@/lib/auth/review-request'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { storeRegion } from './account-region'
 
 // New Google Ads accounts for a store, created under the platform manager account
 // (CustomerService.CreateCustomerClient), and the billing state Google exposes for an account.
@@ -8,9 +10,16 @@ import { isReviewRequest } from '@/lib/auth/review-request'
 // API only does that for monthly invoicing with a payments account, which the store must own, so
 // the store adds its own payment method in Google Ads.
 
-export const NEW_ACCOUNT_CURRENCY = 'INR'
-export const NEW_ACCOUNT_TIME_ZONE = 'Asia/Kolkata'
+// India's, for screens that still name them; a new account opens in the store's own currency and zone (newAccountSettings).
+export const NEW_ACCOUNT_CURRENCY = INDIA_REGION.currency
+export const NEW_ACCOUNT_TIME_ZONE = INDIA_REGION.timeZone
 const MAX_NAME = 100
+
+/** The store's currency and time zone, which a new account keeps for good. */
+export async function newAccountSettings(): Promise<{ currency: string; timeZone: string }> {
+  const region = await storeRegion()
+  return { currency: region.currency, timeZone: region.timeZone }
+}
 
 export interface NewAccountResult {
   customerId: string
@@ -27,11 +36,12 @@ export const accountName = (storeName: string) => (storeName.trim() || 'Store').
  */
 export async function createStoreAccount(
   mgr: GoogleAdsClient,
-  input: { name: string; inviteEmail?: string | null },
+  input: { name: string; inviteEmail?: string | null; currency?: string; timeZone?: string },
   opts: { preview?: boolean } = {}
 ): Promise<NewAccountResult | { preview: true }> {
+  const settings = input.currency && input.timeZone ? { currency: input.currency, timeZone: input.timeZone } : await newAccountSettings()
   const body = {
-    customerClient: { descriptiveName: accountName(input.name), currencyCode: NEW_ACCOUNT_CURRENCY, timeZone: NEW_ACCOUNT_TIME_ZONE },
+    customerClient: { descriptiveName: accountName(input.name), currencyCode: settings.currency, timeZone: settings.timeZone },
   }
   await mgr.post(':createCustomerClient', { ...body, validateOnly: true })
   if (opts.preview) return { preview: true }

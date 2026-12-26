@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
+import { EFFECTIVE_MRP_SQL, EFFECTIVE_PRICE_SQL, PRICE_VARIES_SQL } from '@/lib/queries/shared'
 import { adminApi } from '@/lib/i18n/api-text'
 
 export async function GET(request: NextRequest) {
@@ -19,9 +20,10 @@ export async function GET(request: NextRequest) {
          p.id, p.id AS product_id, NULL::uuid AS variant_id,
          p.name, NULL AS variant_name,
          p.sku, p.slug,
-         COALESCE(p.mrp, 0)::numeric AS mrp,
-         p.price_ex_gst,
-         p.base_price,
+         COALESCE(${EFFECTIVE_MRP_SQL}, 0)::numeric AS mrp,
+         CASE WHEN p.has_variants THEN NULL ELSE p.price_ex_gst END AS price_ex_gst,
+         ${EFFECTIVE_PRICE_SQL} AS base_price,
+         ${PRICE_VARIES_SQL} AS price_varies,
          COALESCE(p.gst_percentage, 0)::numeric AS gst_percentage,
          b.name AS brand_name,
          c.name AS category_name,

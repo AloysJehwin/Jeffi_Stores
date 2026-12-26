@@ -1,5 +1,6 @@
 import type { Translate } from '@jeffi/i18n'
 import { queryMany } from '@/lib/shared/db'
+import { trackingPage } from '@/lib/shipping/parcel'
 
 export interface SupportOrder {
   id: string
@@ -8,6 +9,9 @@ export interface SupportOrder {
   payment_status: string
   total_amount: string
   tracking_number: string | null
+  /** The carrier's tracking page saved on the order (own-carrier shipments, any country). */
+  tracking_url?: string | null
+  shipping_provider?: string | null
   created_at: string
 }
 
@@ -59,8 +63,10 @@ export interface BotChip {
 }
 
 export async function fetchUserOrders(userId: string): Promise<SupportOrder[]> {
+  // A parcel's number is in awb_number; tracking_number is an old column nothing fills any more.
   return queryMany<SupportOrder>(
-    `SELECT id::text, order_number, status, payment_status, total_amount::text, tracking_number, created_at
+    `SELECT id::text, order_number, status, payment_status, total_amount::text,
+            COALESCE(NULLIF(tracking_number, ''), awb_number) AS tracking_number, tracking_url, shipping_provider, created_at
        FROM orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 10`,
     [userId]
   )
@@ -114,7 +120,8 @@ export function getBotPayload(
   orders: SupportOrder[],
   history: HistoryMessage[],
   t: Translate,
-  botName = t('support.bot.theAssistant')
+  botName = t('support.bot.theAssistant'),
+  india = true
 ): BotPayload {
   const m = msg.toLowerCase()
   const latest = orders[0]
@@ -165,7 +172,8 @@ export function getBotPayload(
       }
     }
     // If a specific order was picked, always show its detail (don't re-prompt).
-    if (!selectedOrder && !contextOrder.tracking_number && orders.length > 1) {
+    const track = trackingPage(contextOrder)
+    if (!selectedOrder && !track && orders.length > 1) {
       return {
         type: 'order_list',
         text: t('support.bot.whichTrack'),
@@ -177,14 +185,7 @@ export function getBotPayload(
       type: 'order_detail',
       order: toCard(contextOrder),
       actions: [
-        ...(contextOrder.tracking_number
-          ? [
-              {
-                label: t('support.bot.action.trackShipment'),
-                url: `https://www.delhivery.com/track/package/${contextOrder.tracking_number}`,
-              },
-            ]
-          : []),
+        ...(track ? [{ label: t('support.bot.action.trackShipment'), url: track }] : []),
         { label: t('support.bot.action.viewOrder'), url: `/account/orders/${contextOrder.id}` },
       ],
     }
@@ -296,19 +297,13 @@ export function getBotPayload(
   // ── A specific order was named but no cancel/return/track/payment intent ──
   // (e.g. "details for order #ORD-123" from tapping a card in the all-orders list)
   if (selectedOrder) {
+    const track = trackingPage(selectedOrder)
     return {
       type: 'order_detail',
       order: toCard(selectedOrder),
       actions: [
         { label: t('support.bot.action.viewOrder'), url: `/account/orders/${selectedOrder.id}` },
-        ...(selectedOrder.tracking_number
-          ? [
-              {
-                label: t('support.bot.action.trackShipment'),
-                url: `https://www.delhivery.com/track/package/${selectedOrder.tracking_number}`,
-              },
-            ]
-          : []),
+        ...(track ? [{ label: t('support.bot.action.trackShipment'), url: track }] : []),
         ...(CANCELLABLE.includes(selectedOrder.status)
           ? [{ label: t('support.bot.action.cancelOrder'), query: `i want to cancel order #${selectedOrder.order_number}` }]
           : []),
@@ -339,9 +334,7 @@ export function getBotPayload(
       order: toCard(latest),
       actions: [
         { label: t('support.bot.action.viewOrder'), url: `/account/orders/${latest.id}` },
-        ...(latest.tracking_number
-          ? [{ label: t('support.bot.action.trackShipment'), url: `https://www.delhivery.com/track/package/${latest.tracking_number}` }]
-          : []),
+        ...(trackingPage(latest) ? [{ label: t('support.bot.action.trackShipment'), url: trackingPage(latest)! }] : []),
         ...(CANCELLABLE.includes(latest.status)
           ? [{ label: t('support.bot.action.cancelOrder'), url: `/account/orders/${latest.id}` }]
           : []),
@@ -362,7 +355,7 @@ export function getBotPayload(
       text: t('support.bot.deliveryTime'),
       actions: [
         { label: t('support.bot.action.myOrders'), url: '/account/orders' },
-        { label: t('support.bot.action.checkPincode'), query: 'check delivery pincode' },
+        { label: t('support.bot.action.checkPincode'), query: india ? 'check delivery pincode' : 'check delivery postcode' },
       ],
     }
   }
@@ -382,7 +375,7 @@ export function getBotPayload(
   }
 
   // ── Address ───────────────────────────────────────────────────────────────
-  if (m.includes('address') || m.includes('pincode') || m.includes('location')) {
+  if (m.includes('address') || m.includes('pincode') || m.includes('location') || (!india && /post(al )?code|\bzip\b/.test(m))) {
     return {
       type: 'nav',
       text: t('support.bot.addressLinks'),

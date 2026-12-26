@@ -1,21 +1,31 @@
+import { orderAddressJoinSql } from '@jeffi/gst'
+import { adminApi } from '@/lib/i18n/api-text'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { presignObjectGet } from '@/lib/shared/s3'
+import { awaitsPayment, leavesUnpaid } from '@/lib/orders/awaits-payment'
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
+import { MANUAL_PROVIDER_ID } from '@/lib/shipping/providers/manual'
 import { listBoxes } from './boxes'
 import { LINE_WH, WAITING_STATUSES, defaultWarehouseId } from './queue'
-import { SESSION_COLS, sessionFromRow } from './session-core'
+import { SESSION_COLS, isOpen, sessionFromRow } from './session-core'
 import { getPackingSettings } from './settings'
 import { tallyLines } from './logic'
 import { PackingError, type PackBox, type PackEventRow, type PackItem, type PackPhoto, type PackageRow, type PackingSettings, type SessionRow, type Tally } from './types'
 
 /** Opens the order's session for a warehouse, or resumes the existing one. */
 export async function openSession(orderId: string, adminId: string, warehouseId?: string | null): Promise<{ session: SessionRow; created: boolean }> {
-  const order = await queryOne<{ id: string; status: string; warehouse_id: string | null }>(`SELECT id, status, warehouse_id FROM orders WHERE id = $1`, [orderId])
+  const order = await queryOne<{ id: string; status: string; warehouse_id: string | null; awaits_payment: boolean }>(
+    `SELECT id, status, warehouse_id, ${awaitsPayment()} AS awaits_payment FROM orders o WHERE id = $1`,
+    [orderId]
+  )
   if (!order) throw new PackingError('Order not found', 404)
   const wh = warehouseId || order.warehouse_id || (await defaultWarehouseId())
   const find = () => queryOne(`SELECT ${SESSION_COLS} FROM pack_sessions WHERE order_id = $1 AND warehouse_id IS NOT DISTINCT FROM $2 AND status <> 'cancelled'`, [orderId, wh])
   const existing = await find()
-  if (existing) return { session: sessionFromRow(existing), created: false }
+  const session = existing && sessionFromRow(existing)
+  // A box sealed before the payment came in question stays reachable; packing itself waits.
+  if (session && !(order.awaits_payment && isOpen(session))) return { session, created: false }
+  if (order.awaits_payment) throw new PackingError(await adminApi('packing.awaitsPayment'), 409)
   if (!WAITING_STATUSES.includes(order.status)) throw new PackingError(`Order is ${order.status}; only confirmed or processing orders can be packed`, 409)
   const lines = await queryOne<{ n: number }>(`SELECT COUNT(*)::int AS n FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE oi.order_id = $1 AND oi.is_digital IS NOT TRUE AND ${LINE_WH} IS NOT DISTINCT FROM $2`, [orderId, wh])
   if (!lines?.n) throw new PackingError('Nothing to pack for this warehouse', 422)
@@ -41,10 +51,14 @@ export interface BenchOrder {
   paymentMode: string | null
   isCod: boolean
   codAmount: number
+  /** Goes out unpaid (on credit). */
+  unpaid: boolean
   notes: string | null
   hasGift: boolean
   invoiceNumber: string | null
   awbNumber: string | null
+  /** Sent with the store's own carrier: no label of ours to print. */
+  ownCarrier: boolean
   userId: string | null
 }
 
@@ -138,13 +152,19 @@ async function benchItems(session: SessionRow): Promise<PackItem[]> {
       ORDER BY oi.created_at, oi.id`,
     [session.orderId, session.warehouseId]
   )
+  // The bins a deducted order's stock came off first, then the fullest ones.
   const bins = session.warehouseId && rows.length
     ? await queryMany(
-        `SELECT ss.product_id, ss.variant_id, sl.display_code
-           FROM shelf_stock ss JOIN shelf_locations sl ON sl.id = ss.location_id
-          WHERE sl.warehouse_id = $1 AND ss.quantity > 0 AND ss.product_id = ANY($2::uuid[])
-          ORDER BY ss.quantity DESC`,
-        [session.warehouseId, rows.map(r => r.product_id).filter(Boolean)]
+        `SELECT product_id, variant_id, display_code FROM (
+           SELECT t.product_id, t.variant_id, sl.display_code, 0 AS pass, -t.quantity_change AS quantity
+             FROM shelf_stock_transactions t JOIN shelf_locations sl ON sl.id = t.location_id
+            WHERE t.reference_id = $3 AND t.reason = 'sale' AND sl.warehouse_id = $1
+           UNION ALL
+           SELECT ss.product_id, ss.variant_id, sl.display_code, 1, ss.quantity
+             FROM shelf_stock ss JOIN shelf_locations sl ON sl.id = ss.location_id
+            WHERE sl.warehouse_id = $1 AND ss.quantity > 0 AND ss.product_id = ANY($2::uuid[])) b
+          ORDER BY pass, quantity DESC`,
+        [session.warehouseId, rows.map(r => r.product_id).filter(Boolean), session.orderId]
       )
     : []
   const num = (v: unknown) => (v == null ? null : Number(v))
@@ -193,10 +213,10 @@ export async function loadBench(sessionId: string): Promise<BenchPayload> {
   if (!sr) throw new PackingError('Packing session not found', 404)
   const session = sessionFromRow(sr)
   const o = await queryOne(
-    `SELECT o.id, o.order_number, o.status, o.payment_mode, o.payment_status, o.total_amount, o.notes, o.invoice_number, o.awb_number, o.user_id,
+    `SELECT o.id, o.order_number, o.status, o.payment_mode, o.payment_status, o.total_amount, o.notes, o.invoice_number, o.awb_number, o.shipping_provider, o.user_id,
             COALESCE(NULLIF(o.customer_name, ''), sa.full_name, '') AS customer_name,
-            COALESCE(sa.city, o.shipping_address_snapshot->>'city') AS city
-       FROM orders o LEFT JOIN addresses sa ON sa.id = o.shipping_address_id WHERE o.id = $1`,
+            sa.city
+       FROM orders o ${orderAddressJoinSql('sa', 'o')} WHERE o.id = $1`,
     [session.orderId]
   )
   if (!o) throw new PackingError('Order not found', 404)
@@ -224,10 +244,12 @@ export async function loadBench(sessionId: string): Promise<BenchPayload> {
       paymentMode: o.payment_mode ?? null,
       isCod,
       codAmount: isCod ? Number(o.total_amount) : 0,
+      unpaid: leavesUnpaid(o),
       notes: o.notes ?? null,
       hasGift: /gift/i.test(o.notes ?? ''),
       invoiceNumber: o.invoice_number ?? null,
       awbNumber: o.awb_number ?? null,
+      ownCarrier: o.shipping_provider === MANUAL_PROVIDER_ID,
       userId: o.user_id ?? null,
     },
     items,

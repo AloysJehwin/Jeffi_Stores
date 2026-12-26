@@ -391,7 +391,7 @@ export default function CampaignWizard({
                 <button
                   type="button"
                   onClick={() => setStep(i)}
-                  className={`rounded-full px-3 py-1 ${i === step ? 'bg-accent-500 text-white' : 'bg-surface-secondary text-foreground-muted hover:text-foreground'}`}
+                  className={`rounded-full px-3 py-1 max-md:min-h-control ${i === step ? 'bg-accent-500 text-white' : 'bg-surface-secondary text-foreground-muted hover:text-foreground'}`}
                 >
                   {i + 1}. {stepLabel(i)}
                 </button>
@@ -497,7 +497,7 @@ export default function CampaignWizard({
               {problems.length > 0 && (
                 <div className="rounded-lg border border-red-500/40 bg-red-500/5 p-3">
                   <p className="font-medium text-red-600 dark:text-red-400 mb-1">{t('googleAds.wizard.review.fixFirst')}</p>
-                  <ul className="list-disc pl-5 space-y-0.5">
+                  <ul className="list-disc ps-5 space-y-0.5">
                     {problems.map(p => (
                       <li key={p}>{p}</li>
                     ))}
@@ -510,7 +510,7 @@ export default function CampaignWizard({
           {result && !result.ok && (result.problems?.length ?? 0) > 1 && (
             <div className="rounded-lg border border-red-500/40 bg-red-500/5 p-3 text-sm" role="status">
               <p className="font-medium text-red-600 dark:text-red-400 mb-1">{t('googleAds.wizard.review.alsoReported')}</p>
-              <ul className="list-disc pl-5 space-y-0.5 text-xs break-words">
+              <ul className="list-disc ps-5 space-y-0.5 text-xs break-words">
                 {result.problems!.slice(1, 10).map((p, i) => (
                   <li key={i}>{p.where ? `${p.where}: ${p.message}` : p.message}</li>
                 ))}

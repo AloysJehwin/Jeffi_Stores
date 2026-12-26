@@ -214,7 +214,7 @@ export async function setRecurringStatus(owner: string | null, id: string, statu
     if (!next) to = 'ended'
   }
   const r = await pool.query(
-    `UPDATE social_recurring_posts SET status = $2, next_run_at = CASE WHEN $2 = 'paused' THEN next_run_at ELSE $3 END, updated_at = now()
+    `UPDATE social_recurring_posts SET status = $2, next_run_at = CASE WHEN $2::varchar = 'paused' THEN next_run_at ELSE $3 END, updated_at = now()
      WHERE id = $1 RETURNING ${COLS}`,
     [id, to, next ? next.toISOString() : null]
   )

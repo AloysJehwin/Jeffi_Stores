@@ -29,7 +29,7 @@ export default function Countdown({ endsAt, label, variant = 'boxes', className 
   if (variant === 'inline')
     return (
       <span className={`tabular-nums ${className ?? ''}`} role="timer" aria-live="off">
-        {label && <span className="mr-2">{label}</span>}
+        {label && <span className="me-2">{label}</span>}
         {now === null ? '--:--:--' : `${parts[0][1] > 0 ? `${t('daysShort', { days: parts[0][1] })} ` : ''}${pad(parts[1][1])}:${pad(parts[2][1])}:${pad(parts[3][1])}`}
       </span>
     )

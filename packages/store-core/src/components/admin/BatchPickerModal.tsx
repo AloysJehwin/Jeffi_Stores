@@ -1,8 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { ScanBarcode } from 'lucide-react'
 import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
 import { productLabel } from '@/lib/catalog/product-label'
@@ -73,7 +73,7 @@ export function initSelections(item: BatchPickerItem): ItemSelections {
 export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const [selections, setSelections] = useState<Record<string, ItemSelections>>(() => {
     const init: Record<string, ItemSelections> = {}
     for (const item of items) {
@@ -239,7 +239,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                     ? t('batchPicker.scannerOnTitle')
                     : t('batchPicker.scannerOffTitle')
                 }
-                className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors ${
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors max-md:relative max-md:hit-44 ${
                   scanEnabled
                     ? 'border-secondary-500 bg-secondary-50 dark:bg-secondary-900/20 text-secondary-700 dark:text-secondary-400'
                     : 'border-border-default text-foreground-muted hover:bg-surface-secondary'
@@ -258,19 +258,20 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
             )}
             <button
               onClick={onCancel}
-              className="text-foreground-muted hover:text-foreground transition-colors text-xl leading-none"
+              aria-label={tc('actions.close')}
+              className="text-foreground-muted hover:text-foreground transition-colors text-xl leading-none max-md:relative max-md:hit-44"
             >
               ×
             </button>
           </div>
         </div>
 
-        <div className="overflow-y-auto flex-1 px-4 sm:px-6 py-4 space-y-6">
+        <div className="overflow-y-auto flex-1 px-4 sm:px-6 py-4 space-y-6 max-md:space-y-4">
           {isMobile && itemsNeedingSelection.length > 0 && (
             <button
               type="button"
               onClick={() => setCameraOpen(true)}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-accent-500 text-sm font-semibold text-accent-500"
+              className="flex h-11 max-md:h-control w-full items-center justify-center gap-2 rounded-lg border border-accent-500 text-sm font-semibold text-accent-500"
             >
               <ScanBarcode className="h-5 w-5" aria-hidden />
               {t('batchPicker.scanWithCamera')}
@@ -279,7 +280,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
           {itemsWithNoBatches.length > 0 && (
             <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
               <p className="text-sm font-semibold text-red-700 dark:text-red-300 mb-1">{t('batchPicker.noBatchesFor')}</p>
-              <ul className="text-sm text-red-600 dark:text-red-400 list-disc ml-4 space-y-0.5 break-words">
+              <ul className="text-sm text-red-600 dark:text-red-400 list-disc ms-4 space-y-0.5 break-words">
                 {itemsWithNoBatches.map(i => (
                   <li key={i.order_item_id}>
                     {t('batchPicker.requires', {
@@ -323,12 +324,12 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                   <table className="w-full text-sm">
                     <thead className="bg-surface border-b border-border-default">
                       <tr>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium w-8"></th>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">{t('batchPicker.lot')}</th>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">{t('batchPicker.expiry')}</th>
-                        <th className="px-3 py-2 text-right text-xs text-foreground-muted font-medium">{t('batchPicker.available')}</th>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">{t('batchPicker.take')}</th>
-                        <th className="px-3 py-2 text-left text-xs text-foreground-muted font-medium">{t('batchPicker.location')}</th>
+                        <th className="px-3 py-2 text-start text-xs text-foreground-muted font-medium w-8"></th>
+                        <th className="px-3 py-2 text-start text-xs text-foreground-muted font-medium">{t('batchPicker.lot')}</th>
+                        <th className="px-3 py-2 text-start text-xs text-foreground-muted font-medium">{t('batchPicker.expiry')}</th>
+                        <th className="px-3 py-2 text-end text-xs text-foreground-muted font-medium">{t('batchPicker.available')}</th>
+                        <th className="px-3 py-2 text-start text-xs text-foreground-muted font-medium">{t('batchPicker.take')}</th>
+                        <th className="px-3 py-2 text-start text-xs text-foreground-muted font-medium">{t('batchPicker.location')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border-default">
@@ -356,7 +357,7 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                             <td className="px-3 py-2.5 font-mono text-xs text-foreground">
                               {batch.lot_number || <span className="text-foreground-muted">—</span>}
                               {idx === 0 && (
-                                <span className="ml-1.5 text-[10px] bg-accent-100 text-accent-700 dark:bg-accent-900/30 dark:text-accent-400 px-1.5 py-0.5 rounded font-medium">
+                                <span className="ms-1.5 text-[10px] bg-accent-100 text-accent-700 dark:bg-accent-900/30 dark:text-accent-400 px-1.5 py-0.5 rounded font-medium">
                                   FIFO
                                 </span>
                               )}
@@ -368,10 +369,10 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                                 <span className="text-foreground-muted">—</span>
                               )}
                             </td>
-                            <td className="px-3 py-2.5 text-right text-xs text-foreground tabular-nums">
+                            <td className="px-3 py-2.5 text-end text-xs text-foreground tabular-nums">
                               {batch.quantity_remaining}
                               {batch.quantity_remaining < item.required_qty && (
-                                <span className="ml-1 text-orange-500 text-[10px]">{t('batchPicker.low')}</span>
+                                <span className="ms-1 text-orange-500 text-[10px]">{t('batchPicker.low')}</span>
                               )}
                             </td>
                             <td className="px-3 py-2.5" onClick={e => e.stopPropagation()}>
@@ -383,7 +384,8 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                                       setQty(item.order_item_id, batch.id, qty - 1, batch.quantity_remaining)
                                     }
                                     disabled={qty <= 1}
-                                    className="w-[26px] h-[26px] flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
+                                    aria-label={t('lineItems.decrease')}
+                                    className="w-[26px] max-md:w-control h-[26px] max-md:h-control flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
                                   >
                                     ‹
                                   </button>
@@ -404,7 +406,8 @@ export default function BatchPickerModal({ items, onConfirm, onCancel }: Props) 
                                       setQty(item.order_item_id, batch.id, qty + 1, batch.quantity_remaining)
                                     }
                                     disabled={qty >= batch.quantity_remaining}
-                                    className="w-[26px] h-[26px] flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
+                                    aria-label={t('lineItems.increase')}
+                                    className="w-[26px] max-md:w-control h-[26px] max-md:h-control flex items-center justify-center rounded border border-border-default bg-surface text-foreground hover:bg-surface-elevated disabled:opacity-30 text-xs font-bold transition-colors"
                                   >
                                     ›
                                   </button>

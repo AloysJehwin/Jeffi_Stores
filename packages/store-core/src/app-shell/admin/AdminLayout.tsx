@@ -15,10 +15,12 @@ import { getSiteControls, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { getHost } from '@/lib/tenancy/get-host'
 import { LogOut } from 'lucide-react'
 import { SETTINGS_HUB_TABS, visibleSettingsHubTabs } from '@/lib/admin/settings-hub'
-import { ADMIN_NAV, navLinkLocked, navLinkVisible } from '@/lib/admin/nav'
+import { ADMIN_NAV, navLinkLocked, navLinkVisible, withSalesChannels } from '@/lib/admin/nav'
 import { buildAdminSearchIndex } from '@/lib/admin/search/registry'
 import { localizeNavLinks, localizeSearchEntries } from '@/lib/admin/nav-i18n'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { menuChannels } from '@/lib/marketplace/channel-offers'
+import { channelsOfferedIn } from '@/lib/marketplace/channels'
 
 export async function generateMetadata() {
   const { name } = await getStoreIdentity()
@@ -51,7 +53,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   // Plan-locked pages stay in their place, flagged.
   const lockedScopes = session?.lockedScopes
-  const filteredNavLinks = ADMIN_NAV.flatMap(link => {
+  const india = region?.isIndia !== false
+  const nav = withSalesChannels(ADMIN_NAV, await menuChannels(india).catch(() => []), channelsOfferedIn(india).length > 0)
+  const filteredNavLinks = nav.flatMap(link => {
     if (navLinkVisible(link, role, scopes, region)) {
       return [
         link.href === '/admin/settings'
@@ -82,6 +86,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         type="submit"
         className="h-control whitespace-nowrap inline-flex items-center gap-2 text-white/70 hover:bg-white/10 hover:text-white px-3 rounded-lg text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-accent-500"
         title={t('layout.logOut')}
+        aria-label={t('layout.logout')}
       >
         <LogOut className="w-5 h-5" />
         <span className="hidden sm:inline">{t('layout.logout')}</span>
@@ -94,7 +99,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <>
     <InstallAppMenuItem />
     <form action={logoutAction}>
-      <button type="submit" className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-4 text-sm font-medium text-gray-300 hover:bg-white/10 hover:text-white">
+      <button type="submit" className="flex min-h-[44px] max-md:min-h-control w-full items-center gap-3 rounded-lg px-4 text-sm font-medium text-gray-300 hover:bg-white/10 hover:text-white">
         <LogOut className="w-5 h-5" />
         {t('layout.logOut')}
       </button>

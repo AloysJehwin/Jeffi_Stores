@@ -11,12 +11,15 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import {
   PDP_OPTIONS_ID,
   canAddDirectly,
-  formatRupees,
   purchasableNow,
   scrollToId,
   sumPrices,
   type PdpCard,
 } from './pdp'
+import PackNote, { useCardPrice } from '../PackNote'
+import { useAddedAmount } from '../useAddedAmount'
+import { useShopperPrices } from '../useShopperPrices'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface FrequentlyBoughtTogetherProps {
   current: PdpCard
@@ -73,8 +76,13 @@ export default function FrequentlyBoughtTogether({
   const [adding, setAdding] = useState(false)
   const { addToCart } = useCart()
   const { showToast } = useToast()
-  const gstEnabled = useStoreConfig().flags.gstEnabled
+  const { region, flags } = useStoreConfig()
+  const gstEnabled = flags.gstEnabled
   const t = useTranslations('storefront.product')
+  const tCard = useTranslations('storefront.card')
+  const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
+  const addedAmount = useAddedAmount()
 
   useEffect(() => {
     if (given) return
@@ -88,7 +96,7 @@ export default function FrequentlyBoughtTogether({
 
   if (others.length === 0) return null
 
-  const currentAddable = canAddDirectly(current) && purchasableNow(launchDate, discontinueDate)
+  const currentAddable = canAddDirectly(current) && purchasableNow(launchDate, discontinueDate, new Date(), region?.timeZone)
   const isAddable = (p: PdpCard) => (p.id === current.id ? currentAddable : canAddDirectly(p))
   const items = [current, ...others]
   const picked = items.filter(p => isAddable(p) && !unchecked.has(p.id))
@@ -109,9 +117,12 @@ export default function FrequentlyBoughtTogether({
     setAdding(true)
     let added = 0
     let failure: string | null = null
+    // The products that went in by the pack, with how many.
+    const packs: { name: string; amount: string }[] = []
     for (const p of picked) {
       try {
-        await addToCart(p.id, 1)
+        const amount = addedAmount(await addToCart(p.id, 1))
+        if (amount) packs.push({ name: p.name, amount })
         added++
       } catch (err) {
         const reason = err instanceof Error && err.message ? err.message : t('bundle.notAdded')
@@ -119,7 +130,8 @@ export default function FrequentlyBoughtTogether({
       }
     }
     setAdding(false)
-    if (!failure) showToast(added === 1 ? t('actions.added') : t('bundle.itemsAdded', { count: added }), 'success')
+    if (!failure && added === 1) showToast(packs.length ? tCard('quickAdd.addedAmount', { amount: packs[0].amount }) : t('actions.added'), 'success')
+    else if (!failure) showToast([t('bundle.itemsAdded', { count: added }), ...packs.map(p => t('bundle.itemAmount', p))].join(' '), 'success')
     else showToast(added > 0 ? t('bundle.partlyAdded', { added, total: picked.length, failure }) : failure, 'error')
   }
 
@@ -140,7 +152,7 @@ export default function FrequentlyBoughtTogether({
                 {p.id === current.id ? (
                   <Thumb product={p} dimmed={isAddable(p) && unchecked.has(p.id)} />
                 ) : (
-                  <Link href={`/products/${p.slug}`} tabIndex={-1} className="shrink-0">
+                  <Link href={`/products/${p.slug}`} tabIndex={-1} aria-label={p.name} className="shrink-0">
                     <Thumb product={p} dimmed={isAddable(p) && unchecked.has(p.id)} />
                   </Link>
                 )}
@@ -183,13 +195,11 @@ export default function FrequentlyBoughtTogether({
                     </p>
                     <div className="flex flex-wrap items-baseline gap-x-2 mt-0.5">
                       <span className="font-semibold text-foreground">
-                        {p.hasVariants
-                          ? t('bundle.from', { price: `₹${formatRupees(p.displayPrice)}` })
-                          : `₹${formatRupees(p.displayPrice)}`}
+                        {cardPrice(prices.money(p.displayPrice), p)}
                       </span>
                       {p.mrp != null && p.mrp > p.displayPrice && (
                         <span className="text-xs text-foreground-muted line-through">
-                          &#x20B9;{formatRupees(p.mrp)}
+                          {prices.money(p.mrp)}
                         </span>
                       )}
                       {p.hasVariants ? (
@@ -217,6 +227,7 @@ export default function FrequentlyBoughtTogether({
                         <span className="text-xs font-medium text-foreground-muted">{t('bundle.unavailable')}</span>
                       ) : null}
                     </div>
+                    <PackNote pack={p.pack} />
                     {p.mrp != null && p.mrp > p.displayPrice && <PriorPriceNote compact prior={p.priorPrice} />}
                   </div>
                 </li>
@@ -231,14 +242,15 @@ export default function FrequentlyBoughtTogether({
               {t('bundle.total', { count: picked.length })}
             </p>
             <p className="text-2xl font-bold text-primary-600 dark:text-primary-400" aria-live="polite">
-              &#x20B9;{formatRupees(total)}
+              {prices.money(total)}
             </p>
             {gstEnabled && <p className="text-[11px] text-foreground-muted">{t('price.inclTaxes')}</p>}
+            <TaxNote className="text-[11px] text-foreground-muted" />
             <button
               type="button"
               onClick={addSelected}
               disabled={adding || picked.length === 0}
-              className="ui-btn mt-3 w-full inline-flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="ui-btn mt-3 w-full inline-flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-4 py-2.5 max-md:py-2 max-md:min-h-control rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {adding && (
                 <span

@@ -9,6 +9,7 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 // Site Controls › Orders: where a placed order starts, stock validation and the automatic AWB. Orders that go
 // straight to processing with stock validation on need every product's storefront stock to follow its units
@@ -16,6 +17,9 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 // That change is kept in the Controls log, and can be restored once the store leaves the mode.
 
 type Status = 'pending' | 'confirmed' | 'processing'
+
+// Abroad there is no cash on delivery, so these two hints read differently.
+const ABROAD_HINT = { pending: 'siteControls.abroad.orderPending', confirmed: 'siteControls.abroad.orderConfirmed' } as const
 
 async function save(key: string, value: string): Promise<{ ok: boolean; error?: string; switched?: number }> {
   const res = await fetch('/api/admin/settings', {
@@ -51,6 +55,8 @@ export default function OrderFlowControls({
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('settings:write')
+  // Automatic AWBs come from the Indian couriers; a store abroad books its own tracking numbers.
+  const isIndia = useStoreIsIndia()
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const statusOptions: { value: Status; label: string }[] = [
@@ -140,16 +146,16 @@ export default function OrderFlowControls({
 
   return (
     <div className="space-y-3">
-      <div className={row}>
+      <div data-list-card="" className={row}>
         <div className="min-w-0">
           <p className={title}>{t('siteControls.orderFlow.status')}</p>
           {/* i18n-keys: admin.core.siteControls.orderFlow.hints.* */}
-          <p className={hint}>{t(`siteControls.orderFlow.hints.${status}`)}</p>
+          <p className={hint}>{isIndia || !(status in ABROAD_HINT) ? t(`siteControls.orderFlow.hints.${status}`) : t(ABROAD_HINT[status as keyof typeof ABROAD_HINT])}</p>
         </div>
         <AdminSelect className="shrink-0" value={status} options={statusOptions} onChange={onStatus} disabled={!!busy || !canWrite} sm ariaLabel={t('siteControls.orderFlow.status')} />
       </div>
 
-      <div className={`${row} ${validationLocked ? 'opacity-60' : ''}`}>
+      <div data-list-card="" className={`${row} ${validationLocked ? 'opacity-60' : ''}`}>
         <div className="min-w-0">
           <p className={title}>{t('siteControls.orderFlow.validation')}</p>
           <p className={hint}>
@@ -161,13 +167,15 @@ export default function OrderFlowControls({
         <Toggle checked={validation} onChange={onValidation} disabled={!!busy || validationLocked || !canWrite} />
       </div>
 
-      <div className={row}>
-        <div className="min-w-0">
-          <p className={title}>{t('siteControls.orderFlow.autoAwb')}</p>
-          <p className={hint}>{t('siteControls.orderFlow.autoAwbHint')}</p>
+      {isIndia && (
+        <div data-list-card="" className={row}>
+          <div className="min-w-0">
+            <p className={title}>{t('siteControls.orderFlow.autoAwb')}</p>
+            <p className={hint}>{t('siteControls.orderFlow.autoAwbHint')}</p>
+          </div>
+          <Toggle checked={autoAwb} onChange={onAutoAwb} disabled={!!busy || !canWrite} />
         </div>
-        <Toggle checked={autoAwb} onChange={onAutoAwb} disabled={!!busy || !canWrite} />
-      </div>
+      )}
 
       {!strict && restorable > 0 && canWrite && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-default bg-surface-elevated p-4">
@@ -176,7 +184,7 @@ export default function OrderFlowControls({
             type="button"
             onClick={restore}
             disabled={!!busy}
-            className="h-control-sm max-md:h-11 whitespace-nowrap rounded-lg border border-border-default px-3 text-xs font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-60"
+            className="h-control-sm max-md:h-control whitespace-nowrap rounded-lg border border-border-default px-3 text-xs font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-60"
           >
             {t('siteControls.orderFlow.restore')}
           </button>
@@ -208,7 +216,7 @@ export default function OrderFlowControls({
                     type="button"
                     onClick={syncAll}
                     disabled={!!busy}
-                    className="h-control-sm max-md:h-11 whitespace-nowrap rounded-lg bg-accent-500 px-3 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-60"
+                    className="h-control-sm max-md:h-control whitespace-nowrap rounded-lg bg-accent-500 px-3 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-60"
                   >
                     {busy === 'sync' ? t('siteControls.orderFlow.switchingOn') : t('siteControls.orderFlow.switchOnAll')}
                   </button>

@@ -2,7 +2,7 @@
 
 ALTER TABLE ONLY public.platform_invoices ADD CONSTRAINT platform_invoices_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.platform_invoices ADD CONSTRAINT platform_invoices_kind_ref_key UNIQUE (kind, external_ref);
-ALTER TABLE ONLY public.platform_invoices ADD CONSTRAINT platform_invoices_kind_check CHECK (((kind)::text = ANY ((ARRAY['subscription'::character varying, 'wallet_topup'::character varying])::text[])));
+ALTER TABLE ONLY public.platform_invoices ADD CONSTRAINT platform_invoices_kind_check CHECK (((kind)::text = ANY ((ARRAY['subscription'::character varying, 'wallet_topup'::character varying, 'site_design'::character varying])::text[])));
 
 ALTER TABLE ONLY public.tenant_service_approvals ADD CONSTRAINT tenant_service_approvals_pkey PRIMARY KEY (tenant_id, service);
 ALTER TABLE ONLY public.tenant_service_approvals ADD CONSTRAINT tenant_service_approvals_service_check CHECK (((service)::text = ANY ((ARRAY['messaging'::character varying, 'documents'::character varying])::text[])));
@@ -105,3 +105,7 @@ ALTER TABLE ONLY public.team_wa_messages ADD CONSTRAINT team_wa_messages_pkey PR
 ALTER TABLE ONLY public.team_wa_messages ADD CONSTRAINT team_wa_messages_direction_check CHECK ((direction = ANY (ARRAY['in'::text, 'out'::text])));
 ALTER TABLE ONLY public.team_wa_messages ADD CONSTRAINT team_wa_messages_kind_check CHECK ((kind = ANY (ARRAY['text'::text, 'media'::text, 'template'::text, 'note'::text, 'system'::text, 'call'::text])));
 ALTER TABLE ONLY public.team_wa_messages ADD CONSTRAINT team_wa_messages_sender_kind_check CHECK ((sender_kind = ANY (ARRAY['customer'::text, 'team'::text, 'workflow'::text, 'ai'::text, 'system'::text])));
+ALTER TABLE ONLY public.console_widget_layouts ADD CONSTRAINT console_widget_layouts_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.console_widget_layouts ADD CONSTRAINT console_widget_layouts_actor_kind_check CHECK ((actor_kind = ANY (ARRAY['staff'::text, 'owner'::text])));
+ALTER TABLE ONLY public.console_widget_layouts ADD CONSTRAINT console_widget_layouts_area_key_check CHECK (((area_key)::text ~ '^[a-z][a-z0-9_]*(\.[a-z0-9_]+){1,4}$'::text));
+ALTER TABLE ONLY public.console_widget_layouts ADD CONSTRAINT console_widget_layouts_layout_check CHECK (((jsonb_typeof(layout) = 'object'::text) AND (pg_column_size(layout) <= 65536)));

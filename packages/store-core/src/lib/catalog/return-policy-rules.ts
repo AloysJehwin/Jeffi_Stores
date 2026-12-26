@@ -30,12 +30,14 @@ const known = <T>(...values: Array<T | null | undefined>): T[] => values.filter(
 /**
  * The product's own return window wins. Otherwise the stricter of brand and category, where the
  * category takes each field from its parent when it leaves it blank (a child override beats the parent).
+ * `minReturnDays` (lib/legals/europe.ts) raises a shorter return window for a shopper; goods marked as not returnable stay so.
  */
 export function resolveReturnPolicy(input: {
   productReturnWindowDays?: number | null
   brand?: PolicyFields | null
   category?: PolicyFields | null
   parent?: PolicyFields | null
+  minReturnDays?: number
 }): ReturnPolicy & { source: ReturnPolicySource } {
   const { brand, category, parent } = input
   const cat: PolicyFields = {
@@ -72,6 +74,7 @@ export function resolveReturnPolicy(input: {
     return_allowed = return_window_days > 0
     source = 'product'
   }
+  if (return_allowed) return_window_days = Math.max(return_window_days, input.minReturnDays ?? 0)
 
   return { return_allowed, return_window_days, replacement_allowed, replacement_window_days, source }
 }

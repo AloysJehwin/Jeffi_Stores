@@ -45,16 +45,16 @@ export default function CrmDemo() {
               <p className="truncate text-sm font-bold" title="Ananya Iyer">Ananya Iyer</p>
               <p className="break-words text-xs text-foreground-muted">{t('apps.words.orders')}: {t('apps.demos.crm.ordersSummary', { orders: 6, count: 12 })}</p>
             </div>
-            <div className="flex max-w-[45%] shrink-0 flex-col items-end text-right">
+            <div className="flex max-w-[45%] shrink-0 flex-col items-end text-end">
               <p className="max-w-full truncate text-[11px] text-foreground-muted" title={t('apps.demos.crm.lifetimeValue')}>{t('apps.demos.crm.lifetimeValue')}</p>
               <p className="text-sm font-bold ecom-accent-text"><Num on={b >= 1} value={14230} /></p>
             </div>
           </div>
-          <div className="relative space-y-1.5 pl-6 sm:space-y-2">
-            <span aria-hidden className="absolute bottom-3 left-2 top-3 w-px" style={{ background: 'var(--org-gold)' }} />
+          <div className="relative space-y-1.5 ps-6 sm:space-y-2">
+            <span aria-hidden className="absolute bottom-3 start-2 top-3 w-px" style={{ background: 'var(--org-gold)' }} />
             {events.map((e, i) => (
               <Rise key={e.when} show={b >= i + 1} x={-16} y={0} className="relative">
-                <span aria-hidden className="absolute -left-5 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full org-burgundy-bg" />
+                <span aria-hidden className="absolute -start-5 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full org-burgundy-bg" />
                 <div className={clsx(CARD, '!py-1.5')}>
                   <p className="break-words text-xs sm:text-sm">{e.text}</p>
                   <p className="text-[11px] text-foreground-muted">{e.when}</p>

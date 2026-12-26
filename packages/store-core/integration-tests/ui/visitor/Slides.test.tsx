@@ -84,6 +84,24 @@ describe('Slides: fade', () => {
     expect(screen.getByTestId('tag-s0')).toHaveTextContent('current')
   })
 
+  it('turns the arrow keys and swipes around in right-to-left text', () => {
+    render(<div style={{ direction: 'rtl' }}><Slides layout="fade" ariaLabel="F">{kids(3)}</Slides></div>)
+    const region = screen.getByRole('region', { name: 'F' })
+    fireEvent.keyDown(region, { key: 'ArrowLeft' })
+    expect(screen.getByTestId('tag-s1')).toHaveTextContent('current')
+    fireEvent.keyDown(region, { key: 'ArrowRight' })
+    expect(screen.getByTestId('tag-s0')).toHaveTextContent('current')
+    const swipe = (from: number, to: number) => {
+      fireEvent.pointerDown(region, { clientX: from, clientY: 0, button: 0, isPrimary: true, pointerId: 1 })
+      fireEvent.pointerMove(region, { clientX: to, clientY: 0, isPrimary: true, pointerId: 1 })
+      fireEvent.pointerUp(region, { clientX: to, clientY: 0, isPrimary: true, pointerId: 1 })
+    }
+    swipe(100, 200)
+    expect(screen.getByTestId('tag-s1')).toHaveTextContent('current')
+    swipe(200, 100)
+    expect(screen.getByTestId('tag-s0')).toHaveTextContent('current')
+  })
+
   it('a controlled index wins over internal state', () => {
     const onIndexChange = vi.fn()
     const { rerender } = render(<Slides layout="fade" ariaLabel="F" index={1} onIndexChange={onIndexChange}>{kids(3)}</Slides>)
@@ -136,6 +154,23 @@ describe('Slides: banner and rail tracks', () => {
     scrollTo.mockClear()
     fireEvent.click(screen.getByRole('button', { name: 'Next slide' }))
     expect(scrollTo).toHaveBeenCalled()
+  })
+
+  it('banner: scrolls to the left for the next slide in right-to-left text', () => {
+    const at = (get: (e: HTMLElement) => number) => ({ configurable: true, get(this: HTMLElement) { return get(this) } })
+    const slides = (e: HTMLElement) => [...(e.parentElement?.children ?? [])].indexOf(e)
+    const own = (k: string) => Object.getOwnPropertyDescriptor(HTMLElement.prototype, k)
+    const before = { offsetWidth: own('offsetWidth'), offsetLeft: own('offsetLeft') }
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', at(() => 300))
+    Object.defineProperty(HTMLElement.prototype, 'offsetLeft', at(e => -300 * slides(e)))
+    try {
+      render(<div style={{ direction: 'rtl' }}><Slides layout="banner" ariaLabel="B" loop={false}>{kids(3)}</Slides></div>)
+      scrollTo.mockClear()
+      fireEvent.click(screen.getByRole('button', { name: 'Next slide' }))
+      expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ left: -300 }))
+    } finally {
+      for (const [k, d] of Object.entries(before)) if (d) Object.defineProperty(HTMLElement.prototype, k, d)
+    }
   })
 
   it('banner: arrow keys on the track page too', () => {

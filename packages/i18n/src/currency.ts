@@ -64,3 +64,14 @@ export function numberTagFor(currency: string, locale: string): string {
   const language = asLocale(locale)
   return language === 'en' ? 'en-US' : intlTag(language)
 }
+
+/** For the box in front of a price field and for headers: '₹', '€', '$', or the code when there is no symbol ('AED').
+ *  A code that is not a store currency reads as the default one. `locale` matters only for a few signs outside English. */
+export function currencySymbol(code: string, locale = 'en'): string {
+  const known = normalized(code)
+  const currency = SUPPORTED.has(known) ? known : DEFAULT_CURRENCY
+  const sign = new Intl.NumberFormat(numberTagFor(currency, locale), { style: 'currency', currency })
+    .formatToParts(0)
+    .find(p => p.type === 'currency')
+  return sign?.value ?? currency
+}

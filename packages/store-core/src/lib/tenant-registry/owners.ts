@@ -1,5 +1,6 @@
 import { countryInfo } from '@jeffi/i18n'
-import { INDIA_REGION } from '../region/store-region'
+import { isIndiaStore, regionMaskedScopes } from '../region/country-policy'
+import { INDIA_REGION, type StoreRegion } from '../region/store-region'
 import { controlPlanePool } from './shared'
 import type { TenantRow } from './tenants'
 
@@ -156,8 +157,8 @@ export async function findOrCreateOwnerByContact(c: {
 export async function getOwnerTenants(ownerId: string): Promise<TenantRow[]> {
   const pool = controlPlanePool()
   const res = await pool.query(
-    `SELECT t.id, t.slug, (SELECT string_agg(cd.domain, ', ' ORDER BY cd.created_at) FROM tenant_custom_domains cd WHERE cd.tenant_id = t.id AND cd.status = 'verified' AND cd.showcase_site_id IS NULL AND NOT (cd.order_id IS NOT NULL AND cd.domain ~ '^(www|admin|invoice|quotation|purchaseorder|forms|business|vault)\\.')) AS custom_domain, t.display_name, t.status, t.daily_payout, t.own_delhivery, t.own_shiprocket, t.own_razorpay, t.upi_mode, t.service_types, t.store_request, t.created_at,
-            t.billing_interval, t.payment_required, t.razorpay_subscription_id, t.razorpay_checkout_url, t.subscription_status,
+    `SELECT t.id, t.slug, t.kind, (SELECT string_agg(cd.domain, ', ' ORDER BY cd.created_at) FROM tenant_custom_domains cd WHERE cd.tenant_id = t.id AND cd.status = 'verified' AND cd.showcase_site_id IS NULL AND NOT (cd.order_id IS NOT NULL AND cd.domain ~ '^(www|admin|invoice|quotation|purchaseorder|forms|business|vault)\\.')) AS custom_domain, t.display_name, t.status, t.daily_payout, t.own_delhivery, t.own_shiprocket, t.own_razorpay, t.upi_mode, t.service_types, t.store_request, t.created_at,
+            t.billing_interval, t.payment_required, t.closes_at, t.razorpay_subscription_id, t.razorpay_checkout_url, t.subscription_status,
             t.razorpay_linked_account_id, t.noreply_email, t.campaign_email,
             pp.slug AS pending_plan, t.pending_billing_interval,
             p.slug AS plan, p.monthly_price_inr, COALESCE(p.max_custom_domains, 0) AS max_custom_domains,
@@ -375,10 +376,11 @@ export async function hasVerifiedBank(ownerId: string): Promise<boolean> {
 
 // Human-readable comparison rows: each maps to a representative scope key. A plan
 // "has" the feature if its plan_features includes that key (checked live).
-export const COMPARISON_ROWS: { group: string; label: string; scopeKey: string | null }[] = [
+// `indiaOnly`: no store abroad has it, though its scope isn't one regionMaskedScopes hides.
+export const COMPARISON_ROWS: { group: string; label: string; scopeKey: string | null; indiaOnly?: true }[] = [
   { group: 'Storefront', label: 'Full storefront (catalogue, cart, checkout)', scopeKey: null }, // null = all plans
   { group: 'Storefront', label: 'Wishlist & product compare', scopeKey: null },
-  { group: 'Storefront', label: 'Cash on delivery', scopeKey: null },
+  { group: 'Storefront', label: 'Cash on delivery', scopeKey: null, indiaOnly: true },
   { group: 'Storefront', label: 'Site builder & store controls', scopeKey: null },
   { group: 'Catalogue', label: 'Products & categories', scopeKey: 'products:read' },
   { group: 'Catalogue', label: 'Brands', scopeKey: 'brands:read' },
@@ -396,8 +398,8 @@ export const COMPARISON_ROWS: { group: string; label: string; scopeKey: string |
   { group: 'Sales', label: 'CRM & tasks', scopeKey: 'crm:read' },
   { group: 'Fulfilment', label: 'Packing slips & labels', scopeKey: 'packing_slips:read' },
   { group: 'Fulfilment', label: 'Packing station & package catalogue', scopeKey: 'packing:read' },
-  { group: 'Fulfilment', label: 'Delhivery pickup scheduling', scopeKey: 'delhivery:read' },
-  { group: 'Fulfilment', label: 'Shiprocket as a second carrier', scopeKey: 'delhivery:read' },
+  { group: 'Fulfilment', label: 'Delhivery pickup scheduling', scopeKey: 'delhivery:read', indiaOnly: true },
+  { group: 'Fulfilment', label: 'Shiprocket as a second carrier', scopeKey: 'delhivery:read', indiaOnly: true },
   { group: 'Fulfilment', label: 'QuickScan', scopeKey: 'quick_scan:read' },
   { group: 'Inventory', label: 'Inventory & purchase orders', scopeKey: 'inventory:read' },
   { group: 'Inventory', label: 'Warehouse shelving', scopeKey: 'shelving:read' },
@@ -406,7 +408,7 @@ export const COMPARISON_ROWS: { group: string; label: string; scopeKey: string |
   { group: 'Finance', label: 'Financial reports & payouts', scopeKey: 'financial:read' },
   { group: 'Marketing', label: 'Coupons & reviews', scopeKey: 'coupons:read' },
   { group: 'Marketing', label: 'Email mailer & campaigns', scopeKey: 'mailer:read' },
-  { group: 'Marketing', label: 'WhatsApp & support inbox', scopeKey: 'whatsapp:read' },
+  { group: 'Marketing', label: 'WhatsApp & support inbox', scopeKey: 'whatsapp:read', indiaOnly: true },
   { group: 'Marketing', label: 'Message templates', scopeKey: 'templates:read' },
   { group: 'Marketing', label: 'Review forms', scopeKey: 'review_forms:read' },
   { group: 'Marketing', label: 'Traffic analytics', scopeKey: 'traffic:read' },
@@ -420,6 +422,13 @@ export const COMPARISON_ROWS: { group: string; label: string; scopeKey: string |
   { group: 'Platform', label: 'Activity log & API access for your tools', scopeKey: 'audit:read' },
   { group: 'Platform', label: 'Team hub: chat, shared records & meetings', scopeKey: 'team_hub:read' },
 ]
+
+/** The rows a store of this country can get at all: every one in India. */
+export function comparisonRowsFor(region: Pick<StoreRegion, 'country'>): typeof COMPARISON_ROWS {
+  if (isIndiaStore(region)) return COMPARISON_ROWS
+  const masked = regionMaskedScopes(region)
+  return COMPARISON_ROWS.filter(r => !r.indiaOnly && !(r.scopeKey && masked.has(r.scopeKey)))
+}
 
 /** Which scope keys each plan has (for the comparison table). */
 export async function planFeatureMatrix(): Promise<Record<string, Set<string>>> {

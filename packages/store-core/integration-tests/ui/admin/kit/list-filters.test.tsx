@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, renderHook } from '@testing-library/react'
+import postcss from 'postcss'
+import tailwindcss from 'tailwindcss'
 
 const push = vi.fn()
 const replace = vi.fn()
@@ -34,6 +36,7 @@ vi.mock('@/components/admin/export/ExportButton', () => ({
 }))
 
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
+import { TabActionsHost } from '@/components/admin/kit/core'
 
 const fields: any[] = [
   { name: 'status', label: 'Status', type: 'select', quick: true, options: [{ value: 'paid', label: 'Paid' }, { value: 'cod', label: 'COD' }] },
@@ -45,7 +48,7 @@ beforeEach(() => {
   search = ''
   push.mockClear()
   replace.mockClear()
-  window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} })) as any
+  window.matchMedia = ((q: string) => ({ matches: !q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as any
 })
 
 describe('ListFilters', () => {
@@ -84,8 +87,7 @@ describe('ListFilters', () => {
   it('counts active advanced filters on the Filters button and toggles the panel', () => {
     search = 'city=Pune'
     render(<ListFilters entity="orders" fields={fields} />)
-    const toggle = screen.getAllByRole('button', { name: /Filters/ })[0]
-    expect(toggle).toHaveTextContent('Filters · 1')
+    const toggle = screen.getByRole('button', { name: 'Filters · 1' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText('advanced panel')).toBeNull()
     fireEvent.click(toggle)
@@ -107,6 +109,56 @@ describe('ListFilters', () => {
     expect(screen.queryByText(/^Created=/)).toBeNull()
   })
 
+  // The tools line is `hidden` in the markup (globals.css shows it on phones, 16px above what follows a first child), so
+  // space-y-* passes it over.
+  it('has its period first on phones, 8px above the search field, or above the cards the shop added', async () => {
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as any
+    const { container } = render(
+      <TabActionsHost>
+        <ListFilters entity="quotations" fields={[{ name: ['from', 'to'], label: 'Created', type: 'date-range' }]} cards="quotations.list.kpis" />
+      </TabActionsHost>
+    )
+    const line = container.querySelector('[data-tab-tools-inline]')!
+    expect(line).toHaveTextContent('All time')
+    expect(line.previousElementSibling).toBeNull()
+    expect(line.nextElementSibling).toHaveAttribute('hidden')
+    const css = await postcss([tailwindcss({ content: [{ raw: line.parentElement!.className }], corePlugins: { preflight: false } })]).process('@tailwind utilities', { from: undefined })
+    const below: string[] = []
+    css.root.walkDecls('margin-bottom', d => {
+      const rule = d.parent as postcss.Rule
+      if (rule.selector.endsWith('>[data-tab-tools-inline]')) below.push(`${(rule.parent as postcss.AtRule).params}: ${d.value}${d.important ? ' !important' : ''}`)
+    })
+    expect(below).toEqual(['not all and (min-width: 768px): 0.5rem !important'])
+  })
+
+  describe('the period of a list', () => {
+    const dated: any[] = [{ name: ['from', 'to'], label: 'Created', type: 'date-range' }]
+    const lit = () => screen.getAllByRole('button', { pressed: true }).map(b => b.textContent)
+
+    it('is All time while no dates are picked', () => {
+      render(<ListFilters entity="orders" fields={dated} />)
+      expect(lit()).toEqual(['All time'])
+    })
+
+    it('is the last days a list reads until dates are picked, with no All time to pick', () => {
+      const { rerender } = render(<ListFilters entity="inventory.ledger" fields={dated} windowDays={30} />)
+      expect(lit()).toEqual(['30 days'])
+      expect(screen.getByRole('button', { name: 'Choose period' })).toHaveTextContent('30 days')
+      expect(screen.queryByText('All time')).toBeNull()
+      rerender(<ListFilters entity="logs.email" fields={dated} windowDays={7} />)
+      expect(lit()).toEqual(['7 days'])
+    })
+
+    it('is the dates picked, once there are some', () => {
+      search = 'from=2025-01-01&to=2025-01-31'
+      render(<ListFilters entity="inventory.ledger" fields={dated} windowDays={30} />)
+      expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0)
+      expect(screen.getByRole('button', { name: 'Choose period' })).toHaveTextContent('2025')
+      fireEvent.click(screen.getByRole('button', { name: '30 days' }))
+      expect(push.mock.calls[0][0]).toMatch(/^\/admin\/orders\?from=\d{4}-\d\d-\d\d&to=\d{4}-\d\d-\d\d$/)
+    })
+  })
+
   it('rewrites an old alias param and pins the tab with a replace', () => {
     search = 'old=paid'
     render(<ListFilters entity="orders" fields={fields} tab="all" aliases={[{ param: 'old', to: 'status' }]} />)
@@ -120,6 +172,12 @@ describe('ListFilters', () => {
   it('does not replace the URL when nothing needs rewriting', () => {
     search = 'status=paid&tab=all'
     render(<ListFilters entity="orders" fields={fields} tab="all" />)
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it('leaves the address alone while an editor over the list closes', () => {
+    search = 'view=edit&edit=i1'
+    render(<ListFilters entity="invoices" fields={fields} tab="list" />)
     expect(replace).not.toHaveBeenCalled()
   })
 

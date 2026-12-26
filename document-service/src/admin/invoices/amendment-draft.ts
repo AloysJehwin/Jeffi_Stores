@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { marketplaceRefusal } from '../../lib/marketplace-guard'
+import { isRegistered, REGISTERED } from '../../lib/invoice-correction'
 import { queryOne, withTransaction } from '@jeffi/tenancy'
+import { orderAddressSql } from '@jeffi/gst'
 import { acquireLock, isDraftLockError, lockNewDraft } from '../../lib/draft-locks'
 
 
@@ -15,13 +17,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const original = await queryOne<any>(
-      `SELECT * FROM orders WHERE id = $1 AND status NOT IN ('draft', 'cancelled')`,
+      `SELECT o.*, ${orderAddressSql('o')} AS placed_address, ${orderAddressSql('o', 'billing')} AS billed_address
+         FROM orders o WHERE o.id = $1 AND o.status NOT IN ('draft', 'cancelled')`,
       [id]
     )
     if (!original)
       return NextResponse.json({ error: 'Invoice not found or not eligible for amendment' }, { status: 404 })
     const refused = marketplaceRefusal(original.source)
     if (refused) return NextResponse.json({ error: refused }, { status: 409 })
+    if (isRegistered(original)) return NextResponse.json({ error: REGISTERED }, { status: 409 })
 
     if (!original.invoice_number) {
       return NextResponse.json(
@@ -59,11 +63,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           notes, admin_notes,
           taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst,
           buyer_gstin,
-          source, order_type, payment_mode,
-          needs_delivery, business_discount_amount,
+          source, order_type, payment_mode, paid_via,
+          needs_delivery, business_discount_amount, cod_fee_amount, addons_amount,
           shipping_address_snapshot, billing_address_snapshot,
           invoice_number, invoice_date,
-          draft_of_id,
+          draft_of_id, currency, tax_lines, prices_include_tax,
           created_at, updated_at
         ) VALUES (
           $1, $2, $3, $4, $5,
@@ -73,11 +77,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           $15, $16,
           $17, $18, $19, $20, $21,
           $22,
-          $23, $24, $25,
-          $26, $27,
+          $23, $24, $25, $33,
+          $26, $27, $31, $32,
           $28, $29,
           NULL, NULL,
-          $30,
+          $30, COALESCE((SELECT o.currency FROM orders o WHERE o.id = $30), (SELECT public.store_currency())),
+          (SELECT o.tax_lines FROM orders o WHERE o.id = $30), (SELECT o.prices_include_tax FROM orders o WHERE o.id = $30),
           NOW(), NOW()
         ) RETURNING id, order_number`,
         [
@@ -108,9 +113,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           original.payment_mode,
           original.needs_delivery,
           original.business_discount_amount,
-          original.shipping_address_snapshot,
-          original.billing_address_snapshot,
+          // A copy of its own, so the original's address stays until the correction is published.
+          original.placed_address ?? null,
+          original.billed_address ?? null,
           id,
+          original.cod_fee_amount ?? 0,
+          original.addons_amount ?? 0,
+          original.paid_via ?? null,
         ]
       )
 
@@ -126,7 +135,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           hsn_code, gst_rate,
           taxable_amount, cgst_amount, sgst_amount, igst_amount,
           buy_mode, buy_unit, sold_unit, sold_unit_factor, base_quantity,
-          applied_rules
+          applied_rules, discount_pct, is_digital, is_returnable, created_at
         )
         SELECT
           $1, product_id, variant_id, sub_variant_id,
@@ -136,7 +145,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           hsn_code, gst_rate,
           taxable_amount, cgst_amount, sgst_amount, igst_amount,
           buy_mode, buy_unit, sold_unit, sold_unit_factor, base_quantity,
-          applied_rules
+          applied_rules, discount_pct, is_digital, is_returnable, created_at
         FROM order_items
         WHERE order_id = $2`,
         [draftId, id]

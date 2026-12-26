@@ -11,6 +11,8 @@ import { agentAttachments } from '@/lib/support/admin'
 import { sendDriveFileWhatsApp } from '@/lib/support/whatsapp'
 import { adminApi } from '@/lib/i18n/api-text'
 import { readHistoryQuery, toHistoryPage } from '@/lib/shared/chat-history'
+import { regionFormatters } from '@/lib/i18n/store-formatters'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -132,11 +134,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   let amountFormatted = ''
   if (latestOrder) {
     try {
-      amountFormatted = new Intl.NumberFormat('en-IN', {
-        style: 'currency',
-        currency: 'INR',
-        maximumFractionDigits: 0,
-      }).format(Number(latestOrder.total_amount))
+      // Whole units of the store's currency, as the message template shows the amount.
+      amountFormatted = regionFormatters('en', await getStoreRegion()).money(Number(latestOrder.total_amount), { fractionDigits: 0 })
     } catch {}
   }
 

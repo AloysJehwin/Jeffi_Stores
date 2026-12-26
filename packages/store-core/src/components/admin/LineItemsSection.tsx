@@ -3,7 +3,7 @@
 import { Fragment, useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE, numberTagFor, roundMoney } from '@jeffi/i18n'
 import { ScanBarcode, SlidersHorizontal } from 'lucide-react'
 import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -13,10 +13,15 @@ import AdminSelect from '@/components/admin/AdminSelect'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import AdvancedFilterPanel from '@/components/admin/AdvancedFilterPanel'
 import type { AdvancedFilterField } from '@/lib/catalog/product-attribute-filters-shared'
-import { applyDiscount, mrpDiscountPct, lineItemInclGst } from '@/lib/catalog/pricing'
+import { applyDiscount, lineItemInclGst, pickedLinePrice } from '@/lib/catalog/pricing'
 import { round2 } from '@/lib/catalog/gst'
-import { round3 } from '@/lib/shared/number-display'
+import { halveTaxes } from '@jeffi/gst'
+import { isInterStateSupply, type SupplyParties } from '@jeffi/gst/src/states'
+import { ALLOWED_GST_RATES, gstRateValue } from '@/lib/catalog/gst-rates'
+import { fmtQty, round3 } from '@/lib/shared/number-display'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signOf } from '@/components/admin/kit/format'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useToast } from '@/contexts/ToastContext'
 import { productLabel, variantLabel } from '@/lib/catalog/product-label'
 import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
@@ -24,6 +29,7 @@ import CopySku from '@/components/ui/CopySku'
 import { badgeCls } from '@/components/admin/kit/tones'
 import LineAddonOffers from '@/components/admin/line-items/LineAddonOffers'
 import DocumentAddonPicker from '@/components/admin/line-items/DocumentAddonPicker'
+import { TaxRows, useCheckoutTax, type CheckoutTax } from '@/components/shared/CheckoutTax'
 
 export interface SellUnit {
   unit: string
@@ -60,10 +66,14 @@ export interface LineItem {
   discount_pct: number
   mrp: number
   inventory_quantity: number | null
+  /** Pieces of it a saved invoice already took from the stock; counted in inventory_quantity. */
+  held_quantity?: number
   serialized?: boolean
   perishable?: boolean
   /** Ad-hoc line not in the store: free-text name/unit, never touches inventory. */
   is_custom?: boolean
+  /** Client-only: read from a saved document, so its unit stays the one it was sold in. */
+  saved?: boolean
   /** Client-only: this line is a paid add-on of the product line with this id. Never sent. */
   addon_of?: string
   addon_id?: string
@@ -82,8 +92,11 @@ export function isBlankLine(it: LineItem): boolean {
   return !it.product_id && !it.is_custom && !it.product_name.trim()
 }
 
-export function newCustomLineItem(): LineItem {
-  return { ...newLineItem(), is_custom: true, gst_rate: '18', unit: 'PCS' }
+/** A new line's GST rate: 18% in India, none abroad, where the server divides a price by the rate it is sent. No default: a forgotten flag gave a store abroad India's rate. */
+export const startGstRate = (india: boolean): string => (india ? '18' : '0')
+
+export function newCustomLineItem(india: boolean): LineItem {
+  return { ...newLineItem(india), is_custom: true, gst_rate: startGstRate(india), unit: 'PCS' }
 }
 
 type Translator = ReturnType<typeof useTranslations>
@@ -187,6 +200,12 @@ export function apiErrorMessage(res: Response, data: any, fallback: string, t?: 
   return t ? t('lineItems.issues.withRef', { message: msg, ref }) : `${msg} (ref ${ref})`
 }
 
+/** A saved invoice's line may use the pieces it already holds as well as those on hand. */
+export function withHeldStock(stock: number | string | null | undefined, held: number | string | null | undefined) {
+  const h = Math.max(0, Number(held) || 0)
+  return { inventory_quantity: stock == null ? null : Number(stock) + h, held_quantity: h }
+}
+
 /** Shortfall lines returned by the invoice APIs when stock is short. */
 export function insufficientMessage(prefix: string, items: string[] | undefined): string {
   return `${prefix}: ${(items || []).join('; ')}`
@@ -242,7 +261,7 @@ interface Category {
 
 type SearchMode = 'name' | 'sku' | 'category' | 'scanner'
 
-export function newLineItem(): LineItem {
+export function newLineItem(india: boolean): LineItem {
   return {
     id: Math.random().toString(36).slice(2),
     product_id: null,
@@ -252,7 +271,7 @@ export function newLineItem(): LineItem {
     sub_variant_id: null,
     variant_name: '',
     hsn_code: '',
-    gst_rate: '18',
+    gst_rate: startGstRate(india),
     quantity: 1,
     unit: 'PCS',
     buy_unit: null,
@@ -288,15 +307,12 @@ export function seedLineItemFromSuggestion(s: {
   inventory_quantity?: number | null
   discount_pct?: number | null
   serialized?: boolean | null
-}): LineItem {
+}, india: boolean): LineItem {
   const mrp = Number(s.mrp) || 0
-  const basePrice = Number(s.base_price) || 0
   const priceExGst = Number(s.price_ex_gst) || 0
-  const gstRate = Number(s.gst_percentage ?? 18)
-  const discount_pct = s.discount_pct != null ? Number(s.discount_pct) : mrpDiscountPct(mrp, basePrice)
-  const unit_price = mrp > 0 ? mrp : round2(basePrice * (1 + gstRate / 100))
+  const gstRate = india ? Number(s.gst_percentage ?? 18) : 0
   return {
-    ...newLineItem(),
+    ...newLineItem(india),
     product_id: s.product_id,
     product_name: productLabel(
       { product_name: s.name, variant_name: s.variant_name, sub_variant_name: s.sub_variant_name },
@@ -308,10 +324,9 @@ export function seedLineItemFromSuggestion(s: {
     variant_name: s.variant_name || '',
     sub_variant_name: s.sub_variant_name || '',
     hsn_code: s.hsn_code || '',
-    gst_rate: String(Math.round(gstRate)),
-    unit_price,
+    gst_rate: gstRateValue(gstRate),
+    ...pickedLinePrice(mrp, Number(s.base_price) || 0, s.discount_pct),
     price_ex_gst: priceExGst || undefined,
-    discount_pct,
     mrp,
     inventory_quantity: s.inventory_quantity ?? null,
     serialized: s.serialized ?? false,
@@ -320,7 +335,7 @@ export function seedLineItemFromSuggestion(s: {
 
 // Resolve a product/variant id to a suggestion via the shared scan resolver, then seed
 // a LineItem. Returns null if the product can't be resolved. Reused by deep-link preseed.
-export async function fetchSeedLineItem(productId: string, variantId?: string | null): Promise<LineItem | null> {
+export async function fetchSeedLineItem(productId: string, variantId: string | null | undefined, india: boolean): Promise<LineItem | null> {
   try {
     const res = await fetch('/api/admin/scan/resolve', {
       method: 'POST',
@@ -331,7 +346,7 @@ export async function fetchSeedLineItem(productId: string, variantId?: string | 
     const data = await res.json().catch(() => ({}))
     const item = data?.item
     if (!item || !item.product_id) return null
-    return seedLineItemFromSuggestion(item)
+    return seedLineItemFromSuggestion(item, india)
   } catch {
     return null
   }
@@ -366,6 +381,18 @@ function getSelectedUnit(it: LineItem): SellUnit | null {
   return it.available_units[0]
 }
 
+/** The unit a saved line was sold in, with the pieces it stood for then: the product's own, else the line's as an extra choice. */
+function savedLineUnit(it: LineItem, units: SellUnit[]): SellUnit {
+  const pieces = it.sell_unit_factor && it.sell_unit_factor > 1 ? it.sell_unit_factor : 1
+  const same = units.filter(u => (u.dimension === 'count' && u.factor > 1 ? u.factor : 1) === pieces)
+  const name = (it.buy_unit || '').toLowerCase()
+  const label = it.buy_unit || it.unit || 'pcs'
+  return (
+    (name ? same.find(u => u.unit.toLowerCase() === name) : same[0]) ??
+    { unit: label, display_label: label, factor: pieces, dimension: 'count', is_base: false, min_qty: 1, max_qty: null, qty_step: 1 }
+  )
+}
+
 function calcLine(it: LineItem, gstEnabled: boolean = true) {
   const qty = Number(it.quantity) || 0
   const mrpIncl = Number(it.unit_price) || 0
@@ -379,8 +406,8 @@ function calcLine(it: LineItem, gstEnabled: boolean = true) {
   return lineItemInclGst(effectiveQty, mrpEx, discPct, gstEnabled ? gstRate : 0)
 }
 
-function fmt(n: number) {
-  return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+function fmt(n: number, currency: string = DEFAULT_CURRENCY) {
+  return n.toLocaleString(numberTagFor(currency, DEFAULT_LOCALE), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 function decodeLineItemId(encoded: string) {
@@ -397,24 +424,21 @@ function decodeLineItemId(encoded: string) {
     discount_pct_raw,
     variant_name_raw,
     sub_variant_name_raw,
+    serialized_raw,
   ] = parts
   const mrp = parseFloat(mrp_raw) || 0
-  const basePrice = parseFloat(base_price_raw) || 0
-  // unit_price = MRP incl. GST (anchor); fall back to base_price if no MRP
-  const unit_price = mrp > 0 ? mrp : basePrice
-  const discount_pct = discount_pct_raw !== undefined && discount_pct_raw !== '' ? parseFloat(discount_pct_raw) : 0
   return {
     product_id,
     variant_id: variant_id_raw || null,
     sub_variant_id: sub_variant_id_raw || null,
-    unit_price,
-    discount_pct,
+    ...pickedLinePrice(mrp, parseFloat(base_price_raw) || 0, parseFloat(discount_pct_raw) || 0),
     mrp,
-    gst_percentage: gst_raw ? String(Math.round(parseFloat(gst_raw))) : '18',
+    gst_percentage: gst_raw ? gstRateValue(parseFloat(gst_raw)) : '18',
     hsn_code: hsn_raw || '',
     inventory_quantity: inv_raw !== undefined && inv_raw !== '' ? parseFloat(inv_raw) : null,
     variant_name: variant_name_raw || '',
     sub_variant_name: sub_variant_name_raw || '',
+    serialized: serialized_raw === '1',
   }
 }
 
@@ -432,8 +456,19 @@ export interface ScannedSerial {
   sub_variant_id: string | null
 }
 
+/** What an order's total holds beside its lines. */
+export interface LineExtras {
+  discount: number
+  businessDiscount: number
+  shipping: number
+  codFee: number
+  services: number
+}
+
 interface LineItemsSectionProps {
   items: LineItem[]
+  /** The amounts of the order behind the document, which its lines don't show; an invoice typed in has none. */
+  extras?: LineExtras
   onChange: (items: LineItem[]) => void
   onStockBadgeClick?: (item: LineItem) => void
   assignedBatchLabels?: Record<string, string>
@@ -452,10 +487,19 @@ interface LineItemsSectionProps {
   lineAssignmentSummary?: (item: LineItem) => { label: string; complete: boolean } | null
   /** The editor's own write scope: its holders get the camera without the QuickScan permission. */
   writeScope?: string
+  /** Where the goods go, for the tax of a store abroad; left out, the store's own state counts. */
+  taxState?: string
+  /** The store's GST state code, Indian stores only: a sale taxed in another state carries IGST, as the saved one will. */
+  storeStateCode?: string
+  /** The buyer when it is not the consignee: with a GSTIN, its state sets the tax (supplyStateCode). */
+  billTo?: SupplyParties['billTo']
+  /** Hears the tax of a store abroad, for a total the page shows outside this section. */
+  onStoreTax?: (tax: CheckoutTax) => void
 }
 
 export default function LineItemsSection({
   items,
+  extras,
   onChange,
   onStockBadgeClick,
   assignedBatchLabels,
@@ -464,6 +508,10 @@ export default function LineItemsSection({
   renderLineAssignment,
   lineAssignmentSummary,
   writeScope = 'quick_scan:write',
+  taxState,
+  storeStateCode,
+  billTo,
+  onStoreTax,
 }: LineItemsSectionProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
@@ -490,6 +538,10 @@ export default function LineItemsSection({
   // assignment to the parent via onSerialScanned, keyed to the surviving line.
   const lastScannedSerialRef = useRef<ScannedSerial | null>(null)
   const gstEnabled = useStoreConfig().flags.gstEnabled
+  const currency = useStoreConfig().region?.currency ?? DEFAULT_CURRENCY
+  const sign = signOf(currency)
+  const money = (n: number) => `${sign}${fmt(n, currency)}`
+  const india = useStoreIsIndia()
   const [searchModes, setSearchModes] = useState<Record<string, SearchMode>>({})
   const [nameInputs, setNameInputs] = useState<Record<string, string>>({})
   const [skuInputs, setSkuInputs] = useState<Record<string, string>>({})
@@ -534,15 +586,15 @@ export default function LineItemsSection({
       onChange(
         items.map(it => {
           const found = results.find(r => r.it.id === it.id)
-          if (!found || !found.units.length) return it
+          if (!found || (!found.units.length && !(it.saved && it.sell_unit_factor && it.sell_unit_factor > 1))) return it
           // Keep the unit the line was saved in; only lines without one take the default.
           const saved = (it.selected_unit_key || it.buy_unit || '').toLowerCase()
-          const u = found.units.find(x => x.unit.toLowerCase() === saved) ?? found.units[0]
+          const u = it.saved ? savedLineUnit(it, found.units) : found.units.find(x => x.unit.toLowerCase() === saved) ?? found.units[0]
           const normalizedQty =
-            u.dimension === 'count' ? String(Math.round(parseFloat(String(it.quantity)) || 1)) : String(it.quantity)
+            u.dimension === 'count' && !it.saved ? String(Math.round(parseFloat(String(it.quantity)) || 1)) : String(it.quantity)
           return {
             ...it,
-            available_units: found.units,
+            available_units: found.units.includes(u) ? found.units : [u, ...found.units],
             selected_unit_key: u.unit,
             buy_unit: u.unit,
             buy_mode: u.dimension === 'count' ? 'count' : u.dimension,
@@ -634,13 +686,8 @@ export default function LineItemsSection({
 
   function buildLineItemFromSuggestion(it: LineItem, s: Suggestion): LineItem {
     const mrp = Number(s.mrp) || 0
-    const basePrice = Number(s.base_price) || 0
     const priceExGst = Number(s.price_ex_gst) || 0
-    const gstRate = Number(s.gst_percentage ?? 18)
-    const discount_pct = s.discount_pct != null ? Number(s.discount_pct) : mrpDiscountPct(mrp, basePrice)
-    // unit_price = MRP incl. GST (anchor); discount_pct is applied on top
-    // Fall back to base_price if mrp is not set
-    const unit_price = mrp > 0 ? mrp : round2(basePrice * (1 + gstRate / 100))
+    const gstRate = india ? Number(s.gst_percentage ?? 18) : 0
     return {
       ...it,
       product_id: s.product_id,
@@ -654,10 +701,9 @@ export default function LineItemsSection({
       variant_name: s.variant_name || '',
       sub_variant_name: s.sub_variant_name || '',
       hsn_code: s.hsn_code || '',
-      gst_rate: String(Math.round(gstRate)),
-      unit_price,
+      gst_rate: gstRateValue(gstRate),
+      ...pickedLinePrice(mrp, Number(s.base_price) || 0, s.discount_pct),
       price_ex_gst: priceExGst || undefined,
-      discount_pct,
       mrp,
       inventory_quantity: s.inventory_quantity ?? null,
       serialized: s.serialized ?? false,
@@ -674,7 +720,7 @@ export default function LineItemsSection({
     const units = await fetchProductUnits(populated.product_id, populated.variant_id, populated.sub_variant_id)
     if (!units.length) return { ...populated, available_units: [], selected_unit_key: '', buy_unit: null }
     const defaultUnit = units[0]
-    // Normalize quantity to the unit's grid so the <input min/step> doesn't reject
+    // Normalize quantity to the unit's grid so the input's min/step doesn't reject
     // it. Grid model matches the server (selling-unit.ts): a positive multiple of
     // qty_step, with min_qty as a floor. Snap the inherited quantity onto that grid.
     const step = defaultUnit.qty_step > 0 ? defaultUnit.qty_step : 1
@@ -874,7 +920,7 @@ export default function LineItemsSection({
       // Build the line with its selling-unit defaults, then merge — increments an
       // existing matching line by ONE selling unit (respects the unit factor via
       // populated.quantity), or adds a new line. Same path manual add uses.
-      const blank = newLineItem()
+      const blank = newLineItem(india)
       const populated = buildLineItemFromSuggestion(blank, suggestion)
       const withUnits = await populateUnits(populated)
       const addQty = Number(withUnits.quantity) || 1
@@ -955,7 +1001,7 @@ export default function LineItemsSection({
       const survivingLineId = dupLine ? dupLine.id : itemId
       const merged = mergeOrReplaceItem(itemId, withUnits)
       if (nextScanLine) {
-        const blank = newLineItem()
+        const blank = newLineItem(india)
         onChange([...merged, blank])
         setSearchModes(p => ({ ...p, [blank.id]: 'scanner' }))
       } else {
@@ -1023,7 +1069,7 @@ export default function LineItemsSection({
         {filterCount > 0 && (
           <span
             title={t('lineItems.filtersActive', { count: filterCount })}
-            className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-bold leading-none text-white"
+            className="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-bold leading-none text-white"
           >
             {filterCount}
           </span>
@@ -1054,7 +1100,7 @@ export default function LineItemsSection({
               variant_id: null,
               variant_name: '',
               hsn_code: '',
-              gst_rate: '18',
+              gst_rate: startGstRate(india),
               unit_price: 0,
               discount_pct: 0,
               mrp: 0,
@@ -1098,11 +1144,11 @@ export default function LineItemsSection({
         it.id !== itemId
           ? it
           : {
-              ...newCustomLineItem(),
+              ...newCustomLineItem(india),
               id: it.id,
               product_name: nameInputs[itemId] ?? '',
               hsn_code: it.hsn_code,
-              gst_rate: it.gst_rate || '18',
+              gst_rate: it.gst_rate || startGstRate(india),
               quantity: it.quantity || 1,
             }
       )
@@ -1111,7 +1157,7 @@ export default function LineItemsSection({
 
   // Custom line → back to store-product search.
   function customToSearch(itemId: string) {
-    onChange(items.map(it => (it.id !== itemId ? it : { ...newLineItem(), id: it.id, quantity: it.quantity || 1 })))
+    onChange(items.map(it => (it.id !== itemId ? it : { ...newLineItem(india), id: it.id, quantity: it.quantity || 1 })))
   }
 
   function clearCustom(itemId: string) {
@@ -1144,7 +1190,12 @@ export default function LineItemsSection({
     onChange(
       items.map(it =>
         it.id === id
-          ? { ...it, [field]: value }
+          ? {
+              ...it,
+              [field]: value,
+              // Papers save a catalogue line at its MRP, so a typed price moves the line's own MRP with it.
+              ...(field === 'unit_price' && it.product_id && Number(it.mrp) > 0 ? { mrp: Number(value) || 0 } : {}),
+            }
           : addonQty && it.addon_of === id && it.addon_per_unit
             ? { ...it, quantity: addonQty }
             : it
@@ -1161,20 +1212,37 @@ export default function LineItemsSection({
     const effectiveQty = su && su.dimension === 'count' && su.factor > 1 ? qty * su.factor : qty
     return s + lineItemInclGst(effectiveQty, mrpEx, Number(it.discount_pct) || 0, 0)
   }, 0)
-  const cgst = gstEnabled
-    ? items.reduce((s, it) => {
-        const qty = Number(it.quantity) || 0
-        const gstRate = Number(it.gst_rate) || 0
-        const mrpEx = (Number(it.unit_price) || 0) / (1 + gstRate / 100)
-        const su = getSelectedUnit(it)
-        const effectiveQty = su && su.dimension === 'count' && su.factor > 1 ? qty * su.factor : qty
-        const exAmt = lineItemInclGst(effectiveQty, mrpEx, Number(it.discount_pct) || 0, 0)
-        return s + (exAmt * gstRate) / 200
-      }, 0)
-    : 0
-  const sgst = cgst
-  const total = round2(rawTotal)
-  const roundOff = round2(total - rawTotal)
+  const linesTotal = round2(rawTotal)
+  // As on the papers: the tax is what the taxable value leaves of the total, SGST what CGST leaves of the tax.
+  const [{ cgst, sgst }] = halveTaxes([gstEnabled ? round2(linesTotal - round2(taxableValue)) : 0])
+  // Another Indian state is charged IGST at the whole rate (IGST Act s.10(1)(ca)), GSTIN or not.
+  const interState = gstEnabled && isInterStateSupply({ shipTo: taxState, billTo, store: storeStateCode })
+  const roundOff = round2(linesTotal - rawTotal)
+  const total = extras
+    ? round2(Math.max(0, linesTotal - extras.discount - extras.businessDiscount + extras.shipping + extras.codFee) + extras.services)
+    : linesTotal
+  const extraRows: [label: string, amount: number][] = extras
+    ? [
+        [t('invoices.detail.couponDiscount'), -extras.discount],
+        [t('invoices.detail.businessDiscount'), -extras.businessDiscount],
+        [t('invoices.detail.shipping'), extras.shipping],
+        [india ? t('orders.view.codFee') : t('orders.view.abroad.codFee'), extras.codFee],
+        [t('productForm.tabs.services'), extras.services],
+      ]
+    : []
+  // A store abroad that charges its own tax: what the document will carry once saved.
+  const storeTax = useCheckoutTax(
+    {
+      lines: [
+        ...items.filter(it => !isBlankLine(it)).map(it => ({ productId: it.product_id || null, amount: roundMoney(calcLine(it, false), currency) })),
+        ...(extras?.services ? [{ productId: null, amount: extras.services }] : []),
+      ],
+      ...(extras && { discount: extras.discount + extras.businessDiscount, shipping: extras.shipping }),
+      state: taxState,
+    },
+    { url: '/api/admin/taxes/preview', wait: 300 }
+  )
+  useEffect(() => onStoreTax?.(storeTax), [onStoreTax, storeTax])
 
   return (
     <div className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
@@ -1211,7 +1279,7 @@ export default function LineItemsSection({
           <DocumentAddonPicker items={items} gstEnabled={gstEnabled} onInsert={line => onChange([...items.filter(it => !isBlankLine(it)), line])} />
           <button
             type="button"
-            onClick={() => onChange([...items.filter(it => !isBlankLine(it)), newCustomLineItem()])}
+            onClick={() => onChange([...items.filter(it => !isBlankLine(it)), newCustomLineItem(india)])}
             title={t('lineItems.customTitle')}
             className="hit-44 relative text-xs text-foreground-secondary font-semibold hover:text-foreground transition-colors"
           >
@@ -1219,7 +1287,7 @@ export default function LineItemsSection({
           </button>
           <button
             type="button"
-            onClick={() => onChange([...items, newLineItem()])}
+            onClick={() => onChange([...items, newLineItem(india)])}
             className="hit-44 relative flex items-center gap-1 text-xs text-accent-500 font-semibold hover:text-accent-600 transition-colors"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1319,7 +1387,7 @@ export default function LineItemsSection({
                           <button
                             type="button"
                             onClick={() => onStockBadgeClick?.(item)}
-                            className={`${badgeCls('blue')} !whitespace-normal text-left cursor-pointer hover:opacity-80 transition-opacity`}
+                            className={`${badgeCls('blue')} !whitespace-normal text-start cursor-pointer hover:opacity-80 transition-opacity`}
                           >
                             {t('lineItems.batch', { label: assignedBatchLabels[item.id] })}
                           </button>
@@ -1329,7 +1397,7 @@ export default function LineItemsSection({
                             const su = getSelectedUnit(item)
                             const factor = su && su.dimension === 'count' && su.factor > 1 ? su.factor : 1
                             const stockInUnits =
-                              factor > 1 ? Math.floor(item.inventory_quantity / factor) : item.inventory_quantity
+                              factor > 1 ? Math.floor(item.inventory_quantity / factor) : Number(item.inventory_quantity)
                             const unitLabel = factor > 1 ? (su?.display_label ?? item.buy_unit ?? t('lineItems.units')) : t('lineItems.pcs')
                             const isOut = stockInUnits === 0
                             const isLow = !isOut && stockInUnits <= 5
@@ -1339,11 +1407,11 @@ export default function LineItemsSection({
                                 onClick={() => onStockBadgeClick(item)}
                                 className={`${badgeCls(isLow ? 'amber' : 'green')} cursor-pointer hover:opacity-80 transition-opacity`}
                               >
-                                {t('lineItems.stock', { count: stockInUnits, unit: unitLabel })}
+                                {t('lineItems.stock', { count: fmtQty(stockInUnits), unit: unitLabel })}
                               </button>
                             ) : (
                               <span className={badgeCls(isOut ? 'red' : isLow ? 'amber' : 'green')}>
-                                {isOut ? t('lineItems.outOfStock') : t('lineItems.stock', { count: stockInUnits, unit: unitLabel })}
+                                {isOut ? t('lineItems.outOfStock') : t('lineItems.stock', { count: fmtQty(stockInUnits), unit: unitLabel })}
                               </span>
                             )
                           })()
@@ -1383,7 +1451,7 @@ export default function LineItemsSection({
                               return n
                             })
                           }}
-                          className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${mode === m ? 'bg-accent-500 text-white shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}
+                          className={`px-3 py-1 max-md:min-h-control rounded-md text-xs font-medium transition-colors ${mode === m ? 'bg-accent-500 text-white shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}
                         >
                           {m === 'name' ? t('lineItems.mode.name') : m === 'sku' ? 'SKU' : m === 'category' ? t('lineItems.mode.category') : t('lineItems.mode.scanner')}
                         </button>
@@ -1392,7 +1460,7 @@ export default function LineItemsSection({
                         type="button"
                         onClick={() => makeCustom(item.id)}
                         title={t('lineItems.notInStoreTitle')}
-                        className="px-3 py-1 rounded-md text-xs font-medium text-amber-700 dark:text-amber-400 hover:text-amber-800 transition-colors"
+                        className="px-3 py-1 max-md:min-h-control rounded-md text-xs font-medium text-amber-700 dark:text-amber-400 hover:text-amber-800 transition-colors"
                       >
                         {t('lineItems.customItem')}
                       </button>
@@ -1419,11 +1487,12 @@ export default function LineItemsSection({
                                 variant_name: d.variant_name,
                                 sub_variant_name: d.sub_variant_name,
                                 hsn_code: d.hsn_code,
-                                gst_rate: d.gst_percentage,
+                                gst_rate: india ? d.gst_percentage : startGstRate(false),
                                 unit_price: d.unit_price,
                                 discount_pct: d.discount_pct,
                                 mrp: d.mrp,
                                 inventory_quantity: d.inventory_quantity,
+                                serialized: d.serialized,
                                 buy_unit: item.buy_unit,
                                 buy_mode: item.buy_mode,
                                 sell_unit_factor: item.sell_unit_factor,
@@ -1464,11 +1533,12 @@ export default function LineItemsSection({
                                 variant_name: d.variant_name,
                                 sub_variant_name: d.sub_variant_name,
                                 hsn_code: d.hsn_code,
-                                gst_rate: d.gst_percentage,
+                                gst_rate: india ? d.gst_percentage : startGstRate(false),
                                 unit_price: d.unit_price,
                                 discount_pct: d.discount_pct,
                                 mrp: d.mrp,
                                 inventory_quantity: d.inventory_quantity,
+                                serialized: d.serialized,
                                 buy_unit: item.buy_unit,
                                 buy_mode: item.buy_mode,
                                 sell_unit_factor: item.sell_unit_factor,
@@ -1549,7 +1619,7 @@ export default function LineItemsSection({
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
-                <div>
+                {india && <div>
                   <label className={labelCls}>{t('lineItems.hsnCode')}</label>
                   <input
                     type="text"
@@ -1558,7 +1628,7 @@ export default function LineItemsSection({
                     className={inputCls + ' font-mono'}
                     placeholder="9999"
                   />
-                </div>
+                </div>}
                 {gstEnabled && (
                   <div>
                     {/* i18n-ignore */}
@@ -1567,13 +1637,7 @@ export default function LineItemsSection({
                       sm
                       value={item.gst_rate}
                       onChange={v => updateItem(item.id, 'gst_rate', v)}
-                      options={[
-                        { value: '0', label: '0%' },
-                        { value: '5', label: '5%' },
-                        { value: '12', label: '12%' },
-                        { value: '18', label: '18%' },
-                        { value: '28', label: '28%' },
-                      ]}
+                      options={ALLOWED_GST_RATES.map(r => ({ value: String(r), label: `${r}%` }))}
                     />
                   </div>
                 )}
@@ -1606,7 +1670,7 @@ export default function LineItemsSection({
                     return (
                       <div>
                         {su ? (
-                          // The same 32px field box as the inputs beside it.
+                          // The same field box as the inputs beside it.
                           <div className="field-sm w-full flex items-center gap-0.5 px-0.5 border border-border-secondary bg-surface focus-within:ring-2 focus-within:ring-accent-500 focus-within:border-transparent">
                             <button
                               type="button"
@@ -1616,7 +1680,7 @@ export default function LineItemsSection({
                               className="h-full px-1.5 text-foreground-secondary hover:text-foreground disabled:opacity-30 transition-colors"
                             >
                               <svg
-                                className="w-3 h-3"
+                                className="w-3 h-3 rtl:-scale-x-100"
                                 fill="none"
                                 viewBox="0 0 24 24"
                                 stroke="currentColor"
@@ -1647,7 +1711,7 @@ export default function LineItemsSection({
                               className="h-full px-1.5 text-foreground-secondary hover:text-foreground disabled:opacity-30 transition-colors"
                             >
                               <svg
-                                className="w-3 h-3"
+                                className="w-3 h-3 rtl:-scale-x-100"
                                 fill="none"
                                 viewBox="0 0 24 24"
                                 stroke="currentColor"
@@ -1686,7 +1750,10 @@ export default function LineItemsSection({
                                     : ''
                                 }
                               >
-                                {' · '}{t('lineItems.stockPcs', { count: item.inventory_quantity })}
+                                {' · '}
+                                {item.held_quantity
+                                  ? t('lineItems.stockPcsHeld', { count: fmtQty(item.inventory_quantity), held: fmtQty(item.held_quantity) })
+                                  : t('lineItems.stockPcs', { count: fmtQty(item.inventory_quantity) })}
                               </span>
                             )}
                           </p>
@@ -1756,7 +1823,7 @@ export default function LineItemsSection({
                 </div>
                 <div>
                   <label className={labelCls}>
-                    {custom ? (gstEnabled ? t('lineItems.rateInclGst') : t('lineItems.rate')) : gstEnabled ? t('lineItems.mrpInclGst') : 'MRP'}{' '}
+                    {custom ? (gstEnabled ? t('lineItems.rateInclGst') : t('lineItems.rate')) : gstEnabled ? t('lineItems.mrpInclGst') : india ? 'MRP' : t('products.abroad.listPrice')}{' '}
                     <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -1801,16 +1868,16 @@ export default function LineItemsSection({
                       const perPiece = pack ? calcLine({ ...item, quantity: 1 / pack.factor }, gstEnabled) : calcLine({ ...item, quantity: 1 }, gstEnabled)
                       return (
                         <span>
-                          MRP: <span className="line-through text-foreground-muted">₹{fmt(Number(item.unit_price))}</span>
+                          {india ? 'MRP' : t('products.abroad.listPrice')}: <span className="line-through text-foreground-muted">{money(Number(item.unit_price))}</span>
                           {pack ? t('lineItems.perPiece') : ''}
                           {' · '}{t('lineItems.disc')}{' '}
                           <span className="text-green-700 dark:text-green-400 font-medium">{item.discount_pct}%</span>
                           {' · '}{t('lineItems.net')}{' '}
-                          <span className="font-medium text-foreground">₹{fmt(perPiece)}</span>
+                          <span className="font-medium text-foreground">{money(perPiece)}</span>
                           {pack ? (
                             <>
                               {t('lineItems.perPiece')}{' · '}
-                              <span className="font-medium text-foreground">₹{fmt(calcLine({ ...item, quantity: 1 }, gstEnabled))}</span>/
+                              <span className="font-medium text-foreground">{money(calcLine({ ...item, quantity: 1 }, gstEnabled))}</span>/
                               {pack.display_label}
                             </>
                           ) : null}
@@ -1820,9 +1887,9 @@ export default function LineItemsSection({
                   ) : (
                     <span />
                   )}
-                  <span className="ml-auto">
+                  <span className="ms-auto">
                     {t('lineItems.lineTotal')}{' '}
-                    <span className="font-semibold text-foreground">₹{fmt(calcLine(item, gstEnabled))}</span>
+                    <span className="font-semibold text-foreground">{money(calcLine(item, gstEnabled))}</span>
                   </span>
                 </div>
               )}
@@ -1859,7 +1926,7 @@ export default function LineItemsSection({
                             return next
                           })
                         }
-                        className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left"
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2 max-md:min-h-control text-start"
                       >
                         <span className="min-w-0 text-xs font-medium text-foreground-secondary [overflow-wrap:anywhere]">
                           {summary?.label ?? t('lineItems.assignDefault')}
@@ -1888,8 +1955,8 @@ export default function LineItemsSection({
         <div className="mt-3 flex gap-2">
           <button
             type="button"
-            onClick={() => onChange([...items, newLineItem()])}
-            className="flex-1 flex items-center justify-center gap-1.5 h-11 md:h-control-sm rounded-lg border border-dashed border-border-default text-xs font-semibold text-accent-500 hover:bg-surface-secondary hover:border-accent-500 transition-colors"
+            onClick={() => onChange([...items, newLineItem(india)])}
+            className="flex-1 flex items-center justify-center gap-1.5 h-control md:h-control-sm rounded-lg border border-dashed border-border-default text-xs font-semibold text-accent-500 hover:bg-surface-secondary hover:border-accent-500 transition-colors"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -1902,7 +1969,7 @@ export default function LineItemsSection({
               onClick={() => setCamera({ itemId: null })}
               aria-label={t('lineItems.scanAnother')}
               title={t('lineItems.scanAnother')}
-              className="inline-flex h-11 w-14 shrink-0 items-center justify-center rounded-lg bg-accent-500 text-white hover:bg-accent-600 md:hidden"
+              className="inline-flex h-11 max-md:h-control w-14 shrink-0 items-center justify-center rounded-lg bg-accent-500 text-white hover:bg-accent-600 md:hidden"
             >
               <ScanBarcode className="h-5 w-5" aria-hidden />
             </button>
@@ -1913,39 +1980,61 @@ export default function LineItemsSection({
       <CameraScanDialog open={!!camera} onClose={() => setCamera(null)} onCode={addFromCamera} title={t('lineItems.cameraTitle')} />
 
       <div className="flex justify-end border-t border-border-default pt-3 mt-1">
-        <div className="text-right space-y-1 min-w-[220px] tabular-nums">
+        <div className="text-end space-y-1 min-w-[220px] tabular-nums">
           <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
             <span>{gstEnabled ? t('lineItems.taxableValue') : t('lineItems.subtotal')}</span>
-            <span>₹{fmt(taxableValue)}</span>
+            <span>{money(taxableValue)}</span>
           </div>
-          {gstEnabled && (
+          {gstEnabled && !interState && (
             <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
               {/* i18n-ignore */}
               <span>CGST</span>
-              <span>₹{fmt(cgst)}</span>
+              <span>{money(cgst)}</span>
             </div>
           )}
-          {gstEnabled && (
+          {gstEnabled && !interState && (
             <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
               {/* i18n-ignore */}
               <span>SGST</span>
-              <span>₹{fmt(sgst)}</span>
+              <span>{money(sgst)}</span>
+            </div>
+          )}
+          {interState && (
+            <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
+              {/* i18n-ignore */}
+              <span>IGST</span>
+              <span>{money(cgst + sgst)}</span>
             </div>
           )}
           {Math.abs(roundOff) >= 0.005 && (
             <div className="flex justify-between gap-8 text-xs text-foreground-secondary">
               <span>{t('lineItems.roundOff')}</span>
               <span>
-                {roundOff >= 0 ? '+' : ''}₹{fmt(roundOff)}
+                {roundOff >= 0 ? '+' : ''}{money(roundOff)}
               </span>
             </div>
           )}
+          {extraRows.map(([label, amount]) =>
+            amount ? (
+              <div key={label} className="flex justify-between gap-8 text-xs text-foreground-secondary">
+                <span>{label}</span>
+                <span>
+                  {amount < 0 && '−'}
+                  {money(Math.abs(amount))}
+                </span>
+              </div>
+            ) : null
+          )}
+          <div className="text-xs">
+            <TaxRows tax={storeTax} place="above" />
+          </div>
           <div className="flex justify-between gap-8 border-t border-border-default pt-1 mt-1">
             <span className="text-xs text-foreground-secondary font-medium">
               {gstEnabled ? t('lineItems.totalInclGst') : t('lineItems.total')}
             </span>
-            <span className="text-xl font-bold text-foreground">₹{fmt(total)}</span>
+            <span className="text-xl font-bold text-foreground">{storeTax.pending ? '…' : money(total + storeTax.added)}</span>
           </div>
+          <TaxRows tax={storeTax} place="below" />
         </div>
       </div>
 
@@ -1974,11 +2063,11 @@ export default function LineItemsSection({
               </div>
 
               <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-                <div className="shrink-0 border-b border-border-default md:w-[300px] md:border-b-0 md:border-r md:flex md:flex-col md:min-h-0">
+                <div className="shrink-0 border-b border-border-default md:w-[300px] md:border-b-0 md:border-e md:flex md:flex-col md:min-h-0">
                   <button
                     type="button"
                     onClick={() => setPickerFiltersOpen(o => !o)}
-                    className="flex w-full items-center justify-between px-4 py-2.5 text-xs font-semibold text-foreground-secondary md:hidden"
+                    className="flex w-full items-center justify-between px-4 py-2.5 max-md:min-h-control text-xs font-semibold text-foreground-secondary md:hidden"
                   >
                     <span>
                       {pickerFiltersOpen ? t('lineItems.hideFilters') : t('lineItems.showFilters')}
@@ -2051,12 +2140,12 @@ export default function LineItemsSection({
                       <table className="w-full text-sm">
                         <thead className="sticky top-0 bg-surface-secondary">
                           <tr>
-                            <th className="px-4 py-2 text-left text-xs font-semibold text-foreground-secondary">
+                            <th className="px-4 py-2 text-start text-xs font-semibold text-foreground-secondary">
                               {t('lineItems.productVariant')}
                             </th>
                             {/* i18n-ignore */}
-                            <th className="px-4 py-2 text-left text-xs font-semibold text-foreground-secondary">SKU</th>
-                            <th className="px-4 py-2 text-right text-xs font-semibold text-foreground-secondary tabular-nums">
+                            <th className="px-4 py-2 text-start text-xs font-semibold text-foreground-secondary">SKU</th>
+                            <th className="px-4 py-2 text-end text-xs font-semibold text-foreground-secondary tabular-nums">
                               {t('lineItems.price')}
                             </th>
                           </tr>
@@ -2082,7 +2171,7 @@ export default function LineItemsSection({
                                 >
                                   <td className="px-4 py-2.5">
                                     {g.items.length > 1 ? (
-                                      <span className="text-foreground pl-2">{s.variant_name || s.name}</span>
+                                      <span className="text-foreground ps-2">{s.variant_name || s.name}</span>
                                     ) : (
                                       <span className="font-medium text-foreground">{s.name}</span>
                                     )}
@@ -2093,8 +2182,8 @@ export default function LineItemsSection({
                                       {s.sku && <CopySku sku={s.sku} />}
                                     </span>
                                   </td>
-                                  <td className="px-4 py-2.5 text-right tabular-nums text-foreground font-medium">
-                                    {s.base_price != null ? `₹${s.base_price}` : '—'}
+                                  <td className="px-4 py-2.5 text-end tabular-nums text-foreground font-medium">
+                                    {s.base_price != null ? `${sign}${s.base_price}` : '—'}
                                   </td>
                                 </tr>
                               ))}

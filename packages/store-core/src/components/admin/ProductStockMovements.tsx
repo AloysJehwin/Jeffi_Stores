@@ -1,13 +1,15 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { fetchJson } from '@/components/admin/kit/infinite'
 import { EMBEDDED_PAGE_SIZE, Pager, usePagedList } from '@/components/admin/kit/pager'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import Link from 'next/link'
 import { ap } from '@/lib/shared/admin-path'
+import Ltr from '@/components/ui/Ltr'
+import { CORRECTION } from '@/lib/orders/stock-note'
 
 interface Transaction {
   id: string
@@ -34,7 +36,7 @@ const TYPE_COLORS: Record<string, string> = {
 
 export default function ProductStockMovements({ productId }: { productId: string }) {
   const t = useTranslations('admin.commerce')
-  const fmt = createFormatters(useLocale())
+  const fmt = useStoreFormatters()
   const [open, setOpen] = useState(false)
   const list = usePagedList<Transaction>({
     key: open ? productId : null,
@@ -58,6 +60,7 @@ export default function ProductStockMovements({ productId }: { productId: string
     order_line: t('stockMovements.referenceTypes.order_line'),
     cash_sale: t('stockMovements.referenceTypes.cash_sale'),
   }
+  const note = (n: string | null) => (n === CORRECTION ? t('stockMovements.correction') : n)
   const cols = {
     date: t('stockMovements.cols.date'),
     type: t('stockMovements.cols.type'),
@@ -74,7 +77,7 @@ export default function ProductStockMovements({ productId }: { productId: string
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
-        className="w-full flex items-center justify-between px-4 py-3 bg-surface hover:bg-surface-secondary transition-colors text-sm font-semibold text-foreground"
+        className="w-full flex items-center justify-between px-4 py-3 max-md:h-control max-md:py-0 bg-surface hover:bg-surface-secondary transition-colors text-sm font-semibold text-foreground"
       >
         <span>{t('stockMovements.title')}</span>
         <span className="text-foreground-muted">{open ? '▲' : '▼'}</span>
@@ -98,16 +101,16 @@ export default function ProductStockMovements({ productId }: { productId: string
               <table className="table-stack min-w-full text-sm">
                 <thead className="bg-surface-secondary border-b border-border-default">
                   <tr>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-foreground-secondary">{cols.date}</th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-foreground-secondary">{cols.type}</th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-foreground-secondary">{cols.variant}</th>
-                    <th className="px-4 py-2 text-right text-xs font-medium text-foreground-secondary">{cols.qtyChange}</th>
-                    <th className="px-4 py-2 text-right text-xs font-medium text-foreground-secondary">{cols.stockAfter}</th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-foreground-secondary">{cols.reference}</th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-foreground-secondary">
+                    <th className="px-4 py-2 text-start text-xs font-medium text-foreground-secondary">{cols.date}</th>
+                    <th className="px-4 py-2 text-start text-xs font-medium text-foreground-secondary">{cols.type}</th>
+                    <th className="px-4 py-2 text-start text-xs font-medium text-foreground-secondary">{cols.variant}</th>
+                    <th className="px-4 py-2 text-end text-xs font-medium text-foreground-secondary">{cols.qtyChange}</th>
+                    <th className="px-4 py-2 text-end text-xs font-medium text-foreground-secondary">{cols.stockAfter}</th>
+                    <th className="px-4 py-2 text-start text-xs font-medium text-foreground-secondary">{cols.reference}</th>
+                    <th className="px-4 py-2 text-start text-xs font-medium text-foreground-secondary">
                       {cols.batchSerial}
                     </th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-foreground-secondary">{cols.notes}</th>
+                    <th className="px-4 py-2 text-start text-xs font-medium text-foreground-secondary">{cols.notes}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-default">
@@ -129,12 +132,14 @@ export default function ProductStockMovements({ productId }: { productId: string
                       <td data-label={cols.variant} className="px-4 py-2 text-foreground-secondary">{tx.variant_name || '—'}</td>
                       <td
                         data-label={cols.qtyChange}
-                        className={`px-4 py-2 text-right font-mono font-medium ${tx.quantity_change > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}
+                        className={`px-4 py-2 text-end font-mono font-medium ${tx.quantity_change > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}
                       >
-                        {tx.quantity_change > 0 ? '+' : ''}
-                        {tx.quantity_change}
+                        <Ltr>
+                          {tx.quantity_change > 0 ? '+' : ''}
+                          {tx.quantity_change}
+                        </Ltr>
                       </td>
-                      <td data-label={cols.stockAfter} className="px-4 py-2 text-right font-mono text-foreground-secondary">
+                      <td data-label={cols.stockAfter} className="px-4 py-2 text-end font-mono text-foreground-secondary">
                         {tx.quantity_after ?? '—'}
                       </td>
                       <td data-label={cols.reference} className="px-4 py-2 whitespace-nowrap">
@@ -175,7 +180,7 @@ export default function ProductStockMovements({ productId }: { productId: string
                           '—'
                         )}
                       </td>
-                      <td data-label={cols.notes} className="px-4 py-2 text-foreground-secondary max-w-[200px] truncate" title={tx.notes || undefined}>{tx.notes || '—'}</td>
+                      <td data-label={cols.notes} className="px-4 py-2 text-foreground-secondary max-w-[200px] truncate" title={note(tx.notes) || undefined}>{note(tx.notes) || '—'}</td>
                     </tr>
                   ))}
                 </tbody>

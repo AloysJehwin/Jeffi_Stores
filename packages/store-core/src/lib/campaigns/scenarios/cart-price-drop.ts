@@ -4,11 +4,12 @@ import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } fr
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
 import { customerLines } from '@/lib/messaging/content'
+import { CART_LINE_COLS, LINE_PRICE_SQL, linesInCart, type CartMailLine } from './_cart-base'
 import { days, minutes, hours, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule } from '../types'
 
 // A product sitting in the cart is now cheaper than when the customer added it. cart_items.price_at_addition
-// captures the add-time price, so this needs no price-history table: compare it to the current price.
+// captures the add-time price of the unit bought, so this needs no price-history table: compare it to that unit's price today.
 interface Params extends Record<string, unknown> {
   lookback: number
   sendCooldown: number
@@ -106,7 +107,6 @@ export const cartPriceDrop: ScenarioModule<Params, Row> = {
       FROM cart_items ci
       JOIN users u ON u.id = ci.user_id
       JOIN products p ON p.id = ci.product_id
-      LEFT JOIN product_variants pv ON pv.id = ci.variant_id
       LEFT JOIN business_profiles bp ON bp.user_id = u.id
       WHERE ci.saved_for_later = FALSE
         AND ci.updated_at > NOW() - ($3::text || ' minutes')::interval
@@ -114,7 +114,7 @@ export const cartPriceDrop: ScenarioModule<Params, Row> = {
         AND u.is_guest = FALSE
         AND u.marketing_opt_out = FALSE
         AND (bp.user_id IS NULL OR bp.approval_status != 'approved')
-        AND COALESCE(pv.price, p.base_price) < ci.price_at_addition * $2
+        AND ${LINE_PRICE_SQL} < ci.price_at_addition * $2
         AND NOT EXISTS (
           SELECT 1 FROM email_campaigns_sent ecs
           WHERE ecs.campaign_kind = $1
@@ -144,10 +144,9 @@ export const cartPriceDrop: ScenarioModule<Params, Row> = {
         SELECT DISTINCT ci.user_id
         FROM cart_items ci
         JOIN products p ON p.id = ci.product_id
-        LEFT JOIN product_variants pv ON pv.id = ci.variant_id
         WHERE ci.saved_for_later = FALSE
           AND ci.updated_at > NOW() - ($3::text || ' minutes')::interval
-          AND COALESCE(pv.price, p.base_price) < ci.price_at_addition * $2
+          AND ${LINE_PRICE_SQL} < ci.price_at_addition * $2
       )
       SELECT
         d.user_id::text,
@@ -195,41 +194,36 @@ export const cartPriceDrop: ScenarioModule<Params, Row> = {
     if (!user) return { ok: false, reason: 'no_user' }
 
     const factor = (100 - params.priceDropThresholdPct) / 100
-    const items = await queryMany<{
-      product_id: string
-      variant_id: string | null
+    const items = await linesInCart(await queryMany<CartMailLine & {
       product_slug: string | null
       name: string
-      old_price: number
-      new_price: number
       image_url: string | null
     }>(
       `
-      SELECT p.id::text AS product_id, ci.variant_id::text AS variant_id, p.slug AS product_slug, p.name,
-             ci.price_at_addition::float AS old_price,
-             COALESCE(pv.price, p.base_price)::float AS new_price,
+      SELECT p.id::text AS product_id, p.slug AS product_slug, p.name,
+             ${CART_LINE_COLS},
              (SELECT image_url FROM product_images WHERE product_id = p.id ORDER BY display_order ASC LIMIT 1) AS image_url
       FROM cart_items ci
       JOIN products p ON p.id = ci.product_id
-      LEFT JOIN product_variants pv ON pv.id = ci.variant_id
       WHERE ci.user_id = $1 AND ci.saved_for_later = FALSE
-        AND COALESCE(pv.price, p.base_price) < ci.price_at_addition * $2
-      ORDER BY (ci.price_at_addition - COALESCE(pv.price, p.base_price)) DESC
+        AND ${LINE_PRICE_SQL} < ci.price_at_addition * $2
+      ORDER BY (ci.price_at_addition - ${LINE_PRICE_SQL}) DESC
       LIMIT $3
     `,
       [row.user_id, factor, params.maxItemsPerEmail]
-    )
+    ))
     if (items.length === 0) return { ok: false, reason: 'no_items' }
 
     const lines = await customerLines(items, user)
-    const priors = await getPriorPrices(items.map(i => ({ productId: i.product_id, variantId: i.variant_id })))
+    const priors = await getPriorPrices(items.map(i => ({ productId: i.product_id, variantId: i.variant_id, subVariantId: i.sub_variant_id })))
     const itemsHtml = renderItemRows(
       lines.items.map((i, n) => ({
         name: i.name,
-        price: i.new_price,
+        price: i.price,
+        pack: i.pack,
         imageUrl: i.image_url,
         productUrl: i.product_slug ? `${user.baseUrl}/products/${i.product_slug}` : null,
-        priorPrice: priors[n]?.price ?? i.new_price,
+        priorPrice: priors[n] ? priors[n]!.price * (i.factor || 1) : i.price,
       }))
     )
 

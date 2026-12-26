@@ -1,4 +1,4 @@
-import { defineFields, type FilterAlias, type FilterOption } from '../client'
+import { MONEY_UNIT, defineFields, type FilterAlias, type FilterOption } from '../client'
 
 // Quotations list filters (client-safe; the SQL is in ./quotations.ts).
 
@@ -39,7 +39,7 @@ export const QUOTATION_FIELDS = defineFields({
   },
   converted: { label: 'Converted to invoice', type: 'toggle', options: YES_NO, section: 'Quotation' },
   from_rfq: { label: 'From an RFQ', type: 'toggle', options: YES_NO, section: 'Quotation' },
-  amount: { label: 'Quote total', type: 'range', unit: '₹', section: 'Quotation' },
+  amount: { label: 'Quote total', type: 'range', unit: MONEY_UNIT, section: 'Quotation' },
   created_by: vh('Created by', 'Quotation'),
   state: vh('Buyer state', 'Buyer'),
   city: vh('Consignee city', 'Buyer'),

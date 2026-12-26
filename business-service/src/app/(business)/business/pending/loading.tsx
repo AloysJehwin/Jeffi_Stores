@@ -1,8 +1,13 @@
+'use client'
+
 import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 export default function Loading() {
   const t = useTranslations('business.pending')
+  const tAbroad = useTranslations('business.abroad')
+  const isIndia = useStoreIsIndia()
   return (
     <div className="min-h-screen bg-surface flex items-center justify-center px-4 py-12" role="status" aria-busy="true">
       <div className="max-w-lg w-full text-center">
@@ -21,10 +26,10 @@ export default function Loading() {
           })}
         </p>
 
-        <div className="ui-card bg-surface-elevated rounded-lg border border-border-default p-5 mb-8 text-left">
+        <div className="ui-card bg-surface-elevated rounded-lg border border-border-default p-5 max-md:p-4 mb-8 text-start">
           <h2 className="ui-heading text-sm font-semibold text-foreground mb-3">{t('next')}</h2>
           <ol className="space-y-3">
-            {[t('steps.review'), t('steps.email'), t('steps.signIn')].map((item, i) => (
+            {[isIndia ? t('steps.review') : tAbroad('pending.review'), t('steps.email'), t('steps.signIn')].map((item, i) => (
               <li key={i} className="flex items-start gap-3 text-sm text-foreground-secondary">
                 <span className="w-5 h-5 rounded-full bg-accent-100 dark:bg-accent-900/40 text-accent-700 dark:text-accent-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
                   {i + 1}
@@ -36,8 +41,8 @@ export default function Loading() {
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <span className="px-6 py-3 bg-accent-500 text-white font-semibold rounded-lg text-sm">{t('browse')}</span>
-          <span className="px-6 py-3 border border-border-default text-foreground-secondary rounded-lg text-sm font-medium">
+          <span className="px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-2 bg-accent-500 text-white font-semibold rounded-lg text-sm">{t('browse')}</span>
+          <span className="px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 border border-border-default text-foreground-secondary rounded-lg text-sm font-medium">
             {t('signInAgain')}
           </span>
         </div>

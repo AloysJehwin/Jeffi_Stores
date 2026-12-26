@@ -1,10 +1,16 @@
 import sharp from 'sharp'
 import { queryMany } from '@/lib/shared/db'
 import { catalogBaseUrl } from '@/lib/shared/customer-links'
+import { PRICE_VARIES_SQL, SOLD_PACK_SQL, SOLD_PRICE_SQL } from '@/lib/queries/shared'
 import type { ExtensionsSpec, PriceSpec, PromotionSpec, SitelinkSpec, SnippetSpec } from './campaign-spec'
 import { filled } from './campaign-spec'
 import { LIMITS, adTextLength, clipAtWord, cleanAdText } from './limits'
 import { OpList, TempIds, rn, toMicros } from './mutate'
+import { storeRegion } from './account-region'
+import { unitSymbol } from '@jeffi/api-contracts/src/unit-symbol'
+import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { moneyCurrency, moneyText } from '@/lib/orders/store-money'
 
 // Campaign assets (sitelinks, callouts, structured snippets, promotions, price lists) and the image
 // assets Performance Max needs, plus suggestions built from the store's own data for the admin to
@@ -21,7 +27,7 @@ export function extensionOps(
 ): OpList {
   const ops = opts.ops ?? new OpList()
   const ids = opts.ids ?? new TempIds()
-  const currency = opts.currency || 'INR'
+  const currency = moneyCurrency(opts.currency)
   const link = (asset: Record<string, any>, fieldType: string, label: string) => {
     const name = rn.asset(customerId, ids.next())
     ops.create('assetOperation', { resourceName: name, ...asset }, label)
@@ -185,14 +191,24 @@ const clip = (s: string, max: number) => {
   const t = cleanAdText(s)
   return adTextLength(t) <= max ? t : clipAtWord(t, max, 0.3) ?? t.slice(0, max).trim()
 }
+/** The line under a product of a price list: the pack its price is for, where the shop sells packs, and `of` where that fits too. */
+const priceLine = (pack: string | null, of: string) => {
+  if (!pack) return clip(of, LIMITS.priceDescription)
+  const per = cleanAdText(`Per ${unitSymbol(pack)}`)
+  const both = `${per}, ${cleanAdText(of)}`
+  return adTextLength(both) <= LIMITS.priceDescription ? both : clip(per, LIMITS.priceDescription)
+}
 const day = (d: unknown) => (d ? new Date(String(d)).toISOString().slice(0, 10) : null)
-const KEPT = `o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')`
+const KEPT = `o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft')`
+
+// Bank offers come from Razorpay, which only Indian stores use, so their amounts are rupees.
+const RUPEE_AMOUNT = new RegExp(`(?:${currencySymbol(INDIA_REGION.currency)}|rs\\.?|inr)\\s*([\\d,]+)`, 'i')
 
 /** Pull a percentage or rupee amount out of a bank offer title ("10% off on HDFC cards"). */
 export function parseOfferDiscount(title: string): { percentOff: number } | { amountOff: number } | null {
   const pct = /(\d{1,2}(?:\.\d+)?)\s*%/.exec(title)
   if (pct) return { percentOff: Number(pct[1]) }
-  const amt = /(?:₹|rs\.?|inr)\s*([\d,]+)/i.exec(title)
+  const amt = RUPEE_AMOUNT.exec(title)
   if (amt) {
     const n = Number(amt[1].replace(/,/g, ''))
     if (n > 0) return { amountOff: n }
@@ -200,18 +216,25 @@ export function parseOfferDiscount(title: string): { percentOff: number } | { am
   return null
 }
 
-export function freeDeliveryCallout(enabled: boolean, threshold: number): string | null {
+/** Whole amounts in short ad text: rupees as written before (no grouping), others in their own sign and digits. */
+const adMoney = (amount: number, currency: string) => {
+  const whole = Math.round(amount)
+  return moneyCurrency(currency) === DEFAULT_CURRENCY ? moneyText(whole, currency) : moneyText(whole, currency, { maximumFractionDigits: 0 })
+}
+
+export function freeDeliveryCallout(enabled: boolean, threshold: number, currency: string = DEFAULT_CURRENCY): string | null {
   if (!enabled) return 'Free delivery'
   if (!(threshold > 0)) return null
-  const n = Math.round(threshold).toString()
-  const long = `Free delivery over ₹${n}`
-  return adTextLength(long) <= LIMITS.callout ? long : `Free delivery ₹${n}+`
+  const n = adMoney(threshold, currency)
+  const long = `Free delivery over ${n}`
+  return adTextLength(long) <= LIMITS.callout ? long : `Free delivery ${n}+`
 }
 
 export async function assetSuggestions(): Promise<AssetSuggestions> {
   const base = (await catalogBaseUrl()).replace(/\/+$/, '')
   const notes: string[] = []
-  const [categories, coupons, bestsellers, brands] = await Promise.all([
+  const [region, categories, coupons, bestsellers, brands] = await Promise.all([
+    storeRegion(),
     queryMany<{ name: string; slug: string }>(
       `SELECT c.name, c.slug
        FROM categories c
@@ -233,16 +256,16 @@ export async function assetSuggestions(): Promise<AssetSuggestions> {
        ORDER BY discount_value DESC LIMIT 5`
     ).catch(() => []),
     queryMany<any>(
-      `SELECT p.name, p.slug, p.base_price, c.name AS category, b.name AS brand, SUM(oi.quantity) AS units
+      `SELECT p.name, p.slug, ${SOLD_PRICE_SQL} AS price, ${SOLD_PACK_SQL} AS pack, ${PRICE_VARIES_SQL} AS varies, c.name AS category, b.name AS brand, SUM(oi.quantity) AS units
        FROM order_items oi
        JOIN orders o ON o.id = oi.order_id
        JOIN products p ON p.id = oi.product_id
        LEFT JOIN categories c ON c.id = p.category_id
        LEFT JOIN brands b ON b.id = p.brand_id
        WHERE ${KEPT} AND o.created_at >= now() - interval '90 days' AND p.is_active IS NOT FALSE
-         AND COALESCE(p.stock_status, 'In Stock') <> 'Out of Stock' AND p.base_price > 0
+         AND COALESCE(p.stock_status, 'In Stock') <> 'Out of Stock'
        GROUP BY p.id, c.name, b.name ORDER BY SUM(oi.quantity) DESC LIMIT 8`
-    ).catch(() => []),
+    ).then(rows => rows.filter(r => Number(r.price) > 0)).catch(() => []),
     queryMany<{ name: string }>(
       `SELECT b.name FROM brands b JOIN products p ON p.brand_id = b.id AND p.is_active IS NOT FALSE
        WHERE b.is_active IS NOT FALSE GROUP BY b.id ORDER BY COUNT(*) DESC LIMIT 10`
@@ -263,7 +286,7 @@ export async function assetSuggestions(): Promise<AssetSuggestions> {
       import('@/lib/catalog/site-controls'),
     ])
     const [delivery, controls] = await Promise.all([getDeliverySettings(), getSiteControls()])
-    const free = freeDeliveryCallout(delivery.enabled, delivery.freeThreshold)
+    const free = freeDeliveryCallout(delivery.enabled, delivery.freeThreshold, region.currency)
     if (free) callouts.push(free)
     if (controls.flags.codEnabled) callouts.push('Cash on delivery')
     if (controls.flags.gstEnabled) callouts.push('GST invoice available')
@@ -281,7 +304,7 @@ export async function assetSuggestions(): Promise<AssetSuggestions> {
     startDate: null,
     endDate: day(c.valid_until),
     finalUrl: base,
-    source: `Coupon ${c.code}${Number(c.min_purchase_amount) > 0 ? ` (min order ₹${Math.round(Number(c.min_purchase_amount))}, not shown in the ad)` : ''}`,
+    source: `Coupon ${c.code}${Number(c.min_purchase_amount) > 0 ? ` (min order ${adMoney(Number(c.min_purchase_amount), region.currency)}, not shown in the ad)` : ''}`,
   }))
   try {
     const { getPublicOffers } = await import('@/lib/payments/razorpay-offers')
@@ -312,11 +335,12 @@ export async function assetSuggestions(): Promise<AssetSuggestions> {
       ? [
           {
             type: 'PRODUCT_CATEGORIES',
-            qualifier: null,
+            // One word for the whole list: "From" as soon as one product's options cost differently.
+            qualifier: bestsellers.some((b: any) => b.varies) ? 'FROM' : null,
             offerings: bestsellers.map((b: any) => ({
               header: clip(b.name, LIMITS.priceHeader),
-              description: clip(b.brand || b.category || 'Best seller', LIMITS.priceDescription),
-              price: Math.round(Number(b.base_price)),
+              description: priceLine(b.pack, b.brand || b.category || 'Best seller'),
+              price: Math.round(Number(b.price)),
               finalUrl: `${base}/products/${b.slug}`,
             })),
           },

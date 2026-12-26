@@ -1,0 +1,103 @@
+{
+  "dataDeletion": {
+    "metaTitle": "Status penghapusan data",
+    "title": "Penghapusan data Facebook",
+    "loading": "Memuat",
+    "received": "Kami menerima permintaan Anda melalui Facebook pada {date} IST.",
+    "receivedOn": "Kami menerima permintaan Anda melalui Facebook pada {date}.",
+    "deleted": "Proses telah selesai: {count, plural, other {{count} koneksi}} dan token akses yang kami simpan untuk akun Facebook Anda telah dihapus.",
+    "nothing": "Proses telah selesai: kami tidak menyimpan koneksi atau token akses apa pun untuk akun Facebook Anda.",
+    "code": "Kode konfirmasi: {code}",
+    "invalid": "Kode konfirmasi ini tidak valid. Gunakan tautan yang diberikan Facebook setelah Anda meminta penghapusan data."
+  },
+  "returns": {
+    "title": "Cara memulai pengembalian barang",
+    "steps": {
+      "open": "Buka pesanan di Pesanan Saya",
+      "choose": "Pilih barang yang ingin dikembalikan atau ditukar, lalu beri tahu kami alasannya",
+      "follow": "Pantau permintaan Anda di halaman pesanan"
+    },
+    "goToOrders": "Buka pesanan saya",
+    "lastUpdated": "Terakhir diperbarui: {date}",
+    "downloadPdf": "Unduh PDF"
+  },
+  "about": {
+    "title": "Tentang {store}",
+    "whoWeAre": "Siapa Kami",
+    "offer": "Apa yang Kami Tawarkan",
+    "stats": {
+      "products": "Produk",
+      "categories": "Kategori",
+      "brands": "Merek"
+    },
+    "brandsTitle": "Merek yang kami jual",
+    "viewCategories": "Lihat Semua Kategori",
+    "contact": "Hubungi Kami",
+    "browse": "Jelajahi Produk"
+  },
+  "support": {
+    "metaTitle": "Bantuan | {store}",
+    "metaDescription": "Dapatkan bantuan terkait pesanan, pembayaran, dan lainnya.",
+    "eyebrow": "Bantuan & Dukungan",
+    "title": "Ada yang bisa kami bantu?",
+    "subtitle": "Mengobrol dengan bot dukungan kami atau hubungi kami secara langsung.",
+    "contactUs": "Hubungi Kami",
+    "whatsappChat": "Chat melalui WhatsApp",
+    "whatsappQr": "Kode QR untuk chat melalui WhatsApp",
+    "email": "Email",
+    "address": "Alamat",
+    "hours": "Jam Operasional",
+    "quickLinks": "Tautan Cepat",
+    "links": {
+      "orders": "Pesanan Saya",
+      "account": "Akun Saya",
+      "wishlist": "Daftar Keinginan",
+      "products": "Jelajahi Produk",
+      "categories": "Semua Kategori",
+      "about": "Tentang Kami"
+    },
+    "legalTitle": "Hukum & Kebijakan",
+    "policies": {
+      "privacy": "Kebijakan Privasi",
+      "terms": "Syarat & Ketentuan",
+      "returns": "Kebijakan Pengembalian Barang & Pengembalian Dana",
+      "shipping": "Kebijakan Pengiriman",
+      "cancellation": "Kebijakan Pembatalan",
+      "warranty": "Kebijakan Garansi",
+      "faq": "FAQ",
+      "grievance": "Penanganan Keluhan"
+    },
+    "chatEyebrow": "Chat Dukungan",
+    "chatTitle": "Chat dengan kami",
+    "signInTitle": "Masuk untuk menggunakan Chat Dukungan",
+    "signInBody": "Masuk untuk chat dengan bot dukungan kami dan dapatkan bantuan terkait pesanan dan akun Anda.",
+    "signIn": "Masuk"
+  },
+  "legal": {
+    "metaTitle": "Hukum & Kebijakan | {store}",
+    "metaDescription": "Kebijakan privasi, syarat & ketentuan, pengiriman, pengembalian barang, dan dokumen hukum lainnya untuk {store}.",
+    "indexTitle": "Kebijakan & Hukum",
+    "indexIntro": "Semua yang perlu Anda ketahui tentang cara kami beroperasi, hak-hak Anda, dan komitmen kami kepada Anda.",
+    "updated": "Diperbarui {date}",
+    "lastUpdated": "Terakhir diperbarui: {date}",
+    "lastUpdatedLabel": "Terakhir diperbarui:",
+    "downloadPdf": "Unduh PDF",
+    "downloadNamed": "Unduh {title} sebagai PDF",
+    "cantFind": "Tidak menemukan yang Anda cari? Tim dukungan kami siap membantu.",
+    "contactSupport": "Hubungi Dukungan",
+    "back": "Hukum & Kebijakan",
+    "questions": "Ada pertanyaan tentang kebijakan kami?",
+    "loadingOne": "Memuat kebijakan",
+    "subscriptions": {
+      "title": "Langganan & debit otomatis",
+      "renew": "Langganan diperpanjang secara otomatis setiap siklus melalui mandat pembayaran Razorpay (UPI Autopay, kartu, atau e-mandate) hingga Anda membatalkannya, maksimal {amount} per siklus.",
+      "cancel": "Jeda, lanjutkan, atau batalkan kapan saja dari Langganan saya. Pembatalan berlaku pada akhir siklus saat ini; Anda tidak akan ditagih lagi.",
+      "digital": "Siklus langganan digital yang telah ditagih tidak dapat dikembalikan dananya setelah akses diberikan.",
+      "physical": "Setiap siklus langganan fisik yang telah terkirim mengikuti Kebijakan Pengembalian Barang & Pengembalian Dana.",
+      "mandate": "Mandat menampilkan nama penagih pembayaran: \"Jeffi\" jika toko menagih melalui platform Jeffi Commerce, jika tidak, nama toko itu sendiri.",
+      "fullTerms": "Ketentuan lengkap:",
+      "terms": "Syarat & Ketentuan",
+      "returns": "Kebijakan Pengembalian Barang & Pengembalian Dana"
+    }
+  }
+}

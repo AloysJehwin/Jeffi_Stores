@@ -27,9 +27,12 @@ const ITC_ROWS = [
   {
     po_id: 'po-1',
     po_number: 'PO-001',
-    order_date: '2024-01-15',
+    grn_number: 'GRN-001',
+    received_date: '2024-01-15',
+    supplier_id: 's-1',
     supplier_name: 'Acme Supplies',
     supplier_gstin: '33AABCU9603R1ZX',
+    claimable: true,
     product_name: 'Bolt M8',
     sku: 'BOLT-M8',
     quantity: 100,
@@ -42,9 +45,12 @@ const ITC_ROWS = [
   {
     po_id: 'po-2',
     po_number: 'PO-002',
-    order_date: '2024-01-20',
+    grn_number: null,
+    received_date: '2024-01-20',
+    supplier_id: 's-1',
     supplier_name: 'Acme Supplies',
     supplier_gstin: '33AABCU9603R1ZX',
+    claimable: true,
     product_name: 'Nut M8',
     sku: 'NUT-M8',
     quantity: 200,
@@ -55,6 +61,8 @@ const ITC_ROWS = [
     po_status: 'partial',
   },
 ]
+// Another supplier of the same name, without a GSTIN.
+const NO_GSTIN = { ...ITC_ROWS[0], po_id: 'po-3', po_number: 'PO-003', supplier_id: 's-2', supplier_gstin: null, claimable: false, taxable_amount: '40.00', tax_amount: '7.20' }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
@@ -119,6 +127,17 @@ describe('GET /api/admin/gst/itc', () => {
     expect(body.supplierSummary[0].taxable).toBeCloseTo(2000)
   })
 
+  it('keeps the tax of a supplier without a GSTIN out of what can be claimed', async () => {
+    vi.mocked(authenticateAdmin).mockResolvedValue(SUPER_ADMIN as any)
+    vi.mocked(queryMany).mockResolvedValue([...ITC_ROWS, NO_GSTIN] as any)
+    const body = await (await GET(makeGet('?from=2024-01-01&to=2024-01-31'))).json()
+    expect(body.summary).toEqual({ lineCount: 3, totalTaxable: 2040, totalTax: 360, noGstinTaxable: 40, noGstinTax: 7.2 })
+    expect(body.supplierSummary.map((s: any) => [s.claimable, s.poCount, s.tax])).toEqual([[true, 2, 360], [false, 1, 7.2]])
+    expect(body.rows).toHaveLength(3)
+    const csv = await (await GET(makeGet('?from=2024-01-01&to=2024-01-31&format=csv'))).text()
+    expect(csv.split('\n').map(l => l.split(',').slice(-2).join())).toEqual(['Tax Amount,Claimable', '180.00,Yes', '180.00,Yes', '7.20,No'])
+  })
+
   it('returns CSV when format=csv', async () => {
     vi.mocked(authenticateAdmin).mockResolvedValue(SUPER_ADMIN as any)
     vi.mocked(queryMany).mockResolvedValue(ITC_ROWS as any)
@@ -128,7 +147,7 @@ describe('GET /api/admin/gst/itc', () => {
     expect(res.headers.get('content-disposition')).toContain('ITC_2024-01-01_to_2024-01-31.csv')
     const text = await res.text()
     expect(text).toContain('PO Number,Date,Supplier')
-    expect(text).toContain('PO-001')
+    expect(text).toContain('PO-001,15/1/2024,')
     expect(text).toContain('Acme Supplies')
   })
 

@@ -2,8 +2,11 @@
 
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signOf } from '@/components/admin/kit/format'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import IconButton from '@/components/ui/IconButton'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -48,7 +51,9 @@ interface Tier {
 export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules, unitLabel, onChanged }: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
+  const sign = signOf(useStoreConfig().region?.currency)
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('inventory')
@@ -142,11 +147,11 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between px-3 py-2 text-left"
+        className="w-full flex items-center justify-between px-3 py-2 max-md:min-h-control text-start"
       >
         <span className="text-[11px] font-bold uppercase tracking-wide text-foreground-secondary">
           {t('unitRules.title')}
-          <span className="ml-2 text-[10px] font-normal normal-case text-foreground-muted">
+          <span className="ms-2 text-[10px] font-normal normal-case text-foreground-muted">
             {tieredRules.length === 0
               ? t('unitRules.noTiers')
               : t('unitRules.tierCount', { count: tieredRules.length })}
@@ -182,8 +187,8 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
                         <span className="italic text-foreground-muted">{t('unitRules.emptyConfig')}</span>
                       ) : (
                         tiers.map((tier, i) => (
-                          <span key={i} className="mr-2">
-                            ≥{tier.min_qty} {unitLabel}: ₹
+                          <span key={i} className="me-2">
+                            ≥{tier.min_qty} {unitLabel}: {sign}
                             {f.number(Number(tier.price), {
                               minimumFractionDigits: 2,
                               maximumFractionDigits: 2,
@@ -233,7 +238,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-foreground-muted mb-0.5">{t('unitRules.priceExGst')}</label>
+                  <label className="block text-[10px] text-foreground-muted mb-0.5">{india ? t('unitRules.priceExGst') : t('products.abroad.price')}</label>
                   <input
                     type="number"
                     step="0.01"
@@ -256,6 +261,7 @@ export default function UnitRulesPanel({ productId, unitId, unitVariantId, rules
               <p className="text-[10px] text-foreground-muted">
                 {t('unitRules.hint')}
               </p>
+              <p className="text-[11px] text-foreground-muted">{t('unitWords.rulesUnused')}</p>
             </>
           )}
         </div>

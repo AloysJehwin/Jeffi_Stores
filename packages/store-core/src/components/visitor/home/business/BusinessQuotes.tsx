@@ -1,7 +1,7 @@
 'use client'
 
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import Link from '@/components/i18n/LocaleLink'
 import { businessSectionPublic } from '@/lib/catalog/homepage-sections'
 import { humanizeLabel } from '@/lib/shared/format'
@@ -21,7 +21,7 @@ const STATUS_STYLES: Record<string, string> = {
 export default function BusinessQuotes({ section }: { section: BusinessSection }) {
   const t = useTranslations('storefront.home.business.quotes')
   const ta = useTranslations('account')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   // i18n-keys: account.quotes.status.*
   const statusLabel = (s: string) => {
     const key = `quotes.status.${s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())}`
@@ -58,7 +58,7 @@ export default function BusinessQuotes({ section }: { section: BusinessSection }
                 className="ui-btn inline-flex min-h-12 items-center gap-2 bg-accent-500 hover:bg-accent-400 text-white font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-accent-500/25"
               >
                 {section.cta_label ?? t('cta')}
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                <svg className="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
               </Link>
@@ -71,7 +71,7 @@ export default function BusinessQuotes({ section }: { section: BusinessSection }
                 <h3 className="ui-heading text-lg font-bold text-foreground">
                   {t('open')}
                   {data?.quotes && (
-                    <span className="ml-2 text-sm font-semibold text-foreground-muted">{data.quotes.open}</span>
+                    <span className="ms-2 text-sm font-semibold text-foreground-muted">{data.quotes.open}</span>
                   )}
                 </h3>
                 <Link
@@ -94,7 +94,7 @@ export default function BusinessQuotes({ section }: { section: BusinessSection }
                       <div className="min-w-0">
                         <p className="font-semibold text-foreground truncate">{q.rfqNumber}</p>
                         <p className="text-xs text-foreground-muted">
-                          {t('itemsOn', { count: q.itemCount, date: formatDate(q.createdAt, locale) })}
+                          {t('itemsOn', { count: q.itemCount, date: fmt.date(q.createdAt) })}
                         </p>
                       </div>
                       <span

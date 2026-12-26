@@ -3,6 +3,10 @@ import { render, cleanup, fireEvent, waitFor, screen, act } from '@testing-libra
 import EmailComposer from '@/components/admin/email-composer/EmailComposer'
 import RichTextEditor from '@/components/admin/RichTextEditor'
 import { resetTemplateVariablesCache } from '@/components/admin/email-composer/variables'
+import { MESSAGING_VARIABLES } from '@/components/admin/email-composer/campaign-variables'
+import { StorePreviewConfig } from '@/contexts/StoreConfigContext'
+import { BUILTIN_TEMPLATE_VARIABLES } from '@/lib/templates/variables-shared'
+import { defaultsForCountry, INDIA_REGION } from '@/lib/region/store-region'
 
 const apiVars = [
   { key: 'store_name', label: 'Store name', description: 'Store', group: 'store', sample: 'Acme', builtIn: true },
@@ -61,6 +65,22 @@ describe('EmailComposer', () => {
     await mount()
     fireEvent.click(screen.getByRole('button', { name: /Insert variable/ }))
     expect(await screen.findByText('{customer_first_name}')).toBeTruthy()
+  })
+
+  it("gives a store abroad neutral examples, India's stay, and a store's own variable keeps its value", async () => {
+    const own = { key: 'team', label: 'Team', description: '', group: 'custom', sample: 'Asha', builtIn: false }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ variables: [...BUILTIN_TEMPLATE_VARIABLES, own] }), { status: 200 })))
+    const examples = async (region: typeof INDIA_REGION) => {
+      const view = render(<StorePreviewConfig region={region}><EmailComposer value="<p>Hello</p>" onChange={vi.fn()} extraVariables={MESSAGING_VARIABLES} /></StorePreviewConfig>)
+      await waitFor(() => expect(view.container.querySelector('.ProseMirror')).toBeTruthy())
+      fireEvent.click(screen.getByRole('button', { name: /Insert variable/ }))
+      await screen.findByText('{team}')
+      const shown = Object.fromEntries(['firstName', 'couponCode', 'customer_name', 'store_phone', 'team'].map(k => [k, screen.getByText(`{${k}}`).closest('button')!.textContent!.split('e.g. ')[1]]))
+      view.unmount()
+      return shown
+    }
+    expect(await examples({ country: 'DE', ...defaultsForCountry('DE'), isIndia: false })).toEqual({ firstName: 'Alex', couponCode: 'SUMMER20', customer_name: 'Alex Morgan', store_phone: '+49 000 0000000', team: 'Asha' })
+    expect(await examples(INDIA_REGION)).toEqual({ firstName: 'Priya', couponCode: 'DIWALI20', customer_name: 'Asha Rao', store_phone: '+91 90000 00000', team: 'Asha' })
   })
 
   it('filters variables by search', async () => {

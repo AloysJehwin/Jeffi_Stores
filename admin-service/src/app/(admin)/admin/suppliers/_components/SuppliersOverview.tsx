@@ -12,14 +12,16 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, Section, Table, Badge, money, count, pct } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table, Badge, pct } from '@/components/admin/channels/ui'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
-import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
+import type { OverviewKpi } from '@/lib/overviews/ops-kpi'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { ap } from '@/lib/shared/admin-path'
 import SuppliersOverviewSkeleton from './SuppliersOverviewSkeleton'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import { SUPPLIER_FIELDS, SUPPLIER_SEARCH } from '@/lib/filters/fields/suppliers'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 interface Data {
   kpis: OverviewKpi[]
@@ -48,6 +50,7 @@ interface Data {
 
 export default function SuppliersOverview() {
   const t = useTranslations('admin.commerce')
+  const { formatKpi, money, count } = useStoreKpiFormats()
   const insights = useMemo(() => suppliersInsights(t), [t])
   const series: SeriesDef[] = [
     { key: 'raised', label: t('suppliers.overview.series.raised'), color: 'rgb(59 130 246)', kind: 'bar', axis: 'money', on: true },
@@ -81,7 +84,9 @@ export default function SuppliersOverview() {
               />
             ))}
           </WidgetArea>
+          <WidgetArea area="suppliers.overview.attention" kind="blocks" cols={1}>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          </WidgetArea>
           <WidgetArea area="suppliers.overview.trend" kind="blocks" cols={1}>
           <Section title={t('suppliers.overview.purchasing')}>
             <TrendChart
@@ -92,7 +97,7 @@ export default function SuppliersOverview() {
             />
           </Section>
           </WidgetArea>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <WidgetArea area="suppliers.overview.lists" kind="blocks" cols={3} className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="md:col-span-2">
               <Section title={t('suppliers.overview.topSuppliers')}>
                 <Table
@@ -157,10 +162,10 @@ export default function SuppliersOverview() {
                     <li key={p.id}>
                       <Link
                         href={ap(`/admin/purchase-orders?tab=orders&po=${p.id}`)}
-                        className="flex items-start justify-between gap-2 py-2 text-sm hover:text-accent-500"
+                        className="flex items-start justify-between gap-2 py-2 max-md:min-h-control text-sm hover:text-accent-500"
                       >
                         <span className="min-w-0">
-                          <span className="block font-mono text-xs">{p.po_number}</span>
+                          <span className="block font-mono text-xs"><Ltr>{p.po_number}</Ltr></span>
                           <span className="block text-xs text-foreground-muted truncate" title={p.supplier_name || undefined}>{p.supplier_name || '-'}</span>
                         </span>
                         <Badge tone={p.days_late > 7 ? 'red' : 'amber'}>{t('suppliers.overview.daysLate', { days: p.days_late })}</Badge>
@@ -170,7 +175,7 @@ export default function SuppliersOverview() {
                 </ul>
               )}
             </Section>
-          </div>
+          </WidgetArea>
         </>
       )}
     </div>

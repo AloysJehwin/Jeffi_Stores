@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // ---------------------------------------------------------------------------
 // Mocks — no top-level variables referenced inside vi.mock() factories
@@ -43,6 +43,20 @@ vi.mock('@/lib/shared/activity', () => ({
   logActivity: vi.fn().mockResolvedValue(undefined),
 }))
 
+// The reader's language: English unless a test sets another.
+const intl = vi.hoisted(() => ({ locale: 'en' }))
+vi.mock('next-intl/server', async () => ({
+  ...(await import('../../../../../packages/store-core/tests/helpers/next-intl')).server,
+  getLocale: async () => intl.locale,
+}))
+
+// India unless a test sets another store.
+const store = vi.hoisted(() => ({ region: null as null | Record<string, unknown> }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: async () => store.region ?? INDIA_REGION }
+})
+
 // ---------------------------------------------------------------------------
 // Import handlers AFTER mocks
 // ---------------------------------------------------------------------------
@@ -50,6 +64,7 @@ import { POST } from '@storefront/app/api/(public)/coupons/apply/route'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
 import { wonCouponDescriptions } from '@/lib/rewards/game'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const USER_ID = '550e8400-e29b-41d4-a716-446655440001'
 const COUPON_ID = '550e8400-e29b-41d4-a716-446655440099'
@@ -97,13 +112,13 @@ function setupCouponMocks(coupon: ReturnType<typeof makeCoupon> | null, eligible
 // ---------------------------------------------------------------------------
 
 describe('POST /api/coupons/apply — authentication', () => {
-  it('returns 401 when user is not authenticated', async () => {
+  it('returns 401 with a sentence that says to sign in when nobody is signed in', async () => {
     vi.mocked(authenticateAnyUser).mockResolvedValue(null)
     const req = makeRequest({ code: 'SAVE10', subtotal: 500 })
     const res = await POST(req as any)
     expect(res.status).toBe(401)
     const body = await res.json()
-    expect(body.error).toBe('Unauthorized')
+    expect(body.error).toBe('Sign in to use this coupon.')
   })
 })
 
@@ -281,5 +296,46 @@ describe('POST /api/coupons/apply — description', () => {
     const res = await POST(makeRequest({ code: 'SAVE10', subtotal: 1000 }) as any)
     expect((await res.json()).description).toBe('10% off')
     expect(wonCouponDescriptions).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/coupons/apply — store currency', () => {
+  beforeEach(() => {
+    vi.mocked(authenticateAnyUser).mockResolvedValue({ userId: USER_ID } as any)
+    vi.mocked(queryOne).mockReset()
+  })
+  afterEach(() => {
+    store.region = null
+    intl.locale = 'en'
+  })
+
+  it("writes the minimum the reader's way", async () => {
+    intl.locale = 'de'
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    setupCouponMocks(makeCoupon({ min_purchase_amount: 49.95 }))
+    const res = await POST(makeRequest({ code: 'HERBST10', subtotal: 21.8 }) as any)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/49,95\s€/)
+  })
+
+  it("keeps an Indian store's minimum as it was, whatever the reader's language", async () => {
+    intl.locale = 'de'
+    setupCouponMocks(makeCoupon({ min_purchase_amount: 1000 }))
+    const res = await POST(makeRequest({ code: 'MINPURCHASE', subtotal: 500 }) as any)
+    expect((await res.json()).error).toContain('₹1,000')
+  })
+
+  it('gives a JPY store a whole-yen discount', async () => {
+    store.region = { country: 'JP', isIndia: false, ...defaultsForCountry('JP') }
+    setupCouponMocks(makeCoupon())
+    const res = await POST(makeRequest({ code: 'SAVE10', subtotal: 1234 }) as any)
+    expect(res.status).toBe(200)
+    expect((await res.json()).discountAmount).toBe(123) // 10% of ¥1234 is ¥123.4
+  })
+
+  it('keeps paise for an Indian store', async () => {
+    setupCouponMocks(makeCoupon())
+    const res = await POST(makeRequest({ code: 'SAVE10', subtotal: 1234 }) as any)
+    expect((await res.json()).discountAmount).toBe(123.4)
   })
 })

@@ -125,7 +125,7 @@ export default function BuilderGroupNode({ data, selected }: NodeProps) {
               setDraft(g.label ?? '')
               setEditing(true)
             }}
-            className="min-w-0 flex-1 cursor-grab truncate rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+            className="min-w-0 flex-1 cursor-grab truncate rounded text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
           >
             {title}
           </button>

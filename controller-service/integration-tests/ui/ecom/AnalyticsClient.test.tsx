@@ -53,6 +53,11 @@ describe('Showcase AnalyticsClient', () => {
     expect(screen.getByRole('link', { name: /Enquiries/ })).toHaveAttribute('href', '/dashboard/showcase/s1/leads?tenant=acme%20ws')
   })
 
+  it('has the period in the row of the tabs', () => {
+    view()
+    expect(screen.getByRole('button', { name: 'Refresh period' }).parentElement).toBe(screen.getByRole('tablist').parentElement)
+  })
+
   it('renders the tab body once data for that tab is ready', () => {
     overview.data = { tab: 'overview' }
     view()

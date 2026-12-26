@@ -1,4 +1,5 @@
 import 'server-only'
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { queryMany } from '@/lib/shared/db'
 
 // Orders with an AWB not yet in a pickup request, and recent pickup requests: the Delhivery
@@ -26,7 +27,7 @@ export async function loadPickupLists(provider?: string | null) {
         SELECT o.id, o.order_number, o.awb_number, o.status, o.created_at, o.shipping_provider, o.courier_name,
                o.customer_name, sa.city, sa.state, sa.postal_code
         FROM orders o
-        LEFT JOIN addresses sa ON sa.id = o.shipping_address_id
+        ${orderAddressJoinSql('sa', 'o')}
         WHERE o.awb_number IS NOT NULL
           AND o.shipping_provider IS DISTINCT FROM 'manual'
           AND o.payment_status = 'paid'

@@ -2,6 +2,7 @@ import { buildWhere, normalizeQuery, type FilterQuery } from '@jeffi/list-filter
 import { queryOne, queryMany, queryCount, entityOrderBy } from './shared'
 import type { CustomerStats } from './analytics'
 import { CUSTOMERS_ENTITY } from '@/lib/filters/entities/customers'
+import { customerTotals } from '@/lib/crm/customer-orders'
 
 /** One page of customers for a normalised filter query, plus the matching total. */
 export async function queryCustomers(
@@ -39,14 +40,7 @@ export async function queryCustomers(
       LEFT JOIN customer_profiles cp ON u.id = cp.user_id
       LEFT JOIN customer_health ch ON ch.user_id = u.id
       LEFT JOIN business_profiles bp ON bp.user_id = u.id
-      LEFT JOIN (
-        SELECT user_id,
-               COUNT(*) AS order_count,
-               COUNT(*) FILTER (WHERE payment_status = 'paid') AS paid_orders,
-               MAX(created_at) AS last_order_at,
-               SUM(total_amount) AS lifetime_value
-        FROM orders GROUP BY user_id
-      ) o ON u.id = o.user_id
+      LEFT JOIN (SELECT o.user_id, ${customerTotals('o')} FROM orders o GROUP BY o.user_id) o ON u.id = o.user_id
       ${w.where}
       ${entityOrderBy(CUSTOMERS_ENTITY, opts.sort, opts.dir)}
       LIMIT $${i} OFFSET $${i + 1}
@@ -138,15 +132,14 @@ export async function getCustomerById(id: string) {
     lifetime_value: string
     last_order_at: string | null
     paid_orders: string
+    listed_orders?: string
   }>(
     `
-    SELECT
-      COUNT(*) AS total_orders,
-      COALESCE(SUM(total_amount), 0) AS lifetime_value,
-      MAX(created_at) AS last_order_at,
-      COUNT(*) FILTER (WHERE payment_status = 'paid') AS paid_orders
-    FROM orders
-    WHERE user_id = $1
+    SELECT o.order_count AS total_orders, o.lifetime_value, o.last_order_at, o.paid_orders, o.listed_orders
+    FROM (
+      SELECT ${customerTotals('o')}, COUNT(*) FILTER (WHERE o.status IS DISTINCT FROM 'draft') AS listed_orders
+      FROM orders o WHERE o.user_id = $1
+    ) o
   `,
     [id]
   )
@@ -246,7 +239,11 @@ export async function getCustomerById(id: string) {
     ...customer,
     recent_orders: recentOrders,
     total_orders: totalOrders,
+    // What the orders list shows for the customer, cancelled ones too.
+    listed_orders: parseInt(stats?.listed_orders ?? '0'),
     lifetime_value: lifetimeValue,
+    // Over the orders in that sum, so an unpaid or returned one doesn't pull it down.
+    average_order: paidOrders > 0 ? lifetimeValue / paidOrders : null,
     last_order_at: stats?.last_order_at ?? null,
     days_since_last_order: daysSinceLastOrder,
     paid_orders: paidOrders,

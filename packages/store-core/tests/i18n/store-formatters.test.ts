@@ -2,10 +2,12 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { createFormatters } from '@jeffi/i18n'
 import { INDIA_REGION, parseStoreRegion } from '@/lib/region/store-region'
 
-const getStoreRegion = vi.hoisted(() => vi.fn())
+const { getStoreRegion, box } = vi.hoisted(() => ({ getStoreRegion: vi.fn(), box: { current: null as unknown } }))
 vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion }))
+// React's per-request cache only works inside a server render: here one box stands for the page being drawn.
+vi.mock('@/lib/shared/request-box', () => ({ requestBox: () => () => box }))
 
-import { getAppRegion, getStoreFormatters, regionFormatters } from '@/lib/i18n/store-formatters'
+import { getAppRegion, getStoreFormatters, previewRegion, regionFormatters } from '@/lib/i18n/store-formatters'
 
 const US = parseStoreRegion({ store_country: 'US', store_currency: 'USD', store_time_zone: 'America/New_York' })
 // 10:30 in New York, 21:00 in India.
@@ -17,6 +19,7 @@ const text = (s: string) => s.replace(/\s+/g, ' ')
 
 afterEach(() => {
   vi.unstubAllEnvs()
+  box.current = null
 })
 
 describe('getStoreFormatters', () => {
@@ -36,8 +39,13 @@ describe('getStoreFormatters', () => {
     const store = await getStoreFormatters('en')
     expect(store.money(1234.5)).toBe('$1,234.50')
     expect(store.number(1234567)).toBe('1,234,567')
-    expect(text(store.time(AFTERNOON))).toBe('10:30 am')
-    expect(store.date(LATE)).toBe('05 Mar 2026')
+    expect(text(store.time(AFTERNOON))).toBe('10:30 AM')
+    expect(store.date(LATE)).toBe('Mar 05, 2026')
+  })
+
+  it("writes the English of the store's country", async () => {
+    getStoreRegion.mockResolvedValue(parseStoreRegion({ store_country: 'DE', store_currency: 'EUR', store_time_zone: 'Europe/Berlin' }))
+    expect((await getStoreFormatters('en')).dateTime(AFTERNOON)).toBe('05 Mar 2026, 16:30')
   })
 
   it('takes the request language when none is given', async () => {
@@ -53,6 +61,13 @@ describe('getStoreFormatters', () => {
       expect((await getStoreFormatters('en')).money(1234.5)).toBe('₹1,234.50')
     }
     expect(getStoreRegion).not.toHaveBeenCalled()
+  })
+
+  it('draws the platform preview of a store in the region that store will have', async () => {
+    vi.stubEnv('JEFFI_APP', 'controller')
+    previewRegion(US)
+    expect(await getAppRegion()).toBe(US)
+    expect((await getStoreFormatters('en')).money(1234.5)).toBe('$1,234.50')
   })
 
   it('reads the store region in the store apps', async () => {

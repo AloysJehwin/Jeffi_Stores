@@ -1,14 +1,17 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { Globe, Headset, MessageCircle, MessageSquareText, MessagesSquare, Phone, ShoppingBag, Store, Users, Webhook } from 'lucide-react'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { getHost } from '@/lib/tenancy/get-host'
 import { ap } from '@/lib/shared/admin-path'
 import { getSiteControls } from '@/lib/catalog/site-controls'
 import { CHANNEL_LABEL, PLATFORM_TENANT_ID, type MessagingChannel, type SenderAudience } from '@/lib/messaging/audiences'
-import { numberMap, reachesAdmin, showNumber, type NumberSource } from '@/lib/messaging/number-map'
-import { listTenantSenders } from '@/lib/messaging/tenant-senders'
+import { numberMap, reachesAdmin, showNumber, usesAbroad, type NumberSource, type NumberUse } from '@/lib/messaging/number-map'
+import { listTenantSenders, reachOf } from '@/lib/messaging/tenant-senders'
+import { isEuMember } from '@/lib/legals/europe'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { countryNames } from '@/lib/shared/address-formats'
 import { platformDefaultSenders } from '@/lib/shared/messaging'
 import { CopyValue } from '@/components/admin/kit/actions'
 import { Card } from '@/components/admin/kit/layout'
@@ -20,7 +23,7 @@ import { badgeCls, type Tone } from '@/components/admin/kit/tones'
 const GROUP_ICON: Record<SenderAudience, typeof Store> = { customer: ShoppingBag, admin: Headset, inbox: MessagesSquare, ecom: Store, api: Webhook, team: Users }
 const CHANNEL_ICON: Record<MessagingChannel, typeof Store> = { whatsapp: MessageCircle, sms: MessageSquareText }
 const SOURCE_TONE: Record<NumberSource, Tone> = { own: 'green', platform: 'green', customer: 'blue', none: 'muted' }
-const linkCls = 'text-xs font-medium text-primary-600 hover:underline dark:text-primary-400'
+const linkCls = 'text-xs font-medium text-primary-600 hover:underline dark:text-primary-400 max-md:relative max-md:hit-44'
 
 function Group({ icon: Icon, title, hint, children }: { icon: typeof Store; title: string; hint: string; children: ReactNode }) {
   return (
@@ -55,7 +58,7 @@ function Row({ icon: Icon, label, number, empty, use, badge, note, action }: {
       <div className="min-w-0">
         {number ? (
           <p className="flex min-h-6 min-w-0 items-center gap-1 text-base font-semibold tabular-nums text-foreground">
-            <span className="min-w-0 break-words">{showNumber(number)}</span>
+            <span dir="ltr" className="min-w-0 break-words">{showNumber(number)}</span>
             <CopyValue value={number} />
           </p>
         ) : (
@@ -74,7 +77,7 @@ function Row({ icon: Icon, label, number, empty, use, badge, note, action }: {
 
 export default async function NumbersPanel({ canOpenInbox = false }: { canOpenInbox?: boolean }) {
   const t = await getTranslations('admin.core')
-  const [tenantId, host] = await Promise.all([billingTenantId(), getHost()])
+  const [tenantId, host, region, locale] = await Promise.all([billingTenantId(), getHost(), getStoreRegion(), getLocale()])
   const flagship = tenantId === PLATFORM_TENANT_ID
   // Uncached read: Get a number's router.refresh() shows the bought number at once.
   const [senders, platform, controls] = await Promise.all([
@@ -82,7 +85,15 @@ export default async function NumbersPanel({ canOpenInbox = false }: { canOpenIn
     flagship ? platformDefaultSenders().catch(() => null) : null,
     getSiteControls(),
   ])
-  const uses = numberMap(tenantId, senders, platform)
+  const all = numberMap(tenantId, senders, platform)
+  // Outside India only the store's own numbers send, and only the order updates a shopper asked for.
+  const reach = region.isIndia ? null : reachOf(senders)
+  const uses = reach ? usesAbroad(all) : all
+  const wordsFor = (u: NumberUse) => {
+    if (!reach) return t(`settings.numbers.use.${u.audience}_${u.channel}`)
+    if (u.channel === 'whatsapp') return t('settings.numbers.use.abroad_whatsapp')
+    return reach.sms.length ? t('settings.numbers.use.abroad_sms', { countries: countryNames(reach.sms, locale) }) : t('settings.numbers.notSending')
+  }
   const groups = [...new Set(uses.map(u => u.audience))]
   const { phone, whatsapp } = controls.identity
   const change = (
@@ -91,13 +102,14 @@ export default async function NumbersPanel({ canOpenInbox = false }: { canOpenIn
     </Link>
   )
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <p className="text-sm text-foreground-muted">
         {flagship ? t('settings.numbers.flagshipIntro') : t('settings.numbers.storeIntro')}
       </p>
       <Card title={t('settings.numbers.sendTitle')} hint={t('settings.numbers.sendHint')}>
         {/* i18n-keys: admin.core.settings.numbers.groups.* */}
         {/* i18n-keys: admin.core.settings.numbers.groupHints.* */}
+        {!uses.length && <p className="text-sm text-foreground-muted">{t('siteControls.region.messaging')}</p>}
         {groups.map(a => (
           <Group key={a} icon={GROUP_ICON[a]} title={t(`settings.numbers.groups.${a}`)} hint={t(`settings.numbers.groupHints.${a}`)}>
             {/* i18n-keys: admin.core.settings.numbers.use.* */}
@@ -109,7 +121,7 @@ export default async function NumbersPanel({ canOpenInbox = false }: { canOpenIn
                 label={CHANNEL_LABEL[u.channel]}
                 number={u.number}
                 empty={u.source === 'none' ? t('settings.numbers.notSending') : t('settings.numbers.platformDefault')}
-                use={t(`settings.numbers.use.${a}_${u.channel}`)}
+                use={wordsFor(u)}
                 badge={{ tone: SOURCE_TONE[u.source], label: t(`settings.numbers.source.${u.source}`) }}
                 note={u.pending ? t('settings.numbers.pending', { number: showNumber(u.pending) }) : undefined}
                 action={a === 'inbox' && canOpenInbox ? <Link href={ap('/admin/whatsapp', host)} className={linkCls}>{t('settings.numbers.openInbox')}</Link> : undefined}
@@ -120,14 +132,14 @@ export default async function NumbersPanel({ canOpenInbox = false }: { canOpenIn
       </Card>
       <Card title={t('settings.numbers.shownTitle')} hint={t('settings.numbers.shownHint')}>
         <Group icon={Globe} title={t('settings.numbers.shown.title')} hint={t('settings.numbers.shown.hint')}>
-          <Row icon={Phone} label={t('settings.numbers.shown.phone')} number={phone || null} empty={t('settings.numbers.notSet')} use={t('settings.numbers.shown.phoneUse')} action={change} />
+          <Row icon={Phone} label={t('settings.numbers.shown.phone')} number={phone || null} empty={t('settings.numbers.notSet')} use={isEuMember(region.country) ? t('settings.numbers.shown.phoneUseEu') : t('settings.numbers.shown.phoneUse')} action={change} />
           <Row
             icon={MessageCircle}
             label={t('settings.numbers.shown.whatsapp')}
             number={whatsapp ? `+${whatsapp}` : null}
             empty={t('settings.numbers.notSet')}
             use={t('settings.numbers.shown.whatsappUse')}
-            note={whatsapp && !reachesAdmin(uses, whatsapp) ? t('settings.numbers.shown.unlinked') : undefined}
+            note={region.isIndia && whatsapp && !reachesAdmin(uses, whatsapp) ? t('settings.numbers.shown.unlinked') : undefined}
             action={change}
           />
         </Group>

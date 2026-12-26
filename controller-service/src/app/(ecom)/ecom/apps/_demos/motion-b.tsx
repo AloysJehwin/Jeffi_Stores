@@ -71,7 +71,7 @@ export function Film({ film, caption, children }: { film: ReturnType<typeof useF
       </AppDemoShell>
       {!film.still && (
         <div className="mt-3 flex items-center gap-3">
-          <button type="button" onClick={film.toggle} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-surface-elevated px-4 text-sm font-semibold text-foreground">
+          <button type="button" onClick={film.toggle} className="inline-flex min-h-11 max-md:min-h-control shrink-0 items-center gap-2 rounded-full bg-surface-elevated px-4 text-sm font-semibold text-foreground">
             {film.auto ? <Pause aria-hidden className="h-4 w-4 ecom-accent-text" /> : <Play aria-hidden className="h-4 w-4 ecom-accent-text" />}
             {film.auto ? t('apps.demos.motionB.pause') : t('apps.demos.motionB.play')}
           </button>
@@ -240,7 +240,7 @@ export function Press({ pressed, done, label, doneLabel, onClick }: { pressed: b
       transition={{ duration: 0.2 }}
       className={clsx(
         // w-fit, not self-start: it must not stretch in a column nor leave the centre line in a row
-        'inline-flex min-h-11 w-fit min-w-0 max-w-full items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-semibold sm:min-h-0',
+        'inline-flex min-h-control w-fit min-w-0 max-w-full items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-semibold md:min-h-0',
         done ? 'org-sage org-sage-text' : 'ecom-accent-bg text-white'
       )}
     >

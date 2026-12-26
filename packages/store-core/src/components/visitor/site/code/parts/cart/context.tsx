@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useCart } from '@/contexts/CartContext'
@@ -11,7 +11,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
-import { couponLookup, urlCoupon, urlCouponCode } from '@/components/visitor/coupons/terms'
+import { cartCouponHref, couponLookup, urlCoupon, urlCouponCode } from '@/components/visitor/coupons/terms'
 import { digitalLinesSubtotal } from '@/components/visitor/cart/digital-lines'
 
 // The cart page's state and actions, shared by the built-in cart and the AI-placed cart parts. Moved as-is from the
@@ -29,6 +29,7 @@ export type CartLine = CartApi['cartItems'][number]
 
 export interface CartParts extends CartApi {
   user: ReturnType<typeof useAuth>['user']
+  unsure: boolean
   gstEnabled: boolean
   hasInactiveItems: boolean
   updatingItems: Set<string>
@@ -38,6 +39,8 @@ export interface CartParts extends CartApi {
   couponLoading: boolean
   couponError: string
   setCouponError: (v: string) => void
+  /** Set when the coupon check found nobody signed in: sign in, then back to the cart, where the code applies itself. */
+  couponSignInHref: string | null
   handleApplyCoupon: (code?: string) => void
   handleRemoveCoupon: () => void
   couponNotice: ReactNode
@@ -70,12 +73,13 @@ export function CartPartsProvider({ children }: { children: ReactNode }) {
 
 function CartPartsRoot({ children }: { children: ReactNode }) {
   const t = useTranslations('checkout')
+  const fmt = useStoreFormatters()
   const tCommon = useTranslations('common')
   const cart = useCart()
   const { cartItems, isLoading, removeFromCart, updateQuantity, saveForLater, moveToCart, getCartTotal, getCartTax, getAddonsTotal, setLineAddons } = cart
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const hasInactiveItems = cartItems.some((item: any) => item.products?.is_active === false)
-  const { user, isLoading: authLoading } = useAuth()
+  const { user, isLoading: authLoading, unsure } = useAuth()
   const { showToast } = useToast()
   const confirm = useConfirm()
   const [updatingItems, setUpdatingItems] = useState<Set<string>>(new Set())
@@ -83,6 +87,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null)
   const [couponLoading, setCouponLoading] = useState(false)
   const [couponError, setCouponError] = useState('')
+  const [couponSignInHref, setCouponSignInHref] = useState<string | null>(null)
   const [proceedingToCheckout, setProceedingToCheckout] = useState(false)
   const router = useLocaleRouter()
   const pathname = usePathname()
@@ -96,6 +101,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
   const applyCoupon = async (input: { code: string } | { couponId: string }) => {
     setCouponLoading(true)
     setCouponError('')
+    setCouponSignInHref(null)
     try {
       const res = await fetch('/api/coupons/apply', {
         method: 'POST',
@@ -106,6 +112,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
       const data = await res.json()
       if (!res.ok) {
         setCouponError(data.error || t('cartScreen.coupon.invalid'))
+        if (res.status === 401) setCouponSignInHref(`/login?redirect=${encodeURIComponent('code' in input ? cartCouponHref(input.code) : '/cart')}`)
       } else {
         setAppliedCoupon({
           couponId: data.couponId,
@@ -114,7 +121,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
           discountAmount: data.discountAmount,
         })
         setCouponCode('')
-        showToast(t('cartScreen.coupon.appliedToast', { code: data.code, amount: formatMoney(data.discountAmount) }), 'success')
+        showToast(t('cartScreen.coupon.appliedToast', { code: data.code, amount: fmt.money(data.discountAmount) }), 'success')
       }
     } catch {
       setCouponError(t('cartScreen.coupon.applyFailed'))
@@ -179,6 +186,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
         credentials: 'include',
         body: JSON.stringify({ mode: 'cart' }),
       })
+      if (res.status === 401) return router.push('/login?redirect=/checkout')
       const data = await res.json()
       if (!res.ok || !data.intent) {
         showToast(data?.error || t('cartScreen.checkoutFailed'), 'error')
@@ -276,6 +284,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
   const value: CartParts = {
     ...cart,
     user,
+    unsure,
     gstEnabled,
     hasInactiveItems,
     updatingItems,
@@ -285,6 +294,7 @@ function CartPartsRoot({ children }: { children: ReactNode }) {
     couponLoading,
     couponError,
     setCouponError,
+    couponSignInHref,
     handleApplyCoupon,
     handleRemoveCoupon,
     couponNotice,

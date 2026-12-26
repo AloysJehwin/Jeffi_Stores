@@ -27,7 +27,7 @@ export default function RelatedApps({ apps }: { apps: RelatedApp[] }) {
   }, [apps, still])
 
   const cards = apps.map(a => (
-    <Link key={a.slug} href={`/apps/${a.slug}`} className="mr-4 flex w-72 shrink-0 items-center gap-4 rounded-[1.5rem] border border-border-default bg-surface-elevated p-4 transition-colors hover:border-[var(--org-gold)]">
+    <Link key={a.slug} href={`/apps/${a.slug}`} className="me-4 flex w-72 shrink-0 items-center gap-4 rounded-[1.5rem] border border-border-default bg-surface-elevated p-4 transition-colors hover:border-[var(--org-gold)]">
       <Medallion name={a.icon} tone={a.tone} />
       <span className="min-w-0">
         <span title={a.name} className="block truncate font-display text-base font-black text-foreground">{a.name}</span>

@@ -20,8 +20,10 @@ vi.mock('@/components/admin/channels/ui', () => ({
 }))
 vi.mock('@/components/admin/ImageUrlInput', () => ({ default: () => <div /> }))
 vi.mock('@/components/admin/media/VideoUrlInput', () => ({ default: () => <div /> }))
-vi.mock('@/components/admin/AdminSelect', () => ({ default: () => <div /> }))
-vi.mock('@/components/admin/AdminTypeahead', () => ({ default: () => <div>product-typeahead</div> }))
+vi.mock('@/components/admin/AdminSelect', () => ({
+  default: ({ options = [], onChange }: any) => options.map((o: any) => <button key={o.value} onClick={() => onChange(o.value)}>{o.label}</button>),
+}))
+vi.mock('@/components/admin/AdminTypeahead', () => ({ default: ({ onSelect }: any) => <button onClick={() => onSelect({ id: 'p1', label: 'Mug' })}>product-typeahead</button> }))
 vi.mock('@/components/admin/AIEnrichButton', () => ({ default: ({ children }: any) => <div>{children}</div> }))
 vi.mock('@/components/ui/DateTimePicker', () => ({ default: () => <div /> }))
 vi.mock('@/components/admin/social/ProductTagPicker', () => ({ default: () => <div>tag-picker</div> }))
@@ -66,5 +68,27 @@ describe('Composer surface', () => {
     expect(screen.queryByText('product-typeahead')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Instagram' }))
     expect(screen.queryByText('tag-picker')).not.toBeInTheDocument()
+  })
+})
+
+describe("Composer: a product's price", () => {
+  const pick = async (product: Record<string, unknown>) => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: !url.endsWith('/ad-image'), json: async () => ({ id: 'p1', name: 'Mug', slug: 'mug', stock_status: 'In Stock', base_price: '0.00', ...product }) })))
+    apiMock.mockResolvedValue({ ok: true, data: { templates: [{ id: 't1', name: 'Launch', caption: '{name}, now {price}. {price}' }], fromPrice: 'Ab {price}' } })
+    const view = renderIt()
+    fireEvent.click(screen.getByText('product-typeahead'))
+    const line = (await screen.findByText(/In Stock/)).textContent
+    fireEvent.click(await screen.findByText('Launch'))
+    const caption = [...view.container.querySelectorAll('textarea')].map(x => x.value).find(Boolean)
+    vi.unstubAllGlobals()
+    return [line, caption]
+  }
+
+  it("is its lowest option's, in the caption with the words of the store's language", async () => {
+    expect(await pick({ sold_price: '80.00', price_varies: true, sold_pack: null })).toEqual(['From Rs 80.00 - In Stock', 'Mug, now ab Rs 80. Ab Rs 80'])
+  })
+
+  it("is a whole pack's where only packs are sold", async () => {
+    expect(await pick({ sold_price: '236.00', price_varies: false, sold_pack: 'box' })).toEqual(['Rs 236.00 / box - In Stock', 'Mug, now Rs 236 / box. Rs 236 / box'])
   })
 })

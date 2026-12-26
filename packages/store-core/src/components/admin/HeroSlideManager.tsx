@@ -10,6 +10,7 @@ import Toggle from '@/components/ui/Toggle'
 import { useCanWrite, RequireWrite, RequireAi } from '@/contexts/AdminScopesContext'
 import MediaField from '@/components/admin/media/MediaField'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signLabel } from '@/components/admin/kit/format'
 import { notifyHomepageDraftChanged } from '@/components/admin/homepage/draft-events'
 import { useHomepageLock } from '@/components/admin/homepage/HomepageLock'
 import { LockedFieldset } from '@/components/admin/kit'
@@ -107,6 +108,7 @@ function SlideCard({
   onDelete: () => void
 }) {
   const t = useTranslations('admin.core')
+  const tc = useTranslations('common')
   const { showToast } = useToast()
   const homepage = useHomepageLock()
   const [saving, setSaving] = useState(false)
@@ -115,6 +117,7 @@ function SlideCard({
   const [generating, setGenerating] = useState(false)
   const [generatingAll, setGeneratingAll] = useState(false)
   const storeName = useStoreConfig().identity.name || 'an online store'
+  const currency = useStoreConfig().region?.currency
 
   // Debounced-ish save: persist a field to the server
   const save = useCallback(
@@ -285,6 +288,8 @@ function SlideCard({
         <button
           type="button"
           onClick={() => setExpanded(v => !v)}
+          aria-label={tc('actions.edit')}
+          aria-expanded={expanded}
           className="relative hit-44 p-1.5 rounded-lg hover:bg-surface-secondary text-foreground-muted shrink-0"
         >
           <svg
@@ -413,7 +418,7 @@ function SlideCard({
                   onChange={e => onChange({ title: e.target.value })}
                   onBlur={e => save({ title: e.target.value })}
                   disabled={!canWrite}
-                  className="w-full pr-9 px-3 h-control rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60"
+                  className="w-full pe-9 px-3 h-control rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60"
                 />
               </AIEnrichButton>
             </div>
@@ -434,7 +439,7 @@ function SlideCard({
                   onChange={e => onChange({ subtitle: e.target.value })}
                   onBlur={e => save({ subtitle: e.target.value })}
                   disabled={!canWrite}
-                  className="w-full pr-9 px-3 h-control rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60"
+                  className="w-full pe-9 px-3 h-control rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60"
                 />
               </AIEnrichButton>
             </div>
@@ -460,7 +465,7 @@ function SlideCard({
                   onBlur={e => save({ badgeText: e.target.value })}
                   placeholder={t('homepage.hero.badgePlaceholder')}
                   disabled={!canWrite}
-                  className="w-full pr-9 px-3 h-control rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60"
+                  className="w-full pe-9 px-3 h-control rounded-lg border border-border-default bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60"
                 />
               </AIEnrichButton>
             </div>
@@ -473,9 +478,11 @@ function SlideCard({
                     type="button"
                     // i18n-keys: admin.core.homepage.colors.*
                     title={t(`homepage.colors.${c.color}`)}
+                    aria-label={t(`homepage.colors.${c.color}`)}
+                    aria-pressed={slide.badge_color === c.value}
                     onClick={() => field({ badge_color: c.value }, { badgeColor: c.value })}
                     disabled={!canWrite}
-                    className={`w-6 h-6 max-md:w-9 max-md:h-9 rounded-full border-2 transition-all disabled:opacity-60 ${slide.badge_color === c.value ? 'border-foreground scale-110' : 'border-transparent'}`}
+                    className={`w-6 h-6 max-md:w-control max-md:h-control rounded-full border-2 transition-all disabled:opacity-60 ${slide.badge_color === c.value ? 'border-foreground scale-110' : 'border-transparent'}`}
                     style={{ background: c.swatch }}
                   />
                 ))}
@@ -532,7 +539,7 @@ function SlideCard({
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-foreground-muted mb-1">{t('homepage.hero.minPrice')}</label>
+                <label className="block text-[11px] text-foreground-muted mb-1">{signLabel(t('homepage.hero.minPrice'), currency)}</label>
                 <input
                   type="number"
                   defaultValue={slide.filter_min_price ?? ''}
@@ -547,7 +554,7 @@ function SlideCard({
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-foreground-muted mb-1">{t('homepage.hero.maxPrice')}</label>
+                <label className="block text-[11px] text-foreground-muted mb-1">{signLabel(t('homepage.hero.maxPrice'), currency)}</label>
                 <input
                   type="number"
                   defaultValue={slide.filter_max_price ?? ''}
@@ -720,6 +727,7 @@ export default function HeroSlideManager({
                 disabled={i === 0}
                 className="p-0.5 max-md:p-2 rounded text-foreground-muted hover:text-foreground disabled:opacity-30"
                 title={t('homepage.hero.moveUp')}
+                aria-label={t('homepage.hero.moveUp')}
               >
                 <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2}>
                   <path d="M4 10l4-4 4 4" strokeLinecap="round" strokeLinejoin="round" />
@@ -731,6 +739,7 @@ export default function HeroSlideManager({
                 disabled={i === slides.length - 1}
                 className="p-0.5 max-md:p-2 rounded text-foreground-muted hover:text-foreground disabled:opacity-30"
                 title={t('homepage.hero.moveDown')}
+                aria-label={t('homepage.hero.moveDown')}
               >
                 <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2}>
                   <path d="M4 6l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
@@ -757,7 +766,7 @@ export default function HeroSlideManager({
           type="button"
           onClick={addSlide}
           disabled={creating || !canWrite}
-          className="w-full py-2.5 rounded-xl border-2 border-dashed border-border-default text-sm font-medium text-foreground-secondary hover:border-accent-400 hover:text-accent-600 dark:hover:text-accent-400 transition-colors disabled:opacity-50"
+          className="w-full py-2.5 max-md:py-1.5 max-md:min-h-control rounded-xl border-2 border-dashed border-border-default text-sm font-medium text-foreground-secondary hover:border-accent-400 hover:text-accent-600 dark:hover:text-accent-400 transition-colors disabled:opacity-50"
         >
           {creating ? t('homepage.hero.adding') : t('homepage.hero.addSlide')}
         </button>

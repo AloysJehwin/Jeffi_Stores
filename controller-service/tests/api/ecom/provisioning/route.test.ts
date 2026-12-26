@@ -8,6 +8,8 @@ const m = vi.hoisted(() => ({
   job: vi.fn(),
   outcome: vi.fn(),
   close: vi.fn(),
+  schedule: vi.fn(),
+  keep: vi.fn(),
   trigger: vi.fn(),
   restoreKey: vi.fn(),
   query: vi.fn(),
@@ -19,6 +21,7 @@ vi.mock('@/lib/auth/session-signals-request', () => ({ extractSessionSignals: ()
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: m.query }), getOwnerTenants: m.tenants, getProvisioningJob: m.job }))
 vi.mock('@/lib/tenant-registry/provisioning', () => ({ loadSetupOutcome: m.outcome }))
 vi.mock('@controller/lib/billing/subscription', () => ({ closeStoreLines: m.close }))
+vi.mock('@controller/lib/billing/closing', () => ({ scheduleClosing: m.schedule, keepStore: m.keep }))
 vi.mock('@controller/lib/provisioning/trigger', () => ({ triggerProvisioning: m.trigger, resolveRestoreKey: m.restoreKey }))
 vi.mock('@controller/lib/provisioning/pipeline-view', () => ({ describePipeline: () => 'described', ownerPipelineView: (v: unknown) => ({ view: v }) }))
 
@@ -77,6 +80,36 @@ describe('ecom provisioning', () => {
     expect(bad.status).toBe(500)
     m.tenants.mockResolvedValue([{ ...TENANT, razorpay_subscription_id: null }])
     expect((await POST(post({ action: 'deprovision', tenantId: TID }))).status).toBe(400)
+  })
+
+  it('an Optional store gets a closing day, and its owner can keep it', async () => {
+    const optional = { ...TENANT, payment_required: false, razorpay_subscription_id: null, subscription_status: 'none' }
+    m.tenants.mockResolvedValue([optional])
+    m.schedule.mockResolvedValue({ closesAt: '2027-01-01T00:00:00.000Z', checkoutUrl: null })
+    const res = await POST(post({ action: 'deprovision', tenantId: TID }))
+    expect(await res.json()).toEqual({ status: 'closing_scheduled', endsAt: Date.parse('2027-01-01T00:00:00Z') / 1000, checkoutUrl: null })
+    expect(m.schedule).toHaveBeenCalledWith(TID, { email: 'o@x.in', name: 'Owner' })
+
+    // Its subscription ran out before it became Optional.
+    m.tenants.mockResolvedValue([{ ...optional, razorpay_subscription_id: 'sub_1', subscription_status: 'cancelled' }])
+    expect((await POST(post({ action: 'deprovision', tenantId: TID }))).status).toBe(200)
+    m.schedule.mockResolvedValue(null)
+    expect((await POST(post({ action: 'deprovision', tenantId: TID }))).status).toBe(409)
+    expect(m.close).not.toHaveBeenCalled()
+
+    m.keep.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    expect(await (await POST(post({ action: 'keep', tenantId: TID }))).json()).toEqual({ status: 'kept' })
+    expect((await POST(post({ action: 'keep', tenantId: TID }))).status).toBe(409)
+    expect(m.trigger).not.toHaveBeenCalled()
+  })
+
+  it('an Optional store that still pays by subscription, and a Mandatory one without, go the old way', async () => {
+    m.tenants.mockResolvedValue([{ ...TENANT, payment_required: false, subscription_status: 'active' }])
+    m.close.mockResolvedValue({ status: 'cancelled', endsAt: '2026-12-01T00:00:00Z' })
+    expect((await (await POST(post({ action: 'deprovision', tenantId: TID }))).json()).status).toBe('cancellation_scheduled')
+    m.tenants.mockResolvedValue([{ ...TENANT, payment_required: true, razorpay_subscription_id: null }])
+    expect((await POST(post({ action: 'deprovision', tenantId: TID }))).status).toBe(400)
+    expect(m.schedule).not.toHaveBeenCalled()
   })
 
   it('GET returns the outcome of a closed store, else the pipeline', async () => {

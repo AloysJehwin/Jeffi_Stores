@@ -1,4 +1,6 @@
+import { orderAddressJoinSql } from '@jeffi/gst'
 import type { AnalyticsRange } from '@/lib/queries'
+import { customerTotals, realized } from '@/lib/crm/customer-orders'
 import {
   CRM_SEGMENT_KEYS,
   CRM_RANGES,
@@ -34,13 +36,7 @@ export const CUSTOMER_AGG_CTE = `agg AS (
          (cp.gst_number IS NOT NULL OR cp.company_name IS NOT NULL) AS is_b2b
     FROM users u
     LEFT JOIN customer_profiles cp ON cp.user_id = u.id
-    LEFT JOIN (
-      SELECT user_id, COUNT(*) AS order_count,
-             COUNT(*) FILTER (WHERE payment_status = 'paid') AS paid_orders,
-             SUM(total_amount) AS lifetime_value,
-             MAX(created_at) AS last_order_at
-        FROM orders GROUP BY user_id
-    ) o ON o.user_id = u.id
+    LEFT JOIN (SELECT o.user_id, ${customerTotals('o')} FROM orders o GROUP BY o.user_id) o ON o.user_id = u.id
    WHERE u.is_guest = false
 )`
 
@@ -76,7 +72,7 @@ export const scoped = (alias: string, segment: CrmSegment) =>
   segment === 'all' ? '' : ` AND ${alias}.user_id IN (SELECT id FROM seg)`
 
 const PAID_CTE = `paid AS (
-  SELECT o.user_id, o.created_at, o.total_amount FROM orders o JOIN seg ON seg.id = o.user_id WHERE o.payment_status = 'paid'
+  SELECT o.user_id, o.created_at, o.total_amount FROM orders o JOIN seg ON seg.id = o.user_id WHERE ${realized('o')}
 )`
 
 const segmentFilters = (expr: string, suffix: string) =>
@@ -139,7 +135,7 @@ SELECT
 
 export const aovBySegmentSql = (w: CrmWindow) => `
 WITH ${CUSTOMER_AGG_CTE},
-p AS (SELECT o.user_id, o.total_amount AS amount FROM orders o WHERE o.payment_status = 'paid' AND o.created_at >= ${w.startExpr})
+p AS (SELECT o.user_id, o.total_amount AS amount FROM orders o WHERE ${realized('o')} AND o.created_at >= ${w.startExpr})
 SELECT
   ${segmentFilters('AVG(p.amount) FILTER (WHERE __PRED__)', '_aov')},
   ${segmentFilters('COUNT(*) FILTER (WHERE __PRED__)', '_orders')}
@@ -334,13 +330,13 @@ SELECT
     WHERE cp.credit_limit > 0 AND o.payment_status <> 'paid' AND o.status NOT IN ('cancelled', 'returned')) AS credit_used
 `
 
-const ADDR = (field: string) => `NULLIF(TRIM(COALESCE(o.shipping_address_snapshot->>'${field}', a.${field})), '')`
+const ADDR = (field: string) => `NULLIF(TRIM(a.${field}), '')`
 
 export const geographySql = (w: CrmWindow, s: CrmSegment, by: 'state' | 'city') => `
 WITH ${segCte(s)}
 SELECT ${ADDR(by)} AS name, ${by === 'city' ? `${ADDR('state')} AS state,` : ''}
        COUNT(DISTINCT o.user_id) AS customers, COALESCE(SUM(o.total_amount), 0) AS revenue
-  FROM orders o JOIN seg ON seg.id = o.user_id LEFT JOIN addresses a ON a.id = o.shipping_address_id
+  FROM orders o JOIN seg ON seg.id = o.user_id ${orderAddressJoinSql('a', 'o')}
  WHERE o.payment_status = 'paid' AND o.created_at >= ${w.startExpr} AND ${ADDR(by)} IS NOT NULL
  GROUP BY 1${by === 'city' ? ', 2' : ''} ORDER BY revenue DESC, customers DESC LIMIT 10
 `

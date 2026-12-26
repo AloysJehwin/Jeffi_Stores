@@ -3,6 +3,7 @@ import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } fr
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
 import { customerLines } from '@/lib/messaging/content'
+import { PRICE_VARIES_SQL, SOLD_PACK_SQL, SOLD_PRICE_SQL } from '@/lib/queries/shared'
 import { days, minutes, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule } from '../types'
 import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
@@ -249,11 +250,13 @@ export const replenishment: ScenarioModule<Params, Row> = {
       product_slug: string | null
       name: string
       price: number
+      price_varies: boolean
+      pack: string | null
       image_url: string | null
     }>(
       `
       SELECT p.id::text AS product_id, p.slug AS product_slug, p.name,
-             p.base_price::float AS price,
+             ${SOLD_PRICE_SQL}::float AS price, ${PRICE_VARIES_SQL} AS price_varies, ${SOLD_PACK_SQL} AS pack,
              (SELECT image_url FROM product_images WHERE product_id = p.id ORDER BY display_order ASC LIMIT 1) AS image_url
       FROM products p
       WHERE p.id = $1
@@ -269,6 +272,8 @@ export const replenishment: ScenarioModule<Params, Row> = {
       {
         name: primary.name,
         price: primary.price,
+        from: primary.price_varies,
+        pack: primary.pack,
         imageUrl: primary.image_url,
         productUrl: primary.product_slug ? `${user.baseUrl}/products/${primary.product_slug}` : null,
       },

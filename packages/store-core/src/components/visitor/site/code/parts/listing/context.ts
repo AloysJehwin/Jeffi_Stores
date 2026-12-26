@@ -35,6 +35,8 @@ export interface ListingPartsData {
   sections: ListingOpts | null
   categoryBanners?: any[]
   filters: ListingFilters | null
+  /** The page's design places SortMenu, so Filters draws no Sort button beside it. */
+  sortMenu?: boolean
   /** Built-in grid classes. */
   grid: string
   /** The page's own category, brand or search (Category, Brand, SearchQuery and the parts around them). */

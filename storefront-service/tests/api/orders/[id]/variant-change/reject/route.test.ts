@@ -5,10 +5,12 @@ const authenticateAnyUser = vi.hoisted(() => vi.fn())
 const queryOne = vi.hoisted(() => vi.fn())
 const query = vi.hoisted(() => vi.fn())
 const logActivity = vi.hoisted(() => vi.fn())
+const canAnswerForOrder = vi.hoisted(() => vi.fn())
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAnyUser }))
 vi.mock('@/lib/shared/db', () => ({ queryOne, query }))
 vi.mock('@/lib/shared/activity', () => ({ logActivity }))
+vi.mock('@/lib/orders/order-owner', () => ({ canAnswerForOrder }))
 
 import { POST } from '@storefront/app/api/(public)/orders/[id]/variant-change/reject/route'
 
@@ -23,6 +25,7 @@ describe('POST /api/orders/[id]/variant-change/reject', () => {
     queryOne.mockResolvedValue({ id: 'v1', status: 'pending_customer', user_id: 'u1', order_number: 'ORD-9' })
     query.mockResolvedValue({ rows: [] })
     logActivity.mockResolvedValue(undefined)
+    canAnswerForOrder.mockResolvedValue(true)
   })
 
   it('401s when unauthenticated', async () => {
@@ -36,8 +39,9 @@ describe('POST /api/orders/[id]/variant-change/reject', () => {
     expect((await post()).status).toBe(404)
   })
 
-  it('403s when the order belongs to someone else and leaves the request untouched', async () => {
-    queryOne.mockResolvedValue({ id: 'v1', status: 'pending_customer', user_id: 'other', order_number: 'ORD-9' })
+  it('403s for whoever cannot answer for the order and leaves the request untouched', async () => {
+    queryOne.mockResolvedValue({ id: 'v1', status: 'pending_customer', user_id: null, order_number: 'ORD-9' })
+    canAnswerForOrder.mockResolvedValue(false)
     expect((await post()).status).toBe(403)
     expect(query).not.toHaveBeenCalled()
   })
@@ -51,7 +55,7 @@ describe('POST /api/orders/[id]/variant-change/reject', () => {
     )
   })
 
-  it('still rejects a guest-order request (no user to log for)', async () => {
+  it('takes the answer of a business buyer whose order has no account (no user to log for)', async () => {
     queryOne.mockResolvedValue({ id: 'v1', status: 'awaiting_payment', user_id: null, order_number: 'ORD-9' })
     expect((await post()).status).toBe(200)
     expect(logActivity).not.toHaveBeenCalled()

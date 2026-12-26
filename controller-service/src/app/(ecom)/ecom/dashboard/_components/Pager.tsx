@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from 'react'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { motion, useReducedMotion } from 'motion/react'
 import { useListLinkBusy } from '@/components/admin/kit/list-busy'
 import { PAGE_CLS, PAGE_SIZE, pageWindow } from './Pagination'
@@ -22,7 +23,7 @@ export default function Pager({ page, onPage, total, pageSize = 20, hasNext }: {
     <nav className={PAGE_CLS.wrap} aria-label={t('console.pager.label')}>
       <span key={page} className={`${PAGE_CLS.info} animate-fade-in motion-reduce:animate-none`}>
         {total != null
-          ? t('console.pager.range', { from: (page - 1) * pageSize + 1, to: Math.min(page * pageSize, total), total: total.toLocaleString('en-IN') })
+          ? t('console.pager.range', { from: (page - 1) * pageSize + 1, to: Math.min(page * pageSize, total), total: formatNumber(total) })
           : t('console.pager.page', { page })}
       </span>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -62,7 +63,7 @@ export function PageLinks({ page, total, pageSize = PAGE_SIZE, base, params = {}
   const first = (page - 1) * pageSize + 1
   return (
     <nav className={PAGE_CLS.wrap} aria-label={t('console.pager.label')}>
-      <span className={PAGE_CLS.info}>{t('console.pager.range', { from: first, to: Math.min(page * pageSize, total), total: total.toLocaleString('en-IN') })}</span>
+      <span className={PAGE_CLS.info}>{t('console.pager.range', { from: first, to: Math.min(page * pageSize, total), total: formatNumber(total) })}</span>
       <div className="flex flex-wrap items-center gap-1.5">
         <Link href={href(page - 1)} onClick={onList} aria-label={t('console.pager.previous')} className={page <= 1 ? PAGE_CLS.disabled : PAGE_CLS.btn}><ChevronLeft className="w-4 h-4" /></Link>
         {pageWindow(page, pages).map((p, i) =>

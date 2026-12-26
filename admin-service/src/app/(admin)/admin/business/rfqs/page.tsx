@@ -106,7 +106,7 @@ async function BusinessRFQsShell({ searchParams }: { searchParams: Promise<SP> }
     <PageBody>
       <PageHeader title={t('business.rfqs.title')} description={t('business.rfqs.description')} />
 
-      <TabActionsHost>
+      <TabActionsHost keepLine={showList}>
       <div data-tour="businessRfqs.tabs">
       <TabLinks
         tabs={[

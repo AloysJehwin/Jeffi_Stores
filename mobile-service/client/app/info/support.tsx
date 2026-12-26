@@ -32,13 +32,6 @@ const LEGAL_LINKS = [
   { id: 'grievance', href: '/legal/grievance-redressal' },
 ]
 
-// i18n-keys: mobile.support.hours.*
-const HOURS = [
-  { day: 'weekdays', time: 'weekdayTime', closed: false },
-  { day: 'saturday', time: 'saturdayTime', closed: false },
-  { day: 'sunday', time: 'closed', closed: true },
-]
-
 function LinkCard({ title, links }: { title: string; links: Array<{ label: string; href: string }> }) {
   const router = useRouter()
   return (
@@ -88,18 +81,22 @@ export default function SupportScreen() {
       <View className="mb-8 gap-6">
         <ListGroup title={tr('contact')}>
           <ListRow icon={Mail} title={identity.email} subtitle={tr('email')} chevron={false} onPress={() => Linking.openURL(`mailto:${identity.email}`)} />
-          <ListRow icon={MapPin} title={tr('address')} subtitle="Sanjay Gandhi Chowk, Station Road, Raipur, CG 490092" />
-          <View className="px-4 py-3">
-            <Caption className="mb-1.5">{tr('hoursTitle')}</Caption>
-            <View className="gap-1">
-              {HOURS.map(h => (
-                <View key={h.day} className="flex-row justify-between">
-                  <Text className="text-[13px] text-foreground-secondary">{tr(`hours.${h.day}`)}</Text>
-                  <Text className={h.closed ? 'text-[13px] font-medium text-red-600 dark:text-red-400' : 'text-[13px] font-medium text-foreground'}>{tr(`hours.${h.time}`)}</Text>
-                </View>
-              ))}
+          {!!identity.address && <ListRow icon={MapPin} title={tr('address')} subtitle={identity.address} />}
+          {!!identity.hours?.length && (
+            <View className="px-4 py-3">
+              <Caption className="mb-1.5">{tr('hoursTitle')}</Caption>
+              <View className="gap-1">
+                {identity.hours.map(h => (
+                  <View key={h.label} className="flex-row justify-between gap-3">
+                    <Text className="text-[13px] text-foreground-secondary">{h.label}</Text>
+                    {!!h.value && (
+                      <Text className={/^closed$/i.test(h.value) ? 'text-[13px] font-medium text-red-600 dark:text-red-400' : 'text-[13px] font-medium text-foreground'}>{h.value}</Text>
+                    )}
+                  </View>
+                ))}
+              </View>
             </View>
-          </View>
+          )}
         </ListGroup>
 
         <LinkCard title={tr('quickLinks')} links={QUICK_LINKS.map(l => ({ label: tr(`links.${l.id}`), href: l.href }))} />

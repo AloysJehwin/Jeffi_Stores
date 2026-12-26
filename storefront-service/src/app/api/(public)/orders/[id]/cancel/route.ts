@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
+import { fromPortal } from '@/lib/orders/order-owner'
 import { cancelOrder } from '@/lib/orders/orders'
 import { getTranslations } from 'next-intl/server'
 import { orderErrorText } from '../../_lib/order-error-text'
@@ -22,6 +23,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       reason: autoCancelUnpaid ? 'auto_cancel_unpaid' : 'user_request',
       restoreToCart,
       expectedUserId: authUser.userId,
+      portal: fromPortal(authUser, request),
     })
 
     if (!result.success) {

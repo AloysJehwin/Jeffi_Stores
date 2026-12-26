@@ -47,5 +47,8 @@
     "poweredBy": "Jeffi Commerce ने बनवलेले · तुमचे स्टोअर तयार करा",
     "accessibility": "सुलभता"
   },
-  "skipToContent": "मजकुराकडे जा"
+  "skipToContent": "मजकुराकडे जा",
+  "meta": {
+    "description": "{name} वर ऑनलाइन खरेदी करा."
+  }
 }

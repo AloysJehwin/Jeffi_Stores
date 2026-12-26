@@ -2,11 +2,15 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
-import { isInterState, round2 } from '../../lib/gst'
+import { TYPED_ORDER_ACCOUNT } from '@jeffi/api-contracts'
+import { isInterStateSupply, orderAddressJoinSql, taxOrderRows, typedCountry, writeOrderAddress, writeOrderBilling } from '@jeffi/gst'
+import { roundStoreMoney } from '../../lib/doc-region'
+import { ORDER_EXTRAS, orderTotal } from '../../lib/order-total'
 import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
 import { parseBody } from '../../lib/validate'
-import { draftInvoiceSchema, priceInvoiceLines } from '../../lib/invoice-line-items'
+import { billingOf, customerOf, draftInvoiceSchema, priceInvoiceLines } from '../../lib/invoice-line-items'
 import { canDiscard, closeLock, draftLockResponse, epochFrom, withDraftWrite } from '../../lib/draft-locks'
+import { getStoreRegion } from '../../lib/store-region'
 
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -20,7 +24,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const order = await queryOne<any>(
       `SELECT o.*, a.address_line1, a.address_line2, a.city, a.state, a.postal_code
        FROM orders o
-       LEFT JOIN addresses a ON a.id = o.shipping_address_id
+       ${orderAddressJoinSql('a', 'o')}
        WHERE o.id = $1 AND o.status = 'draft'`,
       [id]
     )
@@ -35,7 +39,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       LEFT JOIN product_variants pv ON pv.id = oi.variant_id
       LEFT JOIN products p ON p.id = oi.product_id AND oi.variant_id IS NULL AND oi.sub_variant_id IS NULL
       WHERE oi.order_id = $1
-      ORDER BY oi.created_at ASC
+      ORDER BY oi.created_at, oi.id
     `,
       [id]
     )
@@ -54,7 +58,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!hasScope(admin.role, admin.scopes, 'invoices:write'))
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
-    const order = await queryOne<any>(`SELECT id, status FROM orders WHERE id = $1`, [id])
+    const order = await queryOne<any>(`SELECT id, status, currency, ${ORDER_EXTRAS} FROM orders WHERE id = $1`, [id])
     if (!order) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
     if (order.status !== 'draft')
       return NextResponse.json({ error: 'Only drafts can be updated this way' }, { status: 400 })
@@ -64,62 +68,66 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const {
       customerName,
       customerPhone,
-      customerEmail,
       addressLine1,
       addressLine2,
       city,
       state,
       postalCode,
       buyerGstin,
+      billTo,
       paymentMode,
       notes,
       items,
     } = parsed.data
+    const buyer = customerOf(parsed.data)
 
     const sellerStateCode = (await getBusinessValues()).businessStateCode
-    const orderIsIgst = buyerGstin ? isInterState(state || '', sellerStateCode) : false
     const { gstEnabled } = await getFeatureFlags()
-    // Same pricing as create: keeps the selling unit / factor / discount on save.
-    const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst })
+    const region = await getStoreRegion()
+    const orderIsIgst = isInterStateSupply({ shipTo: state, billTo: billTo && region.isIndia ? { gstin: buyerGstin } : null, store: sellerStateCode })
+    // Same pricing as create: keeps the selling unit / factor / discount on save, in the draft's own currency.
+    const priced = priceInvoiceLines(items, { gstEnabled, orderIsIgst, taxRegime: region.taxRegime, currency: order.currency })
     const processedItems = priced.lines
-    const { subtotal, taxAmount, totalAmount, totalTaxable, totalCgst, totalSgst, totalIgst } = priced
+    const { subtotal, taxAmount, totalTaxable, totalCgst, totalSgst, totalIgst } = priced
+    // The draft of an amendment holds its order's discounts, delivery and services too.
+    const totalAmount = orderTotal(subtotal, order, order.currency)
 
     await withDraftWrite(admin, 'invoice', id, async client => {
+      await client.query(TYPED_ORDER_ACCOUNT, [id, parsed.data.customerId ?? null, buyer.email, buyer.phone])
       await client.query(
         `UPDATE orders SET
           customer_name = $1, customer_phone = $2, customer_email = $3,
           buyer_gstin = $4, is_igst = $5,
           subtotal = $6, tax_amount = $7, taxable_amount = $8,
           cgst_amount = $9, sgst_amount = $10, igst_amount = $11,
-          total_amount = $12, payment_status = $13, notes = $14,
+          total_amount = $12, payment_status = $13, notes = $14, paid_via = $16,
           updated_at = NOW()
         WHERE id = $15`,
         [
-          customerName,
-          customerPhone || null,
-          customerEmail || null,
+          buyer.name,
+          buyer.phone || null,
+          buyer.email || null,
           buyerGstin || null,
           orderIsIgst,
           subtotal,
           taxAmount,
-          round2(totalTaxable),
-          round2(totalCgst),
-          round2(totalSgst),
-          round2(totalIgst),
+          roundStoreMoney(totalTaxable, order.currency),
+          roundStoreMoney(totalCgst, order.currency),
+          roundStoreMoney(totalSgst, order.currency),
+          roundStoreMoney(totalIgst, order.currency),
           totalAmount,
           paymentMode === 'credit' ? 'unpaid' : 'paid',
           notes || null,
           id,
+          paymentMode === 'credit' ? null : paymentMode,
         ]
       )
 
-      await client.query(
-        `UPDATE addresses SET
-          full_name = $1, address_line1 = $2, address_line2 = $3,
-          city = $4, state = $5, postal_code = $6
-        WHERE id = (SELECT shipping_address_id FROM orders WHERE id = $7)`,
-        [customerName, addressLine1 || '', addressLine2 || null, city || '', state || '', postalCode || '', id]
-      )
+      await writeOrderAddress(client, id, {
+        name: customerName, line1: addressLine1, line2: addressLine2, city, state, postalCode, phone: customerPhone || '',
+        country: typedCountry(region, parsed.data.country),
+      })
+      if (billTo !== undefined) await writeOrderBilling(client, id, billTo ? billingOf(billTo, region) : null)
 
       await client.query(`DELETE FROM order_items WHERE order_id = $1`, [id])
 
@@ -160,6 +168,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           ]
         )
       }
+      await taxOrderRows(client, id, region, true)
     }, { epoch: epochFrom(request) })
 
     return NextResponse.json({ success: true })

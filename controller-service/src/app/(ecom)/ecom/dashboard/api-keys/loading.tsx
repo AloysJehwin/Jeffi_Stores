@@ -5,7 +5,7 @@ export default function Loading() {
   const t = useTranslations('controller.ecom')
   return (
     <ConsoleLoading eyebrow={t('apiKeys.eyebrow')} title={t('apiKeys.title')} description={t('apiKeys.description')}>
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <CardLoading title={t('apiKeys.createTitle')}>
           <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-4 items-end">
             <FieldLoading label={t('apiKeys.name')} />
@@ -15,7 +15,7 @@ export default function Loading() {
             {Array.from({ length: 5 }).map((_, i) => <Sk key={i} className="h-8 w-28 rounded-full" />)}
           </div>
         </CardLoading>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 max-md:gap-4 sm:grid-cols-3">
           {[0, 1, 2].map(i => <Sk key={i} className="h-24 w-full rounded-2xl" />)}
         </div>
         <CardLoading title={t('apiKeys.keys')}>

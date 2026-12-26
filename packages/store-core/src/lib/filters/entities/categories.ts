@@ -1,6 +1,6 @@
 import type { FieldKeys, FieldSql, FilterEntity } from '@jeffi/list-filters'
 import { CATEGORY_ALIASES, CATEGORY_FIELDS } from '../fields/categories'
-import { col, containsSearch, ist, nullableTs, yesNo } from './shared'
+import { col, containsSearch, localTime, nullableTs, yesNo } from './shared'
 
 type CategoryKey = FieldKeys<typeof CATEGORY_FIELDS>
 
@@ -52,7 +52,7 @@ export const CATEGORIES_ENTITY: FilterEntity<CategoryKey> = {
       col('return_days', 'Return window (days)', 'c.return_window_days'),
       col('replacements', 'Replacements allowed', yesNo('COALESCE(c.replacement_allowed, false)')),
       col('replacement_days', 'Replacement window (days)', 'c.replacement_window_days'),
-      col('created', 'Created', ist('c.created_at')),
+      col('created', 'Created', localTime('c.created_at')),
     ],
     keyset: [nullableTs('c.created_at'), 'c.id'],
   },

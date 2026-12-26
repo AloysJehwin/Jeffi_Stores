@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   withLinkSlugs: vi.fn(async (_e: string, rows: unknown[], ..._a: unknown[]) => rows),
 }))
 vi.mock('@/lib/shared/db', () => ({ queryMany: h.queryMany, queryOne: vi.fn() }))
+vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: async () => ({ gstEnabled: true }) }))
 vi.mock('@/lib/catalog/product-cards', () => ({ getProductCards: h.getProductCards }))
 vi.mock('@/lib/catalog/product-offers', () => ({ listActiveOffers: h.listActiveOffers }))
 vi.mock('@/lib/i18n/content/overlay', () => ({

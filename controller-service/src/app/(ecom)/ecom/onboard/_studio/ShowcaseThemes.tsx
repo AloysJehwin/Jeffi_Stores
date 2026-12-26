@@ -40,7 +40,7 @@ export default function ShowcaseThemes({ name, view, onApplied }: { name: string
             ? t.rich('studio.themes.pageWears', { theme: themeName(wearing.style, wearing.palette), b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })
             : t.rich('studio.themes.offer', { b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
         </p>
-        <button type="button" onClick={() => setOpen(true)} className={`${secondaryBtn} px-4 py-2 max-sm:w-full`}>
+        <button type="button" onClick={() => setOpen(true)} className={`${secondaryBtn} px-4 py-2 max-md:min-h-control max-sm:w-full`}>
           {wearing ? t('studio.themes.change') : t('studio.themes.browse')}
         </button>
       </div>

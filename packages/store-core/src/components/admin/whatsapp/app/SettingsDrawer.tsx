@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { ArrowLeft, Loader2, RefreshCw } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { formatDate, formatNumber, ltrText } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Badge, btnGhost, btnPrimary, inputCls, useActionToast, type Tone } from '@/components/admin/kit'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -14,6 +15,7 @@ import { metaWord, type T } from './BusinessHeader'
 import { BusinessProfileBlock, CatalogBlock } from './BusinessSections'
 import { useWaApp } from './context'
 import QuickRepliesManager from './QuickRepliesManager'
+import Ltr from '@/components/ui/Ltr'
 
 const TIME_SLOTS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
 const timeOptions = (v: string) => (v && !TIME_SLOTS.includes(v) ? [...TIME_SLOTS, v].sort() : TIME_SLOTS).map(t => ({ value: t, label: t }))
@@ -28,13 +30,13 @@ const syncText = (t: T, v: string | null, sending: string) => {
   const reason = v.slice(7).trim()
   return reason ? t('waApp.settings.sync.failed', { reason }) : t('waApp.settings.sync.failedUnknown')
 }
-const fmtDate = (iso: string, locale: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+const fmtDate = (iso: string, locale: string, timeZone?: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' }, timeZone)
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3 py-1.5 text-sm">
       <span className="text-foreground-muted">{label}</span>
-      <span className="min-w-0 break-words text-right text-foreground">{children}</span>
+      <span className="min-w-0 break-words text-end text-foreground">{children}</span>
     </div>
   )
 }
@@ -58,6 +60,7 @@ export default function SettingsDrawer({ onClose }: { onClose: () => void }) {
   const c = connection.connected
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState<null | 'disconnect' | 'templates' | 'profile'>(null)
 
@@ -74,7 +77,7 @@ export default function SettingsDrawer({ onClose }: { onClose: () => void }) {
   return (
     <div role="region" aria-label={t('waApp.header.settings')} className="flex h-full min-h-0 flex-col bg-surface">
       <div className="flex items-center gap-2 border-b border-border-default bg-surface-secondary px-2 py-2.5">
-        <button type="button" onClick={onClose} aria-label={t('waApp.settings.close')} className="flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
+        <button type="button" onClick={onClose} aria-label={t('waApp.settings.close')} className="flex h-9 max-md:h-control w-9 max-md:w-control items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
           <ArrowLeft className="h-5 w-5" />
         </button>
         <h2 className="text-base font-semibold text-foreground">{t('waApp.settings.title')}</h2>
@@ -83,12 +86,12 @@ export default function SettingsDrawer({ onClose }: { onClose: () => void }) {
         {c && (
           <Block title={t('waApp.settings.linkedNumber')} hint={t('waApp.settings.linkedNumberHint')}>
             <div>
-              <Row label={t('waApp.settings.number')}>{c.number}</Row>
+              <Row label={t('waApp.settings.number')}><Ltr>{c.number}</Ltr></Row>
               <Row label={t('waApp.settings.verifiedName')}>{c.verifiedName ?? '-'}</Row>
               <Row label={t('waApp.settings.quality')}>{c.quality ? <Badge tone={qualityTone(c.quality)}>{metaWord(t, 'quality', c.quality)}</Badge> : '-'}</Row>
               <Row label={t('waApp.settings.status')}>{c.status ? metaWord(t, 'numberStatus', c.status) : '-'}</Row>
               <Row label={t('waApp.settings.mode')}>{c.mode === 'coexistence' ? t('waApp.settings.modeCoexistence') : t('waApp.settings.modeCloud')}</Row>
-              <Row label={t('waApp.settings.linkedOn')}>{fmtDate(c.connectedAt, locale)}</Row>
+              <Row label={t('waApp.settings.linkedOn')}>{fmtDate(c.connectedAt, locale, timeZone)}</Row>
               {c.mode === 'coexistence' && (
                 <>
                   <Row label={t('waApp.settings.contacts')}>{syncText(t, c.sync.contacts, t('waApp.settings.sync.sendingContacts'))}</Row>
@@ -108,7 +111,7 @@ export default function SettingsDrawer({ onClose }: { onClose: () => void }) {
             </div>
             {confirming && (
               <div className="mt-3 rounded-lg border border-red-500/40 bg-red-500/5 px-3 py-3 text-sm">
-                <p className="text-foreground">{t('waApp.settings.disconnectConfirm', { number: c.number })}</p>
+                <p className="text-foreground">{t('waApp.settings.disconnectConfirm', { number: ltrText(c.number, locale) })}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" className="inline-flex h-control items-center rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50 whitespace-nowrap" disabled={!!busy} onClick={() => run('disconnect')}>
                     {busy === 'disconnect' ? t('waApp.settings.disconnecting') : t('waApp.settings.yesDisconnect')}
@@ -217,7 +220,7 @@ function AiSettings({ settings, owner, onSaved }: { settings: InboxSettings; own
                     aria-pressed={hours.days.includes(d)}
                     disabled={!owner}
                     onClick={() => toggleDay(d)}
-                    className={`h-8 min-w-12 rounded-full border px-3 text-xs font-medium disabled:opacity-60 ${hours.days.includes(d) ? 'border-primary-500 bg-primary-500/10 text-foreground' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
+                    className={`h-control min-w-12 rounded-full border px-3 text-xs font-medium disabled:opacity-60 ${hours.days.includes(d) ? 'border-primary-500 bg-primary-500/10 text-foreground' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
                   >
                     {t(`waApp.days.${day}`)}
                   </button>

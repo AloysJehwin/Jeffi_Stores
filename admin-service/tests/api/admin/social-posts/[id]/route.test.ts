@@ -18,7 +18,7 @@ const deny = (status: number) => NextResponse.json({ error: 'no' }, { status })
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1' } as any)
+  vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1', role: 'admin', scopes: ['social:write'] } as any)
   vi.mocked(resolveTenantId).mockResolvedValue('t1')
 })
 
@@ -42,7 +42,15 @@ describe('PATCH /api/admin/social-posts/[id]', () => {
     vi.mocked(editPost).mockResolvedValue({ id: 'p1', caption: 'new' } as any)
     const res = await PATCH(req('PATCH'), ctx)
     expect(await res.json()).toEqual({ post: { id: 'p1', caption: 'new' } })
-    expect(editPost).toHaveBeenCalledWith('t1', 'p1', expect.objectContaining({ caption: 'new' }))
+    expect(editPost).toHaveBeenCalledWith('t1', 'p1', expect.objectContaining({ caption: 'new' }), { mayApprove: false })
+  })
+
+  it('tells the edit whether the editor may approve', async () => {
+    vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1', role: 'super_admin', scopes: ['social:write', 'social:approve'] } as any)
+    vi.mocked(readJson).mockResolvedValue({ caption: 'new' })
+    vi.mocked(editPost).mockResolvedValue({ id: 'p1', caption: 'new' } as any)
+    await PATCH(req('PATCH'), ctx)
+    expect(editPost).toHaveBeenCalledWith('t1', 'p1', expect.objectContaining({ caption: 'new' }), { mayApprove: true })
   })
 
   it('returns 409 when the post is no longer editable', async () => {

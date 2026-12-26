@@ -4,7 +4,7 @@ import { SOLD_LINES, num } from './catalog'
 // Product offers (home-page slider offers in product_offers). Revenue with an offer = sales of
 // its products while it ran; an order line under two offers counts once in the total.
 // Razorpay bank offers live in Razorpay, not the DB, and are not measured here.
-// Params: $1/$2 current IST days, $3/$4 previous.
+// Params: $1/$2 current days on the store clock, $3/$4 previous.
 
 const RUNNING = (o: string, t: string) =>
   `${o}.is_active AND (${o}.starts_at IS NULL OR ${o}.starts_at <= ${t}) AND (${o}.ends_at IS NULL OR ${o}.ends_at > ${t})`

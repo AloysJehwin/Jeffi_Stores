@@ -11,6 +11,8 @@ import SheetOwnCredentials from './SheetOwnCredentials'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
 import JobDetail from './JobDetail'
 import { ACTIVE, JobBadge, duration, sheetUrl, type GsheetStatus } from './shared'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import Ltr from '@/components/ui/Ltr'
 
 export function connectHref(sheet?: string) {
   const s = sheet?.trim()
@@ -38,6 +40,7 @@ export async function runSheetSync(sheet: string | undefined, dropped: string) {
 }
 
 export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; reload: () => Promise<void> }) {
+  const region = useStoreConfig().region
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const canWrite = useCanWrite('products')
@@ -145,7 +148,7 @@ export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; rel
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
             <Field label={t('dataSource.sheet.account')} value={gsheet.account || (state === 'not_connected' ? '-' : t('dataSource.sheet.noEmail'))} />
             {gsheet.connectedVia && <Field label={t('dataSource.sheet.method')} value={via} />}
-            <Field label={t('dataSource.sheet.connected')} value={gsheet.connectedAt ? when(gsheet.connectedAt) : '-'} />
+            <Field label={t('dataSource.sheet.connected')} value={gsheet.connectedAt ? when(gsheet.connectedAt, region) : '-'} />
             <Field
               label={t('dataSource.sheet.sheet')}
               value={
@@ -166,7 +169,7 @@ export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; rel
           {last ? (
             <div className="space-y-3">
               <p className="text-xs text-foreground-muted">
-                {took ? t('dataSource.sheet.startedTook', { date: when(last.createdAt), duration: took }) : t('dataSource.sheet.started', { date: when(last.createdAt) })}
+                {took ? t('dataSource.sheet.startedTook', { date: when(last.createdAt, region), duration: took }) : t('dataSource.sheet.started', { date: when(last.createdAt, region) })}
               </p>
               <JobDetail key={`${last.id}:${last.status}`} id={last.id} />
             </div>
@@ -183,7 +186,7 @@ export default function SheetTab({ gsheet, reload }: { gsheet: GsheetStatus; rel
                 <li key={p.productId} className="flex items-center gap-2 px-3 py-2 text-sm">
                   {canWrite && <input type="checkbox" aria-label={t('dataSource.sheet.select', { name: p.name })} checked={chosen.has(p.productId)} onChange={() => toggle(p.productId)} />}
                   <span className="text-foreground truncate">{p.name}</span>
-                  <span className="ml-auto max-w-[45%] shrink-0 truncate font-mono text-xs text-foreground-muted" title={p.sku ?? undefined}>{p.sku}</span>
+                  <span className="ms-auto max-w-[45%] shrink-0 truncate font-mono text-xs text-foreground-muted" title={p.sku ?? undefined}><Ltr>{p.sku}</Ltr></span>
                 </li>
               ))}
             </ul>

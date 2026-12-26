@@ -6,8 +6,13 @@ const gst = vi.hoisted(() => ({
   getNextInvoiceSequence: vi.fn(async () => 42),
 }))
 vi.mock('@/lib/catalog/gst', () => gst)
+const region = vi.hoisted(() => ({
+  getStoreRegion: vi.fn(async () => ({ country: 'IN', currency: 'INR', timeZone: 'Asia/Kolkata', taxRegime: 'in_gst', fyStartMonth: 4, isIndia: true })),
+}))
+vi.mock('@/lib/region/store-region-server', () => region)
 
 import { issueOrderInvoice } from '@/lib/orders/issue-invoice'
+import { defaultsForCountry, type StoreRegion } from '@/lib/region/store-region'
 
 function client(prefixRow?: { value: string } | undefined) {
   return { query: vi.fn(async () => ({ rows: prefixRow ? [prefixRow] : [] })) } as any
@@ -39,6 +44,22 @@ describe('issueOrderInvoice', () => {
     const r = await issueOrderInvoice(c, 'order-2', new Date('2026-05-01T00:00:00.000Z'))
     expect(r.invoiceNumber).toBe('JS/2026-27/42')
     expect(gst.generateInvoiceNumber).toHaveBeenCalledWith('JS', '2026-27', 42)
+  })
+
+  it("numbers a German store's invoice in its own year, as document-service does; India keeps the April series", async () => {
+    const at = new Date('2027-02-10T12:00:00.000Z')
+    const DE: StoreRegion = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const de = await issueOrderInvoice(client({ value: 'ACME' }), 'order-4', at, DE)
+    expect(de).toMatchObject({ financialYear: '2027', invoiceNumber: 'ACME/2027/42' })
+    expect(gst.getFinancialYear).not.toHaveBeenCalled()
+
+    // No region given: the store's is read.
+    region.getStoreRegion.mockResolvedValueOnce(DE as any)
+    expect((await issueOrderInvoice(client({ value: 'ACME' }), 'order-5', at)).financialYear).toBe('2027')
+
+    const india = await issueOrderInvoice(client({ value: 'ACME' }), 'order-6', at)
+    expect(india.financialYear).toBe('2026-27')
+    expect(gst.getFinancialYear).toHaveBeenCalledWith(at)
   })
 
   it('defaults the issue date to now', async () => {

@@ -20,6 +20,11 @@ vi.mock('@/components/admin/kit/draft-lock', () => ({
   LockedFieldset: ({ children }: any) => <div>{children}</div>,
 }))
 vi.mock('@/lib/client/draft-lock-client', () => ({ assertDraftResponse: vi.fn(async () => {}), lockHeaders: () => ({}) }))
+let region: any
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import NewScenarioClient from '@admin/app/(admin)/admin/campaigns/scenarios/new/NewScenarioClient'
 
@@ -30,7 +35,7 @@ const generated = {
   validation: { ok: true, tablesReferenced: ['users'] }, productValidation: { ok: true },
   name: 'One-time buyers', kind: 'one_time', description: 'Bought once',
 }
-const dry = { count: 1234, sample: ['u1', 'u2'], productCount: 3, productSample: [{ name: 'Drill', price: 1999.4, image_url: null }], elapsedMs: 42 }
+const dry = { count: 1234, sample: ['u1', 'u2'], productCount: 3, productSample: [{ name: 'Drill', price: 1999.4, image_url: null }, { name: 'Mug', price: 100, price_varies: true, image_url: null }, { name: 'Nails', price: 236, pack: 'box', image_url: null }], elapsedMs: 42 }
 
 function routes(over: Record<string, any> = {}) {
   fetchMock.mockImplementation(async (url: string, init?: any) => {
@@ -55,6 +60,7 @@ describe('NewScenarioClient', () => {
   beforeEach(() => {
     for (const m of [push, replace, showToast, confirm, flush, trigger]) m.mockReset()
     flush.mockResolvedValue(undefined)
+    region = undefined
     fetchMock.mockReset()
     routes()
     vi.stubGlobal('fetch', fetchMock)
@@ -109,7 +115,7 @@ describe('NewScenarioClient', () => {
     expect(screen.getByText('(42ms)')).toBeInTheDocument()
     expect(screen.getByText('u1')).toBeInTheDocument()
     expect(screen.getByText('Drill')).toBeInTheDocument()
-    expect(screen.getByText('₹1,999')).toBeInTheDocument()
+    for (const price of ['₹1,999', 'From ₹100', '₹236 / box']) expect(screen.getByText(price)).toBeInTheDocument()
     fireEvent.change(screen.getByPlaceholderText('e.g. One-time buyers'), { target: { value: 'Big Spenders!' } })
     fireEvent.change(screen.getByPlaceholderText('big_spenders'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save scenario (paused)' }))
@@ -220,6 +226,17 @@ describe('NewScenarioClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fill filters' }))
     expect(await screen.findByText('Phone', { selector: 'span' })).toBeInTheDocument()
     expect(JSON.parse(fetchMock.mock.calls.find(c => String(c[0]).endsWith('/generate-filters'))![1].body)).toEqual({ prompt: 'verified phones' })
+  })
+
+  it('words amounts in the currency of a store abroad and shows what the AI left out', async () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    routes({ 'POST /api/admin/campaigns/scenarios/generate-filters': json(true, { spec: { groups: [{ match: 'all', conditions: [{ field: 'total_spent', num: { op: 'gte', n: 200 } }] }] }, note: 'Bavaria was left out.' }) })
+    render(asAdmin(<NewScenarioClient />))
+    fireEvent.change(screen.getByPlaceholderText(/Customers who spent over/), { target: { value: 'Bavaria, over 200 euros' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Fill filters' }))
+    expect(await screen.findByText('Bavaria was left out.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Review query' }))
+    expect(await screen.findByText('Customers who spent at least €200.00.')).toBeInTheDocument()
   })
 
   it('hides the action buttons without write access', () => {

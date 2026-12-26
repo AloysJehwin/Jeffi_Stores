@@ -8,7 +8,8 @@ import { EMPTY_STORE_AI, type StoreAiResult } from './profitability-store-ai'
 
 // Billing → Profitability: the whole platform, or one store (`tenantId`).
 // Income: what stores were billed, as the Overview counts it (REVENUE_ROWS_SQL: subscription charges by line,
-// wallet usage by category net of refunds, order commission), plus wallet top-ups as cash received (not revenue).
+// wallet usage by category net of refunds, site designs paid for, order commission), plus wallet top-ups as cash
+// received (not revenue). A design paid for before its store exists is platform income with no store yet.
 // Spend: what the platform spends, from what it records:
 // - AI providers: ai_usage.cost_inr (the gateway's per-call provider cost) in the flagship database, plus each
 //   own-database store's (profitability-store-ai). A flagship-database call is a store's when its wallet_ref matches that
@@ -718,7 +719,7 @@ export async function loadStoreProfit(pool: Pool, cur: Period, out: Pick<Spend, 
   const billed = await pool.query(
     `WITH r AS (${REVENUE_ROWS_SQL})
      SELECT r.tenant_id::text AS tenant_id, COALESCE(SUM(r.amount), 0)::numeric AS billed
-     FROM r WHERE ${inIst('r.at', 1, 2)} GROUP BY 1`,
+     FROM r WHERE r.tenant_id IS NOT NULL AND ${inIst('r.at', 1, 2)} GROUP BY 1`,
     [cur.from, cur.to]
   )
   const byTenant = new Map<string, number>(billed.rows.map(r => [String(r.tenant_id), num(r.billed)]))

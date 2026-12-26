@@ -1,5 +1,14 @@
+import { orderAddressSql } from '@jeffi/gst'
+import { DEFAULT_LOCALE, createFormatters, currencyDigits } from '@jeffi/i18n'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { productLabel } from '@/lib/catalog/product-label'
+import { ORDER_CHANGE, moneyBack } from '@/lib/finance/money-back'
 import { orderUrl } from '@/lib/shared/customer-links'
+import { getStoreLocales } from '@/lib/i18n/store-locales'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { parcelCarrier, parcelNumber, trackingPage } from '@/lib/shipping/parcel'
+import { countryLine, localityLine } from '@/lib/site/address-lines'
 import { resolveTemplateVariables } from '@/lib/templates/variables'
 import { findTokenKeys } from '@/lib/templates/variables-shared'
 import { listPageTemplates } from '@/lib/messaging/library'
@@ -31,7 +40,15 @@ type OrderRow = {
   address: Record<string, string | null> | null
   payment_link_url: string | null
   payment_link_status: string | null
-  refund: string | null
+  /** The order's last refund request, rejected ones left out: its status and what its lines ask for. */
+  return_status: string | null
+  return_asked: string | null
+  return_id: string | null
+  return_at: string | null
+  original_order_id: string | null
+  currency: string | null
+  /** What went back (order changes left out): since the last refund request, else since a replacement was made. */
+  back: string | null
 }
 
 const loadOrder = (id: string) =>
@@ -39,26 +56,68 @@ const loadOrder = (id: string) =>
     `SELECT o.id, o.order_number, o.status, o.payment_status, o.user_id::text, o.created_at, o.total_amount,
             o.customer_name, o.customer_email, u.email AS u_email, u.first_name AS u_first, u.last_name AS u_last,
             o.tracking_url, o.awb_number, o.tracking_number, o.delhivery_shipment_id::text, o.courier_name, o.shipping_provider,
-            COALESCE(o.courier_edd, o.estimated_delivery_date)::text AS edd, o.shipping_address_snapshot AS address,
-            o.payment_link_url, o.payment_link_status,
-            (SELECT SUM(ri.refund_amount) FROM return_request_items ri JOIN return_requests rr ON rr.id = ri.return_request_id
-              WHERE rr.order_id = o.id)::text AS refund
+            COALESCE(o.courier_edd, o.estimated_delivery_date)::text AS edd, ${orderAddressSql('o')} AS address,
+            o.payment_link_url, o.payment_link_status, ret.status AS return_status, ret.asked::text AS return_asked,
+            ret.id::text AS return_id, ret.created_at AS return_at, o.original_order_id::text, o.currency,
+            -- A replacement's money sits on the order it replaced.
+            (SELECT SUM(mb.amount) FROM (${moneyBack('COALESCE(o.original_order_id, o.id)')}) mb
+              WHERE mb.purpose NOT IN ${ORDER_CHANGE}
+                AND mb.at >= COALESCE(ret.created_at, CASE WHEN o.original_order_id IS NOT NULL THEN o.created_at END, '-infinity'))::text AS back
        FROM orders o LEFT JOIN users u ON u.id = o.user_id
+       LEFT JOIN LATERAL (
+         SELECT rr.id, rr.status, rr.created_at, (SELECT SUM(ri.refund_amount) FROM return_request_items ri WHERE ri.return_request_id = rr.id) AS asked
+           FROM return_requests rr
+          WHERE rr.order_id = o.id AND rr.type = 'refund' AND rr.status <> 'rejected'
+          ORDER BY rr.created_at DESC LIMIT 1) ret ON true
       WHERE o.id = $1`,
     [id]
   )
 
 const loadItems = (id: string) =>
   queryMany<{ id: string; product_name: string; variant_name: string | null; quantity: number }>(
-    `SELECT id::text, product_name, variant_name, quantity FROM order_items WHERE order_id = $1 ORDER BY created_at`,
+    `SELECT id::text, product_name, variant_name, quantity FROM order_items WHERE order_id = $1 ORDER BY created_at, id`,
     [id]
   )
 
-const inr = (n: string | number | null) =>
-  n == null || n === '' ? '' : Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const day = (d: string | null) =>
-  d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }) : ''
-const itemName = (i: { product_name: string; variant_name: string | null }) => [i.product_name, i.variant_name].filter(Boolean).join(' - ')
+// Amounts are bare numbers at the currency's decimals: the template writes the sign before them in English style
+// (messaging-service render.ts), so they take English digits too. Days are in the store's zone and language.
+// An Indian store reads as before: English, Indian grouping, two decimals.
+async function mailFormats() {
+  const region = await getStoreRegion().catch(() => INDIA_REGION)
+  const language = region.isIndia ? DEFAULT_LOCALE : ((await getStoreLocales().catch(() => null))?.defaultLocale ?? DEFAULT_LOCALE)
+  const formats = { currency: region.currency, timeZone: region.timeZone, country: region.country }
+  const money = createFormatters(DEFAULT_LOCALE, formats)
+  const dates = createFormatters(language, formats)
+  const digits = currencyDigits(region.currency)
+  return {
+    isIndia: region.isIndia,
+    language,
+    amount: (n: string | number | null) =>
+      n == null || n === '' ? '' : money.number(Number(n), { minimumFractionDigits: digits, maximumFractionDigits: digits }),
+    // A delivery date is a calendar day ('2026-05-10'), which formatDate reads the same in every zone.
+    day: (d: string | null) => (d ? dates.date(d, { day: 'numeric', month: 'long', year: 'numeric' }) : ''),
+  }
+}
+/**
+ * The refund a mail names: an open return's, what it gives back after the return charge (after a withdrawal from the whole
+ * order, everything paid less what went back before); a finished one's, what went back for it (nothing, when nothing
+ * did); without a return, what went back on the order, else its total (a cancellation).
+ */
+async function refundNamed(o: OrderRow): Promise<number | string> {
+  const total = Number(o.total_amount)
+  if (o.return_status && o.return_status !== 'completed') {
+    const { wholeWithdrawal } = await import('@/lib/payments/refund')
+    const whole = await wholeWithdrawal(o, { id: o.return_id, created_at: o.return_at }).catch(() => null)
+    if (whole) return whole.amount
+    const { returnChargeFor } = await import('@/lib/orders/return-charge')
+    const charge = await returnChargeFor(o.id).catch(() => 0)
+    const asked = Math.min(o.return_asked == null ? total : Number(o.return_asked), total)
+    return Math.max(0, Math.round((asked - charge) * 100) / 100)
+  }
+  const back = Number(o.back) || 0
+  return back > 0 || o.return_status ? back : o.total_amount
+}
+const itemName = (i: { product_name: string; variant_name: string | null }) => productLabel(i, ' - ')
 
 function recipient(o: OrderRow) {
   const first = o.u_first || o.customer_name?.split(' ')[0] || ''
@@ -134,11 +193,15 @@ export async function orderListMailTemplates(): Promise<OrderMailTemplate[]> {
 export async function orderMailVars(orderId: string, opts: { itemId?: string | null; createPaymentLink?: boolean; usesPaymentLink?: boolean } = {}) {
   const [o, items] = await Promise.all([loadOrder(orderId), loadItems(orderId)])
   if (!o) return null
+  const { amount, day, isIndia, language } = await mailFormats()
   const r = recipient(o)
   const item = opts.itemId ? items.find(i => i.id === opts.itemId) : undefined
   const a = o.address ?? {}
+  const orderPage = await orderUrl(o.id, o.user_id)
   let paymentUrl = o.payment_link_status === 'created' ? o.payment_link_url ?? '' : ''
-  if (opts.usesPaymentLink && opts.createPaymentLink) {
+  // Payment links collect rupees; abroad the order page shows how to pay.
+  if (!isIndia) paymentUrl = o.payment_status === 'paid' ? '' : orderPage
+  else if (opts.usesPaymentLink && opts.createPaymentLink) {
     const { createOrderPaymentLink } = await import('@/lib/payments/payment-link')
     paymentUrl = (await createOrderPaymentLink(orderId, 48, false)).paymentLinkUrl ?? ''
   } else if (opts.usesPaymentLink && !paymentUrl) paymentUrl = '(a payment link is created when you send)'
@@ -147,17 +210,20 @@ export async function orderMailVars(orderId: string, opts: { itemId?: string | n
     extra: {
       order_number: o.order_number ?? '',
       order_date: day(o.created_at),
-      total: inr(o.total_amount),
-      order_url: await orderUrl(o.id, o.user_id),
-      tracking_url: o.tracking_url ?? '',
-      // An own-carrier shipment names its own carrier.
-      courier: o.shipping_provider === 'manual' ? (o.courier_name ?? '') : o.delhivery_shipment_id || o.awb_number ? 'Delhivery' : '',
-      awb: o.awb_number || o.tracking_number || '',
+      total: amount(o.total_amount),
+      order_url: orderPage,
+      tracking_url: trackingPage(o) ?? '',
+      courier: parcelCarrier(o),
+      awb: parcelNumber(o),
       expected_delivery: day(o.edd),
-      refund_amount: inr(o.refund ?? o.total_amount),
+      refund_amount: amount(await refundNamed(o)),
       payment_url: paymentUrl,
       item_name: item ? itemName(item) : '',
-      delivery_address: [a.full_name, a.address_line1, a.address_line2, a.landmark, [a.city, a.state].filter(Boolean).join(', '), a.postal_code]
+      // Abroad the town line follows the address's country, which is named.
+      delivery_address: [
+        a.full_name, a.address_line1, a.address_line2, a.landmark,
+        ...(isIndia || !o.address ? [[a.city, a.state].filter(Boolean).join(', '), a.postal_code] : [localityLine(a), countryLine(a, language)]),
+      ]
         .filter(Boolean)
         .join(', '),
     },

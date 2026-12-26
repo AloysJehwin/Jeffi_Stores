@@ -98,7 +98,7 @@ function CountStepper({
               const clamped = isNaN(v) || v < qtyMin ? qtyMin : Math.min(ceiling, v)
               onChange(clamped, String(clamped))
             }}
-            className="ui-input w-12 min-h-[36px] text-center font-semibold bg-transparent text-foreground focus:outline-none text-base tabular-nums"
+            className="ui-input w-12 min-h-[36px] max-md:min-h-control text-center font-semibold bg-transparent text-foreground focus:outline-none text-base tabular-nums"
           />
           <RoundStep
             label={t('increase')}
@@ -141,7 +141,7 @@ function RoundStep({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="ui-btn w-11 h-11 xl:w-9 xl:h-9 rounded-full border border-border-default bg-surface-secondary text-foreground flex items-center justify-center hover:border-accent-400 transition-all active:scale-90 disabled:opacity-40 disabled:cursor-not-allowed"
+      className="ui-btn w-11 max-md:w-control h-11 max-md:h-control xl:w-9 xl:h-9 rounded-full border border-border-default bg-surface-secondary text-foreground flex items-center justify-center hover:border-accent-400 transition-all active:scale-90 disabled:opacity-40 disabled:cursor-not-allowed"
     >
       {children}
     </button>
@@ -356,8 +356,9 @@ function LengthRuler({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtyS
         )}
       </div>
 
-      {/* tape box */}
+      {/* tape box: a tape measure runs left to right in every language (its scroll maths count from the left) */}
       <div
+        dir="ltr"
         className="relative rounded-xl border border-border-secondary overflow-hidden bg-amber-50 dark:bg-amber-950/20 select-none"
         style={{ height: 80 }}
       >
@@ -392,7 +393,7 @@ function LengthRuler({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtyS
               {/* fill bar */}
               <div
                 ref={fillRef}
-                className="absolute top-0 bottom-0 left-0 bg-primary-100 dark:bg-primary-900/30"
+                className="absolute top-0 bottom-0 start-0 bg-primary-100 dark:bg-primary-900/30"
                 style={{ width: (quantity - qtyMin) * pxPerUnit }}
               />
               {/* ticks */}
@@ -466,7 +467,8 @@ function LengthRuler({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtyS
           onPointerLeave={stopLongPress}
           onPointerCancel={stopLongPress}
           disabled={quantity <= qtyMin}
-          className="absolute left-0 inset-y-0 z-20 w-11 flex items-center justify-center bg-amber-100/80 dark:bg-amber-900/40 hover:bg-amber-200/90 dark:hover:bg-amber-800/60 active:bg-amber-300/90 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-amber-900 dark:text-amber-200 text-xl font-bold"
+          aria-label={t('decrease')}
+          className="absolute start-0 inset-y-0 z-20 w-11 flex items-center justify-center bg-amber-100/80 dark:bg-amber-900/40 hover:bg-amber-200/90 dark:hover:bg-amber-800/60 active:bg-amber-300/90 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-amber-900 dark:text-amber-200 text-xl font-bold"
           style={{ backdropFilter: 'blur(2px)', touchAction: 'none' }}
         >
           ‹
@@ -483,7 +485,8 @@ function LengthRuler({ quantity, unitLabel, effectiveStock, qtyMin, qtyMax, qtyS
           onPointerLeave={stopLongPress}
           onPointerCancel={stopLongPress}
           disabled={quantity >= max}
-          className="absolute right-0 inset-y-0 z-20 w-11 flex items-center justify-center bg-amber-100/80 dark:bg-amber-900/40 hover:bg-amber-200/90 dark:hover:bg-amber-800/60 active:bg-amber-300/90 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-amber-900 dark:text-amber-200 text-xl font-bold"
+          aria-label={t('increase')}
+          className="absolute end-0 inset-y-0 z-20 w-11 flex items-center justify-center bg-amber-100/80 dark:bg-amber-900/40 hover:bg-amber-200/90 dark:hover:bg-amber-800/60 active:bg-amber-300/90 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-amber-900 dark:text-amber-200 text-xl font-bold"
           style={{ backdropFilter: 'blur(2px)', touchAction: 'none' }}
         >
           ›
@@ -544,7 +547,7 @@ function SliderInput({
               clamped = Math.max(qtyMin, Math.min(ceiling, parseFloat(clamped.toFixed(6))))
               onChange(clamped, fmtQty(clamped))
             }}
-            className="ui-input w-16 min-h-[36px] text-center font-semibold bg-transparent text-foreground focus:outline-none text-base tabular-nums"
+            className="ui-input w-16 min-h-[36px] max-md:min-h-control text-center font-semibold bg-transparent text-foreground focus:outline-none text-base tabular-nums"
           />
           <RoundStep label={t('increase')} disabled={quantity >= ceiling} onClick={inc}>
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -585,6 +588,7 @@ function DimStepper({
   max: number
   onChange: (v: number) => void
 }) {
+  const t = useTranslations('ui.quantity')
   const [raw, setRaw] = useState(fmtQty(value))
 
   useEffect(() => {
@@ -610,12 +614,13 @@ function DimStepper({
   return (
     <div className="space-y-1">
       <label className="text-xs text-foreground-muted">{label}</label>
-      <div className="ui-input flex items-center border border-border-secondary rounded-lg overflow-hidden bg-surface">
+      <div className="ui-input flex items-center max-md:h-control border border-border-secondary rounded-lg overflow-hidden bg-surface">
         <button
           type="button"
           onClick={() => onChange(snap(value - step))}
           disabled={value <= min}
-          className="min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-elevated disabled:opacity-30 text-lg select-none"
+          aria-label={t('decrease')}
+          className="min-w-[44px] min-h-[44px] max-md:min-h-0 max-md:h-full flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-elevated disabled:opacity-30 text-lg select-none"
         >
           −
         </button>
@@ -628,13 +633,14 @@ function DimStepper({
           onKeyDown={e => {
             if (e.key === 'Enter') commit((e.target as HTMLInputElement).value)
           }}
-          className="ui-input flex-1 text-center font-semibold text-foreground bg-transparent text-base min-h-[44px] focus:outline-none min-w-0"
+          className="ui-input flex-1 text-center font-semibold text-foreground bg-transparent text-base min-h-[44px] max-md:min-h-control max-md:min-h-0 max-md:h-full focus:outline-none min-w-0"
         />
         <button
           type="button"
           onClick={() => onChange(snap(value + step))}
           disabled={value >= max}
-          className="min-w-[44px] min-h-[44px] flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-elevated disabled:opacity-30 text-lg select-none"
+          aria-label={t('increase')}
+          className="min-w-[44px] min-h-[44px] max-md:min-h-0 max-md:h-full flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-elevated disabled:opacity-30 text-lg select-none"
         >
           +
         </button>

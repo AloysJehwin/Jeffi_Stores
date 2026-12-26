@@ -85,6 +85,18 @@ describe('onRefund', () => {
     expect(applyRouteRefund).toHaveBeenCalled()
   })
 
+  it('books the refund that completes the payment against it too, once per refund id', async () => {
+    vi.mocked(queryOne).mockResolvedValueOnce({ order_id: 'ord', amount: '1000.00' } as any)
+    vi.mocked(query).mockResolvedValue({ rows: [{ order_id: 'ord' }] } as any)
+    await onRefund('refund.processed', { payment_id: 'pay_1', id: 'rfnd_800', amount: 80000 }, { refund_status: 'full', amount_refunded: 100000 }, ctx())
+    const [sql, params] = vi.mocked(query).mock.calls[0]
+    expect(sql).toContain("SET status = 'refunded'")
+    expect(sql).toContain('partial_refunds')
+    expect(params?.[0]).toBe('pay_1')
+    expect(JSON.parse(params?.[1] as string)).toEqual([expect.objectContaining({ id: 'rfnd_800', amount: 800, purpose: 'razorpay_dashboard' })])
+    expect(params?.[2]).toBe(JSON.stringify([{ id: 'rfnd_800' }]))
+  })
+
   it('does not book a Route refund for a flagship store', async () => {
     vi.mocked(isCentralAccount).mockReturnValue(true)
     vi.mocked(queryOne).mockResolvedValueOnce({ order_id: 'ord', amount: '100.00' } as any)

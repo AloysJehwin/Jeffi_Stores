@@ -4,6 +4,7 @@ import { buildProductSearchClause, buildProductSearchRank, buildSearchRank } fro
 import {
   VARIANT_MIN_PRICE_INCL_GST_SQL,
   VARIANT_MIN_PRICE_EX_GST_SQL,
+  soldAsSql,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
   PRIOR_PRICE_SQL,
@@ -30,8 +31,8 @@ async function get(request: NextRequest) {
     const conditions: string[] = [
       'p.is_active = true',
       'p.is_draft = false',
-      '(p.launch_date IS NULL OR p.launch_date <= CURRENT_DATE)',
-      '(p.discontinue_date IS NULL OR p.discontinue_date > CURRENT_DATE)',
+      '(p.launch_date IS NULL OR p.launch_date <= (now() AT TIME ZONE (SELECT public.store_tz()))::date)',
+      '(p.discontinue_date IS NULL OR p.discontinue_date > (now() AT TIME ZONE (SELECT public.store_tz()))::date)',
     ]
     const params: unknown[] = []
     let idx = 1
@@ -92,6 +93,7 @@ async function get(request: NextRequest) {
         ) AS product_images,
         ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total,
         ${MIN_PRICE_SQL} AS variant_min_price,
+        ${soldAsSql(gstEnabled)} AS sold_as,
         ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price
        FROM products p
        LEFT JOIN categories c ON p.category_id = c.id

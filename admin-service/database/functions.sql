@@ -455,6 +455,36 @@ $$;
 
 
 --
+-- Name: order_paid_day(); Type: FUNCTION; Schema: public; Owner: -
+-- The day an order's money came in, for every place that marks one paid: now, or the time the writer gave. An invoice
+-- typed as paid goes by its own day and a marketplace order as before (NULL); any other order made as paid was paid then,
+-- a quotation turned into an order to deliver too. A refund keeps the day, one that failed sets no new one, and an order
+-- that is no longer paid has none.
+--
+
+CREATE FUNCTION public.order_paid_day() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF NEW.payment_status IS NULL OR NEW.payment_status NOT IN ('paid', 'refunded') THEN
+    NEW.paid_at := NULL;
+    NEW.paid_via := NULL;
+  ELSIF NEW.payment_status = 'paid' AND NEW.paid_at IS NULL AND NEW.status IS DISTINCT FROM 'draft' AND NEW.payment_mode <> 'marketplace' THEN
+    IF TG_OP = 'INSERT' THEN
+      IF (NEW.source <> 'offline' OR NEW.status = 'processing') AND NEW.invoice_date IS NULL THEN
+        NEW.paid_at := COALESCE(NEW.created_at, now());
+      END IF;
+    ELSIF COALESCE(OLD.payment_status, '') NOT IN ('paid', 'refunded') AND OLD.status IS DISTINCT FROM 'draft' THEN
+      NEW.paid_at := now();
+    END IF;
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+
+
+--
 -- Name: update_product_search_vector(); Type: FUNCTION; Schema: public; Owner: -
 -- Brand, category and parent category names are indexed too, so "taparia spanner" finds the products.
 --
@@ -525,6 +555,22 @@ $$;
 
 
 --
+-- Name: clear_off_with(); Type: FUNCTION; Schema: public; Owner: -
+-- A product (or sub-category) switched by anything but its category's or brand's switch is no longer theirs to bring back.
+--
+
+CREATE FUNCTION public.clear_off_with() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    NEW.off_with := NULL;
+    RETURN NEW;
+END;
+$$;
+
+
+
+--
 -- Name: update_updated_at_column(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -582,7 +628,8 @@ CREATE FUNCTION public.record_product_prices(p_product uuid) RETURNS void
 -- Appends to product_price_history every selling price of the product that differs from the last one
 -- recorded: each active variant and sub-variant, and the product itself (its lowest active price when it
 -- has variants, as cards show it). The selling price is the stored one, which the cart charges; discount_pct
--- is only how it was worked out, and MRP less discount_pct can differ from it.
+-- is only how it was worked out, and MRP less discount_pct can differ from it. 0 is no price: a draft has it
+-- until somebody types one.
 BEGIN
   INSERT INTO product_price_history (product_id, variant_id, sub_variant_id, price, price_ex_gst, mrp, recorded_at)
   WITH p AS (
@@ -610,7 +657,7 @@ BEGIN
     FROM p
   ),
   from_leaf AS (
-    SELECT min(price) AS price, min(price_ex_gst) AS price_ex_gst, min(mrp) FILTER (WHERE mrp > 0) AS mrp FROM priced WHERE leaf
+    SELECT min(price) AS price, min(price_ex_gst) AS price_ex_gst, min(mrp) FILTER (WHERE mrp > 0) AS mrp FROM priced WHERE leaf AND price > 0
   ),
   cur AS (
     SELECT variant_id, sub_variant_id, price, price_ex_gst, mrp FROM priced
@@ -623,13 +670,13 @@ BEGIN
   ),
   last AS (
     SELECT DISTINCT ON (variant_id, sub_variant_id) variant_id, sub_variant_id, price, price_ex_gst
-    FROM product_price_history WHERE product_id = p_product
+    FROM product_price_history WHERE product_id = p_product AND price > 0
     ORDER BY variant_id, sub_variant_id, recorded_at DESC
   )
   SELECT p_product, c.variant_id, c.sub_variant_id, c.price, c.price_ex_gst, c.mrp, clock_timestamp()
   FROM cur c
   LEFT JOIN last l ON l.variant_id IS NOT DISTINCT FROM c.variant_id AND l.sub_variant_id IS NOT DISTINCT FROM c.sub_variant_id
-  WHERE c.price IS NOT NULL AND (l.price IS NULL OR l.price <> c.price OR l.price_ex_gst IS DISTINCT FROM c.price_ex_gst);
+  WHERE c.price > 0 AND (l.price IS NULL OR l.price <> c.price OR l.price_ex_gst IS DISTINCT FROM c.price_ex_gst);
 END
 $$;
 
@@ -676,9 +723,11 @@ CREATE FUNCTION public.product_prior_price(p_product uuid, p_variant uuid DEFAUL
 -- "Prior price" of rule 4(13): the lowest price in the 30 days before the current reduction took effect,
 -- or before now when the last change was not a reduction. {price, priceExGst, since}; since is set when
 -- the history starts inside that window (the lowest price since then), null when the 30 days are covered.
+-- Rows of 0 are drafts from before 26 December 2026, not prices.
   WITH h AS (
     SELECT price, price_ex_gst, recorded_at FROM public.product_price_history
     WHERE product_id = p_product AND variant_id IS NOT DISTINCT FROM p_variant AND sub_variant_id IS NOT DISTINCT FROM p_sub
+      AND price > 0
   ),
   cur AS (SELECT price, recorded_at FROM h ORDER BY recorded_at DESC LIMIT 1),
   prev AS (SELECT h.price FROM h, cur WHERE h.recorded_at < cur.recorded_at ORDER BY h.recorded_at DESC LIMIT 1),
@@ -817,7 +866,8 @@ BEGIN
   END IF;
 
   IF NEW.due_at IS NOT NULL AND (TG_OP = 'INSERT' OR NEW.due_at IS DISTINCT FROM OLD.due_at) THEN
-    NEW.due_date := (NEW.due_at AT TIME ZONE 'Asia/Kolkata')::date;
+    -- The due day on the store's clock (India's for a store that names none).
+    NEW.due_date := (NEW.due_at AT TIME ZONE public.store_tz())::date;
   ELSIF TG_OP = 'UPDATE' AND NEW.due_date IS DISTINCT FROM OLD.due_date AND NEW.due_at IS NOT DISTINCT FROM OLD.due_at THEN
     NEW.due_at := NULL;
   END IF;
@@ -879,5 +929,58 @@ BEGIN
   RETURN tz;
 EXCEPTION WHEN invalid_parameter_value THEN
   RETURN 'Asia/Kolkata';
+END
+$$;
+
+
+--
+-- Name: price_as_entered(); Type: FUNCTION; Schema: public; Owner: -
+-- Outside India a price is charged as entered: the ex-GST copies take the entered prices and the tax rate is 0, so a
+-- reader that takes the ex-GST price with GST off (pickUnitPrice, addonChargedPrice) charges what the owner typed.
+-- Its triggers fire only WHEN (public.store_country() <> 'IN'), so an Indian store is never touched.
+--
+
+CREATE FUNCTION public.price_as_entered() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF TG_TABLE_NAME = 'products' THEN
+    NEW.gst_percentage := 0;
+    NEW.price_ex_gst := NEW.base_price;
+    NEW.mrp_ex_gst := NEW.mrp;
+    NEW.subscription_price_ex_gst := NEW.subscription_price;
+  ELSIF TG_TABLE_NAME = 'product_addons' THEN
+    NEW.gst_rate := 0;
+  ELSE
+    -- product_variants, product_sub_variants
+    NEW.price_ex_gst := NEW.price;
+    NEW.mrp_ex_gst := NEW.mrp;
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+
+--
+-- Name: reprice_as_entered(); Type: FUNCTION; Schema: public; Owner: -
+-- Re-saves the rows price_as_entered() would change, for a store that has just left India (set-store-region runs it in
+-- the same transaction). Does nothing in an Indian store or on rows already as entered.
+--
+
+CREATE FUNCTION public.reprice_as_entered() RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF public.store_country() = 'IN' THEN
+    RETURN;
+  END IF;
+  UPDATE public.products SET base_price = base_price
+   WHERE gst_percentage IS DISTINCT FROM 0 OR price_ex_gst IS DISTINCT FROM base_price
+      OR mrp_ex_gst IS DISTINCT FROM mrp OR subscription_price_ex_gst IS DISTINCT FROM subscription_price;
+  UPDATE public.product_variants SET price = price
+   WHERE price_ex_gst IS DISTINCT FROM price OR mrp_ex_gst IS DISTINCT FROM mrp;
+  UPDATE public.product_sub_variants SET price = price
+   WHERE price_ex_gst IS DISTINCT FROM price OR mrp_ex_gst IS DISTINCT FROM mrp;
+  UPDATE public.product_addons SET gst_rate = gst_rate WHERE gst_rate IS DISTINCT FROM 0;
 END
 $$;

@@ -7,6 +7,7 @@ vi.mock('@/lib/auth/plan-gate', () => ({ currentTenantPlanGate: planGate }))
 import {
   getLoyaltySettings,
   LOYALTY_DEFAULTS,
+  loyaltyDefaultsFor,
   LoyaltySettingsInputSchema,
   markLoyaltyLaunched,
   saveLoyaltySettings,
@@ -174,5 +175,34 @@ describe('loyalty settings', () => {
       const slow = { ...validInput, tiers: [{ ...validInput.tiers[0], multiplier: 0.5 }, ...validInput.tiers.slice(1)] }
       expect(LoyaltySettingsInputSchema.safeParse(slow).success).toBe(false)
     })
+  })
+})
+
+describe('loyalty defaults by store currency', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    planGate.mockResolvedValue({ allowed: true, plan: 'enterprise', upgradeRequired: null })
+  })
+
+  it("keeps India's numbers for INR and 0-decimal currencies", () => {
+    for (const code of ['INR', 'JPY']) {
+      expect(loyaltyDefaultsFor(code)).toMatchObject({ rupeesPerPoint: 100, pointValue: 1, minRedeemPoints: 100, currency: code })
+    }
+  })
+
+  it('earns 1 point per 1 spent, worth 0.01, in a 2-decimal currency', () => {
+    expect(loyaltyDefaultsFor('USD')).toMatchObject({ rupeesPerPoint: 1, pointValue: 0.01, minRedeemPoints: 100, currency: 'USD' })
+  })
+
+  it('reads the currency with the settings, and a saved value wins', async () => {
+    stored({ store_country: 'US', store_currency: 'USD' })
+    expect(await getLoyaltySettings()).toMatchObject({ rupeesPerPoint: 1, pointValue: 0.01, currency: 'USD' })
+    stored({ store_country: 'US', store_currency: 'USD', loyalty_point_value: '0.05' })
+    expect((await getLoyaltySettings()).pointValue).toBe(0.05)
+  })
+
+  it('leaves an Indian store unchanged', async () => {
+    stored({})
+    expect(await getLoyaltySettings()).toMatchObject({ rupeesPerPoint: 100, pointValue: 1, currency: 'INR' })
   })
 })

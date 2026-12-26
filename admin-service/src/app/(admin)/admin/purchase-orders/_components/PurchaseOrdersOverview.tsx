@@ -16,15 +16,18 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, Section, Badge, money, count, btnGhost } from '@/components/admin/channels/ui'
+import { Kpi, Section, Badge, btnGhost } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { TrendChart, DonutSplit, RankedBars, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
-import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
+import type { OverviewKpi } from '@/lib/overviews/ops-kpi'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import type { OpenPo, ReorderGroup } from '@/lib/overviews/purchase-orders'
 import { ap } from '@/lib/shared/admin-path'
 import PurchaseOrdersOverviewSkeleton from './PurchaseOrdersOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 interface Data {
   kpis: OverviewKpi[]
@@ -57,6 +60,8 @@ function draftHref(g: ReorderGroup) {
 
 export default function PurchaseOrdersOverview() {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
+  const { formatKpi, money, count } = useStoreKpiFormats()
   const insights = useMemo(() => purchaseOrdersInsights(t), [t])
   const series: SeriesDef[] = [
     { key: 'raised', label: t('purchaseOrders.overview.series.raised'), color: 'rgb(59 130 246)', kind: 'bar', axis: 'money', on: true },
@@ -110,7 +115,9 @@ export default function PurchaseOrdersOverview() {
               />
             ))}
           </WidgetArea>
+          <WidgetArea area="purchase_orders.overview.attention" kind="blocks" cols={1}>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          </WidgetArea>
           <WidgetArea area="purchase_orders.overview.trend" kind="blocks" cols={1}>
           <Section title={t('purchaseOrders.overview.raisedVsReceived')}>
             <TrendChart
@@ -151,7 +158,7 @@ export default function PurchaseOrdersOverview() {
               />
             </Section>
           </WidgetArea>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <WidgetArea area="purchase_orders.overview.lists" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Section title={t('purchaseOrders.overview.overdueTitle')}>
               {data.overdue.length === 0 ? (
                 <p className="text-sm text-foreground-muted">{t('purchaseOrders.overview.noOverdue')}</p>
@@ -161,10 +168,10 @@ export default function PurchaseOrdersOverview() {
                     <li key={p.id}>
                       <Link
                         href={poHref(p.id)}
-                        className="flex items-start justify-between gap-2 py-2 text-sm hover:text-accent-500"
+                        className="flex items-start justify-between gap-2 py-2 max-md:min-h-control text-sm hover:text-accent-500"
                       >
                         <span className="min-w-0">
-                          <span className="block font-mono text-xs">{p.po_number}</span>
+                          <span className="block font-mono text-xs"><Ltr>{p.po_number}</Ltr></span>
                           <span className="block text-xs text-foreground-muted truncate" title={`${p.supplier_name || '-'} · ${money(p.total_amount)}`}>
                             {p.supplier_name || '-'} · {money(p.total_amount)}
                           </span>
@@ -187,9 +194,9 @@ export default function PurchaseOrdersOverview() {
                     const delivery = p.last_grn ? t('purchaseOrders.overview.lastDelivery', { name: supplier, date: p.last_grn }) : supplier
                     return (
                       <li key={p.id}>
-                        <Link href={poHref(p.id)} className="block py-2 text-sm hover:text-accent-500">
+                        <Link href={poHref(p.id)} className="block py-2 max-md:min-h-control text-sm hover:text-accent-500">
                           <span className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-xs">{p.po_number}</span>
+                            <span className="font-mono text-xs"><Ltr>{p.po_number}</Ltr></span>
                             <span className="text-xs text-foreground-muted">{t('purchaseOrders.overview.pctReceived', { pct })}</span>
                           </span>
                           <span className="block text-xs text-foreground-muted truncate" title={delivery}>
@@ -205,14 +212,15 @@ export default function PurchaseOrdersOverview() {
                 </ul>
               )}
             </Section>
-          </div>
+          </WidgetArea>
+          <WidgetArea area="purchase_orders.overview.reorder" kind="blocks" cols={1}>
           <Section title={t('purchaseOrders.overview.reorderTitle')}>
             {data.reorder.length === 0 ? (
               <p className="text-sm text-foreground-muted">
                 {t('purchaseOrders.overview.nothingLow')}
               </p>
             ) : (
-              <div className="space-y-5">
+              <div className="space-y-5 max-md:space-y-4">
                 <p className="text-xs text-foreground-muted">
                   {t('purchaseOrders.overview.reorderHint')}
                 </p>
@@ -221,9 +229,11 @@ export default function PurchaseOrdersOverview() {
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <p className="text-sm font-semibold text-foreground">
                         {g.supplier_name || t('purchaseOrders.overview.noSupplier')}
-                        <span className="ml-2 text-xs font-normal text-foreground-muted">
+                        <span className="ms-2 text-xs font-normal text-foreground-muted">
                           {g.value > 0
-                            ? t('purchaseOrders.overview.itemsApprox', { count: g.lines.length, shown: count(g.lines.length), value: money(g.value) })
+                            ? india
+                              ? t('purchaseOrders.overview.itemsApprox', { count: g.lines.length, shown: count(g.lines.length), value: money(g.value) })
+                              : t('purchaseOrders.abroad.itemsApprox', { count: g.lines.length, shown: count(g.lines.length), value: money(g.value) })
                             : t('purchaseOrders.overview.items', { count: g.lines.length, shown: count(g.lines.length) })}
                         </span>
                       </p>
@@ -245,7 +255,7 @@ export default function PurchaseOrdersOverview() {
                             <span>
                               {l.name}
                               {l.leaf_name && <span className="text-foreground-muted"> / {l.leaf_name}</span>}
-                              {l.sku && <span className="block font-mono text-xs text-foreground-muted">{l.sku}</span>}
+                              {l.sku && <span className="block font-mono text-xs text-foreground-muted"><Ltr>{l.sku}</Ltr></span>}
                             </span>
                           ),
                         },
@@ -272,6 +282,7 @@ export default function PurchaseOrdersOverview() {
               </div>
             )}
           </Section>
+          </WidgetArea>
         </>
       )}
     </div>

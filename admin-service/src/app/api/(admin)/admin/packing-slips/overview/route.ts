@@ -3,7 +3,7 @@ import { filterScope, normalizeQuery } from '@jeffi/list-filters'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { eddSettingsFromValues } from '@/lib/shipping/edd'
-import { parsePeriod } from '@/lib/overview/period'
+import { storePeriod } from '@/lib/overview/store-period'
 import { loadPackingStrip } from '@/lib/overviews/packing-slips'
 import { PACKING_ENTITY } from '@/lib/filters/entities/packing-slips'
 
@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
 
   const sp = request.nextUrl.searchParams
-  const period = parsePeriod(sp.get('from'), sp.get('to'))
+  const period = await storePeriod(sp.get('from'), sp.get('to'))
   try {
     const handlingDays = eddSettingsFromValues(await getBusinessValues().catch(() => null)).handlingDays
     // The slips list's filters, except its date (the period owns from / to).

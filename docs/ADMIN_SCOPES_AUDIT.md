@@ -133,6 +133,8 @@ otherwise. Headings are the scope groups in `ADMIN_SCOPES`, not the sidebar sect
 | `replacements:write` | Process replacement requests and issue replacement orders | (same pages: forms, buttons) | `/api/admin/returns` (2) (handlers) |
 | `quotations:read` | View and download B2B quotations | `/admin/quotations` (3) | `/api/admin/quotations` (8) |
 | `quotations:write` | Create, edit and convert B2B quotations to invoices | (same pages: forms, buttons) | `/api/admin/draft-locks`, `/api/admin/quotations` (4), `/api/admin/razorpay` (handlers) |
+| `enquiries:read` | See enquiries of IndiaMART, TradeIndia and JustDial | `/admin/enquiries` (3) | `/api/admin/enquiries` |
+| `enquiries:write` | Work on enquiries and connect the sites | (same pages: forms, buttons) | `/api/admin/enquiries` (handlers) |
 | `invoices:read` | View invoices and invoice details | `/admin/cash-sale` (3), `/admin/invoices` (3) | `/api/admin/cash-sale` (5), `/api/admin/invoices` (14), `/api/admin/orders` |
 | `invoices:write` | Create offline invoices, cash sales and manage invoice drafts | (same pages: forms, buttons) | `/api/admin/cash-sale`, `/api/admin/draft-locks`, `/api/admin/invoices` (10), `/api/admin/orders` (handlers) |
 | `customers:read` | View customer accounts, notes, tags, activity and support chats | `/admin/customers` (3), `/admin/support` | `/api/admin/customer-tag-definitions`, `/api/admin/customers` (17), `/api/admin/support` (13) |
@@ -276,6 +278,7 @@ otherwise. Headings are the scope groups in `ADMIN_SCOPES`, not the sidebar sect
 - `customers:read` also opens Support (Conversations); `customers:write` replies there.
 - `whatsapp:read` opens Conversations > WhatsApp (chats on the store's own number; read-only members get no composer or actions); `whatsapp:write` replies and acts there. Link / unlink and the store-wide AI settings: `credentials:write` (the owner) with `whatsapp:write`. A `whatsapp:*` gate only reaches chats on the store's linked number (`channel = 'whatsapp'`, `wa_provider = 'meta'`); Support keeps web, app, email and Jeffi-assigned numbers. Sold on every store plan.
 - `invoices:read` also opens Cash sale; `delhivery:read` also opens Wallet (every plan with the platform's Delhivery).
+- `financial:*` decides the payments shoppers record. A store outside India whose plan doesn't sell it: `orders:read` shows one order's payment, `orders:write` approves or rejects it (`lib/payments/bank-transfer/access.ts`), because it can be paid no other way.
 - `products:read` also opens Data source.
 - `campaigns:read` also opens Programs, Loyalty and Referrals; `mailer:read` Messaging; `templates:read` Templates.
 - Legacy parents (`LEGACY_SCOPE_PARENTS`): `orders:*` still satisfies `delhivery:*`, `inventory:*` `shelving:*`, `mailer:*` `campaigns:*` and `templates:*`, `campaigns:*` `social:*`, `inflation:*` `controls:*`, `customers:*` `whatsapp:*` (WhatsApp chats lived in Support before the WhatsApp page).

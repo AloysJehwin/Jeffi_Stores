@@ -27,7 +27,7 @@ export default function CustomerMailPanel({ orderId, orderNumber, customerName, 
           setOpened(true)
           setOpen(o => !o)
         }}
-        className="flex w-full items-center justify-between px-4 py-4 text-left sm:px-5"
+        className="flex w-full items-center justify-between px-4 py-4 text-start sm:px-5"
       >
         <div className="flex items-center gap-2">
           <Mail className="h-4 w-4 shrink-0 text-accent-500" />

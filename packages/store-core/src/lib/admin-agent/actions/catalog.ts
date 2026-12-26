@@ -2,6 +2,7 @@ import { queryOne, getClient } from '@/lib/shared/db'
 import { logStockMovement, recomputeStockStatusForProduct } from '@/lib/orders/inventory'
 import type { AgentAction, ActionResult } from './shared'
 import { resolveGoogleCategory } from '@/lib/catalog/google-taxonomy'
+import { storeRegion } from '../region'
 
 export async function createCoupon(action: AgentAction): Promise<ActionResult> {
   const { code, discountType, discountValue, validUntil, minPurchaseAmount, usageLimit, description } =
@@ -97,13 +98,15 @@ export async function createProduct(action: AgentAction): Promise<ActionResult> 
     return { result: null, error: 'Invalid product payload' }
   const dup = await queryOne<{ id: string }>(`SELECT id FROM products WHERE sku = $1 LIMIT 1`, [sku])
   if (dup) return { result: null, error: `SKU "${sku}" already exists` }
+  // No GST abroad, whatever an older proposal carried.
+  const gst = (await storeRegion()).isIndia ? gstPercentage : 0
   const created = await queryOne<{ id: string; name: string; sku: string }>(
     `INSERT INTO products (name, slug, sku, base_price, mrp, gst_percentage, short_description,
                            brand_id, category_id, weight_grams, inventory_quantity,
                            is_active, is_featured, has_variants)
      VALUES ($1, $2, $3, $4, $4, $5, $6, $7::uuid, $8::uuid, $9, 0, TRUE, FALSE, FALSE)
      RETURNING id::text, name, sku`,
-    [name, slug, sku, basePrice, gstPercentage, shortDescription, brandId, categoryId, weightGrams]
+    [name, slug, sku, basePrice, gst, shortDescription, brandId, categoryId, weightGrams]
   )
   if (!created) return { result: null, error: 'Insert failed' }
   return { result: created, error: null }

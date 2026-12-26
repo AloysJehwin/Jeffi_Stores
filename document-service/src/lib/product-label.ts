@@ -34,3 +34,15 @@ export function variantLabel(names: GrainNames, separator = ' / '): string {
 export function hasVariantGrain(names: GrainNames): boolean {
   return variantLabel(names).length > 0
 }
+
+const SEPARATORS = [' — ', ' / ', ' (']
+const nameHolds = (name: string, grain: string) =>
+  SEPARATORS.some(before => name.endsWith(before + grain) || [...SEPARATORS, ')'].some(after => name.includes(before + grain + after)))
+
+/** The line without the grains its saved name holds already ("Mug — Blue", saved from the form): a label then names each once. */
+export function grainsOnce<T extends GrainNames>(names: T): T {
+  const name = (names.product_name ?? '').trim()
+  const held = (grain?: string | null) => !!grain?.trim() && nameHolds(name, grain.trim())
+  const once = held(names.variant_name) ? { ...names, variant_name: null } : names
+  return held(names.sub_variant_name) ? { ...once, sub_variant_name: null } : once
+}

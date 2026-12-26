@@ -1,8 +1,9 @@
 import type { AttentionItem } from '@/lib/overview/attention'
 import { inIst, num } from './catalog'
+import { CURRENCY_COL, countText } from './store-figures'
 
 // AI catalogue enrichment: proposals (product_ai_enrichment_log) and the AI fields filled on
-// active products. Params: $1/$2 current IST days, $3/$4 previous.
+// active products. Params: $1/$2 current days on the store clock, $3/$4 previous.
 
 export const AI_FIELDS = [
   'ai_description',
@@ -41,7 +42,8 @@ export const ENRICHMENT_STATE_SQL = `
     (SELECT COUNT(*) FROM product_ai_enrichment_log WHERE promoted_at IS NOT NULL AND re_embedded_at IS NULL) AS not_reindexed,
     COUNT(*) AS active,
     COUNT(*) FILTER (WHERE p.ai_enriched_at IS NOT NULL) AS enriched,
-    ${AI_FIELDS.map(f => `COUNT(*) FILTER (WHERE ${filled(f)}) AS ${f}`).join(',\n    ')}
+    ${AI_FIELDS.map(f => `COUNT(*) FILTER (WHERE ${filled(f)}) AS ${f}`).join(',\n    ')},
+    ${CURRENCY_COL}
   FROM products p
   WHERE p.is_active AND NOT p.is_draft`
 
@@ -55,6 +57,8 @@ export interface EnrichmentState {
   fields: Record<(typeof AI_FIELDS)[number], number>
   /** Average share of the AI fields filled across active products. */
   fieldsFilled: number | null
+  /** The store's currency, for its digit grouping; INR when not given. */
+  currency?: string
 }
 
 export function enrichmentState(r: Record<string, unknown> | null | undefined): EnrichmentState {
@@ -71,6 +75,7 @@ export function enrichmentState(r: Record<string, unknown> | null | undefined): 
     enriched: num(r?.enriched),
     fields,
     fieldsFilled: active ? sum / (active * AI_FIELDS.length) : null,
+    ...(r?.currency == null ? {} : { currency: String(r.currency) }),
   }
 }
 
@@ -110,7 +115,7 @@ export function enrichmentAttention(s: EnrichmentState, failedInPeriod: number):
     out.push({
       key: 'not_enriched',
       severity: 'info',
-      title: `${missing.toLocaleString('en-IN')} active product${missing === 1 ? '' : 's'} never enriched`,
+      title: `${countText(missing, s.currency)} active product${missing === 1 ? '' : 's'} never enriched`,
       sub: 'They rank lower in site search',
       i18n: { title: 'enrichment.notEnriched.title', sub: 'enrichment.notEnriched.sub', params: { count: missing } },
       href,

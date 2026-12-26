@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -9,6 +9,9 @@ import SerialEntryModal, { SerialItem, SerialAssignment } from '@/components/adm
 import Toggle from '@/components/ui/Toggle'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { PAYMENT_ALLOWED_FOR_STATUS } from '@/lib/orders/status-flow'
+import { PaidDialog, type Paid } from '@admin/app/(admin)/admin/financial/_components/MarkPaidDialog'
 
 interface UpdateOrderStatusProps {
   orderId: string
@@ -16,6 +19,9 @@ interface UpdateOrderStatusProps {
   currentPaymentStatus: string
   canOverride?: boolean
   inventoryValidationEnabled?: boolean
+  /** The order in the window that asks how and when it was paid: its number, customer and amount, and its payment_mode. */
+  about?: string
+  terms?: string | null
 }
 
 const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
@@ -27,13 +33,16 @@ const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
   delivered: [],
   granted: [],
   cancel_requested: ['cancelled', 'cancel_rejected'],
-  cancel_rejected: [],
+  cancel_rejected: ['processing'],
   cancelled: [],
+  // The customer asks again; staff only take the payment.
+  return_rejected: [],
 }
 
 const VALID_PAYMENT_TRANSITIONS: Record<string, string[]> = {
   pending: ['paid', 'failed'],
   unpaid: ['paid', 'failed'],
+  partial: ['paid'],
   paid: ['refunded'],
   failed: ['paid', 'pending'],
   refunded: [],
@@ -41,25 +50,13 @@ const VALID_PAYMENT_TRANSITIONS: Record<string, string[]> = {
   cod_collected: ['paid', 'refunded'],
 }
 
-const PAYMENT_ALLOWED_FOR_STATUS: Record<string, string[]> = {
-  // paid: a paid order waits here when Site Controls' status of a new order is Pending.
-  pending: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
-  confirmed: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
-  // pending: a bank transfer order can be worked on while its proof is checked.
-  processing: ['paid', 'pending', 'unpaid', 'cod_pending'],
-  shipped: ['paid', 'cod_pending', 'cod_collected'],
-  out_for_delivery: ['paid', 'cod_pending', 'cod_collected'],
-  delivered: ['paid', 'cod_collected'],
-  granted: ['paid', 'refunded'],
-  cancel_requested: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
-  cancel_rejected: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
-  cancelled: ['paid', 'pending', 'unpaid', 'failed', 'refunded'],
-}
-
 // Values only; labels are translated in the component.
 const ALL_STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'granted', 'cancel_requested', 'cancel_rejected', 'cancelled']
 
 const ALL_PAYMENT_STATUSES = ['pending', 'unpaid', 'paid', 'failed', 'refunded', 'cod_pending', 'cod_collected']
+
+// The form never picks these by itself: each says money came in or went back.
+const MONEY_MOVED = ['paid', 'cod_collected', 'refunded']
 
 // Reachable only by override — the normal flow never offers these, but a super admin
 // correcting a mis-set order needs them selectable.
@@ -73,6 +70,8 @@ export default function UpdateOrderStatus({
   currentPaymentStatus,
   canOverride = false,
   inventoryValidationEnabled = true,
+  about = '',
+  terms,
 }: UpdateOrderStatusProps) {
   const t = useTranslations('admin.commerce')
   const statusLabels: Record<string, string> = {
@@ -95,6 +94,7 @@ export default function UpdateOrderStatus({
   const paymentLabels: Record<string, string> = {
     pending: t('orders.update.payment.pending'),
     unpaid: t('orders.update.payment.unpaid'),
+    partial: t('orders.paymentStatus.partial'),
     paid: t('orders.update.payment.paid'),
     failed: t('orders.update.payment.failed'),
     refunded: t('orders.update.payment.refunded'),
@@ -103,6 +103,7 @@ export default function UpdateOrderStatus({
   }
   const toStatusOption = (value: string) => ({ value, label: statusLabels[value] })
   const toPaymentOption = (value: string) => ({ value, label: paymentLabels[value] })
+  const inWords = (payment: string, order: string) => ({ payment: paymentLabels[payment] ?? payment, order: statusLabels[order] ?? order })
   const [status, setStatus] = useState(currentStatus)
   const [paymentStatus, setPaymentStatus] = useState(currentPaymentStatus)
   // A refresh brings the order's statuses; a pick the admin changed stays.
@@ -121,19 +122,28 @@ export default function UpdateOrderStatus({
   const [serialPickerItems, setSerialPickerItems] = useState<SerialItem[] | null>(null)
   const [pendingBatchAssignments, setPendingBatchAssignments] = useState<BatchAssignment[] | null>(null)
   const [pendingPaymentStatus, setPendingPaymentStatus] = useState<string | null>(null)
+  const [asksPaid, setAsksPaid] = useState(false)
+  const paid = useRef<Paid | null>(null)
   const router = useRouter()
 
   const [overrideMode, setOverrideMode] = useState(false)
   const [overrideReason, setOverrideReason] = useState('')
   const canWrite = useCanWrite('orders:write')
+  const india = useStoreIsIndia()
 
   const allowedStatuses = [currentStatus, ...(VALID_STATUS_TRANSITIONS[currentStatus] ?? [])]
   const allowedPaymentStatuses = [currentPaymentStatus, ...(VALID_PAYMENT_TRANSITIONS[currentPaymentStatus] ?? [])]
 
-  const statusOptions = (overrideMode ? [...ALL_STATUSES, ...OVERRIDE_ONLY_STATUSES] : ALL_STATUSES.filter(s => allowedStatuses.includes(s))).map(toStatusOption)
+  const statusOptions = (overrideMode ? [...ALL_STATUSES, ...OVERRIDE_ONLY_STATUSES] : [...ALL_STATUSES, ...OVERRIDE_ONLY_STATUSES].filter(s => allowedStatuses.includes(s))).map(toStatusOption)
   const allowedForStatus = PAYMENT_ALLOWED_FOR_STATUS[status] ?? []
+  // "Partially paid" comes with a recorded payment: shown where the order has it, never offered.
+  const paymentStatuses = currentPaymentStatus === 'partial' ? ['partial', ...ALL_PAYMENT_STATUSES] : ALL_PAYMENT_STATUSES
   const paymentOptions = (
-    overrideMode ? ALL_PAYMENT_STATUSES : ALL_PAYMENT_STATUSES.filter(s => allowedPaymentStatuses.includes(s) && allowedForStatus.includes(s))
+    overrideMode
+      ? // Cash on delivery exists in India only.
+        paymentStatuses.filter(s => india || !s.startsWith('cod_') || s === currentPaymentStatus)
+      : // A choice the order status no longer fits stays listed; the line under the fields says why.
+        paymentStatuses.filter(s => s === paymentStatus || (allowedPaymentStatuses.includes(s) && allowedForStatus.includes(s)))
   ).map(toPaymentOption)
 
   useEffect(() => {
@@ -143,10 +153,13 @@ export default function UpdateOrderStatus({
     }
     const allowed = PAYMENT_ALLOWED_FOR_STATUS[status] ?? []
     if (!allowed.includes(paymentStatus)) {
-      const firstValid = allowedPaymentStatuses.find(ps => allowed.includes(ps))
+      // Nothing that says money moved, so one press books none; the courier takes a COD order's cash at the door.
+      const firstValid = allowedPaymentStatuses.find(
+        ps => allowed.includes(ps) && (!MONEY_MOVED.includes(ps) || (ps === 'cod_collected' && paymentStatus === 'cod_pending' && status === 'delivered'))
+      )
       if (firstValid) {
         setPaymentStatus(firstValid)
-        setPaymentAutoResetNote(t('orders.update.autoReset', { payment: firstValid, order: status }))
+        setPaymentAutoResetNote(t('orders.update.autoReset', inWords(firstValid, status)))
       }
     } else {
       setPaymentAutoResetNote(null)
@@ -155,7 +168,7 @@ export default function UpdateOrderStatus({
 
   const crossFieldError =
     !overrideMode && !(PAYMENT_ALLOWED_FOR_STATUS[status] ?? []).includes(paymentStatus)
-      ? t('orders.update.crossField', { payment: paymentStatus, order: status })
+      ? t('orders.update.crossField', inWords(paymentStatus, status))
       : null
 
   const reasonTooShort = overrideMode && overrideReason.trim().length < MIN_REASON
@@ -170,6 +183,16 @@ export default function UpdateOrderStatus({
       return
     }
 
+    paid.current = null
+    // Finance counts the money by the way and on the day staff name. After a refund the order still knows both.
+    if (paymentStatus === 'paid' && !['paid', 'refunded'].includes(currentPaymentStatus)) {
+      setAsksPaid(true)
+      return
+    }
+    await pickAndSubmit()
+  }
+
+  async function pickAndSubmit() {
     // Batch/serial assignment is part of the normal fulfilment path. An override is a
     // correction of record, so it writes the status straight through without prompting.
     // Skipped entirely when inventory validation is off (e.g. basic plan) — there is no
@@ -213,7 +236,9 @@ export default function UpdateOrderStatus({
     setError(null)
 
     try {
-      const body: Record<string, any> = { status, payment_status: pendingPaymentStatus ?? paymentStatus }
+      const payment = pendingPaymentStatus ?? paymentStatus
+      // An unchanged payment isn't sent: sent back, it could undo one that came in since the page loaded.
+      const body: Record<string, any> = { status, ...(payment !== currentPaymentStatus ? { payment_status: payment, ...paid.current } : {}) }
       if (overrideMode) {
         body.override = true
         body.override_reason = overrideReason.trim()
@@ -293,6 +318,19 @@ export default function UpdateOrderStatus({
 
   return (
     <>
+      {asksPaid && (
+        <PaidDialog
+          about={about}
+          terms={terms}
+          onClose={() => setAsksPaid(false)}
+          onSave={said => {
+            paid.current = said
+            setAsksPaid(false)
+            void pickAndSubmit()
+          }}
+        />
+      )}
+
       {batchPickerItems && (
         <BatchPickerModal
           items={batchPickerItems}
@@ -345,6 +383,7 @@ export default function UpdateOrderStatus({
             </div>
             <div className="shrink-0 pt-0.5">
               <Toggle
+                ariaLabel={t('orders.update.override')}
                 checked={overrideMode}
                 onChange={on => {
                   setOverrideMode(on)

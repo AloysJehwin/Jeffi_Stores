@@ -1,8 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import BrandApprovalsPanel from '@/components/admin/channels/BrandApprovalsPanel'
@@ -10,7 +10,10 @@ import ScopedPushPanel, { type ScopedPushResult } from '@/components/admin/chann
 import { useToast } from '@/contexts/ToastContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { groupSyncErrors, countSyncErrorItems, type MerchantSyncError } from '@/lib/merchant/sync-errors'
-import { DataTable, fetchJson, useInfiniteList, useListSort, Kpi, LoadingKpis, StatusBadge, btnGhost, btnPrimary, count, fieldInputCls, type DataCol, type StatusMap } from '@/components/admin/kit'
+import { DataTable, fetchJson, useInfiniteList, useListSort, Kpi, LoadingKpis, StatusBadge, btnGhost, btnPrimary, fieldInputCls, type DataCol, type StatusMap } from '@/components/admin/kit'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Summary {
   last_refreshed_at: string | null
@@ -88,9 +91,10 @@ const itemCols = (t: T, statuses: StatusMap): DataCol<Row>[] => [
 ]
 
 export default function GoogleMerchantPanel() {
+  const { count } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const statuses = useMemo(() => itemStatus(t), [t])
   const cols = useMemo(() => itemCols(t, statuses), [t, statuses])
   const [summary, setSummary] = useState<Summary | null>(null)
@@ -221,7 +225,7 @@ export default function GoogleMerchantPanel() {
         <div className="flex items-center gap-2">
           {summary?.last_refreshed_at ? (
             <span className="text-xs text-foreground-muted">
-              {t('merchant.products.syncedAt', { date: formatDate(summary.last_refreshed_at, locale, DATE_TIME) })}
+              {t('merchant.products.syncedAt', { date: sf.date(summary.last_refreshed_at, DATE_TIME) })}
             </span>
           ) : (
             <span className="text-xs text-foreground-muted">{t('merchant.products.notRefreshed')}</span>
@@ -266,12 +270,12 @@ export default function GoogleMerchantPanel() {
         {list.loading && !summary ? (
           <LoadingKpis labels={[t('merchant.products.totalInFeed'), t('merchant.products.approved'), tc('status.pending'), t('merchant.products.disapproved')]} />
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <WidgetArea area="merchant.products.kpis" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <Kpi label={t('merchant.products.totalInFeed')} value={count(summary?.total ?? 0)} />
             <Kpi label={t('merchant.products.approved')} value={count(summary?.approved ?? 0)} />
             <Kpi label={tc('status.pending')} value={count(summary?.pending ?? 0)} />
             <Kpi label={t('merchant.products.disapproved')} value={count(summary?.disapproved ?? 0)} />
-          </div>
+          </WidgetArea>
         )}
 
         {/* Filters */}
@@ -311,7 +315,7 @@ export default function GoogleMerchantPanel() {
           rowKey={r => r.offer_id}
           empty={summary?.last_refreshed_at ? t('merchant.products.noMatch') : t('merchant.products.noData')}
           mobileCard={r => (
-            <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
+            <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 font-mono text-xs text-foreground truncate" title={r.offer_id}>{r.offer_id}</span>
                 <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={statuses} />

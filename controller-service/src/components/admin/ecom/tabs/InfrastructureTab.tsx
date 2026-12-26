@@ -12,6 +12,8 @@ import { instanceStateLabel, isDeployed, notDeployedNote } from '../detail/label
 import K8sWorkloadSection from './K8sWorkloadSection'
 import FlagshipInfrastructure from '../detail/FlagshipInfrastructure'
 import { dateIn, dateTimeIn, known } from './tabs-text'
+import Ltr from '@/components/ui/Ltr'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 // i18n-keys: controller.console.tenantTabs.infrastructure.dbMode.*
 // i18n-keys: controller.console.tenantTabs.infrastructure.migrationStatus.*
@@ -36,7 +38,7 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
   const migrationStatus = (s: string) => known(tr, 'tenantTabs.infrastructure.migrationStatus', s) ?? s
 
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
       {infra.isFlagship ? (
         <FlagshipInfrastructure d={d} infra={infra} />
       ) : (
@@ -60,8 +62,8 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
 
       <K8sWorkloadSection d={d} infra={infra} pendingPlan={str(res.k8sPendingPlan)} planError={str(res.k8sPlanError)} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
-        <Section title={tr('tenantTabs.infrastructure.database')}>
+      <WidgetArea area="console.tenant.infrastructure.resources" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 max-md:gap-4">
+        <Section key="database" title={tr('tenantTabs.infrastructure.database')}>
           <FieldGrid>
             <Field label={tr('tenantTabs.infrastructure.mode')} value={spec ? known(tr, 'tenantTabs.infrastructure.dbMode', spec.db.mode) : '—'} />
             <Field
@@ -81,7 +83,7 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
           </FieldGrid>
         </Section>
 
-        <Section title={tr('tenantTabs.infrastructure.storage')}>
+        <Section key="storage" title={tr('tenantTabs.infrastructure.storage')}>
           <FieldGrid>
             <Field wide label={tr('tenantTabs.infrastructure.s3Bucket')} value={t.s3_bucket ? <Copyable value={t.s3_bucket} /> : NOT_PROVISIONED} />
             <Field label={tr('tenantTabs.infrastructure.used')} value={<span className="tabular-nums">{bytes(row?.s3_usage_bytes)}</span>} />
@@ -91,9 +93,11 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
             <Field label={tr('tenantTabs.infrastructure.created')} value={dateIn(f, t.created_at)} />
           </FieldGrid>
         </Section>
-      </div>
+      </WidgetArea>
 
-      <CostBreakdown infra={infra} />
+      <WidgetArea area="console.tenant.infrastructure.cost" kind="blocks" cols={1}>
+        <CostBreakdown key="cost_breakdown" infra={infra} />
+      </WidgetArea>
         </>
       )}
 
@@ -105,7 +109,7 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
           <ul className="space-y-1.5">
             {hosts.map(host => (
               <li key={host} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-sm min-w-0">
-                <span className="min-w-0 font-mono text-xs text-foreground break-all">{host}</span>
+                <span dir="ltr" className="min-w-0 font-mono text-xs text-foreground break-all">{host}</span>
                 <span className="min-w-0 text-xs text-foreground-muted break-all">→ {t.ec2_target || tr('tenantTabs.infrastructure.pool')}</span>
               </li>
             ))}
@@ -157,7 +161,7 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
             {domains.map(dm => (
               <li key={dm.id} className="flex items-start justify-between gap-3 min-w-0">
                 <div className="min-w-0">
-                  <div className="text-sm text-foreground break-all">{dm.domain}</div>
+                  <div className="text-sm text-foreground break-all"><Ltr>{dm.domain}</Ltr></div>
                   {dm.status !== 'verified' && dm.verification_token && (
                     <div className="text-xs text-foreground-muted break-all mt-0.5">
                       {tr.rich('tenantTabs.infrastructure.token', { token: dm.verification_token, m: c => <span className="font-mono">{c}</span> })}
@@ -165,7 +169,7 @@ export default function InfrastructureTab({ d, infra }: { d: TenantDetailData; i
                   )}
                   {dm.cert_arn && <div className="text-xs text-foreground-muted break-all mt-0.5">{tr('tenantTabs.infrastructure.cert', { id: dm.cert_arn.split('/').pop() ?? '' })}</div>}
                 </div>
-                <div className="text-right shrink-0">
+                <div className="text-end shrink-0">
                   <StatusPill status={dm.status} />
                   {dm.verified_at && <div className="text-xs text-foreground-muted mt-1">{dateIn(f, dm.verified_at)}</div>}
                 </div>

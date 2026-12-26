@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
+import { useCardPrice } from '@/components/visitor/PackNote'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
 import Link from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
@@ -16,6 +18,7 @@ interface Product {
   price_ex_gst: number | null
   has_variants: boolean
   variant_min_price: number | null
+  pack?: SoldPack
   product_images: Array<{ image_url: string; thumbnail_url: string; is_primary: boolean }>
 }
 
@@ -69,6 +72,8 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
   const skipFetchRef = useRef(false)
   const router = useLocaleRouter()
   const t = useTranslations('storefront.search')
+  const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
   const tc = useTranslations('common')
 
   // Keyboard order: categories, then brands, then products.
@@ -288,7 +293,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
         <form onSubmit={handleSubmit} role="search">
           <div className="relative">
             <svg
-              className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted"
+              className="absolute start-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground-muted"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor" aria-hidden="true">
@@ -310,9 +315,9 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
               placeholder={t('placeholderAll')}
               autoComplete="off"
               tabIndex={isOpen ? 0 : -1}
-              className="ui-input w-full pl-11 pr-28 sm:pr-24 py-3 rounded-full border border-border-secondary bg-surface-elevated text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 text-base sm:text-sm shadow-lg [&::-webkit-search-cancel-button]:appearance-none"
+              className="ui-input w-full ps-11 pe-28 sm:pe-24 py-3 max-md:h-control rounded-full border border-border-secondary bg-surface-elevated text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 text-base sm:text-sm shadow-lg [&::-webkit-search-cancel-button]:appearance-none"
             />
-            <div className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 flex items-center gap-0 sm:gap-1">
+            <div className="absolute end-1 sm:end-2 top-1/2 -translate-y-1/2 flex items-center gap-0 sm:gap-1">
               {query && (
                 <button
                   type="button"
@@ -323,7 +328,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                     setBrands([])
                     inputRef.current?.focus()
                   }}
-                  className="ui-btn p-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-full text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
+                  className="ui-btn p-1.5 min-w-control min-h-control md:min-w-0 md:min-h-0 flex items-center justify-center rounded-full text-foreground-muted hover:text-foreground hover:bg-surface-secondary transition-colors"
                   aria-label={t('clearText')}
                   title={tc('actions.clear')}
                 >
@@ -339,7 +344,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
               <button
                 type="button"
                 onClick={close}
-                className="ui-btn p-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-full text-foreground-secondary hover:text-foreground hover:bg-surface-secondary transition-colors"
+                className="ui-btn p-1.5 min-w-control min-h-control md:min-w-0 md:min-h-0 flex items-center justify-center rounded-full text-foreground-secondary hover:text-foreground hover:bg-surface-secondary transition-colors"
                 aria-label={t('close')}
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -368,7 +373,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                   key={q}
                   href={`${basePath}?search=${encodeURIComponent(q)}`}
                   onClick={close}
-                  className="flex items-center gap-3 px-4 py-2.5 hover:bg-surface-secondary transition-colors"
+                  className="flex items-center gap-3 px-4 py-2.5 max-md:min-h-control hover:bg-surface-secondary transition-colors"
                 >
                   <span className="flex-shrink-0 w-7 h-7 rounded-md bg-surface-secondary flex items-center justify-center">
                     <svg
@@ -417,7 +422,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                             saveSearchHistory(typedQueryRef.current.trim())
                             close()
                           }}
-                          className={`flex items-center gap-3 px-4 py-2.5 transition-colors ${activeIdx === idx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
+                          className={`flex items-center gap-3 px-4 py-2.5 max-md:min-h-control transition-colors ${activeIdx === idx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
                         >
                           <span className="flex-shrink-0 w-7 h-7 rounded-md bg-accent-100 dark:bg-accent-900/30 flex items-center justify-center">
                             <svg
@@ -456,7 +461,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                               saveSearchHistory(typedQueryRef.current.trim())
                               close()
                             }}
-                            className={`flex items-center gap-3 px-4 py-2.5 transition-colors ${activeIdx === itemIdx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
+                            className={`flex items-center gap-3 px-4 py-2.5 max-md:min-h-control transition-colors ${activeIdx === itemIdx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
                           >
                             <span className="flex-shrink-0 w-7 h-7 rounded-md bg-surface-secondary border border-border-default overflow-hidden flex items-center justify-center text-xs font-semibold text-foreground-secondary">
                               {brand.logo_url ? (
@@ -496,7 +501,7 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                               saveSearchHistory(typedQueryRef.current.trim())
                               close()
                             }}
-                            className={`flex items-center gap-3 px-4 py-2.5 transition-colors ${activeIdx === itemIdx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
+                            className={`flex items-center gap-3 px-4 py-2.5 max-md:min-h-control transition-colors ${activeIdx === itemIdx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
                           >
                             <div className="ui-media w-10 h-10 bg-surface-secondary rounded-lg flex-shrink-0 overflow-hidden border border-border-default">
                               {primaryImage ? (
@@ -527,13 +532,11 @@ export default function SearchBar({ isOpen, onOpen, onClose, basePath = '/produc
                                 <Highlight text={product.name} query={query} />
                               </p>
                               <p className="text-xs text-accent-600 dark:text-accent-400 font-semibold mt-0.5">
-                                {product.has_variants
-                                  ? t('fromPrice', { price: formatMoney(Number(displayPrice)) })
-                                  : formatMoney(Number(displayPrice))}
+                                {cardPrice(prices.money(Number(displayPrice)), { hasVariants: product.has_variants, pack: product.pack })}
                               </p>
                             </div>
                             <svg
-                              className="w-4 h-4 text-foreground-muted flex-shrink-0"
+                              className="w-4 h-4 text-foreground-muted flex-shrink-0 rtl:-scale-x-100"
                               fill="none"
                               viewBox="0 0 24 24"
                               stroke="currentColor" aria-hidden="true">

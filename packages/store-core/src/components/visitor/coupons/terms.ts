@@ -6,35 +6,6 @@ export interface CouponTermsInput {
   validUntil?: string | null
 }
 
-export function formatMoney(amount: number): string {
-  return amount.toLocaleString('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-    maximumFractionDigits: 2,
-  })
-}
-
-export function couponOff(c: CouponTermsInput): string {
-  return c.discountType === 'percentage'
-    ? `${c.value}% off${c.maxDiscount ? ` (up to ${formatMoney(c.maxDiscount)})` : ''}`
-    : `${formatMoney(c.value)} off`
-}
-
-export function formatExpiry(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
-/** "10% off (up to ₹150) on orders of ₹500 or more · valid till 12 Nov". */
-export function couponTerms(c: CouponTermsInput, opts: { expiry?: boolean } = {}): string {
-  const min = c.minPurchase > 0 ? ` on orders of ${formatMoney(c.minPurchase)} or more` : ''
-  const until =
-    opts.expiry !== false && c.validUntil
-      ? ` · valid till ${new Date(c.validUntil).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
-      : ''
-  return `${couponOff(c)}${min}${until}`
-}
-
 /** `/cart?coupon=CODE`: the cart applies it once there are items. */
 export function cartCouponHref(code: string): string {
   return `/cart?coupon=${encodeURIComponent(code)}`

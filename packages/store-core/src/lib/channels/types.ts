@@ -1,5 +1,9 @@
-export const CHANNELS = ['gmc', 'amazon', 'amazon_ads', 'meta_ads', 'social', 'razorpay', 'myntra', 'ajio', 'flipkart', 'myntra_ads', 'ajio_ads', 'flipkart_ads'] as const
-export type Channel = (typeof CHANNELS)[number]
+import { channelPagePath, channelScopes, sharedRouteSpecs, type MarketplaceChannelId } from '../marketplace/channels'
+
+const FIXED = ['gmc', 'amazon', 'amazon_ads', 'meta_ads', 'social', 'razorpay', 'myntra', 'ajio', 'flipkart', 'myntra_ads', 'ajio_ads', 'flipkart_ads'] as const
+export type Channel = (typeof FIXED)[number] | MarketplaceChannelId
+// Sales channels of the description that have no fixed entry join at the end.
+export const CHANNELS: readonly Channel[] = [...FIXED, ...sharedRouteSpecs().map(c => c.id as Channel)]
 
 export type Severity = 'info' | 'warning' | 'critical'
 
@@ -9,7 +13,7 @@ export interface ChangeActor {
 }
 
 /** Display name, admin console path and the scope that may see each channel. */
-export const CHANNEL_INFO: Record<Channel, { label: string; path: string; readScope: string }> = {
+export const CHANNEL_INFO = {
   gmc: { label: 'Google Merchant', path: '/merchant', readScope: 'merchant_sync:read' },
   amazon: { label: 'Amazon', path: '/amazon', readScope: 'amazon:read' },
   amazon_ads: { label: 'Amazon Ads', path: '/amazon-ads', readScope: 'amazon_ads:read' },
@@ -22,11 +26,12 @@ export const CHANNEL_INFO: Record<Channel, { label: string; path: string; readSc
   myntra_ads: { label: 'Myntra Ads', path: '/myntra-ads', readScope: 'myntra_ads:read' },
   ajio_ads: { label: 'AJIO Ads', path: '/ajio-ads', readScope: 'ajio_ads:read' },
   flipkart_ads: { label: 'Flipkart Ads', path: '/flipkart-ads', readScope: 'flipkart_ads:read' },
-}
+  ...Object.fromEntries(sharedRouteSpecs().map(c => [c.id, { label: c.name, path: channelPagePath(c), readScope: channelScopes(c.id).read }])),
+} as Record<Channel, { label: string; path: string; readScope: string }>
 
 // Advisory lock keys, one per channel job. Existing keys elsewhere: 84219575/6 (Amazon push and
 // status), 84219591 (Google Ads sync).
-export const CHANNEL_LOCKS = {
+const FIXED_LOCKS = {
   gmc_reports: 84219601,
   gmc_issues: 84219602,
   amazon_pricing: 84219611,
@@ -56,4 +61,18 @@ export const CHANNEL_LOCKS = {
   flipkart_settlements: 84219692,
   flipkart_stock: 84219693,
 } as const
-export type ChannelLock = keyof typeof CHANNEL_LOCKS
+
+const MARKETPLACE_JOBS = ['sync', 'settlements', 'stock', 'prices'] as const
+export type ChannelLock = keyof typeof FIXED_LOCKS | `${MarketplaceChannelId}_${(typeof MARKETPLACE_JOBS)[number]}`
+
+// A shared-route channel's keys come from its id (FNV-1a), in a range of their own: stable whatever the list's order.
+const lockBase = (id: string): number => {
+  let h = 0x811c9dc5
+  for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0
+  return 84300000 + (h % 20000) * 4
+}
+
+export const CHANNEL_LOCKS = {
+  ...FIXED_LOCKS,
+  ...Object.fromEntries(sharedRouteSpecs().flatMap(c => MARKETPLACE_JOBS.map((job, i) => [`${c.id}_${job}`, lockBase(c.id) + i + 1]))),
+} as Record<ChannelLock, number>

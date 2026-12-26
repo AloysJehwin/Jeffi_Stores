@@ -1,5 +1,6 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { ByEurope } from '@/components/visitor/ByRegion'
 
 // Reassurance badges for the checkout (and cart): the built-in four by default, or the design's own. Static markup.
 
@@ -20,7 +21,7 @@ export type TrustIcon = keyof typeof TRUST_ICONS
 export interface TrustBadge {
   icon: TrustIcon
   title: string
-  text?: string
+  text?: ReactNode
 }
 
 /** The built-in four; their words are `checkout.trustBadges.<key>`. */
@@ -41,7 +42,11 @@ export default function TrustBadges({ items, columns = 2, className }: { items?:
   const t = useTranslations('checkout')
   // i18n-keys: checkout.trustBadges.*
   const badges: TrustBadge[] =
-    items ?? DEFAULT_BADGES.map(b => ({ icon: b.icon, title: t(`trustBadges.${b.key}.title`), text: t(`trustBadges.${b.key}.text`) }))
+    items ??
+    DEFAULT_BADGES.map(b => {
+      const text = t(`trustBadges.${b.key}.text`)
+      return { icon: b.icon, title: t(`trustBadges.${b.key}.title`), text: b.key === 'returns' ? <ByEurope europe={t('trustBadges.returns.textEurope')} other={text} /> : text }
+    })
   if (!badges.length) return null
   return (
     <div className={className}>

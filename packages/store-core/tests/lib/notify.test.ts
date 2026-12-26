@@ -24,6 +24,16 @@ vi.mock('@/lib/shared/whatsapp', () => ({
   sendAccessGrantedWhatsApp: vi.fn().mockResolvedValue(false),
 }))
 vi.mock('@/lib/vault/links', () => ({ vaultLibraryUrl: vi.fn().mockResolvedValue('https://vault.example.com/library') }))
+vi.mock('@/lib/push/notify', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/push/notify')>()), notifyPush: vi.fn() }))
+vi.mock('@/lib/messaging/recipient-locale', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/messaging/recipient-locale')>()),
+  recipientLocale: vi.fn(async () => 'en'),
+}))
+vi.mock('@/lib/marketplace/buyer-contact', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/marketplace/buyer-contact')>()),
+  mayContactBuyer: () => true,
+}))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 
 import {
   notifyOrderConfirmed,
@@ -37,6 +47,9 @@ import {
 import { queryOne } from '@/lib/shared/db'
 import * as sms from '@/lib/shared/sms'
 import * as wa from '@/lib/shared/whatsapp'
+import { notifyPush } from '@/lib/push/notify'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const mockQueryOne = vi.mocked(queryOne)
 
@@ -51,6 +64,27 @@ beforeEach(() => {
   vi.clearAllMocks()
   ;(Object.values(sms) as any[]).forEach(f => f.mockResolvedValue?.(true))
   ;(Object.values(wa) as any[]).forEach(f => f.mockResolvedValue?.(true))
+  vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
+})
+
+describe('order push texts', () => {
+  const order = (currency: string) => (sql: string) =>
+    Promise.resolve(sql.includes('FROM orders') ? { id: 'o1', source: null, delivery_speed: null, delivery_promise_at: null, currency } : recipient('email'))
+
+  it('words the total in rupees for an Indian order', async () => {
+    mockQueryOne.mockImplementation(order('INR') as any)
+    await notifyOrderConfirmed('u1', 'ORD1', 1234.5)
+    await vi.waitFor(() => expect(notifyPush).toHaveBeenCalled())
+    expect(vi.mocked(notifyPush).mock.calls[0][1].body).toContain('for ₹1,234.5 is confirmed')
+  })
+
+  it('words the total in the currency of an order abroad', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue({ ...defaultsForCountry('DE'), country: 'DE', isIndia: false })
+    mockQueryOne.mockImplementation(order('EUR') as any)
+    await notifyOrderConfirmed('u1', 'ORD1', 1234.5)
+    await vi.waitFor(() => expect(notifyPush).toHaveBeenCalled())
+    expect(vi.mocked(notifyPush).mock.calls[0][1].body).toContain('€1,234.50')
+  })
 })
 
 describe('notifyOrderConfirmed', () => {

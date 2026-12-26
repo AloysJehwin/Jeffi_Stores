@@ -41,6 +41,7 @@ export function renderProductItem(product: any, gstEnabled: boolean, deferred = 
       slug={product.slug}
       hasVariants={hasVariants}
       displayPrice={Number(displayPrice)}
+      pack={product.pack}
       mrp={mrp}
       mrpDiscount={mrpDiscount}
       priorPrice={rowPrior(product, gstEnabled, Number(displayPrice))}

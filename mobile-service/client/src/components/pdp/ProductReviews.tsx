@@ -312,6 +312,7 @@ export default function ProductReviews({
                       {user && review.user_id === user.id ? <TextButton label={common('actions.edit')} accessibilityLabel={tr('editYours')} onPress={write} /> : null}
                     </View>
                   </View>
+                  {review.is_approved ? null : <Text className="mb-2 text-xs text-foreground-muted">{tr('waiting')}</Text>}
                   {review.title ? <Text className="mb-1 text-sm font-semibold text-foreground">{review.title}</Text> : null}
                   <View className="flex-row items-center gap-3">
                     <View className="min-w-0 flex-1">

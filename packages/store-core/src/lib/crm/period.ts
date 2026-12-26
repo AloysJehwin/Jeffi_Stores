@@ -1,4 +1,5 @@
-// Client-safe period helpers for the CRM overview. Dates are IST business days (YYYY-MM-DD).
+// Client-safe period helpers for the CRM overview. Dates are the store's business days (YYYY-MM-DD).
+import { TIME_ZONE, zonedToday } from '@jeffi/i18n'
 import type { AnalyticsRange } from '@/lib/queries/shared'
 
 export type PeriodPreset = '7d' | '30d' | 'this_month' | 'last_month' | '90d' | 'fy'
@@ -20,8 +21,9 @@ export const PERIOD_PRESETS: { key: PeriodPreset; label: string }[] = [
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const MAX_DAYS = 731
 
-export function istToday(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now)
+/** Today on the store's clock (India's when no zone is given). */
+export function istToday(now = new Date(), timeZone: string = TIME_ZONE): string {
+  return zonedToday(timeZone, now)
 }
 
 const toUtc = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10))
@@ -97,10 +99,4 @@ export function insightsRangeFor(key: PeriodPreset | null): AnalyticsRange | nul
     default:
       return null
   }
-}
-
-export function periodLabel(p: Period): string {
-  const f = (iso: string) =>
-    new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-  return p.from === p.to ? f(p.from) : `${f(p.from)} to ${f(p.to)}`
 }

@@ -29,7 +29,7 @@ export function SessionRowsLoading({ rows = 7 }: { rows?: number }) {
 export function MessagesLoading() {
   return (
     <div className="space-y-3 p-4" aria-hidden>
-      {['w-2/3', 'ml-auto w-1/2', 'w-3/5', 'ml-auto w-2/5', 'w-1/2'].map((w, i) => (
+      {['w-2/3', 'ms-auto w-1/2', 'w-3/5', 'ms-auto w-2/5', 'w-1/2'].map((w, i) => (
         <Sk key={i} className={`h-10 rounded-2xl ${w}`} />
       ))}
     </div>
@@ -62,7 +62,7 @@ export default function SupportInboxLoading() {
   const chip = (on: boolean) => `inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-medium ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary'}`
   return (
     <div className="flex h-full min-h-0 bg-surface-elevated" aria-busy="true" aria-label={t('support.inbox.loading')}>
-      <aside className="flex min-h-0 w-full shrink-0 flex-col border-r border-border-default lg:w-[300px] min-[1400px]:w-[340px]">
+      <aside className="flex min-h-0 w-full shrink-0 flex-col border-e border-border-default lg:w-[300px] min-[1400px]:w-[340px]">
         <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border-default px-3">
           <div className="min-w-0 flex-1 space-y-1.5">
             <p className="truncate text-sm font-semibold text-foreground">{t('support.title')}</p>

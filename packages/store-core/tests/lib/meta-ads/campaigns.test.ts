@@ -3,15 +3,19 @@ import { describe, it, expect, vi } from 'vitest'
 vi.mock('@/lib/shared/db', () => ({ query: vi.fn(), queryOne: vi.fn(), queryMany: vi.fn(), getClient: vi.fn(), withTransaction: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => ({ getIntegrationCredential: vi.fn(), saveIntegrationCredential: vi.fn(), deleteIntegrationCredential: vi.fn() }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn(async () => null) }))
+vi.mock('@/lib/crypto/token-cipher', () => ({ decryptToken: (s: string) => s, encryptToken: (s: string) => s }))
 vi.mock('@/lib/social/accounts', () => ({ listAccounts: vi.fn(async () => []) }))
 vi.mock('@/lib/social/catalog', () => ({ savedCatalog: vi.fn() }))
 vi.mock('@/lib/social/posts', () => ({ getScopedPost: vi.fn() }))
 vi.mock('@/lib/meta-ads/owner', () => ({ isEcomMetaAds: () => false, metaChangeRunner: vi.fn(), socialOwnerOfMetaAds: () => null }))
 
 import { MadsCampaignSpecSchema, specProblems, type MadsCampaignInput } from '@/lib/meta-ads/campaign-spec'
-import { adSetParams, campaignParams, catalogCreativeParams, targetingOf } from '@/lib/meta-ads/campaigns'
+import { INDIA, adSetParams, campaignParams, catalogCreativeParams, createMetaCampaign, homeLocation, targetingOf } from '@/lib/meta-ads/campaigns'
 import { editParams } from '@/lib/meta-ads/manage'
 import { enforceMetaCopy } from '@/lib/meta-ads/ad-copy'
+import { metaChangeRunner } from '@/lib/meta-ads/owner'
+import { getIntegrationCredential } from '@/lib/tenant-registry'
+import { queryOne } from '@/lib/shared/db'
 
 const base: MadsCampaignInput = {
   name: 'Spring',
@@ -24,6 +28,14 @@ const base: MadsCampaignInput = {
 }
 const spec = (over: Partial<MadsCampaignInput> = {}) => MadsCampaignSpecSchema.parse({ ...base, ...over })
 const NOW = new Date('2026-12-14T00:00:00Z')
+
+describe('default location', () => {
+  it('is the whole of the store country, India as before', () => {
+    expect(homeLocation('IN')).toEqual(INDIA)
+    expect(homeLocation(' de ')).toEqual({ key: 'DE', name: 'Germany', type: 'country', countryCode: 'DE' })
+    expect(homeLocation('XX')).toEqual(INDIA)
+  })
+})
 
 describe('new Meta campaign builders', () => {
   it('keeps every object paused and puts the budget on the ad set by default', () => {
@@ -71,6 +83,17 @@ describe('new Meta campaign builders', () => {
       'Connect a Facebook Page under Social first; Meta ads run from a Page.',
     ])
     expect(specProblems(spec({ audience: { ...base.audience, ageMin: 18 } }), { now: NOW, pixelId: 'px', hasPage: true })).toEqual([])
+  })
+})
+
+describe('an ad for a product', () => {
+  it('stops when the store does not list the product on Meta', async () => {
+    vi.mocked(getIntegrationCredential).mockResolvedValue({ status: 'connected', config_enc: JSON.stringify({ access_token: 't', ad_account_id: '1', pixel_id: 'px' }) } as any)
+    vi.mocked(queryOne).mockResolvedValue({ name: 'Bolt', brand_id: null, brand: null, listed: false } as any)
+    vi.mocked(metaChangeRunner).mockReturnValue((async (change: any) => ({ ok: false, problems: await change.validate() })) as any)
+    const s = spec({ creative: { ...base.creative, productId: '2d1c1b1e-6a7e-4c0f-9a0e-3f3b1f6f2a11' } as any })
+    const { problems } = await createMetaCampaign(s, { adminId: null, email: null }, true, { owner: 'store' })
+    expect(problems).toContain("Your store does not list Bolt on Meta (the product's Channels tab).")
   })
 })
 

@@ -2,11 +2,13 @@ import { queryMany } from '@/lib/shared/db'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
 import type { MessagingLocks } from '@/lib/billing/messaging-locks'
 import { DEFAULT_MEDIA_LIMITS, type MediaLimits } from './product-media-shared'
-import { STORE_SOCIAL_KEYS, STORE_SOCIAL_NETWORKS, STORE_WHATSAPP_KEY, socialUrl, whatsappDigits, type StoreSocials } from './store-socials'
+import { STORE_SOCIAL_KEYS, STORE_SOCIAL_NETWORKS, STORE_WHATSAPP_KEY, socialUrl, savedWhatsapp, type StoreSocials } from './store-socials'
 import { listenForInvalidations, onInvalidate, tagDomain } from '@/lib/cache'
-import { MANUAL_METHODS_KEY, MANUAL_PAYMENTS_SWITCH, parseManualMethods, usableManualMethods, type ManualMethod } from '@/lib/payments/manual-methods/catalog'
+import { MANUAL_METHODS_KEY, MANUAL_PAYMENTS_SWITCH, parseManualMethods, shopperManualMethods, usableManualMethods, type ManualMethod, type ManualMethodType } from '@/lib/payments/manual-methods/catalog'
 import { INDIA_REGION, REGION_KEYS, parseStoreRegion, type StoreRegion } from '@/lib/region/store-region'
 import { isIndiaStore, maskIndiaOnlyFlags } from '@/lib/region/country-policy'
+import { stripeMode } from '@/lib/payments/stripe/mode'
+import { paypalMode } from '@/lib/payments/paypal/mode'
 
 // Centralized reader for all admin-controlled store settings, backed by the
 // site_settings key/value table. Mirrors the cache pattern in delivery-settings.ts:
@@ -25,6 +27,7 @@ export interface StoreIdentity {
   faviconUrl: string // browser-tab icon; '' falls back to logoUrl
   emailAccent: string // '#rrggbb' for email buttons and links; '' keeps the default blue
   whatsapp: string // digits with the country code ('919876543210'); '' when not set
+  address?: string // as the support page shows it; '' when not set
   socials: StoreSocials // profile links (absolute https URLs), only the networks set
 }
 
@@ -183,10 +186,15 @@ export interface SiteControls {
   // 'number' = bought, waiting for Jeffi to assign the sender. push: 'app' = no store app build ID.
   // {} when nothing is locked.
   locks: MessagingLocks
+  // Outside India, where flags.smsEnabled and whatsappEnabled read false: the countries this store's own numbers send
+  // order updates, codes and answers to, none for a channel that is off. Not set in India.
+  reach?: Record<'sms' | 'whatsapp', readonly string[]>
   // Product media: per-kind size/duration caps and the per-scope item count.
   media: MediaLimits
   // Every saved manual payment method, on or off, in the owner's order.
   manualMethods?: ManualMethod[]
+  // Manual types shoppers don't see while an automatic one stands in for them (PayPal, when its account is connected).
+  hiddenManualTypes?: ManualMethodType[]
 }
 
 // No `export … from` in this file: Turbopack dev then wraps it in a sync facade, and every
@@ -363,6 +371,7 @@ const KEYS = [
   'business_email',
   'business_phone',
   'business_web',
+  'business_address',
   'business_logo_url',
   'business_favicon_url',
   'business_email_accent',
@@ -466,6 +475,8 @@ const KEYS = [
  */
 const cache = new Map<string, { value: SiteControls; expiresAt: number }>()
 const TTL_MS = 30 * 1000
+// The store's country at the last read that worked, for the failure path.
+const lastCountry = new Map<string, string>()
 
 /**
  * Cache key: the tenant whose database this read will actually hit.
@@ -517,7 +528,7 @@ async function identityDefaults(): Promise<StoreIdentity> {
   // The ALS context is established lazily by the first DB query, so on a page that has not
   // queried yet (the login screen) it is empty and only the header slug is known. Resolving
   // the tenant by slug recovers its real name — otherwise the store is shown its own URL
-  // slug, "aloys-jehwin Store", instead of the business name it registered.
+  // slug, "asha-rao Store", instead of the business name it registered.
   let displayName = t?.displayName?.trim()
   if (!displayName) {
     const { lookupTenantContextBySlug } = await import('@/lib/tenant-registry')
@@ -558,6 +569,7 @@ export async function getSiteControls(): Promise<SiteControls> {
     )
     const m = new Map(rows.map(r => [r.key, r.value]))
     const region = parseStoreRegion(Object.fromEntries(m))
+    lastCountry.set(key, region.country)
     const dv = valueDefaults(region)
 
     const str = (k: string, def: string) => {
@@ -588,12 +600,13 @@ export async function getSiteControls(): Promise<SiteControls> {
       identity: {
         name: str('business_name', id.name),
         email: str('business_email', id.email),
+        address: str('business_address', ''),
         phone: str('business_phone', id.phone),
         web: str('business_web', id.web),
         logoUrl: str('business_logo_url', id.logoUrl),
         faviconUrl: str('business_favicon_url', str('business_logo_url', id.logoUrl)),
         emailAccent: str('business_email_accent', id.emailAccent),
-        whatsapp: whatsappDigits(str(STORE_WHATSAPP_KEY, id.whatsapp)) || '',
+        whatsapp: savedWhatsapp(str(STORE_WHATSAPP_KEY, id.whatsapp), region.country),
         socials: Object.fromEntries(
           STORE_SOCIAL_NETWORKS.map(n => [n, socialUrl(n, str(STORE_SOCIAL_KEYS[n], '')) || '']).filter(([, url]) => url)
         ) as StoreSocials,
@@ -777,6 +790,11 @@ export async function getSiteControls(): Promise<SiteControls> {
         result.locks.whatsapp = e.whatsapp
         result.flags.whatsappEnabled = false
       }
+      if (!isIndiaStore(region)) {
+        const { customerReach } = await import('@/lib/messaging/tenant-senders')
+        const reach = await customerReach(tenantId)
+        result.reach = { sms: result.flags.smsEnabled ? reach.sms : [], whatsapp: result.flags.whatsappEnabled ? reach.whatsapp : [] }
+      }
     } catch {
       result.locks.sms = 'addon'
       result.locks.whatsapp = 'addon'
@@ -792,8 +810,17 @@ export async function getSiteControls(): Promise<SiteControls> {
       result.flags.marketingPushEnabled = false
     }
 
-    // Last, so nothing above can turn an India-only switch back on.
-    result.flags = maskIndiaOnlyFlags(result.flags, region)
+    // Last, so nothing above can turn an India-only switch back on. Abroad, a connected Stripe or PayPal account is an
+    // online payment; a connected PayPal account also hides the manual PayPal. Both switches off: nothing is asked.
+    const online =
+      !isIndiaStore(region) && (stripeMode() !== 'off' || paypalMode() !== 'off')
+        ? await import('@/lib/payments/online-abroad').then(m => m.onlineMethodsAbroad(getCurrentTenant()?.tenantId)).catch(() => null)
+        : null
+    result.flags = maskIndiaOnlyFlags(result.flags, region, { onlinePayment: !!(online?.stripe || online?.paypal) })
+    if (online?.paypal) {
+      result.hiddenManualTypes = ['paypal']
+      result.flags.manualPaymentsEnabled = result.flags.manualPaymentsEnabled && shopperManualMethods(result).length > 0
+    }
 
     cache.set(key, { value: result, expiresAt: Date.now() + TTL_MS })
     return result
@@ -802,8 +829,9 @@ export async function getSiteControls(): Promise<SiteControls> {
     const identity = await identityDefaults()
     const tenant = getCurrentTenant() != null || (await tenantSlugFromHeaders()) != null
     if (!tenant) return { ...DEFAULTS, identity, locks: {} }
-    // A tenant has no app unless its own settings say so, and those could not be read. Its tenants row still gives its country.
-    const region = { country: getCurrentTenant()?.country ?? INDIA_REGION.country }
+    // A tenant has no app unless its own settings say so, and those could not be read. Its country still comes from its
+    // tenants row or, on a plain request, from the last read that worked.
+    const region = { country: getCurrentTenant()?.country ?? lastCountry.get(key) ?? INDIA_REGION.country }
     return {
       ...DEFAULTS,
       identity,

@@ -21,6 +21,14 @@ CREATE TRIGGER normalize_products_specifications BEFORE INSERT OR UPDATE OF spec
 
 
 --
+-- Name: orders orders_paid_day; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER orders_paid_day BEFORE INSERT OR UPDATE OF payment_status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.order_paid_day();
+
+
+
+--
 -- Name: orders orders_search_vector_trig; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -41,6 +49,14 @@ CREATE TRIGGER trg_audit_brands AFTER INSERT OR DELETE OR UPDATE ON public.brand
 --
 
 CREATE TRIGGER trg_brands_search_vector AFTER UPDATE OF name ON public.brands FOR EACH ROW WHEN (OLD.name IS DISTINCT FROM NEW.name) EXECUTE FUNCTION public.refresh_product_search_vectors();
+
+
+
+--
+-- Name: categories trg_categories_off_with; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER trg_categories_off_with BEFORE UPDATE OF is_active ON public.categories FOR EACH ROW WHEN (OLD.is_active IS DISTINCT FROM NEW.is_active AND OLD.off_with IS NOT DISTINCT FROM NEW.off_with) EXECUTE FUNCTION public.clear_off_with();
 
 
 
@@ -237,6 +253,14 @@ CREATE TRIGGER trg_audit_shipping_zones AFTER INSERT OR DELETE OR UPDATE ON publ
 
 
 --
+-- Name: tax_rates trg_audit_tax_rates; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER trg_audit_tax_rates AFTER INSERT OR DELETE OR UPDATE ON public.tax_rates FOR EACH ROW EXECUTE FUNCTION public.audit_row_change();
+
+
+
+--
 -- Name: suppliers trg_audit_suppliers; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -293,6 +317,14 @@ CREATE TRIGGER update_product_images_updated_at BEFORE UPDATE ON public.product_
 
 
 --
+-- Name: products trg_products_off_with; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER trg_products_off_with BEFORE UPDATE OF is_active ON public.products FOR EACH ROW WHEN (OLD.is_active IS DISTINCT FROM NEW.is_active AND OLD.off_with IS NOT DISTINCT FROM NEW.off_with) EXECUTE FUNCTION public.clear_off_with();
+
+
+
+--
 -- Name: products update_products_search_vector; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -323,6 +355,14 @@ CREATE TRIGGER trg_audit_product_faqs AFTER INSERT OR DELETE OR UPDATE ON public
 
 
 --
+-- Name: channel_enquiries trg_audit_channel_enquiries; Type: TRIGGER; Schema: public; Owner: -
+-- What the staff did with an enquiry; nothing of the buyer goes into the log.
+--
+
+CREATE TRIGGER trg_audit_channel_enquiries AFTER DELETE OR UPDATE ON public.channel_enquiries FOR EACH ROW EXECUTE FUNCTION public.audit_row_change('status,assigned_to,quotation_id,replied_at,product_id,variant_id');
+
+
+--
 -- Price history (product_price_history): one statement-level trigger per event, since transition tables allow one.
 --
 
@@ -341,6 +381,20 @@ CREATE TRIGGER trg_price_history_sub_variants_ins AFTER INSERT ON public.product
 CREATE TRIGGER trg_price_history_sub_variants_upd AFTER UPDATE ON public.product_sub_variants REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_product_prices();
 
 CREATE TRIGGER trg_price_history_sub_variants_del AFTER DELETE ON public.product_sub_variants REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.track_product_prices();
+
+
+--
+-- Prices as entered outside India (price_as_entered): no GST is worked out of a price the owner typed. WHEN keeps
+-- them off in an Indian store.
+--
+
+CREATE TRIGGER trg_price_as_entered_products BEFORE INSERT OR UPDATE ON public.products FOR EACH ROW WHEN ((public.store_country() <> 'IN'::text)) EXECUTE FUNCTION public.price_as_entered();
+
+CREATE TRIGGER trg_price_as_entered_variants BEFORE INSERT OR UPDATE ON public.product_variants FOR EACH ROW WHEN ((public.store_country() <> 'IN'::text)) EXECUTE FUNCTION public.price_as_entered();
+
+CREATE TRIGGER trg_price_as_entered_sub_variants BEFORE INSERT OR UPDATE ON public.product_sub_variants FOR EACH ROW WHEN ((public.store_country() <> 'IN'::text)) EXECUTE FUNCTION public.price_as_entered();
+
+CREATE TRIGGER trg_price_as_entered_addons BEFORE INSERT OR UPDATE ON public.product_addons FOR EACH ROW WHEN ((public.store_country() <> 'IN'::text)) EXECUTE FUNCTION public.price_as_entered();
 
 
 --

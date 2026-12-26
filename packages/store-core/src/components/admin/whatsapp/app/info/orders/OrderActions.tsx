@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
 import AdminSelect from '@/components/admin/AdminSelect'
-import { inr } from '@/components/admin/support/ops-api'
+import { useMoneyText } from '@/components/admin/support/ops-api'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { OpsContext } from '@/lib/support/inbox-types'
 import type { OrderActionInfo } from '@/lib/whatsapp/orders'
@@ -47,6 +47,7 @@ export function actionsFor(o: Pick<OrderActionInfo, 'status' | 'paymentStatus' |
 
 /** Pick one of the customer's orders and act on it. Each action opens an inline form with its own confirm. */
 export default function OrderActions({ chat, ctx, reload }: { chat: SupportSession; ctx: OpsContext | null; reload: () => void }) {
+  const money = useMoneyText()
   const toast = useActionToast()
   const t = useTranslations('admin.customers')
   const canOrders = useCanWrite('orders')
@@ -134,7 +135,7 @@ export default function OrderActions({ chat, ctx, reload }: { chat: SupportSessi
     setVariantId('')
     const it = info?.items.find(i => i.id === id)
     if (!it?.productId) return
-    const r = await call<{ variants: any[]; subVariants: any[] }>(`${A}/${orderId}/variant-change?productId=${it.productId}`)
+    const r = await call<{ variants: any[]; subVariants: any[] }>(`${A}/${orderId}/variant-change?productId=${it.productId}&orderItemId=${id}`)
     if (!r.ok) return toast.error(why(r, t('waApp.orders.variantsFailed')))
     setVariants([
       ...(r.data.variants ?? []).map((v: any) => ({ id: v.id, name: v.name, effectivePrice: Number(v.effectivePrice), kind: 'variant' as const })),
@@ -156,14 +157,14 @@ export default function OrderActions({ chat, ctx, reload }: { chat: SupportSessi
       {!orders.length ? (
         <Note>{ctx ? t('waApp.orders.none') : t('waApp.loading')}</Note>
       ) : (
-        <AdminSelect xs className="w-full" ariaLabel={t('waApp.orders.order')} value={orderId} onChange={pick} placeholder={t('waApp.orders.pickOrder')} options={orders.map(x => ({ value: x.id, label: `#${x.number} · ${word('status', x.status)}${x.paymentStatus ? ` · ${word('payment', x.paymentStatus)}` : ''} · ${inr(x.total)}` }))} />
+        <AdminSelect xs className="w-full" ariaLabel={t('waApp.orders.order')} value={orderId} onChange={pick} placeholder={t('waApp.orders.pickOrder')} options={orders.map(x => ({ value: x.id, label: `#${x.number} · ${word('status', x.status)}${x.paymentStatus ? ` · ${word('payment', x.paymentStatus)}` : ''} · ${money(x.total)}` }))} />
       )}
 
       {o && !actions.length && <Note>{t('waApp.orders.nothing')}</Note>}
       {o && actions.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {actions.map(a => (
-            <button key={a.key} type="button" aria-pressed={open === a.key} onClick={() => choose(a.key)} className={`h-7 whitespace-nowrap rounded-full border px-3 text-xs font-medium ${open === a.key ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-900/20 dark:text-primary-300' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}>
+            <button key={a.key} type="button" aria-pressed={open === a.key} onClick={() => choose(a.key)} className={`h-7 whitespace-nowrap rounded-full border px-3 text-xs font-medium max-md:relative max-md:hit-44 ${open === a.key ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-900/20 dark:text-primary-300' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}>
               {t(`waApp.orders.action.${a.key}`)}
             </button>
           ))}
@@ -203,7 +204,7 @@ export default function OrderActions({ chat, ctx, reload }: { chat: SupportSessi
           {itemSelect(loadVariants)}
           {itemId && variants && !variants.length && <Note>{t('waApp.orders.variant.none')}</Note>}
           {variants && variants.length > 0 && (
-            <AdminSelect xs className="w-full" ariaLabel={t('waApp.orders.variant.new')} value={variantId} onChange={setVariantId} placeholder={t('waApp.orders.variant.pick')} options={variants.map(v => ({ value: v.id, label: `${v.name} · ${inr(v.effectivePrice)}` }))} />
+            <AdminSelect xs className="w-full" ariaLabel={t('waApp.orders.variant.new')} value={variantId} onChange={setVariantId} placeholder={t('waApp.orders.variant.pick')} options={variants.map(v => ({ value: v.id, label: `${v.name} · ${money(v.effectivePrice)}` }))} />
           )}
           <label className="flex items-start gap-2 text-xs text-foreground">
             <input type="checkbox" className="mt-0.5 h-4 w-4" checked={settle} onChange={e => setSettle(e.target.checked)} />
@@ -256,9 +257,9 @@ export default function OrderActions({ chat, ctx, reload }: { chat: SupportSessi
 
       {o && open === 'refund' && (
         <Panel title={t('waApp.orders.refund.title', { number: n })}>
-          <Note tone="warn">{t('waApp.orders.refund.note', { amount: inr(o.total) })}</Note>
+          <Note tone="warn">{t('waApp.orders.refund.note', { amount: money(o.total) })}</Note>
           {reasonField(t('waApp.orders.refund.reason'))}
-          <ActBtn tone="danger" busy={busy} disabled={needReason} onClick={() => run(() => call(`/api/orders/${o.id}/refund`, 'POST', { reason: text.trim() }), t('waApp.orders.refund.started'), () => `Hi, we have started the refund of ${inr(o.total)} for order ${n}. It reaches your original payment method in a few working days.`)}>{t('waApp.orders.refund.confirm', { amount: inr(o.total) })}</ActBtn>
+          <ActBtn tone="danger" busy={busy} disabled={needReason} onClick={() => run(() => call(`/api/orders/${o.id}/refund`, 'POST', { reason: text.trim() }), t('waApp.orders.refund.started'), () => `Hi, we have started the refund of ${money(o.total)} for order ${n}. It reaches your original payment method in a few working days.`)}>{t('waApp.orders.refund.confirm', { amount: money(o.total) })}</ActBtn>
         </Panel>
       )}
 

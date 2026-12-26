@@ -1,7 +1,7 @@
 'use client'
 
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatMoney } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 
 /** The prior price (rule 4(13)) shown next to a reduced price. Render it only where a reduction is shown. */
@@ -15,10 +15,10 @@ export default function PriorPriceNote({
   className?: string
 }) {
   const t = useTranslations('common.priorPrice')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   if (!prior) return null
-  const price = formatMoney(prior.price)
-  const date = prior.since ? formatDate(prior.since, locale, { day: 'numeric', month: 'short' }) : null
+  const price = fmt.money(prior.price)
+  const date = prior.since ? fmt.date(prior.since, { day: 'numeric', month: 'short' }) : null
   const full = date ? t('since', { date, price }) : t('label', { price })
   if (compact) {
     return (

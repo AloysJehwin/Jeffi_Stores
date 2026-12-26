@@ -35,10 +35,10 @@ export function PreviewSkeleton({ step: given, className = '' }: { step?: string
     <div role="status" aria-busy="true" aria-label={step} className={`flex flex-col gap-4 bg-surface p-4 ${className}`}>
       <div className="flex items-center gap-3">
         <Sk className="h-6 w-24" />
-        <Sk className="ml-4 h-3.5 w-16" />
+        <Sk className="ms-4 h-3.5 w-16" />
         <Sk className="h-3.5 w-16" />
         <Sk className="h-3.5 w-16" />
-        <Sk className="ml-auto h-7 w-7 rounded-full" />
+        <Sk className="ms-auto h-7 w-7 rounded-full" />
       </div>
       <Sk className="h-56 w-full rounded-xl" />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -68,7 +68,7 @@ export function BlockListSkeleton({ rows = 6 }: { rows?: number }) {
         <div key={i} className="flex items-center gap-2 rounded-lg border border-border-default bg-surface px-2 py-2">
           <Sk className="h-4 w-4 shrink-0" />
           <Sk className={`h-3.5 ${rowW[i % rowW.length]}`} />
-          <Sk className="ml-auto h-4 w-4 shrink-0" />
+          <Sk className="ms-auto h-4 w-4 shrink-0" />
         </div>
       ))}
     </div>
@@ -100,7 +100,7 @@ export function EditorSkeleton({ label: given }: { label?: string }) {
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-default bg-surface-elevated p-2">
         <Sk className="h-8 w-48" />
         <Sk className="h-8 w-60" />
-        <Sk className="ml-auto h-8 w-24" />
+        <Sk className="ms-auto h-8 w-24" />
       </div>
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-[260px_minmax(0,1fr)_340px]">
         <div className="hidden rounded-xl border border-border-default bg-surface-elevated p-3 xl:block">

@@ -35,7 +35,7 @@ export interface Step {
 }
 
 /** An API workspace's way to its first send: verified, a service on, money in the wallet, a key. */
-export function workspaceSteps(t: T, locale: string, services: Record<ApiService, ServiceState>, kyb: KybGate | null, balance: number, minBalance: number, keys: number): Step[] {
+export function workspaceSteps(t: T, locale: string, services: Record<ApiService, ServiceState>, kyb: KybGate | null, balance: number, minBalance: number, keys: number, india = true): Step[] {
   const added = API_SERVICES.filter(s => services[s].status !== 'off')
   const gates = kyb ? added.map(s => kyb.services[s]) : []
   // Nothing added yet: verified enough for at least one service.
@@ -59,7 +59,9 @@ export function workspaceSteps(t: T, locale: string, services: Record<ApiService
       title: t('overview.steps.service.title'),
       detail: added.length
         ? added.map(s => t(`overview.serviceSentence.${services[s].status}`, { service: t(`shared.serviceName.${s}`) })).join(' ')
-        : t('overview.steps.service.none'),
+        : india
+          ? t('overview.steps.service.none')
+          : t('overview.steps.service.noneAbroad'),
       done: requested,
       href: '/dashboard/services',
       cta: added.length && !requested ? t('overview.steps.service.requestAgain') : t('overview.steps.service.choose'),
@@ -91,7 +93,7 @@ export default function GetStarted({ steps }: { steps: Step[] }) {
   const done = steps.filter(s => s.done).length
   return (
     <Card zari title={t('overview.getStarted')} action={<span className="text-xs font-medium tabular-nums text-foreground-muted">{t('overview.progress', { done, total: steps.length })}</span>}>
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+      <div className="flex flex-col gap-6 max-md:gap-4 sm:flex-row sm:items-start">
         <div className="shrink-0 self-center sm:self-start">
           <ProgressRing done={done} total={steps.length} label={t('overview.getStarted')} size={88} />
         </div>
@@ -119,11 +121,11 @@ export default function GetStarted({ steps }: { steps: Step[] }) {
               </div>
               {!s.done && (
                 // A full row under the text on phones, so the button never squeezes it.
-                <div className="w-full pl-9 sm:w-auto sm:max-w-[45%] sm:shrink-0 sm:pl-0">
+                <div className="w-full ps-9 sm:w-auto sm:max-w-[45%] sm:shrink-0 sm:ps-0">
                   <Link
                     href={s.href}
                     title={s.cta}
-                    className={`max-w-full max-sm:min-h-11 ${i === next ? `${primaryBtn} ecom-sheen` : 'ecom-accent-text inline-flex items-center text-sm font-semibold hover:underline'}`}
+                    className={`max-w-full max-md:min-h-control ${i === next ? `${primaryBtn} ecom-sheen` : 'ecom-accent-text inline-flex items-center text-sm font-semibold hover:underline'}`}
                   >
                     <span className="min-w-0 truncate">{s.cta}</span>
                   </Link>

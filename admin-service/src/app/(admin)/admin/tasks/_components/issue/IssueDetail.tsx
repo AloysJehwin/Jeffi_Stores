@@ -58,7 +58,7 @@ export default function IssueDetail({ issueRef, variant, onClose, onDeleted, onO
       <div className={`space-y-4 ${pad}`} aria-busy="true" aria-label={t('issue.loading')}>
         <Sk className="h-4 w-32" />
         <Sk className="h-7 w-3/4" />
-        <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="grid gap-6 max-md:gap-4 md:grid-cols-[minmax(0,1fr)_16rem]">
           <div className="space-y-3">
             <Sk className="h-24 w-full" />
             <Sk className="h-16 w-full" />
@@ -88,7 +88,7 @@ export default function IssueDetail({ issueRef, variant, onClose, onDeleted, onO
         className="mt-2"
         inputClassName="text-lg font-semibold"
       />
-      <div className={`mt-5 grid gap-6 [@container_(min-width:52rem)]:grid-cols-[minmax(0,1fr)_18rem] [@container_(min-width:52rem)]:gap-8`}>
+      <div className={`mt-5 grid gap-6 max-md:gap-4 [@container_(min-width:52rem)]:grid-cols-[minmax(0,1fr)_18rem] [@container_(min-width:52rem)]:gap-8`}>
         <aside aria-label={t('issue.details')} className={`min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4 [@container_(min-width:52rem)]:order-2 [@container_(min-width:52rem)]:self-start`}>
           <IssueFields ctl={ctl} />
         </aside>

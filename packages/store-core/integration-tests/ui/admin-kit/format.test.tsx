@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { rs, rsCompact, numStr, pctStr, hoursStr, daysStr, delta } from '@/components/admin/kit/format'
+import { rs, rsCompact, numStr, pctStr, hoursStr, daysStr, delta, signLabel, signOf, signed } from '@/components/admin/kit/format'
 
 // Plain formatters (en-IN). Pure functions — no DOM, just the exact strings the dashboard shows.
 
@@ -13,6 +13,13 @@ describe('rs / rsCompact / numStr', () => {
     expect(rsCompact(25000000)).toBe('Rs 2.50 Cr')
     expect(rsCompact(250000)).toBe('Rs 2.50 L')
     expect(rsCompact(5000)).toBe('Rs 5,000')
+  })
+
+  it('puts the store\'s sign into a label written with the rupee sign', () => {
+    expect(signLabel('Minimum order (₹)')).toBe('Minimum order (₹)')
+    expect(signLabel('Minimum order (₹)', 'EUR')).toBe('Minimum order (€)')
+    expect(signLabel('₹500 to ₹999', 'EUR')).toBe('€500 to €999')
+    expect(signLabel('Weight (kg)', 'EUR')).toBe('Weight (kg)')
   })
 
   it('numStr groups a plain number', () => {
@@ -51,5 +58,19 @@ describe('delta', () => {
   it('returns the whole-percent change', () => {
     expect(delta(150, 100)).toBe(50)
     expect(delta(80, 100)).toBe(-20)
+  })
+})
+
+describe('signOf / signed', () => {
+  it('reads as rupees with no currency, as before', () => {
+    expect(signOf()).toBe('₹')
+    expect(signed(1234567.5)).toBe('₹12,34,567.5')
+  })
+
+  it("uses another currency's sign and grouping; a letter sign keeps its space", () => {
+    expect(signOf('EUR')).toBe('€')
+    expect(signed(1234567.5, 'EUR')).toBe('€1,234,567.5')
+    expect(signed(12.5, 'EUR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })).toBe('€12.50')
+    expect(signed(99, 'CHF')).toBe('CHF 99')
   })
 })

@@ -9,8 +9,12 @@ vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.write }))
 
 import RegionCard from '@controller/components/admin/ecom/tabs/RegionCard'
+import { INDIA_REGION } from '@jeffi/i18n'
 
 const DE = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+const IN = { ...INDIA_REGION }
+const LEAVING = "Every product's GST rate is set to 0 when the store leaves India, and moving it back later does not bring the rates back."
+const BACK = "The store's products keep a GST rate of 0 in India: set each product's rate after the move."
 type Call = { url: string; init?: RequestInit }
 let calls: Call[]
 
@@ -75,6 +79,57 @@ describe('RegionCard', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'April' }))
     fireEvent.submit(screen.getByRole('button', { name: 'Save region' }).closest('form')!)
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('orders, payments')))
+  })
+
+  it('tells staff that leaving India sets the GST rates to 0, and asks before saving', async () => {
+    stubFetch({ region: IN, provisioned: true, flagship: false, lockedBy: [] })
+    render(<RegionCard tenantId="t1" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit region' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Country' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Germany' }))
+    expect(screen.getByText(LEAVING)).toBeTruthy()
+    fireEvent.submit(screen.getByRole('button', { name: 'Save region' }).closest('form')!)
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Region saved'))
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Move the store to Germany?', message: LEAVING }))
+    expect(puts()[0].region.country).toBe('DE')
+  })
+
+  it('keeps the store where it is when the move is not confirmed', async () => {
+    confirm.mockResolvedValue(false)
+    stubFetch({ region: IN, provisioned: true, flagship: false, lockedBy: [] })
+    render(<RegionCard tenantId="t1" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit region' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Country' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Germany' }))
+    fireEvent.submit(screen.getByRole('button', { name: 'Save region' }).closest('form')!)
+    await waitFor(() => expect(confirm).toHaveBeenCalled())
+    expect(puts()).toEqual([])
+    expect(screen.getByRole('button', { name: 'Save region' })).toBeTruthy()
+  })
+
+  it('says the products stay at 0% GST when a store moves to India', async () => {
+    stubFetch({ region: DE, provisioned: true, flagship: false, lockedBy: [] }, { ok: true, body: { ok: true, region: IN, provisioned: true } })
+    render(<RegionCard tenantId="t1" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit region' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Country' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'India' }))
+    expect(screen.getByText(BACK)).toBeTruthy()
+    fireEvent.submit(screen.getByRole('button', { name: 'Save region' }).closest('form')!)
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Region saved'))
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Move the store to India?', message: BACK }))
+    expect(puts()).toEqual([{ region: { country: 'IN' } }])
+  })
+
+  it('asks nothing for a store not built yet, which has no products', async () => {
+    stubFetch({ region: IN, provisioned: false, flagship: false, lockedBy: [] }, { ok: true, body: { ok: true, region: DE, provisioned: false } })
+    render(<RegionCard tenantId="t1" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit region' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Country' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Germany' }))
+    expect(screen.queryByText(LEAVING)).toBeNull()
+    fireEvent.submit(screen.getByRole('button', { name: 'Save region' }).closest('form')!)
+    await waitFor(() => expect(puts()).toHaveLength(1))
+    expect(confirm).not.toHaveBeenCalled()
   })
 
   it('keeps edits off without the write scope', async () => {

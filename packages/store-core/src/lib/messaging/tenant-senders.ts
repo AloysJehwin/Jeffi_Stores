@@ -6,6 +6,7 @@ import { getSmsDltConfig } from '@/lib/providers/sms-dlt'
 import { AUDIENCE_CHANNELS, AUDIENCE_LABEL, CHANNEL_LABEL, FALLBACK_AUDIENCE, PLATFORM_TENANT_ID, audiencesFor, isSenderAudience, type MessagingChannel, type SenderAudience } from '@/lib/messaging/audiences'
 import { crossingWith, isDedicated, numberDigits, type NumberHolder, type RoleHolder } from '@/lib/messaging/number-roles'
 import { mergeVoiceSettings } from '@/lib/providers/voice-settings'
+import { ABROAD_COUNTRIES, countryList, senderCountries } from '@jeffi/pricing'
 
 export { AUDIENCE_CHANNELS, PLATFORM_TENANT_ID, audiencesFor, isSenderAudience, type MessagingChannel, type SenderAudience }
 
@@ -28,7 +29,7 @@ export interface TenantSender {
   /** DLT header / Twilio number for SMS, the WhatsApp number for WhatsApp. */
   sender: string
   /** Decrypted config — twilio: messaging_service_sid?;
-   *  aws: region, whatsapp_phone_number_id?, waba_id?, sms_origination?, dlt_entity_id?, configuration_set?, credentials? ('platform' = India DLT);
+   *  aws: region, whatsapp_phone_number_id?, waba_id?, sms_origination?, dlt_entity_id?, configuration_set?, countries? (an SMS sender outside India), credentials? ('platform' = India DLT);
    *  meta (a number the store connected itself, Meta Cloud API direct): access_token, phone_number_id, waba_id, business_id?, mode (coexistence | cloud). */
   config: Record<string, string>
   meta: Record<string, unknown>
@@ -97,6 +98,12 @@ function validate(channel: MessagingChannel, provider: SenderProvider, sender: s
   if (provider === 'aws') {
     if (!c.region) throw new Error('AWS needs a region')
     if (channel === 'whatsapp' && !c.whatsapp_phone_number_id) throw new Error('AWS WhatsApp needs the phone number id')
+    if (c.countries) {
+      if (channel !== 'sms') throw new Error('Only an SMS sender takes a list of countries')
+      const unknown = c.countries.toUpperCase().split(/[^A-Z]+/).filter(x => x && !ABROAD_COUNTRIES.includes(x))
+      if (unknown.length) throw new Error(`There is no message price for ${unknown.join(', ')}. Use two-letter country codes, such as DE, AT`)
+      c.countries = countryList(c.countries).join(', ')
+    }
   }
 }
 
@@ -241,6 +248,15 @@ export async function listTenantSenders(tenantId: string): Promise<TenantSenderM
     return []
   }
 }
+
+/** A store outside India: the countries its shoppers' SMS and WhatsApp numbers reach. None without a number of its own. */
+export function reachOf(senders: TenantSenderMeta[]): Record<MessagingChannel, readonly string[]> {
+  const own = senders.filter(s => s.audience === 'customer' && s.status === 'active')
+  const of = (channel: MessagingChannel) => own.filter(s => s.channel === channel).flatMap(s => senderCountries({ ...s, countries: s.meta.countries }))
+  return { sms: of('sms'), whatsapp: of('whatsapp') }
+}
+
+export const customerReach = async (tenantId: string) => reachOf(await listTenantSenders(tenantId))
 
 /** Create or replace the tenant's sender for a channel and audience. Throws on invalid input or a missing cipher key. */
 export async function saveTenantSender(i: {

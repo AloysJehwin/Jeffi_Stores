@@ -41,7 +41,7 @@ export default function HealthSummary({ d }: { d: TenantDetailData }) {
             : instanceStateLabel(t, job, tr)
 
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
       <div className={`rounded-xl border p-4 sm:p-5 ${BOX[tone]}`}>
         <div className="flex items-center gap-2.5">
           <span className={`w-2.5 h-2.5 shrink-0 rounded-full ${DOT[tone]}`} />
@@ -86,7 +86,7 @@ export default function HealthSummary({ d }: { d: TenantDetailData }) {
           <Field label={tr('tenantDetail.health.workerTicks')} value={job ? job.attempts : '—'} />
         </FieldGrid>
         {job?.last_error && (
-          <pre className="mt-4 text-xs text-red-700 dark:text-red-400 whitespace-pre-wrap break-all bg-red-500/10 rounded-lg p-3 max-h-48 overflow-y-auto">{job.last_error}</pre>
+          <pre dir="ltr" className="mt-4 text-xs text-red-700 dark:text-red-400 whitespace-pre-wrap break-all bg-red-500/10 rounded-lg p-3 max-h-48 overflow-y-auto">{job.last_error}</pre>
         )}
       </Section>
     </div>

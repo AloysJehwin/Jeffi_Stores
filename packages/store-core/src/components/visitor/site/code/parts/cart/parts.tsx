@@ -7,10 +7,12 @@ import PriorPriceNote from '@/components/shared/PriorPrice'
 import SectionCarousel from '@/components/visitor/SectionCarousel'
 import { useCheckoutParts } from '../checkout/context'
 import { CheckoutCoupon } from '../checkout/parts'
+import { ownWords } from '../own-words'
 import { useCartParts } from './context'
 import { CartEmptyPage, CartLineCard, CartLineList, CartMobileBar, CheckoutCta, CouponInput, SavedForLater, SummaryTotals } from './pieces'
 import type { DemoLine } from './demo'
-import { DemoTotals, money } from './demo-ui'
+import { DemoTotals } from './demo-ui'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // The cart parts an AI cart page places. Each reads the page's one cart state (CartPartsProvider); with none (the
 // studio preview) it shows the sample lines it was given, inert.
@@ -50,6 +52,7 @@ function DemoQty({ qty }: { qty: number }) {
 }
 
 function DemoLines({ lines, variant, columns }: { lines: DemoLine[]; variant: 'list' | 'cards'; columns: Cols }) {
+  const money = useStoreFormatters().money
   if (variant === 'cards')
     return (
       <div className={`grid grid-cols-1 ${COLS[columns]} gap-4`}>
@@ -76,7 +79,7 @@ function DemoLines({ lines, variant, columns }: { lines: DemoLine[]; variant: 'l
             {l.brand && <p className="text-xs text-foreground-muted mt-0.5">{l.brand}</p>}
             <p className="mt-2 text-lg font-bold text-primary-600 dark:text-primary-400">
               {money(l.price)}
-              {l.mrp && l.mrp > l.price && <span className="ml-2 text-sm font-normal text-foreground-muted line-through">{money(l.mrp)}</span>}
+              {l.mrp && l.mrp > l.price && <span className="ms-2 text-sm font-normal text-foreground-muted line-through">{money(l.mrp)}</span>}
             </p>
             {l.mrp && l.mrp > l.price && <PriorPriceNote prior={l.prior} />}
             <div className="mt-3 flex items-center gap-3 flex-wrap">
@@ -187,6 +190,7 @@ export function CouponBoxPart({ className, demo = false }: { className?: string;
 /** How far the cart is from free delivery (physical lines only); nothing when the store has no threshold. */
 export function FreeShippingPart({ className, demo = [] }: { className?: string; demo?: DemoLine[] }) {
   const c = useCartParts()
+  const fmt = useStoreFormatters()
   if (!c) {
     if (!demo.length) return null
     return (
@@ -194,7 +198,7 @@ export function FreeShippingPart({ className, demo = [] }: { className?: string;
         <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4">
           <p className="text-sm text-foreground">
             {/* i18n-ignore */}
-            Add <span className="font-semibold">₹250</span> more to get free delivery
+            Add <span className="font-semibold">{fmt.money(250, { fractionDigits: 0 })}</span> more to get free delivery
           </p>
           <div className="mt-2 h-2 rounded-full bg-surface-secondary overflow-hidden">
             <div className="h-full w-3/4 rounded-full bg-accent-500" />
@@ -204,11 +208,7 @@ export function FreeShippingPart({ className, demo = [] }: { className?: string;
     )
   }
   if (c.isLoading || c.cartItems.length === 0) return null
-  return (
-    <div className={className}>
-      <FreeShippingProgress subtotal={c.physicalTotal} />
-    </div>
-  )
+  return <FreeShippingProgress subtotal={c.physicalTotal} className={className ?? ''} />
 }
 
 /** Proceed to checkout (or sign in first), plus the phone bottom bar with the total. Place it once. */
@@ -223,7 +223,7 @@ export function CheckoutButtonPart({ label, className, demo = false }: { label?:
   if (c.isLoading || c.cartItems.length === 0) return null
   return (
     <div className={className}>
-      <CheckoutCta c={c} label={label || undefined} />
+      <CheckoutCta c={c} label={ownWords('checkout', label)} />
       <CartMobileBar c={c} />
     </div>
   )

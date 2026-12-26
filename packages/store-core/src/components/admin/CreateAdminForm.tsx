@@ -2,11 +2,13 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import { assignableScopes, roleMayHold } from '@/lib/auth/scopes'
 import ScopeGrid from '@/components/admin/ScopeGrid'
 import ScopePresets from '@/components/admin/ScopePresets'
 import { FormFooter } from '@/components/admin/kit/form'
+import Ltr from '@/components/ui/Ltr'
 
 export default function CreateAdminForm({
   onCreated,
@@ -17,6 +19,7 @@ export default function CreateAdminForm({
 }) {
   const t = useTranslations('admin.core')
   const locale = useLocale()
+  const region = useStoreConfig().region
   const [isOpen, setIsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -133,7 +136,7 @@ export default function CreateAdminForm({
             <p className="font-mono font-bold text-green-900 dark:text-green-200 [overflow-wrap:anywhere]">
               {certInfo.fullName || certInfo.email}
             </p>
-            <p className="text-xs text-green-700 dark:text-green-400 [overflow-wrap:anywhere]">{certInfo.email}</p>
+            <p className="text-xs text-green-700 dark:text-green-400 [overflow-wrap:anywhere]"><Ltr>{certInfo.email}</Ltr></p>
           </div>
           {certInfo.p12Password && (
             <div>
@@ -153,7 +156,7 @@ export default function CreateAdminForm({
             <div>
               <p className="text-sm text-green-700 dark:text-green-400">{t('team.create.expires')}</p>
               <p className="text-green-800 dark:text-green-300">
-                {formatDate(certInfo.expiresAt, locale, { day: 'numeric', month: 'numeric', year: 'numeric' })}
+                {formatDate(certInfo.expiresAt, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }, region?.timeZone, region?.country)}
               </p>
             </div>
           )}

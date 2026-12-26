@@ -127,17 +127,17 @@ export function ScannerViewport({ onCode, paused = false, hint, className = '' }
         <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center">
           {/* i18n-keys: admin.commerce.cameraScan.errors.* */}
           <p className="max-w-xs text-sm">{t(`cameraScan.errors.${error}`)}</p>
-          <button type="button" onClick={() => setAttempt(a => a + 1)} className="h-11 rounded-xl bg-white/15 px-5 text-sm font-semibold hover:bg-white/25">
+          <button type="button" onClick={() => setAttempt(a => a + 1)} className="h-11 max-md:h-control rounded-xl bg-white/15 px-5 text-sm font-semibold hover:bg-white/25">
             {tc('actions.retry')}
           </button>
         </div>
       ) : (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <div className="relative aspect-[4/3] w-4/5 max-w-sm rounded-2xl" style={{ boxShadow: '0 0 0 9999px rgba(0,0,0,0.45)' }}>
-            <span className="absolute left-0 top-0 h-8 w-8 rounded-tl-2xl border-l-4 border-t-4 border-white" />
-            <span className="absolute right-0 top-0 h-8 w-8 rounded-tr-2xl border-r-4 border-t-4 border-white" />
-            <span className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-2xl border-b-4 border-l-4 border-white" />
-            <span className="absolute bottom-0 right-0 h-8 w-8 rounded-br-2xl border-b-4 border-r-4 border-white" />
+            <span className="absolute start-0 top-0 h-8 w-8 rounded-ss-2xl border-s-4 border-t-4 border-white" />
+            <span className="absolute end-0 top-0 h-8 w-8 rounded-se-2xl border-e-4 border-t-4 border-white" />
+            <span className="absolute bottom-0 start-0 h-8 w-8 rounded-es-2xl border-b-4 border-s-4 border-white" />
+            <span className="absolute bottom-0 end-0 h-8 w-8 rounded-ee-2xl border-b-4 border-e-4 border-white" />
           </div>
           <p className="relative mt-4 px-4 text-center text-sm text-white/80">{hint ?? t('cameraScan.hint')}</p>
         </div>
@@ -149,7 +149,7 @@ export function ScannerViewport({ onCode, paused = false, hint, className = '' }
           aria-pressed={torch}
           aria-label={torch ? t('cameraScan.torchOff') : t('cameraScan.torchOn')}
           title={torch ? t('cameraScan.torchOff') : t('cameraScan.torchOn')}
-          className="absolute bottom-4 right-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-black/60 text-white"
+          className="absolute bottom-4 end-4 inline-flex h-12 max-md:h-control w-12 max-md:w-control items-center justify-center rounded-full bg-black/60 text-white"
         >
           {torch ? <FlashlightOff className="h-5 w-5" /> : <Flashlight className="h-5 w-5" />}
         </button>
@@ -227,7 +227,7 @@ function ScanDialogBody({ onClose, onCode, title }: DialogProps) {
     <div role="dialog" aria-modal="true" aria-label={heading} className="fixed inset-0 z-[1200] flex flex-col bg-black text-white">
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
         <h2 className="truncate text-base font-semibold" title={heading}>{heading}</h2>
-        <button ref={closeRef} type="button" onClick={onClose} aria-label={t('cameraScan.close')} title={t('cameraScan.close')} className="relative inline-flex h-8 w-8 hit-44 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20">
+        <button ref={closeRef} type="button" onClick={onClose} aria-label={t('cameraScan.close')} title={t('cameraScan.close')} className="relative inline-flex h-control w-control hit-44 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20">
           <X className="h-4 w-4" />
         </button>
       </div>

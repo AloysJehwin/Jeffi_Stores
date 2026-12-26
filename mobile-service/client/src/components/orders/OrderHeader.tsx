@@ -1,11 +1,13 @@
 import { Linking, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { Clock, Eye, KeyRound, Undo2, X } from 'lucide-react-native'
+import { Clock, Eye, KeyRound, X } from 'lucide-react-native'
+import { Undo2 } from '../../ui/dir-icons'
 import { useTranslations } from 'use-intl'
 import { fmtDate } from '../../lib/format'
 import { orderStatusLabel } from '../account/ui'
 import { Badge, BodySmall, Button, Card, statusTone, Text, Title } from '../../ui'
 import { CANCELLABLE_STATUSES, type Order } from './shared'
+import { ltr } from '../../i18n/bidi'
 
 const capitalWords = (s: string) => s.replace(/\b\w/g, c => c.toUpperCase())
 
@@ -41,7 +43,7 @@ export default function OrderHeader({
   const hasActions = cancellable || showReturn || vault || !!invoiceUrl
   return (
     <Card>
-      <Title>{tr('header.orderNumber', { number: order.orderNumber })}</Title>
+      <Title>{tr('header.orderNumber', { number: ltr(order.orderNumber) })}</Title>
       {!!order.originalOrderId && !!order.originalOrderNumber && (
         <Text className="mt-0.5 text-sm text-foreground-secondary">
           {tr.rich('header.replacementFor', {
@@ -57,7 +59,7 @@ export default function OrderHeader({
       <BodySmall className="mt-1">
         {tr('header.placedOn', {
           date: fmtDate(order.createdAt, { day: 'numeric', month: 'long', year: 'numeric' }),
-          time: fmtDate(order.createdAt, { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }),
+          time: fmtDate(order.createdAt, { hour: '2-digit', minute: '2-digit' }),
         })}
       </BodySmall>
 

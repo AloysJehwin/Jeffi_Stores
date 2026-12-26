@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CONTROLLER_AREAS, ALL_SCOPES, hasControllerScope, pageArea, pageRefusal, scopeFor, type ControllerArea, type ControllerScope } from '@/lib/controller-auth/roles'
-import { CONTROLLER_NAV } from '@controller/lib/controller-nav'
+import { CONTROLLER_NAV, menuLinks } from '@controller/lib/controller-nav'
 
 const PAGES = path.resolve(__dirname, '../../../src/app/(controller)/controller')
 
@@ -33,6 +33,21 @@ function pages(dir = PAGES, out: Array<{ route: string; src: string }> = []) {
 }
 
 const PAGE_LIST = pages()
+
+/** Every row of tabs that leads to more than one page of the menu: its own page first, then the others. */
+function tabRows(): string[][] {
+  const src = path.resolve(__dirname, '../../../src')
+  const out: string[][] = []
+  for (const f of fs.readdirSync(src, { recursive: true, encoding: 'utf8' })) {
+    if (!/\.tsx?$/.test(f)) continue
+    const text = fs.readFileSync(path.join(src, f), 'utf8')
+    if (!text.includes('<TabLinks') && !/tabs\.tsx?$/i.test(f)) continue
+    const tabs = [...text.matchAll(/\{[^{}\n]*\bid: '[^']+'[^{}\n]*\bhref: '(\/[^'?#]*)/g)].map(m => m[1])
+    const row = [...new Set(tabs)].filter(h => CONTROLLER_NAV.some(l => l.href === h))
+    if (row.length > 1) out.push(row)
+  }
+  return out
+}
 // Members of one scope each, to compare the link (nav filter) with the page gate.
 const holder = (scope: ControllerScope) => ({ role: 'viewer', scopes: [scope] })
 
@@ -65,6 +80,18 @@ describe('controller pages and nav share one gate', () => {
       expect(page, `page for ${l.href}`).toBeTruthy()
       expect(markersFor(area!).some(m => page!.src.includes(m)), l.href).toBe(true)
     }
+  })
+
+  it('a page that is a tab of another one has no menu entry of its own, but for who cannot open that one', () => {
+    const rows = tabRows()
+    expect(rows.length).toBeGreaterThan(1)
+    for (const [base, ...tabs] of rows) for (const href of tabs) expect([href, CONTROLLER_NAV.find(l => l.href === href)?.tabOf]).toEqual([href, base])
+    const all = menuLinks(CONTROLLER_NAV).map(l => l.href)
+    expect(all).toContain('/providers')
+    expect(all).not.toContain('/providers/numbers')
+    expect(all).not.toContain('/team/dev-credentials')
+    const developer = menuLinks(CONTROLLER_NAV.filter(l => l.href === '/team/dev-credentials'))
+    expect(developer.map(l => l.href)).toEqual(['/team/dev-credentials'])
   })
 
   it('a link shows exactly when the page opens: <area>:read, or <area>:write, shows it; any other scope hides it', () => {

@@ -22,12 +22,21 @@ describe('recommendScore', () => {
   })
 })
 
-import { missingRequired } from '@/lib/campaigns/kind-variables'
+import { campaignVariables, missingRequired } from '@/lib/campaigns/kind-variables'
 
 describe('missingRequired', () => {
   it('flags the variables a campaign kind depends on', () => {
     expect(missingRequired('abandoned_cart', 'email', 'Hi {firstName} <a href="{ctaUrl}">go</a>')).toEqual(['itemsHtml'])
     expect(missingRequired('restock', 'email', '{productCard} {{ctaUrl}}')).toEqual([])
     expect(missingRequired('messaging', 'email', '')).toEqual([])
+  })
+})
+
+describe('campaign variable samples', () => {
+  it('shows the points value in the store currency', () => {
+    const worth = (currency?: string) => campaignVariables('loyalty_points_reminder', 'email', currency).find(v => v.key === 'pointsWorth')?.sample
+    expect(worth()).toBe('₹120')
+    expect(worth('INR')).toBe('₹120')
+    expect(worth('EUR')).toBe('€120.00')
   })
 })

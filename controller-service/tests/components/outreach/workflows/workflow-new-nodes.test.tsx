@@ -142,7 +142,7 @@ describe('inspector and palette for the new nodes', () => {
     for (const c of NODE_CATEGORIES) {
       expect(CATEGORY_LABEL[c], c).toBeTruthy()
       expect(CATEGORY_ICON[c], c).toBeTruthy()
-      expect(CATEGORY_STYLE[c].stripe, c).toMatch(/^border-l-/)
+      expect(CATEGORY_STYLE[c].stripe, c).toMatch(/^border-s-/)
     }
   })
 

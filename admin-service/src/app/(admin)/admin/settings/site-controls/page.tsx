@@ -1,7 +1,7 @@
 import { headers } from 'next/headers'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { getSiteControls } from '@/lib/catalog/site-controls'
 import { getDeliverySettings } from '@/lib/shipping/delivery-settings'
@@ -18,8 +18,10 @@ import {
   TextAreaControl,
   NumberControl,
   ToggleControl,
+  SelectControl,
   FullSpan,
 } from '@/components/admin/site-controls/controls'
+import AbroadChannels from '@/components/admin/site-controls/AbroadChannels'
 import LogoUploader from '@/components/admin/site-controls/LogoUploader'
 import OrderFlowControls from '@/components/admin/site-controls/OrderFlowControls'
 import { countProductsWithoutStockSync } from '@/lib/orders/inventory'
@@ -36,20 +38,40 @@ import { signInHosts, signInRedirectUris } from '@/lib/auth/social/hosts'
 import { credentialOwnerId } from '@/lib/integrations/owner'
 import UpiCollectionCard from '@/components/admin/UpiCollectionCard'
 import ManualPaymentMethodsCard from '@/components/admin/site-controls/ManualPaymentMethodsCard'
+import StripeCard from '@/components/admin/integrations/StripeCard'
+import PaypalCard from '@/components/admin/integrations/PaypalCard'
 import { MANUAL_PAYMENTS_SWITCH } from '@/lib/payments/manual-methods/catalog'
 import SiteControlsTabs from '@/components/admin/site-controls/SiteControlsTabs'
-import { Suspense } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import LanguagesPanel from '../_components/LanguagesPanel'
 import { contentScopes } from '@/lib/i18n/content/settings'
 import SiteTranslationsCard from '@/components/admin/translations/SiteTranslationsCard'
-import { resolveTenant } from '@/lib/tenancy/tenant-context'
+import { billingTenantId, resolveTenant } from '@/lib/tenancy/tenant-context'
+import { customerReach } from '@/lib/messaging/tenant-senders'
 import { getLoyaltySettings } from '@/lib/loyalty/settings'
 import { getProviderPolicy } from '@/lib/providers/policy'
 import { getReferralSettings } from '@/lib/referrals/settings'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { lutHolds, lutRanOut, lutYearsAround } from '@jeffi/gst'
+import { currencySymbol, zonedToday } from '@jeffi/i18n'
+import { addressFormat, countryNames, postcodeLabel } from '@/lib/shared/address-formats'
+import { isEuMember, isEuropeanStore } from '@/lib/legals/europe'
+import { legalPhone } from '@/lib/legals/eu-phone'
+import { phoneCountry } from '@/lib/shared/phone'
 
 const providerLabel = (p: string) => (p === 'aws' ? 'AWS' : 'Twilio')
+
+// A line under a field that the store still has to fill in; without one the field renders as before.
+function WithNote({ note, children }: { note?: string; children: ReactNode }) {
+  if (!note) return <>{children}</>
+  return (
+    <div>
+      {children}
+      <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">{note}</p>
+    </div>
+  )
+}
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -94,7 +116,25 @@ export default async function SiteControlsPage({
   ])
   // Outside India the India-only switches read off whatever is saved (lib/region/country-policy), so they aren't shown.
   const india = region.isIndia
+  const sign = currencySymbol(region.currency)
+  // Outside India: one optional tax ID, the register entry a European legal notice prints, and the address fields the
+  // country uses. An EU store's legal notice must show a phone number, and a European one the store's own email.
+  const europe = isEuropeanStore(region.country)
+  const euMember = isEuMember(region.country)
+  const ta = await getTranslations('account')
+  const format = addressFormat(region.country)
+  // i18n-keys: account.addressFormat.postcode.*
+  const postcodeText = ta(`addressFormat.postcode.${postcodeLabel(region.country)}`)
+  // i18n-keys: account.addressFormat.region.*
+  const regionText = ta(`addressFormat.region.${format.regionLabel}`)
+  const phoneExample = phoneCountry(region.country)
+  const emailNeeded = europe && !c.identity.email.trim()
+  const phoneNeeded = euMember && !legalPhone(c.identity.phone, region.country)
+  // Outside India SMS and WhatsApp go out only from a number the store has of its own, to the countries it serves.
+  const numbers = india ? null : await billingTenantId().then(customerReach).catch(() => null)
   const inv = await loadInvoiceKeys()
+  const today = zonedToday(region.timeZone)
+  const lut = { number: inv.business_lut_number, year: inv.business_lut_year }
   const [signInMethods, signInUris] = await Promise.all([
     listSignInMethodsAdmin(await credentialOwnerId()).catch(() => []),
     signInHosts().then(signInRedirectUris),
@@ -117,9 +157,11 @@ export default async function SiteControlsPage({
   const t = await getTranslations('admin.core')
   // i18n-keys: admin.tours.ui.*
   const tt = await getTranslations('admin.tours')
+  const tz = await getTranslations('admin.commerce.shippingZones')
+  const tp = await getTranslations('checkout.manualPay.fields')
 
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <PageHeader
         title={t('siteControls.title')}
         description={t('siteControls.description')}
@@ -171,27 +213,33 @@ export default async function SiteControlsPage({
                         initial={c.identity.name}
                         placeholder={t('siteControls.identity.namePlaceholder')}
                       />
-                      <TextControl
-                        settingKey="business_email"
-                        label={t('siteControls.identity.email')}
-                        type="email"
-                        initial={c.identity.email}
-                        // i18n-ignore
-                        placeholder="hello@jeffistores.in"
-                      />
-                      <TextControl
-                        settingKey="business_phone"
-                        label={t('siteControls.identity.phone')}
-                        initial={c.identity.phone}
-                        placeholder="+91 96853 54099"
-                      />
+                      <WithNote note={emailNeeded ? t('siteControls.abroad.emailNeeded') : undefined}>
+                        <TextControl
+                          settingKey="business_email"
+                          label={t('siteControls.identity.email')}
+                          type="email"
+                          initial={c.identity.email}
+                          // i18n-ignore
+                          placeholder={india ? 'hello@jeffistores.in' : 'hello@yourstore.com'}
+                          {...(europe ? { refreshOnSave: true } : {})}
+                        />
+                      </WithNote>
+                      <WithNote note={phoneNeeded ? t('siteControls.abroad.phoneNeeded') : undefined}>
+                        <TextControl
+                          settingKey="business_phone"
+                          label={t('siteControls.identity.phone')}
+                          initial={c.identity.phone}
+                          placeholder={india ? '+91 96853 54099' : `+${phoneExample.code} ${phoneExample.example ?? ''}`.trim()}
+                          {...(euMember ? { refreshOnSave: true } : {})}
+                        />
+                      </WithNote>
                       <TextControl
                         settingKey="business_web"
                         label={t('siteControls.identity.web')}
                         hint={t('siteControls.identity.webHint')}
                         initial={c.identity.web}
                         // i18n-ignore
-                        placeholder="jeffistores.in"
+                        placeholder={india ? 'jeffistores.in' : 'yourstore.com'}
                       />
                       <TextControl
                         settingKey="business_email_accent"
@@ -230,7 +278,7 @@ export default async function SiteControlsPage({
                         label={t('siteControls.social.whatsapp')}
                         hint={t('siteControls.social.whatsappHint')}
                         initial={c.identity.whatsapp ? `+${c.identity.whatsapp}` : ''}
-                        placeholder="+91 98765 43210"
+                        placeholder={india ? '+91 98765 43210' : `+${phoneExample.code} ${phoneExample.example ?? ''}`.trim()}
                       />
                       <TextControl settingKey="social_instagram" label="Instagram" initial={c.identity.socials.instagram ?? ''} placeholder="@yourstore" /> {/* i18n-ignore */}
                       <TextControl settingKey="social_facebook" label="Facebook" initial={c.identity.socials.facebook ?? ''} placeholder="facebook.com/yourstore" /> {/* i18n-ignore */}
@@ -256,7 +304,68 @@ export default async function SiteControlsPage({
                         label={t('siteControls.legal.tradeName')}
                         initial={inv.business_trade_name || ''}
                       />
-                      <TextControl settingKey="business_gstin" label="GSTIN" initial={inv.business_gstin || ''} />
+                      {india ? (
+                        <>
+                          <TextControl settingKey="business_gstin" label="GSTIN" initial={inv.business_gstin || ''} />
+                          <TextControl
+                            settingKey="business_lut_number"
+                            label={t('siteControls.legal.lutNumber')}
+                            hint={t('siteControls.legal.lutNumberHint')}
+                            initial={lut.number || ''}
+                            refreshOnSave
+                          />
+                          <WithNote
+                            note={
+                              !lut.number?.trim() || lutHolds(lut, today)
+                                ? undefined
+                                : !lut.year
+                                  ? t('siteControls.legal.lutNoYear')
+                                  : lutRanOut(lut, today)
+                                    ? t('siteControls.legal.lutRanOut')
+                                    : t('siteControls.legal.lutNotYet')
+                            }
+                          >
+                            <SelectControl
+                              stacked
+                              settingKey="business_lut_year"
+                              label={t('siteControls.legal.lutYear')}
+                              hint={t('siteControls.legal.lutYearHint')}
+                              initial={lut.year || ''}
+                              options={[...new Set([lut.year, ...lutYearsAround(today)])].flatMap(y => (y ? [{ value: y, label: y }] : []))}
+                              refreshOnSave
+                            />
+                          </WithNote>
+                        </>
+                      ) : (
+                        <TextControl
+                          settingKey="business_vat_id"
+                          label={t('siteControls.abroad.taxId')}
+                          hint={t('siteControls.abroad.taxIdHint')}
+                          initial={inv.business_vat_id || ''}
+                        />
+                      )}
+                      {europe && (
+                        <>
+                          <TextControl
+                            settingKey="business_representative"
+                            label={t('siteControls.abroad.representative')}
+                            hint={t('siteControls.abroad.representativeHint')}
+                            initial={inv.business_representative || ''}
+                          />
+                          <TextControl
+                            settingKey="business_register"
+                            label={t('siteControls.abroad.register')}
+                            hint={t('siteControls.abroad.registerHint')}
+                            initial={inv.business_register || ''}
+                          />
+                          <TextControl
+                            settingKey="business_reg_number"
+                            label={t('siteControls.abroad.registration')}
+                            hint={t('siteControls.abroad.registrationHint')}
+                            initial={inv.business_reg_number || ''}
+                          />
+                        </>
+                      )}
                       <FullSpan>
                         <TextAreaControl
                           settingKey="business_address"
@@ -265,6 +374,8 @@ export default async function SiteControlsPage({
                           rows={3}
                         />
                       </FullSpan>
+                      {india ? (
+                        <>
                       <TextControl settingKey="business_city" label={t('siteControls.legal.city')} initial={inv.business_city || ''} />
                       <TextControl settingKey="business_pincode" label={t('siteControls.legal.pincode')} initial={inv.business_pincode || ''} />
                       <TextControl settingKey="business_state" label={t('siteControls.legal.state')} initial={inv.business_state || ''} />
@@ -274,6 +385,18 @@ export default async function SiteControlsPage({
                         hint={t('siteControls.legal.stateCodeHint')}
                         initial={inv.business_state_code || c.values.businessStateCode}
                       />
+                        </>
+                      ) : (
+                        format.fields.map(field =>
+                          field === 'city' ? (
+                            <TextControl key={field} settingKey="business_city" label={t('siteControls.legal.city')} initial={inv.business_city || ''} />
+                          ) : field === 'postcode' ? (
+                            <TextControl key={field} settingKey="business_pincode" label={postcodeText} initial={inv.business_pincode || ''} />
+                          ) : field === 'region' ? (
+                            <TextControl key={field} settingKey="business_state" label={regionText} initial={inv.business_state || ''} />
+                          ) : null
+                        )
+                      )}
                       <TextControl
                         settingKey="invoice_prefix"
                         label={t('siteControls.legal.invoicePrefix')}
@@ -304,9 +427,21 @@ export default async function SiteControlsPage({
                       <FullSpan>
                         <div className="pt-2 border-t border-border-default" />
                       </FullSpan>
-                      <FullSpan>
-                        <p className="text-xs text-foreground-muted">{t('siteControls.legal.bankInPayments')}</p>
-                      </FullSpan>
+                      {india ? (
+                        <FullSpan>
+                          <p className="text-xs text-foreground-muted">{t('siteControls.legal.bankInPayments')}</p>
+                        </FullSpan>
+                      ) : (
+                        <>
+                          <FullSpan>
+                            <p className="text-xs text-foreground-muted">{t('siteControls.abroad.bankOnPapers')}</p>
+                          </FullSpan>
+                          <TextControl settingKey="bank_holder_name" label={t('siteControls.legal.accountHolder')} initial={inv.bank_holder_name || ''} />
+                          <TextControl settingKey="bank_name" label={t('siteControls.legal.bankName')} initial={inv.bank_name || ''} />
+                          <TextControl settingKey="bank_account" label={tp('account.intl_bank')} initial={inv.bank_account || ''} />
+                          <TextControl settingKey="bank_ifsc" label={tp('swift')} initial={inv.bank_ifsc || ''} />
+                        </>
+                      )}
                     </SectionCard>
                   </div>
                   <div>
@@ -378,7 +513,7 @@ export default async function SiteControlsPage({
                       <NumberControl
                         settingKey="cod_surcharge_flat"
                         label={t('siteControls.payments.surchargeFlat')}
-                        prefix="₹"
+                        prefix={sign}
                         initial={c.values.codSurchargeFlat}
                       />
                       <NumberControl
@@ -440,11 +575,24 @@ export default async function SiteControlsPage({
                   </div>
                   </>
                   ) : (
-                    <p className="text-sm text-foreground-muted">{t('siteControls.region.payments')}</p>
+                    <>
+                      <p className="text-sm text-foreground-muted">{t('siteControls.region.payments')}</p>
+                      {/* The tab's name promises tax; abroad it is set on its own page. */}
+                      <p className="text-sm text-foreground-muted">
+                        {t('siteControls.region.taxNote')}{' '}
+                        <Link href={ap('/admin/settings/taxes', host)} className="text-accent-600 dark:text-accent-400 hover:underline">
+                          {t('siteControls.region.taxLink')}
+                        </Link>
+                      </p>
+                      {/* Each shows nothing unless the platform offers it. */}
+                      <StripeCard />
+                      <PaypalCard />
+                    </>
                   )}
                   <div>
                     <ManualPaymentMethodsCard
                       initial={c.manualMethods ?? []}
+                      hiddenTypes={c.hiddenManualTypes}
                       switchOn={(inv[MANUAL_PAYMENTS_SWITCH] || '').toLowerCase() === 'true'}
                     />
                   </div>
@@ -462,7 +610,7 @@ export default async function SiteControlsPage({
                         settingKey="min_order_amount"
                         label={t('siteControls.orders.minAmount')}
                         hint={t('siteControls.orders.minAmountHint')}
-                        prefix="₹"
+                        prefix={sign}
                         initial={parseFloat(inv.min_order_amount || '0') || 0}
                       />
                       <NumberControl
@@ -484,7 +632,7 @@ export default async function SiteControlsPage({
                         settingKey="return_standard_charge"
                         label={t('siteControls.orders.returnCharge')}
                         hint={t('siteControls.orders.returnChargeHint')}
-                        prefix="₹"
+                        prefix={sign}
                         initial={c.values.returnStandardCharge}
                       />
                       <FullSpan>
@@ -503,9 +651,12 @@ export default async function SiteControlsPage({
                   <div>
                     <SectionCard
                       title={t('siteControls.delivery.title')}
-                      description={t('siteControls.delivery.description')}
+                      description={india ? t('siteControls.delivery.description') : t('siteControls.abroad.delivery')}
                       columns
                     >
+                      {/* Outside India the store's shipping zones price delivery (lib/shipping/zones), so these rates aren't read. */}
+                      {india ? (
+                      <>
                       <FullSpan>
                         <DeliverySettingsForm initial={delivery} />
                       </FullSpan>
@@ -516,7 +667,7 @@ export default async function SiteControlsPage({
                         settingKey="delivery_rate_per_kg"
                         label={t('siteControls.delivery.ratePerKg')}
                         hint={t('siteControls.delivery.ratePerKgHint')}
-                        prefix="₹"
+                        prefix={sign}
                         initial={delivery.ratePerKg}
                       />
                       <NumberControl
@@ -535,16 +686,27 @@ export default async function SiteControlsPage({
                         settingKey="shipping_min_charge"
                         label={t('siteControls.delivery.minCharge')}
                         hint={t('siteControls.delivery.minChargeHint')}
-                        prefix="₹"
+                        prefix={sign}
                         initial={c.values.shippingMinCharge}
                       />
                       <NumberControl
                         settingKey="shipping_max_charge"
                         label={t('siteControls.delivery.maxCharge')}
                         hint={t('siteControls.delivery.maxChargeHint')}
-                        prefix="₹"
+                        prefix={sign}
                         initial={c.values.shippingMaxCharge}
                       />
+                      </>
+                      ) : (
+                        <FullSpan>
+                          <p className="text-sm text-foreground">
+                            {tz('siteControlsNote')}{' '}
+                            <Link href={ap('/admin/settings/shipping', host)} className="text-accent-600 dark:text-accent-400 hover:underline">
+                              {tz('siteControlsLink')}
+                            </Link>
+                          </p>
+                        </FullSpan>
+                      )}
                       <NumberControl
                         settingKey="default_product_weight_g"
                         label={t('siteControls.delivery.productWeight')}
@@ -564,7 +726,7 @@ export default async function SiteControlsPage({
                     </SectionCard>
                   </div>
                   <div>
-                    <SectionCard title={t('siteControls.warehouse.title')} description={t('siteControls.warehouse.description')}>
+                    <SectionCard title={t('siteControls.warehouse.title')} description={india ? t('siteControls.warehouse.description') : t('siteControls.abroad.warehouse')}>
                       <p className="text-sm text-foreground">
                         {defaultWarehouse ? t('siteControls.warehouse.shipsFrom', { name: defaultWarehouse.name }) : t('siteControls.warehouse.none')}{' '}
                         <Link href={ap('/admin/warehouses?view=warehouses', host)} className="text-accent-600 dark:text-accent-400 hover:underline">
@@ -576,9 +738,12 @@ export default async function SiteControlsPage({
                   <div>
                     <DeliveryEstimateCard />
                   </div>
+                  {/* Same-day runs on Delhivery and six-digit PIN lists, so only in India. */}
+                  {india && (
                   <div>
                     <SameDayDeliveryCard />
                   </div>
+                  )}
                 </>
               ),
             },
@@ -619,9 +784,12 @@ export default async function SiteControlsPage({
                             </FullSpan>
                             </>
                             ) : (
-                              <FullSpan>
-                                <p className="text-xs text-foreground-muted">{t('siteControls.region.messaging')}</p>
-                              </FullSpan>
+                              <AbroadChannels
+                                smsTo={numbers?.sms.length ? countryNames(numbers.sms, await getLocale()) : null}
+                                whatsapp={!!numbers?.whatsapp.length}
+                                on={{ sms: !!c.reach?.sms.length, whatsapp: !!c.reach?.whatsapp.length }}
+                                locks={c.locks}
+                              />
                             )}
                             {!isTenant && (
                               <FullSpan>

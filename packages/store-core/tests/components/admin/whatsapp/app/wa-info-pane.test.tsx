@@ -9,7 +9,7 @@ vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => toast }))
 vi.mock('@/components/admin/support/SupportOpsPanel', () => ({ default: ({ sessionId }: { sessionId: string }) => <div>ops panel {sessionId}</div> }))
 vi.mock('@/components/admin/whatsapp/app/info/WaQuoteDraftPanel', () => ({ default: () => <div>quote draft editor</div> }))
 
-import WaInfoPane, { tomorrowTenIst } from '@/components/admin/whatsapp/app/info/WaInfoPane'
+import WaInfoPane, { tomorrowTen, tomorrowTenIst } from '@/components/admin/whatsapp/app/info/WaInfoPane'
 import LabelEditor from '@/components/admin/whatsapp/app/LabelEditor'
 import { closeQuoteDraft, openQuoteDraft } from '@/components/admin/whatsapp/app/quote-draft-store'
 
@@ -135,6 +135,11 @@ describe('tomorrowTenIst', () => {
   it('is 10:00 India time on the next India day', () => {
     expect(tomorrowTenIst(new Date('2026-03-10T20:00:00Z'))).toBe('2026-03-12T04:30:00.000Z')
     expect(tomorrowTenIst(new Date('2026-03-10T05:00:00Z'))).toBe('2026-03-11T04:30:00.000Z')
+  })
+  it('is 10:00 on the store clock abroad, the night the clocks change too', () => {
+    expect(tomorrowTen(new Date('2026-03-10T20:00:00Z'), 'Europe/Berlin')).toBe('2026-03-11T09:00:00.000Z')
+    expect(tomorrowTen(new Date('2026-03-28T12:00:00Z'), 'Europe/Berlin')).toBe('2026-03-29T08:00:00.000Z')
+    expect(tomorrowTen(new Date('2026-10-24T12:00:00Z'), 'Europe/Berlin')).toBe('2026-10-25T09:00:00.000Z')
   })
 })
 

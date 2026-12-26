@@ -1,5 +1,6 @@
 import 'server-only'
-import { parsePeriod, type PeriodPreset } from '@/lib/overview/period'
+import { formatDate } from '@jeffi/i18n'
+import { istToday, parsePeriod, type PeriodPreset } from '@/lib/overview/period'
 import { getPLReport, type PLMonth } from '@/lib/payments/financial'
 import { getAiCosts } from '@/lib/finance/ai-costs'
 import { getCashflowOverview } from '@/lib/finance/cashflow'
@@ -12,11 +13,13 @@ import { getPayablesOverview } from '@/lib/finance/payables'
 import { getReceivablesOverview } from '@/lib/finance/receivables'
 import { getTransactionsOverview } from '@/lib/finance/transactions'
 import { hasScope } from '@/lib/auth/scopes'
-import { AI_CAPABILITY_LABEL, aiFeatureLabel } from '@/lib/ai/feature-labels'
+import { AI_CAPABILITY_LABEL, AI_PROVIDER_LABEL, aiFeatureLabel, aiProviderLabel } from '@/lib/ai/feature-labels'
+import { marketplaceSpecs } from '@/lib/marketplace/channels'
 import { loadMarketplaceSettlementsOverview } from '@/lib/marketplace/settlements'
 import { razorpayAccountFor } from '@/lib/payments/rzp-account'
 import { routeOverview } from '@/lib/payments/rzp-route-report'
 import { awaitingSettlement, settlementOverview } from '@/lib/payments/rzp-settlement-report'
+import { messageKindLabel } from '@/lib/shared/messaging/kind-labels'
 import { defineExport, formatRange, type ExportDefinition, type ExportRow, type ExportRunContext, type ExportSection } from '../define'
 import { narrowed, type DateRange, type ExportColumn, type ExportFilter } from '../types'
 
@@ -32,11 +35,13 @@ function rangeFromQuery(q: URLSearchParams): DateRange | undefined {
   return from || to ? { from, to } : undefined
 }
 
-/** The tab's period: the dialog's range, else the tab's default preset (what the page itself falls back to). */
-const periodOf = (ctx: ExportRunContext, preset: PeriodPreset = '30d') => parsePeriod(ctx.range.from ?? null, ctx.range.to ?? null, undefined, preset)
+/** The tab's period: the dialog's range, else the tab's default preset (what the page itself falls back to), by the store's day and financial year. */
+const periodOf = ({ range, region }: ExportRunContext, preset: PeriodPreset = '30d') =>
+  parsePeriod(range.from ?? null, range.to ?? null, istToday(new Date(), region.timeZone), preset, region.fyStartMonth)
 const periodLine = (preset: PeriodPreset = '30d') => (ctx: ExportRunContext) => formatRange(periodOf(ctx, preset))
 
 const money = (key: string, label: string, extra: Partial<ExportColumn> = {}): ExportColumn => ({ key, label, type: 'money', total: 'sum', ...extra })
+const charge = (key: string, label: string) => money(key, label, { type: 'charge' })
 const int = (key: string, label: string, extra: Partial<ExportColumn> = {}): ExportColumn => ({ key, label, type: 'int', total: 'sum', ...extra })
 
 const multi = (key: string, label: string, options: Record<string, string>, help?: string): ExportFilter => ({
@@ -47,7 +52,7 @@ const multi = (key: string, label: string, options: Record<string, string>, help
   help,
 })
 
-const fmtMonth = (m: string) => new Date(`${m.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+const fmtMonth = (m: string) => formatDate(`${m.slice(0, 7)}-01`, 'en', { month: 'short', year: 'numeric' }, 'UTC')
 const round2 = (v: number) => Math.round(v * 100) / 100
 const sum = <T,>(rows: T[], f: (r: T) => number) => rows.reduce((a, r) => a + f(r), 0)
 const keep = <T,>(rows: T[], picked: string[] | null, get: (r: T) => string) => (picked ? rows.filter(r => picked.includes(get(r))) : rows)
@@ -56,13 +61,28 @@ const NO_ROWS = (key: string, title: string): ExportSection => ({ key, title, ro
 // ── Overview ────────────────────────────────────────────────────────────────
 
 const OV_CHANNELS: Record<string, string> = { website: 'Website', amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart', store: 'Store / POS', b2b: 'B2B' }
-const OV_METHODS: Record<string, string> = { online: 'Online (prepaid)', cod: 'Cash on delivery', marketplace: 'Marketplace', upi: 'UPI QR', credit: 'Credit (B2B)', cash: 'Cash', card: 'Card' }
+// The ways money comes in and goes out (lib/finance/money-in.ts names them), the same in the overview and Transactions.
+const PAY_METHODS: Record<string, string> = {
+  bank_transfer: 'Bank transfer',
+  manual_method: 'Manual payment method',
+  upi: 'UPI',
+  cash: 'Cash',
+  cheque: 'Cheque',
+  card: 'Card',
+  online: 'Online',
+  cod: 'Cash on delivery',
+  marketplace: 'Marketplace',
+  credit: 'Credit',
+  wallet: 'Wallet',
+  unknown: 'Unknown',
+}
+const methodLabel = (m: string) => PAY_METHODS[m] ?? m.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 const OV_CHANNEL_FILTER = multi('channels', 'Sales channels', OV_CHANNELS, 'Untick a channel to leave it out of the sales-by-channel table and its total.')
-const OV_METHOD_FILTER = multi('methods', 'Payment methods', OV_METHODS, 'Untick a method to leave it out of the sales-by-method table and its total.')
+const OV_METHOD_FILTER = multi('methods', 'Payment methods', PAY_METHODS, 'Untick a method to leave it out of the sales-by-method table and its total.')
 
 const overviewRange = (ctx: ExportRunContext) => {
   const asked = { from: ctx.range.from ?? '', to: ctx.range.to ?? '' }
-  return asked.from && isValidRange(asked) ? asked : presetRange('30d')
+  return asked.from && isValidRange(asked) ? asked : presetRange('30d', new Date(), ctx.region)
 }
 
 export const OVERVIEW_EXPORT = defineExport({
@@ -70,7 +90,7 @@ export const OVERVIEW_EXPORT = defineExport({
   title: 'Finance overview',
   noun: 'Rows',
   scope: SCOPE,
-  columns: [{ key: 'label', label: 'Payment method', id: true, width: 1.5 }, money('amount', 'Paid sales'), int('count', 'Sales')],
+  columns: [{ key: 'label', label: 'Payment method', id: true, width: 1.5 }, money('amount', 'Inflow'), int('count', 'Sales')],
   filters: [OV_CHANNEL_FILTER, OV_METHOD_FILTER],
   scopes: ['filtered'],
   dateRange: true,
@@ -81,15 +101,15 @@ export const OVERVIEW_EXPORT = defineExport({
     const d = await getFinanceOverview(range, { withGst: hasScope(ctx.admin.role, ctx.admin.scopes, 'gst:read') })
     const channels = narrowed(OV_CHANNEL_FILTER, ctx.filters)
     const methods = narrowed(OV_METHOD_FILTER, ctx.filters)
-    const row = (labels: Record<string, string>) => (r: { key: string; amount: number; count: number }): ExportRow => ({ label: labels[r.key] ?? r.key, amount: r.amount, count: r.count })
+    const row = (label: (key: string) => string) => (r: { key: string; amount: number; count: number }): ExportRow => ({ label: label(r.key), amount: r.amount, count: r.count })
     const c = d.current
     const out: ExportSection[] = [
-      { key: 'methods', title: 'Sales by payment method', rows: keep(d.by_method, methods, r => r.key).map(row(OV_METHODS)) },
+      { key: 'methods', title: 'Sales by payment method', rows: keep(d.by_method, methods, r => r.key).map(row(methodLabel)) },
       {
         key: 'channels',
         title: 'Sales by channel',
         columns: [{ key: 'label', label: 'Channel', id: true, width: 1.5 }, money('amount', 'Paid sales'), int('count', 'Sales')],
-        rows: keep(d.by_channel, channels, r => r.key).map(row(OV_CHANNELS)),
+        rows: keep(d.by_channel, channels, r => r.key).map(row(k => OV_CHANNELS[k] ?? k)),
       },
     ]
     // The key figures are the page's, for the whole period; leave them out once a table is narrowed.
@@ -173,7 +193,7 @@ export const PL_EXPORT = defineExport({
   period: periodLine('fy'),
   sections: async ctx => {
     const p = periodOf(ctx, 'fy')
-    const report = await getPLReport(p.from, p.to)
+    const report = await getPLReport(p.from, p.to, { gst: ctx.region.isIndia })
     const on = narrowed(PL_SOURCE_FILTER, ctx.filters)
     const months = (report?.monthly ?? []).map(m => pickSources(m, on))
     if (!months.length) return [NO_ROWS('months', 'Monthly P&L')]
@@ -234,7 +254,7 @@ export const CASHFLOW_EXPORT = defineExport({
   sections: async ctx => {
     const d = await getCashflowOverview(periodOf(ctx, 'fy'))
     const on = narrowed(CF_SOURCE_FILTER, ctx.filters)
-    let running = 0
+    let running = d.current.opening_balance
     const months = d.monthly.map(m => {
       const inn: Record<string, number> = { online: m.cash_in_online, business: m.cash_in_business, cash_sale: m.cash_in_cash_sale, offline: m.cash_in_offline }
       const r = on
@@ -278,8 +298,8 @@ export const CASHFLOW_EXPORT = defineExport({
 // ── Receivables ─────────────────────────────────────────────────────────────
 
 const AGING: Record<string, string> = { d0_30: '0-30 days', d31_60: '31-60 days', d60_plus: '60+ days' }
-const RCV_AGING_FILTER = multi('aging', 'Aging', AGING, 'Untick a bucket to leave its invoices out of the overdue list and the aging table.')
-const RCV_STATUS_FILTER = multi('status', 'Payment status', { unpaid: 'Unpaid', partial: 'Partly paid' }, 'Applies to the overdue invoices list; the summaries cover every unpaid and partly paid invoice.')
+const RCV_AGING_FILTER = multi('aging', 'Aging', AGING, 'Untick a bucket to leave its invoices out of the unpaid invoices list and the aging table.')
+const RCV_STATUS_FILTER = multi('status', 'Payment status', { unpaid: 'Unpaid', partial: 'Partially paid' }, 'Applies to the unpaid invoices list; the summaries cover every unpaid and partially paid invoice.')
 
 export const RECEIVABLES_EXPORT = defineExport({
   key: 'financial.receivables',
@@ -292,6 +312,7 @@ export const RECEIVABLES_EXPORT = defineExport({
     { key: 'customer_name', label: 'Customer', width: 1.5 },
     { key: 'invoice_date', label: 'Invoice date', type: 'date' },
     int('days_outstanding', 'Days outstanding', { total: undefined }),
+    { key: 'overdue', label: 'Overdue' },
     { key: 'aging', label: 'Aging' },
     { key: 'payment_status', label: 'Payment status' },
     money('total_amount', 'Amount'),
@@ -305,14 +326,19 @@ export const RECEIVABLES_EXPORT = defineExport({
     const d = await getReceivablesOverview(periodOf(ctx))
     const aging = narrowed(RCV_AGING_FILTER, ctx.filters)
     const status = narrowed(RCV_STATUS_FILTER, ctx.filters)
-    const overdue = keep(keep(d.overdue, aging, r => r.aging_bucket), status, r => r.payment_status)
+    const open = keep(keep(d.open_invoices, aging, r => r.aging_bucket), status, r => r.payment_status)
     const buckets = keep(d.by_aging, aging, r => r.key)
     const c = d.current
     const out: ExportSection[] = [
       {
-        key: 'overdue',
-        title: 'Overdue invoices',
-        rows: overdue.map(r => ({ ...r, invoice_number: r.invoice_number ?? r.order_number, aging: AGING[r.aging_bucket] ?? r.aging_bucket })),
+        key: 'open',
+        title: 'Unpaid invoices',
+        rows: open.map(r => ({
+          ...r,
+          invoice_number: r.invoice_number ?? r.order_number,
+          overdue: r.overdue ? 'Overdue' : '',
+          aging: AGING[r.aging_bucket] ?? r.aging_bucket,
+        })),
       },
       {
         key: 'debtors',
@@ -345,22 +371,9 @@ export const RECEIVABLES_EXPORT = defineExport({
 
 // ── Transactions ────────────────────────────────────────────────────────────
 
-const TXN_METHODS: Record<string, string> = {
-  bank_transfer: 'Bank transfer',
-  manual_method: 'Manual payment method',
-  upi: 'UPI',
-  cash: 'Cash',
-  cheque: 'Cheque',
-  card: 'Card',
-  online: 'Online',
-  cod: 'Cash on delivery',
-  wallet: 'Wallet',
-  unknown: 'Unknown',
-}
 const TXN_KIND: Record<string, string> = { customer: 'Customer', supplier: 'Supplier', cash: 'Cash sale', order: 'Guest order' }
 const TXN_DIRECTION_FILTER = multi('directions', 'Direction', { inflow: 'Inflow (payments received)', outflow: 'Outflow (payments made)' })
-const TXN_METHOD_FILTER = multi('methods', 'Payment methods', TXN_METHODS, 'Untick a method to leave its transactions out of every figure.')
-const methodLabel = (m: string) => TXN_METHODS[m] ?? m.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+const TXN_METHOD_FILTER = multi('methods', 'Payment methods', PAY_METHODS, 'Untick a method to leave its transactions out of every figure.')
 
 export const TRANSACTIONS_EXPORT = defineExport({
   key: 'financial.transactions',
@@ -400,7 +413,8 @@ export const TRANSACTIONS_EXPORT = defineExport({
 
 // ── Payables ────────────────────────────────────────────────────────────────
 
-const PAY_STATUS_FILTER = multi('status', 'Bill status', { unpaid: 'Unpaid', partial: 'Partly paid' }, 'Applies to the open bills list; the supplier and aging tables cover every open bill.')
+const PAY_STATUS: Record<string, string> = { unpaid: 'Unpaid', partial: 'Partially paid' }
+const PAY_STATUS_FILTER = multi('status', 'Bill status', PAY_STATUS, 'Applies to the open bills list; the supplier and aging tables cover every open bill.')
 const PAY_OVERDUE_FILTER: ExportFilter = { key: 'overdue', label: 'Overdue bills only', kind: 'toggle', help: 'Open bills list only.' }
 
 export const PAYABLES_EXPORT = defineExport({
@@ -434,7 +448,7 @@ export const PAYABLES_EXPORT = defineExport({
     const bills = keep(d.top, status, r => r.status).filter(r => !overdueOnly || (r.days_overdue ?? 0) > 0)
     const c = d.current
     return [
-      { key: 'bills', title: 'Open bills', rows: bills.map(r => ({ ...r, balance: Math.max(r.total_amount - r.paid_amount, 0) })) },
+      { key: 'bills', title: 'Open bills', rows: bills.map(r => ({ ...r, status: PAY_STATUS[r.status] ?? r.status, balance: Math.max(r.total_amount - r.paid_amount, 0) })) },
       {
         key: 'suppliers',
         title: 'Top suppliers by outstanding',
@@ -468,6 +482,7 @@ export const COD_REMITTANCE_EXPORT = defineExport({
   title: 'COD remittance',
   noun: 'Orders',
   scope: SCOPE,
+  indiaOnly: true,
   columns: [
     { key: 'order_number', label: 'Order', id: true },
     { key: 'customer_name', label: 'Customer', width: 1.5 },
@@ -565,6 +580,7 @@ export const RAZORPAY_SETTLEMENTS_EXPORT = defineExport({
   title: 'Razorpay settlements',
   noun: 'Settlements',
   scope: SCOPE,
+  indiaOnly: true,
   columns: [
     { key: 'id', label: 'Settlement', id: true },
     { key: 'settled_at', label: 'Settled', type: 'datetime', id: true },
@@ -635,6 +651,7 @@ export const ROUTE_PAYOUTS_EXPORT = defineExport({
   title: 'Route payouts',
   noun: 'Payouts',
   scope: SCOPE,
+  indiaOnly: true,
   columns: [
     { key: 'id', label: 'Payout', id: true },
     { key: 'settled_at', label: 'Paid out', type: 'datetime', id: true },
@@ -683,7 +700,8 @@ export const ROUTE_PAYOUTS_EXPORT = defineExport({
 
 // ── Marketplace settlements ─────────────────────────────────────────────────
 
-const MKT: Record<string, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart', amazon: 'Amazon' }
+// Every marketplace of the description, then Amazon (its own settlements).
+const MKT: Record<string, string> = { ...Object.fromEntries(marketplaceSpecs().map(c => [c.id, c.name])), amazon: 'Amazon' }
 const MKT_FILTER = multi('marketplaces', 'Marketplaces', MKT, 'Untick a marketplace to leave its payouts and receivable out; totals are recomputed.')
 
 export const MARKETPLACE_SETTLEMENTS_EXPORT = defineExport({
@@ -691,6 +709,7 @@ export const MARKETPLACE_SETTLEMENTS_EXPORT = defineExport({
   title: 'Marketplace settlements',
   noun: 'Rows',
   scope: SCOPE,
+  indiaOnly: true,
   columns: [
     { key: 'label', label: 'Marketplace', id: true },
     int('count', 'Payouts'),
@@ -745,15 +764,14 @@ export const MARKETPLACE_SETTLEMENTS_EXPORT = defineExport({
 
 // ── AI costs ────────────────────────────────────────────────────────────────
 
-const PROVIDERS: Record<string, string> = { anthropic: 'Anthropic (Claude)', ollama: 'Razer (Ollama)', razer: 'Razer (SD)', google: 'Google', replicate: 'Replicate', openai: 'OpenAI' }
-const AI_PROVIDER_FILTER = multi('providers', 'Providers', PROVIDERS, 'Narrowing providers leaves only the By provider table; the others cannot be split by provider.')
+const AI_PROVIDER_FILTER = multi('providers', 'Providers', AI_PROVIDER_LABEL, 'Narrowing providers leaves only the By provider table; the others cannot be split by provider.')
 
 export const AI_COSTS_EXPORT = defineExport({
   key: 'financial.ai-costs',
   title: 'AI costs',
   noun: 'Rows',
   scope: SCOPE,
-  columns: [{ key: 'label', label: 'Feature', id: true, width: 1.5 }, int('calls', 'Calls'), money('amount', 'Amount'), int('failed', 'Failed')],
+  columns: [{ key: 'label', label: 'Feature', id: true, width: 1.5 }, int('calls', 'Calls'), charge('amount', 'Amount'), int('failed', 'Failed')],
   filters: [AI_PROVIDER_FILTER],
   scopes: ['filtered'],
   dateRange: true,
@@ -765,31 +783,31 @@ export const AI_COSTS_EXPORT = defineExport({
     // Every tenant, Jeffi Stores included, is charged to its wallet (price).
     const amt = (r: { price_inr: number }) => r.price_inr
     const label = 'Charged to wallet'
-    const cols = (first: string): ExportColumn[] => [{ key: 'label', label: first, id: true, width: 1.5 }, int('calls', 'Calls'), money('amount', label), int('failed', 'Failed')]
+    const cols = (first: string): ExportColumn[] => [{ key: 'label', label: first, id: true, width: 1.5 }, int('calls', 'Calls'), charge('amount', label), int('failed', 'Failed')]
     const rowsOf = (rows: typeof d.by_feature, labels: (k: string) => string) => rows.map(r => ({ ...r, label: labels(r.key), amount: amt(r) }))
     const providers = keep(d.by_provider, picked, r => r.key)
     const out: ExportSection[] = []
     if (!picked) out.push({ key: 'features', title: 'By feature', rows: rowsOf(d.by_feature, aiFeatureLabel) })
-    out.push({ key: 'providers', title: 'By provider', columns: cols('Provider'), rows: rowsOf(providers, k => PROVIDERS[k] ?? k) })
+    out.push({ key: 'providers', title: 'By provider', columns: cols('Provider'), rows: rowsOf(providers, aiProviderLabel) })
     if (!picked) {
       out.push({ key: 'capabilities', title: 'By capability', columns: cols('Capability'), rows: rowsOf(d.by_capability, k => AI_CAPABILITY_LABEL[k] ?? k) })
       if (d.top_refs.length)
         out.push({
           key: 'refs',
           title: 'Top references',
-          columns: [{ key: 'ref', label: 'Reference', id: true, width: 1.5 }, { key: 'feature', label: 'Feature' }, int('calls', 'Calls'), money('amount', label)],
+          columns: [{ key: 'ref', label: 'Reference', id: true, width: 1.5 }, { key: 'feature', label: 'Feature' }, int('calls', 'Calls'), charge('amount', label)],
           rows: d.top_refs.map(r => ({ ...r, feature: aiFeatureLabel(r.feature), amount: amt(r) })),
         })
     }
     const c = d.current
     out[out.length - 1].summary = picked
       ? [
-          { label, value: sum(providers, amt), type: 'money' },
+          { label, value: sum(providers, amt), type: 'charge' },
           { label: 'Calls', value: sum(providers, r => r.calls), type: 'int' },
           { label: 'Failed', value: sum(providers, r => r.failed), type: 'int' },
         ]
       : [
-          { label, value: c.price_inr, type: 'money' },
+          { label, value: c.price_inr, type: 'charge' },
           { label: 'Calls', value: c.calls, type: 'int' },
           { label: 'Failed', value: c.failed, type: 'int' },
           { label: 'Unpaid', value: c.unpaid, type: 'int' as const },
@@ -809,7 +827,7 @@ export const MESSAGING_SPEND_EXPORT = defineExport({
   title: 'Messaging spend',
   noun: 'Rows',
   scope: SCOPE,
-  columns: [{ key: 'label', label: 'Channel', id: true }, int('sends', 'Sends'), int('failed', 'Failed'), money('spent', 'Spent')],
+  columns: [{ key: 'label', label: 'Channel', id: true }, int('sends', 'Sends'), int('failed', 'Failed'), charge('spent', 'Spent')],
   filters: [MSG_CHANNEL_FILTER],
   scopes: ['filtered'],
   dateRange: true,
@@ -826,33 +844,33 @@ export const MESSAGING_SPEND_EXPORT = defineExport({
       out.push({
         key: 'directions',
         title: 'By direction',
-        columns: [{ key: 'label', label: 'Direction', id: true }, int('sends', 'Sends'), money('spent', 'Spent')],
+        columns: [{ key: 'label', label: 'Direction', id: true }, int('sends', 'Sends'), charge('spent', 'Spent')],
         rows: d.by_direction.map(r => ({ ...r, label: MSG_DIRECTIONS[r.key] })),
       })
     out.push(
       {
         key: 'templates',
         title: 'By template',
-        columns: [{ key: 'slug', label: 'Template', id: true, width: 1.5 }, { key: 'channel', label: 'Channel' }, int('sends', 'Sends'), money('spent', 'Spent')],
-        rows: named(d.by_template),
+        columns: [{ key: 'slug', label: 'Template', id: true, width: 1.5 }, { key: 'channel', label: 'Channel' }, int('sends', 'Sends'), charge('spent', 'Spent')],
+        rows: named(d.by_template).map(r => ({ ...r, slug: messageKindLabel(r.slug) })),
       },
       {
         key: 'campaigns',
         title: 'By campaign',
-        columns: [{ key: 'name', label: 'Campaign', id: true, width: 1.5 }, { key: 'channel', label: 'Channel' }, int('sends', 'Sends'), money('spent', 'Spent')],
+        columns: [{ key: 'name', label: 'Campaign', id: true, width: 1.5 }, { key: 'channel', label: 'Channel' }, int('sends', 'Sends'), charge('spent', 'Spent')],
         rows: named(d.by_campaign),
       },
       {
         key: 'recipients',
         title: 'Top recipients',
-        columns: [{ key: 'to', label: 'Recipient', id: true, width: 1.5 }, { key: 'channel', label: 'Channel' }, int('sends', 'Sends'), money('spent', 'Spent')],
+        columns: [{ key: 'to', label: 'Recipient', id: true, width: 1.5 }, { key: 'channel', label: 'Channel' }, int('sends', 'Sends'), charge('spent', 'Spent')],
         rows: named(d.top_recipients),
       }
     )
     const c = d.current
     const spent = picked ? sum(channels, r => r.spent) : c.total
     out[out.length - 1].summary = [
-      { label: 'Spent', value: spent, type: 'money' },
+      { label: 'Spent', value: spent, type: 'charge' },
       { label: 'Sends', value: picked ? sum(channels, r => r.sends) : c.sends, type: 'int' },
       { label: 'Failed', value: picked ? sum(channels, r => r.failed) : c.failed, type: 'int' },
     ]

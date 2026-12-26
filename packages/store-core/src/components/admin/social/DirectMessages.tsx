@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { Badge, Empty, Section, api, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { CardsLoading } from './loading-parts'
@@ -43,6 +44,7 @@ const lastCustomerText = (th: Thread) => [...(th.messages ?? [])].reverse().find
 
 export default function DirectMessages({ reloadKey }: { reloadKey: number }) {
   const t = useTranslations('admin.marketing')
+  const region = useStoreConfig().region
   const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const { showToast } = useToast()
@@ -120,11 +122,11 @@ export default function DirectMessages({ reloadKey }: { reloadKey: number }) {
         <ul className="space-y-2">
           {data.threads.map(th => (
             <li key={th.id} className="rounded-lg border border-border-default p-3 space-y-2">
-              <button type="button" className="w-full text-left space-y-1" onClick={() => (openId === th.id ? setOpenId(null) : open(th.id))}>
+              <button type="button" className="w-full text-start space-y-1" onClick={() => (openId === th.id ? setOpenId(null) : open(th.id))}>
                 <div className="flex items-center gap-2 flex-wrap text-sm">
                   <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{th.withName ?? t('socialPosts.inbox.someone')}</span>
                   {!th.windowOpen && <Badge>{t('socialPosts.messages.windowClosed')}</Badge>}
-                  <span className="text-xs text-foreground-muted ml-auto">{when(th.updatedAt)}</span>
+                  <span className="text-xs text-foreground-muted ms-auto">{when(th.updatedAt, region)}</span>
                 </div>
                 {th.lastText && <p className="text-sm text-foreground-muted truncate" title={th.lastText}>{th.lastText}</p>}
               </button>
@@ -143,7 +145,7 @@ export default function DirectMessages({ reloadKey }: { reloadKey: number }) {
                         <li key={m.id} data-history-key={m.id} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
                           <div className={`max-w-[85%] rounded-lg px-3 py-1.5 text-sm ${m.mine ? 'bg-accent-500 text-white' : 'bg-surface-secondary'}`}>
                             <p className="whitespace-pre-line break-words">{m.text ?? (m.hasAttachment ? t('socialPosts.messages.attachment') : '')}</p>
-                            <p className={`text-[11px] ${m.mine ? 'text-white/80' : 'text-foreground-muted'}`}>{when(m.createdAt)}</p>
+                            <p className={`text-[11px] ${m.mine ? 'text-white/80' : 'text-foreground-muted'}`}>{when(m.createdAt, region)}</p>
                           </div>
                         </li>
                       ))}
@@ -169,7 +171,7 @@ export default function DirectMessages({ reloadKey }: { reloadKey: number }) {
                             <textarea
                               rows={2}
                               maxLength={1000}
-                              className={`${inputCls} pr-9`}
+                              className={`${inputCls} pe-9`}
                               value={text}
                               onChange={e => setText(e.target.value)}
                               placeholder={t('socialPosts.messages.write')}

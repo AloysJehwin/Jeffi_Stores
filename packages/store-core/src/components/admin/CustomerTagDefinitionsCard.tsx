@@ -166,18 +166,20 @@ export default function CustomerTagDefinitionsCard({ isSuperAdmin }: { isSuperAd
               </button>
             </div>
             {/* Color picker */}
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 max-md:gap-3 flex-wrap">
               <span className="text-xs text-foreground-muted">{t('notes.tagDefs.color')}</span>
               {COLORS.map(c => (
                 <button
                   key={c}
                   type="button"
                   title={t(`notes.tagDefs.colors.${c}`)}
+                  aria-label={t(`notes.tagDefs.colors.${c}`)}
+                  aria-pressed={color === c}
                   onClick={() => setColor(c)}
-                  className={`w-5 h-5 rounded-full transition-all ${COLOR_PREVIEW[c]} ${color === c ? 'ring-2 ring-offset-2 ring-offset-surface-elevated ring-foreground scale-110' : 'opacity-70 hover:opacity-100 hover:scale-110'}`}
+                  className={`w-5 h-5 rounded-full transition-all max-md:relative max-md:hit-44 ${COLOR_PREVIEW[c]} ${color === c ? 'ring-2 ring-offset-2 ring-offset-surface-elevated ring-foreground scale-110' : 'opacity-70 hover:opacity-100 hover:scale-110'}`}
                 />
               ))}
-              <span className={`ml-1 px-2 py-0.5 rounded-full text-xs font-medium ${COLOR_BADGE[color]}`}>
+              <span className={`ms-1 px-2 py-0.5 rounded-full text-xs font-medium ${COLOR_BADGE[color]}`}>
                 {input.trim() || t('notes.tagDefs.preview')}
               </span>
             </div>

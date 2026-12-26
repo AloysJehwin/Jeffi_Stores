@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import Link from '@/components/i18n/LocaleLink'
 import { renderUtilityPage } from '@/components/visitor/site/code/parts/utility/site-page'
 import { getStoreLegalContext, policyPdfName } from '@/lib/legals/store-policies'
+import { NOINDEX_POLICIES } from '@/lib/legals/merchant-agreement'
 import { shopperPolicyBySlug } from '@/lib/i18n/content/site-content'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { withStoreName } from '@/lib/catalog/listing-seo'
@@ -22,6 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: withStoreName(policy.title, identity.name),
     description: policy.description,
     alternates: await storeAlternates(`/legal/${policy.slug}`, undefined, await translatedLocalesOf('store_policy', policy.slug)),
+    ...(NOINDEX_POLICIES.has(policy.slug) ? { robots: { index: false, follow: false } } : {}),
   }
 }
 

@@ -6,7 +6,7 @@ import { formatDate } from '@jeffi/i18n'
 import { ExternalLink, ChevronDown } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
-import { StatusBadge, CopyValue, api, btnGhost, btnPrimary, inputCls, useActionToast } from '@/components/admin/kit'
+import { StatusBadge, CopyValue, ErrorState, api, btnGhost, btnPrimary, inputCls, useActionToast, useStoreDay } from '@/components/admin/kit'
 import { STEP_STATUS } from '@/components/admin/kit/status'
 import type { ManualState } from '@/lib/setup-guide/progress'
 import type { ResolvedPlatformItem, ResolvedRegister, StatusCounts } from '@/lib/setup-guide/status'
@@ -18,8 +18,6 @@ export type Manual = { state: ManualState | null; appliedAt?: string | null; not
 
 // Defined with the other built-in maps, so StatusBadge shows it in the reader's language.
 export { STEP_STATUS }
-
-export const today = () => new Date().toISOString().slice(0, 10)
 
 export const fmt = (d: string, locale = 'en') => formatDate(d, locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: undefined })
 
@@ -93,7 +91,7 @@ export const List = ({ items, ordered }: { items: string[]; ordered?: boolean })
   if (!items.length) return null
   const Tag = ordered ? 'ol' : 'ul'
   return (
-    <Tag className={`${ordered ? 'list-decimal' : 'list-disc'} pl-5 space-y-1 text-sm text-foreground-secondary`}>
+    <Tag className={`${ordered ? 'list-decimal' : 'list-disc'} ps-5 space-y-1 text-sm text-foreground-secondary`}>
       {items.map(i => (
         <li key={i}>{i}</li>
       ))}
@@ -105,7 +103,8 @@ export function ManualControls({ state, canWrite, busy, onSave }: { state: Manua
   const t = useTranslations('admin.kit')
   const tc = useTranslations('common')
   const [applying, setApplying] = useState(false)
-  const [date, setDate] = useState(today())
+  const { today } = useStoreDay()
+  const [date, setDate] = useState(today)
   const [note, setNote] = useState('')
   if (!canWrite) return null
   if (applying)
@@ -113,13 +112,21 @@ export function ManualControls({ state, canWrite, busy, onSave }: { state: Manua
       <div className="flex w-full flex-wrap items-end gap-2">
         <div className="flex flex-col gap-1 text-xs">
           <span className="text-foreground-muted">{t('setupParts.appliedOn')}</span>
-          <DatePicker value={date} max={today()} onChange={setDate} aria-label={t('setupParts.appliedOn')} className="w-44" />
+          <DatePicker value={date} max={today} onChange={setDate} aria-label={t('setupParts.appliedOn')} className="w-44" />
         </div>
         <label className="flex min-w-0 flex-1 basis-40 flex-col gap-1 text-xs">
           <span className="text-foreground-muted">{t('setupParts.noteOptional')}</span>
           <input className={inputCls} value={note} maxLength={500} onChange={e => setNote(e.target.value)} placeholder={t('setupParts.notePlaceholder')} />
         </label>
-        <button type="button" disabled={busy} className={btnPrimary} onClick={() => onSave({ state: 'applied', appliedAt: date || null, note: note || null })}>
+        <button
+          type="button"
+          disabled={busy}
+          className={btnPrimary}
+          onClick={() => {
+            onSave({ state: 'applied', appliedAt: date || null, note: note || null })
+            setApplying(false)
+          }}
+        >
           {tc('actions.save')}
         </button>
         <button type="button" className={btnGhost} onClick={() => setApplying(false)}>
@@ -205,7 +212,7 @@ function PlatformRow({ item, busy, onSave }: { item: ResolvedPlatformItem; busy:
       {manual && <p className="text-xs text-blue-700 dark:text-blue-400">{manual}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <ManualControls state={item.manual?.state ?? null} canWrite busy={busy} onSave={m => onSave(item.id, m)} />
-        <button type="button" className={`${btnGhost} max-md:h-11`} aria-expanded={guide} onClick={() => setGuide(g => !g)}>
+        <button type="button" className={`${btnGhost} max-md:h-control`} aria-expanded={guide} onClick={() => setGuide(g => !g)}>
           {t('setupParts.howToGet')}
           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${guide ? 'rotate-180' : ''}`} />
         </button>
@@ -253,8 +260,8 @@ export function PlatformApps() {
   const load = useCallback(async (quiet = false) => {
     const r = await api<{ items: ResolvedPlatformItem[]; counts: StatusCounts }>('/api/admin/setup-guide/platform')
     if (r.ok) setData(r.data)
-    else if (!quiet) setError(r.data.error || loadFailed)
-  }, [loadFailed])
+    else if (!quiet) setError(r.data.error || '')
+  }, [])
   useEffect(() => {
     void load()
   }, [load])
@@ -269,7 +276,18 @@ export function PlatformApps() {
     },
     [load, toast]
   )
-  if (error) return <p className="text-sm text-red-600 [overflow-wrap:anywhere]">{error}</p>
+  if (error !== null)
+    return (
+      <ErrorState
+        title={loadFailed}
+        body={error || undefined}
+        actionNode={
+          <button type="button" onClick={() => { setError(null); void load() }} className="control-sm border border-border-default text-foreground hover:bg-surface-secondary">
+            {t('table.retry')}
+          </button>
+        }
+      />
+    )
   if (!data) return <LoadingLines lines={6} />
   return (
     <div className="space-y-4">

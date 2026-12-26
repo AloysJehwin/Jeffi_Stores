@@ -1,12 +1,14 @@
 import type { Product } from '../types'
 import type { CardProduct } from '../types/home'
+import { asSold } from '../../../../packages/api-contracts/src/sold-as'
 import { rowPrior } from './prior-price'
 import { ownerRibbon } from './ribbon'
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
 /** The web's productCardProps for a raw /api/products row. */
-export function toCard(p: Product & Record<string, any>, gstEnabled: boolean): CardProduct {
+export function toCard(row: Product & Record<string, any>, gstEnabled: boolean): CardProduct {
+  const p = asSold(row)
   const img = p.product_images?.find(i => i.is_primary) || p.product_images?.[0]
   const incl = Number(p.base_price ?? 0)
   const ex = p.price_ex_gst == null ? null : Number(p.price_ex_gst)
@@ -38,6 +40,7 @@ export function toCard(p: Product & Record<string, any>, gstEnabled: boolean): C
     discountPct: Number(p.discount_pct ?? 0),
     extraDeliveryDays: Number(p.extra_delivery_days ?? 0),
     isDigital: !!p.is_digital,
+    ...(p.pack ? { pack: p.pack } : {}),
     ...(ribbon !== undefined ? { ribbon } : {}),
   }
 }

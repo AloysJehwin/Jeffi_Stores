@@ -111,8 +111,10 @@ describe('PATCH po/receive-draft', () => {
     const client = { query: vi.fn().mockResolvedValue({ rows: [{ inserted: false }] }) }
     mockWithTx.mockImplementation(async (fn: any) => fn(client))
     mockAssertHolder.mockResolvedValue({ change: 'held' } as any)
-    const res = await PATCH(makeReq('PATCH', { serials: [{ s: 1 }] }, adminClaims), params)
+    // The receipt sends its serial numbers as they were typed.
+    const res = await PATCH(makeReq('PATCH', { serials: ['RAD-0001', 'RAD-0002'] }, adminClaims), params)
     expect(res.status).toBe(200)
+    expect(client.query.mock.calls.flatMap(c => c[1] ?? [])).toContain('["RAD-0001","RAD-0002"]')
     expect(mockAssertHolder).toHaveBeenCalled()
     expect(mockAcquireLock).not.toHaveBeenCalled()
   })

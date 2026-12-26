@@ -1,4 +1,5 @@
 import 'server-only'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { sendReturnStatusEmail } from '@/lib/email'
 import { logActivity } from '@/lib/shared/activity'
@@ -6,28 +7,58 @@ import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { checkReturnEligibility } from '@/lib/catalog/return-policy'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { addonTotalsByItem } from '@/lib/catalog/product-addons'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { isEuropeanStore, minReturnDays } from '@/lib/legals/europe'
+import { LINE_BUSINESS_PCT, lineDiscounts } from '@/lib/orders/discount-share'
+import { soldUnitPrice } from '@/lib/orders/unit-price'
 
 // A customer's return/replacement request on a delivered order (storefront route and the support
 // assistant). Same checks either way: delivered, items belong to the order, policy window, one open
 // request per order, monthly limit.
 
+/** A return can be asked for a delivered order, also after one was refused: the goods stayed with the customer. */
+export const RETURNABLE_ORDER_STATUSES = ['delivered', 'return_rejected']
+
 export const RETURN_REASONS = ['defective', 'wrong_item', 'not_as_described', 'damaged', 'other']
+/** Money back within a store in Europe's 14 days with no reason given: a withdrawal (§ 355 BGB), a consumer's only. */
+export const WITHDRAWAL_REASON = 'withdrawal'
 
 export type ReturnResult = { ok: true; returnRequest: any } | { ok: false; status: number; error: string }
 
 const fail = (status: number, error: string): ReturnResult => ({ ok: false, status, error })
 
+/** The monthly cap is India's rule: a store in Europe can't limit the 14-day right of withdrawal. Read only once reached. */
+export async function monthlyLimitApplies(): Promise<boolean> {
+  return !isEuropeanStore((await getStoreRegion()).country)
+}
+
+/** Until when a consumer may still withdraw from this delivered order in a store in Europe (its 14 days), else null. */
+export async function withdrawalUntil(orderId: string): Promise<string | null> {
+  const country = (await getStoreRegion()).country
+  if (!isEuropeanStore(country)) return null
+  // Counted as the return window counts them.
+  const row = await queryOne<{ until: string | Date }>(
+    `SELECT COALESCE(o.delivered_at, o.updated_at) + make_interval(days => $2::int) AS until
+       FROM orders o LEFT JOIN users u ON u.id = o.user_id
+      WHERE o.id = $1 AND o.status = ANY($3::text[]) AND u.user_type IS DISTINCT FROM 'business'
+        AND COALESCE(o.delivered_at, o.updated_at) + make_interval(days => $2::int) > NOW()`,
+    [orderId, minReturnDays(country), RETURNABLE_ORDER_STATUSES]
+  )
+  return row ? new Date(row.until).toISOString() : null
+}
+
 export async function createReturnRequest(
   userId: string,
   orderId: string,
-  input: { type: string; reason: string; description?: string | null; image_urls?: string[] | null; items: Array<{ order_item_id: string; quantity?: number | string }> }
+  input: { type: string; reason: string; description?: string | null; image_urls?: string[] | null; items: Array<{ order_item_id: string; quantity?: number | string }> },
+  portal = false
 ): Promise<ReturnResult> {
   const { type, reason, description, image_urls, items } = input
 
   if (!['refund', 'replacement'].includes(type)) {
     return fail(400, 'Invalid type. Must be refund or replacement.')
   }
-  if (!RETURN_REASONS.includes(reason)) {
+  if (!RETURN_REASONS.includes(reason) && !(reason === WITHDRAWAL_REASON && type === 'refund')) {
     return fail(400, 'Invalid reason.')
   }
   if (!Array.isArray(items) || items.length === 0) {
@@ -36,24 +67,27 @@ export async function createReturnRequest(
 
   const order = await queryOne(
     `SELECT o.id, o.status, o.order_number, o.delivered_at, o.updated_at, o.user_id,
-            o.customer_name, o.customer_email,
+            o.customer_name, o.customer_email, o.prices_include_tax, o.discount_amount, o.business_discount_amount, o.currency,
             u.first_name, u.last_name, u.email AS user_email
      FROM orders o
      LEFT JOIN users u ON u.id = o.user_id
-     WHERE o.id = $1 AND o.user_id = $2`,
+     WHERE o.id = $1 AND ${ownOrderSql('o', '$2', portal)}`,
     [orderId, userId]
   )
 
   if (!order) return fail(404, 'Order not found')
 
-  if (order.status !== 'delivered') {
+  if (!RETURNABLE_ORDER_STATUSES.includes(order.status)) {
     return fail(400, 'Only delivered orders can be returned.')
+  }
+  if (reason === WITHDRAWAL_REASON && !(await withdrawalUntil(orderId))) {
+    return fail(400, 'Invalid reason.')
   }
 
   // Validate submitted items first so we can scope eligibility check to selected products
   const orderItemIds = items.map((i: any) => i.order_item_id)
   const orderItems = await queryMany(
-    `SELECT id, product_id, variant_id, product_name, variant_name, quantity, unit_price, is_digital
+    `SELECT id, product_id, variant_id, product_name, variant_name, quantity, unit_price, total_price, tax_amount, is_digital
      FROM order_items WHERE order_id = $1 AND id = ANY($2::uuid[])`,
     [orderId, orderItemIds]
   )
@@ -88,26 +122,35 @@ export async function createReturnRequest(
   const monthlyCount = await queryOne(
     `SELECT COUNT(*) AS cnt
      FROM return_requests rr
-     JOIN orders o ON o.id = rr.order_id
-     WHERE o.user_id = $1
+     WHERE rr.user_id = $1
        AND rr.status NOT IN ('rejected')
        AND DATE_TRUNC('month', rr.created_at) = DATE_TRUNC('month', NOW())`,
     [userId]
   )
-  if (parseInt(monthlyCount?.cnt || '0', 10) >= parseInt(process.env.MONTHLY_RETURN_LIMIT || '1', 10)) {
+  if (parseInt(monthlyCount?.cnt || '0', 10) >= parseInt(process.env.MONTHLY_RETURN_LIMIT || '1', 10) && (await monthlyLimitApplies())) {
     return fail(400, 'You have already used your return or replacement for this month. Only 1 is allowed per month.')
   }
 
   // Build validated item rows, cap quantity at ordered quantity
   const itemMap = new Map(orderItems.map((oi: any) => [oi.id, oi]))
   // Services / warranty bought with a line go back with it, pro rata.
-  const addonByItem = await addonTotalsByItem(orderItemIds)
+  // So does a tax that came on top of the prices.
+  const onTop = order.prices_include_tax === false
+  const addonByItem = await addonTotalsByItem(orderItemIds, { withTax: onTop })
+  // Less the line's part of the order's coupon and business discount: what was paid for it.
+  const discounted = (Number(order.discount_amount) || 0) + (Number(order.business_discount_amount) || 0) > 0
+  const offByItem = discounted
+    ? lineDiscounts(order, await queryMany(`SELECT id, total_price, ${LINE_BUSINESS_PCT} AS business_pct FROM order_items WHERE order_id = $1`, [orderId]))
+    : new Map<string, number>()
   const validatedItems = items.map((i: any) => {
     const oi = itemMap.get(i.order_item_id)
     const qty = Math.min(parseFloat(i.quantity) || parseFloat(oi.quantity), parseFloat(oi.quantity))
-    const addonShare = ((addonByItem.get(String(oi.id)) ?? 0) * qty) / (parseFloat(oi.quantity) || 1)
-    const refundAmount = parseFloat((qty * parseFloat(oi.unit_price) + addonShare).toFixed(2))
-    return { ...oi, returnQty: qty, refundAmount }
+    const wholeLine = (addonByItem.get(String(oi.id)) ?? 0) + (onTop ? parseFloat(oi.tax_amount) || 0 : 0)
+    const share = (wholeLine * qty) / (parseFloat(oi.quantity) || 1)
+    const off = ((offByItem.get(String(oi.id)) ?? 0) * qty) / (parseFloat(oi.quantity) || 1)
+    const price = soldUnitPrice(oi)
+    const refundAmount = parseFloat((qty * price + share - off).toFixed(2))
+    return { ...oi, unit_price: Math.round(price * 100) / 100, returnQty: qty, refundAmount }
   })
 
   let returnRequest: any

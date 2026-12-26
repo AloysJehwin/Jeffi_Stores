@@ -28,7 +28,7 @@ export function AmazonAdsTabLoading({ tab }: { tab: string }) {
       return <ChannelPanelLoading tab={tab} />
     default:
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingKpis labels={[t('amazonAds.cols.spend'), t('amazonAds.overview.adSales'), ...cols('acos', 'tacos', 'roas', 'orders')]} />
           <LoadingChart title={t('amazonAds.overview.byDay')} />
         </div>
@@ -37,7 +37,7 @@ export function AmazonAdsTabLoading({ tab }: { tab: string }) {
 }
 
 /** Everything under the header: account line, tabs, the tab's content. */
-export function AmazonAdsBodyLoading({ tab = 'overview' }: { tab?: string }) {
+export function AmazonAdsBodyLoading({ tab = 'overview', ranged = true }: { tab?: string; ranged?: boolean }) {
   const t = useTranslations('admin.marketing')
   return (
     <>
@@ -45,7 +45,7 @@ export function AmazonAdsBodyLoading({ tab = 'overview' }: { tab?: string }) {
         <Sk className="h-3.5 w-48" />
       </div>
       {/* i18n-keys: admin.marketing.amazonAds.tabs.* */}
-      <LoadingTabs tabs={AMAZON_ADS_TABS.map(id => t(`amazonAds.tabs.${id}`))} active={Math.max(0, AMAZON_ADS_TABS.indexOf(tab))} />
+      <LoadingTabs tabs={AMAZON_ADS_TABS.map(id => t(`amazonAds.tabs.${id}`))} active={Math.max(0, AMAZON_ADS_TABS.indexOf(tab))} period={ranged && 'short'} />
       <AmazonAdsTabLoading tab={tab} />
     </>
   )

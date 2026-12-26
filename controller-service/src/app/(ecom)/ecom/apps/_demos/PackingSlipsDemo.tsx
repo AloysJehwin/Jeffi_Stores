@@ -68,7 +68,7 @@ export default function PackingSlipsDemo() {
           {step === 'print' && (
             <div className="relative">
               <Printout lines={slip} shown={beat} />
-              <Stamp when={beat > slip.length} tilt={-14} className="absolute bottom-10 right-2 sm:right-24">
+              <Stamp when={beat > slip.length} tilt={-14} className="absolute bottom-10 end-2 sm:end-24">
                 <span className="grid h-16 w-16 place-items-center rounded-full border-2 border-dashed ecom-accent-border org-burgundy-text"><SealIcon className="h-7 w-7" /></span>
               </Stamp>
             </div>

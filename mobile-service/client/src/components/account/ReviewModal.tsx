@@ -105,6 +105,7 @@ export default function ReviewModal({
     setStates(next)
     if (next.some(s => !s.submitted && s.error)) return
     setIsSubmitting(true)
+    let message = ''
     try {
       await Promise.all(
         items.map(async (item, i) => {
@@ -122,13 +123,15 @@ export default function ReviewModal({
             fd.append('existingImageUrls', JSON.stringify(s.existingImageUrls))
             fd.append('existingImageThumbUrls', JSON.stringify(s.existingThumbUrls))
           }
-          const data = await postForm<{ review: OrderReview }>('/api/reviews', fd, existing ? 'PATCH' : 'POST').catch((e: Error) => {
+          const data = await postForm<{ review: OrderReview; message?: string }>('/api/reviews', fd, existing ? 'PATCH' : 'POST').catch((e: Error) => {
             throw new Error(e.message || tr('errors.submitFailed', { product: item.productName }))
           })
           onSuccess(item.productId, data.review)
           update(i, { submitted: true })
+          message ||= data.message ?? ''
         })
       )
+      if (message) showToast(message, 'success')
       close()
     } catch (err: any) {
       showToast(err?.message || common('empty.error'), 'error')

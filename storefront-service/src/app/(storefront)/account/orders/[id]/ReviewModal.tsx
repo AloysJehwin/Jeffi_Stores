@@ -146,6 +146,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
     if (hasError) return
 
     setIsSubmitting(true)
+    let message = ''
     try {
       await Promise.all(
         items.map(async (item, i) => {
@@ -175,8 +176,10 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
           if (!res.ok) throw new Error(data.error || t('reviewModal.submitFailed', { product: item.productName }))
           onSuccess(item.productId, data.review)
           update(i, { submitted: true })
+          message ||= data.message ?? ''
         })
       )
+      if (message) showToast(message, 'success')
       onClose()
     } catch (err: any) {
       showToast(err?.message || tCommon('empty.error'), 'error')
@@ -233,7 +236,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                   <p className="text-sm font-medium text-foreground mb-2">
                     {t('reviewModal.rating')} <span className="text-red-600 dark:text-red-400">*</span>
                   </p>
-                  <div className="flex -ml-1.5">
+                  <div className="flex -ms-1.5">
                     {[1, 2, 3, 4, 5].map(n => (
                       <button
                         key={n}
@@ -262,7 +265,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                         key={tag}
                         type="button"
                         onClick={() => toggleTag(i, tag)}
-                        className={`ui-btn min-h-11 sm:min-h-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                        className={`ui-btn min-h-control md:min-h-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                           s.selectedTags.includes(tag)
                             ? 'bg-accent-500 text-white border-accent-500'
                             : 'bg-surface-secondary text-foreground-secondary border-border-default hover:border-accent-400'
@@ -281,7 +284,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                     type="button"
                     onClick={() => handleGenerate(i)}
                     disabled={!s.rating || s.isGenerating}
-                    className="ui-btn w-full flex items-center justify-center gap-2 py-2 px-4 rounded-lg border border-accent-400 text-accent-600 dark:text-accent-400 text-sm font-medium hover:bg-accent-50 dark:hover:bg-accent-900/20 disabled:opacity-40 transition-colors mb-4"
+                    className="ui-btn w-full flex items-center justify-center gap-2 py-2 max-md:py-1.5 max-md:min-h-control px-4 rounded-lg border border-accent-400 text-accent-600 dark:text-accent-400 text-sm font-medium hover:bg-accent-50 dark:hover:bg-accent-900/20 disabled:opacity-40 transition-colors mb-4"
                   >
                     {s.isGenerating ? (
                       <>
@@ -318,7 +321,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                     onChange={e => update(i, { title: e.target.value })}
                     maxLength={120}
                     placeholder={t('reviewModal.titlePlaceholder')}
-                    className="ui-input w-full px-3 py-2 rounded-lg border border-border-default bg-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-accent-400"
+                    className="ui-input w-full px-3 py-2 max-md:h-control rounded-lg border border-border-default bg-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-accent-400"
                   />
                 </div>
 
@@ -359,7 +362,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                           }
                           aria-label={t('orderDetail.returnForm.removePhoto')}
                           title={t('orderDetail.returnForm.removePhoto')}
-                          className="hit-44 absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center text-xs leading-none"
+                          className="hit-44 absolute top-0.5 end-0.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center text-xs leading-none"
                         >
                           ×
                         </button>
@@ -376,7 +379,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
                           onClick={() => update(i, { newImages: s.newImages.filter((_, idx) => idx !== j) })}
                           aria-label={t('orderDetail.returnForm.removePhoto')}
                           title={t('orderDetail.returnForm.removePhoto')}
-                          className="hit-44 absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center text-xs leading-none"
+                          className="hit-44 absolute top-0.5 end-0.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center text-xs leading-none"
                         >
                           ×
                         </button>
@@ -417,7 +420,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
             <button
               type="button"
               onClick={onClose}
-              className="ui-btn flex-1 py-2.5 rounded-lg border border-border-default text-sm font-medium text-foreground-secondary hover:bg-surface-secondary transition-colors"
+              className="ui-btn flex-1 py-2.5 max-md:py-1.5 max-md:min-h-control rounded-lg border border-border-default text-sm font-medium text-foreground-secondary hover:bg-surface-secondary transition-colors"
             >
               {t('reviewModal.cancel')}
             </button>
@@ -425,7 +428,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
               type="button"
               onClick={handleSubmitAll}
               disabled={isSubmitting}
-              className="ui-btn flex-1 py-2.5 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold disabled:opacity-50 transition-colors"
+              className="ui-btn flex-1 py-2.5 max-md:py-2 max-md:min-h-control rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold disabled:opacity-50 transition-colors"
             >
               {isSubmitting ? t('reviewModal.submitting') : allAlreadyReviewed ? t('reviewModal.update') : t('reviewModal.submit')}
             </button>

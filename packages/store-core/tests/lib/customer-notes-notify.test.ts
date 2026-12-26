@@ -17,7 +17,9 @@ vi.mock('@/lib/shared/customer-notes', () => ({
   listNotesSince: (...a: unknown[]) => mockListNotesSince(...a),
 }))
 
-import { notifyOwnersOfNote, sendNotesDigest } from '@/lib/shared/customer-notes-notify'
+import { fmtDate, notifyOwnersOfNote, sendNotesDigest } from '@/lib/shared/customer-notes-notify'
+import { createFormatters } from '@jeffi/i18n'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const note = {
   id: 'n1',
@@ -77,5 +79,19 @@ describe('customer note mails', () => {
     mockListNotesSince.mockResolvedValue([])
     expect(await sendNotesDigest(24)).toBe(0)
     expect(mockSendAuditedMail).not.toHaveBeenCalled()
+  })
+})
+
+describe('note dates', () => {
+  const at = '2026-10-15T22:30:00Z'
+  const NOTE_DATE: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }
+
+  it('keeps India English date and words a German store date on its own clock', () => {
+    const de = { ...defaultsForCountry('DE'), country: 'DE', isIndia: false }
+    const india = fmtDate(at, { locale: 'en', region: INDIA_REGION, f: createFormatters('en', { currency: 'INR', timeZone: INDIA_REGION.timeZone }) } as any)
+    const germany = fmtDate(at, { locale: 'en', region: de, f: createFormatters('en', { currency: 'EUR', timeZone: 'Europe/Berlin' }) } as any)
+    expect(india).toBe(new Date(at).toLocaleString('en-IN', NOTE_DATE))
+    expect(germany).toMatch(/16/)
+    expect(germany).toMatch(/(12|00):30/)
   })
 })

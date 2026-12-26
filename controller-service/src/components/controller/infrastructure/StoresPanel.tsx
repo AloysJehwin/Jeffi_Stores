@@ -29,7 +29,7 @@ const cols = (t: Translate, connected: boolean): Col<StorePlacement>[] => [
     render: s => (
       <div className="min-w-0">
         <span className="flex min-w-0 items-center gap-1.5">
-          <Link href={`/tenants/${s.id}`} className="truncate font-medium text-accent-600 hover:underline">
+          <Link href={`/tenants/${s.id}`} className="truncate font-medium text-accent-600 hover:underline max-md:-my-3 max-md:py-3">
             {s.name}
           </Link>
           {s.flagship && <FlagshipBadge />}

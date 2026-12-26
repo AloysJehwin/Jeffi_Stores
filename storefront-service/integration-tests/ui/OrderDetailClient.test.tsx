@@ -117,6 +117,13 @@ describe('OrderDetailClient', () => {
     expect(screen.queryByRole('button', { name: /Cancel/ })).not.toBeInTheDocument()
   })
 
+  it('keeps the invoice link after a return refunded part of the order', async () => {
+    routes(orderBody({ status: 'returned', paymentStatus: 'refunded', deliveredAt: '2026-12-20T09:30:00Z' }))
+    mount()
+    await screen.findByRole('heading', { name: 'Order #ORD-1001' })
+    expect(screen.getByRole('link', { name: 'View Invoice' })).toHaveAttribute('href', 'https://docs.test/invoice/tok')
+  })
+
   it('a replacement order points back to the original', async () => {
     routes(orderBody({ originalOrderId: 'o0', originalOrderNumber: 'ORD-0999' }))
     mount()
@@ -187,9 +194,51 @@ describe('OrderDetailClient', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Request Return' }))
     expect(screen.getByText('Select items to return')).toBeInTheDocument()
     expect(screen.getByTestId('select')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Submit Request' })).toBeDisabled()
+    // Grey until a photo is added, and it says so.
+    expect(screen.getByRole('button', { name: 'Add a photo of the item to send' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByText('Select items to return')).not.toBeInTheDocument()
+  })
+
+  it('a return can send back part of a line, and the refund follows the quantity', async () => {
+    routes(orderBody({ status: 'delivered', deliveredAt: new Date().toISOString() }), {
+      '/api/orders/o1/return': () => ({ ok: true, json: async () => ({ returnRequest: null, monthlyLimitReached: false, returnableLines: { i1: 1800 } }) }),
+    })
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Request Return' }))
+    fireEvent.click(screen.getByRole('checkbox'))
+    const line = screen.getByRole('group', { name: 'Halo Speaker' })
+    expect(line).toHaveTextContent('2')
+    expect(screen.getByText('Refund: ₹1,800.00')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Increase quantity' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease quantity' }))
+    expect(line).toHaveTextContent('1')
+    expect(screen.getByText('₹900.00')).toBeInTheDocument()
+    expect(screen.getByText('Refund: ₹900.00')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Decrease quantity' })).toBeDisabled()
+  })
+
+  it('the return form and the items being returned name the return charge kept back from the refund', async () => {
+    routes(orderBody({ status: 'delivered', deliveredAt: new Date().toISOString() }), {
+      '/api/orders/o1/return': () => ({ ok: true, json: async () => ({ returnRequest: null, monthlyLimitReached: false, returnableLines: { i1: 2000 }, returnCharge: 100 }) }),
+    })
+    const { unmount } = mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Request Return' }))
+    fireEvent.click(screen.getByRole('checkbox'))
+    expect(screen.getByText('Refund: ₹2,000.00 less a return charge of ₹100.00: ₹1,900.00')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease quantity' }))
+    expect(screen.getByText('Refund: ₹1,000.00 less a return charge of ₹100.00: ₹900.00')).toBeInTheDocument()
+    unmount()
+
+    const request = { id: 'rr1', type: 'refund', status: 'pending', reason: 'defective', items: [{ id: 'ri1', product_name: 'Halo Speaker', quantity: 2, unit_price: 899, refund_amount: 1798 }] }
+    routes(orderBody({ status: 'return_requested', deliveredAt: '2026-12-20T09:30:00Z' }), {
+      '/api/orders/o1/return': () => ({
+        ok: true,
+        json: async () => ({ returnRequest: request, returnItems: request.items, monthlyLimitReached: false, refundBreakdown: { grossRefund: 1798, charge: 100, netRefund: 1698 } }),
+      }),
+    })
+    mount()
+    expect(await screen.findByText('· Refund: ₹1,798.00 less a return charge of ₹100.00: ₹1,698.00')).toBeInTheDocument()
   })
 
   it('an expired return window shows a closed badge instead of the button', async () => {
@@ -206,6 +255,66 @@ describe('OrderDetailClient', () => {
     })
     mount()
     expect(await screen.findByText('Monthly return limit reached')).toBeInTheDocument()
+  })
+
+  it('after a refused return the shopper reads why and may ask again in the return window', async () => {
+    const request = { id: 'rr1', type: 'refund', status: 'rejected', reason: 'defective', admin_notes: 'Works as described.', items: [] }
+    const answer = (over: Record<string, any> = {}) => ({ ok: true, json: async () => ({ returnRequest: request, returnItems: [], monthlyLimitReached: false, ...over }) })
+    routes(orderBody({ status: 'return_rejected', deliveredAt: new Date().toISOString() }), { '/api/orders/o1/return': () => answer() })
+    const { unmount } = mount()
+    expect(await screen.findByText('Works as described.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Request Return' })).toBeInTheDocument()
+    unmount()
+    // The refused request doesn't count towards the month; another one does.
+    routes(orderBody({ status: 'return_rejected', deliveredAt: new Date().toISOString() }), { '/api/orders/o1/return': () => answer({ monthlyLimitReached: true }) })
+    mount()
+    expect(await screen.findByText('Monthly return limit reached')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Request Return' })).not.toBeInTheDocument()
+  })
+
+  it('a delivered order stays delivered once a return is asked for, with no estimated day', async () => {
+    routes(orderBody({ status: 'return_requested', deliveredAt: '2026-12-23T09:30:00Z', estimatedDeliveryDate: '2026-12-30' }))
+    mount()
+    expect(await screen.findByText('Delivered')).toBeInTheDocument()
+    expect(screen.queryByText('Estimated Delivery')).not.toBeInTheDocument()
+    expect(screen.queryByText(/30 December 2026/)).not.toBeInTheDocument()
+  })
+
+  it('a closed refund the store still owes says so, not that it was processed', async () => {
+    const request = { id: 'rr1', type: 'refund', status: 'completed', reason: 'defective', items: [{ id: 'ri1', product_name: 'Halo Speaker', quantity: 1, unit_price: 1000, refund_amount: 1000 }] }
+    const answer = (refundSent: boolean, charge: number) => ({
+      '/api/orders/o1/return': () => ({
+        ok: true,
+        json: async () => ({ returnRequest: request, returnItems: request.items, monthlyLimitReached: false, refundSent, refundBreakdown: { grossRefund: 1000, charge, netRefund: 1000 - charge } }),
+      }),
+    })
+    routes(orderBody({ status: 'returned', paymentStatus: 'cod_collected', deliveredAt: '2026-12-20T09:30:00Z' }), answer(false, 0))
+    const { unmount } = mount()
+    expect(await screen.findByText('Your return is complete. The store owes you ₹1,000.00 and will send it to you directly.')).toBeInTheDocument()
+    expect(screen.queryByText(/has been processed/)).not.toBeInTheDocument()
+    unmount()
+
+    routes(orderBody({ status: 'returned', paymentStatus: 'paid', deliveredAt: '2026-12-20T09:30:00Z' }), answer(false, 100))
+    const second = mount()
+    expect(await screen.findByText('Your return is complete. The store owes you ₹900.00 (₹1,000.00 less a ₹100.00 return charge) and will send it to you directly.')).toBeInTheDocument()
+    second.unmount()
+
+    routes(orderBody({ status: 'returned', paymentStatus: 'refunded', deliveredAt: '2026-12-20T09:30:00Z' }), answer(true, 0))
+    mount()
+    expect(await screen.findByText('Your refund has been processed. It may take 5–7 business days to reflect in your account.')).toBeInTheDocument()
+  })
+
+  it('a closed refund on an order nothing was paid for says nothing is owed', async () => {
+    const request = { id: 'rr1', type: 'refund', status: 'completed', reason: 'defective', items: [{ id: 'ri1', product_name: 'Halo Speaker', quantity: 1, unit_price: 1000, refund_amount: 1000 }] }
+    routes(orderBody({ status: 'returned', paymentStatus: 'unpaid', deliveredAt: '2026-12-20T09:30:00Z' }), {
+      '/api/orders/o1/return': () => ({
+        ok: true,
+        json: async () => ({ returnRequest: request, returnItems: request.items, monthlyLimitReached: false, refundSent: false, nothingPaid: true, refundBreakdown: { grossRefund: 1000, charge: 0, netRefund: 1000 } }),
+      }),
+    })
+    mount()
+    expect(await screen.findByText('Your return is complete. Nothing was paid for this order, so nothing is owed.')).toBeInTheDocument()
+    expect(screen.queryByText(/owes you/)).not.toBeInTheDocument()
   })
 
   it('shows shipment tracking when there is an AWB', async () => {
@@ -227,5 +336,39 @@ describe('OrderDetailClient', () => {
     mount()
     await screen.findByRole('heading', { name: 'Order #ORD-1001' })
     expect(screen.queryByText(/Payment is pending for this order/)).not.toBeInTheDocument()
+  })
+
+  it("a change to an order not paid yet says what the customer pays instead, never that nothing changes", async () => {
+    const change = {
+      id: 'adj1', status: 'pending_customer', settlement_type: 'none', net_diff: '-1000.00', old_total: '2124.00', new_total: '1124.00', unpaid: true,
+      lines: [{ action: 'quantity', old: { name: 'Halo Speaker', quantity: 2, unit: null }, new: { productName: 'Halo Speaker', quantity: 1, unit: null, total: 1000 } }],
+    }
+    routes(orderBody({ paymentStatus: 'unpaid', paymentMode: 'credit', pendingAdjustment: change }))
+    mount()
+    expect(await screen.findByText('Changes to your order need your approval')).toBeInTheDocument()
+    expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'You pay ₹1,124.00 instead of ₹2,124.00.')).toBeInTheDocument()
+    expect(screen.queryByText('No change to what you pay.')).not.toBeInTheDocument()
+  })
+
+  it('after the yes to a change the pay card asks for the new amount', async () => {
+    const change = {
+      id: 'adj1', status: 'pending_customer', settlement_type: 'none', net_diff: '-1000.00', old_total: '2124.00', new_total: '1124.00', unpaid: true,
+      lines: [{ action: 'quantity', old: { name: 'Halo Speaker', quantity: 2, unit: null }, new: { productName: 'Halo Speaker', quantity: 1, unit: null, total: 1000 } }],
+    }
+    const owed = { paymentStatus: 'pending', paymentMode: 'manual_method' }
+    let total = 2124
+    fetchMock.mockImplementation(async (url: string, init?: any) => {
+      if (init?.method === 'POST') return (total = 1124), { ok: true, status: 200, json: async () => ({ success: true, settlement: 'none' }) }
+      if (url === '/api/orders/o1') return { ok: true, json: async () => ({ order: orderBody({ ...owed, totalAmount: total, pendingAdjustment: total === 2124 ? change : null }) }) }
+      if (url === '/api/orders/o1/manual-payment')
+        return { ok: true, json: async () => ({ order: { id: 'o1', number: 'ORD-1001', total, status: 'confirmed', paymentStatus: 'pending' }, method: { id: 'paypal', type: 'paypal', name: 'PayPal' }, proof: null, canSubmit: true, limits: { files: 5, bytes: 1 } }) }
+      return { ok: true, json: async () => (url.startsWith('/api/reviews') ? { reviews: [] } : { returnRequest: null }) }
+    })
+    mount()
+    const card = async () => (await screen.findByRole('link', { name: 'Send payment details' })).parentElement!
+    expect(await card()).toHaveTextContent('₹2,124.00')
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm changes' }))
+    await waitFor(async () => expect(await card()).toHaveTextContent('₹1,124.00'))
+    expect(await card()).not.toHaveTextContent('₹2,124.00')
   })
 })

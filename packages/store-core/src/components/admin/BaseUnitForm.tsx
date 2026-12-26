@@ -1,16 +1,20 @@
 import type { ReactNode } from 'react'
 import { Pencil } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import AdminSelect from '@/components/admin/AdminSelect'
 import IconButton from '@/components/ui/IconButton'
 import { badgeCls } from '@/components/admin/kit/tones'
+import { useUnitWords } from '@/hooks/useUnitWords'
 import { Dimension, DIMENSION_LABEL, UNITS } from '@/lib/catalog/units'
+import { sellingUnitPrice } from '@jeffi/api-contracts/src/selling-units'
 
 // ── Read-only base unit row ──
 
 export interface BaseUnitRowProps {
   unit: ProductUnit
+  /** For one piece, metre, m², litre or kg, as typed. */
   basePrice?: number | string | null
   isVariantScope: boolean
   isSubVariantScope: boolean
@@ -31,8 +35,11 @@ export function BaseUnitRow({
   onReset,
 }: BaseUnitRowProps) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const each = useUnitWords().price(unit, Number(basePrice)).one
+  const price = sellingUnitPrice(Number(basePrice), unit.factor)
   const valueTag = (chunks: ReactNode) => <span className="text-foreground">{chunks}</span>
   const siLabel =
     unit.dimension === 'area' ? 'm²' : unit.dimension === 'volume' ? 'L' : unit.dimension === 'weight' ? 'kg' : 'm'
@@ -86,7 +93,7 @@ export function BaseUnitRow({
             </span>
           </>
         )}
-        <span className={`${badgeCls('green')} ml-1`}>
+        <span className={`${badgeCls('green')} ms-1`}>
           {t('baseUnit.badge')}
         </span>
         {basePrice != null && basePrice !== '' && !isNaN(Number(basePrice)) && Number(basePrice) > 0 && (
@@ -95,16 +102,17 @@ export function BaseUnitRow({
             <span
               className="text-[11px] text-foreground-muted"
               title={
-                isVariantScope
-                  ? t('baseUnit.variantPriceTitle')
-                  : t('baseUnit.productPriceTitle')
+                india
+                  ? t(isVariantScope ? 'baseUnit.variantPriceTitle' : 'baseUnit.productPriceTitle')
+                  : t(isVariantScope ? 'baseUnit.abroad.variantPriceTitle' : 'baseUnit.abroad.productPriceTitle')
               }
             >
-              {t.rich('baseUnit.price', {
-                price: f.number(Number(basePrice), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+              {t.rich(india ? 'baseUnit.price' : 'baseUnit.abroad.price', {
+                price: india ? f.number(price, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : f.money(price),
                 unit: unit.unit,
                 v: chunks => <span className="text-foreground font-medium">{chunks}</span>,
               })}
+              {each && ` · ${each}`}
             </span>
           </>
         )}
@@ -231,7 +239,7 @@ export default function BaseUnitForm({
 }: BaseUnitFormProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   return (
     <div className="bg-surface border border-border-default rounded-lg p-3 space-y-3">
       <p className="text-[10px] uppercase tracking-wide text-foreground-muted">
@@ -291,7 +299,7 @@ export default function BaseUnitForm({
             {isPredefined ? (
               <div className={lockedCls} title={t('baseUnit.predefined')}>
                 <span className="text-foreground font-mono">{draftFactor}</span>
-                <span className="ml-2 text-[10px] text-foreground-muted">{t('baseUnit.fixed')}</span>
+                <span className="ms-2 text-[10px] text-foreground-muted">{t('baseUnit.fixed')}</span>
               </div>
             ) : (
               <input
@@ -352,7 +360,7 @@ export default function BaseUnitForm({
           {draftDimension === 'count' ? (
             <div className={lockedCls}>
               <span className="text-foreground font-mono">1</span>
-              <span className="ml-2 text-[10px] text-foreground-muted">{t('baseUnit.fixed')}</span>
+              <span className="ms-2 text-[10px] text-foreground-muted">{t('baseUnit.fixed')}</span>
             </div>
           ) : (
             <input

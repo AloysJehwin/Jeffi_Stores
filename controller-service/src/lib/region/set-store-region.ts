@@ -6,7 +6,7 @@ import { INDIA_REGION, TAX_REGIMES, defaultsForCountry, invalidateStoreRegionCac
 import { controllerAudit } from '@/lib/controller-auth/audit'
 import { withTenantAdminPool, type TenantDbTarget } from '@controller/lib/provisioning/tenant-admin-pool'
 import { normalCountry } from './signup-countries'
-import { readTenantRegion, regionSettings, writeTenantRegion } from './tenant-region'
+import { readTenantRegion, regionSettings, repriceAsEntered, writeTenantRegion } from './tenant-region'
 
 // Staff changes to a store's region. Currency and country lock once money is recorded in the store: any row in
 // MONEY_TABLES, whose amounts are in the store currency. The store's site_settings are written in the transaction
@@ -170,7 +170,10 @@ export async function setStoreRegion(tenantId: string, patch: RegionPatch, actor
   if (target) {
     const lockedBy = await inStore(target, async c => {
       const tables = moneyChange ? await moneyRows(c, true) : []
-      if (!tables.length) await writeSettings(c, regionSettings(next))
+      if (!tables.length) {
+        await writeSettings(c, regionSettings(next))
+        if (before.isIndia && !next.isIndia) await repriceAsEntered(c)
+      }
       return tables
     })
     if (lockedBy.length) return { ok: false, status: 409, code: 'locked', tables: lockedBy }
@@ -197,7 +200,12 @@ export async function resyncStoreRegion(tenantId: string, actor?: RegionActor): 
   if (tenant.kind === 'flagship') return { ok: false, status: 409, code: 'flagship' }
   const region = await readTenantRegion(tenantId)
   const target = await storeDb(tenantId)
-  if (target) await inStore(target, c => writeSettings(c, regionSettings(region)))
+  if (target) {
+    await inStore(target, async c => {
+      await writeSettings(c, regionSettings(region))
+      if (!region.isIndia) await repriceAsEntered(c)
+    })
+  }
   refreshCaches()
   if (actor) {
     await controllerAudit({

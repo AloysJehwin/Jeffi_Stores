@@ -1,26 +1,25 @@
-import { documentUrl, orderUrlById } from '../../lib/customer-links'
 import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, query, withTransaction } from '@jeffi/tenancy'
+import { TYPED_ORDER_ACCOUNT } from '@jeffi/api-contracts'
+import { halveTaxes, isInterStateSupply, quotationParties, taxOrderRows, writeOrderBilling } from '@jeffi/gst'
 import {
-  isInterState,
   generateInvoiceNumber,
   getNextInvoiceSequence,
-  getFinancialYear,
-  round2,
 } from '../../lib/gst'
+import { roundStoreLine, roundStoreMoney } from '../../lib/doc-region'
 import { deductOrderStock, checkLineStock, InsufficientStockError } from '../../lib/inventory-deduct'
 import { CUSTOM_UNIT_MAX, formatShortfall, type Shortfall } from '../../lib/invoice-line-items'
-import { sendInvoiceFinalizedEmail } from '../../lib/mail'
-import { invoiceReply } from '../../lib/reply-context'
-import { sendBusinessInvoiceGeneratedEmail } from '../../lib/mail-business'
+import { enquiryWon } from '../../lib/enquiry'
+import { mailConvertedInvoice } from '../../lib/converted-invoice'
 import { lineItemExGst } from '../../lib/pricing'
 import { lineUnitJoinSql } from '../../lib/selling-unit'
 import { getFeatureFlags, getBusinessValues } from '../../lib/site-controls'
 import { findDigitalProductIds } from '../../lib/digital-guard'
 import { amountMismatch, DryRun, isDryRun, qrPaymentOf, recordQrPayment, upiQrRefused } from '../../lib/qr-payment'
 import { announceLock, assertHolder, closeLock, draftLockResponse, epochFrom, lockNewDraft } from '../../lib/draft-locks'
+import { addressCountry, chargesGst, documentFinancialYear, getStoreRegion, lineGstRate } from '../../lib/store-region'
 
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -32,7 +31,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const quotation = await queryOne<any>(
-      `SELECT q.*, EXISTS(SELECT 1 FROM business_rfqs WHERE converted_quotation_id = q.id) AS from_rfq
+      `SELECT q.*, EXISTS(SELECT 1 FROM business_rfqs WHERE converted_quotation_id = q.id) AS from_rfq,
+              (SELECT r.user_id FROM business_rfqs r WHERE r.converted_quotation_id = q.id LIMIT 1) AS rfq_user_id
        FROM quotations q WHERE q.id = $1`,
       [id]
     )
@@ -85,11 +85,21 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const buyerState = isBuyerSame ? quotation.consignee_state : quotation.buyer_state || quotation.consignee_state
     const buyerGstin = isBuyerSame ? quotation.consignee_gstin : quotation.buyer_gstin || quotation.consignee_gstin
     const gstEnabled = (await getFeatureFlags()).gstEnabled
+    // Under any regime but Indian GST the quoted rate is the price: every line's rate reads 0.
+    const region = await getStoreRegion()
+    // The invoice is in the quote's currency (as the order row below), its amounts at that currency's minor unit.
+    const currency: string = quotation.currency || region.currency
+    const money = (n: number) => roundStoreMoney(n, currency)
     // Basic-plan tenants have no inventory module (flag locked off). When off, skip
     // stock validation + deduction so the conversion is never blocked by unmanaged stock.
     const { inventoryValidationEnabled } = await getFeatureFlags()
     const sellerStateCode = (await getBusinessValues()).businessStateCode
-    const orderIsIgst = gstEnabled && buyerGstin ? isInterState(buyerState || '', sellerStateCode) : false
+    // A buyer apart from the consignee, when one was typed: billed at an address of its own.
+    const parties = quotationParties(quotation)
+    const apart = !!parties.billTo
+    // Indian GST by supplyStateCode, as the quotation was; abroad the flag is worked out as before, by the buyer's state.
+    const supply = region.isIndia ? parties : { shipTo: buyerState }
+    const orderIsIgst = gstEnabled ? isInterStateSupply({ ...supply, store: sellerStateCode }) : false
 
     // When buyer_same=false the invoice is billed to the buyer, so use buyer contact details
     const customerName = isBuyerSame
@@ -102,12 +112,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       ? quotation.consignee_email || quotation.buyer_email || null
       : quotation.buyer_email || quotation.consignee_email || null
 
-    // Fetch unit factor for every quotation item (needed to compute effectiveQty = qty × factor for count-dimension units)
+    // Every quotation item's article number (its sub-option's, option's or product's own) and unit factor (needed to
+    // compute effectiveQty = qty × factor for count-dimension units).
     // Uses sold_unit_factor when pre-computed (RFQ→quotation path), otherwise buy_unit, else unit (RFQ-converted
     // items where buy_unit may be NULL), else the default, all in the line's set in force.
     const unitFactorRows = await queryMany<any>(
       `SELECT
          qi.id AS item_id,
+         COALESCE(NULLIF(psv.sku, ''), NULLIF(pv.sku, ''), p.sku) AS sku,
          CASE
            WHEN qi.sold_unit_factor IS NOT NULL THEN qi.sold_unit_factor
            ELSE COALESCE(su.factor, 1)
@@ -117,12 +129,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
            ELSE COALESCE(su.dimension, 'count')
          END AS dimension
        FROM quotation_items qi
+       LEFT JOIN products p ON p.id = qi.product_id
+       LEFT JOIN product_variants pv ON pv.id = qi.variant_id
+       LEFT JOIN product_sub_variants psv ON psv.id = qi.sub_variant_id
        ${lineUnitJoinSql('su', 'qi', ['qi.buy_unit', 'qi.unit'])}
        WHERE qi.quotation_id = $1`,
       [id]
     )
-    const unitFactorMap = new Map<string, { factor: number; dimension: string }>(
-      (unitFactorRows || []).map((r: any) => [r.item_id, { factor: parseFloat(r.factor) || 1, dimension: r.dimension }])
+    const unitFactorMap = new Map<string, { factor: number; dimension: string; sku?: string | null }>(
+      (unitFactorRows || []).map((r: any) => [r.item_id, { factor: parseFloat(r.factor) || 1, dimension: r.dimension, sku: r.sku }])
     )
 
     let subtotal = 0
@@ -141,8 +156,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       // so the invoice line is priced on baseQty too — quote total == invoice total.
       const baseQty = isCountWithFactor ? rawQty * factor : rawQty
       const rate = parseFloat(item.rate)
-      const exGstLineTotal = lineItemExGst(baseQty, rate, parseFloat(item.discount_pct) || 0)
-      const gstRate = gstEnabled ? parseFloat(item.gst_rate || '18') : 0
+      const priced = lineItemExGst(baseQty, rate, parseFloat(item.discount_pct) || 0)
+      // The line's own amount where its rate, kept to four places, can't give it back (a price agreed per unit): the quote's total is charged.
+      const stored = parseFloat(item.amount)
+      const exGstLineTotal = roundStoreLine(Math.abs(stored - priced) >= 0.0001 ? stored : priced, currency)
+      const gstRate = gstEnabled && chargesGst(region) ? lineGstRate(item.gst_rate) : 0
 
       let cgst = 0,
         sgst = 0,
@@ -177,7 +195,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         id: item.id,
         product_id: item.product_id || null,
         product_name: item.description,
-        product_sku: '',
+        product_sku: unitInfo?.sku || '',
         variant_id: item.variant_id || null,
         sub_variant_id: item.sub_variant_id || null,
         variant_name: item.variant_name || null,
@@ -190,20 +208,27 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         unit_factor: isCountWithFactor ? factor : null,
         buy_unit: isCustom ? sellUnit : item.buy_unit || null,
         buy_mode: 'unit',
-        mrp: rate,
-        unit_price: gstEnabled ? round2(discountedRate * (1 + gstRate / 100)) : round2(discountedRate),
-        total_price: round2(incGstLineTotal),
-        taxable_amount: round2(exGstLineTotal),
-        cgst_amount: round2(cgst),
-        sgst_amount: round2(sgst),
-        igst_amount: round2(igst),
-        tax_amount: round2(lineTax),
+        // The invoice prints it as the rate including tax, so it carries the tax as unit_price does.
+        mrp: gstEnabled ? money(rate * (1 + gstRate / 100)) : rate,
+        discount_pct: discountPct,
+        unit_price: gstEnabled ? money(discountedRate * (1 + gstRate / 100)) : money(discountedRate),
+        total_price: money(incGstLineTotal),
+        taxable_amount: money(exGstLineTotal),
+        cgst_amount: 0, // both below
+        sgst_amount: 0,
+        igst_amount: money(igst),
+        tax_amount: money(lineTax),
       }
     })
 
-    const taxAmount = round2(totalCgst + totalSgst + totalIgst)
+    const taxAmount = money(totalCgst + totalSgst + totalIgst)
     // Same formula as the quotation total (subtotal + unrounded tax, rounded once).
-    const totalAmount = round2(subtotal + totalCgst + totalSgst + totalIgst)
+    const totalAmount = money(subtotal + totalCgst + totalSgst + totalIgst)
+    // CGST and SGST as halves of the rounded tax: rounded each on its own, the two miss it by a paisa.
+    halveTaxes(processedItems.map(i => i.tax_amount - i.igst_amount)).forEach((h, k) =>
+      Object.assign(processedItems[k], { cgst_amount: h.cgst, sgst_amount: h.sgst })
+    )
+    const [half] = halveTaxes([taxAmount - money(totalIgst)])
     if (qr) {
       const mismatch = amountMismatch(totalAmount, qr)
       if (mismatch) return mismatch
@@ -214,8 +239,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const result = await withTransaction(async client => {
       const addrResult = await client.query(
-        `INSERT INTO addresses (full_name, address_line1, address_line2, city, state, postal_code, phone, address_type)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 'shipping')
+        `INSERT INTO addresses (full_name, address_line1, address_line2, city, state, postal_code, phone, address_type, country, country_code)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'shipping', $8, $9)
          RETURNING id`,
         [
           quotation.consignee_name,
@@ -225,6 +250,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           quotation.consignee_state || '',
           quotation.consignee_pincode || '',
           quotation.consignee_phone || '',
+          ...addressCountry(region),
         ]
       )
       const addressId = addrResult.rows[0].id
@@ -243,9 +269,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const saveAsDraft = insufficientItems.length > 0
       // A paid QR conversion can't become a draft.
       if (saveAsDraft && qr) throw new InsufficientStockError(`Not enough stock: ${insufficientItems.join('; ')}`, 'Not enough stock')
+      // Short with delivery: the order waits at confirmed, as a shop order does, until its goods can leave.
       const orderStatus = saveAsDraft
         ? enableDelivery
-          ? 'processing'
+          ? 'confirmed'
           : 'draft'
         : enableDelivery
           ? 'processing'
@@ -259,12 +286,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           shipping_address_id,
           subtotal, tax_amount, taxable_amount,
           cgst_amount, sgst_amount, igst_amount, total_amount,
-          needs_delivery, notes
+          needs_delivery, notes, currency, user_id
         ) VALUES (
           $1, $2, $3, $4, $5,
           $6, $7, $8, $9, $10, $11,
           $12, $13, $14, $15, $16, $17, $18,
-          $19, $20
+          $19, $20, COALESCE((SELECT q.currency FROM quotations q WHERE q.id = $21), (SELECT public.store_currency())), $22
         ) RETURNING id, order_number`,
         [
           (quotation.from_rfq ? 'BUS-' : 'OFF-') + Date.now(),
@@ -278,24 +305,34 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           buyerGstin || null,
           orderIsIgst,
           addressId,
-          subtotal,
+          // Its goods with their GST, as every order's subtotal; nothing added or taken off, that is the quote's total.
+          totalAmount,
           taxAmount,
-          round2(totalTaxable),
-          round2(totalCgst),
-          round2(totalSgst),
-          round2(totalIgst),
+          money(totalTaxable),
+          half.cgst,
+          half.sgst,
+          money(totalIgst),
           totalAmount,
           enableDelivery,
           `Converted from quotation ${quotation.quote_number}`,
+          id,
+          // The buyer's account, from the request the quotation answered: the order shows in their My Orders.
+          quotation.rfq_user_id ?? null,
         ]
       )
       const newOrder = orderResult.rows[0]
+      await client.query(TYPED_ORDER_ACCOUNT, [newOrder.id, null, customerEmail, customerPhone])
+      if (apart)
+        await writeOrderBilling(client, newOrder.id, {
+          name: customerName, phone: quotation.buyer_phone || '', line1: quotation.buyer_addr1, line2: quotation.buyer_addr2,
+          city: quotation.buyer_city, state: quotation.buyer_state, postalCode: quotation.buyer_pincode,
+        })
 
       let invoiceNumber: string | null = null
       if (!saveAsDraft) {
         const settingsResult = await client.query(`SELECT value FROM site_settings WHERE key = 'invoice_prefix'`)
         const prefix = settingsResult.rows[0]?.value || 'JS'
-        const fy = getFinancialYear(new Date())
+        const fy = documentFinancialYear(new Date(), region)
         const seq = await getNextInvoiceSequence(client, fy)
         invoiceNumber = generateInvoiceNumber(prefix, fy, seq)
 
@@ -305,7 +342,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           newOrder.id,
         ])
         await client.query(
-          `INSERT INTO invoices (order_id, invoice_number, financial_year, sequence_number) VALUES ($1, $2, $3, $4)`,
+          `INSERT INTO invoices (order_id, invoice_number, financial_year, sequence_number, currency)
+           VALUES ($1, $2, $3, $4, (SELECT o.currency FROM orders o WHERE o.id = $1))`,
           [newOrder.id, invoiceNumber, fy, seq]
         )
       }
@@ -319,8 +357,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             order_id, product_id, product_name, product_sku, variant_id, sub_variant_id, variant_name, sub_variant_name,
             hsn_code, gst_rate, quantity, buy_unit, buy_mode, mrp, unit_price, total_price,
             taxable_amount, cgst_amount, sgst_amount, igst_amount, tax_amount,
-            sold_unit, sold_unit_factor, base_quantity
-          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)
+            sold_unit, sold_unit_factor, base_quantity, discount_pct
+          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)
           RETURNING id`,
           [
             newOrder.id,
@@ -347,10 +385,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             item.sell_unit,
             item.unit_factor,
             item.base_qty,
+            item.discount_pct,
           ]
         )
         if (item.id && oir.rows[0]?.id) itemIdMap.set(item.id, oir.rows[0].id)
       }
+      const total = (await taxOrderRows(client, newOrder.id, region))?.total_amount ?? totalAmount
 
       if (!saveAsDraft && inventoryValidationEnabled) {
         // Assignments arrive keyed by quotation_item id (the picker preview runs before the
@@ -381,13 +421,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         newOrder.id,
         id,
       ])
+      if (orderStatus !== 'draft') await enquiryWon(client, newOrder.id)
       if (qr) await recordQrPayment(client, newOrder.id, qr)
 
       // Converting ends the quotation's lock; a draft invoice it leaves behind is the converter's.
       const quoteLock = await assertHolder(client, admin, 'quotation', id, { epoch: epochFrom(request) })
       await closeLock(client, admin, 'quotation', id, 'converted')
 
-      if (dryRun) throw new DryRun({ totalAmount, savedAsDraft: saveAsDraft, insufficientItems, insufficientDetails: shortfalls })
+      if (dryRun) throw new DryRun({ totalAmount: total, savedAsDraft: saveAsDraft, insufficientItems, insufficientDetails: shortfalls })
       return {
         id: newOrder.id,
         order_number: newOrder.order_number,
@@ -397,49 +438,28 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         shortfalls,
         quoteLock,
         invoiceDraft: orderStatus === 'draft',
+        total,
       }
     })
     await announceLock(admin, 'quotation', id, result.quoteLock)
     if (result.invoiceDraft) await lockNewDraft(admin, 'invoice', result.id)
 
-    if (!result.saveAsDraft && result.invoice_number) {
-      if (customerEmail) {
-        // Fetch the view_token so the invoice link is correct.
-        // The store's invoice host serves /<token> (invoice-{slug}. on a tenant). Without a token,
-        // the order's own page on the customer's portal.
-        const orderRow = await queryOne<{ view_token: string }>(`SELECT view_token FROM orders WHERE id = $1`, [
-          result.id,
-        ])
-        const invoiceViewUrl = orderRow?.view_token
-          ? await documentUrl('invoice', orderRow.view_token)
-          : await orderUrlById(result.id)
-
-        // B2B (came from an RFQ) → business-specific email; regular → standard invoice email.
-        // Never send both — the customer would receive two identical emails.
-        const reply = await invoiceReply(result.id)
-        if (quotation.from_rfq) {
-          sendBusinessInvoiceGeneratedEmail(
-            customerEmail,
-            customerName,
-            result.invoice_number,
-            result.order_number,
-            totalAmount,
-            invoiceViewUrl,
-            reply
-          ).catch(() => {})
-        } else {
-          sendInvoiceFinalizedEmail(
-            customerEmail,
-            customerName,
-            result.invoice_number,
-            totalAmount,
-            result.order_number,
-            invoiceViewUrl,
-            reply
-          ).catch(() => {})
-        }
-      }
-    }
+    // The invoice stands either way; the answer says whether its mail went. An order that waits for its goods gets its
+    // number later, and this mail with it (lib/converted-invoice.ts).
+    const issued = result.invoice_number
+    const mail =
+      !result.saveAsDraft && issued && customerEmail
+        ? await mailConvertedInvoice({
+            id: result.id,
+            order_number: result.order_number,
+            invoice_number: issued,
+            customer_email: customerEmail,
+            customer_name: customerName,
+            total: result.total,
+            paid: isPaid,
+            from_rfq: quotation.from_rfq,
+          })
+        : null
 
     return NextResponse.json({
       success: true,
@@ -450,8 +470,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       savedAsDraft: result.saveAsDraft,
       insufficientItems: result.insufficientItems,
       insufficientDetails: result.shortfalls,
-      totalAmount,
+      totalAmount: result.total,
       needsDelivery: enableDelivery && !result.saveAsDraft,
+      ...mail,
     })
   } catch (err: any) {
     if (err instanceof DryRun) return NextResponse.json({ dryRun: true, ...err.result })

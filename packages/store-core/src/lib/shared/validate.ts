@@ -3,6 +3,8 @@ import { NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { normalizeDob } from '@/lib/shared/format'
 import { addressFormat, countryNameFor, postcodeMatches, regionOf, type AddressField, type AddressFormat } from '@/lib/shared/address-formats'
+import { isIndiaStore } from '@/lib/region/country-policy'
+import { storedPhone } from '@/lib/shared/phone'
 
 const DEV_LOG_START = Date.now()
 const DEV_LOG_WINDOW = 15 * 60 * 1000
@@ -23,6 +25,16 @@ export const zNonEmpty = z.string().trim().min(1, 'Must not be empty')
 export const zCurrency = z.coerce.number().min(0)
 
 export const zPhone = z.string().regex(/^[6-9]\d{9}$/, 'Must be a 10-digit Indian mobile number')
+
+/** 'IN' returns zPhone itself. Elsewhere a string schema whose output is storedPhone()'s form, message 'invalidFormat'. */
+export function zPhoneFor(country: string) {
+  if (isIndiaStore({ country })) return zPhone
+  return z
+    .string()
+    .trim()
+    .refine(v => storedPhone(v, country) !== null, 'invalidFormat')
+    .transform(v => storedPhone(v, country) as string)
+}
 
 export const zDob = z
   .string()

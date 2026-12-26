@@ -25,6 +25,8 @@ vi.mock('@/lib/catalog/gst', () => ({
 vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: async () => ({ gstEnabled: true, inventoryValidationEnabled: true }),
   getBusinessValues: async () => ({ businessStateCode: '22' }),
+  // Undefined unless a test sets it: the region read falls back to India.
+  getSiteControls: vi.fn(),
 }))
 
 import { GET, POST } from '@/app/api/(admin)/admin/invoices/drafts/route'
@@ -32,6 +34,9 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany, withTransaction } from '@/lib/shared/db'
 import { isInterState } from '@/lib/catalog/gst'
+import { getSiteControls } from '@/lib/catalog/site-controls'
+import { defaultsForCountry } from '@jeffi/i18n'
+import { TAXED_US, taxReads, taxedTotal } from './_taxed'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -204,6 +209,51 @@ describe('POST /api/admin/invoices/drafts', () => {
     expect((await res.json()).success).toBe(true)
   })
 
+  // Answers by the shape of the statement.
+  const shapedClient = () => ({
+    query: vi.fn(async (sql: string) =>
+      sql.includes('RETURNING id, order_number') ? { rows: [{ id: 'ord-3', order_number: 'DFT-790' }] }
+        : sql.includes("'shipping', $8, $9") ? { rows: [{ id: 'addr-1' }] }
+          : { rows: [] }
+    ),
+  })
+  const orderInsert = (c: ReturnType<typeof shapedClient>) => c.query.mock.calls.find(a => a[0].includes('INSERT INTO orders')) as any[]
+
+  it("splits GST by the buyer's state without a GSTIN too", async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    const mockClient = shapedClient()
+    mockWithTx.mockImplementation(async (fn: any) => fn(mockClient))
+    const res = await POST(
+      makePostReq({ customerName: 'Walk-in', state: 'Maharashtra', items: [{ product_name: 'Item A', quantity: '1', unit_price: '200', gst_rate: '18' }] })
+    )
+    expect(res.status).toBe(200)
+    expect(orderInsert(mockClient)[1][11]).toBe(true)
+  })
+
+  it("keeps a separate buyer as the draft's customer with its own billing address, taxed in a registered buyer's state", async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    const mockClient = shapedClient()
+    mockWithTx.mockImplementation(async (fn: any) => fn(mockClient))
+    const billTo = { name: 'Raipur Traders', phone: '9000000002', email: 'accounts@traders.test', addressLine1: '1 GE Road', city: 'Raipur', state: 'Chhattisgarh', postalCode: '492001' }
+    const res = await POST(
+      makePostReq({
+        customerName: 'Site office', customerPhone: '9000000001', customerEmail: 'site@traders.test', state: 'Maharashtra',
+        buyerGstin: '22AAAPS1234S1ZH', billTo, items: [{ product_name: 'Item A', quantity: '1', unit_price: '200', gst_rate: '18' }],
+      })
+    )
+    expect(res.status).toBe(200)
+    const params = orderInsert(mockClient)[1]
+    expect([params[1], params[2], params[3], params[11], params[12]]).toEqual(['Raipur Traders', '9000000002', 'accounts@traders.test', false, '22AAAPS1234S1ZH'])
+    expect(mockClient.query.mock.calls.find(a => a[0].includes("'shipping', $8, $9"))![1].slice(0, 7)).toEqual([
+      'Site office', '', null, '', 'Maharashtra', '', '9000000001',
+    ])
+    expect(mockClient.query.mock.calls.find(a => a[0].includes('WITH made AS'))![1]).toEqual([
+      'Raipur Traders', '9000000002', '1 GE Road', null, 'Raipur', 'Chhattisgarh', '492001', 'ord-3', null, null,
+    ])
+  })
+
   it('sets payment_status to unpaid when paymentMode is credit', async () => {
     mockAuth.mockResolvedValue(admin)
     mockHasScope.mockReturnValue(true)
@@ -227,6 +277,53 @@ describe('POST /api/admin/invoices/drafts', () => {
     )
     expect(orderInsertCall).toBeDefined()
     expect(orderInsertCall![1]).toContain('unpaid')
+  })
+
+  it('keeps how a paid invoice was paid; credit says no way', async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    const kept = async (paymentMode: string) => {
+      const query = vi.fn(async (sql: string, _params?: unknown[]) => ({ rows: sql.includes('INSERT INTO orders') ? [{ id: 'ord-4', order_number: 'DFT-4' }] : [{ id: 'addr-1' }] }))
+      mockWithTx.mockImplementation(async (fn: any) => fn({ query }))
+      expect((await POST(makePostReq({ customerName: 'Jane', paymentMode, items: [] }))).status).toBe(200)
+      const [sql, params] = query.mock.calls.find(c => c[0].includes('INSERT INTO orders'))!
+      expect(sql).toMatch(/paid_via\s*\) VALUES/)
+      return params!.at(-1)
+    }
+    expect([await kept('upi'), await kept('credit')]).toEqual(['upi', null])
+  })
+
+  it("names the address's country and stamps the store's currency, in India and in a German store", async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    const draft = async () => {
+      const mockClient = {
+        query: vi
+          .fn()
+          .mockResolvedValueOnce({ rows: [{ id: 'addr-1' }] })
+          .mockResolvedValueOnce({ rows: [{ id: 'ord-4', order_number: 'DFT-4' }] }),
+      }
+      mockWithTx.mockImplementation(async (fn: any) => fn(mockClient))
+      expect((await POST(makePostReq({ customerName: 'Anna', items: [] }))).status).toBe(200)
+      const [addrSql, addrParams] = mockClient.query.mock.calls[0]
+      const [orderSql] = mockClient.query.mock.calls[1]
+      expect(addrSql).toContain('country, country_code')
+      expect(orderSql).toContain('public.store_currency()')
+      return addrParams.slice(-2)
+    }
+    expect(await draft()).toEqual(['India', 'IN'])
+    vi.mocked(getSiteControls).mockResolvedValueOnce({ region: { country: 'DE', isIndia: false, ...defaultsForCountry('DE') } } as any)
+    expect(await draft()).toEqual(['Germany', 'DE'])
+  })
+
+  it('adds the sales tax of an American store to a new draft', async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    vi.mocked(getSiteControls).mockResolvedValueOnce({ region: TAXED_US } as any)
+    const query = taxReads(sql => (sql.includes('INSERT INTO') ? { rows: [{ id: 'new-1' }] } : undefined))
+    mockWithTx.mockImplementation(async (fn: any) => fn({ query }))
+    await POST(makePostReq({ customerName: 'Anna', items: [] }))
+    expect(taxedTotal(query, 'orders')).toEqual({ id: 'new-1', total: 107.25 })
   })
 
   it('returns 500 on POST withTransaction error', async () => {

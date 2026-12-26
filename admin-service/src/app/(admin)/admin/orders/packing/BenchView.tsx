@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bookmark, Link2, PackageOpen } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { matchScan } from '@/lib/packing/logic'
+import { benchSealProblems, matchScan } from '@/lib/packing/logic'
 import type { PickBin, QueueRow } from '@/lib/packing/queue'
 import type { HoldReason, PackEventKind } from '@/lib/packing/types'
 import { useActionToast } from '@/components/admin/kit'
@@ -18,11 +18,14 @@ import { classifyScan, saveScannedBarcode } from './bench-scan'
 import { call, moveOrder, packingUrl, printUrl, type BenchPayload, type PackageInput } from './packing-api'
 import { TONE_CLS, type Tone as ChipTone } from '@/components/admin/kit/tones'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { TrackingDialog } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
+import Ltr from '@/components/ui/Ltr'
 
 // i18n-keys: admin.packing.seal.problems.*
 // i18n-keys: admin.packing.status.*
 
-const headBtn = 'inline-flex h-8 min-w-8 items-center justify-center rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary'
+const headBtn = 'inline-flex h-control min-w-8 items-center justify-center rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary'
 // Status chips sit in the same row as the header buttons, so they share their height.
 const headChip = (tone: ChipTone) => `inline-flex h-8 items-center rounded-lg px-2.5 text-xs font-medium whitespace-nowrap ${TONE_CLS[tone]}`
 
@@ -44,7 +47,12 @@ type Tone = 'ok' | 'warn' | 'error'
 
 export default function BenchView({ warehouseId, registerScan, openOrderId, onOpened, onOrderChange, linkFor }: Props) {
   const t = useTranslations('admin.packing')
+  const kt = useTranslations('admin.kit')
   const canWrite = useCanWrite('packing:write')
+  const india = useStoreIsIndia()
+  // Abroad nothing is booked: the order page's tracking dialog, which needs order access.
+  const canTrack = useCanWrite('orders:write')
+  const [tracking, setTracking] = useState(false)
   const [queue, setQueue] = useState<QueueRow[]>([])
   const [bins, setBins] = useState<PickBin[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -85,6 +93,7 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
         setBench(null)
         say(r.error ?? t('errors.generic'), { tone: 'error' })
       }
+      return r.ok
     },
     [say, t]
   )
@@ -98,13 +107,17 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
     loadQueue()
   }, [loadQueue])
 
+  /** False when the order didn't open; the reason is said already. */
   const openOrder = useCallback(
-    async (orderId: string) => {
-      if (!canWrite) return say(t('bench.readOnly'), { tone: 'error' })
-      const r = await call(packingUrl.sessions, { method: 'POST', json: { orderId, warehouseId } })
-      if (!r.ok) return say(r.error ?? t('errors.generic'), { tone: 'error' })
-      await loadBench(r.data.session.id)
+    async (orderId: string): Promise<boolean> => {
+      const r = canWrite ? await call(packingUrl.sessions, { method: 'POST', json: { orderId, warehouseId } }) : null
+      if (!r?.ok) {
+        say(r ? (r.error ?? t('errors.generic')) : t('bench.readOnly'), { tone: 'error' })
+        return false
+      }
+      const opened = await loadBench(r.data.session.id)
       loadQueue()
+      return opened
     },
     [warehouseId, canWrite, loadBench, loadQueue, say, t]
   )
@@ -164,7 +177,14 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
     await reload()
   }
 
-  async function savePackages(pkgs: PackageInput[]) {
+  // Box and weight changes on their way to the server; seal() waits for them.
+  const saving = useRef<Promise<unknown>>(Promise.resolve())
+  function savePackages(pkgs: PackageInput[]): Promise<void> {
+    const run = putPackages(pkgs)
+    saving.current = Promise.all([saving.current, run])
+    return run
+  }
+  async function putPackages(pkgs: PackageInput[]) {
     const b = benchRef.current
     if (!b) return
     const r = await call(packingUrl.packages(b.session.id), { method: 'PUT', json: { packages: pkgs } })
@@ -192,30 +212,45 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
     else setBench(null)
   }
 
+  function sealRefused(problems: string[], error?: string | null) {
+    say(t('seal.blocked'), { tone: 'warn', sub: problems.length ? problems.map(p => t(`seal.problems.${p}`)).join(' · ') : error ?? undefined })
+  }
+
   async function seal() {
-    const b = benchRef.current
-    if (!b) return
+    const open = benchRef.current
+    if (!open) return
     setBusy(true)
     try {
+      // A weight still in its field counts: leaving the field saves it.
+      document.getElementById('pack-weight')?.blur()
+      await saving.current
+      // Asked before the order moves, on the server's state: a refused seal changes nothing.
+      const now = await call<BenchPayload>(packingUrl.session(open.session.id))
+      if (!now.ok) return say(now.error ?? t('errors.generic'), { tone: 'error' })
+      const b = now.data
+      setBench(b)
+      const missing = benchSealProblems(b).filter(p => p.severity === 'block')
+      if (missing.length) return sealRefused(missing.map(p => p.code))
       // The existing status PATCH deducts stock and numbers the invoice; the scanned lots and serials ride along.
-      if (b.order.status === 'confirmed') {
+      // No longer open here (sealed or put on hold elsewhere): the seal below says so.
+      if (b.order.status === 'confirmed' && b.session.status === 'packing') {
         const m = await moveOrder(b.order.id, 'processing', b.assignments)
         if (!m.ok) return say(m.error ?? t('errors.generic'), { tone: 'error' })
       }
       const s = await call(packingUrl.seal(b.session.id), { method: 'POST' })
       if (!s.ok) {
-        const problems: string[] = s.data.problems ?? []
-        say(t('seal.blocked'), { tone: 'warn', sub: problems.length ? problems.map(p => t(`seal.problems.${p}`)).join(' · ') : s.error ?? undefined })
+        sealRefused(s.data.problems ?? [], s.error)
         return await reload()
       }
       let awb: string | null = null
-      if (b.settings.autoBookOnSeal) {
+      if (b.settings.autoBookOnSeal && india) {
         const bk = await call(packingUrl.book(b.session.id), { method: 'POST' })
         if (bk.ok) awb = bk.data.awb
         else say(bk.error ?? t('errors.generic'), { tone: 'warn' })
       }
-      if (awb && b.settings.autoPrintLabel) window.open(printUrl.label(b.order.id), '_blank')
-      if (!awb || !b.settings.autoPrintLabel) say(t('seal.done', { order: b.order.orderNumber }), { sub: awb ? t('seal.booked', { awb }) : undefined })
+      const label = !!awb && b.settings.autoPrintLabel && !b.order.ownCarrier
+      if (label) window.open(printUrl.label(b.order.id), '_blank')
+      else say(t('seal.done', { order: b.order.orderNumber }), { sub: awb ? t('seal.booked', { awb }) : undefined })
       await goNext()
     } finally {
       setBusy(false)
@@ -258,8 +293,8 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
       const b = benchRef.current
       const out = await classifyScan(code)
       if (out.kind === 'order') {
-        await openOrder(out.orderId)
-        return say(t('scan.opened', { order: out.orderNumber }))
+        if (await openOrder(out.orderId)) say(t('scan.opened', { order: out.orderNumber }))
+        return
       }
       if (out.kind === 'location') {
         setBin(out.bin)
@@ -305,7 +340,7 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
 
   // Same split as the message templates page: the queue scrolls on its own, the open order fills the rest.
   return (
-    <div className="grid grid-cols-1 gap-5 lg:h-full lg:min-h-[28rem] lg:grid-cols-[320px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:h-full lg:min-h-[28rem] lg:grid-cols-[320px_minmax(0,1fr)]">
       <QueueList queue={queue} activeOrderId={bench?.order.id ?? null} onOpen={openOrder} pick={pick} onTogglePick={() => setPick(p => !p)} bins={bins} highlightBin={bin} onBin={setBin} loading={!loaded} />
       <section className="flex min-h-[28rem] min-w-0 flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated lg:min-h-0">
         {!bench ? (
@@ -315,12 +350,12 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
           </div>
         ) : (
           <>
-            <div className="admin-pane flex-1 space-y-5 p-4 sm:p-5">
+            <div className="admin-pane flex-1 space-y-5 max-md:space-y-4 p-4 sm:p-5">
               <header className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{[bench.order.city, bench.warehouse?.name].filter(Boolean).join(' · ')}</p>
                   <p className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold text-foreground">
-                    <span className="font-mono">{bench.order.orderNumber}</span>
+                    <span className="font-mono"><Ltr>{bench.order.orderNumber}</Ltr></span>
                     <span className="truncate font-normal text-foreground-secondary">{bench.order.customerName}</span>
                   </p>
                 </div>
@@ -337,14 +372,15 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
                     </button>
                   )}
                   {bench.order.isCod && <span className={headChip('amber')}>{t('badge.codAmount', { amount: bench.order.codAmount })}</span>}
+                  {bench.order.unpaid && <span className={headChip('amber')}>{kt('status.payment.unpaid')}</span>}
                   {bench.order.hasGift && <span className={headChip('green')}>{t('badge.gift')}</span>}
                   <span className={headChip(bench.session.status === 'on_hold' ? 'amber' : bench.session.status === 'packing' ? 'blue' : 'green')}>{t(`status.${bench.session.status}`)}</span>
                 </div>
               </header>
               {bench.order.notes && <p className="rounded-lg border border-blue-500/30 bg-blue-500/5 px-3 py-2 text-sm text-foreground-secondary break-words">{bench.order.notes}</p>}
-              <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:items-start">
+              <div className="grid gap-5 max-md:gap-4 2xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:items-start">
                 {/* The box counter heads the items column, so the box panel starts right under the header. */}
-                <div className="min-w-0 space-y-5">
+                <div className="min-w-0 space-y-5 max-md:space-y-4">
                   {offer && bench.items.some(i => i.gtinFree) && (
                     <div className="space-y-2 rounded-lg border border-border-default bg-surface-secondary/40 p-3">
                       <p className="text-sm font-medium text-foreground">{t('scan.saveTo', { code: offer })}</p>
@@ -389,7 +425,8 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
               </div>
             </div>
             <div className="shrink-0">
-              <TallyBar bench={bench} busy={busy} nextNumber={nextNumber} onHold={hold} onRelease={release} onSeal={seal} onNext={goNext} onBook={book} />
+              <TallyBar bench={bench} busy={busy} nextNumber={nextNumber} onHold={hold} onRelease={release} onSeal={seal} onNext={goNext} onBook={india ? book : canTrack ? () => setTracking(true) : undefined} />
+              {tracking && <TrackingDialog orderId={bench.order.id} shipment={null} onClose={() => setTracking(false)} onSaved={reload} />}
             </div>
           </>
         )}

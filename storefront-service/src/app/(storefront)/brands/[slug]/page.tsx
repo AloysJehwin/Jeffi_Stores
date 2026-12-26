@@ -11,6 +11,7 @@ import { queryOne, queryMany } from '@/lib/shared/db'
 import {
   VARIANT_MIN_PRICE_INCL_GST_SQL,
   VARIANT_MIN_PRICE_EX_GST_SQL,
+  soldAsSql,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
   PRIOR_PRICE_SQL,
@@ -90,6 +91,7 @@ async function getBrandProducts(brandId: string, page: number, gstEnabled: boole
       ) AS product_images,
       ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total,
       ${MIN_PRICE_SQL} AS variant_min_price,
+      ${soldAsSql(gstEnabled)} AS sold_as,
       ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price
     FROM products p
     LEFT JOIN categories c ON p.category_id = c.id
@@ -154,6 +156,7 @@ function brandItem(product: any, gstEnabled: boolean, deferred: boolean): PagedI
         slug={product.slug}
         hasVariants={hasVariants}
         displayPrice={Number(displayPrice)}
+        pack={product.pack}
         mrp={mrp}
         mrpDiscount={mrpDiscount}
         priorPrice={rowPrior(product, gstEnabled, priceForDiscount)}
@@ -295,7 +298,7 @@ export default async function BrandDetailPage({
                 </p>
                 <Link
                   href="/products"
-                  className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
+                  className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors"
                 >
                   {tl('browseAllProducts')}
                 </Link>
@@ -334,6 +337,7 @@ export default async function BrandDetailPage({
           brands: [],
           offers: listing.filterOffers,
         },
+        sortMenu: own('SortMenu'),
         grid: GRID,
         brand: view,
       }
@@ -363,11 +367,11 @@ export default async function BrandDetailPage({
         <div className="container mx-auto px-4 py-4">
           {!ownTrail && (
           <nav className="flex items-center gap-2 text-sm mb-4">
-            <Link href="/" className="text-foreground-muted hover:text-accent-500">
+            <Link href="/" className="text-foreground-muted hover:text-accent-500 max-md:relative max-md:hit-44">
               {tl('home')}
             </Link>
             <span className="text-foreground-muted">/</span>
-            <Link href="/brands" className="text-foreground-muted hover:text-accent-500">
+            <Link href="/brands" className="text-foreground-muted hover:text-accent-500 max-md:relative max-md:hit-44">
               {t('breadcrumb')}
             </Link>
             <span className="text-foreground-muted">/</span>

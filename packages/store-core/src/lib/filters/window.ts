@@ -3,7 +3,8 @@ import { addDays, istToday } from '@/lib/overview/period'
 
 /**
  * High-volume lists (defaultWindowDays) read only their last N days when no date is given, as their
- * list routes do; value help and exports should too. Returns a new query.
+ * list routes do; value help and exports should too. `today` is the store's day (India's when not given).
+ * Returns a new query.
  */
 export function withDefaultWindow(entity: FilterEntity, q: FilterQuery, today = istToday()): FilterQuery {
   const days = entity.defaultWindowDays

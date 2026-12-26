@@ -8,6 +8,7 @@ import { useTranslations } from 'use-intl'
 import QuickAddButton from './QuickAddButton'
 import RibbonPill from './RibbonPill'
 import PriorPriceText, { usePriorText } from './PriorPriceText'
+import PackNote from './PackNote'
 import { announcesReduction } from '../../lib/prior-price'
 import { openQuickAdd } from '../../stores/quickAddStore'
 import { useStoreConfig } from '../../hooks/useStoreConfig'
@@ -15,12 +16,14 @@ import { useWishlistToggle } from '../../hooks/useWishlist'
 import { useImageSource } from '../../hooks/useImageSource'
 import { useAuthStore } from '../../stores/authStore'
 import { peekEdd, resolveEdd } from '../../lib/edd'
-import { inr, shortDate } from '../../lib/format'
+import { money, shortDate } from '../../lib/format'
+import { cardPrice } from '../../lib/pack'
 import { productLabel } from '../../lib/a11y'
 import { status, useTokens } from '../../theme'
 import { IconButton, Pill, Text, elevationClass, haptic, useElevation, usePressScale } from '../../ui'
 import type { CardProduct } from '../../types/home'
 import { applyDiscount, useBusiness } from '../account/hooks'
+import TaxNote from '../TaxNote'
 
 // Mirror of controller-service components/visitor/ProductCard.tsx at the mobile breakpoint.
 
@@ -58,6 +61,7 @@ function ProductCard({ product, handlingDays = 2, imageAspect }: { product: Card
     name: product.name,
     price,
     from: product.hasVariants,
+    pack: product.pack,
     mrp: strike,
     discountPct: offPct || undefined,
     stock,
@@ -193,12 +197,14 @@ function ProductCard({ product, handlingDays = 2, imageAspect }: { product: Card
           <View className="mt-auto">
             <View className="mb-0.5">
               <Text className="text-base font-bold leading-tight text-primary-600 dark:text-primary-400">
-                {product.hasVariants ? tr('fromPrice', { price: `₹${inr(price)}` }) : `₹${inr(price)}`}
+                {cardPrice(price, product, price => tr('fromPrice', { price }))}
               </Text>
-              {strike && strike > price ? <Text className="text-xs leading-tight text-foreground-muted line-through">₹{inr(strike)}</Text> : null}
+              <PackNote pack={product.pack} />
+              {strike && strike > price ? <Text className="text-xs leading-tight text-foreground-muted line-through">{money(strike)}</Text> : null}
               {showPrior ? <PriorPriceText compact prior={product.priorPrice} /> : null}
             </View>
             {gstEnabled ? <Text className="mb-2 text-[11px] text-foreground-muted">{tr('inclTaxes')}</Text> : null}
+            <TaxNote plain digital={product.isDigital} className="mb-2 text-[11px] text-foreground-muted" />
             <View className="flex-row flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
               <Text className={`text-xs font-medium ${inStock ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`} numberOfLines={1}>
                 {digital ? tr('instantAccess') : inStock ? tr('inStock') : tr('outOfStock')}

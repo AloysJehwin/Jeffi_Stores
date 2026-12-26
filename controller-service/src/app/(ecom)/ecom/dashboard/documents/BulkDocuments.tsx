@@ -7,15 +7,17 @@ import Papa from 'papaparse'
 import { FileDown, FileUp, Loader2, X } from 'lucide-react'
 import { Card } from '../_components/Card'
 import BulkJobs, { type BulkItem } from '../_components/BulkJobs'
-import { fmt } from '../_components/finance'
+import { fmt, fmtBalance, fmtIn } from '../_components/finance'
+import { useIndiaStore, useStoreCurrency } from '@controller/components/ecom/StoreRegion'
 import { useToast } from '@/contexts/ToastContext'
 import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnrichButton'
 import { Segmented, fieldCls } from '../../_ui'
 import { primaryBtn } from '../../onboard/ui'
 import { DOCUMENT_TYPES, isDocumentType } from './columns'
 import PdfLink from './PdfLink'
+import Ltr from '@/components/ui/Ltr'
 
-export interface Seller { name: string; gstin?: string; address?: string; phone?: string }
+export interface Seller { name: string; gstin?: string; tax_id?: string; address?: string; phone?: string }
 type Row = Record<string, string>
 
 const BASE = '/api/ecom/svc/documents/documents/bulk'
@@ -30,12 +32,23 @@ const SAMPLE = [
   'ORD-1002,invoice,,,Rahul Verma,"4 MG Road",Bengaluru,Karnataka,560001,29AAACR5055K1Z5,,,,,,,,Safety gloves,6116,10,pair,189,12,100,,,,,,,,Installation,500,,2000',
 ].join('\n')
 
-const party = (r: Row, p: 'buyer' | 'ship_to') => {
+// A store abroad: no GSTIN, HSN code or GST rate, and the postcode and tax ID under names it knows.
+const COLUMNS_ABROAD = COLUMNS.filter(c => c !== 'hsn' && c !== 'gst_rate').map(c => c.replace('pincode', 'postcode').replace('gstin', 'tax_id'))
+const ROWS_ABROAD: Row[] = [
+  { reference: 'ORD-1001', type: 'invoice', buyer_name: 'Alex Morgan', buyer_address: '12 Sample Street', buyer_city: 'Sample Town', buyer_email: 'alex.morgan@example.com', item_description: 'Cordless drill 18V', quantity: '1', unit: 'pc', unit_price: '120', notes: 'Thank you!', doc_discount_pct: '5', discount_label: 'Special offer', shipping: '5' },
+  { reference: 'ORD-1001', item_description: 'Drill bit set (10 pc)', quantity: '2', unit: 'set', unit_price: '15', discount_pct: '10' },
+  { reference: 'ORD-1002', type: 'invoice', buyer_name: 'Sam Taylor', buyer_address: '4 Sample Square', buyer_city: 'Sample Town', item_description: 'Safety gloves', quantity: '10', unit: 'pair', unit_price: '5', discount: '5', charge_label: 'Installation', charge_amount: '40', amount_paid: '50' },
+]
+const SAMPLE_ABROAD = [COLUMNS_ABROAD, ...ROWS_ABROAD.map(r => COLUMNS_ABROAD.map(c => r[c] ?? ''))].map(cells => cells.join(',')).join('\n')
+
+const party = (r: Row, p: 'buyer' | 'ship_to', india: boolean) => {
   const v = (k: string) => r[`${p}_${k}`]?.trim() || undefined
   if (!v('name')) return undefined
-  return { name: v('name'), address: v('address'), city: v('city'), state: v('state'), pincode: v('pincode'), gstin: v('gstin'), email: v('email'), phone: v('phone') }
+  const base = { name: v('name'), address: v('address'), city: v('city'), state: v('state'), pincode: v('pincode'), gstin: v('gstin'), email: v('email'), phone: v('phone') }
+  return india ? base : { ...base, pincode: base.pincode ?? v('postcode'), tax_id: v('tax_id') }
 }
-const num = (s: string | undefined) => (s?.trim() ? Number(s.replace(/[,₹\s]/g, '')) : undefined)
+// Grouping commas, spaces and any currency sign are dropped, whichever currency the sheet was typed in.
+const num = (s: string | undefined) => (s?.trim() ? Number(s.replace(/[,\s\p{Sc}]/gu, '')) : undefined)
 
 // Preview only (GST-inclusive prices assumed); the service computes the real totals.
 function approxTotal(d: any) {
@@ -58,7 +71,7 @@ type Say = (id: keyof typeof ROW_ERRORS, values: Record<string, string | number>
 const english: Say = (id, values) => ROW_ERRORS[id].replace(/\{(\w+)\}/g, (_, k) => String(values[k]))
 
 /** CSV rows → one document per `reference` (rows sharing it are its line items). */
-export function groupRows(rows: Row[], fallbackType: string, say: Say = english) {
+export function groupRows(rows: Row[], fallbackType: string, say: Say = english, india = true) {
   const errors: string[] = []
   const docs = new Map<string, any>()
   rows.forEach((r, i) => {
@@ -67,9 +80,9 @@ export function groupRows(rows: Row[], fallbackType: string, say: Say = english)
     if (!ref) return void errors.push(say('noReference', { row: line }))
     let d = docs.get(ref)
     if (!d) {
-      const buyer = party(r, 'buyer')
+      const buyer = party(r, 'buyer', india)
       if (!buyer) errors.push(say('noBuyer', { row: line, ref }))
-      d = { reference: ref, type: r.type?.trim() || fallbackType, buyer, ship_to: party(r, 'ship_to'), date: r.date?.trim() || undefined, due_date: r.due_date?.trim() || undefined, notes: r.notes?.trim() || undefined, terms: r.terms?.trim() || undefined, items: [] }
+      d = { reference: ref, type: r.type?.trim() || fallbackType, buyer, ship_to: party(r, 'ship_to', india), date: r.date?.trim() || undefined, due_date: r.due_date?.trim() || undefined, notes: r.notes?.trim() || undefined, terms: r.terms?.trim() || undefined, items: [] }
       const docAmt = num(r.doc_discount), docPct = num(r.doc_discount_pct)
       if (docAmt != null && docPct != null) errors.push(say('bothDocDiscounts', { row: line }))
       else if (docAmt != null || docPct != null) d.discount = { ...(docAmt != null ? { amount: docAmt } : { percent: docPct }), label: r.discount_label?.trim() || undefined }
@@ -85,7 +98,7 @@ export function groupRows(rows: Row[], fallbackType: string, say: Say = english)
     if (unit_price == null || Number.isNaN(unit_price) || unit_price < 0) return void errors.push(say('badPrice', { row: line }))
     const discount = num(r.discount), discount_pct = num(r.discount_pct)
     if (discount != null && discount_pct != null) return void errors.push(say('bothDiscounts', { row: line }))
-    d.items.push({ description: r.item_description.trim(), hsn: r.hsn?.trim() || undefined, quantity, unit: r.unit?.trim() || undefined, unit_price, gst_rate: num(r.gst_rate) ?? 18, discount: discount ?? 0, ...(discount_pct != null ? { discount_pct } : {}) })
+    d.items.push({ description: r.item_description.trim(), hsn: r.hsn?.trim() || undefined, quantity, unit: r.unit?.trim() || undefined, unit_price, gst_rate: num(r.gst_rate) ?? (india ? 18 : 0), discount: discount ?? 0, ...(discount_pct != null ? { discount_pct } : {}) })
   })
   return { docs: [...docs.values()].filter(d => d.items.length), errors }
 }
@@ -94,6 +107,9 @@ export function groupRows(rows: Row[], fallbackType: string, say: Say = english)
 export default function BulkDocuments({ seller, prices, balance }: { seller: Seller | null; prices: Record<string, number>; balance: number }) {
   const t = useTranslations('controller.ecom')
   const { showToast } = useToast()
+  // The documents are in the store's currency; what Jeffi charges for them (fmt) is in rupees.
+  const currency = useStoreCurrency()
+  const india = useIndiaStore()
   const [type, setType] = useState('invoice')
   const [file, setFile] = useState<{ name: string; rows: Row[] } | null>(null)
   const [reference, setReference] = useState('')
@@ -102,7 +118,7 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
   const [refresh, setRefresh] = useState(0)
   const input = useRef<HTMLInputElement>(null)
 
-  const parsed = useMemo(() => (file ? groupRows(file.rows, type, (id, values) => t(`documents.bulk.rowError.${id}`, values)) : null), [file, type, t])
+  const parsed = useMemo(() => (file ? groupRows(file.rows, type, (id, values) => t(`documents.bulk.rowError.${id}`, values), india) : null), [file, type, t, india])
   const cost = parsed ? parsed.docs.reduce((s, d) => s + (prices[d.type] ?? 0), 0) : 0
 
   const typeName = (v: string) => (isDocumentType(v) ? t(`documents.typeNames.${v}`) : v.replace('_', ' '))
@@ -119,7 +135,7 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
 
   function sample() {
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([SAMPLE], { type: 'text/csv' }))
+    a.href = URL.createObjectURL(new Blob([india ? SAMPLE : SAMPLE_ABROAD], { type: 'text/csv' }))
     a.download = 'bulk-documents-sample.csv'
     a.click()
     URL.revokeObjectURL(a.href)
@@ -154,12 +170,12 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
             code: chunks => <code>{chunks}</code>,
             strong: chunks => <strong>{chunks}</strong>,
             name: seller.name,
-            gstin: seller.gstin ? ` · ${seller.gstin}` : '',
+            gstin: seller.gstin || seller.tax_id ? ` · ${seller.gstin || seller.tax_id}` : '',
           })}</p>
           <div className="flex flex-wrap gap-2">
             <input ref={input} type="file" accept=".csv,text/csv" hidden onChange={e => onFile(e.target.files?.[0])} />
-            <button type="button" onClick={() => input.current?.click()} className="ecom-sheen inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full ecom-accent-bg px-4 text-sm font-semibold text-white ecom-focus"><FileUp className="w-4 h-4 shrink-0" /> <span className="truncate">{t('documents.bulk.uploadCsv')}</span></button>
-            <button type="button" onClick={sample} className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 text-sm font-semibold ecom-hover ecom-focus"><FileDown className="w-4 h-4 shrink-0" /> <span className="truncate">{t('documents.bulk.sampleCsv')}</span></button>
+            <button type="button" onClick={() => input.current?.click()} className="ecom-sheen inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full ecom-accent-bg px-4 text-sm font-semibold text-white ecom-focus"><FileUp className="w-4 h-4 shrink-0" /> <span className="truncate">{t('documents.bulk.uploadCsv')}</span></button>
+            <button type="button" onClick={sample} className="inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 text-sm font-semibold ecom-hover ecom-focus"><FileDown className="w-4 h-4 shrink-0" /> <span className="truncate">{t('documents.bulk.sampleCsv')}</span></button>
           </div>
         </div>
       ) : (
@@ -167,24 +183,24 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
           <div className="flex flex-wrap items-center gap-3">
             <span className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">{file.name}</span>
             <span className="text-xs text-foreground-muted">{t('documents.bulk.summary', { rows: file.rows.length, docs: parsed!.docs.length })}</span>
-            <button type="button" aria-label={t('documents.bulk.removeFile')} onClick={() => { setFile(null); setServerErrors([]) }} className="ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground-muted ecom-hover ecom-focus"><X className="w-4 h-4" /></button>
+            <button type="button" aria-label={t('documents.bulk.removeFile')} onClick={() => { setFile(null); setServerErrors([]) }} className="ms-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground-muted ecom-hover ecom-focus"><X className="w-4 h-4" /></button>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-xs text-foreground-muted">{t('documents.bulk.fallbackType')}</span>
             <Segmented ariaLabel={t('documents.bulk.fallbackTypeAria')} size="sm" wrap="rows" value={type} onChange={setType} options={DOCUMENT_TYPES.map(k => ({ value: k, label: t(`documents.types.${k}`) }))} />
           </div>
           <label className="block text-xs text-foreground-muted">{t('documents.bulk.jobName')}
-            <div className="mt-1 flex max-w-sm items-center gap-2"><input value={reference} onChange={e => setReference(e.target.value.slice(0, 120))} className={`block h-9 w-full min-w-0 rounded-lg bg-surface-elevated px-3 text-sm text-foreground ${fieldCls}`} />
+            <div className="mt-1 flex max-w-sm items-center gap-2"><input value={reference} onChange={e => setReference(e.target.value.slice(0, 120))} className={`block h-9 max-md:h-control w-full min-w-0 rounded-lg bg-surface-elevated px-3 text-sm text-foreground ${fieldCls}`} />
               <AIEnrichButton placement="inline" fieldLabel={t('documents.bulk.jobNameAi')} value={reference} onChange={v => setReference(v.slice(0, 120))} scope="mailer:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" maxLength={120} write context={`A short internal name for a bulk document render job (${parsed?.docs.length ?? 0} documents of type ${type}).`} /></div>
           </label>
           {parsed!.docs.length > 0 && (
             <div className="overflow-x-auto rounded-lg border border-border-default">
               <table className="w-full text-xs">
-                <thead className="org-sand text-foreground-secondary"><tr>{(['reference', 'type', 'buyer', 'items', 'total'] as const).map(h => <th key={h} className="px-3 py-1.5 text-left font-semibold">{t(`documents.bulk.headers.${h}`)}</th>)}</tr></thead>
+                <thead className="org-sand text-foreground-secondary"><tr>{(['reference', 'type', 'buyer', 'items', 'total'] as const).map(h => <th key={h} className="px-3 py-1.5 text-start font-semibold">{t(`documents.bulk.headers.${h}`)}</th>)}</tr></thead>
                 <tbody className="divide-y divide-border-default">
                   {parsed!.docs.slice(0, 5).map(d => (
-                    <tr key={d.reference}><td className="px-3 py-1.5"><span className="block max-w-[6rem] truncate sm:max-w-[10rem]" title={d.reference}>{d.reference}</span></td><td className="px-3 py-1.5 capitalize">{typeName(d.type)}</td><td className="px-3 py-1.5"><span className="block max-w-[6rem] truncate sm:max-w-[10rem]" title={d.buyer?.name}>{d.buyer?.name ?? '—'}</span></td><td className="px-3 py-1.5">{d.items.length}</td>
-                      <td className="px-3 py-1.5 tabular-nums">{fmt(approxTotal(d))}</td></tr>
+                    <tr key={d.reference}><td className="px-3 py-1.5"><span className="block max-w-[6rem] truncate sm:max-w-[10rem]" title={d.reference}><Ltr>{d.reference}</Ltr></span></td><td className="px-3 py-1.5 capitalize">{typeName(d.type)}</td><td className="px-3 py-1.5"><span className="block max-w-[6rem] truncate sm:max-w-[10rem]" title={d.buyer?.name}>{d.buyer?.name ?? '—'}</span></td><td className="px-3 py-1.5">{d.items.length}</td>
+                      <td className="px-3 py-1.5 tabular-nums">{fmtIn(approxTotal(d), currency)}</td></tr>
                   ))}
                 </tbody>
               </table>
@@ -194,12 +210,12 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
           {errors.length > 0 && (
             <div className="rounded-lg org-rose p-3 text-xs org-burgundy-text [overflow-wrap:anywhere]">
               <div className="mb-1 font-semibold">{t('documents.bulk.problems', { count: errors.length })}</div>
-              <ul className="list-disc space-y-0.5 pl-4">{errors.slice(0, 8).map(e => <li key={e}>{e}</li>)}</ul>
+              <ul className="list-disc space-y-0.5 ps-4">{errors.slice(0, 8).map(e => <li key={e}>{e}</li>)}</ul>
             </div>
           )}
           <div className="flex flex-wrap items-center justify-end gap-3">
             <span className={`text-xs ${cost > balance ? 'org-burgundy-text font-semibold' : 'text-foreground-muted'}`}>
-              {t(cost > balance ? 'documents.bulk.costShort' : 'documents.bulk.cost', { cost: fmt(cost), balance: fmt(balance) })}
+              {t(cost > balance ? 'documents.bulk.costShort' : 'documents.bulk.cost', { cost: fmt(cost), balance: fmtBalance(balance) })}
             </span>
             <button type="button" disabled={busy || !parsed!.docs.length || parsed!.errors.length > 0 || parsed!.docs.length > 1000} onClick={start}
               className={primaryBtn}>
@@ -219,9 +235,9 @@ export default function BulkDocuments({ seller, prices, balance }: { seller: Sel
       columns={[t('documents.bulk.headers.reference'), t('documents.bulk.document'), t('documents.columns.total'), '']}
       row={(it: BulkItem) => [
         <span key="r" className="block max-w-[14rem] truncate text-xs" title={it.reference ?? undefined}>{it.reference ?? '—'}</span>,
-        it.result ? <span key="n" className="font-mono text-xs">{it.result.number}<span className="ml-1.5 font-sans capitalize text-foreground-muted">{typeName(it.result.type)}</span></span> : '—',
-        it.result ? <span key="t" className="tabular-nums">{fmt(it.result.totals.total)}</span> : '—',
-        it.result ? <span key="l" className="inline-flex items-center gap-3 text-xs"><a href={it.result.view_url} target="_blank" rel="noreferrer" className="font-semibold org-brown hover:underline">{t('documents.view')}</a><PdfLink href={it.result.pdf_url} className="inline-flex items-center gap-1 font-semibold org-brown hover:underline" /></span> : null,
+        it.result ? <span key="n" className="font-mono text-xs"><Ltr>{it.result.number}</Ltr><span className="ms-1.5 font-sans capitalize text-foreground-muted">{typeName(it.result.type)}</span></span> : '—',
+        it.result ? <span key="t" className="tabular-nums">{fmtIn(it.result.totals.total, currency)}</span> : '—',
+        it.result ? <span key="l" className="inline-flex items-center gap-3 text-xs"><a href={it.result.view_url} target="_blank" rel="noreferrer" className="max-md:relative max-md:hit-44 font-semibold org-brown hover:underline">{t('documents.view')}</a><PdfLink href={it.result.pdf_url} className="inline-flex items-center gap-1 font-semibold org-brown hover:underline" /></span> : null,
       ]}
     />
   )

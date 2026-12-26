@@ -8,6 +8,11 @@ vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams()
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
 vi.mock('@/components/admin/change-log', () => ({ ChangeLog: () => <div>changelog</div> }))
+const cfg = vi.hoisted(() => ({ region: undefined as undefined | Record<string, unknown> }))
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region: cfg.region }) }
+})
 vi.mock('@/components/admin/AIEnrichButton', () => ({ default: ({ children }: any) => <div>{children}</div> }))
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, onChange, options, label }: any) => (
@@ -19,6 +24,7 @@ vi.mock('@/components/admin/AdminSelect', () => ({
 }))
 
 import BusinessCustomerDetailClient from '@admin/app/(admin)/admin/business/customers/[id]/BusinessCustomerDetailClient'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const customer = (over: Record<string, unknown> = {}) => ({
   id: 'c1',
@@ -52,6 +58,7 @@ function setup(c = customer()) {
 
 describe('BusinessCustomerDetailClient', () => {
   beforeEach(() => {
+    cfg.region = undefined
     fetchMock.mockReset()
     setup()
     vi.stubGlobal('fetch', fetchMock)
@@ -66,6 +73,18 @@ describe('BusinessCustomerDetailClient', () => {
     expect(screen.getByText('Tools')).toBeInTheDocument()
     expect(screen.getByText('This account is awaiting your review.')).toBeInTheDocument()
     expect(screen.getByText('changelog')).toBeInTheDocument()
+  })
+
+  it("shows the phone with India's code in an Indian store, and as saved (E.164) in a store abroad", async () => {
+    const { unmount } = render(asAdmin(<BusinessCustomerDetailClient id="c1" />))
+    expect((await screen.findAllByText('+91 9876543210')).length).toBeGreaterThan(0)
+    unmount()
+
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    setup(customer({ phone: '+4930123456' }))
+    render(asAdmin(<BusinessCustomerDetailClient id="c1" />))
+    expect((await screen.findAllByText('+4930123456')).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/\+91/)).toBeNull()
   })
 
   it('approves a pending account', async () => {
@@ -94,6 +113,14 @@ describe('BusinessCustomerDetailClient', () => {
     expect(JSON.parse(call[1].body)).toEqual({ action: 'reject', rejectionNote: 'GST mismatch' })
     expect(screen.getByText('GST mismatch')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Approve Instead' })).toBeInTheDocument()
+  })
+
+  it('the narrow card breaks the row between the two buttons, never inside a label', async () => {
+    render(asAdmin(<BusinessCustomerDetailClient id="c1" />))
+    fireEvent.click(await screen.findByRole('button', { name: 'Reject Account' }))
+    const buttons = ['Confirm Reject', 'Cancel'].map(name => screen.getByRole('button', { name }))
+    expect(buttons[0].parentElement).toHaveClass('flex-wrap')
+    for (const b of buttons) expect(b).toHaveClass('whitespace-nowrap', 'grow')
   })
 
   it('cancel closes the reject form', async () => {

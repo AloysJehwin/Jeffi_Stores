@@ -5,6 +5,7 @@ import { listAccounts } from '@/lib/social/accounts'
 import { ECOM_SOCIAL_OWNER } from '@/lib/social/owner-id'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { loadBrandGate } from '@/lib/channels/brand-approvals'
+import { listedSql } from '@/lib/channels/product-choice'
 import { metaAdsGraph, type MetaGraph } from './client'
 import { utmLink, type MadsNewAd, type MadsSwapImage } from './creative-spec'
 import { asJpegOrPng } from '@/lib/shared/image-compat'
@@ -305,7 +306,8 @@ export interface AdProduct {
   images: string[]
 }
 
-/** Active products matching the search, leaving out brands the store marked not approved for Meta (Brands tab). */
+/** Active products matching the search, leaving out what the store doesn't list on Meta and brands it marked not
+ * approved there (Brands tab). */
 export async function searchAdProducts(q: string): Promise<AdProduct[]> {
   const like = q.replace(/[\\%_]/g, m => `\\${m}`)
   const gate = await loadBrandGate('meta_ads')
@@ -314,7 +316,7 @@ export async function searchAdProducts(q: string): Promise<AdProduct[]> {
        ARRAY(SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id
              ORDER BY pi.is_primary DESC, pi.display_order ASC LIMIT 8) AS images
      FROM products p
-     WHERE p.is_active = true AND (p.name ILIKE $1 OR p.sku ILIKE $1)
+     WHERE p.is_active = true AND (p.name ILIKE $1 OR p.sku ILIKE $1) AND ${listedSql('meta_ads')}
      ORDER BY (p.name ILIKE $2) DESC, p.name ASC LIMIT 12`,
     [`%${like}%`, `${like}%`]
   )

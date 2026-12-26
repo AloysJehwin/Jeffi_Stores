@@ -1,4 +1,5 @@
 import { logMessage } from '@/lib/shared/message-log'
+import { VIA_MESSAGING_SERVICE } from '@/lib/shared/log-columns'
 import { messagingInline, remoteSend } from '@/lib/shared/messaging/remote'
 import { storeBaseUrlAsync, storeSignature } from '@/lib/catalog/brand'
 import { orderUrlByNumber } from '@/lib/shared/customer-links'
@@ -10,6 +11,11 @@ import { smsShortUrl } from '@/lib/messaging/short-links'
 import type { SenderAudience } from '@/lib/messaging/audiences'
 import type { LibraryTemplate } from '@/lib/messaging/library'
 import { smsMessageType } from '@/lib/shared/messaging/aws-provider'
+import { toE164 } from '@/lib/shared/phone'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { reachesAbroad } from '@/lib/messaging/abroad'
+import { currencyDigits } from '@jeffi/i18n'
 
 // SMS send path. The provider (Twilio today, AWS later) is chosen per-tenant by the Site Controls
 // selector in src/lib/shared/messaging; this file owns the shared concerns: phone normalization,
@@ -30,15 +36,10 @@ async function smsChannelEnabled(): Promise<boolean> {
   }
 }
 
-// Normalize Indian mobile numbers to E.164 format (+91XXXXXXXXXX).
-function normalizePhone(phone: string | null | undefined): string | null {
-  if (!phone) return null
-  const digits = phone.replace(/\D/g, '')
-  if (digits.length === 10) return `+91${digits}`
-  if (digits.length === 12 && digits.startsWith('91')) return `+${digits}`
-  if (digits.length === 13 && digits.startsWith('091')) return `+91${digits.slice(3)}`
-  if (phone.trim().startsWith('+')) return phone.trim()
-  return null
+// E.164 for sending (lib/shared/phone). A bare number reads as Indian unless the caller names its country; a store
+// outside India saves E.164, which passes through.
+function normalizePhone(phone: string | null | undefined, country: string = INDIA_REGION.country): string | null {
+  return toE164(phone, country)
 }
 
 // `kind` labels the message for the audit log. 'otp' is never persisted.
@@ -49,7 +50,7 @@ async function sendSMS(to: string | null | undefined, body: string, kind: string
   if (!(await messagingGateAllows('sms', false))) return false
   if (!messagingInline()) {
     const r = await remoteSend({ channel: 'sms', to: normalized, body, metadata: { kind } })
-    logMessage({ channel: 'sms', to: normalized, from: 'messaging-service', body, kind, status: r.ok ? 'sent' : 'failed', providerSid: r.providerRef, provider: 'messaging-service', error: r.error, deliveryStatus: r.ok ? 'estimated' : undefined })
+    logMessage({ channel: 'sms', to: normalized, from: 'messaging-service', body, kind, status: r.ok ? 'sent' : 'failed', providerSid: r.providerRef, provider: VIA_MESSAGING_SERVICE, error: r.error, deliveryStatus: r.ok ? 'estimated' : undefined })
     return r.ok
   }
   const provider = await getSmsProvider()
@@ -176,7 +177,7 @@ async function sendBySlug(
 ): Promise<boolean> {
   const normalized = normalizePhone(phone)
   if (!normalized) return false
-  if (!(await smsChannelEnabled())) return false
+  if (!(await smsChannelEnabled()) && !(await reachesAbroad('sms', normalized))) return false
   const { name: store_name } = await storeSignature()
   const vars = Object.fromEntries(await Promise.all(Object.entries(variables).map(async ([k, v]) => [k, typeof v === 'function' ? await v() : v] as const)))
   const res = await sendByTemplate({
@@ -195,8 +196,12 @@ export async function sendOrderConfirmedSMS(params: {
   orderNumber: string
   total: number
 }): Promise<boolean> {
-  // The template says "Rs."; a currency-formatted total would double the symbol.
-  const total = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(params.total)
+  // The template says "Rs.", or the store's sign abroad; a currency-formatted total would double the symbol.
+  const region = await getStoreRegion()
+  const digits = currencyDigits(region.currency)
+  const total = region.isIndia
+    ? new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(params.total)
+    : new Intl.NumberFormat('en', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(params.total)
   return sendBySlug(params.phone, 'order/confirmed', {
     order_number: params.orderNumber,
     total,

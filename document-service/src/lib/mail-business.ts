@@ -1,1 +1,1 @@
-export { sendBusinessInvoiceGeneratedEmail, sendRfqConvertedToQuotationEmail } from './mail'
+export { sendBusinessInvoiceGeneratedEmail } from './mail'

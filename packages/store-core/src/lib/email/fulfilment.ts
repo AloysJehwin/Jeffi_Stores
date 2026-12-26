@@ -20,6 +20,7 @@ const RETURN_KEYS: Record<ReturnEmailEvent, string> = {
   rejected: 'rejected',
   received: 'received',
   replacement_created: 'replacement',
+  closed_unpaid: 'closedUnpaid',
 }
 
 export async function sendReturnStatusEmail(
@@ -56,6 +57,8 @@ export async function sendReturnStatusEmail(
       })
     const type = extra?.returnType
     const typeLabel = !type ? t('requested.notAvailable') : t.has(`types.${type}`) ? t(`types.${type}`) : type
+    const reason = extra?.reason
+    const reasonLabel = !reason ? t('requested.notAvailable') : t.has(`reasons.${reason}`) ? t(`reasons.${reason}`) : reason
     const next = type === 'replacement' ? 'nextReplacement' : 'nextRefund'
     const viewOrder = `<div class="cta"><a href="${orderLink}" class="button">${t('viewOrder')}</a></div>`
 
@@ -65,7 +68,7 @@ export async function sendReturnStatusEmail(
       <div class="info">
         <p style="margin:0 0 6px"><strong>${t('requested.customer')}</strong> ${recipientName}</p>
         <p style="margin:0 0 6px"><strong>${t('requested.type')}</strong> ${typeLabel}</p>
-        <p style="margin:0"><strong>${t('requested.reason')}</strong> ${extra?.reason || t('requested.notAvailable')}</p>
+        <p style="margin:0"><strong>${t('requested.reason')}</strong> ${reasonLabel}</p>
       </div>
       <div class="cta"><a href="${adminBase}/orders/${encodeURIComponent(orderId)}" class="button">${t('requested.review')}</a></div>
     `,
@@ -96,6 +99,11 @@ export async function sendReturnStatusEmail(
       <p class="muted" style="text-align:center;"><a href="${orderLink}">${t('replacement.originalLink')}</a></p>`
           : `<a href="${orderLink}" class="button">${t('replacement.viewOriginal')}</a></div>`
       }
+    `,
+      closed_unpaid: `
+      <p>${intro('closedUnpaid')}</p>
+      <p>${t('closedUnpaid.nothingOwed')}</p>
+      ${viewOrder}
     `,
     }
 

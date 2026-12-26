@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { createFormatters } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { getAppRegion, getStoreFormatters } from '@/lib/i18n/store-formatters'
 import { canonicalQuery, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { pageUrls } from '@/lib/admin/page-urls'
@@ -33,6 +33,7 @@ import { adminCookieName } from '@/lib/auth/admin-cookie'
 import { getSpecFilterFields } from '@/lib/catalog/product-attribute-filters'
 import { PRODUCTS_ENTITY } from '@/lib/filters/entities/products'
 import { PRODUCT_SEARCH, productFields } from '@/lib/filters/fields/products'
+import { PRODUCT_CHANNELS, productChannel } from '@/lib/channels/product-channels'
 import { resolveListTab } from '@/lib/overviews/catalog'
 import ProductsOverview from './_components/ProductsOverview'
 import { TabLinks, TabMemory } from './_components/catalog-overview'
@@ -41,6 +42,7 @@ import { LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
 import { requireListAccess } from '@/lib/admin/list-access'
 import { getContentLocales } from '@/lib/i18n/content/source'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -130,7 +132,7 @@ async function ProductsStats({ q }: { q: FilterQuery }) {
   const [stats, summary] = await Promise.all([getProductBreakdowns(), getProductsSummary(q)])
   const t = await getTranslations('admin.commerce')
   const tc = await getTranslations('common')
-  const f = createFormatters(await getLocale())
+  const [f, region] = await Promise.all([getStoreFormatters(), getAppRegion()])
 
   const featuredCount = stats.featured
   const activeCount = summary.active
@@ -146,7 +148,7 @@ async function ProductsStats({ q }: { q: FilterQuery }) {
         <WidgetArea area="products.list.kpis">
           <Kpi
             label={t('products.stats.inventoryValue')}
-            value={`Rs. ${f.number(stats.inventoryValue, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+            value={region.isIndia ? `Rs. ${f.number(stats.inventoryValue, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : f.money(stats.inventoryValue)}
             highlight
           />
           <Kpi label={t('products.stats.total')} value={f.number(totalCount)} />
@@ -233,7 +235,7 @@ async function ProductPendingDrafts() {
                       <div key={`new-${d.id}`} className="px-4 py-2.5 flex items-center gap-2">
                         <p className="min-w-0 text-sm font-medium text-foreground truncate" title={d.name}>{d.name}</p>
                         <p className="text-xs text-foreground-muted font-mono inline-flex min-w-0 max-w-[45%] items-center gap-1">
-                          <span className="truncate" title={d.sku || undefined}>{d.sku}</span>
+                          <span className="truncate" title={d.sku || undefined}><Ltr>{d.sku}</Ltr></span>
                           {d.sku && <CopySku sku={d.sku} />}
                         </p>
                         <span className="shrink-0 text-xs text-foreground-muted">{t('products.drafts.new')}</span>
@@ -262,7 +264,7 @@ async function ProductPendingDrafts() {
                       <div key={d.id} className="px-4 py-2.5 flex items-center gap-2">
                         <p className="min-w-0 text-sm font-medium text-foreground truncate" title={name}>{name}</p>
                         <p className="text-xs text-foreground-muted font-mono inline-flex min-w-0 max-w-[45%] items-center gap-1">
-                          <span className="truncate" title={d.sku || undefined}>{d.sku}</span>
+                          <span className="truncate" title={d.sku || undefined}><Ltr>{d.sku}</Ltr></span>
                           {d.sku && <CopySku sku={d.sku} />}
                         </p>
                         <DraftLockBadge lock={locks[d.id]} mine={locks[d.id]?.mine} />
@@ -296,10 +298,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const scopes: string[] = JSON.parse(h.get('x-user-scopes') || '[]')
   const canWrite = hasScope(role, scopes, 'products:write')
 
-  const [categories, brands, specFields] = await Promise.all([
+  const [categories, brands, specFields, region] = await Promise.all([
     getAllCategories(),
     getAllBrands(),
     getSpecFilterFields(),
+    getAppRegion(),
   ])
 
   const allCats: any[] = categories || []
@@ -311,7 +314,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const fields = productFields(
     categoryOptions,
     (brands || []).map((b: any) => ({ value: b.id, label: b.name })),
-    specFields
+    specFields,
+    region.isIndia,
+    PRODUCT_CHANNELS.filter(c => hasScope(role, scopes, productChannel(c).readScope))
   )
   const q = normalizeQuery(PRODUCTS_ENTITY, sp)
   const t = await getTranslations('admin.commerce')

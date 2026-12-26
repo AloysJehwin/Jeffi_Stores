@@ -8,6 +8,7 @@ import { ap } from '@/lib/shared/admin-path'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
+import Ltr from '@/components/ui/Ltr'
 
 interface EligibleOrder {
   id: string
@@ -75,14 +76,14 @@ export default function EligibleOrdersMobileList({ orders, selected, onToggle }:
             />
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono font-medium text-accent-500 text-sm truncate" title={`#${order.order_number || order.id.slice(0, 8)}`}>
+                <span className="min-w-0 font-mono font-medium text-accent-500 text-sm [overflow-wrap:anywhere]">
                   #{order.order_number || order.id.slice(0, 8)}
                 </span>
                 <span className="shrink-0 rounded bg-blue-500/10 px-1.5 py-0.5 text-[11px] font-medium capitalize text-blue-700 dark:text-blue-400">
                   {codeLabel(t, 'orders.status', order.status)}
                 </span>
               </div>
-              <div className="font-mono text-xs text-foreground">{order.awb_number}</div>
+              <div className="font-mono text-xs text-foreground"><Ltr>{order.awb_number}</Ltr></div>
               <div className="text-sm text-foreground truncate" title={order.customer_name}>{order.customer_name}</div>
               <div className="text-xs text-foreground-secondary truncate" title={destination(order)}>{destination(order)}</div>
             </div>
@@ -100,7 +101,7 @@ export default function EligibleOrdersMobileList({ orders, selected, onToggle }:
             <button
               type="button"
               onClick={() => setActionsOpen(true)}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-3 max-md:min-h-control rounded-lg transition-colors"
             >
               {t('delhivery.history.actions')}
             </button>
@@ -111,7 +112,7 @@ export default function EligibleOrdersMobileList({ orders, selected, onToggle }:
           <div className="px-5 py-4 space-y-3 text-sm">
             <div className="flex justify-between">
               <span className="text-foreground-secondary">AWB</span>
-              <span className="text-foreground font-mono">{active.awb_number}</span>
+              <span className="text-foreground font-mono"><Ltr>{active.awb_number}</Ltr></span>
             </div>
             <div className="flex justify-between">
               <span className="text-foreground-secondary">{t('delhivery.col.status')}</span>
@@ -119,7 +120,7 @@ export default function EligibleOrdersMobileList({ orders, selected, onToggle }:
             </div>
             <div className="flex justify-between gap-4">
               <span className="text-foreground-secondary shrink-0">{t('delhivery.col.destination')}</span>
-              <span className="text-foreground text-right">{destination(active)}</span>
+              <span className="text-foreground text-end">{destination(active)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-foreground-secondary">{t('delhivery.col.placed')}</span>

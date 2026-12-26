@@ -143,11 +143,11 @@ export default function ResetToPlatformDialog({ open, onClose, onConfirm, busy, 
 
   const resetBtnCls =
     theme === 'ecom'
-      ? 'ecom-accent-bg inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-white disabled:opacity-60'
+      ? 'ecom-accent-bg inline-flex h-9 max-md:h-control items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-white disabled:opacity-60'
       : 'inline-flex h-control items-center gap-1.5 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:opacity-60'
   const cancelBtnCls =
     theme === 'ecom'
-      ? 'inline-flex h-9 items-center rounded-full border border-border-default bg-surface px-4 text-sm font-semibold text-foreground hover:bg-surface-secondary'
+      ? 'inline-flex h-9 max-md:h-control items-center rounded-full border border-border-default bg-surface px-4 text-sm font-semibold text-foreground hover:bg-surface-secondary'
       : 'inline-flex h-control items-center rounded-lg border border-border-secondary bg-surface px-4 text-sm font-semibold text-foreground hover:bg-surface-secondary'
 
   const footer = (

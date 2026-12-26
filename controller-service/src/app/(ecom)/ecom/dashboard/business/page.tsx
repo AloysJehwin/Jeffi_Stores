@@ -3,9 +3,11 @@ import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { hasService } from '@/lib/tenant-registry'
 import { loadKybView } from '@controller/lib/kyb/view'
 import { todayIst } from '@controller/lib/catalog/compliance'
+import { INDIA_REGION } from '@/lib/region'
 import PageHeader from '../_components/PageHeader'
 import { Badge } from '../../onboard/ui'
 import BusinessClient from './BusinessClient'
+import BusinessAbroad from './BusinessAbroad'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,7 +30,11 @@ export default async function BusinessPage({ searchParams }: { searchParams: Pro
         description={t('business.description')}
         actions={kyb.status === 'approved' ? <Badge tone="sage">{t('business.approved')}</Badge> : kyb.status === 'rejected' ? <Badge tone="red">{t('business.notApproved')}</Badge> : null}
       />
-      <BusinessClient initial={kyb} focus={focus} slug={tenant.slug} hasStore={hasService(tenant, 'store')} today={todayIst()} />
+      {kyb.country !== INDIA_REGION.country ? (
+        <BusinessAbroad initial={kyb} today={todayIst()} />
+      ) : (
+        <BusinessClient initial={kyb} focus={focus} slug={tenant.slug} hasStore={hasService(tenant, 'store')} today={todayIst()} />
+      )}
     </>
   )
 }

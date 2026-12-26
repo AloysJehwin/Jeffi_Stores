@@ -4,6 +4,7 @@ import { Suspense, useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { gstinInput, isGstin } from '@jeffi/gst/src/gstin'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { openGoogleOAuthPopup, consumeGoogleRedirect, type GoogleOAuthResult } from '@/lib/client/google-oauth-popup'
 import SocialSignInButtons from '@/components/auth/SocialSignInButtons'
@@ -17,7 +18,14 @@ import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
 import { isValidDob } from '@/lib/shared/format'
+import { birthDateOptional } from '@/lib/auth/signup-dob'
 import { BusinessAuthSkeleton } from '@/components/visitor/skeletons/auth'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { IntlAddressFields } from '@/components/shared/AccountAddressForm'
+import { addressFormat, countryNameFor } from '@/lib/shared/address-formats'
+import { localityLine } from '@/lib/site/address-lines'
+import { indianMobileDigits, toE164 } from '@/lib/shared/phone'
+import PhoneInput from '@/components/shared/PhoneInput'
 
 // AUTH_POINTS.business, translated.
 const POINTS = ['rates', 'rfq', 'support', 'history'] as const
@@ -37,6 +45,12 @@ function BusinessSignUpPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const config = useStoreConfig()
+  const tAbroad = useTranslations('business.abroad')
+  const tAuth = useTranslations('auth')
+  const tAddress = useTranslations('ui.address')
+  const tFormat = useTranslations('account.addressFormat')
+  const isIndia = useStoreIsIndia()
+  const country = config.region?.country ?? 'IN'
   // Policy pages live on the store's storefront, not the business host.
   const legal = `${config.storefrontOrigin ?? ''}/legal`
   const { leaving, go } = useLeaveTo()
@@ -69,8 +83,13 @@ function BusinessSignUpPage() {
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
   const [dob, setDob] = useState('')
+  const dobOptional = birthDateOptional(country)
   const [companyName, setCompanyName] = useState('')
   const [gstNumber, setGstNumber] = useState('')
+  const [gstLeft, setGstLeft] = useState(false)
+  const gstRef = useRef<HTMLInputElement>(null)
+  const gstWrong = isIndia && !!gstNumber && !isGstin(gstNumber)
+  const showGstError = gstWrong && gstLeft
   const [industry, setIndustry] = useState('')
 
   // Back from a provider sign-in with no business account yet (?oauth=<provider>): the details step
@@ -128,6 +147,7 @@ function BusinessSignUpPage() {
 
   // Structured address
   const [addressLine1, setAddressLine1] = useState('')
+  const [addressLine2, setAddressLine2] = useState('')
   const [pinCode, setPinCode] = useState('')
   const [pinLookupState, setPinLookupState] = useState<'idle' | 'loading' | 'found' | 'error'>('idle')
   const [localities, setLocalities] = useState<string[]>([])
@@ -178,7 +198,10 @@ function BusinessSignUpPage() {
   }
 
   const buildBusinessAddress = () =>
-    [addressLine1, locality, landmark, city, addrState, pinCode]
+    (isIndia
+      ? [addressLine1, locality, landmark, city, addrState, pinCode]
+      : [addressLine1, addressLine2, localityLine({ city, state: addrState, postal_code: pinCode, country_code: country }), countryNameFor(country)]
+    )
       .map(s => s.trim())
       .filter(Boolean)
       .join(', ')
@@ -343,11 +366,11 @@ function BusinessSignUpPage() {
   const handleDetailsSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    if (pinCode.length !== 6) {
+    if (isIndia && pinCode.length !== 6) {
       setError(t('errors.pinCode'))
       return
     }
-    if (!city.trim() || !addrState.trim()) {
+    if (isIndia && (!city.trim() || !addrState.trim())) {
       setError(t('errors.pinLookup'))
       return
     }
@@ -355,8 +378,14 @@ function BusinessSignUpPage() {
       setError(t('errors.companyName'))
       return
     }
-    if (!gstNumber.trim()) {
+    // Outside India the tax ID is optional (sent empty when not given).
+    if (isIndia && !gstNumber.trim()) {
       setError(t('errors.gstNumber'))
+      return
+    }
+    if (gstWrong) {
+      setGstLeft(true)
+      gstRef.current?.focus()
       return
     }
     if (!industry.trim()) {
@@ -367,11 +396,11 @@ function BusinessSignUpPage() {
       setError(t('errors.firstName'))
       return
     }
-    if (phone.length !== 10) {
-      setError(ts('errors.mobile'))
+    if (isIndia ? phone.length !== 10 : toE164(phone, country) === null) {
+      setError(isIndia ? ts('errors.mobile') : tAbroad('invalidPhone'))
       return
     }
-    if (!isValidDob(dob)) {
+    if (dob ? !isValidDob(dob) : !dobOptional) {
       setError(t('errors.dob'))
       return
     }
@@ -392,7 +421,7 @@ function BusinessSignUpPage() {
             ...(oauthPending ? (oauthPending.needsEmail ? { email: email.trim() } : {}) : { accessToken: googleAccessToken }),
             firstName,
             lastName,
-            phone: `+91${phone}`,
+            phone: isIndia ? `+91${phone}` : toE164(phone, country),
             dateOfBirth: dob,
             companyName,
             gstNumber,
@@ -424,7 +453,7 @@ function BusinessSignUpPage() {
           otp,
           firstName,
           lastName,
-          phone,
+          phone: isIndia ? phone : toE164(phone, country),
           dateOfBirth: dob,
           companyName,
           gstNumber,
@@ -465,7 +494,7 @@ function BusinessSignUpPage() {
   ]
 
   const inputCls =
-    'w-full px-3 py-2.5 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500'
+    'ui-input w-full px-3 py-2.5 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500'
 
   const googleBusy = googleLoading || (leaving && via.current === 'google')
   const formBusy = isLoading || (leaving && via.current === 'form')
@@ -476,8 +505,8 @@ function BusinessSignUpPage() {
         brandName={config.identity.name}
         logoUrl={config.identity.logoUrl}
         headline={t('shell.headline')}
-        sub={t('shell.sub')}
-        points={POINTS.map(point => ts(`points.${point}`))}
+        sub={isIndia ? t('shell.sub') : tAbroad('signup.shellSub')}
+        points={POINTS.map(point => (!isIndia && point === 'history' ? tAbroad('signin.history') : ts(`points.${point}`)))}
         footnote={t('shell.footnote')}
         theme={AUTH_THEMES.business}
         corner={
@@ -487,7 +516,7 @@ function BusinessSignUpPage() {
           </span>
           <Link
             href={bp('/business/signin')}
-            className="ui-btn inline-flex items-center px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors shadow-sm"
+            className="ui-btn inline-flex items-center px-4 py-2 max-md:min-h-control rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors shadow-sm"
           >
             {t('corner.action')}
           </Link>
@@ -497,7 +526,7 @@ function BusinessSignUpPage() {
             <div className="mb-8">
               <Link
                 href="/"
-                className="text-sm text-foreground-muted hover:text-foreground mb-4 -ml-1 px-1 min-h-11 inline-flex items-center gap-1"
+                className="text-sm text-foreground-muted hover:text-foreground mb-4 -ms-1 px-1 min-h-11 inline-flex items-center gap-1"
               >
                 {ts('backToStore')}
               </Link>
@@ -542,7 +571,7 @@ function BusinessSignUpPage() {
                       required
                       value={email}
                       onChange={e => setEmail(e.target.value)}
-                      className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                      className="ui-input w-full px-4 py-3 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                       // i18n-ignore: example address
                       placeholder="you@company.com"
                     />
@@ -550,11 +579,11 @@ function BusinessSignUpPage() {
                   <button
                     type="submit"
                     disabled={formBusy}
-                    className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center"
+                    className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center"
                   >
                     {formBusy ? (
                       <>
-                        <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
+                        <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full me-2" />
                         {ts('email.sending')}
                       </>
                     ) : (
@@ -596,7 +625,7 @@ function BusinessSignUpPage() {
                     value={otp}
                     ref={otpInputRef}
                     onChange={e => setOtp(e.target.value.replace(/\D/g, ''))}
-                    className={`ui-input w-full px-4 py-3 border rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-accent-500 text-center text-2xl tracking-widest ${
+                    className={`ui-input w-full px-4 py-3 max-md:h-control border rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-accent-500 text-center text-2xl tracking-widest ${
                       otp.length === 6
                         ? 'border-green-500 ring-2 ring-green-200 dark:ring-green-900/40'
                         : 'border-border-secondary'
@@ -653,11 +682,11 @@ function BusinessSignUpPage() {
                 <button
                   type="submit"
                   disabled={otp.length !== 6 || formBusy || !policyAccepted}
-                  className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-60 flex items-center justify-center"
+                  className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors disabled:opacity-60 flex items-center justify-center"
                 >
                   {formBusy ? (
                     <>
-                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
+                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full me-2" />
                       {t('verifying')}
                     </>
                   ) : (
@@ -717,23 +746,26 @@ function BusinessSignUpPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.mobile')}</label>
+                  {isIndia ? (
                   <div className="flex">
-                    <span className="ui-addon inline-flex items-center px-3 py-2.5 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm">
-                      +91
-                    </span>
+                      <span className="ui-addon inline-flex items-center px-3 py-2.5 max-md:py-0 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm">
+                        +91
+                      </span>
                     <input
                       type="tel"
                       inputMode="numeric"
-                      maxLength={10}
                       value={phone}
-                      onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
-                      className="ui-input w-full px-3 py-2.5 border border-border-secondary rounded-r-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                      onChange={e => setPhone(indianMobileDigits(e.target.value))}
+                      className="ui-input w-full px-3 py-2.5 max-md:h-control border border-border-secondary rounded-e-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                       placeholder="00000 00000"
                     />
                   </div>
+                  ) : (
+                    <PhoneInput value={phone} onChange={setPhone} defaultCountry={country} showExample countryLabel={tAuth('phone.countryCode')} />
+                  )}
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.dob')}</label>
+                  <label className="block text-xs font-medium text-foreground-secondary mb-1">{dobOptional ? tAuth('phone.dobOptional') : t('details.dob')}</label>
                   <DatePicker
                     value={dob}
                     onChange={setDob}
@@ -754,25 +786,38 @@ function BusinessSignUpPage() {
                     value={companyName}
                     onChange={e => setCompanyName(e.target.value)}
                     className={inputCls}
-                    placeholder={t('details.companyPlaceholder')}
+                    placeholder={isIndia ? t('details.companyPlaceholder') : tAbroad('signup.companyPlaceholder')}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.gstNumber')}</label>
+                  <label className="block text-xs font-medium text-foreground-secondary mb-1">
+                    {isIndia ? t('details.gstNumber') : tAbroad('signup.taxId')}
+                  </label>
                   <input
+                    ref={gstRef}
                     type="text"
-                    required
+                    required={isIndia}
                     value={gstNumber}
-                    onChange={e => setGstNumber(e.target.value.toUpperCase())}
-                    maxLength={15}
+                    onChange={e => setGstNumber(isIndia ? gstinInput(e.target.value) : e.target.value.toUpperCase())}
+                    onBlur={() => setGstLeft(true)}
+                    maxLength={isIndia ? undefined : 50}
+                    aria-invalid={showGstError}
+                    aria-describedby={showGstError ? 'b-signup-gst-error' : undefined}
                     className={`${inputCls} font-mono tracking-wider`}
                     // i18n-ignore: example GSTIN
-                    placeholder="22AAAAA0000A1Z5"
+                    placeholder={isIndia ? '22AAAAA0000A1Z5' : tAbroad('signup.taxIdPlaceholder')}
                   />
+                  {showGstError && (
+                    <p id="b-signup-gst-error" role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">
+                      {tAuth('errors.business.gstinInvalid')}
+                    </p>
+                  )}
                 </div>
 
-                {/* Structured address */}
+                {/* Structured address: India's PIN lookup, else the country's own fields */}
+                {isIndia ? (
+                <>
                 <div>
                   <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('details.pinCode')}</label>
                   <div className="relative">
@@ -782,16 +827,16 @@ function BusinessSignUpPage() {
                       maxLength={6}
                       value={pinCode}
                       onChange={e => handlePinChange(e.target.value)}
-                      className={`${inputCls} pr-8`}
+                      className={`${inputCls} pe-8`}
                       placeholder={t('details.pinPlaceholder')}
                     />
                     {pinLookupState === 'loading' && (
-                      <div className="absolute right-2.5 top-1/2 -translate-y-1/2">
+                      <div className="absolute end-2.5 top-1/2 -translate-y-1/2">
                         <div className="w-4 h-4 border-2 border-accent-500 border-t-transparent rounded-full animate-spin" />
                       </div>
                     )}
                     {pinLookupState === 'found' && (
-                      <div className="absolute right-2.5 top-1/2 -translate-y-1/2 text-green-500">
+                      <div className="absolute end-2.5 top-1/2 -translate-y-1/2 text-green-500">
                         <svg
                           className="w-4 h-4"
                           fill="none"
@@ -804,7 +849,7 @@ function BusinessSignUpPage() {
                       </div>
                     )}
                     {pinLookupState === 'error' && (
-                      <div className="absolute right-2.5 top-1/2 -translate-y-1/2 text-red-400">
+                      <div className="absolute end-2.5 top-1/2 -translate-y-1/2 text-red-400">
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -880,6 +925,37 @@ function BusinessSignUpPage() {
                     />
                   </div>
                 </div>
+                </>
+                ) : (
+                  <>
+                    <div>
+                      <label htmlFor="b-signup-line1" className="block text-xs font-medium text-foreground-secondary mb-1">
+                        {tAddress('form.line1')}
+                      </label>
+                      <input
+                        id="b-signup-line1"
+                        type="text"
+                        required
+                        autoComplete="address-line1"
+                        value={addressLine1}
+                        onChange={e => setAddressLine1(e.target.value)}
+                        className={inputCls}
+                        placeholder={tFormat('line1Placeholder')}
+                      />
+                    </div>
+                    <IntlAddressFields
+                      idPrefix="b-signup-"
+                      format={addressFormat(country)}
+                      value={{ address_line2: addressLine2, city, state: addrState, postal_code: pinCode }}
+                      onChange={patch => {
+                        if (patch.address_line2 !== undefined) setAddressLine2(patch.address_line2)
+                        if (patch.city !== undefined) setCity(patch.city)
+                        if (patch.state !== undefined) setAddrState(patch.state)
+                        if (patch.postal_code !== undefined) setPinCode(patch.postal_code)
+                      }}
+                    />
+                  </>
+                )}
 
                 <div>
                   <AdminSelect
@@ -896,11 +972,11 @@ function BusinessSignUpPage() {
                 <button
                   type="submit"
                   disabled={formBusy}
-                  className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-60 flex items-center justify-center mt-2"
+                  className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors disabled:opacity-60 flex items-center justify-center mt-2"
                 >
                   {formBusy ? (
                     <>
-                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
+                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full me-2" />
                       {t('details.submitting')}
                     </>
                   ) : (

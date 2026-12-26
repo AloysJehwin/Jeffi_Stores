@@ -14,6 +14,12 @@ vi.mock('@/components/admin/change-log', () => ({ ChangeLog: ({ kind }: any) => 
 
 const confirm = vi.fn()
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import SupplierDetailClient from '@admin/app/(admin)/admin/suppliers/[id]/SupplierDetailClient'
 
@@ -48,6 +54,7 @@ const fetchMock = vi.fn()
 describe('SupplierDetailClient', () => {
   beforeEach(() => {
     sp = new URLSearchParams()
+    region = undefined
     fetchMock.mockReset()
     fetchMock.mockResolvedValue({ json: async () => data })
     vi.stubGlobal('fetch', fetchMock)
@@ -67,6 +74,24 @@ describe('SupplierDetailClient', () => {
     expect(screen.getAllByText('Received').length).toBeGreaterThan(0)
     expect(screen.getByText('Pays late')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Purchase Orders (1)' })).toBeInTheDocument()
+  })
+
+  it("shows a German supplier's tax ID and BIC without UPI, and its money in euros", async () => {
+    region = GERMANY
+    render(asAdmin(<SupplierDetailClient id="s1" />, ['financial:read']))
+    expect(await screen.findByText('Acme Supplies')).toBeInTheDocument()
+    expect(screen.getByText('Tax & Payment')).toBeInTheDocument()
+    expect(screen.queryByText('GST & Payment')).not.toBeInTheDocument()
+    expect(screen.queryByText('GSTIN')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Tax ID').length).toBeGreaterThan(0)
+    expect(screen.getByText('BIC / SWIFT')).toBeInTheDocument()
+    expect(screen.queryByText('IFSC')).not.toBeInTheDocument()
+    expect(screen.queryByText('UPI')).not.toBeInTheDocument()
+    expect(screen.queryByText('acme@upi')).not.toBeInTheDocument()
+    expect(screen.getByText('€40,000')).toBeInTheDocument()
+    // An order's own amount keeps its cents.
+    expect(screen.getAllByText('€12,000.00').length).toBeGreaterThan(0)
+    expect(screen.queryAllByText(/₹/)).toHaveLength(0)
   })
 
   it('switches tabs and syncs the URL', async () => {
@@ -116,6 +141,17 @@ describe('SupplierDetailClient', () => {
     render(asMember(<SupplierDetailClient id="s1" startDraftAction={vi.fn()} />, ['inventory:read']))
     await screen.findByText('Acme Supplies')
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+  })
+
+  it('starts a purchase order for the supplier while it is active', async () => {
+    const ui = asAdmin(<SupplierDetailClient id="s1" />, ['inventory:write'])
+    const { unmount } = render(ui)
+    await screen.findByText('Acme Supplies')
+    expect(screen.queryByRole('link', { name: 'New purchase order' })).not.toBeInTheDocument()
+    unmount()
+    fetchMock.mockResolvedValue({ json: async () => ({ ...data, supplier: { ...supplier, is_active: true } }) })
+    render(ui)
+    expect(await screen.findByRole('link', { name: 'New purchase order' })).toHaveAttribute('href', '/admin/purchase-orders/new?supplier=s1')
   })
 
   it('shows not found with the API error and a way back', async () => {

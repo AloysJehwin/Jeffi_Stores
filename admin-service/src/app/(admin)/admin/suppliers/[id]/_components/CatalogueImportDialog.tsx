@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { Badge } from '@/components/admin/kit/core'
 import { DataTable, type DataCol } from '@/components/admin/kit/data-table'
@@ -11,6 +12,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import type { Tone } from '@/components/admin/kit/tones'
 import type { PlannedLine } from '@/lib/purchasing/catalogue-import'
+import Ltr from '@/components/ui/Ltr'
 
 type Preview = { planned: PlannedLine[]; counts: { new: number; update: number; same: number; error: number } }
 
@@ -43,7 +45,8 @@ export default function CatalogueImportDialog({
 }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const fmt = createFormatters(useLocale())
+  const fmt = useStoreFormatters()
+  const india = useStoreIsIndia()
   const toast = useActionToast()
   // The preview POSTs too, so reading a file needs inventory:write like the import route.
   const canWrite = useCanWrite('inventory')
@@ -119,8 +122,8 @@ export default function CatalogueImportDialog({
           <div className="font-medium text-foreground">{p.product_name || p.supplier_sku || p.sku || '-'}</div>
           {p.leaf_name && <div className="text-xs text-foreground-secondary">{p.leaf_name}</div>}
           <div className="text-xs text-foreground-muted">
-            {p.sku && <span className="font-mono">{p.sku}</span>}
-            {p.supplier_sku && <span className={p.sku ? 'ml-2' : ''}>{t('suppliers.catalogue.supplierCodeShort', { code: p.supplier_sku })}</span>}
+            {p.sku && <span className="font-mono"><Ltr>{p.sku}</Ltr></span>}
+            {p.supplier_sku && <span className={p.sku ? 'ms-2' : ''}>{t('suppliers.catalogue.supplierCodeShort', { code: p.supplier_sku })}</span>}
           </div>
         </div>
       ),
@@ -187,7 +190,7 @@ export default function CatalogueImportDialog({
             {t('suppliers.catalogue.import.template')}
           </a>
         </div>
-        <p className="text-xs text-foreground-muted">{t('suppliers.catalogue.import.columns')}</p>
+        <p className="text-xs text-foreground-muted">{india ? t('suppliers.catalogue.import.columns') : t('suppliers.catalogue.import.abroad.columns')}</p>
         {problem && <p className="text-sm text-red-600 dark:text-red-400">{problem}</p>}
         {busy === 'preview' && <p className="text-sm text-foreground-muted">{t('suppliers.catalogue.import.reading')}</p>}
         {preview && (

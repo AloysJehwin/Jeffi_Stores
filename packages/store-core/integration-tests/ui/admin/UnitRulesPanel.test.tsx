@@ -47,6 +47,8 @@ describe('UnitRulesPanel', () => {
     expect(screen.getByText(/≥10 kg: ₹90\.00/)).toBeInTheDocument()
     expect(screen.getByText(/≥50 kg: ₹80\.50/)).toBeInTheDocument()
     expect(screen.getByText('p0')).toBeInTheDocument()
+    // No order reads them, so the form says so as the product's page does.
+    expect(screen.getByText('Not used in orders yet')).toBeInTheDocument()
   })
 
   it('validates min qty and price before posting', async () => {

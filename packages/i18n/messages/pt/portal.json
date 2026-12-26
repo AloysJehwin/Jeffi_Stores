@@ -1,0 +1,184 @@
+{
+  "forms": {
+    "rating": "{star} estrela",
+    "preview": "Pré-visualização",
+    "removeFile": "Remover arquivo",
+    "tapToUpload": "Toque para enviar",
+    "fileHint": "JPEG, PNG · máx. 5MB",
+    "loading": "Carregando formulário",
+    "closed": {
+      "title": "Formulário encerrado",
+      "body": "Este formulário não está mais aceitando respostas."
+    },
+    "errors": {
+      "screenshotRequired": "Envie uma captura de tela da sua avaliação no Google",
+      "failed": "Algo deu errado. Tente novamente"
+    },
+    "success": {
+      "title": "Obrigado!",
+      "received": "Recebemos a captura de tela da sua avaliação. Aqui está sua recompensa:",
+      "percentOff": "{value}% de desconto no seu próximo pedido",
+      "amountOff": "{value} de desconto no seu próximo pedido",
+      "validUntil": "Válido até {date}",
+      "emailed": "Também enviamos o cupom para o seu e-mail",
+      "noCoupon": "Recebemos o seu envio! Entraremos em contato.",
+      "shopNow": "Compre agora na {name}"
+    },
+    "google": {
+      "title": "Deixe uma avaliação no Google",
+      "hint": "Leva menos de um minuto!",
+      "open": "Abrir página de avaliações do Google",
+      "submitTitle": "Envie a captura de tela da sua avaliação",
+      "screenshotLabel": "Captura de tela da sua avaliação *",
+      "tapToUpload": "Toque para enviar a captura de tela"
+    },
+    "feedback": {
+      "title": "Avalie sua experiência",
+      "hint": "Como foi sua compra recente?"
+    },
+    "testimonial": {
+      "title": "Compartilhe sua história",
+      "hint": "Conte-nos sobre sua experiência com {name}",
+      "placeholder": "Escreva seu depoimento aqui…"
+    },
+    "submit": {
+      "detailsTitle": "Envie seus dados",
+      "couponHint": "Receba seu cupom de desconto na hora",
+      "verifyHint": "Vamos verificar o seu envio",
+      "emailLabel": "Endereço de e-mail *",
+      "photoLabel": "Foto (opcional)",
+      "tapToAttach": "Toque para anexar uma foto",
+      "submitting": "Enviando…",
+      "withCoupon": "Enviar e receber cupom"
+    }
+  },
+  "staffApp": {
+    "name": "Notas da equipe",
+    "description": "Registre notas e fotos de clientes em qualquer lugar"
+  },
+  "staffSignIn": {
+    "description": "Entre com sua conta de administrador para adicionar fotos e notas a um cliente. Não é necessário certificado.",
+    "emailHint": "Seu e-mail de administrador desta loja"
+  },
+  "staffBrand": {
+    "heading": "Registre o que o cliente disse, no momento em que aconteceu.",
+    "photos": "Fotografe notas manuscritas, esboços e medidas",
+    "voice": "Grave uma mensagem de voz rápida",
+    "link": "Vincule a nota a um pedido ou devolução",
+    "profile": "Tudo fica no perfil do cliente para toda a equipe",
+    "footnote": "As notas permanecem internas, a menos que você decida compartilhar alguma com o cliente.",
+    "mobileIntro": "Adicione fotos, mensagens de voz e notas ao perfil de um cliente."
+  },
+  "staffNotes": {
+    "loading": "Carregando",
+    "signOut": "Sair",
+    "title": "Observação do cliente",
+    "signedInAs": "Conectado como {name}",
+    "signedInAsPending": "Conectado como <name></name>",
+    "customer": "Cliente",
+    "searchPlaceholder": "Nome, telefone, e-mail ou número do pedido",
+    "scan": "Escanear",
+    "photos": "Fotos",
+    "takePhoto": "Tirar foto",
+    "chooseGallery": "Escolher da galeria",
+    "chooseDrop": "Escolha ou arraste fotos",
+    "attachmentsHint": "Até {count, plural, one {{count} anexo} many {{count} anexos} other {{count} anexos}}. Notas manuscritas, esboços, medidas.",
+    "voice": {
+      "title": "Mensagem de voz",
+      "optional": "Opcional. Salvo como anexo de áudio.",
+      "record": "Gravar",
+      "recording": "Gravando… {seconds}s",
+      "transcribing": "Gravado: {seconds}s. Transcrevendo…",
+      "transcribed": "Gravação de {seconds}s. Transcrição adicionada à nota.",
+      "recorded": "Gravação de {seconds}s",
+      "language": "Idioma falado",
+      "languages": {
+        "auto": "Automático",
+        "en": "Inglês",
+        "hi": "Hindi",
+        "ta": "Tâmil",
+        "te": "Telugo",
+        "kn": "Canarês",
+        "ml": "Malaiala",
+        "mr": "Marati",
+        "bn": "Bengali",
+        "gu": "Guzerate",
+        "pa": "Panjabi"
+      },
+      "stop": "Parar",
+      "retry": "Tentar transcrição novamente",
+      "discard": "Descartar",
+      "micDenied": "O acesso ao microfone foi negado ou não está disponível.",
+      "transcribeFailed": "Não foi possível transcrever a gravação.",
+      "networkKept": "Erro de rede. A gravação foi mantida; você pode tentar a transcrição novamente."
+    },
+    "titlePlaceholder": "Título (opcional)",
+    "bodyPlaceholder": "Nota digitada (opcional)",
+    "tags": {
+      "measurement": "medidas",
+      "customOrder": "pedido-personalizado",
+      "complaint": "reclamação",
+      "followUp": "acompanhamento",
+      "delivery": "entrega",
+      "payment": "pagamento",
+      "other": "outro"
+    },
+    "share": "Compartilhar com o cliente",
+    "shareHint": "Aparece na página do pedido do cliente. Deixe desativado para notas internas.",
+    "save": "Salvar observação",
+    "saving": "Salvando…",
+    "linkOrder": "Vincular a um pedido (opcional)",
+    "noOrder": "Nenhum pedido específico",
+    "orderOption": "{number} · {status} · {total}",
+    "orderOptionReturn": "{number} · {status} · {total} · com devolução",
+    "errors": {
+      "pickCustomer": "Selecione um cliente primeiro",
+      "addContent": "Adicione uma foto, uma gravação ou uma nota",
+      "saveFailed": "Falha ao salvar",
+      "network": "Erro de rede. Tente novamente."
+    },
+    "recent": "Notas recentes de {name}",
+    "noNotes": "Ainda não há notas.",
+    "orderStatus": {
+      "pending": "pendente",
+      "confirmed": "confirmado",
+      "processing": "em processamento",
+      "shipped": "enviado",
+      "outForDelivery": "saiu para entrega",
+      "delivered": "entregue",
+      "granted": "concedido",
+      "cancelRequested": "cancelamento solicitado",
+      "cancelRejected": "cancelamento recusado",
+      "cancelled": "cancelado",
+      "returnRequested": "devolução solicitada",
+      "returnApproved": "devolução aprovada",
+      "returnReceived": "devolução recebida",
+      "returnRejected": "devolução recusada",
+      "returned": "devolvido"
+    },
+    "scanner": {
+      "title": "Escanear QR / código de barras do pedido",
+      "cameraError": "A câmera não está disponível ou a permissão foi negada."
+    },
+    "change": "Alterar",
+    "searching": "Buscando…",
+    "lastOrder": "Último pedido {number}",
+    "savedProfile": "A nota agora está no perfil de {name}.",
+    "savedProfileShared": "A nota agora está no perfil de {name} e foi compartilhada com o cliente.",
+    "addAnother": "Adicionar outra para {name}",
+    "newCustomer": "Novo cliente"
+  },
+  "errors": {
+    "forms": {
+      "notFound": "Formulário não encontrado",
+      "closed": "Este formulário não está mais aceitando envios",
+      "invalidData": "Dados do formulário inválidos",
+      "emailRequired": "É necessário um endereço de e-mail válido",
+      "screenshotRequired": "É necessária uma imagem de captura de tela",
+      "screenshotTooLarge": "A captura de tela deve ter menos de 5MB",
+      "fieldRequired": "\"{label}\" é obrigatório",
+      "alreadySubmitted": "Este e-mail já enviou uma avaliação para este formulário",
+      "uploadFailed": "Falha ao enviar a captura de tela. Tente novamente"
+    }
+  }
+}

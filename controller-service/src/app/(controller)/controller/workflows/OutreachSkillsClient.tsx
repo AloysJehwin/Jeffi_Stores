@@ -17,6 +17,7 @@ import SkillEditor, { type SaveResult } from './SkillEditor'
 import SkillDetail from './SkillDetail'
 import SkillCatalog from './SkillCatalog'
 import SkillTemplates, { type Template } from './SkillTemplates'
+import Ltr from '@/components/ui/Ltr'
 
 type Listing = { skills: SkillSummary[]; builtins: Template[]; defaultSkillId: string | null }
 
@@ -124,7 +125,7 @@ export default function OutreachSkillsClient() {
 
   if (openId && !creating)
     return (
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <SkillDetail key={openId} id={openId} existingSlugs={slugs} onBack={() => open(null)} onChanged={load} />
       </div>
     )
@@ -134,7 +135,7 @@ export default function OutreachSkillsClient() {
   const rows = showArchived ? data.skills : active
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {creating ? (
         <SkillEditor
           title={t('outreach.skills.newAgent')}
@@ -182,7 +183,7 @@ export default function OutreachSkillsClient() {
                     </div>
                     {s.description && <div className="text-xs text-foreground-muted truncate" title={s.description}>{s.description}</div>}
                     <div className="text-xs text-foreground-muted">
-                      <span className="font-mono">{s.slug}</span>
+                      <span className="font-mono"><Ltr>{s.slug}</Ltr></span>
                       {` · ${t('outreach.skills.triggerMeta', { trigger: text.trigger(s.trigger_event) })}`}
                       {s.flow ? ` · ${text.flow(s.flow)}` : ''}
                       {s.channels.length ? ` · ${s.channels.map(text.channel).join(', ')}` : ''}

@@ -5,7 +5,7 @@ export default function Loading() {
   return (
     <div className="h-full min-h-0">
       <div className="flex h-full min-h-0 overflow-hidden bg-surface-elevated" aria-busy="true" aria-label={t('support.loading')}>
-        <div className="flex w-full shrink-0 flex-col border-r border-border-default lg:w-[300px] min-[1400px]:w-[340px]">
+        <div className="flex w-full shrink-0 flex-col border-e border-border-default lg:w-[300px] min-[1400px]:w-[340px]">
           <div className="flex h-14 items-center gap-3 border-b border-border-default px-3">
             <div className="h-9 w-9 animate-pulse rounded-full bg-border-default/60" />
             <div className="flex-1 space-y-2">
@@ -42,7 +42,7 @@ export default function Loading() {
           </div>
           <div className="space-y-3 p-4">
             <div className="h-12 w-1/2 animate-pulse rounded-2xl bg-surface-elevated" />
-            <div className="ml-auto h-12 w-1/3 animate-pulse rounded-2xl bg-surface-elevated" />
+            <div className="ms-auto h-12 w-1/3 animate-pulse rounded-2xl bg-surface-elevated" />
             <div className="h-12 w-2/5 animate-pulse rounded-2xl bg-surface-elevated" />
           </div>
         </div>

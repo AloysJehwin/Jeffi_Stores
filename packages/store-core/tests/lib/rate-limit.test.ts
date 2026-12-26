@@ -58,6 +58,7 @@ describe('TIER pattern matching', () => {
     ['/api/auth/login', 10],
     ['/api/auth/signup', 5],
     ['/api/auth/refresh', 20],
+    ['/api/auth/me', 60],
     ['/api/search', 20],
     ['/api/products', 30],
     ['/api/coupons', 10],
@@ -66,6 +67,7 @@ describe('TIER pattern matching', () => {
     ['/api/forms/contact', 10],
     ['/api/support/ticket', 15],
     ['/api/webhooks/razorpay', 200],
+    ['/api/webhooks/enquiries/indiamart/secret', 100],
     ['/api/ai-pitch', 60],
     ['/api/reviews/generate', 10],
     ['/api/customer-agent/chat', 20],
@@ -162,6 +164,48 @@ describe('Redis path — over limit returns 429', () => {
     const res = await applyRateLimit(makeRequest(path))
     expect(res!.status).toBe(429)
     expect(res!.headers.get('X-RateLimit-Limit')).toBe(String(max))
+  })
+
+  it('counts enquiry calls together, without the secret of the address in the counter', async () => {
+    const keys: string[] = []
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      keys.push(JSON.parse(String(init.body))[0][1])
+      return new Response(JSON.stringify([{ result: 101 }, { result: 1 }]))
+    })
+    const { applyRateLimit } = await import('@/lib/shared/rate-limit')
+    const res = await applyRateLimit(makeRequest('/api/webhooks/enquiries/justdial/a-long-secret'))
+    expect(res!.headers.get('X-RateLimit-Limit')).toBe('100')
+    expect(keys).toHaveLength(1)
+    expect(keys[0]).toMatch(/:\/api\/webhooks\/enquiries$/)
+  })
+
+  // Shoppers of one carrier share an address, and every page load asks who is signed in.
+  it('lets one address ask who is signed in 60 times in 10 seconds', async () => {
+    vi.stubGlobal('fetch', makeRedisFetch(60))
+    const { applyRateLimit } = await import('@/lib/shared/rate-limit')
+    expect(await applyRateLimit(makeRequest('/api/auth/me'))).toBeNull()
+    vi.stubGlobal('fetch', makeRedisFetch(61))
+    const res = await applyRateLimit(makeRequest('/api/auth/me'))
+    expect(res!.status).toBe(429)
+    expect(res!.headers.get('X-RateLimit-Limit')).toBe('60')
+    expect(res!.headers.get('Retry-After')).toBe('10')
+  })
+
+  it.each([
+    ['/api/auth/send-otp', 5],
+    ['/api/auth/verify-otp', 10],
+    ['/api/auth/login', 10],
+    ['/api/auth/signup', 5],
+    ['/api/auth/phone/verify-otp', 20],
+    ['/api/auth/google', 20],
+    ['/api/auth/me/anything', 20],
+  ])('keeps the sign-in limit on %s: %i a minute', async (path, max) => {
+    vi.stubGlobal('fetch', makeRedisFetch(max + 1))
+    const { applyRateLimit } = await import('@/lib/shared/rate-limit')
+    const res = await applyRateLimit(makeRequest(path))
+    expect(res!.status).toBe(429)
+    expect(res!.headers.get('X-RateLimit-Limit')).toBe(String(max))
+    expect(res!.headers.get('Retry-After')).toBe('60')
   })
 
   it('returns 429 with X-RateLimit-Remaining: 0', async () => {

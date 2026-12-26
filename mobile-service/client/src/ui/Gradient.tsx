@@ -1,4 +1,5 @@
-import { StyleSheet, View, processColor, type StyleProp, type ViewStyle } from 'react-native'
+import { I18nManager, StyleSheet, View, processColor, type StyleProp, type ViewStyle } from 'react-native'
+import { mirrorGradient } from '../lib/rtl'
 
 /** offset 0–1, colour (a token), opacity (default 1). */
 export type GradientStop = readonly [offset: number, color: string, opacity?: number]
@@ -40,7 +41,8 @@ export function Gradient({
       pointerEvents="none"
       style={[
         style ? { position: 'absolute' } : StyleSheet.absoluteFill,
-        { experimental_backgroundImage: linearGradient(stops, dir) },
+        // CSS gradients are physical: a sideways one turns with the layout, as the text beside it does.
+        { experimental_backgroundImage: linearGradient(stops, mirrorGradient(dir, I18nManager.isRTL)) },
         radius != null && { borderRadius: radius },
         style,
       ]}

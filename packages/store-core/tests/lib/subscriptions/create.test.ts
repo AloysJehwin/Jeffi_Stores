@@ -89,6 +89,19 @@ describe('createCustomerSubscription', () => {
     expect(params[24]).toBe(3) // $25 min_cycles
     expect(String(insert[0])).toContain('term_cycles')
     expect(params[25]).toBe(12) // $26 term_cycles
+    expect(params.slice(26)).toEqual([null, null]) // by the piece
+  })
+
+  it('writes down the pack it is billed by, and refuses a page that showed the price of a piece', async () => {
+    const byBox = offer('platform', 't1', { unit: { unit: 'box', factor: 10 }, quantity: 2, unitPrice: 236, amount: 472, amountPaise: 47200 })
+    vi.mocked(deriveSubscriptionOffer).mockResolvedValue(byBox)
+    await expect(createCustomerSubscription(input)).rejects.toMatchObject({ status: 409 })
+    expect(rz.subscriptions.create).not.toHaveBeenCalled()
+
+    await createCustomerSubscription({ ...input, buyUnit: 'box' })
+    const [sql, params] = vi.mocked(query).mock.calls.find(c => String(c[0]).includes('INSERT INTO subscriptions'))! as [string, unknown[]]
+    expect(sql).toMatch(/buy_unit, unit_factor\s*\) VALUES/)
+    expect(params.slice(26)).toEqual(['box', 10])
   })
 
   it('flagship store indexes under the NIL tenant id', async () => {

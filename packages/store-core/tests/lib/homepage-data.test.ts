@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { buildProductRowSql, planDataNeeds, planProductRows, type ProductRowQueryDeps } from '@/lib/catalog/homepage-data'
 import { DEFAULT_SECTIONS, type HomepageSection } from '@/lib/catalog/homepage-sections'
+import { SHOWN_SAVING_SQL } from '@/lib/queries/shared'
 
 const make = (over: Partial<HomepageSection> = {}): HomepageSection => ({
   id: 'x',
@@ -28,6 +29,7 @@ const defaults: HomepageSection[] = DEFAULT_SECTIONS.map((s, i) => ({
 
 const deps: ProductRowQueryDeps = {
   minPriceSql: 'MINPRICE',
+  soldAsSql: 'PACK',
   variantStockTotalSql: 'STOCK',
   variantMinMrpSql: 'MRP',
   totalSoldSql: 'SOLD',
@@ -126,7 +128,7 @@ describe('buildProductRowSql', () => {
   })
 
   it('filters on-sale rows to discounted products', () => {
-    expect(buildProductRowSql('on_sale', null, deps)).toContain('p.mrp > p.base_price')
+    expect(buildProductRowSql('on_sale', null, deps)).toContain(`${SHOWN_SAVING_SQL} > 0`)
   })
 
   it('parameterises the category slug rather than interpolating it', () => {

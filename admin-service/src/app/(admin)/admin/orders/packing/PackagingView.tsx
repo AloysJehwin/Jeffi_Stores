@@ -4,6 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Box, Cylinder, FolderOpen, Mail, Package, Pencil, Plus, Search, Shirt, Trash2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { signOf } from '@/components/admin/kit/format'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ConfirmDialog, Dialog, EmptyState, FormButton, FormField, NumberInput, TabAction, TabActionsPortal, TextInput, useActionToast } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
@@ -48,6 +51,8 @@ const chip = 'inline-flex h-control items-center gap-1.5 rounded-full border px-
 /** The store's package types: boxes, poly covers, tubes, cases and envelopes that products pick from and the bench recommends. */
 export default function PackagingView() {
   const t = useTranslations('admin.packing')
+  const region = useStoreConfig().region
+  const f = useStoreFormatters()
   const toast = useActionToast()
   const canWrite = useCanWrite('packing:write')
   const [boxes, setBoxes] = useState<PackBox[]>([])
@@ -126,8 +131,8 @@ export default function PackagingView() {
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
-          <TextInput type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('packaging.search')} aria-label={t('packaging.search')} className="pl-9" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+          <TextInput type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('packaging.search')} aria-label={t('packaging.search')} className="ps-9" />
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('packaging.filter')}>
           {(['all', ...PACK_KINDS] as const).map(k => (
@@ -188,7 +193,7 @@ export default function PackagingView() {
                   </div>
                   <div>
                     <dt className="text-foreground-muted">{t('packaging.cost')}</dt>
-                    <dd className="tabular-nums text-foreground">{b.cost == null ? '-' : `Rs ${b.cost}`}</dd>
+                    <dd className="tabular-nums text-foreground">{b.cost == null ? '-' : region?.isIndia === false ? f.money(b.cost) : `Rs ${b.cost}`}</dd>
                   </div>
                 </dl>
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-border-default pt-3">
@@ -241,7 +246,7 @@ export default function PackagingView() {
           {num('heightCm', t('packaging.height'))}
           {num('tareGrams', t('packaging.tareG'), t('packaging.tareHint'))}
           {num('maxWeightGrams', t('packaging.maxG'))}
-          {num('cost', t('packaging.costRs'))}
+          {num('cost', region?.isIndia === false ? `${t('packaging.cost')} (${signOf(region.currency).trim()})` : t('packaging.costRs'))}
           <FormField label={t('packaging.barcode')} htmlFor="pk-barcode" span={2}>
             <TextInput id="pk-barcode" value={draft.barcode} onChange={e => set('barcode')(e.target.value)} className="font-mono" />
           </FormField>

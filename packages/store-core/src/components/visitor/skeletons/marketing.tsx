@@ -80,7 +80,7 @@ export function AboutSkeleton() {
             ))}
           </div>
           <div className="mt-8 text-center">
-            <span className="ui-btn inline-flex items-center gap-2 bg-accent-500 text-white px-8 py-3 rounded-lg font-semibold">
+            <span className="ui-btn inline-flex items-center gap-2 bg-accent-500 text-white px-8 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold">
               {t('viewCategories')}
             </span>
           </div>
@@ -89,8 +89,8 @@ export function AboutSkeleton() {
           <h2 className="ui-heading text-3xl font-bold mb-4">{t('ctaTitle')}</h2>
           <p className="text-lg mb-6 text-primary-50">{t('ctaBody')}</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <span className="ui-btn bg-accent-500 text-white px-8 py-3 rounded-lg font-semibold">{t('contact')}</span>
-            <span className="ui-btn bg-surface-elevated text-primary-700 px-8 py-3 rounded-lg font-semibold">{t('browse')}</span>
+            <span className="ui-btn bg-accent-500 text-white px-8 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold">{t('contact')}</span>
+            <span className="ui-btn bg-surface-elevated text-primary-700 px-8 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold">{t('browse')}</span>
           </div>
         </div>
       </div>
@@ -108,13 +108,13 @@ const LEGAL_LINKS = ['privacy', 'terms', 'returns', 'shipping', 'cancellation', 
 
 function LinkList({ title, links }: { title: string; links: string[] }) {
   return (
-    <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-5">
+    <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
       <h2 className="ui-heading font-bold text-foreground text-sm mb-3">{title}</h2>
       <div className="divide-y divide-border-default">
         {links.map(l => (
           <div key={l} className="flex items-center justify-between py-2 text-sm text-foreground-secondary">
             {l}
-            <svg className="w-3.5 h-3.5 text-foreground-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-3.5 h-3.5 text-foreground-muted shrink-0 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
             </svg>
           </div>
@@ -136,7 +136,7 @@ export function SupportSkeleton({ portal = 'store' }: { portal?: Portal }) {
           <p className="text-foreground-secondary mt-1.5 text-sm">{t('subtitle')}</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 md:mb-10">
-          <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-5 space-y-4">
+          <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 space-y-4">
             <h2 className="ui-heading font-bold text-foreground text-sm">{t('contactUs')}</h2>
             {['phone', 'email', 'address'].map(l => (
               <div key={l}>
@@ -207,7 +207,7 @@ export function HomeSkeleton() {
 export function BusinessHomeSkeleton({ sections }: { sections?: LayoutSection[] | null }) {
   return (
     <div className="bg-surface min-h-screen">
-      <div className="bg-surface-elevated shadow-sm dark:shadow-none dark:border-b dark:border-border-default fixed top-0 left-0 right-0 z-40 w-full">
+      <div className="bg-surface-elevated shadow-sm dark:shadow-none dark:border-b dark:border-border-default fixed top-0 start-0 end-0 z-40 w-full">
         <div className="container mx-auto px-3 sm:px-4">
           <div className="flex items-center justify-between h-16 lg:h-20 gap-2">
             <Sk className="h-8 w-36 rounded-lg" />

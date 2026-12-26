@@ -45,7 +45,7 @@ export default function BoxPicker({ boxes, suggestedId, suggestedReason, selecte
         ) : (
           <div className="mt-2 grid grid-cols-2 gap-2">
             {ordered.map(b => (
-              <button key={b.id} type="button" disabled={locked} onClick={() => onBox(b)} aria-pressed={b.id === selectedId} className={`rounded-lg border-2 p-2 text-left text-sm disabled:opacity-60 ${b.id === selectedId ? 'border-accent-500 bg-accent-500/10' : 'border-border-default bg-surface hover:bg-surface-secondary'}`}>
+              <button key={b.id} type="button" disabled={locked} onClick={() => onBox(b)} aria-pressed={b.id === selectedId} className={`rounded-lg border-2 p-2 text-start text-sm disabled:opacity-60 ${b.id === selectedId ? 'border-accent-500 bg-accent-500/10' : 'border-border-default bg-surface hover:bg-surface-secondary'}`}>
                 <span className="block truncate font-medium text-foreground">{b.name}</span>
                 <span className="block text-xs text-foreground-muted">{dims(b)}</span>
                 {b.id === suggestedId && (

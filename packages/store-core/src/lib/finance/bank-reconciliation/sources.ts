@@ -4,6 +4,7 @@ import type { BankCandidate, BankLinkTarget, Direction } from './types'
 import { compact, int, normUtr } from './normalize'
 import { candidate, esc, IST, str, type SourceFilter } from './candidate'
 import { controlPlaneCandidates, CP_TYPES } from './control-plane-sources'
+import { payoutStoreFactor } from '@/lib/marketplace/sources'
 
 // Where candidates come from: one query per record type, in three modes: a date window (matching),
 // a text/amount search (linking by hand) or a list of ids (checking a link). Remaining = amount minus
@@ -109,11 +110,12 @@ const SPECS: Spec[] = [
   {
     type: 'marketplace_settlement',
     from: 'marketplace_settlements ms',
-    base: ['ms.net_amount <> 0'],
+    // The bank receives the store's currency: a payout in another one matches by its value there, or not at all.
+    base: ['ms.net_amount <> 0', `(${payoutStoreFactor('ms')}) IS NOT NULL`],
     id: 'ms.id',
     dateCol: 'ms.settled_on',
     ts: false,
-    amount: 'ms.net_amount',
+    amount: `round(ms.net_amount * (${payoutStoreFactor('ms')}), 2)`,
     text: ['ms.settlement_ref', 'ms.channel', 'ms.file_name'],
     select: 'ms.settlement_ref AS ref, ms.channel',
     map: (r, paise, rem) =>

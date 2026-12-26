@@ -2,8 +2,10 @@ import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { round2 } from '@/lib/catalog/gst'
 import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import { ownerRibbon } from '@/lib/catalog/ribbon'
+import { asSold } from '@jeffi/api-contracts/src/sold-as'
 
-export function productCardProps(product: any, gstEnabled: boolean) {
+export function productCardProps(row: any, gstEnabled: boolean) {
+  const product = asSold(row)
   const primaryImage = product.product_images?.find((img: any) => img.is_primary) || product.product_images?.[0]
   const hasVariants = product.has_variants
   const displayPrice =
@@ -36,6 +38,8 @@ export function productCardProps(product: any, gstEnabled: boolean) {
     slug: product.slug,
     hasVariants,
     displayPrice,
+    // Set where only packs can be bought (asSold): displayPrice and the rest are then one pack's.
+    ...(product.pack ? { pack: product.pack } : {}),
     mrp,
     mrpDiscount,
     priorPrice,

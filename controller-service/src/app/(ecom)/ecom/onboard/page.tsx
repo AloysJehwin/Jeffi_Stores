@@ -2,6 +2,8 @@ import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { getTranslations } from 'next-intl/server'
+import { INDIA_REGION } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { listPlans, getOwnerTenants, getDraft, hasService, reopenDraft, restartDraft, getOwnerBankAccount, controlPlanePool } from '@/lib/tenant-registry'
 import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import OnboardEntry from './OnboardEntry'
@@ -23,9 +25,16 @@ import { addonPrices, getRequestedAddons } from '@/lib/billing/requested-addons'
 import { ADDON_INFO, type AddonId } from '@/lib/billing/addons'
 import { paymentRequired } from '@/lib/billing/payment-required'
 import { installedBySetup, savedDesign } from '@controller/lib/site-studio/setup'
+import { designPaid } from '@controller/lib/site-studio/allowance'
 import { centralRazorpay } from '@/lib/integrations/central'
 import { getKybRecord, listKybDocuments, type KybDocRow } from '@controller/lib/kyb/store'
 import type { KybUpload } from './kyb'
+import { currentSubscription } from '@controller/lib/billing/subscription'
+import { checkoutAddonBacks } from '@controller/lib/billing/coupon-preview'
+import { platformPay } from '@controller/lib/region/intl-billing'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
+import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
+import { loadUsdInr } from '@/lib/billing/fx'
 
 export const dynamic = 'force-dynamic'
 
@@ -43,7 +52,7 @@ function pickedPlan(
   return { planSlug: q.plan, interval: q.interval === 'yearly' ? 'yearly' : 'monthly' }
 }
 
-const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: 0 })
 
 /** After submit: the console shell with the store's name in the rail and the steps so far. */
 function StatusLayout({
@@ -51,13 +60,15 @@ function StatusLayout({
   tenant,
   currentStep,
   payment = true,
+  abroad = false,
   children,
 }: {
   owner: { email: string; name: string | null }
   tenant: { slug: string; display_name: string }
   currentStep: number
-  /** The last step: checkout (Mandatory, and assumed before approval) or the build (Optional). */
+  /** The last step: checkout (Mandatory, and assumed before approval) or the build (Optional, where a store abroad starts). */
   payment?: boolean
+  abroad?: boolean
   children: React.ReactNode
 }) {
   const t = useTranslations('controller.ecom')
@@ -66,7 +77,7 @@ function StatusLayout({
       owner={owner}
       heading={tenant.display_name}
       subheading={`${tenant.slug}.jeffistores.in`}
-      steps={localizeSteps(statusSteps(payment), t)}
+      steps={localizeSteps(statusSteps(payment), t, abroad)}
       current={currentStep}
     >
       <Rise className="w-full">{children}</Rise>
@@ -102,7 +113,10 @@ export default async function OnboardPage({
       if (q.mode !== 'add-store') redirect('/dashboard')
       return <UpgradeWizard ownerId={owner.id} owner={who} tenant={tenant} query={q} />
     }
-    if (tenant.status === 'active') redirect('/dashboard')
+    // Stopped (its setup failed, or it isn't served): the overview says why. It is no longer under review.
+    if (tenant.status === 'active' || tenant.status === 'suspended') redirect('/dashboard')
+    const region = await readTenantRegion(tenant.id).catch(() => INDIA_REGION)
+    const abroad = !region.isIndia
 
     // Subscription just went active (first charge landed via webhook before the engine kicked off).
     if (tenant.status === 'awaiting_payment' && tenant.subscription_status === 'active') {
@@ -113,8 +127,13 @@ export default async function OnboardPage({
     if (tenant.status === 'awaiting_payment' && tenant.razorpay_subscription_id) {
       const design = await savedDesign(tenant.id).catch(() => null)
       const look = design && (await installedBySetup(design)) ? (design.direction as { name?: string } | null)?.name : null
+      const india = (await platformPay(tenant.id)) === 'india'
+      const current = await currentSubscription(tenant.id).catch(() => null)
+      const addonBacks = current ? await checkoutAddonBacks(tenant.id).catch(() => []) : []
+      const sub = india ? null : current
+      const first = current?.coupon?.first
       return (
-        <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP}>
+        <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP} abroad={abroad}>
           <PaymentTrigger
             subscriptionId={tenant.razorpay_subscription_id}
             checkoutUrl={tenant.razorpay_checkout_url}
@@ -126,7 +145,11 @@ export default async function OnboardPage({
             plan={{ slug: tenant.plan ?? 'basic', monthlyPrice: tenant.monthly_price_inr, interval: tenant.billing_interval }}
             razorpayKeyId={(await centralRazorpay().catch(() => null))?.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? ''}
             savedLook={look}
-            upiAutopay={await getFeatureFlags().then(f => (f as { upiEnabled?: boolean }).upiEnabled === true, () => false)}
+            savedPaid={designPaid(design) === 'ai'}
+            abroad={sub && { amountInr: sub.amountPaise / 100, yearly: sub.interval === 'yearly', usdRate: await dollarRate() }}
+            upiAutopay={india && await getFeatureFlags().then(f => (f as { upiEnabled?: boolean }).upiEnabled === true, () => false)}
+            firstPayment={current && first ? { code: first.code, months: first.months, firstPaise: first.paise, thenPaise: current.amountPaise, yearly: current.interval === 'yearly', startsAt: current.startAt } : null}
+            addonBacks={addonBacks}
           />
         </StatusLayout>
       )
@@ -135,7 +158,7 @@ export default async function OnboardPage({
     // Approved but the Razorpay subscription/checkout link isn't ready yet.
     if (tenant.status === 'awaiting_payment') {
       return (
-        <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP} payment={paymentRequired(tenant)}>
+        <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP} payment={paymentRequired(tenant)} abroad={abroad}>
           <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.page.approved')} actions={<Badge tone="sage">{t('onboard.page.approved')}</Badge>} />
           <Card>
             <p className="text-sm text-foreground-secondary">
@@ -152,7 +175,7 @@ export default async function OnboardPage({
     // Paid (Mandatory) or approved (Optional) → the engine is building infra. Show a setting-up state (no payment link).
     if (tenant.status === 'provisioning') {
       return (
-        <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP} payment={paymentRequired(tenant)}>
+        <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP} payment={paymentRequired(tenant)} abroad={abroad}>
           <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.page.settingUpTitle')} actions={<Badge tone="peach">{t('onboard.page.settingUpBadge')}</Badge>} />
           <Card>
             <div className="flex items-start gap-3 text-sm text-foreground-secondary">
@@ -165,7 +188,10 @@ export default async function OnboardPage({
               </p>
             </div>
             <div className="mt-5 border-t border-border-default pt-4">
-              <SetupProgress tenantId={tenant.id} slug={tenant.slug} />
+              {/* A stopped setup names its closing day on the store's clock. */}
+              <StoreRegionProvider country={region.country} zone={region.timeZone} currency={region.currency}>
+                <SetupProgress tenantId={tenant.id} slug={tenant.slug} />
+              </StoreRegionProvider>
             </div>
             <a href="/dashboard" className={`${primaryBtn} mt-5 w-full sm:w-auto`}>
               {t('onboard.goToDashboard')}
@@ -180,15 +206,21 @@ export default async function OnboardPage({
 
     if (tenant.status === 'rejected') {
       return (
-        <StatusLayout owner={who} tenant={tenant} currentStep={REVIEW_STEP}>
+        <StatusLayout owner={who} tenant={tenant} currentStep={REVIEW_STEP} payment={!abroad} abroad={abroad}>
           <PageHeader eyebrow={t('onboard.page.eyebrow')} title={t('onboard.page.rejectedTitle')} actions={<Badge tone="red">{t('onboard.page.rejected')}</Badge>} />
           <Card>
             <p className="text-sm text-foreground-secondary">
-              {t('onboard.page.rejectedBody')}
+              {abroad ? t('onboard.intl.page.rejectedBody') : t('onboard.page.rejectedBody')}
             </p>
-            <a href="mailto:support@jeffistores.in" className={`${primaryBtn} mt-5 w-full sm:w-auto`}>
-              {t('onboard.page.contactSupport')}
-            </a>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <a href="mailto:support@jeffistores.in" className={`${primaryBtn} w-full sm:w-auto`}>
+                {t('onboard.page.contactSupport')}
+              </a>
+              {/* Shows what was not accepted, and takes the new copy. */}
+              <a href="/dashboard/business" className={`${secondaryBtn} w-full sm:w-auto`}>
+                {t('business.title')}
+              </a>
+            </div>
           </Card>
         </StatusLayout>
       )
@@ -206,8 +238,9 @@ export default async function OnboardPage({
     const planName = allPlans.find(p => p.slug === tenant.plan)?.name ?? tenant.plan
     const priceMonth = priceRow.rows[0]?.price == null ? null : Number(priceRow.rows[0].price)
     const yearly = tenant.billing_interval === 'yearly'
+    const nextValues = { name: tenant.display_name, b: (chunks: React.ReactNode) => <span className="font-semibold text-foreground">{chunks}</span> }
     return (
-      <StatusLayout owner={who} tenant={tenant} currentStep={REVIEW_STEP}>
+      <StatusLayout owner={who} tenant={tenant} currentStep={REVIEW_STEP} payment={!abroad} abroad={abroad}>
         <PageHeader
           eyebrow={t('onboard.page.eyebrow')}
           title={t('onboard.page.underReview')}
@@ -223,7 +256,11 @@ export default async function OnboardPage({
               {planName && priceMonth != null && (
                 <Row
                   label={t('onboard.page.price')}
-                  value={yearly ? t('onboard.price.perYearInclGst', { amount: inr(priceMonth * 10) }) : t('onboard.price.perMonthInclGst', { amount: inr(priceMonth) })}
+                  value={
+                    !abroad
+                      ? yearly ? t('onboard.price.perYearInclGst', { amount: inr(priceMonth * 10) }) : t('onboard.price.perMonthInclGst', { amount: inr(priceMonth) })
+                      : yearly ? t('billing.priceYr', { amount: inr(priceMonth * 10) }) : t('billing.priceMo', { amount: inr(priceMonth) })
+                  }
                 />
               )}
               {requested.length > 0 && (
@@ -243,7 +280,7 @@ export default async function OnboardPage({
           </Card>
           <Card title={t('onboard.page.nextCard')}>
             <p className="text-sm text-foreground-secondary break-words">
-              {t.rich('onboard.page.nextBody', { name: tenant.display_name, b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
+              {abroad ? t.rich('onboard.intl.page.nextBody', nextValues) : t.rich('onboard.page.nextBody', nextValues)}
             </p>
           </Card>
         </div>
@@ -254,19 +291,20 @@ export default async function OnboardPage({
   // "Free business website" sign-ups skip the service picker, as if they had picked Showcase there.
   if ((await searchParams).service === 'showcase') redirect('/onboard/showcase')
 
-  const [plans, draft, query, addons] = await Promise.all([listPlans('store', { cached: true }), getDraft(owner.id), searchParams, addonPrices().catch(() => [])])
+  const [plans, draft, query, addons, usdRate] = await Promise.all([listPlans('store', { cached: true }), getDraft(owner.id), searchParams, addonPrices().catch(() => []), dollarRate()])
 
   // The store the last application made was stopped or closed: say so, and what comes next, until they start again.
   const last = all[0]
   if (last && draft?.status === 'submitted' && query.again !== '1') {
     const outcome = await loadSetupOutcome(last, owner.id, all).catch(() => null)
     if (outcome) {
+      const { isIndia, timeZone } = await readTenantRegion(last.id).catch(() => INDIA_REGION)
       const h = outcomeHeading(t, outcome)
       return (
-        <StatusLayout owner={who} tenant={last} currentStep={FINAL_STEP} payment={paymentRequired(last)}>
+        <StatusLayout owner={who} tenant={last} currentStep={FINAL_STEP} payment={paymentRequired(last)} abroad={!isIndia}>
           <PageHeader eyebrow={t('onboard.page.eyebrow')} title={h.title} actions={<Badge tone={h.tone}>{h.badge}</Badge>} />
           <Card>
-            <StoreClosed outcome={outcome} slug={last.slug} heading={false} />
+            <StoreClosed outcome={outcome} slug={last.slug} zone={timeZone} heading={false} />
           </Card>
         </StatusLayout>
       )
@@ -300,9 +338,13 @@ export default async function OnboardPage({
       initialDraft={initialDraft}
       reusingPreviousDetails={submitted}
       ownerName={owner.name}
+      usdRate={usdRate}
     />
   )
 }
+
+/** Rupees to the dollar, for the guide figure beside a price abroad; null when the rate is unknown. */
+const dollarRate = () => loadUsdInr().then(f => f.rate, () => null)
 
 /** What a new application takes from a submitted draft: what belongs to the owner, not to the previous store. */
 const OWNER_KEYS = [
@@ -341,12 +383,13 @@ async function UpgradeWizard({
   const draft = await getDraft(ownerId)
   const reopened = draft?.status === 'submitted'
   if (reopened) await reopenDraft(ownerId)
-  const [allPlans, kyc, kybDocs, bank, addons] = await Promise.all([
+  const [allPlans, kyc, kybDocs, bank, addons, usdRate] = await Promise.all([
     listPlans('store', { cached: true }),
     getKybRecord(tenant.id),
     listKybDocuments(tenant.id).catch(() => [] as KybDocRow[]),
     getOwnerBankAccount(ownerId).catch(() => null),
     addonPrices().catch(() => []),
+    dollarRate(),
   ])
   const plans = allPlans.filter(p => p.slug !== 'services')
   const picked = pickedPlan(plans, query)
@@ -394,6 +437,7 @@ async function UpgradeWizard({
       // A reopened application starts over at Plan, whatever step its draft was submitted from.
       initialDraft={{ current_step: reopened ? 0 : (draft?.current_step ?? 0), data: reopened ? { ...data, stepId: undefined } : data }}
       ownerName={ownerName}
+      usdRate={usdRate}
       upgrade={{ tenantId: tenant.id, slug: tenant.slug, displayName: tenant.display_name }}
     />
   )

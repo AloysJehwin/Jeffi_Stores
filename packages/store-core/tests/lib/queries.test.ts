@@ -947,6 +947,13 @@ describe('getCustomerById', () => {
     expect(result.segments).toContain('repeat') // 3 orders
   })
 
+  it('averages over the orders in the sum, and has no average without one', async () => {
+    setupMocks(undefined, { total_orders: '5', lifetime_value: '36000', last_order_at: null, paid_orders: '2', listed_orders: '7' })
+    expect(await getCustomerById('u1')).toMatchObject({ total_orders: 5, listed_orders: 7, average_order: 18000 })
+    setupMocks(undefined, { total_orders: '1', lifetime_value: '0', last_order_at: null, paid_orders: '0', listed_orders: '1' })
+    expect((await getCustomerById('u1')).average_order).toBeNull()
+  })
+
   it('includes b2b segment when gst_number present', async () => {
     setupMocks({ ...mockCustomer, gst_number: '27XXXXX' })
     const result = await getCustomerById('u1')
@@ -1325,6 +1332,8 @@ describe('getDashboardAnalytics — additional ranges', () => {
       rev_prev: '8000',
       ord: '4',
       ord_prev: '4',
+      paid_ord: '4',
+      paid_ord_prev: '4',
       cust: '2',
       cust_prev: '2',
     })
@@ -1332,6 +1341,13 @@ describe('getDashboardAnalytics — additional ranges', () => {
     const result = await getDashboardAnalytics('30d')
     expect(result.kpis.aov).toBe(2500)
     expect(result.kpis.revenuePct).toBe(25)
+  })
+
+  it('averages the paid revenue over the paid orders only, now and before', async () => {
+    mockQueryOne.mockResolvedValue({ rev: '900', rev_prev: '600', ord: '10', ord_prev: '8', paid_ord: '3', paid_ord_prev: '4', cust: '2', cust_prev: '2' })
+    mockQueryMany.mockResolvedValue([])
+    const { kpis } = await getDashboardAnalytics('30d')
+    expect([kpis.aov, kpis.aovPrev, kpis.aovPct]).toEqual([300, 150, 100])
   })
 
   it('trend rows have aov=0 when paidOrders=0', async () => {

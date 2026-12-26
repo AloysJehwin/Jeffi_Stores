@@ -32,11 +32,11 @@ export function BoardCardView({ card, onOpen, moveGroups, lifted }: BoardCardPro
   const tone = dueTone(card.dueDate, done)
   const extra = card.labels.slice(2)
   return (
-    <div className={`group/card rounded-lg border bg-surface-elevated p-2.5 text-left transition-shadow ${lifted ? 'rotate-1 border-accent-500 shadow-xl' : 'border-border-default shadow-sm hover:border-border-secondary hover:shadow'}`}>
+    <div className={`group/card rounded-lg border bg-surface-elevated p-2.5 text-start transition-shadow ${lifted ? 'rotate-1 border-accent-500 shadow-xl' : 'border-border-default shadow-sm hover:border-border-secondary hover:shadow'}`}>
       <div className="flex items-start gap-1">
         <p className={`line-clamp-2 min-w-0 flex-1 break-words text-sm ${done ? 'text-foreground-muted' : 'text-foreground'}`}>{card.title}</p>
         {moveGroups && (
-          <span className="-mr-1 -mt-1 shrink-0 md:opacity-0 md:group-hover/card:opacity-100 md:group-focus-within/card:opacity-100">
+          <span className="-me-1 -mt-1 shrink-0 md:opacity-0 md:group-hover/card:opacity-100 md:group-focus-within/card:opacity-100">
             <MoveMenu label={t('board.move.menu', { key: card.key })} groups={moveGroups} />
           </span>
         )}

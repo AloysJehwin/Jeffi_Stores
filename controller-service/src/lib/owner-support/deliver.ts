@@ -5,7 +5,7 @@ import { mailFor } from '@/lib/email/recipient'
 import { ownerHelpAddress } from './address'
 import type { SupportChannel } from './types'
 
-// One team reply out over the conversation's channel, through the shared messaging helpers (messaging-service when
+// One team reply out over the channel it was written for, through the shared messaging helpers (messaging-service when
 // MESSAGING_INLINE=false), from the flagship's ecom number for WhatsApp. They apply the Site Controls switches and the
 // wallet gate and return nothing when they refuse, which shows here as a failed send.
 
@@ -16,6 +16,8 @@ export interface DeliveryTarget {
   contactEmail: string | null
   ownerEmail: string | null
   subject: string | null
+  /** A mail that starts a conversation: the subject as written, no "Re:". */
+  fresh?: boolean
   replyToken: string
   waWindowExpiresAt: string | null
   lastEmailMessageId: string | null
@@ -58,7 +60,7 @@ async function viaEmail(c: DeliveryTarget, body: string, authorName: string): Pr
   const replyTo = ownerHelpAddress(c.replyToken)
   // The team's words go out as written; only the frame around them is translated.
   const m = await mailFor('email.owner.support', { kind: 'owner', email: c.ownerEmail || to })
-  const subject = c.subject ? (/^re:/i.test(c.subject) ? c.subject : `Re: ${c.subject}`) : m.t('subject')
+  const subject = c.subject ? (c.fresh || /^re:/i.test(c.subject) ? c.subject : `Re: ${c.subject}`) : m.t('subject')
   const html = mailShell({
     brand: 'Jeffi Stores',
     ...m.frame,

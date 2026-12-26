@@ -4,6 +4,11 @@ import { asAdmin, asMember } from '../_support'
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => '/admin/campaigns/abandoned_cart/view' }))
+let region: any
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 vi.mock('@/hooks/useStoreFlags', () => ({ useMessagingChannels: () => ({ sms: true, whatsapp: false, push: false, email: true }) }))
 vi.mock('@/components/admin/change-log', () => ({ ChangeLog: () => <div>changelog</div> }))
 vi.mock('@/components/admin/kit/draft-lock', () => ({ ViewDraftLink: ({ held }: any) => <a href={held.href}>View draft of {held.ownerName}</a> }))
@@ -25,6 +30,7 @@ vi.mock('@admin/app/(admin)/admin/campaigns/[kind]/_components/CampaignOpsPanels
 }))
 
 import CampaignViewClient from '@admin/app/(admin)/admin/campaigns/[kind]/view/CampaignViewClient'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const campaign = {
   name: 'Abandoned cart',
@@ -46,6 +52,7 @@ const ok = (body: unknown) => ({ ok: true, json: async () => body })
 
 describe('CampaignViewClient', () => {
   beforeEach(() => {
+    region = undefined
     fetchMock.mockReset()
     fetchMock.mockResolvedValue(ok({ campaign, recentSends: [{ id: 1 }, { id: 2 }], total: 9, whatsappLogs: [] }))
     vi.stubGlobal('fetch', fetchMock)
@@ -118,5 +125,18 @@ describe('CampaignViewClient', () => {
     )
     render(asAdmin(<CampaignViewClient kind="abandoned_cart" />))
     expect(await screen.findByText('Library SMS for Sample')).toBeInTheDocument()
+  })
+
+  it('leaves the rupee sign out of the points mail abroad', async () => {
+    fetchMock.mockResolvedValue(ok({ campaign: { ...campaign, body_template: '<p>worth up to ₹{pointsWorth} off</p>' } }))
+    const mail = async () => {
+      const { unmount } = render(asAdmin(<CampaignViewClient kind="loyalty_points_reminder" />))
+      const doc = (await screen.findByTitle('Email preview')).getAttribute('srcdoc')
+      unmount()
+      return doc
+    }
+    expect(await mail()).toContain('worth up to ₹{pointsWorth} off')
+    region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    expect(await mail()).toContain('worth up to {pointsWorth} off')
   })
 })

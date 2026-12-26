@@ -7,6 +7,7 @@ import { aboutText, cleanAnswers, inferredText, readRefs } from './brief'
 import { factsText, shownFacts } from './facts'
 import type { StudioAnswers, StudioBrief } from './types'
 import { uiStyle } from './ui-styles'
+import { aBusiness, placeOf } from './place'
 
 // The studio for a Showcase (lib/showcase): a business's one-page site. Same steps as a store's (brief, plan,
 // directions, build), worded for a business and its clients; the plan is plan.ts planShowcase and the section rules
@@ -24,9 +25,10 @@ export function studioPageOf(key: string): PageKey | null {
 /** The brief for a Showcase: the Details step's business (name, what they do, about) plus the studio's answers. */
 export async function showcaseBrief(input: StudioAnswers | Record<string, unknown>): Promise<StudioBrief> {
   const a = cleanAnswers(input)
+  const where = placeOf(a)
   const references = await readRefs(a.references ?? [])
   const out = await askJson(
-    `You write the creative brief for the one-page website of an Indian business or professional (a photographer, a clinic, a tutor, a salon, an architect, a caterer…). It shows their work, proof and reviews and gets them enquiries; it sells nothing online. Read the owner's answers and return JSON:
+    `You write the creative brief for the one-page website of ${where.isIndia ? 'an Indian business or professional' : `a business or professional in ${where.country}`} (a photographer, a clinic, a tutor, a salon, an architect, a caterer…). It shows their work, proof and reviews and gets them enquiries; it sells nothing online. Read the owner's answers and return JSON:
 {"storeName": the business's name (keep theirs), "summary": one sentence on the business, "category": what they do in a few words, "vocabulary": [8-12 specific words their clients use, e.g. "candid, pre-wedding, haldi" rather than "quality services"], "audience": who their clients are and why they come, "priceTier": "value"|"mid"|"premium"|"luxury", "voice": the copy voice in a few words, "mood": the visual mood in a few words, "artDirection": one sentence on the look of every picture (light, setting, colours), "stockQueries": [3 stock-photo searches of 2-4 plain words, in order: the kind of place this business works in, a close detail of its craft (tools, materials), the setting where its clients enjoy the result; places and objects only, never people or brand names, e.g. "bakery counter", "flour dough", "cafe table"]}.
 Be specific to this business; never generic.`,
     `Business name: ${a.storeName || '(not given)'}
@@ -56,6 +58,7 @@ ${uiStyle(a.uiStyle) ? `Design style they picked: ${uiStyle(a.uiStyle)!.rules}\n
     ...(a.about && a.aboutFrom === 'drafted' ? { aboutFrom: 'drafted' as const } : {}),
     contact: a.contact,
     socials: a.socials,
+    ...(a.country ? { country: a.country } : {}),
     seed: newSeed(),
     ...(shownFacts(a.facts) ? { facts: shownFacts(a.facts) } : {}),
     ...(a.language ? { language: a.language } : {}),
@@ -73,9 +76,9 @@ const QUESTIONS: Record<string, string> = {
 
 /** "Help me answer" for a Showcase's brief. */
 export async function suggestShowcaseAnswer(question: string, so: StudioAnswers | Record<string, unknown>): Promise<string> {
-  const { contact: _contact, socials: _socials, ...a } = cleanAnswers(so)
+  const { contact: _contact, socials: _socials, country, ...a } = cleanAnswers(so)
   const out = await askJson<{ answer?: unknown }>(
-    `You help an Indian business owner describe their business for its one-page website. Suggest a short answer (1-2 sentences, their voice, no emoji) to the question about ${QUESTIONS[question] ?? question}. Return JSON {"answer": "..."}.`,
+    `You help ${country ? `a business owner in ${placeOf({ country }).country}` : 'an Indian business owner'} describe their business for its one-page website. Suggest a short answer (1-2 sentences, their voice, no emoji) to the question about ${QUESTIONS[question] ?? question}. Return JSON {"answer": "..."}.`,
     `What they have said so far: ${JSON.stringify(a)}`,
     { maxTokens: 300, temperature: 0.9, modelHint: 'copy' }
   )
@@ -90,10 +93,10 @@ export async function suggestShowcaseAnswer(question: string, so: StudioAnswers 
 export async function showcaseStarter(b: StudioBrief, business: ShowcaseBusiness): Promise<{ services: ShowcaseService[]; faqs: ShowcaseFaq[] }> {
   if (studioBudgetLeft() <= 0) return { services: [], faqs: [] }
   const out = await askJson(
-    `You suggest starter content for the one-page website of an Indian business whose owner has given little detail; the owner checks and edits it before it matters. Return JSON {"services": [3-6 {"title": 2-5 plain words, "description": one short sentence on what it is}], "faqs": [2-4 {"q": a question their clients often ask, "a": a short answer}]}.
+    `You suggest starter content for the one-page website of ${aBusiness(placeOf(b))} whose owner has given little detail; the owner checks and edits it before it matters. Return JSON {"services": [3-6 {"title": 2-5 plain words, "description": one short sentence on what it is}], "faqs": [2-4 {"q": a question their clients often ask, "a": a short answer}]}.
 Services are what a business of this kind usually offers (for a café, menu highlights such as coffee or fresh bakes; for a photographer, the kinds of shoots), named plainly.
 Never state a fact you were not given: no price, number, duration, year, opening hours, days, address, area, brand, ingredient origin, award, certification, guarantee, delivery, offer or claim of being the best. When an answer depends on such a fact (prices, timings, availability, bookings, delivery), say how to ask instead: ${reachText(business)}.
-No quotes, reviews or client names. Indian English, no emoji.`,
+No quotes, reviews or client names. ${placeOf(b).english}, no emoji.`,
     `Business: ${b.storeName}. ${b.summary}
 What they do: ${b.category}. Clients: ${b.audience || 'not given'}. Words their clients use: ${b.vocabulary.join(', ') || 'none given'}. Voice: ${b.voice}.${b.about ? `\n${b.aboutFrom === 'drafted' ? 'About them, drafted (not their words)' : 'In their words'}: ${b.about.slice(0, 600)}` : ''}`,
     { maxTokens: 1500, temperature: 0.5, modelHint: 'copy' }
@@ -123,7 +126,7 @@ export async function showcasePictures(b: StudioBrief, max: number): Promise<{ p
         ai: error
           ? null
           : {
-              prompt: `A mood photograph for the website of a ${b.category || 'local business'} in India: ${scene}. ${b.mood ? `Mood: ${b.mood}. ` : ''}${b.artDirection}. No people's faces, no text, no logos, no brand names, no watermarks.`,
+              prompt: `A mood photograph for the website of a ${b.category || 'local business'} in ${placeOf(b).country}: ${scene}. ${b.mood ? `Mood: ${b.mood}. ` : ''}${b.artDirection}. No people's faces, no text, no logos, no brand names, no watermarks.`,
               negativePrompt: 'text, letters, watermark, logo, brand, faces, people, distorted hands',
               width: 1024,
               height: 1024,

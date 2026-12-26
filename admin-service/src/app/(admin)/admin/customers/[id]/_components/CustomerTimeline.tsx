@@ -29,14 +29,15 @@ import {
   ShoppingBag,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { categoryFor, type ActivityCategory } from '@/lib/shared/activity-shared'
 import { Pager, usePagedRows, type PagerControl } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { ListBusy } from '@/components/admin/kit/list-busy'
 import { ap } from '@/lib/shared/admin-path'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import type { Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface ActivityEvent {
   id: string
@@ -101,7 +102,7 @@ const FILTERS: { key: FilterKey; ringColor: string }[] = [
   { key: 'marketing', ringColor: 'ring-emerald-500' },
 ]
 
-function relTime(iso: string, t: T, locale: string) {
+function relTime(iso: string, t: T, sf: Formatters) {
   const then = new Date(iso).getTime()
   const now = Date.now()
   const sec = Math.round((now - then) / 1000)
@@ -109,10 +110,10 @@ function relTime(iso: string, t: T, locale: string) {
   if (sec < 3600) return t('customers.rel.minutesAgo', { n: Math.round(sec / 60) })
   if (sec < 86400) return t('customers.rel.hoursAgo', { n: Math.round(sec / 3600) })
   if (sec < 86400 * 30) return t('customers.rel.daysAgo', { n: Math.round(sec / 86400) })
-  return formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric' })
+  return sf.date(iso, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-function dateGroup(iso: string, t: T, locale: string) {
+function dateGroup(iso: string, t: T, sf: Formatters) {
   const d = new Date(iso)
   d.setHours(0, 0, 0, 0)
   const today = new Date()
@@ -120,13 +121,13 @@ function dateGroup(iso: string, t: T, locale: string) {
   const diff = Math.round((today.getTime() - d.getTime()) / 86400000)
   if (diff === 0) return t('customers.rel.today')
   if (diff === 1) return t('customers.rel.yesterday')
-  if (diff < 7) return formatDate(iso, locale, { weekday: 'long' })
-  return formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric' })
+  if (diff < 7) return sf.date(iso, { weekday: 'long' })
+  return sf.date(iso, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 export default function CustomerTimeline({ customerId }: { customerId: string }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const [events, setEvents] = useState<ActivityEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [hasMore, setHasMore] = useState(true)
@@ -234,7 +235,7 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
   }
 
   const grouped = paged.shown.reduce<Record<string, ActivityEvent[]>>((acc, e) => {
-    const g = dateGroup(e.created_at, t, locale)
+    const g = dateGroup(e.created_at, t, sf)
     if (!acc[g]) acc[g] = []
     acc[g].push(e)
     return acc
@@ -257,14 +258,14 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
                 key={f.key}
                 type="button"
                 onClick={() => setFilter(f.key)}
-                className={`text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors ${
+                className={`text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors max-md:relative max-md:hit-44 ${
                   active
                     ? 'bg-accent-500 text-white border-accent-500'
                     : 'bg-surface border-border-default text-foreground-muted hover:bg-surface-secondary'
                 }`}
               >
                 {t(`customers.timeline.filter.${f.key}`)}
-                <span className={`ml-1.5 text-[10px] ${active ? 'opacity-80' : 'opacity-60'}`}>{n}</span>
+                <span className={`ms-1.5 text-[10px] ${active ? 'opacity-80' : 'opacity-60'}`}>{n}</span>
               </button>
             )
           })}
@@ -290,14 +291,14 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
       ) : (
         <>
         <ListBusy busy={loadingMore} nav={false}>
-        <div className="space-y-5 max-h-[600px] overflow-y-auto pr-1">
+        <div className="space-y-5 max-md:space-y-4 max-h-[600px] overflow-y-auto pe-1">
           {Object.entries(grouped).map(([group, items]) => (
             <div key={group}>
               <p className="text-[10px] font-semibold text-foreground-muted uppercase tracking-widest mb-2 sticky top-0 z-20 bg-surface-elevated py-1">
                 {group}
               </p>
               <div className="relative space-y-3">
-                <div className="absolute left-[15px] top-1 bottom-1 w-px bg-border-default" aria-hidden />
+                <div className="absolute start-[15px] top-1 bottom-1 w-px bg-border-default" aria-hidden />
                 {items.map(e => {
                   const meta = KIND_META[e.kind] || { Icon: Circle, color: 'bg-foreground-muted', label: e.kind }
                   const Icon = meta.Icon
@@ -312,7 +313,7 @@ export default function CustomerTimeline({ customerId }: { customerId: string })
                       <div className="flex-1 min-w-0 pt-0.5">
                         <p className="text-sm text-foreground break-words">{e.summary}</p>
                         <p className="text-[10px] text-foreground-muted mt-0.5 [overflow-wrap:anywhere]">
-                          {actorLabel(e)} · {relTime(e.created_at, t, locale)}
+                          {actorLabel(e)} · {relTime(e.created_at, t, sf)}
                         </p>
                       </div>
                     </>

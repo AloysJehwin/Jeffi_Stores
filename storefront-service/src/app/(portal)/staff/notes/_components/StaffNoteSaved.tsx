@@ -14,7 +14,7 @@ export default function StaffNoteSaved({ d, wide = false }: { d: StaffNoteDraft;
         {d.shared ? t('savedProfileShared', { name }) : t('savedProfile', { name })}
       </p>
       {d.done && d.done.warnings.length > 0 && (
-        <ul className="mt-3 text-xs text-amber-700 dark:text-amber-300 list-disc pl-4 space-y-1">
+        <ul className="mt-3 text-xs text-amber-700 dark:text-amber-300 list-disc ps-4 space-y-1">
           {d.done.warnings.map((w, i) => (
             <li key={i}>{w}</li>
           ))}
@@ -24,14 +24,14 @@ export default function StaffNoteSaved({ d, wide = false }: { d: StaffNoteDraft;
         <button
           type="button"
           onClick={() => d.reset(true)}
-          className="w-full py-3 rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-semibold"
+          className="w-full py-3 max-md:min-h-control rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-semibold"
         >
           {t('addAnother', { name })}
         </button>
         <button
           type="button"
           onClick={() => d.reset(false)}
-          className="w-full py-3 rounded-xl border border-border-secondary font-semibold"
+          className="w-full py-3 max-md:min-h-control rounded-xl border border-border-secondary font-semibold"
         >
           {t('newCustomer')}
         </button>

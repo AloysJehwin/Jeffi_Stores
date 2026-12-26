@@ -7,15 +7,17 @@ import { intlTag } from '@jeffi/i18n'
 import { ExternalLink } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useToast } from '@/contexts/ToastContext'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { Badge, ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../onboard/ui'
 import DomainSearch from '../_domains/DomainSearch'
 import ContactFields from '../_domains/ContactFields'
-import { contactProblem, EMPTY_CONTACT, fmtDate, inr, type DomainContact, type OwnerOrderView, type SearchResult } from '../_domains/types'
+import { contactText, EMPTY_CONTACT, fmtDate, inr, type DomainContact, type OwnerOrderView, type SearchResult } from '../_domains/types'
 import { SkeletonRows } from './_components/Skeleton'
 import { Reveal } from '../_ui/motion'
 import FadeSwap from './domains/FadeSwap'
 import StatusRail from './domains/StatusRail'
 import { DANGER, ERROR_TEXT } from './domains/tones'
+import Ltr from '@/components/ui/Ltr'
 
 interface State {
   enabled: boolean
@@ -24,6 +26,8 @@ interface State {
   renewLeadDays: number
   renewCutoffDays: number
   contact: Partial<DomainContact>
+  /** The store's country, when it is outside India. */
+  country?: string
 }
 
 // Values are keys under controller.ecom.domains.
@@ -69,6 +73,7 @@ const STATUS_TONE: Record<string, 'sage' | 'peach' | 'red' | 'muted'> = {
 export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenantId: string; tenantSlug: string; siteId?: string }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const zone = useStoreZone()
   const mono = (chunks: React.ReactNode) => <span className="font-mono text-foreground">{chunks}</span>
   const { showToast } = useToast()
   const [s, setS] = useState<State | null>(null)
@@ -130,8 +135,8 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
 
   async function buy() {
     if (!picked) return
-    const problem = contactProblem(contact)
-    if (problem) return showToast(t(problem), 'error')
+    const problem = contactText(contact, t, s?.country)
+    if (problem) return showToast(problem, 'error')
     setBusy('buy')
     try {
       const res = await fetch('/api/ecom/domains/orders', {
@@ -165,7 +170,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
   }
 
   return (
-    <section className="rounded-2xl border border-border-default bg-surface-elevated p-6">
+    <section data-card="" className="rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4">
       <h2 className="mb-1 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('domains.buy.title')}</h2>
       {siteId ? (
         <p className="mb-4 text-sm text-foreground-secondary">
@@ -190,15 +195,15 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
             const shortRenewal = r?.status === 'due' && r.last_error === 'wallet balance too low'
             return (
               <Reveal as="li" key={o.id} delay={i * 0.07} y={12}>
-                <div className="ecom-lift rounded-2xl border border-border-default bg-surface p-4 text-sm">
+                <div data-list-card="" className="ecom-lift rounded-2xl border border-border-default bg-surface p-4 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="min-w-0 break-all font-mono text-base text-foreground">{o.domain}</span>
+                    <span className="min-w-0 break-all font-mono text-base text-foreground"><Ltr>{o.domain}</Ltr></span>
                     <FadeSwap id={o.status}>
                       <Badge tone={st.tone}>{st.label}</Badge>
                     </FadeSwap>
                     {o.status === 'active' && o.expires_at && (
-                      <span className="ml-auto text-xs text-foreground-muted">
-                        {t(o.auto_renew ? 'domains.renews' : 'domains.expires', { date: fmtDate(o.expires_at, locale) })}
+                      <span className="ms-auto text-xs text-foreground-muted">
+                        {t(o.auto_renew ? 'domains.renews' : 'domains.expires', { date: fmtDate(o.expires_at, locale, zone) })}
                         {o.auto_renew && o.renewalPriceInr ? ` · ${t('domains.perYear', { price: inr(o.renewalPriceInr) })}` : ''}
                       </span>
                     )}
@@ -234,8 +239,8 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                         {o.hosts.map(h => (
                           <li key={h.host} className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
                             <span className="shrink-0 break-words text-xs text-foreground-muted sm:w-28">{hostLabel(o, h.host)}</span>
-                            <a href={`https://${h.host}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 font-mono text-xs text-foreground underline-offset-2 hover:underline">
-                              <span className="min-w-0 break-all">{h.host}</span> <ExternalLink className="h-3 w-3 shrink-0" />
+                            <a href={`https://${h.host}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 max-md:relative max-md:hit-44 font-mono text-xs text-foreground underline-offset-2 hover:underline">
+                              <span className="min-w-0 break-all"><Ltr>{h.host}</Ltr></span> <ExternalLink className="h-3 w-3 shrink-0" />
                             </a>
                             {!h.live && <span className="text-[10px] text-foreground-muted">{t('domains.issuingHttps')}</span>}
                           </li>
@@ -250,7 +255,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                       {shortRenewal && (
                         <div className={`${noteCls} org-peach flex flex-wrap items-center gap-3`}>
                           <span className="min-w-0 grow basis-48">
-                            {t('domains.renewalShort', { price: inr(r!.price_inr ?? 0), balance: inr(s.walletInr), days: String(s.renewCutoffDays), date: fmtDate(o.expires_at!, locale) })}
+                            {t('domains.renewalShort', { price: inr(r!.price_inr ?? 0), balance: inr(s.walletInr), days: String(s.renewCutoffDays), date: fmtDate(o.expires_at!, locale, zone) })}
                           </span>
                           <Link href={walletHref} className={secondaryBtn}>
                             {t('domains.topUp')}
@@ -261,7 +266,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                         </div>
                       )}
                       {r?.status === 'renewing' && <p className="text-xs text-foreground-secondary">{t('domains.renewing')}</p>}
-                      {r?.status === 'lapsed' && <div className={`${noteCls} ${DANGER} break-words`}>{t('domains.notRenewed', { domain: o.domain, date: fmtDate(o.expires_at!, locale) })}</div>}
+                      {r?.status === 'lapsed' && <div className={`${noteCls} ${DANGER} break-words`}>{t('domains.notRenewed', { domain: o.domain, date: fmtDate(o.expires_at!, locale, zone) })}</div>}
                       <label className="flex items-start gap-2 text-sm text-foreground-secondary">
                         <input type="checkbox" className="mt-1 shrink-0" checked={o.auto_renew} disabled={!!busy || r?.status === 'lapsed'} onChange={e => act(o, { action: 'auto_renew', on: e.target.checked }, e.target.checked ? t('domains.autoRenewOn') : t('domains.autoRenewOff'))} />
                         {o.renewalPriceInr
@@ -285,10 +290,10 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                     </button>
                   )}
                   {openLog === o.id && (
-                    <ol className="mt-2 space-y-1 border-l border-border-default pl-3 text-xs text-foreground-secondary">
+                    <ol className="mt-2 space-y-1 border-s border-border-default ps-3 text-xs text-foreground-secondary">
                       {[...o.events].reverse().map((e, i) => (
                         <li key={i} className={`break-words ${e.level === 'error' ? ERROR_TEXT : ''}`}>
-                          <span className="text-foreground-muted">{new Date(e.at).toLocaleString(intlTag(locale), { dateStyle: 'medium', timeStyle: 'short' })}</span> · {e.message}
+                          <span className="text-foreground-muted">{new Date(e.at).toLocaleString(intlTag(locale), { dateStyle: 'medium', timeStyle: 'short', timeZone: zone })}</span> · {e.message}
                         </li>
                       ))}
                     </ol>
@@ -301,19 +306,19 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
       )}
 
       {s?.enabled && (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <div className={STAGGER_RESULTS}>
-            <DomainSearch key={searchKey} onPick={setPicked} picked={picked?.domain} pickLabel={t('domains.pickBuy')} />
+            <DomainSearch key={searchKey} abroad={!!s.country} onPick={setPicked} picked={picked?.domain} pickLabel={t('domains.pickBuy')} />
           </div>
           {picked && (
             <motion.div
               initial={reduce ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: [0.2, 0.7, 0.2, 1] }}
-              className="space-y-5 rounded-2xl border border-[color:var(--org-gold)] bg-surface p-4 sm:p-5"
+              className="space-y-5 max-md:space-y-4 rounded-2xl border border-[color:var(--org-gold)] bg-surface p-4 sm:p-5"
             >
               <div>
-                <div className="font-mono text-lg text-foreground break-all">{picked.domain}</div>
+                <div className="font-mono text-lg text-foreground break-all"><Ltr>{picked.domain}</Ltr></div>
                 <ul className="mt-2 space-y-1 break-words text-sm text-foreground-secondary">
                   <li>
                     {t.rich('domains.priceFirstYear', { price: inr(picked.priceInr), balance: inr(s.walletInr), b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
@@ -326,7 +331,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
               </div>
               <div>
                 <h3 className="mb-3 text-sm font-semibold text-foreground">{t('domains.registrant')}</h3>
-                <ContactFields value={contact} onChange={setContact} />
+                <ContactFields value={contact} onChange={setContact} abroad={!!s.country} />
                 <p className="mt-2 text-xs text-foreground-muted">{t('domains.registryEmail')}</p>
               </div>
               <div className="flex flex-wrap items-center gap-3">

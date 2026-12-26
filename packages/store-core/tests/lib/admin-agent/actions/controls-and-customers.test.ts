@@ -10,6 +10,7 @@ vi.mock('@/lib/catalog/search', () => ({ buildProductSearchClause: () => ({ clau
 
 import { bulkUpdateProducts } from '@/lib/admin-agent/actions/controls'
 import { bulkCustomerAction } from '@/lib/admin-agent/actions/customers'
+import { markOrderShipped, refundOrder } from '@/lib/admin-agent/actions/orders'
 import { TOOL_SCOPES } from '@/lib/admin-agent/permissions'
 
 const act = (kind: string, payload: unknown) => ({ id: 'a1', admin_id: 'ad1', conversation_id: 'c1', kind, payload }) as any
@@ -61,5 +62,24 @@ describe('bulkCustomerAction', () => {
 
   it('needs customers:write, for the tool and for the approved action', () => {
     expect(TOOL_SCOPES.propose_bulk_customer_action).toBe('customers:write')
+  })
+})
+
+describe('order actions of a store outside India', () => {
+  beforeEach(() => void shared.callInternalApi.mockResolvedValue({ ok: true, status: 200, data: {} }))
+
+  it("saves the store's own carrier as the order page does, then the status", async () => {
+    const trackingUrl = 'https://carrier.test/0034'
+    const r = await markOrderShipped(act('mark_order_shipped', { orderId: 'o1', awbNumber: '0034', carrier: 'DHL Paket', trackingUrl }), 'c')
+    expect(shared.callInternalApi.mock.calls.map(call => call.slice(1))).toEqual([
+      ['PUT', '/api/admin/orders/o1/manual-tracking', { carrier: 'DHL Paket', trackingNumber: '0034', trackingUrl }],
+      ['PATCH', '/api/orders/o1', { status: 'shipped' }],
+    ])
+    expect(r.result).toMatchObject({ status: 'shipped', carrier: 'DHL Paket', tracking_number: '0034' })
+  })
+
+  it("asks for a refund through the store's own gateway, not to record one", async () => {
+    await refundOrder(act('refund_order', { orderId: 'o1', method: 'stripe', amount: 5, reason: 'Broken' }), 'c')
+    expect(shared.callInternalApi).toHaveBeenCalledWith('c', 'POST', '/api/orders/o1/refund', { reason: 'Broken' })
   })
 })

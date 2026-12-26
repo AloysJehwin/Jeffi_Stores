@@ -8,11 +8,14 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), 
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
+const confirm = vi.fn<(o: any) => Promise<boolean>>()
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
 vi.mock('@/components/admin/RowActions', () => ({
   default: ({ actions }: any) => <div>{actions.map((a: any) => <button key={a.key} onClick={() => a.onSelect()}>{a.label}</button>)}</div>,
 }))
 vi.mock('@/components/visitor/CategoryIcon', () => ({ default: () => <i /> }))
-vi.mock('@/components/ui/HoverCard', () => ({ default: ({ trigger }: any) => <div>{trigger}</div> }))
+const hover = vi.hoisted(() => ({ open: false }))
+vi.mock('@/components/ui/HoverCard', () => ({ default: ({ trigger, children }: any) => <div>{trigger}{hover.open && children}</div> }))
 vi.mock('@/components/ui/Toggle', () => ({
   default: ({ id, checked, onChange, label }: any) => <input type="checkbox" aria-label={label} id={id} checked={checked} onChange={e => onChange(e.target.checked)} />,
 }))
@@ -56,6 +59,7 @@ describe('CategoriesClient', () => {
     dragEnd = null
     refresh.mockReset()
     showToast.mockReset()
+    confirm.mockReset().mockResolvedValue(true)
     fetchMock.mockReset()
     fetchMock.mockImplementation(async () => json(true, {}))
     vi.stubGlobal('fetch', fetchMock)
@@ -103,10 +107,17 @@ describe('CategoriesClient', () => {
   it('opens the view dialog with counts and the return policy when a row is clicked', async () => {
     draw()
     fireEvent.click(screen.getByText('power-tools'))
-    expect(await screen.findByText('View on Store')).toHaveAttribute('href', '/categories/power-tools')
+    expect(await screen.findByText('View on Store')).toHaveAttribute('href', 'https://jeffistores.in/categories/power-tools')
     expect(screen.getByRole('link', { name: 'View Category' })).toHaveAttribute('href', expect.stringContaining('/admin/categories/c1'))
     expect(screen.getByText('Products')).toBeInTheDocument()
     expect(screen.getAllByText('7 days').length).toBe(2)
+  })
+
+  it("the hover card's link opens the shop, not the admin's address", () => {
+    hover.open = true
+    draw()
+    hover.open = false
+    expect(screen.getAllByRole('link', { name: 'View on store' })[0]).toHaveAttribute('href', 'https://jeffistores.in/categories/power-tools')
   })
 
   it('toggles the status optimistically and PATCHes the new value', async () => {
@@ -124,6 +135,32 @@ describe('CategoriesClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Inactive' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Failed to update status', 'error'))
     expect(screen.getByRole('button', { name: 'Inactive' })).toBeInTheDocument()
+  })
+
+  it('asks before a category goes off, naming the products that go with it, and shows its sub-categories’ new state', async () => {
+    draw({ onSale: { c1: 8, s1: 3 } })
+    confirm.mockResolvedValueOnce(false)
+    const chips = () => screen.getAllByRole('button', { name: 'Active' })
+    fireEvent.click(chips()[0])
+    await waitFor(() => expect(confirm).toHaveBeenCalledWith({
+      title: 'Take Power Tools off sale?', message: '8 products go off sale with it.', confirmLabel: 'Take off sale',
+    }))
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(chips().length).toBe(3)
+
+    fireEvent.click(chips()[0])
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+    expect(chips().length).toBe(2)
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ is_active: false })
+  })
+
+  it('asks nothing when no product is on sale in it, nor when it is switched on', async () => {
+    draw({ onSale: { c1: 8 } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Active' })[2])
+    await waitFor(() => expect(fetchMock.mock.calls.map(c => c[0])).toEqual(['/api/admin/categories/s2']))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Inactive' })[0])
+    await waitFor(() => expect(fetchMock.mock.calls.length).toBe(2))
+    expect(confirm).not.toHaveBeenCalled()
   })
 
   it('shows read-only status badges and no write controls without write access', () => {

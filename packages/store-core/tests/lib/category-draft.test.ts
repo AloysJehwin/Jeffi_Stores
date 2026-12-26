@@ -43,10 +43,12 @@ describe('applyCategoryContent', () => {
   })
 
   it('cascades an is_active change to products and subcategories', async () => {
-    const db = fakeDb(sql => (sql.startsWith('SELECT id FROM categories') ? [{ id: 'sub-1' }] : []))
+    const db = fakeDb()
     await applyCategoryContent(db, 'cat-1', { name: 'Cat', is_active: false }, true)
-    const products = db.query.mock.calls.filter(([sql]: [string]) => sql.includes('UPDATE products'))
-    expect(products).toHaveLength(2)
+    // One statement each: the products' covers those of the subcategories.
+    const switched = db.query.mock.calls.filter(([sql]: [string]) => sql.includes('off_with = '))
+    expect(switched.map(([sql]: [string]) => sql.split(' ')[1])).toEqual(['categories', 'products'])
+    expect(switched[1][0]).toContain('parent_category_id = $1')
   })
 
   it('skips the cascade when is_active is unchanged or absent', async () => {

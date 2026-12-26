@@ -237,7 +237,7 @@ function Row({
         ) : (
           <GripVertical className="w-3.5 h-3.5 shrink-0 text-foreground-muted opacity-40" />
         )}
-        <button type="button" className="flex-1 min-w-0 text-left truncate" title={label} onClick={() => actions.select(block.id)}>
+        <button type="button" className="flex-1 min-w-0 text-start truncate" title={label} onClick={() => actions.select(block.id)}>
           {label}
         </button>
         {hidden && <EyeOff className="w-3.5 h-3.5 shrink-0 text-foreground-muted" aria-label={t('siteBuilder.row.hidden')} />}
@@ -285,7 +285,7 @@ function Slot({ hostId, ids, doc, ...rest }: { hostId: string; ids: string[]; do
   const { setNodeRef } = useDroppable({ id: LIST + SLOT + hostId, disabled: rest.disabled })
   const shown = ids.filter(id => id === NEW_ID || doc.blocks[id])
   return (
-    <div ref={setNodeRef} className="ml-3 mt-1 space-y-1 border-l-2 border-dashed border-border-secondary pb-1 pl-2">
+    <div ref={setNodeRef} className="ms-3 mt-1 space-y-1 border-s-2 border-dashed border-border-secondary pb-1 ps-2">
       <p className="text-[11px] uppercase tracking-wide text-foreground-muted">{t('siteBuilder.row.betweenTitle')}</p>
       <SortableContext id={SLOT + hostId} items={shown.filter(id => id !== NEW_ID)} strategy={sorting}>
         <ul className="space-y-1">

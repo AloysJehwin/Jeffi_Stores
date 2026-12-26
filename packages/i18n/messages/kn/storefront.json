@@ -38,13 +38,14 @@
       "heading": "ವಿಂಗಡಣೆಯ ವಿಧಾನ",
       "label": "ವಿಂಗಡಣೆ:",
       "featured": "ವಿಶೇಷ ಆಯ್ಕೆ",
+      "bestSellers": "ಹೆಚ್ಚು ಮಾರಾಟವಾಗುವವು",
       "newest": "ಹೊಸದು ಮೊದಲು",
       "priceAsc": "ಬೆಲೆ: ಕಡಿಮೆಯಿಂದ ಹೆಚ್ಚು",
       "priceDesc": "ಬೆಲೆ: ಹೆಚ್ಚಿನಿಂದ ಕಡಿಮೆ",
       "nameAsc": "ಹೆಸರು: A ಇಂದ Z"
     },
-    "minRupee": "ಕನಿಷ್ಠ ₹",
-    "maxRupee": "ಗರಿಷ್ಠ ₹",
+    "minPrice": "ಕನಿಷ್ಠ {currency}",
+    "maxPrice": "ಗರಿಷ್ಠ {currency}",
     "inStockOnly": "ಸ್ಟಾಕ್‌ನಲ್ಲಿರುವವು ಮಾತ್ರ",
     "ratingAndAbove": "{stars} ಮತ್ತು ಮೇಲ್ಪಟ್ಟು",
     "expandCategory": "{name} ವಿಸ್ತರಿಸಿ",
@@ -68,6 +69,7 @@
     "groupByCategory": "ವರ್ಗದ ಪ್ರಕಾರ ಗುಂಪು",
     "gridView": "ಗ್ರಿಡ್ ವೀಕ್ಷಣೆ",
     "tableView": "ಕೋಷ್ಟಕ ವೀಕ್ಷಣೆ",
+    "viewAs": "ಉತ್ಪನ್ನಗಳನ್ನು ತೋರಿಸುವ ವಿಧಾನ",
     "otherGroup": "ಇತರೆ",
     "groupCount": "{count, plural, one {{count} ಉತ್ಪನ್ನ} other {{count} ಉತ್ಪನ್ನಗಳು}}",
     "pagination": {
@@ -163,6 +165,7 @@
       "off": "{percent}% ರಿಯಾಯಿತಿ",
       "total": "ಒಟ್ಟು ({quantity} <unit></unit>):",
       "youSave": "ನೀವು ₹{amount} ಉಳಿಸುತ್ತೀರಿ",
+      "youSaveAmount": "ನೀವು {amount} ಉಳಿಸುತ್ತೀರಿ",
       "inclTaxes": "ಎಲ್ಲಾ ತೆರಿಗೆಗಳು ಸೇರಿ",
       "inclTaxesRate": "ಎಲ್ಲಾ ತೆರಿಗೆಗಳು ಸೇರಿ ({rate}% GST)"
     },
@@ -194,6 +197,8 @@
         "label": "ಉಚಿತ ವಿತರಣೆ",
         "sub": "₹{amount} ಮೇಲ್ಪಟ್ಟ ಆರ್ಡರ್‌ಗಳಿಗೆ",
         "detail": "₹{amount} ಮೇಲ್ಪಟ್ಟ ಎಲ್ಲಾ ಆರ್ಡರ್‌ಗಳಿಗೆ ಉಚಿತ ವಿತರಣೆ. ಈ ಮಿತಿಗಿಂತ ಕಡಿಮೆ ಇದ್ದರೆ ಸಾಮಾನ್ಯ ಶಿಪ್ಪಿಂಗ್ ಶುಲ್ಕ ಅನ್ವಯಿಸುತ್ತದೆ.",
+        "subAbove": "{amount} ಮೇಲ್ಪಟ್ಟ ಆರ್ಡರ್‌ಗಳಿಗೆ",
+        "detailAbove": "{amount} ಮೇಲ್ಪಟ್ಟ ಎಲ್ಲಾ ಆರ್ಡರ್‌ಗಳಿಗೆ ಉಚಿತ ವಿತರಣೆ. ಈ ಮಿತಿಗಿಂತ ಕಡಿಮೆ ಇದ್ದರೆ ಸಾಮಾನ್ಯ ಶಿಪ್ಪಿಂಗ್ ಶುಲ್ಕ ಅನ್ವಯಿಸುತ್ತದೆ.",
         "time": "3–7 ಕೆಲಸದ ದಿನಗಳಲ್ಲಿ ವಿತರಣೆ",
         "sameDay": "ಮಧ್ಯಾಹ್ನ 2 ಗಂಟೆಯೊಳಗೆ ಮಾಡಿದ ಆರ್ಡರ್‌ಗಳನ್ನು ಅದೇ ದಿನ ರವಾನಿಸಲಾಗುತ್ತದೆ",
         "tracking": "ರವಾನೆಯ ನಂತರ {channels} ಮೂಲಕ ಟ್ರ್ಯಾಕಿಂಗ್ ಲಿಂಕ್ ಕಳುಹಿಸಲಾಗುತ್ತದೆ",
@@ -232,6 +237,11 @@
         "incorrect": "ತಪ್ಪಾದ ವಸ್ತು ಬಂದರೆ ಯಾವುದೇ ಶುಲ್ಕವಿಲ್ಲದೆ ಬದಲಾಯಿಸಲಾಗುವುದು",
         "warranty": "ತಯಾರಿಕಾ ದೋಷಗಳು ಬ್ರ್ಯಾಂಡ್ ವಾರಂಟಿಯಡಿ ಒಳಗೊಂಡಿವೆ",
         "contact": "ಸಹಾಯಕ್ಕಾಗಿ {email} ಮೂಲಕ ನಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿ"
+      },
+      "faulty": {
+        "label": "ಏನಾದರೂ ದೋಷವಿದ್ದರೆ",
+        "sub": "ದುರಸ್ತಿ ಅಥವಾ ಬದಲಿ",
+        "detail": "ಹಾನಿಯಾದ ಅಥವಾ ದೋಷವಿರುವ ವಸ್ತು ಬಂದಿದೆಯೇ? ಸ್ಟೋರ್ ಅದನ್ನು ದುರಸ್ತಿ ಮಾಡಿ ಕೊಡುತ್ತದೆ ಅಥವಾ ಬದಲಿಸಿ ಕೊಡುತ್ತದೆ. ದೋಷವಿರುವ ವಸ್ತುಗಳಿಗೆ ನಿಮ್ಮ ಕಾನೂನು ಹಕ್ಕುಗಳು ಅನ್ವಯಿಸುತ್ತವೆ."
       },
       "genuine": {
         "label": "100% ಅಸಲಿ",
@@ -305,6 +315,17 @@
     "quantity": {
       "label": "ಪ್ರಮಾಣ"
     },
+    "addons": {
+      "services": "ಸೇವೆಯನ್ನು ಸೇರಿಸಿ",
+      "warranty": "ಇದನ್ನು ರಕ್ಷಿಸಿ",
+      "warrantyFor": "· ವಾರಂಟಿ: {cover}",
+      "guaranteeFor": "· ಗ್ಯಾರಂಟಿ: {cover}",
+      "perUnit": "ಪ್ರತಿಯೊಂದಕ್ಕೂ",
+      "perOrderLine": "ಒಂದು ಬಾರಿ",
+      "addedTotal": "ಸೇರಿಸಿದ ಸೇವೆಗಳು ಮತ್ತು ರಕ್ಷಣೆ: {amount}",
+      "coverYears": "{count, plural, one {{count} ವರ್ಷ} other {{count} ವರ್ಷಗಳು}}",
+      "coverMonths": "{count, plural, one {{count} ತಿಂಗಳು} other {{count} ತಿಂಗಳುಗಳು}}"
+    },
     "notices": {
       "comingSoon": "ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿದೆ — {date} ರಿಂದ ಲಭ್ಯ",
       "discontinued": "ಈ ಉತ್ಪನ್ನವನ್ನು ಸ್ಥಗಿತಗೊಳಿಸಲಾಗಿದೆ"
@@ -346,6 +367,7 @@
       "itemsAdded": "{count, plural, one {{count} ವಸ್ತುವನ್ನು ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ!} other {{count} ವಸ್ತುಗಳನ್ನು ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ!}}",
       "partlyAdded": "{total} ವಸ್ತುಗಳಲ್ಲಿ {added} ಸೇರಿಸಲಾಗಿದೆ. {failure}",
       "itemFailure": "{name}: {reason}",
+      "itemAmount": "{name}: {amount}",
       "notAdded": "ಸೇರಿಸಲಾಗಲಿಲ್ಲ"
     },
     "features": {
@@ -475,6 +497,7 @@
       "preview": "ಇದು ಮುನ್ನೋಟ: ನಿಮ್ಮ ಸ್ಟೋರ್ ಲೈವ್ ಆದ ನಂತರ ಕಾರ್ಟ್ ಕೆಲಸ ಮಾಡುತ್ತದೆ.",
       "added": "ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ!",
       "addedCount": "{count, plural, one {{count} ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ!} other {{count} ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ!}}",
+      "addedAmount": "{amount} ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ!",
       "addFailed": "ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ",
       "chooseOptionsFor": "{name} - ಆಯ್ಕೆಗಳನ್ನು ಆರಿಸಿ",
       "buyName": "{name} ಖರೀದಿಸಿ",
@@ -568,6 +591,8 @@
       "check": "ಪರಿಶೀಲಿಸಿ",
       "size": "ಗಾತ್ರ",
       "colour": "ಬಣ್ಣ",
+      "addonService": "ಅಳವಡಿಕೆ",
+      "addonWarranty": "ವಿಸ್ತರಿತ ವಾರಂಟಿ",
       "policy": {
         "delivery": "ಡೆಲಿವರಿ",
         "returns": "ರಿಟರ್ನ್ಸ್",
@@ -699,6 +724,7 @@
     "clearFilter": "ಫಿಲ್ಟರ್ ತೆಗೆಯಿರಿ",
     "showing": "{stars, plural, one {{stars} ಸ್ಟಾರ್} other {{stars} ಸ್ಟಾರ್}} ಇರುವ {count, plural, one {{count} ವಿಮರ್ಶೆ} other {{count} ವಿಮರ್ಶೆಗಳು}} ತೋರಿಸಲಾಗುತ್ತಿದೆ",
     "verified": "ಪರಿಶೀಲಿತ",
+    "waiting": "ಸ್ಟೋರ್ ನೋಡುವವರೆಗೆ ಇದು ನಿಮಗೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ.",
     "readMore": "ಇನ್ನಷ್ಟು ಓದಿ",
     "translatedFrom": "{language} ಭಾಷೆಯಿಂದ ಅನುವಾದಿಸಲಾಗಿದೆ",
     "showOriginal": "ಮೂಲವನ್ನು ತೋರಿಸಿ",
@@ -1028,7 +1054,10 @@
       "teamAlt": "{storeName} ತಂಡ",
       "years": "ವ್ಯವಹಾರದಲ್ಲಿ ವರ್ಷಗಳು",
       "customers": "ಸಂತೃಪ್ತ ಗ್ರಾಹಕರು",
-      "story": "{storeName} ನಿಮಗಾಗಿ ಆಯ್ದ ಗುಣಮಟ್ಟದ ಉತ್ಪನ್ನಗಳನ್ನು ತರುತ್ತದೆ, ಭಾರತದಾದ್ಯಂತ ವಿತರಣೆ."
+      "story": "{storeName} ನಿಮಗಾಗಿ ಆಯ್ದ ಗುಣಮಟ್ಟದ ಉತ್ಪನ್ನಗಳನ್ನು ತರುತ್ತದೆ, ಭಾರತದಾದ್ಯಂತ ವಿತರಣೆ.",
+      "abroad": {
+        "story": "{storeName} ನಿಮಗಾಗಿ ಆಯ್ದ ಗುಣಮಟ್ಟದ ಉತ್ಪನ್ನಗಳನ್ನು ತರುತ್ತದೆ, ನಿಮ್ಮ ಮನೆ ಬಾಗಿಲಿಗೆ ವಿತರಣೆ."
+      }
     },
     "businessCta": {
       "eyebrow": "ವ್ಯವಹಾರಗಳಿಗಾಗಿ",
@@ -1036,10 +1065,12 @@
       "title": "ವ್ಯವಹಾರಕ್ಕಾಗಿ ಖರೀದಿಸುತ್ತಿದ್ದೀರಾ?",
       "subtitle": "ಸಗಟು ರಿಯಾಯಿತಿ, GSTIN ಇನ್‌ವಾಯ್ಸ್ ಮತ್ತು ಮೀಸಲಾದ ಖಾತೆ ವ್ಯವಸ್ಥಾಪಕರು. ಭಾರತದಾದ್ಯಂತ 500+ ವ್ಯವಹಾರಗಳ ವಿಶ್ವಾಸ.",
       "tenantSubtitle": "ವ್ಯಾಪಾರ ಬೆಲೆಗಳು, GST ಇನ್‌ವಾಯ್ಸ್‌ಗಳು ಮತ್ತು ಸಗಟು ಆರ್ಡರ್‌ಗಳಿಗೆ ಕೋಟ್‌ಗಳು.",
+      "tenantSubtitleAbroad": "ವ್ಯಾಪಾರ ಬೆಲೆಗಳು, ತೆರಿಗೆ ಇನ್‌ವಾಯ್ಸ್‌ಗಳು ಮತ್ತು ಸಗಟು ಆರ್ಡರ್‌ಗಳಿಗೆ ಕೋಟ್‌ಗಳು.",
       "cta": "ಈಗಲೇ ನೋಂದಾಯಿಸಿ",
       "tenantCta": "ಈಗಲೇ ನೋಂದಾಯಿಸಿ",
       "tieredPricing": "ಪ್ರಮಾಣಾಧಾರಿತ ಸಗಟು ಬೆಲೆ",
       "gstInvoices": "GST ನಿಯಮಾನುಸಾರ ಇನ್‌ವಾಯ್ಸ್‌ಗಳು",
+      "taxInvoices": "ತೆರಿಗೆ ಇನ್‌ವಾಯ್ಸ್‌ಗಳು",
       "rfq": "24 ಗಂಟೆಗಳಲ್ಲಿ RFQ ಪ್ರತಿಕ್ರಿಯೆ",
       "quotes": "ವಿನಂತಿಯ ಮೇರೆಗೆ ಕೋಟ್‌ಗಳು"
     },
@@ -1185,6 +1216,7 @@
         "viewQuotes": "ಕೋಟ್‌ಗಳನ್ನು ನೋಡಿ",
         "company": "ನಿಮ್ಮ ವ್ಯವಹಾರ",
         "gstin": "GSTIN {number}",
+        "taxId": "ತೆರಿಗೆ ಐಡಿ {number}",
         "contact": "ನಿಮ್ಮ ಮಾರಾಟ ಸಂಪರ್ಕ"
       }
     },
@@ -1398,12 +1430,14 @@
       "signupDivider": "ಅಥವಾ ಇಮೇಲ್ ಮೂಲಕ ಸೈನ್ ಅಪ್ ಮಾಡಿ",
       "identifierLabel": "ಇಮೇಲ್ ಅಥವಾ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
       "identifierPlaceholder": "your@email.com ಅಥವಾ 10 ಅಂಕಿಯ ಸಂಖ್ಯೆ",
+      "identifierPlaceholderIntl": "your@email.com ಅಥವಾ ಫೋನ್ ಸಂಖ್ಯೆ",
       "sendVia": "OTP ಕಳುಹಿಸುವ ವಿಧಾನ",
       "firstName": "ಮೊದಲ ಹೆಸರು *",
       "firstNameExample": "ರವಿ",
       "lastName": "ಕೊನೆಯ ಹೆಸರು",
       "lastNameExample": "ಕುಮಾರ್",
       "email": "ಇಮೇಲ್ ವಿಳಾಸ *",
+      "emailExample": "your@email.com",
       "mobile": "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ *",
       "dob": "ಹುಟ್ಟಿದ ದಿನಾಂಕ *",
       "dobPlaceholder": "ದಿನ/ತಿಂಗಳು/ವರ್ಷ",

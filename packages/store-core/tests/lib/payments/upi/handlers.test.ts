@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
+import { ownOrderSql } from '@jeffi/api-contracts'
 
 const queryOne = vi.fn<(...a: any[]) => any>(async () => null as any)
 const queryMany = vi.fn<(...a: any[]) => any>(async () => [] as any[])
@@ -16,6 +17,7 @@ vi.mock('@/lib/orders/order-draft', () => ({ verifyDraftToken: vi.fn(), hashCart
 vi.mock('@/lib/orders/order-commit', () => ({ loadActiveCart: vi.fn(async () => []), cartSubtotal: vi.fn(() => 100), cartItemsForHash: vi.fn(() => []), validateCouponForUser: vi.fn(async () => ({ ok: false })), cartLineAddons: vi.fn(async (items: any[]) => (items ?? []).map(() => [])), buyNowAddons: vi.fn(async () => []) }))
 vi.mock('@/lib/orders/cart-limit', () => ({ cartFullFor: vi.fn(async () => null), cartLimitError: vi.fn(async () => null) }))
 vi.mock('@/lib/orders/adjustment-decision', () => ({ loadOpenAdjustment: vi.fn(async () => null) }))
+vi.mock('@/lib/orders/order-owner', async importOriginal => ({ ...(await importOriginal<object>()), canAnswerForOrder: vi.fn(async () => true) }))
 vi.mock('@/lib/replies/context', () => ({ closeReplyContexts: vi.fn(async () => {}) }))
 vi.mock('@/lib/billing/topup', () => ({ topupAmounts: vi.fn((inr: number) => ({ total: inr * 1.18 })), topupNotes: vi.fn(() => ({ note: 1 })) }))
 vi.mock('@/lib/tenant-registry', () => ({ lookupTenantContextBySlug: vi.fn() }))
@@ -53,6 +55,7 @@ import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { verifyDraftToken } from '@/lib/orders/order-draft'
 import { loadActiveCart, validateCouponForUser } from '@/lib/orders/order-commit'
 import { loadOpenAdjustment } from '@/lib/orders/adjustment-decision'
+import { canAnswerForOrder } from '@/lib/orders/order-owner'
 import { upiAvailable, walletUpiAvailable } from '@/lib/payments/upi/creds'
 import { getUpiIntent, listUpiIntents } from '@/lib/payments/upi/intents'
 import { startUpiPayment, UpiUnavailableError } from '@/lib/payments/upi/service'
@@ -111,11 +114,12 @@ describe('handleUpiStart — plan paths', () => {
     expect(r.status).toBe(200)
     expect(vi.mocked(startUpiPayment).mock.calls[0][0]).toMatchObject({ amountPaise: 5000, reference: 'ORD-1' })
   })
-  it('order (business): matches on email/phone', async () => {
-    queryOne.mockResolvedValueOnce({ email: 'a@b.com', phone: '9' }) // the users lookup
-    queryOne.mockResolvedValueOnce({ id: 'o1', order_number: 'ORD', user_id: 'x', total_amount: '10', payment_status: 'pending', status: 'confirmed' })
-    const r = await handleUpiStart(post({ purpose: 'order', orderId: 'o1' }), { kind: 'customer', userId: 'u1', isBusiness: true })
-    expect(r.status).toBe(200)
+  it('order: any the caller can open, from the business portal also a business order made out to them', async () => {
+    for (const isBusiness of [false, true]) {
+      queryOne.mockReset().mockResolvedValueOnce({ id: 'o1', order_number: 'ORD', user_id: null, total_amount: '10', payment_status: 'pending', status: 'confirmed' })
+      expect((await handleUpiStart(post({ purpose: 'order', orderId: 'o1' }), { ...cust, isBusiness })).status).toBe(200)
+      expect(queryOne.mock.calls[0]).toEqual([expect.stringContaining(ownOrderSql('orders', '$2', isBusiness)), ['o1', 'u1']])
+    }
   })
   it('order_draft: invalid token → 400, wrong user → 403, empty cart → 400, happy path starts', async () => {
     vi.mocked(verifyDraftToken).mockResolvedValueOnce(null)
@@ -148,11 +152,23 @@ describe('handleUpiStart — plan paths', () => {
     queryOne.mockResolvedValueOnce({ order_id: 'o1' })
     expect((await handleUpiStart(post({ purpose: 'order_adjustment', adjustmentId: 'a1' }), cust)).status).toBe(404)
     vi.mocked(loadOpenAdjustment).mockResolvedValueOnce({ user_id: 'other', status: 'pending_customer', order_status: 'confirmed', settlement_type: 'collect', net_diff: 5, order_id: 'o1', order_number: 'O' } as any)
+    vi.mocked(canAnswerForOrder).mockResolvedValueOnce(false)
     expect((await handleUpiStart(post({ purpose: 'order_adjustment', adjustmentId: 'a1', orderId: 'o1' }), cust)).status).toBe(403)
     vi.mocked(loadOpenAdjustment).mockResolvedValueOnce({ user_id: 'u1', status: 'done', order_status: 'confirmed', settlement_type: 'collect', net_diff: 5, order_id: 'o1' } as any)
     expect((await handleUpiStart(post({ purpose: 'order_adjustment', adjustmentId: 'a1', orderId: 'o1' }), cust)).status).toBe(409)
     vi.mocked(loadOpenAdjustment).mockResolvedValueOnce({ user_id: 'u1', status: 'pending_customer', order_status: 'confirmed', settlement_type: 'refund', net_diff: 5, order_id: 'o1' } as any)
     expect((await handleUpiStart(post({ purpose: 'order_adjustment', adjustmentId: 'a1', orderId: 'o1' }), cust)).status).toBe(400)
+  })
+  it("order_adjustment: an order without an account is paid only by who can answer for it, a business buyer's as theirs", async () => {
+    const guestAdj = { user_id: null, status: 'pending_customer', order_status: 'confirmed', awb_number: null, settlement_type: 'collect', net_diff: -12, order_id: 'o9', order_number: 'ORD' }
+    vi.mocked(loadOpenAdjustment).mockResolvedValueOnce(guestAdj as any)
+    vi.mocked(canAnswerForOrder).mockResolvedValueOnce(false)
+    expect((await handleUpiStart(post({ purpose: 'order_adjustment', adjustmentId: 'a9', orderId: 'o9' }), cust)).status).toBe(403)
+    expect(canAnswerForOrder).toHaveBeenLastCalledWith('o9', 'u1', false)
+    expect(startUpiPayment).not.toHaveBeenCalled()
+    vi.mocked(loadOpenAdjustment).mockResolvedValueOnce(guestAdj as any)
+    expect((await handleUpiStart(post({ purpose: 'order_adjustment', adjustmentId: 'a9', orderId: 'o9' }), { ...cust, isBusiness: true })).status).toBe(200)
+    expect(canAnswerForOrder).toHaveBeenLastCalledWith('o9', 'u1', true)
   })
   it('order_adjustment: happy collect path starts the payment', async () => {
     vi.mocked(loadOpenAdjustment).mockResolvedValueOnce({ user_id: 'u1', status: 'awaiting_payment', order_status: 'confirmed', awb_number: null, settlement_type: 'collect', net_diff: -12, order_id: 'o1', order_number: 'ORD' } as any)
@@ -167,6 +183,9 @@ describe('handleUpiStart — plan paths', () => {
     const r = await handleUpiStart(post({ purpose: 'variant_change', requestId: 'v1' }), cust)
     expect(r.status).toBe(200)
     expect(vi.mocked(startUpiPayment).mock.calls[0][0].amountPaise).toBe(700)
+    queryOne.mockResolvedValueOnce({ id: 'v1', order_id: 'o9', user_id: null, order_status: 'confirmed', awb_number: null, settlement_type: 'collect', price_diff: 7 })
+    vi.mocked(canAnswerForOrder).mockResolvedValueOnce(false)
+    expect((await handleUpiStart(post({ purpose: 'variant_change', requestId: 'v1' }), cust)).status).toBe(403)
   })
 })
 

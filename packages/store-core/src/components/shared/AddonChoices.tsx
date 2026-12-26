@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { addonQuantity, coverText, type PricedOffer } from '@/lib/catalog/product-addons-shared'
 import {
   ADDON_CHECK_CLS,
@@ -15,7 +16,6 @@ import {
   type AddonShow,
 } from './addon-choice-styles'
 
-const rs = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 /** Paid services and warranty plans for one chosen variant, ticked to go with the item. */
 export default function AddonChoices({
@@ -41,6 +41,7 @@ export default function AddonChoices({
   className?: string
 }) {
   const t = useTranslations('storefront.product.addons')
+  const fmt = useStoreFormatters()
   const shown = show === 'all' ? offers : offers.filter(o => o.kind === show)
   if (shown.length === 0) return null
   const groups = [
@@ -65,9 +66,10 @@ export default function AddonChoices({
               {g.items.map(o => {
                 const on = selected.includes(o.id)
                 return (
+                  // phone-controls: keep (addonChipCls has the size)
                   <button key={o.id} type="button" aria-pressed={on} title={o.description ?? undefined} onClick={() => onToggle(o.id)} className={addonChipCls(on)}>
-                    <span>{o.name}</span>
-                    <span className={on ? 'opacity-90' : 'text-foreground'}>+₹{rs(o.charged_price)}</span>
+                    <span><bdi>{o.name}</bdi></span>
+                    <span className={on ? 'opacity-90' : 'text-foreground'}>+{fmt.money(o.charged_price)}</span>
                   </button>
                 )
               })}
@@ -83,15 +85,15 @@ export default function AddonChoices({
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-3">
                         <span className="min-w-0 text-sm font-medium text-foreground">
-                          {o.name}
-                          {c && <span className={`ml-1 ${ADDON_NOTE_CLS}`}>{c}</span>}
+                          <bdi>{o.name}</bdi>
+                          {c && <span className={`ms-1 ${ADDON_NOTE_CLS}`}>{c}</span>}
                         </span>
                         <span className={ADDON_PRICE_CLS}>
-                          +₹{rs(o.charged_price)}
-                          <span className={`ml-1 ${ADDON_NOTE_CLS}`}>{per(o)}</span>
+                          +{fmt.money(o.charged_price)}
+                          <span className={`ms-1 ${ADDON_NOTE_CLS}`}>{per(o)}</span>
                         </span>
                       </span>
-                      {o.description && <span className="mt-0.5 block text-xs text-foreground-muted">{o.description}</span>}
+                      {o.description && <span className="mt-0.5 block text-xs text-foreground-muted"><bdi>{o.description}</bdi></span>}
                     </span>
                   </label>
                 )
@@ -100,7 +102,7 @@ export default function AddonChoices({
           )}
         </fieldset>
       ))}
-      {showTotal && total > 0 && <p className="text-sm text-foreground-secondary">{t('addedTotal', { amount: `₹${rs(Math.round(total * 100) / 100)}` })}</p>}
+      {showTotal && total > 0 && <p className="text-sm text-foreground-secondary">{t('addedTotal', { amount: fmt.money(Math.round(total * 100) / 100) })}</p>}
     </div>
   )
 }

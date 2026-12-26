@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: t('api.social.chooseCatalog') }, { status: 400 })
     }
     if (body.action === 'sync') {
-      const ids = Array.isArray(body.productIds) ? body.productIds.map(String) : undefined
+      const ids = Array.isArray(body.productIds) ? body.productIds.map(String).slice(0, 500) : undefined
       return NextResponse.json({ ok: true, ...(await syncProducts(selected.id, access.token, ids)) })
     }
     if (body.action === 'delete') {

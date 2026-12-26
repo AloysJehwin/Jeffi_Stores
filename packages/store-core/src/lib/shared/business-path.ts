@@ -1,3 +1,5 @@
+import { sameSitePath } from './same-site-path'
+
 /**
  * On a business host (business.<root>, and a tenant's {slug}.business.<root>) the app is served
  * at the root, so pages live at /signin, /products, etc. — not at /business/signin.
@@ -24,11 +26,10 @@ export function bp(path: string, host?: string): string {
 
 /**
  * Where to go after signing in: a path on this site from ?callbackUrl= / ?redirect=, mapped to
- * this host's portal paths. Anything else (absolute or protocol-relative URLs) falls back.
+ * this host's portal paths. Anything else falls back.
  */
 export function businessReturnPath(target: string | null | undefined, fallback = '/business'): string {
-  const safe = target && target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/\\')
-  return bp(safe ? target : fallback)
+  return bp(sameSitePath(target) ?? fallback)
 }
 
 /**

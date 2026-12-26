@@ -59,20 +59,20 @@ export default function NoteAttachments({
             className="max-w-full max-h-full rounded-lg shadow-2xl"
             onClick={e => e.stopPropagation()}
           />
-          <div className="absolute top-4 right-4 flex gap-2">
+          <div className="absolute top-4 end-4 flex gap-2">
             <a
               href={open.url}
               target="_blank"
               rel="noopener noreferrer"
               onClick={e => e.stopPropagation()}
-              className="text-xs px-3 py-1.5 rounded-lg bg-white/90 text-gray-900 font-medium"
+              className="text-xs px-3 py-1.5 rounded-lg bg-white/90 text-gray-900 font-medium max-md:inline-flex max-md:items-center max-md:min-h-control"
             >
               {t('notes.attachments.openOriginal')}
             </a>
             <button
               type="button"
               onClick={() => setOpen(null)}
-              className="text-xs px-3 py-1.5 rounded-lg bg-white/90 text-gray-900 font-medium"
+              className="text-xs px-3 py-1.5 max-md:min-h-control rounded-lg bg-white/90 text-gray-900 font-medium"
             >
               {t('notes.attachments.close')}
             </button>

@@ -13,6 +13,7 @@ import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { Suspense } from 'react'
 import { openGoogleOAuthPopup } from '@/lib/client/google-oauth-popup'
+import { sameSitePath } from '@/lib/shared/same-site-path'
 import SocialSignInButtons from '@/components/auth/SocialSignInButtons'
 import OAuthEmailField from '@/components/auth/OAuthEmailField'
 import { SOCIAL_LABEL, isSocialProvider } from '@/lib/auth/social/types'
@@ -21,7 +22,13 @@ import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import DatePicker from '@/components/ui/DatePicker'
 import { isValidDob } from '@/lib/shared/format'
+import { birthDateOptional } from '@/lib/auth/signup-dob'
 import { StoreAuthSkeleton } from '@/components/visitor/skeletons/auth'
+import { countryCodeFor } from '@/lib/shared/address-formats'
+import { indianMobileDigits, toE164 } from '@/lib/shared/phone'
+import PhoneInput from '@/components/shared/PhoneInput'
+import { isIndiaStore } from '@/lib/region/country-policy'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 export default function SignupClient({ embedded = false, bare = false }: { embedded?: boolean; bare?: boolean }) {
   return (
@@ -42,7 +49,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
   const fromLogin = searchParams.get('from') === 'login'
   const prefillEmail = searchParams.get('email') || ''
   const isGoogleMode = searchParams.get('google') === '1'
-  const rawRedirectTo = searchParams.get('redirect') || '/'
+  const rawRedirectTo = sameSitePath(searchParams.get('redirect')) ?? '/'
 
   // Set when the visitor arrived through a friend's referral link (/r/<code>).
   const [invitedBy, setInvitedBy] = useState<string | null>(null)
@@ -53,6 +60,9 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
       .catch(() => {})
   }, [])
 
+  // An Indian store keeps its 10-digit field; any other picks the number's country (PhoneInput). Both send E.164.
+  const storeCountry = countryCodeFor(useStoreConfig().region?.country) ?? INDIA_REGION.country
+  const abroad = !isIndiaStore({ country: storeCountry })
   // A return URL may already carry a language prefix.
   const redirectTo = ['/login', '/signup'].some(p => splitLocalePrefix(rawRedirectTo).pathname.startsWith(p)) ? '/' : rawRedirectTo
 
@@ -71,6 +81,8 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
   const [dob, setDob] = useState('')
+  const dobOptional = birthDateOptional(storeCountry)
+  const dobOk = dob ? isValidDob(dob) : dobOptional
   const [isLoading, setIsLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [resendCooldown, setResendCooldown] = useState(0)
@@ -81,6 +93,9 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
   const [showPhoneVerify, setShowPhoneVerify] = useState(false)
   const otpInputRef = useRef<HTMLInputElement>(null)
   const submittedOtpRef = useRef<string>('')
+  const phoneE164 = toE164(phone, storeCountry)
+  const phoneOk = abroad ? phoneE164 !== null : phone.length === 10
+  const invalidPhone = abroad ? t('phone.invalidPhoneIntl') : t('phone.invalidPhone')
 
   const [googleMode, setGoogleMode] = useState(isGoogleMode)
   const [googleAccessToken, setGoogleAccessToken] = useState('')
@@ -159,7 +174,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
     const loggedInUser = result.user
     const needsPhone = !loggedInUser?.phone || !loggedInUser?.phoneVerified
     const needsPolicy = !!loggedInUser?.requiresPolicyAcceptance
-    const needsDob = !loggedInUser?.dateOfBirth
+    const needsDob = !loggedInUser?.dateOfBirth && !dobOptional
     if (needsPhone || needsPolicy || needsDob) {
       setPhoneRequiresPolicy(needsPolicy)
       setPhoneRequiresDob(needsDob)
@@ -221,11 +236,11 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
       setError(t('signup.firstNameRequired'))
       return
     }
-    if (phone.length !== 10) {
-      setError(t('phone.invalidPhone'))
+    if (!phoneOk || !phoneE164) {
+      setError(invalidPhone)
       return
     }
-    if (!isValidDob(dob)) {
+    if (!dobOk) {
       setError(t('phone.invalidDob'))
       return
     }
@@ -248,7 +263,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
           body: JSON.stringify({
             firstName,
             lastName: lastName || undefined,
-            phone: `+91${phone}`,
+            phone: phoneE164,
             dateOfBirth: dob,
             ...(oauthPending.needsEmail ? { email: email.trim() } : {}),
           }),
@@ -261,7 +276,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
           accessToken: googleAccessToken,
           firstName,
           lastName: lastName || undefined,
-          phone: `+91${phone}`,
+          phone: phoneE164,
           dateOfBirth: dob,
         })
       }
@@ -287,11 +302,11 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
       setError(t('signup.firstNameRequired'))
       return
     }
-    if (phone.length > 0 && phone.length !== 10) {
-      setError(t('phone.invalidPhone'))
+    if (phone.length > 0 && !phoneOk) {
+      setError(invalidPhone)
       return
     }
-    if (!isValidDob(dob)) {
+    if (!dobOk) {
       setError(t('phone.invalidDob'))
       return
     }
@@ -344,7 +359,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
         otp: otpValue,
         firstName,
         lastName: lastName || undefined,
-        phone: phone.length === 10 ? `+91${phone}` : undefined,
+        phone: (phoneOk && phoneE164) || undefined,
         dateOfBirth: dob,
       })
       await refreshCart()
@@ -482,7 +497,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     required
                     value={firstName}
                     onChange={e => setFirstName(e.target.value)}
-                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                    className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                     placeholder={t('signup.firstNameExample')}
                     autoFocus
                   />
@@ -497,7 +512,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     autoComplete="family-name"
                     value={lastName}
                     onChange={e => setLastName(e.target.value)}
-                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                    className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                     placeholder={t('signup.lastNameExample')}
                   />
                 </div>
@@ -517,9 +532,8 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   required
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                  // i18n-ignore: an example address
-                  placeholder="your@email.com"
+                  className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  placeholder={t('oauthEmail.placeholder')}
                 />
               </div>
 
@@ -527,8 +541,11 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                 <label htmlFor="phone" className="block text-sm font-medium text-foreground-secondary mb-2">
                   {t('phone.mobileLabel')}
                 </label>
+                {abroad ? (
+                  <PhoneInput id="phone" value={phone} onChange={setPhone} defaultCountry={storeCountry} required showExample countryLabel={t('phone.countryCode')} />
+                ) : (
                 <div className="flex">
-                  <span className="ui-addon inline-flex items-center px-4 py-3 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
+                  <span className="ui-addon inline-flex items-center px-4 py-3 max-md:py-0 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
                     +91
                   </span>
                   <input
@@ -536,31 +553,30 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     type="tel"
                     autoComplete="tel-national"
                     inputMode="numeric"
-                    maxLength={10}
                     value={phone}
                     required
-                    onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
-                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-r-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                    onChange={e => setPhone(indianMobileDigits(e.target.value))}
+                    className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                     placeholder="00000 00000"
                   />
                 </div>
-                {phone.length > 0 && phone.length !== 10 && (
-                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidPhone')}</p>
+                )}
+                {phone.length > 0 && !phoneOk && (
+                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{invalidPhone}</p>
                 )}
               </div>
 
               <div>
                 <label htmlFor="dob" className="block text-sm font-medium text-foreground-secondary mb-2">
-                  {t('phone.dobLabel')}
+                  {t(dobOptional ? 'phone.dobOptional' : 'phone.dobLabel')}
                 </label>
                 <DatePicker
                   value={dob}
                   onChange={setDob}
                   max={new Date().toISOString().slice(0, 10)}
-                  // i18n-ignore: a date format
-                  placeholder="dd/mm/yyyy"
+                  showFormat
                   className="w-full"
-                  triggerClassName="ui-input min-h-12 px-4 py-3 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  triggerClassName="ui-input min-h-12 px-4 py-3 max-md:min-h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 />
                 {dob.length > 0 && !isValidDob(dob) && (
                   <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidDob')}</p>
@@ -570,11 +586,11 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               <button
                 type="submit"
                 disabled={formBusy}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 max-md:leading-tight rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>
-                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                     {t('login.sendingOtp')}
                   </>
                 ) : (
@@ -598,7 +614,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     required
                     value={firstName}
                     onChange={e => setFirstName(e.target.value)}
-                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                    className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                     placeholder={t('signup.firstNameExample')}
                   />
                 </div>
@@ -612,7 +628,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     autoComplete="family-name"
                     value={lastName}
                     onChange={e => setLastName(e.target.value)}
-                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                    className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                     placeholder={t('signup.lastNameExample')}
                   />
                 </div>
@@ -637,7 +653,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     value={email}
                     readOnly
                     disabled
-                    className="w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface-secondary text-foreground-muted cursor-not-allowed"
+                    className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface-secondary text-foreground-muted cursor-not-allowed"
                   />
                 </div>
               )}
@@ -646,8 +662,11 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                 <label htmlFor="g-phone" className="block text-sm font-medium text-foreground-secondary mb-2">
                   {t('phone.mobileLabel')}
                 </label>
+                {abroad ? (
+                  <PhoneInput id="g-phone" value={phone} onChange={setPhone} defaultCountry={storeCountry} required showExample countryLabel={t('phone.countryCode')} />
+                ) : (
                 <div className="flex">
-                  <span className="ui-addon inline-flex items-center px-4 py-3 border border-r-0 border-border-secondary rounded-l-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
+                  <span className="ui-addon inline-flex items-center px-4 py-3 max-md:py-0 border border-e-0 border-border-secondary rounded-s-lg bg-surface-secondary text-foreground-secondary text-sm font-medium">
                     +91
                   </span>
                   <input
@@ -655,31 +674,30 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                     type="tel"
                     autoComplete="tel-national"
                     inputMode="numeric"
-                    maxLength={10}
                     value={phone}
                     required
-                    onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
-                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-r-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                    onChange={e => setPhone(indianMobileDigits(e.target.value))}
+                    className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                     placeholder="00000 00000"
                   />
                 </div>
-                {phone.length > 0 && phone.length !== 10 && (
-                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidPhone')}</p>
+                )}
+                {phone.length > 0 && !phoneOk && (
+                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{invalidPhone}</p>
                 )}
               </div>
 
               <div>
                 <label htmlFor="g-dob" className="block text-sm font-medium text-foreground-secondary mb-2">
-                  {t('phone.dobLabel')}
+                  {t(dobOptional ? 'phone.dobOptional' : 'phone.dobLabel')}
                 </label>
                 <DatePicker
                   value={dob}
                   onChange={setDob}
                   max={new Date().toISOString().slice(0, 10)}
-                  // i18n-ignore: a date format
-                  placeholder="dd/mm/yyyy"
+                  showFormat
                   className="w-full"
-                  triggerClassName="ui-input min-h-12 px-4 py-3 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  triggerClassName="ui-input min-h-12 px-4 py-3 max-md:min-h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                 />
                 {dob.length > 0 && !isValidDob(dob) && (
                   <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('phone.invalidDob')}</p>
@@ -721,12 +739,12 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
 
               <button
                 type="submit"
-                disabled={formBusy || phone.length !== 10 || !isValidDob(dob) || !policyAccepted}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                disabled={formBusy || !phoneOk || !dobOk || !policyAccepted}
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 max-md:leading-tight rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>
-                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                     {t('signup.creating')}
                   </>
                 ) : (
@@ -755,7 +773,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
                   value={otp}
                   ref={otpInputRef}
                   onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  className={`ui-input w-full px-4 py-3 border rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500 text-center text-2xl tracking-widest transition-all ${
+                  className={`ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500 text-center text-2xl tracking-widest transition-all ${
                     otp.length === 6
                       ? 'border-green-500 ring-2 ring-green-200 dark:ring-green-900/40'
                       : 'border-border-secondary'
@@ -822,11 +840,11 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
               <button
                 type="submit"
                 disabled={otp.length !== 6 || formBusy || !policyAccepted}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 max-md:leading-tight rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>
-                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                     {t('signup.creating')}
                   </>
                 ) : (
@@ -846,7 +864,7 @@ function SignupPage({ embedded = false, bare = false }: { embedded?: boolean; ba
             })}
           </div>
         </div>
-        <LanguageSwitcher showLabel className="mt-4 flex justify-center" />
+        <LanguageSwitcher showLabel onDesign={bare} className="mt-4 flex justify-center" />
       </div>
 
       {showPhoneVerify && (

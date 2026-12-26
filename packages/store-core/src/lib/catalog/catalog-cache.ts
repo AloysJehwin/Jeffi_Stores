@@ -66,6 +66,7 @@ export async function cachedListingPage<T extends { products: any[] }>(
 
 export async function cachedFacets<T extends { brands: unknown[]; priceMax: number; inStockCount: number }>(
   searchParams: Params,
+  gst: boolean,
   conditions: string[],
   params: unknown[],
   load: () => Promise<T>
@@ -73,7 +74,7 @@ export async function cachedFacets<T extends { brands: unknown[]; priceMax: numb
   const key = cacheActive() ? facetKeyParams(searchParams) : null
   if (!key) return load()
   const keep = (f: T) => f.brands.length > 0 || f.priceMax > 0
-  const facets = await cachedStoreRead('listing.facets', key, { ...SHELL, keep }, load)
+  const facets = await cachedStoreRead('listing.facets', { ...key, gst }, { ...SHELL, keep }, load)
   return { ...facets, inStockCount: await liveInStockCount(conditions, params) }
 }
 

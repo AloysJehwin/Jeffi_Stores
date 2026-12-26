@@ -2,8 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { ArrowUpDown, ChevronDown, ChevronUp, SlidersHorizontal } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
+import { moneySign, priceBand } from '../../lib/format'
 import { Button, Caption, Checkbox, Chip, ChipGroup, IconButton, ModalSheet, Radio, Subheading, Text, TextButton, TextField, cn, type IconComponent } from '../../ui'
-import { PRODUCT_SORTS, activeFilterCount, humanizeLabel, productSortKey, sortLabel, splitList, type ListingParams, type ProductSortId } from './listing'
+import { PRODUCT_SORTS, activeFilterCount, filterOn, humanizeLabel, productSortKey, sortLabel, splitList, type ListingParams, type ProductSortId } from './listing'
 import type { ListingFacetValue as FacetValue, ListingFacets as FilterFacets } from '../../api/products'
 
 type Category = { id: string; name: string; slug?: string; parent_category_id: string | null }
@@ -68,12 +69,11 @@ export function SortButton({ value, onPress }: { value: ProductSortId; onPress: 
   return <Chip label={value === 'featured' ? tr('sort') : label} icon={ArrowUpDown} selected={value !== 'featured'} onPress={onPress} />
 }
 
-// A null label is "Under ₹500"; the ranges read the same in every language.
 const PRICE_PRESETS = [
-  { label: null, min: '', max: '500' },
-  { label: '₹500–₹2k', min: '500', max: '2000' },
-  { label: '₹2k–₹10k', min: '2000', max: '10000' },
-  { label: '₹10k+', min: '10000', max: '' },
+  { min: '', max: '500' },
+  { min: '500', max: '2000' },
+  { min: '2000', max: '10000' },
+  { min: '10000', max: '' },
 ]
 
 type Pending = {
@@ -108,8 +108,8 @@ function fromParams(p: ListingParams): Pending {
     sortTouched: false,
     minPrice: p.minPrice ?? '',
     maxPrice: p.maxPrice ?? '',
-    inStock: p.inStock === '1',
-    onSale: p.onSale === '1',
+    inStock: filterOn(p.inStock),
+    onSale: filterOn(p.onSale),
     offer: p.offer ?? '',
     minRating: p.minRating ?? '',
     colors: splitList(p.color),
@@ -233,6 +233,7 @@ export default function FilterSheet({
 }) {
   const [tab, setTab] = useState<'filters' | 'sort'>('filters')
   const tr = useTranslations('mobile.filters')
+  const pc = useTranslations('mobile.productCard')
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [s, setS] = useState<Pending>(() => fromParams(params))
   const set = <K extends keyof Pending>(k: K, v: Pending[K]) => setS(prev => ({ ...prev, [k]: v }))
@@ -314,7 +315,7 @@ export default function FilterSheet({
                 return (
                   <Chip
                     key={`${p.min}-${p.max}`}
-                    label={p.label ?? tr('priceUnder', { price: '₹500' })}
+                    label={priceBand(Number(p.min), Number(p.max), { under: price => tr('priceUnder', { price }), from: price => pc('fromPrice', { price }) })}
                     selected={on}
                     onPress={() => setS(prev => ({ ...prev, minPrice: on ? '' : p.min, maxPrice: on ? '' : p.max }))}
                   />
@@ -330,7 +331,7 @@ export default function FilterSheet({
                     onChangeText={v => set(k, v.replace(/[^0-9.]/g, ''))}
                     placeholder={i === 0 ? tr('min') : tr('max')}
                     accessibilityLabel={i === 0 ? tr('minPrice') : tr('maxPrice')}
-                    prefix="₹"
+                    prefix={moneySign()}
                     keyboardType="numeric"
                     containerClassName="min-w-0 flex-1"
                   />

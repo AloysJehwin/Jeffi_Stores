@@ -14,6 +14,7 @@ const schema = z.object({
   happenedAt: z.string().datetime({ offset: true }).nullish(),
   location: z.string().trim().max(MAX_LOCATION).nullish(),
   note: z.string().trim().max(MAX_NOTE).nullish(),
+  needsAttention: z.boolean().optional(),
 })
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

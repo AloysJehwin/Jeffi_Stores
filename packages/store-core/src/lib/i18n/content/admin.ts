@@ -4,7 +4,7 @@ import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
 import { relatedRecords, type RelatedRecord } from './children'
 import { CONTENT_ENTITY_NAMES, contentEntity, fieldOf, fieldSql, hasDynamicFields, idColumnOf, isContentEntity, queuedFields, type ContentEntityName, type FieldKind, type FieldLabel, type FieldPolicy } from './registry'
-import { entityTargets, getContentLocales, loadSources, sourceHash, type ContentLocales } from './source'
+import { brandGlossary, entityTargets, getContentLocales, loadSources, sourceHash, type ContentLocales } from './source'
 import { markChanged, readJobState, requestTranslations, writeJobState, type BackfillState, type TranslationEngine, type TranslationOrigin, type TranslationStatus } from './queue'
 import { hasForeignScript, scriptProblem } from './script'
 import { TRANSLATION_FEATURE } from './translate'
@@ -121,8 +121,9 @@ export async function aiTranslationAllowed(): Promise<boolean> {
 export async function getTranslationPanel(entity: ContentEntityName, id: string): Promise<TranslationPanel | null> {
   const [source] = await loadSources(entity, [id], { liveOnly: false })
   if (!source) return null
-  const [locales, rows, store, related, price, ai] = await Promise.all([
+  const [locales, keep, rows, store, related, price, ai] = await Promise.all([
     getContentLocales(),
+    brandGlossary(),
     queryMany<{
       field: string
       locale: Locale
@@ -172,7 +173,7 @@ export async function getTranslationPanel(entity: ContentEntityName, id: string)
       // Staff may keep a name in Latin script; a machine text with none of the language's script is a miss.
       wrongScript:
         !!r.text &&
-        (r.origin === 'human' ? hasForeignScript(texts.get(r.field) ?? '', r.text, r.locale) : !!scriptProblem(texts.get(r.field) ?? '', r.text, r.locale)),
+        (r.origin === 'human' ? hasForeignScript(texts.get(r.field) ?? '', r.text, r.locale, keep) : !!scriptProblem(texts.get(r.field) ?? '', r.text, r.locale, keep)),
     })),
     store,
   }

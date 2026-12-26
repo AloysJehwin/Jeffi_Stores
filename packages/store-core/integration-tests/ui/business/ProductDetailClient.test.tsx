@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('next/link', () => ({
   default: ({ href, children, ...r }: any) => (
@@ -152,6 +152,12 @@ describe('business ProductDetailClient', () => {
     fireEvent.click(screen.getByText('select-variant'))
     fireEvent.click(screen.getByText('pick-unit'))
     expect(quoteProps.items[0]).toMatchObject({ variantId: 'v1', subVariantId: 'sv1', unit: 'Box', unitMin: 2, unitMax: 10, unitStep: 2, unitFactor: 6 })
+  })
+
+  it('takes the quantity chosen on the page into the quote', () => {
+    render(<ProductDetailClient product={baseProduct()} />)
+    act(() => actionsProps.onQuantityChange(4))
+    expect(quoteProps.items[0]).toMatchObject({ quantity: 4 })
   })
 
   it('swaps gallery images for a variant that has its own, and back', () => {

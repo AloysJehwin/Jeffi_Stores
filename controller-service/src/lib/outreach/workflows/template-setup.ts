@@ -81,7 +81,8 @@ export function applyChoices(file: TemplateFile, choices: SetupChoices, maps: Re
       const fix = (name: string): string | null => {
         const key = `${kind}:${name}`
         if (left.has(key)) {
-          mark(n, kind, name)
+          // A workflow the step does without (a call's "When they call back") may stay empty: nothing waits there.
+          if (f.required || kind !== 'workflow') mark(n, kind, name)
           return null
         }
         return replace.get(key) ?? name

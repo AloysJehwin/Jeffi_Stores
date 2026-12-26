@@ -160,7 +160,7 @@ export default function InputsSchemaField({ value, config, graph = EMPTY_GRAPH, 
               <button type="button" className={btnGhost} aria-expanded={more} aria-label={t('params.inputs.moreAria', { label, number: i + 1 })} onClick={() => toggleOpen(i)}>
                 {more ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />} {t('params.inputs.more')}
               </button>
-              <span className="ml-auto flex items-center gap-1">
+              <span className="ms-auto flex items-center gap-1">
                 {!disabled && <IconButton icon={ArrowUp} label={t('params.inputs.moveUp', { number: i + 1 })} disabled={i === 0} onClick={() => move(i, -1)} />}
                 {!disabled && <IconButton icon={ArrowDown} label={t('params.inputs.moveDown', { number: i + 1 })} disabled={i === rows.length - 1} onClick={() => move(i, 1)} />}
                 {!disabled && <IconButton icon={X} label={t('params.inputs.removeInput', { number: i + 1 })} variant="danger" onClick={() => push(rows.filter((_, j) => j !== i))} />}

@@ -3,6 +3,8 @@ export const maxDuration = 120
 import { NextRequest, NextResponse } from 'next/server'
 import { storefrontAiGate, storefrontAiField, cartPromptLines } from '@/lib/shared/storefront-ai'
 import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { withSign } from '@/components/visitor/prices'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,9 +29,10 @@ export async function POST(request: NextRequest) {
 
   const cartLines = cartPromptLines(body.cart)
   if (!cartLines) return NextResponse.json({ error: 'cart required' }, { status: 400 })
+  const { currency } = await getStoreRegion()
   const summary = [
     Number(body.itemCount) > 0 ? `${Math.min(999, Math.floor(Number(body.itemCount)))} items` : null,
-    Number.isFinite(Number(body.total)) && body.total != null ? `total Rs.${Number(body.total).toFixed(2)}` : null,
+    Number.isFinite(Number(body.total)) && body.total != null ? `total ${withSign(Number(body.total).toFixed(2), currency)}` : null,
   ]
     .filter(Boolean)
     .join(', ')

@@ -113,7 +113,7 @@ export default function MisassignedProductsBanner({
               <span title={product.category_name} className="min-w-0 max-w-full truncate text-xs text-amber-700 dark:text-amber-400">
                 {product.category_name}
               </span>
-              <span className="text-foreground-muted">→</span>
+              <span aria-hidden className="inline-block rtl:-scale-x-100 text-foreground-muted">→</span>
               <AdminSelect
                 sm
                 value={selections[product.id] || ''}

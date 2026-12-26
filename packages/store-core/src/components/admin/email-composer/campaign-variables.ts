@@ -27,11 +27,12 @@ export const CAMPAIGN_VARIABLES: ComposerVariable[] = [
   v('ctaUrl', 'CTA URL', 'Link target for the call-to-action', 'https://…'),
 ]
 
-const m = (key: string, label: string, description: string, sample: string): ComposerVariable => ({
+const m = (key: string, label: string, description: string, sample: string, sampleAbroad?: string): ComposerVariable => ({
   key,
   label,
   description,
   sample,
+  sampleAbroad,
   group: 'order',
   builtIn: true,
   section: 'Message',
@@ -39,8 +40,8 @@ const m = (key: string, label: string, description: string, sample: string): Com
 
 // What a Messaging broadcast fills per recipient (the coupon ones only when a coupon is picked).
 export const MESSAGING_VARIABLES: ComposerVariable[] = [
-  m('firstName', 'First name', "Recipient's first name", 'Priya'),
-  m('couponCode', 'Coupon code', "The message's coupon code", 'DIWALI20'),
+  m('firstName', 'First name', "Recipient's first name", 'Priya', 'Alex'),
+  m('couponCode', 'Coupon code', "The message's coupon code", 'DIWALI20', 'SUMMER20'),
   m('discountLabel', 'Discount', 'The coupon discount, e.g. 20% off', '20% off'),
   m('discountPercent', 'Discount %', 'Percentage coupons only', '20'),
 ]

@@ -38,7 +38,9 @@ describe('negotiation', () => {
   it('matches a regional or upper-case tag, within what is enabled', () => {
     expect(matchLocale('hi-IN')).toBe('hi')
     expect(matchLocale('TA_in')).toBe('ta')
-    expect(matchLocale('fr')).toBeNull()
+    expect(matchLocale('fr-CA')).toBe('fr')
+    expect(matchLocale('fr', ['en', 'hi'])).toBeNull()
+    expect(matchLocale('ja')).toBeNull()
     expect(matchLocale('ta', ['en', 'hi'])).toBeNull()
     expect(matchLocale('')).toBeNull()
   })
@@ -64,9 +66,11 @@ describe('negotiation', () => {
 })
 
 describe('readiness', () => {
-  it('offers every current language, all of them live', () => {
-    expect(LOCALES.map(localeStatus)).toEqual(LOCALES.map(() => 'live'))
-    expect(offeredLocales()).toEqual(LOCALES)
+  it('offers India\'s languages live and the six from abroad as beta', () => {
+    const india = LOCALES.filter(code => /-IN(?:-|$)/.test(LOCALE_INFO[code].intl))
+    expect(india.map(localeStatus)).toEqual(india.map(() => 'live'))
+    expect(LOCALES.filter(code => !india.includes(code)).map(localeStatus)).toEqual(['beta', 'beta', 'beta', 'beta', 'beta', 'beta'])
+    expect(offeredLocales()).toEqual(india)
     expect(offeredLocales({ beta: true })).toEqual(LOCALES)
     expect(isOffered('ta')).toBe(true)
     expect(isOffered('xx', { beta: true })).toBe(false)

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -14,6 +14,7 @@ import { DataTable, DraftLockBadge, StatusBadge, useListSort, type DataCol } fro
 import type { DraftLockChip } from '@/lib/client/draft-lock-client'
 import { OffersListLoading } from './OffersLoading'
 import { ExportButton } from '@/components/admin/export/ExportButton'
+import { AddListCards, ListCards } from '@/components/admin/widgets/ListCards'
 
 interface OfferListRow {
   id: string
@@ -33,6 +34,7 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
   const tc = useTranslations('common')
   const hasWriteScope = useCanWrite('coupons:write')
   const canWrite = canWriteProp && hasWriteScope
+  const cardsOpener = useRef<(() => void) | null>(null)
   const [offers, setOffers] = useState<OfferListRow[]>([])
   const [loading, setLoading] = useState(true)
   const [loaded, setLoaded] = useState(false)
@@ -122,7 +124,7 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div data-tour="offers.intro" className="rounded-xl border border-border-default bg-surface-elevated p-4">
         <p className="text-sm text-foreground">
           {t('offers.list.intro')}
@@ -131,6 +133,8 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
           {t('offers.list.cardHint')}
         </p>
       </div>
+
+      <ListCards area="offers.list.kpis" opener={cardsOpener} className="" />
 
       {!loaded ? (
         <OffersListLoading />
@@ -143,6 +147,7 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
         search={{ placeholder: t('offers.list.search'), match: o => `${o.title} ${o.slug}` }}
         toolbar={
           <>
+            <AddListCards opener={cardsOpener} />
             <ExportButton exportKey="offers.list" />
             <RequireWrite scope="coupons:write">
               <button type="button" data-tour="offers.add" onClick={addOffer} disabled={creating} className="control-md bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50">
@@ -154,7 +159,7 @@ export default function OffersListClient({ canWrite: canWriteProp }: { canWrite:
         }
         onRowClick={o => router.push(ap(`/admin/offers/${o.id}/view`))}
         mobileCard={offer => (
-          <Link href={ap(`/admin/offers/${offer.id}/view`)} className="flex items-center gap-3 rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5">
+          <Link href={ap(`/admin/offers/${offer.id}/view`)} className="flex items-center gap-3 rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5 max-md:min-h-control">
             <div className="w-14 h-9 rounded-lg bg-surface-secondary border border-border-default overflow-hidden shrink-0">
               {offer.image_url ? (
                 <AdminImage src={offer.image_url} alt="" blurhash={offer.blurhash} className="w-full h-full object-cover" />

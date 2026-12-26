@@ -73,8 +73,8 @@ export default function ConfirmationSkeleton() {
             </div>
 
             <div className="flex flex-col gap-3">
-              <span className="bg-accent-600 text-white px-6 py-3 rounded-lg text-center font-semibold">{t('confirmation.viewAllOrders')}</span>
-              <span className="ui-btn bg-surface-elevated text-foreground-secondary px-6 py-3 rounded-lg border-2 border-border-secondary text-center font-semibold">
+              <span className="bg-accent-600 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 rounded-lg text-center font-semibold">{t('confirmation.viewAllOrders')}</span>
+              <span className="ui-btn bg-surface-elevated text-foreground-secondary px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1 rounded-lg border-2 border-border-secondary text-center font-semibold">
                 {t('confirmation.continueShopping')}
               </span>
             </div>

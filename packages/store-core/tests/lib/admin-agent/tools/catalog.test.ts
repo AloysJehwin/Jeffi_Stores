@@ -9,8 +9,13 @@ vi.mock('@/lib/queries', () => ({
   VARIANT_MIN_PRICE_SQL: '(SELECT MIN(price) FROM product_variants WHERE product_id = p.id)',
   EFFECTIVE_STOCK_SQL: 'COALESCE(stock, 0)',
 }))
+// Undefined reads as India; a test abroad sets the region.
+const region = vi.hoisted(() => ({ getStoreRegion: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => region)
 
 import { CATALOG_TOOLS } from '@/lib/admin-agent/tools/catalog'
+import { toolFor } from '@/lib/admin-agent/region'
+import { countryLocale } from '@/lib/ai/prompt-locale'
 import * as db from '@/lib/shared/db'
 
 const mockQueryMany = vi.mocked(db.queryMany)
@@ -802,5 +807,51 @@ describe('admin-agent/tools/catalog', () => {
       expect(result.proposed).toBe(true)
       expect(result.payload.logoUrl).toBe('https://cdn.example.com/logo.png')
     })
+  })
+})
+
+describe('product tools abroad', () => {
+  const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'simple', fyStartMonth: 1, isIndia: false }
+  beforeEach(() => {
+    vi.resetAllMocks()
+    region.getStoreRegion.mockResolvedValue(GERMANY)
+  })
+
+  it('keeps an Indian product at 18% GST in rupees', async () => {
+    region.getStoreRegion.mockResolvedValue(undefined)
+    mockQueryOne.mockResolvedValueOnce(null)
+    const r = (await getTool('propose_create_product').handler({ name: 'Drill', sku: 'D-1', basePrice: 199 })) as any
+    expect(r.payload.gstPercentage).toBe(18)
+    expect(r.confirmation).toBe('Create product "Drill" (SKU D-1) at ₹199.00?')
+    expect(JSON.stringify(r.ui_blocks)).toContain('GST %')
+  })
+
+  it("creates a product abroad without GST, priced in the store's currency", async () => {
+    mockQueryOne.mockResolvedValueOnce(null)
+    const r = (await getTool('propose_create_product').handler({ name: 'Drill', sku: 'D-1', basePrice: 199, gstPercentage: 18 })) as any
+    expect(r.payload.gstPercentage).toBe(0)
+    expect(r.confirmation).toBe('Create product "Drill" (SKU D-1) at €199.00?')
+    const text = JSON.stringify(r.ui_blocks)
+    expect(text).toContain('€199.00')
+    expect(text).not.toContain('GST')
+  })
+
+  it('offers no GST fields abroad and refuses a GST change', async () => {
+    const create = toolFor(getTool('propose_create_product'), countryLocale('DE'))!
+    expect(create.inputSchema.properties).not.toHaveProperty('gstPercentage')
+    expect(create.inputSchema.properties.basePrice.description).toBe('Base price (EUR). Must be ≥ 0.')
+    const update = toolFor(getTool('propose_update_product'), countryLocale('DE'))!
+    expect(update.description).not.toContain('gst')
+    await expect(getTool('propose_update_product').handler({ productId: 'p1', fields: { gst_percentage: 5 } })).rejects.toThrow(
+      'GST % is only for stores in India.'
+    )
+    expect(mockQueryOne).not.toHaveBeenCalled()
+  })
+
+  it('still updates other fields abroad without reading the region', async () => {
+    mockQueryOne.mockResolvedValueOnce({ id: 'p1', name: 'Old Name', is_active: true })
+    const r = (await getTool('propose_update_product').handler({ productId: 'p1', fields: { name: 'New Name' } })) as any
+    expect(r.proposed).toBe(true)
+    expect(region.getStoreRegion).not.toHaveBeenCalled()
   })
 })

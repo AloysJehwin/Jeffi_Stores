@@ -2,6 +2,11 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
 const scopes = vi.hoisted(() => ({ canWrite: true }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.canWrite, useHasScope: () => scopes.canWrite }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import PackagingView from '@admin/app/(admin)/admin/orders/packing/PackagingView'
 
@@ -10,6 +15,7 @@ let boxes: any[] = []
 let calls: { url: string; method: string; body?: any }[] = []
 
 beforeEach(() => {
+  region = undefined
   scopes.canWrite = true
   calls = []
   boxes = [mk({}), mk({ id: 'b2', name: 'Poly S', kind: 'poly', code: 'flat_poly_s', productCount: 0, isActive: false })]
@@ -33,6 +39,16 @@ describe('PackagingView', () => {
     expect(screen.getAllByText('40 x 30 x 15 cm')).toHaveLength(2)
     expect(screen.getByText('drill_box')).toBeTruthy()
     expect(screen.getByText('Used by 3 products')).toBeTruthy()
+  })
+
+  it("shows a package's cost in the store's own money", async () => {
+    boxes = [mk({ cost: 0.8 })]
+    render(<PackagingView />)
+    expect(await screen.findByText('Rs 0.8')).toBeTruthy()
+    cleanup()
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    render(<PackagingView />)
+    expect(await screen.findByText('€0.80')).toBeTruthy()
   })
 
   it('filters by kind chip and by search', async () => {

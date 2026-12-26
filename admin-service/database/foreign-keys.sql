@@ -25,6 +25,10 @@ ALTER TABLE ONLY public.order_tracking_updates
     ADD CONSTRAINT order_tracking_updates_created_by_admin_id_fkey
     FOREIGN KEY (created_by_admin_id) REFERENCES public.admins(id) ON DELETE SET NULL;
 
+ALTER TABLE ONLY public.order_trackers
+    ADD CONSTRAINT order_trackers_order_id_fkey
+    FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+
 ALTER TABLE ONLY public.order_adjustments
     ADD CONSTRAINT order_adjustments_order_id_fkey
     FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
@@ -1052,9 +1056,17 @@ ALTER TABLE ONLY public.product_addons ADD CONSTRAINT product_addons_product_id_
 ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_addon_id_fkey FOREIGN KEY (addon_id) REFERENCES public.product_addons(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_variant_id_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.product_addon_targets ADD CONSTRAINT product_addon_targets_sub_variant_id_fkey FOREIGN KEY (sub_variant_id) REFERENCES public.product_sub_variants(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_product_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_variant_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_user_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_assigned_to_fkey FOREIGN KEY (assigned_to) REFERENCES public.admins(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_quotation_fkey FOREIGN KEY (quotation_id) REFERENCES public.quotations(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_category_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_product_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.channel_field_maps ADD CONSTRAINT channel_field_maps_category_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_product_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_variant_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_sub_variant_fkey FOREIGN KEY (sub_variant_id) REFERENCES public.product_sub_variants(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.gtin_candidates ADD CONSTRAINT gtin_candidates_product_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.gtin_candidates ADD CONSTRAINT gtin_candidates_run_fkey FOREIGN KEY (run_id) REFERENCES public.gtin_sync_runs(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.gtin_sync_runs ADD CONSTRAINT gtin_sync_runs_brand_fkey FOREIGN KEY (brand_id) REFERENCES public.brands(id) ON DELETE CASCADE;
@@ -1136,3 +1148,9 @@ ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_impor
 ALTER TABLE ONLY public.bank_transactions ADD CONSTRAINT bank_transactions_reviewed_by_fkey FOREIGN KEY (reviewed_by) REFERENCES public.admins(id) ON DELETE SET NULL;
 ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_bank_transaction_id_fkey FOREIGN KEY (bank_transaction_id) REFERENCES public.bank_transactions(id) ON DELETE CASCADE;
 ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_matched_by_fkey FOREIGN KEY (matched_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_product_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_variant_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_sub_variant_fkey FOREIGN KEY (sub_variant_id) REFERENCES public.product_sub_variants(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.ebay_category_choices ADD CONSTRAINT ebay_category_choices_category_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.ebay_order_contacts ADD CONSTRAINT ebay_order_contacts_order_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;

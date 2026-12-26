@@ -7,6 +7,10 @@ import { OWNER_COOKIE, resolveOwnerSession } from '@/lib/auth/owner-session'
 import { getOwnerTenants, setSubscriptionStatus } from '@/lib/tenant-registry'
 import { getSubscription } from '@controller/lib/payments/razorpay-subscriptions'
 import { startStoreIfReady } from '@controller/lib/provisioning/start-store'
+import { subscriptionByRazorpayId } from '@controller/lib/billing/subscription'
+import { replaySubscription } from '@controller/lib/billing/sweep'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
+import { INDIA_REGION } from '@/lib/region/store-region'
 import PurchaseBeacon from './PurchaseBeacon'
 import { DrawCheck, DrawZari } from './Celebration'
 import OnboardShell from '../OnboardShell'
@@ -59,6 +63,9 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
     const paid = sub && ['active', 'authenticated', 'charged'].includes(sub.status)
     if (paid) {
       paidNow = true
+      // A checkout with a coupon: its first period starts through billing, once, as the webhook would start it.
+      const billing = await subscriptionByRazorpayId(tenant.razorpay_subscription_id).catch(() => null)
+      if (billing?.coupon) await replaySubscription(billing, `callback:${billing.id}`).catch(e => console.error('[onboard] coupon start not replayed', e?.message || e))
       // Paid (the reliable path locally, and a fallback for a late webhook). The subscription covers
       // plan and servers, so this starts the store unless the webhook already did.
       await setSubscriptionStatus(tenant.id, 'active')
@@ -71,7 +78,8 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
 
   // Razorpay's return URL: every step, payment included, is done.
   const t = await getTranslations('controller.ecom')
-  const steps = localizeSteps(statusSteps(true), t)
+  const { isIndia } = await readTenantRegion(tenant.id).catch(() => INDIA_REGION)
+  const steps = localizeSteps(statusSteps(true), t, !isIndia)
   return (
     <OnboardShell
       owner={{ email: owner.email, name: owner.name }}
@@ -87,7 +95,7 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
         />
       )}
       <div className="w-full min-w-0">
-        <section className="org-band-burgundy relative overflow-hidden rounded-[2rem] px-5 py-12 text-center sm:px-10 sm:py-16">
+        <section className="org-band-burgundy relative overflow-hidden rounded-[2rem] px-5 max-md:px-4 py-12 text-center sm:px-10 sm:py-16">
           <DrawZari className="absolute inset-x-6 top-4" />
           <DrawZari className="absolute inset-x-12 top-6" delay={0.2} from="right" />
           <DrawZari className="absolute inset-x-6 bottom-4" delay={0.35} from="right" />
@@ -104,7 +112,7 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
                 : t('onboard.success.settingUp')}{' '}
               {t('onboard.success.notify')}
             </p>
-            <Link href="/dashboard" className="ecom-sheen ecom-focus mt-7 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[var(--org-gold)] px-6 py-2.5 text-center text-sm font-bold text-[var(--org-band)] sm:w-auto">
+            <Link href="/dashboard" className="ecom-sheen ecom-focus mt-7 inline-flex min-h-11 max-md:min-h-control w-full items-center justify-center rounded-full bg-[var(--org-gold)] px-6 py-2.5 max-md:py-2 text-center text-sm font-bold text-[var(--org-band)] sm:w-auto">
               {t('onboard.goToDashboard')}
             </Link>
           </div>
@@ -112,7 +120,7 @@ export default async function OnboardSuccessPage({ searchParams }: { searchParam
         <h2 className="mb-3 mt-8 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('onboard.success.nextHeading')}</h2>
         <Stagger as="ol" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {NEXT.map(({ id, icon: Icon }) => (
-            <StaggerItem as="li" key={id} className="min-w-0 rounded-[1.5rem] org-sand p-5">
+            <StaggerItem as="li" key={id} className="min-w-0 rounded-[1.5rem] max-md:rounded-2xl org-sand p-5 max-md:p-4">
               <span className="grid h-10 w-10 place-items-center rounded-full org-burgundy-bg">
                 <Icon className="h-5 w-5" />
               </span>

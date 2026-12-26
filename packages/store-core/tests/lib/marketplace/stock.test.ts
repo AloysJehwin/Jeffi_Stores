@@ -159,6 +159,26 @@ describe('pushMarketplaceStock', () => {
     expect(pushInventory).not.toHaveBeenCalled()
   })
 
+  it('sends 0 once for what the store does not list there', async () => {
+    const off = { listed: false }
+    expect(planPush([row(1, off), row(2, { ...off, pushed_qty: 0 }), row(3, { listed: true })], 0).map(p => [p.qty, p.changed])).toEqual([
+      [0, true],
+      [0, false],
+      [10, false],
+    ])
+  })
+
+  it('takes it off sale too where the marketplace has a switch, and asks again only for what was refused', async () => {
+    state.rows = [row(1, { listed: false }), row(2, { listed: false, pushed_qty: 0 }), row(3)]
+    const base = mockAdapter('flipkart')
+    const deactivateListings = vi.fn(async (skus: string[]) => skus.map(sku => ({ sku, ok: sku === 'MYN-1', error: 'busy' })))
+    const res = await pushMarketplaceStock('flipkart', { adapter: { ...base, pushInventory: async () => [], deactivateListings }, wait: async () => {} })
+    expect(deactivateListings).toHaveBeenCalledWith(['MYN-1', 'MYN-2'])
+    const put = state.query.find(q => q.sql.includes("SET status = 'inactive'"))!
+    expect(put.params).toEqual(['flipkart', ['l1']])
+    expect(res!.errors.map(e => e.message)).toEqual(['MYN-2: busy'])
+  })
+
   it('stops after a batch when the marketplace is unavailable, marking that batch failed', async () => {
     state.rows = Array.from({ length: 60 }, (_, i) => row(i, { available: '1' }))
     const pushInventory = vi.fn(async () => {

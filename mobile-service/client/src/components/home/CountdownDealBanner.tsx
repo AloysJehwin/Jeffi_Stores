@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native'
 import { announcesReduction } from '../../lib/prior-price'
 import PriorPriceText from '../product/PriorPriceText'
+import PackNote from '../product/PackNote'
 import RibbonPill from '../product/RibbonPill'
 import { Button, Card, Gradient, Overline, Pill, Text } from '../../ui'
 import { Image } from 'expo-image'
@@ -9,7 +10,8 @@ import { Package } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { DealCountdown } from './DealOfTheDay'
 import { useImageSource } from '../../hooks/useImageSource'
-import { inr } from '../../lib/format'
+import { money } from '../../lib/format'
+import { cardPrice } from '../../lib/pack'
 import { accent, primary, useTokens } from '../../theme'
 import type { CountdownDeal, SectionProps } from '../../types/home'
 
@@ -79,10 +81,11 @@ export default function CountdownDealBanner({ section, data }: SectionProps) {
             </Text>
             <View className="flex-row items-baseline gap-3">
               <Text className="text-3xl font-black text-primary-600 dark:text-primary-400">
-                {product.hasVariants ? tr('fromPrice', { price: `₹${inr(product.displayPrice)}` }) : `₹${inr(product.displayPrice)}`}
+                {cardPrice(product.displayPrice, product, price => tr('fromPrice', { price }))}
               </Text>
-              {showMrp && <Text className="text-base text-foreground-muted line-through">₹{inr(product.mrp)}</Text>}
+              {showMrp && <Text className="text-base text-foreground-muted line-through">{money(product.mrp)}</Text>}
             </View>
+            <PackNote pack={product.pack} className="text-center" />
             {announcesReduction(product.displayPrice, product.mrp, product.discountPct) ? <PriorPriceText prior={product.priorPrice} className="text-center" /> : null}
             {endsAt ? (
               <View className="items-center gap-1.5">

@@ -1,0 +1,1322 @@
+{
+  "dialog": {
+    "areYouSure": "Sind Sie sicher?",
+    "ok": "OK"
+  },
+  "infinite": {
+    "retry": "Erneut versuchen",
+    "loadingMore": "Weitere werden geladen …",
+    "loadMore": "Mehr laden",
+    "rows": "Zeilen",
+    "showing": "<n>{shown}</n> {noun} werden angezeigt",
+    "showingOf": "<n>{shown}</n> von <n>{total}</n> {noun} werden angezeigt",
+    "failed": "Laden fehlgeschlagen"
+  },
+  "select": {
+    "placeholder": "Auswählen …",
+    "empty": "Noch keine Auswahl verfügbar"
+  },
+  "nav": {
+    "unread": "{count} ungelesen",
+    "notInPlan": "{label} (nicht in Ihrem Tarif)",
+    "open": "Navigation öffnen",
+    "close": "Navigation schließen",
+    "adminPanel": "Admin-Panel"
+  },
+  "states": {
+    "loadingNamed": "{title} wird geladen",
+    "loading": "Wird geladen",
+    "couldNotLoad": "Konnte nicht geladen werden"
+  },
+  "status": {
+    "active": {
+      "true": "Aktiv",
+      "false": "Inaktiv"
+    },
+    "order": {
+      "pending": "Ausstehend",
+      "confirmed": "Bestätigt",
+      "processing": "In Bearbeitung",
+      "shipped": "Versandt",
+      "out_for_delivery": "In Zustellung",
+      "delivered": "Zugestellt",
+      "granted": "Zugriff gewährt",
+      "cancel_requested": "Stornierung angefordert",
+      "cancelled": "Storniert",
+      "returned": "Zurückgesendet",
+      "refunded": "Erstattet"
+    },
+    "payment": {
+      "paid": "Bezahlt",
+      "cod_collected": "Nachnahme kassiert",
+      "partial": "Teilweise bezahlt",
+      "pending": "Ausstehend",
+      "cod": "Nachnahme",
+      "cod_pending": "Nachnahme ausstehend",
+      "unpaid": "Unbezahlt",
+      "failed": "Fehlgeschlagen",
+      "refunded": "Erstattet",
+      "cancelled": "Storniert"
+    },
+    "shipment": {
+      "created": "Erstellt am",
+      "picked_up": "Abgeholt",
+      "in_transit": "Unterwegs",
+      "out_for_delivery": "In Zustellung",
+      "delivery_attempted": "Zustellversuch erfolgt",
+      "delivered": "Zugestellt",
+      "rto_initiated": "Rücksendung eingeleitet",
+      "rto_in_transit": "Rücksendung an Absender unterwegs",
+      "rto_out_for_return": "In Zustellung zur Rücksendung",
+      "rto_delivered": "An Absender zurückgesendet"
+    },
+    "invoice": {
+      "draft": "Entwurf",
+      "finalized": "Abgeschlossen"
+    },
+    "quotation": {
+      "draft": "Entwurf",
+      "final": "Finalisiert",
+      "sent": "Gesendet",
+      "accepted": "Angenommen",
+      "rejected": "Abgelehnt",
+      "expired": "Abgelaufen"
+    },
+    "step": {
+      "todo": "Offen",
+      "in_progress": "In Bearbeitung",
+      "done": "Erledigt",
+      "needs_attention": "Handlungsbedarf",
+      "skipped": "Übersprungen"
+    }
+  },
+  "stats": {
+    "vsPrevious": "ggü. Vorzeitraum",
+    "daysShort": "{days} T",
+    "noData": "Noch keine Daten."
+  },
+  "charts": {
+    "weekOf": "Woche vom {day}",
+    "noData": "Keine Daten in diesem Zeitraum.",
+    "noDataShort": "Keine Daten in diesem Zeitraum",
+    "overPeriod": "{title} im Zeitraum.",
+    "keyboardHint": "{label}. Mit den Pfeiltasten können Sie die einzelnen Punkte abrufen.",
+    "revenueOrders": "Umsatz und Bestellungen im Zeitverlauf",
+    "turnOnSeries": "Aktivieren Sie oben eine Datenreihe",
+    "units": "Einheiten",
+    "orders": "Bestellungen",
+    "valueUnit": "{value} {unit}",
+    "hourTitle": "{hour}:00  {value} {unit}",
+    "busiestHour": "Stärkste Stunde {from}:00 bis {to}:00 mit {max} {unit} (IST)",
+    "noUnit": "Keine {unit} in diesem Zeitraum.",
+    "granHint": {
+      "day": "nach Tag",
+      "week": "nach Woche",
+      "month": "nach Monat"
+    },
+    "series": {
+      "revenue": "Umsatz",
+      "orders": "Bestellungen",
+      "paidOrders": "Bezahlte Bestellungen",
+      "aov": "Ø Bestellwert",
+      "units": "Einheiten",
+      "customers": "Kunden"
+    },
+    "funnel": {
+      "pending": "Ausstehend",
+      "processing": "In Bearbeitung",
+      "shipped": "Versandt",
+      "out_for_delivery": "In Zustellung",
+      "delivered": "Zugestellt",
+      "cancelled": "Storniert"
+    }
+  },
+  "period": {
+    "presetsLabel": "Zeitraum-Voreinstellungen",
+    "presets": {
+      "today": "Heute",
+      "yesterday": "Gestern",
+      "7d": "7 Tage",
+      "30d": "30 Tage",
+      "month": "Dieser Monat",
+      "last_month": "Letzter Monat",
+      "90d": "90 Tage",
+      "fy": "Laufendes Geschäftsjahr"
+    },
+    "all": "Gesamter Zeitraum",
+    "choose": "Zeitraum wählen",
+    "dateBy": "Datum",
+    "from": "Von",
+    "between": "bis",
+    "to": "Max.",
+    "versus": "ggü. {from} bis {to}",
+    "refresh": "Aktualisieren",
+    "failed": "Laden fehlgeschlagen",
+    "needsAttention": "Handlungsbedarf",
+    "allClear": "Derzeit ist nichts zu tun."
+  },
+  "draftLock": {
+    "admin": "Admin",
+    "viewerEditing": "{name} (bearbeitet)",
+    "viewerViewing": "{name} (sieht an)",
+    "lastActive": "Zuletzt aktiv {when}",
+    "you": "Sie",
+    "anotherAdmin": "Ein anderer Administrator",
+    "viewDraft": "Entwurf ansehen (schreibgeschützt) · {name}",
+    "handoverTitle": "Entwurf übergeben",
+    "handoverDescription": "Die Person wird zum Bearbeiter; Sie behalten Lesezugriff.",
+    "handOver": "Übergeben",
+    "loading": "Wird geladen…",
+    "noCandidates": "Kein anderer aktiver Admin kann diesen Entwurf bearbeiten.",
+    "takeoverTitle": "Entwurf übernehmen",
+    "takeoverDescription": "{name} verliert den Bearbeitungszugriff und wird mit Ihrer Begründung benachrichtigt. Nicht gespeicherte Änderungen dieser Person gehen verloren.",
+    "currentEditor": "Der aktuelle Bearbeiter",
+    "takeOver": "Übernehmen",
+    "reason": "Grund",
+    "mine": "Sie bearbeiten diesen Entwurf",
+    "release": "Freigeben",
+    "readOnly": "<b>Schreibgeschützt.</b> {summary} · aktiv {when}",
+    "readOnlyTakenOver": "<b>Schreibgeschützt.</b> {summary} · aktiv {when} · übernommen: {reason}",
+    "requestAccess": "Zugriff anfordern",
+    "ownerLostAccess": "{name} kann diesen Entwurf nicht mehr bearbeiten.",
+    "theEditor": "Der Bearbeiter",
+    "noEditor": "Niemand bearbeitet diesen Entwurf.",
+    "unsaved": "Ihre letzten Änderungen wurden nicht gespeichert – <btn>Kopieren</btn>",
+    "mineWithRequests": "Sie bearbeiten diesen Entwurf · {count, plural, one {{count} Anfrage} other {{count} Anfragen}}",
+    "closedToast": "{name} hat diesen Entwurf {reason}",
+    "closedSummary": "{name} hat diesen Entwurf {reason} · {ago}",
+    "closedReason": {
+      "published": "veröffentlicht",
+      "discarded": "verworfen",
+      "finalized": "abgeschlossen",
+      "sent": "gesendet",
+      "converted": "umgewandelt",
+      "deleted": "gelöscht",
+      "other": "abgeschlossen"
+    },
+    "tookOverToast": "{name} hat diesen Entwurf übernommen",
+    "tookOverReasonToast": "{name} hat diesen Entwurf übernommen: {reason}",
+    "nowHolds": "{name} bearbeitet jetzt diesen Entwurf",
+    "lostHold": "Sie bearbeiten diesen Entwurf nicht mehr",
+    "released": "Entwurf freigegeben",
+    "handedOver": "Entwurf übergeben",
+    "nowHold": "Sie bearbeiten jetzt diesen Entwurf",
+    "lockFailed": "Die Sperre des Entwurfs konnte nicht aktualisiert werden",
+    "networkError": "Netzwerkfehler",
+    "askedToast": "{name} hat diesen Entwurf angefragt",
+    "askedToastWithNote": "{name} hat diesen Entwurf angefragt: „{note}“",
+    "requestSent": "{name} wurde um diesen Entwurf gebeten",
+    "handedTo": "Entwurf an {name} übergeben",
+    "declined": "Anfrage abgelehnt",
+    "withdrawn": "Anfrage zurückgezogen",
+    "deleted": "Entwurf gelöscht",
+    "unclaimed": "Nicht zugewiesener Entwurf",
+    "draftBy": "Entwurf von {name} · begonnen {ago}",
+    "someone": "Jemand",
+    "anOwner": "Ein Inhaber"
+  },
+  "form": {
+    "show": "Anzeigen",
+    "lockedByOther": "Dieser Entwurf wird gerade von jemand anderem bearbeitet",
+    "discardDraft": "Entwurf verwerfen",
+    "unsavedChanges": "Ungespeicherte Änderungen",
+    "chooseFile": "Datei auswählen",
+    "noFile": "Keine Datei ausgewählt"
+  },
+  "drafts": {
+    "restore": "Wiederherstellen",
+    "discard": "Verwerfen",
+    "discardChanges": "Änderungen verwerfen?",
+    "localNewer": "Für diesen Entwurf gibt es eine neuere lokale automatische Speicherung.",
+    "editing": "Sie bearbeiten einen Entwurf. Der veröffentlichte Datensatz bleibt unverändert, bis Sie veröffentlichen.",
+    "status": {
+      "saving": "Wird gespeichert…",
+      "saved": "Entwurf gespeichert",
+      "error": "Speichern fehlgeschlagen",
+      "locked": "Schreibgeschützt",
+      "idle": "Entwurf"
+    }
+  },
+  "actions": {
+    "noWriteAccess": "Sie haben keine Schreibberechtigung",
+    "copy": "Kopieren",
+    "done": "Fertig.",
+    "failed": "Etwas ist schiefgelaufen.",
+    "kind": {
+      "view": "Ansehen",
+      "edit": "Bearbeiten",
+      "delete": "Löschen",
+      "send": "Senden",
+      "run": "Jetzt ausführen",
+      "toggle": "Umschalten",
+      "download": "Herunterladen",
+      "open": "Öffnen",
+      "email": "E-Mail",
+      "print": "Drucken",
+      "duplicate": "Duplizieren",
+      "revoke": "Widerrufen",
+      "document": "Dokument"
+    },
+    "confirmNamed": "{label}?",
+    "more": "Weitere Aktionen",
+    "moreFor": "Weitere Aktionen: {name}"
+  },
+  "table": {
+    "all": "Alle",
+    "selectRow": "Zeile auswählen",
+    "empty": "Hier ist noch nichts.",
+    "retry": "Erneut versuchen",
+    "selectAll": "Alle geladenen Zeilen auswählen",
+    "actions": "Aktionen",
+    "selected": "{count} ausgewählt <m>(von {total} geladen)</m>",
+    "clearSelection": "Auswahl aufheben"
+  },
+  "filters": {
+    "any": "Beliebig",
+    "count": "{count, plural, one {{count} Filter} other {{count} Filter}}",
+    "hide": "Filter ausblenden",
+    "more": "Weitere Filter",
+    "general": "Allgemein",
+    "yes": "Ja",
+    "no": "Nein",
+    "yesOnly": "Nur Ja",
+    "min": "Min.",
+    "max": "Max.",
+    "from": "Von",
+    "to": "Bis",
+    "chipFrom": "ab {value}",
+    "chipTo": "bis {value}",
+    "filterBy": "Nach {label} filtern",
+    "title": "Filter",
+    "titleDot": "Filter · {count}",
+    "titleCount": "Filter ({count})",
+    "selected": "{count} ausgewählt",
+    "removeNamed": "Filter {label} entfernen",
+    "reset": "Zurücksetzen",
+    "apply": "Anwenden",
+    "clearAll": "Alle löschen",
+    "resetAll": "Alle zurücksetzen",
+    "applyFilters": "Filter anwenden",
+    "values": {
+      "any": "Beliebig: {label}",
+      "browse": "Werte für {label} durchsuchen",
+      "select": "{label} auswählen",
+      "search": "{label} suchen…",
+      "none": "Keine Werte gefunden",
+      "value": "Wert",
+      "products": "Produkte",
+      "loading": "Wird geladen…",
+      "loadMore": "Mehr laden",
+      "apply": "Anwenden ({count} ausgewählt)"
+    }
+  },
+  "list": {
+    "sortBy": "Sortieren nach",
+    "sortDefault": "Sortierung: Standard",
+    "sortNamed": "Sortierung: {label}",
+    "sortReverse": "Reihenfolge umkehren",
+    "sortDir": {
+      "text": {
+        "asc": "Aufsteigend",
+        "desc": "Absteigend"
+      },
+      "number": {
+        "asc": "Aufsteigend",
+        "desc": "Absteigend"
+      },
+      "date": {
+        "asc": "Älteste zuerst",
+        "desc": "Neueste zuerst"
+      }
+    }
+  },
+  "pager": {
+    "rows": "Zeilen",
+    "retry": "Erneut versuchen",
+    "range": "<n>{from}–{to}</n> {noun}",
+    "rangeOf": "<n>{from}–{to}</n> von <n>{total}</n> {noun}",
+    "loading": "Wird geladen",
+    "previous": "Vorherige Seite",
+    "next": "Nächste Seite",
+    "failed": "Laden fehlgeschlagen"
+  },
+  "savedViews": {
+    "networkError": "Netzwerkfehler",
+    "saveTitle": "Ansicht speichern",
+    "saveMessage": "Geben Sie dieser Filterauswahl einen Namen.",
+    "namePlaceholder": "z. B. Nachnahme zum Versand",
+    "saved": "„{name}“ gespeichert",
+    "renameTitle": "Ansicht umbenennen",
+    "newName": "Neuer Name",
+    "rename": "Umbenennen",
+    "deleteTitle": "Ansicht löschen",
+    "deleteMessage": "„{name}“ löschen?",
+    "deleted": "Ansicht gelöscht",
+    "linkCopied": "Link kopiert",
+    "copyFailed": "Der Link konnte nicht kopiert werden",
+    "by": "von {owner}",
+    "sharedWithTeam": "Mit dem Team geteilt",
+    "updateToCurrent": "Auf aktuelle Filter aktualisieren",
+    "updated": "Ansicht aktualisiert",
+    "stopSharing": "Freigabe beenden",
+    "shareWithTeam": "Mit dem Team teilen",
+    "unshared": "Nicht mehr geteilt",
+    "copyLink": "Link kopieren",
+    "views": "Aufrufe",
+    "saveCurrent": "Aktuelle Filter als Ansicht speichern",
+    "loading": "Wird geladen…",
+    "empty": "Noch keine gespeicherten Ansichten. Legen Sie Filter fest und speichern Sie sie hier.",
+    "mine": "Meine Ansichten",
+    "shared": "Geteilt",
+    "filtersCopied": "Link zu diesen Filtern kopiert",
+    "shareFilters": "Diese Filter teilen",
+    "share": "Teilen"
+  },
+  "layout": {
+    "desktopTitle": "Bitte am Computer öffnen",
+    "desktopMessage": "Dafür ist ein größerer Bildschirm erforderlich. Öffnen Sie dieselbe Seite auf einem Computer, um Änderungen vorzunehmen.",
+    "goBack": "Zurück"
+  },
+  "gallery": {
+    "driveVideoTitle": "Video aus Drive auswählen",
+    "driveTitle": "Aus Drive auswählen",
+    "use": "Verwenden",
+    "makePublic": "Öffentlich machen?",
+    "publishMessage": "{count, plural, one {Eine Kopie dieser Datei wird in die öffentliche Galerie übernommen, damit der Shop sie anzeigen kann. Jeder mit dem Link kann die Kopie sehen; das Original in Drive bleibt privat.} other {Kopien dieser {count} Dateien werden in die öffentliche Galerie übernommen, damit der Shop sie anzeigen kann. Jeder mit dem Link kann die Kopie sehen; das Original in Drive bleibt privat.}}",
+    "addToGallery": "Zur Galerie hinzufügen",
+    "chooseVideo": "Video auswählen",
+    "chooseFromGallery": "Aus Galerie auswählen",
+    "addCount": "{count, plural, one {{count} Bild hinzufügen} other {{count} Bilder hinzufügen}}",
+    "addImages": "Bilder hinzufügen",
+    "images": "Bilder",
+    "videos": "Videos",
+    "searchByName": "Nach Name suchen…",
+    "fromDrive": "Aus Drive",
+    "allCategories": "Alle Kategorien",
+    "noImageMatches": "Keine Bilder entsprechen Ihren Filtern.",
+    "noImages": "Noch keine Bilder in der Galerie.",
+    "imagesNoun": "Bilder",
+    "videosNoun": "Videos",
+    "noVideoMatches": "Keine Videos entsprechen Ihrer Suche.",
+    "noVideos": "Noch keine Videos in der Galerie.",
+    "video": "Video",
+    "aiVideo": "KI-Video"
+  },
+  "media": {
+    "urlPlaceholder": "https://… oder hochladen",
+    "uploading": "Wird hochgeladen…",
+    "uploadingVideo": "Video wird hochgeladen…",
+    "upload": "Hochladen",
+    "gallery": "Galerie",
+    "uploadFailed": "Hochladen fehlgeschlagen",
+    "copyImageFailed": "Das Bild konnte nicht kopiert werden",
+    "imageOrVideoTypes": "Verwenden Sie eine PNG-, JPEG-, WebP-, GIF-, MP4- oder WebM-Datei",
+    "imageTypes": "Verwenden Sie ein PNG-, JPEG-, WebP- oder GIF-Bild",
+    "imageTooBig": "Das Bild muss kleiner als 5 MB sein",
+    "imageUpdated": "Bild aktualisiert",
+    "videoTypes": "Verwenden Sie ein MP4- oder WebM-Video",
+    "videoTooBig": "Das Video muss kleiner als 50 MB sein",
+    "videoUpdated": "Video aktualisiert",
+    "videoFailed": "Hochladen des Videos fehlgeschlagen",
+    "empty": "Leer",
+    "video": "Video",
+    "generateImage": "Bild erstellen",
+    "generateVideo": "Video erstellen",
+    "removeVideo": "Video entfernen",
+    "clearSlot": "Diesen Platz leeren",
+    "loopNote": "Wird stumm in Endlosschleife abgespielt. Das Bild dient als Vorschaubild und wird angezeigt, wo Videos deaktiviert sind."
+  },
+  "setupParts": {
+    "progress": "{done} von {total} erledigt",
+    "needAttention": "{count} erfordern Aufmerksamkeit",
+    "waiting": "{count} ausstehend",
+    "skippedCount": "{count} übersprungen",
+    "register": "Was zu registrieren ist",
+    "copyNamed": "{label} kopieren",
+    "appliedOn": "Beantragt am",
+    "noteOptional": "Notiz (optional)",
+    "notePlaceholder": "Referenznummer, Ansprechpartner…",
+    "markApplied": "Als beantragt markieren",
+    "approved": "Genehmigt",
+    "skip": "Überspringen",
+    "youApplied": "Von Ihnen beantragt",
+    "youAppliedOn": "Von Ihnen beantragt am {date}",
+    "markedApproved": "Als genehmigt markiert",
+    "skipped": "Übersprungen",
+    "missingKeys": "Fehlt in diesem Admin-Service: {keys}",
+    "allKeys": "Alle Schlüssel festgelegt ({keys})",
+    "howToGet": "So erhalten Sie ihn",
+    "consoles": "Konsolen",
+    "steps": "Schritte",
+    "approvals": "Freigaben und übliche Wartezeiten",
+    "rejections": "Häufige Ablehnungsgründe",
+    "loadFailed": "Laden fehlgeschlagen",
+    "platformNote": "Genehmigungen, die nur die Plattform erteilt. Der Schlüsselstatus wird aus diesem Admin-Service gelesen; Genehmigungen markieren Sie hier."
+  },
+  "dashboard": {
+    "channel": "Kanal",
+    "daysShort": "{days} T",
+    "activity": {
+      "title": "Versandte Bestellungen",
+      "unit": "versandt",
+      "noun": "Bestellungen",
+      "empty": "Keine Sendungen in diesem Zeitraum.",
+      "channels": {
+        "all": "Alle Kanäle",
+        "online": "Online",
+        "cod": "Nachnahme",
+        "business": "Geschäftskunden"
+      },
+      "sections": {
+        "weekdayRhythm": "Verlauf nach Wochentag",
+        "timeToShip": "Zeit bis zum Versand",
+        "throughput": "Durchsatz · wöchentlich",
+        "topProducts": "Meistversandte Produkte"
+      }
+    },
+    "compare": {
+      "current": "Dieser Zeitraum",
+      "previous": "Vorheriger Zeitraum",
+      "empty": "Keine Daten in diesem Zeitraum.",
+      "label": "{current} im Vergleich zu {previous}, {count, plural, one {{count} Datenpunkt} other {{count} Datenpunkte}}. Verwenden Sie die Pfeiltasten, um Details anzuzeigen."
+    },
+    "delta": {
+      "noData": "Keine Vergleichsdaten",
+      "flat": "Keine Veränderung",
+      "up": "Plus {value} Prozent",
+      "down": "Minus {value} Prozent"
+    },
+    "calendar": {
+      "less": "Weniger",
+      "more": "Mehr",
+      "empty": "Noch keine Sendungen.",
+      "label": "Versandte Bestellungen pro Tag über {weeks, plural, one {{weeks} Woche} other {{weeks} Wochen}}",
+      "shipped": "{count} versandt",
+      "order": "Mo – So, von oben nach unten"
+    },
+    "flow": {
+      "empty": "In diesem Zeitraum wurden keine Bestellungen aufgegeben.",
+      "placed": "Aufgegeben",
+      "paid": "Bezahlt",
+      "shipped": "Versandt",
+      "delivered": "Zugestellt",
+      "cancelled": "Storniert <b>{count}</b>",
+      "returned": "Zurückgesendet <b>{count}</b>"
+    },
+    "iso": {
+      "subject": "Versandte Bestellungen",
+      "unit": "versandt",
+      "empty": "Keine Sendungen in diesem Zeitraum.",
+      "summary": "{subject} pro Tag über {weeks, plural, one {{weeks} Woche} other {{weeks} Wochen}}: insgesamt {total}.",
+      "summaryBusiest": "{subject} pro Tag über {weeks, plural, one {{weeks} Woche} other {{weeks} Wochen}}: insgesamt {total}, stärkster Tag {date} mit {value}.",
+      "rotate": "{summary} Verwenden Sie die Pfeiltasten links und rechts zum Drehen.",
+      "cell": "{date}: {value} {unit}",
+      "busiest": "Stärkster Tag",
+      "vsAverage": "{unit} · {ratio}× Tagesdurchschnitt",
+      "others": "Sonstige",
+      "hintBar": "Für Details mit der Maus über einen Balken fahren · zum Drehen ziehen",
+      "hintCell": "Für Details mit der Maus über eine Zelle fahren",
+      "date": "Datum",
+      "details": "Details"
+    },
+    "metrics": {
+      "empty": "Noch keine Versanddaten."
+    },
+    "products": {
+      "empty": "In diesem Zeitraum wurden keine Produkte versandt.",
+      "product": "Produkt",
+      "shipped": "Versandt",
+      "onTime": "Pünktlich",
+      "avgDays": "Durchschn. Tage",
+      "lastWeeks": "Letzte 8 Wo.",
+      "trend": "{count, plural, one {Letzte {count} Woche} other {Letzte {count} Wochen}}: {values}"
+    },
+    "spark": {
+      "label": "Trend",
+      "noData": "{label}: keine Daten"
+    },
+    "throughput": {
+      "shipped": "Versandt",
+      "placed": "Aufgegeben",
+      "empty": "Noch keine wöchentliche Aktivität.",
+      "backlog": "Rückstand {count}",
+      "name": "Wöchentlich aufgegebene und versandte Bestellungen",
+      "label": "{name}, {count, plural, one {{count} Woche} other {{count} Wochen}}. Verwenden Sie die Pfeiltasten, um Details anzuzeigen.",
+      "weekOf": "Woche vom {date}"
+    },
+    "timeToShip": {
+      "empty": "Noch keine versandten Bestellungen.",
+      "median": "Median {days} T.",
+      "bucket": "{bucket}: {count, plural, one {{count} Bestellung} other {{count} Bestellungen}}",
+      "within": "{percent} % werden innerhalb von 2 Tagen versandt"
+    },
+    "weekdayBars": {
+      "day": "{date}: {count} aufgegeben",
+      "dayToday": "{date}: {count} aufgegeben (heute)",
+      "average": "Ø {value}",
+      "empty": "Diese Woche wurden noch keine Bestellungen aufgegeben."
+    },
+    "rhythm": {
+      "unit": "versandt",
+      "empty": "Noch keine Sendungen.",
+      "bar": "{day}: durchschnittlich {value} {unit} pro Tag",
+      "summary": "Spitze am {day} · Wochenenden {value}"
+    }
+  },
+  "drive": {
+    "items": {
+      "moreActions": "Weitere Aktionen",
+      "systemFolder": "Systemordner",
+      "owner": "Inhaber: {name}",
+      "team": "Team",
+      "count": "{count, plural, one {{count} Element} other {{count} Elemente}}"
+    },
+    "columns": {
+      "uploadedBy": "Hochgeladen von",
+      "name": "Name",
+      "amount": "Betrag",
+      "size": "Größe",
+      "deleted": "Gelöscht",
+      "added": "Hinzugefügt",
+      "supplier": "Lieferant",
+      "customer": "Kunde"
+    },
+    "folders": "Ordner",
+    "files": "Dateien",
+    "select": "{name} auswählen",
+    "loadingFiles": "Dateien werden geladen",
+    "drive": "Drive",
+    "myDrive": "Meine Ablage",
+    "gallery": "Galerie",
+    "trash": "Papierkorb",
+    "documents": "Dokumente",
+    "privacyNote": "Dateien hier sind nur für Mitarbeiter sichtbar. Links sind signiert und laufen nach wenigen Minuten ab. Galerieelemente sind öffentlich.",
+    "picker": {
+      "title": "Aus Drive auswählen",
+      "wrongType": "Dieser Typ kann hier nicht verwendet werden",
+      "tooLarge": "Größer als {size}",
+      "onlyKindsAndSize": "Nur {kinds}, bis {size}",
+      "onlyKinds": "Nur {kinds}",
+      "upTo": "bis {size}",
+      "pickUpTo": "Bis zu {max} auswählen",
+      "attachCount": "{count, plural, one {{count} Datei} other {{count} Dateien}} anhängen",
+      "attach": "Anhängen",
+      "folder": "Ordner",
+      "searchAll": "Alle Dateien durchsuchen",
+      "noMatch": "Keine Dateien entsprechen Ihrer Suche.",
+      "emptyUpload": "Hier ist noch nichts. Laden Sie eine Datei hoch, um sie zu verwenden.",
+      "empty": "Hier ist noch nichts.",
+      "nouns": {
+        "image": "Bilder",
+        "video": "Videos",
+        "audio": "Audio",
+        "pdf": "PDFs",
+        "doc": "Dokumente",
+        "other": "andere Dateien"
+      }
+    },
+    "kinds": {
+      "all": "Alle Typen",
+      "image": "Bilder",
+      "video": "Videos",
+      "audio": "Audio",
+      "pdf": "PDFs",
+      "doc": "Dokumente",
+      "other": "Sonstiges"
+    },
+    "selected": "{count} ausgewählt",
+    "searchFolder": "Diesen Ordner durchsuchen",
+    "upload": "Hochladen",
+    "showMore": "Mehr anzeigen",
+    "showMoreOf": "Mehr anzeigen ({shown} von {total})",
+    "openFolder": "Ordner öffnen",
+    "noFolders": "Keine Unterordner",
+    "openRecord": "Datensatz öffnen",
+    "openInGoogle": "In Google öffnen",
+    "download": "Herunterladen",
+    "saveToGoogle": "In Google Drive speichern",
+    "linkGoogleFolder": "Google-Ordner verknüpfen",
+    "clearSelection": "Auswahl aufheben",
+    "fromRecords": "· Aus Ihren Datensätzen erstellt, immer aktuell",
+    "move": {
+      "topLevel": "die oberste Ebene",
+      "moveTo": "Verschieben nach {place}",
+      "up": "Nach oben",
+      "folder": "Ordner verschieben",
+      "file": "Datei verschieben",
+      "files": "{count, plural, one {{count} Datei verschieben} other {{count} Dateien verschieben}}"
+    },
+    "preview": {
+      "public": "Öffentlich (Galerie)",
+      "newTab": "In neuem Tab öffnen",
+      "noPreview": "Für diesen Dateityp ist keine Vorschau verfügbar. Laden Sie die Datei herunter, um sie zu öffnen."
+    },
+    "share": {
+      "levels": {
+        "view": {
+          "label": "Kann ansehen",
+          "hint": "Öffnen und herunterladen"
+        },
+        "edit": {
+          "label": "Kann bearbeiten",
+          "hint": "Außerdem hochladen, umbenennen, verschieben und löschen"
+        },
+        "manage": {
+          "label": "Kann verwalten",
+          "hint": "Außerdem mit anderen teilen"
+        }
+      },
+      "everyone": "Alle mit der Rolle {role}",
+      "roles": "Rollen",
+      "staff": "Teammitglied",
+      "people": "Personen",
+      "title": "„{name}“ teilen",
+      "description": "Zugriff kann nur Mitarbeitern gewährt werden. Dateien bleiben privat: Links sind signiert und laufen nach wenigen Minuten ab.",
+      "general": "Allgemeiner Zugriff",
+      "add": "Personen oder Rollen hinzufügen",
+      "choose": "Person oder Rolle auswählen",
+      "loading": "Wird geladen…",
+      "share": "Teilen",
+      "withAccess": "Personen mit Zugriff",
+      "none": "Noch mit niemandem geteilt.",
+      "role": "Rolle: {role}",
+      "remove": "Zugriff entfernen"
+    },
+    "visibility": {
+      "private": "Privat",
+      "team": "Gesamtes Team",
+      "shared": "Geteilt"
+    },
+    "visibilityHint": {
+      "private": "Nur Sie und Personen, mit denen Sie teilen",
+      "team": "Alle mit Zugriff auf Drive",
+      "shared": "Personen, mit denen Sie teilen"
+    },
+    "docs": {
+      "invoices": {
+        "name": "Rechnungen",
+        "search": "Rechnungen suchen",
+        "none": "Noch keine Rechnungen"
+      },
+      "cashSales": {
+        "name": "Belege für Barverkäufe",
+        "search": "Belege für Barverkäufe suchen",
+        "none": "Noch keine Belege für Barverkäufe"
+      },
+      "quotations": {
+        "name": "Angebote",
+        "search": "Angebote suchen",
+        "none": "Noch keine Angebote"
+      },
+      "purchaseOrders": {
+        "name": "Einkaufsbestellungen",
+        "search": "Einkaufsbestellungen suchen",
+        "none": "Noch keine Einkaufsbestellungen"
+      },
+      "packingSlips": {
+        "name": "Lieferscheine",
+        "search": "Lieferscheine suchen",
+        "none": "Noch keine Lieferscheine"
+      },
+      "shippingLabels": {
+        "name": "Versandetiketten",
+        "search": "Versandetiketten suchen",
+        "none": "Noch keine Versandetiketten"
+      }
+    },
+    "toast": {
+      "savedOne": "In „Meine Dateien“ gespeichert",
+      "savedMany": "{count, plural, one {{count} Datei in „Meine Dateien“ gespeichert} other {{count} Dateien in „Meine Dateien“ gespeichert}}",
+      "trashedOne": "In den Papierkorb verschoben",
+      "trashedMany": "{count, plural, one {{count} Datei in den Papierkorb verschoben} other {{count} Dateien in den Papierkorb verschoben}}",
+      "folderDeleted": "Ordner gelöscht",
+      "restoredOne": "Wiederhergestellt",
+      "restoredMany": "{count} Dateien wiederhergestellt",
+      "addedToGallery": "Zur Galerie hinzugefügt",
+      "moved": "Verschoben"
+    },
+    "rename": {
+      "file": "Datei umbenennen",
+      "folder": "Ordner umbenennen",
+      "newName": "Neuer Name"
+    },
+    "delete": {
+      "fileTitle": "Datei löschen?",
+      "filesTitle": "{count} Dateien löschen?",
+      "filesMessage": "Sie werden in den Papierkorb verschoben und können 30 Tage lang wiederhergestellt werden.",
+      "folderTitle": "„{name}“ löschen?",
+      "folderMessage": "Der Ordner und sein gesamter Inhalt werden in den Papierkorb verschoben."
+    },
+    "publish": {
+      "title": "Zur Galerie hinzufügen?",
+      "message": "Eine Kopie von „{name}“ wird in die öffentliche Galerie gestellt, wo jeder mit dem Link sie sehen kann. Das Original bleibt hier privat."
+    },
+    "menu": {
+      "open": "Öffnen",
+      "restore": "Wiederherstellen",
+      "rename": "Umbenennen",
+      "move": "Verschieben",
+      "share": "Teilen",
+      "shareAccess": "Freigabe & Zugriff",
+      "addToGallery": "Zur Galerie hinzufügen",
+      "linkGoogle": "Mit Google Drive verknüpfen"
+    },
+    "google": {
+      "importedFrom": "Aus Google Drive importiert",
+      "summary": {
+        "imported": "{count, plural, one {{count} Datei importiert} other {{count} Dateien importiert}}",
+        "saved": "{count, plural, one {{count} Datei gespeichert} other {{count} Dateien gespeichert}}",
+        "leftOut": "{count} ausgelassen",
+        "moreSmaller": "weitere verbleiben, führen Sie den Vorgang mit einer kleineren Auswahl erneut aus",
+        "inSync": "Bereits synchronisiert",
+        "fromGoogle": "{count, plural, one {{count} Datei} other {{count} Dateien}} von Google",
+        "toGoogle": "{count, plural, one {{count} Datei} other {{count} Dateien}} zu Google",
+        "moreSync": "weitere verbleiben, synchronisieren Sie erneut"
+      },
+      "syncFinished": "Synchronisierung abgeschlossen",
+      "unlinkTitle": "Verknüpfung dieses Ordners aufheben?",
+      "unlinkMessage": "Die Synchronisierung mit „{name}“ wird beendet. Die Dateien bleiben auf beiden Seiten erhalten.",
+      "unlink": "Verknüpfung aufheben",
+      "unlinked": "Verknüpfung aufgehoben",
+      "linkedTo": "Verknüpft mit dem Google-Drive-Ordner <strong>{name}</strong>",
+      "syncedAt": "· synchronisiert {time}",
+      "notSynced": "· noch nicht synchronisiert",
+      "syncing": "Wird synchronisiert…",
+      "syncNow": "Jetzt synchronisieren",
+      "saveTo": "In „{name}“ speichern",
+      "saveNote": "Eine Kopie wird in den von Ihnen gewählten Ordner gelegt. Erneutes Speichern aktualisiert diese Kopie, sofern sie nicht in Google bearbeitet wurde.",
+      "savedTo": "In Google Drive gespeichert",
+      "linkTitle": "„{name}“ mit Google Drive verknüpfen",
+      "linkPick": "„{name}“ verknüpfen",
+      "linkNote": "Es wird nichts übertragen, bis Sie auf „Jetzt synchronisieren“ klicken. Die Synchronisierung kopiert in beide Richtungen, die neuere Datei hat Vorrang und nichts wird gelöscht. Alle, die diesen Ordner öffnen können, sehen die eingehenden Dateien.",
+      "linked": "Verknüpft. Klicken Sie auf „Jetzt synchronisieren“, um Dateien zu kopieren.",
+      "working": "Wird bearbeitet…",
+      "sharedDrive": "Geteilte Ablage",
+      "allowTitle": "Zugriff auf Ihr Google Drive erlauben",
+      "connectWorkspace": "Google Workspace verbinden",
+      "browseBody": "Durchsuchen Sie hier Ihr Google Drive und Ihre geteilten Ablagen und importieren Sie anschließend die ausgewählten Dateien. Es wird erst etwas kopiert, wenn Sie klicken.",
+      "allowDrive": "Google Drive erlauben",
+      "connectDrive": "Google Drive verbinden",
+      "noPreview": "Keine Vorschau für diese Datei",
+      "searchResults": "· Suchergebnisse",
+      "searchPlaceholder": "Google Drive und geteilte Ablagen durchsuchen",
+      "import": "Import",
+      "connectAgain": "Erneut verbinden",
+      "openNamed": "{name} in Google öffnen",
+      "sharedDrives": "Geteilte Ablagen",
+      "importOne": "„{name}“ importieren",
+      "importMany": "{count} Elemente importieren",
+      "importTo": "Nach {place} importieren",
+      "myFiles": "Meine Dateien",
+      "arriveAs": "Google Docs, Sheets und Slides werden importiert als",
+      "office": "Word-, Excel- und PowerPoint-Dateien",
+      "pdf": "PDF-Dateien",
+      "errors": {
+        "accessDenied": "Die Google-Anmeldung wurde abgebrochen",
+        "scopeDenied": "Die Berechtigung wurde nicht erteilt, daher wurde nichts geändert",
+        "exchangeFailed": "Google hat die Anmeldung nicht abgeschlossen. Bitte versuchen Sie es erneut.",
+        "notConfigured": "Die Google-Anmeldung ist auf dieser Plattform noch nicht eingerichtet",
+        "other": "Die Google-Anmeldung wurde nicht abgeschlossen"
+      },
+      "connectFailed": "Google Workspace konnte nicht verbunden werden. {reason}",
+      "connected": "Google Workspace verbunden",
+      "disconnectTitle": "Google Workspace trennen?",
+      "disconnectMessage": "Google entzieht dieser App den Zugriff auf das Konto. Das betrifft auch alles andere, was mit demselben Google-Konto verbunden ist, etwa Merchant Center, Ads, YouTube oder die Tabellensynchronisierung. Bereits importierte Dateien bleiben hier erhalten, und bei Google wird nichts gelöscht.",
+      "disconnect": "Trennen",
+      "disconnected": "Getrennt",
+      "removedHere": "Hier entfernt. Google hat dies nicht bestätigt, entfernen Sie die App daher auch unter myaccount.google.com/permissions.",
+      "on": {
+        "connected": "Verbunden",
+        "connectedAs": "Verbunden als {email}",
+        "notConnected": "Nicht verbunden"
+      },
+      "notSetUp": "Die Google-Anmeldung ist auf dieser Plattform noch nicht eingerichtet.",
+      "features": {
+        "base": {
+          "name": "Export nach Google Sheets",
+          "what": "Listen nach Google Sheets exportieren und aktualisieren. Betrifft nur die Dateien, die diese App erstellt."
+        },
+        "drive": {
+          "what": "Durchsuchen Sie Ihr Drive und Ihre geteilten Ablagen, importieren Sie Dateien hierher, speichern Sie Dateien dort und synchronisieren Sie verknüpfte Ordner."
+        },
+        "docs": {
+          "what": "Bearbeiten Sie Produktbeschreibungen, Seitentexte und Angebotsnotizen in Google Docs und übernehmen Sie den Text anschließend wieder."
+        }
+      },
+      "feature": {
+        "on": "Ein",
+        "allow": "Erlauben",
+        "off": "Aus",
+        "note": "Jede Funktion fragt Google beim ersten Mal nach einer eigenen Berechtigung. Dateien werden nur übertragen, wenn jemand klickt."
+      },
+      "allowFeature": "{name} erlauben",
+      "continue": "Weiter zu Google",
+      "askAdmin": "Bitten Sie einen Administrator mit Bearbeitungsrechten für das Drive, dies zu aktivieren.",
+      "asksYou": "Google bittet Sie um Ihre Erlaubnis. Zwischen Google und diesem Shop wird nichts übertragen, bis Sie auf etwas klicken.",
+      "newTab": "Die Anmeldung wird in einem neuen Tab geöffnet, diese Seite bleibt also unverändert.",
+      "done": "Erledigt"
+    },
+    "search": {
+      "trash": "Papierkorb durchsuchen",
+      "all": "Alle Ihre Dateien durchsuchen"
+    },
+    "empty": {
+      "noMatch": "Keine Dateien entsprechen Ihrer Suche",
+      "trash": "Der Papierkorb ist leer",
+      "gallery": "Noch keine Galeriebilder",
+      "root": "Ihr Drive ist leer",
+      "folder": "Dieser Ordner ist leer",
+      "trashBody": "Gelöschte Dateien bleiben hier 30 Tage lang, bevor sie endgültig entfernt werden.",
+      "uploadBody": "Legen Sie Dateien hier ab oder verwenden Sie „Hochladen“. Dateien, die in Support-Chats und an den Assistenten gesendet werden, werden ebenfalls im Drive gespeichert."
+    },
+    "drop": {
+      "gallery": "Ablegen, um in die Galerie hochzuladen",
+      "folder": "Ablegen, um in {name} hochzuladen",
+      "myFiles": "Ablegen, um in „Meine Dateien“ hochzuladen"
+    },
+    "layout": {
+      "label": "Layout",
+      "grid": "Raster",
+      "list": "Liste"
+    },
+    "uploads": {
+      "done": "Uploads",
+      "running": "{count} wird hochgeladen…"
+    },
+    "newFolder": {
+      "title": "Neuer Ordner",
+      "create": "Erstellen",
+      "name": "Ordnername",
+      "who": "Wer ihn sehen kann"
+    }
+  },
+  "providers": {
+    "errors": {
+      "save": "{key} konnte nicht gespeichert werden",
+      "reset": "{key} konnte nicht zurückgesetzt werden"
+    },
+    "keys": {
+      "inSecrets": "Schlüssel in den Secrets",
+      "missing": "{name} fehlt",
+      "missingMore": "{name} und {count} weitere fehlen",
+      "ready": "Bereit",
+      "notReady": "Nicht bereit"
+    },
+    "twilio": {
+      "title": "Twilio-Testleitung",
+      "fromFormat": "E.164, z. B. +14155550100.",
+      "keys": "Konto-SID und Token",
+      "testHint": "Prüft das Twilio-Konto in den Secrets. Es wird kein Anruf getätigt.",
+      "save": "Testleitung speichern",
+      "from": "Absendernummer",
+      "fromHelp": "Eine sprachfähige Twilio-Nummer. Sie ruft ausschließlich die Testnummern an.",
+      "numbers": "Testnummern",
+      "addNumber": "Testnummer hinzufügen",
+      "numbersHelp": "Die einzigen Nummern, die die Testleitung anrufen darf.",
+      "numberFormat": "Verwenden Sie E.164: + gefolgt von Ländervorwahl und Nummer."
+    },
+    "saveFailed": "Speichern fehlgeschlagen",
+    "sectionSaved": "{label} gespeichert",
+    "unsaved": "Ungespeicherte Änderungen",
+    "saving": "Wird gespeichert…",
+    "test": {
+      "couldNotRun": "Der Test konnte nicht ausgeführt werden",
+      "passed": "Test bestanden",
+      "failed": "Test fehlgeschlagen",
+      "testing": "Wird getestet …",
+      "button": "Testen"
+    },
+    "title": "Anbieter",
+    "storeOverride": "Shop-spezifische Einstellung",
+    "inherited": "Von der Plattform übernommen",
+    "platformDefault": "Plattform-Standard",
+    "reset": "Zurücksetzen",
+    "channels": {
+      "calling": "Anrufe",
+      "sendingThrough": "Versand über {provider}",
+      "neither": "Weder {first} noch {second} ist eingerichtet, daher kann {channel} nicht senden.",
+      "fallback": "{provider} ist noch nicht eingerichtet, daher sendet {channel} bis dahin über {other}.",
+      "needed": "Erforderlich: {needs}",
+      "resetDone": "{channel} auf die Plattform-Standardeinstellung zurückgesetzt",
+      "messagingAndCalling": "Nachrichten und Anrufe",
+      "messaging": "Messaging",
+      "save": "Anbieter speichern",
+      "providerOf": "Anbieter für {channel}",
+      "notSet": "Nicht festgelegt",
+      "managed": "Von der Plattform verwaltet",
+      "notSetKeep": "Nicht festgelegt: Shops behalten ihre bisherige Auswahl",
+      "resetAria": "{channel} auf die Plattform-Standardeinstellung zurücksetzen",
+      "numbers": "Rufnummern"
+    },
+    "page": {
+      "unreachable": "Der Server konnte nicht erreicht werden",
+      "loadFailed": "Die Anbieter konnten nicht geladen werden",
+      "overridesTitle": "Shop-spezifische Einstellungen",
+      "overridesIntro": "Die eigenen Anbieter und das KI-Routing eines Shops, die Vorrang vor der Plattform-Standardeinstellung haben.",
+      "readOnly": "Nur Lesezugriff: Änderungen werden im Controller vorgenommen.",
+      "configOnly": "Nur Konfiguration.",
+      "keys": "Schlüssel werden in den Secrets der Plattform gespeichert.",
+      "store": "Shop",
+      "showing": "Angezeigt",
+      "scope": "Bereich",
+      "pickStore": "Shop auswählen",
+      "pickStoreBody": "Hier werden SMS, WhatsApp und KI-Routing des Shops angezeigt. Alles, was er nicht selbst festlegt, folgt der Plattform-Standardeinstellung.",
+      "showingStore": "Angezeigt wird <store>{name}</store>. Alles ohne shop-spezifische Einstellung folgt der Plattform-Standardeinstellung.",
+      "thisStore": "dieser Shop",
+      "loading": "Anbieter werden geladen"
+    },
+    "caps": {
+      "text": "Text und Chat",
+      "image": "Bilder",
+      "video": "Video",
+      "stt": "Sprache zu Text",
+      "tts": "Text zu Sprache",
+      "embed": "Embeddings"
+    },
+    "capNotes": {
+      "text": "Bildanalyse folgt der Einstellung für Text."
+    },
+    "routing": {
+      "title": "KI-Routing",
+      "unhealthy": "Fehlerhaft: Das Gateway überspringt diesen Anbieter vorerst",
+      "notConfigured": "Nicht auf der Plattform konfiguriert",
+      "followsAgain": "{capability} folgt wieder der Plattform",
+      "storeDescription": "Jede Funktion probiert ihre Anbieter der Reihe nach aus und weicht bei Bedarf auf den nächsten aus. Die Preise entsprechen den Kosten, die dieser Shop pro Nutzung zahlt.",
+      "platformDescription": "Jede Funktion probiert ihre Anbieter der Reihe nach aus und weicht bei Bedarf auf den nächsten aus. Shops folgen dieser Einstellung, sofern sie keine eigene festlegen. Die Preise entsprechen den Kosten, die ein Shop pro Nutzung zahlt.",
+      "save": "KI-Routing speichern",
+      "gatewayDown": "Das KI-Gateway hat nicht geantwortet. Das Routing kann anhand der gespeicherten Einstellungen bearbeitet werden; Modelllisten und Bereitschaft sind unbekannt, bis es wieder erreichbar ist.",
+      "defaultQuality": "Standardqualität",
+      "imageQuality": "Standard-Bildqualität",
+      "callerDecides": "Aufrufer entscheidet",
+      "resetAria": "{capability} auf die Plattform-Einstellung zurücksetzen",
+      "orderOf": "Reihenfolge für {capability}",
+      "addOne": "Fügen Sie mindestens einen Anbieter hinzu.",
+      "notInOrder": "Nicht in der Reihenfolge",
+      "addTo": "{provider} zu {capability} hinzufügen",
+      "notConfiguredTag": "· nicht konfiguriert",
+      "modelFor": "{capability}-Modell für {provider}",
+      "modelsUnknown": "Modellliste unbekannt, solange das Gateway nicht erreichbar ist",
+      "defaultModel": "Standardmodell",
+      "default": "Standard",
+      "notOffered": "{model} (nicht angeboten)",
+      "noPrice": "Kein Preis festgelegt",
+      "position": "Position",
+      "moveUp": "{provider} in {capability} nach oben verschieben",
+      "earlier": "Früher",
+      "moveDown": "{provider} in {capability} nach unten verschieben",
+      "later": "Später",
+      "removeFrom": "{provider} aus {capability} entfernen",
+      "removeFromOrder": "Aus der Reihenfolge entfernen",
+      "embedProvider": "Embeddings-Anbieter",
+      "reembedStore": "Beim Wechsel werden die Embeddings für den Katalog dieses Shops neu erstellt. Bis dahin erfolgt die Suche über Schlüsselwörter.",
+      "reembedPlatform": "Beim Wechsel werden die Embeddings für den Katalog jedes Shops, der der Plattform folgt, neu erstellt. Bis dahin erfolgt die Suche über Schlüsselwörter."
+    },
+    "quality": {
+      "draft": "Entwurf",
+      "standard": "Standard",
+      "premium": "Premium"
+    },
+    "units": {
+      "text": "pro 1.000 Eingabe-Tokens",
+      "image": "pro Bild",
+      "video": "pro Sekunde",
+      "stt": "pro Minute",
+      "tts": "pro 1.000 Zeichen",
+      "embed": "pro 1.000 Eingabe-Tokens"
+    },
+    "regions": {
+      "mumbai": "Mumbai",
+      "singapore": "Singapur"
+    },
+    "azureRegions": {
+      "centralindia": "Zentralindien",
+      "southindia": "Südindien",
+      "westindia": "Westindien",
+      "southeastasia": "Südostasien",
+      "eastasia": "Ostasien",
+      "uaenorth": "VAE Nord"
+    },
+    "languages": {
+      "en": "Englisch",
+      "hi": "Hindi",
+      "ta": "Tamil",
+      "te": "Telugu",
+      "kn": "Kannada",
+      "ml": "Malayalam",
+      "mr": "Marathi",
+      "bn": "Bengalisch",
+      "gu": "Gujarati"
+    },
+    "integrations": {
+      "title": "Integrationen",
+      "description": "Anrufe, die Sprach-KI für Anrufe und SMS-DLT für Indien. Nur Konfiguration: Die Schlüssel werden aus den Secrets der Plattform gelesen.",
+      "voiceMissing": "Die Sprachkonfiguration wurde nicht geladen.",
+      "incomplete": "Unvollständig"
+    },
+    "exotel": {
+      "title": "Exotel-Anrufe",
+      "idFormat": "Nur Buchstaben, Ziffern, - und _.",
+      "phoneFormat": "Eine Telefonnummer, z. B. +911401234567.",
+      "keys": "API-Schlüssel und Token",
+      "testHint": "Liest den Kontostand mit den Schlüsseln aus den Secrets. Es wird kein Anruf getätigt.",
+      "save": "Exotel speichern",
+      "accountSid": "Account SID",
+      "accountSidHelp": "Exotel → Settings → API settings.",
+      "region": "Region",
+      "callerNumber": "Anrufernummer",
+      "callerHelp": "Ihre ExoPhone-Nummer der 140er-Serie.",
+      "appId": "AgentStream-App-ID",
+      "appIdHelp": "Der App-Bazaar-Flow mit dem AgentStream-Applet."
+    },
+    "voice": {
+      "title": "Anrufstimme",
+      "modelFormat": "Eine Modell-ID, z. B. claude-haiku-5-5.",
+      "speakerFormat": "Sprechername in Kleinbuchstaben.",
+      "azureFormat": "Eine Stimme wie hi-IN-SwaraNeural.",
+      "federation": "Claude über Workload Identity",
+      "testSarvam": "Sarvam testen",
+      "testSarvamHint": "Prüft den Sarvam-Schlüssel in den Secrets. Es wird nichts gesprochen oder transkribiert.",
+      "testAzure": "Azure Speech testen",
+      "testAzureHint": "Fordert mit dem Schlüssel aus den Secrets ein kurzlebiges Token bei der Region an.",
+      "save": "Anrufstimme speichern",
+      "sttOrder": "Reihenfolge der Spracherkennungs-Engines",
+      "thenEngine": "{first}, dann {second}",
+      "takeover": "Die zweite übernimmt, wenn die erste nicht starten kann.",
+      "ttsEngine": "Sprachausgabe-Engine",
+      "llm": "Claude-Modell für Anrufe",
+      "llmHelp": "Führt den Anrufdialog. Standard: {model}.",
+      "sttModel": "Sarvam-Spracherkennungsmodell",
+      "ttsModel": "Sarvam-Sprachausgabemodell",
+      "azureRegion": "Azure-Speech-Region",
+      "perLanguage": "Stimme pro Sprache",
+      "speakers": "Sarvam- und Azure-Sprecher",
+      "language": "Sprache",
+      "sarvamVoice": "Sarvam-Stimme",
+      "azureVoice": "Azure-Stimme",
+      "sarvamVoiceFor": "Sarvam-Stimme für {language}",
+      "azureVoiceFor": "Azure-Stimme für {language}",
+      "emptyDefault": "Ein leeres Feld verwendet den angezeigten Standardwert."
+    },
+    "dlt": {
+      "title": "SMS Indien DLT",
+      "digits": "Nur Ziffern, wie im DLT-Portal angezeigt.",
+      "save": "DLT speichern",
+      "entityId": "DLT-Entity-ID",
+      "entityFromEnv": "Aus den Plattform-Secrets (AWS_SMS_DLT_ENTITY_ID).",
+      "entityHelp": "Principal Entity ID aus dem Airtel-DLT-Portal.",
+      "senderIds": "Absender-IDs",
+      "addSender": "Absender-ID hinzufügen",
+      "sendersFromEnv": "Aus den Plattform-Secrets (AWS_SMS_DLT_SENDER_IDS).",
+      "sendersHelp": "Freigegebene 6-stellige Absenderkennungen.",
+      "senderFormat": "6 Buchstaben oder Ziffern, z. B. JEFFIS."
+    },
+    "list": {
+      "atMost": "Höchstens {max}.",
+      "remove": "{value} entfernen",
+      "addTo": "Zu {list} hinzufügen"
+    },
+    "secrets": {
+      "groups": {
+        "ai": "KI",
+        "messaging": "Messaging",
+        "calling": "Anrufe",
+        "voice": "Anrufstimme"
+      },
+      "title": "Secrets",
+      "description": "Nur Namen und Vorhandensein; die Werte verlassen den Secret-Speicher nie. Fügen Sie dort einen Schlüssel hinzu oder erneuern Sie ihn und testen Sie ihn dann hier.",
+      "count": "{set} von {total} gesetzt",
+      "countUnreachable": "{set} von {total} gesetzt · KI-Gateway nicht erreichbar",
+      "none": "Es wurde kein Secret-Status gemeldet.",
+      "groupAria": "{group}-Secrets",
+      "unknownHint": "Das KI-Gateway hat nicht geantwortet, daher können seine Schlüssel nicht geprüft werden",
+      "unknown": "Unbekannt",
+      "set": "Festgelegt",
+      "missing": "Fehlt"
+    },
+    "stock": {
+      "done": "Fertig.",
+      "failed": "Etwas ist schiefgelaufen.",
+      "keySet": "Schlüssel gesetzt",
+      "noKey": "Kein Schlüssel: Die Stockfoto-Suche überspringt diese Bibliothek",
+      "addKey": "Fügen Sie ihn zu den Secrets der Plattform hinzu, erstellen Sie dann das Secret des KI-Gateways neu und starten Sie es neu. Einen Schlüssel erhalten Sie unter <link>{host}</link>.",
+      "loadFailed": "Die Schlüssel für Stockfotos konnten nicht geladen werden",
+      "title": "Stockfotos",
+      "description": "Die Fotobibliotheken, die vor der KI-Generierung durchsucht werden, für jeden Shop. Das KI-Gateway verwaltet ihre Schlüssel aus den Secrets der Plattform.",
+      "loading": "Wird geladen…",
+      "libraries": "Stockfoto-Bibliotheken"
+    },
+    "enrichment": {
+      "title": "KI-Anreicherung",
+      "description": "Jede Nutzung der Schaltfläche „KI-Anreicherung“ und jeder Aufruf zur Katalog-Anreicherung wird dem Guthaben dieses Shops belastet. Die Funktion bleibt deaktiviert, bis Sie sie hier aktivieren.",
+      "loading": "Wird geladen …",
+      "loadFailed": "Die Einstellung zur KI-Anreicherung konnte nicht geladen werden.",
+      "saveFailed": "Die Einstellung zur KI-Anreicherung konnte nicht gespeichert werden.",
+      "on": "Ein: KI-Anreicherung ist verfügbar",
+      "off": "Aus: Schaltflächen zur KI-Anreicherung sind ausgeblendet",
+      "toggle": "KI-Anreicherung",
+      "changed": "Geändert von {by} am {at}",
+      "needsWrite": "Sie benötigen Schreibzugriff auf die Einstellungen, um dies zu ändern.",
+      "dialogTitle": "KI-Anreicherung aktivieren?",
+      "dialogBody": "Jeder Anreicherungsaufruf wird dem Guthaben Ihres Shops belastet. Prüfen Sie den Preis, bevor Sie zustimmen.",
+      "cancel": "Abbrechen",
+      "accept": "Aktivieren und Kosten akzeptieren",
+      "priceMoved": "Der Preis hat sich geändert. Prüfen Sie den neuen Preis und bestätigen Sie erneut.",
+      "perCall": "{price} pro Aufruf",
+      "perCallUpTo": "Bis zu {price} pro Aufruf",
+      "tokensNote": "Dies ist eine Obergrenze, geschätzt anhand eines typischen Aufrufs; die tatsächlichen Kosten können niedriger sein.",
+      "estimate": "{calls} Aufrufe = ca. {total}",
+      "estimateUpTo": "{calls} Aufrufe = bis zu ca. {total}",
+      "recent": "Ihre letzten 30 Tage: durchschnittlich {avg} pro Aufruf, {count} Aufrufe."
+    }
+  },
+  "stepUp": {
+    "couldNotStart": "Die Bestätigung konnte nicht gestartet werden.",
+    "failed": "Das hat nicht funktioniert. Bitte versuchen Sie es erneut.",
+    "passkeyClosed": "Die Passkey-Abfrage wurde geschlossen.",
+    "passkeyFailed": "Die Passkey-Abfrage ist fehlgeschlagen.",
+    "title": "Bestätigen Sie Ihre Identität",
+    "description": "Für diese Änderung ist eine erneute Bestätigung erforderlich.",
+    "loading": "Wird geladen…",
+    "usePasskey": "Passkey verwenden",
+    "totpCode": "Code aus der Authenticator-App",
+    "unavailable": "Für diese Adresse ist kein Passkey und keine Authenticator-App verfügbar.",
+    "setupHint": "Fügen Sie eine Methode unter Einstellungen › Kontosicherheit hinzu."
+  },
+  "authPolicy": {
+    "roles": {
+      "superAdmin": "Inhaber",
+      "admin": "Manager",
+      "moderator": "Mitarbeiter"
+    },
+    "factors": {
+      "passkey": "Passkey",
+      "totp": "Authenticator-App",
+      "phone": "SMS- oder WhatsApp-Code",
+      "emailCode": "E-Mail-Code"
+    },
+    "stepUp": {
+      "team": "Änderungen am Team",
+      "payouts": "Auszahlungen und Guthaben-Aufladungen",
+      "pricing": "Massenänderungen von Preisen"
+    },
+    "needed": {
+      "twoMethods": "Erforderlich, solange zwei Methoden vorgeschrieben sind",
+      "passkeyRole": "Erforderlich, solange eine Rolle einen Passkey verlangt"
+    },
+    "saveFailed": "Die Richtlinie konnte nicht gespeichert werden.",
+    "minutes": "{count, plural, one {{count} Minute} other {{count} Minuten}}",
+    "title": "Anmelderichtlinie für Administratoren",
+    "hint": "Was alle Administratoren aller Shops nach ihrem E-Mail-Code oder Google zur Anmeldung verwenden müssen.",
+    "lastChanged": "Zuletzt geändert am {date}.",
+    "defaults": "Standardeinstellungen: Bisher wurde nichts geändert.",
+    "allowed": "Zulässige Methoden",
+    "keepStrong": "Lassen Sie mindestens Passkey oder Authenticator-App aktiviert: Sensible Änderungen werden damit bestätigt.",
+    "requirePasskey": "Passkey verlangen für",
+    "rolesNote": "Diese Rollen werden nach ihrem E-Mail-Code nach einem Passkey gefragt und richten bei der nächsten Anmeldung einen ein, falls sie noch keinen haben.",
+    "confirmBefore": "Erneut bestätigen vor",
+    "ownMethods": "Bei Änderungen an den eigenen Anmeldemethoden eines Administrators wird immer nachgefragt.",
+    "minimum": "Mindestanzahl eingerichteter Anmeldemethoden",
+    "minimumNote": "Wiederherstellungscodes zählen nicht. Administratoren, denen eine Methode fehlt, richten sie bei der nächsten Anmeldung ein.",
+    "lasts": "Bestätigung gilt für",
+    "saving": "Wird gespeichert…",
+    "save": "Richtlinie speichern",
+    "discard": "Verwerfen",
+    "saved": "Gespeichert. Alle Admin-Bereiche übernehmen die Richtlinie innerhalb einer Minute.",
+    "readOnly": "Sie können die Richtlinie ansehen. Zum Ändern ist Schreibzugriff auf „Team & Zugriff“ erforderlich."
+  },
+  "siteCode": {
+    "altPlaceholder": "Was das Bild zeigt",
+    "badLink": "Verwenden Sie eine Seite Ihres Shops: Beginnen Sie mit / (z. B. /products) oder #.",
+    "reading": "Abschnitt wird gelesen …",
+    "nothing": "Dieser Abschnitt enthält keine eigenen Texte, Links oder Bilder, sondern zeigt die Daten Ihres Shops an. Bitten Sie die KI, ihn zu ändern."
+  },
+  "codes": {
+    "orderStatus": {
+      "pending": "Ausstehend",
+      "confirmed": "Bestätigt",
+      "processing": "In Bearbeitung",
+      "shipped": "Versandt",
+      "outForDelivery": "In Zustellung",
+      "delivered": "Zugestellt",
+      "granted": "Zugriff gewährt",
+      "cancelRequested": "Stornierung angefragt",
+      "cancelled": "Storniert",
+      "returned": "Zurückgesendet",
+      "refunded": "Erstattet",
+      "cancelRejected": "Stornierung abgelehnt",
+      "returnRequested": "Rücksendung angefragt",
+      "returnApproved": "Rücksendung genehmigt",
+      "returnReceived": "Rücksendung erhalten",
+      "returnRejected": "Rücksendung abgelehnt",
+      "draft": "Entwurf"
+    },
+    "paymentStatus": {
+      "paid": "Bezahlt",
+      "codCollected": "Nachnahme kassiert",
+      "partial": "Teilweise bezahlt",
+      "pending": "Ausstehend",
+      "cod": "Nachnahme",
+      "codPending": "Nachnahme ausstehend",
+      "unpaid": "Unbezahlt",
+      "failed": "Fehlgeschlagen",
+      "refunded": "Erstattet",
+      "cancelled": "Storniert",
+      "completed": "Abgeschlossen"
+    }
+  },
+  "draftRequest": {
+    "notePlaceholder": "Notiz hinzufügen (optional)",
+    "cancel": "Abbrechen",
+    "sending": "Wird gesendet…",
+    "status": {
+      "pending": "Ausstehend",
+      "approved": "Genehmigt",
+      "declined": "Abgelehnt",
+      "cancelled": "Zurückgezogen",
+      "expired": "Abgelaufen",
+      "superseded": "Ersetzt"
+    },
+    "anAdmin": "Ein Administrator",
+    "theHolder": "die bearbeitende Person",
+    "asked": "<b>{name}</b> hat diesen Entwurf angefordert · {ago}",
+    "approve": "Genehmigen",
+    "approveHint": "Speichert Ihre Änderungen und übergibt dann den Entwurf",
+    "decline": "Ablehnen",
+    "declineTitle": "Anfrage von {name} ablehnen",
+    "declineThisRequest": "Diese Anfrage ablehnen",
+    "replyPlaceholder": "Antwort (optional)",
+    "requested": "Angefordert {ago} · {expiry}",
+    "cancelRequest": "Anfrage stornieren",
+    "askTitle": "Diesen Entwurf bei {name} anfordern",
+    "whyPlaceholder": "Warum Sie ihn benötigen (optional)",
+    "sendRequest": "Anfrage senden",
+    "expiry": {
+      "expired": "abgelaufen",
+      "minutes": "läuft in {count} Min. ab",
+      "hours": "läuft in {count} Std. ab"
+    }
+  },
+  "anchors": {
+    "copyLink": "Link zu {label} kopieren",
+    "copied": "Link kopiert",
+    "showing": "{label} wird angezeigt",
+    "notFound": "{label} wurde auf dieser Seite nicht gefunden"
+  },
+  "abroad": {
+    "listPrice": "Listenpreis",
+    "listPriceRequired": "Listenpreis *",
+    "price": "Preis",
+    "priceRequired": "Preis *",
+    "priceFormula": "Listenpreis × (1 − Rabatt %)",
+    "discountOffList": "Rabatt % (auf den Listenpreis)",
+    "discountHint": "Geben Sie den Listenpreis und einen Rabatt in % ein: Der Preis wird für alle Varianten ausgefüllt.",
+    "costPrice": "Einkaufspreis ({currency})",
+    "subscriptionPricesHint": "Leer lassen, um in jedem Zyklus den Einmalpreis zu berechnen. Höchstens {max} pro Zyklus.",
+    "fromPrice": "Ab {price}",
+    "busiestHour": "Stärkste Stunde {from}:00 bis {to}:00 mit {max} {unit}",
+    "savedViewExample": "z. B. Bezahlt, zu versenden"
+  },
+  "phone": {
+    "count": "<n>{count}</n> {noun}"
+  }
+}

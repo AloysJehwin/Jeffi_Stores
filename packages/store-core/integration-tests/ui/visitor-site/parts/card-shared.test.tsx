@@ -4,6 +4,7 @@ import {
   cardProduct,
   quickAddText,
   aboveLink,
+  iconRow,
   CardIcon,
   QUICK_ADD_CLASS,
   WISHLIST_CLASS,
@@ -71,6 +72,19 @@ describe('aboveLink', () => {
 
   it('treats a breakpoint-only position as not positioned', () => {
     expect(aboveLink('md:absolute p-2')).toBe('relative z-10 md:absolute p-2')
+  })
+})
+
+describe('iconRow', () => {
+  it('sets the icon beside the words, centred, when the classes name no display', () => {
+    expect(iconRow('min-h-11 w-full bg-primary-700 px-5')).toBe('inline-flex items-center justify-center gap-2 min-h-11 w-full bg-primary-700 px-5')
+    expect(iconRow('w-full md:flex')).toBe('inline-flex items-center justify-center gap-2 w-full md:flex')
+  })
+
+  it('keeps a display the classes name, and the alignment or gap they name', () => {
+    expect(iconRow(QUICK_ADD_CLASS)).toBe(QUICK_ADD_CLASS)
+    expect(iconRow('grid place-items-center')).toBe('grid place-items-center')
+    expect(iconRow('w-full justify-start gap-3')).toBe('inline-flex items-center w-full justify-start gap-3')
   })
 })
 

@@ -1,4 +1,5 @@
 import 'server-only'
+import type { PoolClient } from 'pg'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import type { PageDoc, ThemeTokens } from '@jeffi/site-blocks'
 import type { StudioProduct } from '@/lib/site/studio/types'
@@ -12,6 +13,23 @@ import { CORRECTIONS_WEEK_SQL } from './allowance'
 
 export type { StudioProduct }
 export type StudioStatus = 'brief' | 'plan' | 'direction' | 'building' | 'ready' | 'failed'
+
+/** One Razorpay order for a store's site design (./design-payment.ts); paid once `payment` is set. */
+export interface DesignPayment {
+  order: string
+  kind: 'ai' | 'theme'
+  theme?: string
+  /** What is paid, GST included, and the GST in it (India only). */
+  inr: number
+  gst: number
+  at: string
+  payment?: string
+  paidAt?: string
+  /** The studio's AI spend when it was paid (₹): a paid design's budget counts from there (./allowance.ts). */
+  spent?: number
+  /** The owner's coupon in it (./design-coupon.ts): which benefit, and the rupees it took off. */
+  coupon?: { claimId: string; index: number; code: string; inr: number }
+}
 
 /** The page a product's site cannot do without: the store's home page, a Showcase's one page. */
 export const homeKeyOf = (product: StudioProduct | null | undefined) => (product === 'showcase' ? SHOWCASE_PAGE_KEY : 'store:home')
@@ -27,6 +45,9 @@ export interface StudioProgress {
   at: string
   /** The product-photo step: how many were made, and why it stopped when it made none. */
   pictures?: { made: number; error?: string; running?: boolean; at?: string }
+  /** Pages being designed now and the section each is on, for an owner following the build from elsewhere. */
+  building?: string[]
+  sections?: Record<string, { index: number; total: number; label: string }>
 }
 
 export interface StudioSession {
@@ -58,6 +79,12 @@ export interface StudioSession {
   free_blocked?: boolean
   tenant_id: string | null
   installed_at: string | null
+  /** A store's site design, paid for in Your site (./design-payment.ts). */
+  design_paid_at: string | null
+  design_kind: 'ai' | 'theme' | null
+  design_payments: DesignPayment[]
+  /** Told before 2026-12-25 that the design was free once the plan is paid (./allowance.ts). */
+  free_promised_at: string | null
   created_at: string
   updated_at: string
 }
@@ -69,7 +96,7 @@ const NEVER_PAID = '31 days'
 
 const COLS = `id, owner_id, product, site_id, status, answers, brief, plan, directions, direction, catalog, pages, theme, progress, error,
   spent_inr::float8 AS spent_inr, free_used_at, generated_at, tweaks_today, to_char(tweaks_day, 'YYYY-MM-DD') AS tweaks_day, tenant_id, installed_at,
-  created_at, updated_at,
+  design_paid_at, design_kind, design_payments, free_promised_at, created_at, updated_at,
   COALESCE((SELECT c.used FROM site_studio_corrections c WHERE c.owner_id = site_studio_sessions.owner_id
     AND c.day = ${CORRECTIONS_WEEK_SQL}), 0) AS corrections_week,
   (product = 'showcase' AND free_used_at IS NULL AND EXISTS (SELECT 1 FROM showcase_sites o
@@ -101,6 +128,17 @@ export async function getStudioSession(ownerId: string, product: StudioProduct =
 export async function getStudioSessionById(id: string): Promise<StudioSession | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null
   const r = await pool().query<StudioSession>(`SELECT ${COLS} FROM site_studio_sessions WHERE id = $1`, [id])
+  return r.rows[0] ?? null
+}
+
+/** The store studio whose design payments include this Razorpay order: how a payment is known to be a design's. */
+export async function getStudioSessionByDesignOrder(orderId: string): Promise<StudioSession | null> {
+  if (!orderId) return null
+  const r = await pool().query<StudioSession>(
+    `SELECT ${COLS} FROM site_studio_sessions
+      WHERE product = 'store' AND design_payments @> jsonb_build_array(jsonb_build_object('order', $1::text)) LIMIT 1`,
+    [orderId]
+  )
   return r.rows[0] ?? null
 }
 
@@ -163,6 +201,90 @@ export async function updateStudioSession(id: string, patch: Patch): Promise<Stu
 export async function addStudioSpend(id: string, inr: number): Promise<void> {
   if (!(inr > 0)) return
   await pool().query(`UPDATE site_studio_sessions SET spent_inr = spent_inr + $2 WHERE id = $1`, [id, Math.round(inr * 10_000) / 10_000])
+}
+
+/** What was paid or ordered for the design, the row locked until the transaction ends: two tabs take turns. */
+export async function lockDesignPayments(id: string, q: Pick<PoolClient, 'query'>): Promise<Pick<StudioSession, 'design_payments' | 'design_paid_at' | 'design_kind'> | null> {
+  const r = await q.query<StudioSession>(`SELECT design_payments, design_paid_at, design_kind FROM site_studio_sessions WHERE id = $1 FOR UPDATE`, [id])
+  return r.rows[0] ?? null
+}
+
+/** Records a design order before checkout opens (./design-payment.ts). */
+export async function addDesignOrder(id: string, order: DesignPayment, q: Pick<PoolClient, 'query'> = pool()): Promise<void> {
+  await q.query(`UPDATE site_studio_sessions SET design_payments = design_payments || $2::jsonb WHERE id = $1`, [id, JSON.stringify([order])])
+}
+
+/** An order nobody paid yet, handed out again for another theme, buys that one: the owner's last pick. */
+export async function setDesignOrderTheme(id: string, order: string, theme: string): Promise<void> {
+  await pool().query(
+    `UPDATE site_studio_sessions
+        SET design_payments = (SELECT jsonb_agg(CASE WHEN x.e->>'order' = $2 AND x.e->>'payment' IS NULL THEN x.e || jsonb_build_object('theme', $3::text) ELSE x.e END ORDER BY x.i)
+                                 FROM jsonb_array_elements(design_payments) WITH ORDINALITY AS x(e, i))
+      WHERE id = $1 AND design_payments @> jsonb_build_array(jsonb_build_object('order', $2::text))`,
+    [id, order, theme]
+  )
+}
+
+/**
+ * Marks a design order paid: the session's design is paid for (an AI one covers a theme too). Null when that order is
+ * not the session's or was already marked, so a callback and the webhook racing mark it once.
+ */
+export async function markDesignPaid(id: string, order: string, payment: string, q: Pick<PoolClient, 'query'> = pool()): Promise<StudioSession | null> {
+  const r = await q.query<StudioSession>(
+    `UPDATE site_studio_sessions
+        SET design_paid_at = COALESCE(design_paid_at, now()),
+            design_kind = CASE WHEN design_kind = 'ai' OR o.e->>'kind' = 'ai' THEN 'ai' ELSE 'theme' END,
+            design_payments = (SELECT jsonb_agg(CASE WHEN x.e->>'order' = $2 THEN x.e || jsonb_build_object('payment', $3::text, 'paidAt', now(), 'spent', spent_inr) ELSE x.e END ORDER BY x.i)
+                                 FROM jsonb_array_elements(design_payments) WITH ORDINALITY AS x(e, i))
+       FROM (SELECT p.e FROM site_studio_sessions w, jsonb_array_elements(w.design_payments) AS p(e)
+              WHERE w.id = $1 AND p.e->>'order' = $2 AND p.e->>'payment' IS NULL LIMIT 1) o
+      WHERE site_studio_sessions.id = $1
+      RETURNING ${COLS}`,
+    [id, order, payment]
+  )
+  return r.rows[0] ?? null
+}
+
+/** The store a studio's design is for: the one it was installed into, else the one its owner applied for last; null
+ *  while they are still in the wizard. */
+export async function storeOfStudio(s: Pick<StudioSession, 'tenant_id' | 'owner_id'>): Promise<string | null> {
+  if (s.tenant_id) return s.tenant_id
+  const r = await pool().query<{ id: string }>(
+    `SELECT t.id FROM owner_tenants ot JOIN tenants t ON t.id = ot.tenant_id
+      WHERE ot.owner_id = $1 AND t.kind = 'store' AND ('store' = ANY(t.service_types) OR t.store_request IS NOT NULL) AND t.status <> 'terminated'
+        AND EXISTS (SELECT 1 FROM onboarding_drafts d WHERE d.owner_id = $1 AND d.status = 'submitted')
+      ORDER BY (t.store_request IS NOT NULL) DESC, t.created_at DESC LIMIT 1`,
+    [s.owner_id]
+  )
+  return r.rows[0]?.id ?? null
+}
+
+/** Store studios with a design order of the last week still open, or a payment whose tax invoice never went out. */
+export async function studiosWithOpenPayments(): Promise<StudioSession[]> {
+  const r = await pool().query<StudioSession>(
+    `SELECT ${COLS} FROM site_studio_sessions
+      WHERE product = 'store' AND design_payments <> '[]'::jsonb AND EXISTS (
+        SELECT 1 FROM jsonb_array_elements(design_payments) AS p(e)
+         WHERE (p.e->>'payment' IS NULL AND (p.e->>'at')::timestamptz > now() - interval '7 days')
+            OR (p.e->>'payment' IS NOT NULL AND (p.e->>'inr')::numeric > 0 AND NOT EXISTS (SELECT 1 FROM platform_invoices i
+                  WHERE i.kind = 'site_design' AND i.external_ref = p.e->>'payment' AND i.sent_at IS NOT NULL)))
+      ORDER BY updated_at DESC LIMIT 200`
+  )
+  return r.rows
+}
+
+/** A store's design the owner was told was free once the plan is paid: built by the store's setup (./setup.ts). */
+export async function promiseFreeDesign(id: string): Promise<StudioSession | null> {
+  const r = await pool().query<StudioSession>(
+    `UPDATE site_studio_sessions SET free_promised_at = COALESCE(free_promised_at, now()) WHERE id = $1 RETURNING ${COLS}`,
+    [id]
+  )
+  return r.rows[0] ?? null
+}
+
+/** A running build's progress (the sections being written); dropped once the build has ended. */
+export async function saveBuildProgress(id: string, progress: StudioProgress): Promise<void> {
+  await pool().query(`UPDATE site_studio_sessions SET progress = $2::jsonb, updated_at = now() WHERE id = $1 AND status = 'building'`, [id, JSON.stringify(progress)])
 }
 
 /** Saves one page as it is built, so a dropped connection keeps every finished page. */

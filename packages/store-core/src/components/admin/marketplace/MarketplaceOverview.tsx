@@ -10,6 +10,7 @@ import { CHANNEL_NAME, type Channel } from './queue-shared'
 import { MarketplaceOverviewLoading } from './skeletons'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { consoleApiBase } from '@/lib/marketplace/channels'
 
 // Overview tab: today's and the week's orders, what needs action (accept, SLA, dispatch, returns),
 // and the last pushes from the marketplace.
@@ -23,7 +24,7 @@ export default function MarketplaceOverview({ channel }: { channel: Channel }) {
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async (quiet = false) => {
-    const r = await api<Overview>(`/api/admin/${channel}/console`)
+    const r = await api<Overview>(`${consoleApiBase(channel)}/console`)
     if (r.ok) {
       setData(r.data)
       setError(null)
@@ -54,14 +55,14 @@ export default function MarketplaceOverview({ channel }: { channel: Channel }) {
       render: e => (
         <span title={e.last_error ?? ''}>
           <Badge tone={EVENT_TONE[e.status] ?? 'muted'}>{word('eventStatus', e.status)}</Badge>
-          {e.source !== 'push' && <span className="ml-1 text-xs text-foreground-muted">{word('eventSource', e.source)}</span>}
+          {e.source !== 'push' && <span className="ms-1 text-xs text-foreground-muted">{word('eventSource', e.source)}</span>}
         </span>
       ),
     },
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area={`marketplace.${channel}.overview.kpis`}>
         <Kpi label={t('marketplace.overview.ordersToday')} value={count(k.ordersToday)} />
         <Kpi label={t('marketplace.overview.orders7d')} value={count(k.orders7d)} sub={t('marketplace.overview.salesSub', { amount: money(k.sales7d) })} />

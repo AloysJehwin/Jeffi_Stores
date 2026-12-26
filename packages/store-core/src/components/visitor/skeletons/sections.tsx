@@ -119,7 +119,7 @@ function TrustStrip() {
       <div className="container mx-auto px-4">
         <div className="grid grid-cols-2 sm:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className={`flex items-center gap-3 px-3 sm:px-4 py-3 sm:justify-center ${i % 2 ? 'max-sm:border-l' : ''} ${i >= 2 ? 'max-sm:border-t' : ''} ${i ? 'sm:border-l' : ''} border-border-default`}>
+            <div key={i} className={`flex items-center gap-3 px-3 sm:px-4 py-3 sm:justify-center ${i % 2 ? 'max-sm:border-s' : ''} ${i >= 2 ? 'max-sm:border-t' : ''} ${i ? 'sm:border-s' : ''} border-border-default`}>
               <Sk className="w-5 h-5 rounded-full shrink-0" />
               <Sk className="h-3 w-24" />
             </div>

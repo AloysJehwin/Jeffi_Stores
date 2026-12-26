@@ -3,7 +3,8 @@ import { ecomMetadata } from '@controller/lib/ecom/seo'
 import Link from '../EcomLink'
 import { Eyebrow } from '../_ui'
 import { Reveal, Stagger, StaggerItem, Zari } from '../_ui/motion'
-import { TOOLS } from './registry'
+import { TOOLS, isIndiaTool } from './registry'
+import { IndiaBadge } from '../_visitor/Visitor'
 
 export async function generateMetadata() {
   const t = await getTranslations('controller.ecom')
@@ -17,7 +18,7 @@ export default async function ToolsHubPage() {
   return (
     <div className="text-foreground">
       <section className="relative overflow-hidden">
-        <div aria-hidden className="ecom-float-slow absolute -top-28 -right-24 -z-10 h-[260px] w-[260px] rounded-full sm:-top-36 sm:h-[420px] sm:w-[420px]" style={{ background: 'radial-gradient(circle at 30% 30%, var(--org-gold-soft), var(--org-sand) 60%, transparent 72%)' }} />
+        <div aria-hidden className="ecom-float-slow absolute -top-28 -end-24 -z-10 h-[260px] w-[260px] rounded-full sm:-top-36 sm:h-[420px] sm:w-[420px]" style={{ background: 'radial-gradient(circle at 30% 30%, var(--org-gold-soft), var(--org-sand) 60%, transparent 72%)' }} />
         <div className="w-full px-4 sm:px-6 lg:px-12 pt-12 pb-8 sm:pt-20 sm:pb-10">
           <Reveal>
             <Eyebrow>{t('tools.eyebrow')}</Eyebrow>
@@ -34,6 +35,7 @@ export default async function ToolsHubPage() {
             <StaggerItem as="li" key={tool.slug} className="flex min-w-0">
               <Link href={`/tools/${tool.slug}`} className={`ecom-lift ecom-focus flex min-w-0 flex-1 flex-col rounded-3xl sm:rounded-[2rem] p-6 sm:p-8 ${TONES[i]}`}>
                 <h2 className="font-display font-black text-2xl break-words">{t(`tools.${tool.key}.name`)}</h2>
+                {isIndiaTool(tool.key) && <IndiaBadge className="mt-2 self-start" />}
                 <p className="mt-2 flex-1 text-sm text-foreground-secondary">{t(`tools.${tool.key}.blurb`)}</p>
                 <span className="mt-5 org-burgundy-text text-sm font-display font-bold">{t('tools.open')}</span>
               </Link>

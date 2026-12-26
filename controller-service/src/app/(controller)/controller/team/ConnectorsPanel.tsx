@@ -37,7 +37,7 @@ export default function ConnectorsPanel({ statuses }: { statuses: ConnectorStatu
                 <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">{t('team.connectors.missing')}</p>
                 <p className="mt-1 flex flex-wrap gap-1.5">
                   {s.missing.map(m => (
-                    <code key={m} className="min-w-0 break-all rounded bg-surface-secondary px-1.5 py-0.5 text-xs text-foreground">
+                    <code dir="ltr" key={m} className="min-w-0 break-all rounded bg-surface-secondary px-1.5 py-0.5 text-xs text-foreground">
                       {m}
                     </code>
                   ))}
@@ -47,7 +47,7 @@ export default function ConnectorsPanel({ statuses }: { statuses: ConnectorStatu
             {s.setup.length > 0 && (
               <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">{t('team.connectors.setup')}</p>
-                <ol className="mt-1 list-decimal space-y-1 break-words pl-5 text-foreground">
+                <ol className="mt-1 list-decimal space-y-1 break-words ps-5 text-foreground">
                   {s.setup.map((step, i) => (
                     <li key={i}>{step}</li>
                   ))}

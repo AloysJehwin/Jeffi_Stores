@@ -1,6 +1,7 @@
 import { hasScope, isPlanLocked, roleMayHold } from '@/lib/auth/scopes'
 import { visibleSettingsHubTabs } from '@/lib/admin/settings-hub'
 import type { StoreRegion } from '@/lib/region/store-region'
+import { channelPagePath, channelScopes, type SalesChannelSpec } from '@/lib/marketplace/channels'
 
 // The admin sidebar, and the pages the global search starts from (lib/admin/search/registry.ts).
 export interface AdminNavLink {
@@ -15,6 +16,8 @@ export interface AdminNavLink {
   unlessScope?: string
   /** For stores in India only, where no India-only scope already hides it (lib/region/country-policy). */
   indiaOnly?: true
+  /** For stores outside India only: Indian stores ship with their carriers (no region reads India). */
+  abroadOnly?: true
   /** The role would see it, but the store's plan doesn't include it: shown with a lock (AdminLayout sets it). */
   locked?: boolean
   /** A live count shown beside the link (components/admin/NavBadge). */
@@ -87,8 +90,9 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/reviews', label: 'Reviews', scope: 'reviews:read', group: 'Customers' },
   { href: '/admin/business/customers', label: 'Business customers', scope: 'business_customers:read', group: 'Customers' },
   { href: '/admin/business/rfqs', label: 'Business RFQs', scope: 'business_rfqs:read', group: 'Customers' },
+  { href: '/admin/enquiries', label: 'Enquiries', scope: 'enquiries:read', group: 'Customers', indiaOnly: true },
   { href: '/admin/support', label: 'Support', scope: 'customers:read', group: 'Conversations' },
-  { href: '/admin/whatsapp', label: 'WhatsApp', scope: 'whatsapp:read', group: 'Conversations', badge: 'whatsapp' },
+  { href: '/admin/whatsapp', label: 'WhatsApp', scope: 'whatsapp:read', group: 'Conversations', badge: 'whatsapp', indiaOnly: true },
   { href: '/admin/campaigns', label: 'Campaigns', scope: 'campaigns:read', group: 'Marketing' },
   { href: '/admin/customer-programs', label: 'Programs', scope: 'campaigns:read', group: 'Marketing' },
   { href: '/admin/marketing/messaging', label: 'Messaging', scope: 'mailer:read', group: 'Marketing' },
@@ -108,6 +112,8 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/flipkart', label: 'Flipkart', scope: 'flipkart:read', group: 'Sales channels' },
   { href: '/admin/myntra', label: 'Myntra', scope: 'myntra:read', group: 'Sales channels' },
   { href: '/admin/ajio', label: 'AJIO', scope: 'ajio:read', group: 'Sales channels' },
+  // Every channel offered in the store's country; a newer one joins this group once connected or opened there.
+  { href: '/admin/channels', label: 'Add a sales channel', scope: 'orders:read', group: 'Sales channels', exactMatch: true },
   { href: '/admin/financial', label: 'Financial', scope: 'financial:read', group: 'Finance' },
   { href: '/admin/financial/upi', label: 'Payment confirmations', scope: 'financial:read', group: 'Finance' },
   { href: '/admin/invoices', label: 'Invoices', scope: 'invoices:read', group: 'Finance' },
@@ -119,15 +125,30 @@ export const ADMIN_NAV: AdminNavLink[] = [
   // The Block builder (settings/homepage) is a tab of Site builder.
   { href: '/admin/settings/site-builder', label: 'Site builder', scope: 'settings:write', group: 'Online store', matchPaths: ['/admin/settings/homepage'] },
   { href: '/admin/settings/site-controls', label: 'Site controls', scope: 'settings:write', group: 'Online store' },
+  { href: '/admin/settings/shipping', label: 'Shipping zones', scope: 'settings:write', group: 'Online store', abroadOnly: true },
+  { href: '/admin/settings/taxes', label: 'Taxes', scope: 'settings:write', group: 'Online store', abroadOnly: true },
   { href: '/admin/controls', label: 'Controls', scope: 'controls:read', group: 'Team & settings' },
   { href: '/admin/team-hub', label: 'Team hub', scope: 'team_hub:read', group: 'Team & settings' },
   // The Settings hub: Account, Team, Service accounts and Audit log tabs (lib/admin/settings-hub).
   { href: '/admin/settings', label: 'Settings', scope: 'settings:read', group: 'Team & settings', exactMatch: true },
 ]
 
+/** The channels without pages of their own that the store connected or opened (lib/marketplace/channel-offers), before "Add a sales channel";
+ *  that entry goes where the store's country is offered no channel. */
+export function withSalesChannels(links: AdminNavLink[], channels: readonly SalesChannelSpec[], offered = true): AdminNavLink[] {
+  if (!offered) return links.filter(l => l.href !== '/admin/channels')
+  const extra = channels.map(c => ({ href: `/admin${channelPagePath(c)}`, label: c.name, scope: channelScopes(c.id).read, group: 'Sales channels' }))
+  const at = links.findIndex(l => l.href === '/admin/channels')
+  return at < 0 ? [...links, ...extra] : [...links.slice(0, at), ...extra, ...links.slice(at)]
+}
+
+/** Whether stores of this country have the page at all. No region reads India. */
+export const navLinkInCountry = (link: AdminNavLink, region?: Pick<StoreRegion, 'isIndia'>): boolean =>
+  region?.isIndia === false ? !link.indiaOnly : !link.abroadOnly
+
 /** The sidebar's gate: plan + role scopes (a scope above the role is refused by hasScope). No region reads India. */
 export function navLinkVisible(link: AdminNavLink, role: string, scopes: string[], region?: Pick<StoreRegion, 'isIndia'>): boolean {
-  if (link.indiaOnly && region?.isIndia === false) return false
+  if (!navLinkInCountry(link, region)) return false
   // Shown when any hub tab is reachable; points at the first one.
   if (link.href === '/admin/settings') return visibleSettingsHubTabs(role, scopes).length > 0
   if (link.unlessScope && hasScope(role, scopes, link.unlessScope)) return false
@@ -144,7 +165,7 @@ export function navLinkLocked(
 ): boolean {
   if (link.href === '/admin/settings') return false
   // Not offered in the store's country: never advertised as an upgrade.
-  if (link.indiaOnly && region?.isIndia === false) return false
+  if (!navLinkInCountry(link, region)) return false
   // Above the role: never advertised as an upgrade.
   if (!roleMayHold(role, link.scope)) return false
   // A conditional link is only a way in for people who can already use it; never advertised as locked.

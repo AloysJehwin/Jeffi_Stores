@@ -8,6 +8,8 @@ import { Dialog } from '@/components/admin/kit/dialog'
 import { FormButton, FormField, FormGrid, MoneyInput, NumberInput, TextArea, TextInput } from '@/components/admin/kit/form'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { readPoSuggestion } from '@/lib/purchasing/prefill'
 import { PURCHASE_UNITS } from '@/lib/purchasing/purchase-units'
 
 /** A supplier catalogue line as the supplier page loads it. */
@@ -67,6 +69,7 @@ export default function CatalogueLinkDialog({
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const toast = useActionToast()
+  const india = useStoreIsIndia()
   const [f, setF] = useState(() => initial(link))
   const [leaf, setLeaf] = useState<Leaf | null>(null)
   const [search, setSearch] = useState('')
@@ -152,9 +155,8 @@ export default function CatalogueLinkDialog({
                 setLeaf(null)
               }}
               onSelect={s => {
-                // po_line_items ids: [0]product [1]variant ... [7]sub-variant
-                const parts = s.id.split('|')
-                setLeaf({ product_id: parts[0], variant_id: parts[1] || '', sub_variant_id: parts[7] || '' })
+                const { product_id, variant_id, sub_variant_id } = readPoSuggestion(s.id)
+                setLeaf({ product_id, variant_id, sub_variant_id })
                 setSearch(s.label)
               }}
               placeholder={t('suppliers.catalogue.productPlaceholder')}
@@ -167,6 +169,8 @@ export default function CatalogueLinkDialog({
         <FormField label={t('suppliers.catalogue.fields.unitCost')} hint={t('suppliers.catalogue.unitCostHint')} required>
           <MoneyInput value={f.unit_cost} min={0} step="0.01" onChange={e => set({ unit_cost: e.target.value })} />
         </FormField>
+        {/* A purchase order abroad carries no tax. */}
+        {india && (
         <FormField label={t('suppliers.catalogue.fields.gst')}>
           <SegmentedControl
             ariaLabel={t('suppliers.catalogue.fields.gst')}
@@ -178,6 +182,7 @@ export default function CatalogueLinkDialog({
             ]}
           />
         </FormField>
+        )}
         <FormField label={t('suppliers.catalogue.fields.preferred')} hint={t('suppliers.catalogue.preferredHint')}>
           <SegmentedControl
             ariaLabel={t('suppliers.catalogue.fields.preferred')}

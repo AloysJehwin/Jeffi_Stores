@@ -2,13 +2,21 @@ import { paramNamesOf, type Clauses, type FilterEntity, type FilterQuery } from 
 import { buildProductSearchClause } from '@/lib/catalog/search'
 import { buildAttributeFilterClauses, getAttributeValues } from '@/lib/catalog/product-attribute-filters'
 import { ADMIN_PRODUCT_FILTER_FIELDS, specKeyFromParam } from '@/lib/catalog/product-attribute-filters-shared'
+import { PRODUCT_CHANNELS } from '@/lib/channels/product-channels'
+import { listedSql } from '@/lib/channels/product-choice'
+import { SELLABLE } from '@/lib/channels/product-state'
+import { onChannelParam } from '../fields/channel-products'
+import { EFFECTIVE_MRP_SQL, EFFECTIVE_PRICE_SQL } from '@/lib/queries/shared'
 import { PRODUCT_QUICK_PARAMS } from '../fields/products'
+import { PRODUCT_QTY_SQL } from './inventory'
+import { localTime } from './shared'
 
 // Products keep their own filter SQL (product-attribute-filters.ts); this adapter registers it so
 // the product list gets the shared toolbar, saved views, export and overview scoping.
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const PARAMS = new Set<string>([...PRODUCT_QUICK_PARAMS, ...ADMIN_PRODUCT_FILTER_FIELDS.flatMap(paramNamesOf)])
+const ON_CHANNEL = new Set(PRODUCT_CHANNELS.map(onChannelParam))
+const PARAMS = new Set<string>([...PRODUCT_QUICK_PARAMS, ...ADMIN_PRODUCT_FILTER_FIELDS.flatMap(paramNamesOf), ...ON_CHANNEL])
 const MAX_RAW = 4000
 const VALUES_PAGE = 50
 
@@ -45,12 +53,20 @@ export function productQuickClauses(
   return { conditions, params, nextIdx: i }
 }
 
+/** Listed on a sales channel, or not (as a digital product never is). */
+export const onChannelConditions = (f: Record<string, unknown>): string[] =>
+  PRODUCT_CHANNELS.flatMap(c => {
+    const wanted = f[onChannelParam(c)]
+    const on = `(${[...SELLABLE, listedSql(c)].join(' AND ')})`
+    return wanted === 'true' ? on : wanted === 'false' ? `NOT ${on}` : []
+  })
+
 function normalize(params: URLSearchParams): FilterQuery {
   const q: FilterQuery = {}
   for (const [k, raw] of params) {
     if (q[k] || (!PARAMS.has(k) && !specKeyFromParam(k))) continue
     const v = raw.trim().slice(0, MAX_RAW)
-    if (!v || ((k === 'category_id' || k === 'brand_id') && !UUID_RE.test(v))) continue
+    if (!v || ((k === 'category_id' || k === 'brand_id') && !UUID_RE.test(v)) || (ON_CHANNEL.has(k) && v !== 'true' && v !== 'false')) continue
     q[k] = v
   }
   return q
@@ -60,7 +76,7 @@ function clauses(q: FilterQuery, startIdx: number): Clauses {
   const quick = productQuickClauses(q, startIdx)
   const attr = buildAttributeFilterClauses(q, quick.nextIdx)
   return {
-    conditions: [...quick.conditions, ...attr.conditions],
+    conditions: [...quick.conditions, ...attr.conditions, ...onChannelConditions(q)],
     params: [...quick.params, ...attr.params],
     nextIdx: attr.nextIdx,
   }
@@ -70,9 +86,7 @@ function clauses(q: FilterQuery, startIdx: number): Clauses {
 export const PRODUCT_SORTS: Record<string, string> = {
   name: 'p.name',
   sku: 'p.sku',
-  // products has no `price` column: the effective display price (min active variant price, else base_price).
-  price:
-    '(COALESCE((SELECT MIN(pv.price) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true), p.base_price))',
+  price: EFFECTIVE_PRICE_SQL,
   stock: 'p.stock_status',
   created_at: 'p.created_at',
   category: 'c.name',
@@ -80,7 +94,6 @@ export const PRODUCT_SORTS: Record<string, string> = {
   status: 'p.is_active',
 }
 
-const ist = (e: string) => `to_char(${e} AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI')`
 
 export const PRODUCTS_ENTITY: FilterEntity = {
   key: 'products',
@@ -112,14 +125,21 @@ export const PRODUCTS_ENTITY: FilterEntity = {
       { key: 'active', label: 'Active', sql: 'p.is_active' },
       { key: 'featured', label: 'Featured', sql: 'p.is_featured' },
       { key: 'variants', label: 'Has variants', sql: 'p.has_variants' },
-      { key: 'price', label: 'Price', sql: 'p.base_price' },
-      { key: 'mrp', label: 'MRP', sql: 'p.mrp' },
-      { key: 'cost', label: 'Cost price', sql: 'p.cost_price' },
+      // A product with options is priced on them: the lowest active one, as the list shows it.
+      { key: 'price', label: 'Price', sql: PRODUCT_SORTS.price },
+      { key: 'mrp', label: 'MRP', sql: EFFECTIVE_MRP_SQL },
+      // 0 is a cost nobody typed, so the cell stays empty; with options, the lowest typed cost of an active one.
+      {
+        key: 'cost',
+        label: 'Cost price',
+        sql: `COALESCE(CASE WHEN p.has_variants THEN (SELECT MIN(NULLIF(pv.cost_price, 0)) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true) END, NULLIF(p.cost_price, 0))`,
+      },
       { key: 'gst', label: 'GST %', sql: 'p.gst_percentage' },
       { key: 'hsn', label: 'HSN code', sql: 'p.hsn_code' },
-      { key: 'stock', label: 'Stock', sql: 'p.inventory_quantity' },
+      // With options, what stands on them: the product's own figure is only written when it is saved.
+      { key: 'stock', label: 'Stock', sql: PRODUCT_QTY_SQL },
       { key: 'stock_status', label: 'Stock status', sql: 'p.stock_status' },
-      { key: 'created', label: 'Added (IST)', sql: ist('p.created_at') },
+      { key: 'created', label: 'Added (IST)', sql: localTime('p.created_at') },
     ],
     keyset: ["COALESCE(p.created_at, '-infinity'::timestamptz)", 'p.id'],
   },

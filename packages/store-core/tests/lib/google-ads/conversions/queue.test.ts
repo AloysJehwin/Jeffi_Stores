@@ -60,6 +60,19 @@ describe('reconcileOrderConversion', () => {
     expect(db.rows).toHaveLength(1)
   })
 
+  it("records the order's own currency on the queued row, the store's when the order has none", async () => {
+    const inserts = (db: ReturnType<typeof fakeDb>) => db.query.mock.calls.filter(c => String(c[0]).startsWith('INSERT INTO ads_conversion_uploads'))
+    const abroad = fakeDb({ o1: order({ currency: 'EUR' }) })
+    await reconcileOrderConversion(abroad, 'o1', NOW)
+    const [sql, params] = inserts(abroad)[0]
+    expect(sql).toContain('next_attempt_at, currency_code)')
+    expect(sql).toContain('COALESCE($13, public.store_currency())')
+    expect(params![12]).toBe('EUR')
+    const unread = fakeDb({ o1: order() })
+    await reconcileOrderConversion(unread, 'o1', NOW)
+    expect(inserts(unread)[0][1]![12]).toBeNull()
+  })
+
   it('queues a COD order only once delivered', async () => {
     const db = fakeDb({ o1: order({ payment_mode: 'cod', payment_status: 'cod_pending' }) })
     expect(await reconcileOrderConversion(db, 'o1', NOW)).toEqual({ action: 'none', reason: 'up_to_date' })

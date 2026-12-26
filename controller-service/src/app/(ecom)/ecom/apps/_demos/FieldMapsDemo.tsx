@@ -41,7 +41,7 @@ export default function FieldMapsDemo() {
             <Rise key={f.theirs} show={b >= i + 1} x={-16} y={0} className={clsx(CARD, 'flex items-center gap-2 text-sm')}>
               <span className="min-w-0 flex-1 truncate">{f.ours}</span>
               <ArrowRight aria-hidden className="h-4 w-4 shrink-0 ecom-accent-text" />
-              <span className="min-w-0 flex-1 truncate text-right font-mono text-xs">{f.theirs}</span>
+              <span className="min-w-0 flex-1 truncate text-end font-mono text-xs">{f.theirs}</span>
             </Rise>
           ))}
         </>

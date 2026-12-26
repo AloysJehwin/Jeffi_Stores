@@ -8,10 +8,11 @@ import { SegmentedControl } from '@/components/admin/kit/segmented'
 import AdminSelect from '@/components/admin/AdminSelect'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import DatePicker from '@/components/ui/DatePicker'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import {
   ACCOUNT_TYPE_VALUES, CHURN_RISK_VALUES, CUSTOMER_TYPE_VALUES, EMAIL_ACTIONS, HEALTH_METRICS, INDIAN_STATES, ORDER_SOURCE_VALUES,
   ORDER_STATUS_VALUES, PAYMENT_STATUS_VALUES, SIGNUP_METHOD_VALUES,
-  type Condition, type DateRule, type NumberRule,
+  postcodeStart, type Condition, type DateRule, type NumberRule,
 } from '@/lib/campaigns/scenario-builder'
 
 type Vars = Record<string, string | number>
@@ -22,7 +23,7 @@ export function useTb() {
 
 const numOf = (s: string) => (s === '' ? undefined : Number(s))
 const isoDay = (offsetDays = 0) => new Date(Date.now() + offsetDays * 864e5).toISOString().slice(0, 10)
-const chipCls = (on: boolean) => `inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${on ? 'border-accent-500 bg-accent-500 text-white' : 'border-border-default bg-surface text-foreground-secondary hover:text-foreground'}`
+const chipCls = (on: boolean) => `inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 max-md:relative max-md:hit-44 ${on ? 'border-accent-500 bg-accent-500 text-white' : 'border-border-default bg-surface text-foreground-secondary hover:text-foreground'}`
 const rowCls = 'flex flex-wrap items-end gap-3'
 
 // i18n-keys: admin.customers.scenarios.builder.*
@@ -46,11 +47,11 @@ export function RemovableChips({ items, onRemove }: { items: Array<{ key: string
   const b = useTb()
   if (!items.length) return null
   return (
-    <div className="flex flex-wrap gap-1.5 pt-1.5">
+    <div className="flex flex-wrap gap-1.5 pt-1.5 max-md:gap-3">
       {items.map(i => (
-        <span key={i.key} className="inline-flex max-w-full items-center gap-1 rounded-full border border-border-default bg-surface-secondary py-0.5 pl-2.5 pr-1 text-xs text-foreground">
+        <span key={i.key} className="inline-flex max-w-full items-center gap-1 rounded-full border border-border-default bg-surface-secondary py-0.5 ps-2.5 pe-1 text-xs text-foreground max-md:min-h-8">
           <span className="truncate">{i.label}</span>
-          <button type="button" onClick={() => onRemove(i.key)} aria-label={b('removeItem', { name: i.label })} className="rounded-full p-0.5 text-foreground-muted hover:text-foreground">
+          <button type="button" onClick={() => onRemove(i.key)} aria-label={b('removeItem', { name: i.label })} className="rounded-full p-0.5 text-foreground-muted hover:text-foreground max-md:relative max-md:hit-44">
             <X className="h-3 w-3" />
           </button>
         </span>
@@ -182,6 +183,8 @@ function EmailKinds({ selected, onChange }: { selected: string[]; onChange: (v: 
 export default function ConditionEditor({ condition: c, onChange }: { condition: Condition; onChange: (c: Condition) => void }) {
   const b = useTb()
   const locale = useLocale()
+  // States and PIN prefixes are Indian; elsewhere a location is its city and postcode. Cash on delivery is Indian too.
+  const india = useStoreIsIndia()
   const rating = (v?: number, set?: (n?: number) => void, label = '') => (
     <FormField label={label}>
       <AdminSelect value={v ? String(v) : ''} options={[{ value: '', label: b('anyRating') }, ...[1, 2, 3, 4, 5].map(n => ({ value: String(n), label: String(n) }))]} onChange={x => set?.(numOf(x))} className="w-28" ariaLabel={label} />
@@ -198,10 +201,10 @@ export default function ConditionEditor({ condition: c, onChange }: { condition:
     }
 
     case 'order_status': case 'payment_status': case 'order_source': {
-      const all = { order_status: ORDER_STATUS_VALUES, payment_status: PAYMENT_STATUS_VALUES, order_source: ORDER_SOURCE_VALUES }[c.field]
+      const all: readonly string[] = { order_status: ORDER_STATUS_VALUES, payment_status: PAYMENT_STATUS_VALUES, order_source: ORDER_SOURCE_VALUES }[c.field]
       return (
         <div className="space-y-3">
-          <ToggleChips options={all} selected={c.values} onChange={values => onChange({ ...c, values })} />
+          <ToggleChips options={india ? all : all.filter(v => !v.startsWith('cod_'))} selected={c.values} onChange={values => onChange({ ...c, values })} />
           <div className={rowCls}><Within value={c.within} onChange={within => onChange({ ...c, within })} /></div>
         </div>
       )
@@ -213,14 +216,17 @@ export default function ConditionEditor({ condition: c, onChange }: { condition:
     case 'location':
       return (
         <div className={rowCls}>
+          {india && (
           <div className="min-w-48">
             <FormField label={b('states')}>
               <AdminSelect value="" placeholder={b('addState')} options={INDIAN_STATES.filter(s => !c.states?.includes(s)).map(s => ({ value: s, label: s }))} onChange={s => s && onChange({ ...c, states: [...(c.states ?? []), s] })} className="w-56" ariaLabel={b('states')} />
             </FormField>
             <RemovableChips items={(c.states ?? []).map(s => ({ key: s, label: s }))} onRemove={s => onChange({ ...c, states: (c.states ?? []).filter(x => x !== s) })} />
           </div>
+          )}
           <FormField label={b('city')}><TextInput aria-label={b('city')} value={c.city ?? ''} maxLength={60} onChange={e => onChange({ ...c, city: e.target.value })} className="w-44" /></FormField>
-          <FormField label={b('pincodePrefix')}><TextInput aria-label={b('pincodePrefix')} value={c.pincodePrefix ?? ''} inputMode="numeric" maxLength={6} onChange={e => onChange({ ...c, pincodePrefix: e.target.value.replace(/\D/g, '') })} className="w-28" /></FormField>
+          {india && <FormField label={b('pincodePrefix')}><TextInput aria-label={b('pincodePrefix')} value={c.pincodePrefix ?? ''} inputMode="numeric" maxLength={6} onChange={e => onChange({ ...c, pincodePrefix: e.target.value.replace(/\D/g, '') })} className="w-28" /></FormField>}
+          {!india && <FormField label={b('pincodePrefix')}><TextInput aria-label={b('pincodePrefix')} value={c.postcodePrefix ?? ''} maxLength={10} onChange={e => onChange({ ...c, postcodePrefix: postcodeStart(e.target.value) })} className="w-28" /></FormField>}
         </div>
       )
 

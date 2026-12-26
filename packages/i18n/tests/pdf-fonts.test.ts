@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { applyScriptFonts, drawableLocale, localeScript, scriptOf, scriptsIn, type ScriptFont } from '../src/pdf-fonts'
+import { applyScriptFonts, drawableLocale, localeScript, scriptOf, scriptsIn, winAnsiText, type ScriptFont } from '../src/pdf-fonts'
 
 const devanagari: ScriptFont = { script: 'Devanagari', family: 'NotoSansDevanagari', regular: '/f/Dev-Regular.ttf', bold: '/f/Dev-Bold.ttf' }
 
@@ -40,5 +40,37 @@ describe('pdf fonts', () => {
     const text = doc.text
     applyScriptFonts(doc, [])
     expect(doc.text).toBe(text)
+    applyScriptFonts(doc, [], 'hi')
+    applyScriptFonts(doc, [], 'en')
+    expect(doc.text).toBe(text)
+  })
+
+  it('draws the world languages in Latin letters with the built-in fonts; Arabic documents stay English', () => {
+    for (const locale of ['de', 'fr', 'es', 'pt', 'id']) expect(drawableLocale(locale, [])).toBe(locale)
+    expect(drawableLocale('ar', [])).toBe('en')
+    expect(drawableLocale('ar', [devanagari])).toBe('en')
+  })
+
+  it('keeps what a built-in font draws and swaps the spaces and dashes it cannot', () => {
+    const letters = 'Größe Straße · déjà · œuvre « Noël » · año ¿qué? · ação · Rücksendung – „ok“ … 12 €'
+    expect(winAnsiText(letters)).toBe(letters)
+    expect(winAnsiText('1\u202f234,50\u00a0€')).toBe('1\u00a0234,50\u00a0€')
+    expect(winAnsiText('10\u2009h\u2011a\u2212b')).toBe('10 h-a-b')
+    expect(winAnsiText('Ștefan Doğan')).toBe('Stefan Dogan')
+    expect(winAnsiText('₹ कुल')).toBe('₹ कुल')
+  })
+
+  it('in a French document a narrow space in a number is drawn and measured as a no-break space', () => {
+    const calls: string[] = []
+    const doc = {
+      font: () => doc,
+      text(value: string) { calls.push(value); return doc },
+      widthOfString(value: string) { calls.push(value); return 0 },
+      heightOfString: () => 0,
+    }
+    applyScriptFonts(doc, [], 'fr')
+    doc.text('1\u202f234,50 €')
+    doc.widthOfString('Total\u202f:')
+    expect(calls).toEqual(['1\u00a0234,50 €', 'Total\u00a0:'])
   })
 })

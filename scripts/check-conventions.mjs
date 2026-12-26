@@ -25,6 +25,9 @@ const SECRET_TEXT = /^\s*-----BEGIN [A-Z ]*PRIVATE KEY-----\s*$|PRIVATE KEY-----
 const FORMATTER_FILE = /(^|\/)(\.prettierrc[^/]*|prettier\.config\.[cm]?[jt]s|biome\.jsonc?|\.?dprint\.jsonc?)$/
 const FORMATTER_DEP = /"(prettier|prettier-plugin-[^"]+|@prettier\/[^"]+|@biomejs\/biome|dprint)"\s*:|:\s*".*\b(prettier|biome|dprint)\b.*(--write|\bfmt\b|\bformat\b)/
 const DB_LAYOUT = /^(((platform-only|control-plane)\/)*(tables\/[^/]+|(constraints|foreign-keys|indexes|functions|triggers)|(seeds|migrations)\/.+)\.sql|legacy\/.+)$/
+// What the release's schema diff never adds to the flagship (deploy/schema-diff.sh).
+const DB_BY_HAND = /^[^/]+\/database\/((platform-only|control-plane)\/)*(foreign-keys|functions|triggers)\.sql$/
+const DB_BY_HAND_NAME = /\bADD CONSTRAINT "?(\w+)|^\s*CREATE (?:OR REPLACE )?(?:FUNCTION (?:public\.)?|TRIGGER )"?(\w+)/i
 // A hand-made unit superscript (a sup tag around 2 or 3), or a regex that rewrites a label's trailing 2 or 3 ("Pack of 12" → 1²).
 const UNIT_SUPERSCRIPT = /<sup>[23]<\/sup>|[23]\$\/\s*[,)]/
 const ADMIN_ROUTE = /^(admin|controller)-service\/src\/app\/api\/.*\/?admin\/.*route\.tsx?$/
@@ -151,6 +154,18 @@ function database() {
       warn('db-migration', f, 'new tables, columns and indexes go in the schema files, not a migration')
     }
   }
+  const byHand = present.filter(f => DB_BY_HAND.test(f.path))
+  if (mirror || !byHand.length) return
+  const brought = ['deploy/k8s/db/manual.sql', ...git(['ls-files', '--cached', '--others', '--exclude-standard', '*/migrations/*.sql'], cwd).split('\n')]
+    .map(read).join('\n')
+  for (const { path: f, from } of byHand) {
+    const before = tryGit(['show', `${base}:${local(from ?? f)}`], cwd) ?? ''
+    const names = addedLines(f).map(l => l.match(DB_BY_HAND_NAME)?.slice(1).find(Boolean)).filter(Boolean)
+    for (const name of new Set(names)) {
+      const named = new RegExp(`\\b${name}\\b`)
+      if (!named.test(before) && !named.test(brought)) error('db-release', f, `${name}: the release adds no foreign keys, functions or triggers to the main database by itself; add it to deploy/k8s/db/manual.sql or a migration`)
+    }
+  }
 }
 
 function formatting() {
@@ -191,6 +206,29 @@ function style() {
   }
   for (const { path: f, status } of added) {
     if (status === 'A' && CODE.test(f) && read(f).split('\n').length > 501) warn('file-size', f, 'over 500 lines')
+  }
+}
+
+// Phones (docs/MOBILE_UI.md): a changed file gains no control that sizes itself on phones; the list only goes down.
+async function controls() {
+  if (mirror || !fs.existsSync(path.join(ROOT, 'scripts/phone-controls.mjs'))) return
+  const pc = await import('./phone-controls.mjs')
+  const touched = present.filter(f => f.path.endsWith('.tsx') && pc.ROOTS.some(r => f.path.startsWith(`${r}/`)) && !pc.SKIP.some(re => re.test(f.path)))
+  if (!touched.length && !changed.some(f => f.path === pc.LIST)) return
+  const now = pc.counts()
+  const list = pc.readList(read(pc.LIST) || null) ?? new Map()
+  const was = tryGit(['show', `${base}:${pc.LIST}`], cwd)
+  const before = was ? pc.readList(was) : null
+  if (before) for (const [f, n] of list) {
+    const from = changed.find(c => c.path === f)?.from
+    const old = before.get(f) ?? (from && before.get(from)) ?? 0
+    if (n > old) error('control-size', pc.LIST, `${f}: ${n} allowed, it was ${old}; the counts only go down`)
+  }
+  for (const { path: f } of touched) {
+    const n = now.get(f) ?? 0
+    const allowed = list.get(f) ?? 0
+    if (n > allowed) error('control-size', f, `${n} control(s) size themselves on phones, ${allowed} allowed: node scripts/phone-controls.mjs ${f} (docs/MOBILE_UI.md)`)
+    else if (n < allowed) warn('control-size', f, `${n} left, the list allows ${allowed}: node scripts/phone-controls.mjs --prune`)
   }
 }
 
@@ -257,6 +295,8 @@ function existing() {
   const locale = f => /\.[cm]?[jt]sx?$/.test(f.path) || /^scripts\/(?:store-locale-allowlist\/|lib\/store-locale\.mjs$)/.test(f.path)
   run('store-money', locale, 'node', ['scripts/check-store-money.mjs'], 'store money follows the store region (see output)')
   run('store-time', locale, 'node', ['scripts/check-store-time.mjs'], 'store times follow the store time zone (see output)')
+  run('rtl', f => source(f) || f.path.startsWith('scripts/rtl-allowlist/'), 'node', ['scripts/check-rtl-classes.mjs'], 'a class names left or right (see output)')
+  run('cards', f => source(f) || f.path === 'scripts/adjustable-cards-allowlist.txt', 'node', ['scripts/check-adjustable-cards.mjs'], 'a card stands outside an adjustable area (see output)')
   run('i18n', f => source(f) || f.path.startsWith('packages/i18n/'), 'node', ['scripts/i18n-check.mjs'], 'a translation catalog or key is wrong: npm run i18n:check')
   if (fs.existsSync(path.join(ROOT, 'node_modules/.bin/tsx'))) {
     run('cli-manifest', f => ADMIN_ROUTE.test(f.path), 'npm', ['run', '--silent', 'cli:check'], 'run: npm run cli:manifest')
@@ -270,5 +310,6 @@ adminScopes()
 style()
 titles()
 graph()
+await controls()
 existing()
 report()

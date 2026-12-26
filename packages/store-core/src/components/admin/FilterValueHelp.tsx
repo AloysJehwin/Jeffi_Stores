@@ -40,6 +40,7 @@ export default function FilterValueHelp({
 }: Props) {
   const t = useTranslations('admin.kit')
   const tc = useTranslations('common')
+  const ts = useTranslations('ui.select')
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [rows, setRows] = useState<ValueRow[]>([])
@@ -110,7 +111,7 @@ export default function FilterValueHelp({
       {/* Input with browse icon */}
       <div className="relative">
         <div
-          className={`w-full min-h-[32px] max-md:min-h-11 flex items-center flex-wrap gap-1 pl-2 pr-8 py-1 text-sm border rounded-lg bg-surface cursor-text transition-colors
+          className={`w-full min-h-control flex items-center flex-wrap gap-1 ps-2 pe-8 py-1 text-sm border rounded-lg bg-surface cursor-text transition-colors
             ${selected.length > 0 ? 'border-accent-400' : 'border-border-secondary hover:border-border-default'}`}
           onClick={() => setOpen(true)}
         >
@@ -120,7 +121,7 @@ export default function FilterValueHelp({
           {selected.map(v => (
             <span
               key={v}
-              className="inline-flex max-w-full min-w-0 items-center gap-1 px-1.5 py-0.5 text-xs [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded"
+              className="inline-flex max-w-full min-w-0 items-center gap-1 px-1.5 py-0.5 text-xs max-md:min-h-8 [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded"
             >
               {v}
               <button
@@ -129,7 +130,8 @@ export default function FilterValueHelp({
                   e.stopPropagation()
                   removeTag(v)
                 }}
-                className="shrink-0 hover:text-accent-900 max-md:-m-1.5 max-md:p-1.5"
+                aria-label={ts('removeOption', { label: v })}
+                className="shrink-0 hover:text-accent-900 max-md:relative max-md:-m-1.5 max-md:p-1.5 max-md:hit-44"
               >
                 <X className="w-2.5 h-2.5" />
               </button>
@@ -140,8 +142,9 @@ export default function FilterValueHelp({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="hit-44 absolute right-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground transition-colors"
+          className="hit-44 absolute end-2 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground transition-colors"
           title={t('filters.values.browse', { label })}
+          aria-label={t('filters.values.browse', { label })}
         >
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <rect x="8" y="3" width="13" height="13" rx="1" />
@@ -177,6 +180,7 @@ export default function FilterValueHelp({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
+                aria-label={tc('actions.close')}
                 className="shrink-0 text-foreground-muted hover:text-foreground max-md:-m-3 max-md:p-3"
               >
                 <X className="w-5 h-5" />
@@ -186,14 +190,14 @@ export default function FilterValueHelp({
             {/* Search */}
             <div className="px-5 py-3 border-b border-border-default">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
+                <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
                 <input
                   ref={searchRef}
                   type="text"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder={t('filters.values.search', { label })}
-                  className="w-full pl-9 pr-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 placeholder:text-foreground-muted"
+                  className="w-full ps-9 pe-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 placeholder:text-foreground-muted"
                 />
               </div>
             </div>
@@ -204,10 +208,10 @@ export default function FilterValueHelp({
                 {selected.map(v => (
                   <span
                     key={v}
-                    className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-0.5 text-xs [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 rounded-full"
+                    className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-0.5 text-xs max-md:min-h-8 [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 rounded-full"
                   >
                     {v}
-                    <button type="button" onClick={() => removeTag(v)} className="shrink-0 max-md:-m-1.5 max-md:p-1.5">
+                    <button type="button" onClick={() => removeTag(v)} aria-label={ts('removeOption', { label: v })} className="shrink-0 max-md:relative max-md:-m-1.5 max-md:p-1.5 max-md:hit-44">
                       <X className="w-2.5 h-2.5" />
                     </button>
                   </span>
@@ -235,10 +239,10 @@ export default function FilterValueHelp({
                   <thead className="bg-surface-secondary sticky top-0">
                     <tr>
                       {multi && <th className="w-10 px-4 py-2.5" />}
-                      <th className="px-4 py-2.5 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                      <th className="px-4 py-2.5 text-start text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                         {t('filters.values.value')}
                       </th>
-                      <th className="px-4 py-2.5 text-right text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
+                      <th className="px-4 py-2.5 text-end text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                         {noun ?? t('filters.values.products')}
                       </th>
                     </tr>
@@ -277,7 +281,7 @@ export default function FilterValueHelp({
                           >
                             {r.value}
                           </td>
-                          <td className="px-4 py-2.5 text-right text-foreground-muted tabular-nums">{r.count}</td>
+                          <td className="px-4 py-2.5 text-end text-foreground-muted tabular-nums">{r.count}</td>
                         </tr>
                       )
                     })}
@@ -290,7 +294,7 @@ export default function FilterValueHelp({
                     type="button"
                     disabled={loadingMore}
                     onClick={() => fetchValues(search, page + 1)}
-                    className="px-4 h-control-sm max-md:h-11 text-xs font-medium text-foreground-secondary border border-border-secondary rounded-lg hover:bg-surface-secondary disabled:opacity-50"
+                    className="px-4 h-control-sm max-md:h-control text-xs font-medium text-foreground-secondary border border-border-secondary rounded-lg hover:bg-surface-secondary disabled:opacity-50"
                   >
                     {loadingMore ? t('filters.values.loading') : t('filters.values.loadMore')}
                   </button>
@@ -303,14 +307,14 @@ export default function FilterValueHelp({
               <button
                 type="button"
                 onClick={() => onChange('')}
-                className="px-4 h-control max-md:h-11 whitespace-nowrap text-sm text-foreground-secondary border border-border-secondary rounded-lg hover:bg-surface transition-colors"
+                className="px-4 h-control whitespace-nowrap text-sm text-foreground-secondary border border-border-secondary rounded-lg hover:bg-surface transition-colors"
               >
                 {tc('actions.clear')}
               </button>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="px-6 h-control max-md:h-11 whitespace-nowrap text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors"
+                className="px-6 h-control whitespace-nowrap text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors"
               >
                 {multi ? t('filters.values.apply', { count: selected.length }) : tc('actions.close')}
               </button>

@@ -6,7 +6,7 @@ import { Rise, noteCls } from './ui'
 
 // The wizard's Bank step outside India, "How you'll get paid": no payout account and no penny drop. Customers pay
 // by the manual methods the owner sets up once the store is live (a bank transfer, PayPal or Wise), straight to the
-// owner, who confirms each payment in the store's admin. Card payments come later (D5).
+// owner, who confirms each payment in the store's admin. Card payments come later.
 
 const METHODS = ['bankTransfer', 'paypal', 'wise'] as const
 

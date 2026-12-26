@@ -6,13 +6,17 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import type { TopCustomer } from '@/lib/crm/overview'
 import type { Period } from '@/lib/overview/period'
 import type { CrmInsights } from '@/lib/shared/crm-insights-shared'
-import { AdminLink, Avatar, BoardCard, EmptyNote, Meter, SERIES, ScorePill, accent, inrShort, num, sum } from './ui'
+import { AdminLink, Avatar, BoardCard, EmptyNote, Meter, SERIES, ScorePill, accent, sum, useBoardFormats } from './ui'
 import type { CrmSnapshot } from './data'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 const SHOWN = 6
+// Where crm-insights-sql.ts cuts the lifetime value bands, in the store's own currency.
+const BAND_EDGES = [1000, 5000, 25000, 100000]
 
 /** The period's biggest spenders, each bar against the top one. */
 export function TopCustomers({ rows, period, className = '' }: { rows: TopCustomer[]; period: Period; className?: string }) {
+  const { inrShort, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const [all, setAll] = useState(false)
   const max = Math.max(1, ...rows.map(r => r.revenue))
@@ -27,9 +31,9 @@ export function TopCustomers({ rows, period, className = '' }: { rows: TopCustom
           <div className={`${cols} pb-1.5 text-[11px] text-foreground-muted`}>
             <span>#</span>
             <span>{t('crmBoard.top.customer')}</span>
-            <span className="text-right sm:text-left">{t('crmBoard.top.spent')}</span>
-            <span className="hidden text-right sm:block">{t('crmBoard.top.lifetime')}</span>
-            <span className="hidden text-right sm:block">{t('crmBoard.top.health')}</span>
+            <span className="text-end sm:text-start">{t('crmBoard.top.spent')}</span>
+            <span className="hidden text-end sm:block">{t('crmBoard.top.lifetime')}</span>
+            <span className="hidden text-end sm:block">{t('crmBoard.top.health')}</span>
           </div>
           <ol>
             {shown.map((c, i) => (
@@ -43,11 +47,11 @@ export function TopCustomers({ rows, period, className = '' }: { rows: TopCustom
                       <span className="block truncate text-[11px] text-foreground-muted">{t('crmBoard.top.orders', { count: c.orders, n: num(c.orders) })}</span>
                     </span>
                   </span>
-                  <span className="min-w-0 text-right sm:text-left">
+                  <span className="min-w-0 text-end sm:text-start">
                     <span className="block text-xs font-semibold tabular-nums text-foreground">{inrShort(c.revenue)}</span>
                     <Meter value={c.revenue / max} color={accent(500)} className="mt-1 hidden sm:block" />
                   </span>
-                  <span className="hidden text-right text-xs tabular-nums text-foreground-secondary sm:block">{inrShort(c.ltv)}</span>
+                  <span className="hidden text-end text-xs tabular-nums text-foreground-secondary sm:block">{inrShort(c.ltv)}</span>
                   <span className="hidden justify-end sm:flex">
                     <ScorePill score={c.healthScore} />
                   </span>
@@ -72,6 +76,7 @@ const FACTORS = ['recency', 'frequency', 'monetary', 'engagement', 'satisfaction
 
 /** Health scores in five bands, and the average of each factor behind them. */
 export function HealthCard({ health, factors, className = '' }: { health: CrmSnapshot['health']; factors: CrmInsights['health'] | null; className?: string }) {
+  const { num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const d = health.distribution
   const counts = BANDS.map(b => d[b])
@@ -104,7 +109,7 @@ export function HealthCard({ health, factors, className = '' }: { health: CrmSna
               <div key={f} className="grid grid-cols-[6.5rem_minmax(0,1fr)_2rem] items-center gap-2 text-[11px]">
                 <span className="truncate text-foreground-muted">{factor(f)}</span>
                 <Meter value={(v ?? 0) / 100} color={v == null ? SERIES.muted : v < 40 ? SERIES.bad : v < 60 ? SERIES.warn : SERIES.returning} />
-                <span className="text-right font-semibold tabular-nums text-foreground">{v == null ? '-' : Math.round(v)}</span>
+                <span className="text-end font-semibold tabular-nums text-foreground">{v == null ? '-' : Math.round(v)}</span>
               </div>
             )
           })}
@@ -116,7 +121,16 @@ export function HealthCard({ health, factors, className = '' }: { health: CrmSna
 
 /** How lifetime value is spread across customers. */
 export function ValueSpread({ economics, className = '' }: { economics: CrmInsights['economics'] | null; className?: string }) {
+  const { inrShort, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
+  // India's band names are its own texts; abroad they are built from the edges in the store's currency.
+  const india = useStoreIsIndia()
+  const band = (i: number) =>
+    i === 0
+      ? t('crmBoard.abroad.bandUnder', { amount: inrShort(BAND_EDGES[0]) })
+      : i >= BAND_EDGES.length
+        ? t('crmBoard.abroad.bandOver', { amount: inrShort(BAND_EDGES[BAND_EDGES.length - 1]) })
+        : t('crmBoard.abroad.bandBetween', { from: inrShort(BAND_EDGES[i - 1]), to: inrShort(BAND_EDGES[i]) })
   const buckets = economics?.buckets ?? []
   const max = Math.max(1, ...buckets.map(b => b.count))
   const total = sum(buckets.map(b => b.count))
@@ -129,11 +143,11 @@ export function ValueSpread({ economics, className = '' }: { economics: CrmInsig
           {buckets.map((b, i) => (
             <div key={i} className="grid grid-cols-[5.5rem_minmax(0,1fr)_2.5rem] items-center gap-2 text-[11px]">
               {/* i18n-keys: admin.customers.crmBoard.spread.band.* */}
-              <span className="truncate text-foreground-muted">{t(`crmBoard.spread.band.${i}`)}</span>
-              <div className="h-3 overflow-hidden rounded-r-md">
-                <div className="h-full rounded-r-md" style={{ width: `${Math.max(b.count ? 3 : 0, (b.count / max) * 100)}%`, background: accent(400 + i * 100 > 800 ? 800 : 400 + i * 100) }} />
+              <span className="truncate text-foreground-muted">{india ? t(`crmBoard.spread.band.${i}`) : band(i)}</span>
+              <div className="h-3 overflow-hidden rounded-e-md">
+                <div className="h-full rounded-e-md" style={{ width: `${Math.max(b.count ? 3 : 0, (b.count / max) * 100)}%`, background: accent(400 + i * 100 > 800 ? 800 : 400 + i * 100) }} />
               </div>
-              <span className="text-right font-semibold tabular-nums text-foreground">{num(b.count)}</span>
+              <span className="text-end font-semibold tabular-nums text-foreground">{num(b.count)}</span>
             </div>
           ))}
         </div>

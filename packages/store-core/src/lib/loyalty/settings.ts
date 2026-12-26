@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { query, queryMany } from '@/lib/shared/db'
 import { BASE_TIER, TIER_NAMES, type LoyaltyTier } from './tiers'
+import { DEFAULT_CURRENCY, currencyDigits } from '@jeffi/i18n'
+import { REGION_KEYS, parseStoreRegion } from '@/lib/region/store-region'
 
 export interface LoyaltySettings {
   enabled: boolean
@@ -11,6 +13,8 @@ export interface LoyaltySettings {
   tiers: LoyaltyTier[]
   countFrom: string | null
   launchedAt: string | null
+  /** The store's currency, read with the settings: it sizes the defaults and the reward coupons (INR when absent). */
+  currency?: string
 }
 
 const UPPER_KEYS = ['silver', 'gold', 'platinum'] as const
@@ -86,6 +90,14 @@ export const LOYALTY_DEFAULTS: LoyaltySettings = {
   launchedAt: null,
 }
 
+/** India's program gives 1% back: 100 spent earns a point worth 1. Abroad a 2-decimal currency keeps the 1% with each 1
+ *  spent earning a point worth 0.01, so tiers and the minimum redeem stay comparable; a 0-decimal currency keeps India's
+ *  numbers. A saved setting always wins over these. */
+export function loyaltyDefaultsFor(currency: string): LoyaltySettings {
+  if (currency === DEFAULT_CURRENCY || currencyDigits(currency) === 0) return { ...LOYALTY_DEFAULTS, currency }
+  return { ...LOYALTY_DEFAULTS, rupeesPerPoint: 1, pointValue: 0.01, currency }
+}
+
 function boundedNumber(raw: string | null | undefined, fallback: number, min: number, max: number, integer: boolean) {
   if (raw == null || raw === '') return fallback
   const value = Number(raw)
@@ -121,14 +133,15 @@ export async function getLoyaltySettings(): Promise<LoyaltySettings> {
   try {
     rows = await queryMany<{ key: string; value: string | null }>(
       `SELECT key, value FROM site_settings WHERE key = ANY($1::text[])`,
-      [Object.values(KEY)]
+      [[...Object.values(KEY), ...Object.values(REGION_KEYS)]]
     )
   } catch {
     return LOYALTY_DEFAULTS
   }
   const stored = new Map(rows.map(row => [row.key, row.value]))
   const countFrom = stored.get(KEY.countFrom) || null
-  const d = LOYALTY_DEFAULTS
+  const { currency } = parseStoreRegion(Object.fromEntries(stored))
+  const d = loyaltyDefaultsFor(currency)
   return {
     enabled: (stored.get(KEY.enabled) ?? '').toLowerCase() === 'true' && (await customerProgramsAllowed()),
     rupeesPerPoint: boundedNumber(stored.get(KEY.rupeesPerPoint), d.rupeesPerPoint, 1, 100_000, true),
@@ -138,6 +151,7 @@ export async function getLoyaltySettings(): Promise<LoyaltySettings> {
     tiers: parseTiers(stored.get(KEY.tiers)),
     countFrom: countFrom && /^\d{4}-\d{2}-\d{2}$/.test(countFrom) && isRealDate(countFrom) ? countFrom : null,
     launchedAt: stored.get(KEY.launchedAt) || null,
+    currency,
   }
 }
 

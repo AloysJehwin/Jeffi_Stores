@@ -82,7 +82,7 @@ export default function WorkflowSettingsClient() {
   const statusHint = (s: string) => (s === 'active' ? undefined : ts.has(`status.${s}`) ? ts(`status.${s}`) : s)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Card
         title={ts('history')}
         hint={ts('historyHint')}

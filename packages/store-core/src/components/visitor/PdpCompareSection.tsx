@@ -2,17 +2,23 @@
 
 import { useState, useRef } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import Link from '@/components/i18n/LocaleLink'
 import Popover from '@/components/ui/Popover'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
+import PackNote, { useCardPrice } from './PackNote'
 
 interface CompareProduct {
   id: string
   name: string
   slug: string
   price: number
+  hasVariants?: boolean
+  /** The pack `price` is for, where only packs can be bought. */
+  pack?: SoldPack | null
   mrp: number | null
   /** The 30-day prior price on the price's basis (rule 4(13)). */
   prior?: ShownPrior | null
@@ -101,6 +107,10 @@ interface PdpCompareSectionFullProps {
 
 export default function PdpCompareSection({ currentProduct, relatedProducts, fullComparison = true }: PdpCompareSectionFullProps) {
   const t = useTranslations('storefront')
+  const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
+  // GST rates and HSN codes are Indian, so stores abroad leave those rows out.
+  const india = useStoreConfig().region?.isIndia !== false
   // Start with current product + up to 2 related products
   const initialSlots: FullProduct[] = [currentProduct, ...relatedProducts.slice(0, 2)]
   const [slots, setSlots] = useState<FullProduct[]>(initialSlots)
@@ -108,7 +118,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts, ful
   const compareUrl = `/compare?ids=${slots.map(p => p.id).join(',')}`
 
   // Build spec rows — only show rows where at least one product has data
-  const specRows = extraSpecRows(t).filter(row => slots.some(p => row.key(p) != null))
+  const specRows = extraSpecRows(t).filter(row => (india || !['gst', 'hsnCode'].includes(row.id)) && slots.some(p => row.key(p) != null))
 
   function swap(slotIdx: number, replacement: FullProduct) {
     setSlots(prev => prev.map((p, i) => (i === slotIdx ? replacement : p)))
@@ -118,7 +128,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts, ful
   const allOptions = [currentProduct, ...relatedProducts]
 
   return (
-    <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-8 mb-8">
+    <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-8 mb-8 max-md:mb-4">
       <div className="flex items-center justify-between mb-5">
         <h2 className="ui-heading text-xl font-bold text-foreground">{t('compare.similarTitle')}</h2>
         {fullComparison && (
@@ -128,7 +138,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts, ful
         >
           {t('compare.fullComparison')}
           <svg
-            className="w-4 h-4 group-hover:translate-x-0.5 transition-transform"
+            className="w-4 h-4 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5 transition-transform"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -194,11 +204,12 @@ export default function PdpCompareSection({ currentProduct, relatedProducts, ful
                     {/* Price */}
                     <div className="mb-1">
                       <span className="text-sm font-bold text-primary-600 dark:text-primary-400">
-                        {formatMoney(p.price)}
+                        {cardPrice(prices.money(p.price), p)}
                       </span>
                       {discount > 0 && (
-                        <span className="ml-1 text-[10px] text-green-700 dark:text-green-400 font-semibold">{t('listing.percentOff', { percent: discount })}</span>
+                        <span className="ms-1 text-[10px] text-green-700 dark:text-green-400 font-semibold">{t('listing.percentOff', { percent: discount })}</span>
                       )}
+                      <PackNote pack={p.pack} />
                       {discount > 0 && <PriorPriceNote compact prior={p.prior} />}
                     </div>
 
@@ -222,7 +233,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts, ful
           <tbody>
             {/* Brand row always shown */}
             <tr className="border-t border-border-default">
-              <td className="py-2.5 pr-3 text-xs font-semibold text-foreground-muted uppercase tracking-wide whitespace-nowrap">
+              <td className="py-2.5 pe-3 text-xs font-semibold text-foreground-muted uppercase tracking-wide whitespace-nowrap">
                 {t('product.specs.labels.brand')}
               </td>
               {slots.map((p, i) => {
@@ -243,7 +254,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts, ful
               const base = values[0]
               return (
                 <tr key={row.id} className="border-t border-border-default">
-                  <td className="py-2.5 pr-3 text-xs font-semibold text-foreground-muted uppercase tracking-wide whitespace-nowrap">
+                  <td className="py-2.5 pe-3 text-xs font-semibold text-foreground-muted uppercase tracking-wide whitespace-nowrap">
                     {row.label}
                   </td>
                   {slots.map((p, i) => {
@@ -254,7 +265,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts, ful
                         key={p.id}
                         className={`py-2.5 px-2 text-xs text-center ${isDiff ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-foreground'}`}
                       >
-                        {val ?? <span className="text-foreground-muted">—</span>}
+                        {val != null ? <bdi>{val}</bdi> : <span className="text-foreground-muted">—</span>}
                       </td>
                     )
                   })}
@@ -269,7 +280,7 @@ export default function PdpCompareSection({ currentProduct, relatedProducts, ful
       <div className="mt-4 text-center">
         <Link
           href={compareUrl}
-          className="ui-btn inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-white bg-accent-500 hover:bg-accent-600 px-5 py-2.5 rounded-xl transition-colors"
+          className="ui-btn inline-flex min-h-11 max-md:min-h-control items-center gap-2 text-sm font-semibold text-white bg-accent-500 hover:bg-accent-600 px-5 py-2.5 max-md:py-2 rounded-xl transition-colors"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
             <path
@@ -296,6 +307,8 @@ function SwapSelect({
   onSwap: (p: FullProduct) => void
 }) {
   const t = useTranslations('storefront')
+  const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -315,7 +328,7 @@ function SwapSelect({
                 onSwap(o)
                 setOpen(false)
               }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-secondary transition-colors text-left ${o.id === current.id ? 'bg-accent-50 dark:bg-accent-900/20' : ''}`}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 max-md:min-h-control hover:bg-surface-secondary transition-colors text-start ${o.id === current.id ? 'bg-accent-50 dark:bg-accent-900/20' : ''}`}
             >
               {o.image ? (
                 <img
@@ -342,7 +355,7 @@ function SwapSelect({
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-medium text-foreground line-clamp-2 leading-snug">{o.name}</p>
                 <p className="text-[10px] text-foreground-muted">
-                  {formatMoney(o.price)}
+                  {cardPrice(prices.money(o.price), o)}
                 </p>
               </div>
               {o.id === current.id && (

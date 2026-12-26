@@ -57,7 +57,7 @@ export default function StaffAttachmentsPicker({ d, layout }: { d: StaffNoteDraf
                   onClick={() => d.removePhoto(i)}
                   aria-label={tc('actions.remove')}
                   title={tc('actions.remove')}
-                  className="hit-44 absolute top-1 right-1 inline-flex w-6 h-6 items-center justify-center rounded-full bg-black/70 text-white"
+                  className="hit-44 absolute top-1 end-1 inline-flex w-6 h-6 items-center justify-center rounded-full bg-black/70 text-white"
                 >
                   <X className="w-3.5 h-3.5" aria-hidden />
                 </button>

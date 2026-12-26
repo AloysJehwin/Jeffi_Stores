@@ -54,9 +54,9 @@ export function SearchBoxPart({ variant = 'icon', placeholder = 'Search products
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder={placeholder === 'Search products' ? t('inputLabel') : placeholder}
-          className="ui-input w-full rounded-full border border-border-secondary bg-surface pl-10 pr-4 py-2 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
+          className="ui-input w-full rounded-full border border-border-secondary bg-surface ps-10 pe-4 py-2 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
         />
-        <svg aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg aria-hidden="true" className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={searchGlyph} />
         </svg>
       </label>

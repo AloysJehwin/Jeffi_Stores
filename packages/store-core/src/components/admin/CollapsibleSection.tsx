@@ -19,9 +19,9 @@ export default function CollapsibleSection({ title, count, defaultOpen = false, 
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
         data-anchor-toggle
-        className="w-full flex items-center justify-between gap-3 group"
+        className="w-full flex items-center justify-between gap-3 group max-md:min-h-control"
       >
-        <span className="flex min-w-0 items-center gap-2 text-left">
+        <span className="flex min-w-0 items-center gap-2 text-start">
           <span className="min-w-0 break-words text-sm font-semibold text-foreground uppercase tracking-wide">{title}</span>
           {typeof count === 'number' && count > 0 && (
             <span className="text-xs font-semibold bg-surface-secondary text-foreground-secondary px-1.5 py-0.5 rounded-full tabular-nums">

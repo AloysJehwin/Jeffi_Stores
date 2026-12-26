@@ -45,3 +45,30 @@ export function agoText(t: Translate, iso: string) {
   const parts = /^(\d+)([mhd])$/.exec(short)
   return parts ? t(`support.inbox.ago.${AGO_UNIT[parts[2]]}`, { count: parts[1] }) : short
 }
+
+// i18n-keys: controller.console.support.refusal.*
+
+const camel = (s: string) => s.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase())
+
+/** Why a reply, template or new conversation was refused (the API's code), in the reader's language. */
+export function refusalText(t: Translate, code: string | null | undefined): string {
+  const key = code && /^[a-z_]+$/.test(code) ? `support.refusal.${camel(code)}` : null
+  return key && t.has(key) ? t(key) : t('support.refusal.other')
+}
+
+/** An API answer that failed, in words: its code's text when it has one, else the server's message. */
+export async function responseError(t: Translate, r: Response): Promise<string> {
+  const d = await r.json().catch(() => null)
+  if (d?.code) return refusalText(t, d.code)
+  return d?.error || t('support.requestFailed', { status: r.status })
+}
+
+/** Why an approved template can't go to this person: one that needs a file, or marketing without their agreement. */
+export function templateUnavailable(t: Translate, tpl: { category: string; header: string | null }, marketing: boolean): string | null {
+  if (tpl.header) return t('support.templates.needsFile')
+  if (String(tpl.category ?? '').toUpperCase() === 'MARKETING' && !marketing) return t('support.templates.needsMarketing')
+  return null
+}
+
+/** The controller's approved templates of one number (TemplatePicker's source). */
+export const templatesSource = (number: 'ecom' | 'team') => `/api/admin/ecom/support/templates?number=${number}`

@@ -32,7 +32,7 @@ export default function WarehousesTabs({ productFields = [] }: { productFields?:
   return (
     <TabActionsHost>
       <div className="h-full flex flex-col">
-        <div className="px-4 sm:px-6 pt-4 sm:pt-6 shrink-0 space-y-5">
+        <div className="px-4 sm:px-6 pt-4 sm:pt-6 shrink-0 space-y-5 max-md:space-y-4">
           <PageHeader title={t('title')} description={t('description')} />
           <div data-tour="warehouses.tabs">
             <Tabs tabs={VIEWS.map(id => ({ id, label: t(`tabs.${id}`) }))} value={view} onChange={set} />

@@ -2,6 +2,7 @@ import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { postCustomerRfqMessage, respondToRfq } from '@/lib/business/rfq-respond'
 import type { Scenario } from '../types'
+import { amountText } from '../money'
 
 // Our reply on a business customer's quote request (an offer with prices, or a message): they
 // accept the offer, or anything else they say joins the RFQ thread for the team.
@@ -36,13 +37,15 @@ export const rfqOffer: Scenario<Snap> = {
     let offer: string[] | null = null
     const ci = last?.counter_items ? (Array.isArray(last.counter_items) ? last.counter_items : JSON.parse(last.counter_items)) : null
     if (ci?.length) {
+      // A quote request has no currency of its own: the store's.
+      const money = await amountText(rupees)
       const items = await queryMany<{ id: string; description: string; quantity: number; unit: string }>(
         `SELECT id, description, quantity, unit FROM business_rfq_items WHERE rfq_id = $1`,
         [r.id]
       )
       offer = ci.map((c: any) => {
         const it = items.find(i => i.id === c.rfq_item_id)
-        return `${it?.description ?? 'item'} × ${it?.quantity ?? ''} ${it?.unit ?? ''} at ${rupees(Number(c.offered_price))} each`.replace(/\s+/g, ' ')
+        return `${it?.description ?? 'item'} × ${it?.quantity ?? ''} ${it?.unit ?? ''} at ${money(Number(c.offered_price))} each`.replace(/\s+/g, ' ')
       })
     }
     return { id: r.id, number: r.rfq_number, userId: r.user_id, status: r.status, lastMessage: last?.message ?? null, offer }

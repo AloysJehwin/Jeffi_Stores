@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { authenticateUser } from '@/lib/auth/jwt'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { getOrderItemsPolicy } from '@/lib/catalog/return-policy'
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }>(
       `SELECT id, status, delivered_at, updated_at
        FROM orders
-       WHERE id = $1 AND user_id = $2`,
+       WHERE id = $1 AND ${ownOrderSql('orders', '$2', false)}`,
       [id, authUser.userId]
     )
 

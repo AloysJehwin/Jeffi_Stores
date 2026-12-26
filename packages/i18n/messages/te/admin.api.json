@@ -51,6 +51,9 @@
   "enterAValidEmail": "చెల్లుబాటయ్యే ఇమెయిల్ నమోదు చేయండి.",
   "failed": "విఫలమైంది",
   "orderNotFound": "ఆర్డర్ కనబడలేదు",
+  "withdrawalNotFound": "ఒప్పందం నుండి వైదొలగిన నమోదు కనబడలేదు",
+  "failedToLoadWithdrawals": "ఒప్పందం నుండి వైదొలగే ప్రకటనలు లోడ్ కాలేదు",
+  "failedToUpdateWithdrawal": "ఒప్పందం నుండి వైదొలగే ప్రకటన అప్‌డేట్ కాలేదు",
   "rvpShipmentCreatedAwb": "RVP షిప్‌మెంట్ సృష్టించబడింది. AWB: {awb}",
   "failedToUpdateAccess": "యాక్సెస్ అప్‌డేట్ చేయలేకపోయాం",
   "failedToSendEmail": "ఇమెయిల్ పంపలేకపోయాం",
@@ -65,6 +68,7 @@
   "failedToDeleteProduct": "ఉత్పత్తిని తొలగించడం విఫలమైంది.",
   "variantNotFound": "వేరియంట్ కనబడలేదు",
   "subVariantNotFound": "సబ్-వేరియంట్ కనబడలేదు",
+  "variantNotSoldByUnit": "ఈ వేరియంట్ \"{unit}\" యూనిట్‌లో అమ్మరు. వేరే వేరియంట్‌ను ఎంచుకోండి.",
   "failedToFetchReviews": "సమీక్షలు పొందలేకపోయాం",
   "invalidAction": "చెల్లని చర్య",
   "failedToUpdateReview": "సమీక్షను అప్‌డేట్ చేయలేకపోయాం",
@@ -94,6 +98,7 @@
   "categoryIdRequired": "category_id అవసరం",
   "customCustomerEmailsAreNotIncludedIn": "కస్టమ్ కస్టమర్ ఇమెయిల్‌లు మీ ప్లాన్‌లో లేవు.",
   "unitCannotBeEmpty": "unit ఖాళీగా ఉండకూడదు",
+  "packCalledUnit": "\"unit\" అంటే ఒక పీస్. ప్యాక్‌కు దాని సొంత పేరు ఇవ్వండి, ఉదా. pack లేదా box.",
   "minQtyMustBePositive": "min_qty ధనాత్మకంగా ఉండాలి",
   "maxQtyMustBePositive": "max_qty ధనాత్మకంగా ఉండాలి",
   "qtyStepMustBePositive": "qty_step ధనాత్మకంగా ఉండాలి",
@@ -116,6 +121,7 @@
   "fromAndToDateParamsRequiredYyyy": "from మరియు to తేదీ పారామితులు అవసరం (YYYY-MM-DD)",
   "aRefreshIsAlreadyInProgress": "రిఫ్రెష్ ఇప్పటికే జరుగుతోంది",
   "invoiceNotGeneratedYet": "ఇన్‌వాయిస్ ఇంకా రూపొందలేదు",
+  "einvoiceNeedsGstin": "కొనుగోలుదారుకు GSTIN లేదు. GSTIN ఉన్న కొనుగోలుదారుకు లేదా ఎగుమతికి మాత్రమే ఇ-ఇన్‌వాయిస్ తయారవుతుంది.",
   "noOrdersMatchTheseFilters": "ఈ ఫిల్టర్‌లకు సరిపోయే ఆర్డర్‌లు లేవు.",
   "chooseAtLeastOneDocument": "కనీసం ఒక పత్రాన్ని ఎంచుకోండి",
   "orderIdsRequired": "order_ids అవసరం",
@@ -147,6 +153,10 @@
   "subVariantDiscountRange": "సబ్-వేరియంట్ \"{name}\": తగ్గింపు 0 నుండి 100% మధ్య ఉండాలి.",
   "subVariantPriceAboveMrp": "సబ్-వేరియంట్ \"{name}\": అమ్మకపు ధర (₹{price}) MRP (₹{mrp}) కంటే ఎక్కువ ఉండకూడదు.",
   "subVariantPriceExGstAboveMrp": "సబ్-వేరియంట్ \"{name}\": GST లేకుండా అమ్మకపు ధర (₹{price}) GST లేకుండా MRP (₹{mrp}) కంటే ఎక్కువ ఉండకూడదు.",
+  "subVariantPriceAboveListPrice": "సబ్-వేరియంట్ \"{name}\": అమ్మకపు ధర ({price}) జాబితా ధర ({mrp}) కంటే ఎక్కువ ఉండకూడదు.",
+  "subVariantListPriceNotNumber": "సబ్-వేరియంట్ \"{name}\": జాబితా ధర ఒక సంఖ్య అయి ఉండాలి.",
+  "subVariantListPriceNegative": "సబ్-వేరియంట్ \"{name}\": జాబితా ధర ప్రతికూలంగా ఉండకూడదు.",
+  "subVariantListPriceTooLarge": "సబ్-వేరియంట్ \"{name}\": జాబితా ధర చాలా పెద్దది.",
   "cannotPublishYet": "ఇంకా ప్రచురించలేము: {first} పూర్తి చేయడానికి డ్రాఫ్ట్ తెరవండి.",
   "failedToPublishDraft": "డ్రాఫ్ట్‌ను ప్రచురించడం విఫలమైంది",
   "failedToCreateDraft": "డ్రాఫ్ట్‌ను సృష్టించడం విఫలమైంది",
@@ -172,5 +182,25 @@
     "notShippable": "ఈ ఆర్డర్‌ను దాని ప్రస్తుత స్థితిలో “షిప్ చేయబడింది”గా గుర్తించలేము.",
     "shippedInFuture": "షిప్ చేసిన సమయం భవిష్యత్తులో ఉండకూడదు.",
     "orderChanged": "ఈలోగా ఆర్డర్ మారింది. దాన్ని మళ్లీ లోడ్ చేసి మళ్లీ ప్రయత్నించండి."
-  }
+  },
+  "packing": {
+    "awaitsPayment": "ఈ ఆర్డర్ ఇంకా చెల్లింపు కోసం వేచి ఉంది. ముందుగా ఆర్డర్ పేజీలో చెల్లింపును ఆమోదించి, తర్వాత ప్యాక్ చేయండి."
+  },
+  "topUpInConsole": "స్టోర్ యజమాని Jeffi కన్సోల్‌లో బ్యాలెన్స్ జోడిస్తారు.",
+  "startProcessing": {
+    "address": "కస్టమర్ వేరే డెలివరీ చిరునామా కోరారు. ముందుగా దాన్ని ఆమోదించండి లేదా తిరస్కరించండి, తర్వాత ఆర్డర్‌ను పంపండి.",
+    "serials": "ఈ ఆర్డర్‌లో సీరియల్ నంబర్లు ఉన్న ప్రోడక్ట్‌లు ఉన్నాయి. ముందుగా దీన్ని “ప్రాసెస్‌లో”కి మార్చి, పంపాల్సిన నంబర్లు ఎంచుకోండి.",
+    "serialsNotTaken": "ఈ ఆర్డర్‌లో సీరియల్ నంబర్లు ఉన్న ప్రోడక్ట్‌లు స్టాక్ నుండి బయటకు వెళ్లలేదు. “స్థితిని ఓవర్‌రైడ్ చేయండి”తో దీన్ని మళ్లీ “నిర్ధారించబడింది”కి, తర్వాత “ప్రాసెస్‌లో”కి మార్చి, పంపాల్సిన నంబర్లు ఎంచుకోండి.",
+    "stock": "ఈ ఆర్డర్‌కు తగినంత స్టాక్ లేదు: {items}. ముందుగా స్టాక్ జోడించి, తర్వాత ఆర్డర్‌ను పంపండి."
+  },
+  "messageNoChannel": "ఈ సందేశంలో పంపడానికి ఇంకా ఏమీ లేదు. ముందు ఛానెల్‌ను, దాని వచనాన్ని ఎంచుకోండి.",
+  "scheduleTimeOver": "ఈ సమయం దాటిపోయింది. తర్వాతి సమయాన్ని ఎంచుకోండి.",
+  "enquiryKeysMissing": "కొన్ని వివరాలు నింపలేదు. {source} నుండి అన్నింటినీ కాపీ చేయండి.",
+  "enquirySourceNoKey": "పరీక్షించడానికి {source} కీ ఏదీ లేదు.",
+  "enquirySourceNotConnected": "ముందుగా {source}ను కనెక్ట్ చేయండి.",
+  "enquiryPerson": "విచారణలను చూడగలిగే వారిని ఎంచుకోండి",
+  "enquiryNoMail": "ఈ విచారణలో ఇమెయిల్ చిరునామా లేదు",
+  "enquiryWhatsAppFailed": "WhatsAppను చేరుకోలేకపోయాం. మళ్లీ ప్రయత్నించండి.",
+  "enquiryFollowUp": "{source} విచారణను ఫాలో-అప్ చేయండి",
+  "enquiryFollowUpProduct": "{source} విచారణను ఫాలో-అప్ చేయండి: {product}"
 }

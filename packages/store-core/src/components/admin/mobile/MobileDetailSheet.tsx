@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { ownWay } from '@/components/ui/Ltr'
 
 interface MobileDetailSheetProps {
   open: boolean
@@ -65,7 +66,7 @@ export default function MobileDetailSheet({
               <div className="w-10 h-1 bg-border-default rounded-full mx-auto mb-3" />
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 title={typeof title === 'string' ? title : undefined} className="text-base font-bold text-foreground leading-tight truncate">{title}</h2>
+                  <h2 title={typeof title === 'string' ? title : undefined} className="text-base font-bold text-foreground leading-tight truncate">{ownWay(title)}</h2>
                   {subtitle && <div className="text-xs text-foreground-muted mt-0.5 [overflow-wrap:anywhere]">{subtitle}</div>}
                 </div>
                 <button

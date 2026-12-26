@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import { Download, ExternalLink, Pencil } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { addressInOneLine } from '@/lib/site/address-lines'
 import { ap } from '@/lib/shared/admin-path'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -14,16 +17,21 @@ import { ChangeLog } from '@/components/admin/change-log'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
 import SendOnWhatsAppButton from '@/components/admin/whatsapp/SendOnWhatsAppButton'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
+import { TaxRows } from '@/components/shared/CheckoutTax'
+import { orderTax } from '@/lib/shared/order-tax'
 import QuotationDetailLoading from './view/loading'
 import TranslatableText from '@/components/shared/TranslatableText'
+import Ltr from '@/components/ui/Ltr'
 
 const th = 'px-4 py-2.5 text-xs font-medium text-foreground-muted whitespace-nowrap'
 
 export default function QuotationDetailClient({ id }: { id: string }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const locale = useLocale()
-  const f = createFormatters(locale)
+  const f = useStoreFormatters()
+  // HSN and the GST rate are India's.
+  const india = useStoreIsIndia()
+  const region = useStoreConfig().region
   const day = (s: string) => (s ? f.date(s) || '—' : '—')
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
@@ -64,6 +72,8 @@ export default function QuotationDetailClient({ id }: { id: string }) {
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || t('quotations.detail.finalizeFailed'))
       setData((prev: any) => ({ ...prev, quotation: json.quotation }))
+      // Final either way; say so when its mail did not go.
+      if (json.emailed === false) toast.warning(t('quotations.toast.finalNotEmailed', { reason: String(json.emailError || '') }))
     } catch (e: any) {
       toast.error(e.message || t('quotations.detail.finalizeFailed'))
     } finally {
@@ -97,13 +107,15 @@ export default function QuotationDetailClient({ id }: { id: string }) {
   const subtotal = storedSubtotal > 0 ? storedSubtotal : computedSubtotal
   const cgstAmount = storedSubtotal > 0 ? parseFloat(q.cgst_amount || '0') : computedCgst
   const sgstAmount = storedSubtotal > 0 ? parseFloat(q.sgst_amount || '0') : computedSgst
+  const igstAmount = storedSubtotal > 0 ? parseFloat(q.igst_amount || '0') : 0
   const totalAmount =
     storedSubtotal > 0 ? parseFloat(q.total_amount || '0') : computedSubtotal + computedCgst + computedSgst
 
   const secondary: KitAction[] = []
   if (q.status === 'draft' && !q.from_rfq) secondary.push({ key: 'edit', label: tc('actions.edit'), icon: Pencil, compact: true, href: ap(`/admin/quotations?view=editor&edit=${q.id}`) })
   if (q.converted_order_id) secondary.push({ key: 'invoice', label: t('quotations.detail.viewInvoice'), icon: ExternalLink, compact: true, href: ap(`/admin/invoices/${q.converted_order_id}/view`) })
-  const addr = (...parts: any[]) => parts.filter(Boolean).join(', ')
+  const addr = (line1: any, line2: any, city: any, state: any, pincode: any) =>
+    india || !region ? [line1, line2, city, state, pincode].filter(Boolean).join(', ') : addressInOneLine({ line1, line2, city, state, postal_code: pincode }, region.country)
   const totalsRow = (label: string, value: string) => (
     <div className="flex justify-between gap-8">
       <span className="text-foreground-muted">{label}</span>
@@ -116,7 +128,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
       header={
         <DetailHeader
           back={{ href: ap('/admin/quotations'), label: t('quotations.noun') }}
-          title={<span className="font-mono [overflow-wrap:anywhere]">{q.quote_number}</span>}
+          title={<span className="font-mono [overflow-wrap:anywhere]"><Ltr>{q.quote_number}</Ltr></span>}
           status={
             <span className="inline-flex flex-wrap items-center gap-2">
               <StatusBadge status={q.status} map={QUOTATION_STATUS} />
@@ -149,11 +161,11 @@ export default function QuotationDetailClient({ id }: { id: string }) {
                       <div className="font-medium text-foreground break-words">{item.description}</div>
                       {!item.product_id && <span className={badgeCls('amber')}>{t('quotations.detail.custom')}</span>}
                     </div>
-                    <span className="shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.amount))}</span>
+                    <span className="shrink-0 whitespace-nowrap text-end font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.amount))}</span>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-foreground-secondary">
                     <span className="tabular-nums">{t('quotations.detail.qtyPrice', { qty: parseFloat(item.quantity), unit: item.unit || 'PCS', price: f.money(parseFloat(item.rate)) })}</span>
-                    <span>GST {Number(item.gst_rate)}%</span>
+                    {india && <span>GST {Number(item.gst_rate)}%</span>}
                   </div>
                 </div>
               ))}
@@ -162,16 +174,20 @@ export default function QuotationDetailClient({ id }: { id: string }) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-y border-border-default bg-surface-secondary/50">
-                    <th className={`${th} text-left`}>{t('quotations.detail.cols.item')}</th>
-                    {/* i18n-ignore */}
-                    <th className={`${th} text-center`}>HSN</th>
-                    {/* i18n-ignore */}
-                    <th className={`${th} text-right`}>GST%</th>
+                    <th className={`${th} text-start`}>{t('quotations.detail.cols.item')}</th>
+                    {india && (
+                      <>
+                        {/* i18n-ignore */}
+                        <th className={`${th} text-center`}>HSN</th>
+                        {/* i18n-ignore */}
+                        <th className={`${th} text-end`}>GST%</th>
+                      </>
+                    )}
                     <th className={`${th} text-center`}>{t('quotations.detail.cols.unit')}</th>
-                    <th className={`${th} text-right`}>{t('quotations.detail.cols.qty')}</th>
-                    <th className={`${th} text-right`}>{t('quotations.form.rate')}</th>
-                    <th className={`${th} text-right`}>{t('quotations.detail.cols.disc')}</th>
-                    <th className={`${th} text-right`}>{t('quotations.detail.cols.amount')}</th>
+                    <th className={`${th} text-end`}>{t('quotations.detail.cols.qty')}</th>
+                    <th className={`${th} text-end`}>{t('quotations.form.rate')}</th>
+                    <th className={`${th} text-end`}>{t('quotations.detail.cols.disc')}</th>
+                    <th className={`${th} text-end`}>{t('quotations.detail.cols.amount')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -181,34 +197,37 @@ export default function QuotationDetailClient({ id }: { id: string }) {
                         <div className="font-medium text-foreground">{item.description}</div>
                         {!item.product_id && <span className={badgeCls('amber')}>{t('quotations.detail.custom')}</span>}
                       </td>
-                      <td className="px-4 py-3 text-center font-mono text-xs text-foreground-secondary">{item.hsn_code || '—'}</td>
-                      <td className="px-4 py-3 text-right text-xs tabular-nums text-foreground-secondary">{Number(item.gst_rate)}%</td>
+                      {india && <td className="px-4 py-3 text-center font-mono text-xs text-foreground-secondary">{item.hsn_code || '—'}</td>}
+                      {india && <td className="px-4 py-3 text-end text-xs tabular-nums text-foreground-secondary">{Number(item.gst_rate)}%</td>}
                       <td className="px-4 py-3 text-center text-xs text-foreground-secondary">{item.unit || 'PCS'}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-foreground">
+                      <td className="px-4 py-3 text-end tabular-nums text-foreground">
                         {parseFloat(item.quantity)}
                         {item.sell_unit_dimension === 'count' && Number(item.sell_unit_factor) > 1 && (
-                          <span className="ml-1 text-xs text-foreground-secondary">
+                          <span className="ms-1 text-xs text-foreground-secondary">
                             × {parseFloat(item.sell_unit_factor)} = <span className="font-semibold text-foreground">{t('quotations.detail.pcs', { count: Math.round(Number(item.quantity) * Number(item.sell_unit_factor)) })}</span>
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-foreground">{f.money(parseFloat(item.rate))}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{Number(item.discount_pct) ? `${Number(item.discount_pct)}%` : '—'}</td>
-                      <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.amount))}</td>
+                      <td className="px-4 py-3 text-end tabular-nums text-foreground">{f.money(parseFloat(item.rate))}</td>
+                      <td className="px-4 py-3 text-end tabular-nums text-foreground-secondary">{Number(item.discount_pct) ? `${Number(item.discount_pct)}%` : '—'}</td>
+                      <td className="px-4 py-3 text-end font-semibold tabular-nums text-foreground">{f.money(parseFloat(item.amount))}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <div className="border-t border-border-default px-4 py-3">
-              <div className="ml-auto max-w-xs space-y-1.5 text-sm">
+              <div className="ms-auto max-w-xs space-y-1.5 text-sm">
                 {totalsRow(t('quotations.subtotal'), f.money(subtotal))}
                 {cgstAmount > 0 && totalsRow('CGST', f.money(cgstAmount))}
                 {sgstAmount > 0 && totalsRow('SGST', f.money(sgstAmount))}
+                {igstAmount > 0 && totalsRow('IGST', f.money(igstAmount))}
+                <TaxRows tax={orderTax(q.tax_lines, q.prices_include_tax)} place="above" />
                 <div className="flex justify-between gap-8 border-t border-border-default pt-1.5">
                   <span className="font-semibold text-foreground">{t('quotations.cols.total')}</span>
                   <span className="text-base font-bold tabular-nums text-foreground">{f.money(totalAmount)}</span>
                 </div>
+                <TaxRows tax={orderTax(q.tax_lines, q.prices_include_tax)} place="below" />
               </div>
             </div>
           </Card>
@@ -247,7 +266,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
               <Field label={t('quotations.detail.name')} value={q.consignee_name} />
               {q.consignee_phone && <Field label={t('quotations.cols.phone')} value={q.consignee_phone} />}
               {q.consignee_email && <Field label={t('quotations.detail.email')} value={q.consignee_email} />}
-              {q.consignee_gstin && <Field label="GSTIN" value={q.consignee_gstin} mono />}
+              {q.consignee_gstin && <Field label={india ? 'GSTIN' : t('financial.abroad.taxId')} value={q.consignee_gstin} mono />}
               {q.consignee_addr1 && <Field label={t('quotations.form.address')} value={addr(q.consignee_addr1, q.consignee_addr2, q.consignee_city, q.consignee_state, q.consignee_pincode)} />}
             </Fields>
           </Card>
@@ -256,7 +275,7 @@ export default function QuotationDetailClient({ id }: { id: string }) {
               <Fields cols={1}>
                 <Field label={t('quotations.detail.name')} value={q.buyer_name} />
                 {q.buyer_phone && <Field label={t('quotations.cols.phone')} value={q.buyer_phone} />}
-                {q.buyer_gstin && <Field label="GSTIN" value={q.buyer_gstin} mono />}
+                {q.buyer_gstin && <Field label={india ? 'GSTIN' : t('financial.abroad.taxId')} value={q.buyer_gstin} mono />}
                 {q.buyer_addr1 && <Field label={t('quotations.form.address')} value={addr(q.buyer_addr1, q.buyer_addr2, q.buyer_city, q.buyer_state, q.buyer_pincode)} />}
               </Fields>
             </Card>

@@ -119,10 +119,10 @@ export class PromoHeaderMissingError extends Error {
   constructor() { super('promotional_header_missing') }
 }
 
-export async function sendSms(o: { to: string; body: string; messageId: string; tenantId?: string; dltTemplateId?: string | null; dltHeader?: string | null; messageType?: 'TRANSACTIONAL' | 'PROMOTIONAL'; templateSlug?: string | null }, ov?: SenderOverride): Promise<string> {
+export async function sendSms(o: { to: string; body: string; messageId: string; tenantId?: string; dltTemplateId?: string | null; dltHeader?: string | null; messageType?: 'TRANSACTIONAL' | 'PROMOTIONAL'; templateSlug?: string | null; country?: string }, ov?: SenderOverride): Promise<string> {
   const { smsOrigination, configurationSet, dltEntityId } = env(ov)
   if (!smsOrigination) throw notConfigured('AWS_SMS_ORIGINATION')
-  const to = normalizePhone(o.to)
+  const to = normalizePhone(o.to, o.country)
   if (usesPlatformCredentials(ov) && !to.startsWith('+91')) throw new Error('This India DLT sender only sends to +91 numbers')
   // A promotional SMS never goes out on a Service/Transactional header: it needs its own promotional DLT header.
   const promoIndia = o.messageType === 'PROMOTIONAL' && to.startsWith('+91')
@@ -153,9 +153,11 @@ export async function sendWhatsApp(o: {
   variables?: Record<string, string>
   messageId: string
   headerUrl?: string
+  /** The store's country, for a number without its calling code. */
+  country?: string
 }, ov?: SenderOverride): Promise<string> {
   if (!env(ov).waPhoneId) throw notConfigured('AWS_WHATSAPP_PHONE_NUMBER_ID')
-  const to = normalizePhone(o.to)
+  const to = normalizePhone(o.to, o.country)
   if (!o.contentSid) return sendCloud(cloudText(to, o.body ?? ''), ov)
   if (!isAwsTemplateRef(o.contentSid)) throw new Error(`This WhatsApp template is not approved on AWS yet (${o.contentSid})`)
   const ref = parseAwsTemplateRef(o.contentSid)

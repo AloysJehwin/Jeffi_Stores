@@ -120,7 +120,11 @@
       "attachFromDrive": "Attach from Drive",
       "recordVoice": "Record a voice note",
       "saveNote": "Save note",
-      "send": "Send"
+      "send": "Send",
+      "attachments": "Attachments",
+      "uploadingFile": "Uploading {name}",
+      "cancelUpload": "Cancel upload of {name}",
+      "sharedRecords": "Shared records"
     },
     "voice": {
       "unsupported": "Voice notes are not supported in this browser",
@@ -677,7 +681,9 @@
       "card": "Card",
       "netbanking": "Net banking",
       "wallet": "Wallet",
-      "emi": "EMI"
+      "emi": "EMI",
+      "cash": "Cash",
+      "cheque": "Cheque"
     },
     "loadFailed": "Could not load transactions",
     "all": "All",
@@ -774,7 +780,7 @@
     },
     "summary": "Order Summary",
     "subtotal": "Subtotal",
-    "subtotalCount": "Subtotal ({count, plural, one {{count} items} other {{count} items}})",
+    "subtotalCount": "Subtotal ({count, plural, one {{count} item} other {{count} items}})",
     "inclGstLabel": "Incl. GST",
     "couponLine": "Coupon ({code})",
     "businessDiscount": "Business Discount",
@@ -808,7 +814,10 @@
     "placeOrder": "Place Order",
     "goBack": "Go Back",
     "backToCart": "Back to Cart",
-    "secureCheckout": "Secure Checkout"
+    "secureCheckout": "Secure Checkout",
+    "abroad": {
+      "dateUnavailable": "Delivery date unavailable for this address"
+    }
   },
   "showcaseParts": {
     "photos": "Photos:",
@@ -887,7 +896,11 @@
     "set": "set",
     "pair": "pair",
     "roll": "roll",
-    "dozen": "dozen"
+    "dozen": "dozen",
+    "sheet": "sheet",
+    "bundle": "bundle",
+    "case": "case",
+    "kit": "kit"
   },
   "languagePicker": {
     "search": "Search languages",

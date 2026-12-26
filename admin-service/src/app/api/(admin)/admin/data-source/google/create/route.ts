@@ -13,6 +13,7 @@ import { resolveGoogleSheetsCreds, IntegrationNotConnectedError } from '@/lib/in
 import { createSheetFromWorkbook } from '@/lib/shared/google-sheets'
 import { buildTemplateWorkbook } from '@/lib/import/template'
 import { describeGoogleFailure } from '@/lib/import/google-sync'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -44,7 +45,8 @@ export async function POST(request: NextRequest) {
 
       let spreadsheetId: string
       try {
-        spreadsheetId = await createSheetFromWorkbook('Product import', await buildTemplateWorkbook(), accessToken)
+        const india = (await getStoreRegion()).isIndia
+        spreadsheetId = await createSheetFromWorkbook('Product import', await buildTemplateWorkbook(india), accessToken)
       } catch (e) {
         const f = describeGoogleFailure(e, 'create the sheet in Google Drive')
         if (f.code === 'unknown' || f.code === 'unavailable') {

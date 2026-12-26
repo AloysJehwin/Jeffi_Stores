@@ -1,6 +1,7 @@
 import { Flame, Timer, TriangleAlert, Wine, type LucideIcon } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { buildSpecGroups, type HandlingFlag, type SpecRow, type SpecSource } from './spec-groups'
+import { buildSpecGroups, type HandlingFlag, type SpecGroup, type SpecRow, type SpecSource } from './spec-groups'
+import ByRegion from '@/components/visitor/ByRegion'
 
 const HANDLING: Record<HandlingFlag, { Icon: LucideIcon; tone: string }> = {
   fragile: {
@@ -36,7 +37,8 @@ function RowValue({ row }: { row: SpecRow }) {
       </div>
     )
   }
-  return <>{row.value}</>
+  // A measure ("10 × 20 cm") keeps its order inside right-to-left text.
+  return <bdi>{row.value}</bdi>
 }
 
 /** The product page Specifications card; renders nothing when the product has no specs or handling flags. */
@@ -44,10 +46,21 @@ export default function ProductSpecifications({ product }: { product: SpecSource
   const t = useTranslations('storefront.product.specs')
   const locale = useLocale()
   const { handling, groups } = buildSpecGroups(product, t, locale)
+  // GST rates and HSN codes are Indian, and a store in Europe may have to give more days than the product says (the
+  // returns tile names them): stores abroad get the card without those rows.
+  const indian = [t('labels.gstRate'), t('labels.hsnCode'), t('labels.returnWindow')]
+  const india = <SpecCard handling={handling} groups={groups} />
+  if (!groups.some(g => g.rows.some(row => indian.includes(row.label)))) return india
+  const abroad = groups.map(g => ({ ...g, rows: g.rows.filter(row => !indian.includes(row.label)) })).filter(g => g.rows.length > 0)
+  return <ByRegion india={india} abroad={<SpecCard handling={handling} groups={abroad} />} />
+}
+
+function SpecCard({ handling, groups }: { handling: HandlingFlag[]; groups: SpecGroup[] }) {
+  const t = useTranslations('storefront.product.specs')
   if (groups.length === 0 && handling.length === 0) return null
 
   return (
-    <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
+    <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 max-md:p-4 sm:p-8 mb-8 max-md:mb-4">
       <h2 className="ui-heading text-xl font-bold text-foreground mb-6">{t('title')}</h2>
 
       <div className="space-y-6">

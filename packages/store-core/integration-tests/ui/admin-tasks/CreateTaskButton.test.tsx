@@ -85,6 +85,12 @@ describe('Create task from a record page', () => {
     expect(posted()).toBeUndefined()
   })
 
+  it("puts Cancel and Create straight in the sheet's foot, so on phones they fill its lines, and Assign to me is a finger high", async () => {
+    mount(<CreateIssueDialog open onClose={() => {}} prefill={{ title: 'x' }} />)
+    for (const name of ['Cancel', 'Create']) expect(screen.getByRole('button', { name }).parentElement).toHaveClass('dialog-footer')
+    expect((await screen.findByRole('button', { name: 'Assign to me' })).className).toContain('max-md:min-h-control')
+  })
+
   it('offers assign to me once people load', async () => {
     mount(<CreateIssueDialog open onClose={() => {}} prefill={{ title: 'x' }} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Assign to me' }))

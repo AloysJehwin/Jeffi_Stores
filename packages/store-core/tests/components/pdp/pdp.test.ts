@@ -28,6 +28,14 @@ describe('purchasableNow', () => {
     expect(purchasableNow(null, new Date(2026, 8, 25), now)).toBe(false)
     expect(purchasableNow(null, new Date(2026, 8, 26), now)).toBe(true)
   })
+
+  it("changes at midnight in the store's own zone", () => {
+    const at = new Date('2026-09-25T20:00:00Z') // 26 September in India, still the 25th in New York
+    expect(purchasableNow('2026-09-26', null, at)).toBe(true)
+    expect(purchasableNow('2026-09-26', null, at, 'America/New_York')).toBe(false)
+    expect(purchasableNow(null, '2026-09-26', at)).toBe(false)
+    expect(purchasableNow(null, '2026-09-26', at, 'America/New_York')).toBe(true)
+  })
 })
 
 describe('sumPrices', () => {

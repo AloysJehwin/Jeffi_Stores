@@ -1,3 +1,4 @@
+import { isMarketplaceChannel } from '@/lib/marketplace/types'
 import type { RuleSet } from './alerts-engine'
 import { CHANNELS, type Channel } from './types'
 
@@ -23,7 +24,7 @@ export async function ruleSetFor(channel: Channel): Promise<RuleSet<any, any> | 
     case 'flipkart_ads':
       return (await import('@/lib/marketplace-ads/alerts')).adsRuleSet(channel)
     default:
-      return null
+      return isMarketplaceChannel(channel) ? (await import('@/lib/marketplace/alerts')).marketplaceRules(channel) : null
   }
 }
 

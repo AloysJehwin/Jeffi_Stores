@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { canonicalQuery, filterScope, normalizeQuery } from '@jeffi/list-filters'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { parsePeriod } from '@/lib/overview/period'
+import { storePeriod } from '@/lib/overview/store-period'
 import { getAdminSubscriptionStats } from '@/lib/queries/subscriptions'
 import { loadSubscriptionOverview } from '@/lib/overviews/subscriptions'
 import { SUBSCRIPTIONS_ENTITY } from '@/lib/filters/entities/subscriptions'
@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'subscriptions:read')
   if (admin instanceof NextResponse) return admin
   const sp = request.nextUrl.searchParams
-  const period = parsePeriod(sp.get('from'), sp.get('to'))
+  const period = await storePeriod(sp.get('from'), sp.get('to'))
   // The list's filters, not its start date (the period owns from/to).
   const q = normalizeQuery(SUBSCRIPTIONS_ENTITY, sp)
   const scope = filterScope(SUBSCRIPTIONS_ENTITY, q, { omit: ['created'] })

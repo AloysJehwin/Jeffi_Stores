@@ -41,6 +41,12 @@ describe('AddonChoices', () => {
     expect(screen.getByText('once')).toBeTruthy()
   })
 
+  it("keeps a service's own name and description in their own direction, so an English sentence ends with its mark in an Arabic shop", () => {
+    render(<AddonChoices offers={[offer({ description: 'We set the stand up at your desk.' })]} selected={[]} onToggle={() => {}} quantity={1} />)
+    expect(screen.getByText('Fitting').tagName).toBe('BDI')
+    expect(screen.getByText('We set the stand up at your desk.').tagName).toBe('BDI')
+  })
+
   it('shows one kind as chips and nothing when none is offered', () => {
     const { container, rerender } = render(<AddonChoices offers={[FIT, CARE]} selected={['w1']} onToggle={() => {}} quantity={1} layout="chips" show="warranty" total={false} />)
     const chip = screen.getByRole('button', { name: /Care plan/ })

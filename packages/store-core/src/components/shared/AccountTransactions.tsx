@@ -3,8 +3,8 @@
 import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useMemo } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { bp } from '@/lib/shared/business-path'
@@ -43,6 +43,7 @@ function getStatusColor(status: string) {
 
 function getMethodLabel(method: string, gateway: string) {
   if (gateway === 'razorpay') return 'Razorpay'
+  if (gateway === 'paypal') return 'PayPal'
   if (method === 'cod') return 'Cash on Delivery'
   if (method === 'bank_transfer') return 'Bank Transfer'
   if (method === 'manual_method') return 'Manual payment'
@@ -55,6 +56,8 @@ function getMethodLabel(method: string, gateway: string) {
 const METHOD_KEYS: Record<string, string> = {
   'Cash on Delivery': 'cod',
   'Bank Transfer': 'bankTransfer',
+  Cash: 'cash',
+  Cheque: 'cheque',
   'N/A': 'unknown',
   Card: 'card',
   Netbanking: 'netbanking',
@@ -66,7 +69,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
   const { user, isLoading: authLoading } = useAuth()
   const router = useRouter()
   const localize = useLocalizedHref()
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   const tt = useTranslations('ui.transactions')
   const tm = useTranslations('checkout.manualPay')
   // i18n-keys: ui.transactions.status.*
@@ -144,7 +147,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
                 <button
                   key={s}
                   onClick={() => setFilterStatus(s)}
-                  className={`ui-btn relative hit-44 px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                  className={`ui-btn relative hit-44 px-3 py-1 max-md:min-h-control rounded-full text-xs font-medium transition-colors ${
                     filterStatus === s
                       ? 'bg-accent-500 text-white'
                       : 'bg-surface-elevated border border-border-default text-foreground-secondary hover:bg-surface-secondary'
@@ -158,7 +161,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
               <select
                 value={filterMethod}
                 onChange={e => setFilterMethod(e.target.value)}
-                className="ui-input text-xs px-3 py-2 sm:py-1 rounded-full border border-border-default bg-surface-elevated text-foreground-secondary focus:outline-none focus:ring-1 focus:ring-accent-500"
+                className="ui-input text-xs px-3 py-2 max-md:h-control sm:py-1 rounded-full border border-border-default bg-surface-elevated text-foreground-secondary focus:outline-none focus:ring-1 focus:ring-accent-500"
               >
                 <option value="all">{tt('allMethods')}</option>
                 {availableMethods.map(m => (
@@ -193,7 +196,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
               </p>
               <LocaleLink
                 href={browsePath}
-                className="ui-btn inline-block px-6 py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
+                className="ui-btn inline-block px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
               >
                 {tt('browse')}
               </LocaleLink>
@@ -221,7 +224,7 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
 
                       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                         <span className="text-lg font-bold text-foreground">
-                          {txn.amount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
+                          {fmt.money(txn.amount)}
                         </span>
                         <LocaleLink
                           href={orderPath(txn.orderId)}
@@ -239,9 +242,9 @@ function AccountTransactions({ isBusiness }: { isBusiness: boolean }) {
                     </div>
 
                     {/* Right side */}
-                    <div className="text-sm text-foreground-muted sm:text-right flex-shrink-0">
-                      <p>{formatDate(txn.createdAt, locale, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
-                      <p className="text-xs">{formatDate(txn.createdAt, locale, { hour: '2-digit', minute: '2-digit' })}</p>
+                    <div className="text-sm text-foreground-muted sm:text-end flex-shrink-0">
+                      <p>{fmt.date(txn.createdAt, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                      <p className="text-xs">{fmt.date(txn.createdAt, { hour: '2-digit', minute: '2-digit' })}</p>
                     </div>
                   </div>
                 </div>

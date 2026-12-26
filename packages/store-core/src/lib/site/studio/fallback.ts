@@ -7,6 +7,7 @@ import { allowedOnPage, codeLibrary } from '../code/library'
 import { CARD_KEY } from '../card'
 import { THEME_STYLES, isThemeStyle, type ThemeStyleId } from '../themes/catalog'
 import { carriesPlaceholder, templateMode } from '../themes/template-rules'
+import { saidAbroad } from '../abroad-words'
 import { uiStyle } from './ui-styles'
 import type { DesignDirection, PlannedPage, StudioBrief, StudioCtx } from './types'
 
@@ -70,7 +71,7 @@ async function candidates(ctx: Pick<StudioCtx, 'brief' | 'direction'>, key: stri
   const { templateFile } = await themePages()
   return libraryStyles(ctx.brief, ctx.direction).flatMap((style, rank) =>
     (templateFile(style, 'store')?.pages[key]?.sections ?? [])
-      .map((s, order) => ({ rank, order, label: s.label, source: s.source, parts: partsIn(s.source) }))
+      .map((s, order) => ({ rank, order, label: s.label, source: ctx.brief.country ? saidAbroad(s.source) : s.source, parts: partsIn(s.source) }))
       .filter(c => !carriesPlaceholder(c.source))
   )
 }

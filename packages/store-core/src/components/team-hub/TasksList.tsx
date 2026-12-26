@@ -7,10 +7,12 @@ import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { Sk } from '@/components/admin/kit/skeleton'
 import type { TeamTask } from '@/lib/team-hub/types'
 import { RecordChip } from './RecordCards'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { day, type TeamEvents } from './shared'
 
 /** A conversation's tasks, open or done, with a checkbox to finish one. Follows realtime task frames. */
 export default function TasksList({ apiBase, events, channelId }: { apiBase: string; events: TeamEvents; channelId: string }) {
+  const timeZone = useStoreConfig().region?.timeZone
   const toast = useActionToast()
   const [status, setStatus] = useState<'open' | 'done'>('open')
   const [tasks, setTasks] = useState<TeamTask[] | null>(null)
@@ -56,14 +58,14 @@ export default function TasksList({ apiBase, events, channelId }: { apiBase: str
             const late = !done && !!t.dueAt && +new Date(t.dueAt) < Date.now()
             return (
               <li key={t.id} className="flex items-start gap-2 rounded-lg border border-border-default bg-surface px-2.5 py-2">
-                <button type="button" role="checkbox" aria-checked={done} aria-label={done ? `Reopen ${t.title}` : `Mark ${t.title} done`} onClick={() => void toggle(t)} className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${done ? 'border-primary-500 bg-primary-500 text-white' : 'border-border-secondary hover:border-primary-400'}`}>
+                <button type="button" role="checkbox" aria-checked={done} aria-label={done ? `Reopen ${t.title}` : `Mark ${t.title} done`} onClick={() => void toggle(t)} className={`mt-0.5 flex h-5 w-5 max-md:relative max-md:hit-44 shrink-0 items-center justify-center rounded-md border ${done ? 'border-primary-500 bg-primary-500 text-white' : 'border-border-secondary hover:border-primary-400'}`}>
                   {done && <Check className="h-3.5 w-3.5" aria-hidden />}
                 </button>
                 <span className="min-w-0 flex-1">
                   <span className={`block break-words text-sm ${done ? 'text-foreground-muted line-through' : 'font-medium text-foreground'}`}>{t.title}</span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-foreground-muted">
                     <span>{t.assigneeName}</span>
-                    {t.dueAt && <span className={late ? 'font-medium text-red-600 dark:text-red-400' : ''}>{`Due ${day(t.dueAt)}`}</span>}
+                    {t.dueAt && <span className={late ? 'font-medium text-red-600 dark:text-red-400' : ''}>{`Due ${day(t.dueAt, timeZone)}`}</span>}
                   </span>
                   {t.record && (
                     <span className="mt-1 block">

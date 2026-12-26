@@ -92,7 +92,7 @@ export default function InvoiceGenerator() {
               {p => <input {...p} className={inputCls} autoComplete="off" placeholder="INV-001" value={number} onChange={e => setNumber(e.target.value)} />}
             </Field>
             <Field label={t('tools.invoice.date')}>
-              {p => <input {...p} className={inputCls} type="date" value={date} onChange={e => setDate(e.target.value)} />}
+              {p => <input {...p} className={`${inputCls} max-md:h-control max-md:py-0`} type="date" value={date} onChange={e => setDate(e.target.value)} />}
             </Field>
           </div>
         </Group>
@@ -101,7 +101,7 @@ export default function InvoiceGenerator() {
             {items.map((it, idx) => {
               const n = idx + 1
               return (
-                <li key={it.id} className="rounded-2xl border border-border-default p-4">
+                <li key={it.id} data-list-card="" className="rounded-2xl border border-border-default p-4">
                   <div className="grid gap-3 sm:grid-cols-6">
                     <Field className="sm:col-span-3" label={`${t('tools.invoice.desc')} ${n}`}>
                       {p => <input {...p} className={inputCls} autoComplete="off" value={it.desc} onChange={e => setItem(it.id, { desc: e.target.value })} />}
@@ -120,7 +120,7 @@ export default function InvoiceGenerator() {
                     </Field>
                   </div>
                   {items.length > 1 && (
-                    <button type="button" onClick={() => setItems(l => l.filter(x => x.id !== it.id))} className="ecom-focus mt-2 min-h-11 rounded-full px-3 text-sm font-semibold org-burgundy-text hover:underline">
+                    <button type="button" onClick={() => setItems(l => l.filter(x => x.id !== it.id))} className="ecom-focus mt-2 min-h-11 max-md:min-h-control rounded-full px-3 text-sm font-semibold org-burgundy-text hover:underline">
                       {t('tools.invoice.remove')} {n}
                     </button>
                   )}
@@ -149,7 +149,7 @@ export default function InvoiceGenerator() {
       <section id="print-area" aria-label={t('tools.invoice.preview')} className="min-w-0 rounded-3xl border border-border-default bg-white p-5 text-black sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h2 className="font-display text-2xl font-black">{t('tools.invoice.heading')}</h2>
-          <div className="text-right text-sm">
+          <div className="text-end text-sm">
             <div>{t('tools.invoice.number')}: {number || '-'}</div>
             <div>{t('tools.invoice.date')}: {date || '-'}</div>
           </div>
@@ -168,30 +168,30 @@ export default function InvoiceGenerator() {
         <div className="mt-5 overflow-x-auto">
           <table className="w-full min-w-[34rem] text-sm">
             <thead>
-              <tr className="border-b border-gray-300 text-left">
-                <th scope="col" className="py-2 pr-2">{t('tools.invoice.desc')}</th>
-                <th scope="col" className="py-2 pr-2">{t('tools.invoice.hsn')}</th>
-                <th scope="col" className="py-2 pr-2 text-right">{t('tools.invoice.qty')}</th>
-                <th scope="col" className="py-2 pr-2 text-right">{t('tools.invoice.rate')}</th>
-                <th scope="col" className="py-2 pr-2 text-right">{t('tools.invoice.gstPct')}</th>
-                <th scope="col" className="py-2 text-right">{t('tools.invoice.amount')}</th>
+              <tr className="border-b border-gray-300 text-start">
+                <th scope="col" className="py-2 pe-2">{t('tools.invoice.desc')}</th>
+                <th scope="col" className="py-2 pe-2">{t('tools.invoice.hsn')}</th>
+                <th scope="col" className="py-2 pe-2 text-end">{t('tools.invoice.qty')}</th>
+                <th scope="col" className="py-2 pe-2 text-end">{t('tools.invoice.rate')}</th>
+                <th scope="col" className="py-2 pe-2 text-end">{t('tools.invoice.gstPct')}</th>
+                <th scope="col" className="py-2 text-end">{t('tools.invoice.amount')}</th>
               </tr>
             </thead>
             <tbody>
               {items.map((it, i) => (
                 <tr key={it.id} className="border-b border-gray-200 align-top">
-                  <td className="py-2 pr-2 break-words">{it.desc || '-'}</td>
-                  <td className="py-2 pr-2">{it.hsn}</td>
-                  <td className="py-2 pr-2 text-right tabular-nums">{it.qty}</td>
-                  <td className="py-2 pr-2 text-right tabular-nums">{inr(parseNum(it.rate) || 0)}</td>
-                  <td className="py-2 pr-2 text-right tabular-nums">{parseNum(it.gst) || 0}%</td>
-                  <td className="py-2 text-right tabular-nums">{inr(totals.lines[i].taxable)}</td>
+                  <td className="py-2 pe-2 break-words">{it.desc || '-'}</td>
+                  <td className="py-2 pe-2">{it.hsn}</td>
+                  <td className="py-2 pe-2 text-end tabular-nums">{it.qty}</td>
+                  <td className="py-2 pe-2 text-end tabular-nums">{inr(parseNum(it.rate) || 0)}</td>
+                  <td className="py-2 pe-2 text-end tabular-nums">{parseNum(it.gst) || 0}%</td>
+                  <td className="py-2 text-end tabular-nums">{inr(totals.lines[i].taxable)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <dl className="ml-auto mt-4 max-w-xs">
+        <dl className="ms-auto mt-4 max-w-xs">
           <Row label={t('tools.invoice.taxable')} value={inr(totals.taxable)} />
           {interstate ? (
             <Row label="IGST" value={inr(totals.igst)} />

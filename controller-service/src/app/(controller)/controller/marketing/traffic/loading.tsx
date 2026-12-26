@@ -8,7 +8,7 @@ export default function Loading() {
   return (
     <PageLoading title={t('traffic.title')} description={t('traffic.description')}>
       {/* i18n-keys: controller.marketing.traffic.tabs.* */}
-      <LoadingTabs tabs={ECOM_TRAFFIC_TABS.map(id => t(`traffic.tabs.${id}`))} active={0} />
+      <LoadingTabs tabs={ECOM_TRAFFIC_TABS.map(id => t(`traffic.tabs.${id}`))} active={0} period />
       <TrafficTabLoading tab="overview" />
     </PageLoading>
   )

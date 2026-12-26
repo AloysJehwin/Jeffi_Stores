@@ -7,14 +7,17 @@ import { X } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useAuth } from '@/contexts/AuthContext'
 import CustomSelect from './CustomSelect'
+import PhoneInput from '@/components/shared/PhoneInput'
 import {
   CountrySelect,
   IntlAddressFields,
   formCountryFields,
+  phoneLooksValid,
   useStoreCountry,
   type AddressFormData,
 } from '@/components/shared/AccountAddressForm'
 import { addressFormat, countryCodeFor, countryNameFor, regionFromPlace, streetLine } from '@/lib/shared/address-formats'
+import { indianMobileDigits } from '@/lib/shared/phone'
 
 declare global {
   interface Window {
@@ -72,6 +75,8 @@ interface AddressFormModalProps {
   onClose: () => void
   onSaved: (address: Address) => void
   editAddress?: Address | null
+  /** The account has no address yet. */
+  isFirst?: boolean
   portalHeader?: string
 }
 
@@ -80,6 +85,7 @@ export default function AddressFormModal({
   onClose,
   onSaved,
   editAddress,
+  isFirst = false,
   portalHeader,
 }: AddressFormModalProps) {
   const t = useTranslations('checkout')
@@ -87,6 +93,10 @@ export default function AddressFormModal({
   const { showToast } = useToast()
   const { user } = useAuth()
   const storeCountry = useStoreCountry()
+  // A store abroad picks the number's country and keeps it as E.164; India keeps its +91 field.
+  const intlPhone = storeCountry !== 'IN'
+  const ta = useTranslations('account')
+  const tauth = useTranslations('auth')
   const [isSaving, setIsSaving] = useState(false)
   const [pinLookupState, setPinLookupState] = useState<'idle' | 'loading' | 'found' | 'error'>('idle')
   const [localities, setLocalities] = useState<string[]>([])
@@ -184,7 +194,8 @@ export default function AddressFormModal({
     autocompleteRef.current = null
   }, [isOpen])
 
-  const [formData, setFormData] = useState<AddressFormData>({
+  // is_default is null until the shopper ticks or unticks it: only an account's first address is its default by itself.
+  const [formData, setFormData] = useState<Omit<AddressFormData, 'is_default'> & { is_default: boolean | null }>({
     address_type: 'shipping',
     full_name: '',
     address_line1: '',
@@ -196,8 +207,9 @@ export default function AddressFormModal({
     country: 'India',
     ...formCountryFields(storeCountry, storeCountry),
     phone: '',
-    is_default: true,
+    is_default: null,
   })
+  const isDefault = formData.is_default ?? isFirst
 
   useEffect(() => {
     if (editAddress) {
@@ -212,14 +224,14 @@ export default function AddressFormModal({
         postal_code: editAddress.postal_code,
         country: editAddress.country,
         ...formCountryFields(countryCodeFor(editAddress.country_code) ?? countryCodeFor(editAddress.country) ?? storeCountry, storeCountry, editAddress.country),
-        phone: (editAddress.phone || '').replace(/^\+91/, ''),
+        phone: intlPhone ? editAddress.phone || '' : (editAddress.phone || '').replace(/^\+91/, ''),
         is_default: editAddress.is_default,
       })
       setPinLookupState('found')
       setLocalities([])
     } else {
       const fullName = user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : ''
-      const phone = user?.phone ? user.phone.replace(/^\+91/, '') : ''
+      const phone = user?.phone ? (intlPhone ? user.phone : user.phone.replace(/^\+91/, '')) : ''
       setFormData({
         address_type: 'shipping',
         full_name: fullName,
@@ -232,7 +244,7 @@ export default function AddressFormModal({
         country: 'India',
         ...formCountryFields(storeCountry, storeCountry),
         phone,
-        is_default: true,
+        is_default: null,
       })
       setPinLookupState('idle')
       setLocalities([])
@@ -298,8 +310,8 @@ export default function AddressFormModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (formData.phone.length !== 10) {
-      showToast(t('address.invalidPhone'), 'error')
+    if (!phoneLooksValid(formData.phone, storeCountry)) {
+      showToast(intlPhone ? ta('addressFormat.phoneInvalid') : t('address.invalidPhone'), 'error')
       return
     }
     setIsSaving(true)
@@ -311,7 +323,7 @@ export default function AddressFormModal({
         method,
         headers: { 'Content-Type': 'application/json', ...(portalHeader ? { 'X-Auth-Portal': portalHeader } : {}) },
         credentials: 'include',
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, is_default: isDefault }),
       })
 
       if (response.ok) {
@@ -368,7 +380,7 @@ export default function AddressFormModal({
                   autoComplete="name"
                   value={formData.full_name}
                   onChange={e => setFormData({ ...formData, full_name: e.target.value })}
-                  className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                   required
                 />
               </div>
@@ -378,8 +390,20 @@ export default function AddressFormModal({
               <label htmlFor="modal_phone" className="block text-sm font-medium text-foreground-secondary mb-2">
                 {t('address.phone')}
               </label>
+              {intlPhone ? (
+                <PhoneInput
+                  id="modal_phone"
+                  value={formData.phone}
+                  onChange={phone => setFormData({ ...formData, phone })}
+                  defaultCountry={country}
+                  required
+                  countryLabel={tauth('phone.countryCode')}
+                  describedBy={formData.phone && !phoneLooksValid(formData.phone, storeCountry) ? 'modal_phone_error' : undefined}
+                  inputClassName="min-w-0 flex-1 px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                />
+              ) : (
               <div className="flex">
-                <span className="ui-addon inline-flex items-center px-4 py-2 border border-r-0 border-border-secondary rounded-l-lg bg-surface text-foreground-secondary text-sm font-medium">
+                <span className="ui-addon inline-flex items-center px-4 py-2 max-md:py-0 border border-e-0 border-border-secondary rounded-s-lg bg-surface text-foreground-secondary text-sm font-medium">
                   +91
                 </span>
                 <input
@@ -389,16 +413,16 @@ export default function AddressFormModal({
                   aria-invalid={!!formData.phone && formData.phone.length !== 10}
                   aria-describedby={formData.phone && formData.phone.length !== 10 ? 'modal_phone_error' : undefined}
                   inputMode="numeric"
-                  maxLength={10}
                   value={formData.phone}
-                  onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
-                  className="ui-input w-full px-4 py-2 border border-border-secondary rounded-r-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  onChange={e => setFormData({ ...formData, phone: indianMobileDigits(e.target.value) })}
+                  className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                   placeholder="00000 00000"
                   required
                 />
               </div>
-              {formData.phone && formData.phone.length > 0 && formData.phone.length !== 10 && (
-                <p id="modal_phone_error" role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{t('address.invalidPhone')}</p>
+              )}
+              {formData.phone && formData.phone.length > 0 && !phoneLooksValid(formData.phone, storeCountry) && (
+                <p id="modal_phone_error" role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{intlPhone ? ta('addressFormat.phoneInvalid') : t('address.invalidPhone')}</p>
               )}
             </div>
 
@@ -417,7 +441,7 @@ export default function AddressFormModal({
                 onChange={e => setFormData({ ...formData, address_line1: e.target.value })}
                 onInvalid={e => (e.target as HTMLInputElement).setCustomValidity('')}
                 onInput={e => (e.target as HTMLInputElement).setCustomValidity('')}
-                className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                 placeholder={t('address.line1Placeholder')}
                 autoComplete={mapsBlocked ? 'address-line1' : 'off'}
                 required
@@ -440,11 +464,11 @@ export default function AddressFormModal({
                   maxLength={6}
                   value={formData.postal_code}
                   onChange={e => handlePincodeChange(e.target.value)}
-                  className="ui-input w-full px-4 py-2 pr-10 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  className="ui-input w-full px-4 py-2 max-md:h-control pe-10 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                   placeholder={t('address.pincodePlaceholder')}
                   required
                 />
-                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                <div className="absolute end-3 top-1/2 -translate-y-1/2">
                   {pinLookupState === 'loading' && (
                     <div role="status" aria-label={tCommon('status.loading')} className="animate-spin w-4 h-4 border-2 border-accent-500 border-t-transparent rounded-full" />
                   )}
@@ -485,7 +509,7 @@ export default function AddressFormModal({
                   value={formData.city}
                   readOnly={pinLookupDone}
                   onChange={e => !pinLookupDone && setFormData({ ...formData, city: e.target.value })}
-                  className={`ui-input w-full px-4 py-2 border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
+                  className={`ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
                     pinLookupDone ? 'bg-surface-secondary cursor-not-allowed' : 'bg-surface'
                   }`}
                   placeholder={t('address.autoFilled')}
@@ -503,7 +527,7 @@ export default function AddressFormModal({
                   value={formData.state}
                   readOnly={pinLookupDone}
                   onChange={e => !pinLookupDone && setFormData({ ...formData, state: e.target.value })}
-                  className={`ui-input w-full px-4 py-2 border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
+                  className={`ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
                     pinLookupDone ? 'bg-surface-secondary cursor-not-allowed' : 'bg-surface'
                   }`}
                   placeholder={t('address.autoFilled')}
@@ -536,7 +560,7 @@ export default function AddressFormModal({
                     autoComplete="address-line2"
                     value={formData.address_line2}
                     onChange={e => setFormData({ ...formData, address_line2: e.target.value })}
-                    className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                    className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                     placeholder={t('address.localityPlaceholder')}
                   />
                 </div>
@@ -552,7 +576,7 @@ export default function AddressFormModal({
                 type="text"
                 value={formData.landmark}
                 onChange={e => setFormData({ ...formData, landmark: e.target.value })}
-                className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
                 placeholder={t('address.landmarkPlaceholder')}
               />
             </div>
@@ -571,7 +595,7 @@ export default function AddressFormModal({
               <input
                 type="checkbox"
                 id="modal_is_default"
-                checked={formData.is_default}
+                checked={isDefault}
                 onChange={e => setFormData({ ...formData, is_default: e.target.checked })}
                 className="w-4 h-4 shrink-0 text-accent-600 border-border-secondary rounded focus:ring-accent-500"
               />
@@ -585,18 +609,18 @@ export default function AddressFormModal({
                 type="button"
                 onClick={onClose}
                 disabled={isSaving}
-                className="ui-btn max-sm:flex-1 min-h-11 sm:min-h-0 px-5 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-medium transition-colors"
+                className="ui-btn max-sm:flex-1 min-h-control md:min-h-0 px-5 py-2 max-md:py-1.5 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-medium transition-colors"
               >
                 {tCommon('actions.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="ui-btn max-sm:flex-1 min-h-11 sm:min-h-0 px-5 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn max-sm:flex-1 min-h-control md:min-h-0 px-5 py-2 max-md:py-1.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {isSaving ? (
                   <>
-                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full mr-2"></div>
+                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full me-2"></div>
                     {tCommon('status.saving')}
                   </>
                 ) : editAddress ? (

@@ -11,7 +11,8 @@ import { startOutboxRelay } from '@/lib/reliability/relay'
 /**
  * The central Razorpay account's webhook (secret saved in the controller, env fallback). It hits one fixed URL with no store host, so each handler
  * finds the store from the event and writes inside it. Own-key stores use /webhooks/razorpay/[tenant].
- * Workspace billing subscriptions (plan, add-ons, sites) go to lib/billing/webhook.ts.
+ * Workspace billing subscriptions (plan, add-ons, sites) go to lib/billing/webhook.ts; a store's site design paid for
+ * in Your site to lib/site-studio/design-payment.ts (the fallback when the browser never confirmed it).
  */
 async function handle(request: NextRequest) {
   const rawBody = await request.text()
@@ -30,6 +31,16 @@ async function handle(request: NextRequest) {
   return inWebhookInbox({ provider: 'razorpay', eventId: eventId || bodyEventId(rawBody), payload: rawBody }, async failed => {
     try {
       const event = JSON.parse(rawBody)
+      const payment = event?.event === 'payment.captured' ? event?.payload?.payment?.entity : null
+      // A site design is known by its order in the studio's record, never by the payment's notes. Every captured payment
+      // of the account passes here, a store's too, so a fault is worth a resend: settling twice changes nothing.
+      if (payment?.order_id) {
+        const { onDesignPaymentCaptured } = await import('@controller/lib/site-studio/design-payment')
+        const ours = await onDesignPaymentCaptured(payment).catch(e => {
+          throw new TransientWebhookError('site design lookup failed', e)
+        })
+        if (ours) return ok()
+      }
       await dispatchRazorpayEvent(event, {
         source: 'platform',
         store: null,

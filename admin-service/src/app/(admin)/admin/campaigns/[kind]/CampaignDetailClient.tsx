@@ -1,13 +1,16 @@
 'use client'
 
 import {
-  CAMPAIGN_SAMPLE_VARS as SAMPLE_VARS,
+  campaignSampleVars,
   renderPreviewTemplate as renderTemplate,
 } from '@/lib/templates/email-preview'
 import { useCallback, useEffect, useState } from 'react'
 import { CampaignEditLoading } from './CampaignLoading'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import Link from 'next/link'
 import { ap } from '@/lib/shared/admin-path'
 import { useToast } from '@/contexts/ToastContext'
@@ -88,6 +91,11 @@ interface CouponOption {
 
 export default function CampaignDetailClient({ kind }: { kind: string }) {
   const t = useTranslations('admin.customers')
+  // Coupon amounts and the sample push read in the store's currency abroad; India's as before.
+  const india = useStoreIsIndia()
+  const sf = useStoreFormatters()
+  const place = useStoreConfig().region
+  const SAMPLE_VARS = campaignSampleVars(place)
   const router = useRouter()
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -369,7 +377,9 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
       const off =
         c.discount_type === 'percentage'
           ? t('campaigns.percentOff', { percent: String(c.discount_value) })
-          : t('campaigns.editor.amountOff', { amount: String(c.discount_value) })
+          : india
+            ? t('campaigns.editor.amountOff', { amount: String(c.discount_value) })
+            : t('campaigns.abroad.amountOff', { amount: sf.money(Number(c.discount_value)) })
       return { value: c.id, label: `${c.code} — ${off}${c.description ? ` (${c.description})` : ''}` }
     }),
   ]
@@ -403,7 +413,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
           }
         : f
     )
-  const composerVars = campaignVariables(varsKind, 'email').map(v => ({
+  const composerVars = campaignVariables(varsKind, 'email', place?.currency).map(v => ({
     key: v.key,
     label: v.label,
     description: v.description,
@@ -415,7 +425,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
   const linkedBlocks =
     linked?.blocks_format === 'email-blocks' ? ((linked.blocks as any)?.blocks as EmailBlock[] | undefined) : undefined
   const bridgedPreview = bridgeVars(previewVars as Record<string, string | number>)
-  const previewSubject = renderTemplate(linked ? (linked.subject ?? '') : form.subject_template, bridgedPreview)
+  const previewSubject = renderTemplate(linked ? (linked.subject ?? '') : form.subject_template, bridgedPreview, place)
   const previewBodySource = linked
     ? linkedBlocks?.length
       ? renderBlocks(linkedBlocks)
@@ -423,7 +433,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
     : form.template_mode === 'blocks' && form.blocks?.length
       ? renderBlocks(form.blocks)
       : form.body_template
-  const previewBody = renderTemplate(previewBodySource, bridgedPreview)
+  const previewBody = renderTemplate(previewBodySource, bridgedPreview, place)
   const pushOn = msg.push && campaignSupportsPush(varsKind) && !!form.parameters?.pushEnabled
   const pushDefault = defaultPushCopy(varsKind)
   const pushParam = (k: string) => (typeof form.parameters?.[k] === 'string' ? String(form.parameters[k]) : undefined)
@@ -434,13 +444,13 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
   const pushVars = {
     ...previewVars,
     items: 'Sample Product and 1 more',
-    headline: `${SAMPLE_VARS.productName} is now ₹${SAMPLE_VARS.newPrice}`,
+    headline: india ? `${SAMPLE_VARS.productName} is now ₹${SAMPLE_VARS.newPrice}` : `${SAMPLE_VARS.productName} is now ${sf.money(Number(SAMPLE_VARS.newPrice))}`,
   }
   // Full themed document for the preview iframe, so the selected layout (Fresh vs Promo…) renders
   // with its own shell + CSS. renderLayoutPreview also fills {store_name}/{store_web} via previewVars.
   // A linked template set to "No layout" sends its own design whatever the theme says (as the send does).
   const linkedOwnDesign = linked?.layout === 'none'
-  const previewDoc = renderTemplate(renderLayoutPreview(linkedOwnDesign ? 'none' : form.template_layout, previewBody), bridgedPreview)
+  const previewDoc = renderTemplate(renderLayoutPreview(linkedOwnDesign ? 'none' : form.template_layout, previewBody), bridgedPreview, place)
 
   const SINGLE_PRODUCT_KINDS = new Set(['restock', 'price_drop'])
   const MULTI_PRODUCT_KINDS = new Set([
@@ -467,12 +477,12 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
   })()
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <DraftLockBanner lock={lock} scope="campaigns:write" />
-      <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
+      <LockedFieldset readOnly={lock.readOnly} className="space-y-5 max-md:space-y-4">
         <RequireWrite scope="campaigns:write">
           <RequireAi scope="mailer:write">
-            <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-3">
+            <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 space-y-3">
               <p className="text-sm font-semibold text-foreground uppercase tracking-wide">
                 {t('campaigns.form.regenerateAi')}
               </p>
@@ -502,8 +512,8 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
           </RequireAi>
         </RequireWrite>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
+          <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div className="min-w-0">
                 <h2 className="break-words text-xl font-bold text-foreground">{campaign.name}</h2>
@@ -632,7 +642,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                       type="text"
                       value={form.subject_template}
                       onChange={e => setForm({ ...form, subject_template: e.target.value })}
-                      className="field-normal w-full pr-8 border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
+                      className="field-normal w-full pe-8 border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
                     />
                   </AIEnrichButton>
                 </div>
@@ -725,7 +735,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                       />
                       <AIEnrichButton
                         placement="in-field"
-                        anchorClassName="absolute right-3 bottom-3 z-10"
+                        anchorClassName="absolute end-3 bottom-3 z-10"
                         fieldLabel="Email body (HTML)"
                         value={form.body_template}
                         onChange={setBody}
@@ -792,7 +802,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                           rows={3}
                           maxLength={480}
                           placeholder={t('campaigns.editor.smsPlaceholder', { name: '{firstName}', code: '{couponCode}' })}
-                          className="field-normal w-full pr-8 border border-border-secondary bg-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-accent-500"
+                          className="field-normal w-full pe-8 border border-border-secondary bg-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-accent-500"
                         />
                       </AIEnrichButton>
                       <p className="text-[10px] text-foreground-muted mt-1">
@@ -871,7 +881,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
             )}
           </div>
 
-          <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 lg:self-start admin-sticky-pane" style={stickyAboveFooter}>
+          <div data-card="" className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 lg:self-start admin-sticky-pane" style={stickyAboveFooter}>
             <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.form.preview')}</h3>
             {tplWarning && (
               <div className="mb-3 p-2.5 rounded-lg border border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-400 text-xs flex items-start gap-2">
@@ -879,7 +889,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                 <span className="min-w-0 [overflow-wrap:anywhere]">{tplWarning}</span>
               </div>
             )}
-            <div className="border border-border-default rounded-lg overflow-hidden">
+            <div data-card="" className="border border-border-default rounded-lg overflow-hidden">
               <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs break-words">
                 <span className="text-foreground-muted">{t('campaigns.form.subject')}</span>{' '}
                 <span className="font-semibold text-foreground">{previewSubject}</span>
@@ -916,7 +926,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
           </div>
         </div>
 
-        <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+        <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide">
               {t('campaigns.form.scenarioParams')}
@@ -931,7 +941,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                 {currentScenario
                   ? `${currentScenario.name} — ${currentScenario.description}`
                   : form.scenario_kind || t('campaigns.editor.builtIn')}
-                <span className="ml-2 inline-block rounded border border-border-default bg-surface px-1.5 py-0.5 text-[11px] font-medium text-foreground align-middle">
+                <span className="ms-2 inline-block rounded border border-border-default bg-surface px-1.5 py-0.5 text-[11px] font-medium text-foreground align-middle">
                   {t('campaigns.editor.locked')}
                 </span>
               </div>
@@ -973,7 +983,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
                         <label className="block text-xs font-semibold text-foreground-muted mb-1">
                           {def.label}
                           {isOverridden && (
-                            <span className="ml-2 px-1.5 py-0.5 text-[9px] font-bold rounded bg-accent-100 text-accent-700 dark:bg-accent-900/30 dark:text-accent-300">
+                            <span className="ms-2 px-1.5 py-0.5 text-[9px] font-bold rounded bg-accent-100 text-accent-700 dark:bg-accent-900/30 dark:text-accent-300">
                               {t('campaigns.editor.overridden')}
                             </span>
                           )}
@@ -1050,7 +1060,7 @@ export default function CampaignDetailClient({ kind }: { kind: string }) {
           focused on edit intents. Fires against the live campaign, so admins can sanity-check
           the current (saved) template without touching the draft. */}
       <RequireWrite scope="campaigns:write">
-        <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+        <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
           <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.form.sendTest')}</h3>
           <div className="flex items-center gap-2 flex-wrap">
             <input

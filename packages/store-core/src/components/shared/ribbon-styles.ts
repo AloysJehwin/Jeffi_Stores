@@ -19,10 +19,10 @@ export function cornerRibbonCls(r: Ribbon): string {
   const n = r.text.length
   const size =
     n <= 8
-      ? 'top-7 right-[-28px] w-32 py-1 text-xs'
+      ? 'top-7 end-[-28px] w-32 py-1 text-xs'
       : n <= 14
-        ? 'top-9 right-[-36px] w-44 py-1.5 text-[11px] leading-4'
-        : 'top-[54px] right-[-52px] w-60 py-1.5 text-[10px] leading-4'
+        ? 'top-9 end-[-36px] w-44 py-1.5 text-[11px] leading-4'
+        : 'top-[54px] end-[-52px] w-60 py-1.5 text-[10px] leading-4'
   return `${CORNER} ${size} ${RIBBON_TONE_CLS[r.tone]}`
 }
 

@@ -6,6 +6,7 @@ import {
   assertUnitChangeAllowed,
   validateSerializedUnitStep,
   changedUnitFields,
+  isPackCalledUnit,
   validateUnitQuantityBounds,
 } from '@/lib/catalog/selling-unit'
 import { adminApi } from '@/lib/i18n/api-text'
@@ -119,6 +120,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     updates.push(`qty_step = $${i++}`)
     vals.push(v)
   }
+
+  if (isPackCalledUnit(body.unit ?? existing.unit, body.factor ?? existing.factor))
+    return NextResponse.json({ error: await adminApi('packCalledUnit') }, { status: 400 })
 
   // Validate the MERGED result: a PATCH that moves only one of the three can
   // still leave min/max off the qty_step grid.

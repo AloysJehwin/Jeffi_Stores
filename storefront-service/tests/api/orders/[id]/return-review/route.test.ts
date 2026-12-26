@@ -28,8 +28,9 @@ vi.mock('@/lib/email', () => ({
   sendReturnStatusEmail: vi.fn().mockResolvedValue(undefined),
   sendPaymentStatusUpdate: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('@/lib/orders/inventory', () => ({
-  logStockMovement: vi.fn().mockResolvedValue(undefined),
+vi.mock('@/lib/orders/inventory-deduct', () => ({
+  deductOrderStock: vi.fn().mockResolvedValue(undefined),
+  InsufficientStockError: class extends Error {},
 }))
 const rzpFor = vi.hoisted(() => vi.fn())
 // Refunds ask for the account that collected each payment; here every payment is on whatever the test set as the store's instance.
@@ -52,20 +53,28 @@ vi.mock('@/lib/shared/auto-tasks', () => ({
 vi.mock('@/lib/shared/activity', () => ({
   logActivity: vi.fn().mockResolvedValue(undefined),
 }))
+vi.mock('@/lib/payments/refund', async orig => ({
+  ...(await orig<typeof import('@/lib/payments/refund')>()),
+  claimRefund: vi.fn(async () => ({ status: 'return_received', payment_status: 'paid' })),
+  releaseRefund: vi.fn(async () => {}),
+}))
 vi.mock('@/lib/orders/order-stock', () => ({
   restoreOrderStock: vi.fn().mockResolvedValue(undefined),
 }))
 
+import { orderAddressSql } from '@jeffi/gst'
 import { POST } from '@storefront/app/api/(public)/orders/[id]/return-review/route'
 import * as jwt from '@/lib/auth/jwt'
 import * as db from '@/lib/shared/db'
 import * as razorpayLib from '@/lib/payments/razorpay'
 import * as routeSettlement from '@/lib/payments/route-settlement'
-import * as inventory from '@/lib/orders/inventory'
+import { deductOrderStock } from '@/lib/orders/inventory-deduct'
 import * as email from '@/lib/email'
 import * as activity from '@/lib/shared/activity'
 import * as autoTasks from '@/lib/shared/auto-tasks'
 import * as orderStock from '@/lib/orders/order-stock'
+import { claimRefund, releaseRefund } from '@/lib/payments/refund'
+import { invalidateStoreRegionCache } from '@/lib/region/store-region-server'
 
 const ADMIN = { adminId: 'admin-1', username: 'admin', role: 'super_admin', scopes: ['orders:write'] }
 const PARAMS = { params: Promise.resolve({ id: 'order-123' }) }
@@ -179,6 +188,20 @@ describe('POST /api/orders/[id]/return-review', () => {
     expect(body.newStatus).toBe('return_approved')
   })
 
+  it('has staff book a pickup in India, and arrange the return abroad', async () => {
+    const task = async () => {
+      invalidateStoreRegionCache()
+      vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+      vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_ORDER).mockResolvedValueOnce(MOCK_RETURN_REQUEST)
+      expect((await POST(makeRequest({ action: 'approve' }) as any, PARAMS)).status).toBe(200)
+      invalidateStoreRegionCache()
+      return vi.mocked(autoTasks.createAutoTask).mock.calls.at(-1)![0].title
+    }
+    expect(await task()).toBe('Schedule return pickup for #ORD-001')
+    vi.mocked(db.queryMany).mockImplementation(async (sql: string) => (sql.includes('site_settings') ? [{ key: 'store_country', value: 'DE' }] : []) as any)
+    expect(await task()).toBe('Arrange the return for #ORD-001')
+  })
+
   it('rejects a return request with notes', async () => {
     vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
     vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_ORDER).mockResolvedValueOnce(MOCK_RETURN_REQUEST)
@@ -242,7 +265,6 @@ describe('POST /api/orders/[id]/return-review', () => {
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce({ ...MOCK_ORDER, status: 'return_received' })
       .mockResolvedValueOnce(replacementReturnRequest)
-      .mockResolvedValueOnce({ ...MOCK_ORDER, shipping_address_snapshot: null })
     vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => {
       const client = {
         query: vi.fn().mockResolvedValue({
@@ -396,6 +418,21 @@ describe('POST /api/orders/[id]/return-review', () => {
     expect(body.refundFailed).toBe(false)
   })
 
+  it('closing a refund no gateway took says no money went back, unless the store had already recorded it', async () => {
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+    vi.mocked(razorpayLib.isRazorpayEnabled).mockResolvedValue(false)
+    const close = async (payment_status: string) => {
+      vi.mocked(db.queryOne)
+        .mockResolvedValueOnce({ ...MOCK_ORDER, status: 'return_received', payment_status })
+        .mockResolvedValueOnce(MOCK_RETURN_REQUEST)
+      return (await POST(makeRequest({ action: 'process' }) as any, PARAMS)).json()
+    }
+    const cod = await close('cod_collected')
+    expect(cod).toMatchObject({ newStatus: 'returned', refundFailed: false, refunded: false })
+    expect(email.sendPaymentStatusUpdate).not.toHaveBeenCalled()
+    expect((await close('refunded')).refunded).toBe(true)
+  })
+
   // --- process/refund: Razorpay enabled but payment record has no transaction_id ---
 
   it('processes refund when payment record has no transaction_id — falls through to manual path', async () => {
@@ -478,6 +515,53 @@ describe('POST /api/orders/[id]/return-review', () => {
     expect(refund).toHaveBeenCalledTimes(2)
     expect(refund).toHaveBeenCalledWith('pay_initial', { amount: 30000 })
     expect(refund).toHaveBeenCalledWith('pay_topup', { amount: 10000 })
+  })
+
+  it('keeps no return charge back once the shopper withdrew from the purchase', async () => {
+    const refund = vi.fn().mockResolvedValue({ id: 'rfnd_w' })
+    vi.mocked(razorpayLib.isRazorpayEnabled).mockResolvedValue(true as any)
+    vi.mocked(razorpayLib.getRazorpayInstanceFor).mockResolvedValue({ instance: { payments: { refund } } } as any)
+    vi.mocked(db.resolveRequestTenant).mockResolvedValue(null as any)
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+    // Order total 500: without the withdrawal the RETURN_STANDARD_CHARGE default of 100 would leave 400.
+    vi.mocked(db.queryOne)
+      .mockResolvedValueOnce({ ...MOCK_ORDER, total_amount: '500', status: 'return_received', payment_status: 'paid', original_order_id: null })
+      .mockResolvedValueOnce({ id: 'rr-1', type: 'refund', status: 'received', order_id: 'order-123' })
+      .mockResolvedValueOnce({ '?column?': 1 })
+    vi.mocked(db.queryMany)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 'pmt-1', transaction_id: 'pay_1', amount: '500', gateway_response: '{}' }])
+    vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => fn({ query: vi.fn().mockResolvedValue({ rows: [] }) }))
+
+    const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
+    expect(res.status).toBe(200)
+    expect(vi.mocked(db.queryOne).mock.calls[2]).toEqual([expect.stringContaining('FROM withdrawal_requests'), ['order-123']])
+    expect(refund).toHaveBeenCalledTimes(1)
+    expect(refund).toHaveBeenCalledWith('pay_1', { amount: 50000 })
+    expect(await res.json()).toMatchObject({ grossRefund: 500, charge: 0, netRefund: 500 })
+  })
+
+  it('refunds an older request, stored before its discount counted, no more than the order cost', async () => {
+    const refund = vi.fn().mockResolvedValue({ id: 'rfnd_y' })
+    vi.mocked(razorpayLib.isRazorpayEnabled).mockResolvedValue(true as any)
+    vi.mocked(razorpayLib.getRazorpayInstanceFor).mockResolvedValue({ instance: { payments: { refund } } } as any)
+    vi.mocked(db.resolveRequestTenant).mockResolvedValue(null as any)
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+    vi.mocked(db.queryOne)
+      .mockResolvedValueOnce({ ...MOCK_ORDER, total_amount: '500', status: 'return_received', payment_status: 'paid', original_order_id: null })
+      .mockResolvedValueOnce({ id: 'rr-1', type: 'refund', status: 'received', order_id: 'order-123' })
+    vi.mocked(db.queryMany)
+      .mockResolvedValueOnce([
+        { refund_amount: '450', quantity: '1', unit_price: '450', product_id: 'p1', variant_id: null, product_name: 'Widget' },
+        { refund_amount: '250', quantity: '1', unit_price: '250', product_id: 'p2', variant_id: null, product_name: 'Gadget' },
+      ])
+      .mockResolvedValueOnce([{ id: 'pmt-1', transaction_id: 'pay_initial', amount: '500', gateway_response: '{}' }])
+    vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => fn({ query: vi.fn().mockResolvedValue({ rows: [] }) }))
+
+    const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
+    expect(res.status).toBe(200)
+    // 700 asked, held to the order's 500, less the standard return charge of 100.
+    expect(refund).toHaveBeenCalledWith('pay_initial', { amount: 40000 })
   })
 
   // --- process/refund: original_order_id set — fetches payment_status from parent order ---
@@ -570,6 +654,21 @@ describe('POST /api/orders/[id]/return-review', () => {
     expect(body.refundFailed).toBe(false)
   })
 
+  it("a replacement carries the original order's kept addresses, not just the links to the address book", async () => {
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+    vi.mocked(db.queryOne)
+      .mockResolvedValueOnce({ ...MOCK_ORDER, status: 'return_received' })
+      .mockResolvedValueOnce({ ...MOCK_RETURN_REQUEST, type: 'replacement' })
+    const client = { query: vi.fn().mockResolvedValue({ rows: [{ id: 'new-order-id', order_number: 'RPL-ORD-001' }] }) }
+    vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => fn(client))
+    const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
+    expect(res.status).toBe(200)
+    const sql: string = client.query.mock.calls.find(c => /INSERT INTO orders/.test(c[0]))![0]
+    expect(sql).toMatch(/shipping_address_id, shipping_address_snapshot, billing_address_id, billing_address_snapshot,/)
+    expect(sql).toContain(`shipping_address_id, ${orderAddressSql('orders')},`)
+    expect(sql).toContain(`billing_address_id, ${orderAddressSql('orders', 'billing')},`)
+  })
+
   // --- process/replacement: restock=false skips inventory update ---
 
   it('processes replacement with restock=false — skips return-stock update', async () => {
@@ -578,7 +677,6 @@ describe('POST /api/orders/[id]/return-review', () => {
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce({ ...MOCK_ORDER, status: 'return_received' })
       .mockResolvedValueOnce(replacementReturnRequest)
-      .mockResolvedValueOnce({ ...MOCK_ORDER, shipping_address_snapshot: null })
     vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => {
       const client = {
         query: vi.fn().mockResolvedValue({
@@ -602,7 +700,6 @@ describe('POST /api/orders/[id]/return-review', () => {
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce({ ...MOCK_ORDER, status: 'return_received', user_id: null, users: null })
       .mockResolvedValueOnce(replacementReturnRequest)
-      .mockResolvedValueOnce({ ...MOCK_ORDER, shipping_address_snapshot: null })
     vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => {
       const client = {
         query: vi.fn().mockResolvedValue({
@@ -773,16 +870,12 @@ describe('POST /api/orders/[id]/return-review', () => {
 
   // --- process/replacement: item-level items → loop body runs (lines 377-406) with variant + product branches ---
 
-  it('processes replacement with item-level items (variant + product stock updates)', async () => {
+  it('processes replacement with item-level items: keeps their units and takes the stock once', async () => {
     const replacementReturnRequest = { ...MOCK_RETURN_REQUEST, type: 'replacement' }
     vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce({ ...MOCK_ORDER, status: 'return_received' })
       .mockResolvedValueOnce(replacementReturnRequest)
-      .mockResolvedValueOnce({
-        ...MOCK_ORDER,
-        shipping_address_snapshot: { full_name: 'Snap User', address_line1: 'L1' },
-      })
       // v1 is still an active variant → no variant pick needed
       .mockResolvedValueOnce({ is_active: true })
     // item-level records → replacementItems = returnItems, loop executes both branches
@@ -797,6 +890,9 @@ describe('POST /api/orders/[id]/return-review', () => {
         variant_name: 'Red',
         buy_mode: 'unit',
         buy_unit: null,
+        sold_unit: 'box',
+        sold_unit_factor: '12.000000',
+        base_quantity: '24.0000',
       },
       {
         refund_amount: '50',
@@ -810,20 +906,20 @@ describe('POST /api/orders/[id]/return-review', () => {
         buy_unit: null,
       },
     ])
-    vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => {
-      const client = {
-        query: vi.fn().mockResolvedValue({ rows: [{ id: 'new-order-id', order_number: 'RPL-ORD-001' }] }),
-      }
-      return fn(client)
-    })
+    const client = {
+      query: vi.fn().mockResolvedValue({ rows: [{ id: 'new-order-id', order_number: 'RPL-ORD-001' }] }),
+    }
+    vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => fn(client))
     const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.success).toBe(true)
     expect(body.newStatus).toBe('returned')
     expect(body.replacementOrderId).toBe('new-order-id')
-    // logStockMovement called once per item
-    expect(vi.mocked(inventory.logStockMovement)).toHaveBeenCalledTimes(2)
+    // sold_unit, sold_unit_factor, base_quantity and is_digital of each new line
+    const lines = client.query.mock.calls.filter(c => c[0].includes('INSERT INTO order_items')).map(c => c[1].slice(11))
+    expect(lines).toEqual([['box', '12.000000', '24.0000', false], [null, null, null, false]])
+    expect(vi.mocked(deductOrderStock).mock.calls).toEqual([['new-order-id', {}, client]])
   })
 
   // --- process/replacement: legacy (no item-level) → queryMany order_items fallback loop ---
@@ -834,7 +930,6 @@ describe('POST /api/orders/[id]/return-review', () => {
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce({ ...MOCK_ORDER, status: 'return_received' })
       .mockResolvedValueOnce(replacementReturnRequest)
-      .mockResolvedValueOnce({ ...MOCK_ORDER, shipping_address_snapshot: null })
     // first queryMany (return_request_items) empty → useItemLevel false
     // second queryMany (order_items) returns legacy items → loop runs
     vi.mocked(db.queryMany)
@@ -861,19 +956,16 @@ describe('POST /api/orders/[id]/return-review', () => {
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.replacementOrderId).toBe('legacy-new-order')
-    expect(vi.mocked(inventory.logStockMovement)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(deductOrderStock)).toHaveBeenCalledExactlyOnceWith('legacy-new-order', {}, expect.anything())
   })
 
-  // --- approve: userEmail present but userName empty → email send skipped ---
-
-  it('approves when userName resolves empty (email skipped)', async () => {
-    const orderNoName = { ...MOCK_ORDER, users: { email: 'e@x.com', first_name: '', last_name: '' }, customer_name: '' }
+  it('writes to the customer of an order without an account (the join gives an object of nulls)', async () => {
+    const noAccount = { ...MOCK_ORDER, user_id: null, users: { email: null, first_name: null, last_name: null }, customer_name: 'Lena', customer_email: 'l@x.com' }
     vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
-    vi.mocked(db.queryOne).mockResolvedValueOnce(orderNoName).mockResolvedValueOnce(MOCK_RETURN_REQUEST)
+    vi.mocked(db.queryOne).mockResolvedValueOnce(noAccount).mockResolvedValueOnce(MOCK_RETURN_REQUEST)
     const res = await POST(makeRequest({ action: 'approve' }) as any, PARAMS)
     expect(res.status).toBe(200)
-    // userName is '' (falsy) so sendReturnStatusEmail must NOT be called
-    expect(vi.mocked(email.sendReturnStatusEmail)).not.toHaveBeenCalled()
+    expect(vi.mocked(email.sendReturnStatusEmail).mock.calls[0].slice(0, 2)).toEqual(['l@x.com', 'Lena'])
   })
 
   // --- approve: replacement-type return request → activity summary says "Replacement" ---
@@ -976,9 +1068,164 @@ describe('POST /api/orders/[id]/return-review — rejected side-effects hit .cat
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce({ ...MOCK_ORDER, status: 'return_received' })
       .mockResolvedValueOnce(replacementReturnRequest)
-      .mockResolvedValueOnce({ ...MOCK_ORDER, shipping_address_snapshot: null })
     const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
     expect(res.status).toBe(200)
     expect((await res.json()).newStatus).toBe('returned')
+  })
+})
+
+describe('POST /api/orders/[id]/return-review — money still owed, unpaid orders, replacements', () => {
+  const RECEIVED = { ...MOCK_ORDER, status: 'return_received', payment_status: 'paid', original_order_id: null }
+  const line = (over: Record<string, unknown> = {}) => ({ order_item_id: 'oi-1', refund_amount: '1200', quantity: '1', unit_price: '1200', product_id: 'p1', variant_id: null, product_name: 'Lamp', ...over })
+  let tx: { query: ReturnType<typeof vi.fn> }
+  const sql = (re: RegExp) => tx.query.mock.calls.filter(c => re.test(c[0]))
+  const rows = (items: unknown[], payments: unknown[] = []) =>
+    vi.mocked(db.queryMany).mockImplementation((async (q: string) => (q.includes('FROM return_request_items') ? items : q.includes('FROM payments') ? payments : [])) as any)
+  const gateway = (refund: ReturnType<typeof vi.fn>) => vi.mocked(razorpayLib.getRazorpayInstanceFor).mockResolvedValue({ instance: { payments: { refund } } } as any)
+  const booked = (paymentId: string) => [expect.stringMatching(/UPDATE payments SET status = 'refunded'/), [expect.any(String), paymentId]] as const
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(db.queryMany).mockReset()
+    vi.mocked(db.queryOne).mockReset()
+    vi.mocked(db.query).mockReset()
+    vi.mocked(db.query).mockResolvedValue({ rows: [] } as any)
+    vi.mocked(db.queryMany).mockResolvedValue([])
+    tx = { query: vi.fn().mockResolvedValue({ rows: [{ id: 'new-order-id', order_number: 'RPL-ORD-001' }] }) }
+    vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => fn(tx))
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+    vi.mocked(razorpayLib.isRazorpayEnabled).mockResolvedValue(true as any)
+  })
+
+  it('gives back what the gateway holds, keeps the order paid and says what is still owed', async () => {
+    // 1,000 paid by hand and a 200 top-up through Razorpay; all of it back, charge 100: 1,100 owed.
+    const refund = vi.fn().mockResolvedValue({ id: 'rfnd_t' })
+    gateway(refund)
+    vi.mocked(db.queryOne).mockResolvedValueOnce({ ...RECEIVED, total_amount: '1200' }).mockResolvedValueOnce(MOCK_RETURN_REQUEST)
+    rows([line()], [{ id: 'pmt-topup', transaction_id: 'pay_topup', amount: '200', gateway_response: '{}' }])
+    const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ newStatus: 'returned', refundFailed: false, refundedAmount: 200, stillOwed: 900, netRefund: 1100 })
+    expect(refund).toHaveBeenCalledWith('pay_topup', { amount: 20000 })
+    expect(db.query).toHaveBeenCalledWith(...booked('pmt-topup'))
+    // Returned, but still paid: the rest is recorded as refunded another way.
+    expect(sql(/UPDATE orders SET status = 'returned'/)[0][0]).not.toMatch(/payment_status/)
+    expect(email.sendPaymentStatusUpdate).toHaveBeenCalledWith('test@example.com', 'Test User', 'ORD-001', 'order-123', 'refunded', 200)
+    expect(releaseRefund).toHaveBeenCalledWith('order-123')
+  })
+
+  it('books each payment as its refund goes through, so a later refusal loses none of it', async () => {
+    const refund = vi.fn().mockResolvedValueOnce({ id: 'rfnd_1' }).mockRejectedValueOnce({ statusCode: 400, error: { description: 'Refund window has passed' } })
+    gateway(refund)
+    vi.mocked(db.queryOne).mockResolvedValueOnce(RECEIVED).mockResolvedValueOnce(MOCK_RETURN_REQUEST)
+    rows([], [
+      { id: 'pmt-1', transaction_id: 'pay_initial', amount: '300', gateway_response: '{}' },
+      { id: 'pmt-2', transaction_id: 'pay_topup', amount: '200', gateway_response: '{}' },
+    ])
+    const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
+    expect(await res.json()).toMatchObject({ refundFailed: false, refundedAmount: 300, stillOwed: 100, refundNote: 'Refund window has passed' })
+    expect(db.query).toHaveBeenCalledWith(...booked('pmt-1'))
+    expect(db.query).not.toHaveBeenCalledWith(...booked('pmt-2'))
+    expect(email.sendPaymentStatusUpdate).toHaveBeenCalledWith('test@example.com', 'Test User', 'ORD-001', 'order-123', 'refunded', 300)
+  })
+
+  it('answers 409 and refunds nothing while another refund of the order is under way', async () => {
+    const refund = vi.fn()
+    gateway(refund)
+    vi.mocked(claimRefund).mockResolvedValueOnce(null)
+    vi.mocked(db.queryOne).mockResolvedValueOnce(RECEIVED).mockResolvedValueOnce(MOCK_RETURN_REQUEST)
+    rows([], [{ id: 'pmt-1', transaction_id: 'pay_abc', amount: '500', gateway_response: '{}' }])
+    const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
+    expect(res.status).toBe(409)
+    expect((await res.json()).code).toBe('refund_busy')
+    expect(refund).not.toHaveBeenCalled()
+    expect(db.withTransaction).not.toHaveBeenCalled()
+    expect(releaseRefund).not.toHaveBeenCalled()
+  })
+
+  it('answers 409 when the return was processed meanwhile, and lets the order go', async () => {
+    const refund = vi.fn()
+    gateway(refund)
+    vi.mocked(claimRefund).mockResolvedValueOnce({ status: 'returned', payment_status: 'refunded' })
+    vi.mocked(db.queryOne).mockResolvedValueOnce(RECEIVED).mockResolvedValueOnce(MOCK_RETURN_REQUEST)
+    rows([], [{ id: 'pmt-1', transaction_id: 'pay_abc', amount: '500', gateway_response: '{}' }])
+    const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
+    expect(res.status).toBe(409)
+    expect((await res.json()).code).toBe('already_processed')
+    expect(refund).not.toHaveBeenCalled()
+    expect(releaseRefund).toHaveBeenCalledWith('order-123')
+  })
+
+  it('on an unpaid order, part coming back waits for the payment: 409, nothing changes', async () => {
+    vi.mocked(db.queryOne)
+      .mockImplementation((async (q: string) => (q.includes('AS all_back') ? { all_back: false } : null)) as any)
+      .mockResolvedValueOnce({ ...RECEIVED, payment_status: 'unpaid', total_amount: '10000' })
+      .mockResolvedValueOnce(MOCK_RETURN_REQUEST)
+    rows([line({ refund_amount: '1000', unit_price: '1000' })])
+    const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ code: 'unpaid_part', amount: 900 })
+    expect(db.withTransaction).not.toHaveBeenCalled()
+    expect(orderStock.restoreOrderStock).not.toHaveBeenCalled()
+    expect(claimRefund).not.toHaveBeenCalled()
+  })
+
+  it('on an unpaid order with everything back, closes the return with nothing owed', async () => {
+    const refund = vi.fn()
+    gateway(refund)
+    vi.mocked(db.queryOne)
+      .mockImplementation((async (q: string) => (q.includes('AS all_back') ? { all_back: true } : null)) as any)
+      .mockResolvedValueOnce({ ...RECEIVED, payment_status: 'cod_pending', total_amount: '1200' })
+      .mockResolvedValueOnce(MOCK_RETURN_REQUEST)
+    rows([line()])
+    const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ newStatus: 'returned', nothingPaid: true, refunded: false })
+    expect(refund).not.toHaveBeenCalled()
+    expect(claimRefund).not.toHaveBeenCalled()
+    expect(email.sendReturnStatusEmail).toHaveBeenCalledWith('test@example.com', 'Test User', 'ORD-001', 'order-123', 'closed_unpaid')
+    expect(orderStock.restoreOrderStock).toHaveBeenCalledWith('order-123', undefined, [{ orderItemId: 'oi-1', quantity: 1 }])
+  })
+
+  it('a paid return closed by hand sends no nothing-owed mail', async () => {
+    vi.mocked(razorpayLib.isRazorpayEnabled).mockResolvedValue(false as any)
+    vi.mocked(db.queryOne).mockResolvedValueOnce(RECEIVED).mockResolvedValueOnce(MOCK_RETURN_REQUEST)
+    rows([line()])
+    const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
+    expect(await res.json()).not.toHaveProperty('nothingPaid')
+    expect(email.sendReturnStatusEmail).not.toHaveBeenCalled()
+  })
+
+  it('a replacement on an unpaid order goes out for nothing and the order goes back to delivered', async () => {
+    vi.mocked(db.queryOne).mockResolvedValueOnce({ ...RECEIVED, payment_status: 'unpaid', total_amount: '1000' }).mockResolvedValueOnce({ ...MOCK_RETURN_REQUEST, type: 'replacement' })
+    rows([line({ refund_amount: '1000', unit_price: '1000' })])
+    const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
+    expect(res.status).toBe(200)
+    expect((await res.json()).newStatus).toBe('delivered')
+    // Subtotal, discount, total: the bill stays on the order it replaces.
+    expect(sql(/INSERT INTO orders/)[0][1]).toEqual(['order-123', 1000, 1000, 0])
+    expect(sql(/UPDATE orders SET status = \$2/)[0][1]).toEqual(['order-123', 'delivered'])
+  })
+
+  it('writes what the discounts took as the replacement discount, so its lines add up', async () => {
+    // 500 + 500 with a 100 coupon, both replaced: each line cost 450.
+    vi.mocked(db.queryOne).mockResolvedValueOnce({ ...RECEIVED, total_amount: '900' }).mockResolvedValueOnce({ ...MOCK_RETURN_REQUEST, type: 'replacement' })
+    rows([
+      line({ order_item_id: 'oi-1', refund_amount: '450', unit_price: '500' }),
+      line({ order_item_id: 'oi-2', refund_amount: '450', unit_price: '500', product_id: 'p2' }),
+    ])
+    const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
+    expect(res.status).toBe(200)
+    expect((await res.json()).newStatus).toBe('returned')
+    expect(sql(/INSERT INTO orders/)[0][1]).toEqual(['order-123', 1000, 100, 900])
+    expect(sql(/UPDATE orders SET status = \$2/)[0][1]).toEqual(['order-123', 'returned'])
+    expect(orderStock.restoreOrderStock).toHaveBeenCalledWith('order-123', undefined, [{ orderItemId: 'oi-1', quantity: 1 }, { orderItemId: 'oi-2', quantity: 1 }])
+  })
+
+  it('a replacement without a discount keeps the totals it had', async () => {
+    vi.mocked(db.queryOne).mockResolvedValueOnce({ ...RECEIVED, total_amount: '1000' }).mockResolvedValueOnce({ ...MOCK_RETURN_REQUEST, type: 'replacement' })
+    rows([line({ refund_amount: '1000', unit_price: '1000' })])
+    expect((await POST(makeRequest({ action: 'process' }) as any, PARAMS)).status).toBe(200)
+    expect(sql(/INSERT INTO orders/)[0][1]).toEqual(['order-123', 1000, 0, 1000])
   })
 })

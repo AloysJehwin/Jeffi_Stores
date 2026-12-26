@@ -5,6 +5,7 @@ import { loadConversionsSummary } from './conversions/console'
 import { loadExperiments } from './experiments-read'
 import { loadAudiences } from './audiences/refresh'
 import { withMarginImpact } from './margin-impact'
+import { accountZone } from './account-region'
 
 // Read-side loaders for the Google Ads console. Everything reads the local ads_* mirror; money is
 // returned in account currency units (micros / 1e6).
@@ -152,7 +153,7 @@ export interface OverviewData {
 export async function loadOverview(range: DateRange): Promise<OverviewData> {
   const previous = previousRange(range)
   const account = await getAdsAccount()
-  const tz = account?.time_zone || 'Asia/Kolkata'
+  const tz = await accountZone(account)
   const [cur, prev, trend, byNetwork, byDevice, policy, lastSync, orders] = await Promise.all([
     queryOne(`SELECT ${SUM_METRICS} FROM ads_daily_metrics WHERE ad_group_id = 0 AND date BETWEEN $1 AND $2`, [range.from, range.to]),
     queryOne(`SELECT ${SUM_METRICS} FROM ads_daily_metrics WHERE ad_group_id = 0 AND date BETWEEN $1 AND $2`, [previous.from, previous.to]),
@@ -414,7 +415,7 @@ export async function loadProducts(range: DateRange) {
        JOIN orders o ON o.id = oi.order_id
        JOIN products p ON p.id = oi.product_id
        LEFT JOIN product_variants v ON v.id = oi.variant_id
-       WHERE o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')
+       WHERE o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft')
          AND o.created_at::date BETWEEN $1::date AND $2::date
        GROUP BY 1 ORDER BY SUM(oi.quantity) DESC LIMIT 50
      )

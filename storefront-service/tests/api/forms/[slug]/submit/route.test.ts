@@ -7,6 +7,10 @@ vi.mock('@/lib/shared/db', () => ({
   withTransaction: vi.fn(),
 }))
 vi.mock('@/lib/shared/s3', () => ({ uploadGalleryImage: vi.fn() }))
+vi.mock('@/lib/email/recipient', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/lib/email/recipient')>()
+  return { ...actual, mailFor: vi.fn(actual.mailFor) }
+})
 vi.mock('nodemailer', () => ({
   default: { createTransport: vi.fn().mockReturnValue({ sendMail: vi.fn() }) },
 }))
@@ -14,6 +18,7 @@ vi.mock('nodemailer', () => ({
 import { POST } from '@storefront/app/api/(public)/forms/[slug]/submit/route'
 import { queryOne, withTransaction } from '@/lib/shared/db'
 import { uploadGalleryImage } from '@/lib/shared/s3'
+import { mailFor } from '@/lib/email/recipient'
 
 const mockQueryOne = vi.mocked(queryOne)
 const mockWithTransaction = vi.mocked(withTransaction)
@@ -27,9 +32,10 @@ function makeFormData(fields: Record<string, string | File>) {
   return fd
 }
 
-function makeRequest(formData: FormData) {
+function makeRequest(formData: FormData, headers: Record<string, string> = {}) {
   return new Request('http://localhost/api/forms/review-form/submit', {
     method: 'POST',
+    headers,
     body: formData,
   })
 }
@@ -145,10 +151,12 @@ describe('POST /api/forms/[slug]/submit', () => {
 
     const file = new File(['img'], 'shot.png', { type: 'image/png' })
     const fd = makeFormData({ email: 'user@example.com', screenshot: file })
-    const res = await POST(makeRequest(fd) as any, params as any)
+    const res = await POST(makeRequest(fd, { 'x-jeffi-locale': 'de' }) as any, params as any)
     expect(res.status).toBe(200)
     const json = await res.json()
     expect(json.couponCode).toBe('SAVE10')
+    // Nobody signed in: the coupon mail goes in the language of the page.
+    expect(mailFor).toHaveBeenCalledWith('email.forms', { kind: 'customer', email: 'user@example.com', page: 'de' })
   })
 
   it('validates required custom fields', async () => {

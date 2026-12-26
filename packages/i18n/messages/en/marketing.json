@@ -4,6 +4,7 @@
     "title": "Facebook data deletion",
     "loading": "Loading",
     "received": "We received your request through Facebook on {date} IST.",
+    "receivedOn": "We received your request through Facebook on {date}.",
     "deleted": "It is complete: the {count, plural, one {connection} other {{count} connections}} and access tokens we held for your Facebook account were deleted.",
     "nothing": "It is complete: we held no connections or access tokens for your Facebook account.",
     "code": "Confirmation code: {code}",

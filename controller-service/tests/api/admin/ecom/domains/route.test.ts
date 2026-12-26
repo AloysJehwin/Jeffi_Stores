@@ -62,6 +62,13 @@ describe('/api/admin/ecom/domains', () => {
     expect((await res.json()).error).toContain('cut-off')
   })
 
+  it('PUT refuses endings whose registry wants more about the buyer', async () => {
+    const res = await put({ ...good, tlds: ['com', 'CO.UK', 'fr'] })
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toContain('.co.uk, .fr')
+    expect(pricing.saveDomainPricing).not.toHaveBeenCalled()
+  })
+
   it('PUT saves de-duplicated, lower-cased TLDs', async () => {
     const res = await put(good)
     expect(res.status).toBe(200)

@@ -2,15 +2,18 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { intlTag } from '@jeffi/i18n'
+import { TIME_ZONE, intlTag } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import Toggle from '@/components/ui/Toggle'
 import type { MultilingualState } from '@controller/lib/ecom/multilingual-state'
 import { Card } from '../../_components/Card'
+import { LineCouponNote } from '../../../_ui/CouponBill'
 
-const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
-const fmtDate = (iso: string, locale: string) => new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
+const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 })
+// The add-on's end is Jeffi's billing, on Indian time like the billing page.
+const fmtDate = (iso: string, locale: string) => new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: TIME_ZONE })
 
 /** The Multilingual add-on of one site: a switch, its price and where it stands on the subscription. */
 export default function MultilingualCard({ siteId, tenantSlug, initial }: { siteId: string; tenantSlug: string; initial: MultilingualState }) {
@@ -77,13 +80,14 @@ export default function MultilingualCard({ siteId, tenantSlug, initial }: { site
       <div className="flex flex-wrap items-center gap-4">
         <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground-secondary">{note}</p>
         {s.lineStatus === 'awaiting_payment' && s.checkoutUrl && (
-          <a href={s.checkoutUrl} className="inline-flex items-center justify-center rounded-full border border-transparent ecom-accent-bg ecom-sheen px-5 py-2 text-sm font-semibold text-white">
+          <a href={s.checkoutUrl} className="inline-flex items-center justify-center rounded-full border border-transparent ecom-accent-bg ecom-sheen px-5 py-2 max-md:py-1.5 max-md:min-h-control text-sm font-semibold text-white">
             {t('approve')}
           </a>
         )}
         <span className="text-sm font-semibold text-foreground">{price}</span>
         <Toggle checked={on} onChange={change} disabled={busy || (!on && !s.canAdd)} ariaLabel={t('toggleAria')} />
       </div>
+      <LineCouponNote coupon={s.coupon} className="mt-3 text-sm text-foreground-secondary" />
     </Card>
   )
 }

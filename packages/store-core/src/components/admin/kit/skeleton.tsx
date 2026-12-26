@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft } from 'lucide-react'
 import { CurrentPageIcon } from './page-icon'
-import { headerActions, headerBack, headerH1, headerRow, headerTitle } from './header-layout'
+import { headerActions, headerBack, headerH1, headerMedia, headerRow, headerSide, headerStates, headerText, headerTitle } from './header-layout'
 import { kitWordId } from './word-id'
 
 // Page-shaped loading screens. Each page's loading.tsx composes these with its own real text (title,
@@ -17,12 +17,14 @@ export function Sk({ className = '' }: { className?: string }) {
   return <span aria-hidden className={`sk block rounded bg-surface-secondary ${className}`} />
 }
 
-/** The page frame: real back link, title and description; placeholders for the action buttons. */
+/** The page frame: real back link, title and description; placeholders for the action buttons (two at most on phones,
+ * where the rest fold behind "…"). */
 export function PageLoading({
   title,
   description,
   back,
   actions = 0,
+  states = 0,
   media,
   children,
 }: {
@@ -33,16 +35,25 @@ export function PageLoading({
   back?: string
   /** How many header buttons the page shows. */
   actions?: number
+  /** How many states stand below the buttons (DetailHeader's `states`). */
+  states?: number
   /** The header icon, when the page passes its own instead of the sidebar's. */
   media?: ReactNode
   children?: ReactNode
 }) {
+  const corner = actions > 0 && (
+    <div className={headerActions(!!back)}>
+      {Array.from({ length: actions }).map((_, i) => (
+        <Sk key={i} className={`h-control rounded-lg max-md:w-control ${i === actions - 1 ? 'w-32' : 'w-24'} ${i >= 2 ? 'max-md:hidden' : ''}`} />
+      ))}
+    </div>
+  )
   // i18n-keys: admin.kit.states.*
   const all = useTranslations(undefined)
   const id = kitWordId(all, title ? 'states.loadingNamed' : 'states.loading')
   const busyLabel = id ? all(id, { title: title ?? '' }) : title ? `Loading ${title}` : 'Loading'
   return (
-    <div className="space-y-5 p-4 sm:p-6" role="status" aria-busy="true" aria-label={busyLabel}>
+    <div className="space-y-5 p-4 md:p-6 max-md:space-y-4" role="status" aria-busy="true" aria-label={busyLabel}>
       <header className={headerRow}>
         {back && (
           <div className={headerBack}>
@@ -53,18 +64,23 @@ export function PageLoading({
           </div>
         )}
         <div className={headerTitle(!!back)}>
-          {media ?? <CurrentPageIcon />}
-          <div className="min-w-0 flex-1">
-            {title ? <h1 className={headerH1}>{title}</h1> : <Sk className="my-1 h-7 w-56 max-w-full" />}
+          <span className={headerMedia}>{media ?? <CurrentPageIcon />}</span>
+          <div className={headerText}>
+            {title ? <h1 className={headerH1}>{title}</h1> : <Sk className="my-1 h-7 w-56 max-w-full max-md:my-0" />}
             {description && <p className="mt-0.5 text-sm text-foreground-muted max-md:hidden">{description}</p>}
           </div>
         </div>
-        {actions > 0 && (
-          <div className={headerActions(!!back)}>
-            {Array.from({ length: actions }).map((_, i) => (
-              <Sk key={i} className={`h-control rounded-lg max-md:w-8 ${i === actions - 1 ? 'w-32' : 'w-24'}`} />
-            ))}
+        {states > 0 ? (
+          <div className={headerSide}>
+            {corner}
+            <div className={headerStates}>
+              {Array.from({ length: states }).map((_, i) => (
+                <Sk key={i} className="h-5 w-20 rounded-full" />
+              ))}
+            </div>
           </div>
+        ) : (
+          corner
         )}
       </header>
       {children}
@@ -88,29 +104,45 @@ export function LoadingKpis({ labels }: { labels: string[] }) {
   )
 }
 
-/** The tab strip with its real tab names. */
-export function LoadingTabs({ tabs, active = 0 }: { tabs: string[]; active?: number }) {
-  return (
-    <div className="flex gap-0.5 overflow-hidden border-b border-border-default">
+/** The tab strip with its real tab names. `period`: the open tab has a date range, which stands at the end of the tab
+ * line, on phones on the line under it (TabStrip, TabActionsPortal); 'short' for a few day counts or the menu alone.
+ * `tools`: what stands before the range. */
+export function LoadingTabs({ tabs, active = 0, period, tools }: { tabs: string[]; active?: number; period?: boolean | 'short'; tools?: ReactNode }) {
+  const strip = (
+    <div
+      className={`flex gap-0.5 overflow-hidden ${
+        period ? 'min-w-0 max-w-full flex-1 md:flex-[1_0_auto] max-md:basis-full max-md:border-b max-md:border-border-default' : 'border-b border-border-default'
+      }`}
+    >
       {tabs.map((t, i) => (
         <span
           key={t}
-          className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm max-md:py-3 ${i === active ? 'border-accent-500 font-medium text-foreground' : 'border-transparent text-foreground-muted'}`}
+          className={`-mb-px inline-flex shrink-0 items-center whitespace-nowrap border-b-2 px-3 py-2 text-sm max-md:h-control max-md:py-0 ${i === active ? 'border-accent-500 font-medium text-foreground' : 'border-transparent text-foreground-muted'}`}
         >
           {t}
         </span>
       ))}
     </div>
   )
+  if (!period) return strip
+  return (
+    <div className="flex flex-wrap-reverse items-end justify-end gap-x-3 border-b border-border-default max-md:flex-wrap max-md:border-b-0">
+      {strip}
+      <div className="ms-auto flex flex-wrap items-center justify-end gap-1.5 pb-1.5 max-md:basis-full max-md:justify-start max-md:pb-0 max-md:pt-4">
+        {tools}
+        <Sk className={`h-control w-32 rounded-lg ${period === 'short' ? 'md:w-44' : 'xl:w-[36rem]'}`} />
+      </div>
+    </div>
+  )
 }
 
-/** Search and filter controls above a list. */
+/** Search and filter controls above a list; on phones the field, then the filter button and "…". */
 export function LoadingToolbar({ filters = 1 }: { filters?: number }) {
   return (
-    <div className="flex flex-wrap gap-2">
-      <Sk className="h-control min-w-[12rem] flex-1 rounded-lg max-md:min-w-[8rem]" />
+    <div className="flex flex-wrap gap-2 max-md:flex-nowrap max-md:gap-1.5">
+      <Sk className="h-control min-w-[12rem] flex-1 rounded-lg max-md:min-w-0" />
       {Array.from({ length: filters }).map((_, i) => (
-        <Sk key={i} className="h-control w-36 rounded-lg max-md:w-8" />
+        <Sk key={i} className={`h-control w-36 shrink-0 rounded-lg max-md:w-control ${i >= 2 ? 'max-md:hidden' : ''}`} />
       ))}
     </div>
   )
@@ -140,9 +172,9 @@ export function LoadingTable({
     <div className={bare ? 'overflow-hidden' : `overflow-hidden ${card}`}>
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-border-default bg-surface-secondary/50 text-left text-xs text-foreground-muted">
+          <tr className="border-b border-border-default bg-surface-secondary/50 text-start text-xs text-foreground-muted">
             {columns.map((c, j) => (
-              <th key={c || j} className={`px-3 py-2.5 font-medium ${numeric?.includes(c) ? 'text-right' : ''} ${j > 1 ? 'hidden sm:table-cell' : ''}`}>
+              <th key={c || j} className={`px-3 py-2.5 font-medium ${numeric?.includes(c) ? 'text-end' : ''} ${j > 1 ? 'hidden sm:table-cell' : ''}`}>
                 {c}
               </th>
             ))}
@@ -153,7 +185,7 @@ export function LoadingTable({
             <tr key={i} className="border-b border-border-default/60 last:border-0">
               {columns.map((c, j) => (
                 <td key={c || j} className={`px-3 py-3.5 ${j > 1 ? 'hidden sm:table-cell' : ''}`}>
-                  <Sk className={`h-3.5 ${j === 0 ? widths[i % widths.length] : 'w-16'} ${numeric?.includes(c) ? 'ml-auto' : ''}`} />
+                  <Sk className={`h-3.5 ${j === 0 ? widths[i % widths.length] : 'w-16'} ${numeric?.includes(c) ? 'ms-auto' : ''}`} />
                 </td>
               ))}
             </tr>
@@ -235,7 +267,7 @@ export function LoadingForm({
 }) {
   const grid = { 1: 'grid-cols-1', 2: 'grid-cols-1 md:grid-cols-2', 3: 'grid-cols-1 md:grid-cols-3' }
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {sections.map(s => (
         <section key={s.title} className={`p-4 sm:p-5 ${card}`}>
           <div className="mb-4">

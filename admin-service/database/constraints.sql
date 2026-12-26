@@ -1340,6 +1340,9 @@ ALTER TABLE ONLY public.variant_change_requests
 ALTER TABLE ONLY public.order_tracking_updates ADD CONSTRAINT order_tracking_updates_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.order_tracking_updates ADD CONSTRAINT order_tracking_updates_status_check CHECK (status IN ('created','picked_up','in_transit','out_for_delivery','delivery_attempted','delivered','rto_initiated','rto_in_transit','rto_out_for_return','rto_delivered'));
 ALTER TABLE ONLY public.order_tracking_updates ADD CONSTRAINT order_tracking_updates_source_check CHECK (source IN ('merchant','aggregator'));
+-- order_trackers (automatic tracking of own-carrier shipments)
+ALTER TABLE ONLY public.order_trackers ADD CONSTRAINT order_trackers_pkey PRIMARY KEY (order_id);
+ALTER TABLE ONLY public.order_trackers ADD CONSTRAINT order_trackers_state_check CHECK (state IN ('pending','on','not_connected','refused','failed'));
 
 
 
@@ -1448,6 +1451,38 @@ ALTER TABLE ONLY public.shelf_stock
 
 ALTER TABLE ONLY public.shipping_zones
     ADD CONSTRAINT shipping_zones_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: shipping_zones shipping_zones_transit_days_check; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.shipping_zones
+    ADD CONSTRAINT shipping_zones_transit_days_check CHECK ((transit_days_min IS NULL OR transit_days_min >= 0) AND (transit_days_max IS NULL OR transit_days_max >= COALESCE(transit_days_min, 0)));
+
+
+--
+-- Name: shipping_zones shipping_zones_weight_bands_check; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.shipping_zones
+    ADD CONSTRAINT shipping_zones_weight_bands_check CHECK (jsonb_typeof(weight_bands) = 'array');
+
+
+--
+-- Name: tax_rates tax_rates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tax_rates
+    ADD CONSTRAINT tax_rates_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: tax_rates tax_rates_check; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tax_rates
+    ADD CONSTRAINT tax_rates_check CHECK (tax_class IN ('standard', 'reduced') AND rate >= 0 AND rate < 100 AND country = upper(country));
 
 
 
@@ -1597,6 +1632,14 @@ ALTER TABLE public.product_suppliers
 
 ALTER TABLE public.product_suppliers
     ADD CONSTRAINT product_suppliers_one_leaf CHECK (NOT (variant_id IS NOT NULL AND sub_variant_id IS NOT NULL));
+
+
+--
+-- Name: product_suppliers product_suppliers_source_check; Type: CHECK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE public.product_suppliers
+    ADD CONSTRAINT product_suppliers_source_check CHECK (((source IS NULL) OR ((source)::text = ANY (ARRAY['manual'::text, 'price_list'::text]))));
 
 
 --
@@ -1817,10 +1860,10 @@ ALTER TABLE ONLY public.site_control_drafts
     ADD CONSTRAINT site_control_drafts_pkey PRIMARY KEY (admin_id, scope);
 
 ALTER TABLE ONLY public.channel_sync_log ADD CONSTRAINT channel_sync_log_pkey PRIMARY KEY (id);
-ALTER TABLE ONLY public.channel_sync_log ADD CONSTRAINT channel_sync_log_channel_check CHECK (((channel)::text = ANY ((ARRAY['gmc'::character varying, 'amazon'::character varying, 'amazon_ads'::character varying, 'meta_ads'::character varying, 'social'::character varying, 'razorpay'::character varying, 'myntra'::character varying, 'ajio'::character varying, 'flipkart'::character varying, 'myntra_ads'::character varying, 'ajio_ads'::character varying, 'flipkart_ads'::character varying])::text[])));
+ALTER TABLE ONLY public.channel_sync_log ADD CONSTRAINT channel_sync_log_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.channel_sync_log ADD CONSTRAINT channel_sync_log_status_check CHECK (((status)::text = ANY ((ARRAY['running'::character varying, 'success'::character varying, 'partial'::character varying, 'error'::character varying])::text[])));
 ALTER TABLE ONLY public.channel_alerts ADD CONSTRAINT channel_alerts_pkey PRIMARY KEY (id);
-ALTER TABLE ONLY public.channel_alerts ADD CONSTRAINT channel_alerts_channel_check CHECK (((channel)::text = ANY ((ARRAY['gmc'::character varying, 'amazon'::character varying, 'amazon_ads'::character varying, 'meta_ads'::character varying, 'social'::character varying, 'razorpay'::character varying, 'myntra'::character varying, 'ajio'::character varying, 'flipkart'::character varying, 'myntra_ads'::character varying, 'ajio_ads'::character varying, 'flipkart_ads'::character varying])::text[])));
+ALTER TABLE ONLY public.channel_alerts ADD CONSTRAINT channel_alerts_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.channel_alerts ADD CONSTRAINT channel_alerts_status_check CHECK (((status)::text = ANY ((ARRAY['open'::character varying, 'dismissed'::character varying, 'resolved'::character varying])::text[])));
 ALTER TABLE ONLY public.channel_alerts ADD CONSTRAINT channel_alerts_severity_check CHECK (((severity)::text = ANY ((ARRAY['info'::character varying, 'warning'::character varying, 'critical'::character varying])::text[])));
 ALTER TABLE ONLY public.channel_change_log ADD CONSTRAINT channel_change_log_pkey PRIMARY KEY (id);
@@ -1925,51 +1968,51 @@ ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_pke
 ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_channel_order_key UNIQUE (channel, external_order_id);
 ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_shipping_provider_check CHECK (shipping_provider IN ('delhivery','shiprocket','manual'));
 ALTER TABLE ONLY public.delhivery_pickup_requests ADD CONSTRAINT delhivery_pickup_requests_provider_check CHECK (provider IN ('delhivery','shiprocket'));
-ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_channel_check CHECK (channel IN ('amazon','myntra','ajio','flipkart'));
+ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_status_check CHECK (status IN ('created','accepted','packed','ready_to_dispatch','shipped','delivered','cancelled','rejected','returned'));
 ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_stock_state_check CHECK (stock_state IN ('none','deducted','restored','short','unmatched'));
 ALTER TABLE ONLY public.marketplace_orders ADD CONSTRAINT marketplace_orders_logistics_check CHECK (logistics IN ('marketplace','self','fba'));
 ALTER TABLE ONLY public.marketplace_order_items ADD CONSTRAINT marketplace_order_items_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.marketplace_order_items ADD CONSTRAINT marketplace_order_items_unit_key UNIQUE (marketplace_order_id, external_line_id, unit_index);
-ALTER TABLE ONLY public.marketplace_order_items ADD CONSTRAINT marketplace_order_items_channel_check CHECK (channel IN ('amazon','myntra','ajio','flipkart'));
+ALTER TABLE ONLY public.marketplace_order_items ADD CONSTRAINT marketplace_order_items_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.marketplace_order_items ADD CONSTRAINT marketplace_order_items_matched_by_check CHECK (matched_by IS NULL OR matched_by IN ('listing','sub_variant','variant','product'));
 ALTER TABLE ONLY public.marketplace_shipments ADD CONSTRAINT marketplace_shipments_pkey PRIMARY KEY (id);
-ALTER TABLE ONLY public.marketplace_shipments ADD CONSTRAINT marketplace_shipments_channel_check CHECK (channel IN ('amazon','myntra','ajio','flipkart'));
+ALTER TABLE ONLY public.marketplace_shipments ADD CONSTRAINT marketplace_shipments_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.marketplace_returns ADD CONSTRAINT marketplace_returns_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.marketplace_returns ADD CONSTRAINT marketplace_returns_channel_return_key UNIQUE (channel, external_return_id);
-ALTER TABLE ONLY public.marketplace_returns ADD CONSTRAINT marketplace_returns_channel_check CHECK (channel IN ('amazon','myntra','ajio','flipkart'));
+ALTER TABLE ONLY public.marketplace_returns ADD CONSTRAINT marketplace_returns_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.marketplace_returns ADD CONSTRAINT marketplace_returns_type_check CHECK (return_type IN ('customer','rto'));
 ALTER TABLE ONLY public.marketplace_returns ADD CONSTRAINT marketplace_returns_status_check CHECK (status IN ('initiated','in_transit','received','qc_passed','qc_failed','closed','cancelled'));
 ALTER TABLE ONLY public.marketplace_listings ADD CONSTRAINT marketplace_listings_pkey PRIMARY KEY (id);
-ALTER TABLE ONLY public.marketplace_listings ADD CONSTRAINT marketplace_listings_channel_check CHECK (channel IN ('amazon','myntra','ajio','flipkart'));
+ALTER TABLE ONLY public.marketplace_listings ADD CONSTRAINT marketplace_listings_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.marketplace_listings ADD CONSTRAINT marketplace_listings_status_check CHECK (status IN ('unmapped','mapped','submitted','live','rejected','inactive'));
 ALTER TABLE ONLY public.marketplace_listing_tasks ADD CONSTRAINT marketplace_listing_tasks_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.marketplace_listing_tasks ADD CONSTRAINT marketplace_listing_tasks_channel_task_key UNIQUE (channel, task_id);
-ALTER TABLE ONLY public.marketplace_listing_tasks ADD CONSTRAINT marketplace_listing_tasks_channel_check CHECK (channel IN ('amazon','myntra','ajio','flipkart'));
+ALTER TABLE ONLY public.marketplace_listing_tasks ADD CONSTRAINT marketplace_listing_tasks_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.marketplace_listing_tasks ADD CONSTRAINT marketplace_listing_tasks_kind_check CHECK (kind IN ('submit','update','delete'));
 ALTER TABLE ONLY public.marketplace_listing_tasks ADD CONSTRAINT marketplace_listing_tasks_status_check CHECK (status IN ('pending','processing','done','partial','failed'));
 ALTER TABLE ONLY public.marketplace_inventory_state ADD CONSTRAINT marketplace_inventory_state_pkey PRIMARY KEY (channel, marketplace_sku, warehouse_id);
-ALTER TABLE ONLY public.marketplace_inventory_state ADD CONSTRAINT marketplace_inventory_state_channel_check CHECK (channel IN ('amazon','myntra','ajio','flipkart'));
+ALTER TABLE ONLY public.marketplace_inventory_state ADD CONSTRAINT marketplace_inventory_state_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.marketplace_webhook_events ADD CONSTRAINT marketplace_webhook_events_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.marketplace_webhook_events ADD CONSTRAINT marketplace_webhook_events_channel_key_key UNIQUE (channel, event_key);
-ALTER TABLE ONLY public.marketplace_webhook_events ADD CONSTRAINT marketplace_webhook_events_channel_check CHECK (channel IN ('amazon','myntra','ajio','flipkart'));
+ALTER TABLE ONLY public.marketplace_webhook_events ADD CONSTRAINT marketplace_webhook_events_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.marketplace_webhook_events ADD CONSTRAINT marketplace_webhook_events_source_check CHECK (source IN ('push','mock','poll','manual'));
 ALTER TABLE ONLY public.marketplace_webhook_events ADD CONSTRAINT marketplace_webhook_events_status_check CHECK (status IN ('pending','done','ignored','failed'));
 ALTER TABLE ONLY public.marketplace_settlements ADD CONSTRAINT marketplace_settlements_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.marketplace_settlements ADD CONSTRAINT marketplace_settlements_channel_ref_key UNIQUE (channel, settlement_ref);
-ALTER TABLE ONLY public.marketplace_settlements ADD CONSTRAINT marketplace_settlements_channel_check CHECK (channel IN ('amazon','myntra','ajio','flipkart'));
+ALTER TABLE ONLY public.marketplace_settlements ADD CONSTRAINT marketplace_settlements_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.marketplace_settlements ADD CONSTRAINT marketplace_settlements_source_check CHECK (source IN ('upload','api'));
 ALTER TABLE ONLY public.marketplace_settlement_lines ADD CONSTRAINT marketplace_settlement_lines_pkey PRIMARY KEY (id);
-ALTER TABLE ONLY public.marketplace_settlement_lines ADD CONSTRAINT marketplace_settlement_lines_channel_check CHECK (channel IN ('amazon','myntra','ajio','flipkart'));
+ALTER TABLE ONLY public.marketplace_settlement_lines ADD CONSTRAINT marketplace_settlement_lines_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.marketplace_settlement_lines ADD CONSTRAINT marketplace_settlement_lines_type_check CHECK (line_type IN ('sale','refund','fee','commission','tax','adjustment','other'));
 
 -- Marketplace ads (database/marketplace-ads.sql).
 ALTER TABLE ONLY public.marketplace_ad_daily ADD CONSTRAINT marketplace_ad_daily_pkey PRIMARY KEY (channel, date, campaign_key, ad_group);
-ALTER TABLE ONLY public.marketplace_ad_daily ADD CONSTRAINT marketplace_ad_daily_channel_check CHECK (channel IN ('myntra','ajio','flipkart'));
+ALTER TABLE ONLY public.marketplace_ad_daily ADD CONSTRAINT marketplace_ad_daily_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.marketplace_ad_products ADD CONSTRAINT marketplace_ad_products_pkey PRIMARY KEY (channel, date, campaign_key, product_key);
-ALTER TABLE ONLY public.marketplace_ad_products ADD CONSTRAINT marketplace_ad_products_channel_check CHECK (channel IN ('myntra','ajio','flipkart'));
+ALTER TABLE ONLY public.marketplace_ad_products ADD CONSTRAINT marketplace_ad_products_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.marketplace_ad_imports ADD CONSTRAINT marketplace_ad_imports_pkey PRIMARY KEY (id);
-ALTER TABLE ONLY public.marketplace_ad_imports ADD CONSTRAINT marketplace_ad_imports_channel_check CHECK (channel IN ('myntra','ajio','flipkart'));
+ALTER TABLE ONLY public.marketplace_ad_imports ADD CONSTRAINT marketplace_ad_imports_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.marketplace_ad_imports ADD CONSTRAINT marketplace_ad_imports_kind_check CHECK (kind IN ('campaign','product'));
 
 ALTER TABLE ONLY public.setup_guide_progress ADD CONSTRAINT setup_guide_progress_pkey PRIMARY KEY (step_id);
@@ -2036,7 +2079,7 @@ ALTER TABLE ONLY public.site_templates
 ALTER TABLE ONLY public.site_templates
     ADD CONSTRAINT site_templates_kind_check CHECK (((kind)::text = ANY (ARRAY['page'::text, 'site'::text, 'block'::text])));
 ALTER TABLE ONLY public.channel_brand_approvals ADD CONSTRAINT channel_brand_approvals_pkey PRIMARY KEY (channel, brand_id);
-ALTER TABLE ONLY public.channel_brand_approvals ADD CONSTRAINT channel_brand_approvals_channel_check CHECK (((channel)::text = ANY ((ARRAY['gmc'::character varying, 'amazon'::character varying, 'meta_ads'::character varying, 'myntra'::character varying, 'ajio'::character varying, 'flipkart'::character varying])::text[])));
+ALTER TABLE ONLY public.channel_brand_approvals ADD CONSTRAINT channel_brand_approvals_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.channel_brand_approvals ADD CONSTRAINT channel_brand_approvals_status_check CHECK (((status)::text = ANY ((ARRAY['approved'::character varying, 'pending'::character varying, 'not_approved'::character varying])::text[])));
 ALTER TABLE ONLY public.channel_brand_approvals ADD CONSTRAINT channel_brand_approvals_source_check CHECK (((source)::text = ANY ((ARRAY['manual'::character varying, 'amazon_restrictions'::character varying])::text[])));
 
@@ -2073,6 +2116,7 @@ ALTER TABLE ONLY public.product_warehouses ADD CONSTRAINT product_warehouses_pke
 ALTER TABLE ONLY public.product_warehouses ADD CONSTRAINT product_warehouses_stock_check CHECK (stock_quantity IS NULL OR stock_quantity >= 0);
 ALTER TABLE public.orders ADD CONSTRAINT orders_warehouse_assigned_by_check CHECK (warehouse_assigned_by IS NULL OR warehouse_assigned_by IN ('auto','manual'));
 ALTER TABLE public.orders ADD CONSTRAINT orders_delivery_speed_check CHECK (delivery_speed IN ('standard','same_day','next_day'));
+ALTER TABLE public.orders ADD CONSTRAINT orders_export_type_check CHECK (export_type IS NULL OR export_type IN ('lut','igst'));
 
 -- Packing station (tables/packing.sql).
 ALTER TABLE ONLY public.packaging_boxes ADD CONSTRAINT packaging_boxes_pkey PRIMARY KEY (id);
@@ -2101,8 +2145,16 @@ ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_pkey PRIM
 ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_tax_mode_check CHECK (tax_mode IN ('items', 'own'));
 ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_gst_rate_check CHECK (gst_rate >= 0 AND gst_rate <= 40);
 ALTER TABLE ONLY public.document_addons ADD CONSTRAINT document_addons_price_check CHECK (price >= 0);
+ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_source_external_key UNIQUE (source, external_id);
+ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_source_check CHECK (((source)::text ~ '^[a-z][a-z0-9_]{1,15}$'::text));
+ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_via_check CHECK (((via)::text = ANY ((ARRAY['push'::character varying, 'pull'::character varying])::text[])));
+ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_kind_check CHECK (((kind)::text = ANY ((ARRAY['message'::character varying, 'buy_lead'::character varying, 'call'::character varying, 'catalogue'::character varying, 'whatsapp'::character varying])::text[])));
+ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_status_check CHECK (((status)::text = ANY ((ARRAY['new'::character varying, 'in_work'::character varying, 'quoted'::character varying, 'won'::character varying, 'lost'::character varying, 'spam'::character varying])::text[])));
+ALTER TABLE ONLY public.channel_enquiry_sources ADD CONSTRAINT channel_enquiry_sources_pkey PRIMARY KEY (source);
+ALTER TABLE ONLY public.channel_enquiries_deleted ADD CONSTRAINT channel_enquiries_deleted_pkey PRIMARY KEY (source, external_id);
 ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_pkey PRIMARY KEY (id);
-ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_channel_check CHECK (((channel)::text = ANY ((ARRAY['amazon'::character varying, 'flipkart'::character varying, 'myntra'::character varying, 'ajio'::character varying])::text[])));
+ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_scope_check CHECK ((((scope)::text = 'channel'::text AND category_id IS NULL AND product_id IS NULL) OR ((scope)::text = 'category'::text AND category_id IS NOT NULL AND product_id IS NULL) OR ((scope)::text = 'product'::text AND product_id IS NOT NULL AND category_id IS NULL)));
 ALTER TABLE ONLY public.channel_conversion_rules ADD CONSTRAINT channel_conversion_rules_mode_check CHECK (((mode IS NULL) OR ((mode)::text = ANY ((ARRAY['family'::character varying, 'split'::character varying, 'standalone'::character varying, 'exclude'::character varying])::text[]))));
 ALTER TABLE ONLY public.products ADD CONSTRAINT products_variant_axis_check CHECK (((variant_axis IS NULL) OR ((variant_axis)::text ~ '^[a-z_]{2,24}$'::text)));
@@ -2119,8 +2171,11 @@ ALTER TABLE ONLY public.product_variants ADD CONSTRAINT product_variants_extra_d
 ALTER TABLE ONLY public.product_variants ADD CONSTRAINT product_variants_extra_delivery_charge_check CHECK (extra_delivery_charge IS NULL OR extra_delivery_charge >= 0);
 ALTER TABLE ONLY public.product_sub_variants ADD CONSTRAINT product_sub_variants_extra_delivery_days_check CHECK (extra_delivery_days IS NULL OR (extra_delivery_days >= 0 AND extra_delivery_days <= 365));
 ALTER TABLE ONLY public.product_sub_variants ADD CONSTRAINT product_sub_variants_extra_delivery_charge_check CHECK (extra_delivery_charge IS NULL OR extra_delivery_charge >= 0);
+ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_channel_check CHECK (((channel)::text ~ '^[a-z][a-z0-9_]{1,15}$'::text));
+ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_level_check CHECK (((sub_variant_id IS NULL) OR (variant_id IS NOT NULL)));
 ALTER TABLE ONLY public.channel_field_maps ADD CONSTRAINT channel_field_maps_pkey PRIMARY KEY (id);
-ALTER TABLE ONLY public.channel_field_maps ADD CONSTRAINT channel_field_maps_channel_check CHECK (((channel)::text = ANY ((ARRAY['amazon'::character varying, 'flipkart'::character varying, 'myntra'::character varying, 'ajio'::character varying])::text[])));
+ALTER TABLE ONLY public.channel_field_maps ADD CONSTRAINT channel_field_maps_channel_format CHECK (((channel)::text ~ '^[a-z][a-z_]{1,31}$'::text));
 ALTER TABLE ONLY public.gtin_candidates ADD CONSTRAINT gtin_candidates_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.gtin_candidates ADD CONSTRAINT gtin_candidates_unit_level_check CHECK (((unit_level)::text = ANY ((ARRAY['product'::character varying, 'variant'::character varying, 'sub_variant'::character varying])::text[])));
 ALTER TABLE ONLY public.gtin_candidates ADD CONSTRAINT gtin_candidates_reason_check CHECK (((reason)::text = ANY ((ARRAY['name_match'::character varying, 'sku_part'::character varying, 'conflict'::character varying, 'duplicate'::character varying, 'prefix'::character varying])::text[])));
@@ -2211,3 +2266,12 @@ ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_amount_check CH
 ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_confidence_check CHECK (confidence BETWEEN 0 AND 100);
 ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_source_check CHECK (source IN ('auto','manual'));
 ALTER TABLE ONLY public.bank_matches ADD CONSTRAINT bank_matches_record_type_check CHECK (record_type IN ('razorpay_settlement','route_payout','marketplace_settlement','amazon_settlement','order','bank_transfer_proof','upi_payment','cash_sale','expense_payment','refund','wallet_topup','platform_charge'));
+
+-- eBay
+ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_sku_site_key UNIQUE (our_sku, site);
+ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_ebay_sku_key UNIQUE (ebay_sku);
+ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_ebay_sku_check CHECK (ebay_sku ~ '^[A-Za-z0-9]{1,50}$');
+ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_status_check CHECK (status IN ('draft','listed','ended','refused'));
+ALTER TABLE ONLY public.ebay_category_choices ADD CONSTRAINT ebay_category_choices_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.ebay_order_contacts ADD CONSTRAINT ebay_order_contacts_pkey PRIMARY KEY (order_id);

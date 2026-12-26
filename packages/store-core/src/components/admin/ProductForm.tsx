@@ -1,14 +1,20 @@
 'use client'
 
 import React, { startTransition, useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { Badge, Dialog, DraftLockBanner, FormFooter, LockedFieldset, Tabs, stickyAboveFooter } from '@/components/admin/kit'
+import { Badge, Banner, Dialog, DraftLockBanner, FormFooter, LockedFieldset, Tabs, stickyAboveFooter } from '@/components/admin/kit'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import { ChevronUp, Pencil, ScanBarcode, Star, Trash2 } from 'lucide-react'
 import { CameraScanDialog } from '@/components/admin/scan/CameraScanner'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signLabel } from '@/components/admin/kit/format'
+import { signedAmount } from '@/components/visitor/prices'
 import { parseLabelUrl } from '@/lib/admin/scan-code'
 import IconButton from '@/components/ui/IconButton'
 import ImageUpload from './ImageUpload'
@@ -23,7 +29,11 @@ import { useTranslationsTab } from './translations/RecordTabs'
 import GoogleDocsActions from './google-docs/GoogleDocsActions'
 import AiMediaButton from './ai/AiMediaButton'
 import { AI_SIZE_PRESETS } from '@/lib/ai/media-features'
-import UnitsManager, { UnitLoadedInfo } from './UnitsManager'
+import UnitsManager from './UnitsManager'
+import VariantUnitsLine from './product-form/VariantUnitsLine'
+import { sellingUnitPrice, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
+import type { LineUnits, ProductUnitRow } from '@/lib/catalog/option-units'
+import { useUnitWords } from '@/hooks/useUnitWords'
 import {
   deriveSellableItems,
   monthlyEquivalentLabel,
@@ -47,7 +57,7 @@ import { applyDiscount } from '@/lib/catalog/pricing'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useToast } from '@/contexts/ToastContext'
-import { gstMsg, msgText, paiseString, priceMsgs, productScope, publishShippingMsg, samePrices } from '@/lib/catalog/product-validation'
+import { ALLOWED_GST_RATES, gstMsg, msgText, paiseString, priceMsgs, productScope, publishShippingMsg, samePrices, type ProductMsg } from '@/lib/catalog/product-validation'
 import { useEditSession } from '@/hooks/useEditSession'
 import type { AutosaveStatus } from '@/hooks/useAutosaveDraft'
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
@@ -63,9 +73,11 @@ import PriceHistoryPanel from './product-form/PriceHistoryPanel'
 import RibbonPanel from './product-form/RibbonPanel'
 import { isAxisKind } from '@/lib/channel-standard/axes'
 import type { FormPlace } from '@/lib/channel-standard/types'
+import { storePriceMsg } from '@/lib/catalog/store-price-msg'
 import { DEFAULT_MEDIA_LIMITS, scopeKey, type MediaLimits, type MediaScope, type StagedMedia } from '@/lib/catalog/product-media-shared'
 import type { MergeConflict } from '@/lib/admin/draft-merge'
 import { hsnMatchesPrefixes, resolveCategoryDefaults } from '@/lib/catalog/category-fields'
+import Ltr from '@/components/ui/Ltr'
 
 interface Category {
   id: string
@@ -118,15 +130,15 @@ interface VariantRow {
 }
 
 // Convert a raw product_suppliers row (from getProduct / DB) into a form SupplierRow.
-function toSupplierRow(s: any): SupplierRow {
+function toSupplierRow(s: any, storeCurrency: string): SupplierRow {
   return {
     supplier_id: s.supplier_id || '',
-    unit_cost: paiseString(s.unit_cost),
+    unit_cost: paiseString(s.unit_cost, storeCurrency),
     is_preferred: !!s.is_preferred,
     moq: s.moq != null ? String(s.moq) : '',
     lead_time_days: s.lead_time_days != null ? String(s.lead_time_days) : '',
     notes: s.notes || '',
-    currency: s.currency || 'INR',
+    currency: s.currency || storeCurrency,
   }
 }
 
@@ -227,6 +239,8 @@ interface ProductFormProps {
   // Site Controls master switches (effective = master && the product's own flag).
   subscriptionsEnabled?: boolean // default true
   digitalProductsEnabled?: boolean // default true
+  /** False while the store takes no online payment: shoppers can't order a digital product then. */
+  onlinePaymentReady?: boolean
   /** Draft lock state from the server (initialDraftLock), so a non-holder renders read-only. */
   initialLock?: DraftLockState | null
   /** FAQs to edit: the draft's staged list, else the live rows. */
@@ -353,7 +367,8 @@ function generateSku(name: string, brandName: string): string {
     .filter(t => t.length >= 2 && !SKU_STOP.has(t) && !BRAND_STOP.has(t))
     .slice(0, 3)
 
-  const parts = [getBrandPrefix(brandName), ...(typeTokens.length ? [typeTokens.join('-')] : []), ...sizes]
+  // Without a brand there is no prefix, so the SKU does not begin with a dash.
+  const parts = [getBrandPrefix(brandName), ...(typeTokens.length ? [typeTokens.join('-')] : []), ...sizes].filter(Boolean)
   if (parts.length <= 1) return parts[0] || ''
   return parts.join('-').replace(/--+/g, '-').replace(/-+$/, '').toUpperCase()
 }
@@ -417,6 +432,12 @@ function inclToEx(inclVal: string, rate: number): string {
   return String(Math.round((n / (1 + rate / 100)) * 100) / 100)
 }
 
+/** A row's prices at a new GST rate: those before GST stay as typed, those with GST follow. */
+function atGstRate<T extends { mrp?: any; price?: any; mrp_ex_gst?: any; price_ex_gst?: any }>(row: T, rate: number): T {
+  const incl = (ex: unknown, now: unknown) => exToIncl(ex == null ? '' : String(ex), rate) || now
+  return { ...row, mrp: incl(row.mrp_ex_gst, row.mrp), price: incl(row.price_ex_gst, row.price) }
+}
+
 type DetailsTab = 'overview' | 'specs' | 'commercial' | 'compliance' | 'shipping' | 'digital' | 'faqs' | 'internal'
 
 const DETAILS_TABS: DetailsTab[] = [
@@ -459,7 +480,8 @@ function UnlockBtn({ onClick, title = 'Unlock to edit this side' }: { onClick: (
       type="button"
       onClick={onClick}
       title={title}
-      className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 text-foreground-muted hover:text-accent-600 transition-colors"
+      aria-label={title}
+      className="absolute end-1 top-1/2 -translate-y-1/2 p-0.5 text-foreground-muted hover:text-accent-600 transition-colors"
       tabIndex={-1}
     >
       <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -490,6 +512,7 @@ export default function ProductForm({
   hasReturns = true,
   subscriptionsEnabled = true,
   digitalProductsEnabled = true,
+  onlinePaymentReady = true,
   initialLock,
   initialFaqs = [],
   initialMedia = null,
@@ -499,7 +522,12 @@ export default function ProductForm({
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const locale = useLocale()
-  const fmt = createFormatters(locale)
+  const fmt = useStoreFormatters()
+  const unitWords = useUnitWords()
+  // Outside India a product has one price and one list price: no GST rate, HSN or ex-GST fields (price_as_entered()).
+  const isIndia = useStoreIsIndia()
+  const storeCurrency = useStoreConfig().region?.currency || DEFAULT_CURRENCY
+  const tk = useTranslations('admin.kit')
   const packageTypeLabel = useCallback(
     (v: string) =>
       // i18n-keys: admin.commerce.productForm.packageTypes.*
@@ -588,8 +616,9 @@ export default function ProductForm({
   const [hasVariants, setHasVariants] = useState(product?.has_variants ?? false)
   const [variantPopupId, setVariantPopupId] = useState<string | null>(null)
   const pendingPopupVariantIdRef = useRef<string | null>(null)
-  // Base unit per variant, reported by each variant's inline units manager.
-  const [variantUnitInfo, setVariantUnitInfo] = useState<Record<string, UnitLoadedInfo>>({})
+  // What each variant and sub-variant sells in, reported by its units part.
+  const [lineUnits, setLineUnits] = useState<Record<string, LineUnits>>({})
+  const [unitsOpenId, setUnitsOpenId] = useState<string | null>(null)
   const [variantImagesMap, setVariantImagesMap] = useState<Record<string, any[]>>(() => {
     const init: Record<string, any[]> = {}
     if (product?.product_variants) {
@@ -626,7 +655,7 @@ export default function ProductForm({
                     s.sub_variant_name === sv.sub_variant_name &&
                     (!s.variant_sku || s.variant_sku === v.sku))
               )
-              .map(toSupplierRow),
+              .map((s: any) => toSupplierRow(s, storeCurrency)),
           }))
         }
       }
@@ -643,19 +672,27 @@ export default function ProductForm({
   const [weightGrams, setWeightGrams] = useState<string>(
     product?.weight_grams != null ? String(product.weight_grams) : ''
   )
-  const [gstRate, setGstRate] = useState<number>(
-    product?.gst_percentage != null ? parseFloat(product.gst_percentage) : 18
-  )
+  // Outside India the rate stays 0 whatever the product, a category default or an old draft says, so the form's own
+  // sums keep the price as typed.
+  const initialRate = !isIndia ? 0 : product?.gst_percentage != null ? parseFloat(product.gst_percentage) : 18
+  const [gstRate, setGstRate] = useState<number>(initialRate)
+  // Set once the rate changed here: sub-variants are saved apart, so their prices then go along with the product.
+  const newGstRateRef = useRef<number | null>(null)
+  useEffect(() => {
+    if (!isIndia) setGstRate(0)
+  }, [isIndia])
 
   const [basePrice, setBasePrice] = useState(() => {
-    if (product?.base_price != null) return paiseString(product.base_price)
+    // Outside India the ex side is the typed price; the other may still hold GST added before.
+    if (!isIndia && product?.price_ex_gst != null) return paiseString(product.price_ex_gst, storeCurrency)
+    if (product?.base_price != null) return paiseString(product.base_price, storeCurrency)
     if (product?.price_ex_gst != null) {
-      const r = product?.gst_percentage != null ? parseFloat(product.gst_percentage) : 18
+      const r = initialRate
       return String(Math.round(Number(product.price_ex_gst) * (1 + r / 100) * 100) / 100)
     }
     return ''
   })
-  const [costPrice, setCostPrice] = useState(paiseString(product?.cost_price))
+  const [costPrice, setCostPrice] = useState(paiseString(product?.cost_price, storeCurrency))
   const [suppliers, setSuppliers] = useState<{ id: string; name: string }[]>([])
   const [productSuppliers, setProductSuppliers] = useState<SupplierRow[]>(
     Array.isArray(product?.product_suppliers)
@@ -663,12 +700,12 @@ export default function ProductForm({
           .filter((s: any) => !s.variant_id && !s.sub_variant_id && !s.variant_sku && !s.sub_variant_sku)
           .map((s: any) => ({
             supplier_id: s.supplier_id || '',
-            unit_cost: paiseString(s.unit_cost),
+            unit_cost: paiseString(s.unit_cost, storeCurrency),
             is_preferred: !!s.is_preferred,
             moq: s.moq != null ? String(s.moq) : '',
             lead_time_days: s.lead_time_days != null ? String(s.lead_time_days) : '',
             notes: s.notes || '',
-            currency: s.currency || 'INR',
+            currency: s.currency || storeCurrency,
           }))
       : []
   )
@@ -786,7 +823,7 @@ export default function ProductForm({
     }
     setIsDigital(next)
   }
-  const [subscriptionPrice, setSubscriptionPrice] = useState(paiseString(product?.subscription_price))
+  const [subscriptionPrice, setSubscriptionPrice] = useState(paiseString(product?.subscription_price, storeCurrency))
   const [subscriptionPrices, setSubscriptionPrices] = useState<Record<string, string>>(() =>
     priceInputs(product?.subscription_prices)
   )
@@ -836,13 +873,13 @@ export default function ProductForm({
     if (product || !categoryId) return
     const d = categoryDefaults
     const filled: string[] = []
-    if (d.default_hsn_code && hsnRef.current && !hsnRef.current.value.trim()) {
+    if (isIndia && d.default_hsn_code && hsnRef.current && !hsnRef.current.value.trim()) {
       hsnRef.current.value = d.default_hsn_code
       setHsnValue(d.default_hsn_code)
       filled.push(`HSN ${d.default_hsn_code}`)
     }
-    if (d.default_gst_rate != null) {
-      setGstRate(Number(d.default_gst_rate))
+    if (isIndia && d.default_gst_rate != null) {
+      changeGstRate(Number(d.default_gst_rate))
       filled.push(`GST ${Number(d.default_gst_rate)}%`)
     }
     if (d.default_tax_class) setTaxClass(d.default_tax_class)
@@ -852,7 +889,7 @@ export default function ProductForm({
     }
     if (d.default_shipping_class) setShippingClass(d.default_shipping_class)
     if (d.default_package_type) setProductPackageType(d.default_package_type)
-    if (d.cod_allowed != null) setIsCodAllowed(!!d.cod_allowed)
+    if (isIndia && d.cod_allowed != null) setIsCodAllowed(!!d.cod_allowed)
     setPrefilledFrom(filled)
   }, [categoryId]) // eslint-disable-line react-hooks/exhaustive-deps
   // Age / Audience
@@ -870,12 +907,12 @@ export default function ProductForm({
     Array.isArray(product?.target_audience) ? product.target_audience.join(', ') : ''
   )
 
-  const [mrp, setMrp] = useState(paiseString(product?.mrp))
+  const [mrp, setMrp] = useState(paiseString(!isIndia && product?.mrp_ex_gst != null ? product.mrp_ex_gst : product?.mrp, storeCurrency))
   const [mrpExGst, setMrpExGst] = useState(() => {
-    if (product?.mrp_ex_gst != null) return paiseString(product.mrp_ex_gst)
+    if (product?.mrp_ex_gst != null) return paiseString(product.mrp_ex_gst, storeCurrency)
     if (product?.mrp != null) {
-      const r = product?.gst_percentage != null ? parseFloat(product.gst_percentage) : 18
-      return r > 0 ? String(Math.round((Number(product.mrp) / (1 + r / 100)) * 100) / 100) : paiseString(product.mrp)
+      const r = initialRate
+      return r > 0 ? String(Math.round((Number(product.mrp) / (1 + r / 100)) * 100) / 100) : paiseString(product.mrp, storeCurrency)
     }
     return ''
   })
@@ -883,9 +920,9 @@ export default function ProductForm({
     product?.mrp != null ? 'excl' : product?.mrp_ex_gst != null ? 'incl' : null
   )
   const [salePrice, setSalePrice] = useState(() => {
-    if (product?.price_ex_gst != null) return paiseString(product.price_ex_gst)
+    if (product?.price_ex_gst != null) return paiseString(product.price_ex_gst, storeCurrency)
     if (product?.base_price != null) {
-      const r = product?.gst_percentage != null ? parseFloat(product.gst_percentage) : 18
+      const r = initialRate
       return String(Math.round((Number(product.base_price) / (1 + r / 100)) * 100) / 100)
     }
     return ''
@@ -915,7 +952,7 @@ export default function ProductForm({
 
   const [variants, setVariants] = useState<VariantRow[]>(() => {
     if (product?.product_variants && product.product_variants.length > 0) {
-      const rate = product?.gst_percentage != null ? parseFloat(product.gst_percentage) : 18
+      const rate = initialRate
       const deriveExGst = (priceVal: any) =>
         priceVal != null ? String(Math.round((Number(priceVal) / (1 + rate / 100)) * 100) / 100) : ''
       const deriveIncl = (exVal: any) =>
@@ -943,17 +980,17 @@ export default function ProductForm({
           priceEx = String(derived)
           price = String(Math.round(derived * (1 + rate / 100) * 100) / 100)
         } else {
-          priceEx = v.price_ex_gst != null ? paiseString(v.price_ex_gst) : deriveExGst(v.price)
-          price = v.price != null ? paiseString(v.price) : deriveIncl(v.price_ex_gst)
+          priceEx = v.price_ex_gst != null ? paiseString(v.price_ex_gst, storeCurrency) : deriveExGst(v.price)
+          price = v.price != null ? paiseString(v.price, storeCurrency) : deriveIncl(v.price_ex_gst)
         }
-        const mrpInclStr = v.mrp != null ? paiseString(v.mrp) : mrpEx != null ? deriveIncl(mrpEx) : ''
+        const mrpInclStr = v.mrp != null ? paiseString(v.mrp, storeCurrency) : mrpEx != null ? deriveIncl(mrpEx) : ''
         const mrpExStr = mrpEx != null ? String(mrpEx) : ''
         return {
           id: v.id,
           sku: v.sku || '',
           variant_name: v.variant_name,
-          price,
-          mrp: mrpInclStr,
+          price: isIndia ? price : priceEx || price,
+          mrp: isIndia ? mrpInclStr : mrpExStr || mrpInclStr,
           mrp_ex_gst: mrpExStr,
           price_ex_gst: priceEx,
           discount_pct: ownDisc != null ? String(ownDisc) : '0',
@@ -982,10 +1019,10 @@ export default function ProductForm({
           variant_type: v.variant_type || '',
           use_own_images:
             v.use_own_images != null ? !!v.use_own_images : !!(v.variant_images && v.variant_images.length > 0),
-          subscription_price: paiseString(v.subscription_price),
+          subscription_price: paiseString(v.subscription_price, storeCurrency),
           subscription_prices: priceInputs(v.subscription_prices),
           extra_delivery_days: v.extra_delivery_days != null ? String(v.extra_delivery_days) : '',
-          extra_delivery_charge: paiseString(v.extra_delivery_charge),
+          extra_delivery_charge: paiseString(v.extra_delivery_charge, storeCurrency),
           product_suppliers: allSuppliers
             .filter(
               (s: any) =>
@@ -993,7 +1030,7 @@ export default function ProductForm({
                 !s.sub_variant_id &&
                 !s.sub_variant_sku
             )
-            .map(toSupplierRow),
+            .map((s: any) => toSupplierRow(s, storeCurrency)),
         }
       })
     }
@@ -1600,6 +1637,20 @@ export default function ProductForm({
   // input's own onKeyDown Enter advances to the next empty field via
   // bsFocusNextSerial. No global keystroke-capture hook is needed.
 
+  function changeGstRate(rate: number) {
+    // Outside India the price is charged as typed, whatever the tax.
+    if (!isIndia || rate === gstRate) return
+    setGstRate(rate)
+    newGstRateRef.current = rate
+    const own = atGstRate({ mrp, price: basePrice, mrp_ex_gst: mrpExGst, price_ex_gst: salePrice }, rate)
+    setMrp(own.mrp)
+    setBasePrice(own.price)
+    setVariants(vs => vs.map(v => atGstRate(v, rate)))
+    setSubVariantsMap(m => Object.fromEntries(Object.entries(m).map(([id, rows]) => [id, rows.map(sv => atGstRate(sv, rate))])))
+    setSubVariantDrafts(m => Object.fromEntries(Object.entries(m).map(([id, d]) => [id, atGstRate(d, rate)])))
+    setSubVariantEditDraft(d => d && atGstRate(d, rate))
+  }
+
   function restoreDraft() {
     const saved = localStorage.getItem(draftKey)
     if (!saved) return
@@ -1615,27 +1666,30 @@ export default function ProductForm({
           if (el && 'value' in el) el.value = v
         }
       }
+      // Outside India the ex side is the typed price; a draft saved before may hold GST on the other.
+      const entered = (incl: any, ex: any) => paiseString(!isIndia && ex != null && ex !== '' ? ex : incl, storeCurrency)
+      // The rate first: the prices of the snapshot itself win over the ones it works out.
+      if (snap.gstRate !== undefined) changeGstRate(snap.gstRate)
       if (snap.hasVariants !== undefined) setHasVariants(snap.hasVariants)
       if (snap.variants)
         setVariants(
           snap.variants.map((v: VariantRow) => ({
             ...v,
-            price: paiseString(v.price),
-            mrp: paiseString(v.mrp),
-            price_ex_gst: paiseString(v.price_ex_gst),
-            mrp_ex_gst: paiseString(v.mrp_ex_gst),
+            price: entered(v.price, v.price_ex_gst),
+            mrp: entered(v.mrp, v.mrp_ex_gst),
+            price_ex_gst: paiseString(v.price_ex_gst, storeCurrency),
+            mrp_ex_gst: paiseString(v.mrp_ex_gst, storeCurrency),
           }))
         )
       if (snap.groups) setGroups(snap.groups)
-      if (snap.basePrice !== undefined) setBasePrice(paiseString(snap.basePrice))
-      if (snap.mrp !== undefined) setMrp(paiseString(snap.mrp))
-      if (snap.mrpExGst !== undefined) setMrpExGst(paiseString(snap.mrpExGst))
-      if (snap.salePrice !== undefined) setSalePrice(paiseString(snap.salePrice))
-      if (snap.costPrice !== undefined) setCostPrice(paiseString(snap.costPrice))
+      if (snap.basePrice !== undefined) setBasePrice(entered(snap.basePrice, snap.salePrice))
+      if (snap.mrp !== undefined) setMrp(entered(snap.mrp, snap.mrpExGst))
+      if (snap.mrpExGst !== undefined) setMrpExGst(paiseString(snap.mrpExGst, storeCurrency))
+      if (snap.salePrice !== undefined) setSalePrice(paiseString(snap.salePrice, storeCurrency))
+      if (snap.costPrice !== undefined) setCostPrice(paiseString(snap.costPrice, storeCurrency))
       if (snap.discountPct !== undefined) setDiscountPct(snap.discountPct)
       if (snap.topPriceLockSide !== undefined) setTopPriceLockSide(snap.topPriceLockSide)
       if (snap.topMrpLockSide !== undefined) setTopMrpLockSide(snap.topMrpLockSide)
-      if (snap.gstRate !== undefined) setGstRate(snap.gstRate)
       if (snap.isActive !== undefined) setIsActive(snap.isActive)
       // Restore "Assign existing stock" bootstrap fields.
       if (snap.perishable !== undefined) setPerishable(snap.perishable)
@@ -1833,6 +1887,7 @@ export default function ProductForm({
             id: sv.id,
             subscription_price: sv.subscription_price ?? '',
             subscription_prices: priceInputs(sv.subscription_prices),
+            ...(newGstRateRef.current != null && { mrp: sv.mrp, price: sv.price }),
           }))
       )
   }
@@ -1845,7 +1900,7 @@ export default function ProductForm({
       moq: s.moq || null,
       lead_time_days: s.lead_time_days || null,
       notes: s.notes || null,
-      currency: s.currency || 'INR',
+      currency: s.currency || storeCurrency,
     })
     const valid = (s: SupplierRow) => s.supplier_id && s.unit_cost !== ''
     const out: any[] = []
@@ -1860,7 +1915,9 @@ export default function ProductForm({
       preferredProductSupplierId = productRows.find(s => s.is_preferred)?.supplier_id || ''
     }
     for (const v of variants) {
-      if (v._isDeleted || !v.sku) continue
+      // An option of a new product may have no SKU yet: its rows go by its name.
+      const tag = v.sku ? { variant_sku: v.sku } : product ? null : { variant_name: v.variant_name }
+      if (v._isDeleted || !tag) continue
       // Sub-variant leaves. Draft sub-variants have no SKU/stable id (they're
       // DELETE+INSERT on publish), so tag by variant_sku + sub_variant_name —
       // the only keys that survive. Requires the parent variant to have a SKU.
@@ -1868,13 +1925,10 @@ export default function ProductForm({
         const svName = sv.sub_variant_name
         if (!svName) continue
         for (const s of (sv.product_suppliers || []).filter(valid)) {
-          out.push({ ...clean(s), variant_sku: v.sku, sub_variant_name: svName })
+          out.push({ ...clean(s), ...tag, sub_variant_name: svName })
         }
       }
-      // Variant leaf — tag by variant_sku.
-      for (const s of (v.product_suppliers || []).filter(valid)) {
-        out.push({ ...clean(s), variant_sku: v.sku })
-      }
+      for (const s of (v.product_suppliers || []).filter(valid)) out.push({ ...clean(s), ...tag })
     }
     if (hasVariants) for (const s of productRows) out.push(clean(s))
     return { suppliers: out, preferredProductSupplierId }
@@ -1893,8 +1947,9 @@ export default function ProductForm({
   async function loadVariantDetail(variantId: string) {
     setVariantImageError(null)
     const isTemp = variantId.startsWith('temp-')
-    if (productId && !isTemp) {
-      if (!variantImagesMap[variantId]) {
+    // A new option has no images yet, but in a draft it keeps sub-variants of its own.
+    if (productId && (!isTemp || isDraft)) {
+      if (!isTemp && !variantImagesMap[variantId]) {
         const res = await fetch(variantImagesUrl(variantId))
         if (res.ok) {
           const data = await res.json()
@@ -1930,12 +1985,13 @@ export default function ProductForm({
                         s.sub_variant_name === sv.sub_variant_name &&
                         (!s.variant_sku || s.variant_sku === parentSku))
                   )
-                  .map(toSupplierRow)
+                  .map((s: any) => toSupplierRow(s, storeCurrency))
             const subscription_price =
               existing?.subscription_price !== undefined ? existing.subscription_price : sv.subscription_price
             const subscription_prices =
               existing?.subscription_prices !== undefined ? existing.subscription_prices : sv.subscription_prices
-            return { ...sv, subscription_price, subscription_prices, product_suppliers: rows }
+            const row = { ...sv, subscription_price, subscription_prices, product_suppliers: rows }
+            return newGstRateRef.current == null ? row : atGstRate(row, newGstRateRef.current)
           })
           return { ...m, [variantId]: merged }
         })
@@ -2197,7 +2253,7 @@ export default function ProductForm({
       setVariantImageError(t('productForm.errors.saveFirstForSubVariants'))
       return
     }
-    if (variantId.startsWith('temp-')) {
+    if (variantId.startsWith('temp-') && !isDraft) {
       setVariantImageError(t('productForm.errors.saveFirstForVariantSubVariants'))
       return
     }
@@ -2246,7 +2302,7 @@ export default function ProductForm({
 
   async function deleteSubVariant(variantId: string, subId: string) {
     if (!productId) return
-    if (variantId.startsWith('temp-')) return
+    if (variantId.startsWith('temp-') && !isDraft) return
     const name = subVariantsMap[variantId]?.find(s => s.id === subId)?.sub_variant_name
     const message = name
       ? t('productForm.confirm.deleteSubVariantNamed', { name })
@@ -2277,10 +2333,10 @@ export default function ProductForm({
     setSubVariantEditId(sv.id)
     setSubVariantEditDraft({
       name: sv.sub_variant_name || '',
-      price: paiseString(sv.price),
-      mrp: paiseString(sv.mrp),
-      price_ex_gst: paiseString(sv.price_ex_gst),
-      mrp_ex_gst: paiseString(sv.mrp_ex_gst),
+      price: paiseString(sv.price, storeCurrency),
+      mrp: paiseString(sv.mrp, storeCurrency),
+      price_ex_gst: paiseString(sv.price_ex_gst, storeCurrency),
+      mrp_ex_gst: paiseString(sv.mrp_ex_gst, storeCurrency),
       discount_pct: str(sv.discount_pct),
       stock: sv.stock_status || 'In Stock',
       sku: sv.sku || '',
@@ -2292,7 +2348,7 @@ export default function ProductForm({
       gtin: sv.gtin || '',
       mpn: sv.mpn || '',
       extra_delivery_days: str(sv.extra_delivery_days),
-      extra_delivery_charge: paiseString(sv.extra_delivery_charge),
+      extra_delivery_charge: paiseString(sv.extra_delivery_charge, storeCurrency),
     })
   }
 
@@ -2378,7 +2434,8 @@ export default function ProductForm({
   ]
     .filter(Boolean)
     .join('. ')
-  const visibleTabs: PfTab[] = ['basics', 'pricing', 'media', 'details', 'channels', 'seo']
+  // The Channels tab checks Indian marketplaces (Amazon India, Flipkart, Myntra, AJIO).
+  const visibleTabs: PfTab[] = isIndia ? ['basics', 'pricing', 'media', 'details', 'channels', 'seo'] : ['basics', 'pricing', 'media', 'details', 'seo']
   if (hasVariants) visibleTabs.push('variants')
   if (subVariantParents.length > 0) visibleTabs.push('subvariants')
   if (productId) visibleTabs.push('units')
@@ -2400,6 +2457,11 @@ export default function ProductForm({
     dirtyRef.current = true
     savedRef.current = false
     if (isDraft) setTimeout(() => void serverSaveNowRef.current(), 0)
+  }
+  const channelsTypedRef = useRef(false)
+  const channelsTyped = () => {
+    channelsTypedRef.current = true
+    channelEdited()
   }
   const channelPlaceTab = (place: FormPlace): PfTab => (place === 'brand' || place === 'category' ? 'basics' : place)
   const variantTypeLabel = activeVariants.find(v => v.variant_type)?.variant_type || product?.variant_type || ''
@@ -2433,14 +2495,14 @@ export default function ProductForm({
     label: errorCounts[id] ? (
       <>
         {tabLabel(id)}
-        <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold tabular-nums text-white">
+        <span className="ms-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold tabular-nums text-white">
           {errorCounts[id]}
         </span>
       </>
     ) : id === 'details' && showBootstrap ? (
       <>
         {tabLabel(id)}
-        <span className="ml-1 h-1.5 w-1.5 rounded-full bg-amber-500" title={t('productForm.existingStockDot')} />
+        <span className="ms-1 h-1.5 w-1.5 rounded-full bg-amber-500" title={t('productForm.existingStockDot')} />
       </>
     ) : (
       tabLabel(id)
@@ -2458,7 +2520,7 @@ export default function ProductForm({
     if (activeTab !== 'variants' && activeTab !== 'subvariants') return
     setVariantsOpened(true)
     for (const v of activeVariants) {
-      if (!v.id || v.id.startsWith('temp-') || variantDetailLoadedRef.current.has(v.id)) continue
+      if (!v.id || (v.id.startsWith('temp-') && !isDraft) || variantDetailLoadedRef.current.has(v.id)) continue
       variantDetailLoadedRef.current.add(v.id)
       void loadVariantDetail(v.id)
     }
@@ -2569,6 +2631,7 @@ export default function ProductForm({
     // Prices: always sane (non-negative, selling ≤ MRP); a price is required only to publish.
     {
       const errs: string[] = []
+      const priceMsgHere = (m: ProductMsg) => storePriceMsg(m, { isIndia, currency: storeCurrency })
       const gstErr = gstMsg(String(gstRate))
       if (gstErr) errs.push(msgText(t, gstErr))
       if (!hasVariants) {
@@ -2576,11 +2639,11 @@ export default function ProductForm({
           ...priceMsgs(
             productScope.pricing(),
             { price: basePrice, mrp, priceExGst: salePrice, mrpExGst, cost: costPrice, discountPct },
-            { requirePrice: isPublishIntent }
-          ).map(m => msgText(t, m))
+            { requirePrice: isPublishIntent, currency: storeCurrency }
+          ).flatMap(priceMsgHere).map(m => msgText(t, m))
         )
       } else {
-        errs.push(...priceMsgs(productScope.pricing(), { cost: costPrice, discountPct }).map(m => msgText(t, m)))
+        errs.push(...priceMsgs(productScope.pricing(), { cost: costPrice, discountPct }, { currency: storeCurrency }).flatMap(priceMsgHere).map(m => msgText(t, m)))
         for (const v of sellableVariants) {
           if (!v.variant_name?.trim()) {
             if (isPublishIntent) errs.push(hinted(t('productForm.errors.variantNames'), 'variants'))
@@ -2594,8 +2657,9 @@ export default function ProductForm({
                 requirePrice: isPublishIntent && !v.sub_variant_type_on,
                 // Prices as loaded are not re-judged; the server checks against the live row.
                 skipMrpCheck: samePrices(v, loadedVariantPrices.current?.get(v.id || '')),
+                currency: storeCurrency,
               }
-            ).map(m => msgText(t, m))
+            ).flatMap(priceMsgHere).map(m => msgText(t, m))
           )
         }
         if (isPublishIntent && sellableVariants.length === 0)
@@ -2767,6 +2831,12 @@ export default function ProductForm({
       formData.set('age_max', ageMax)
       formData.set('target_gender', targetGender)
       formData.set('target_audience', targetAudience)
+      // Channels: posted once something was typed there.
+      if (channelsTypedRef.current) {
+        formData.set('standard_attributes', JSON.stringify(standardAttrs))
+        formData.set('variant_axis', variantAxis)
+        formData.set('sub_variant_axis', subVariantAxis)
+      }
 
       if (hasVariants) {
         const convertedVariants = variants.map(v => {
@@ -2832,8 +2902,11 @@ export default function ProductForm({
       if (showBootstrap && productId && isPublishIntent) await assignBootstrapStock(productId)
       showToast(isPublishIntent ? t('productForm.toasts.published') : t('productForm.toasts.draftSaved'), 'success')
       const dest = result && typeof result === 'object' && 'redirectTo' in result ? result.redirectTo : undefined
-      if (dest) router.push(dest)
-      else setIsSubmitting(false)
+      if (dest) {
+        router.push(dest)
+        // The same page under another query keeps this form: its buttons come back.
+        if (new URL(dest, window.location.href).pathname === window.location.pathname) setIsSubmitting(false)
+      } else setIsSubmitting(false)
     } catch (err: any) {
       if (err?.digest?.startsWith('NEXT_REDIRECT')) {
         savedRef.current = true
@@ -2932,16 +3005,57 @@ export default function ProductForm({
   const inputCls =
     'field-normal w-full border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent'
 
+  // A variant that isn't saved yet has no units of its own.
+  const unitsOf = (id?: string | null): LineUnits | undefined =>
+    !productId || !id ? undefined : id.startsWith('temp-') ? { from: 'product', units: [] } : lineUnits[id]
+  // What a typed price is for: "piece", "metre", or the unit itself when it holds one.
+  const pricedIn = (line?: LineUnits) => (line?.units.length ? unitWords.basis(line.units[0]) : '')
+  // What an item of the subscription prices is sold in: as its units part says, else as the page was opened with.
+  const soldIn = (item: SellableItem) => {
+    if (isDigital) return undefined
+    const rows: ProductUnitRow[] = product?.product_units ?? []
+    const options = rows.filter(r => r.variant_id || r.sub_variant_id)
+    const own = unitsOf(item.subVariantId ?? item.variantId)?.units ?? unitsInForce(options, item.variantId, item.subVariantId)
+    return own[0] ?? (unitsOf(productId)?.units ?? unitsInForce(rows))[0]
+  }
+  const ownName = (line?: LineUnits) => (Number(line?.units[0]?.factor) === 1 ? line!.units[0].display_label : null)
+  const goToUnits = (id: string) =>
+    document.querySelector(`[data-units-of="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+
+  const unitsLine = (variant: VariantRow, onEdit: () => void, open?: boolean) => (
+    <VariantUnitsLine
+      line={unitsOf(variant.id)}
+      price={variant.sub_variant_type_on ? null : variant.price}
+      onEdit={variant.id?.startsWith('temp-') ? undefined : onEdit}
+      open={open}
+    />
+  )
+  // Only in the list on screen (cards on phones, else the wide ones), so that it loads once.
+  const variantUnitsPart = (variant: VariantRow, className?: string) =>
+    variantsOpened && productId && variant.id && !variant.id.startsWith('temp-') ? (
+      <div data-units-of={variant.id} className={className}>
+        <UnitsManager
+          productId={productId}
+          variantId={variant.id}
+          basePrice={variant.price || (variant.price_ex_gst ? exToIncl(variant.price_ex_gst, gstRate) : null)}
+          onLoaded={line => setLineUnits(m => ({ ...m, [variant.id!]: line }))}
+          isDraft={isDraft}
+          draftId={draftId}
+          roleNote={variant.sub_variant_type_on ? t('productForm.variantDetail.unitRoleNote') : undefined}
+        />
+      </div>
+    ) : null
+
   // Former variant popup body, shown inline under each variant row in the Variants tab.
   const renderVariantDetail = (
     variantPopupId: string,
     popupVariant: VariantRow,
     popupIndex: number,
     popupUnitKey: string,
-    popupUnitInfo: UnitLoadedInfo | null
+    popupUnits: LineUnits | undefined
   ) => (
     <>
-    <div className="p-4 space-y-6">
+    <div className="p-4 space-y-6 max-md:space-y-4">
       {/* Pricing & Identifiers */}
       <div>
         <div className="flex items-baseline justify-between mb-3">
@@ -2954,10 +3068,10 @@ export default function ProductForm({
               : t('productForm.variantDetail.perBaseUnit')}
           </span>
         </div>
-        {popupUnitInfo && popupUnitInfo.unitKey && !popupVariant.sub_variant_type_on && (
+        {popupUnits && popupUnitKey && !popupVariant.sub_variant_type_on && (
           <div
             className={`flex items-center gap-2 flex-wrap mb-3 px-3 py-2 rounded-lg border text-[11px] ${
-              popupUnitInfo.inherited
+              popupUnits.from !== 'own'
                 ? 'border-border-default bg-surface-secondary/60 text-foreground-secondary'
                 : 'border-accent-300/50 bg-accent-500/5 text-foreground'
             }`}
@@ -2966,11 +3080,11 @@ export default function ProductForm({
               {t('productForm.variantDetail.pricesApplyTo')}
             </span>
             <span className="font-semibold text-foreground">1 {popupUnitKey}</span>
-            {popupUnitInfo.displayLabel && (
-              <span className="text-foreground-muted">({popupUnitInfo.displayLabel})</span>
+            {ownName(popupUnits) && (
+              <span className="text-foreground-muted">({ownName(popupUnits)})</span>
             )}
             <span className="text-border-secondary">·</span>
-            {popupUnitInfo.inherited ? (
+            {popupUnits.from !== 'own' ? (
               <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-surface border border-border-default text-foreground-muted">
                 {t('productForm.variantDetail.inheritedFromProduct')}
               </span>
@@ -2979,8 +3093,8 @@ export default function ProductForm({
                 {t('productForm.variantDetail.variantOverride')}
               </span>
             )}
-            <span className="ml-auto text-[10px] text-foreground-muted italic">
-              {popupUnitInfo.inherited
+            <span className="ms-auto text-[10px] text-foreground-muted italic">
+              {popupUnits.from !== 'own'
                 ? t('productForm.variantDetail.inheritedHint')
                 : t('productForm.variantDetail.overrideHint')}
             </span>
@@ -3054,10 +3168,10 @@ export default function ProductForm({
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9 items-end gap-3">
-            {/* MRP (Ex. GST) — primary input from price catalog */}
+            {/* MRP (Ex. GST) — primary input from price catalog; the list price outside India */}
             <div>
               <label className="block text-xs font-medium text-foreground-secondary mb-1 truncate">
-                {t('productForm.fields.mrpExGstRequired')}
+                {isIndia ? t('productForm.fields.mrpExGstRequired') : tk('abroad.listPriceRequired')}
               </label>
               <input
                 type="number"
@@ -3103,7 +3217,8 @@ export default function ProductForm({
                 className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed"
               />
             </div>
-            {/* MRP (incl. GST) — locked */}
+            {/* MRP (incl. GST) — locked; India only */}
+            {isIndia && (
             <div>
               <label className="block text-xs font-medium text-foreground-secondary mb-1 truncate">
                 {t('productForm.fields.mrpInclGst')}
@@ -3118,10 +3233,11 @@ export default function ProductForm({
                 placeholder={t('productForm.fields.autoCalculated')}
               />
             </div>
+            )}
             {/* Selling Price (incl. GST) — locked */}
             <div>
               <label className="block text-xs font-medium text-foreground-secondary mb-1 truncate">
-                {t('productForm.fields.priceInclGst')}
+                {isIndia ? t('productForm.fields.priceInclGst') : tk('abroad.price')}
               </label>
               <input
                 type="number"
@@ -3133,7 +3249,8 @@ export default function ProductForm({
                 placeholder={t('productForm.fields.autoCalculated')}
               />
             </div>
-            {/* Selling Price (Ex. GST) — locked */}
+            {/* Selling Price (Ex. GST) — locked; India only */}
+            {isIndia && (
             <div>
               <label className="block text-xs font-medium text-foreground-secondary mb-1 truncate">
                 {t('productForm.fields.priceExGst')}
@@ -3148,6 +3265,7 @@ export default function ProductForm({
                 placeholder={t('productForm.fields.autoCalculated')}
               />
             </div>
+            )}
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground-secondary">
                 {popupVariant.sku && popupVariant.sku !== variantAutoSku(popupVariant)
@@ -3227,13 +3345,13 @@ export default function ProductForm({
               aria-checked={popupVariant.sub_variant_type_on}
             >
               <span
-                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${popupVariant.sub_variant_type_on ? 'translate-x-4' : 'translate-x-0'}`}
+                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${popupVariant.sub_variant_type_on ? 'translate-x-4 rtl:-translate-x-4' : 'translate-x-0'}`}
               />
             </button>
             <span className="text-xs font-medium text-foreground-secondary">{t('productForm.fields.hasSubVariants')}</span>
           </div>
           {popupVariant.sub_variant_type_on && (
-            <div className="flex items-center gap-2 pl-11">
+            <div className="flex items-center gap-2 ps-11">
               <span className="text-xs text-foreground-muted">{t('productForm.fields.label')}</span>
               <input
                 type="text"
@@ -3268,6 +3386,8 @@ export default function ProductForm({
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground-secondary">
                 {t('productForm.fields.shipWeight')}
+                {/* Publishing asks for it (publishShippingMsg), as for the product's own weight. */}
+                {!isDigital && ' *'}
               </label>
               <input
                 type="number"
@@ -3353,7 +3473,7 @@ export default function ProductForm({
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-              {t('productForm.fields.extraDeliveryCharge')}
+              {signLabel(t('productForm.fields.extraDeliveryCharge'), storeCurrency)}
             </label>
             <input
               type="number"
@@ -3408,7 +3528,7 @@ export default function ProductForm({
                 aria-checked={popupVariant.use_own_images}
               >
                 <span
-                  className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-lg ring-0 transition-transform ${popupVariant.use_own_images ? 'translate-x-4' : 'translate-x-0'}`}
+                  className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-lg ring-0 transition-transform ${popupVariant.use_own_images ? 'translate-x-4 rtl:-translate-x-4' : 'translate-x-0'}`}
                 />
               </button>
             </div>
@@ -3431,6 +3551,7 @@ export default function ProductForm({
                 extraActions={
                   productId && !variantPopupId.startsWith('temp-') ? (
                     <AiMediaButton
+                      key={variantPopupId}
                       feature="product_image"
                       label={t('productForm.media.aiImage')}
                       sizes={[AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.portrait]}
@@ -3452,9 +3573,8 @@ export default function ProductForm({
                       })()}
                       usageRef={productId}
                       saveToGallery
-                      onPick={img => {
-                        if (img.galleryId) void addVariantImagesFromGallery([{ id: img.galleryId }], variantPopupId)
-                      }}
+                      max={5 - (variantImagesMap[variantPopupId]?.length || 0) - (variantImagePendingAdds[variantPopupId] || 0)}
+                      onPickMany={imgs => void addVariantImagesFromGallery(imgs.flatMap(i => (i.galleryId ? [{ id: i.galleryId }] : [])), variantPopupId)}
                     />
                   ) : undefined
                 }
@@ -3495,28 +3615,7 @@ export default function ProductForm({
         </p>
       </div>
     )}
-    {variantsOpened && productId && !variantPopupId.startsWith('temp-') && (
-      <div className="px-5 pb-4">
-        <UnitsManager
-          productId={productId}
-          variantId={variantPopupId}
-          basePrice={
-            popupVariant?.price ||
-            (popupVariant?.price_ex_gst ? exToIncl(popupVariant.price_ex_gst, gstRate) : null)
-          }
-          onUnitLoaded={info => {
-            setVariantUnitInfo(m => ({ ...m, [variantPopupId]: info }))
-          }}
-          isDraft={isDraft}
-          draftId={draftId}
-          roleNote={
-            popupVariant?.sub_variant_type_on
-              ? t('productForm.variantDetail.unitRoleNote')
-              : undefined
-          }
-        />
-      </div>
-    )}
+    {!isMobile && variantUnitsPart(popupVariant, 'px-5 pb-4')}
     </>
   )
 
@@ -3527,11 +3626,11 @@ export default function ProductForm({
     variantPopupId: string,
     popupVariant: VariantRow,
     popupUnitKey: string,
-    popupUnitInfo: UnitLoadedInfo | null
+    popupUnits: LineUnits | undefined
   ) => {
     const svs = subVariantsMap[variantPopupId] || []
     const baseUnitValues = {
-      unit: popupUnitInfo?.displayLabel || popupUnitKey,
+      unit: ownName(popupUnits) || popupUnitKey,
       b: (chunks: React.ReactNode) => <span className="font-semibold text-foreground-secondary">{chunks}</span>,
     }
     return (
@@ -3540,12 +3639,12 @@ export default function ProductForm({
       <div className="space-y-4">
         {popupUnitKey && (
           <p className="text-[11px] text-foreground-muted">
-            {popupUnitInfo?.inherited
+            {popupUnits?.from === 'product'
               ? t.rich('productForm.subVariantList.perBaseUnitInherited', baseUnitValues)
               : t.rich('productForm.subVariantList.perBaseUnit', baseUnitValues)}
           </p>
         )}
-        {variantPopupId.startsWith('temp-') && (
+        {variantPopupId.startsWith('temp-') && !isDraft && (
           <div className="rounded-lg border border-dashed border-amber-400/60 bg-amber-500/5 p-3 flex items-center justify-between gap-3">
             <p className="text-xs text-foreground-secondary">
               {t('productForm.errors.saveFirstForVariantSubVariants')}
@@ -3569,6 +3668,7 @@ export default function ProductForm({
           <div className="space-y-4">
             {svs.map((sv: any, svIdx: number) => {
               const isEditingSv = subVariantEditId === sv.id
+              const svUnitKey = pricedIn(unitsOf(sv.id)) || popupUnitKey
               const stockLabel = sv.stock_status || 'In Stock'
               const stockTone: 'red' | 'amber' | 'green' =
                 stockLabel === 'Out of Stock'
@@ -3594,7 +3694,7 @@ export default function ProductForm({
                       <span className="min-w-0 font-mono text-xs text-foreground-muted [overflow-wrap:anywhere]">{sv.sku}</span>
                     )}
                     <Badge tone={stockTone}>{stockText(stockLabel)}</Badge>
-                    <span className="ml-auto text-xs tabular-nums text-foreground-muted">
+                    <span className="ms-auto text-xs tabular-nums text-foreground-muted">
                       {t('productForm.subVariantList.position', { position: svIdx + 1, total: svs.length })}
                     </span>
                     <div className="flex items-center gap-0.5">
@@ -3617,6 +3717,7 @@ export default function ProductForm({
                         onClick={() => deleteSubVariant(variantPopupId, sv.id)}
                       />
                     </div>
+                    <VariantUnitsLine line={unitsOf(sv.id)} price={sv.price} onEdit={isEditingSv ? undefined : () => goToUnits(sv.id)} />
                   </div>
                   {isEditingSv && subVariantEditDraft ? (
                     <div className="p-4">
@@ -3632,21 +3733,21 @@ export default function ProductForm({
                         parentSku={popupVariant.sku || ''}
                         discountPct={discountPct}
                         gstRate={gstRate}
-                        unitKey={popupUnitKey}
+                        unitKey={svUnitKey}
                         packageTypes={packageTypeOptions}
                         inherited={inheritedShippingFor(popupVariant)}
                       />
                     </div>
                   ) : (
-                    <div className="p-4 space-y-6">
+                    <div className="p-4 space-y-6 max-md:space-y-4">
                       <div>
                         <div className="flex items-baseline justify-between mb-3">
                           <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
                             {t('productForm.variantDetail.pricingIdentifiers')}
                           </p>
                           <span className="text-[10px] text-foreground-muted">
-                            {popupUnitKey
-                              ? t('productForm.subVariantList.perBaseUnitEditNamed', { unit: popupUnitKey })
+                            {svUnitKey
+                              ? t('productForm.subVariantList.perBaseUnitEditNamed', { unit: svUnitKey })
                               : t('productForm.subVariantList.perBaseUnitEdit')}
                           </span>
                         </div>
@@ -3670,11 +3771,11 @@ export default function ProductForm({
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.mrpExGst')}</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{isIndia ? t('productForm.fields.mrpExGst') : tk('abroad.listPrice')}</label>
                             <input
                               type="text"
                               readOnly
-                              value={sv.mrp_ex_gst != null ? paiseString(sv.mrp_ex_gst) : ''}
+                              value={sv.mrp_ex_gst != null ? paiseString(sv.mrp_ex_gst, storeCurrency) : ''}
                               className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed text-sm"
                               placeholder="—"
                             />
@@ -3688,36 +3789,40 @@ export default function ProductForm({
                               className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed text-sm"
                             />
                           </div>
+                          {isIndia && (
                           <div>
                             <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.mrpIncl')}</label>
                             <input
                               type="text"
                               readOnly
-                              value={sv.mrp != null ? paiseString(sv.mrp) : ''}
+                              value={sv.mrp != null ? paiseString(sv.mrp, storeCurrency) : ''}
                               className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed text-sm"
                               placeholder="—"
                             />
                           </div>
+                          )}
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.priceIncl')}</label>
+                            <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{isIndia ? t('productForm.fields.priceIncl') : tk('abroad.price')}</label>
                             <input
                               type="text"
                               readOnly
-                              value={sv.price != null ? paiseString(sv.price) : ''}
+                              value={sv.price != null ? paiseString(sv.price, storeCurrency) : ''}
                               className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed text-sm"
                               placeholder="—"
                             />
                           </div>
+                          {isIndia && (
                           <div>
                             <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.priceEx')}</label>
                             <input
                               type="text"
                               readOnly
-                              value={sv.price_ex_gst != null ? paiseString(sv.price_ex_gst) : ''}
+                              value={sv.price_ex_gst != null ? paiseString(sv.price_ex_gst, storeCurrency) : ''}
                               className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed text-sm"
                               placeholder="—"
                             />
                           </div>
+                          )}
                           <div>
                             <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.stockStatus')}</label>
                             <input
@@ -3754,12 +3859,13 @@ export default function ProductForm({
                         </div>
                       )}
                       {productId && !variantPopupId.startsWith('temp-') && (
-                        <div>
+                        <div data-units-of={sv.id}>
                           <UnitsManager
                             productId={productId}
                             variantId={variantPopupId}
                             subVariantId={sv.id}
                             basePrice={sv.price}
+                            onLoaded={line => setLineUnits(m => ({ ...m, [sv.id]: line }))}
                             isDraft={isDraft}
                             draftId={draftId}
                           />
@@ -3790,7 +3896,7 @@ export default function ProductForm({
             unitKey={popupUnitKey}
             packageTypes={packageTypeOptions}
             inherited={inheritedShippingFor(popupVariant)}
-            disabled={variantPopupId.startsWith('temp-')}
+            disabled={variantPopupId.startsWith('temp-') && !isDraft}
           />
         </div>
       </div>
@@ -3896,10 +4002,10 @@ export default function ProductForm({
               }
             : undefined
         }
-        className="space-y-5"
+        className="space-y-5 max-md:space-y-4"
       >
         <DraftLockBanner lock={lock} scope="products:write" />
-        <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
+        <LockedFieldset readOnly={lock.readOnly} className="space-y-5 max-md:space-y-4">
           {backUrl && <input type="hidden" name="_back" value={backUrl} />}
           <div data-tour="productForm.tabs">
             <Tabs tabs={barItems} value={trActive ? 'translations' : activeTab} onChange={pickTab} />
@@ -3912,7 +4018,7 @@ export default function ProductForm({
             >
               <p className="font-medium [overflow-wrap:anywhere]">{error}</p>
               {errorDetails.length > 1 && (
-                <ul className="mt-2 list-disc pl-5 text-sm space-y-0.5">
+                <ul className="mt-2 list-disc ps-5 text-sm space-y-0.5">
                   {errorDetails.map(d => (
                     <li key={d}>{d}</li>
                   ))}
@@ -3958,6 +4064,7 @@ export default function ProductForm({
                     <button
                       type="button"
                       title={t('productForm.basics.regenerateSku')}
+                      aria-label={t('productForm.basics.regenerateSku')}
                       onClick={() => {
                         const brandName = brands.find(b => b.id === brandId)?.name || ''
                         const categoryName = categories.find(c => c.id === categoryId)?.name || ''
@@ -3985,7 +4092,9 @@ export default function ProductForm({
                   </p>
                 </div>
 
-                {/* HSN/SAC Code */}
+                {/* HSN/SAC Code: India only; elsewhere the stored code is sent back as it is. */}
+                {!isIndia && <input type="hidden" name="hsn_code" defaultValue={product?.hsn_code ?? ''} />}
+                {isIndia && (
                 <div>
                   <label htmlFor="hsn_code" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
                     {t('productForm.basics.hsnLabel')}
@@ -4016,6 +4125,7 @@ export default function ProductForm({
                     </p>
                   )}
                 </div>
+                )}
 
                 {/* MPN — hidden when has variants */}
                 {!hasVariants && (
@@ -4131,7 +4241,7 @@ export default function ProductForm({
                       rows={4}
                       value={description}
                       onChange={e => setDescription(e.target.value)}
-                      className="w-full field-normal pr-8 border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent"
+                      className="w-full field-normal pe-8 border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                       placeholder={t('productForm.basics.descriptionPlaceholder')}
                     />
                   </AIEnrichButton>
@@ -4172,10 +4282,10 @@ export default function ProductForm({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                 {/* MRP — hidden when has variants */}
                 {!hasVariants && (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className={`grid ${isIndia ? 'grid-cols-2' : 'grid-cols-1'} gap-3`}>
                     <div>
                       <label htmlFor="mrp_ex_gst" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                        {t('productForm.fields.mrpExGstRequired')}
+                        {isIndia ? t('productForm.fields.mrpExGstRequired') : tk('abroad.listPriceRequired')}
                       </label>
                       <div className="relative">
                         <input
@@ -4190,7 +4300,8 @@ export default function ProductForm({
                             setMrpExGst(v)
                             const mrpInclNew = v ? exToIncl(v, gstRate) : ''
                             setMrp(mrpInclNew)
-                            const disc = parseFloat(discountPct)
+                            // No discount typed is no discount, as for an option's price.
+                            const disc = parseFloat(discountPct || '0')
                             const mrpExN = parseFloat(v)
                             if (!isNaN(mrpExN) && mrpExN > 0 && !isNaN(disc)) {
                               const newSaleEx = parseFloat((mrpExN * (1 - disc / 100)).toFixed(2)).toString()
@@ -4207,6 +4318,7 @@ export default function ProductForm({
                         />
                       </div>
                     </div>
+                    {isIndia && (
                     <div>
                       <label htmlFor="mrp" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
                         {t('productForm.fields.mrpInclGst')}
@@ -4223,6 +4335,7 @@ export default function ProductForm({
                         placeholder={t('productForm.fields.autoCalculated')}
                       />
                     </div>
+                    )}
                   </div>
                 )}
 
@@ -4230,7 +4343,7 @@ export default function ProductForm({
                 {!hasVariants && (
                   <div>
                     <label htmlFor="base_price" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                      {t('productForm.fields.sellingPriceInclGst')}
+                      {isIndia ? t('productForm.fields.sellingPriceInclGst') : tk('abroad.price')}
                     </label>
                     <input
                       type="number"
@@ -4244,14 +4357,14 @@ export default function ProductForm({
                       className="w-full field-md bg-surface-secondary text-foreground-muted cursor-not-allowed border border-border-secondary"
                       placeholder={t('productForm.fields.autoCalculated')}
                     />
-                    <p className="text-xs text-foreground-muted mt-1">{t('productForm.pricing.formula')}</p>
+                    <p className="text-xs text-foreground-muted mt-1">{isIndia ? t('productForm.pricing.formula') : tk('abroad.priceFormula')}</p>
                   </div>
                 )}
 
                 {/* Discount % — product-level, applies to all variants */}
                 <div>
                   <label htmlFor="discount_pct" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                    {t('productForm.pricing.discountOffMrp')}
+                    {isIndia ? t('productForm.pricing.discountOffMrp') : tk('abroad.discountOffList')}
                   </label>
                   <input
                     type="number"
@@ -4294,13 +4407,13 @@ export default function ProductForm({
                     placeholder="0.00"
                   />
                   <p className="text-xs text-foreground-muted mt-1">
-                    {t('productForm.pricing.discountHint')}
+                    {isIndia ? t('productForm.pricing.discountHint') : tk('abroad.discountHint')}
                   </p>
                 </div>
 
                 <div>
                   <label htmlFor="cost_price" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
-                    {t('productForm.pricing.costPrice')}
+                    {isIndia ? t('productForm.pricing.costPrice') : tk('abroad.costPrice', { currency: currencySymbol(storeCurrency, locale) })}
                   </label>
                   <input
                     type="number"
@@ -4324,6 +4437,8 @@ export default function ProductForm({
                   </div>
                 )}
 
+                {!isIndia && <input type="hidden" name="gst_percentage" value="0" />}
+                {isIndia && (
                 <div>
                   <label htmlFor="gst_percentage" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
                     {t('productForm.pricing.gstRate')}
@@ -4332,16 +4447,11 @@ export default function ProductForm({
                     id="gst_percentage"
                     name="gst_percentage"
                     value={String(gstRate)}
-                    onChange={v => setGstRate(parseFloat(v))}
-                    options={[
-                      { value: '0', label: '0% GST' },
-                      { value: '5', label: '5% GST' },
-                      { value: '12', label: '12% GST' },
-                      { value: '18', label: '18% GST' },
-                      { value: '28', label: '28% GST' },
-                    ]}
+                    onChange={v => changeGstRate(parseFloat(v))}
+                    options={ALLOWED_GST_RATES.map(r => ({ value: String(r), label: `${r}% GST` }))}
                   />
                 </div>
+                )}
 
                 <div>
                   <label htmlFor="extra_delivery_days" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
@@ -4361,8 +4471,8 @@ export default function ProductForm({
                   <p className="text-xs text-foreground-muted mt-1">{t('productForm.pricing.extraDeliveryDaysHint')}</p>
                 </div>
 
-                {/* Ex-GST Price — hidden when has variants */}
-                {!hasVariants && (
+                {/* Ex-GST Price — hidden when has variants, and outside India */}
+                {isIndia && !hasVariants && (
                   <div>
                     <label htmlFor="price_ex_gst" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
                       {t('productForm.fields.sellingPriceExGst')}
@@ -4594,9 +4704,8 @@ export default function ProductForm({
                             })()}
                             usageRef={productId || undefined}
                             saveToGallery
-                            onPick={img => {
-                              if (img.galleryId) void addProductImagesFromGallery([{ id: img.galleryId }])
-                            }}
+                            max={5 - productImages.length - productImagePendingAdds}
+                            onPickMany={imgs => void addProductImagesFromGallery(imgs.flatMap(i => (i.galleryId ? [{ id: i.galleryId }] : [])))}
                           />
                         )}
                       </div>
@@ -4650,7 +4759,7 @@ export default function ProductForm({
           </div>
           <div data-pf-tab="details" role="tabpanel" hidden={shownTab !== 'details'}>
             <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
-              <div className="flex flex-col gap-5 md:flex-row">
+              <div className="flex flex-col gap-5 max-md:gap-4 md:flex-row">
               <nav aria-label={t('productForm.detailsNav')} className="admin-sticky-pane -mx-1 flex shrink-0 gap-1 overflow-x-auto px-1 pb-1 md:mx-0 md:w-48 md:flex-col md:overflow-visible md:px-0 md:pb-0 lg:self-start" style={stickyAboveFooter}>
                 {DETAILS_TABS.map(d => (
                   <button
@@ -4658,7 +4767,7 @@ export default function ProductForm({
                     type="button"
                     aria-current={detailsTab === d ? 'true' : undefined}
                     onClick={() => setDetailsTab(d)}
-                    className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                    className={`flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 max-md:min-h-control text-start text-sm transition-colors ${
                       detailsTab === d
                         ? 'bg-accent-50 font-medium text-accent-700 dark:bg-accent-500/15 dark:text-accent-300'
                         : 'text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'
@@ -4731,6 +4840,7 @@ export default function ProductForm({
                                   <button
                                     type="button"
                                     onClick={() => setSpecifications(s => s.filter((_, j) => j !== i))}
+                                    aria-label={tc('actions.remove')}
                                     className="px-2 text-foreground-muted hover:text-red-500"
                                   >
                                     ✕
@@ -4971,7 +5081,7 @@ export default function ProductForm({
                                               disabled={!isSelected}
                                               value={assignQty}
                                               onChange={e => setAssignQty(g, Number(e.target.value))}
-                                              className="field-compact w-16 border border-border-default bg-surface text-foreground text-xs text-right disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
+                                              className="field-compact w-16 border border-border-default bg-surface text-foreground text-xs text-end disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent"
                                             />
                                             <span className="text-xs text-foreground-muted">/ {g.qty}</span>
                                           </div>
@@ -5084,7 +5194,7 @@ export default function ProductForm({
                                                 )}
                                                 <button
                                                   type="button"
-                                                  className="text-xs px-2 h-control-sm max-md:h-11 whitespace-nowrap rounded border border-border-default bg-surface-elevated hover:bg-surface-hover text-foreground-secondary"
+                                                  className="text-xs px-2 h-control-sm max-md:h-control whitespace-nowrap rounded border border-border-default bg-surface-elevated hover:bg-surface-hover text-foreground-secondary"
                                                   onClick={() => generateAll(g)}
                                                 >
                                                   {t('productForm.bootstrap.generateAll')}
@@ -5094,7 +5204,7 @@ export default function ProductForm({
                                                     type="button"
                                                     aria-label={t('productForm.bootstrap.scanWithCamera')}
                                                     title={t('productForm.bootstrap.scanWithCamera')}
-                                                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-accent-500 text-accent-500"
+                                                    className="inline-flex h-11 max-md:h-control w-11 max-md:w-control shrink-0 items-center justify-center rounded-lg border border-accent-500 text-accent-500"
                                                     onClick={() => setSerialCamera(keyOf(g))}
                                                   >
                                                     <ScanBarcode className="h-5 w-5" aria-hidden />
@@ -5102,7 +5212,7 @@ export default function ProductForm({
                                                 )}
                                               </div>
                                             </div>
-                                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-64 overflow-y-auto pr-1">
+                                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-64 overflow-y-auto pe-1">
                                               {Array.from({ length: serialCount }, (_, n) => (
                                                 <div key={n} className="flex gap-1">
                                                   <input
@@ -5189,12 +5299,14 @@ export default function ProductForm({
                           />
                         </div>
                       </div>
+                      {isIndia && (
                       <Toggle
                         id="inclusive_tax"
                         checked={inclusiveTax}
                         onChange={setInclusiveTax}
                         label={t('productForm.commercial.inclusiveTax')}
                       />
+                      )}
                     </div>
                   </div>
                 </div>
@@ -5484,12 +5596,15 @@ export default function ProductForm({
                               <DatePicker value={discontinueDate} onChange={setDiscontinueDate} />
                             </div>
                           </div>
-                          <Toggle
-                            id="is_cod_allowed"
-                            checked={isCodAllowed}
-                            onChange={setIsCodAllowed}
-                            label={t('productForm.lifecycle.codAllowed')}
-                          />
+                          {/* Cash on delivery is India's. */}
+                          {isIndia && (
+                            <Toggle
+                              id="is_cod_allowed"
+                              checked={isCodAllowed}
+                              onChange={setIsCodAllowed}
+                              label={t('productForm.lifecycle.codAllowed')}
+                            />
+                          )}
                         </div>
                       </div>
                       {/* Shipping & Logistics */}
@@ -5557,7 +5672,7 @@ export default function ProductForm({
                       <span>{t('productForm.digital.title')}</span>
                     </div>
                     <div className="p-4 space-y-4 border-t border-border-default">
-                      <div className="flex flex-wrap gap-6">
+                      <div className="flex flex-wrap gap-6 max-md:gap-4">
                         {digitalProductsEnabled && (
                           <Toggle
                             id="is_digital"
@@ -5576,6 +5691,17 @@ export default function ProductForm({
                           />
                         )}
                       </div>
+                      {isDigital && !onlinePaymentReady && (
+                        <Banner ok={false}>
+                          {t.rich('productForm.digital.noOnlinePayment', {
+                            link: chunks => (
+                              <Link href={ap('/admin/settings/site-controls?tab=payments')} className="font-medium underline">
+                                {chunks}
+                              </Link>
+                            ),
+                          })}
+                        </Banner>
+                      )}
                       {isDigital && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border-default">
                           <div>
@@ -5704,10 +5830,10 @@ export default function ProductForm({
                                 <table className="w-full text-xs" data-testid="subscription-prices">
                                   <thead className="bg-surface-secondary text-foreground-muted">
                                     <tr>
-                                      <th className="text-left font-medium px-3 py-2">{t('productForm.subscription.item')}</th>
-                                      <th className="text-right font-medium px-3 py-2">{t('productForm.subscription.oneTime')}</th>
+                                      <th className="text-start font-medium px-3 py-2">{t('productForm.subscription.item')}</th>
+                                      <th className="text-end font-medium px-3 py-2">{t('productForm.subscription.oneTime')}</th>
                                       {offeredIntervals.map(o => (
-                                        <th key={o.value} className="text-left font-medium px-3 py-2 whitespace-nowrap">
+                                        <th key={o.value} className="text-start font-medium px-3 py-2 whitespace-nowrap">
                                           {t('productForm.subscription.perCycle', { interval: o.label })}
                                         </th>
                                       ))}
@@ -5720,18 +5846,24 @@ export default function ProductForm({
                                           <div className="text-foreground">{item.name}</div>
                                           {item.sku && <div className="text-foreground-muted">{item.sku}</div>}
                                         </td>
-                                        <td className="px-3 py-2 text-right tabular-nums text-foreground-secondary whitespace-nowrap">
-                                          {item.oneTimePrice != null ? `₹${item.oneTimePrice.toFixed(2)}` : '—'}
+                                        <td className="px-3 py-2 text-end tabular-nums text-foreground-secondary whitespace-nowrap">
+                                          {item.oneTimePrice != null ? signedAmount(item.oneTimePrice, storeCurrency, 2) : '—'}
+                                          <div>{unitWords.packPrice(soldIn(item), item.oneTimePrice)}</div>
                                         </td>
                                         {offeredIntervals.map(o => {
                                           const raw = item.subscriptionPrices[o.value] ?? ''
                                           const effective = raw.trim() !== '' ? raw : item.subscriptionPrice
                                           const err = subscriptionPriceError(raw)
                                           const hint = err ? null : subscriptionPriceHint(item.oneTimePrice, effective)
+                                          // Typed for one piece, billed for what the shop sells it in.
+                                          const priced = effective || item.oneTimePrice
+                                          const packPrice = err ? null : unitWords.packPrice(soldIn(item), priced)
+                                          const perCycle = packPrice ? sellingUnitPrice(Number(priced), soldIn(item)?.factor) : effective
+                                          const tooMuch = packPrice && subscriptionPriceError(perCycle)
                                           const perMonth =
                                             err || !isSubscriptionInterval(o.value)
                                               ? null
-                                              : monthlyEquivalentLabel(o.value, effective)
+                                              : monthlyEquivalentLabel(o.value, effective && perCycle)
                                           const fallback =
                                             item.subscriptionPrice ||
                                             (item.oneTimePrice != null ? item.oneTimePrice.toFixed(2) : '')
@@ -5751,8 +5883,10 @@ export default function ProductForm({
                                                 className={`${inputCls} !w-28 ${err ? 'border-red-500' : ''}`}
                                               />
                                               {err && <div className="text-red-600 dark:text-red-400 mt-0.5 [overflow-wrap:anywhere]">{err}</div>}
+                                              {packPrice && <div className="mt-0.5 whitespace-nowrap font-medium text-foreground">{packPrice}</div>}
+                                              {tooMuch && <div className="text-red-600 dark:text-red-400 mt-0.5 [overflow-wrap:anywhere]">{tooMuch}</div>}
                                               {(hint || perMonth) && (
-                                                <div className="mt-0.5 space-x-1 whitespace-nowrap">
+                                                <div className="mt-0.5 space-x-1 rtl:space-x-reverse whitespace-nowrap">
                                                   {perMonth && <span className="text-foreground-muted">{perMonth}</span>}
                                                   {hint && (
                                                     <span
@@ -5780,7 +5914,9 @@ export default function ProductForm({
                               <p className="text-xs text-red-600 dark:text-red-400 mt-1 [overflow-wrap:anywhere]">{subscriptionPricesError}</p>
                             )}
                             <p className="text-xs text-foreground-muted mt-1">
-                              {t('productForm.subscription.pricesHint', { max: fmt.number(MAX_CYCLE_AMOUNT_INR) })}
+                              {isIndia
+                                ? t('productForm.subscription.pricesHint', { max: fmt.number(MAX_CYCLE_AMOUNT_INR) })
+                                : tk('abroad.subscriptionPricesHint', { max: fmt.money(MAX_CYCLE_AMOUNT_INR, { fractionDigits: 0 }) })}
                             </p>
                           </div>
                         </div>
@@ -5831,17 +5967,17 @@ export default function ProductForm({
                   else delete next[key]
                   return next
                 })
-                channelEdited()
+                channelsTyped()
               }}
               variantAxis={variantAxis}
               subVariantAxis={subVariantAxis}
               onVariantAxisChange={v => {
                 setVariantAxis(v)
-                channelEdited()
+                channelsTyped()
               }}
               onSubVariantAxisChange={v => {
                 setSubVariantAxis(v)
-                channelEdited()
+                channelsTyped()
               }}
               hasVariants={hasVariants}
               hasSubVariants={subVariantParents.length > 0}
@@ -5883,7 +6019,7 @@ export default function ProductForm({
                         value={metaTitle}
                         onChange={e => setMetaTitle(e.target.value)}
                         placeholder={t('productForm.seo.metaTitlePlaceholder')}
-                        className={`${inputCls} pr-8`}
+                        className={`${inputCls} pe-8`}
                       />
                     </AIEnrichButton>
                   </div>
@@ -5910,7 +6046,7 @@ export default function ProductForm({
                         value={metaDescription}
                         onChange={e => setMetaDescription(e.target.value)}
                         placeholder={t('productForm.seo.metaDescriptionPlaceholder')}
-                        className={`${inputCls} resize-none pr-8`}
+                        className={`${inputCls} resize-none pe-8`}
                       />
                     </AIEnrichButton>
                   </div>
@@ -5955,7 +6091,7 @@ export default function ProductForm({
                   )}
                   {activeVariants.length > 1 && (
                     <>
-                      <span className="ml-2 mr-0.5 text-xs text-foreground-muted">{t('productForm.variantList.jumpTo')}</span>
+                      <span className="ms-2 me-0.5 text-xs text-foreground-muted">{t('productForm.variantList.jumpTo')}</span>
                       {activeVariants.map(v => (
                         <button
                           key={v.id}
@@ -5974,7 +6110,7 @@ export default function ProductForm({
                       ))}
                     </>
                   )}
-                  <div className="ml-auto">
+                  <div className="ms-auto">
                     <button
                       type="button"
                       onClick={() => {
@@ -5990,7 +6126,7 @@ export default function ProductForm({
                 </div>
 
                 {groups.length === 0 && (
-                  <div className="rounded-xl border border-dashed border-border-secondary p-6 text-center">
+                  <div className="rounded-xl border border-dashed border-border-secondary p-6 max-md:p-4 text-center">
                     <p className="text-sm text-foreground-muted">{t('productForm.variantList.none')}</p>
                   </div>
                 )}
@@ -6013,7 +6149,7 @@ export default function ProductForm({
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="text-xs font-medium text-foreground-muted uppercase">{t('productForm.variantList.variant')}</span>
                                   {variant.is_active === false && <Badge tone="muted">{tc('status.inactive')}</Badge>}
-                                  <span className="ml-auto">
+                                  <span className="ms-auto">
                                     <Toggle
                                       size="sm"
                                       checked={variant.is_active !== false}
@@ -6031,6 +6167,8 @@ export default function ProductForm({
                                     />
                                   )}
                                 </div>
+                                {unitsLine(variant, () => setUnitsOpenId(id => (id === variant.id ? null : variant.id!)), unitsOpenId === variant.id)}
+                                {isMobile && <div hidden={unitsOpenId !== variant.id}>{variantUnitsPart(variant)}</div>}
 
                                 <div>
                                   <label className="mb-1 block text-xs font-medium text-foreground-secondary">
@@ -6083,7 +6221,7 @@ export default function ProductForm({
                                     <>
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                                          {t('productForm.fields.mrpExGstRequired')}
+                                          {isIndia ? t('productForm.fields.mrpExGstRequired') : tk('abroad.listPriceRequired')}
                                         </label>
                                         <input
                                           type="number"
@@ -6132,7 +6270,7 @@ export default function ProductForm({
                                       </div>
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                                          {t('productForm.fields.sellingPriceInclGstRequired')}
+                                          {isIndia ? t('productForm.fields.sellingPriceInclGstRequired') : tk('abroad.priceRequired')}
                                         </label>
                                         <input
                                           type="number"
@@ -6150,6 +6288,8 @@ export default function ProductForm({
                                           </p>
                                         )}
                                       </div>
+                                      {isIndia && (
+                                      <>
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary">
                                           {t('productForm.fields.mrpInclGst')}
@@ -6178,6 +6318,8 @@ export default function ProductForm({
                                           placeholder={t('productForm.fields.autoCalculated')}
                                         />
                                       </div>
+                                      </>
+                                      )}
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary">
                                           {variant.sub_variant_type_on
@@ -6271,7 +6413,7 @@ export default function ProductForm({
                                 </div>
                                 <div>
                                   <label className="mb-1 block text-xs font-medium text-foreground-secondary">
-                                    {t('productForm.fields.extraDeliveryCharge')}
+                                    {signLabel(t('productForm.fields.extraDeliveryCharge'), storeCurrency)}
                                   </label>
                                   <input
                                     type="number"
@@ -6373,7 +6515,7 @@ export default function ProductForm({
                                       aria-checked={variant.sub_variant_type_on}
                                     >
                                       <span
-                                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${variant.sub_variant_type_on ? 'translate-x-4' : 'translate-x-0'}`}
+                                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${variant.sub_variant_type_on ? 'translate-x-4 rtl:-translate-x-4' : 'translate-x-0'}`}
                                       />
                                     </button>
                                     <span className="text-xs font-medium text-foreground-secondary">
@@ -6381,7 +6523,7 @@ export default function ProductForm({
                                     </span>
                                   </div>
                                   {variant.sub_variant_type_on && (
-                                    <div className="flex items-center gap-2 pl-11">
+                                    <div className="flex items-center gap-2 ps-11">
                                       <span className="text-xs text-foreground-muted">{t('productForm.fields.label')}</span>
                                       <input
                                         type="text"
@@ -6393,9 +6535,9 @@ export default function ProductForm({
                                     </div>
                                   )}
                                 </div>
-                                {product?.sku && variant.variant_name && (
+                                {(variant.sku || variantAutoSku(variant)) && (
                                   <div className="text-xs font-mono text-foreground-muted">
-                                    SKU: {product.sku}-{variant.variant_name.toUpperCase().replace(/[^A-Z0-9]/g, '')}
+                                    SKU: <Ltr>{variant.sku || variantAutoSku(variant)}</Ltr>
                                   </div>
                                 )}
                               </div>
@@ -6430,7 +6572,7 @@ export default function ProductForm({
                                     {stockText(stockLabel)}
                                   </Badge>
                                   {variant.is_active === false && <Badge tone="muted">{tc('status.inactive')}</Badge>}
-                                  <span className="ml-auto text-xs tabular-nums text-foreground-muted">
+                                  <span className="ms-auto text-xs tabular-nums text-foreground-muted">
                                     {t('productForm.variantList.position', { position: pos + 1, total: activeVariants.length })}
                                   </span>
                                   <Toggle
@@ -6448,6 +6590,7 @@ export default function ProductForm({
                                       onClick={() => removeVariant(index)}
                                     />
                                   )}
+                                  {unitsLine(variant, () => goToUnits(variant.id!))}
                                 </div>
                                 <div className="grid grid-cols-2 gap-3 p-4 lg:grid-cols-4 xl:grid-cols-8">
                               <div>
@@ -6478,7 +6621,7 @@ export default function ProductForm({
                                   ) : (
                                     <>
                                       <div>
-                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.mrpExGstRequired')}</label>
+                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{isIndia ? t('productForm.fields.mrpExGstRequired') : tk('abroad.listPriceRequired')}</label>
                                         <input
                                           type="number"
                                           step="0.01"
@@ -6522,6 +6665,7 @@ export default function ProductForm({
                                           className="w-full field-compact border border-border-secondary bg-surface-secondary text-foreground-muted cursor-not-allowed text-sm"
                                         />
                                       </div>
+                                      {isIndia && (
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.mrpIncl')}</label>
                                         <input
@@ -6534,8 +6678,9 @@ export default function ProductForm({
                                           placeholder={t('productForm.fields.auto')}
                                         />
                                       </div>
+                                      )}
                                       <div>
-                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.priceInclRequired')}</label>
+                                        <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{isIndia ? t('productForm.fields.priceInclRequired') : tk('abroad.priceRequired')}</label>
                                         <input
                                           type="number"
                                           step="0.01"
@@ -6547,6 +6692,7 @@ export default function ProductForm({
                                           required
                                         />
                                       </div>
+                                      {isIndia && (
                                       <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground-secondary truncate">{t('productForm.fields.priceEx')}</label>
                                         <input
@@ -6559,6 +6705,7 @@ export default function ProductForm({
                                           placeholder={t('productForm.fields.auto')}
                                         />
                                       </div>
+                                      )}
                                     </>
                                   )}
                                   <div>
@@ -6592,8 +6739,8 @@ export default function ProductForm({
                                       variant.id,
                                       variant,
                                       index,
-                                      variantUnitInfo[variant.id]?.unitKey || '',
-                                      variantUnitInfo[variant.id] || null
+                                      pricedIn(unitsOf(variant.id)),
+                                      unitsOf(variant.id)
                                     )}
                                   </div>
                                 )}
@@ -6634,14 +6781,14 @@ export default function ProductForm({
                         }`}
                       >
                         <span className="truncate">{v.variant_name || v.sku || t('productForm.variantList.untitled')}</span>
-                        <span className="ml-1 shrink-0 tabular-nums text-foreground-muted">
+                        <span className="ms-1 shrink-0 tabular-nums text-foreground-muted">
                           ({(subVariantsMap[v.id || ''] || []).length})
                         </span>
                       </button>
                     ))}
                     {svList.length > 1 && (
                       <>
-                        <span className="ml-2 mr-0.5 text-xs text-foreground-muted">{t('productForm.variantList.jumpTo')}</span>
+                        <span className="ms-2 me-0.5 text-xs text-foreground-muted">{t('productForm.variantList.jumpTo')}</span>
                         {svList.map((sv: any) => (
                           <button
                             key={sv.id}
@@ -6659,7 +6806,7 @@ export default function ProductForm({
                         ))}
                       </>
                     )}
-                    <div className="ml-auto">
+                    <div className="ms-auto">
                       <button
                         type="button"
                         onClick={() => {
@@ -6668,7 +6815,7 @@ export default function ProductForm({
                             .querySelector(`[data-add-subvariant-form="${svParent.id}"]`)
                             ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                         }}
-                        disabled={!svParent.id || svParent.id.startsWith('temp-')}
+                        disabled={!svParent.id || (svParent.id.startsWith('temp-') && !isDraft)}
                         className="control-sm border border-accent-500/40 text-accent-500 hover:bg-accent-500/10 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {t('productForm.subVariantList.addButton')}
@@ -6679,8 +6826,8 @@ export default function ProductForm({
                     renderSubVariants(
                       svParent.id,
                       svParent,
-                      variantUnitInfo[svParent.id]?.unitKey || '',
-                      variantUnitInfo[svParent.id] || null
+                      pricedIn(unitsOf(svParent.id)),
+                      unitsOf(svParent.id)
                     )}
                 </div>
               )
@@ -6702,7 +6849,13 @@ export default function ProductForm({
                 <p className="text-xs text-foreground-muted mb-4">
                   {t.rich('productForm.units.intro', { b: chunks => <strong>{chunks}</strong> })}
                 </p>
-                <UnitsManager productId={productId} basePrice={basePrice} isDraft={isDraft} draftId={draftId} />
+                <UnitsManager
+                  productId={productId}
+                  basePrice={basePrice}
+                  onLoaded={line => setLineUnits(m => ({ ...m, [productId]: line }))}
+                  isDraft={isDraft}
+                  draftId={draftId}
+                />
               </div>
             )}
           </div>

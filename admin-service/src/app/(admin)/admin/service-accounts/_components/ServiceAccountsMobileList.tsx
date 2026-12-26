@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { TIME_ZONE, formatDate } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { ShieldOff } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -46,6 +47,8 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
   const { showToast, showConfirm } = useToast()
   const t = useTranslations('admin.core')
   const locale = useLocale()
+  const region = useStoreConfig().region
+  const storeTz = region?.timeZone || TIME_ZONE
   const tc = useTranslations('common')
 
   const [selected, setSelected] = useState<ServiceAccount | null>(null)
@@ -93,11 +96,11 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
   }
 
   return (
-    <div className="divide-y divide-border-default">
+    <div className="space-y-3">
       {accounts.map(sa => {
         const saScopes = sa.allowed_scopes || []
         return (
-          <div key={sa.id} className="py-3 first:pt-0 last:pb-0">
+          <div key={sa.id}>
             <MobileListCard accent={sa.is_revoked} ariaLabel={t('serviceAccounts.mobile.open', { name: sa.name })} onTap={() => setSelected(sa)}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
@@ -127,7 +130,7 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
             <button
               type="button"
               onClick={() => setActionsOpen(true)}
-              className="w-full bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
+              className="w-full bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold py-3 max-md:min-h-control rounded-lg transition-colors"
             >
               {t('serviceAccounts.columns.actions')}
             </button>
@@ -159,7 +162,7 @@ export default function ServiceAccountsMobileList({ accounts, scopeLabels, canWr
               <div>
                 <p className="text-xs text-foreground-muted">{t('serviceAccounts.columns.created')}</p>
                 <p className="text-sm text-foreground font-medium">
-                  {formatDate(selected.created_at, locale, DMY)}
+                  {formatDate(selected.created_at, locale, DMY, storeTz, region?.country)}
                 </p>
               </div>
               <div>

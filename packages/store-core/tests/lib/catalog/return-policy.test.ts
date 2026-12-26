@@ -4,6 +4,7 @@ vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn() }))
 
 import { getOrderItemsPolicy, checkReturnEligibility } from '@/lib/catalog/return-policy'
 import { queryMany } from '@/lib/shared/db'
+import { invalidateStoreRegionCache } from '@/lib/region/store-region-server'
 
 const mockQueryMany = vi.mocked(queryMany)
 
@@ -37,6 +38,34 @@ describe('getOrderItemsPolicy', () => {
     const [sql, params] = mockQueryMany.mock.calls[0]
     expect(sql).toContain('FROM order_items oi')
     expect(params).toEqual(['o1'])
+  })
+})
+
+describe('in a store in Europe', () => {
+  const rows = [baseRow({ buyer_type: 'customer' }), baseRow({ product_id: 'p2', buyer_type: 'business' })]
+  const daysIn = async (country: string) => {
+    invalidateStoreRegionCache()
+    mockQueryMany.mockResolvedValueOnce(rows as any).mockResolvedValueOnce([{ key: 'store_country', value: country }] as any)
+    const days = (await getOrderItemsPolicy('o1')).map(p => p.return_window_days)
+    invalidateStoreRegionCache()
+    return days
+  }
+
+  it('gives a shopper 14 days at least, a business buyer the store’s own', async () => {
+    expect(await daysIn('DE')).toEqual([14, 7])
+    expect(await daysIn('IN')).toEqual([7, 7])
+    expect(await daysIn('US')).toEqual([7, 7])
+  })
+
+  it('takes a return ten days after delivery', async () => {
+    const tenDaysAgo = new Date(Date.now() - 10 * 86_400_000)
+    invalidateStoreRegionCache()
+    mockQueryMany.mockResolvedValueOnce(rows as any).mockResolvedValueOnce([{ key: 'store_country', value: 'DE' }] as any)
+    expect(await checkReturnEligibility('o1', 'refund', tenDaysAgo, ['p1'])).toEqual({ ok: true, effectiveWindowDays: 14 })
+    invalidateStoreRegionCache()
+    mockQueryMany.mockResolvedValueOnce(rows as any)
+    expect((await checkReturnEligibility('o1', 'refund', tenDaysAgo, ['p1'])).ok).toBe(false)
+    invalidateStoreRegionCache()
   })
 })
 

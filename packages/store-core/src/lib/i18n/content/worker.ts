@@ -2,9 +2,10 @@
 // row was queued for, writes guarded. A row with no engine was never asked for and is never translated.
 import type { Locale } from '@jeffi/i18n'
 import { query, queryMany } from '@/lib/shared/db'
-import { contentEntity, fieldOf, isContentEntity, type ContentEntityName, type FieldPolicy } from './registry'
+import { storeLocaleForPrompt } from '@/lib/catalog/brand'
+import { contentEntity, contextFor, fieldOf, isContentEntity, type ContentEntityName, type FieldPolicy } from './registry'
 import { detectScriptLocale } from './language'
-import { getContentLocales, loadSources, sourceHash } from './source'
+import { brandGlossary, getContentLocales, loadSources, sourceHash } from './source'
 import { CHARS_PER_CALL, translateFree } from './mt'
 import type { TranslationEngine } from './queue'
 import { batchItems, translateBatch, type TranslateItem } from './translate'
@@ -12,7 +13,6 @@ import { batchItems, translateBatch, type TranslateItem } from './translate'
 const CLAIM_LIMIT = 400
 const MAX_ATTEMPTS = 5
 const LOCK_MINUTES = 10
-const GLOSSARY_LIMIT = 200
 
 type Claimed = { id: string; entity: string; entity_id: string; field: string; locale: Locale; engine: TranslationEngine; queued_us: string; attempts: number }
 
@@ -59,13 +59,6 @@ async function claim(targets: Locale[], engines: TranslationEngine[], scope: Dra
                 (extract(epoch from ct.queued_at) * 1000000)::bigint::text AS queued_us`,
     params
   )
-}
-
-async function brandGlossary(): Promise<string[]> {
-  const rows = await queryMany<{ name: string }>(
-    `SELECT name FROM brands WHERE name IS NOT NULL AND name <> '' ORDER BY name LIMIT ${GLOSSARY_LIMIT}`
-  ).catch(() => [])
-  return rows.map(r => r.name)
 }
 
 async function writeDone(jobs: Job[], values: Record<string, string>, model: string): Promise<number> {
@@ -130,7 +123,7 @@ async function prepare(rows: Claimed[], locales: Locale[], written: Locale): Pro
       const values = sources.get(row.entity_id)
       const text = values?.[row.field] ?? ''
       if (!text) return void drop.push(row.id)
-      const own = contentEntity(entity).perRowLanguage ? detectScriptLocale(Object.values(values!).join(' '), locales) : null
+      const own = contentEntity(entity).perRowLanguage ? detectScriptLocale(Object.values(values!).join(' '), locales, written) : null
       // A review edited into this very language needs no translation.
       if (own === row.locale) return void drop.push(row.id)
       jobs.push({ key: `k${i}`, text, kind: fieldOf(entity, row.field)!.kind, row, hash: sourceHash(text), from: own ?? written })
@@ -188,11 +181,12 @@ export async function drainTranslationQueue(opts: DrainScope & { cacheNamespace:
               : await translateBatch({
                   locale,
                   policy,
-                  context: contentEntity(entity).context,
+                  context: contextFor(entity, await storeLocaleForPrompt()),
                   glossary,
                   items,
                   cacheNamespace: opts.cacheNamespace,
                   noCache: items.some(j => j.row.attempts > 1),
+                  from,
                 })
           result.chargedInr += out.chargedInr
           result.translated += await writeDone(items, out.values, out.model)

@@ -124,7 +124,7 @@ export function NodesTable({ nodes }: { nodes: FlagshipNode[] }) {
       empty={t('tenantDetail.flagshipTables.noNodes')}
       bare
       mobileCard={n => (
-        <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1 min-w-0">
+        <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1 min-w-0">
           <div className="flex items-start justify-between gap-2 min-w-0">
             <span className="min-w-0 font-mono text-xs text-foreground break-all">{n.name}</span>
             <StatusBadge status={n.ready ? 'ready' : 'not_ready'} map={nodeState(t)} />
@@ -173,7 +173,7 @@ function Expiry({ at }: { at: string | null }) {
   return (
     <span className={cls}>
       {dateIN(at, locale)}
-      <span className="text-xs ml-1.5">{d < 0 ? t('tenantDetail.flagshipTables.expiredAgo', { days: -d }) : t('tenantDetail.flagshipTables.daysLeft', { days: d })}</span>
+      <span className="text-xs ms-1.5">{d < 0 ? t('tenantDetail.flagshipTables.expiredAgo', { days: -d }) : t('tenantDetail.flagshipTables.daysLeft', { days: d })}</span>
     </span>
   )
 }

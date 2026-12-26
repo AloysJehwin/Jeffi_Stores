@@ -1,0 +1,26 @@
+{
+  "auth": {
+    "business": {
+      "signInSubtitle": "Sign in to your business account for trade prices, quotes and invoices.",
+      "applySubtitle": "Apply once for trade pricing, bulk quotes and invoices in your company's name at {store}."
+    }
+  },
+  "businessPending": {
+    "steps": {
+      "review": "Our team reviews your business details and tax ID."
+    }
+  },
+  "home": {
+    "whyUs": { "support": { "title": "Support", "desc": "We are happy to help you find the right product." } }
+  },
+  "info": {
+    "about": {
+      "features": { "support": { "title": "Support", "body": "We are happy to help." } }
+    }
+  },
+  "legal": {
+    "links": {
+      "grievance": "Complaints"
+    }
+  }
+}

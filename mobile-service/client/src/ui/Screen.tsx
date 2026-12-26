@@ -2,7 +2,7 @@ import { createContext, useContext, type ComponentType, type ReactNode } from 'r
 import { RefreshControl, ScrollView, View, type ScrollViewProps } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
-import { ArrowLeft } from 'lucide-react-native'
+import { ArrowLeft } from './dir-icons'
 import { useTranslations } from 'use-intl'
 import { useTokens } from '../theme'
 import { Text, Title } from './Text'

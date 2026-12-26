@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 
 const INPUT =
-  'w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500'
+  'w-full px-4 py-3 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500'
 
 /**
  * Email for a social sign-up whose provider shared none (or an unverified one): the address is
@@ -89,8 +89,7 @@ export default function OAuthEmailField({
             setSent(false)
           }}
           className={`ui-input ${INPUT} min-w-0 disabled:bg-surface-secondary disabled:text-foreground-muted`}
-          // i18n-ignore: an example address
-          placeholder="your@email.com"
+          placeholder={t('oauthEmail.placeholder')}
         />
         {verified ? (
           <span className="inline-flex items-center px-3 text-sm font-medium text-green-600 dark:text-green-400 shrink-0">{t('oauthEmail.verified')}</span>
@@ -99,7 +98,7 @@ export default function OAuthEmailField({
             type="button"
             onClick={send}
             disabled={busy || !email.trim()}
-            className="ui-btn shrink-0 px-4 py-3 rounded-lg border border-border-secondary bg-surface hover:bg-surface-secondary text-sm font-medium text-foreground disabled:opacity-60 disabled:cursor-not-allowed"
+            className="ui-btn shrink-0 px-4 py-3 max-md:min-h-control rounded-lg border border-border-secondary bg-surface hover:bg-surface-secondary text-sm font-medium text-foreground disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {sent ? t('oauthEmail.resend') : t('oauthEmail.send')}
           </button>

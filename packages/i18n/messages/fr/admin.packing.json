@@ -1,0 +1,377 @@
+{
+  "metaTitle": "Poste d'emballage",
+  "title": "Poste d'emballage",
+  "description": "Emballez les commandes sortantes, fermez les cartons et remettez les colis au transporteur.",
+  "tabs": {
+    "overview": "Vue d'ensemble",
+    "bench": "Poste d'emballage",
+    "dispatch": "Expédition",
+    "hold": "Suspendues",
+    "packaging": "Emballages",
+    "settings": "Paramètres"
+  },
+  "overview": {
+    "kpi": {
+      "toPack": "À emballer",
+      "onHold": "Suspendues",
+      "packed": "Emballés",
+      "awaitingPickup": "En attente d'enlèvement",
+      "handedOver": "Remis",
+      "cod": "Paiement à la livraison à emballer"
+    },
+    "sub": {
+      "toPack": "Commandes confirmées en attente d'un poste",
+      "onHold": "Suspendues en attente de traitement par l'équipe",
+      "packed": "Scellées, pas encore enlevées",
+      "awaitingPickup": "Prêtes pour le transporteur",
+      "handedOver": "Au cours des 3 derniers jours",
+      "cod": "Paiement à la livraison parmi les commandes en attente"
+    },
+    "waiting": "En attente depuis le plus longtemps",
+    "held": "Suspendues depuis le plus longtemps",
+    "allClear": "Rien en attente.",
+    "noneHeld": "Aucune commande suspendue.",
+    "open": "Ouvrir le poste",
+    "viewHolds": "Voir toutes les suspensions"
+  },
+  "warehouse": {
+    "none": "Entrepôt",
+    "empty": "Aucun entrepôt actif pour le moment. Ajoutez-en un dans Entrepôts."
+  },
+  "scan": {
+    "placeholder": "Scannez une commande, un AWB, un SKU ou un emplacement",
+    "camera": "Scanner avec l’appareil photo",
+    "cameraTitle": "Scanner un code",
+    "opened": "{order} ouverte",
+    "bin": "Emplacement {bin} : {count, plural, =0 {rien de cette commande} one {{count} article à prélever} many {{count} articles à prélever} other {{count} articles à prélever}}",
+    "unknown": "Le code {code} n'est pas reconnu",
+    "openFirst": "Ouvrez d'abord une commande sur le poste",
+    "packed": "{name} emballé ({packed}/{qty})",
+    "full": "Cet article est déjà entièrement emballé",
+    "wrong": "Article incorrect : {code} ne fait pas partie de cette commande",
+    "saveTo": "Enregistrer le code-barres {code} pour l'article que vous tenez :",
+    "saveToDismiss": "Pas maintenant",
+    "barcodeSaved": "Code-barres {code} enregistré pour le produit",
+    "abroad": {
+      "placeholder": "Scannez une commande, un numéro de suivi, un SKU ou un emplacement"
+    }
+  },
+  "badge": {
+    "cod": "Paiement à la livraison",
+    "codAmount": "Paiement à la livraison {amount}",
+    "note": "Note",
+    "gift": "Cadeau",
+    "draft": "Brouillon"
+  },
+  "status": {
+    "packing": "Emballage",
+    "on_hold": "Suspendue",
+    "packed": "Scellée",
+    "labelled": "Étiquetée",
+    "awaiting_pickup": "En attente d'enlèvement",
+    "handed_over": "Remis",
+    "cancelled": "Annulée"
+  },
+  "queue": {
+    "title": "File d'attente",
+    "empty": "Aucune commande en attente pour cet entrepôt.",
+    "filter": "Filtrer par commande, nom ou ville",
+    "noMatch": "Aucun résultat ne correspond à ce filtre.",
+    "items": "{count, plural, one {{count} article} many {{count} articles} other {{count} articles}}"
+  },
+  "pick": {
+    "title": "Liste de prélèvement",
+    "toggle": "Liste de prélèvement",
+    "empty": "Rien à prélever.",
+    "noBin": "Aucun emplacement",
+    "filter": "Filtrer par emplacement ou article"
+  },
+  "bench": {
+    "inBox": "dans le carton, ouverte {time}",
+    "pickOne": "Choisissez une commande dans la file d'attente ou scannez-en une.",
+    "nothing": "Rien en attente. Les nouvelles commandes confirmées s'affichent ici.",
+    "readOnly": "Vous pouvez consulter le poste. L'emballage nécessite l'autorisation d'écriture pour l'emballage.",
+    "saveDraft": "Enregistrer le brouillon",
+    "draftSaved": "{order} enregistrée comme brouillon",
+    "draftSub": "Elle attend en haut de la file. Ouvrez-la ou ouvrez son lien pour continuer.",
+    "copyLink": "Copier le lien vers cette commande",
+    "linkCopied": "Lien copié"
+  },
+  "item": {
+    "packed": "Emballés",
+    "unpack": "En retirer un",
+    "short": "Manquant",
+    "damaged": "Endommagé",
+    "done": "Entièrement emballé",
+    "serialized": "N° de série",
+    "lot": "Lot",
+    "shortN": "{count} manquant(s)",
+    "damagedN": "{count} endommagé(s)",
+    "serialPlaceholder": "Scannez ou saisissez le numéro de série",
+    "add": "Ajouter",
+    "packedToast": "{name} emballé",
+    "unpackedToast": "Un {name} retiré",
+    "shortToast": "{name} marqué comme manquant",
+    "damagedToast": "{name} marqué comme endommagé"
+  },
+  "box": {
+    "title": "Boîte",
+    "none": "Aucun carton pour l'instant. Ajoutez-en dans Emballages.",
+    "suggested": "Suggéré",
+    "own": "Son propre colis",
+    "fit": "Adapté à la taille"
+  },
+  "weight": {
+    "label": "Poids",
+    "unit": "Basculer entre grammes et kilogrammes",
+    "expected": "Environ {weight} attendus"
+  },
+  "packages": {
+    "title": "Cartons de cette commande",
+    "add": "Ajouter un autre carton",
+    "box": "Carton {n}",
+    "remove": "Supprimer ce carton",
+    "assignHint": "Quantité de chaque article à placer dans le carton sélectionné.",
+    "assignQty": "Quantité de {name} dans le carton sélectionné"
+  },
+  "photos": {
+    "title": "Photos justificatives",
+    "take": "Prendre une photo",
+    "uploading": "Envoi en cours",
+    "none": "Aucune photo pour l'instant.",
+    "alt": "Photo {kind}",
+    "saved": "Photo enregistrée"
+  },
+  "print": {
+    "slip": "Bon de livraison",
+    "invoice": "Facture",
+    "label": "Étiquette"
+  },
+  "labels": {
+    "title": "Étiquettes",
+    "hint": "À placer sur chaque paquet : l'article et la quantité qu'il contient.",
+    "count": "{count, plural, one {{count} étiquette} many {{count} étiquettes} other {{count} étiquettes}}",
+    "mode": "Étiquettes par ligne",
+    "perLine": "Une par ligne",
+    "perUnit": "Une par unité",
+    "size": "Taille de l'étiquette",
+    "sheet": "Feuille A4",
+    "pick": "Étiqueter {name}",
+    "times": "x{count}",
+    "capped": "{max} étiquettes maximum par ligne.",
+    "preview": "Aperçu, {size}",
+    "print": "Imprimer",
+    "download": "Télécharger"
+  },
+  "tally": {
+    "packed": "Emballés",
+    "packedOf": "{packed} sur {total}",
+    "box": "Boîte",
+    "weight": "Poids",
+    "issues": "Manquant ou endommagé",
+    "seal": "Cachet",
+    "sealNext": "Fermer et suivant {next}",
+    "next": "Colis suivant {next}",
+    "close": "Fermer"
+  },
+  "seal": {
+    "blocked": "Pas prêt à être fermé",
+    "done": "{order} fermée",
+    "booked": "LTA {awb}",
+    "problems": {
+      "incomplete": "Certains articles ne sont pas emballés",
+      "noBox": "Choisissez un carton",
+      "noWeight": "Saisissez le poids",
+      "noPhoto": "Prenez une photo du carton fermé",
+      "unassigned": "Attribuez chaque article emballé à un carton",
+      "noPackage": "Ajoutez un carton",
+      "weightOff": "Le poids ne correspond pas aux articles"
+    }
+  },
+  "hold": {
+    "button": "Suspendre",
+    "note": "Note pour l'équipe (facultatif)",
+    "confirm": "Suspendre",
+    "release": "Renvoyer au poste",
+    "banner": "Suspendue : {reason}",
+    "done": "{order} suspendue",
+    "reasons": {
+      "short": "Stock insuffisant",
+      "damaged": "Endommagé",
+      "wrong_item": "Mauvais article",
+      "address": "Problème d'adresse",
+      "other": "Autre"
+    }
+  },
+  "holds": {
+    "empty": "Aucune commande suspendue.",
+    "filter": "Filtrer par commande, nom ou motif",
+    "age": "suspendue depuis {age}",
+    "by": "par {name}",
+    "task": "Tâche",
+    "release": "Renvoyer au poste",
+    "reassign": "Réaffecter l'entrepôt",
+    "cancel": "Annuler la session",
+    "confirmCancel": "Confirmer l’annulation",
+    "noOtherWarehouse": "Il n'y a aucun autre entrepôt actif.",
+    "done": {
+      "release": "{order} renvoyée au poste",
+      "cancel": "Session de {order} annulée",
+      "reassign": "{order} transférée vers un autre entrepôt"
+    }
+  },
+  "dispatch": {
+    "title": "Expédition",
+    "waiting": "En attente de départ",
+    "parcelUnit": "{count, plural, one {colis} many {colis} other {colis}}",
+    "oldest": "Le plus ancien emballé à {time}",
+    "allClear": "Rien en attente. Les colis fermés s'affichent ici.",
+    "stages": "Étapes d'expédition",
+    "scanNext": "Scannez pour remettre",
+    "scanOn": "Remise au scan",
+    "scanOnHint": "Chaque scan remet un colis",
+    "scanOffHint": "Les scans ne font que localiser un colis",
+    "conveyor": "Colis sur le convoyeur",
+    "gate": "SCANNER",
+    "beltEmpty": "Aucun colis en attente de départ.",
+    "columns": {
+      "packed": "Emballés",
+      "labelled": "Étiquetée",
+      "awaiting_pickup": "En attente d'enlèvement",
+      "handed_over": "Remis"
+    },
+    "columnEmpty": "Rien ici.",
+    "unbooked": "Non réservé",
+    "noAwb": "Pas encore de lettre de transport (AWB)",
+    "boxes": "{count, plural, one {{count} carton} many {{count} cartons} other {{count} cartons}}",
+    "book": "Réserver",
+    "booked": "Réservé {awb}",
+    "printLabel": "Imprimer l'étiquette",
+    "markAwaiting": "Marquer en attente d'enlèvement",
+    "handOver": "Transférer",
+    "labelled": "{order} étiquetée",
+    "awaiting": "{order} en attente d'enlèvement",
+    "handedOver": "{order} remise au transporteur",
+    "scanUnknown": "Aucun colis pour {code} en expédition",
+    "abroad": {
+      "addTracking": "Ajouter un suivi",
+      "noTracking": "Pas encore de numéro de suivi"
+    }
+  },
+  "settings": {
+    "open": "Paramètres du poste",
+    "title": "Paramètres du poste",
+    "loading": "Chargement",
+    "saved": "Paramètres enregistrés",
+    "tolerance": "Tolérance de poids",
+    "toggles": {
+      "requireBox": {
+        "label": "Exiger un carton",
+        "hint": "Un carton doit être choisi avant la fermeture."
+      },
+      "requireWeight": {
+        "label": "Exiger le poids",
+        "hint": "Chaque carton doit être pesé avant la fermeture."
+      },
+      "requireSealedPhoto": {
+        "label": "Exiger une photo de preuve",
+        "hint": "Au moins une photo avant la fermeture."
+      },
+      "scanEachUnit": {
+        "label": "Compter une unité à la fois",
+        "hint": "Le bouton Emballé ajoute une unité par pression au lieu de la ligne entière."
+      },
+      "autoBookOnSeal": {
+        "label": "Réserver l'envoi à la fermeture",
+        "hint": "Réserve auprès du transporteur dès que le carton est fermé."
+      },
+      "autoPrintLabel": {
+        "label": "Imprimer l'étiquette à la fermeture",
+        "hint": "Ouvre l'étiquette d'expédition après une réservation réussie."
+      }
+    }
+  },
+  "packaging": {
+    "add": "Ajouter un emballage",
+    "addTitle": "Ajouter un emballage",
+    "editTitle": "Modifier l'emballage",
+    "formHint": "Dimensions intérieures en cm. Les produits choisissent un emballage par son code.",
+    "search": "Rechercher par nom, code ou code-barres",
+    "filter": "Filtrer par type",
+    "all": "Tous",
+    "kinds": {
+      "box": "Boîte",
+      "poly": "Pochette plastique",
+      "tube": "Tube",
+      "case": "Caisse",
+      "envelope": "Enveloppe",
+      "other": "Autre"
+    },
+    "loading": "Chargement des emballages",
+    "emptyTitle": "Aucun emballage pour le moment",
+    "emptyBody": "Ajoutez les cartons, pochettes plastiques, tubes et enveloppes que vous utilisez pour vos envois.",
+    "noMatch": "Aucun emballage ne correspond.",
+    "inner": "Dimensions intérieures",
+    "maxWeight": "Poids max.",
+    "tare": "Tare",
+    "cost": "Coût",
+    "usedBy": "Utilisé par {count, plural, one {{count} produit} many {{count} produits} other {{count} produits}}",
+    "active": "{name} est utilisé",
+    "edit": "Modifier {name}",
+    "delete": "Supprimer {name}",
+    "deleteTitle": "Supprimer cet emballage ?",
+    "deleteBody": "{count, plural, =0 {{name} sera supprimé.} other {{name} est utilisé par {count} produits : il est donc désactivé au lieu d'être supprimé.}}",
+    "name": "Nom",
+    "code": "Code",
+    "codeHint": "Code enregistré dans les produits, par exemple drill_box.",
+    "kind": "Type",
+    "length": "Longueur (cm)",
+    "breadth": "Largeur (cm)",
+    "height": "Hauteur (cm)",
+    "tareG": "Tare (g)",
+    "tareHint": "Poids de l'emballage vide.",
+    "maxG": "Poids max. (g)",
+    "costRs": "Coût (Rs)",
+    "barcode": "Code-barres",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "toast": {
+      "added": "Emballage ajouté",
+      "updated": "Emballage enregistré",
+      "on": "Emballage activé",
+      "off": "Emballage désactivé",
+      "deleted": "{name} supprimé",
+      "kept": "{name} est utilisé : il a donc été désactivé à la place"
+    }
+  },
+  "proof": {
+    "title": "Emballage",
+    "packedBy": "emballé par {name}"
+  },
+  "events": {
+    "scan": "Scanné",
+    "pack": "Emballage",
+    "short": "Marqué comme manquant",
+    "damaged": "Marqué comme endommagé",
+    "unpack": "Retiré",
+    "wrong_item": "Mauvais article",
+    "box": "Carton choisi",
+    "weight": "Poids défini",
+    "photo": "Photo prise",
+    "hold": "Suspendue",
+    "release": "Libéré",
+    "seal": "Scellage",
+    "label": "Étiquette imprimée",
+    "book": "Expédition réservée",
+    "pickup": "Marqué en attente d'enlèvement",
+    "handover": "Remise",
+    "note": "Note"
+  },
+  "toast": {
+    "undo": "Annuler",
+    "close": "Fermer"
+  },
+  "errors": {
+    "generic": "Une erreur s'est produite. Veuillez réessayer."
+  }
+}

@@ -9,12 +9,14 @@ import { Avatar, minutesLabel, useStatusName } from '../ui'
 import { HISTORY_FIELDS, historyLine, type HistoryValue } from './issue-logic'
 import { Muted } from './parts'
 import type { IssueControl } from './use-issue'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // The issue's history, newest first, as readable changes: who, what, from and to.
 
 function useValueText(project: TaskProject | null) {
   const t = useTranslations('admin.tasks')
   const locale = useLocale()
+  const sf = useStoreFormatters()
   const statusName = useStatusName()
   return (v: HistoryValue): string => {
     switch (v.kind) {
@@ -31,7 +33,7 @@ function useValueText(project: TaskProject | null) {
       case 'day':
         return formatDate(`${v.value}T00:00:00Z`, locale, { dateStyle: 'medium' }, 'UTC')
       case 'instant':
-        return formatDate(v.value, locale, { dateStyle: 'medium', timeStyle: 'short' })
+        return sf.date(v.value, { dateStyle: 'medium', timeStyle: 'short' })
       case 'minutes':
         return minutesLabel(v.value)
       case 'list':
@@ -45,6 +47,7 @@ function useValueText(project: TaskProject | null) {
 export default function HistoryTab({ ctl }: { ctl: IssueControl }) {
   const t = useTranslations('admin.tasks')
   const locale = useLocale()
+  const sf = useStoreFormatters()
   const valueText = useValueText(ctl.project)
   const { issue } = ctl
   const [list, setList] = useState<ActivityEntry[] | null>(null)
@@ -101,7 +104,7 @@ export default function HistoryTab({ ctl }: { ctl: IssueControl }) {
           <div className="min-w-0 flex-1 text-sm">
             <p className="text-foreground">
               <span className="font-medium">{e.actor?.name ?? t('issue.someone')}</span>{' '}
-              <time dateTime={e.createdAt} title={formatDate(e.createdAt, locale, { dateStyle: 'medium', timeStyle: 'short' })} className="text-xs text-foreground-muted">
+              <time dateTime={e.createdAt} title={sf.date(e.createdAt, { dateStyle: 'medium', timeStyle: 'short' })} className="text-xs text-foreground-muted">
                 {formatRelativeTime(e.createdAt, locale)}
               </time>
             </p>

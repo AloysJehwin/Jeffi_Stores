@@ -9,6 +9,7 @@ import { googleAdsClientFor } from '@/lib/google-ads/credentials'
 import { dateInZone } from '@/lib/google-ads/sync'
 import type { DateRange } from '@/lib/google-ads/queries'
 import { err } from '../tool-envelope'
+import { storeRegion } from '../region'
 
 // Google Ads for the admin agent. Read tools answer from the synced mirror and our own orders;
 // propose_* tools check the change with Google (validateOnly) and queue it for approval, which
@@ -60,7 +61,8 @@ const clampDays = (v: unknown, d = 30) => Math.max(1, Math.min(365, Math.floor(N
 
 export async function rangeForDays(days: number, now = new Date()): Promise<DateRange & { tz: string }> {
   const acc = await queryOne<{ time_zone: string | null }>(`SELECT time_zone FROM ads_account WHERE id = 1`).catch(() => null)
-  const tz = acc?.time_zone || 'Asia/Kolkata'
+  // The ads account's own zone; the store's when the account has none.
+  const tz = acc?.time_zone || (await storeRegion()).timeZone
   const to = dateInZone(now, tz)
   const s = new Date(`${to}T00:00:00Z`)
   s.setUTCDate(s.getUTCDate() - (days - 1))

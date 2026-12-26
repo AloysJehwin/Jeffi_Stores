@@ -16,6 +16,19 @@ describe('FlowStream', () => {
     expect(container.querySelectorAll('[data-band]')).toHaveLength(3)
   })
 
+  it('sets the four labels side by side in a column each at every width, none placed on top of another', () => {
+    const { container } = render(<FlowStream flow={flow} />)
+    const row = container.querySelector('[data-flow-labels]') as HTMLElement
+    expect(row.className).toContain('grid-cols-4')
+    expect(row.className).not.toMatch(/max-md:/)
+    const labels = Array.from(row.children) as HTMLElement[]
+    expect(labels.map(l => l.firstChild?.textContent)).toEqual(['Placed', 'Paid', 'Shipped', 'Delivered'])
+    for (const l of labels) {
+      expect(l.className).not.toMatch(/absolute|translate|whitespace-nowrap/)
+      expect(l.getAttribute('style')).toBeNull()
+    }
+  })
+
   it('renders an empty state when nothing was placed', () => {
     const { container } = render(<FlowStream flow={{ ...flow, placed: 0, paid: 0, shipped: 0, delivered: 0 }} />)
     expect(screen.getByText('No orders placed in this range.')).toBeInTheDocument()

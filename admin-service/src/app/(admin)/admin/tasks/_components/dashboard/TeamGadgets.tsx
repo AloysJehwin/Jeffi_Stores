@@ -2,11 +2,12 @@
 
 import type { ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatRelativeTime } from '@jeffi/i18n'
+import { formatRelativeTime } from '@jeffi/i18n'
 import type { ActivityEntry, DashboardPayload } from '@/lib/tasks/types'
 import { Avatar, IssueKey, minutesLabel, useStatusName } from '../ui'
 import { activityLine } from './dashboard-logic'
 import { Gadget, GadgetEmpty, type OpenIssue } from './GadgetFrame'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // Team gadgets: open work per person and the latest changes.
 
@@ -31,7 +32,7 @@ export function WorkloadGadget({ data }: { data: DashboardPayload | null }) {
                     <span className="truncate font-medium text-foreground">{name}</span>
                     <span className="shrink-0 tabular-nums text-foreground-secondary">
                       {t('dashboard.workload.open', { count: r.open })}
-                      {overdue > 0 && <span className="ml-2 text-red-600 dark:text-red-400">{t('dashboard.workload.overdue', { count: overdue })}</span>}
+                      {overdue > 0 && <span className="ms-2 text-red-600 dark:text-red-400">{t('dashboard.workload.overdue', { count: overdue })}</span>}
                     </span>
                   </div>
                   <div className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
@@ -51,6 +52,7 @@ export function WorkloadGadget({ data }: { data: DashboardPayload | null }) {
 function ActivityItem({ entry, onOpen }: { entry: ActivityEntry; onOpen: OpenIssue }) {
   const t = useTranslations('admin.tasks')
   const locale = useLocale()
+  const sf = useStoreFormatters()
   const statusName = useStatusName()
   const line = activityLine(entry)
   const actor = entry.actor?.name ?? t('dashboard.activity.someone')
@@ -70,11 +72,11 @@ function ActivityItem({ entry, onOpen }: { entry: ActivityEntry; onOpen: OpenIss
         <p className="text-sm text-foreground-secondary [overflow-wrap:anywhere]">{t.rich(`dashboard.activity.${line.key}`, { ...values, b })}</p>
         <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-foreground-muted">
           <IssueKey issueKey={entry.issueKey} onOpen={() => onOpen(entry.issueKey)} className="shrink-0" />
-          <button type="button" onClick={() => onOpen(entry.issueKey)} className="min-w-0 truncate text-left hover:underline focus:outline-none focus-visible:underline">
+          <button type="button" onClick={() => onOpen(entry.issueKey)} className="min-w-0 truncate text-start hover:underline focus:outline-none focus-visible:underline">
             {entry.issueTitle}
           </button>
           <span aria-hidden>·</span>
-          <time dateTime={entry.createdAt} title={formatDate(entry.createdAt, locale, { dateStyle: 'medium', timeStyle: 'short' })} className="shrink-0 whitespace-nowrap">
+          <time dateTime={entry.createdAt} title={sf.date(entry.createdAt, { dateStyle: 'medium', timeStyle: 'short' })} className="shrink-0 whitespace-nowrap">
             {formatRelativeTime(entry.createdAt, locale)}
           </time>
         </p>
@@ -91,7 +93,7 @@ export function ActivityGadget({ data, onOpen }: { data: DashboardPayload | null
       {!entries.length ? (
         <GadgetEmpty>{t('dashboard.activity.empty')}</GadgetEmpty>
       ) : (
-        <ul className="max-h-96 divide-y divide-border-default overflow-y-auto pr-1">
+        <ul className="max-h-96 divide-y divide-border-default overflow-y-auto pe-1">
           {entries.map(e => (
             <ActivityItem key={e.id} entry={e} onOpen={onOpen} />
           ))}

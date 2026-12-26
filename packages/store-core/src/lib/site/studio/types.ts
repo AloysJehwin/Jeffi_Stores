@@ -21,6 +21,8 @@ export interface StudioStoreDetails {
   aboutFrom?: 'owner' | 'drafted'
   contact?: StudioContact
   socials?: StoreSocials
+  /** The store's country outside India, as its ISO code ('DE'); unset for India. Names the place in every prompt. */
+  country?: string
 }
 
 /** Read from what they said (an outreach call) rather than said by them: guesses the brief may lean on, never their words or facts. */

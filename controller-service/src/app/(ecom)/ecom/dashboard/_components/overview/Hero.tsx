@@ -10,7 +10,7 @@ export interface HeroAction {
   external?: boolean
 }
 
-const BTN = 'inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:[outline-color:var(--org-gold)]'
+const BTN = 'inline-flex min-h-11 max-md:min-h-control max-w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:[outline-color:var(--org-gold)]'
 const PRIMARY = `${BTN} ecom-sheen bg-[var(--org-band-text)] text-[var(--org-band)]`
 const SECONDARY = `${BTN} border border-[var(--org-gold)] text-[var(--org-band-text)] hover:bg-[var(--org-burgundy-deep)]`
 
@@ -33,10 +33,10 @@ export default function Hero({
   actions: HeroAction[]
 }) {
   return (
-    <header className="org-band-burgundy relative isolate mb-6 overflow-hidden rounded-[2rem] px-5 py-7 sm:px-9 sm:py-10">
-      <span aria-hidden className="ecom-float-slow absolute -right-16 -top-20 -z-10 h-64 w-64 rounded-full border border-dashed border-[var(--org-gold)] opacity-30" />
-      <span aria-hidden className="ecom-float absolute -bottom-10 right-8 -z-10 hidden h-32 w-32 rounded-full bg-[var(--org-burgundy)] opacity-40 sm:block" />
-      <span aria-hidden className="ecom-float absolute right-40 top-10 -z-10 hidden h-3 w-3 rounded-full bg-[var(--org-gold)] md:block" />
+    <header className="org-band-burgundy relative isolate mb-6 max-md:mb-4 overflow-hidden rounded-[2rem] px-5 max-md:px-4 py-7 sm:px-9 sm:py-10">
+      <span aria-hidden className="ecom-float-slow absolute -end-16 -top-20 -z-10 h-64 w-64 rounded-full border border-dashed border-[var(--org-gold)] opacity-30" />
+      <span aria-hidden className="ecom-float absolute -bottom-10 end-8 -z-10 hidden h-32 w-32 rounded-full bg-[var(--org-burgundy)] opacity-40 sm:block" />
+      <span aria-hidden className="ecom-float absolute end-40 top-10 -z-10 hidden h-3 w-3 rounded-full bg-[var(--org-gold)] md:block" />
 
       <p className={`${RISE} break-words text-xs font-semibold uppercase tracking-widest text-[var(--org-gold)]`} style={rise()}>
         {eyebrow}
@@ -62,13 +62,14 @@ export default function Hero({
       {actions.length > 0 && (
         <div className={`${RISE} mt-6 flex flex-wrap gap-3`} style={rise(350)}>
           {actions.map((a, i) => {
-            const cls = i === 0 ? PRIMARY : SECONDARY
+            const cls = i === 0 ? PRIMARY : SECONDARY // phone-controls: keep (BTN has the size)
             return a.external ? (
               <a key={a.href} href={a.href} target="_blank" rel="noreferrer" title={a.label} className={cls}>
                 <span className="min-w-0 truncate">{a.label}</span>
                 <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
               </a>
             ) : (
+              // phone-controls: keep (BTN has the size)
               <Link key={a.href} href={a.href} title={a.label} className={cls}>
                 <span className="min-w-0 truncate">{a.label}</span>
                 {i === 0 && <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />}

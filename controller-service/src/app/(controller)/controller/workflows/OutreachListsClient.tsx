@@ -40,17 +40,17 @@ function Summary({ r }: { r: Outcome }) {
         <div className="overflow-x-auto max-h-80">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
-                <th className="py-1.5 pr-3">{t('outreach.lists.row')}</th>
-                <th className="py-1.5 pr-3">{t('outreach.lists.phone')}</th>
+              <tr className="text-start text-xs text-foreground-muted border-b border-border-default [&>th]:font-medium">
+                <th className="py-1.5 pe-3">{t('outreach.lists.row')}</th>
+                <th className="py-1.5 pe-3">{t('outreach.lists.phone')}</th>
                 <th className="py-1.5">{t('outreach.lists.reason')}</th>
               </tr>
             </thead>
             <tbody>
               {r.details.map((x, i) => (
                 <tr key={`${x.row}-${i}`} className="border-t border-border-default/60">
-                  <td className="py-1.5 pr-3 tabular-nums">{x.row}</td>
-                  <td className="py-1.5 pr-3">{x.phone || '-'}</td>
+                  <td className="py-1.5 pe-3 tabular-nums">{x.row}</td>
+                  <td className="py-1.5 pe-3">{x.phone || '-'}</td>
                   <td className="py-1.5">{x.reason}</td>
                 </tr>
               ))}
@@ -106,7 +106,7 @@ function PreviewPanel({ p, fields }: { p: Preview; fields: ListField[] }) {
         <div className="overflow-x-auto max-h-64 rounded-lg border border-border-default">
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-foreground-muted border-b border-border-default [&>th]:font-medium">
+              <tr className="text-start text-foreground-muted border-b border-border-default [&>th]:font-medium">
                 <th className="px-3 py-1.5">{t('outreach.lists.row')}</th>
                 {cols.map(c => (
                   <th key={c.name} className="px-3 py-1.5 font-mono">{c.name}</th>
@@ -130,7 +130,7 @@ function PreviewPanel({ p, fields }: { p: Preview; fields: ListField[] }) {
       )}
       {p.invalid > p.rows.filter(r => r.errors.length).length && !!p.errors.length && (
         <details className="text-xs">
-          <summary className="cursor-pointer text-foreground-muted">{t('outreach.lists.allErrors', { count: `${p.errors.length}${p.invalid > p.errors.length ? '+' : ''}` })}</summary>
+          <summary className="cursor-pointer text-foreground-muted max-md:relative max-md:hit-44">{t('outreach.lists.allErrors', { count: `${p.errors.length}${p.invalid > p.errors.length ? '+' : ''}` })}</summary>
           <ul className="mt-1 space-y-0.5 max-h-48 overflow-auto break-words">
             {p.errors.map((e, i) => (
               <li key={i} className="text-red-600 dark:text-red-400">{t('outreach.lists.rowError', { row: String(e.row), reason: e.reason })}</li>
@@ -336,7 +336,7 @@ export default function OutreachListsClient() {
   const showMapping = !!headers.length && !!spec
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Card title={t('outreach.lists.newList')} hint={t('outreach.lists.newListHint')}>
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -409,7 +409,7 @@ export default function OutreachListsClient() {
                   {t.rich('outreach.lists.shareAs', {
                     email: conn.serviceAccountEmail,
                     b: chunks => <b>{chunks}</b>,
-                    code: chunks => <code className="break-all text-xs">{chunks}</code>,
+                    code: chunks => <code dir="ltr" className="break-all text-xs">{chunks}</code>,
                   })}
                 </p>
               )}

@@ -2,6 +2,7 @@ import sharp, { type OutputInfo } from 'sharp'
 import JSZip from 'jszip'
 import { fetchImage } from '@/lib/google-ads/assets'
 import type { SellableUnit } from './catalog-load'
+import { salesChannel, type ImageSpec } from './channels'
 import type { MarketplaceChannel } from './types'
 
 // Product photos shaped to each marketplace's upload rules and zipped per style (colour), since
@@ -9,22 +10,19 @@ import type { MarketplaceChannel } from './types'
 // 500 KB and 1 MB. AJIO: short edge at least 1000 px, up to 14 images, also uploaded so the
 // listing sheet can carry public URLs.
 
-export interface ImageSpec {
-  /** Output width; with `height` the image is padded onto that exact canvas, without it the short edge is at least this. */
-  width: number
-  height: number | null
-  minBytes: number
-  maxBytes: number
-  maxImages: number
-  publicUrls: boolean
-}
+export type { ImageSpec }
 
-export const IMAGE_SPECS: Record<MarketplaceChannel, ImageSpec> = {
+export const IMAGE_SPECS = {
   myntra: { width: 1080, height: 1440, minBytes: 500 * 1024, maxBytes: 1_000_000, maxImages: 10, publicUrls: false },
   ajio: { width: 1000, height: null, minBytes: 0, maxBytes: 2_000_000, maxImages: 14, publicUrls: true },
   // Flipkart: at least 500 px on the long side, up to 10 MB; 1500 px square is what Seller Hub recommends.
   flipkart: { width: 1500, height: 1500, minBytes: 0, maxBytes: 10_000_000, maxImages: 10, publicUrls: true },
-}
+} satisfies Partial<Record<MarketplaceChannel, ImageSpec>>
+
+// A channel without its own entry: its description's, else the short edge at least 1000 px, up to 12 images, 10 MB each.
+const DEFAULT_IMAGES: ImageSpec = { width: 1000, height: null, minBytes: 0, maxBytes: 10_000_000, maxImages: 12, publicUrls: true }
+export const imageSpec = (channel: MarketplaceChannel): ImageSpec =>
+  (IMAGE_SPECS as Partial<Record<MarketplaceChannel, ImageSpec>>)[channel] ?? salesChannel(channel)?.images ?? DEFAULT_IMAGES
 
 export const MAX_PACK_IMAGES = 150
 const WHITE = { r: 255, g: 255, b: 255, alpha: 1 }
@@ -174,7 +172,7 @@ export async function buildImagePack(
   units: SellableUnit[],
   opts: { fetchImpl?: typeof fetch; upload?: (key: string, body: Buffer) => Promise<string> } = {}
 ): Promise<ImagePack> {
-  const spec = IMAGE_SPECS[channel]
+  const spec = imageSpec(channel)
   const groups = imageGroups(units, spec.maxImages)
   const total = groups.reduce((n, g) => n + g.images.length, 0)
   if (!total) throw new Error('None of these products have photos.')

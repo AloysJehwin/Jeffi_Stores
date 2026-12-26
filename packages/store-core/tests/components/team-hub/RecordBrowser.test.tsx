@@ -83,6 +83,14 @@ describe('RecordBrowser', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it("says From where a product's options cost differently", async () => {
+    stubFetch([['kind=product', page([card('product', 1, { price: 50, from: true }), card('product', 2, { price: 70 })])]])
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'Products' }))
+    expect(await screen.findByText('From ₹50')).toBeTruthy()
+    expect(screen.getByText('₹70')).toBeTruthy()
+  })
+
   it('disables further rows at the limit and shows attached rows as added', async () => {
     stubFetch([['kind=order', page([card('order', 1), card('order', 2), card('order', 3)])]])
     setup({ limit: 1, attached: [{ kind: 'order', id: 'order-3' }] })

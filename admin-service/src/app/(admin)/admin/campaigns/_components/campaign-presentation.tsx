@@ -1,12 +1,16 @@
 // Shared campaign presentation helpers — used by the desktop card (CampaignsListClient) and the mobile
 // list/detail sheet (CampaignsMobileList) so both render channels, rates and stats identically.
 import type { ReactNode } from 'react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { Bell } from 'lucide-react'
 import { campaignChannels, type CampaignChannel } from '@/lib/campaigns/channels'
 import type { DraftLockChip } from '@/lib/client/draft-lock-client'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { LabelRow, sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 export interface CampaignRow {
   kind: string
@@ -100,30 +104,50 @@ function StatTile({ label, value, display, cls = 'text-foreground', sub, metric,
   onOpen?: OpenMetric
 }): ReactNode {
   const t = useTranslations('admin.customers')
+  const { look, attrs, valueStyle, note, icon } = useOwnCard()
+  if (look?.hideSub) sub = undefined
   const text = display ?? formatNumber(value)
-  return (
-    <div>
-      <p className="text-[10px] uppercase tracking-wide text-foreground-muted">{label}</p>
-      {onOpen && value > 0 ? (
+  const size = sizeOf(look, ['text-base', 'text-lg', 'text-xl'])
+  const body = (
+    <>
+      <LabelRow icon={icon}>
+        <p className="text-[10px] uppercase tracking-wide text-foreground-muted">
+          {label}
+          {note}
+        </p>
+      </LabelRow>
+      {/* A tile given a link is that link: no button inside it. */}
+      {onOpen && value > 0 && !look?.href ? (
         <button
           type="button"
           onClick={() => onOpen(metric, label)}
           title={t('campaigns.stats.seeCustomers', { label: label.toLowerCase() })}
-          className={`text-lg font-bold tabular-nums underline decoration-dotted decoration-1 underline-offset-4 hover:decoration-solid ${cls}`}
+          className={`${size} font-bold tabular-nums underline decoration-dotted decoration-1 underline-offset-4 hover:decoration-solid ${cls}`}
+          style={valueStyle}
         >
           {text}
         </button>
       ) : (
-        <p className={`text-lg font-bold tabular-nums ${cls}`}>{text}</p>
+        <p className={`${size} font-bold tabular-nums ${cls}`} style={valueStyle}>{text}</p>
       )}
       {sub && <p className="text-[10px] text-foreground-muted">{sub}</p>}
-    </div>
+      {look?.after}
+    </>
+  )
+  return look?.href ? (
+    <Link {...attrs} href={look.href} className="block">
+      {body}
+    </Link>
+  ) : (
+    <div {...attrs}>{body}</div>
   )
 }
 
 /** The six campaign stat tiles, shared by the desktop card and the mobile detail sheet. */
 export function CampaignStatsGrid({ c, onOpen }: { c: CampaignRow; onOpen?: OpenMetric }): ReactNode {
   const t = useTranslations('admin.customers')
+  const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
   const sent = Number(c.total_sent)
   const revenue = Math.round(Number(c.revenue_attributed))
   return (
@@ -139,7 +163,7 @@ export function CampaignStatsGrid({ c, onOpen }: { c: CampaignRow; onOpen?: Open
         metric="converted"
         onOpen={onOpen}
       />
-      <StatTile label={t('campaigns.stats.revenue')} value={revenue} display={`₹${formatNumber(revenue)}`} metric="revenue" onOpen={onOpen} />
+      <StatTile label={t('campaigns.stats.revenue')} value={revenue} display={india ? `₹${formatNumber(revenue)}` : sf.money(revenue, { fractionDigits: 0 })} metric="revenue" onOpen={onOpen} />
       <StatTile
         label={t('campaigns.stats.unsub')}
         value={Number(c.total_unsubscribed)}

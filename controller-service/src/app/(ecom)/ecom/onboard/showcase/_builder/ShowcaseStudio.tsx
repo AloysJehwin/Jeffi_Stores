@@ -15,6 +15,7 @@ import BuildStep from '../../_studio/BuildStep'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { showcasePrice } from '../../../dashboard/showcase/hosting-text'
 import type { PictureDesk } from './usePictureDesk'
+import { forward, fromStart } from '@/lib/shared/reading-direction'
 
 // The AI Site Studio for a Showcase (product 'showcase'): the store's studio steps (brief, plan, look, build with
 // preview, drag-and-drop arranging, content editing and AI changes) worded for a business's one page. The first design
@@ -111,7 +112,7 @@ export default function ShowcaseStudio({
   useEffect(() => {
     const ol = stepper.current
     const on = ol?.querySelector<HTMLElement>('[aria-current="step"]')
-    if (ol && on) ol.scrollLeft = Math.max(0, on.offsetLeft + on.offsetWidth + 4 - ol.clientWidth)
+    if (ol && on) ol.scrollLeft = forward(ol) * Math.max(0, fromStart(ol, on) + on.offsetWidth + 4 - ol.clientWidth)
   }, [phase])
 
   const go = (p: Phase) => {
@@ -242,7 +243,7 @@ export default function ShowcaseStudio({
               {t('showcase.studio.addMoney')}
             </a>
           )}
-          <button type="button" onClick={() => setWalletLow(null)} className="ecom-focus min-h-11 text-xs font-medium text-foreground-muted hover:text-foreground sm:min-h-9">
+          <button type="button" onClick={() => setWalletLow(null)} className="ecom-focus min-h-11 text-xs font-medium text-foreground-muted hover:text-foreground md:min-h-9">
             {t('showcase.studio.dismiss')}
           </button>
         </div>
@@ -285,9 +286,9 @@ export default function ShowcaseStudio({
           </div>
         ) : (
           <>
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              {/* One line, never wrapped (a wrap left a connector dangling): it scrolls sideways if a phone is too narrow. */}
-              <ol ref={stepper} className="ecom-scroll-x relative -m-1 flex min-w-0 items-center gap-1 overflow-x-auto p-1 sm:gap-1.5" aria-label={t('showcase.studio.stepsAria')}>
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 max-md:gap-y-4">
+              {/* One line, never wrapped (a wrap left a connector dangling): it scrolls sideways if a phone is too narrow. On phones its padding gives the steps' tap areas room, and the steps are numbers, the current one with its name. */}
+              <ol ref={stepper} className="ecom-scroll-x relative -m-1 flex min-w-0 items-center gap-1 overflow-x-auto p-1 sm:gap-1.5 max-md:gap-x-3 max-md:-my-2.5 max-md:py-2.5" aria-label={t('showcase.studio.stepsAria')}>
                 {/* i18n-keys: controller.ecom.showcase.studio.phase.* */}
                 {PHASES.map((id, i) => {
                   const on = id === phase
@@ -299,18 +300,19 @@ export default function ShowcaseStudio({
                         disabled={!reachable(id) || on || !!busy}
                         onClick={() => go(id)}
                         aria-current={on ? 'step' : undefined}
-                        className={`ecom-focus inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold transition-colors sm:gap-1.5 sm:px-3 ${on ? 'ecom-sel' : done ? 'org-sand text-foreground hover:bg-[var(--org-sand-deep)]' : 'text-foreground-muted'} disabled:cursor-default`}
+                        className={`ecom-focus inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 max-md:relative max-md:hit-44 text-xs font-semibold transition-colors sm:gap-1.5 sm:px-3 ${on ? 'ecom-sel' : done ? 'org-sand text-foreground hover:bg-[var(--org-sand-deep)]' : 'text-foreground-muted'} disabled:cursor-default`}
                       >
                         {done && <Check className="h-3 w-3" strokeWidth={3} />}
-                        {t(`showcase.studio.phase.${id}`)}
+                        <span aria-hidden className="md:hidden">{i + 1}</span>
+                        <span className={on ? undefined : 'max-md:sr-only'}>{t(`showcase.studio.phase.${id}`)}</span>
                       </button>
-                      {i < PHASES.length - 1 && <span className={`h-px w-2 transition-colors duration-500 sm:w-3 ${done ? 'bg-[var(--org-gold)]' : 'bg-border-default'}`} aria-hidden />}
+                      {i < PHASES.length - 1 && <span className={`h-px w-2 transition-colors duration-500 sm:w-3 max-md:hidden ${done ? 'bg-[var(--org-gold)]' : 'bg-border-default'}`} aria-hidden />}
                     </li>
                   )
                 })}
               </ol>
               {(s.plan || s.free_used_at) && (
-                <button type="button" onClick={startOver} disabled={!!busy || s.status === 'building'} className="ecom-focus inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover:text-foreground disabled:opacity-40">
+                <button type="button" onClick={startOver} disabled={!!busy || s.status === 'building'} className="ecom-focus inline-flex items-center gap-1 text-xs font-medium text-foreground-muted hover:text-foreground disabled:opacity-40 max-md:relative max-md:hit-44">
                   <RotateCcw className="h-3.5 w-3.5" /> {t('showcase.studio.startOver')}
                 </button>
               )}

@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatMoney } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import { type ShipmentStatus, SHIPMENT_STATUS_LABELS, isShipmentStatus, shipmentStatusToStep, shipmentStatusToReverseStep } from '@/lib/shipping/shipment-status'
 import { DeliveryPromise } from '@/components/shared/DeliverySpeed'
 
@@ -188,12 +189,12 @@ function HorizontalTimeline({ tracking }: { tracking: TrackingData }) {
             <div key={step.key} className="flex-1 flex flex-col items-center relative">
               {i > 0 && (
                 <div
-                  className={`absolute left-0 top-3.5 h-0.5 w-1/2 ${done || current ? 'bg-accent-500' : 'bg-border-default'}`}
+                  className={`absolute start-0 top-3.5 h-0.5 w-1/2 ${done || current ? 'bg-accent-500' : 'bg-border-default'}`}
                 />
               )}
               {i < steps.length - 1 && (
                 <div
-                  className={`absolute right-0 top-3.5 h-0.5 w-1/2 ${done ? 'bg-accent-500' : 'bg-border-default'}`}
+                  className={`absolute end-0 top-3.5 h-0.5 w-1/2 ${done ? 'bg-accent-500' : 'bg-border-default'}`}
                 />
               )}
               <div
@@ -241,7 +242,8 @@ function HorizontalTimeline({ tracking }: { tracking: TrackingData }) {
 
 function ScanHistoryModal({ scans, onClose }: { scans: Scan[]; onClose: () => void }) {
   const t = useTranslations('checkout')
-  const locale = useLocale()
+  const tc = useTranslations('common')
+  const fmt = useStoreFormatters()
   useEffect(() => {
     document.body.style.overflow = 'hidden'
     return () => {
@@ -260,7 +262,8 @@ function ScanHistoryModal({ scans, onClose }: { scans: Scan[]; onClose: () => vo
           <h3 className="font-semibold text-foreground text-base">{t('tracking.history')}</h3>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-surface transition-colors text-foreground-muted hover:text-foreground"
+            aria-label={tc('actions.close')}
+            className="w-control h-control rounded-full flex items-center justify-center hover:bg-surface transition-colors text-foreground-muted hover:text-foreground"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -268,21 +271,21 @@ function ScanHistoryModal({ scans, onClose }: { scans: Scan[]; onClose: () => vo
           </button>
         </div>
         <div className="overflow-y-auto p-5">
-          <div className="border-l-2 border-border-default ml-2 space-y-0">
+          <div className="border-s-2 border-border-default ms-2 space-y-0">
             {scans.map((scan, i) => (
-              <div key={i} className="relative pl-4 pb-4">
+              <div key={i} className="relative ps-4 pb-4">
                 <div
-                  className={`absolute -left-[5px] top-1.5 w-2 h-2 rounded-full ${i === 0 ? 'bg-accent-500' : 'bg-border-default'}`}
+                  className={`absolute -start-[5px] top-1.5 w-2 h-2 rounded-full ${i === 0 ? 'bg-accent-500' : 'bg-border-default'}`}
                 />
                 <p className="text-xs text-foreground-muted">
-                  {scan.date ? formatDate(scan.date, locale, DATE_TIME) : '—'}
+                  {scan.date ? fmt.date(scan.date, DATE_TIME) : '—'}
                 </p>
                 <p className="text-sm text-foreground font-medium">
                   {/* i18n-keys: checkout.tracking.status.* */}
                   {(isShipmentStatus(scan.status) ? t(`tracking.status.${SHIPMENT_STATUS_LABELS[scan.status].key}`) : scan.activity) || '—'}
                 </p>
                 {scan.location && <p className="text-xs text-foreground-secondary">{scan.location}</p>}
-                {scan.instructions && <p className="text-xs text-foreground-muted italic">{scan.instructions}</p>}
+                {scan.instructions && <p dir="auto" className="text-xs text-foreground-muted italic">{scan.instructions}</p>}
               </div>
             ))}
           </div>
@@ -309,7 +312,7 @@ export default function DelhiveryTracking({
   promise?: { speed?: string | null; at: string } | null
 }) {
   const t = useTranslations('checkout')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   const [tracking, setTracking] = useState<TrackingData | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -471,19 +474,19 @@ export default function DelhiveryTracking({
           )}
           {tracking.pickUpDate && (
             <span className="text-foreground-secondary">
-              {t.rich('tracking.admin.pickedUp', { v: value, date: formatDate(tracking.pickUpDate, locale, DATE_ONLY) })}
+              {t.rich('tracking.admin.pickedUp', { v: value, date: fmt.date(tracking.pickUpDate, DATE_ONLY) })}
             </span>
           )}
           {tracking.expectedDelivery && (
             <span className="text-foreground-secondary">
-              {t.rich('tracking.admin.edd', { v: value, date: formatDate(tracking.expectedDelivery, locale, DATE_ONLY) })}
+              {t.rich('tracking.admin.edd', { v: value, date: fmt.date(tracking.expectedDelivery, DATE_ONLY) })}
             </span>
           )}
           {!tracking.manual && (
           <button
             onClick={() => loadTracking(true)}
             disabled={refreshing}
-            className="ml-auto flex items-center gap-1.5 text-xs text-foreground-secondary hover:text-foreground disabled:opacity-50 transition-colors"
+            className="ms-auto flex items-center gap-1.5 text-xs text-foreground-secondary hover:text-foreground disabled:opacity-50 transition-colors"
           >
             <svg
               className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`}
@@ -506,15 +509,15 @@ export default function DelhiveryTracking({
         {tracking.scans?.length > 0 && (
           <div className="flex items-center justify-between pt-1">
             <p className="text-xs text-foreground-secondary">
-              {t('tracking.lastUpdate', { date: latestScan?.date ? formatDate(latestScan.date, locale, DATE_TIME) : '—' })}
+              {t('tracking.lastUpdate', { date: latestScan?.date ? fmt.date(latestScan.date, DATE_TIME) : '—' })}
               {latestScan?.location ? ` · ${latestScan.location}` : ''}
             </p>
             <button
               onClick={() => setShowHistory(true)}
-              className="text-sm text-accent-500 hover:text-accent-600 flex items-center gap-1 shrink-0"
+              className="text-sm text-accent-500 hover:text-accent-600 flex items-center gap-1 shrink-0 max-md:relative max-md:hit-44"
             >
               {t('tracking.viewHistory', { count: tracking.scans.length })}
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>
             </button>
@@ -530,7 +533,7 @@ export default function DelhiveryTracking({
         */}
         {(tracking.shippingAmount != null || tracking.chargedWeightKg != null || tracking.billedAmount != null) &&
           (() => {
-            const inr = (n: number) => formatMoney(Number(n))
+            const inr = (n: number) => fmt.money(Number(n))
             const hasBilled = tracking.billedAmount != null
             const quoted = tracking.shippingAmount != null ? Number(tracking.shippingAmount) : null
 
@@ -552,7 +555,7 @@ export default function DelhiveryTracking({
                 : diff > 0
                   ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300'
                   : 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300'
-            const billedOn = tracking.billedAt ? formatDate(tracking.billedAt, locale, DATE_ONLY) : null
+            const billedOn = tracking.billedAt ? fmt.date(tracking.billedAt, DATE_ONLY) : null
             const billedNote =
               tracking.chargedAmount != null
                 ? billedOn
@@ -591,7 +594,7 @@ export default function DelhiveryTracking({
                     )}
                   </div>
                   <div className="flex items-center text-foreground-muted">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                     </svg>
                   </div>
@@ -727,7 +730,7 @@ export default function DelhiveryTracking({
       </div>
 
       {tracking.manual
-        ? tracking.instructions && <p className="whitespace-pre-line text-sm text-foreground leading-relaxed [overflow-wrap:anywhere]">{tracking.instructions}</p>
+        ? tracking.instructions && <p dir="auto" className="whitespace-pre-line text-sm text-foreground leading-relaxed [overflow-wrap:anywhere]">{tracking.instructions}</p>
         : tracking.status && <p className="text-sm text-foreground leading-relaxed">{tracking.status.replace(/<br\s*\/?>/gi, ' ')}</p>}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
@@ -746,13 +749,13 @@ export default function DelhiveryTracking({
         {tracking.pickUpDate && (
           <div>
             <p className="text-foreground-secondary text-xs">{t('tracking.pickedUp')}</p>
-            <p className="text-foreground font-medium">{formatDate(tracking.pickUpDate, locale, DATE_ONLY)}</p>
+            <p className="text-foreground font-medium">{fmt.date(tracking.pickUpDate, DATE_ONLY)}</p>
           </div>
         )}
         {tracking.expectedDelivery && (
           <div>
             <p className="text-foreground-secondary text-xs">{t('tracking.expectedDelivery')}</p>
-            <p className="text-foreground font-medium">{formatDate(tracking.expectedDelivery, locale, DATE_ONLY)}</p>
+            <p className="text-foreground font-medium">{fmt.date(tracking.expectedDelivery, DATE_ONLY)}</p>
           </div>
         )}
         {promise && tracking.shipmentStatus !== 'delivered' && (
@@ -768,15 +771,15 @@ export default function DelhiveryTracking({
           return (
             <div className="flex items-center justify-between border-t border-border-default pt-3">
               <p className="text-xs text-foreground-secondary">
-                {t('tracking.lastUpdate', { date: latest?.date ? formatDate(latest.date, locale, DATE_TIME) : '—' })}
+                {t('tracking.lastUpdate', { date: latest?.date ? fmt.date(latest.date, DATE_TIME) : '—' })}
                 {latest?.location ? ` · ${latest.location}` : ''}
               </p>
               <button
                 onClick={() => setShowHistory(true)}
-                className="text-sm text-accent-500 hover:text-accent-600 flex items-center gap-1 shrink-0"
+                className="text-sm text-accent-500 hover:text-accent-600 flex items-center gap-1 shrink-0 max-md:relative max-md:hit-44"
               >
                 {t('tracking.viewHistory', { count: tracking.scans.length })}
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
               </button>
@@ -810,6 +813,7 @@ function RepriceCharge({
   onDone: () => void
 }) {
   const t = useTranslations('checkout')
+  const prices = useShopperPrices()
   const tCommon = useTranslations('common')
   const [open, setOpen] = useState(false)
   const [kg, setKg] = useState(currentKg != null ? String(currentKg) : '')
@@ -879,7 +883,7 @@ function RepriceCharge({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="block mb-3 text-xs font-medium text-accent-600 dark:text-accent-400 hover:underline text-left"
+        className="block mb-3 text-xs font-medium text-accent-600 dark:text-accent-400 hover:underline text-start"
       >
         {currentKg != null || currentAmount != null ? t('tracking.admin.updateCharge') : t('tracking.admin.enterCharge')}
       </button>
@@ -904,11 +908,11 @@ function RepriceCharge({
               setError(null)
             }}
             placeholder="2.78"
-            className="w-28 px-2 py-1.5 text-sm rounded border border-border-default bg-surface text-foreground"
+            className="w-28 px-2 py-1.5 max-md:h-control text-sm rounded border border-border-default bg-surface text-foreground"
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-wide text-foreground-muted">{t('tracking.admin.amountLabel')}</span>
+          <span className="text-[10px] uppercase tracking-wide text-foreground-muted">{t('tracking.admin.amountLabel', { currency: prices.sign })}</span>
           <input
             type="number"
             step="0.01"
@@ -919,14 +923,14 @@ function RepriceCharge({
               setError(null)
             }}
             placeholder="162.70"
-            className="w-32 px-2 py-1.5 text-sm rounded border border-border-default bg-surface text-foreground"
+            className="w-32 px-2 py-1.5 max-md:h-control text-sm rounded border border-border-default bg-surface text-foreground"
           />
         </label>
         <button
           type="button"
           onClick={save}
           disabled={busy}
-          className="px-3 py-1.5 text-sm rounded-lg bg-accent-500 hover:bg-accent-600 disabled:opacity-50 text-white font-medium"
+          className="px-3 py-1.5 max-md:min-h-control text-sm rounded-lg bg-accent-500 hover:bg-accent-600 disabled:opacity-50 text-white font-medium"
         >
           {busy ? t('tracking.admin.pricing') : tCommon('actions.save')}
         </button>
@@ -936,7 +940,7 @@ function RepriceCharge({
             setOpen(false)
             setError(null)
           }}
-          className="px-3 py-1.5 text-sm rounded-lg border border-border-default text-foreground hover:bg-surface"
+          className="px-3 py-1.5 max-md:min-h-control text-sm rounded-lg border border-border-default text-foreground hover:bg-surface"
         >
           {tCommon('actions.cancel')}
         </button>

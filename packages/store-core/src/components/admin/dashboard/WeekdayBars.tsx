@@ -56,7 +56,7 @@ export function WeekdayBars({ days, avg, today, channels, channel, onChannelChan
         {!empty && avg > 0 && (
           <div data-avg-line="" className="pointer-events-none absolute inset-x-0" style={{ bottom: `calc(${(avg / scale) * 78}% + 1.25rem)` }}>
             <div className="border-t border-dashed" style={{ borderColor: NEUTRAL_LINE }} />
-            <span className="absolute -top-2.5 right-0 rounded bg-foreground px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-surface">{t('dashboard.weekdayBars.average', { value: dec1(avg) })}</span>
+            <span className="absolute -top-2.5 end-0 rounded bg-foreground px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-surface">{t('dashboard.weekdayBars.average', { value: dec1(avg) })}</span>
           </div>
         )}
       </div>

@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useLocale, useTimeZone, useTranslations } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { formatDate } from '@jeffi/i18n'
 import { siteCard } from '@/lib/site/card'
 import { money } from '@/lib/site/data/format'
+import { siteFormat } from '@/lib/site/data/site-format'
+import { sampleShopper, type SampleShopper } from '@/lib/site/sample-shopper'
 import type { ProductView, SiteData, StoreView } from '@/lib/site/data/types'
 import { ProductItem } from '../../common/SiteCard'
 import { ImagePlaceholder } from '../../common/tiles'
@@ -20,7 +22,8 @@ const field = 'ui-input block w-full rounded-lg border border-border-secondary b
 const label = 'mb-2 block text-sm font-medium text-foreground-secondary'
 const h2 = 'text-sm font-semibold text-foreground'
 
-const CUSTOMER = { name: 'Priya Sharma', initials: 'PS', email: 'priya.sharma@example.com', address: ['Flat 4B, Lotus Residency', '12 Gandhi Road, T. Nagar', 'Chennai, Tamil Nadu 600017'] }
+const CUSTOMER: SampleShopper = { name: 'Priya Sharma', initials: 'PS', email: 'priya.sharma@example.com', phone: '', address: ['Flat 4B, Lotus Residency', '12 Gandhi Road, T. Nagar', 'Chennai, Tamil Nadu 600017'] }
+const customerIn = (country: string) => (country === 'IN' ? CUSTOMER : sampleShopper(country))
 // i18n-keys: storefront.preview.status.*
 const STATUS: { key: string; tone: string }[] = [
   { key: 'shipped', tone: 'bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300' },
@@ -28,7 +31,7 @@ const STATUS: { key: string; tone: string }[] = [
   { key: 'delivered', tone: 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300' },
 ]
 
-const day = (ago: number, locale: string) => formatDate(Date.now() - ago * 86_400_000, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+const day = (ago: number, locale: string, timeZone?: string) => formatDate(Date.now() - ago * 86_400_000, locale, { day: 'numeric', month: 'short', year: 'numeric' }, timeZone)
 const products = (data: SiteData, n: number) => data.products({ sort: 'featured', limit: n }).catch(() => [] as ProductView[])
 const orderNo = (i: number) => `ORD${(48213 + i * 37).toString()}`
 
@@ -86,7 +89,8 @@ function AuthCard({ children }: { children: ReactNode }) {
   )
 }
 
-export function SignInPreview({ store }: { store: string }) {
+/** `country`: the store's; outside India the code comes by email, so there is no channel to pick. */
+export function SignInPreview({ store, country = 'IN' }: { store: string; country?: string }) {
   const t = useTranslations('storefront.preview')
   const ta = useTranslations('storefront.skeleton.auth')
   return (
@@ -97,6 +101,7 @@ export function SignInPreview({ store }: { store: string }) {
       <Divider text={ta('loginDivider')} />
       <div className="space-y-5">
         <Field name={ta('identifierLabel')} hint={ta('identifierPlaceholder')} />
+        {country === 'IN' && (
         <div>
           <span className={label}>{ta('sendVia')}</span>
           <div className="flex gap-2">
@@ -110,6 +115,7 @@ export function SignInPreview({ store }: { store: string }) {
             ))}
           </div>
         </div>
+        )}
         <span className={`${btn} w-full`}>{t('sendOtp')}</span>
       </div>
       <p className="mt-6 text-center text-sm text-foreground-secondary">
@@ -119,7 +125,8 @@ export function SignInPreview({ store }: { store: string }) {
   )
 }
 
-export function SignUpPreview({ store }: { store: string }) {
+/** `country`: the store's; India's sign-up shows the +91 prefix, elsewhere the number is typed whole. */
+export function SignUpPreview({ store, country = 'IN' }: { store: string; country?: string }) {
   const t = useTranslations('storefront.preview')
   const ta = useTranslations('storefront.skeleton.auth')
   const tc = useTranslations('common')
@@ -133,13 +140,17 @@ export function SignUpPreview({ store }: { store: string }) {
           <Field name={t('firstName')} hint={ta('firstNameExample')} />
           <Field name={ta('lastName')} hint={ta('lastNameExample')} />
         </div>
-        <Field name={t('emailAddress')} hint="your@email.com" />
+        <Field name={t('emailAddress')} hint={ta('emailExample')} />
         <div>
           <span className={label}>{t('mobileNumber')}</span>
-          <div className="flex">
-            <span className="ui-addon inline-flex items-center rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary px-4 py-3 text-sm font-medium text-foreground-secondary">+91</span>
-            <div className={`${field} rounded-l-none`}>{t('mobilePlaceholder')}</div>
-          </div>
+          {country === 'IN' ? (
+            <div className="flex">
+              <span className="ui-addon inline-flex items-center rounded-s-lg border border-e-0 border-border-secondary bg-surface-secondary px-4 py-3 text-sm font-medium text-foreground-secondary">+91</span>
+              <div className={`${field} rounded-s-none`}>{t('mobilePlaceholder')}</div>
+            </div>
+          ) : (
+            <div className={field}>{t('mobilePlaceholder')}</div>
+          )}
         </div>
         <span className={`${btn} w-full`}>{tc('actions.continue')}</span>
       </div>
@@ -150,15 +161,15 @@ export function SignUpPreview({ store }: { store: string }) {
   )
 }
 
-function Avatar({ className }: { className: string }) {
-  return <div className={`flex shrink-0 items-center justify-center rounded-full text-xl font-bold ${className}`}>{CUSTOMER.initials}</div>
+function Avatar({ who, className }: { who: SampleShopper; className: string }) {
+  return <div className={`flex shrink-0 items-center justify-center rounded-full text-xl font-bold ${className}`}>{who.initials}</div>
 }
 
-function Address() {
+function Address({ who }: { who: SampleShopper }) {
   return (
     <div className="text-sm leading-relaxed text-foreground-secondary">
-      <p className="font-medium text-foreground">{CUSTOMER.name}</p>
-      {CUSTOMER.address.map(l => (
+      <p className="font-medium text-foreground">{who.name}</p>
+      {who.address.map(l => (
         <p key={l}>{l}</p>
       ))}
     </div>
@@ -166,14 +177,15 @@ function Address() {
 }
 
 /** The account overview: the shopper's profile, order numbers, recent orders, default address and wishlist. */
-export async function AccountPreview({ data }: { data: SiteData }) {
+export async function AccountPreview({ data, country = 'IN' }: { data: SiteData; country?: string }) {
+  const who = customerIn(country)
   const t = await getTranslations('storefront.preview')
   const ts = await getTranslations('storefront.skeleton')
   const tc = await getTranslations('common')
-  const locale = await getLocale()
+  const [locale, f] = await Promise.all([getLocale(), siteFormat()])
   const list = await products(data, 3)
-  const orders = list.map((p, i) => ({ p, no: orderNo(i), date: day(3 + i * 9, locale), status: STATUS[i], total: money(p.price.value * (i === 0 ? 2 : 1)).formatted }))
-  const spent = money(list.reduce((s, p, i) => s + p.price.value * (i === 0 ? 2 : 1), 0)).formatted
+  const orders = list.map((p, i) => ({ p, no: orderNo(i), date: day(3 + i * 9, locale, f.timeZone), status: STATUS[i], total: money(p.price.value * (i === 0 ? 2 : 1), f.money).formatted }))
+  const spent = money(list.reduce((s, p, i) => s + p.price.value * (i === 0 ? 2 : 1), 0), f.money).formatted
   const stats = [
     { label: ts('account.totalOrders'), value: String(orders.length) },
     { label: ts('account.totalSpent'), value: spent },
@@ -184,10 +196,10 @@ export async function AccountPreview({ data }: { data: SiteData }) {
       <div className="bg-gradient-to-br from-accent-600 to-accent-500 px-4 pb-8 pt-8 dark:from-accent-700 dark:to-accent-600 lg:hidden">
         <div className="flex items-center gap-4">
           {/* theme-exempt: white tint over the accent header */}
-          <Avatar className="h-14 w-14 bg-white/20 text-white" />
+          <Avatar who={who} className="h-14 w-14 bg-white/20 text-white" />
           <div className="min-w-0">
-            <p className="truncate text-lg font-bold leading-tight text-white">{CUSTOMER.name}</p>
-            <p className="truncate text-sm text-white/70">{CUSTOMER.email}</p>
+            <p className="truncate text-lg font-bold leading-tight text-white">{who.name}</p>
+            <p className="truncate text-sm text-white/70">{who.email}</p>
           </div>
         </div>
         <div className="mt-5 grid grid-cols-3 gap-2">
@@ -203,10 +215,10 @@ export async function AccountPreview({ data }: { data: SiteData }) {
       <div className="container mx-auto px-4 py-4 lg:py-6">
         <div className="space-y-4">
           <div className={`${card} hidden items-center gap-4 p-5 lg:flex`}>
-            <Avatar className="h-14 w-14 bg-accent-500/10 text-accent-600" />
+            <Avatar who={who} className="h-14 w-14 bg-accent-500/10 text-accent-600" />
             <div className="min-w-0 flex-1">
-              <p className="text-lg font-bold text-foreground">{CUSTOMER.name}</p>
-              <p className="text-sm text-foreground-muted">{CUSTOMER.email}</p>
+              <p className="text-lg font-bold text-foreground">{who.name}</p>
+              <p className="text-sm text-foreground-muted">{who.email}</p>
             </div>
             <span className={ghost}>{t('editProfile')}</span>
           </div>
@@ -235,7 +247,7 @@ export async function AccountPreview({ data }: { data: SiteData }) {
                           #{o.no} · {o.date}
                         </p>
                       </div>
-                      <div className="text-right">
+                      <div className="text-end">
                         <p className="text-sm font-semibold text-foreground">{o.total}</p>
                         <span className={`ui-badge mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${o.status.tone}`}>{t(`status.${o.status.key}`)}</span>
                       </div>
@@ -249,7 +261,7 @@ export async function AccountPreview({ data }: { data: SiteData }) {
             <div className="space-y-4">
               <div className={`${card} p-4 sm:p-5`}>
                 <h2 className={`ui-heading ${h2} mb-3`}>{ts('account.defaultAddress')}</h2>
-                <Address />
+                <Address who={who} />
               </div>
               <div className={`${card} flex items-center justify-between gap-3 p-4 sm:p-5`}>
                 <div>
@@ -269,13 +281,14 @@ export async function AccountPreview({ data }: { data: SiteData }) {
 const STEPS = ['ordered', 'confirmed', 'shipped', 'outForDelivery', 'delivered']
 
 /** One order: its status and tracking, items, address, payment and actions. */
-export async function OrderPreview({ data }: { data: SiteData }) {
+export async function OrderPreview({ data, country = 'IN' }: { data: SiteData; country?: string }) {
+  const who = customerIn(country)
   const t = await getTranslations('storefront.preview')
   const ts = await getTranslations('storefront.skeleton.total')
   const tq = await getTranslations('storefront.product.sticky')
-  const locale = await getLocale()
+  const [locale, f] = await Promise.all([getLocale(), siteFormat()])
   const lines = (await products(data, 2)).map((p, i) => ({ p, qty: i === 0 ? 2 : 1 }))
-  const total = money(lines.reduce((s, l) => s + l.p.price.value * l.qty, 0)).formatted
+  const total = money(lines.reduce((s, l) => s + l.p.price.value * l.qty, 0), f.money).formatted
   const done = 3
   return (
     <div className="bg-surface">
@@ -284,7 +297,7 @@ export async function OrderPreview({ data }: { data: SiteData }) {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 className="ui-heading text-xl font-bold text-foreground sm:text-2xl">{t('orderHeading', { number: orderNo(0) })}</h1>
-              <p className="mt-1 text-sm text-foreground-secondary">{t('placedOn', { date: day(4, locale) })}</p>
+              <p className="mt-1 text-sm text-foreground-secondary">{t('placedOn', { date: day(4, locale, f.timeZone) })}</p>
             </div>
             <span className={`ui-badge inline-flex rounded-full px-3 py-1 text-xs font-semibold ${STATUS[0].tone}`}>{t('status.shipped')}</span>
           </div>
@@ -297,7 +310,7 @@ export async function OrderPreview({ data }: { data: SiteData }) {
             ))}
           </ol>
           <p className="mt-4 text-sm text-foreground-secondary">
-            {t.rich('arrivingBy', { date: day(-2, locale), b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
+            {t.rich('arrivingBy', { date: day(-2, locale, f.timeZone), b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
           </p>
         </div>
         <div className="grid gap-4 lg:grid-cols-3">
@@ -311,7 +324,7 @@ export async function OrderPreview({ data }: { data: SiteData }) {
                     <p className="text-sm font-semibold text-foreground">{l.p.name}</p>
                     <p className="mt-0.5 text-xs text-foreground-muted">{tq('qty', { quantity: l.qty })}</p>
                   </div>
-                  <p className="text-sm font-semibold text-foreground">{money(l.p.price.value * l.qty).formatted}</p>
+                  <p className="text-sm font-semibold text-foreground">{money(l.p.price.value * l.qty, f.money).formatted}</p>
                 </div>
               ))}
             </div>
@@ -323,7 +336,7 @@ export async function OrderPreview({ data }: { data: SiteData }) {
           <div className="space-y-4">
             <div className={`${card} p-4 sm:p-5`}>
               <h2 className={`ui-heading ${h2} mb-3`}>{t('deliveryAddress')}</h2>
-              <Address />
+              <Address who={who} />
             </div>
             <div className={`${card} space-y-2 p-4 text-sm sm:p-5`}>
               <h2 className={`ui-heading ${h2} mb-1`}>{t('payment')}</h2>
@@ -416,7 +429,7 @@ export async function ComparePreview({ data }: { data: SiteData }) {
             <tr className="border-b border-border-default">
               <th className="w-36 bg-surface-secondary p-4 sm:w-44" />
               {list.map((p, i) => (
-                <th key={p.id} className="min-w-[160px] p-4 text-left align-top sm:min-w-[190px]">
+                <th key={p.id} className="min-w-[160px] p-4 text-start align-top sm:min-w-[190px]">
                   <div className="space-y-2">
                     <ProductItem product={p} card={c} data={data} priority={i === 0} />
                     <span className="block text-xs font-medium text-accent-600 dark:text-accent-400">{t('compare.change')}</span>
@@ -452,6 +465,7 @@ export function LegalPreview() {
   const t = useTranslations('storefront.preview')
   const tp = useTranslations('storefront.skeleton.support.policies')
   const locale = useLocale()
+  const timeZone = useTimeZone()
   return (
     <div className="bg-surface">
       <div className="border-b border-border-default bg-surface-elevated">
@@ -471,7 +485,7 @@ export function LegalPreview() {
                 <div className="min-w-0 flex-1">
                   <h2 className="ui-heading text-sm font-bold text-foreground">{title}</h2>
                   <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-foreground-secondary">{t(`policyText.${key}`)}</p>
-                  <p className="mt-2 text-xs text-foreground-muted">{t('updated', { date: day(20, locale) })}</p>
+                  <p className="mt-2 text-xs text-foreground-muted">{t('updated', { date: day(20, locale, timeZone) })}</p>
                 </div>
               </div>
             ))}
@@ -494,6 +508,7 @@ const RETURN_STEPS = ['open', 'choose', 'follow']
 export function ReturnsPreview() {
   const t = useTranslations('storefront.preview')
   const locale = useLocale()
+  const timeZone = useTimeZone()
   return (
     <div className="container mx-auto px-4 py-6 md:py-10">
       <div className="mx-auto max-w-4xl space-y-4">
@@ -516,7 +531,7 @@ export function ReturnsPreview() {
           </div>
         ))}
         <p className="text-xs text-foreground-muted">
-          {t('lastUpdated', { date: day(20, locale) })} · <span className="font-semibold text-accent-600 dark:text-accent-400">{t('downloadPdf')}</span>
+          {t('lastUpdated', { date: day(20, locale, timeZone) })} · <span className="font-semibold text-accent-600 dark:text-accent-400">{t('downloadPdf')}</span>
         </p>
       </div>
     </div>
@@ -569,8 +584,8 @@ export function SupportPreview({ store }: { store: StoreView | null }) {
       <h2 className="ui-heading mb-4 text-xl font-extrabold text-foreground md:text-2xl">{ts('chatTitle')}</h2>
       <div className="ui-card flex h-80 flex-col overflow-hidden rounded-2xl border border-border-default bg-surface-elevated shadow-sm">
         <div className="flex-1 space-y-3 p-4">
-          <div className="max-w-[80%] rounded-2xl rounded-tl-sm bg-surface-secondary px-4 py-2.5 text-sm text-foreground">{t('chatGreeting')}</div>
-          <div className="ml-auto max-w-[80%] rounded-2xl rounded-tr-sm bg-accent-500 px-4 py-2.5 text-sm text-white">{tf('support.starters.order.label')}</div>
+          <div className="max-w-[80%] rounded-2xl rounded-ss-sm bg-surface-secondary px-4 py-2.5 text-sm text-foreground">{t('chatGreeting')}</div>
+          <div className="ms-auto max-w-[80%] rounded-2xl rounded-se-sm bg-accent-500 px-4 py-2.5 text-sm text-white">{tf('support.starters.order.label')}</div>
         </div>
         <div className="flex gap-2 border-t border-border-default p-3">
           <div className={`${field} py-2.5 text-sm`}>{t('typeMessage')}</div>

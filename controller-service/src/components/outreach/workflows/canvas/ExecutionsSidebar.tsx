@@ -32,7 +32,7 @@ export default function ExecutionsSidebar({ workflowId, selectedRunId, onSelect,
     <aside aria-label={tw('canvas.executions.title')} data-testid="executions-sidebar" className="nodrag pointer-events-auto flex min-h-0 w-64 max-w-full flex-1 flex-col rounded-lg border border-border-default bg-surface-elevated shadow-lg">
       <div className="flex items-center gap-1 border-b border-border-default px-3 py-2">
         <h3 className="min-w-0 truncate text-xs font-semibold text-foreground">{tw('canvas.executions.title')}</h3>
-        <span className="ml-auto flex items-center gap-1">
+        <span className="ms-auto flex items-center gap-1">
           <IconButton icon={RefreshCw} label={tw('canvas.executions.refresh')} onClick={load} />
           <IconButton icon={X} label={tw('canvas.executions.close')} onClick={onClose} />
         </span>
@@ -52,12 +52,12 @@ export default function ExecutionsSidebar({ workflowId, selectedRunId, onSelect,
                   type="button"
                   aria-pressed={selectedRunId === r.id}
                   onClick={() => onSelect(selectedRunId === r.id ? null : r.id)}
-                  className={`w-full rounded-md border px-2 py-1.5 text-left text-xs ${selectedRunId === r.id ? 'border-accent-500 bg-surface-secondary' : 'border-border-default hover:bg-surface-secondary'}`}
+                  className={`w-full rounded-md border px-2 py-1.5 text-start text-xs ${selectedRunId === r.id ? 'border-accent-500 bg-surface-secondary' : 'border-border-default hover:bg-surface-secondary'}`}
                 >
                   <span className="flex items-center gap-1.5">
                     {/* i18n-keys: controller.workflows.canvas.runStatus.* */}
                     <Badge tone={RUN_STATUS_TONE[r.status] ?? 'muted'}>{tw.has(`canvas.runStatus.${r.status}`) ? tw(`canvas.runStatus.${r.status}`) : r.status}</Badge>
-                    <span className="ml-auto text-[10px] text-foreground-muted">{r.started_at ? fmt.date(r.started_at, { dateStyle: 'medium', timeStyle: 'short' }) : '-'}</span>
+                    <span className="ms-auto text-[10px] text-foreground-muted">{r.started_at ? fmt.date(r.started_at, { dateStyle: 'medium', timeStyle: 'short' }) : '-'}</span>
                   </span>
                   <span className="mt-0.5 block truncate text-foreground">{r.contact?.name ?? r.subject?.label ?? '-'}</span>
                 </button>

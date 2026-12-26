@@ -120,7 +120,11 @@
       "attachFromDrive": "Drive मधून जोडा",
       "recordVoice": "व्हॉइस नोट रेकॉर्ड करा",
       "saveNote": "नोट सेव्ह करा",
-      "send": "पाठवा"
+      "send": "पाठवा",
+      "attachments": "अटॅचमेंट्स",
+      "uploadingFile": "{name} अपलोड होत आहे",
+      "cancelUpload": "{name} चे अपलोड रद्द करा",
+      "sharedRecords": "शेअर केलेल्या नोंदी"
     },
     "voice": {
       "unsupported": "या ब्राउझरमध्ये व्हॉइस नोट्स वापरता येत नाहीत",
@@ -677,7 +681,9 @@
       "card": "कार्ड",
       "netbanking": "नेट बँकिंग",
       "wallet": "वॉलेट",
-      "emi": "EMI"
+      "emi": "EMI",
+      "cash": "रोख",
+      "cheque": "चेक"
     },
     "loadFailed": "व्यवहार लोड करता आले नाहीत",
     "all": "सर्व",
@@ -808,7 +814,10 @@
     "placeOrder": "ऑर्डर द्या",
     "goBack": "मागे जा",
     "backToCart": "कार्टवर परत जा",
-    "secureCheckout": "सुरक्षित चेकआउट"
+    "secureCheckout": "सुरक्षित चेकआउट",
+    "abroad": {
+      "dateUnavailable": "या पत्त्यासाठी डिलिव्हरी तारीख उपलब्ध नाही"
+    }
   },
   "showcaseParts": {
     "photos": "फोटो:",
@@ -887,7 +896,11 @@
     "set": "सेट",
     "pair": "जोडी",
     "roll": "रोल",
-    "dozen": "डझन"
+    "dozen": "डझन",
+    "sheet": "शीट",
+    "bundle": "बंडल",
+    "case": "केस",
+    "kit": "किट"
   },
   "languagePicker": {
     "search": "भाषा शोधा",

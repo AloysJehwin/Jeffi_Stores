@@ -107,6 +107,10 @@ function strings(v: CodeValue | undefined, out: string[] = []): string[] {
     case 'tpl':
       for (const p of v.parts) typeof p === 'string' ? out.push(p) : strings(p, out)
       break
+    case 'sum':
+      strings(v.a, out)
+      strings(v.b, out)
+      break
     case 'cond':
       strings(v.then, out)
       strings(v.else, out)

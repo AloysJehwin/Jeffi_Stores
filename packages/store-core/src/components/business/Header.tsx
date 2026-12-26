@@ -12,6 +12,7 @@ import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { bp } from '@/lib/shared/business-path'
+import Ltr from '@/components/ui/Ltr'
 
 export default function BusinessHeader() {
   const t = useTranslations('business.nav')
@@ -66,11 +67,11 @@ export default function BusinessHeader() {
 
   return (
     <>
-      <header className="bg-surface-elevated shadow-sm dark:shadow-none dark:border-b dark:border-border-default fixed top-0 left-0 right-0 z-40 w-full">
+      <header className="bg-surface-elevated shadow-sm dark:shadow-none dark:border-b dark:border-border-default fixed top-0 start-0 end-0 z-40 w-full">
         <div className="container mx-auto px-3 sm:px-4 relative">
           <div className="flex items-center justify-between h-16 sm:h-16 lg:h-20 gap-3">
             {/* Logo */}
-            <Link href={bp('/business')} className="flex items-center min-w-0 lg:shrink-0">
+            <Link href={bp('/business')} className="flex items-center min-w-0 max-md:min-h-control lg:shrink-0">
               <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 {identity.logoUrl && (
                   <img src={identity.logoUrl} alt={t('logoAlt', { name: identity.name })} className="h-8 sm:h-10 lg:h-12 w-auto shrink-0" />
@@ -126,7 +127,7 @@ export default function BusinessHeader() {
                 <ShoppingCart className="w-6 h-6 transition-transform group-hover:scale-110" aria-hidden />
                 {cartCount > 0 && (
                   <span
-                    className={`ui-badge absolute top-0.5 right-0.5 bg-accent-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center transition-transform duration-300 ${pulseBadge ? 'animate-cart-pulse' : ''}`}
+                    className={`ui-badge absolute top-0.5 end-0.5 bg-accent-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center transition-transform duration-300 ${pulseBadge ? 'animate-cart-pulse' : ''}`}
                   >
                     {cartCount}
                   </span>
@@ -141,7 +142,7 @@ export default function BusinessHeader() {
                   aria-label={t('account')}
                   aria-haspopup="menu"
                   aria-expanded={userMenuOpen}
-                  className="ui-btn flex items-center gap-2 p-1.5 min-h-[44px] rounded-lg hover:bg-surface-secondary transition-colors"
+                  className="ui-btn flex items-center gap-2 p-1.5 min-h-[44px] max-md:min-h-control rounded-lg hover:bg-surface-secondary transition-colors"
                 >
                   <div className="w-8 h-8 rounded-full bg-accent-500 flex items-center justify-center text-white text-sm font-bold">
                     {user?.firstName?.[0]?.toUpperCase() || 'B'}
@@ -173,7 +174,7 @@ export default function BusinessHeader() {
                     <button
                       type="button"
                       onClick={logout}
-                      className="flex items-center w-full min-h-11 lg:min-h-0 text-left px-4 py-2.5 text-sm text-red-500 hover:bg-surface-secondary transition-colors"
+                      className="flex items-center w-full min-h-11 lg:min-h-0 text-start px-4 py-2.5 text-sm text-red-500 hover:bg-surface-secondary transition-colors"
                     >
                       {t('signOut')}
                     </button>
@@ -210,7 +211,7 @@ export default function BusinessHeader() {
             role="dialog"
             aria-modal="true"
             aria-label={t('menu')}
-            className={`ui-raised fixed top-0 left-0 bottom-0 z-50 w-4/5 max-w-xs bg-surface-elevated shadow-xl flex flex-col overflow-y-auto transition-transform duration-300 ease-in-out ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
+            className={`ui-raised fixed top-0 start-0 bottom-0 z-50 w-4/5 max-w-xs bg-surface-elevated shadow-xl flex flex-col overflow-y-auto transition-transform duration-300 ease-in-out ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full'}`}
           >
             <div className="flex items-center justify-between p-4 border-b border-border-default">
               <Link href={bp('/business')} className="flex items-center gap-2 min-w-0" onClick={() => setMobileMenuOpen(false)}>
@@ -224,7 +225,7 @@ export default function BusinessHeader() {
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label={t('closeMenu')}
-                className="ui-btn shrink-0 w-11 h-11 flex items-center justify-center text-foreground-muted hover:text-foreground rounded-lg"
+                className="ui-btn shrink-0 w-11 max-md:w-control h-11 max-md:h-control flex items-center justify-center text-foreground-muted hover:text-foreground rounded-lg"
               >
                 <X className="w-6 h-6" aria-hidden />
               </button>
@@ -284,7 +285,7 @@ export default function BusinessHeader() {
                     <p className="text-sm font-semibold text-foreground truncate">
                       {user.firstName} {user.lastName}
                     </p>
-                    <p className="text-xs text-foreground-muted truncate">{user.email}</p>
+                    <p className="text-xs text-foreground-muted truncate"><Ltr>{user.email}</Ltr></p>
                   </div>
                 </div>
               )}
@@ -312,7 +313,7 @@ export default function BusinessHeader() {
                   logout()
                   setMobileMenuOpen(false)
                 }}
-                className="ui-btn px-4 py-3 rounded-lg text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 font-medium transition-colors text-sm"
+                className="ui-btn px-4 py-3 rounded-lg text-start text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 font-medium transition-colors text-sm"
               >
                 {t('signOut')}
               </button>

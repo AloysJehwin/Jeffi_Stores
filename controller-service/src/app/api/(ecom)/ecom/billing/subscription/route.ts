@@ -5,6 +5,7 @@ import { hasService } from '@/lib/tenant-registry'
 import { billingOverview } from '@controller/lib/billing/overview'
 import { cancelAll, payNow } from '@controller/lib/billing/subscription'
 import { controllerApi } from '@/lib/i18n/api-text'
+import { billingFailure } from '@controller/lib/billing/failure'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,7 +37,6 @@ export async function POST(request: NextRequest) {
   } catch (e: any) {
     const msg = String(e?.message || e)
     if (msg === 'Nothing is overdue.') return NextResponse.json({ error: msg }, { status: 409 })
-    console.error('[billing:subscription]', msg)
-    return NextResponse.json({ error: await controllerApi('couldNotUpdateYourSubscriptionPleaseTry') }, { status: 502 })
+    return billingFailure(e, '[billing:subscription]')
   }
 }

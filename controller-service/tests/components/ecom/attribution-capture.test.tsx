@@ -1,5 +1,14 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, cleanup, waitFor } from '@testing-library/react'
+import { render, cleanup, waitFor, act } from '@testing-library/react'
+import { CONSENT_COOKIE } from '@/lib/analytics/google-tag'
+import { saveConsent } from '@/lib/client/consent'
+
+const zone = vi.hoisted(() => ({ current: 'Asia/Kolkata' }))
+vi.mock('@controller/lib/ecom/visitor-zone', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  browserZone: () => zone.current,
+}))
+
 import AttributionCapture from '@controller/app/(ecom)/ecom/AttributionCapture'
 
 const fetchMock = vi.fn()
@@ -40,5 +49,52 @@ describe('AttributionCapture', () => {
     window.history.replaceState({}, '', '/?gclid=g1')
     render(<AttributionCapture />)
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+  })
+})
+
+describe('AttributionCapture for a visitor in a consent zone', () => {
+  const clearChoice = () => (document.cookie = `${CONSENT_COOKIE}=; Max-Age=0; Path=/`)
+  beforeEach(() => {
+    zone.current = 'Europe/Berlin'
+    clearChoice()
+  })
+  afterEach(() => {
+    zone.current = 'Asia/Kolkata'
+    clearChoice()
+  })
+
+  it('posts nothing before the choice, after Reject, or with analytics alone', async () => {
+    window.history.replaceState({}, '', '/pricing?gclid=g1&utm_source=google')
+    render(<AttributionCapture />)
+    await act(async () => {})
+    act(() => saveConsent({ analytics: false, ads: false }))
+    act(() => saveConsent({ analytics: true, ads: false }))
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('posts the landing’s tags once advertising is allowed later in the page, and only once', () => {
+    window.history.replaceState({}, '', '/pricing?gclid=g1&utm_source=google')
+    render(<AttributionCapture />)
+    window.history.replaceState({}, '', '/apps')
+    act(() => saveConsent({ analytics: true, ads: true }))
+    act(() => saveConsent({ analytics: false, ads: false }))
+    act(() => saveConsent({ analytics: false, ads: true }))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ params: { gclid: 'g1', utm_source: 'google' }, landingPath: '/pricing' })
+  })
+
+  it('posts at once when advertising was allowed on an earlier page', async () => {
+    saveConsent({ analytics: false, ads: true })
+    window.history.replaceState({}, '', '/?gclid=g2')
+    render(<AttributionCapture />)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+  })
+
+  it('a visitor in India posts at once, as today, whatever the cookie says', async () => {
+    zone.current = 'Asia/Kolkata'
+    saveConsent({ analytics: false, ads: false })
+    window.history.replaceState({}, '', '/?gclid=g3')
+    render(<AttributionCapture />)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
   })
 })

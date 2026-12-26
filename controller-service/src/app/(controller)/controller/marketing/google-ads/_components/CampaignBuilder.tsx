@@ -138,6 +138,7 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
     setError(null)
   }
   const ofKind = (k: Kind) => presets.filter(p => p.spec.type === k)
+  const imageRoom = 10 - imageUrls.filter(u => u.trim()).length
   const addImage = (url: string) =>
     setImageUrls(list => {
       const filled = [...list.filter(u => u.trim()), url].slice(0, 10)
@@ -446,15 +447,18 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-foreground-secondary">{t('googleAds.builder.imageUrls')}</span>
-              <AiMediaButton
-                feature="ads_image"
-                compact
-                api={ECOM_AI_IMAGE_API}
-                presets={ECOM_AD_IMAGE_PRESETS}
-                defaultPrompt={ECOM_AD_IMAGE_PROMPT}
-                sizes={[AI_SIZE_PRESETS.landscape, AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.portrait]}
-                onPick={img => addImage(img.url)}
-              />
+              {imageRoom > 0 && (
+                <AiMediaButton
+                  feature="ads_image"
+                  compact
+                  api={ECOM_AI_IMAGE_API}
+                  presets={ECOM_AD_IMAGE_PRESETS}
+                  defaultPrompt={ECOM_AD_IMAGE_PROMPT}
+                  sizes={[AI_SIZE_PRESETS.landscape, AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.portrait]}
+                  max={imageRoom}
+                  onPickMany={imgs => imgs.forEach(i => addImage(i.url))}
+                />
+              )}
             </div>
             <p className="text-xs text-foreground-muted">{t('googleAds.builder.imageUrlsHint')}</p>
             {imageUrls.map((u, i) => (
@@ -571,10 +575,10 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
             <table className="w-full text-xs">
               <thead className="bg-surface-secondary text-foreground-secondary">
                 <tr>
-                  <th className="px-2 py-1 text-left font-medium">{t('googleAds.builder.ideasCols.keyword')}</th>
-                  <th className="px-2 py-1 text-right font-medium">{t('googleAds.builder.ideasCols.searches')}</th>
-                  <th className="px-2 py-1 text-left font-medium">{t('googleAds.builder.ideasCols.competition')}</th>
-                  <th className="px-2 py-1 text-right font-medium">{t('googleAds.builder.ideasCols.bid')}</th>
+                  <th className="px-2 py-1 text-start font-medium">{t('googleAds.builder.ideasCols.keyword')}</th>
+                  <th className="px-2 py-1 text-end font-medium">{t('googleAds.builder.ideasCols.searches')}</th>
+                  <th className="px-2 py-1 text-start font-medium">{t('googleAds.builder.ideasCols.competition')}</th>
+                  <th className="px-2 py-1 text-end font-medium">{t('googleAds.builder.ideasCols.bid')}</th>
                   <th />
                 </tr>
               </thead>
@@ -582,10 +586,10 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
                 {ideas.map(i => (
                   <tr key={i.text} className="border-t border-border-default">
                     <td className="px-2 py-1">{i.text}</td>
-                    <td className="px-2 py-1 text-right">{i.avgMonthlySearches ?? '-'}</td>
+                    <td className="px-2 py-1 text-end">{i.avgMonthlySearches ?? '-'}</td>
                     <td className="px-2 py-1">{i.competition ?? '-'}</td>
-                    <td className="px-2 py-1 text-right">{i.lowBid == null && i.highBid == null ? '-' : `${money(i.lowBid, 'INR', 2)} – ${money(i.highBid, 'INR', 2)}`}</td>
-                    <td className="px-2 py-1 text-right">
+                    <td className="px-2 py-1 text-end">{i.lowBid == null && i.highBid == null ? '-' : `${money(i.lowBid, 'INR', 2)} – ${money(i.highBid, 'INR', 2)}`}</td>
+                    <td className="px-2 py-1 text-end">
                       <button
                         type="button"
                         className="text-accent-700 hover:underline"
@@ -612,7 +616,7 @@ export default function CampaignBuilder({ presets, initial, onClose, onCreated }
           {problems.length > 0 ? (
             <>
               <p className="font-medium">{t('googleAds.builder.problems')}</p>
-              <ul className="list-disc pl-4">
+              <ul className="list-disc ps-4">
                 {problems.map(p => (
                   <li key={p}>{p}</li>
                 ))}

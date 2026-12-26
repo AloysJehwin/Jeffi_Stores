@@ -544,6 +544,21 @@ describe('POST /api/admin/agent/actions/[id]/approve', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('sends how and when the money came in with an order set to paid', async () => {
+    mockQueryOne.mockResolvedValueOnce({
+      id: ACTION_ID,
+      admin_id: ADMIN.adminId,
+      conversation_id: 'conv-1',
+      kind: 'set_payment_status',
+      payload: { orderId: 'order-1', paymentStatus: 'paid', paymentMode: 'cheque', paidAt: '2026-12-20', override: false },
+      status: 'proposed',
+    } as any)
+    const fetchMock = mockFetchOk()
+
+    expect((await POST(makeReq(), { params: Promise.resolve({ id: ACTION_ID }) })).status).toBe(200)
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ payment_status: 'paid', payment_mode: 'cheque', paid_on: '2026-12-20' })
+  })
+
   // ── mark_invoice_paid ───────────────────────────────────────────────────
 
   it('executes mark_invoice_paid through the payment-status route', async () => {
@@ -564,6 +579,21 @@ describe('POST /api/admin/agent/actions/[id]/approve', () => {
     expect(body.result.paymentMode).toBe('cash')
     expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/admin\/orders\/order-1\/payment-status$/)
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ payment_status: 'paid', payment_mode: 'cash' })
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).not.toHaveProperty('paid_on')
+  })
+
+  it('hands on the day an invoice was paid', async () => {
+    mockQueryOne.mockResolvedValueOnce({
+      id: ACTION_ID,
+      admin_id: ADMIN.adminId,
+      conversation_id: 'conv-1',
+      kind: 'mark_invoice_paid',
+      payload: { orderId: 'order-1', invoiceNumber: 'INV-1', paymentMode: 'bank_transfer', paidAt: '2026-12-23' },
+      status: 'proposed',
+    } as any)
+    const fetchMock = mockFetchOk()
+    expect((await POST(makeReq(), { params: Promise.resolve({ id: ACTION_ID }) })).status).toBe(200)
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ payment_status: 'paid', payment_mode: 'bank_transfer', paid_on: '2026-12-23' })
   })
 
   // ── refund_order / cancel_order ─────────────────────────────────────────

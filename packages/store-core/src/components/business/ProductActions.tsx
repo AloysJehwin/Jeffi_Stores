@@ -4,12 +4,14 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import Popover from '@/components/ui/Popover'
 import { ChevronDown, ShoppingCart, Zap } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { formatDate, ownWayText } from '@jeffi/i18n'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { bp } from '@/lib/shared/business-path'
 import QuantityInput from '@/components/shared/QuantityInput'
@@ -18,12 +20,14 @@ import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import SubscribeOption, { type PurchaseMode } from '@/components/subscriptions/SubscribeOption'
 import { round2 } from '@/lib/catalog/gst'
 import { resolveEdd } from '@/lib/shipping/edd-cache'
+import { addressCountry, localityLine } from '@/lib/site/address-lines'
 import { optionDelivery } from '@/lib/shipping/option-delivery'
 import { OptionDeliveryNote } from '@/components/shared/DeliverySpeed'
 import UnitLabel from '@/components/shared/UnitLabel'
 import AddonChoices from '@/components/shared/AddonChoices'
 import { addonChargedPrice, offersFor, type PricedOffer, type ProductAddon } from '@/lib/catalog/product-addons-shared'
-import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
+import { contentLabel, sellingUnitPrice, unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface VariantImage {
   id: string
@@ -100,6 +104,8 @@ interface ProductActionsProps {
     unitLabel: string | null,
     unitMeta: { min: number; max: number | null; step: number; factor: number; dimension: string }
   ) => void
+  /** The quantity chosen, in the selling unit (the page's quote request starts from it). */
+  onQuantityChange?: (quantity: number) => void
   categoryId?: string | null
   productUnits?: ProductUnit[]
   extraDeliveryDays?: number
@@ -109,6 +115,8 @@ interface ProductActionsProps {
   is_active?: boolean
   isCodAllowed?: boolean | null
   digital?: boolean
+  /** False for a digital product, also while the store's switch for them is off (`digital` follows the switch). */
+  delivered?: boolean
   isSubscription?: boolean
   subscriptionIntervals?: string[] | null
   addons?: ProductAddon[]
@@ -121,7 +129,7 @@ const MODE_KEYS: Record<string, string> = {
   length: 'mode.length',
 }
 
-function getPerUnitRate(price: number, numeric_value: number, unit: string): string {
+function getPerUnitRate(price: number, numeric_value: number, unit: string, money: (n: number) => string): string {
   if (!price || !numeric_value || numeric_value === 0) return ''
   let rate = price / numeric_value
   let label = `/${unit}`
@@ -129,8 +137,11 @@ function getPerUnitRate(price: number, numeric_value: number, unit: string): str
     rate = (price / numeric_value) * 100
     label = '/100g'
   }
-  return `₹${rate.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${label}`
+  return `${money(rate)}${label}`
 }
+
+/** The first option that can be bought, else the first. */
+const firstBuyable = <T extends { stock_status?: string | null }>(list: T[]) => list.find(v => v.stock_status !== 'Out of Stock') ?? list[0]
 
 export default function ProductActions({
   productId,
@@ -148,6 +159,7 @@ export default function ProductActions({
   onVariantChange,
   onSelectionChange,
   onUnitChange,
+  onQuantityChange,
   categoryId,
   productUnits: productUnitsProp,
   extraDeliveryDays = 0,
@@ -156,13 +168,17 @@ export default function ProductActions({
   is_active = true,
   isCodAllowed,
   digital = false,
+  delivered = true,
   isSubscription = false,
   subscriptionIntervals = null,
   addons,
 }: ProductActionsProps) {
   const t = useTranslations('business.product')
+  const tAbroad = useTranslations('business.abroad')
   const capMessage = useUnitCapMessage()
   const locale = useLocale()
+  const fmt = useStoreFormatters()
+  const isIndia = useStoreIsIndia()
   const { addToCart, cartItems } = useCart()
   const { showToast } = useToast()
   const router = useRouter()
@@ -191,7 +207,7 @@ export default function ProductActions({
         setAddresses(list)
         const pin = list.find((a: any) => a.is_default)?.postal_code ?? list[0]?.postal_code ?? null
         setSelectedPin(pin)
-        return resolveEdd(true, handlingDays, eddDaysRef.current, 'business')
+        return resolveEdd(true, handlingDays, eddDaysRef.current, 'business', !isIndia)
       })
       .then(v => {
         if (v) setEdd(v)
@@ -201,8 +217,11 @@ export default function ProductActions({
   function pickAddress(pin: string) {
     setSelectedPin(pin)
     setShowAddressPicker(false)
+    // Abroad the zone that dates the address is found by its country.
+    const picked = isIndia ? null : addresses.find((a: any) => a.postal_code === pin)
+    const where = picked ? `pin=${encodeURIComponent(pin)}&country=${addressCountry(picked)}` : `pin=${pin}`
     fetch(
-      `/api/products/edd?pin=${pin}&handlingDays=${handlingDays}${eddDaysRef.current > 0 ? '&extraDays=' + eddDaysRef.current : ''}`
+      `/api/products/edd?${where}&handlingDays=${handlingDays}${eddDaysRef.current > 0 ? '&extraDays=' + eddDaysRef.current : ''}`
     )
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
@@ -241,7 +260,7 @@ export default function ProductActions({
       const subMatch = variants.find(v => v.sub_variants?.some(sv => sv.sku === initialSkuParam))
       if (subMatch) return subMatch.id
     }
-    return modeVariants[0]?.id ?? variants[0].id
+    return (firstBuyable(modeVariants) ?? variants[0]).id
   })
   const [selectedSubVariantId, setSelectedSubVariantId] = useState<string | null>(() => {
     if (initialSkuParam) {
@@ -255,7 +274,7 @@ export default function ProductActions({
         if (initialSkuParam && v.sku === initialSkuParam) return true
         return false
       }) ||
-      variants.filter(v => (v.pricing_type || 'unit') === (variants[0]?.pricing_type || 'unit'))[0] ||
+      firstBuyable(variants.filter(v => (v.pricing_type || 'unit') === (variants[0]?.pricing_type || 'unit'))) ||
       variants[0]
     const subs = initialVariant?.sub_variants || []
     if (subs.length > 0) {
@@ -280,7 +299,7 @@ export default function ProductActions({
       modeInitDone.current = true
       return
     }
-    const first = variants.filter(v => (v.pricing_type || 'unit') === selectedMode)[0]
+    const first = firstBuyable(variants.filter(v => (v.pricing_type || 'unit') === selectedMode))
     if (first) setSelectedVariantId(first.id)
   }, [selectedMode])
 
@@ -331,7 +350,7 @@ export default function ProductActions({
       return
     }
     if (selectedPin) pickAddress(selectedPin)
-    else resolveEdd(!!user, handlingDays, eddDaysRef.current, 'business').then(v => v && setEdd(v)).catch(() => {})
+    else resolveEdd(!!user, handlingDays, eddDaysRef.current, 'business', !isIndia).then(v => v && setEdd(v)).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [optionExtra.extraDays])
 
@@ -385,7 +404,7 @@ export default function ProductActions({
     selectedVariant.pricing_type !== 'unit' &&
     selectedVariant.numeric_value &&
     selectedVariant.unit
-      ? getPerUnitRate(effectivePrice, selectedVariant.numeric_value, selectedVariant.unit)
+      ? getPerUnitRate(effectivePrice, selectedVariant.numeric_value, selectedVariant.unit, fmt.money)
       : null
 
   const units = digital ? [] : (productUnitsProp ?? [])
@@ -417,16 +436,15 @@ export default function ProductActions({
       return kept.length === ids.length ? ids : kept
     })
   }, [addonOffers])
-  // baseUnit = the factor-1 unit distinct from the sell unit (e.g. "pc" when selling by "pair")
-  const baseUnit = unitSet.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
-  const baseUnitLabel =
-    baseUnit?.display_label ?? baseUnit?.unit ?? (unitFactor !== 1 && sellUnit?.dimension === 'count' ? 'pc' : null)
+  const baseUnitLabel = contentLabel(unitSet, sellUnit)
   const showPerBasePrice = unitFactor !== 1
+  const packPrice = sellingUnitPrice(effectivePrice, unitFactor)
+  const packHolds = fmt.number(unitFactor, { maximumFractionDigits: 6 })
   // Resolved per-unit label + whether to show the "/ unit" suffix. Hidden for
-  // generic pieces so we never render a dangling "/".
-  const perUnitLabel = showPerBasePrice ? (baseUnitLabel ?? effectiveUnitLabel) : effectiveUnitLabel
+  // generic pieces so we never render a dangling "/". Sold in packs, the price of one says so: "/ pc".
+  const perUnitLabel = baseUnitLabel ?? effectiveUnitLabel
   const GENERIC_UNITS = new Set(['unit', 'units', 'pc', 'pcs', 'piece', 'pieces', 'nos', 'no', 'each'])
-  const showPerUnit = !!perUnitLabel && !GENERIC_UNITS.has(String(perUnitLabel).trim().toLowerCase())
+  const showPerUnit = showPerBasePrice || (!!perUnitLabel && !GENERIC_UNITS.has(String(perUnitLabel).trim().toLowerCase()))
   const qtyStep =
     sellUnit?.dimension === 'count'
       ? 1
@@ -473,6 +491,10 @@ export default function ProductActions({
       dimension: sellUnit?.dimension ?? 'count',
     })
   }, [effectiveUnitKey, effectiveUnitLabel, qtyMin, qtyMax, qtyStep, unitFactor, sellUnit?.dimension])
+
+  useEffect(() => {
+    onQuantityChange?.(quantity)
+  }, [quantity]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleAddToCart = async () => {
     if (addBlocked) {
@@ -552,7 +574,7 @@ export default function ProductActions({
                     key={pt}
                     type="button"
                     onClick={() => setSelectedMode(pt)}
-                    className={`ui-btn min-h-11 lg:min-h-0 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
+                    className={`ui-btn min-h-11 max-md:min-h-control lg:min-h-0 px-4 py-2 max-md:py-1.5 rounded-lg text-sm font-semibold border transition-colors ${
                       selectedMode === pt
                         ? 'bg-primary-600 text-white border-primary-600'
                         : 'bg-surface-elevated text-foreground-secondary border-border-secondary hover:border-primary-400'
@@ -589,7 +611,7 @@ export default function ProductActions({
                         key={variant.id}
                         type="button"
                         onClick={() => setSelectedVariantId(variant.id)}
-                        className={`ui-btn min-h-11 lg:min-h-0 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
+                        className={`ui-btn min-h-11 max-md:min-h-control lg:min-h-0 px-4 py-2 max-md:py-1.5 rounded-lg text-sm font-medium border transition-colors ${
                           selectedVariantId === variant.id
                             ? 'bg-accent-500 text-white border-accent-500'
                             : variant.stock_status !== 'Out of Stock'
@@ -598,8 +620,8 @@ export default function ProductActions({
                         }`}
                       >
                         {variant.stock_status === 'Out of Stock'
-                          ? t('optionOutOfStock', { name: variant.variant_name })
-                          : variant.variant_name}
+                          ? t('optionOutOfStock', { name: ownWayText(variant.variant_name, locale) })
+                          : <bdi>{variant.variant_name}</bdi>}
                       </button>
                     ))}
                   </div>
@@ -637,7 +659,7 @@ export default function ProductActions({
                           key={sv.id}
                           type="button"
                           onClick={() => setSelectedSubVariantId(sv.id)}
-                          className={`ui-btn min-h-11 lg:min-h-0 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
+                          className={`ui-btn min-h-11 max-md:min-h-control lg:min-h-0 px-4 py-2 max-md:py-1.5 rounded-lg text-sm font-medium border transition-colors ${
                             selectedSubVariantId === sv.id
                               ? 'bg-accent-500 text-white border-accent-500'
                               : sv.stock_status !== 'Out of Stock'
@@ -646,8 +668,8 @@ export default function ProductActions({
                           }`}
                         >
                           {sv.stock_status === 'Out of Stock'
-                            ? t('optionOutOfStock', { name: sv.sub_variant_name })
-                            : sv.sub_variant_name}
+                            ? t('optionOutOfStock', { name: ownWayText(sv.sub_variant_name, locale) })
+                            : <bdi>{sv.sub_variant_name}</bdi>}
                         </button>
                       ))}
                     </div>
@@ -676,36 +698,24 @@ export default function ProductActions({
               <>
                 <div className="flex items-baseline gap-3 mb-1 flex-wrap">
                   <span className="min-w-0 text-4xl max-sm:text-3xl font-bold text-primary-600 dark:text-primary-400 tabular-nums [overflow-wrap:anywhere]">
-                    ₹
-                    {(effectivePrice * unitFactor).toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {fmt.money(packPrice)}
                   </span>
                   {showPerUnit && (
                     <span className="text-sm text-foreground-secondary">
-                      / <UnitLabel label={perUnitLabel} />
+                      / <UnitLabel label={effectiveUnitLabel} />
                     </span>
                   )}
-                  {effectiveMrp && effectiveMrp * unitFactor > effectivePrice * unitFactor && (
+                  {effectiveMrp && effectiveMrp > effectivePrice && (
                     <span className="text-xl text-foreground-muted line-through tabular-nums">
-                      ₹
-                      {(effectiveMrp * unitFactor).toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      {fmt.money(sellingUnitPrice(effectiveMrp, unitFactor))}
                     </span>
                   )}
                 </div>
                 {showPerBasePrice && (
                   <div className="mb-1">
                     <span className="text-xs text-foreground-muted">
-                      (1 <UnitLabel label={effectiveUnitLabel} /> = {unitFactor}{' '}
-                      <UnitLabel label={baseUnitLabel ?? 'pc'} /> · ₹
-                      {effectivePrice.toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}{' '}
+                      (1 <UnitLabel label={effectiveUnitLabel} /> = {packHolds}{' '}
+                      <UnitLabel label={baseUnitLabel ?? 'pc'} /> · {fmt.money(effectivePrice)}{' '}
                       / <UnitLabel label={baseUnitLabel ?? 'pc'} />)
                     </span>
                   </div>
@@ -716,26 +726,27 @@ export default function ProductActions({
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground tabular-nums">
-                    ₹
-                    {(effectivePrice * unitFactor * quantity).toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {fmt.money(packPrice * quantity)}
                   </span>
                 </div>
-                {effectiveMrp && effectiveMrp * unitFactor > effectivePrice * unitFactor && (
+                {effectiveMrp && effectiveMrp > effectivePrice && (
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
                     <span className="ui-badge bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
                       {t('percentOff', { percent: mrpDiscount })}
                     </span>
                     <span className="text-sm text-foreground-secondary">
-                      {t('youSave', { amount: ((effectiveMrp - effectivePrice) * unitFactor).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
+                      {t('youSave', { amount: fmt.money(sellingUnitPrice(effectiveMrp - effectivePrice, unitFactor)) })}
                     </span>
                     <span className="text-xs text-foreground-muted">
-                      {t('discountBreakdown', {
-                        mrp: Math.round(((effectiveMrp - rawEffectivePrice) / effectiveMrp) * 100),
-                        business: businessDiscountPct,
-                      })}
+                      {isIndia
+                        ? t('discountBreakdown', {
+                            mrp: Math.round(((effectiveMrp - rawEffectivePrice) / effectiveMrp) * 100),
+                            business: businessDiscountPct,
+                          })
+                        : tAbroad('product.discountBreakdown', {
+                            mrp: Math.round(((effectiveMrp - rawEffectivePrice) / effectiveMrp) * 100),
+                            business: businessDiscountPct,
+                          })}
                     </span>
                   </div>
                 )}
@@ -744,36 +755,24 @@ export default function ProductActions({
               <>
                 <div className="flex items-baseline gap-3 mb-1 flex-wrap">
                   <span className="min-w-0 text-4xl max-sm:text-3xl font-bold text-primary-600 dark:text-primary-400 tabular-nums [overflow-wrap:anywhere]">
-                    ₹
-                    {(effectivePrice * unitFactor).toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {fmt.money(packPrice)}
                   </span>
                   {showPerUnit && (
                     <span className="text-sm text-foreground-secondary">
-                      / <UnitLabel label={perUnitLabel} />
+                      / <UnitLabel label={effectiveUnitLabel} />
                     </span>
                   )}
-                  {effectiveMrp && effectiveMrp * unitFactor > effectivePrice * unitFactor && (
+                  {effectiveMrp && effectiveMrp > effectivePrice && (
                     <span className="text-xl text-foreground-muted line-through tabular-nums">
-                      ₹
-                      {(effectiveMrp * unitFactor).toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      {fmt.money(sellingUnitPrice(effectiveMrp, unitFactor))}
                     </span>
                   )}
                 </div>
                 {showPerBasePrice && (
                   <div className="mb-1">
                     <span className="text-xs text-foreground-muted">
-                      (1 <UnitLabel label={effectiveUnitLabel} /> = {unitFactor}{' '}
-                      <UnitLabel label={baseUnitLabel ?? 'pc'} /> · ₹
-                      {effectivePrice.toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}{' '}
+                      (1 <UnitLabel label={effectiveUnitLabel} /> = {packHolds}{' '}
+                      <UnitLabel label={baseUnitLabel ?? 'pc'} /> · {fmt.money(effectivePrice)}{' '}
                       / <UnitLabel label={baseUnitLabel ?? 'pc'} />)
                     </span>
                   </div>
@@ -784,20 +783,16 @@ export default function ProductActions({
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground tabular-nums">
-                    ₹
-                    {(effectivePrice * unitFactor * quantity).toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {fmt.money(packPrice * quantity)}
                   </span>
                 </div>
-                {effectiveMrp && effectiveMrp * unitFactor > effectivePrice * unitFactor && (
+                {effectiveMrp && effectiveMrp > effectivePrice && (
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
                     <span className="ui-badge bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
                       {t('percentOff', { percent: mrpDiscount })}
                     </span>
                     <span className="text-sm text-foreground-secondary">
-                      {t('youSave', { amount: ((effectiveMrp - effectivePrice) * unitFactor).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
+                      {t('youSave', { amount: fmt.money(sellingUnitPrice(effectiveMrp - effectivePrice, unitFactor)) })}
                     </span>
                   </div>
                 )}
@@ -806,11 +801,12 @@ export default function ProductActions({
             {perUnitRate && (
               <p className="text-sm font-medium text-accent-600 dark:text-accent-400 mb-2">{perUnitRate}</p>
             )}
-            {gstEnabled && (
+            {isIndia && gstEnabled && (
               <p className="text-xs text-foreground-muted">
                 {gstPercentage ? t('inclusiveTaxesGst', { percent: gstPercentage }) : t('inclusiveTaxes')}
               </p>
             )}
+            <TaxNote onTop digital={!delivered} className="text-xs text-foreground-muted" />
           </div>
 
           <div>
@@ -826,7 +822,7 @@ export default function ProductActions({
                   ''
                 )}
               </label>
-              <div className="ml-auto min-w-0 max-w-full text-right">
+              <div className="ms-auto min-w-0 max-w-full text-end">
                 {effectiveStock > 0 ? (
                   <div className="flex items-center justify-end gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5">
@@ -868,7 +864,7 @@ export default function ProductActions({
                               ref={addrBtnA}
                               type="button"
                               onClick={() => setShowAddressPicker(v => !v)}
-                              className="relative hit-44 ml-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
+                              className="relative hit-44 ms-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
                             >
                               {t('change')}
                             </button>
@@ -882,11 +878,11 @@ export default function ProductActions({
                             key={i}
                             type="button"
                             onClick={() => pickAddress(a.postal_code)}
-                            className="w-full min-h-11 text-left px-3 py-2 hover:bg-surface-hover text-xs [overflow-wrap:anywhere]"
+                            className="w-full min-h-11 text-start px-3 py-2 hover:bg-surface-hover text-xs [overflow-wrap:anywhere]"
                           >
                             <span className="font-medium block">{a.full_name}</span>
                             <span className="text-foreground-secondary">
-                              {a.city}, {a.state} – {a.postal_code}
+                              <bdi>{isIndia ? (<>{a.city}, {a.state} – {a.postal_code}</>) : localityLine(a)}</bdi>
                             </span>
                           </button>
                         ))}
@@ -942,8 +938,7 @@ export default function ProductActions({
               <>
                 <div className="flex items-baseline gap-3 mb-1 flex-wrap">
                   <span className="min-w-0 text-4xl max-sm:text-3xl font-bold text-primary-600 dark:text-primary-400 tabular-nums [overflow-wrap:anywhere]">
-                    ₹
-                    {effectivePrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {fmt.money(effectivePrice)}
                   </span>
                   {showPerUnit && (
                     <span className="text-sm text-foreground-secondary">
@@ -952,25 +947,19 @@ export default function ProductActions({
                   )}
                   {effectiveMrp && effectiveMrp > effectivePrice && (
                     <span className="text-xl text-foreground-muted line-through tabular-nums">
-                      ₹
-                      {effectiveMrp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {fmt.money(effectiveMrp)}
                     </span>
                   )}
                 </div>
                 {showPerBasePrice && (
                   <div className="mb-1 flex flex-wrap items-baseline gap-x-2">
                     <span className="text-base font-semibold text-foreground">
-                      ₹
-                      {(effectivePrice * unitFactor).toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}{' '}
+                      {fmt.money(packPrice)}{' '}
                       / <UnitLabel label={effectiveUnitLabel} />
                     </span>
                     <span className="text-xs text-foreground-muted">
-                      (1 <UnitLabel label={effectiveUnitLabel} /> = {unitFactor}{' '}
-                      <UnitLabel label={baseUnitLabel ?? effectiveUnitLabel} /> × ₹
-                      {effectivePrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
+                      (1 <UnitLabel label={effectiveUnitLabel} /> = {packHolds}{' '}
+                      <UnitLabel label={baseUnitLabel ?? effectiveUnitLabel} /> × {fmt.money(effectivePrice)})
                     </span>
                   </div>
                 )}
@@ -980,11 +969,7 @@ export default function ProductActions({
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground">
-                    ₹
-                    {(effectivePrice * unitFactor * quantity).toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {fmt.money(packPrice * quantity)}
                   </span>
                 </div>
                 {effectiveMrp && effectiveMrp > effectivePrice && (
@@ -993,13 +978,18 @@ export default function ProductActions({
                       {t('percentOff', { percent: mrpDiscount })}
                     </span>
                     <span className="text-sm text-foreground-secondary">
-                      {t('youSave', { amount: ((effectiveMrp - effectivePrice) * unitFactor * quantity).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
+                      {t('youSave', { amount: fmt.money(sellingUnitPrice(effectiveMrp - effectivePrice, unitFactor) * quantity) })}
                     </span>
                     <span className="text-xs text-foreground-muted">
-                      {t('discountBreakdown', {
-                        mrp: Math.round(((effectiveMrp - rawEffectivePrice) / effectiveMrp) * 100),
-                        business: businessDiscountPct,
-                      })}
+                      {isIndia
+                        ? t('discountBreakdown', {
+                            mrp: Math.round(((effectiveMrp - rawEffectivePrice) / effectiveMrp) * 100),
+                            business: businessDiscountPct,
+                          })
+                        : tAbroad('product.discountBreakdown', {
+                            mrp: Math.round(((effectiveMrp - rawEffectivePrice) / effectiveMrp) * 100),
+                            business: businessDiscountPct,
+                          })}
                     </span>
                   </div>
                 )}
@@ -1008,8 +998,7 @@ export default function ProductActions({
               <>
                 <div className="flex items-baseline gap-3 mb-1 flex-wrap">
                   <span className="min-w-0 text-4xl max-sm:text-3xl font-bold text-primary-600 dark:text-primary-400 tabular-nums [overflow-wrap:anywhere]">
-                    ₹
-                    {effectivePrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {fmt.money(effectivePrice)}
                   </span>
                   {showPerUnit && (
                     <span className="text-sm text-foreground-secondary">
@@ -1018,25 +1007,19 @@ export default function ProductActions({
                   )}
                   {effectiveMrp && effectiveMrp > effectivePrice && (
                     <span className="text-xl text-foreground-muted line-through tabular-nums">
-                      ₹
-                      {effectiveMrp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {fmt.money(effectiveMrp)}
                     </span>
                   )}
                 </div>
                 {showPerBasePrice && (
                   <div className="mb-1 flex flex-wrap items-baseline gap-x-2">
                     <span className="text-base font-semibold text-foreground">
-                      ₹
-                      {(effectivePrice * unitFactor).toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}{' '}
+                      {fmt.money(packPrice)}{' '}
                       / <UnitLabel label={effectiveUnitLabel} />
                     </span>
                     <span className="text-xs text-foreground-muted">
-                      (1 <UnitLabel label={effectiveUnitLabel} /> = {unitFactor}{' '}
-                      <UnitLabel label={baseUnitLabel ?? effectiveUnitLabel} /> × ₹
-                      {effectivePrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
+                      (1 <UnitLabel label={effectiveUnitLabel} /> = {packHolds}{' '}
+                      <UnitLabel label={baseUnitLabel ?? effectiveUnitLabel} /> × {fmt.money(effectivePrice)})
                     </span>
                   </div>
                 )}
@@ -1046,11 +1029,7 @@ export default function ProductActions({
                     ):
                   </span>
                   <span className="text-base font-semibold text-foreground">
-                    ₹
-                    {(effectivePrice * unitFactor * quantity).toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {fmt.money(packPrice * quantity)}
                   </span>
                 </div>
                 {effectiveMrp && effectiveMrp > effectivePrice && (
@@ -1059,17 +1038,18 @@ export default function ProductActions({
                       {t('percentOff', { percent: mrpDiscount })}
                     </span>
                     <span className="text-sm text-foreground-secondary">
-                      {t('youSave', { amount: ((effectiveMrp - effectivePrice) * unitFactor * quantity).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
+                      {t('youSave', { amount: fmt.money(sellingUnitPrice(effectiveMrp - effectivePrice, unitFactor) * quantity) })}
                     </span>
                   </div>
                 )}
               </>
             )}
-            {gstEnabled && (
+            {isIndia && gstEnabled && (
               <p className="text-xs text-foreground-muted">
                 {gstPercentage ? t('inclusiveTaxesGst', { percent: gstPercentage }) : t('inclusiveTaxes')}
               </p>
             )}
+            <TaxNote onTop digital={!delivered} className="text-xs text-foreground-muted" />
           </div>
 
           <div>
@@ -1085,7 +1065,7 @@ export default function ProductActions({
                   ''
                 )}
               </label>
-              <div className="ml-auto min-w-0 max-w-full text-right">
+              <div className="ms-auto min-w-0 max-w-full text-end">
                 {effectiveStock > 0 ? (
                   <div className="flex items-center justify-end gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5">
@@ -1127,7 +1107,7 @@ export default function ProductActions({
                               ref={addrBtnB}
                               type="button"
                               onClick={() => setShowAddressPicker(v => !v)}
-                              className="relative hit-44 ml-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
+                              className="relative hit-44 ms-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
                             >
                               {t('change')}
                             </button>
@@ -1141,11 +1121,11 @@ export default function ProductActions({
                             key={i}
                             type="button"
                             onClick={() => pickAddress(a.postal_code)}
-                            className="w-full min-h-11 text-left px-3 py-2 hover:bg-surface-hover text-xs [overflow-wrap:anywhere]"
+                            className="w-full min-h-11 text-start px-3 py-2 hover:bg-surface-hover text-xs [overflow-wrap:anywhere]"
                           >
                             <span className="font-medium block">{a.full_name}</span>
                             <span className="text-foreground-secondary">
-                              {a.city}, {a.state} – {a.postal_code}
+                              <bdi>{isIndia ? (<>{a.city}, {a.state} – {a.postal_code}</>) : localityLine(a)}</bdi>
                             </span>
                           </button>
                         ))}
@@ -1231,7 +1211,7 @@ export default function ProductActions({
           <button
             onClick={handleBuyNow}
             disabled={!is_active || effectiveStock === 0 || isBuyingNow}
-            className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:bg-border-default disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg"
+            className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-4 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:bg-border-default disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg"
           >
             {isBuyingNow ? (
               <>
@@ -1250,7 +1230,7 @@ export default function ProductActions({
             <button
               onClick={handleAddToCart}
               disabled={!is_active || effectiveStock === 0 || isAddingToCart || addBlocked}
-              className="ui-btn w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:bg-border-default disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg"
+              className="ui-btn w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:bg-border-default disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg"
             >
               {isAddingToCart ? (
                 <>

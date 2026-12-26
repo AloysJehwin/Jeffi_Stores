@@ -32,7 +32,7 @@ const CHIP: Record<string, string> = { default: 'bg-surface-elevated text-foregr
 const PAD: Record<string, string> = { none: 'py-0', xs: 'py-2', sm: 'py-4', md: 'py-8', lg: 'py-12 md:py-16', xl: 'py-16 md:py-24' }
 const GAP: Record<string, string> = { none: 'gap-0', xs: 'gap-1', sm: 'gap-2', md: 'gap-4', lg: 'gap-8', xl: 'gap-12' }
 const SPACE: Record<string, string> = { none: 'h-0', xs: 'h-2', sm: 'h-4', md: 'h-8', lg: 'h-12', xl: 'h-20' }
-const ALIGN: Record<string, string> = { left: 'text-left items-start', center: 'text-center items-center', right: 'text-right items-end' }
+const ALIGN: Record<string, string> = { left: 'text-start items-start', center: 'text-center items-center', right: 'text-end items-end' }
 const JUSTIFY: Record<string, string> = { left: 'justify-start', center: 'justify-center', right: 'justify-end' }
 const WIDTH: Record<string, string> = { narrow: 'max-w-3xl', normal: 'max-w-7xl', full: 'max-w-none' }
 const COLS_M: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3' }
@@ -281,7 +281,7 @@ function Node({ n, path, ctx }: { n: ComposedNode; path: string; ctx: Ctx }) {
   return <>{render(n, path, ctx)}</>
 }
 
-const MARQUEE_CSS = `@keyframes composed-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}.composed-marquee-track{animation:composed-marquee linear infinite}.composed-marquee:hover .composed-marquee-track{animation-play-state:paused}@media (prefers-reduced-motion:reduce){.composed-marquee-track{animation:none}}`
+const MARQUEE_CSS = `@keyframes composed-marquee{from{transform:translateX(0)}to{transform:translateX(calc(var(--forward, 1) * -50%))}}.composed-marquee-track{animation:composed-marquee linear infinite}.composed-marquee:hover .composed-marquee-track{animation-play-state:paused}@media (prefers-reduced-motion:reduce){.composed-marquee-track{animation:none}}`
 
 /**
  * `data`: already loaded with the page's other sections (the home page); otherwise loaded here. `priority`: the block

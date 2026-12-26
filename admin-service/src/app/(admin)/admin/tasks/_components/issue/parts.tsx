@@ -14,7 +14,7 @@ export function Section({ title, count, addLabel, onAdd, children }: { title: st
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-foreground">
           {title}
-          {count ? <span className="ml-1.5 text-xs font-normal text-foreground-muted">{count}</span> : null}
+          {count ? <span className="ms-1.5 text-xs font-normal text-foreground-muted">{count}</span> : null}
         </h3>
         {onAdd && addLabel && (
           <button type="button" onClick={onAdd} aria-label={addLabel} title={addLabel} className={iconBtn}>

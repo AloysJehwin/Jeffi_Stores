@@ -46,6 +46,7 @@ describe('MisassignedProductsBanner', () => {
     expect(screen.getByText('2 products assigned to a main category')).toBeInTheDocument()
     expect(screen.getByText('Hammer')).toBeInTheDocument()
     expect(screen.getAllByRole('option', { name: 'Hand tools' })).toHaveLength(2)
+    for (const arrow of screen.getAllByText('→')) expect(arrow).toHaveClass('inline-block', 'rtl:-scale-x-100')
     expect(screen.getAllByRole('button', { name: 'Move' })[0]).toBeDisabled()
   })
 

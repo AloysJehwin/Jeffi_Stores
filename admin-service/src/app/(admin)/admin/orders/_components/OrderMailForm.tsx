@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { countryInfo, type Formatters, type StoreRegion } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { AlertTriangle, Eye, EyeOff, Loader2, MessageSquareReply, Send, Sparkles, User, Users } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { fieldInputCls } from '@/components/admin/kit/form'
@@ -13,7 +14,9 @@ import type { ComposerVariable } from '@/components/admin/email-composer/variabl
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { useCanUseAi, useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { OrderMailTemplate } from '@/lib/orders/customer-mail'
+import { orderStatusMap } from './status-maps'
 
 /**
  * Who the email goes to: one order's customer (the order page), or the customer of every order a
@@ -38,34 +41,34 @@ type Loaded = {
 
 const CUSTOM = 'custom'
 
-type Translate = (key: string) => string
+type Translate = (key: string, values?: Record<string, string>) => string
 
 // The order's own details, offered in the composer's "Insert variable" menu ahead of the shared ones.
 // i18n-keys: admin.commerce.orders.mail.variables.*
-const orderVar = (t: Translate, key: string, name: string, sample: string): ComposerVariable => ({
+const orderVar = (t: Translate, key: string, name: string, sample: string, description = t(`orders.mail.variables.${name}.description`)): ComposerVariable => ({
   key,
   label: t(`orders.mail.variables.${name}.label`),
-  description: t(`orders.mail.variables.${name}.description`),
+  description,
   group: 'order',
   sample,
   builtIn: true,
   section: t('orders.mail.variables.section'),
 })
 
-function orderVariables(t: Translate, locale: string): ComposerVariable[] {
-  const f = createFormatters(locale)
-  const sampleDate = (day: string) => f.date(`${day}T00:00:00+05:30`, { day: 'numeric', month: 'long', year: 'numeric' })
+/** `region`: the store's, outside India only. */
+function orderVariables(t: Translate, f: Formatters, region?: Pick<StoreRegion, 'country' | 'currency'>): ComposerVariable[] {
+  const sampleDate = (day: string) => f.date(day, { day: 'numeric', month: 'long', year: 'numeric' })
   return [
     orderVar(t, 'order_date', 'orderDate', sampleDate('2026-11-04')),
-    orderVar(t, 'total', 'total', '2,499.00'),
+    orderVar(t, 'total', 'total', '2,499.00', region && t('orders.mail.abroad.total', { currency: region.currency })),
     orderVar(t, 'order_url', 'orderUrl', 'https://…/orders/…'),
     orderVar(t, 'expected_delivery', 'expectedDelivery', sampleDate('2026-11-12')),
     orderVar(t, 'tracking_url', 'trackingUrl', 'https://…/track/…'),
-    orderVar(t, 'courier', 'courier', 'Delhivery'),
+    orderVar(t, 'courier', 'courier', region ? 'DHL' : 'Delhivery'),
     orderVar(t, 'awb', 'awb', '1234567890'),
-    orderVar(t, 'delivery_address', 'deliveryAddress', '12 MG Road, Raipur, Chhattisgarh, 492001'),
+    orderVar(t, 'delivery_address', 'deliveryAddress', region ? `12 High Street, ${countryInfo(region.country)?.english ?? region.country}` : '12 MG Road, Raipur, Chhattisgarh, 492001'),
     orderVar(t, 'refund_amount', 'refundAmount', '2,499.00'),
-    orderVar(t, 'payment_url', 'paymentUrl', 'https://rzp.io/…'),
+    region ? orderVar(t, 'payment_url', 'paymentUrl', 'https://…/orders/…', t('orders.mail.abroad.paymentUrl')) : orderVar(t, 'payment_url', 'paymentUrl', 'https://rzp.io/…'),
   ]
 }
 
@@ -83,9 +86,9 @@ export default function OrderMailForm({
 }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const locale = useLocale()
-  const f = createFormatters(locale)
-  const variables = useMemo(() => orderVariables(t, locale), [t, locale])
+  const f = useStoreFormatters()
+  const region = useStoreConfig().region
+  const variables = useMemo(() => orderVariables(t, f, region?.isIndia === false ? region : undefined), [t, f, region])
   const isList = target.kind === 'list'
   const qs = target.kind === 'list' && target.query ? `?${target.query}` : ''
   const templatesUrl = target.kind === 'list' ? `/api/admin/orders/bulk-mail${qs}` : `/api/admin/orders/${target.orderId}/mail-templates`
@@ -125,6 +128,7 @@ export default function OrderMailForm({
   const fitting = data?.templates.filter(x => x.fits) ?? []
   const others = data?.templates.filter(x => !x.fits) ?? []
   const count = data?.count ?? 0
+  const orderStatus = data?.order?.status ?? ''
   const sampleNumber = data?.sample?.orderNumber ?? ''
 
   function choose(slug: string, list = data?.templates ?? []) {
@@ -369,7 +373,7 @@ export default function OrderMailForm({
       {template && !template.fits && scenario && (
         <p className="flex items-start gap-1.5 text-[11px] text-amber-600 dark:text-amber-400">
           <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
-          {t('orders.mail.differentState', { status: data?.order?.status ?? '' })}
+          {t('orders.mail.differentState', { status: String(orderStatusMap(t)[orderStatus]?.label ?? orderStatus) })}
         </p>
       )}
       {scenario?.reply && (
@@ -411,7 +415,8 @@ export default function OrderMailForm({
               type="button"
               onClick={generateFromScenario}
               disabled={scenarioLoading || scenarioPrompt.trim().length < 10}
-              className="control-sm shrink-0 bg-accent-500 font-medium text-white hover:bg-accent-600 disabled:opacity-50"
+              // Quiet once there is a message: sending it is the next step.
+              className={`control-sm shrink-0 font-medium disabled:opacity-50 ${body ? 'border border-border-default text-foreground hover:bg-surface-secondary' : 'bg-accent-500 text-white hover:bg-accent-600'}`}
             >
               {scenarioLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               {scenarioLoading ? t('orders.mail.generating') : body ? t('orders.mail.regenerate') : t('orders.mail.generate')}
@@ -426,7 +431,7 @@ export default function OrderMailForm({
           <div>
             <label className="mb-1.5 block text-xs font-medium text-foreground-muted">{t('orders.mail.subject')}</label>
             <AIEnrichButton fieldLabel="Email subject" value={subject} onChange={setSubject} scope="mailer:write" format="subject" write context={aiContext}>
-              <input type="text" value={subject} onChange={e => setSubject(e.target.value)} className={`${fieldInputCls} pr-8`} />
+              <input type="text" value={subject} onChange={e => setSubject(e.target.value)} className={`${fieldInputCls} pe-8`} />
             </AIEnrichButton>
           </div>
 
@@ -450,7 +455,7 @@ export default function OrderMailForm({
                 value={preheader}
                 maxLength={200}
                 onChange={e => setPreheader(e.target.value)}
-                className={`${fieldInputCls} pr-9`}
+                className={`${fieldInputCls} pe-9`}
                 placeholder={t('orders.mail.previewPlaceholder')}
               />
               </AIEnrichButton>
@@ -473,7 +478,7 @@ export default function OrderMailForm({
               />
               <AIEnrichButton
                 placement="in-field"
-                anchorClassName="absolute right-3 bottom-3 z-10"
+                anchorClassName="absolute end-3 bottom-3 z-10"
                 fieldLabel="Email message (HTML)"
                 value={body}
                 onChange={setBody}
@@ -486,7 +491,7 @@ export default function OrderMailForm({
             <p className="mt-1.5 text-[11px] text-foreground-muted">
               {t.rich(isList ? 'orders.mail.tokensList' : 'orders.mail.tokensSingle', {
                 token: '{{order_number}}',
-                code: chunks => <code className="rounded bg-surface-secondary px-1 font-mono">{chunks}</code>,
+                code: chunks => <code dir="ltr" className="rounded bg-surface-secondary px-1 font-mono">{chunks}</code>,
               })}
             </p>
           </div>

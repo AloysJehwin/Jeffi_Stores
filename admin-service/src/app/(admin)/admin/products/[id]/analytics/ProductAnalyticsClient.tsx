@@ -14,11 +14,11 @@ export default function ProductAnalyticsClient({ productId, initial }: { product
   const { data, days, loading, changeRange } = useProductAnalytics(productId, initial)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <AnalyticsToolbar product={data.product} days={days} loading={loading} onRange={changeRange} />
       <AnalyticsKpis totals={data.totals} />
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">
           <TrafficCard series={data.timeSeries} />
         </div>
@@ -45,7 +45,7 @@ export default function ProductAnalyticsClient({ productId, initial }: { product
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:grid-cols-2">
         <PreviewCard
           title={t('products.analytics.variantBreakdown')}
           rows={data.variantBreakdown}

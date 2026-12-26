@@ -67,7 +67,7 @@ describe.skipIf(!API_DB_ENABLED)('price of a product without options (real DB)',
        VALUES ($1, $2, 'Large', $3, 236.00, 200.00, TRUE, 'In Stock', 100)`,
       [OPTION, WITH_OPTIONS, `OWN-${OPTION}`]
     )
-    await db.query(`INSERT INTO product_units (product_id, unit, factor) VALUES ($1, 'box', 10)`, [HAMMER])
+    await db.query(`INSERT INTO product_units (product_id, unit, factor) VALUES ($1, 'pc', 1), ($1, 'box', 10)`, [HAMMER])
     await db.query(
       `INSERT INTO addresses (id, user_id, full_name, phone, address_line1, city, state, postal_code) VALUES ($1, $2, 'Price Tester', '0000000000', 'Test', 'Test', 'Tamil Nadu', '')`,
       [ADDRESS, USER]
@@ -152,6 +152,29 @@ describe.skipIf(!API_DB_ENABLED)('price of a product without options (real DB)',
     )
     expect([order.subtotal, order.total_amount, item.unit_price, item.total_price].map(Number)).toEqual([313050, 313050, 313050, 313050])
     expect([order.taxable_amount, order.tax_amount, item.taxable_amount, item.tax_amount].map(Number)).toEqual([265296.61, 47753.39, 265296.61, 47753.39])
+  })
+
+  it('with GST off, three boxes of 10 cost the same in the cart answer and in the saved order', async () => {
+    gst.on = false
+    expect((await call(cart.POST, 'POST', '/api/cart', { productId: HAMMER, buyMode: 'box', buyUnit: 'box', quantity: 3 })).status).toBe(200)
+    const { body } = await call(cart.GET, 'GET', '/api/cart')
+    const line = body.items.find((i: any) => i.product_id === HAMMER)
+    expect(Number(line.unit_factor)).toBe(10)
+    expect(Number(line.price_at_addition)).toBe(2652966.1)
+    // What the cart and the checkout screens show: the ex-GST price times the box, three times.
+    const shown = commit.cartLineTotal(line, false)
+    expect(shown).toBe(2652966.1 * 3)
+
+    expect((await call(create.POST, 'POST', '/api/orders/create', { paymentMethod: 'cod' })).status).toBe(200)
+    const order = await db.queryOne<any>('SELECT subtotal, total_amount, tax_amount FROM orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1', [USER])
+    const item = await db.queryOne<any>(
+      'SELECT unit_price, total_price, tax_amount FROM order_items WHERE order_id = (SELECT id FROM orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1)',
+      [USER]
+    )
+    expect(Number(item.unit_price)).toBe(Number(line.price_at_addition))
+    expect([order.subtotal, order.total_amount, item.total_price].map(Number)).toEqual([7958898.3, 7958898.3, 7958898.3])
+    expect(Number(shown.toFixed(2))).toBe(Number(order.total_amount))
+    expect([order.tax_amount, item.tax_amount].map(Number)).toEqual([0, 0])
   })
 
   it('buy now charges the same price', async () => {

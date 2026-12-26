@@ -43,7 +43,7 @@ import { resnapshotHomepageSession, startHomepageDraft } from './actions'
 
 // The kit's tabCls is client-only; same classes, usable from this server page.
 const tabCls = (active: boolean) =>
-  `inline-flex items-center gap-1.5 px-3 py-2 text-sm whitespace-nowrap -mb-px border-b-2 shrink-0 transition-colors ${
+  `inline-flex items-center gap-1.5 px-3 py-2 max-md:h-control max-md:min-w-control max-md:justify-center max-md:py-0 text-sm whitespace-nowrap -mb-px border-b-2 shrink-0 transition-colors ${
     active ? 'border-accent-500 text-foreground font-medium' : 'border-transparent text-foreground-muted hover:text-foreground'
   }`
 
@@ -196,7 +196,7 @@ export default async function HomepagePage({
   // one shared FormFooter at the bottom owns Cancel / Save as Draft / Publish / Discard.
   return (
     <HomepageLockProvider draftId={draftId} initial={initialLock}>
-      <div className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5">
+      <div className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5 max-md:space-y-4">
         <PageHeader
           title={draftId ? t('homepage.page.draftHeading', { name: editable.draft?.title || t('homepage.page.draft') }) : t('homepage.page.homepage')}
           // i18n-keys: admin.core.homepage.page.pages.*

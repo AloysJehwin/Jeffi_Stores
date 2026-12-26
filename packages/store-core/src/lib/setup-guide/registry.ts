@@ -1,4 +1,5 @@
 import type { OAuthProvider } from '@/lib/integrations/oauth'
+import { channelPagePath, sharedRouteSpecs } from '../marketplace/channels'
 
 // Setup guide content: sections, steps and the "use your own credentials" guides. Pure data;
 // status.ts checks each step and fills the live values (redirect URIs, the store's own URLs).
@@ -75,6 +76,10 @@ export interface SetupStep {
   /** Stores only; the flagship has no owner portal, KYC or wallet. */
   tenantOnly?: boolean
   ownCredentials?: OwnCredentials
+  /** Names its title and why in the catalog (admin.core setup.steps) when they are not the id's. */
+  textId?: string
+  /** What a store outside India sees instead (visibleSteps); what it leaves out stays. Its walkthrough is HOW_TO_ABROAD. */
+  abroad?: Pick<SetupStep, 'title' | 'why' | 'textId'> & Partial<Pick<SetupStep, 'href' | 'optional' | 'scope'>>
 }
 
 const STORE_PRIVACY: RegisterItem = { label: 'Privacy policy URL', value: { kind: 'store', path: '/legal/privacy-policy' } }
@@ -90,6 +95,9 @@ const PLAYGROUND: RegisterItem = {
 const GOOGLE_CLOUD: GuideLink = { label: 'Google Cloud console', url: 'https://console.cloud.google.com/' }
 const GOOGLE_AUTH: GuideLink = { label: 'Google Auth Platform (consent screen and clients)', url: 'https://console.cloud.google.com/auth/overview' }
 const OAUTH_PLAYGROUND: GuideLink = { label: 'OAuth 2.0 Playground', url: 'https://developers.google.com/oauthplayground' }
+
+export const INDIAMART_KEYS: GuideLink = { label: 'IndiaMART Lead Manager, Import/Export Leads', url: 'https://seller.indiamart.com/leadmanager/crmapi' }
+export const TRADEINDIA: GuideLink = { label: 'TradeIndia', url: 'https://www.tradeindia.com/' }
 
 const GOOGLE_TESTING_NOTE =
   'Consent screen audience: "Internal" (only users of your Google Workspace) never expires tokens. "External" in Testing status expires refresh tokens after 7 days, so publish the app ("In production") before generating the token you paste here. An unverified production app shows a warning screen you can click through for your own account.'
@@ -139,6 +147,12 @@ export const STEPS: SetupStep[] = [
     why: 'Printed on every invoice and quotation so customers can pay by bank transfer.',
     scope: 'settings:read',
     href: '/admin/settings/site-controls?tab=store',
+    // Abroad the bank account on papers is optional: the prefix and seal are the whole step.
+    abroad: {
+      textId: 'invoice-setup-abroad',
+      title: 'Invoice prefix and seal',
+      why: 'The prefix starts every invoice number, and the seal prints on every invoice and quotation.',
+    },
   },
   {
     id: 'custom-domain',
@@ -208,6 +222,16 @@ export const STEPS: SetupStep[] = [
     scope: null,
     href: 'owner:/dashboard/payouts',
     tenantOnly: true,
+    // Abroad there is no payout account: customers pay the store directly (lib/payments/manual-methods), and those
+    // methods start switched off, so a new store has no way to take payment until this is done.
+    abroad: {
+      textId: 'kyc-bank-abroad',
+      title: 'How customers pay you',
+      why: 'PayPal, Wise or a bank transfer in your currency. Checkout offers no way to pay until one is on.',
+      href: '/admin/settings/site-controls?tab=payments',
+      scope: 'settings:read',
+      optional: false,
+    },
   },
   {
     id: 'delhivery',
@@ -250,6 +274,14 @@ export const STEPS: SetupStep[] = [
     scope: 'settings:read',
     href: '/admin/settings/site-controls?tab=orders',
     optional: true,
+    // Outside India the zones page prices delivery (lib/shipping/zones) and the charges above aren't read.
+    abroad: {
+      textId: 'shipping-rates-abroad',
+      title: 'Shipping zones',
+      why: 'Where you deliver and what it costs. Checkout refuses an address that no zone takes.',
+      href: '/admin/settings/shipping',
+      optional: false,
+    },
   },
   {
     id: 'wallet',
@@ -260,6 +292,11 @@ export const STEPS: SetupStep[] = [
     planScope: 'orders:read',
     href: '/admin/wallet',
     tenantOnly: true,
+    abroad: {
+      textId: 'wallet-abroad',
+      title: 'Wallet balance',
+      why: 'AI and messages are paid from your wallet; a low balance pauses them.',
+    },
   },
 
   // ── Catalogue ────────────────────────────────────────────────────────────
@@ -278,6 +315,11 @@ export const STEPS: SetupStep[] = [
     why: 'Brand pages and filters, and Google and Amazon listings need a brand.',
     scope: 'brands:read',
     href: '/admin/brands',
+    abroad: {
+      textId: 'brands-abroad',
+      title: 'At least one brand',
+      why: 'Brand pages and filters, and Google listings need a brand.',
+    },
   },
   {
     id: 'products',
@@ -510,6 +552,41 @@ export const STEPS: SetupStep[] = [
       register: [{ label: 'Notification URL', value: { kind: 'store', path: '/api/webhooks/flipkart' }, hint: 'Flipkart signs each notification with the app secret.' }],
       approval: [{ step: 'Notification enrolment (optional)', wait: 'varies' }],
       paste: { fields: ['Location ID'], href: '/admin/flipkart?connect=1', label: 'Open the Flipkart connect panel' },
+    },
+  },
+  // Channels on the shared routes: their console has the connect panel and its help.
+  ...sharedRouteSpecs().map((c): SetupStep => ({
+    id: c.id,
+    section: 'marketplaces',
+    title: c.name,
+    why: `Brings ${c.name} orders in and keeps its listings, stock and payouts in step.`,
+    scope: `${c.id}:read`,
+    href: `/admin${channelPagePath(c)}`,
+    connect: `/admin${channelPagePath(c)}?connect=1`,
+    optional: true,
+  })),
+  {
+    id: 'enquiries',
+    section: 'marketplaces',
+    title: 'IndiaMART, TradeIndia and JustDial',
+    why: 'Brings what buyers ask there into one list, where an enquiry becomes a reply or a quotation.',
+    scope: 'enquiries:read',
+    href: '/admin/enquiries/sources',
+    optional: true,
+    ownCredentials: {
+      summary: 'Each store connects its own accounts; there is no shared one. IndiaMART gives you a key and takes an address of your store, TradeIndia gives you a key, and JustDial’s staff enter an address of your store.',
+      consoles: [INDIAMART_KEYS, TRADEINDIA],
+      create: ['The address of your store for IndiaMART or JustDial: press Connect on the page Sites enquiries come from.', 'The keys: made on IndiaMART’s and TradeIndia’s own pages.'],
+      steps: [
+        'IndiaMART, for new enquiries at once: Lead Manager → the three dots → Import/Export Leads → Push API. Choose Other, type a name, paste the address and confirm with the code sent to your main mobile number.',
+        'IndiaMART, for what that way misses and for older enquiries: in the same menu Pull API → Generate Key. Enter the key here.',
+        'TradeIndia: Dashboard → Inquiries & Contacts → My Inquiry API. Copy the user ID, the profile ID and the key. In their new portal the page may have moved.',
+        'JustDial: copy the ready text with your address and send it to your account manager. There is no page where you can enter it yourself.',
+      ],
+      approval: [{ step: 'JustDial’s team enters the address', wait: 'ask your account manager' }],
+      paste: { fields: ['Pull API key (IndiaMART)', 'User ID, Profile ID and Key (TradeIndia)'], href: '/admin/enquiries/sources', label: 'Open the sites enquiries come from' },
+      rejections: ['A newer IndiaMART key was made, which ends the old one', 'An IndiaMART key that nothing used for seven days', 'A free account: all three need a paid one'],
+      notes: ['Give the address to nobody else: whoever knows it can send you enquiries. If that happened, make a new one on the same page.'],
     },
   },
 

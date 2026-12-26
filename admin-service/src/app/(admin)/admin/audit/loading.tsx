@@ -20,7 +20,7 @@ export default function Loading() {
   return (
     <PageLoading title={t('audit.hubTitle')} description={t('audit.hubDescription')}>
       <LoadingTabs tabs={hubTabs} active={9} />
-      <LoadingTabs tabs={[t('audit.tabs.overview'), t('audit.tabs.list')]} />
+      <LoadingTabs tabs={[t('audit.tabs.overview'), t('audit.tabs.list')]} period />
       <div className="space-y-3">
         <LoadingToolbar filters={2} />
         <AuditOverviewSkeleton />

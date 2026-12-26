@@ -15,7 +15,7 @@ import { needsNote, type KybUpload, type Say } from './kyb'
 
 const TONE = { verified: 'sage', review: 'peach', mismatch: 'red', unreadable: 'red' } as const
 const errCls = `text-xs break-words ${errorCls}`
-const linkBtn = 'inline-flex min-h-11 items-center font-semibold text-foreground underline disabled:opacity-40 disabled:no-underline sm:min-h-0'
+const linkBtn = 'inline-flex min-h-11 items-center font-semibold text-foreground underline disabled:opacity-40 disabled:no-underline md:min-h-0'
 
 /** The check's finding in a line: the failing check, else what a reviewer will look at. */
 function finding(a: DocAnalysis, t: Say): string {

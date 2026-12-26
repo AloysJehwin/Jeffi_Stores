@@ -1,4 +1,5 @@
 // Client-safe: variable definitions and the one renderer every email path uses.
+import { countryInfo, INDIA_REGION } from '@jeffi/i18n'
 
 export interface TemplateVariableDef {
   key: string
@@ -6,6 +7,8 @@ export interface TemplateVariableDef {
   description: string
   group: 'customer' | 'store' | 'date' | 'order' | 'custom'
   sample: string
+  /** The example in a store outside India, where India's doesn't fit. */
+  sampleAbroad?: string
   builtIn: boolean
 }
 
@@ -17,7 +20,7 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
     label: 'First name',
     description: "Recipient's first name (falls back to 'there')",
     group: 'customer',
-    sample: 'Aloys',
+    sample: 'Asha',
     builtIn: true,
   },
   {
@@ -25,7 +28,7 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
     label: 'Last name',
     description: "Recipient's last name (empty if not on file)",
     group: 'customer',
-    sample: 'Jehwin',
+    sample: 'Rao',
     builtIn: true,
   },
   {
@@ -33,7 +36,7 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
     label: 'Full name',
     description: "Recipient's full name (first + last)",
     group: 'customer',
-    sample: 'Aloys Jehwin',
+    sample: 'Asha Rao',
     builtIn: true,
   },
   {
@@ -57,7 +60,7 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
     label: 'Store email',
     description: 'Configured store contact email',
     group: 'store',
-    sample: 'hello@yourstore.in',
+    sample: 'hello@yourstore.com',
     builtIn: true,
   },
   {
@@ -73,7 +76,7 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
     label: 'Store URL',
     description: 'Customer-facing site URL',
     group: 'store',
-    sample: 'yourstore.in',
+    sample: 'yourstore.com',
     builtIn: true,
   },
   {
@@ -104,8 +107,18 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
 
 export const BUILTIN_VARIABLE_KEYS = new Set(BUILTIN_TEMPLATE_VARIABLES.map(v => v.key))
 
-export function sampleVariableMap(defs: TemplateVariableDef[] = BUILTIN_TEMPLATE_VARIABLES): Record<string, string> {
-  return Object.fromEntries(defs.map(v => [v.key, v.sample]))
+/** The names in the examples of a store abroad: the made-up shopper of lib/site/sample-shopper, not an Indian name. */
+export const ABROAD_NAME_SAMPLES: Record<string, string> = { customer_first_name: 'Alex', customer_last_name: 'Morgan', customer_name: 'Alex Morgan' }
+
+/** The variables with the examples of the store's `country`: outside India their neutral ones, and a phone number with that country's calling code. */
+export function localSamples<T extends Pick<TemplateVariableDef, 'key' | 'sample' | 'sampleAbroad'>>(vars: T[], country?: string | null): T[] {
+  const info = country ? countryInfo(country) : null
+  if (!info || info.code === INDIA_REGION.country) return vars
+  return vars.map(v => ({ ...v, sample: v.key === 'store_phone' ? `+${info.callingCode} 000 0000000` : (v.sampleAbroad ?? ABROAD_NAME_SAMPLES[v.key] ?? v.sample) }))
+}
+
+export function sampleVariableMap(defs: TemplateVariableDef[] = BUILTIN_TEMPLATE_VARIABLES, country?: string | null): Record<string, string> {
+  return Object.fromEntries(localSamples(defs, country).map(v => [v.key, v.sample]))
 }
 
 // `{key}` and `{{ key }}`, whitespace tolerant, any case.

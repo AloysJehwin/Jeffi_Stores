@@ -5,7 +5,7 @@ afterEach(() => cleanup())
 import MessageBubble, { mergeById } from '@/components/team-hub/MessageBubble'
 import PaneHeader from '@/components/team-hub/PaneHeader'
 import { ChannelAvatar, MemberAvatar } from '@/components/team-hub/TeamAvatar'
-import { meetingDay, seenLabel } from '@/components/team-hub/shared'
+import { day, meetingDay, seenLabel } from '@/components/team-hub/shared'
 import { TeamFeaturesContext, ALL_FEATURES } from '@/components/team-hub/hooks'
 
 const msg = (over: any = {}) => ({ id: 'm1', channelId: 'c1', authorId: 'a2', authorName: 'Asha Rao', body: 'see https://x.co/a and ping @Dev Kumar', threadRootId: null, attachments: [], reactions: {}, editedAt: null, deletedAt: null, createdAt: '2026-12-12T10:00:00Z', replyCount: 0, ...over })
@@ -96,6 +96,25 @@ describe('shared labels', () => {
     expect(meetingDay('2026-12-14T09:00:00Z', now)).toBe('Tomorrow')
     expect(meetingDay('2026-12-12T09:00:00Z', now)).toBe('Yesterday')
     expect(meetingDay('2026-12-16T09:00:00Z', now)).toBe('Wednesday')
+  })
+
+  it('reads days on the zone it is given, India when none (the controller)', () => {
+    // 04:00 on the 14th in India, 23:30 on the 13th in Berlin.
+    const now = new Date('2026-12-13T22:30:00Z')
+    expect(meetingDay('2026-12-14T08:00:00Z', now)).toBe('Today')
+    expect(meetingDay('2026-12-14T08:00:00Z', now, 'Europe/Berlin')).toBe('Tomorrow')
+    expect(day('2026-12-13T22:30:00Z')).toBe('14 Dec')
+    expect(day('2026-12-13T22:30:00Z', 'Europe/Berlin')).toBe('13 Dec')
+    expect(day('2026-12-28', 'America/New_York')).toBe('28 Dec')
+    vi.useFakeTimers()
+    vi.setSystemTime(now)
+    try {
+      expect(seenLabel({ lastSeenAt: '2026-12-13T21:00:00Z' })).toMatch(/^Last seen today at 2:30/)
+      expect(seenLabel({ lastSeenAt: '2026-12-13T21:00:00Z' }, 'Europe/Berlin')).toMatch(/^Last seen today at 10:00/)
+      expect(seenLabel({ lastSeenAt: '2026-12-13T17:00:00Z' })).toBe('Last seen yesterday')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

@@ -7,6 +7,7 @@ import {
   validateSerializedUnitStep,
   assertUnitChangeAllowed,
   changedUnitFields,
+  isPackCalledUnit,
   validateUnitQuantityBounds,
 } from '@/lib/catalog/selling-unit'
 import { adminApi } from '@/lib/i18n/api-text'
@@ -87,6 +88,7 @@ export async function POST(request: NextRequest, { params }: Params) {
   if (!Number.isFinite(factor) || factor <= 0) {
     return NextResponse.json({ error: await adminApi('factorMustBeAPositiveNumber') }, { status: 400 })
   }
+  if (isPackCalledUnit(unit, factor)) return NextResponse.json({ error: await adminApi('packCalledUnit') }, { status: 400 })
 
   const isBase = !!body.is_base
   const displayLabel = body.display_label ? String(body.display_label).slice(0, 80) : null

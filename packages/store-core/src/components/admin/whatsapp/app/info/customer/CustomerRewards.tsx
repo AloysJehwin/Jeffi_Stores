@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Gift, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { numStr } from '@/components/admin/kit/format'
 import { formatNumber } from '@jeffi/i18n'
 import { useActionToast } from '@/components/admin/kit/toast'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
-import { inr } from '@/components/admin/support/ops-api'
+import { useMoneyText } from '@/components/admin/support/ops-api'
 import { Btn, Section } from '@/components/admin/support/ops-ui'
 import type { ChatRewards } from '@/lib/whatsapp/customer-money'
 import { fillComposer } from '../../composer-bridge'
@@ -17,6 +19,8 @@ import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 /** A personal coupon (confirm row, then create and post), plus loyalty / referral / game texts prefilled into the message box. */
 export default function CustomerRewards({ chatId, windowOpen }: { chatId: string; windowOpen: boolean }) {
+  const currency = useStoreConfig().region?.currency
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const toast = useActionToast()
   const canRead = useHasScope('customers:read')
@@ -47,11 +51,11 @@ export default function CustomerRewards({ chatId, windowOpen }: { chatId: string
   const amount = Number(value)
   const valid = Number.isFinite(amount) && amount > 0 && (type === 'fixed' || amount <= 100) && Number(minOrder) >= 0 && Number(days) >= 1 && Number(days) <= 365
   const lasts = Math.floor(Number(days))
-  const above = Number(minOrder) > 0 ? inr(Number(minOrder)) : null
+  const above = Number(minOrder) > 0 ? money(Number(minOrder)) : null
   const terms = { count: lasts, n: formatNumber(lasts) }
   const question = () => {
     if (type === 'percentage') return above ? t('waApp.rewards.confirm.percentAbove', { ...terms, value: String(amount), min: above }) : t('waApp.rewards.confirm.percent', { ...terms, value: String(amount) })
-    return above ? t('waApp.rewards.confirm.fixedAbove', { ...terms, amount: inr(amount), min: above }) : t('waApp.rewards.confirm.fixed', { ...terms, amount: inr(amount) })
+    return above ? t('waApp.rewards.confirm.fixedAbove', { ...terms, amount: money(amount), min: above }) : t('waApp.rewards.confirm.fixed', { ...terms, amount: money(amount) })
   }
 
   const create = async () => {
@@ -81,10 +85,10 @@ export default function CustomerRewards({ chatId, windowOpen }: { chatId: string
             <div className="flex flex-wrap items-center gap-1.5 text-xs text-foreground-secondary">
               <span className="min-w-0">
                 {t('waApp.rewards.points', { count: l.points, n: formatNumber(l.points), tier: l.tier })}
-                <span className="text-foreground-muted"> · {t('waApp.rewards.worth', { amount: inr(l.points * l.pointValue) })}</span>
+                <span className="text-foreground-muted"> · {t('waApp.rewards.worth', { amount: money(l.points * l.pointValue) })}</span>
               </span>
               {canChat && (
-                <Btn onClick={() => prefill(`You have ${l.points.toLocaleString('en-IN')} reward points (worth ${inr(l.points * l.pointValue)}) in your account.`)}>{t('waApp.rewards.sendBalance')}</Btn>
+                <Btn onClick={() => prefill(`You have ${numStr(l.points, currency)} reward points (worth ${money(l.points * l.pointValue)}) in your account.`)}>{t('waApp.rewards.sendBalance')}</Btn>
               )}
             </div>
           )}

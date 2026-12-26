@@ -34,6 +34,8 @@ export interface AdminSubscriptionListItem {
   interval: string | null
   intervalLabel: string
   quantity: number
+  /** The pack the quantity counts; null = single pieces. */
+  unit: string | null
   amount: number
   currentCycle: number
   /** Fixed number of charges, or null = until cancelled. */
@@ -57,6 +59,7 @@ interface ListRow {
   is_digital: boolean
   interval: string | null
   quantity: string
+  buy_unit: string | null
   cycle_paise: string
   current_cycle: number
   term_cycles: number | null
@@ -87,6 +90,7 @@ function toItem(r: ListRow): AdminSubscriptionListItem {
     interval: r.interval,
     intervalLabel: intervalLabel(r.interval),
     quantity: Number(r.quantity),
+    unit: r.buy_unit ?? null,
     amount: Math.round(Number(r.cycle_paise)) / 100,
     currentCycle: r.current_cycle,
     totalCycles: r.term_cycles,
@@ -166,7 +170,7 @@ async function selectSubscriptions(where: string, params: unknown[], page: numbe
   const [rows, total] = await Promise.all([
     queryMany<ListRow>(
       `SELECT s.id::text, s.status, s.user_id::text, u.first_name, u.last_name, u.email,
-              s.product_id::text, p.name AS product_name, s.is_digital, s.interval, s.quantity::text,
+              s.product_id::text, p.name AS product_name, s.is_digital, s.interval, s.quantity::text, s.buy_unit,
               ${CYCLE_PAISE_SQL}::text AS cycle_paise, s.current_cycle, s.term_cycles, s.current_end::text,
               s.cancel_at_cycle_end, s.collecting_account, s.razorpay_subscription_id, s.created_at::text
          ${from} ${where}

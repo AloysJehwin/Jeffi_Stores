@@ -8,6 +8,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import DatePicker from '@/components/ui/DatePicker'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
 import { PageHeader } from '@/components/admin/kit/layout'
+import { PrimarySlot } from '@/components/admin/kit/core'
 import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { ChannelAlerts } from '@/components/admin/channels/ChannelPanels'
@@ -89,7 +90,7 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
 
   return (
     <TabActionsHost>
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <PageHeader
         title={info.title}
         description={t('marketplace.adsConsole.description')}
@@ -97,10 +98,12 @@ export default function MarketplaceAdsConsole({ channel }: { channel: AdsChannel
           channel === 'flipkart_ads' ? (
             <div className="flex flex-wrap items-center gap-2">
               <span data-tour="marketplaceAds.portal" className="inline-flex">{portalLink}</span>
-              <a data-tour="marketplaceAds.create" href={FLIPKART_SELLER_HUB} target="_blank" rel="noopener noreferrer" title={t('marketplace.adsConsole.flipkartCreate')} className={`${btnPrimary} ${phoneIcon}`}>
-                <ExternalLink className="w-4 h-4 max-md:hidden" />
-                <Plus aria-hidden className="w-4 h-4 md:hidden" /> {t('marketplace.adsConsole.flipkartCreate')}
-              </a>
+              <PrimarySlot>
+                <a data-tour="marketplaceAds.create" href={FLIPKART_SELLER_HUB} target="_blank" rel="noopener noreferrer" title={t('marketplace.adsConsole.flipkartCreate')} className={`${btnPrimary} ${phoneIcon}`}>
+                  <ExternalLink className="w-4 h-4 max-md:hidden" />
+                  <Plus aria-hidden className="w-4 h-4 md:hidden" /> {t('marketplace.adsConsole.flipkartCreate')}
+                </a>
+              </PrimarySlot>
             </div>
           ) : (
             <span data-tour="marketplaceAds.portal" className="inline-flex">{portalLink}</span>
@@ -178,7 +181,7 @@ function Body({ tab, d, info, channel, range, portalLink, onImport }: { tab: Tab
       const k = d.kpis
       const p = d.previous
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <WidgetArea area={`marketplace.${channel}.ads.kpis`}>
             <Kpi label={t('marketplace.adsConsole.cols.spend')} value={money(k.cost)} delta={change(k.cost, p.cost)} invert />
             <Kpi label={t('marketplace.adsConsole.cols.adSales')} value={money(k.sales)} delta={change(k.sales, p.sales)} />
@@ -367,7 +370,7 @@ function ImportTab({ channel, canWrite, onDone }: { channel: AdsChannel; canWrit
   const canCommit = !!pv && !pv.problems.length && pv.rowCount > 0 && (!pv.errorCount || allowErrors) && busy === null
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {canWrite ? (
         <Section
           title={t('marketplace.adsConsole.importReport')}

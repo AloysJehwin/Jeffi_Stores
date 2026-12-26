@@ -7,9 +7,9 @@ export default function Loading() {
   const t = useTranslations('admin.tasks')
   return (
     <PageLoading back={t('issue.page.back')}>
-      <div className="space-y-5 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-6">
+      <div className="space-y-5 max-md:space-y-4 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-6">
         <Sk className="h-7 w-2/3 max-w-xl" />
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="grid grid-cols-1 gap-6 max-md:gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="min-w-0 space-y-7 lg:order-1">
             {([['issue.field.description', 3], ['issue.subtasks.title', 2], ['issue.activity.title', 5]] as const).map(([key, lines]) => (
               <div key={key} className="space-y-3">

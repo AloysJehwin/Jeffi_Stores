@@ -64,6 +64,7 @@ describe('business ProductCard', () => {
     expect(screen.getByText('Inclusive of all taxes')).toBeInTheDocument()
     expect(screen.getByText('In Stock')).toBeInTheDocument()
     expect(screen.getByRole('link')).toHaveAttribute('href', '/business/products/halo-headphones')
+    expect(screen.getByText('→')).toHaveClass('inline-block', 'rtl:-scale-x-100')
   })
 
   it('prefixes "From" for products with variants and drops the tax note when GST is off', () => {
@@ -71,6 +72,14 @@ describe('business ProductCard', () => {
     render(<ProductCard {...base} hasVariants />)
     expect(screen.getByText(/From/)).toBeInTheDocument()
     expect(screen.queryByText('Inclusive of all taxes')).toBeNull()
+  })
+
+  it('says the pack a price is for and what it holds, also under a business price', () => {
+    const pack = { unit: 'box', display_label: null, dimension: 'count', factor: 10, min_qty: 1, qty_step: 1 }
+    auth.user = { businessDiscountMap: { c1: 10 } }
+    render(<ProductCard {...base} displayPrice={236} mrp={null} mrpDiscount={0} pack={pack} />)
+    expect(screen.getByText('₹212.40 / box')).toBeInTheDocument()
+    expect(screen.getByText('1 box = 10 pc')).toBeInTheDocument()
   })
 
   it('applies the buyer category business discount and marks it as their price', () => {

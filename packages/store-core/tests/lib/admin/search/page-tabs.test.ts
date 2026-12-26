@@ -27,7 +27,8 @@ function sources(dir: string): string {
   return text
 }
 
-const routeDir = (key: string) => join(ADMIN_ROUTES, key.slice('/admin/'.length))
+// The consoles on the shared routes have one folder, channels/[channel].
+const routeDir = (key: string) => join(ADMIN_ROUTES, key.slice('/admin/'.length).replace(/^channels\/[a-z_]+$/, 'channels/[channel]'))
 
 describe('PAGE_TABS', () => {
   const pages = Object.entries(PAGE_TABS)

@@ -9,7 +9,7 @@ export const MAX_VOICE_SECONDS = 300
 
 export const canRecordVoice = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined'
 
-const round = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full'
+const round = 'flex h-10 max-md:h-control w-10 max-md:w-control shrink-0 items-center justify-center rounded-full'
 
 /** Replaces the input while recording: red dot, timer, discard and send. Stops at five minutes; releases the mic always. */
 export default function VoiceRecorder({ onSend, onCancel }: { onSend: (file: File, seconds: number) => void; onCancel: () => void }) {

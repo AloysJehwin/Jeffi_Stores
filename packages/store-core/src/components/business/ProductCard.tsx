@@ -9,6 +9,8 @@ import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { applyDiscount, mrpDiscountPct } from '@/lib/catalog/pricing'
 import { bp } from '@/lib/shared/business-path'
 import { resolveEdd } from '@/lib/shipping/edd-cache'
@@ -18,6 +20,9 @@ import QuickAddButton from '@/components/visitor/QuickAddButton'
 import { QuickAddHeaderActions } from '@/components/visitor/QuickAddPicker'
 import { ribbonPillCls } from '@/components/shared/ribbon-styles'
 import type { Ribbon } from '@/lib/catalog/ribbon'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
+import PackNote, { usePackPrice } from '@/components/visitor/PackNote'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface ProductCardProps {
   id: string
@@ -25,6 +30,8 @@ interface ProductCardProps {
   slug: string
   hasVariants: boolean
   displayPrice: number
+  /** The pack displayPrice is for, where only packs can be bought. */
+  pack?: SoldPack | null
   mrp: number | null
   mrpDiscount: number
   effectiveStock: number
@@ -48,6 +55,7 @@ export default function ProductCard({
   slug,
   hasVariants,
   displayPrice,
+  pack,
   mrp,
   mrpDiscount,
   effectiveStock,
@@ -65,6 +73,9 @@ export default function ProductCard({
 }: ProductCardProps) {
   const t = useTranslations('ui.productCard')
   const locale = useLocale()
+  const fmt = useStoreFormatters()
+  const packPrice = usePackPrice()
+  const isIndia = useStoreIsIndia()
   const { user } = useAuth()
   const { gstEnabled, digitalProductsEnabled } = useStoreConfig().flags
   const digital = digitalActive(digitalProductsEnabled, isDigital)
@@ -129,7 +140,7 @@ export default function ProductCard({
     [slug, name]
   )
 
-  const price = `₹${Number(shownPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const price = packPrice(fmt.money(Number(shownPrice)), pack)
   const priceText = hasVariants ? t('fromPrice', { price }) : price
   const stockText = digital ? t('instantAccess') : inStock ? t('inStock') : t('outOfStock')
 
@@ -178,7 +189,7 @@ export default function ProductCard({
               )}
               {/* The corners on the right are the buttons'; offer and digital labels stack on the left. */}
               {((ribbon === undefined ? discountPct > 0 || shownDiscount > 0 : !!ribbon) || digital) && (
-                <div className="absolute top-2 left-2 flex flex-col items-start gap-1">
+                <div className="absolute top-2 start-2 flex flex-col items-start gap-1">
                   {ribbon !== undefined ? (
                     ribbon && <div className={`${ribbonPillCls(ribbon)} px-2 py-0.5 rounded-full text-xs font-semibold`}>{ribbon.text}</div>
                   ) : discountPct > 0 ? (
@@ -198,20 +209,20 @@ export default function ProductCard({
                 </div>
               )}
 
-              <div className="absolute bottom-2 left-2 flex flex-col gap-0.5">
+              <div className="absolute bottom-2 start-2 flex flex-col gap-0.5">
                 <ProductWarningBadges fragile={fragile} hazardous={hazardous} flammable={flammable} size="xs" />
               </div>
             </div>
-            <div className="absolute top-2 right-2 max-sm:hidden">
+            <div className="absolute top-2 end-2 max-sm:hidden">
               <button
                 onClick={handleShare}
                 aria-label={t('share')}
-                className="ui-btn hit-44 relative w-8 h-8 rounded-full bg-surface-elevated border border-border-default shadow-sm flex items-center justify-center text-foreground-muted hover:text-accent-500 hover:border-accent-400 transition-all hover:scale-110 active:scale-95"
+                className="ui-btn hit-44 relative w-control h-control rounded-full bg-surface-elevated border border-border-default shadow-sm flex items-center justify-center text-foreground-muted hover:text-accent-500 hover:border-accent-400 transition-all hover:scale-110 active:scale-95"
               >
                 <Share2 className="w-3.5 h-3.5" />
               </button>
             </div>
-            <div className="absolute bottom-2 right-2">
+            <div className="absolute bottom-2 end-2">
               <QuickAddButton
                 productId={id}
                 productName={name}
@@ -222,6 +233,7 @@ export default function ProductCard({
                 brandName={brandName}
                 categoryName={categoryName}
                 displayPrice={shownPrice}
+                pack={pack}
                 mrp={mrp}
                 discountPct={shownDiscount}
                 isDigital={digital}
@@ -246,24 +258,22 @@ export default function ProductCard({
                 </span>
                 {businessPrice ? (
                   <span className="text-xs sm:text-sm text-foreground-muted line-through leading-tight">
-                    &#x20B9;
-                    {Number(displayPrice).toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {fmt.money(Number(displayPrice))}
                   </span>
                 ) : mrp && mrp > Number(displayPrice) ? (
                   <span className="text-xs sm:text-sm text-foreground-muted line-through leading-tight">
-                    &#x20B9;{mrp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {fmt.money(mrp)}
                   </span>
                 ) : null}
               </div>
+              <PackNote pack={pack} className="mb-0.5" />
               {businessPrice && (
                 <p className="text-[10px] text-accent-600 dark:text-accent-400 font-medium mb-0.5">
                   {t('yourPrice')}
                 </p>
               )}
-              {gstEnabled && <p className="text-[10px] text-foreground-muted mb-2 sm:mb-3">{t('inclusiveTaxes')}</p>}
+              {isIndia && gstEnabled && <p className="text-[10px] text-foreground-muted mb-2 sm:mb-3">{t('inclusiveTaxes')}</p>}
+              <TaxNote plain digital={isDigital} className="text-[10px] text-foreground-muted mb-2 sm:mb-3" />
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                 <span
                   className={`text-xs font-medium whitespace-nowrap ${inStock ? 'text-green-600' : 'text-red-600'}`}
@@ -271,8 +281,8 @@ export default function ProductCard({
                   {stockText}
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="text-accent-500 group-hover:text-accent-600 font-semibold text-xs sm:text-sm whitespace-nowrap transition-all group-hover:translate-x-1">
-                    {t('viewDetails')} &#x2192;
+                  <span className="text-accent-500 group-hover:text-accent-600 font-semibold text-xs sm:text-sm whitespace-nowrap transition-all group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
+                    {t('viewDetails')} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
                   </span>
                 </div>
               </div>
@@ -337,11 +347,7 @@ export default function ProductCard({
               {businessPrice ? (
                 <>
                   <span className="text-sm text-foreground-muted line-through">
-                    &#x20B9;
-                    {Number(displayPrice).toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {fmt.money(Number(displayPrice))}
                   </span>
                   <span className="ui-badge text-xs font-semibold bg-accent-500 text-white px-2 py-0.5 rounded-full">
                     {t('percentOff', { percent: shownDiscount })}
@@ -350,13 +356,14 @@ export default function ProductCard({
               ) : mrp && mrp > Number(displayPrice) ? (
                 <>
                   <span className="text-sm text-foreground-muted line-through">
-                    &#x20B9;{mrp.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {fmt.money(mrp)}
                   </span>
                   <span className="ui-badge text-xs font-semibold bg-accent-500 text-white px-2 py-0.5 rounded-full">
                     {t('percentOff', { percent: mrpDiscount })}
                   </span>
                 </>
               ) : null}
+              <PackNote pack={pack} className="basis-full" />
             </div>
 
             <div className="flex flex-wrap items-center gap-2 mb-5">
@@ -370,13 +377,14 @@ export default function ProductCard({
                 <span className={`w-1.5 h-1.5 rounded-full ${inStock ? 'bg-green-500' : 'bg-red-500'}`} />
                 {stockText}
               </span>
-              <span className="text-xs text-foreground-muted">{gstEnabled ? t('inclTaxes') : t('taxFree')}</span>
+              {isIndia && <span className="text-xs text-foreground-muted">{gstEnabled ? t('inclTaxes') : t('taxFree')}</span>}
+              <TaxNote digital={isDigital} className="text-xs text-foreground-muted" />
             </div>
 
             <Link
               href={bp(`/business/products/${slug}`)}
               onClick={() => setShowQuickView(false)}
-              className="ui-btn block w-full text-center bg-accent-500 hover:bg-accent-600 text-white font-semibold py-3 rounded-xl transition-colors"
+              className="ui-btn block w-full text-center bg-accent-500 hover:bg-accent-600 text-white font-semibold py-3 max-md:min-h-control rounded-xl transition-colors"
             >
               {t('viewFull')}
             </Link>

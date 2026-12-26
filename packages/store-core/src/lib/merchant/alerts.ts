@@ -101,7 +101,7 @@ export function evaluateGmc(s: GmcAlertSnapshot, cfg: GmcAlertConfig): Finding[]
 
 export async function loadGmcSnapshot(cfg: GmcAlertConfig): Promise<GmcAlertSnapshot> {
   const [status, accountIssues, overpriced, notListed, lastSync] = await Promise.all([
-    queryOne<{ total: number; disapproved: number }>(`SELECT total, disapproved FROM merchant_gmc_refresh_meta WHERE id = 1`).catch(() => null),
+    queryOne<{ total: number; disapproved: number }>(`SELECT total, disapproved FROM merchant_gmc_refresh_meta WHERE key = 'default'`).catch(() => null),
     queryMany<{ name: string; title: string; severity: string }>(`SELECT name, title, severity FROM gmc_account_issues`).catch(() => []),
     queryMany<{ offer_id: string; title: string | null; price: string; benchmark_price: string; clicks: string }>(
       `SELECT c.offer_id, c.title, c.price, c.benchmark_price, COALESCE(SUM(p.clicks), 0) AS clicks

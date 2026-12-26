@@ -1,12 +1,24 @@
 import { describe, it, expect } from 'vitest'
 import {
   escapeHtml,
+  factsTable,
   mailShell,
   applyMailTheme,
   MAIL_BASE_CSS,
   REPLY_HINT,
   type MailShellOptions,
 } from '../src/index.ts'
+
+describe('factsTable', () => {
+  it('is one row per fact, both sides escaped', () => {
+    const html = factsTable([['Order', '#1042'], ['Name <b>', 'Asha & Co']])
+    expect(html.match(/<tr>/g)).toHaveLength(2)
+    expect(html).toContain('>Order</td>')
+    expect(html).toContain('>#1042</td>')
+    expect(html).toContain('>Name &lt;b&gt;</td>')
+    expect(html).toContain('>Asha &amp; Co</td>')
+  })
+})
 
 describe('escapeHtml', () => {
   it('escapes the five HTML-significant chars', () => {
@@ -197,6 +209,12 @@ describe('a mail in another language', () => {
   it('names its language, and leaves an English mail as it was', () => {
     expect(mailShell(options)).toContain('<html lang="ta">')
     expect(mailShell({ ...base, lang: 'en', replyHintText: REPLY_HINT })).toBe(mailShell(base))
+  })
+
+  it('an Arabic mail runs right to left; one that fell back to English stays English; others keep the default', () => {
+    expect(mailShell({ ...base, lang: 'ar', content: '<p>شكراً لطلبك</p>' })).toContain('<html lang="ar" dir="rtl">')
+    expect(mailShell({ ...base, lang: 'ar' })).toBe(mailShell(base))
+    expect(mailShell({ ...base, lang: 'de' })).toContain('<html lang="de">')
   })
 
   it('carries its own reply line, built in or added at send time', () => {

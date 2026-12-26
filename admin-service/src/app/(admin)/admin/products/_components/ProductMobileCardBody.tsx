@@ -1,9 +1,12 @@
 import { Star } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import ProductImage from './ProductImage'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import { badgeCls } from '@/components/admin/kit'
+import Ltr from '@/components/ui/Ltr'
 
 interface Props {
   product: any
@@ -12,6 +15,10 @@ interface Props {
 export default function ProductMobileCardBody({ product }: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
+  // India keeps its Rs. figures; abroad a price keeps its cents in the store's currency.
+  const rs = (n: unknown) => (india ? `Rs. ${formatNumber(Number(n || 0))}` : f.money(Number(n || 0)))
   const stock = product.has_variants
     ? Number(product.variant_inventory_total)
     : Number(product.inventory_quantity ?? 0)
@@ -33,8 +40,8 @@ export default function ProductMobileCardBody({ product }: Props) {
           />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-medium text-foreground truncate" title={product.name}>{product.name}</div>
-          <div className="text-xs text-foreground-muted truncate">{product.sku}</div>
+          <div className="text-sm font-medium text-foreground line-clamp-2 [overflow-wrap:anywhere]" title={product.name}>{product.name}</div>
+          <div className="text-xs text-foreground-muted truncate"><Ltr>{product.sku}</Ltr></div>
           <ProductWarningBadges
             fragile={product.fragile}
             hazardous={product.hazardous}
@@ -60,22 +67,22 @@ export default function ProductMobileCardBody({ product }: Props) {
           {product.has_variants ? (
             <div className="flex items-baseline gap-1.5">
               <span className="text-sm font-semibold text-foreground">
-                {t('products.table.fromPrice', { price: formatNumber(Number(product.variant_min_price || 0)) })}
+                {india ? t('products.table.fromPrice', { price: formatNumber(Number(product.variant_min_price || 0)) }) : t('products.abroad.fromPrice', { price: rs(product.variant_min_price) })}
               </span>
               {product.variant_min_mrp && Number(product.variant_min_mrp) > Number(product.variant_min_price || 0) && (
                 <span className="text-xs text-foreground-muted line-through">
-                  Rs. {formatNumber(Number(product.variant_min_mrp))}
+                  {rs(product.variant_min_mrp)}
                 </span>
               )}
             </div>
           ) : (
             <div className="flex items-baseline gap-1.5">
               <span className="text-sm font-semibold text-foreground">
-                Rs. {formatNumber(Number(product.base_price || 0))}
+                {rs(product.base_price)}
               </span>
               {product.mrp && Number(product.mrp) > Number(product.base_price || 0) && (
                 <span className="text-xs text-foreground-muted line-through">
-                  Rs. {formatNumber(Number(product.mrp))}
+                  {rs(product.mrp)}
                 </span>
               )}
             </div>
@@ -84,7 +91,7 @@ export default function ProductMobileCardBody({ product }: Props) {
             {product.categories?.name || 'N/A'} / {product.brands?.name || 'N/A'}
           </div>
         </div>
-        <div className="shrink-0 space-y-0.5 text-right">
+        <div className="shrink-0 space-y-0.5 text-end">
           <div className="flex items-center justify-end gap-1.5">
             <span className="text-xs text-foreground-muted">{t('products.mobile.inv')}</span>
             <span

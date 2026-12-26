@@ -1,17 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { canonicalQuery, filterScope, normalizeQuery } from '@jeffi/list-filters'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { eddSettingsFromValues } from '@/lib/shipping/edd'
-import { bucketFor, parsePeriod, previousPeriod } from '@/lib/overview/period'
+import { bucketFor, previousPeriod } from '@/lib/overview/period'
+import { storePeriod } from '@/lib/overview/store-period'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { addressHasRegion } from '@/lib/shared/address-formats'
 import {
   BOUNDS,
   CANCEL_REASON_LABELS,
   CANCEL_REASON_SQL,
-  NEEDS_SHIP_SQL,
   PIPELINE,
   SOURCE_LABELS,
+  TO_SHIP_SQL,
   boundArgs,
   bucketSeriesSql,
   bucketSql,
@@ -36,13 +40,15 @@ export async function GET(request: NextRequest) {
   if (admin instanceof NextResponse) return admin
 
   const sp = request.nextUrl.searchParams
-  const period = parsePeriod(sp.get('from'), sp.get('to'))
+  const period = await storePeriod(sp.get('from'), sp.get('to'))
   const previous = previousPeriod(period)
   const bucket = bucketFor(period)
   const args = boundArgs(period)
 
   try {
     const handlingDays = eddSettingsFromValues(await getBusinessValues().catch(() => null)).handlingDays
+    // A country whose addresses name no state (most of Europe) ranks its towns.
+    const byTown = !addressHasRegion((await getStoreRegion()).country)
     // The list's filters (not its date: the period owns from/to), appended after each query's own args.
     const q = normalizeQuery(ORDERS_ENTITY, sp)
     const scope = filterScope(ORDERS_ENTITY, q, { omit: ['created'], ctx: { handlingDays } })
@@ -85,7 +91,7 @@ export async function GET(request: NextRequest) {
                   FILTER (WHERE o.delivered_at >= o.shipped_at) AS transit_days,
                 AVG(EXTRACT(EPOCH FROM o.delivered_at - o.created_at) / 86400) AS order_to_door_days,
                 COUNT(*) FILTER (WHERE o.estimated_delivery_date IS NOT NULL) AS with_promise,
-                COUNT(*) FILTER (WHERE (o.delivered_at AT TIME ZONE 'Asia/Kolkata')::date <= o.estimated_delivery_date) AS on_time
+                COUNT(*) FILTER (WHERE (o.delivered_at AT TIME ZONE (SELECT public.store_tz()))::date <= o.estimated_delivery_date) AS on_time
          FROM orders o, b
          WHERE ${inBoth('o.delivered_at')} AND o.status = 'delivered' AND o.shipped_at IS NOT NULL${s4.sql}
          GROUP BY 1`,
@@ -95,13 +101,13 @@ export async function GET(request: NextRequest) {
         `SELECT COUNT(*) FILTER (WHERE o.status = 'pending') AS to_confirm,
                 COUNT(*) FILTER (WHERE o.status = 'pending' AND o.created_at < NOW() - interval '1 day') AS to_confirm_stale,
                 MIN(o.created_at) FILTER (WHERE o.status = 'pending') AS oldest_pending,
-                COUNT(*) FILTER (WHERE o.status IN ('confirmed', 'processing') AND o.shipped_at IS NULL AND ${NEEDS_SHIP_SQL}) AS to_ship,
-                COUNT(*) FILTER (WHERE o.status IN ('confirmed', 'processing') AND o.shipped_at IS NULL AND ${NEEDS_SHIP_SQL}
+                COUNT(*) FILTER (WHERE ${TO_SHIP_SQL}) AS to_ship,
+                COUNT(*) FILTER (WHERE ${TO_SHIP_SQL}
                                    AND COALESCE(o.confirmed_at, o.created_at) < NOW() - make_interval(days => $1::int)) AS late_to_ship,
                 COUNT(*) FILTER (WHERE o.status = 'cancel_requested') AS cancel_requests,
                 COUNT(*) FILTER (WHERE o.status = 'return_requested') AS return_requests,
                 COUNT(*) FILTER (WHERE o.status IN ('shipped', 'out_for_delivery')
-                                   AND o.estimated_delivery_date < (NOW() AT TIME ZONE 'Asia/Kolkata')::date) AS overdue_delivery,
+                                   AND o.estimated_delivery_date < (NOW() AT TIME ZONE (SELECT public.store_tz()))::date) AS overdue_delivery,
                 COUNT(*) FILTER (WHERE o.payment_status = 'unpaid' AND o.payment_mode NOT IN ('cod', 'credit')
                                    AND o.status NOT IN ('cancelled', 'draft') AND o.created_at < NOW() - interval '1 day') AS unpaid_prepaid
          FROM orders o${s2.sql ? ` WHERE TRUE${s2.sql}` : ''}`,
@@ -138,10 +144,10 @@ export async function GET(request: NextRequest) {
       ),
       queryMany<Row>(
         `WITH ${BOUNDS}
-         SELECT COALESCE(NULLIF(TRIM(o.shipping_address_snapshot->>'state'), ''), NULLIF(TRIM(a.state), ''), 'Unknown') AS state,
+         SELECT COALESCE(NULLIF(TRIM(${byTown ? 'a.city' : 'a.state'}), ''), 'Unknown') AS state,
                 COUNT(*) AS orders, COALESCE(SUM(o.total_amount), 0) AS value
          FROM orders o CROSS JOIN b
-         LEFT JOIN addresses a ON a.id = o.shipping_address_id
+         ${orderAddressJoinSql('a', 'o')}
          WHERE ${inCur('o.created_at')} AND o.status NOT IN ('draft', 'cancelled')${s4.sql}
          GROUP BY 1 ORDER BY value DESC LIMIT 10`,
         [...args, ...s4.params]
@@ -219,6 +225,7 @@ export async function GET(request: NextRequest) {
         value: n(r.value),
       })),
       byState: byState.map(r => ({ state: String(r.state), orders: n(r.orders), value: n(r.value) })),
+      byTown,
       cancellations: cancels.map(r => ({
         reason: String(r.reason),
         label: CANCEL_REASON_LABELS[r.reason as CancelReason] ?? String(r.reason),

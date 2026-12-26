@@ -44,7 +44,8 @@ vi.mock('pdfkit', () => {
   return { default: vi.fn().mockImplementation(() => makeMockDoc()) }
 })
 
-import { generateReceiptPDF } from '@/lib/documents/receipt-pdf'
+import { docText } from '@jeffi/i18n/documents'
+import { generateReceiptPDF, receiptPaymentWord } from '@/lib/documents/receipt-pdf'
 import type { ReceiptBusinessSettings, ReceiptItem, ReceiptOrder } from '@/lib/documents/receipt-pdf'
 
 const mockBusiness: ReceiptBusinessSettings = {
@@ -198,6 +199,11 @@ describe('receipt-pdf', () => {
       ]
       const result = await generateReceiptPDF(mockOrder, discountedItems, mockBusiness)
       expect(result).toBeInstanceOf(Buffer)
+    })
+
+    it('names a counter sale payment kind in words, any other method as it was stored', async () => {
+      const { t } = await docText('en')
+      expect(['card', 'upi', 'upi_qr', 'cash', 'Cash', 'PayPal'].map(m => receiptPaymentWord(m, t))).toEqual(['Card', 'UPI', 'UPI (QR)', 'Cash', 'Cash', 'PayPal'])
     })
   })
 })

@@ -12,19 +12,13 @@ import { PRESETS } from '@/lib/compute/presets'
 import type { PipelineDef, StepId } from '@controller/lib/provisioning/pipeline'
 import type { ProvisioningProvider } from '@controller/lib/provisioning/provider'
 import { runnerOrders } from './runner-data'
+import { isAbroad, testStore } from './stores'
 
 const slug = process.env.SLUG!
 const out = process.env.OUT!
 const bucket = process.env.MEDIA_BUCKET!
-const OWNER = { email: process.env.OWNER_EMAIL || 'owner@example.com', name: 'Test Owner' }
-const ADDRESS = { address: '1 Test Street', city: 'Bengaluru', state: 'Karnataka', pincode: '560001' }
-const BUSINESS = {
-  gst_number: '29AAAPA1234A1ZP', pan: 'AAAPA1234A', business_name: 'Test Store Trading', business_type: 'proprietor',
-  business_address: '1 Test Street, Bengaluru, Karnataka 560001', product_categories: process.env.SEED_PROFILE || 'Electronics & Gadgets',
-  mobile: '9000000000', legals_accepted: true,
-  warehouse: { originPincode: '560001', pickupLocation: 'Test warehouse', sellerName: 'Test Store', sellerAddress: '1 Test Street, Bengaluru, Karnataka', sellerPhone: '9000000000' },
-  store_profile: { tagline: 'Everything here is made up', about: 'A store for trying changes before they go live.', phone: '9000000000', email: OWNER.email, ...ADDRESS },
-}
+const store = testStore(slug)
+const OWNER = store.owner
 
 const step = (id: StepId, label: string) => ({ id, label })
 // The engine's order, but for the certificate: the admin asks for it as soon as it is up.
@@ -56,7 +50,8 @@ async function owner(tenantId: string) {
   await r.markEmailVerified(o.id)
   await r.linkOwnerTenant(o.id, tenantId)
   if ((await r.getKyc(tenantId))?.status === 'approved') return
-  await r.saveKyc(tenantId, o.id, BUSINESS)
+  if (store.region) await (await import('@controller/lib/region/tenant-region')).saveSignupRegion(tenantId, store.region)
+  await r.saveKyc(tenantId, o.id, store.business)
   await r.approveKyc(tenantId, 'platform@example.com') // leaves it waiting for a payment
   await r.setTenantStatus(tenantId, 'active')
   console.log(`owner ${OWNER.email} and the business details added`)
@@ -162,11 +157,16 @@ async function ownerCertificateRoute(tenantId: string) {
   const target = { endpoint: nodeDbHost(slug), dbName: TENANT_DB_NAME, iamAuth: false, dbSecretRef: tenantDbSecretRef(slug) }
   const row = await withTenantAdminPool(target, async pool => {
     await teamAdmins(pool)
-    await runnerBuyer(pool)
-    if (team().includes(RUNNER)) await runnerOrders(pool, RUNNER)
+    // The store abroad takes its first orders and buyers through its own pages: any money row would lock its currency.
+    if (!isAbroad(slug)) {
+      await runnerBuyer(pool)
+      if (team().includes(RUNNER)) await runnerOrders(pool, RUNNER)
+    }
     return (await pool.query('SELECT serial_number, expires_at, p12_data, p12_password FROM admin_certificates WHERE upper(serial_number) = upper($1)', [r.serial])).rows[0]
   })
   if (!row) throw new Error(`owner certificate ${r.serial} is not in the store's database`)
+  // The controller, and the edge on localhost, take one owner's certificate: the Indian store's.
+  if (isAbroad(slug)) return
   await controllerMember(row.serial_number, row.expires_at)
   if (process.env.SCHEME === 'https') return
   const pem = execFileSync('openssl', ['pkcs12', '-nokeys', '-clcerts', '-passin', 'env:P12'], { input: row.p12_data, env: { ...process.env, P12: row.p12_password } }).toString()

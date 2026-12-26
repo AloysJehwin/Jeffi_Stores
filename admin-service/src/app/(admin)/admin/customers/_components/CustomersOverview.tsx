@@ -13,17 +13,23 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Banner, Kpi, count, money, pct } from '@/components/admin/channels/ui'
+import { Banner, Kpi, pct } from '@/components/admin/channels/ui'
 import { delta } from '@/lib/overview/period'
 import type { CustomerState, CustomerTotals } from '@/lib/overviews/customers'
 import { ap } from '@/lib/shared/admin-path'
 import CustomersOverviewSkeleton from './CustomersOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useOwnCard } from '@/components/admin/kit/own-card'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { addressHasRegion } from '@/lib/shared/address-formats'
 
 interface Data {
   current: CustomerTotals
   previous_totals: CustomerTotals
   top_states: { state: string; orders: number; customers: number; revenue: number }[]
+  /** top_states holds towns: the store's country writes no state in its addresses. */
+  by_town?: boolean
   state: CustomerState
   attention: AttentionItem[]
 }
@@ -31,6 +37,7 @@ interface Data {
 // Customers overview tab; cohorts, LTV and health are on the CRM overview.
 export default function CustomersOverview() {
   const t = useTranslations('admin.customers')
+  const { money, count } = useStoreKpiFormats()
   const [period, setPeriod] = usePeriod()
   // KPIs follow the list's filters; the PeriodBar owns from / to.
   const filters = useFilterQuery(CUSTOMER_FIELDS, { omit: ['from', 'to'] })
@@ -39,6 +46,7 @@ export default function CustomersOverview() {
   )
   const c = data?.current
   const p = data?.previous_totals
+  const region = useStoreConfig().region
 
   return (
     <div className="space-y-4">
@@ -55,7 +63,7 @@ export default function CustomersOverview() {
       </div>
       {error && <Banner ok={false}>{error}</Banner>}
       {loading || !data || !c || !p ? (
-        !error && <CustomersOverviewSkeleton />
+        !error && <CustomersOverviewSkeleton byTown={!!region && !addressHasRegion(region.country)} />
       ) : (
         <>
           <WidgetArea area="customers.overview.kpis">
@@ -90,32 +98,46 @@ export default function CustomersOverview() {
             />
             <Kpi label={t('customers.overview.revenue')} value={money(c.revenue)} delta={delta(c.revenue, p.revenue)} />
           </WidgetArea>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <WidgetArea area="customers.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
-            <div className="bg-surface-elevated border border-border-default rounded-xl p-4">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('customers.overview.topStates')}</h3>
-                <Link href={ap('/admin/crm')} className="text-xs text-accent-500 hover:underline">
-                  {t('customers.overview.crmLink')}
-                </Link>
-              </div>
-              {data.top_states.length ? (
-                <ul className="divide-y divide-border-default text-sm">
-                  {data.top_states.map(s => (
-                    <li key={s.state} className="flex items-center justify-between gap-3 py-1.5">
-                      <span className="min-w-0 truncate text-foreground" title={s.state}>{s.state}</span>
-                      <span className="text-foreground-muted tabular-nums whitespace-nowrap">
-                        {t('customers.overview.stateLine', { count: Number(s.orders), n: count(s.orders), revenue: money(s.revenue) })}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-foreground-muted">{t('customers.overview.noPaidOrders')}</p>
-              )}
-            </div>
-          </div>
+            <TopStates rows={data.top_states} byTown={!!data.by_town} />
+          </WidgetArea>
         </>
+      )}
+    </div>
+  )
+}
+
+// The overview's own card, so it reads its slot in the area.
+function TopStates({ rows, byTown }: { rows: Data['top_states']; byTown: boolean }) {
+  const t = useTranslations('admin.customers')
+  const { money, count } = useStoreKpiFormats()
+  const { attrs, note, titleIcon } = useOwnCard()
+  return (
+    <div {...attrs} className="bg-surface-elevated border border-border-default rounded-xl p-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
+          {titleIcon}
+          {byTown ? t('crm.geography.topCities') : t('customers.overview.topStates')}
+          {note}
+        </h3>
+        <Link href={ap('/admin/crm')} className="text-xs text-accent-500 hover:underline max-md:relative max-md:hit-44">
+          {t('customers.overview.crmLink')}
+        </Link>
+      </div>
+      {rows.length ? (
+        <ul className="divide-y divide-border-default text-sm">
+          {rows.map(s => (
+            <li key={s.state} className="flex items-center justify-between gap-3 py-1.5">
+              <span className="min-w-0 truncate text-foreground" title={s.state}>{s.state}</span>
+              <span className="text-foreground-muted tabular-nums whitespace-nowrap">
+                {t('customers.overview.stateLine', { count: Number(s.orders), n: count(s.orders), revenue: money(s.revenue) })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-foreground-muted">{t('customers.overview.noPaidOrders')}</p>
       )}
     </div>
   )

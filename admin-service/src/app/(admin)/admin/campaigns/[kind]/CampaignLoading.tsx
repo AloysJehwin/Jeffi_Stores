@@ -36,9 +36,9 @@ export function CampaignViewLoading() {
   const rows = [t('campaigns.view.delay'), t('campaigns.view.discount'), t('campaigns.form.emailTemplate'), t('campaigns.view.bodyMode'), t('campaigns.view.lastRun')]
   const stats = [t('campaigns.stats.sent'), t('campaigns.stats.opened'), t('campaigns.stats.clicked'), t('campaigns.stats.converted'), t('campaigns.stats.revenue'), t('campaigns.stats.unsub')]
   return (
-    <div className="space-y-5" aria-busy="true">
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4" aria-busy="true">
+      <div className="grid grid-cols-1 gap-5 max-md:gap-4 xl:grid-cols-2">
+        <div className="space-y-5 max-md:space-y-4">
           <div className={`p-5 ${card}`}>
             <Sk className="h-6 w-48" />
             <Sk className="mt-2 h-4 w-64 max-w-full" />
@@ -65,7 +65,7 @@ export function CampaignViewLoading() {
           <Collapsed title={t('campaigns.ops.eligible')} />
           <Collapsed title={t('campaigns.ops.recentSends')} />
         </div>
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <EmailPreview title={t('campaigns.channel.email')} />
         </div>
       </div>
@@ -81,7 +81,7 @@ export function CampaignEditLoading() {
   const t = useTranslations('admin.customers')
   const emailBody = t('campaigns.form.emailBody')
   return (
-    <div className="space-y-5" aria-busy="true">
+    <div className="space-y-5 max-md:space-y-4" aria-busy="true">
       <div className={`space-y-3 p-5 ${card}`}>
         <p className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('campaigns.form.regenerateAi')}</p>
         <div className="flex gap-2">
@@ -89,7 +89,7 @@ export function CampaignEditLoading() {
           <Sk className="h-control w-24 rounded-lg" />
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:grid-cols-2">
         <div className={`p-5 ${card}`}>
           <Sk className="h-6 w-48" />
           <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -132,7 +132,7 @@ export function NewCampaignLoading() {
   const t = useTranslations('admin.customers')
   const emailBody = t('campaigns.form.emailBody')
   return (
-    <div className="space-y-5" aria-busy="true">
+    <div className="space-y-5 max-md:space-y-4" aria-busy="true">
       <div className={`space-y-3 p-5 ${card}`}>
         <p className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('campaigns.form.generateAi')}</p>
         <div className="flex gap-2">
@@ -140,7 +140,7 @@ export function NewCampaignLoading() {
           <Sk className="h-control w-24 rounded-lg" />
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:grid-cols-2">
         <div className={`space-y-4 p-5 ${card}`}>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {[t('campaigns.form.campaignName'), t('campaigns.form.kindSlug')].map(l => (

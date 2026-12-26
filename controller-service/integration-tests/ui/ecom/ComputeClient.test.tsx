@@ -2,13 +2,19 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 
 const refresh = vi.fn<(...a: any[]) => any>()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }), useSearchParams: () => new URLSearchParams() }))
 
+const computeTotal = vi.hoisted(() => ({ value: null as number | null }))
 const bigger = (spec: any) => ({ ...spec, services: { ...spec.services, storefront: { ...spec.services.storefront, size: 'L' } } })
+const seen = vi.hoisted(() => ({ coupon: null as any }))
+const answer = { plan: { code: 'HALF', offPaise: 120000, months: 2, firstPaise: null, thenPaise: 240000, interval: 'monthly', cyclePaise: 240000, backPaise: 120000 }, addons: [], prepaidUntil: '2027-04-01T06:00:00Z' }
 vi.mock('@controller/app/(ecom)/ecom/_compute/ComputeConfigurator', () => ({
   ComputeConfigurator: (p: any) => (
-    <div data-testid="configurator">
-      <button type="button" onClick={() => p.onChange({ spec: bigger(p.current), valid: true })}>
+    <div data-testid="configurator" ref={() => void (seen.coupon = p.coupon)}>
+      <button type="button" onClick={() => p.coupon?.onCoupon(answer)}>
+        Answer coupon
+      </button>
+      <button type="button" onClick={() => p.onChange({ spec: bigger(p.current), valid: true, ...(computeTotal.value ? { total: { total: computeTotal.value } } : {}) })}>
         Pick bigger servers
       </button>
       <button type="button" onClick={() => p.onChange({ spec: bigger(p.current), valid: false })}>
@@ -22,10 +28,12 @@ vi.mock('@controller/app/(ecom)/ecom/_compute/ComputeConfigurator', () => ({
 }))
 
 import { presetSpec } from '@/lib/compute/presets'
+import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 import ComputeClient from '@controller/app/(ecom)/ecom/dashboard/compute/ComputeClient'
 
 const original = window.location
 afterEach(() => {
+  computeTotal.value = null
   Object.defineProperty(window, 'location', { value: original, writable: true })
 })
 
@@ -44,6 +52,8 @@ const props = (over: Record<string, unknown> = {}) =>
     comparisonRows: [{ group: 'Apps', label: 'Forms builder', scopeKey: 'forms' }, { group: 'Apps', label: 'Store', scopeKey: 'store' }],
     ...over,
   }) as any
+// The first card area in a file reads the saved layouts once: leave that call out.
+const sent = (f: any) => f.mock.calls.filter((c: any[]) => !String(c[0]).includes('/layouts'))
 
 describe('ComputeClient', () => {
   it('shows what is running now: plan, billing and the monthly cost with GST', () => {
@@ -57,6 +67,35 @@ describe('ComputeClient', () => {
   it('adds the yearly cost for yearly billing', () => {
     render(<ComputeClient {...props({ billingInterval: 'yearly' })} />)
     expect(screen.getByText('₹1,180/month incl. GST (₹11,800/year)')).toBeInTheDocument()
+  })
+
+  it('shows a store abroad the same cost without a word on GST', () => {
+    const abroad = (over = {}) => (
+      <StoreRegionProvider country="DE" currency="EUR">
+        <ComputeClient {...props(over)} />
+      </StoreRegionProvider>
+    )
+    const { container, unmount } = render(abroad())
+    expect(screen.getByText('₹1,180/month')).toBeInTheDocument()
+    expect(container.textContent).not.toMatch(/GST/)
+    unmount()
+    render(abroad({ billingInterval: 'yearly' }))
+    expect(screen.getByText('₹1,180/month (₹11,800/year)')).toBeInTheDocument()
+  })
+
+  it('puts the new price in dollars beside the rupees abroad only', () => {
+    computeTotal.value = 2200
+    const { unmount } = render(
+      <StoreRegionProvider country="DE" currency="EUR">
+        <ComputeClient {...props({ usdRate: 88 })} />
+      </StoreRegionProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Pick bigger servers' }))
+    expect(screen.getByText(/per month · ≈ \$25/)).toBeInTheDocument()
+    unmount()
+    render(<ComputeClient {...props()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Pick bigger servers' }))
+    expect(screen.queryByText(/≈/)).toBeNull()
   })
 
   it('shows a failed change with its error', () => {
@@ -83,7 +122,7 @@ describe('ComputeClient', () => {
     expect(screen.getByText(/Plan changes are billed on your subscription/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Apply change' }))
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled())
-    const [url, init] = f.mock.calls[0]
+    const [url, init] = sent(f)[0]
     expect(url).toBe('/api/ecom/compute')
     expect(init.method).toBe('PUT')
     expect(JSON.parse(init.body)).toMatchObject({ tenantId: 't1', applyMode: 'window' })
@@ -105,10 +144,10 @@ describe('ComputeClient', () => {
     expect(screen.getByText('Forms builder')).toBeInTheDocument()
     expect(screen.getByText(/Plan changes apply now/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Apply change' }))
-    await vi.waitFor(() => expect(f).toHaveBeenCalled())
-    expect(f.mock.calls[0][0]).toBe('/api/ecom/plan')
-    expect(f.mock.calls[0][1].method).toBe('POST')
-    expect(JSON.parse(f.mock.calls[0][1].body)).toMatchObject({ planSlug: 'pro', billingInterval: 'monthly' })
+    await vi.waitFor(() => expect(sent(f)).not.toHaveLength(0))
+    expect(sent(f)[0][0]).toBe('/api/ecom/plan')
+    expect(sent(f)[0][1].method).toBe('POST')
+    expect(JSON.parse(sent(f)[0][1].body)).toMatchObject({ planSlug: 'pro', billingInterval: 'monthly' })
   })
 
   it('switching to yearly billing shows the billing arrow and goes through the plan endpoint', async () => {
@@ -119,8 +158,8 @@ describe('ComputeClient', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Yearly/ }))
     expect(screen.getByText(/Billing:/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Apply change' }))
-    await vi.waitFor(() => expect(f).toHaveBeenCalled())
-    expect(JSON.parse(f.mock.calls[0][1].body)).toMatchObject({ billingInterval: 'yearly' })
+    await vi.waitFor(() => expect(sent(f)).not.toHaveLength(0))
+    expect(JSON.parse(sent(f)[0][1].body)).toMatchObject({ billingInterval: 'yearly' })
   })
 
   it('sends the owner to the checkout when the plan change returns one', async () => {
@@ -142,5 +181,17 @@ describe('ComputeClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apply change' }))
     expect(await screen.findByText('Plan locked')).toBeInTheDocument()
     expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('shows what the plan coupon gives back at the new price and the prepaid months, for this store', () => {
+    vi.stubGlobal('fetch', vi.fn<(...a: any[]) => any>().mockResolvedValue({ ok: true, json: async () => ({}) }))
+    computeTotal.value = 2400
+    render(<ComputeClient {...props()} />)
+    expect(seen.coupon).toMatchObject({ interval: 'monthly', tenantId: 't1' })
+    fireEvent.click(screen.getByRole('button', { name: 'Pick bigger servers' }))
+    expect(screen.queryByText(/with coupon|Coupon HALF/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Answer coupon' }))
+    expect(screen.getByText('Coupon HALF: ₹1,200 back after each of your next 2 charges')).toBeInTheDocument()
+    expect(screen.getByText(/^Your coupon months are paid until .*2027\./)).toBeInTheDocument()
   })
 })

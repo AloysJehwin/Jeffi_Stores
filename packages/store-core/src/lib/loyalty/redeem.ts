@@ -1,5 +1,5 @@
 import { queryOne, withTransaction } from '@/lib/shared/db'
-import { round2 } from '@/lib/catalog/gst'
+import { roundStoreMoney } from '@/lib/orders/store-money'
 import { getLoyaltySettings } from './settings'
 import { insertUserCoupon } from './coupons'
 import { eligibleCustomerSql, ensureLoyaltyAccount, lockLoyaltyUser, refreshLoyaltyAccount } from './reconcile'
@@ -29,7 +29,7 @@ export async function redeemPoints(userId: string, points: number): Promise<Rede
   }
   if (!(await isLoyaltyEligible(userId))) return { ok: false, reason: 'not_eligible' }
 
-  const value = round2(points * settings.pointValue)
+  const value = roundStoreMoney(points * settings.pointValue, settings.currency)
   return withTransaction<RedeemResult>(async client => {
     await lockLoyaltyUser(client, userId)
     const balance = (

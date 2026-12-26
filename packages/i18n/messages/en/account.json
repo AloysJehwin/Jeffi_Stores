@@ -132,6 +132,7 @@
       "refund": "We'll <b>refund {amount}</b> to your original payment.",
       "collect": "An extra <b>{amount}</b> is payable — you'll pay it securely on confirm.",
       "codTotal": "Your new total is <b>{amount}</b>, payable on delivery.",
+      "unpaidPays": "You pay <b>{amount}</b> instead of {before}.",
       "nonePay": "No change to what you pay."
     },
     "processingShort": "Processing…",
@@ -155,12 +156,17 @@
       "replacementCreated": "Your replacement order <link>#{number}</link> has been created and confirmed.",
       "noRefund": "Your return has been accepted. A {charge} return handling charge applied to the {gross} returnable amount, so no amount was refunded for this return.",
       "netRefund": "Your refund of {net} has been processed ({gross} less a {charge} return handling charge). It may take 5–7 business days to reflect in your account.",
-      "refunded": "Your refund has been processed. It may take 5–7 business days to reflect in your account."
+      "refunded": "Your refund has been processed. It may take 5–7 business days to reflect in your account.",
+      "owed": "Your return is complete. The store owes you {amount} and will send it to you directly.",
+      "owedLess": "Your return is complete. The store owes you {net} ({gross} less a {charge} return charge) and will send it to you directly.",
+      "owedLater": "Your return is complete. The store will send your refund to you directly.",
+      "nothingOwed": "Your return is complete. Nothing was paid for this order, so nothing is owed."
     },
     "returnedItems": {
       "replacementTitle": "Items Requested for Replacement",
       "returnTitle": "Items Being Returned",
       "refundTotal": "· {amount} refund",
+      "refundLessCharge": "· Refund: {gross} less a return charge of {charge}: {net}",
       "valueTotal": "· {amount} value",
       "line": "Qty {quantity} × {price}"
     },
@@ -170,6 +176,10 @@
       "replacement": "replacement",
       "selectItems": "Select items to return",
       "itemLine": "Qty: {quantity} · {price}",
+      "refundTotal": "Refund: {amount}",
+      "refundLessCharge": "Refund: {gross} less a return charge of {charge}: {net}",
+      "wholeWithdrawal": "You are withdrawing from the whole order, so everything you paid comes back, delivery included.",
+      "withdrawalNote": "Within the 14 days you can withdraw from your purchase without giving a reason or adding a photo. You can also use our <link>withdrawal form</link>.",
       "reason": "Reason",
       "reasonPlaceholder": "Select a reason…",
       "reasons": {
@@ -177,7 +187,8 @@
         "wrongItem": "Wrong item sent",
         "notAsDescribed": "Not as described",
         "damaged": "Damaged in transit",
-        "other": "Other"
+        "other": "Other",
+        "withdrawal": "Withdrawal, no reason given"
       },
       "description": "Description",
       "optional": "(optional)",
@@ -187,6 +198,7 @@
       "add": "Add",
       "uploading": "Uploading photos...",
       "submit": "Submit Request",
+      "photoMissing": "Add a photo of the item to send",
       "cancel": "Cancel",
       "removePhoto": "Remove photo"
     },
@@ -213,6 +225,7 @@
     "totals": {
       "subtotal": "Subtotal",
       "inclGst": "Incl. GST",
+      "inclTax": "Incl. tax",
       "discount": "Discount",
       "delivery": "Delivery",
       "codFee": "COD handling fee",
@@ -303,6 +316,7 @@
       "addressNotFound": "Address not found",
       "sameAddress": "This is already the delivery address for this order.",
       "noDelivery": "Delivery is not available to this pincode.",
+      "noDeliveryAddress": "Delivery is not available to this address.",
       "noCod": "Cash on delivery is not available to this pincode.",
       "addressPending": "An address change request is already pending for this order.",
       "addressChangeFailed": "Failed to request address change",
@@ -312,6 +326,7 @@
       "notYourOrder": "This order does not belong to you.",
       "changeClosed": "This change is no longer open.",
       "movedToFulfilment": "This order can no longer be changed (it has moved to fulfilment).",
+      "changeOutOfStock": "There isn't enough stock for this change any more. Please contact the store.",
       "applyChangeFailed": "Could not apply the change: {reason}",
       "gatewayNotConfigured": "Payment gateway not configured.",
       "confirmChangeFailed": "Failed to confirm the change",
@@ -383,7 +398,7 @@
       "loginRequired": "Please login to submit a review",
       "createFieldsRequired": "Product ID, rating, and comment are required",
       "alreadyReviewed": "You have already reviewed this product",
-      "submitted": "Review submitted successfully!",
+      "submitted": "Thank you for your review! It appears once the store has looked at it.",
       "submitFailed": "Failed to submit review",
       "missingToken": "Missing token",
       "invalidToken": "Invalid or expired token",
@@ -402,8 +417,8 @@
       "couponsFailed": "Failed to load coupons",
       "confirmDelete": "Type DELETE to confirm",
       "notFound": "Account not found",
-      "businessAccount": "Business accounts are closed through support. Email support@jeffistores.in.",
-      "deleteFailed": "Could not delete your account. Please try again or email support@jeffistores.in.",
+      "businessAccount": "Business accounts are closed through support. Please contact us.",
+      "deleteFailed": "Could not delete your account. Please try again or contact us.",
       "blockers": {
         "openOrders": "{count, plural, one {{count} order is still in progress. You can delete your account once it is delivered or cancelled.} other {{count} orders are still in progress. You can delete your account once they are delivered or cancelled.}}",
         "openReturns": "{count, plural, one {{count} return or replacement request is still open.} other {{count} return or replacement requests are still open.}}",
@@ -560,12 +575,21 @@
     "phoneNotVerified": "Mobile number not verified. Your name was saved.",
     "errors": {
       "phone": "Enter a valid 10-digit mobile number",
+      "phoneIntl": "Enter a valid phone number",
       "dob": "Enter a valid date of birth",
       "photoSize": "Photo must be under 10 MB",
       "canvas": "Canvas export failed",
       "upload": "Upload failed",
       "avatar": "Failed to upload photo",
       "update": "Failed to update profile"
+    },
+    "updates": {
+      "label": "Order updates",
+      "email": "By email",
+      "sms": "By email and SMS",
+      "whatsapp": "By email and WhatsApp",
+      "verify": "To get them by {channels} too, add and verify your phone number in your profile.",
+      "unreachable": "This store can't send {channels} messages to your phone number."
     }
   },
   "quotes": {
@@ -792,6 +816,7 @@
     "firstBody": "Before continuing, please review our Privacy Policy and Terms & Conditions.",
     "collect": "<b>What we collect:</b> account, order, and support details — plus aggregated browsing analytics. Full details in the Privacy Policy.",
     "why": "<b>Why:</b> to run your account, fulfil orders, file GST, and keep the platform secure.",
+    "whyAbroad": "<b>Why:</b> to run your account, fulfil orders, keep the records tax and accounting law requires, and keep the platform secure.",
     "sharing": "<b>Sharing:</b> only with payments/shipping/hosting partners and as required by law. We never sell your data.",
     "agree": "I have read and agree to the <privacy>Privacy Policy</privacy> and <terms>Terms & Conditions</terms>.",
     "recordFailed": "Failed to record acceptance.",
@@ -915,6 +940,57 @@
     "optional": "{label} (optional)",
     "example": "e.g. {example}",
     "postcodeInvalid": "Check the format of this code",
-    "postcodeInvalidExample": "Check the format, for example {example}"
+    "postcodeInvalidExample": "Check the format, for example {example}",
+    "phoneInvalid": "Enter a valid phone number"
+  },
+  "privacy": {
+    "title": "Your data",
+    "homeLink": "Your data & privacy",
+    "intro": "Download a copy of the personal data we hold about you: your profile, saved addresses and orders, in a JSON file you can keep or take to another service.",
+    "download": "Download my data",
+    "preparing": "Preparing your file…",
+    "done": "Your data has been downloaded",
+    "failed": "Could not prepare your data. Please try again.",
+    "tooMany": "You have downloaded your data several times in the last hour. Please try again later.",
+    "policy": "How we use your data is set out in our <link>Privacy Policy</link>.",
+    "delete": "To delete your account and your data, see <link>Account deletion</link>."
+  },
+  "withdrawal": {
+    "footerLink": "Withdraw from contract here",
+    "legalNoticeLink": "Legal notice",
+    "title": "Withdraw from your contract",
+    "intro": "Use this form to withdraw from a purchase. You don't need to give a reason. We will email you a confirmation of receipt straight away.",
+    "name": "Your name",
+    "order": "Order number",
+    "orderHint": "From your order confirmation, or anything else that tells us which purchase you mean.",
+    "items": "Items",
+    "itemsHint": "Optional. Leave this empty to withdraw from the whole order.",
+    "email": "Email for the confirmation",
+    "submit": "Confirm withdrawal",
+    "failed": "We could not send your withdrawal. Please try again, or email us.",
+    "tooMany": "Too many attempts from this connection. Please try again later, or email us.",
+    "invalid": "Please fill in your name, the order and a valid email address.",
+    "doneTitle": "We received your withdrawal",
+    "doneReceived": "Received on {received}.",
+    "doneEmail": "A confirmation of receipt is on its way to {email}.",
+    "wholeOrder": "The whole order",
+    "mail": {
+      "subject": "We received your withdrawal",
+      "title": "We received your withdrawal",
+      "intro": "This confirms that we received your declaration of withdrawal on {received}. This is what you sent us:",
+      "received": "Received",
+      "next": "We will contact you about returning any items and about your refund."
+    },
+    "staff": {
+      "subject": "Withdrawal received for order #{number}",
+      "subjectNoMatch": "Withdrawal received, no order matched",
+      "title": "Withdrawal received",
+      "intro": "A customer sent a declaration of withdrawal through your store's withdrawal page. It arrived on {received}.",
+      "name": "Name",
+      "email": "Email",
+      "noMatch": "No order matched this number and email, so find the purchase from the details above.",
+      "next": "Check the order and whether the withdrawal came in time. The refund is due within 14 days of receiving the declaration, though you may hold it until the goods are back or the customer shows they sent them. Nothing is refunded automatically.",
+      "open": "Open the order"
+    }
   }
 }

@@ -26,7 +26,7 @@ export default function BranchLanes({ branches, labelOf, nodeOf }: { branches: R
           </span>
           <Badge tone={TONE[b.status] ?? 'muted'}>{rt.branchStatus(b.status)}</Badge>
           {b.node_id && b.status !== 'done' && b.status !== 'cancelled' && <span className="min-w-0 break-words text-xs text-foreground-muted">{tr('branches.at', { name: label(b.node_id) })}</span>}
-          <span className="ml-auto flex flex-wrap items-center justify-end gap-1" aria-label={tr('branches.stepsAria', { count: b.steps.length })}>
+          <span dir="ltr" className="ms-auto rtl:ms-0 rtl:me-auto flex flex-wrap items-center justify-end gap-1" aria-label={tr('branches.stepsAria', { count: b.steps.length })}>
             {b.steps.slice(0, 40).map((s, i) => (
               <span key={i} title={tr('branches.stepTitle', { name: label(s.node_id), status: rt.stepStatus(s.status) })} className={`h-2.5 w-2.5 rounded-full ${STEP_TONE[s.status] ?? 'bg-foreground-muted'}`} />
             ))}

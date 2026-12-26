@@ -43,7 +43,7 @@ export default function AudioPlayer({ src, name, duration, voice = false }: { sr
         onTimeUpdate={e => setAt(e.currentTarget.currentTime)}
         onLoadedMetadata={e => Number.isFinite(e.currentTarget.duration) && e.currentTarget.duration > 0 && setTotal(e.currentTarget.duration)}
       />
-      <button type="button" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-500 text-white hover:bg-primary-600">
+      <button type="button" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'} className="flex h-9 max-md:h-control w-9 max-md:w-control shrink-0 items-center justify-center rounded-full bg-primary-500 text-white hover:bg-primary-600">
         {playing ? <Pause className="h-4 w-4" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />}
       </button>
       <div className="min-w-0 flex-1">
@@ -70,7 +70,7 @@ export default function AudioPlayer({ src, name, duration, voice = false }: { sr
       </div>
       {voice && (
         <>
-          <button type="button" onClick={() => setRate(r => RATES[(RATES.indexOf(r) + 1) % RATES.length])} aria-label={`Speed ${rate}x`} className="h-6 shrink-0 rounded-full bg-surface px-2 text-[10px] font-semibold tabular-nums text-foreground-secondary hover:bg-surface-elevated">
+          <button type="button" onClick={() => setRate(r => RATES[(RATES.indexOf(r) + 1) % RATES.length])} aria-label={`Speed ${rate}x`} className="h-6 max-md:relative max-md:hit-44 shrink-0 rounded-full bg-surface px-2 text-[10px] font-semibold tabular-nums text-foreground-secondary hover:bg-surface-elevated">
             {`${rate}x`}
           </button>
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-500/15 text-primary-600 dark:text-primary-300" title="Voice note">

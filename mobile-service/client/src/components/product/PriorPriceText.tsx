@@ -1,6 +1,6 @@
 import { useTranslations } from 'use-intl'
 import { Text } from '../../ui'
-import { calendarDate, inr } from '../../lib/format'
+import { calendarDate, money } from '../../lib/format'
 import type { ShownPrior } from '../../lib/prior-price'
 
 /** The prior price's words, for a Text or a screen-reader label; null when it is unknown. */
@@ -8,7 +8,7 @@ export function usePriorText(): (prior: ShownPrior | null | undefined, compact?:
   const t = useTranslations('common.priorPrice')
   return (prior, compact = false) => {
     if (!prior) return null
-    const price = `₹${inr(prior.price)}`
+    const price = money(prior.price)
     const date = prior.since ? calendarDate(new Date(prior.since), { day: 'numeric', month: 'short' }) : null
     if (compact) return date ? t('shortSince', { date, price }) : t('short', { price })
     return date ? t('since', { date, price }) : t('label', { price })

@@ -42,7 +42,7 @@ vi.mock('../src/governance.js', () => ({
   markReview: vi.fn(), reviewDecision: vi.fn(async () => true), reviewQueue: vi.fn(async () => [{ id: 'q1' }]),
 }))
 vi.mock('../src/wa-approval.js', () => ({ submit: vi.fn(async () => ({ sid: 'HX', name: 'n', status: 'pending' })), syncTenant: vi.fn(async () => ({ checked: 1, changed: 0 })), startApprovalSync: vi.fn() }))
-vi.mock('../src/delivery.js', () => ({ applyStatus: vi.fn(), startDeliverySync: vi.fn() }))
+vi.mock('../src/delivery.js', () => ({ applyStatus: vi.fn(), applySmsEvent: vi.fn(async () => true), startDeliverySync: vi.fn() }))
 vi.mock('../src/pools.js', () => ({ poolsForTenant: vi.fn(async () => ({ pool: { query: vi.fn() }, pools: { tenant: {}, platform: {} } })) }))
 vi.mock('../src/media.js', () => ({ hostUrl: vi.fn(async () => ({ url: 'https://cdn/x.jpg', fresh: true })), hostMedia: vi.fn(async () => ({ url: 'https://cdn/y.jpg' })), MediaError: class extends Error { constructor(public status: number, public code: string, m: string) { super(m) } } }))
 vi.mock('@jeffi/tenancy', async orig => ({ ...(await orig<any>()), resolveServiceScope: vi.fn(async () => ({ tenantId: null, skipStoreTenants: false })), inScope: () => true, verifyLink: vi.fn(() => null), scopeSql: () => ({ sql: 'true', params: [] }), poolsForTenant: vi.fn() }))
@@ -60,6 +60,8 @@ import * as tplv2 from '../src/templates-v2'
 import * as tplv1 from '../src/templates'
 import * as gov from '../src/governance'
 import * as wa from '../src/wa-approval'
+import * as delivery from '../src/delivery'
+import { PLATFORM_TENANT_ID } from '../src/templates-v2'
 
 const auth = (claims = {}) => ({ authorization: `Bearer ${signServiceToken({ service: 'gateway', tenantId: 't1', ...claims })}` })
 const api = (claims = {}) => auth({ service: 'public-api', ...claims })
@@ -76,6 +78,19 @@ describe('server routes', () => {
     const bad = await app.inject({ method: 'POST', url: '/messages', headers: auth(), payload: { channel: 'carrier-pigeon' } })
     expect(bad.statusCode).toBe(400)
     expect(bad.json().error).toBe('validation_error')
+  })
+
+  it('POST /messages/sms-event takes a delivery report from the platform alone', async () => {
+    const payload = { message_id: 'sms-1', status: 'delivered', price: 0.079, carrier_fee: null }
+    const send = (headers: Record<string, string>, body: unknown = payload) => app.inject({ method: 'POST', url: '/messages/sms-event', headers, payload: body as object })
+    const res = await send(auth({ internal: true, tenantId: PLATFORM_TENANT_ID }))
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual({ ok: true, applied: true })
+    expect(delivery.applySmsEvent).toHaveBeenCalledWith(payload)
+    expect((await send(auth({ internal: true }))).statusCode).toBe(403)
+    expect((await send(api({ tenantId: PLATFORM_TENANT_ID }))).statusCode).toBe(403)
+    expect((await send(auth({ internal: true, tenantId: PLATFORM_TENANT_ID }), { ...payload, price: -1 })).statusCode).toBe(400)
+    expect(delivery.applySmsEvent).toHaveBeenCalledTimes(1)
   })
 
   it('POST /messages passes requireUtility through and answers 422 not_utility', async () => {

@@ -1,5 +1,6 @@
 import { query, queryMany, queryOne, getClient } from '@/lib/shared/db'
 import { VARIANT_MIN_PRICE_SQL, EFFECTIVE_STOCK_SQL } from '@/lib/queries'
+import { promptLocale } from '@/lib/ai/prompt-locale'
 import { embedWithModel, findSimilarCustomers, LEGACY_EMBED_MODEL } from '@/lib/shared/rag'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { SALES_TOOLS } from './sales'
@@ -7,18 +8,25 @@ import { MARKETING_TOOLS } from './marketing'
 import { CATALOG_TOOLS } from './catalog'
 import { CONTROLS_TOOLS } from './controls'
 import { CUSTOMER_OPS_TOOLS } from './customer-ops'
+import { ENQUIRY_TOOLS } from './enquiries'
 import { TASK_TOOLS } from './tasks'
 import { OPERATIONS_TOOLS } from './operations'
 import { GOOGLE_ADS_TOOLS } from './google-ads'
 import { ORDER_TOOLS } from './orders'
 import { dedicatedOrderTool, type AgentActor } from '../permissions'
+import type { KitTool } from '../kit'
+import { storeRegion, toolFor } from '../region'
 import { ok, err } from '../tool-envelope'
 import { readStoredAttachment } from '../files'
 import { repoRoot } from '@/lib/shared/paths'
 import { normalizeQuery } from '@jeffi/list-filters'
+import { orderAddressSql } from '@jeffi/gst'
+import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
+import { placed, realized } from '@/lib/crm/customer-orders'
 import { hasScope } from '@/lib/auth/scopes'
 import { getEntity } from '@/lib/filters/registry'
 import { listRows } from '@/lib/filters/run'
+import { mayRead } from '@/lib/filters/scopes'
 import { withDefaultWindow } from '@/lib/filters/window'
 import { CHANGE_LOG_KINDS, getChangeLog } from '@/lib/admin/change-log'
 import { KIND_NOUN, fieldLabel, formatWhen, headline, showValue, textOf } from '@/lib/admin/change-log-format'
@@ -63,6 +71,7 @@ export interface ToolDef {
   mutating: boolean
   /** `actor` is the admin chatting; tools that depend on the role (overrides) read it. */
   handler: (input: Record<string, unknown>, actor?: AgentActor) => Promise<unknown>
+  abroad?: KitTool['abroad']
 }
 
 export const TOOLS: ToolDef[] = [
@@ -253,8 +262,8 @@ export const TOOLS: ToolDef[] = [
       if (ids.length > 0) {
         const out = await queryMany(
           `SELECT u.id::text, u.email, u.first_name, u.last_name, u.phone, u.created_at,
-                  COALESCE((SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND o.payment_status = 'paid'), 0)::int AS paid_orders,
-                  COALESCE((SELECT SUM(o.total_amount) FROM orders o WHERE o.user_id = u.id AND o.payment_status = 'paid'), 0)::text AS lifetime_value
+                  COALESCE((SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND ${realized('o')}), 0)::int AS paid_orders,
+                  COALESCE((SELECT SUM(o.total_amount) FROM orders o WHERE o.user_id = u.id AND ${realized('o')}), 0)::text AS lifetime_value
            FROM users u WHERE u.id = ANY($1::uuid[])`,
           [ids]
         )
@@ -264,8 +273,8 @@ export const TOOLS: ToolDef[] = [
       // Fallback: SQL ILIKE on name / email / phone
       const out = await queryMany(
         `SELECT u.id::text, u.email, u.first_name, u.last_name, u.phone, u.created_at,
-                COALESCE((SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND o.payment_status = 'paid'), 0)::int AS paid_orders,
-                COALESCE((SELECT SUM(o.total_amount) FROM orders o WHERE o.user_id = u.id AND o.payment_status = 'paid'), 0)::text AS lifetime_value
+                COALESCE((SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND ${realized('o')}), 0)::int AS paid_orders,
+                COALESCE((SELECT SUM(o.total_amount) FROM orders o WHERE o.user_id = u.id AND ${realized('o')}), 0)::text AS lifetime_value
          FROM users u
          WHERE u.is_guest = false
            AND (u.email ILIKE $1 OR u.first_name ILIKE $1 OR u.last_name ILIKE $1
@@ -293,7 +302,7 @@ export const TOOLS: ToolDef[] = [
       const lim = clamp(typeof limit === 'number' ? limit : 20, 1, 100)
       const rows = await queryMany(
         `SELECT u.id::text, u.email, u.first_name, u.last_name, u.phone, u.created_at,
-                COALESCE((SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND o.payment_status = 'paid'), 0)::int AS paid_orders
+                COALESCE((SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND ${realized('o')}), 0)::int AS paid_orders
          FROM users u
          WHERE u.created_at >= NOW() - ($1 || ' days')::interval
            AND u.is_guest = false
@@ -316,10 +325,10 @@ export const TOOLS: ToolDef[] = [
       if (!id && !email) throw new Error('Provide id or email')
       const row = await queryOne(
         `SELECT u.id::text, u.email, u.first_name, u.last_name, u.phone, u.is_guest, u.marketing_opt_out, u.created_at,
-                COALESCE((SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id), 0)::int AS total_orders,
-                COALESCE((SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND o.payment_status = 'paid'), 0)::int AS paid_orders,
-                COALESCE((SELECT SUM(o.total_amount) FROM orders o WHERE o.user_id = u.id AND o.payment_status = 'paid'), 0)::text AS lifetime_value,
-                (SELECT MAX(o.created_at) FROM orders o WHERE o.user_id = u.id) AS last_order_at
+                COALESCE((SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND ${placed('o')}), 0)::int AS total_orders,
+                COALESCE((SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND ${realized('o')}), 0)::int AS paid_orders,
+                COALESCE((SELECT SUM(o.total_amount) FROM orders o WHERE o.user_id = u.id AND ${realized('o')}), 0)::text AS lifetime_value,
+                (SELECT MAX(o.created_at) FROM orders o WHERE o.user_id = u.id AND ${placed('o')}) AS last_order_at
          FROM users u WHERE u.id = $1::uuid OR u.email = $2 LIMIT 1`,
         [id || '00000000-0000-0000-0000-000000000000', email || '']
       )
@@ -377,7 +386,7 @@ export const TOOLS: ToolDef[] = [
       const order = await queryOne<any>(
         `SELECT o.id::text, o.order_number, o.status, o.payment_status, o.subtotal::text, o.discount_amount::text,
                 o.tax_amount::text, o.shipping_amount::text, o.total_amount::text, o.notes, o.created_at, o.delivered_at,
-                o.shipping_address_snapshot,
+                ${orderAddressSql('o')} AS shipping_address,
                 u.email AS customer_email, u.first_name || ' ' || u.last_name AS customer_name, u.phone
          FROM orders o LEFT JOIN users u ON u.id = o.user_id
          WHERE o.id = $1::uuid OR o.order_number = $2 LIMIT 1`,
@@ -412,7 +421,7 @@ export const TOOLS: ToolDef[] = [
                 p.stock_status, (${EFFECTIVE_STOCK_SQL}) AS inventory_qty,
                 COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price,
                 b.name AS brand,
-                COALESCE(SUM(oi.quantity) FILTER (WHERE o.created_at >= NOW() - INTERVAL '30 days' AND o.payment_status = 'paid'), 0)::int AS sold_30d
+                COALESCE(SUM(${orderItemPiecesSql()}) FILTER (WHERE o.created_at >= NOW() - INTERVAL '30 days' AND o.payment_status = 'paid'), 0)::int AS sold_30d
          FROM products p
          LEFT JOIN brands b ON b.id = p.brand_id
          LEFT JOIN order_items oi ON oi.product_id = p.id
@@ -528,14 +537,17 @@ export const TOOLS: ToolDef[] = [
     inputSchema: { type: 'object', properties: {} },
     mutating: false,
     handler: async () => {
+      // In the words this store is offered them.
+      const loc = promptLocale(await storeRegion())
+      const own = TOOLS.flatMap(t => toolFor(t, loc) ?? [])
       return {
-        tools: TOOLS.map(t => ({
+        tools: own.map(t => ({
           name: t.name,
           description: t.description,
           mutating: t.mutating,
           args: Object.keys(t.inputSchema.properties || {}),
         })),
-        count: TOOLS.length,
+        count: own.length,
       }
     },
   },
@@ -557,7 +569,7 @@ export const TOOLS: ToolDef[] = [
     handler: async (input, actor) => {
       const entity = getEntity(String(input.list ?? ''))
       if (!entity?.export) return err(`Unknown list: ${String(input.list).slice(0, 40)}`)
-      if (!actor || !hasScope(actor.role, actor.scopes, entity.scope)) {
+      if (!actor || !mayRead(actor, entity)) {
         return err(`You don't have access to the ${entity.noun.toLowerCase()} list.`)
       }
       const q = withDefaultWindow(entity, normalizeQuery(entity, new URLSearchParams(String(input.query ?? ''))))
@@ -622,6 +634,7 @@ export const TOOLS: ToolDef[] = [
       required: ['kind', 'id'],
     },
     mutating: false,
+    abroad: (_loc, t) => ({ description: t.description.replace('system (Razorpay, Delhivery)', 'system (a payment provider, a carrier)') }),
     handler: async (input, actor) => {
       const kind = String(input.kind ?? '')
       const def = CHANGE_LOG_KINDS[kind]
@@ -632,15 +645,16 @@ export const TOOLS: ToolDef[] = [
       const fields = String(input.fields ?? '').split(',').map(f => f.trim()).filter(Boolean)
       const { items, next } = await getChangeLog(kind, id, { fields: fields.length ? fields : undefined, limit: 60 })
       const noun = KIND_NOUN[kind] ?? kind
+      const region = await storeRegion()
       const rows = items.slice(0, clamp(Number(input.limit) || 10, 1, 20)).map(i => ({
-        at: formatWhen(i.at),
+        at: formatWhen(i.at, false, region.timeZone, region.country),
         by: i.actor.name,
-        what: headline(i, noun),
+        what: headline(i, noun, region.isIndia),
         changes: i.parts.flatMap(p =>
           p.changes.map(c => {
-            const from = textOf(showValue(p.entityType, c.field, c.from, c.fromLabel))
-            const to = textOf(showValue(p.entityType, c.field, c.to, c.toLabel))
-            return `${p.child ? `${p.child.label}${p.child.name ? ` "${p.child.name}"` : ''} · ` : ''}${fieldLabel(c.field)}: ${from} → ${to}`
+            const from = textOf(showValue(p.entityType, c.field, c.from, c.fromLabel, region))
+            const to = textOf(showValue(p.entityType, c.field, c.to, c.toLabel, region))
+            return `${p.child ? `${p.child.label}${p.child.name ? ` "${p.child.name}"` : ''} · ` : ''}${fieldLabel(c.field, region.isIndia)}: ${from} → ${to}`
           })
         ),
       }))
@@ -1310,6 +1324,7 @@ export const TOOLS: ToolDef[] = [
   ...CATALOG_TOOLS,
   ...CONTROLS_TOOLS,
   ...CUSTOMER_OPS_TOOLS,
+  ...ENQUIRY_TOOLS,
   ...TASK_TOOLS,
   ...OPERATIONS_TOOLS,
   ...GOOGLE_ADS_TOOLS,

@@ -3,7 +3,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 const { query } = vi.hoisted(() => ({ query: vi.fn() }))
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query }) }))
 
-import { getTenantSender, listTenantSenders, saveTenantSender, maskSenderConfig, invalidateTenantSenders } from '@/lib/messaging/tenant-senders'
+import { customerReach, getTenantSender, listTenantSenders, saveTenantSender, maskSenderConfig, invalidateTenantSenders } from '@/lib/messaging/tenant-senders'
+import { SenderPutSchema } from '@/lib/messaging/sender-schema'
 
 const T = '11111111-1111-1111-1111-111111111111'
 
@@ -55,6 +56,27 @@ describe('tenant-senders', () => {
   it('rejects an incomplete AWS sender', async () => {
     await expect(saveTenantSender({ tenantId: T, channel: 'whatsapp', provider: 'aws', sender: '+91220', config: { region: 'ap-south-1' } })).rejects.toThrow(/phone number id/)
     expect(query).not.toHaveBeenCalled()
+  })
+
+  it('keeps the countries an SMS sender outside India is set up for', async () => {
+    const aws = (config: Record<string, string>, channel: 'sms' | 'whatsapp' = 'sms') =>
+      saveTenantSender({ tenantId: T, channel, provider: 'aws', sender: 'WERKMEISTER', config: { region: 'eu-central-1', ...config } })
+    query.mockResolvedValue({ rows: [{ created_by: null, created_at: new Date(), updated_at: new Date() }] })
+    expect((await aws({ countries: 'de at,DE' })).meta).toEqual({ region: 'eu-central-1', countries: 'DE, AT' })
+    await expect(aws({ countries: 'DE, XX' })).rejects.toThrow(/no message price for XX/)
+    await expect(aws({ countries: 'DE', whatsapp_phone_number_id: 'p1' }, 'whatsapp')).rejects.toThrow(/Only an SMS sender/)
+    expect(SenderPutSchema.safeParse({ provider: 'aws', sender: 'WERKMEISTER', config: { region: 'eu-central-1', countries: 'DE' } }).success).toBe(true)
+    expect(SenderPutSchema.safeParse({ provider: 'twilio', sender: 'WERKMEISTER', config: { countries: 'DE' } }).success).toBe(false)
+  })
+
+  it("reads which countries the shoppers' numbers reach", async () => {
+    const row = (over: Record<string, unknown>) => ({ channel: 'sms', audience: 'customer', provider: 'aws', sender: 'WERKMEISTER', meta: { countries: 'DE, AT' }, status: 'active', created_by: null, created_at: new Date(), updated_at: new Date(), ...over })
+    query.mockResolvedValueOnce({ rows: [row({}), row({ channel: 'whatsapp', status: 'pending' }), row({ audience: 'admin', meta: { countries: 'FR' } })] })
+    expect(await customerReach(T)).toEqual({ sms: ['DE', 'AT'], whatsapp: [] })
+    query.mockResolvedValueOnce({ rows: [row({ provider: 'twilio' }), row({ channel: 'whatsapp', provider: 'meta' }), row({ channel: 'whatsapp', audience: 'inbox' })] })
+    const reach = await customerReach(T)
+    expect(reach.sms).toEqual([])
+    expect(reach.whatsapp).toContain('FR')
   })
 
   it('tolerates a missing table; the flagship with no row falls back to its env', async () => {

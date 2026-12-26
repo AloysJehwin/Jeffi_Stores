@@ -133,7 +133,7 @@ export default function AdminTasksClient() {
   return (
     <div className="space-y-4">
       <div data-tour="tasks.filters">
-        <ListFilters entity="tasks" fields={TASK_FIELDS} search={TASK_SEARCH} noun={t('list.noun')} tab="list" exportable />
+        <ListFilters entity="tasks" cards="tasks.list.kpis" fields={TASK_FIELDS} search={TASK_SEARCH} noun={t('list.noun')} tab="list" exportable />
       </div>
 
       {!list.loading && total > 0 && <p className="text-xs text-foreground-muted">{t('list.count', { count: total, n: formatNumber(total) })}</p>}

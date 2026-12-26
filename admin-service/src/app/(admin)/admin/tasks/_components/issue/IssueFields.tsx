@@ -14,6 +14,7 @@ import { ComponentsField, LabelsField, ParentField } from './PickFields'
 import StatusControl, { ResolutionControl } from './StatusControl'
 import type { IssueControl } from './use-issue'
 import WatchersReminders from './WatchersReminders'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // The details column: every field of the issue, editable in place for writers, plain text for readers.
 
@@ -31,9 +32,10 @@ function Person({ person, empty }: { person: { id: string; name: string } | null
 export default function IssueFields({ ctl }: { ctl: IssueControl }) {
   const t = useTranslations('admin.tasks')
   const locale = useLocale()
+  const sf = useStoreFormatters()
   const { issue, project, sprints, people, canWrite, patch } = ctl
   const done = issue.statusCategory === 'done'
-  const when = (v: string) => formatDate(v, locale, { dateStyle: 'medium', timeStyle: 'short' })
+  const when = (v: string) => sf.date(v, { dateStyle: 'medium', timeStyle: 'short' })
   const tone = dueTone(issue.dueDate, done)
 
   const types = ISSUE_TYPES.filter(x => x !== 'subtask' || issue.parentId || issue.type === 'subtask')
@@ -56,7 +58,7 @@ export default function IssueFields({ ctl }: { ctl: IssueControl }) {
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <dl className="grid grid-cols-2 gap-x-4 gap-y-4 [@container_(min-width:52rem)]:grid-cols-1">
         <Field label={t('issue.field.status')}>
           <StatusControl ctl={ctl} />

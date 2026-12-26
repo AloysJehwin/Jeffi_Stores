@@ -7,7 +7,8 @@ import { SPEND_CATEGORIES, SPEND_GAP_CATEGORIES, type SpendCategory, type SpendI
 import type { TenantSpend } from '@controller/lib/overviews/tenant-spend'
 import type { TenantSpendView, spendTotals } from '@controller/lib/overviews/tenant-spend-view'
 import { EcomHero } from '@controller/components/admin/ecom/EcomUI'
-import { KpiCard } from '../../_components/overview/HeadlineKpis'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { KpiCard } from '../../_components/overview/KpiCard'
 import { SERIES_COLORS, asPct } from '../../_components/overview/palette'
 import { BasisBadge } from '../../billing/_components/profitability/SpendCards'
 import { inr, pctOf } from '../../billing/_components/profitability/palette'
@@ -16,7 +17,7 @@ import { CATEGORY_COLOR, categoryText } from './palette'
 
 type Totals = ReturnType<typeof spendTotals>
 
-const th = 'pb-2 text-left text-[11px] font-medium uppercase tracking-wide text-foreground-muted'
+const th = 'pb-2 text-start text-[11px] font-medium uppercase tracking-wide text-foreground-muted'
 const td = 'py-2 text-sm tabular-nums text-foreground'
 const muted = (s: string) => <p className="py-8 text-center text-xs text-foreground-muted">{s}</p>
 
@@ -120,22 +121,15 @@ export function StoreKpis({ v }: { v: TenantSpendView }) {
   const spark = v.series.map(p => Number(p.total))
   const top = v.byService[0]
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      <KpiCard label={v.category ? categoryText(t, v.category) : t('spend.kpi.total')} value={inr(v.total.cur)} delta={v.total.delta} invert spark={spark} />
-      {v.category ? (
-        <>
-          <KpiCard label={t('spend.kpi.share')} value={pctOf(v.all.cur ? v.total.cur / v.all.cur : null)} sub={t('spend.kpi.ofStore', { total: inr(v.all.cur) })} />
-          <KpiCard label={t('spend.kpi.units')} value={numStr(v.total.units)} sub={t('spend.kpi.unitsSub')} />
-          <KpiCard label={t('spend.kpi.top')} value={top && top.cur > 0 ? serviceText(t, top.key, v.items) : '–'} sub={top && top.cur > 0 ? inr(top.cur) : t('spend.kpi.none')} />
-        </>
-      ) : (
-        <>
-          <KpiCard label={t('profitability.expenses.billed')} value={inr(v.basis.billed)} sub={t('spend.kpi.billedSub')} />
-          <KpiCard label={t('profitability.expenses.recorded')} value={inr(v.basis.recorded)} sub={t('spend.kpi.recordedSub')} />
-          <KpiCard label={t('profitability.expenses.estimated')} value={inr(v.basis.estimated)} sub={t('spend.kpi.estimatedSub')} />
-        </>
-      )}
-    </div>
+    <WidgetArea area="console.spend.store.kpis" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <KpiCard key="total" label={v.category ? categoryText(t, v.category) : t('spend.kpi.total')} value={inr(v.total.cur)} delta={v.total.delta} invert spark={spark} />
+      {v.category && <KpiCard key="share" label={t('spend.kpi.share')} value={pctOf(v.all.cur ? v.total.cur / v.all.cur : null)} sub={t('spend.kpi.ofStore', { total: inr(v.all.cur) })} />}
+      {v.category && <KpiCard key="units" label={t('spend.kpi.units')} value={numStr(v.total.units)} sub={t('spend.kpi.unitsSub')} />}
+      {v.category && <KpiCard key="top" label={t('spend.kpi.top')} value={top && top.cur > 0 ? serviceText(t, top.key, v.items) : '–'} sub={top && top.cur > 0 ? inr(top.cur) : t('spend.kpi.none')} />}
+      {!v.category && <KpiCard key="billed" label={t('profitability.expenses.billed')} value={inr(v.basis.billed)} sub={t('spend.kpi.billedSub')} />}
+      {!v.category && <KpiCard key="recorded" label={t('profitability.expenses.recorded')} value={inr(v.basis.recorded)} sub={t('spend.kpi.recordedSub')} />}
+      {!v.category && <KpiCard key="estimated" label={t('profitability.expenses.estimated')} value={inr(v.basis.estimated)} sub={t('spend.kpi.estimatedSub')} />}
+    </WidgetArea>
   )
 }
 
@@ -215,17 +209,17 @@ function ItemsTable({ items, margins, grouped = false }: { items: SpendItem[]; m
           <tr>
             <th className={th}>{t('profitability.expenses.expense')}</th>
             <th className={`${th} w-24`}>{t('profitability.expenses.basis')}</th>
-            <th className={`${th} w-20 text-right`}>{t('spend.table.units')}</th>
-            <th className={`${th} w-28 text-right`}>{t('profitability.expenses.thisPeriod')}</th>
-            <th className={`${th} w-28 text-right`}>{t('profitability.expenses.previous')}</th>
-            <th className={`${th} w-20 text-right`}>{t('profitability.expenses.change')}</th>
+            <th className={`${th} w-20 text-end`}>{t('spend.table.units')}</th>
+            <th className={`${th} w-28 text-end`}>{t('profitability.expenses.thisPeriod')}</th>
+            <th className={`${th} w-28 text-end`}>{t('profitability.expenses.previous')}</th>
+            <th className={`${th} w-20 text-end`}>{t('profitability.expenses.change')}</th>
           </tr>
         </thead>
         {groups.map(g => (
           <tbody key={g.key} className="divide-y divide-border-default">
             {g.title && (
               <tr>
-                <th colSpan={6} scope="rowgroup" className="pt-3 pb-1 text-left text-xs font-semibold text-foreground">
+                <th colSpan={6} scope="rowgroup" className="pt-3 pb-1 text-start text-xs font-semibold text-foreground">
                   {g.title}
                 </th>
               </tr>
@@ -234,17 +228,17 @@ function ItemsTable({ items, margins, grouped = false }: { items: SpendItem[]; m
               const hint = itemHint(t, i, margins)
               return (
                 <tr key={`${i.tenant_id ?? ''}|${i.key}`}>
-                  <td className={`${td} pr-2`}>
+                  <td className={`${td} pe-2`}>
                     <span className="block">{itemText(t, i)}</span>
                     {hint && <span className="block text-[11px] text-foreground-muted">{hint}</span>}
                   </td>
                   <td className={td}>
                     <BasisBadge basis={i.basis} />
                   </td>
-                  <td className={`${td} text-right text-foreground-muted`}>{i.units ? numStr(i.units) : '–'}</td>
-                  <td className={`${td} text-right font-semibold`}>{inr(i.cur)}</td>
-                  <td className={`${td} text-right text-foreground-muted`}>{inr(i.prev)}</td>
-                  <td className={`${td} text-right`}>
+                  <td className={`${td} text-end text-foreground-muted`}>{i.units ? numStr(i.units) : '–'}</td>
+                  <td className={`${td} text-end font-semibold`}>{inr(i.cur)}</td>
+                  <td className={`${td} text-end text-foreground-muted`}>{inr(i.prev)}</td>
+                  <td className={`${td} text-end`}>
                     <DeltaChip value={asPct(i.delta)} invert />
                   </td>
                 </tr>
@@ -282,19 +276,19 @@ export function AiFeaturesCard({ v, limit = 12 }: { v: TenantSpendView; limit?: 
           <thead>
             <tr>
               <th className={th}>{t('profitability.ai.feature')}</th>
-              <th className={`${th} w-16 text-right`}>{t('profitability.ai.calls')}</th>
-              <th className={`${th} w-24 text-right`}>{t('profitability.ai.cost')}</th>
+              <th className={`${th} w-16 text-end`}>{t('profitability.ai.calls')}</th>
+              <th className={`${th} w-24 text-end`}>{t('profitability.ai.cost')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border-default">
             {rows.map(f => (
               <tr key={f.feature}>
-                <td className={`${td} truncate pr-2`}>
+                <td className={`${td} truncate pe-2`}>
                   <span className="block truncate" title={codeLabel(t, 'aiFeatures', f.feature, f.label)}>{codeLabel(t, 'aiFeatures', f.feature, f.label)}</span>
                   <span className="block truncate text-[11px] text-foreground-muted" title={f.providers.join(', ')}>{f.providers.join(', ')}</span>
                 </td>
-                <td className={`${td} text-right`}>{numStr(f.calls)}</td>
-                <td className={`${td} text-right font-semibold`}>{inr(f.cost)}</td>
+                <td className={`${td} text-end`}>{numStr(f.calls)}</td>
+                <td className={`${td} text-end font-semibold`}>{inr(f.cost)}</td>
               </tr>
             ))}
           </tbody>

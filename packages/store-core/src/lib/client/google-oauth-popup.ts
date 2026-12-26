@@ -33,9 +33,9 @@ export function consumeGoogleRedirect(): GoogleOAuthResult | null {
 }
 
 /**
- * The origin Google returns to. Only jeffistores.in and localhost are registered redirect URIs, so any
- * subdomain (admin., business., ecom., {slug}., admin-{slug}.) collapses to the root; the callback page
- * then sends the tab back to the exact host it started on.
+ * The origin Google returns to. Of our own hosts only jeffistores.in and localhost are registered redirect URIs,
+ * so any subdomain (admin., business., ecom., {slug}., admin-{slug}.) collapses to the root; the callback page
+ * then sends the tab back to the exact host it started on. A store's own domain stays as it is.
  */
 export function googleRedirectOrigin(origin: string): string {
   return origin
@@ -56,16 +56,12 @@ export function openGoogleOAuthPopup({
       return
     }
 
-    // Always use the ROOT domain for the OAuth redirect. Only jeffistores.in
-    // (+ localhost) is a registered redirect URI in Google Console — app subdomains
-    // (business./ecom./admin.) AND tenant storefronts ({slug}.jeffistores.in) are not.
-    // Collapse any subdomain of jeffistores.in down to the bare root so the callback
-    // always lands on the registered URI, then postMessage's the token back up.
+    // Our own subdomains return through the root, a store's own domain to the callback page on that domain.
     const mainOrigin = googleRedirectOrigin(window.location.origin)
     const redirectUri = `${mainOrigin}/auth/google/callback`
 
-    // State carries the FULL return URL (origin included) so the callback, which always runs on the root
-    // domain, sends the tab back to the exact page it came from (admin./business./ecom./tenant hosts).
+    // State carries the FULL return URL (origin included): the callback page sends the tab back to that exact page
+    // (admin./business./ecom./tenant hosts), or posts a popup's token to that page's exact origin.
     const nonce = Math.random().toString(36).slice(2)
     // Same-tab on our own hosts; a popup elsewhere ("p." tells the callback to post back to the opener).
     const sameTab = isOwnHost(window.location.hostname)
@@ -86,7 +82,7 @@ export function openGoogleOAuthPopup({
 
     // Same-tab flow on our own hosts: popups/new tabs could get stuck and need a manual reload. The page
     // unloads, so this promise never settles; the page completes sign-in on return (consumeGoogleRedirect).
-    // Custom tenant domains keep the popup: the callback can only safely send a tab back to our hosts.
+    // Custom tenant domains keep the popup.
     if (sameTab) {
       // Back from Google restores this page from the back/forward cache with the button still loading:
       // settle as a quiet cancel so the caller resets it.

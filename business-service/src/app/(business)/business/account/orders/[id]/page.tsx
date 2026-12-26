@@ -8,7 +8,7 @@ import { use, useEffect, useState, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { useUnitWord } from '@/components/shared/UnitLabel'
-import { formatDate } from '@jeffi/i18n'
+import { TIME_ZONE, ltrText, type Formatters } from '@jeffi/i18n'
 import { useCart } from '@/contexts/CartContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
@@ -16,6 +16,7 @@ import DelhiveryTracking from '@/components/DelhiveryTracking'
 import { DeliveryPromise } from '@/components/shared/DeliverySpeed'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import OrderAddressChange, { type AddressChangeInfo } from '@/components/shared/OrderAddressChange'
+import OrderChangeCard, { type PendingOrderChange } from '@/components/shared/OrderChangeCard'
 import { bp } from '@/lib/shared/business-path'
 import { OrderDetailSkeleton } from '@/components/visitor/skeletons/account'
 import { BankTransferCard, ManualPayCard, PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
@@ -23,6 +24,13 @@ import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { useToast } from '@/contexts/ToastContext'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
 import { FileText, Vault, X } from 'lucide-react'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreCurrency } from '@/components/business/store-money'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
+import type { TaxLine } from '@jeffi/gst'
+import { TaxRows } from '@/components/shared/CheckoutTax'
+import { orderTax } from '@/lib/shared/order-tax'
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const PH = { 'X-Auth-Portal': 'business' }
@@ -83,6 +91,8 @@ interface OrderDetails {
   totalAmount: number
   subtotal: number
   taxAmount: number
+  taxLines?: TaxLine[] | null
+  pricesIncludeTax?: boolean
   discountAmount: number
   businessDiscountAmount: number
   shippingAmount: number
@@ -109,6 +119,7 @@ interface OrderDetails {
   vaultUrl?: string | null
   canChangeAddress?: boolean
   addressChange?: AddressChangeInfo | null
+  pendingAdjustment?: PendingOrderChange | null
   shippingAddress: {
     full_name: string
     address_line1: string
@@ -117,36 +128,40 @@ interface OrderDetails {
     city: string
     state: string
     postal_code: string
+    country?: string | null
+    country_code?: string | null
     phone: string
   } | null
   items: OrderItem[]
 }
 
-function resolveOrderEdd(order: OrderDetails, locale: string): string | null {
+// `date`: the store's formatter. The delivery date is a calendar day (yyyy-mm-dd), handed over as it is.
+function resolveOrderEdd(order: OrderDetails, date: Formatters['date']): string | null {
   if (!order.estimatedDeliveryDate) return null
-  return formatDate(order.estimatedDeliveryDate + 'T00:00:00Z', locale, { day: 'numeric', month: 'long', year: 'numeric' })
+  return date(order.estimatedDeliveryDate, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 function getEddDisplay(
   order: OrderDetails,
   edd: string,
-  locale: string,
+  date: Formatters['date'],
+  timeZone: string,
   t: (key: string, values?: Record<string, string>) => string
 ): { label: string; sub: string; color: string } {
   // i18n-keys: business.order.edd.*
   if (order.status === 'delivered') {
     return {
       label: t('order.edd.delivered'),
-      sub: order.deliveredAt ? formatDate(order.deliveredAt, locale, { day: 'numeric', month: 'long', year: 'numeric' }) : edd,
+      sub: order.deliveredAt ? date(order.deliveredAt, { day: 'numeric', month: 'long', year: 'numeric' }) : edd,
       color: 'text-green-600 dark:text-green-400',
     }
   }
   if (order.status === 'out_for_delivery') {
     return { label: t('order.edd.today'), sub: t('order.edd.outForDelivery'), color: 'text-accent-500' }
   }
-  const todayIST = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }))
-  todayIST.setHours(0, 0, 0, 0)
+  const today = new Date(new Date().toLocaleString('en-US', { timeZone }))
+  today.setHours(0, 0, 0, 0)
   const eddDate = new Date(String(order.estimatedDeliveryDate).slice(0, 10) + 'T00:00:00Z')
-  const diffDays = Math.round((eddDate.getTime() - todayIST.getTime()) / 86400000)
+  const diffDays = Math.round((eddDate.getTime() - today.getTime()) / 86400000)
   if (diffDays === 0) return { label: t('order.edd.today'), sub: edd, color: 'text-accent-500' }
   if (diffDays === 1) return { label: t('order.edd.tomorrow'), sub: edd, color: 'text-accent-500' }
   if (diffDays < 0)
@@ -214,9 +229,10 @@ const KNOWN_PAYMENT_STATUSES = ['paid', 'unpaid', 'pending', 'failed', 'refunded
 export default function BusinessOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const t = useTranslations('business')
+  const ta = useTranslations('account')
+  const locale = useLocale()
   const tAddons = useTranslations('checkout.addons')
   const unitWord = useUnitWord()
-  const locale = useLocale()
   // i18n-keys: business.order.status.*
   const statusLabel = (status: string) =>
     KNOWN_STATUSES.includes(status) ? t(`order.status.${status}`) : status.charAt(0).toUpperCase() + status.slice(1)
@@ -226,7 +242,12 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
     flags: storeFlags,
     orderAutoCancelMinutes,
     identity,
+    region,
   } = useStoreConfig()
+  const timeZone = region?.timeZone ?? TIME_ZONE
+  const fmt = useStoreFormatters()
+  const { loose } = useStoreCurrency()
+  const isIndia = useStoreIsIndia()
   const upiEnabled = upiFlag(storeFlags)
   const offerBank = !!storeFlags.razorpayBankTransferEnabled
   const canPayOnline = isRazorpayEnabled || upiEnabled
@@ -244,6 +265,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
   const [error, setError] = useState('')
   const { showToast } = useToast()
   const [isCancelling, setIsCancelling] = useState(false)
+  const [changeBusy, setChangeBusy] = useState(false)
   const confirm = useConfirm()
   const [isPayingNow, setIsPayingNow] = useState(false)
   const [paymentError, setPaymentError] = useState('')
@@ -461,6 +483,90 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
     }
   }
 
+  // Changed items the store asks about: confirmed (an extra paid in Checkout, as in the shop) or declined.
+  const confirmChange = async (adjId: string) => {
+    if (!order) return
+    setChangeBusy(true)
+    try {
+      const res = await fetch(`/api/orders/${order.id}/adjustments/${adjId}/confirm`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...PH },
+        body: '{}',
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || ta('orderDetail.errors.confirmChange'))
+      if (data.settlement === 'collect' && payChoice === 'upi') {
+        const started = await upi.start({ purpose: 'order_adjustment', adjustmentId: adjId })
+        if (!started || started.mode === 'manual') setChangeBusy(false)
+        return
+      }
+      if (data.settlement === 'collect' && data.razorpayOrderId) {
+        await loadRazorpayScript()
+        const rzp = new (window as any).Razorpay({
+          key: data.key_id ?? process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+          amount: data.amount,
+          currency: data.currency,
+          name: identity.name,
+          description: ta('orderDetail.razorpay.orderChanges', { number: order.orderNumber }),
+          order_id: data.razorpayOrderId,
+          handler: async (response: any) => {
+            try {
+              const vr = await fetch('/api/razorpay/verify', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json', ...PH },
+                body: JSON.stringify({
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature,
+                }),
+              })
+              const vd = await vr.json()
+              if (!vr.ok) throw new Error(vd.error || ta('orderDetail.errors.verification'))
+              await fetchOrder()
+            } catch (err: any) {
+              showToast(err?.message || ta('orderDetail.errors.confirmationFailed'), 'error')
+            }
+            setChangeBusy(false)
+          },
+          prefill: {
+            name: order.shippingAddress?.full_name || '',
+            email: user?.email || '',
+            contact: order.shippingAddress?.phone || '',
+          },
+          theme: { color: '#f97316' },
+          config: razorpayDisplayConfig({ hideUpi: upiEnabled, hideBankTransfer: true }),
+          modal: { ondismiss: () => setChangeBusy(false) },
+        })
+        rzp.on('payment.failed', (r: any) => {
+          showToast(ta('orderDetail.errors.paymentFailed', { reason: r.error?.description || '' }), 'error')
+          setChangeBusy(false)
+        })
+        rzp.open()
+        return
+      }
+      await fetchOrder()
+    } catch (err: any) {
+      showToast(err.message, 'error')
+    }
+    setChangeBusy(false)
+  }
+
+  const declineChange = async (adjId: string) => {
+    if (!order) return
+    setChangeBusy(true)
+    try {
+      const res = await fetch(`/api/orders/${order.id}/adjustments/${adjId}/reject`, { method: 'POST', credentials: 'include', headers: PH })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || ta('orderDetail.errors.declineChanges'))
+      await fetchOrder()
+    } catch (err: any) {
+      showToast(err.message, 'error')
+    }
+    setChangeBusy(false)
+  }
+
   if (authLoading || loading) return <OrderDetailSkeleton portal="business" />
 
   if (!user) return null
@@ -476,7 +582,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
               <p className="text-foreground-secondary mb-6">{error || t('order.detail.loadError')}</p>
               <Link
                 href={bp('/business/account/orders')}
-                className="ui-btn inline-block px-6 py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
+                className="ui-btn inline-block px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
               >
                 {t('order.detail.viewAll')}
               </Link>
@@ -514,8 +620,8 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                 )}
                 <p className="text-sm text-foreground-secondary mt-1">
                   {t('order.detail.placedOn', {
-                    date: formatDate(order.createdAt, locale, { day: 'numeric', month: 'long', year: 'numeric' }),
-                    time: formatDate(order.createdAt, locale, { hour: '2-digit', minute: '2-digit' }),
+                    date: fmt.date(order.createdAt, { day: 'numeric', month: 'long', year: 'numeric' }),
+                    time: fmt.date(order.createdAt, { hour: '2-digit', minute: '2-digit' }),
                   })}
                 </p>
               </div>
@@ -528,7 +634,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                     rel="noopener noreferrer"
                     aria-label={t('order.detail.openMyVault')}
                     title={t('order.detail.openMyVault')}
-                    className="ui-btn inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 sm:px-3 rounded-lg text-xs font-semibold bg-green-600 hover:bg-green-700 text-white shadow-sm transition-colors"
+                    className="ui-btn inline-flex items-center justify-center gap-1.5 min-h-11 max-md:min-h-control min-w-11 max-md:min-w-control sm:px-3 rounded-lg text-xs font-semibold bg-green-600 hover:bg-green-700 text-white shadow-sm transition-colors"
                   >
                     <Vault className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden />
                     <span className="hidden sm:inline">{t('order.detail.openMyVault')}</span>
@@ -541,7 +647,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                     rel="noopener noreferrer"
                     aria-label={t('order.detail.viewInvoice')}
                     title={t('order.detail.viewInvoice')}
-                    className="ui-btn inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 sm:px-3 rounded-lg text-xs font-semibold bg-accent-500 hover:bg-accent-600 text-white shadow-sm transition-colors"
+                    className="ui-btn inline-flex items-center justify-center gap-1.5 min-h-11 max-md:min-h-control min-w-11 max-md:min-w-control sm:px-3 rounded-lg text-xs font-semibold bg-accent-500 hover:bg-accent-600 text-white shadow-sm transition-colors"
                   >
                     <FileText className="w-5 h-5 sm:w-4 sm:h-4" aria-hidden />
                     <span className="hidden sm:inline">{t('order.detail.viewInvoice')}</span>
@@ -571,7 +677,7 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                 type="button"
                 onClick={handleCancelOrder}
                 disabled={isCancelling}
-                className="mt-4 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-11 sm:min-h-0 px-4 sm:px-3 sm:py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors disabled:opacity-50"
+                className="mt-4 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-control md:min-h-0 px-4 sm:px-3 sm:py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors disabled:opacity-50"
               >
                 <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden />
                 {order.status === 'pending' && order.paymentStatus === 'unpaid'
@@ -605,12 +711,22 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
             </div>
           )}
 
-          {/* Payment banners */}
-          {(order.paymentMode === 'bank_transfer' || (offerBank && order.paymentStatus === 'pending')) && order.paymentStatus !== 'paid' && (
-            <BankTransferCard orderId={order.id} headers={PH} href={bp(`/business/pay/bank/${order.id}`)} />
+          {order.pendingAdjustment && (
+            <OrderChangeCard
+              change={order.pendingAdjustment}
+              busy={changeBusy}
+              onConfirm={confirmChange}
+              onDecline={declineChange}
+              payment={upiEnabled ? <PaymentSections compact upi razorpay={isRazorpayEnabled} value={payChoice} onChange={setPayPick} /> : undefined}
+            />
           )}
-          {order.paymentMode === 'manual_method' && order.paymentStatus !== 'paid' && (
-            <ManualPayCard orderId={order.id} headers={PH} href={bp(`/business/pay/manual/${order.id}`)} />
+
+          {/* Payment banners: the pay cards load the amount themselves, once more when a change moved the total. */}
+          {(order.paymentMode === 'bank_transfer' || (offerBank && order.paymentStatus === 'pending')) && order.paymentStatus !== 'paid' && (
+            <BankTransferCard key={`bank-${order.totalAmount}`} orderId={order.id} headers={PH} href={bp(`/business/pay/bank/${order.id}`)} />
+          )}
+          {order.paymentMode === 'manual_method' && order.paymentStatus !== 'paid' && order.status !== 'cancel_requested' && (
+            <ManualPayCard key={`manual-${order.totalAmount}`} orderId={order.id} headers={PH} href={bp(`/business/pay/manual/${order.id}`)} />
           )}
           {order.paymentStatus === 'paid' && (
             <div className="bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 rounded-lg p-4">
@@ -683,15 +799,15 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                       type="button"
                       onClick={handlePayNow}
                       disabled={isPayingNow}
-                      className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 justify-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
+                      className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 max-md:min-h-control justify-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
                     >
                       {isPayingNow ? (
                         <>
-                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
+                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2" />
                           {t('order.pay.processing')}
                         </>
                       ) : (
-                        t('order.pay.payAmount', { amount: order.totalAmount.toLocaleString('en-IN') })
+                        t('order.pay.payAmount', { amount: loose(order.totalAmount) })
                       )}
                     </button>
                   )}
@@ -771,11 +887,11 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                       type="button"
                       onClick={handlePayNow}
                       disabled={isPayingNow}
-                      className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 justify-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-red-300 disabled:cursor-not-allowed flex items-center"
+                      className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 max-md:min-h-control justify-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-red-300 disabled:cursor-not-allowed flex items-center"
                     >
                       {isPayingNow ? (
                         <>
-                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
+                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2" />
                           {t('order.pay.processing')}
                         </>
                       ) : (
@@ -807,9 +923,9 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
           {!['cancelled', 'returned'].includes(order.status) &&
             !order.isAllDigital &&
             (() => {
-              const edd = resolveOrderEdd(order, locale)
+              const edd = resolveOrderEdd(order, fmt.date)
               if (!edd) return null
-              const { label, sub, color } = getEddDisplay(order, edd, locale, t)
+              const { label, sub, color } = getEddDisplay(order, edd, fmt.date, timeZone, t)
               return (
                 <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default px-4 sm:px-6 py-4 flex items-center gap-3">
                   <svg
@@ -908,12 +1024,12 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                       )}
                       {item.variantName && (
                         <span className="ui-badge inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
-                          {item.variantName}
+                          <bdi>{item.variantName}</bdi>
                         </span>
                       )}
                       {item.subVariantName && (
-                        <span className="ui-badge inline-flex items-center mt-1 ml-1 px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
-                          {item.subVariantName}
+                        <span className="ui-badge inline-flex items-center mt-1 ms-1 px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
+                          <bdi>{item.subVariantName}</bdi>
                         </span>
                       )}
                       <AddonLineList
@@ -958,9 +1074,9 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
                           <>
                             <p className="text-sm text-foreground-secondary mt-1">{t('order.quantity', { value: qtyDisplay })}</p>
                             <p className="text-sm font-semibold text-foreground mt-1">
-                              {item.unitPrice.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
+                              {fmt.money(item.unitPrice)}
                               {priceUnitSuffix} × {qtyDisplay} ={' '}
-                              {item.totalPrice.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
+                              {fmt.money(item.totalPrice)}
                             </p>
                           </>
                         )
@@ -975,47 +1091,51 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
             <div className="mt-6 pt-4 border-t-2 border-border-default space-y-2">
               <div className="flex justify-between gap-3 text-sm text-foreground-secondary">
                 <span>{t('order.totals.subtotal')}</span>
-                <span>{order.subtotal.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
+                <span>{fmt.money(order.subtotal)}</span>
               </div>
-              {order.taxAmount > 0 && (
+              {order.taxAmount > 0 && !order.taxLines && (
                 <div className="flex justify-between gap-3 text-sm text-foreground-muted">
                   <span>{t('order.totals.inclGst')}</span>
-                  <span>{order.taxAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
+                  <span>{fmt.money(order.taxAmount)}</span>
                 </div>
               )}
               {order.discountAmount > 0 && (
                 <div className="flex justify-between gap-3 text-sm text-green-600 dark:text-green-400 font-medium">
                   <span>{t('order.totals.discount')}</span>
-                  <span>−{order.discountAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
+                  <span>−{fmt.money(order.discountAmount)}</span>
                 </div>
               )}
               {order.businessDiscountAmount > 0 && (
                 <div className="flex justify-between gap-3 text-sm text-green-600 dark:text-green-400 font-medium">
                   <span>{t('order.totals.businessDiscount')}</span>
                   <span>
-                    −{order.businessDiscountAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
+                    −{fmt.money(order.businessDiscountAmount)}
                   </span>
                 </div>
               )}
               {(order.addonsAmount ?? 0) > 0 && (
                 <div className="flex justify-between gap-3 text-sm text-foreground-secondary">
                   <span>{tAddons('summary')}</span>
-                  <span>{(order.addonsAmount ?? 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
+                  <span>{fmt.money(order.addonsAmount ?? 0)}</span>
                 </div>
               )}
               {order.shippingAmount > 0 && (
                 <div className="flex justify-between gap-3 text-sm text-foreground-secondary">
                   <span>{t('order.totals.delivery')}</span>
-                  <span>{order.shippingAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}</span>
+                  <span>{fmt.money(order.shippingAmount)}</span>
                 </div>
               )}
+              <div className="space-y-2 text-sm empty:hidden">
+                <TaxRows tax={orderTax(order.taxLines, order.pricesIncludeTax)} place="above" />
+              </div>
               <div className="flex justify-between items-center gap-3 pt-2">
                 <span className="text-lg font-bold text-foreground">{t('order.total')}</span>
                 <span className="text-xl sm:text-2xl font-bold text-primary-600 dark:text-primary-400 whitespace-nowrap">
-                  {order.totalAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
+                  {fmt.money(order.totalAmount)}
                 </span>
               </div>
-              {order.taxAmount > 0 && <p className="text-xs text-foreground-muted">{t('order.totals.inclusive')}</p>}
+              <TaxRows tax={orderTax(order.taxLines, order.pricesIncludeTax)} place="below" />
+              {isIndia && order.taxAmount > 0 && <p className="text-xs text-foreground-muted">{t('order.totals.inclusive')}</p>}
             </div>
           </div>
 
@@ -1027,16 +1147,25 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
               </h3>
               <div className="text-foreground-secondary [overflow-wrap:anywhere]">
                 <p className="font-semibold">{order.shippingAddress.full_name}</p>
-                <p className="mt-2">{order.shippingAddress.address_line1}</p>
-                {order.shippingAddress.address_line2 && <p>{order.shippingAddress.address_line2}</p>}
+                <p className="mt-2"><bdi>{order.shippingAddress.address_line1}</bdi></p>
+                {order.shippingAddress.address_line2 && <p><bdi>{order.shippingAddress.address_line2}</bdi></p>}
                 {order.shippingAddress.landmark && (
                   <p className="text-sm">{t('order.detail.landmark', { landmark: order.shippingAddress.landmark })}</p>
                 )}
                 <p>
-                  {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
+                  <bdi>
+                    {addressCountry(order.shippingAddress) === 'IN' ? (
+                      <>
+                        {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
+                      </>
+                    ) : (
+                      localityLine(order.shippingAddress)
+                    )}
+                  </bdi>
                 </p>
+                {addressCountry(order.shippingAddress) !== 'IN' && <p>{countryLine(order.shippingAddress, locale)}</p>}
                 {order.shippingAddress.phone && (
-                  <p className="mt-2">{t('order.detail.phone', { phone: order.shippingAddress.phone })}</p>
+                  <p className="mt-2">{t('order.detail.phone', { phone: ltrText(order.shippingAddress.phone, locale) })}</p>
                 )}
               </div>
               <OrderAddressChange
@@ -1064,13 +1193,13 @@ export default function BusinessOrderDetailPage({ params }: { params: Promise<{ 
           <div className="flex flex-col sm:flex-row gap-4">
             <Link
               href={bp('/business/account/orders')}
-              className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors text-center"
+              className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors text-center"
             >
               {t('order.detail.viewAll')}
             </Link>
             <Link
               href={bp('/business/products')}
-              className="ui-btn flex-1 bg-surface-elevated text-foreground-secondary px-6 py-3 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
+              className="ui-btn flex-1 bg-surface-elevated text-foreground-secondary px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
             >
               {t('order.detail.continueShopping')}
             </Link>

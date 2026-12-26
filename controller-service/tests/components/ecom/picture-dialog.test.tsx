@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 // Choosing a picture for a Showcase: a free photo found and copied, one made by AI at the price shown, or the owner's
 // own file; a place for their work takes only the last.
@@ -9,7 +9,7 @@ import ImageField from '@controller/app/(ecom)/ecom/onboard/showcase/_builder/Im
 
 const photo = { id: 'pexels:1', thumb: 'https://images.pexels.com/1.jpeg?w=480', width: 1920, height: 1280, alt: 'Brownies', by: 'S. Iyer', source: 'pexels', pageUrl: 'https://www.pexels.com/photo/1/' }
 const credit = { name: 'S. Iyer', url: null, source: 'pexels', pageUrl: photo.pageUrl }
-const answers: Record<string, { status?: number; body: unknown }> = {}
+const answers: Record<string, { status?: number; body: unknown; after?: Promise<void> }> = {}
 const calls: { url: string; method: string; body: any }[] = []
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
@@ -25,6 +25,7 @@ beforeEach(() => {
     const method = init?.method ?? 'GET'
     calls.push({ url, method, body: typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body })
     const a = answers[`${method} ${url.split('?')[0].split('/').pop()}`]
+    await a?.after
     return json(a?.status ?? 200, a?.body ?? {})
   }))
 })
@@ -36,6 +37,13 @@ const open = (over: Partial<Parameters<typeof PictureDialog>[0]> = {}) => {
   render(<PictureDialog subject="Brownies" uploadKind="service" siteId="s-1" onPick={onPick} onClose={onClose} {...over} />)
   return { onPick, onClose }
 }
+const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement
+const openAi = (over: Partial<Parameters<typeof PictureDialog>[0]> = {}) => {
+  const r = open(over)
+  fireEvent.click(screen.getByRole('tab', { name: 'Make with AI' }))
+  return r
+}
+const paid = () => calls.filter(c => c.method === 'POST' && c.url.endsWith('/generate')).length
 
 describe('PictureDialog', () => {
   it('searches for the place’s subject at once, and puts the chosen photo in with its credit', async () => {
@@ -81,13 +89,77 @@ describe('PictureDialog', () => {
     expect(screen.getAllByRole('button', { name: 'Use this picture' })).toHaveLength(2)
   })
 
-  it('asks for money before making one the wallet can’t pay for', async () => {
+  it('then uses it with the big button; another one is made only from the quiet button, and both stay', async () => {
+    const { onPick } = openAi({ siteId: 's-two' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Make it for ₹20' }))
+    await screen.findByRole('button', { name: 'Use this picture' })
+    expect(screen.queryByRole('button', { name: 'Make it for ₹20' })).toBeNull()
+    let finish = () => {}
+    answers['POST generate'] = { body: { url: 'https://cdn.test/second.webp', alt: 'a second try' }, after: new Promise(r => (finish = r)) }
+    fireEvent.click(button('Make another for ₹20'))
+    await waitFor(() => expect(button('Making your picture…').disabled).toBe(true))
+    expect(button('Use this picture').disabled).toBe(true)
+    finish()
+    await waitFor(() => expect(button('Use this picture').disabled).toBe(false))
+    expect(paid()).toBe(2)
+    expect(screen.getByRole('radio', { name: 'Picture 1 of 2' }).getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(screen.getByRole('radio', { name: 'Picture 2 of 2' }))
+    fireEvent.click(button('Use this picture'))
+    await waitFor(() => expect(onPick.mock.calls).toEqual([[{ image: 'https://cdn.test/made.webp', alt: 'brownies on a board' }]]))
+    expect(paid()).toBe(2)
+  })
+
+  it('offers what was made for another place, but chooses none of it', async () => {
+    openAi({ siteId: 's-places' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Make it for ₹20' }))
+    await screen.findByRole('button', { name: 'Use this picture' })
+    cleanup()
+    const { onPick } = openAi({ siteId: 's-places', subject: 'Bread' })
+    expect(await screen.findByRole('button', { name: 'Make it for ₹20' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Use this picture' })).toBeNull()
+    fireEvent.click(within(screen.getByRole('group', { name: 'Earlier' })).getByRole('radio', { name: 'Picture 1 of 1', checked: false }))
+    fireEvent.click(button('Use this picture'))
+    await waitFor(() => expect(onPick).toHaveBeenCalledWith({ image: 'https://cdn.test/made.webp', alt: 'brownies on a board' }))
+  })
+
+  it('shows one still being made when it opens again, and doesn’t pay for a second', async () => {
+    let finish = () => {}
+    answers['POST generate'].after = new Promise(r => (finish = r))
+    openAi({ siteId: 's-slow' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Make it for ₹20' }))
+    await waitFor(() => expect(paid()).toBe(1))
+    cleanup()
+    openAi({ siteId: 's-slow' })
+    expect(button('Making your picture…').disabled).toBe(true)
+    finish()
+    expect((await screen.findByRole('button', { name: 'Use this picture' }) as HTMLButtonElement).disabled).toBe(false)
+    expect(paid()).toBe(1)
+  })
+
+  it('asks for money instead of making one the wallet can’t pay for, and goes on once there is some', async () => {
     answers['GET generate'] = { body: { priceInr: 20, topUpUrl: '/dashboard/wallet', canPay: false, balanceInr: 4 } }
-    open()
-    fireEvent.click(screen.getByRole('tab', { name: 'Make with AI' }))
+    openAi()
     expect(await screen.findByText('Your wallet does not have ₹20 for a picture yet.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Add money to your wallet' }).getAttribute('href')).toBe('/dashboard/wallet')
-    expect((screen.getByRole('button', { name: 'Make it for ₹20' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Make it for ₹20' })).toBeNull()
+    answers['GET generate'] = { body: { priceInr: 20, topUpUrl: '/dashboard/wallet', canPay: true, balanceInr: 104 } }
+    fireEvent.focus(window)
+    expect((await screen.findByRole('button', { name: 'Make it for ₹20' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('makes nothing without words or a price, and the button still leads on', async () => {
+    answers['GET generate'] = { status: 503, body: {} }
+    openAi({ siteId: 's-none' })
+    fireEvent.click(button('Make with AI'))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/could not be checked, so nothing was charged/)
+    answers['GET generate'] = { body: { priceInr: 20, topUpUrl: '/dashboard/wallet', canPay: true } }
+    fireEvent.click(button('Make with AI'))
+    const make = await screen.findByRole('button', { name: 'Make it for ₹20' })
+    const words = screen.getByRole('textbox', { name: 'What should the picture show?' })
+    fireEvent.change(words, { target: { value: ' ' } })
+    fireEvent.click(make)
+    expect(document.activeElement).toBe(words)
+    expect(paid()).toBe(0)
   })
 
   it('shows a changed price and waits for another press', async () => {

@@ -49,6 +49,8 @@ vi.mock('@/lib/catalog/shelf', () => ({
 // directly. Mirror that env-driven state so per-test ENABLE_GST still applies.
 vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: vi.fn(async () => ({ gstEnabled: process.env.ENABLE_GST === 'true' })),
+  // Reset to undefined: the region read falls back to India.
+  getSiteControls: vi.fn(),
 }))
 
 vi.mock('@/lib/shared/validate', () => {
@@ -71,11 +73,13 @@ vi.mock('@/lib/shared/validate', () => {
 import { POST } from '@/app/api/(admin)/admin/invoices/cash-sale/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { withTransaction } from '@/lib/shared/db'
+import { queryMany, withTransaction } from '@/lib/shared/db'
 import { calculateGST, getFinancialYear, generateInvoiceNumber, getNextInvoiceSequence } from '@/lib/catalog/gst'
 import { lineItemFromMrpIncl, lineItemExGst } from '@/lib/catalog/pricing'
 import { logStockMovement } from '@/lib/orders/inventory'
-import { getFeatureFlags } from '@/lib/catalog/site-controls'
+import { getFeatureFlags, getSiteControls } from '@/lib/catalog/site-controls'
+import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@jeffi/i18n'
+import { TAXED_US, taxReads, taxedTotal } from './_taxed'
 import { parseBody } from '@/lib/shared/validate'
 import { findDigitalProductIds } from '@/lib/catalog/digital-guard'
 
@@ -263,6 +267,60 @@ describe('POST /api/admin/invoices/cash-sale', () => {
 
     expect(res.status).toBe(200)
     expect(json.invoiceNumber).not.toBeNull()
+  })
+
+  // --- Store abroad ---
+
+  it("a German store's sale carries no tax and keeps the typed price; India with GST off still takes GST out", async () => {
+    const { maskIndiaOnlyFlags } = await vi.importActual<typeof import('@/lib/catalog/site-controls')>('@/lib/catalog/site-controls')
+    const DE: StoreRegion = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    vi.mocked(lineItemExGst).mockImplementation((qty: number, unit: number) => qty * unit)
+    const sell = async (region: StoreRegion, gstSwitch: boolean) => {
+      // The India-only mask is what turns GST off abroad, whatever the switch says.
+      vi.mocked(getFeatureFlags).mockResolvedValue(maskIndiaOnlyFlags({ gstEnabled: gstSwitch } as any, region))
+      vi.mocked(getSiteControls).mockResolvedValue({ region } as any)
+      const client = makeDefaultClient()
+      vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+      const res = await POST(
+        postReq({ ...VALID_BODY, items: [{ product_id: null, product_name: 'Installation', unit: 'JOB', unit_price: 118, quantity: 1, gst_rate: 18 }] })
+      )
+      expect(res.status).toBe(200)
+      const sale = client.query.mock.calls.find((c: any[]) => String(c[0]).includes('INSERT INTO cash_sales'))!
+      expect(sale[0]).toContain('public.store_currency()')
+      // subtotal, tax, total, taxable, CGST, SGST, IGST
+      return sale[1].slice(5, 12)
+    }
+
+    expect(await sell(DE, true)).toEqual([118, 0, 118, 0, 0, 0, 0])
+    expect(calculateGST).not.toHaveBeenCalled()
+    expect(await sell(INDIA_REGION, false)).toEqual([100, 0, 100, 0, 0, 0, 0])
+  })
+
+  it('adds the sales tax of an American store to the sale and the answer', async () => {
+    vi.mocked(lineItemExGst).mockImplementation((qty: number, unit: number) => qty * unit)
+    vi.mocked(getFeatureFlags).mockResolvedValue({ gstEnabled: false } as any)
+    vi.mocked(getSiteControls).mockResolvedValue({ region: TAXED_US } as any)
+    const query = taxReads(makeDefaultClient().query as any)
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn({ query }))
+    const res = await POST(postReq({ ...VALID_BODY, items: [{ product_id: null, product_name: 'Bench', unit: 'PCS', unit_price: 100, quantity: 1 }] }))
+    expect((await res.json()).totalAmount).toBe(107.25)
+    expect(taxedTotal(query, 'cash_sales')).toEqual({ id: 'sale-uuid-1', total: 107.25 })
+  })
+
+  it('answers each line after its discount and the tax it saved, for the receipt screen', async () => {
+    vi.mocked(lineItemFromMrpIncl).mockImplementation((qty: number, unit: number, disc: number) => qty * unit * (1 - disc / 100))
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(makeDefaultClient()))
+    const india = await (await POST(postReq({ ...VALID_BODY, items: [{ ...VALID_BODY.items[0], discount_pct: 10 }] }))).json()
+    expect(india).toMatchObject({ totalAmount: 180, lineTotals: [180], taxAmount: 15.26, taxLines: null, pricesIncludeTax: null })
+
+    vi.mocked(lineItemExGst).mockImplementation((qty: number, unit: number) => qty * unit)
+    vi.mocked(getFeatureFlags).mockResolvedValue({ gstEnabled: false } as any)
+    vi.mocked(getSiteControls).mockResolvedValue({ region: TAXED_US } as any)
+    const query = taxReads(makeDefaultClient().query as any)
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn({ query }))
+    const us = await (await POST(postReq({ ...VALID_BODY, items: [{ product_id: null, product_name: 'Bench', unit: 'PCS', unit_price: 100, quantity: 1 }] }))).json()
+    expect(us).toMatchObject({ totalAmount: 107.25, lineTotals: [100], taxAmount: 7.25, pricesIncludeTax: false })
+    expect(us.taxLines).toEqual([expect.objectContaining({ name: 'Sales tax', rate: 7.25, amount: 7.25 })])
   })
 
   // --- Stock deduction paths ---
@@ -455,6 +513,54 @@ describe('POST /api/admin/invoices/cash-sale', () => {
     expect(logStockMovement).not.toHaveBeenCalled()
   })
 
+  it('keeps with each line what its goods cost: their pieces at the cost price of the day', async () => {
+    // The first line's unit is a box of 12.
+    vi.mocked(queryMany).mockResolvedValue([{ idx: 0, factor: '12', dimension: 'count' }] as any)
+    const client = makeDefaultClient()
+    client.query.mockResolvedValue({ rows: [] })
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+    const product = '111e4567-e89b-12d3-a456-426614174001'
+    const items = [
+      { ...VALID_BODY.items[0], product_id: product, buy_unit: 'box', quantity: 2 },
+      { ...VALID_BODY.items[0], product_id: product, quantity: 3 },
+    ]
+    for (const gst of ['true', 'false']) {
+      process.env.ENABLE_GST = gst
+      client.query.mockClear()
+      client.query.mockResolvedValueOnce({ rows: [{ value: 'JS' }] }).mockResolvedValueOnce({ rows: [{ id: 'sale-1', sale_number: 'CS-1' }] })
+      expect((await POST(postReq({ ...VALID_BODY, items }))).status).toBe(200)
+      const inserts = client.query.mock.calls.filter((c: any[]) => String(c[0]).includes('INSERT INTO cash_sale_items'))
+      expect(inserts.map((c: any[]) => c[1][21])).toEqual([24, 3])
+      expect(inserts[0][0]).toMatch(/igst_amount, cost_amount, id\s+\) VALUES .*NULLIF\(COALESCE\(pv\.cost_price, p\.cost_price, 0\), 0\) \* \$22::numeric/s)
+    }
+  })
+
+  it('sells the serial number picked for a line, and ties it to the saved row instead of the screen’s line id', async () => {
+    vi.mocked(getFeatureFlags).mockResolvedValue({ gstEnabled: true, inventoryValidationEnabled: true } as any)
+    const product = '111e4567-e89b-12d3-a456-426614174001'
+    const query = vi.fn(async (sql: string, _params?: any[]) => {
+      if (/invoice_prefix/.test(sql)) return { rows: [{ value: 'JS' }] }
+      if (/INSERT INTO cash_sales/.test(sql)) return { rows: [{ id: 'sale-1', sale_number: 'CS-1' }] }
+      if (/serialized/.test(sql)) return { rows: [{ perishable: false, serialized: true }] }
+      if (/FROM product_serials/.test(sql)) return { rows: [{ id: 'serial-1', batch_id: null }] }
+      return { rows: [] }
+    })
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn({ query, release: vi.fn() }))
+    const res = await POST(
+      postReq({
+        ...VALID_BODY,
+        items: [{ ...VALID_BODY.items[0], quantity: 1, product_id: product, temp_id: 'k3x9q1abc' }],
+        serial_assignments: [{ order_item_id: 'k3x9q1abc', serial_number: 'SN-7' }],
+      })
+    )
+    expect(res.status).toBe(200)
+    const params = (sql: RegExp) => query.mock.calls.find(c => sql.test(c[0]))?.[1]
+    expect(params(/FROM product_serials/)).toEqual([product, 'SN-7'])
+    const row = params(/INSERT INTO cash_sale_items/)?.at(-1)
+    expect(row).toMatch(/^[0-9a-f-]{36}$/)
+    expect(params(/UPDATE product_serials/)).toEqual(['sale-1', row, 'serial-1'])
+  })
+
   // --- UPI payment mode ---
 
   it('accepts upi payment mode', async () => {
@@ -462,6 +568,23 @@ describe('POST /api/admin/invoices/cash-sale', () => {
 
     const res = await POST(postReq({ ...VALID_BODY, paymentMode: 'upi' }))
     expect(res.status).toBe(200)
+  })
+
+  it('a German store takes cash or card at the counter but not UPI; India refuses card', async () => {
+    const DE: StoreRegion = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(makeDefaultClient()))
+    vi.mocked(getFeatureFlags).mockResolvedValue({ gstEnabled: false } as any)
+    vi.mocked(getSiteControls).mockResolvedValue({ region: DE } as any)
+    expect((await POST(postReq({ ...VALID_BODY, paymentMode: 'card' }))).status).toBe(200)
+    for (const paymentMode of ['upi', 'upi_qr']) {
+      const res = await POST(postReq({ ...VALID_BODY, paymentMode }))
+      expect(res.status).toBe(400)
+      expect((await res.json()).error).toMatch(/payment mode/i)
+    }
+    vi.mocked(getSiteControls).mockResolvedValue({ region: INDIA_REGION } as any)
+    const res = await POST(postReq({ ...VALID_BODY, paymentMode: 'card' }))
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/payment mode/i)
   })
 
   it('refuses a direct upi_qr sale: the QR comes first', async () => {

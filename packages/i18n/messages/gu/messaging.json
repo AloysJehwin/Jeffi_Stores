@@ -14,7 +14,8 @@
     "points": "વાપરવા માટે તમારી પાસે {points} પોઇન્ટ છે",
     "tier": "તમે {tier} સ્તરે પહોંચી ગયા છો!",
     "referral": "મિત્રને રેફર કરો અને {points} પોઇન્ટ મેળવો: {url}",
-    "priceDrop": "{product} હવે {price}માં"
+    "priceDrop": "{product} હવે {price}માં",
+    "priceDropFrom": "{product} હવે {price} થી શરૂ"
   },
   "campaignSms": {
     "cartLeft": "તમારા કાર્ટમાં {items} બાકી છે. ખતમ થાય તે પહેલાં ઓર્ડર પૂરો કરો.",

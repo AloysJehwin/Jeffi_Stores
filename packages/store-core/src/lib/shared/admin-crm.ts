@@ -1,4 +1,5 @@
 import { queryOne, queryMany } from '@/lib/shared/db'
+import { customerTotals, realized } from '@/lib/crm/customer-orders'
 
 const fmtName = (fn: string | null, ln: string | null, email: string) => [fn, ln].filter(Boolean).join(' ') || email
 
@@ -41,14 +42,7 @@ export async function getCrmDashboardData(adminId: string) {
           (cp.gst_number IS NOT NULL OR cp.company_name IS NOT NULL) AS is_b2b
         FROM users u
         LEFT JOIN customer_profiles cp ON cp.user_id = u.id
-        LEFT JOIN (
-          SELECT user_id,
-                 COUNT(*) AS order_count,
-                 COUNT(*) FILTER (WHERE payment_status = 'paid') AS paid_orders,
-                 SUM(total_amount) AS lifetime_value,
-                 MAX(created_at) AS last_order_at
-          FROM orders GROUP BY user_id
-        ) o ON o.user_id = u.id
+        LEFT JOIN (SELECT o.user_id, ${customerTotals('o')} FROM orders o GROUP BY o.user_id) o ON o.user_id = u.id
         WHERE u.is_guest = false
       )
       SELECT
@@ -79,10 +73,7 @@ export async function getCrmDashboardData(adminId: string) {
       SELECT u.id, u.first_name, u.last_name, u.email,
              o.last_order_at, COALESCE(o.lifetime_value, 0) AS ltv
       FROM users u
-      JOIN (
-        SELECT user_id, MAX(created_at) AS last_order_at, SUM(total_amount) AS lifetime_value
-        FROM orders GROUP BY user_id
-      ) o ON o.user_id = u.id
+      JOIN (SELECT o.user_id, ${customerTotals('o')} FROM orders o GROUP BY o.user_id) o ON o.user_id = u.id
       WHERE u.is_guest = false
         AND o.last_order_at < NOW() - INTERVAL '90 days'
         AND o.last_order_at >= NOW() - INTERVAL '97 days'
@@ -104,10 +95,7 @@ export async function getCrmDashboardData(adminId: string) {
       SELECT u.id, u.first_name, u.last_name, u.email,
              o.last_order_at, COALESCE(o.lifetime_value, 0) AS ltv
       FROM users u
-      JOIN (
-        SELECT user_id, MAX(created_at) AS last_order_at, SUM(total_amount) AS lifetime_value
-        FROM orders GROUP BY user_id
-      ) o ON o.user_id = u.id
+      JOIN (SELECT o.user_id, ${customerTotals('o')} FROM orders o GROUP BY o.user_id) o ON o.user_id = u.id
       WHERE u.is_guest = false
         AND o.last_order_at < NOW() - INTERVAL '180 days'
       ORDER BY o.lifetime_value DESC
@@ -232,13 +220,13 @@ export async function getCrmDashboardData(adminId: string) {
     }>(
       `
       SELECT u.id, u.first_name, u.last_name, u.email, ch.score,
-             COALESCE((SELECT SUM(o.total_amount) FROM orders o WHERE o.user_id = u.id AND o.payment_status = 'paid'), 0)::text AS ltv,
-             EXTRACT(DAY FROM NOW() - (SELECT MAX(o.created_at) FROM orders o WHERE o.user_id = u.id AND o.payment_status = 'paid'))::int::text AS days_since_last_order
+             COALESCE((SELECT SUM(o.total_amount) FROM orders o WHERE o.user_id = u.id AND ${realized('o')}), 0)::text AS ltv,
+             EXTRACT(DAY FROM NOW() - (SELECT MAX(o.created_at) FROM orders o WHERE o.user_id = u.id AND ${realized('o')}))::int::text AS days_since_last_order
       FROM users u
       JOIN customer_health ch ON ch.user_id = u.id
       WHERE u.is_active = true AND u.is_guest = false
         AND ch.score < 40
-      ORDER BY (SELECT COALESCE(SUM(o.total_amount), 0) FROM orders o WHERE o.user_id = u.id AND o.payment_status = 'paid') DESC
+      ORDER BY (SELECT COALESCE(SUM(o.total_amount), 0) FROM orders o WHERE o.user_id = u.id AND ${realized('o')}) DESC
       LIMIT 10
     `,
       []

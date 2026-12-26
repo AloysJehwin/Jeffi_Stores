@@ -17,11 +17,13 @@
     "code": "কোড",
     "stateName": "রাজ্য",
     "phone": "ফোন",
+    "taxId": "ট্যাক্স আইডি",
     "placeOfSupply": "সরবরাহের স্থান",
     "contact": "যোগাযোগ",
     "email": "ই-মেল",
     "whatsapp": "WhatsApp-এ চ্যাট করুন",
     "invoiceNo": "চালান নং",
+    "quoteNo": "কোটেশন নং",
     "dated": "তারিখ",
     "deliveryNote": "ডেলিভারি নোট",
     "paymentTerms": "পেমেন্টের ধরন/শর্ত",
@@ -36,6 +38,12 @@
     "termsOfDelivery": "ডেলিভারির শর্ত",
     "expectedDelivery": "প্রত্যাশিত ডেলিভারি: {date}",
     "ewayBillNo": "ই-ওয়ে বিল নং",
+    "export": {
+      "country": "গন্তব্য দেশ",
+      "lutNo": "LUT নম্বর",
+      "shippingBill": "শিপিং বিল",
+      "foreignValue": "ক্রেতার মুদ্রায় মূল্য"
+    },
     "ewayBill": "ই-ওয়ে বিল নং",
     "consignee": "পণ্য প্রাপক (শিপিং ঠিকানা)",
     "buyer": "ক্রেতা (যার নামে বিল)",
@@ -64,18 +72,28 @@
     "taxInWords": "করের পরিমাণ (কথায়) :",
     "declaration": "ঘোষণা",
     "declarationText": "আমরা ঘোষণা করছি যে এই চালানে বর্ণিত পণ্যের প্রকৃত মূল্য দেখানো হয়েছে এবং সমস্ত বিবরণ সত্য ও সঠিক।",
+    "quoteDeclarationText": "আমরা ঘোষণা করছি যে এই কোটেশনে বর্ণিত পণ্যের প্রকৃত মূল্য দেখানো হয়েছে এবং সমস্ত বিবরণ সত্য ও সঠিক।",
     "bankDetails": "কোম্পানির ব্যাঙ্কের বিবরণ",
     "accountHolder": "অ্যাকাউন্টধারীর নাম",
     "bankName": "ব্যাঙ্কের নাম",
     "accountNo": "অ্যাকাউন্ট নং",
     "branchIfsc": "শাখা ও IFS কোড",
+    "branchBic": "শাখা ও BIC",
     "customerSeal": "গ্রাহকের সিল ও স্বাক্ষর",
     "forName": "{name}-এর পক্ষে",
     "signatory": "অনুমোদিত স্বাক্ষরকারী",
     "jurisdiction": "{place} এখতিয়ারাধীন",
     "computerInvoice": "এটি কম্পিউটারে তৈরি চালান",
+    "computerQuote": "এটি কম্পিউটারে তৈরি কোটেশন",
     "scanVerify": "স্ক্যান করে যাচাই (NIC)",
-    "payNow": "এখনই পেমেন্ট করুন"
+    "payNow": "এখনই পেমেন্ট করুন",
+    "paymentMode": {
+      "cod": "ক্যাশ অন ডেলিভারি",
+      "bankTransfer": "ব্যাংক ট্রান্সফার",
+      "cheque": "চেক",
+      "credit": "বাকি"
+    },
+    "codFee": "COD হ্যান্ডলিং ফি"
   },
   "receipt": {
     "phone": "ফোন",
@@ -90,12 +108,20 @@
     "rate": "দর",
     "amount": "টাকা",
     "mrpDiscount": "MRP {mrp}  ছাড় {discount}",
+    "priceDiscount": "দাম {price}  ছাড় {discount}",
     "taxableAmount": "করযোগ্য পরিমাণ",
     "total": "মোট",
     "amountInWords": "কথায় পরিমাণ: {words}",
     "notes": "নোট: {notes}",
     "thanks": "কেনাকাটার জন্য ধন্যবাদ!",
-    "computerGenerated": "এটি কম্পিউটারে তৈরি রসিদ।"
+    "computerGenerated": "এটি কম্পিউটারে তৈরি রসিদ।",
+    "mode": {
+      "card": "কার্ড",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    },
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "প্যাকিং স্লিপ",
@@ -106,6 +132,8 @@
     "near": "কাছে: {landmark}",
     "pin": "পিন: {code}",
     "noAddress": "কোনো শিপিং ঠিকানা নথিভুক্ত নেই",
+    "shipToReference": "রেফ: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "অর্ডারের পণ্য",
     "product": "পণ্য",
     "qty": "সংখ্যা",
@@ -190,6 +218,7 @@
       "label": "এই শিপিং লেবেল অনলাইনে দেখতে স্ক্যান করুন বা খুলুন",
       "purchase_order": "এই ক্রয় আদেশ অনলাইনে দেখতে স্ক্যান করুন বা খুলুন"
     },
+    "scanInvoice": "এই চালান অনলাইনে দেখতে স্ক্যান করুন বা খুলুন",
     "order": "অর্ডার",
     "items": "পণ্য",
     "numberShort": "নং",
@@ -227,7 +256,12 @@
       "paid": "পরিশোধিত",
       "pending": "বাকি",
       "failed": "ব্যর্থ",
-      "refunded": "ফেরত দেওয়া হয়েছে"
+      "refunded": "ফেরত দেওয়া হয়েছে",
+      "unpaid": "অপরিশোধিত",
+      "partial": "আংশিক",
+      "cancelled": "বাতিল",
+      "codPending": "COD বাকি",
+      "codCollected": "COD সংগ্রহ হয়েছে"
     },
     "cashReceiptTitle": "নগদ বিক্রয় রসিদ",
     "taxInvoiceTitle": "কর চালান",
@@ -238,6 +272,7 @@
     "download": "PDF ডাউনলোড করুন",
     "from": "প্রেরক",
     "phone": "ফোন: {phone}",
+    "taxId": "ট্যাক্স আইডি: {id}",
     "customer": "গ্রাহক",
     "billTo": "বিল প্রাপক",
     "paymentDetails": "পেমেন্টের বিবরণ",
@@ -251,13 +286,13 @@
     "rate": "দর",
     "discPctDot": "ছাড়%",
     "amount": "টাকা",
-    "couponDiscount": "কুপন ছাড়",
     "businessDiscount": "ব্যবসায়িক ছাড়",
     "taxableAmount": "করযোগ্য পরিমাণ",
     "shipping": "শিপিং",
     "total": "মোট",
     "bankDetails": "ব্যাঙ্কের বিবরণ",
     "accountHolder": "অ্যাকাউন্টধারী",
+    "holder": "অ্যাকাউন্টধারী",
     "bank": "ব্যাঙ্ক",
     "accountNo": "অ্যাকাউন্ট নং",
     "branch": "শাখা",
@@ -282,15 +317,15 @@
     "purchaseQty": "ক্রয় পরিমাণ",
     "sellingUnits": "বিক্রয় একক",
     "unitCost": "একক দর",
-    "unit": "একক",
-    "units": "একক",
     "inclGst": "GST সহ",
-    "incl": "(অন্তর্ভুক্ত)",
     "subtotalExclGst": "উপমোট (GST ছাড়া)",
+    "taxAt": "কর @ {rate}%",
     "receiptHistory": "পণ্য প্রাপ্তির ইতিহাস",
     "itemNumber": "পণ্য #{number}",
     "footerPurchaseOrder": "এটি কম্পিউটারে তৈরি ক্রয় আদেশ। কোনো প্রশ্ন থাকলে {contact}-এ যোগাযোগ করুন।",
-    "supplierCode": "সরবরাহকারী কোড: {code}"
+    "supplierCode": "সরবরাহকারী কোড: {code}",
+    "codFee": "COD হ্যান্ডলিং ফি",
+    "pieces": "পিস"
   },
   "mail": {
     "dear": "প্রিয় {name},",
@@ -307,6 +342,7 @@
     "qty": "সংখ্যা",
     "unitCost": "একক দর",
     "amountDue": "প্রদেয় অর্থ:",
+    "amountPaid": "পরিশোধিত অর্থ:",
     "grnNumber": "GRN নম্বর:",
     "status": "অবস্থা:",
     "qtyReceived": "প্রাপ্ত পরিমাণ",
@@ -344,16 +380,20 @@
       "thanks": "সরবরাহের জন্য ধন্যবাদ।",
       "subject": "পণ্য প্রাপ্তির নিশ্চিতকরণ — PO {number} ({status})"
     },
-    "rfq": {
-      "kicker": "বিজনেস পোর্টাল",
-      "title": "কোটেশন {number} প্রস্তুত",
-      "intro": "আপনার RFQ {rfq} পর্যালোচনা করা হয়েছে এবং আপনার জন্য একটি কোটেশন তৈরি করা হয়েছে।",
-      "review": "অনুগ্রহ করে কোটেশনটি দেখে নিন। কোনো প্রশ্ন থাকলে এই ইমেলের উত্তর দিন।",
-      "subject": "কোটেশন {number} প্রস্তুত — {brand}"
-    },
     "supplierCode": "সরবরাহকারী কোড: {code}"
   },
   "platform": {
-    "invoiceNote": "Razorpay-এর মাধ্যমে অনলাইনে পেমেন্ট করা হয়েছে (পেমেন্ট {payment})। Jeffi Commerce বেছে নেওয়ার জন্য ধন্যবাদ।"
+    "invoiceNote": "Razorpay-এর মাধ্যমে অনলাইনে পেমেন্ট করা হয়েছে (পেমেন্ট {payment})। Jeffi Commerce বেছে নেওয়ার জন্য ধন্যবাদ।",
+    "placeOfSupply": "সরবরাহের স্থান: ভারতের বাইরে। গন্তব্য দেশ: {country}।",
+    "inDollars": "প্রতি মার্কিন ডলার {rate} হারে {amount} প্রায় {usd}।"
+  },
+  "paperTax": {
+    "tax": "ট্যাক্স",
+    "net": "নিট পরিমাণ",
+    "amount": "ট্যাক্সের পরিমাণ",
+    "including": "{tax} সহ"
+  },
+  "correction": {
+    "correctedOn": "{date} তারিখে সংশোধিত"
   }
 }

@@ -51,6 +51,7 @@ describe('fetchUserOrders', () => {
     expect(mockQueryMany).toHaveBeenCalledOnce()
     const [sql, params] = mockQueryMany.mock.calls[0]
     expect(sql).toContain('WHERE user_id = $1')
+    expect(sql).toContain('awb_number')
     expect(params).toEqual(['user-abc'])
     expect(result).toHaveLength(1)
     expect(result[0].order_number).toBe('ORD-001')
@@ -173,6 +174,23 @@ describe('getBotPayload — tracking', () => {
     if (p.type === 'order_detail') {
       expect(p.actions.some(a => a.url?.includes('delhivery.com'))).toBe(true)
     }
+  })
+
+  it("uses the order's own carrier link over Delhivery's", () => {
+    const link = 'https://www.dhl.com/en/express/tracking.html?AWB=1234567890'
+    const p = bot('track my shipment', [makeOrder({ tracking_number: '1234567890', tracking_url: link })])
+    expect(p.type).toBe('order_detail')
+    if (p.type === 'order_detail') {
+      expect(p.actions.find(a => a.label === 'Track Shipment')?.url).toBe(link)
+      expect(p.actions.some(a => a.url?.includes('delhivery'))).toBe(false)
+    }
+    // A number typed for another carrier without a page of its own never becomes a Delhivery link.
+    const typed = bot('track my shipment', [makeOrder({ tracking_number: '1234567890', shipping_provider: 'manual' })])
+    if (typed.type !== 'order_detail') throw new Error(typed.type)
+    expect(typed.order.tracking_number).toBe('1234567890')
+    expect(typed.actions.map(a => a.url)).toEqual(['/account/orders/ord-1'])
+    const latest = bot('latest order', [makeOrder({ tracking_number: null, tracking_url: link })])
+    if (latest.type === 'order_detail') expect(latest.actions.some(a => a.url === link)).toBe(true)
   })
 
   it('shipping → prompts order selection when multiple orders and no tracking number', () => {
@@ -639,5 +657,23 @@ describe('getBotPayload — history context', () => {
     if (p.type === 'order_detail') {
       expect(p.order.order_number).toBe('ORD-002')
     }
+  })
+})
+
+describe('a question about delivery', () => {
+  const labels = (p: any) => p.actions.map((a: any) => [a.label, a.query ?? a.url])
+
+  it("keeps India's pincodes", () => {
+    const p = bot('When will my delivery arrive?', NO_ORDERS) as any
+    expect(p.text).toContain('pincodes')
+    expect(labels(p)[1]).toEqual(['Check Pincode', 'check delivery pincode'])
+  })
+
+  it('speaks of postcodes in a store abroad, and understands the word', async () => {
+    const abroad = await getTranslator('en', 'messaging', { isIndia: false })
+    const p = getBotPayload('When will my delivery arrive?', NO_ORDERS, [], abroad, 'Halo', false) as any
+    expect(JSON.stringify(p)).not.toMatch(/pincode/i)
+    expect(labels(p)[1]).toEqual(['Check Postcode', 'check delivery postcode'])
+    expect((getBotPayload('is my postcode right?', NO_ORDERS, [], abroad, 'Halo', false) as any).links[0].url).toBe('/account/addresses')
   })
 })

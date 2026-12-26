@@ -1,10 +1,12 @@
-// Noto Sans for the Indian scripts, for every service that draws PDFs. The files are not in the repository: put
-// them in packages/store-core/assets/fonts (or document-service/fonts), name a folder in DOCUMENT_FONTS_DIR, or
+// Noto Sans for the Indian scripts and Arabic, for every service that draws PDFs. The files are not in the repository:
+// put them in packages/store-core/assets/fonts (or document-service/fonts), name a folder in DOCUMENT_FONTS_DIR, or
 // fetch them from DOCUMENT_FONTS_URL. Use the Google Fonts static builds, which also carry Latin and ₹.
 import { existsSync } from 'node:fs'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { LOCALE_INFO, isIndianLocale, isLocale } from './config'
+import { rightToLeft } from './pdf-rtl'
 
 // The danda (U+0964/5) is left out of Devanagari: Bengali and Gujarati text uses it too.
 const SCRIPTS = {
@@ -15,13 +17,14 @@ const SCRIPTS = {
   Telugu: /[ఀ-౿]/,
   Kannada: /[ಀ-೿]/,
   Malayalam: /[ഀ-ൿ]/,
+  Arabic: /[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufefc]/,
 } as const
 
 export type Script = keyof typeof SCRIPTS
 const ALL = Object.keys(SCRIPTS) as Script[]
 
 const LOCALE_SCRIPT: Record<string, Script> = {
-  hi: 'Devanagari', mr: 'Devanagari', bn: 'Bengali', gu: 'Gujarati', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam',
+  hi: 'Devanagari', mr: 'Devanagari', bn: 'Bengali', gu: 'Gujarati', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam', ar: 'Arabic',
 }
 
 export interface ScriptFont {
@@ -41,11 +44,43 @@ export function scriptsIn(locale: string, data: unknown): Script[] {
   return ALL.filter(s => s === LOCALE_SCRIPT[locale] || SCRIPTS[s].test(text))
 }
 
-/** The language a document can be drawn in: its own once its script's font is loaded, else English. */
-export function drawableLocale(locale: string, fonts: ScriptFont[]): string {
+const isRtl = (locale?: string) => !!locale && isLocale(locale) && LOCALE_INFO[locale].dir === 'rtl'
+
+/** The language a document can be drawn in: its own once its script's font is loaded, else English. A right-to-left one
+ *  also needs `mirrored`: a pdfkit renderer that places everything by x and y, so that its page can be turned. */
+export function drawableLocale(locale: string, fonts: ScriptFont[], { mirrored = false } = {}): string {
+  if (isRtl(locale) && !mirrored) return 'en'
   const script = LOCALE_SCRIPT[locale]
   return !script || fonts.some(f => f.script === script) ? locale : 'en'
 }
+
+// pdfkit's built-in fonts (Helvetica, Times) draw Latin-1 and these WinAnsi extras, which covers German, French,
+// Spanish, Portuguese and Indonesian letters. French grouping and some dates bring spaces and dashes outside it,
+// which print as junk: those get the nearest drawable one, and a letter outside it that decomposes loses its accent.
+const WIN_ANSI_EXTRA = new Set([...'ƒ–—‘’‚“”„†‡•…€‰‹›ˆ˜™ŒœŠšŸŽž'].map(c => c.codePointAt(0)))
+const STAND_INS: Record<string, string> = {
+  '\u2002': ' ', '\u2003': ' ', '\u2009': ' ', '\u200a': ' ', '\u2007': '\u00a0', '\u202f': '\u00a0',
+  '\u2010': '-', '\u2011': '-', '\u2212': '-', '\u200b': '', '\u200e': '', '\u200f': '', '\u2060': '',
+}
+const winAnsi = (c: string) => c.codePointAt(0)! <= 0xff || WIN_ANSI_EXTRA.has(c.codePointAt(0))
+
+/** Text a built-in PDF font can draw: what it can't is swapped as above, anything else (₹, Indian scripts) is kept. */
+export function winAnsiText(text: string): string {
+  if (!/[^\u0000-\u00ff]/.test(text)) return text
+  let out = ''
+  for (const c of text) {
+    if (winAnsi(c)) out += c
+    else if (c in STAND_INS) out += STAND_INS[c]
+    else {
+      const base = c.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      out += base && [...base].every(winAnsi) ? base : c
+    }
+  }
+  return out
+}
+
+/** A language from outside India (German, French, Arabic…): its dates and numbers need winAnsiText. */
+const abroad = (locale?: string) => !!locale && isLocale(locale) && locale !== 'en' && !isIndianLocale(locale)
 
 // Relative to the working directory: a service's own folder locally, the repository root in some images.
 const FONT_DIRS = [
@@ -105,10 +140,13 @@ export async function scriptFonts(scripts: Script[]): Promise<ScriptFont[]> {
 
 /**
  * pdfkit has no font fallback: a string holding an Indian script is measured and drawn in that script's font,
- * then the font the renderer chose is put back. With no script fonts the document is left alone.
+ * then the font the renderer chose is put back. In a `locale` from outside India other strings go through winAnsiText.
+ * With neither the document is left alone. Texts with Arabic in them are laid out word by word (pdf-rtl), and in an
+ * Arabic document the page is mirrored.
  */
-export function applyScriptFonts(doc: object, fonts: ScriptFont[]): void {
-  if (!fonts.length) return
+export function applyScriptFonts(doc: object, fonts: ScriptFont[], locale?: string): void {
+  const latin = abroad(locale)
+  if (!fonts.length && !latin) return
   const target = doc as Record<string, (...args: unknown[]) => unknown>
   const setFont = target.font.bind(doc)
   let chosen: unknown = 'Helvetica'
@@ -122,7 +160,7 @@ export function applyScriptFonts(doc: object, fonts: ScriptFont[]): void {
     target[method] = (value, ...rest) => {
       const script = busy ? null : scriptOf(String(value ?? ''))
       const font = script && fonts.find(f => f.script === script)
-      if (!font) return original(value, ...rest)
+      if (!font) return original(latin && typeof value === 'string' ? winAnsiText(value) : value, ...rest)
       busy = true
       setFont(/bold[^/]*$/i.test(String(chosen)) ? font.bold : font.regular)
       try {
@@ -133,4 +171,5 @@ export function applyScriptFonts(doc: object, fonts: ScriptFont[]): void {
       }
     }
   }
+  if (isRtl(locale) || fonts.some(f => f.script === 'Arabic')) rightToLeft(doc, isRtl(locale))
 }

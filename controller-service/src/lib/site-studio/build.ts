@@ -36,6 +36,7 @@ import { PaidGenerationError } from '@/lib/ai/paid-generation'
 import {
   finishBuild,
   getStudioSessionById,
+  saveBuildProgress,
   saveStudioPage,
   settleRebuild,
   updateStudioSession,
@@ -64,6 +65,8 @@ const CARD_RESERVE_INR = 30
 const pageLanes = () => Math.max(1, Math.floor(Number(process.env.SITE_STUDIO_PAGE_CONCURRENCY)) || 3)
 /** The model the working pages (sign in, account, policies…) are written on. */
 const utilityModel = () => (process.env.SITE_STUDIO_UTILITY_MODEL || 'agent') as StudioModel
+/** How often a running build saves the sections being written, for an owner following it from elsewhere. */
+const LIVE_SAVE_MS = 4000
 /** A sample product the photo step can still make a photo for. */
 const unpictured = (p: SampleCatalog['products'][number]) => !p.images?.length && !!p.imagePrompt
 
@@ -85,8 +88,41 @@ export async function runStudioBuild(session: StudioSession, send: SseSend): Pro
   const order = buildOrder(ctx.plan)
   const done = order.filter(p => session.pages?.[p.key]).map(p => p.key)
   const failed: string[] = []
+  // The pages being designed and the section each is on: an owner who left the step (or the setup page) follows them.
+  const running = new Set<string>()
+  const sections: NonNullable<StudioProgress['sections']> = {}
   let pictures: StudioProgress['pictures']
-  const progress = (page?: string, message?: string): StudioProgress => ({ page, done: [...done], failed: [...failed], total: order.length, message, at: new Date().toISOString(), ...(pictures ? { pictures } : {}) })
+  const progress = (page?: string, message?: string): StudioProgress => ({
+    page,
+    done: [...done],
+    failed: [...failed],
+    total: order.length,
+    message,
+    at: new Date().toISOString(),
+    ...(running.size ? { building: [...running], sections: { ...sections } } : {}),
+    ...(pictures ? { pictures } : {}),
+  })
+  const stopRunning = (key: string) => {
+    running.delete(key)
+    delete sections[key]
+  }
+  // Section progress is saved every LIVE_SAVE_MS, one write at a time, and never once the pages are over.
+  let liveAt = 0
+  let liveSave: Promise<void> = Promise.resolve()
+  let pagesOver = false
+  const track = (p: PlannedPage) => (e: StudioEvent) => {
+    send('progress', slim(e))
+    if (e.type !== 'section' || !running.has(p.key)) return
+    sections[p.key] = { index: e.index, total: e.total, label: e.label }
+    if (pagesOver || Date.now() - liveAt < LIVE_SAVE_MS) return
+    liveAt = Date.now()
+    const now = progress(p.key, `Designing ${p.label}`)
+    liveSave = liveSave.then(() => saveBuildProgress(id, now)).catch(() => {})
+  }
+  const endPages = async () => {
+    pagesOver = true
+    await liveSave
+  }
 
   const cap = freeBudgetLeft(session)
   let spent = 0
@@ -115,13 +151,14 @@ export async function runStudioBuild(session: StudioSession, send: SseSend): Pro
   const finished = async (p: PlannedPage, doc: PageDoc) => {
     if (!doc.order.length) throw new Error('no section could be written')
     done.push(p.key)
+    stopRunning(p.key)
     await saveStudioPage(id, p.key, doc, progress(p.key, `${p.label} is ready`))
     send('page-done', { key: p.key, label: p.label })
   }
   // The site budget is gone: the page is made from library sections, and fails only when that fails too.
   const outOfBudget = async (p: PlannedPage) => {
     try {
-      await finished(p, await libraryPage(ctx, p, e => send('progress', slim(e))))
+      await finished(p, await libraryPage(ctx, p, track(p)))
     } catch (err) {
       failed.push(p.key)
       console.error(`[studio] ${p.key} from the library failed:`, errText(err))
@@ -134,7 +171,7 @@ export async function runStudioBuild(session: StudioSession, send: SseSend): Pro
   const weight = new Map(pending.map(p => [p.key, pageWeight(p, costModel(p))]))
   let unstarted = [...weight.values()].reduce((a, b) => a + b, 0)
 
-  const runPage = async (p: PlannedPage) => {
+  const designPage = async (p: PlannedPage) => {
     send('page', { key: p.key, label: p.label, sections: p.sections.length })
     await updateStudioSession(id, { progress: progress(p.key, `Designing ${p.label}`) })
     const w = weight.get(p.key) ?? 0
@@ -145,7 +182,7 @@ export async function runStudioBuild(session: StudioSession, send: SseSend): Pro
     unstarted -= w
     if (pool < call) return outOfBudget(p)
     try {
-      const write = () => step(p.key, share, () => generatePage(ctx, p, e => send('progress', slim(e))))
+      const write = () => step(p.key, share, () => generatePage(ctx, p, track(p)))
       await finished(p, await (isUtilityPage(p) ? runStudioWithModel(utilityModel(), write) : write()))
     } catch (err) {
       if (err instanceof StudioBudgetError) return outOfBudget(p)
@@ -153,6 +190,14 @@ export async function runStudioBuild(session: StudioSession, send: SseSend): Pro
       failed.push(p.key)
       console.error(`[studio] ${p.key} failed:`, errText(err))
       send('page-failed', { key: p.key, label: p.label, error: 'This page could not be designed. You can rebuild it once the rest is done.' })
+    }
+  }
+  const runPage = async (p: PlannedPage) => {
+    running.add(p.key)
+    try {
+      await designPage(p)
+    } finally {
+      stopRunning(p.key)
     }
   }
 
@@ -204,6 +249,7 @@ export async function runStudioBuild(session: StudioSession, send: SseSend): Pro
     }
     await Promise.all(Array.from({ length: Math.min(pageLanes(), pending.length) }, lane))
     await card
+    await endPages()
     if (stop.err) throw stop.err
     // Kept out of the store's gallery (skipGallery); stock photos are free, so a low budget only stops made ones.
     if (PICTURES > 0 && done.includes('store:home')) {
@@ -224,6 +270,7 @@ export async function runStudioBuild(session: StudioSession, send: SseSend): Pro
     }
   } catch (err) {
     console.error('[studio] build failed:', errText(err))
+    await endPages()
     await updateStudioSession(id, { progress: progress(undefined, 'The build stopped') })
     if (err instanceof StudioAiDownError) {
       send('error', { error: `${err.message} The pages already built are kept.`, code: AI_UNAVAILABLE_CODE })

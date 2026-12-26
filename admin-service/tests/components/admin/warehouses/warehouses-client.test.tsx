@@ -3,6 +3,12 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 
 let canWrite = true
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite, useHasScope: () => canWrite }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import WarehousesClient from '@admin/app/(admin)/admin/warehouses/WarehousesClient'
 import { stubFetch, warehouse } from './_fetch'
@@ -10,6 +16,7 @@ import { stubFetch, warehouse } from './_fetch'
 describe('WarehousesClient', () => {
   beforeEach(() => {
     canWrite = true
+    region = undefined
   })
   afterEach(() => {
     cleanup()
@@ -78,5 +85,34 @@ describe('WarehousesClient', () => {
     expect(calls.some(c => c.method === 'DELETE')).toBe(false)
     fireEvent.click(screen.getByText('Confirm delete'))
     await waitFor(() => expect(calls.some(c => c.method === 'DELETE' && c.url.endsWith('/w2'))).toBe(true))
+  })
+
+  it('keeps the Indian town line and GSTIN label in an Indian store', async () => {
+    stubFetch({ 'GET /api/admin/warehouses': { warehouses: [warehouse()] } })
+    render(<WarehousesClient />)
+    expect(await screen.findByText('Delhi, Delhi, 110001')).toBeTruthy()
+    fireEvent.click(screen.getByText('Add warehouse'))
+    expect(screen.getByLabelText('GSTIN')).toBeTruthy()
+    expect(screen.queryByLabelText('Tax ID')).toBeNull()
+  })
+
+  it('writes a German warehouse in its country order and offers an optional tax ID', async () => {
+    region = GERMANY
+    const calls = stubFetch({
+      'GET /api/admin/warehouses': { warehouses: [warehouse({ city: 'Berlin', state: 'Berlin', pincode: '10115', country: 'Germany' })] },
+      'POST /api/admin/warehouses': { warehouse: { id: 'n' } },
+    })
+    render(<WarehousesClient />)
+    expect(await screen.findByText('10115 Berlin')).toBeTruthy()
+    fireEvent.click(screen.getByText('Add warehouse'))
+    expect(screen.queryByLabelText('GSTIN')).toBeNull()
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Lager Nord' } })
+    fireEvent.change(screen.getByLabelText('Postal code'), { target: { value: '20095' } })
+    fireEvent.change(screen.getByLabelText('Tax ID'), { target: { value: 'DE123456789' } })
+    fireEvent.click(screen.getAllByText('Add warehouse')[1])
+    await waitFor(() => expect(calls.some(c => c.method === 'POST')).toBe(true))
+    const body = calls.find(c => c.method === 'POST')!.body as Record<string, unknown>
+    expect(body.gstin).toBe('DE123456789')
+    expect(body.pincode).toBe('20095')
   })
 })

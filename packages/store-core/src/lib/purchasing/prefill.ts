@@ -1,6 +1,8 @@
 // Seed lines for the New PO form (duplicate a PO, or draft from reorder suggestions).
 // Quantities on the form are in purchase units; stored PO quantities are base units.
 
+import { gstRateValue } from '@/lib/catalog/gst-rates'
+
 export interface PrefillLine {
   product_id: string
   variant_id: string
@@ -73,7 +75,7 @@ export function duplicateLine(it: Record<string, unknown>): PrefillLine {
     product_name: str(it.product_name),
     sku: str(it.sku),
     quantity: String(r3(num(it.quantity) / factor)),
-    tax_rate: String(Math.round(tax)),
+    tax_rate: gstRateValue(tax),
     hsn_code: str(it.hsn_code),
     mrp: num(it.mrp),
     sell_unit_label: str(it.sell_unit_label),
@@ -105,7 +107,7 @@ export function reorderLine(
     product_name: names ? `${leaf.name} — ${names}` : str(leaf.name),
     sku: str(leaf.sku),
     quantity: String(qtyPu),
-    tax_rate: String(Math.round(tax)),
+    tax_rate: gstRateValue(tax),
     hsn_code: str(leaf.hsn_code),
     mrp: num(leaf.mrp),
     sell_unit_label: str(leaf.sell_unit_label),
@@ -157,7 +159,7 @@ export function catalogueLine(row: CatalogueLineSource, qtyPu?: number): Prefill
     product_name: names ? `${row.product_name} — ${names}` : row.product_name,
     sku: str(row.sku),
     quantity: String(qty),
-    tax_rate: String(Math.round(tax)),
+    tax_rate: gstRateValue(tax),
     hsn_code: str(row.hsn_code),
     mrp: num(row.mrp),
     sell_unit_label: str(row.sell_unit_label),
@@ -174,6 +176,35 @@ export function catalogueLine(row: CatalogueLineSource, qtyPu?: number): Prefill
 /** One key per leaf, whether the line holds a sub-variant's parent variant or not. */
 export const poLeafKey = (productId: string, variantId?: string | null, subVariantId?: string | null) =>
   `${productId}:${subVariantId || variantId || ''}`
+
+/** A row of the PO search packed into its suggestion's id: suggestPoLineItems writes it, readPoSuggestion reads it. */
+export const poSuggestionId = (r: {
+  product_id: string
+  variant_id: string | null
+  sub_variant_id?: string | null
+  gst_percentage: number | string
+  hsn_code: string | null
+  mrp: number | string | null
+  sell_unit_dimension?: string | null
+  sell_unit_label?: string | null
+}) =>
+  [r.product_id, r.variant_id, r.sub_variant_id, r.gst_percentage, r.hsn_code, r.mrp, r.sell_unit_dimension, r.sell_unit_label]
+    .map(str)
+    .join('|')
+
+export function readPoSuggestion(id: string) {
+  const [product_id, variant_id = '', sub_variant_id = '', gst = '', hsn_code = '', mrp = '', sell_unit_dimension = '', ...label] = id.split('|')
+  return {
+    product_id,
+    variant_id,
+    sub_variant_id,
+    tax_rate: gstRateValue(num(gst)),
+    hsn_code,
+    mrp: num(mrp),
+    sell_unit_dimension,
+    sell_unit_label: label.join('|'),
+  }
+}
 
 type Priced = {
   quantity: string

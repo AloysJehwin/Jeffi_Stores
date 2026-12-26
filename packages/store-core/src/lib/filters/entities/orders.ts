@@ -1,20 +1,33 @@
 import {
   buildVectorSearchClause,
+  buyerName,
+  buyerTaxId,
+  isB2b,
+  netAmount,
   type ExportColumn,
   type FieldKeys,
   type FieldSql,
   type FilterEntity,
 } from '@jeffi/list-filters'
-import { CANCEL_REASON_SQL, NEEDS_SHIP_SQL } from '@/lib/overviews/orders'
+import { orderAddressSql } from '@jeffi/gst'
+import { CANCEL_REASON_SQL, NEEDS_SHIP_SQL, TO_SHIP_SQL } from '@/lib/overviews/orders'
 import { BUCKET_STATUSES, QUEUE_BUCKETS } from '@/lib/marketplace/queue-buckets'
-import { ORDER_ALIASES, ORDER_FIELDS } from '../fields/orders'
+import {
+  ORDER_ALIASES,
+  ORDER_FIELDS,
+  ORDER_SOURCE_OPTIONS,
+  ORDER_STATUS_OPTIONS,
+  PAYMENT_MODE_OPTIONS,
+  PAYMENT_STATUS_OPTIONS,
+  SHIPMENT_STATUS_OPTIONS,
+} from '../fields/orders'
+import { localTime, STORE_TZ, worded } from './shared'
 
 type OrderKey = FieldKeys<typeof ORDER_FIELDS>
 
 const items = (cond: string) => `EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id = o.id AND ${cond})`
 const itemProducts = 'order_items oi JOIN products p ON p.id = oi.product_id'
-const shipTo = (key: string, col: string) =>
-  `COALESCE(NULLIF(btrim(o.shipping_address_snapshot->>'${key}'), ''), (SELECT a.${col} FROM addresses a WHERE a.id = o.shipping_address_id))`
+const shipTo = (key: string) => `NULLIF(btrim(${orderAddressSql('o')}->>'${key}'), '')`
 const returns = (cond = 'TRUE') => `EXISTS (SELECT 1 FROM return_requests rr WHERE rr.order_id = o.id AND ${cond})`
 const mpOrder = (cond: string) => `EXISTS (SELECT 1 FROM marketplace_orders mo WHERE mo.order_id = o.id AND ${cond})`
 const GOOGLE_CLICK = '(o.gclid IS NOT NULL OR o.gbraid IS NOT NULL OR o.wbraid IS NOT NULL)'
@@ -73,17 +86,17 @@ const SQL: Record<OrderKey, FieldSql> = {
   courier: { kind: 'bool', expr: `(${NEEDS_SHIP_SQL})` },
   late_to_ship: {
     kind: 'flag',
-    expr: (ctx, bind) => `o.status IN ('confirmed', 'processing') AND o.shipped_at IS NULL AND ${NEEDS_SHIP_SQL}
+    expr: (ctx, bind) => `${TO_SHIP_SQL}
       AND COALESCE(o.confirmed_at, o.created_at) < NOW() - make_interval(days => ${bind(Number(ctx.handlingDays ?? 3))}::int)`,
   },
   overdue: {
     kind: 'flag',
-    expr: "o.status IN ('shipped', 'out_for_delivery') AND o.estimated_delivery_date < (NOW() AT TIME ZONE 'Asia/Kolkata')::date",
+    expr: `o.status IN ('shipped', 'out_for_delivery') AND o.estimated_delivery_date < (NOW() AT TIME ZONE ${STORE_TZ})::date`,
   },
   edd: { kind: 'date', expr: 'o.estimated_delivery_date', dateOnly: true },
-  state: { kind: 'values', expr: shipTo('state', 'state') },
-  city: { kind: 'values', expr: shipTo('city', 'city') },
-  pincode: { kind: 'values', expr: shipTo('postal_code', 'postal_code') },
+  state: { kind: 'values', expr: shipTo('state') },
+  city: { kind: 'values', expr: shipTo('city') },
+  pincode: { kind: 'values', expr: shipTo('postal_code') },
   shipping_method: { kind: 'values', expr: 'o.shipping_method' },
   // Warehouse routing
   warehouse: { kind: 'values', expr: '(SELECT w.name FROM warehouses w WHERE w.id = o.warehouse_id)' },
@@ -123,7 +136,7 @@ const SQL: Record<OrderKey, FieldSql> = {
     expr: `o.user_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM orders o2 WHERE o2.user_id = o.user_id
       AND o2.created_at < o.created_at AND o2.status NOT IN ('draft', 'cancelled'))`,
   },
-  b2b: { kind: 'bool', expr: "COALESCE(btrim(o.buyer_gstin), '') <> ''" },
+  b2b: { kind: 'bool', expr: isB2b('o') },
 
   product: { kind: 'values', lateral: { from: 'order_items oi', link: 'oi.order_id = o.id', expr: 'oi.product_name' } },
   sku: {
@@ -225,33 +238,40 @@ export const ORDER_SORTS: Record<string, string> = {
   delivered: 'o.delivered_at',
 }
 
-const ist = (e: string, time = true) => `to_char(${e} AT TIME ZONE 'Asia/Kolkata', '${time ? 'YYYY-MM-DD HH24:MI' : 'YYYY-MM-DD'}')`
 const col = (key: string, label: string, sql: string): ExportColumn => ({ key, label, sql })
+
+// A manual method by the name the shopper chose it by, as the order's page and mails call it ("SEPA transfer").
+const MANUAL_METHOD_NAME = `(SELECT NULLIF(btrim(p.gateway_response->'method'->>'name'), '') FROM payments p
+  WHERE p.order_id = o.id AND p.payment_gateway = 'manual_method' ORDER BY p.created_at DESC LIMIT 1)`
 
 // One row per order, in IST, for accounts and ops spreadsheets.
 const EXPORT_COLUMNS: ExportColumn[] = [
   col('order_number', 'Order no', 'o.order_number'),
   col('external_order_id', 'Marketplace order ID', 'o.external_order_id'),
-  col('date', 'Date', ist('o.created_at')),
-  col('status', 'Status', 'o.status'),
-  col('payment_status', 'Payment status', 'o.payment_status'),
-  col('payment_mode', 'Payment mode', 'o.payment_mode'),
-  col('shipment_status', 'Shipment status', 'o.shipment_status'),
-  col('source', 'Source', 'o.source'),
-  col('customer', 'Customer', 'o.customer_name'),
+  col('date', 'Date', localTime('o.created_at')),
+  col('status', 'Status', worded('o.status', ORDER_STATUS_OPTIONS)),
+  col('payment_status', 'Payment status', worded('o.payment_status', PAYMENT_STATUS_OPTIONS)),
+  col(
+    'payment_mode',
+    'Payment mode',
+    `COALESCE(CASE WHEN o.payment_mode = 'manual_method' THEN ${MANUAL_METHOD_NAME} END, ${worded('o.payment_mode', PAYMENT_MODE_OPTIONS)})`
+  ),
+  col('shipment_status', 'Shipment status', worded('o.shipment_status', SHIPMENT_STATUS_OPTIONS)),
+  col('source', 'Source', worded('o.source', ORDER_SOURCE_OPTIONS)),
+  col('customer', 'Customer', buyerName('o')),
   col('email', 'Email', 'o.customer_email'),
   col('phone', 'Phone', 'o.customer_phone'),
   col(
     'customer_type',
     'Customer type',
-    `COALESCE((SELECT CASE WHEN u.user_type = 'business' THEN 'business' WHEN u.is_guest IS NOT TRUE THEN 'registered' END
-      FROM users u WHERE u.id = o.user_id), 'guest')`
+    `COALESCE((SELECT CASE WHEN u.user_type = 'business' THEN 'Business' WHEN u.is_guest IS NOT TRUE THEN 'Registered' END
+      FROM users u WHERE u.id = o.user_id), 'Guest')`
   ),
   col('units', 'Units', '(SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi WHERE oi.order_id = o.id)'),
   col('subtotal', 'Subtotal', 'o.subtotal'),
   col('discount', 'Discount', 'o.discount_amount'),
   col('shipping', 'Shipping', 'o.shipping_amount'),
-  col('taxable', 'Taxable value', 'o.taxable_amount'),
+  col('taxable', 'Taxable value', netAmount('o')),
   col('cgst', 'CGST', 'o.cgst_amount'),
   col('sgst', 'SGST', 'o.sgst_amount'),
   col('igst', 'IGST', 'o.igst_amount'),
@@ -262,16 +282,16 @@ const EXPORT_COLUMNS: ExportColumn[] = [
     'Coupons',
     `(SELECT string_agg(DISTINCT c.code, ', ') FROM coupon_usage cu JOIN coupons c ON c.id = cu.coupon_id WHERE cu.order_id = o.id)`
   ),
-  col('state', 'State', shipTo('state', 'state')),
-  col('city', 'City', shipTo('city', 'city')),
-  col('pincode', 'Pincode', shipTo('postal_code', 'postal_code')),
+  col('state', 'State', shipTo('state')),
+  col('city', 'City', shipTo('city')),
+  col('pincode', 'Pincode', shipTo('postal_code')),
   col('awb', 'AWB', 'o.awb_number'),
-  col('shipped', 'Shipped', ist('o.shipped_at')),
-  col('delivered', 'Delivered', ist('o.delivered_at')),
+  col('shipped', 'Shipped', localTime('o.shipped_at')),
+  col('delivered', 'Delivered', localTime('o.delivered_at')),
   col('invoice_number', 'Invoice no', 'o.invoice_number'),
-  col('invoice_date', 'Invoice date', ist('o.invoice_date', false)),
+  col('invoice_date', 'Invoice date', localTime('o.invoice_date', 'day')),
   col('irn_status', 'IRN status', 'o.irn_status'),
-  col('gstin', 'Buyer GSTIN', 'o.buyer_gstin'),
+  col('gstin', 'Buyer GSTIN', buyerTaxId('o')),
   col('utm_source', 'UTM source', 'o.utm_source'),
   col('utm_medium', 'UTM medium', 'o.utm_medium'),
   col('utm_campaign', 'UTM campaign', 'o.utm_campaign'),

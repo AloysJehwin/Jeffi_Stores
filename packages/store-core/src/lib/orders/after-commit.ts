@@ -9,6 +9,7 @@ import { recordImplicitSignalsForProducts } from '@/lib/shared/ai-feedback'
 import { createAutoTask } from '@/lib/shared/auto-tasks'
 import { attributeConversion } from '@/lib/shared/marketing'
 import { grantOrderEntitlements } from '@/lib/orders/entitlements'
+import { moneyText } from '@/lib/orders/store-money'
 
 /**
  * The single post-commit side-effect union for a paid order. verify, check-pending and the webhook
@@ -22,6 +23,7 @@ export interface AfterCommitOrder {
   id: string
   order_number: string
   total_amount: string | number
+  currency?: string | null
 }
 
 export interface AfterCommitUser {
@@ -62,7 +64,7 @@ function fullName(u: AfterCommitUser): string {
 
 export async function afterOrderCommitted(opts: AfterOrderCommittedOpts): Promise<void> {
   const { order, userId } = opts
-  const totalInr = Number(order.total_amount)
+  const total = Number(order.total_amount)
 
   if (opts.markIntentCommittedForOrderId) {
     query(`UPDATE pending_payment_intents SET committed = true WHERE razorpay_order_id = $1 AND committed = false`, [
@@ -92,7 +94,7 @@ export async function afterOrderCommitted(opts: AfterOrderCommittedOpts): Promis
     referenceType: 'orders',
     summary:
       opts.activitySummary ??
-      `Placed order #${order.order_number} — ₹${totalInr.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
+      `Placed order #${order.order_number} — ${moneyText(total, order.currency, { maximumFractionDigits: 0 })}`,
     metadata: { orderNumber: order.order_number, total: order.total_amount, ...(opts.activityMetadata ?? {}) },
   }).catch(() => {})
 
@@ -100,12 +102,12 @@ export async function afterOrderCommitted(opts: AfterOrderCommittedOpts): Promis
     attributeConversion(userId, order.id).catch(() => {})
   }
 
-  if (opts.highValueTask && totalInr >= HIGH_VALUE_THRESHOLD) {
+  if (opts.highValueTask && total >= HIGH_VALUE_THRESHOLD) {
     createAutoTask({
       userId,
       sourceKind: 'review_high_value_order',
       sourceRefId: order.id,
-      title: `Review high-value order #${order.order_number} (₹${totalInr.toLocaleString('en-IN')})`,
+      title: `Review high-value order #${order.order_number} (${moneyText(total, order.currency, {})})`,
       description: 'Large order — verify stock, address, and payment before fulfilling.',
       priority: 'high',
       dueInDays: 0,
@@ -121,10 +123,10 @@ export async function afterOrderCommitted(opts: AfterOrderCommittedOpts): Promis
 
   sendOrderConfirmationEmail(user.email, fullOrder, (orderItems as any[]) || []).catch(() => {})
   sendNewOrderNotification(fullOrder, (orderItems as any[]) || [], user).catch(() => {})
-  sendPaymentStatusUpdate(user.email, fullName(user), order.order_number, order.id, 'paid', totalInr).catch(() => {})
+  sendPaymentStatusUpdate(user.email, fullName(user), order.order_number, order.id, 'paid', total).catch(() => {})
 
   if (opts.sms && user.notification_channel === 'sms' && user.phone) {
-    sendOrderConfirmedSMS({ phone: user.phone, orderNumber: order.order_number, total: totalInr }).catch(() => {})
+    sendOrderConfirmedSMS({ phone: user.phone, orderNumber: order.order_number, total }).catch(() => {})
   }
 }
 

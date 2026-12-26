@@ -8,7 +8,7 @@ vi.mock('next/link', () => ({
 }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => nav.params }))
 vi.mock('@/components/visitor/FilterSidebar', () => ({ default: ({ basePath }: any) => <div data-testid="sidebar" data-base={basePath} /> }))
-vi.mock('@/components/visitor/MobileFilterSheet', () => ({ default: ({ always }: any) => <div data-testid="sheet" data-always={String(always)} /> }))
+vi.mock('@/components/visitor/MobileFilterSheet', () => ({ default: ({ always, sortButton }: any) => <div data-testid="sheet" data-always={String(always)} data-sort-button={String(sortButton)} /> }))
 vi.mock('@/components/visitor/SortDropdown', () => ({ default: ({ basePath }: any) => <div data-testid="sort" data-base={basePath} /> }))
 
 import { FiltersPart, SortMenuPart, ResultCountPart } from '@/components/visitor/site/code/parts/listing/pieces'
@@ -41,6 +41,14 @@ describe('FiltersPart', () => {
     within(<FiltersPart layout="drawer" className="mine" />)
     expect(screen.queryByTestId('sidebar')).toBeNull()
     expect(screen.getByTestId('sheet')).toHaveAttribute('data-always', 'true')
+  })
+
+  it("leaves the sheet's Sort button out where the design has a sort field, so sorting stands there once", () => {
+    const { unmount } = within(<FiltersPart layout="drawer" />)
+    expect(screen.getByTestId('sheet')).toHaveAttribute('data-sort-button', 'true')
+    unmount()
+    within(<FiltersPart layout="drawer" />, { sortMenu: true })
+    expect(screen.getByTestId('sheet')).toHaveAttribute('data-sort-button', 'false')
   })
 
   it('draws quick toggles in the top layout, hiding ones with nothing to filter', () => {

@@ -6,7 +6,8 @@ import Link from '@/components/i18n/LocaleLink'
 import Toggle from '@/components/ui/Toggle'
 import { OPEN_COOKIE_SETTINGS_EVENT, readConsent, saveConsent, type ConsentChoice } from '@/lib/client/consent'
 
-export default function CookieConsentBanner() {
+/** plainPrivacyLink: a full page load to the policy, for hosts where /legal is another app (ecom). */
+export default function CookieConsentBanner({ plainPrivacyLink = false }: { plainPrivacyLink?: boolean } = {}) {
   const t = useTranslations('storefront.consent')
   const [open, setOpen] = useState(false)
   const [customise, setCustomise] = useState(false)
@@ -64,11 +65,16 @@ export default function CookieConsentBanner() {
         </h2>
         <p className="mt-1 text-sm text-foreground-secondary">
           {t.rich('body', {
-            link: chunks => (
-              <Link href="/legal/privacy-policy" className="text-accent-600 hover:underline">
-                {chunks}
-              </Link>
-            ),
+            link: chunks =>
+              plainPrivacyLink ? (
+                <a href="/legal/privacy-policy" className="text-accent-600 hover:underline">
+                  {chunks}
+                </a>
+              ) : (
+                <Link href="/legal/privacy-policy" className="text-accent-600 hover:underline">
+                  {chunks}
+                </Link>
+              ),
           })}
         </p>
 

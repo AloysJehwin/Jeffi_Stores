@@ -122,6 +122,6 @@ describe('AIEnrichButton placements', () => {
 
   it('multiline fields put the sparkle at the bottom right', () => {
     const { container } = render(<AIEnrichButton fieldLabel="T" value="x" onChange={() => {}} scope="products:write" multiline><textarea aria-label="d" /></AIEnrichButton>)
-    expect(container.querySelector('.bottom-2.right-2')).not.toBeNull()
+    expect(container.querySelector('.bottom-2.end-2')).not.toBeNull()
   })
 })

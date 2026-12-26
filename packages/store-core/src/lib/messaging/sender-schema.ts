@@ -25,6 +25,8 @@ const awsAccount = z.object({
       sms_origination: opt,
       dlt_entity_id: opt,
       configuration_set: opt,
+      // An SMS sender outside India: the countries it is set up for, "DE, AT".
+      countries: opt,
     })
     .strict(),
 })

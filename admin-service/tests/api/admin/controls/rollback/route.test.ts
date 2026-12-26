@@ -166,6 +166,17 @@ describe('POST /api/admin/controls/rollback', () => {
     expect(res.status).toBe(200)
   })
 
+  it('brings back a pack that was called "unit" as "pack"', async () => {
+    const client = { query: vi.fn().mockResolvedValue({ rows: [] }) }
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+    const before = { unit: 'unit', factor: '10.000000', dimension: 'count', min_qty: 1, qty_step: 1 }
+    const snapshot = { products: [{ id: 'p1', before }], variants: [], subs: [], variantUnits: [{ variant_id: 'v1', product_id: 'p1', before }] }
+    vi.mocked(query).mockResolvedValue({ rows: [{ ...GOOD_LOG, operation: 'set_selling_unit', snapshot }] } as any)
+    expect((await POST(makePost({ log_id: 'log-1' }))).status).toBe(200)
+    const saved = client.query.mock.calls.filter(([sql]) => /INTO product_units/.test(sql)).map(([, values]) => values)
+    expect(saved.map(v => v.includes('pack') && !v.includes('unit'))).toEqual([true, true])
+  })
+
   it('rolls back set_selling_unit with null unit (delete)', async () => {
     vi.mocked(query).mockResolvedValue({
       rows: [{ ...GOOD_LOG, operation: 'set_selling_unit', snapshot: [{ id: 'p1', before: { unit: null } }] }],

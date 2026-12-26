@@ -77,7 +77,6 @@
     "orderItems": "Order Items",
     "orderNumber": "Order Number:",
     "orderDate": "Order Date:",
-    "orderId": "Order ID:",
     "status": "Status:",
     "item": "Item",
     "qty": "Qty",
@@ -105,6 +104,7 @@
     "preheader": "Order confirmed! We've received your order and will keep you updated on dispatch.",
     "preheaderDigital": "Order confirmed! Your digital items are ready in your vault.",
     "thanks": "Thank you for your order! We've received your order and payment — our team is preparing it and will keep you updated on dispatch.",
+    "thanksUnpaid": "Thank you for your order! We've received it and will keep you updated on dispatch.",
     "thanksDigital": "Thank you for your order! We've received your payment and your access has been granted.",
     "badgeConfirmed": "CONFIRMED",
     "badgeGranted": "ACCESS GRANTED",
@@ -112,11 +112,15 @@
     "total": "Total Amount: {amount}",
     "whatNext": "What happens next?",
     "next": "Your payment has been received. We're now preparing your order for dispatch. You'll receive another email once your order is on its way.",
+    "nextUnpaid": "We're now preparing your order for dispatch. You'll receive another email once your order is on its way.",
     "nextDigital": "Your payment has been received and your digital items are ready. Open your vault to view them any time.",
     "nextMixed": "Your payment has been received. Your digital items are ready in your vault now; we're preparing the rest of your order for dispatch and will email you once it's on its way.",
     "viewOrder": "View Your Order",
     "questions": "If you have any questions, feel free to contact us:",
-    "nextBankTransfer": "Transfer the total to our bank account and send us the proof from your order page. We will ship once the payment is checked."
+    "nextBankTransfer": "Transfer the total to our bank account and send us the proof from your order page. We will ship once the payment is checked.",
+    "expectedDelivery": "Expected delivery:",
+    "contractTitle": "Your contract",
+    "contractKeep": "Keep this email. It holds the terms of your order, who you bought from and how you can withdraw."
   },
   "newOrder": {
     "subject": "New Order - {number}",
@@ -212,19 +216,21 @@
       }
     },
     "badge": {
-      "pending": "pending",
-      "confirmed": "confirmed",
-      "processing": "processing",
-      "shipped": "shipped",
-      "out_for_delivery": "out_for_delivery",
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "processing": "Processing",
+      "shipped": "Shipped",
+      "out_for_delivery": "Out for delivery",
       "granted": "Access granted",
-      "delivered": "delivered",
-      "cancelled": "cancelled",
-      "cancel_requested": "cancel_requested",
-      "cancel_rejected": "cancel_rejected"
+      "delivered": "Delivered",
+      "cancelled": "Cancelled",
+      "cancel_requested": "Cancellation requested",
+      "cancel_rejected": "Cancellation rejected"
     },
     "reason": "Reason",
     "previousStatus": "Previous Status:",
+    "carrier": "Courier:",
+    "trackingNumber": "Tracking number:",
     "shippedTitle": "Your order is on its way!",
     "shippedText": "Track your shipment live by visiting your order page:",
     "track": "Track Your Order",
@@ -263,12 +269,12 @@
       }
     },
     "badge": {
-      "paid": "paid",
-      "pending": "pending",
-      "failed": "failed",
-      "refunded": "refunded",
-      "proof_received": "under review",
-      "proof_rejected": "not accepted"
+      "paid": "Paid",
+      "pending": "Pending",
+      "failed": "Failed",
+      "refunded": "Refunded",
+      "proof_received": "Under review",
+      "proof_rejected": "Not accepted"
     },
     "orderAmount": "Order Amount",
     "statusLabel": "Payment Status:",
@@ -280,7 +286,12 @@
     "failedTitle": "Action Required &mdash; 10 Minute Window",
     "failedText": "You have <strong>10 minutes</strong> from when the order was placed to complete payment. After that, the order will be automatically cancelled and items returned to your cart.",
     "retry": "Click the button below to retry payment now.",
-    "questions": "If you have any questions about this payment update, please contact us."
+    "questions": "If you have any questions about this payment update, please contact us.",
+    "partialRefund": {
+      "title": "Part of your payment refunded",
+      "message": "We have refunded part of your payment for the changes to your order.",
+      "amount": "Amount refunded"
+    }
   },
   "certificate": {
     "subject": "Access your admin certificate for {store}",
@@ -472,7 +483,9 @@
     "refund": "We'll <strong>refund {amount}</strong> to your original payment once you confirm.",
     "collect": "An additional <strong>{amount}</strong> is payable — you'll pay it securely when you confirm.",
     "codAdjust": "Your order total becomes <strong>{amount}</strong>, payable on delivery.",
+    "unpaidPays": "You pay <strong>{amount}</strong> instead of {before}.",
     "noChange": "There is no change to what you pay.",
+    "answerNoAccount": "To answer, simply reply to this email — \"yes, go ahead\" or \"no thanks\" works — or give us a call. Nothing changes until you agree.",
     "later": "Nothing changes until you confirm. You can also decline, or simply reply to this email — \"yes, go ahead\" or \"no thanks\" works."
   },
   "opsReport": {
@@ -536,8 +549,8 @@
     "greeting": "Hi {name},",
     "viewOrder": "View Order",
     "types": {
-      "refund": "refund",
-      "replacement": "replacement"
+      "refund": "Refund",
+      "replacement": "Replacement"
     },
     "requested": {
       "subject": "Return/Replacement Request — Order #{number}",
@@ -576,6 +589,19 @@
       "viewReplacement": "View Replacement Order",
       "originalLink": "View the original order",
       "viewOriginal": "View Original Order"
+    },
+    "reasons": {
+      "defective": "Defective product",
+      "wrong_item": "Wrong item sent",
+      "not_as_described": "Not as described",
+      "damaged": "Damaged in transit",
+      "other": "Other",
+      "withdrawal": "Withdrawal, no reason given"
+    },
+    "closedUnpaid": {
+      "subject": "Your Return Is Complete — Order #{number}",
+      "intro": "Your return for order <strong>#{number}</strong> is complete.",
+      "nothingOwed": "Nothing was paid for this order, so nothing is owed."
     }
   },
   "paymentRetry": {
@@ -713,6 +739,7 @@
       "subject": "Your {brand} application is under review",
       "thanks": "Thank you for applying to {brand}. We have received your business details, licences and certificates, and our team has started the verification.",
       "timing": "Verification usually completes within <strong>1 to 2 business days</strong>. Once approved, you will complete your subscription payment and your store will be provisioned automatically.",
+      "timingAbroad": "Verification usually completes within <strong>1 to 2 business days</strong>. Once approved, your store is set up automatically.",
       "next": "We will email you as soon as there is an update. No action is needed from you in the meantime."
     },
     "kycApproved": {
@@ -729,7 +756,19 @@
         "subject": "Approved: complete your payment to launch your store",
         "instructions": "Complete your subscription payment to launch. You will be taken to Razorpay's secure checkout.",
         "cta": "Complete payment",
-        "afterwards": "Your store is provisioned automatically once payment is confirmed, and is usually ready within a few minutes."
+        "afterwards": "Your store is provisioned automatically once payment is confirmed, and is usually ready within a few minutes.",
+        "coupon": {
+          "first": "{months, plural, one {Your first payment is <strong>{first}</strong>: it covers your first month with coupon <strong>{code}</strong>.} other {Your first payment is <strong>{first}</strong>: it covers your first {months} months with coupon <strong>{code}</strong>.}}",
+          "firstYear": "Your first payment is <strong>{first}</strong>: it covers your first year with coupon <strong>{code}</strong>.",
+          "free": "{months, plural, one {Your first month is free with coupon <strong>{code}</strong>: you only approve the autopay now.} other {Your first {months} months are free with coupon <strong>{code}</strong>: you only approve the autopay now.}}",
+          "freeYear": "Your first year is free with coupon <strong>{code}</strong>: you only approve the autopay now.",
+          "then": "After that, <strong>{then}</strong> a month from {date}.",
+          "thenYear": "After that, <strong>{then}</strong> a year from {date}.",
+          "addonBack": "{months, plural, one {{addon}: <strong>{amount}</strong> comes back after your first charge with coupon <strong>{code}</strong>.} other {{addon}: <strong>{amount}</strong> comes back after each of your first {months} charges with coupon <strong>{code}</strong>.}}",
+          "addonBackThen": "{months, plural, one {{addon}: then <strong>{amount}</strong> comes back after your next charge with coupon <strong>{code}</strong>.} other {{addon}: then <strong>{amount}</strong> comes back after each of your next {months} charges with coupon <strong>{code}</strong>.}}",
+          "addonBackYear": "{addon}: <strong>{amount}</strong> comes back after your first yearly charge with coupon <strong>{code}</strong>.",
+          "addonBackYearThen": "{addon}: then <strong>{amount}</strong> comes back after your next yearly charge with coupon <strong>{code}</strong>."
+        }
       }
     },
     "kycRejected": {
@@ -762,7 +801,8 @@
       "title": "Tax invoice",
       "subject": "Tax invoice {number} — {store}",
       "thanks": "Thanks for your payment. Your tax invoice for <strong>{store}</strong> is attached.",
-      "cta": "View invoice"
+      "cta": "View invoice",
+      "preheaderSiteDesign": "Tax invoice {number} for your site design."
     },
     "servicesRequested": {
       "subject": "We're reviewing your {services} request",
@@ -828,6 +868,17 @@
         "title": "Your free trial ends soon",
         "line": "The free trial of <strong>{site}</strong> ends on <strong>{date}</strong>. Set up autopay to keep it online."
       },
+      "couponTrialEnding": {
+        "subject": "{addon}: free with your coupon until {date}",
+        "title": "Your free months end soon",
+        "line": "Coupon <strong>{code}</strong> makes <strong>{addon}</strong> free until <strong>{date}</strong>. To keep it after that, add it to your subscription in Billing. Otherwise it stops by itself and nothing is charged."
+      },
+      "addonNames": {
+        "ad_free": "Ad-free store",
+        "messaging_addon": "SMS & WhatsApp add-on",
+        "showcase_site": "Showcase site",
+        "showcase_multilingual": "Showcase Multilingual"
+      },
       "offline": {
         "subject": "{site} is offline",
         "title": "Your site is offline",
@@ -848,6 +899,12 @@
         "title": "Some services have stopped",
         "notMoved": "These were paid from the wallet and were not moved to a subscription in time:",
         "bringBack": "Set up your subscription to bring them back."
+      },
+      "storeClosing": {
+        "subject": "Your store closes on {date}",
+        "title": "Your store is going to close",
+        "line": "You asked us to close <strong>{store}</strong>. It stays live until <strong>{date}</strong>, then it is closed and its data is backed up.",
+        "keep": "Changed your mind, or was it not you? Open Billing and choose \"Keep my store\" before that day."
       }
     },
     "compliance": {
@@ -1437,6 +1494,33 @@
     "proofReceived": "We have your {method} payment details and will check them against our account. You will hear from us once it is confirmed.",
     "proofRejected": "We could not confirm your {method} payment from the details you sent. Please check the reason below and send them again from your order page.",
     "next": "Pay the total with {method} and send us the payment details from your order page. We will ship once the payment is checked.",
-    "mode": "{method} (manual)"
+    "mode": "{method} (manual)",
+    "staff": {
+      "subject": "Payment to confirm: order {number}",
+      "title": "A customer recorded a payment",
+      "intro": "The customer says they paid order {number} with {method}. Check that the money has arrived, then approve or reject the payment on the order page.",
+      "method": "Payment method",
+      "total": "Order total",
+      "sent": "Amount the customer entered",
+      "reference": "Transaction ID",
+      "paidOn": "Date paid",
+      "open": "Open the order"
+    }
+  },
+  "enquiry": {
+    "subject": "New enquiry from {source}: {what}",
+    "subjectMany": "{count, plural, one {{count} new enquiry} other {{count} new enquiries}} from {source}",
+    "title": "A buyer asks for an offer",
+    "titleMany": "Buyers ask for offers",
+    "intro": "A new enquiry came in from {source}. Buyers there usually ask several sellers, so a quick answer counts.",
+    "introMany": "{count, plural, one {{count} new enquiry} other {{count} new enquiries}} came in from {source}. Buyers there usually ask several sellers, so a quick answer counts.",
+    "product": "Asked for",
+    "quantity": "Quantity",
+    "place": "Place",
+    "received": "Received",
+    "noProduct": "No product named",
+    "more": "{count, plural, one {{count} more is} other {{count} more are}} in the list.",
+    "open": "Open the enquiry",
+    "openMany": "Open the enquiries"
   }
 }

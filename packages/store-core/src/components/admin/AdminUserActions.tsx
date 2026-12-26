@@ -295,6 +295,7 @@ export default function AdminUserActions({
                   type="button"
                   onClick={openEdit}
                   title={t('team.actions.editScopes')}
+                  aria-label={t('team.actions.editScopes')}
                   className="p-1.5 max-md:p-3.5 rounded-lg text-foreground-secondary hover:text-accent-500 hover:bg-surface-secondary transition-colors"
                 >
                   <SquarePen aria-hidden className="w-4 h-4" />
@@ -308,6 +309,7 @@ export default function AdminUserActions({
                   onClick={handleResendEmail}
                   disabled={resending}
                   title={resendMsg ?? t('team.actions.resend')}
+                  aria-label={resendMsg ?? t('team.actions.resend')}
                   className={`p-1.5 max-md:p-3.5 rounded-lg transition-colors disabled:opacity-50 ${
                     resendMsg === sentMsg
                       ? 'text-green-500'
@@ -325,6 +327,7 @@ export default function AdminUserActions({
                     onClick={handleResetMfa}
                     disabled={loading}
                     title={t('team.actions.resetMfa')}
+                    aria-label={t('team.actions.resetMfa')}
                     className="p-1.5 max-md:p-3.5 rounded-lg text-foreground-secondary hover:text-amber-500 hover:bg-surface-secondary transition-colors disabled:opacity-50"
                   >
                     <Lock aria-hidden className="w-4 h-4" />
@@ -337,6 +340,7 @@ export default function AdminUserActions({
                     onClick={handleResetMobile}
                     disabled={loading}
                     title={t('team.actions.resetMobile')}
+                    aria-label={t('team.actions.resetMobile')}
                     className="p-1.5 max-md:p-3.5 rounded-lg text-foreground-secondary hover:text-amber-500 hover:bg-surface-secondary transition-colors disabled:opacity-50"
                   >
                     <Smartphone aria-hidden className="w-4 h-4" />
@@ -349,6 +353,7 @@ export default function AdminUserActions({
                   onClick={handleToggleActive}
                   disabled={loading}
                   title={admin.is_active ? t('team.actions.deactivate') : t('team.actions.activate')}
+                  aria-label={admin.is_active ? t('team.actions.deactivate') : t('team.actions.activate')}
                   className={`p-1.5 max-md:p-3.5 rounded-lg transition-colors disabled:opacity-50 ${
                     admin.is_active
                       ? 'text-foreground-secondary hover:text-amber-500 hover:bg-surface-secondary'
@@ -368,6 +373,7 @@ export default function AdminUserActions({
                   onClick={handleDelete}
                   disabled={loading}
                   title={tc('actions.delete')}
+                  aria-label={tc('actions.delete')}
                   className="p-1.5 max-md:p-3.5 rounded-lg text-foreground-secondary hover:text-red-500 hover:bg-surface-secondary transition-colors disabled:opacity-50"
                 >
                   <Trash2 aria-hidden className="w-4 h-4" />
@@ -411,13 +417,14 @@ export default function AdminUserActions({
                 <button
                   type="button"
                   onClick={() => setEditing(false)}
+                  aria-label={tc('actions.close')}
                   className="shrink-0 text-foreground-muted hover:text-foreground p-1.5 max-md:p-3.5 rounded-lg hover:bg-surface-secondary"
                 >
                   <X aria-hidden className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="overflow-y-auto p-6 space-y-5">
+              <div className="overflow-y-auto p-6 space-y-5 max-md:space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-2">{t('team.actions.role')}</label>
                   <div className="flex gap-2">
@@ -458,7 +465,7 @@ export default function AdminUserActions({
                   <div className="flex items-center justify-between mb-2">
                     <label className="text-sm font-medium text-foreground">
                       {t('team.actions.scopes')}
-                      <span className="ml-2 text-xs font-normal text-foreground-muted">
+                      <span className="ms-2 text-xs font-normal text-foreground-muted">
                         {t('team.actions.selected', { selected: grantable.filter(k => scopes.includes(k)).length, total: grantable.length })}
                       </span>
                     </label>

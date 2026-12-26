@@ -4,6 +4,7 @@ import { renderUtilityPage } from '@/components/visitor/site/code/parts/utility/
 import { getStoreLegalContext, policyPdfName } from '@/lib/legals/store-policies'
 import { shopperPolicies } from '@/lib/i18n/content/site-content'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import type { Metadata } from 'next'
 import { Download } from 'lucide-react'
 import SubscriptionsTerms from './SubscriptionsTerms'
@@ -79,7 +80,7 @@ const icons: Record<string, React.ReactNode> = {
 // its `legal_main` block with the store's own blocks around it (the same layout wraps every policy); otherwise it is
 // the page.
 export default async function LegalIndexPage({ searchParams }: { searchParams: Promise<{ preview?: string; layout?: string }> }) {
-  const [policies, { slug: storeSlug }, t] = await Promise.all([shopperPolicies(), getStoreLegalContext(), getTranslations('marketing.legal')])
+  const [policies, { slug: storeSlug }, region, t] = await Promise.all([shopperPolicies(), getStoreLegalContext(), getStoreRegion(), getTranslations('marketing.legal')])
   const listed = policies.filter(p => !p.unlisted)
   // The PDF links name the page's language: the cached copy is keyed on it.
   const locale = await getLocale()
@@ -137,7 +138,7 @@ export default async function LegalIndexPage({ searchParams }: { searchParams: P
                   download={policyPdfName(storeSlug, policy.slug)}
                   title={t('downloadPdf')}
                   aria-label={t('downloadNamed', { title: policy.title })}
-                  className="shrink-0 self-stretch flex items-center justify-center min-w-11 px-3 border-l border-border-default text-foreground-muted hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-colors rounded-r-xl"
+                  className="shrink-0 self-stretch max-md:self-center max-md:h-control max-md:me-2 max-md:rounded-lg max-md:border-s-0 flex items-center justify-center min-w-11 px-3 border-s border-border-default text-foreground-muted hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-colors rounded-e-xl"
                 >
                   <Download className="w-4 h-4" aria-hidden="true" />
                 </a>
@@ -145,7 +146,8 @@ export default async function LegalIndexPage({ searchParams }: { searchParams: P
             ))}
           </div>
 
-          <SubscriptionsTerms />
+          {/* Razorpay mandates: stores in India only. */}
+          {region.isIndia && <SubscriptionsTerms />}
 
           <div className="ui-card bg-surface-elevated rounded-xl border border-border-default p-4 sm:p-6 text-center">
             <p className="text-sm text-foreground-secondary mb-3">

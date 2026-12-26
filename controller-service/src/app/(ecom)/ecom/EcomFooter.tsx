@@ -3,7 +3,8 @@ import { getTranslations } from 'next-intl/server'
 import { Zari } from './_ui/motion'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { socialProfiles } from '@controller/lib/ecom/seo'
-import { TOOLS } from './tools/registry'
+import { INDIA_ONLY, TOOLS, isIndiaTool } from './tools/registry'
+import { EcomCookieSettings } from './_visitor/Visitor'
 
 // The operator and address as published in the legal pages (lib/legals/policies.ts, Grievance Redressal).
 const OPERATOR = 'Jeffi Stores'
@@ -31,7 +32,7 @@ export default async function EcomFooter() {
   const phone = phoneParts((await getStoreIdentity().catch(() => null))?.phone)
   const t = await getTranslations('controller.ecom')
   const tChrome = await getTranslations('storefront.chrome')
-  const link = 'hover:text-white hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center'
+  const link = 'hover:text-white hover:underline max-md:inline-flex max-md:min-h-11 max-md:min-w-control max-md:items-center max-md:justify-center'
   const social = socialProfiles()
   const head = 'text-xs font-semibold uppercase tracking-widest text-[var(--org-gold)]'
   return (
@@ -62,7 +63,7 @@ export default async function EcomFooter() {
           <div className={head}>{t('site.footer.tools')}</div>
           <ul className="mt-3 space-y-0 opacity-90 sm:space-y-2">
             {TOOLS.map(x => (
-              <li key={x.slug} className="min-w-0 break-words"><Link href={`/tools/${x.slug}`} className={link}>{t(`tools.${x.key}.name`)}</Link></li>
+              <li key={x.slug} className={`min-w-0 break-words${isIndiaTool(x.key) ? ` ${INDIA_ONLY}` : ''}`}><Link href={`/tools/${x.slug}`} className={link}>{t(`tools.${x.key}.name`)}</Link></li>
             ))}
           </ul>
         </div>
@@ -81,6 +82,7 @@ export default async function EcomFooter() {
               <li key={href} className="min-w-0 break-words"><a href={href} className={link}>{t(`site.footer.${key}`)}</a></li>
             ))}
             <li className="min-w-0 break-words"><Link href="/accessibility" className={link}>{tChrome('footer.accessibility')}</Link></li>
+            <EcomCookieSettings className={`${link} text-start`} />
           </ul>
         </div>
       </div>

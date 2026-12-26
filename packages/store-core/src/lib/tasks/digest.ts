@@ -3,7 +3,7 @@ import { recipientLocale, writeMail, type Mail } from '@/lib/email/recipient'
 import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { mailShell } from '@/lib/shared/mail-template'
 import { adminOrigin, esc, plainText, taskRecipients } from './notify'
-import { IST_TODAY, NAME, OPEN, PRIORITY_ORDER, cardsSql, one, pool, rows, toCard } from './sql'
+import { NAME, OPEN, PRIORITY_ORDER, STORE_TODAY, STORE_TZ, cardsSql, one, pool, rows, toCard } from './sql'
 import type { IssueCard } from './types'
 
 // The daily digest email, sent in the hour each admin picked (IST): overdue, due today, open assigned and the
@@ -33,13 +33,13 @@ async function collect(adminId: string, since: Date): Promise<DigestData> {
   const [counts, overdue, today, assigned, mentions] = await Promise.all([
     one<{ open: number; overdue: number; today: number }>(
       pool,
-      `SELECT count(*)::int AS open, count(*) FILTER (WHERE t.due_date < ${IST_TODAY})::int AS overdue, count(*) FILTER (WHERE t.due_date = ${IST_TODAY})::int AS today
+      `SELECT count(*)::int AS open, count(*) FILTER (WHERE t.due_date < ${STORE_TODAY})::int AS overdue, count(*) FILTER (WHERE t.due_date = ${STORE_TODAY})::int AS today
          FROM tasks t WHERE ${mine}`,
       [adminId]
     ),
-    rows(pool, cardsSql(`${mine} AND t.due_date < ${IST_TODAY}`, 't.due_date, t.rank', LIST), [adminId]),
-    rows(pool, cardsSql(`${mine} AND t.due_date = ${IST_TODAY}`, `${PRIORITY_ORDER}, t.rank`, LIST), [adminId]),
-    rows(pool, cardsSql(`${mine} AND (t.due_date IS NULL OR t.due_date > ${IST_TODAY})`, `${PRIORITY_ORDER}, t.due_date NULLS LAST, t.rank`, LIST), [adminId]),
+    rows(pool, cardsSql(`${mine} AND t.due_date < ${STORE_TODAY}`, 't.due_date, t.rank', LIST), [adminId]),
+    rows(pool, cardsSql(`${mine} AND t.due_date = ${STORE_TODAY}`, `${PRIORITY_ORDER}, t.rank`, LIST), [adminId]),
+    rows(pool, cardsSql(`${mine} AND (t.due_date IS NULL OR t.due_date > ${STORE_TODAY})`, `${PRIORITY_ORDER}, t.due_date NULLS LAST, t.rank`, LIST), [adminId]),
     rows(
       pool,
       `SELECT p.key || '-' || t.number AS key, t.title, ${NAME('u')} AS actor, c.body
@@ -95,14 +95,14 @@ export async function runTaskDigest(): Promise<{ claimed: number; sent: number }
     pool,
     `WITH cand AS (
        SELECT a.id,
-              GREATEST(COALESCE(((p.digest_sent_on::timestamp + make_interval(hours => p.digest_hour)) AT TIME ZONE 'Asia/Kolkata'), now() - interval '1 day'),
+              GREATEST(COALESCE(((p.digest_sent_on::timestamp + make_interval(hours => p.digest_hour)) AT TIME ZONE ${STORE_TZ}), now() - interval '1 day'),
                        now() - interval '7 days') AS since
          FROM admins a LEFT JOIN task_preferences p ON p.admin_id = a.id
         WHERE a.is_active = true AND COALESCE(p.digest, true)
-          AND COALESCE(p.digest_hour, 9) = extract(hour FROM now() AT TIME ZONE 'Asia/Kolkata')::int
-          AND (p.digest_sent_on IS NULL OR p.digest_sent_on < ${IST_TODAY})
+          AND COALESCE(p.digest_hour, 9) = extract(hour FROM now() AT TIME ZONE ${STORE_TZ})::int
+          AND (p.digest_sent_on IS NULL OR p.digest_sent_on < ${STORE_TODAY})
      ), claimed AS (
-       INSERT INTO task_preferences (admin_id, digest_sent_on) SELECT id, ${IST_TODAY} FROM cand
+       INSERT INTO task_preferences (admin_id, digest_sent_on) SELECT id, ${STORE_TODAY} FROM cand
        ON CONFLICT (admin_id) DO UPDATE SET digest_sent_on = EXCLUDED.digest_sent_on
         WHERE task_preferences.digest_sent_on IS DISTINCT FROM EXCLUDED.digest_sent_on
        RETURNING admin_id

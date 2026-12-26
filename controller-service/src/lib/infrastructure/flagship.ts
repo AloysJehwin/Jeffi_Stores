@@ -1,6 +1,7 @@
 import 'server-only'
 import { flagshipEdgeNamespace, flagshipNamespace } from '@controller/lib/ecom/flagship-ids'
 import { cpuCores, memBytes, clusterGet, nodeCloud, nodeRole, type Cloud } from './cluster'
+import { managedDbHost } from './flagship-db'
 
 // What Jeffi Stores (the flagship tenant) runs, read from the cluster it lives in: every Deployment and StatefulSet in its
 // namespace, their pods and live usage, volumes, TLS certificates and the nodes under them. It has no tenant_infra or
@@ -172,7 +173,7 @@ export function summarizeWorkload(w: any, kind: FlagshipWorkload['kind'], pods: 
 /** Pure: the raw lists into the view. */
 export function summarizeFlagship(
   raw: { deployments: any[]; statefulSets: any[]; pods: any[]; pvcs: any[]; certs: any[]; nodes: any[]; podMetrics: any[] | null; nodeMetrics: any[] | null },
-  opts: { namespace: string; edgeNamespace: string; vmSize?: string; vault?: string },
+  opts: { namespace: string; edgeNamespace: string; vmSize?: string; vault?: string; managedDb?: ManagedDb },
   at = new Date()
 ): FlagshipInfra {
   const podUsage = new Map<string, { cpu: number; mem: number }>()
@@ -259,7 +260,19 @@ export function summarizeFlagship(
 
   const pg = workloads.find(w => w.kind === 'StatefulSet' && (w.service === 'postgres' || /postgres/.test(w.name)))
   const pgVolume = pg ? storage.find(v => v.workload === pg.name) : undefined
-  const database: FlagshipDatabase | null = pg
+  // Once switched, the managed server; the pod stays among the workloads until it is removed.
+  const database: FlagshipDatabase | null = opts.managedDb
+    ? {
+        workload: opts.managedDb.host,
+        engine: 'PostgreSQL (Azure flexible server)',
+        imageTag: opts.managedDb.version,
+        ready: opts.managedDb.up ? 1 : 0,
+        desired: 1,
+        node: null,
+        dataPath: null,
+        volume: null,
+      }
+    : pg
     ? {
         workload: pg.name,
         engine: 'PostgreSQL (self-hosted)',
@@ -286,12 +299,31 @@ export function summarizeFlagship(
   }
 }
 
+export interface ManagedDb {
+  host: string
+  /** server_version, as the server reports it. */
+  version: string | null
+  up: boolean
+}
+
+/** The managed server as the services reach it: whether it answers, and its version. */
+async function managedDbState(host: string): Promise<ManagedDb> {
+  try {
+    const { controlPlanePool } = await import('@/lib/tenant-registry')
+    const { rows } = await controlPlanePool().query<{ v: string }>("SELECT current_setting('server_version') AS v")
+    return { host, version: rows[0]?.v ?? null, up: true }
+  } catch {
+    return { host, version: null, up: false }
+  }
+}
+
 async function load(): Promise<FlagshipInfra> {
   const k8s = await import('@/lib/k8s/client')
   const ns = flagshipNamespace()
   const edge = flagshipEdgeNamespace()
   const items = (r: any) => (Array.isArray(r?.items) ? r.items : [])
-  const [deployments, statefulSets, pods, pvcs, certs, edgeCerts, nodes, podMetrics, nodeMetrics] = await Promise.all([
+  const dbHost = managedDbHost()
+  const [deployments, statefulSets, pods, pvcs, certs, edgeCerts, nodes, podMetrics, nodeMetrics, managedDb] = await Promise.all([
     k8s.list<any>('Deployment', ns),
     // RBAC for statefulsets ships with this feature; until it is applied the page still shows everything else.
     k8s.list<any>('StatefulSet', ns).catch(() => [] as any[]),
@@ -302,10 +334,11 @@ async function load(): Promise<FlagshipInfra> {
     k8s.list<any>('Node'),
     clusterGet(`/apis/metrics.k8s.io/v1beta1/namespaces/${encodeURIComponent(ns)}/pods`).then(items, () => null),
     clusterGet('/apis/metrics.k8s.io/v1beta1/nodes').then(items, () => null),
+    dbHost ? managedDbState(dbHost) : undefined,
   ])
   return summarizeFlagship(
     { deployments, statefulSets, pods, pvcs, certs: [...certs, ...edgeCerts], nodes, podMetrics, nodeMetrics },
-    { namespace: ns, edgeNamespace: edge, vmSize: process.env.AZURE_CORE_VM_SIZE?.trim() || undefined, vault: process.env.AZ_KEY_VAULT?.trim() || undefined }
+    { namespace: ns, edgeNamespace: edge, vmSize: process.env.AZURE_CORE_VM_SIZE?.trim() || undefined, vault: process.env.AZ_KEY_VAULT?.trim() || undefined, managedDb }
   )
 }
 

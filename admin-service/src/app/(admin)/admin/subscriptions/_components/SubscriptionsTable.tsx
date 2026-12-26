@@ -5,7 +5,8 @@ import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { DataTable, StatusBadge, type DataCol, type LoadPage } from '@/components/admin/kit'
-import { formatters, intervalText, statusMap } from '../_status'
+import { useUnitWord } from '@/components/shared/UnitLabel'
+import { countText, formatters, intervalText, statusMap } from '../_status'
 import type { AdminSubscriptionListItem as SubscriptionRow } from '@/lib/queries/subscriptions'
 
 function Status({ s }: { s: SubscriptionRow }) {
@@ -39,6 +40,7 @@ export default function SubscriptionsTable({
 }) {
   const t = useTranslations('admin.commerce')
   const { inr, fmtDate } = formatters(useLocale())
+  const unitWord = useUnitWord()
   const plan = (s: SubscriptionRow) => intervalText(t, s.interval, s.intervalLabel)
   const href = (s: SubscriptionRow) => ap(`/admin/subscriptions/${s.id}/view`)
   // Clone every param so advancing page keeps tab/filters; otherwise the parent Suspense re-keys.
@@ -72,7 +74,7 @@ export default function SubscriptionsTable({
       render: s => (
         <span className="flex items-center">
           <span className="max-w-[240px] truncate" title={s.productName}>{s.productName}</span>
-          {s.isDigital && <span className="ml-2 text-xs text-foreground-muted">{t('subscriptions.table.digital')}</span>}
+          {s.isDigital && <span className="ms-2 text-xs text-foreground-muted">{t('subscriptions.table.digital')}</span>}
         </span>
       ),
     },
@@ -84,7 +86,7 @@ export default function SubscriptionsTable({
       render: s => (
         <>
           {plan(s)}
-          {s.quantity > 1 && <span className="text-foreground-muted"> × {s.quantity}</span>}
+          <span className="text-foreground-muted">{countText(s.quantity, s.unit, unitWord)}</span>
         </>
       ),
     },
@@ -111,7 +113,7 @@ export default function SubscriptionsTable({
         <Link href={href(s)} className="block rounded-xl border border-border-default bg-surface-elevated p-4">
           <div className="flex justify-between gap-2">
             <p className="min-w-0 break-words font-medium text-foreground">{s.customerName}</p>
-            <div className="shrink-0 text-right">
+            <div className="shrink-0 text-end">
               <Status s={s} />
             </div>
           </div>

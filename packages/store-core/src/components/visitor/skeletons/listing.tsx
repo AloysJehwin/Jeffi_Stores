@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { IndiaOnly } from '@/components/visitor/ByRegion'
 
 // Loading screens for the product listings: the real headings and labels, shimmer where data goes.
 // Server-safe so loading.tsx and client components can both render them.
 
 const CARD = 'ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default'
-const CHIP = 'shrink-0 flex items-center gap-1.5 px-3 h-11 lg:h-9 rounded-lg text-xs font-medium border border-border-default text-foreground-secondary'
+const CHIP = 'shrink-0 flex items-center gap-1.5 px-3 h-11 max-md:h-control lg:h-9 rounded-lg text-xs font-medium border border-border-default text-foreground-secondary'
 
 export const LISTING_GRID = 'grid grid-flow-row-dense grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6'
 export const LISTING_GRID_WIDE = 'grid grid-flow-row-dense grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6'
@@ -31,10 +32,12 @@ export function ProductCardSkeleton() {
         </div>
         <div className="mt-auto">
           <Sk className="h-5 sm:h-6 w-24 mb-1" />
-          <p className="text-[11px] sm:text-[10px] text-foreground-muted mb-2 sm:mb-3">{t('product.price.inclTaxes')}</p>
+          <IndiaOnly>
+            <IndiaOnly><p className="text-[11px] sm:text-[10px] text-foreground-muted mb-2 sm:mb-3">{t('product.price.inclTaxes')}</p></IndiaOnly>
+          </IndiaOnly>
           <div className="flex items-center justify-between gap-1 mt-1 sm:mt-0">
             <Sk className="h-3 w-14" />
-            <span className="text-accent-500 font-semibold text-xs sm:text-sm whitespace-nowrap">{t('card.viewDetails')} &#x2192;</span>
+            <span className="text-accent-500 font-semibold text-xs sm:text-sm whitespace-nowrap">{t('card.viewDetails')} <span aria-hidden="true" className="inline-block rtl:-scale-x-100">&#x2192;</span></span>
           </div>
         </div>
       </div>
@@ -84,7 +87,7 @@ export function SortDropdownSkeleton() {
   const t = useTranslations('storefront.listing.sort')
   return (
     <div className="flex items-center gap-2">
-      <span className="text-sm text-foreground-secondary whitespace-nowrap">{t('label')}</span>
+      <span className="max-md:hidden text-sm text-foreground-secondary whitespace-nowrap">{t('label')}</span>
       <div className="px-3 py-1.5 h-9 bg-surface-elevated border border-border-default rounded-lg flex items-center w-44">
         <Sk className="h-3.5 w-24" />
       </div>
@@ -115,11 +118,11 @@ export function ListingToolbarSkeleton() {
         <span className="sm:hidden">{t('group')}</span>
         <span className="hidden sm:inline">{t('groupByCategory')}</span>
       </span>
-      <span className="shrink-0 flex items-center h-11 lg:h-9 w-[5.5rem] lg:w-[4.5rem] border border-border-default rounded-lg overflow-hidden">
+      <span className="shrink-0 flex items-center h-11 max-md:h-control lg:h-9 w-[5.5rem] lg:w-[4.5rem] border border-border-default rounded-lg overflow-hidden">
         <span className="flex-1 h-full bg-accent-50 dark:bg-accent-900/20" />
-        <span className="flex-1 h-full border-l border-border-default" />
+        <span className="flex-1 h-full border-s border-border-default" />
       </span>
-      <div className="hidden lg:flex ml-auto">
+      <div className="hidden lg:flex ms-auto">
         <SortDropdownSkeleton />
       </div>
     </div>
@@ -271,7 +274,7 @@ export function TaxonomyIndexSkeleton({ title, subtitle, kind }: { title: string
               )}
               <div className="mt-4 flex items-center text-accent-500 font-semibold text-sm">
                 {t('listing.browseProducts')}
-                <svg className="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-4 h-4 ms-1 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
               </div>

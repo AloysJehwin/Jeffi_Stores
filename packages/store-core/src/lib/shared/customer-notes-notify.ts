@@ -10,8 +10,10 @@ function esc(s: string): string {
 
 const NOTE_DATE: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }
 
-function fmtDate(iso: string, m: Mail): string {
-  return m.locale === 'en' ? new Date(iso).toLocaleString('en-IN', NOTE_DATE) : m.f.date(iso, NOTE_DATE)
+// India's English mail keeps its en-IN date; a store abroad and every other language word it on the store's clock.
+export function fmtDate(iso: string, m: Pick<Mail, 'locale' | 'region' | 'f'>): string {
+  const abroad = !!m.region && 'isIndia' in m.region && m.region.isIndia === false
+  return m.locale === 'en' && !abroad ? new Date(iso).toLocaleString('en-IN', NOTE_DATE) : m.f.date(iso, NOTE_DATE)
 }
 
 const EXTRA_CSS = `

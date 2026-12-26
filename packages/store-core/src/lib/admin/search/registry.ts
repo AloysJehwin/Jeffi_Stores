@@ -2,6 +2,7 @@ import { getScopeForPath, hasScope } from '@/lib/auth/scopes'
 import { BUILTIN_SHORTCUT_SCOPES } from '@/lib/auth/shortcut-scopes'
 import type { KeyboardShortcuts } from '@/lib/catalog/site-controls'
 import { ADMIN_NAV, navLinkLocked, navLinkVisible, type AdminNavLink } from '@/lib/admin/nav'
+import { isEuropeanStore } from '@/lib/legals/europe'
 import type { StoreRegion } from '@/lib/region/store-region'
 import { SETTINGS_HUB_TABS, settingsHubHref, settingsHubRedirect, visibleSettingsHubTabs, type SettingsHubTabId } from '@/lib/admin/settings-hub'
 import { PAGE_TABS } from './page-tabs'
@@ -15,6 +16,7 @@ interface ExtraPage {
   label: string
   scope: string
   group?: string
+  indiaOnly?: true
 }
 
 /** Searchable pages that aren't in the sidebar. */
@@ -25,6 +27,7 @@ export const EXTRA_PAGES: ExtraPage[] = [
   { href: '/admin/agent/proposed-tools', label: 'Proposed tools', scope: 'agent:read', group: 'AI assistant' },
   { href: '/admin/settings/homepage', label: 'Homepage', scope: 'settings:write', group: 'Online store' },
   { href: '/admin/products/glossary', label: 'Glossary', scope: 'products:read', group: 'Catalog' },
+  { href: '/admin/enquiries/sources', label: 'Enquiry sites', scope: 'enquiries:read', group: 'Customers', indiaOnly: true },
 ]
 
 interface QuickAction {
@@ -87,6 +90,7 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
   '/admin/purchase-orders': ['po', 'procurement'],
   '/admin/shelving': ['bins', 'racks', 'location'],
   '/admin/gst': ['tax', 'gstr'],
+  '/admin/settings/taxes': ['vat', 'gst', 'sales tax', 'mwst', 'tva', 'iva'],
   '/admin/traffic': ['analytics', 'visitors'],
   '/admin/coupons': ['discount', 'promo code'],
   '/admin/offers': ['discount', 'deal', 'sale'],
@@ -131,8 +135,9 @@ export interface SearchIndexOptions {
   scopes: string[]
   /** Scopes the role grants but the plan doesn't sell (session.lockedScopes); those pages are listed locked. */
   lockedScopes?: string[]
-  /** The store's region: India-only pages are left out elsewhere (lib/admin/nav). None reads India. */
-  region?: Pick<StoreRegion, 'isIndia'>
+  /** The store's region: India-only pages and tabs are left out elsewhere (lib/admin/nav), Europe-only tabs outside
+   *  Europe. None reads India. */
+  region?: Pick<StoreRegion, 'isIndia'> & Partial<Pick<StoreRegion, 'country'>>
   /** The shipping wallet is shown only to tenants on platform Delhivery (see AdminLayout). */
   showWallet?: boolean
   shortcuts?: KeyboardShortcuts
@@ -203,6 +208,7 @@ export function buildAdminSearchIndex({ role, scopes, lockedScopes, region, show
   }
   if (showWallet) addPage({ href: '/admin/wallet', label: 'Wallet', group: 'Finance' })
   for (const p of EXTRA_PAGES) {
+    if (p.indiaOnly && region?.isIndia === false) continue
     if (hasScope(role, scopes, p.scope) && routeOpen(p.href, role, scopes)) addPage(p)
   }
 
@@ -225,6 +231,8 @@ export function buildAdminSearchIndex({ role, scopes, lockedScopes, region, show
     const page = pages.get(pageHref)
     if (!page) continue
     for (const tab of tabs) {
+      if (tab.indiaOnly && region?.isIndia === false) continue
+      if (tab.europeOnly && !isEuropeanStore(region?.country)) continue
       const raw = tab.href ?? `${pageHref}?tab=${encodeURIComponent(tab.id)}`
       if (!tabOpen(tab, raw, role, scopes)) continue
       const href = toHub(raw)

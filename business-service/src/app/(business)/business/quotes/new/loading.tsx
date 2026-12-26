@@ -1,13 +1,17 @@
-// The form starts empty, so its loading screen is the page itself.
+'use client'
+
+// The form starts empty, so its loading screen is the page itself (a client one, for the store's currency sign).
 import { useTranslations } from 'next-intl'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
+import { useStoreCurrency } from '@/components/business/store-money'
 
-const INPUT = 'w-full min-h-11 px-3 py-2 text-sm rounded-lg border border-border-default bg-surface text-foreground-muted'
+const INPUT = 'w-full min-h-11 max-md:min-h-control px-3 py-2 text-sm rounded-lg border border-border-default bg-surface text-foreground-muted'
 const LABEL = 'block text-xs font-medium text-foreground-secondary mb-1'
 
 export default function Loading() {
   const t = useTranslations('business')
   const tc = useTranslations('common')
+  const { symbol } = useStoreCurrency()
   return (
     <>
     <BusinessAccountMobileHeader />
@@ -39,7 +43,7 @@ export default function Loading() {
             </div>
             <div className="sm:col-span-3">
               <span className={LABEL}>
-                {t.rich('quotes.new.targetPrice', { hint: chunks => <span className="text-foreground-muted font-normal">{chunks}</span> })}
+                {t.rich('quotes.new.targetPrice', { hint: chunks => <span className="text-foreground-muted font-normal">{chunks}</span>, currency: symbol })}
               </span>
               <div className={INPUT}>{t('quotes.new.targetPlaceholder')}</div>
               <p className="text-xs text-foreground-muted mt-1">{t('quotes.new.maxDiscount')}</p>
@@ -62,8 +66,8 @@ export default function Loading() {
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">
-        <span className="w-full sm:w-auto min-h-11 inline-flex items-center justify-center px-6 py-2.5 bg-accent-500 text-white text-sm font-semibold rounded-lg">{t('quotes.new.submit')}</span>
-        <span className="w-full sm:w-auto min-h-11 inline-flex items-center justify-center px-6 py-2.5 border border-border-default text-sm font-medium rounded-lg">{tc('actions.cancel')}</span>
+        <span className="w-full sm:w-auto min-h-11 max-md:min-h-control inline-flex items-center justify-center px-6 py-2.5 max-md:py-2 bg-accent-500 text-white text-sm font-semibold rounded-lg">{t('quotes.new.submit')}</span>
+        <span className="w-full sm:w-auto min-h-11 max-md:min-h-control inline-flex items-center justify-center px-6 py-2.5 max-md:py-1.5 border border-border-default text-sm font-medium rounded-lg">{tc('actions.cancel')}</span>
       </div>
     </div>
     </div>

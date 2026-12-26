@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 import { ChevronDown, Eye, EyeOff, Loader2, Mail } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import IconButton from '@/components/ui/IconButton'
 import { Badge } from '@/components/admin/kit/core'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
@@ -34,7 +34,7 @@ function StatusBadge({ status }: { status: 'sent' | 'failed' }) {
 
 export default function MailLogsPanel({ orderId }: Props) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const formatDate = (iso: string) =>
     f.date(iso, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   const [open, setOpen] = useState(false)
@@ -88,7 +88,7 @@ export default function MailLogsPanel({ orderId }: Props) {
 
   return (
     <section className="rounded-xl border border-border-default bg-surface-elevated">
-      <button type="button" onClick={handleToggle} className="flex w-full items-center justify-between px-4 py-4 text-left sm:px-5" aria-expanded={open}>
+      <button type="button" onClick={handleToggle} className="flex w-full items-center justify-between px-4 py-4 text-start sm:px-5" aria-expanded={open}>
         <div className="flex items-center gap-2">
           <Mail className="h-4 w-4 shrink-0 text-accent-500" />
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('orders.mailLogs.title')}</h2>

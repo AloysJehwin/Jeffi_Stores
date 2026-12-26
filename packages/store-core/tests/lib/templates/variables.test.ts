@@ -1,7 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(), queryOne: vi.fn(), query: vi.fn() }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getStoreIdentity: vi.fn() }))
+const region = vi.hoisted(() => ({ getStoreRegion: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => region)
 vi.mock('@/lib/catalog/brand', () => ({
   currentBrandNameAsync: vi.fn(async () => 'Brand Fallback'),
   storeBaseUrlAsync: vi.fn(async () => 'https://acme.jeffistores.in'),
@@ -9,6 +11,7 @@ vi.mock('@/lib/catalog/brand', () => ({
 
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
+import { defaultsForCountry, INDIA_REGION } from '@jeffi/i18n'
 import {
   resolveTemplateVariables,
   listTemplateVariables,
@@ -26,6 +29,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(getStoreIdentity).mockResolvedValue(IDENTITY)
   vi.mocked(queryMany).mockResolvedValue(CUSTOM as any)
+  region.getStoreRegion.mockResolvedValue(INDIA_REGION)
 })
 
 describe('resolveTemplateVariables', () => {
@@ -88,6 +92,15 @@ describe('listTemplateVariables', () => {
     expect(custom).toMatchObject({ group: 'custom', builtIn: false })
     expect(list.find(v => v.key === 'old_promo')).toBeUndefined()
   })
+
+  it('gives a store abroad neutral examples, and an Indian one its own', async () => {
+    const samples = async () => Object.fromEntries((await listTemplateVariables()).map(v => [v.key, v.sample]))
+    expect(await samples()).toMatchObject({ customer_name: 'Asha Rao', store_phone: '+91 90000 00000', support_hours: '9–6 IST' })
+    region.getStoreRegion.mockResolvedValue({ country: 'DE', ...defaultsForCountry('DE'), isIndia: false })
+    expect(await samples()).toMatchObject({ customer_name: 'Alex Morgan', store_phone: '+49 000 0000000', support_hours: '9–6 IST' })
+    region.getStoreRegion.mockRejectedValue(new Error('db'))
+    expect((await samples()).customer_name).toBe('Asha Rao')
+  })
 })
 
 describe('createTemplateVariableResolver', () => {
@@ -134,3 +147,17 @@ describe('guardTemplateTokens', () => {
     warn.mockRestore()
   })
 })
+
+describe('{date}', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it("is India's en-IN date, and abroad the store's own day", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-31T23:30:00Z'))
+    const india = await resolveTemplateVariables({ recipient: { email: 'a@b.in' } })
+    expect(india.date).toBe(new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }))
+    region.getStoreRegion.mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    expect((await resolveTemplateVariables({ recipient: { email: 'a@b.de' } })).date).toBe('01 Jan 2027')
+  })
+})
+

@@ -17,7 +17,7 @@ function Expiry({ at }: { at: string }) {
   return (
     <span className={cls}>
       {dateIN(at, locale)}
-      <span className="text-xs ml-1.5">{d < 0 ? t('tenantDetail.certs.expiredAgo', { days: -d }) : t('tenantDetail.certs.daysLeft', { days: d })}</span>
+      <span className="text-xs ms-1.5">{d < 0 ? t('tenantDetail.certs.expiredAgo', { days: -d }) : t('tenantDetail.certs.daysLeft', { days: d })}</span>
     </span>
   )
 }
@@ -28,7 +28,7 @@ function State({ c }: { c: AdminCertRow }) {
     return (
       <span className="min-w-0 [overflow-wrap:anywhere]">
         <Badge tone="red">{t('tenantDetail.certs.revoked')}</Badge>
-        {c.revoked_by && <span className="ml-1.5 text-xs text-foreground-muted">{t('tenantDetail.certs.revokedBy', { name: c.revoked_by })}</span>}
+        {c.revoked_by && <span className="ms-1.5 text-xs text-foreground-muted">{t('tenantDetail.certs.revokedBy', { name: c.revoked_by })}</span>}
       </span>
     )
   }
@@ -96,7 +96,7 @@ export default function CertsTable({ tenantId, certs }: { tenantId: string; cert
       empty={t('tenantDetail.certs.empty')}
       bare
       mobileCard={c => (
-        <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1.5 min-w-0">
+        <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1.5 min-w-0">
           <div className="flex items-start justify-between gap-2 min-w-0">
             <div className="min-w-0 text-sm">
               <Holder c={c} />

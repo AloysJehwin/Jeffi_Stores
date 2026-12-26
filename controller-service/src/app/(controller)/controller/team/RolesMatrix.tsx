@@ -29,7 +29,7 @@ function withLevel(scopes: readonly ControllerScope[], a: ControllerArea, l: Lev
 
 const cellCls = (l: Level | 'yes' | 'no') => (l === 'write' || l === 'yes' ? 'text-foreground font-medium' : l === 'read' ? 'text-foreground-muted' : 'text-foreground-muted opacity-60')
 // The area column stays put while a role further right is edited.
-const STICKY = 'sticky left-0 z-10 bg-surface-elevated px-3 py-2'
+const STICKY = 'sticky start-0 z-10 bg-surface-elevated px-3 py-2'
 const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
 
 // i18n-keys: controller.console.areas.*
@@ -92,7 +92,7 @@ export default function RolesMatrix({ initial }: { initial: RolesOverview }) {
       <div className="overflow-x-auto rounded-xl border border-border-default bg-surface-elevated">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border-default text-left align-top">
+            <tr className="border-b border-border-default text-start align-top">
               <th className={`${STICKY} text-xs font-medium text-foreground-muted`}>{t('team.areaColumn')}</th>
               {data.roles.map(r => {
                 const on = editing === r.role
@@ -112,7 +112,7 @@ export default function RolesMatrix({ initial }: { initial: RolesOverview }) {
                         {on && <div className="mt-0.5 text-xs font-medium text-accent-500">{changes(r) ? t('team.roleMatrix.unsavedChanges', { count: changes(r) }) : t('team.roleMatrix.noChanges')}</div>}
                       </div>
                       {data.canEdit && (
-                        <div className="-mr-1.5 -mt-1 flex shrink-0 items-center">
+                        <div className="-me-1.5 -mt-1 flex shrink-0 items-center">
                           {on ? (
                             <>
                               <IconButton icon={Check} size="sm" variant="accent" label={t('team.roleMatrix.saveRole', { role: nameOf(r) })} busy={busy} disabled={!changes(r)} onClick={() => save(r)} />
@@ -147,7 +147,7 @@ export default function RolesMatrix({ initial }: { initial: RolesOverview }) {
                   const v = levelOf(draft, a)
                   const changed = v !== levelOf(r.scopes, a)
                   return (
-                    <td key={r.role} data-testid={`cell-${a}-${r.role}`} className={`bg-surface-secondary px-3 py-1.5 ${changed ? 'border-l-2 border-accent-500' : ''}`}>
+                    <td key={r.role} data-testid={`cell-${a}-${r.role}`} className={`bg-surface-secondary px-3 py-1.5 ${changed ? 'border-s-2 border-accent-500' : ''}`}>
                       {floor === 'write' ? (
                         <span className="inline-flex items-center gap-1 text-foreground font-medium" title={t('team.roleMatrix.alwaysOn')}>
                           <Lock className="h-3.5 w-3.5 text-foreground-muted" aria-hidden />
@@ -180,7 +180,7 @@ export default function RolesMatrix({ initial }: { initial: RolesOverview }) {
                 const v = draft.includes('access:approve') ? 'yes' : 'no'
                 const changed = draft.includes('access:approve') !== r.scopes.includes('access:approve')
                 return (
-                  <td key={r.role} data-testid={`cell-approve-${r.role}`} className={`bg-surface-secondary px-3 py-1.5 ${changed ? 'border-l-2 border-accent-500' : ''}`}>
+                  <td key={r.role} data-testid={`cell-approve-${r.role}`} className={`bg-surface-secondary px-3 py-1.5 ${changed ? 'border-s-2 border-accent-500' : ''}`}>
                     <SegmentedControl
                       ariaLabel={t('team.roleMatrix.approveForRole', { role: nameOf(r) })}
                       options={APPROVE}

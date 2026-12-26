@@ -1,10 +1,12 @@
 'use client'
 
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import Link from '@/components/i18n/LocaleLink'
 import { businessSectionPublic, type BusinessAccountTile } from '@/lib/catalog/homepage-sections'
-import { formatINR, humanizeLabel } from '@/lib/shared/format'
+import { humanizeLabel } from '@/lib/shared/format'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useBusinessHome } from './BusinessHomeProvider'
 import { SectionHeading, SignInPrompt, SkeletonBlocks } from './parts'
 import type { BusinessSection } from './business-home'
@@ -16,7 +18,10 @@ const TILE_LINK = 'mt-auto pt-4 text-sm text-accent-500 hover:text-accent-400 fo
 export default function BusinessAccount({ section }: { section: BusinessSection }) {
   const t = useTranslations('storefront.home.business')
   const ta = useTranslations('account')
-  const locale = useLocale()
+  const prices = useShopperPrices()
+  // GSTIN is the Indian name; stores abroad keep the number under a plain tax ID label.
+  const india = useStoreConfig().region?.isIndia !== false
+  const fmt = useStoreFormatters()
   // i18n-keys: account.orders.status.*
   const statusLabel = (s: string) => {
     const key = `orders.status.${s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())}`
@@ -67,10 +72,10 @@ export default function BusinessAccount({ section }: { section: BusinessSection 
                     <span className="min-w-0">
                       <span className="block font-semibold text-foreground truncate">{o.orderNumber}</span>
                       <span className="block text-xs text-foreground-muted">
-                        {statusLabel(o.status)} · {formatDate(o.createdAt, locale)}
+                        {statusLabel(o.status)} · {fmt.date(o.createdAt)}
                       </span>
                     </span>
-                    <span className="font-semibold text-foreground shrink-0">{formatINR(o.total)}</span>
+                    <span className="font-semibold text-foreground shrink-0">{prices.money(o.total)}</span>
                   </Link>
                 </li>
               ))}
@@ -86,7 +91,7 @@ export default function BusinessAccount({ section }: { section: BusinessSection 
       const due = account?.paymentsDue ?? { count: 0, total: 0 }
       return (
         <>
-          <p className="text-3xl font-black text-foreground">{formatINR(due.total)}</p>
+          <p className="text-3xl font-black text-foreground">{prices.money(due.total)}</p>
           <p className="text-sm text-foreground-secondary mt-1">
             {due.count === 0 ? t('account.nothingDue') : t('account.unpaid', { count: due.count })}
           </p>
@@ -122,7 +127,7 @@ export default function BusinessAccount({ section }: { section: BusinessSection 
             <div className="ui-card bg-surface-elevated rounded-2xl border border-border-default p-5 flex flex-wrap items-center gap-x-4 gap-y-1">
               <p className="text-lg font-bold text-foreground">{data?.company.name || t('account.company')}</p>
               {data?.company.gstNumber && (
-                <p className="text-sm text-foreground-secondary">{t('account.gstin', { number: data.company.gstNumber })}</p>
+                <p className="text-sm text-foreground-secondary">{t(india ? 'account.gstin' : 'account.taxId', { number: data.company.gstNumber })}</p>
               )}
             </div>
 

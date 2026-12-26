@@ -1,5 +1,5 @@
 import crypto from 'crypto'
-import type { Locale } from '@jeffi/i18n'
+import { TIME_ZONE, addZonedDays, isValidTimeZone, startOfZonedDay, zonedParts, zonedToday, type Locale } from '@jeffi/i18n'
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { insertUserCoupon } from '@/lib/loyalty/coupons'
 import { couponStatusSql, type CouponStatus } from './account-coupons'
@@ -18,7 +18,6 @@ import {
 // the other surface keeps the key, so limits hold across both.
 
 export const REWARD_GAME_CAMPAIGN_PREFIX = 'reward_game:'
-const TZ = 'Asia/Kolkata'
 
 export interface GamePlay {
   prizeId: string
@@ -153,8 +152,8 @@ export async function wonCouponDescriptions(couponIds: readonly string[], locale
 
 /** SQL for the period a play counts against, evaluated in the store's timezone. */
 const PERIOD_SQL = `CASE $1::text
-  WHEN 'daily' THEN to_char(now() AT TIME ZONE '${TZ}', 'YYYY-MM-DD')
-  WHEN 'weekly' THEN to_char(now() AT TIME ZONE '${TZ}', 'IYYY-"W"IW')
+  WHEN 'daily' THEN to_char(now() AT TIME ZONE public.store_tz(), 'YYYY-MM-DD')
+  WHEN 'weekly' THEN to_char(now() AT TIME ZONE public.store_tz(), 'IYYY-"W"IW')
   ELSE 'once' END`
 
 /** Picks by weight with crypto randomness; the prize list is never empty here. */
@@ -168,25 +167,12 @@ export function pickPrize(prizes: RewardPrize[], roll = crypto.randomInt(1_000_0
   return prizes[prizes.length - 1]
 }
 
-/** Midnight (daily) or Monday midnight (weekly) in the store's timezone after `now`. */
-export function nextPeriodStart(limit: RewardPlayLimit, now = new Date()): string | null {
+/** Midnight (daily) or Monday midnight (weekly) in the store's zone after `now` (India's when none is given). The day
+ *  is found on the zone's own calendar, so a clock change never moves it. */
+export function nextPeriodStart(limit: RewardPlayLimit, now = new Date(), timeZone: string = TIME_ZONE): string | null {
   if (limit === 'once') return null
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: TZ,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    weekday: 'short',
-  }).formatToParts(now)
-  const get = (type: string) => parts.find(p => p.type === type)?.value ?? ''
-  const y = Number(get('year'))
-  const m = Number(get('month'))
-  const d = Number(get('day'))
-  const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday'))
-  const daysAhead = limit === 'daily' ? 1 : ((8 - dow) % 7) || 7
-  // IST has no DST, so local midnight is a fixed UTC offset.
-  const utc = Date.UTC(y, m - 1, d + daysAhead) - 5.5 * 3_600_000
-  return new Date(utc).toISOString()
+  const daysAhead = limit === 'daily' ? 1 : ((8 - zonedParts(timeZone, now).weekday) % 7) || 7
+  return startOfZonedDay(timeZone, addZonedDays(timeZone, zonedToday(timeZone, now), daysAhead)).toISOString()
 }
 
 function toPlay(row: PlayRow): GamePlay {
@@ -221,10 +207,12 @@ interface PlayRow {
   max_discount_amount: string | null
   valid_until: string | null
   coupon_status: CouponStatus | null
+  /** The zone the play periods run in (public.store_tz()). */
+  store_tz?: string | null
 }
 
 const PLAY_SELECT = `SELECT p.prize_id, p.prize_label, p.played_at, c.id AS coupon_id, c.code, c.discount_type, c.discount_value,
-    c.min_purchase_amount, c.max_discount_amount, c.valid_until,
+    c.min_purchase_amount, c.max_discount_amount, c.valid_until, public.store_tz() AS store_tz,
     CASE WHEN c.id IS NULL THEN NULL ELSE ${couponStatusSql('p.user_id')} END AS coupon_status
   FROM reward_game_plays p LEFT JOIN coupons c ON c.id = p.coupon_id`
 
@@ -241,7 +229,8 @@ export async function getGameState(game: RewardsGameConfig, userId: string): Pro
     ]))
   return {
     canPlay: !current,
-    nextPlayAt: current ? nextPeriodStart(game.playLimit) : null,
+    // Postgres vouched for the zone; one this runtime lacks reads as India's rather than failing the page.
+    nextPlayAt: current ? nextPeriodStart(game.playLimit, new Date(), current.store_tz && isValidTimeZone(current.store_tz) ? current.store_tz : TIME_ZONE) : null,
     lastPlay: last ? toPlay(last) : null,
   }
 }

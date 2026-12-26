@@ -334,11 +334,11 @@ export async function loadOrderAddons(orderIds: string | string[], db: Db = pool
   return r.rows
 }
 
-/** Add-on money per order item: refunds pro-rate it with the returned quantity. */
-export async function addonTotalsByItem(orderItemIds: string[], db: Db = pool): Promise<Map<string, number>> {
+/** Add-on money per order item: refunds pro-rate it with the returned quantity. `withTax` adds a tax that came on top. */
+export async function addonTotalsByItem(orderItemIds: string[], { withTax = false }: { withTax?: boolean } = {}, db: Db = pool): Promise<Map<string, number>> {
   if (orderItemIds.length === 0) return new Map()
   const r = await db.query(
-    `SELECT order_item_id::text AS id, SUM(total_price)::float8 AS total FROM order_item_addons
+    `SELECT order_item_id::text AS id, SUM(total_price${withTax ? ' + tax_amount' : ''})::float8 AS total FROM order_item_addons
       WHERE order_item_id = ANY($1::uuid[]) GROUP BY order_item_id`,
     [orderItemIds]
   )

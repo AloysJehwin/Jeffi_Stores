@@ -20,6 +20,7 @@ vi.mock('@/lib/catalog/search', () => ({
 
 import { GET } from '@admin/app/api/(admin)/admin/suggest/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
+import { readPoSuggestion } from '@/lib/purchasing/prefill'
 import { queryMany } from '@/lib/shared/db'
 import {
   buildProductSearchClause,
@@ -576,14 +577,18 @@ describe('GET /api/admin/suggest', () => {
     const item = data.items[0]
     expect(item.label).toBe('Wrench')
     expect(item.sublabel).toBe('WR-1')
-    const parts = item.id.split('|')
-    expect(parts[0]).toBe('p2')
-    expect(parts[1]).toBe('') // variant_id null -> ''
-    expect(parts[2]).toBe('') // base_price null -> ''
-    expect(parts[4]).toBe('') // hsn_code null -> ''
-    expect(parts[5]).toBe('') // mrp null -> ''
-    expect(parts[6]).toBe('') // sell_unit_label null -> ''
-    expect(parts[7]).toBe('') // sell_unit_dimension null -> ''
+    expect(readPoSuggestion(item.id)).toEqual({ product_id: 'p2', variant_id: '', sub_variant_id: '', tax_rate: '12', hsn_code: '', mrp: 0, sell_unit_dimension: '', sell_unit_label: '' })
+  })
+
+  it('po_line_items: a sub-option comes with its own id beside the option it belongs to', async () => {
+    mockAuth.mockResolvedValue(admin as any)
+    mockQueryMany.mockResolvedValue([
+      { product_id: 'p2', variant_id: 'v2', sub_variant_id: 's2', name: 'Notebook', variant_name: 'Red', sub_variant_name: 'Ruled', sku: 'NB-RED-R', base_price: 80, mrp: 100, gst_percentage: 18, hsn_code: '4820', sell_unit_label: 'Box | 10', sell_unit_dimension: 'count' },
+    ])
+    const [item] = (await (await GET(makeGet({ q: 'notebook', type: 'po_line_items' }))).json()).items
+    expect(item.label).toBe('Notebook — Red — Ruled')
+    expect(readPoSuggestion(item.id)).toEqual({ product_id: 'p2', variant_id: 'v2', sub_variant_id: 's2', tax_rate: '18', hsn_code: '4820', mrp: 100, sell_unit_dimension: 'count', sell_unit_label: 'Box | 10' })
+    expect(String(mockQueryMany.mock.calls[0][0])).toContain('pv.id AS variant_id, ps.id AS sub_variant_id')
   })
 
   it('po_line_items: encodes variant name in label when present', async () => {
@@ -608,9 +613,7 @@ describe('GET /api/admin/suggest', () => {
     expect(res.status).toBe(200)
     const data = await res.json()
     expect(data.items[0].label).toBe('Wrench — 1/2 inch')
-    const parts = data.items[0].id.split('|')
-    expect(parts[6]).toBe('Piece')
-    expect(parts[7]).toBe('unit')
+    expect(readPoSuggestion(data.items[0].id)).toMatchObject({ variant_id: 'v2', sub_variant_id: '', sell_unit_label: 'Piece', sell_unit_dimension: 'unit' })
   })
 
   it('po_line_items: handles null queryMany result (rows || [])', async () => {

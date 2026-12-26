@@ -3,7 +3,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react'
 import { ToastProvider } from '@/contexts/ToastContext'
 
 const refresh = vi.fn<(...a: any[]) => any>()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }), useSearchParams: () => new URLSearchParams() }))
 
 const uploadKyc = vi.fn<(...a: any[]) => any>()
 vi.mock('@controller/app/(ecom)/ecom/onboard/CompliancePanel', () => ({
@@ -24,6 +24,7 @@ vi.mock('@controller/app/(ecom)/ecom/onboard/CompliancePanel', () => ({
 }))
 
 import LicencesClient, { type LicenceDoc } from '@controller/app/(ecom)/ecom/dashboard/licences/LicencesClient'
+import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 
 const TODAY = '2026-11-24'
 const doc = (over: Partial<LicenceDoc> = {}): LicenceDoc => ({
@@ -36,6 +37,8 @@ const view = (documents: LicenceDoc[] = [], selling: string[] = []) =>
     </ToastProvider>,
   )
 const chooseFile = (label: string) => fireEvent.change(screen.getByLabelText(label), { target: { files: [new File(['x'], 'licence.pdf', { type: 'application/pdf' })] } })
+// The first card area in a file reads the saved layouts once: leave that call out.
+const sent = (f: any) => f.mock.calls.filter((c: any[]) => !String(c[0]).includes('/layouts'))
 
 describe('LicencesClient', () => {
   it('shows the empty state with a link to add one', () => {
@@ -53,6 +56,17 @@ describe('LicencesClient', () => {
     expect(screen.getByText(/Sent 1 Oct 2026 · approved 5 Oct 2026/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /View/ })).toHaveAttribute('href', '/api/ecom/compliance/d1')
     expect(screen.getByRole('button', { name: 'Replace' })).toBeInTheDocument()
+  })
+
+  it("dates a store abroad's licences on its own clock", () => {
+    render(
+      <ToastProvider>
+        <StoreRegionProvider zone="America/New_York">
+          <LicencesClient tenantId="t1" today={TODAY} selling={[]} documents={[doc()]} />
+        </StoreRegionProvider>
+      </ToastProvider>,
+    )
+    expect(screen.getByText(/Sent 30 Sept? 2026 · approved 4 Oct 2026/)).toBeInTheDocument()
   })
 
   it('puts rejected first, shows the reason and asks for a new copy', () => {
@@ -88,7 +102,7 @@ describe('LicencesClient', () => {
     expect(send).toBeEnabled()
     fireEvent.click(send)
     expect(await screen.findByText('FSSAI licence or registration sent for review. We email you if anything is wrong.')).toBeInTheDocument()
-    const [url, init] = f.mock.calls[0]
+    const [url, init] = sent(f)[0]
     expect(url).toBe('/api/ecom/compliance')
     expect(init.method).toBe('PUT')
     expect(JSON.parse(init.body)).toMatchObject({ tenantId: 't1', docType: 'fssai', category: 'food', number: '12345678901234', expiresOn: '2027-12-01', s3Key: 'kyc/key-1', fileName: 'licence.pdf' })
@@ -148,7 +162,7 @@ describe('LicencesClient', () => {
     await screen.findByRole('button', { name: /Remove/ })
     fireEvent.change(screen.getByLabelText('IEC'), { target: { value: 'abcde12345' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send for review' }))
-    await vi.waitFor(() => expect(f).toHaveBeenCalled())
-    expect(JSON.parse(f.mock.calls[0][1].body)).toMatchObject({ docType: 'iec', category: 'General', number: 'ABCDE12345' })
+    await vi.waitFor(() => expect(sent(f)).not.toHaveLength(0))
+    expect(JSON.parse(sent(f)[0][1].body)).toMatchObject({ docType: 'iec', category: 'General', number: 'ABCDE12345' })
   })
 })

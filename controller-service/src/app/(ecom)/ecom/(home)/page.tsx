@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { asLocale } from '@jeffi/i18n'
 import { ecomMetadata, ecomOrigin, faqLd, organizationLd, websiteLd } from '@controller/lib/ecom/seo'
+import { intlSignupsEnabled } from '@controller/lib/region/intl-signups'
 import JsonLd from '../JsonLd'
 import { faqs } from '../_sections/faq-items'
 import DemoStage from '../_demo/DemoStage'
@@ -18,6 +19,7 @@ import { SHOWCASE_SIGNUP, ShowcaseOffer } from '../_ui/ShowcaseOffer'
 import { SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import { CountUp, Reveal, Stagger, StaggerItem, Zari } from '../_ui/motion'
 import { APP_GROUPS, appPlanTags } from '../apps'
+import { INDIA_ONLY } from '../tools/registry'
 import { HeroShapes, WordReveal } from './Hero'
 import ServicesStrip from './ServicesStrip'
 
@@ -28,9 +30,16 @@ export async function generateMetadata() {
   return ecomMetadata({ path: '/', title: t('meta.homeTitle'), description: t('meta.homeDescription') })
 }
 
-function HeroCopy({ beside, facts }: { beside?: boolean; facts: string }) {
+// intlOpen: stores outside India can sign up, so the "open outside India" chip shows. The GST chip hides abroad (CSS).
+function HeroCopy({ beside, facts, intlOpen }: { beside?: boolean; facts: string; intlOpen: boolean }) {
   const t = useTranslations('controller.ecom')
-  const chips = [t('site.home.v2.heroChip1'), t('site.home.v2.heroChip2'), t('site.home.v2.heroChip3')]
+  const chips: [string, string?][] = [
+    [t('site.home.v2.heroChip1')],
+    [t('site.home.v2.heroChip2')],
+    [t('site.home.v2.heroChip3'), INDIA_ONLY],
+    ...(intlOpen ? [[t('site.home.v2.heroChipAbroad')] as [string]] : []),
+  ]
+  const chipCls = 'inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--org-gold)] px-3 py-1 text-xs font-semibold text-foreground-secondary'
   return (
     <div>
       <Display as="h1" className={beside ? 'text-5xl sm:text-7xl lg:text-7xl xl:text-8xl max-w-4xl' : 'text-5xl sm:text-7xl lg:text-8xl max-w-4xl'}>
@@ -47,14 +56,14 @@ function HeroCopy({ beside, facts }: { beside?: boolean; facts: string }) {
           <Pill href={SHOWCASE_SIGNUP} tone="sand" className="w-full sm:w-auto px-6 py-4 text-base">{t('site.showcaseOffer.cta', { days: SHOWCASE_TRIAL_DAYS })}</Pill>
           <a
             href="#demo-stage"
-            className="font-display font-bold text-base ecom-accent-text hover:underline max-sm:flex max-sm:min-h-12 max-sm:items-center max-sm:justify-center max-sm:rounded-full max-sm:bg-[var(--org-sand)]"
+            className="font-display font-bold text-base ecom-accent-text hover:underline max-md:flex max-md:min-h-control max-md:items-center max-md:justify-center max-sm:rounded-full max-sm:bg-[var(--org-sand)]"
           >
             {beside ? t('site.home.tryDemo') : t('site.home.seeDemo')}
           </a>
         </div>
         <ul className="mt-6 flex flex-wrap gap-2 max-sm:justify-center">
-          {chips.map(c => (
-            <li key={c} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--org-gold)] px-3 py-1 text-xs font-semibold text-foreground-secondary">
+          {chips.map(([c, cls]) => (
+            <li key={c} className={cls ? `${chipCls} ${cls}` : chipCls}>
               <Check className="h-3.5 w-3.5 shrink-0 org-gold-text" aria-hidden />
               <span className="min-w-0 break-words">{c}</span>
             </li>
@@ -77,8 +86,8 @@ function PricingTeaser({ fromInr, plans }: { fromInr: number | null; plans: numb
   ]
   return (
     <section className="org-band-burgundy relative isolate w-full overflow-hidden px-4 sm:px-6 lg:px-12 py-14 sm:py-24">
-      <div aria-hidden className="ecom-float-slow absolute -top-16 -right-16 -z-10 h-64 w-64 rounded-full border border-[var(--org-gold)] opacity-40" />
-      <div aria-hidden className="ecom-float absolute -bottom-20 left-1/3 -z-10 h-48 w-48 rounded-full bg-[var(--org-burgundy-bright)] opacity-20" />
+      <div aria-hidden className="ecom-float-slow absolute -top-16 -end-16 -z-10 h-64 w-64 rounded-full border border-[var(--org-gold)] opacity-40" />
+      <div aria-hidden className="ecom-float absolute -bottom-20 start-1/3 -z-10 h-48 w-48 rounded-full bg-[var(--org-burgundy-bright)] opacity-20" />
       <Reveal>
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--org-gold)]">{t('site.home.v2.bandEyebrow')}</p>
         <h2 className="mt-3 max-w-3xl font-display font-black text-3xl sm:text-4xl lg:text-5xl leading-[1.05] tracking-tight">{t('site.home.v2.bandTitle')}</h2>
@@ -124,6 +133,7 @@ export default async function EcomLandingPage() {
   const facts = plansLine(t, fromInr)
   const [origin, locale] = [await ecomOrigin(), asLocale(await getLocale())]
   const domain = domainAnswer(t, plans)
+  const intlOpen = await intlSignupsEnabled()
   const pricingNote = fromInr ? t('site.faq.pricingNoteFrom', { price: fromLabel(t, fromInr) }) : t('site.faq.pricingNote')
   return (
     <div className="bg-surface text-foreground relative isolate overflow-hidden">
@@ -134,7 +144,7 @@ export default async function EcomLandingPage() {
         {DEMO_VIDEOS_READY ? (
           <FilmSound>
             <div className="relative w-full px-4 sm:px-6 lg:px-12 pt-10 pb-8 sm:pt-24 sm:pb-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-center">
-              <HeroCopy beside facts={facts} />
+              <HeroCopy beside facts={facts} intlOpen={intlOpen} />
               <HeroFilm film={HERO_FILM} />
             </div>
             <div className="relative w-full px-4 sm:px-6 lg:px-12 pb-12 sm:pb-16">
@@ -143,7 +153,7 @@ export default async function EcomLandingPage() {
           </FilmSound>
         ) : (
           <div className="relative w-full px-4 sm:px-6 lg:px-12 pt-10 pb-10 sm:pt-28 sm:pb-12">
-            <HeroCopy facts={facts} />
+            <HeroCopy facts={facts} intlOpen={intlOpen} />
           </div>
         )}
 

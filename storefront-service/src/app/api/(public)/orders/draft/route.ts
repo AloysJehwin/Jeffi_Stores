@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { formatMoney } from '@jeffi/i18n'
 import { z } from 'zod'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
-import { round2 } from '@/lib/catalog/gst'
+import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 import {
   loadActiveCart,
   cartSubtotal,
@@ -25,11 +25,15 @@ import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { verifyIntent } from '@/lib/orders/checkout-intent'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { parseBody, zUuid } from '@/lib/shared/validate'
-import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { buyNowRefusal, shopperMessage } from '@storefront/lib/shopper-messages'
 import { cartLimitError } from '@/lib/orders/cart-limit'
 import { refreshCartPrices } from '@/lib/orders/cart-prices'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { sameDayForOrder } from '@/lib/shipping/same-day'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { keepPageLocale } from '@/lib/i18n/page-locale'
+import { addressCountryCode } from '@/lib/shared/address-formats'
+import { ShippingRefused } from '@/lib/shipping/zones'
 
 const DraftSchema = z.object({
   addressId: zUuid,
@@ -89,17 +93,24 @@ async function post(req: NextRequest) {
   let buyNowItem: any = null
   let businessDiscountAmount = 0
   // Digital lines never ship: they are left out of the shipping quote and the free-shipping subtotal.
-  let shippingItems: { productId: string; variantId: string | null; subVariantId: string | null; quantity: number }[] =
+  let shippingItems: { productId: string; variantId: string | null; subVariantId: string | null; quantity: number; buyUnit: string | null }[] =
     []
   let physicalSubtotal = 0
   // Services / warranty: own charged lines, outside the goods subtotal (coupons, minimum order, free shipping).
   let addonsAmount = 0
   const { gstEnabled } = await getFeatureFlags()
+  // Amounts are in the store's currency: INR keeps its sums, other currencies round at their minor unit (whole yen).
+  const { currency, isIndia, country: storeCountry } = await getStoreRegion()
+  const money = (n: number) => roundStoreLine(n, currency)
 
   if (mode === 'cart') {
-    await refreshCartPrices(authUser.userId, gstEnabled)
+    // What is charged is what the page showed: one opened while a line was a piece is told once, and starts again.
+    const madePacks = await refreshCartPrices(authUser.userId, gstEnabled)
+    if (madePacks) return NextResponse.json({ error: t('errors.payment.cartChanged'), code: 'CART_CHANGED' }, { status: 409 })
     const cart = await loadActiveCart(authUser.userId)
     if (cart.length === 0) return NextResponse.json({ error: t('errors.checkout.cartEmpty') }, { status: 400 })
+    const gone = cart.filter(c => c.option_holds === false).map(c => c.products?.name || t('errors.order.unknownItem'))
+    if (gone.length) return NextResponse.json({ error: t('errors.order.itemsUnavailable', { products: gone.join(', ') }) }, { status: 422 })
     const limitError = await cartLimitError(cart)
     if (limitError) return NextResponse.json({ error: shopperMessage(limitError, t) }, { status: 409 })
     subtotal = cartSubtotal(cart, gstEnabled)
@@ -113,6 +124,7 @@ async function post(req: NextRequest) {
       variantId: c.variant_id,
       subVariantId: c.sub_variant_id,
       quantity: Number(c.quantity),
+      buyUnit: c.buy_unit,
     }))
 
     const discountMap = await getBusinessDiscountMap(authUser.userId)
@@ -121,11 +133,11 @@ async function post(req: NextRequest) {
         const catId = item.products.category_id
         const pct = catId ? (discountMap[catId] ?? 0) : 0
         if (pct > 0) {
-          const linePrice = cartLineUnitPrice(item, gstEnabled)
+          const linePrice = cartLineUnitPrice(item, gstEnabled, currency)
           businessDiscountAmount += (linePrice * Number(item.quantity) * pct) / 100
         }
       }
-      businessDiscountAmount = round2(businessDiscountAmount)
+      businessDiscountAmount = roundStoreMoney(businessDiscountAmount, currency)
     }
   } else {
     let resolveInput: {
@@ -162,9 +174,12 @@ async function post(req: NextRequest) {
         addonIds: Array.isArray(item.addonIds) ? item.addonIds.map(String) : [],
       }
     }
-    const resolved = await resolveBuyNowItem({ ...resolveInput, gstEnabled })
-    if (!resolved.ok) return NextResponse.json({ error: shopperMessage(resolved.error, t) }, { status: 400 })
-    subtotal = round2(resolved.item.price * resolved.item.qty)
+    const resolved = await resolveBuyNowItem({ ...resolveInput, checkQuantity: true, gstEnabled })
+    if (!resolved.ok) return NextResponse.json({ error: await buyNowRefusal(resolved.error, t) }, { status: 400 })
+    if (resolveInput.buyMode && resolveInput.buyMode !== resolved.item.buyMode) {
+      return NextResponse.json({ error: t('errors.payment.cartChanged'), code: 'CART_CHANGED' }, { status: 409 })
+    }
+    subtotal = roundStoreMoney(resolved.item.price * resolved.item.qty, currency)
     buyNowItem = resolved.item
     addonsAmount = addonsTotal([await buyNowAddons(resolved.item, gstEnabled)])
     if (!resolved.item.isDigital) {
@@ -175,6 +190,7 @@ async function post(req: NextRequest) {
           variantId: resolved.item.variantId,
           subVariantId: resolved.item.subVariantId,
           quantity: resolved.item.qty,
+          buyUnit: resolved.item.buyUnit,
         },
       ]
     }
@@ -187,20 +203,30 @@ async function post(req: NextRequest) {
       const discountMap = await getBusinessDiscountMap(authUser.userId)
       const pct = discountMap[productRow.category_id] ?? 0
       if (pct > 0) {
-        businessDiscountAmount = round2((resolved.item.price * resolved.item.qty * pct) / 100)
+        businessDiscountAmount = roundStoreMoney((resolved.item.price * resolved.item.qty * pct) / 100, currency)
       }
     }
   }
 
-  const quote =
-    address.postal_code && shippingItems.length > 0
-      ? await quoteShipping({
-          destinationPin: String(address.postal_code),
-          items: shippingItems,
-          subtotal: physicalSubtotal,
-          isCod,
-        })
-      : { shipping: 0, codFee: 0 }
+  // Outside India the store's zones decide the address, one without a postcode too, and their price is final: an
+  // address they don't take is refused here, before any payment.
+  let quote = { shipping: 0, codFee: 0 }
+  if (shippingItems.length > 0 && (address.postal_code || !isIndia)) {
+    try {
+      quote = await quoteShipping({
+        destinationPin: String(address.postal_code ?? ''),
+        country: addressCountryCode(address, storeCountry),
+        items: shippingItems,
+        subtotal: physicalSubtotal,
+        isCod,
+      })
+    } catch (err) {
+      if (!(err instanceof ShippingRefused)) throw err
+      const error =
+        err.reason === 'weight' ? t('zones.tooHeavy') : err.reason === 'area' ? t('zones.areaNotServed') : t('zones.countryNotServed')
+      return NextResponse.json({ error, unserviceable: true }, { status: 422 })
+    }
+  }
   // Same-day is checked now and promised as quoted: payment follows within the draft's life.
   const sameDay = await sameDayForOrder(parsed.data.deliverySpeed, String(address.postal_code ?? ''), shippingItems, isCod)
   if (sameDay && !sameDay.available) {
@@ -211,7 +237,7 @@ async function post(req: NextRequest) {
 
   const minOrder = await getMinOrderAmount()
   if (minOrder > 0 && subtotal < minOrder) {
-    const amount = formatMoney(minOrder, { fractionDigits: Number.isInteger(minOrder) ? 0 : 2 })
+    const amount = formatMoney(minOrder, { currency, fractionDigits: Number.isInteger(minOrder) ? 0 : 2, locale: await getLocale().catch(() => undefined) })
     return NextResponse.json({ error: t('errors.order.minOrder', { amount }) }, { status: 400 })
   }
 
@@ -221,8 +247,12 @@ async function post(req: NextRequest) {
     if (result.ok) appliedDiscount = result.appliedDiscount
   }
 
-  const total = Math.max(0, subtotal - appliedDiscount - businessDiscountAmount + shippingAmount + codFeeAmount + addonsAmount)
+  const total = money(
+    Math.max(0, subtotal - money(appliedDiscount) - money(businessDiscountAmount) + money(shippingAmount) + money(codFeeAmount) + money(addonsAmount))
+  )
 
+  // The order and its first mail follow the payment, where no page is left to read the language from.
+  await keepPageLocale(authUser.userId, req)
   const draftToken = await signDraftToken({
     userId: authUser.userId,
     mode,

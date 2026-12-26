@@ -1,8 +1,12 @@
+import { recordId } from '@/lib/admin/record-id'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { useTranslations } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { formatNumber } from '@jeffi/i18n'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { AlertTriangle, Tag } from 'lucide-react'
 import {
   Badge,
@@ -43,6 +47,7 @@ import HealthScoreCard from '@admin/app/(admin)/admin/customers/[id]/_components
 import CustomerLoyaltyCard from '@admin/app/(admin)/admin/customers/[id]/_components/CustomerLoyaltyCard'
 import CustomerReferralsCard from '@admin/app/(admin)/admin/customers/[id]/_components/CustomerReferralsCard'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -109,11 +114,14 @@ export default async function CustomerDetailPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ chat?: string; back?: string }>
 }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const resolvedSearchParams = await searchParams
   const t = await getTranslations('admin.customers')
   const locale = await getLocale()
-  const day = (d: string) => formatDate(d, locale, { day: '2-digit', month: 'short', year: 'numeric' })
+  // India's figures read as they did; abroad they are in the store's currency. Dates are on the store's clock.
+  const [f, region] = await Promise.all([getStoreFormatters(locale), getStoreRegion().catch(() => INDIA_REGION)])
+  const india = region.isIndia
+  const day = (d: string) => f.date(d, { day: '2-digit', month: 'short', year: 'numeric' })
   const money2 = (v: unknown) => formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const host = await getHost()
   const back = resolvedSearchParams?.back
@@ -143,7 +151,9 @@ export default async function CustomerDetailPage({
 
   const notes = await listNotes({ userId: customer.id })
   const totalOrders = Number(customer.total_orders)
+  const listedOrders = Number(customer.listed_orders)
   const lifetime = Number(customer.lifetime_value)
+  const average = customer.average_order === null ? null : Math.round(customer.average_order)
 
   const aside = (
     <>
@@ -155,7 +165,9 @@ export default async function CustomerDetailPage({
             marketingOptOut={customer.marketing_opt_out}
             autoOpenChat={resolvedSearchParams.chat === 'true'}
           />
-          <HealthScoreCard customerId={customer.id} initial={customer.health || null} />
+          <WidgetArea area="customers.detail.health" kind="blocks" cols={1}>
+            <HealthScoreCard customerId={customer.id} initial={customer.health || null} />
+          </WidgetArea>
         </div>
       )}
 
@@ -198,10 +210,10 @@ export default async function CustomerDetailPage({
           <Fields cols={1}>
             {customer.company_name && <Field label={t('customers.field.company')} value={customer.company_name} />}
             {customer.gst_number && (
-              <Field label={t('customers.detail.gstNumber')} value={customer.gst_number} mono copy={customer.gst_number} />
+              <Field label={india ? t('customers.detail.gstNumber') : t('business.abroad.taxId')} value={customer.gst_number} mono copy={customer.gst_number} />
             )}
             {customer.credit_limit && (
-              <Field label={t('customers.detail.creditLimit')} value={`₹${formatNumber(Number(customer.credit_limit))}`} />
+              <Field label={t('customers.detail.creditLimit')} value={india ? `₹${formatNumber(Number(customer.credit_limit))}` : f.money(Number(customer.credit_limit))} />
             )}
           </Fields>
         </Card>
@@ -215,7 +227,7 @@ export default async function CustomerDetailPage({
           <Fields cols={1}>
             <Field label={t('customers.field.company')} value={customer.bp_company_name} />
             {customer.bp_gst_number && (
-              <Field label={t('customers.detail.gstNumber')} value={customer.bp_gst_number} mono copy={customer.bp_gst_number} />
+              <Field label={india ? t('customers.detail.gstNumber') : t('business.abroad.taxId')} value={customer.bp_gst_number} mono copy={customer.bp_gst_number} />
             )}
             {customer.bp_industry && <Field label={t('customers.detail.industry')} value={customer.bp_industry} />}
             {customer.bp_business_address && <Field label={t('customers.detail.businessAddress')} value={customer.bp_business_address} />}
@@ -250,7 +262,7 @@ export default async function CustomerDetailPage({
       <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <CustomerAiSummary customerId={customer.id} canWrite={canWrite} />
       </div>
-      <div data-tour="customerDetail.conversations" className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+      <div data-card="" data-tour="customerDetail.conversations" className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <CustomerConversations
           customerId={customer.id}
           email={customer.email}
@@ -268,12 +280,12 @@ export default async function CustomerDetailPage({
         title={t('customers.field.orders')}
         flush
         action={
-          totalOrders > 10 && (
+          listedOrders > 10 && (
             <Link
               href={ap(`/admin/orders?customer=${customer.id}`, host)}
               className="text-xs font-medium text-accent-500 hover:text-accent-600"
             >
-              {t('customers.detail.viewAllOrders', { n: String(totalOrders) })}
+              {t('customers.detail.viewAllOrders', { n: String(listedOrders) })}
             </Link>
           )
         }
@@ -291,13 +303,19 @@ export default async function CustomerDetailPage({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p title={`#${order.order_number || order.id.slice(0, 8)}`} className="font-mono text-xs font-semibold text-foreground truncate">
-                        #{order.order_number || order.id.slice(0, 8)}
+                        <Ltr>#{order.order_number || order.id.slice(0, 8)}</Ltr>
                       </p>
                       <p className="text-xs text-foreground-muted">{day(order.created_at)}</p>
                     </div>
                     <p className="font-semibold tabular-nums text-foreground whitespace-nowrap">
-                      ₹
-                      {money2(order.total_amount)}
+                      {india ? (
+                        <>
+                          ₹
+                          {money2(order.total_amount)}
+                        </>
+                      ) : (
+                        f.money(Number(order.total_amount))
+                      )}
                     </p>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -317,12 +335,12 @@ export default async function CustomerDetailPage({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                    <th className="px-5 py-2.5 text-left font-medium">{t('customers.detail.orderNo')}</th>
-                    <th className="hidden px-3 py-2.5 text-left font-medium xl:table-cell">{t('customers.detail.date')}</th>
-                    <th className="px-3 py-2.5 text-right font-medium">{t('customers.detail.total')}</th>
-                    <th className="hidden px-3 py-2.5 text-left font-medium xl:table-cell">{t('customers.detail.payment')}</th>
-                    <th className="px-3 py-2.5 text-left font-medium">{t('customers.field.status')}</th>
-                    <th className="px-5 py-2.5 text-right font-medium" />
+                    <th className="px-5 py-2.5 text-start font-medium">{t('customers.detail.orderNo')}</th>
+                    <th className="hidden px-3 py-2.5 text-start font-medium xl:table-cell">{t('customers.detail.date')}</th>
+                    <th className="px-3 py-2.5 text-end font-medium">{t('customers.detail.total')}</th>
+                    <th className="hidden px-3 py-2.5 text-start font-medium xl:table-cell">{t('customers.detail.payment')}</th>
+                    <th className="px-3 py-2.5 text-start font-medium">{t('customers.field.status')}</th>
+                    <th className="px-5 py-2.5 text-end font-medium" />
                   </tr>
                 </thead>
                 <tbody>
@@ -332,13 +350,19 @@ export default async function CustomerDetailPage({
                       className="border-b border-border-default/60 last:border-0 hover:bg-surface-secondary/40"
                     >
                       <td className="whitespace-nowrap px-5 py-2.5 font-mono text-xs font-semibold text-foreground">
-                        #{order.order_number || order.id.slice(0, 8)}
+                        <Ltr>#{order.order_number || order.id.slice(0, 8)}</Ltr>
                         <span className="mt-0.5 block font-sans text-xs font-normal text-foreground-muted xl:hidden">{day(order.created_at)}</span>
                       </td>
                       <td className="hidden whitespace-nowrap px-3 py-2.5 text-foreground-secondary xl:table-cell">{day(order.created_at)}</td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">
-                        ₹
-                        {money2(order.total_amount)}
+                      <td className="whitespace-nowrap px-3 py-2.5 text-end font-semibold tabular-nums text-foreground">
+                        {india ? (
+                          <>
+                            ₹
+                            {money2(order.total_amount)}
+                          </>
+                        ) : (
+                          f.money(Number(order.total_amount))
+                        )}
                       </td>
                       <td className="hidden px-3 py-2.5 xl:table-cell">
                         <span className={badgeCls(paymentTone(order.payment_status))}>
@@ -351,7 +375,7 @@ export default async function CustomerDetailPage({
                           {formatPaymentStatus(order.payment_status, t)}
                         </span>
                       </td>
-                      <td className="w-px px-5 py-1.5 text-right">
+                      <td className="w-px px-5 py-1.5 text-end">
                         <RowActions
                           actions={[{ key: 'view', kind: 'view', label: t('customers.detail.view'), href: ap(`/admin/orders/${order.id}`, host) }]}
                         />
@@ -422,7 +446,7 @@ export default async function CustomerDetailPage({
           }
           actions={<ShareMenu record={{ kind: 'customer', id: customer.id }} title={fullName} />}
           subtitle={customer.email}
-          identifiers={customer.phone ? [{ label: t('customers.field.phone'), value: `+91 ${customer.phone}`, copy: true }] : undefined}
+          identifiers={customer.phone ? [{ label: t('customers.field.phone'), value: india ? `+91 ${customer.phone}` : customer.phone, copy: true }] : undefined}
         />
       }
       notices={
@@ -461,16 +485,18 @@ export default async function CustomerDetailPage({
                       key={c.id}
                       className="flex flex-wrap items-center gap-2 rounded-lg border border-border-default bg-surface-elevated px-3 py-1.5 text-xs"
                     >
-                      <span className="min-w-0 break-all font-mono font-bold text-foreground">{c.code}</span>
+                      <span className="min-w-0 break-all font-mono font-bold text-foreground"><Ltr>{c.code}</Ltr></span>
                       <span className="text-foreground-muted">
                         {c.discount_type === 'percentage'
                           ? t('customers.detail.percentOff', { value: String(c.discount_value) })
-                          : t('customers.detail.amountOff', { value: String(c.discount_value) })}
+                          : india
+                            ? t('customers.detail.amountOff', { value: String(c.discount_value) })
+                            : t('customers.abroad.amountOff', { amount: f.money(Number(c.discount_value)) })}
                       </span>
                       {c.times_used > 0 && <span className={badgeCls('green')}>{t('customers.detail.used')}</span>}
                       {c.valid_until && (
                         <span className="text-foreground-muted">
-                          {t('customers.detail.until', { date: formatDate(c.valid_until, locale, { day: '2-digit', month: 'short' }) })}
+                          {t('customers.detail.until', { date: f.date(c.valid_until, { day: '2-digit', month: 'short' }) })}
                         </span>
                       )}
                     </div>
@@ -483,11 +509,11 @@ export default async function CustomerDetailPage({
       }
       kpis={
         <WidgetArea area="customers.detail.kpis">
-          <Kpi label={t('customers.detail.totalOrders')} value={formatNumber(totalOrders)} highlight />
-          <Kpi label={t('customers.detail.lifetimeSpend')} value={`₹${formatNumber(lifetime, { maximumFractionDigits: 0 })}`} />
+          <Kpi label={t('customers.detail.totalOrders')} value={f.number(totalOrders)} highlight />
+          <Kpi label={t('customers.detail.lifetimeSpend')} value={india ? `₹${formatNumber(lifetime, { maximumFractionDigits: 0 })}` : f.money(lifetime, { fractionDigits: 0 })} />
           <Kpi
             label={t('customers.detail.avgOrder')}
-            value={totalOrders > 0 ? `₹${formatNumber(Math.round(lifetime / totalOrders))}` : '-'}
+            value={average === null ? '-' : india ? `₹${formatNumber(average)}` : f.money(average, { fractionDigits: 0 })}
           />
           <Kpi label={t('customers.detail.memberSince')} value={day(customer.created_at)} />
         </WidgetArea>

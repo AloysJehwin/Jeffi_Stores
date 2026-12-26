@@ -1,8 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { AlertTriangle } from 'lucide-react'
 import { TrendChart, DonutSplit, RankedBars, type SeriesDef } from '@/components/admin/kit/charts'
 import { Section, Kpi, Badge, Empty as KitEmpty, type Col } from '@/components/admin/kit/core'
@@ -25,6 +24,7 @@ import {
   SearchTermRowActions,
 } from './ManageActions'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // One component per console tab. Data shapes come from lib/google-ads/report.ts loaders.
 
@@ -72,7 +72,7 @@ const PALETTE = ['#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ef4444', '#14b8a6
 
 export function OverviewView({ d, currency }: { d: OverviewData; currency: string }) {
   const t = useTranslations('admin.marketing')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const k = d.kpis
   const p = d.previousKpis
   const score = d.account?.optimization_score == null ? null : Number(d.account.optimization_score)
@@ -85,7 +85,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
     impressions: pt.impressions,
   }))
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="google_ads.reports.kpis" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <Kpi label={t('googleAds.kpi.spend')} value={money(k.cost, currency)} delta={change(k.cost, p.cost)} invert />
         <Kpi label={t('googleAds.kpi.impressions')} value={count(k.impressions)} delta={change(k.impressions, p.impressions)} />
@@ -103,6 +103,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
         />
       </WidgetArea>
 
+      <WidgetArea area="google_ads.reports.attention" kind="blocks" cols={1} className="space-y-5 max-md:space-y-4" outside>
       <AlertsPanel />
 
       <Section title={t('googleAds.sections.ordersFromAds')}>
@@ -122,6 +123,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
           </div>
         )}
       </Section>
+      </WidgetArea>
 
       <WidgetArea area="google_ads.reports.trend" kind="blocks" cols={1}>
       <Section title={t('googleAds.sections.trend')}>
@@ -129,7 +131,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
       </Section>
       </WidgetArea>
 
-      <WidgetArea area="google_ads.reports.charts" kind="blocks" cols={3} className="grid grid-cols-1 gap-5 md:grid-cols-3">
+      <WidgetArea area="google_ads.reports.charts" kind="blocks" cols={3} className="grid grid-cols-1 gap-5 max-md:gap-4 md:grid-cols-3">
         <Section title={t('googleAds.sections.byNetwork')}>
           <DonutSplit
             segments={d.byNetwork.map((r, i) => ({ label: humanize(r.network), value: Math.round(r.cost), color: PALETTE[i % PALETTE.length] }))}
@@ -161,7 +163,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
             {d.account?.budget_status && (
               <li className="flex justify-between gap-2">
                 <span className="text-foreground-muted">{t('googleAds.reports.accountBudget')}</span>
-                <span className="text-right">
+                <span className="text-end">
                   {humanize(d.account.budget_status)}
                   {d.account.budget_limit_micros
                     ? ` · ${t('googleAds.reports.budgetUsed', { served: money(Number(d.account.budget_served_micros ?? 0) / 1e6, currency), limit: money(Number(d.account.budget_limit_micros) / 1e6, currency) })}`
@@ -172,7 +174,7 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
             {d.account?.billing_status && (
               <li className="flex justify-between gap-2">
                 <span className="text-foreground-muted">{t('googleAds.reports.billing')}</span>
-                <span className="text-right">
+                <span className="text-end">
                   {d.account.billing_status === 'NONE' ? (
                     <a href="https://ads.google.com/aw/billing/summary" target="_blank" rel="noreferrer" className="text-accent-600 hover:underline">
                       {t('googleAds.reports.checkInAds')}
@@ -188,8 +190,8 @@ export function OverviewView({ d, currency }: { d: OverviewData; currency: strin
             )}
             <li className="flex justify-between gap-2">
               <span className="text-foreground-muted">{t('googleAds.kpi.lastSync')}</span>
-              <span className="text-right">
-                {d.lastSync ? `${formatDate(d.lastSync.finished_at ?? d.lastSync.started_at, locale, DATE_TIME)} (${statusText(t, d.lastSync.status, 'statusInline')})` : t('googleAds.reports.never')}
+              <span className="text-end">
+                {d.lastSync ? `${sf.date(d.lastSync.finished_at ?? d.lastSync.started_at, DATE_TIME)} (${statusText(t, d.lastSync.status, 'statusInline')})` : t('googleAds.reports.never')}
               </span>
             </li>
           </ul>
@@ -226,7 +228,7 @@ export function AdGroupsView({ d, currency }: { d: { adGroups: any[]; ads: any[]
   const disapproved = d.ads.filter(a => a.approvalStatus === 'DISAPPROVED')
   const manage = !!useAdsManage()
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {disapproved.length > 0 && (
         <div className="rounded-xl border border-red-500/40 bg-red-500/5 p-4 text-sm flex gap-2">
           <AlertTriangle className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />
@@ -292,7 +294,7 @@ export function KeywordsView({ d, currency, range }: { d: { keywords: any[]; sea
   const missingSpend = d.searchTerms.filter(x => !x.inCatalogue).reduce((s, x) => s + x.cost, 0)
   const manage = !!useAdsManage()
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Section
         title={t('googleAds.reports.searchTermsCount', { count: d.searchTerms.length })}
         action={
@@ -358,12 +360,12 @@ export function ProductsView({ d, currency, range }: { d: { items: ProductRow[];
   const t = useTranslations('admin.marketing')
   const flagged = d.items.filter(i => i.flags.some(f => f !== 'unmatched'))
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <div className="space-y-5 max-md:space-y-4">
+      <WidgetArea area="google_ads.reports.products.kpis" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Kpi label={t('googleAds.kpi.outOfStockSpend')} value={money(d.items.filter(i => i.flags.includes('out_of_stock')).reduce((s, i) => s + i.cost, 0), currency)} />
         <Kpi label={t('googleAds.kpi.lossSpend')} value={money(d.items.filter(i => i.flags.includes('negative_margin') || i.flags.includes('unprofitable')).reduce((s, i) => s + i.cost, 0), currency)} />
         <Kpi label={t('googleAds.kpi.flaggedItems')} value={count(flagged.length)} />
-      </div>
+      </WidgetArea>
       <Section title={t('googleAds.reports.itemsCount', { count: d.items.length })} action={<ExportButton exportKey="google-ads.products" range={range} />}>
         <Table
           rows={d.items}
@@ -395,6 +397,7 @@ export function ProductsView({ d, currency, range }: { d: { items: ProductRow[];
         />
         <p className="text-xs text-foreground-muted mt-2">{t('googleAds.reports.priceNote')}</p>
       </Section>
+      <WidgetArea area="google_ads.reports.products.missing" kind="blocks" cols={1}>
       <Section title={t('googleAds.sections.bestSellersMissing')}>
         {d.bestsellersWithoutImpressions.length === 0 ? (
           <Empty msg={t('googleAds.reports.allGotImpressions')} />
@@ -405,6 +408,7 @@ export function ProductsView({ d, currency, range }: { d: { items: ProductRow[];
           />
         )}
       </Section>
+      </WidgetArea>
     </div>
   )
 }
@@ -450,7 +454,7 @@ export function RecommendationsView({ rows, currency }: { rows: any[]; currency:
 export function ChangesView({ rows }: { rows: any[] }) {
   const t = useTranslations('admin.marketing')
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <ChangeLogPanel />
       <Section title={t('googleAds.sections.changeHistory')}>
         <Table
@@ -472,7 +476,7 @@ export function ChangesView({ rows }: { rows: any[] }) {
 
 export function SyncView({ rows }: { rows: any[] }) {
   const t = useTranslations('admin.marketing')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   return (
     <Section title={t('googleAds.sections.syncHistory')}>
       <Table
@@ -480,7 +484,7 @@ export function SyncView({ rows }: { rows: any[] }) {
         rowKey={r => String(r.id)}
         empty={t('googleAds.reports.noSyncs')}
         cols={[
-          { key: 'started', label: t('googleAds.columns.started'), render: r => formatDate(r.started_at, locale, DATE_TIME) },
+          { key: 'started', label: t('googleAds.columns.started'), render: r => sf.date(r.started_at, DATE_TIME) },
           { key: 'mode', label: t('googleAds.columns.mode'), render: r => (r.mode === 'today' ? t('googleAds.reports.modeToday') : t('googleAds.reports.modeFull')) },
           { key: 'status', label: t('googleAds.columns.status'), render: r => <Badge tone={r.status === 'success' ? 'green' : r.status === 'partial' ? 'amber' : 'red'}>{statusText(t, r.status)}</Badge> },
           { key: 'range', label: t('googleAds.columns.dates'), render: r => (r.date_from ? t('googleAds.reports.dateRange', { from: r.date_from, to: r.date_to }) : '-') },

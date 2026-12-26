@@ -6,6 +6,7 @@ vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite.va
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), result: vi.fn() }) }))
 
 import ProductPicker, { ProductSearchBox, matchKey } from '@/components/admin/whatsapp/app/thread/ProductPicker'
+import { variantMatch } from '@/components/admin/whatsapp/app/thread/picker/types'
 import type { CatalogMatch } from '@/lib/support/inbox-types'
 
 const P = (id: string, name: string, price: number, variantId: string | null = null): CatalogMatch => ({ productId: id, variantId, name, sku: null, price, mrp: null, stockStatus: 'in_stock', stockQty: 8, unit: null, imageUrl: null, url: null, score: 1 })
@@ -50,6 +51,16 @@ describe('ProductPicker', () => {
     expect(post[0]).toBe('/api/admin/whatsapp/chats/s1/products')
     expect(JSON.parse(post[1].body)).toEqual({ items: [{ productId: 'p1', variantId: null }, { productId: 'p2', variantId: 'v2' }] })
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('shows the price the message will say', async () => {
+    fetchMock.mockImplementation(() => json({ products: [{ ...HOOK, asked: { price: 1200, pack: 'box' } }, { ...NAIL, asked: { price: 60, varies: true } }], pending: [] }))
+    render(<ProductPicker chatId="s1" windowOpen onClose={vi.fn()} onSent={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('Search products'), { target: { value: 'ha' } })
+    expect(await screen.findByText('₹1,200 / box')).toBeTruthy()
+    expect(screen.getByText('From ₹60')).toBeTruthy()
+    // An option has a price of its own.
+    expect(variantMatch({ ...HOOK, asked: { price: 60, varies: true } }, { variantId: 'v1', name: '2 in', sku: null, price: 95, inStock: true })).toMatchObject({ price: 95, asked: undefined })
   })
 
   it('shows the AI suggestions first as Suggested', () => {
@@ -101,7 +112,7 @@ describe('ProductPicker', () => {
 
   it('shows stock and variants, picks an in-stock variant and registers a notify for an out-of-stock one', async () => {
     const OUT = { ...P('p3', 'Brass Hinge', 60), inStock: false }
-    const WITH_V = { ...P('p4', 'Wall Hook', 90), inStock: true, variants: [{ variantId: 'v1', name: '2 in', sku: 'W2', price: 95, inStock: true }, { variantId: 'v2', name: '4 in', sku: 'W4', price: 140, inStock: false }] }
+    const WITH_V = { ...P('p4', 'Wall Hook', 90), inStock: true, variants: [{ variantId: 'v1', name: '2 in', sku: 'W2', price: 95, asked: { price: 950, pack: 'box' }, inStock: true }, { variantId: 'v2', name: '4 in', sku: 'W4', price: 140, inStock: false }] }
     fetchMock.mockImplementation((url: string, init?: RequestInit) => {
       if (url.includes('/products?q=')) return json({ products: [OUT, WITH_V] })
       if (url.endsWith('/stock-alerts')) return json(init?.method === 'POST' ? { registered: [{}], email: true } : { pending: [] })
@@ -111,6 +122,7 @@ describe('ProductPicker', () => {
     fireEvent.change(screen.getByLabelText('Search products'), { target: { value: 'hi' } })
     expect(await screen.findByText('Brass Hinge')).toBeTruthy()
     expect(screen.getAllByText('Out of stock').length).toBeGreaterThan(0)
+    expect(screen.getByText(/₹950 \/ box/)).toBeTruthy()
     fireEvent.click(screen.getByText('2 in'))
     expect(screen.getByLabelText('Remove Wall Hook (2 in)')).toBeTruthy()
     fireEvent.click(screen.getByLabelText('Notify when Wall Hook (4 in) is back in stock'))

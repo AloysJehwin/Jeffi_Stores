@@ -3,7 +3,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react'
 import { ToastProvider } from '@/contexts/ToastContext'
 
 const refresh = vi.fn<(...a: any[]) => any>()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }), useSearchParams: () => new URLSearchParams() }))
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => () => Promise.resolve(true) }))
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ id, value, onChange, options, placeholder, disabled }: any) => (
@@ -29,6 +29,7 @@ vi.mock('@controller/app/(ecom)/ecom/dashboard/business/KybChecklist', async imp
 
 import { gstinCheckChar } from '@controller/lib/kyb/ids'
 import BusinessClient from '@controller/app/(ecom)/ecom/dashboard/business/BusinessClient'
+import BusinessAbroad from '@controller/app/(ecom)/ecom/dashboard/business/BusinessAbroad'
 
 afterEach(() => vi.useRealTimers())
 
@@ -63,13 +64,20 @@ const putOk = (next: any) => {
   vi.stubGlobal('fetch', f)
   return f
 }
-const body = (f: any) => JSON.parse(f.mock.calls[0][1].body)
+// The first card area in a file reads the saved layouts once: leave that call out.
+const sent = (f: any) => f.mock.calls.filter((c: any[]) => !String(c[0]).includes('/layouts'))
+const body = (f: any) => JSON.parse(sent(f)[0][1].body)
 
 describe('BusinessClient', () => {
   it('shows the reviewer note and a checklist of the API services, the focused one first', () => {
     view(kybView({ rest: { reviewerNote: 'Please add your PAN card', status: 'rejected' } }), { focus: 'documents' })
     expect(screen.getByText(/Please add your PAN card/)).toBeInTheDocument()
     expect(screen.getByTestId('checklist')).toHaveTextContent('documents,messaging|showcase=true')
+  })
+
+  it('drops the note of an earlier rejection once the business is approved', () => {
+    view(kybView({ rest: { reviewerNote: 'Please add your PAN card', status: 'approved' } }))
+    expect(screen.queryByText(/Please add your PAN card/)).toBeNull()
   })
 
   it('includes the store in the checklist when the workspace has one', () => {
@@ -96,7 +104,7 @@ describe('BusinessClient', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
     expect(screen.getByText('Enter the legal name.')).toBeInTheDocument()
     expect(screen.getByText('Enter the 6-digit PIN code.')).toBeInTheDocument()
-    expect(f).not.toHaveBeenCalled()
+    expect(sent(f)).toHaveLength(0)
   })
 
   it('saves changed details, then toasts', async () => {
@@ -105,8 +113,8 @@ describe('BusinessClient', () => {
     fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Mysuru' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
     expect(await screen.findByText('Business details saved.')).toBeInTheDocument()
-    expect(f.mock.calls[0][0]).toBe('/api/ecom/kyb')
-    expect(f.mock.calls[0][1].method).toBe('PUT')
+    expect(sent(f)[0][0]).toBe('/api/ecom/kyb')
+    expect(sent(f)[0][1].method).toBe('PUT')
     expect(body(f)).toMatchObject({ legalName: 'Acme Traders Pvt Ltd', city: 'Mysuru' })
   })
 
@@ -159,7 +167,7 @@ describe('BusinessClient', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'PAN' }), { target: { value: 'ABC' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[1])
     expect(screen.getByText(/Enter the PAN as 5 letters/)).toBeInTheDocument()
-    expect(f).not.toHaveBeenCalled()
+    expect(sent(f)).toHaveLength(0)
   })
 
   it('blocks the PAN card upload until the name and PAN are saved', () => {
@@ -225,7 +233,7 @@ describe('BusinessClient', () => {
     expect(screen.getByText('Describe how people agree to receive your messages.')).toBeInTheDocument()
     expect(screen.getByText('Add one message you will send.')).toBeInTheDocument()
     expect(screen.getByText('Accept the messaging policy.')).toBeInTheDocument()
-    expect(f).not.toHaveBeenCalled()
+    expect(sent(f)).toHaveLength(0)
   })
 
   it('messaging use: saves purposes, volume, opt-in, sample and acceptance', async () => {
@@ -260,11 +268,87 @@ describe('BusinessClient', () => {
     await act(async () => {
       vi.advanceTimersByTime(3000)
     })
-    expect(f).toHaveBeenCalledTimes(1)
-    expect(f.mock.calls[0][0]).toBe('/api/ecom/kyb')
+    expect(sent(f)).toHaveLength(1)
+    expect(sent(f)[0][0]).toBe('/api/ecom/kyb')
     await act(async () => {
       vi.advanceTimersByTime(10_000)
     })
-    expect(f).toHaveBeenCalledTimes(1)
+    expect(sent(f)).toHaveLength(1)
+  })
+})
+
+describe('BusinessAbroad', () => {
+  const de = (profile: Record<string, any> = {}) =>
+    kybView({
+      profile: { legalName: 'Acme GmbH', entityType: null, addressLine: 'Hauptstraße 1', city: 'Berlin', state: null, pincode: '10115', authorizedName: 'Anna Schmidt', authorizedDesignation: null, pan: 'DE123456789', ...profile },
+      rest: {
+        country: 'DE',
+        items: { ...kybView().items, pan: item('not_needed'), gst: item('not_needed'), photo_id: item(), address_proof: item(), tax_id: item('complete') },
+        services: { showcase: svc(false, false), store: svc(false, true), messaging: svc(false, false), documents: svc(false, false) },
+      },
+    })
+  const abroad = (kyb = de()) =>
+    render(
+      <ToastProvider>
+        <BusinessAbroad initial={kyb} today="2026-11-24" />
+      </ToastProvider>,
+    )
+
+  it('a German store gets its own address fields, the VAT number and the three documents; no PAN, GST or business type', () => {
+    abroad()
+    expect(screen.getByLabelText(/Postcode/)).toHaveValue('10115')
+    expect(screen.getByRole('textbox', { name: /VAT number/ })).toHaveValue('DE123456789')
+    expect(screen.getAllByTestId('doc-card').map(e => e.textContent)).toEqual(['photo_id|open', 'address_proof|open', 'business_reg|open'])
+    expect(screen.queryByLabelText(/Business type/)).toBeNull()
+    expect(screen.queryByLabelText(/PAN/)).toBeNull()
+    expect(screen.queryByLabelText(/PIN code/)).toBeNull()
+    expect(screen.getByTestId('checklist')).toHaveTextContent('store|showcase=false')
+  })
+
+  it('shows what was not accepted until the business is approved', () => {
+    const { unmount } = abroad({ ...de(), reviewerNote: 'The photo ID is blurred', status: 'rejected' })
+    expect(screen.getByText('The photo ID is blurred')).toBeInTheDocument()
+    unmount()
+    abroad({ ...de(), reviewerNote: 'The photo ID is blurred', status: 'approved' })
+    expect(screen.queryByText('The photo ID is blurred')).toBeNull()
+  })
+
+  it('checks the postcode by Germany\'s rules before any request, then saves the address', async () => {
+    const f = putOk(de({ pincode: '10117' }))
+    abroad()
+    fireEvent.change(screen.getByLabelText(/Postcode/), { target: { value: '1011' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
+    expect(screen.getByText('Check the postcode, like 10115.')).toBeInTheDocument()
+    expect(sent(f)).toHaveLength(0)
+    fireEvent.change(screen.getByLabelText(/Postcode/), { target: { value: '10117' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
+    await act(async () => {})
+    expect(body(f)).toEqual({
+      legalName: 'Acme GmbH', tradeName: null, authorizedName: 'Anna Schmidt', authorizedDesignation: null, mobile: null, addressLine: 'Hauptstraße 1', city: 'Berlin', state: '', pincode: '10117',
+    })
+  })
+
+  it('with Messaging, the website and messaging sections the checklist links to are on the page and save', async () => {
+    const kyb = { ...de(), services: { ...de().services, messaging: svc(false, true) } }
+    const f = putOk({ ...kyb, profile: { ...kyb.profile, website: 'https://acme.de' } })
+    const { container } = abroad(kyb)
+    expect(container.querySelector('#kyb-website')).not.toBeNull()
+    expect(container.querySelector('#kyb-messaging')).not.toBeNull()
+    fireEvent.change(screen.getByLabelText('Website or business page'), { target: { value: 'https://acme.de' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save' }).at(-2)!)
+    expect(await screen.findByText('Website saved.')).toBeInTheDocument()
+    expect(body(f)).toEqual({ website: 'https://acme.de' })
+  })
+
+  it('without Messaging, neither section shows', () => {
+    const { container } = abroad()
+    expect(container.querySelector('#kyb-website')).toBeNull()
+    expect(container.querySelector('#kyb-messaging')).toBeNull()
+  })
+
+  it('a verified name and VAT number stay locked', () => {
+    abroad({ ...de(), locked: ['legalName', 'pan'] })
+    expect(screen.getByLabelText(/Legal name/)).toHaveAttribute('readonly')
+    expect(screen.getByRole('textbox', { name: /VAT number/ })).toHaveAttribute('readonly')
   })
 })

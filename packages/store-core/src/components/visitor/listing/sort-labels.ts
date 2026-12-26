@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 
 const SORTS: Record<string, [english: string, key: string]> = {
   featured: ['Featured', 'featured'],
+  best_sellers: ['Best sellers', 'bestSellers'],
   newest: ['Newest first', 'newest'],
   price_asc: ['Price: low to high', 'priceAsc'],
   price_desc: ['Price: high to low', 'priceDesc'],

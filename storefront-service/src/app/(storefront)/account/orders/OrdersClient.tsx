@@ -5,15 +5,20 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import { useEffect, useState, useMemo } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useUnitWord } from '@/components/shared/UnitLabel'
-import { formatDate, formatMoney } from '@jeffi/i18n'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
+import { formatDate, TIME_ZONE, zonedToday } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import Image from 'next/image'
 import AccountMobileHeader from '@/components/visitor/AccountMobileHeader'
 import { useAccountSearch } from '@/contexts/AccountSearchContext'
 import { useInfiniteList, fetchJson, InfiniteFooter } from '@/components/admin/kit/infinite'
+import { PaymentOnItsWay } from '@/components/shared/StripePayRow'
 import { OrdersListSkeleton, OrderCardsSkeleton } from '@/components/visitor/skeletons/account'
 import { useOrderStatusLabel } from './_lib/useOrderStatusLabel'
+import Ltr from '@/components/ui/Ltr'
 
 interface OrderItem {
   id: string
@@ -50,39 +55,41 @@ interface Order {
     city: string
     state: string
     postal_code: string
+    country?: string | null
+    country_code?: string | null
   }
   order_items: OrderItem[]
 }
 
-function fmt(n: number | string | null | undefined): string {
-  return formatMoney(Number(n))
-}
-
 function resolveOrderEdd(order: Order, locale: string): string | null {
   if (!order.estimated_delivery_date) return null
+  // A calendar day, read in UTC so no time zone moves it.
   return formatDate(order.estimated_delivery_date + 'T00:00:00Z', locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-  })
+  }, 'UTC')
 }
+const AFTER_DELIVERY = ['return_requested', 'return_approved', 'return_received', 'return_rejected']
 function getEddDisplay(
   order: Order,
   edd: string,
-  t: ReturnType<typeof useTranslations>
+  t: ReturnType<typeof useTranslations>,
+  zone: string
 ): { label: string; color: string } {
-  if (order.status === 'delivered')
+  // A return is asked for a delivered order only: it stays delivered.
+  if (order.status === 'delivered' || AFTER_DELIVERY.includes(order.status))
     return {
       label: edd ? t('orders.edd.deliveredOn', { date: edd }) : t('orders.edd.delivered'),
       color: 'text-green-600 dark:text-green-400',
     }
   if (order.status === 'out_for_delivery')
     return { label: t('orders.edd.arrivingToday'), color: 'text-accent-500' }
-  const todayIST = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }))
-  todayIST.setHours(0, 0, 0, 0)
+  // Today in the store's zone, as a local midnight like eddDate.
+  const today = new Date(zonedToday(zone) + 'T00:00:00')
   // Compare the stored day, not the formatted text, which is in the visitor's language.
   const eddDate = new Date(String(order.estimated_delivery_date).slice(0, 10) + 'T00:00:00')
-  const diffDays = Math.round((eddDate.getTime() - todayIST.getTime()) / 86400000)
+  const diffDays = Math.round((eddDate.getTime() - today.getTime()) / 86400000)
   if (diffDays === 0) return { label: t('orders.edd.arrivingToday'), color: 'text-accent-500' }
   if (diffDays === 1) return { label: t('orders.edd.arrivingTomorrow'), color: 'text-accent-500' }
   if (diffDays < 0)
@@ -126,6 +133,9 @@ export default function OrdersPage() {
   const t = useTranslations('account')
   const unitWord = useUnitWord()
   const locale = useLocale()
+  const f = useStoreFormatters()
+  const fmt = (n: number | string | null | undefined) => f.money(Number(n))
+  const zone = useStoreConfig().region?.timeZone || TIME_ZONE
   const statusLabel = useOrderStatusLabel()
   const router = useLocaleRouter()
   const { query: searchQuery, register } = useAccountSearch()
@@ -208,6 +218,7 @@ export default function OrdersPage() {
       <AccountMobileHeader />
 
       <div className="container mx-auto px-4 pt-4 pb-8">
+        <PaymentOnItsWay refresh={list.reload} />
         <div>
           {filteredOrders.length === 0 && !loading ? (
             <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-12 text-center">
@@ -228,7 +239,7 @@ export default function OrdersPage() {
               <p className="text-foreground-secondary mb-6">{t('orders.empty.body')}</p>
               <LocaleLink
                 href="/products"
-                className="ui-btn inline-block px-6 py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
+                className="ui-btn inline-block px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
               >
                 {t('orders.empty.cta')}
               </LocaleLink>
@@ -243,7 +254,7 @@ export default function OrdersPage() {
                   firstItem?.products?.product_images?.find(img => img.is_primary) ||
                   firstItem?.products?.product_images?.[0]
                 const extraItems = order.order_items.length - 1
-                const orderDate = formatDate(order.created_at, locale, {
+                const orderDate = f.date(order.created_at, {
                   day: 'numeric',
                   month: 'short',
                   year: 'numeric',
@@ -260,9 +271,9 @@ export default function OrdersPage() {
                         <div className="flex items-center justify-between gap-2 mb-1.5">
                           <LocaleLink
                             href={`/account/orders/${order.id}`}
-                            className="font-mono text-sm font-semibold text-foreground hover:text-accent-500 hover:underline transition-colors truncate"
+                            className="font-mono text-sm font-semibold text-foreground hover:text-accent-500 hover:underline transition-colors truncate max-md:relative max-md:z-[1] max-md:py-3 max-md:-my-3"
                           >
-                            {order.order_number}
+                            <Ltr>{order.order_number}</Ltr>
                           </LocaleLink>
                           <span
                             className={`ui-badge flex-shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}
@@ -279,8 +290,8 @@ export default function OrdersPage() {
                             return e && !['cancelled', 'returned'].includes(order.status) ? (
                               <>
                                 <span className="w-px h-3 bg-border-default" />
-                                <span className={`font-medium ${getEddDisplay(order, e, t).color}`}>
-                                  {getEddDisplay(order, e, t).label}
+                                <span className={`font-medium ${getEddDisplay(order, e, t, zone).color}`}>
+                                  {getEddDisplay(order, e, t, zone).label}
                                 </span>
                               </>
                             ) : null
@@ -325,7 +336,7 @@ export default function OrdersPage() {
                                       : Math.round(Number(firstItem.quantity)),
                                 })}
                                 {extraItems > 0 && (
-                                  <span className="ml-1.5 text-foreground-muted">
+                                  <span className="ms-1.5 text-foreground-muted">
                                     {t('orders.moreItems', { count: extraItems })}
                                   </span>
                                 )}
@@ -339,7 +350,7 @@ export default function OrdersPage() {
                             className="inline-flex min-h-11 items-center text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 font-medium text-sm"
                           >
                             {t('orders.viewDetails')}
-                            <svg className="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <svg className="w-4 h-4 ms-1 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                             </svg>
                           </LocaleLink>
@@ -348,7 +359,7 @@ export default function OrdersPage() {
                               type="button"
                               onClick={() => handleCancelOrder(order.id)}
                               disabled={cancellingOrderId === order.id}
-                              className="inline-flex min-h-11 items-center text-right text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 text-xs font-medium disabled:opacity-50"
+                              className="inline-flex min-h-11 items-center text-end text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 text-xs font-medium disabled:opacity-50"
                             >
                               {cancellingOrderId === order.id ? t('orders.submitting') : t('orders.requestCancellation')}
                             </button>
@@ -368,7 +379,7 @@ export default function OrdersPage() {
                                 href={`/account/orders/${order.id}`}
                                 className="font-mono text-sm font-medium text-foreground hover:text-accent-500 hover:underline transition-colors"
                               >
-                                {order.order_number}
+                                <Ltr>{order.order_number}</Ltr>
                               </LocaleLink>
                             </div>
                             <div>
@@ -384,8 +395,8 @@ export default function OrdersPage() {
                               return e && !['cancelled', 'returned'].includes(order.status) ? (
                                 <div>
                                   <p className="text-xs text-foreground-muted mb-1">{t('orders.delivery')}</p>
-                                  <p className={`text-sm font-medium ${getEddDisplay(order, e, t).color}`}>
-                                    {getEddDisplay(order, e, t).label}
+                                  <p className={`text-sm font-medium ${getEddDisplay(order, e, t, zone).color}`}>
+                                    {getEddDisplay(order, e, t, zone).label}
                                   </p>
                                 </div>
                               ) : null
@@ -489,11 +500,20 @@ export default function OrdersPage() {
                           <div className="mt-6 pt-6 border-t border-border-default">
                             <h4 className="text-sm font-semibold text-foreground mb-2">{t('orders.shippingAddress')}</h4>
                             <div className="text-sm text-foreground-secondary">
-                              <p>{order.addresses.address_line1}</p>
-                              {order.addresses.address_line2 && <p>{order.addresses.address_line2}</p>}
+                              <p><bdi>{order.addresses.address_line1}</bdi></p>
+                              {order.addresses.address_line2 && <p><bdi>{order.addresses.address_line2}</bdi></p>}
                               <p>
-                                {order.addresses.city}, {order.addresses.state} {order.addresses.postal_code}
+                                <bdi>
+                                  {addressCountry(order.addresses) === 'IN' ? (
+                                    <>
+                                      {order.addresses.city}, {order.addresses.state} {order.addresses.postal_code}
+                                    </>
+                                  ) : (
+                                    localityLine(order.addresses)
+                                  )}
+                                </bdi>
                               </p>
+                              {addressCountry(order.addresses) !== 'IN' && <p>{countryLine(order.addresses, locale)}</p>}
                             </div>
                           </div>
                         )}
@@ -503,7 +523,7 @@ export default function OrdersPage() {
                             className="inline-flex items-center text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 font-medium text-sm"
                           >
                             {t('orders.viewOrderDetails')}
-                            <svg className="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <svg className="w-4 h-4 ms-1 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                             </svg>
                           </LocaleLink>

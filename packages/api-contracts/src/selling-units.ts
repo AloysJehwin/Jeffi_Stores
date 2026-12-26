@@ -66,6 +66,17 @@ export function unitInForce<T extends UnitScopeRow>(
   return set.find(r => r.unit.toLowerCase() === want) ?? null
 }
 
+const holdsOne = (u: UnitScopeRow) => Number(u.factor) === 1
+
+/**
+ * The pack a line is sold by when nobody names a unit: the default unit of its set, as on the product page. Null when that
+ * holds one piece (or one metre, m², litre, kg), or the product has no units: such a line is one of it.
+ */
+export function defaultPack<T extends UnitScopeRow>(rows: T[], variantId?: string | null, subVariantId?: string | null): T | null {
+  const [first] = unitsInForce(rows, variantId, subVariantId)
+  return first && !holdsOne(first) ? first : null
+}
+
 /**
  * SQL that is true when product_units row `pu` belongs to the set in force for a line. The arguments are SQL
  * expressions (columns, `$n` or NULL); each is cast to uuid, so don't also use the same `$n` as text in the query.
@@ -83,3 +94,24 @@ export function unitScopeSql(pu: string, product: string, variant: string, subVa
 
 /** ORDER BY terms that put the default unit of a set first, as unitsInForce does. */
 export const unitDefaultOrderSql = (pu = 'pu') => `${pu}.is_base DESC, ${pu}.factor ASC, ${pu}.unit COLLATE "C" ASC`
+
+const MEASURED_IN: Record<string, string> = { length: 'm', area: 'm²', volume: 'L', weight: 'kg' }
+
+interface NamedUnit extends UnitScopeRow {
+  display_label?: string | null
+  dimension?: string | null
+}
+
+/**
+ * What the content of a unit is counted in, the "pc" of "1 box = 10 pc": the single unit of its own set, else pc, m, m²,
+ * L or kg. Null for a unit that holds one.
+ */
+export function contentLabel(set: NamedUnit[], sold: NamedUnit | null): string | null {
+  if (!sold || Number(sold.factor ?? 1) === 1) return null
+  const single = set.find(u => holdsOne(u) && u.unit !== sold.unit)
+  return single?.display_label ?? single?.unit ?? MEASURED_IN[sold.dimension ?? ''] ?? 'pc'
+}
+
+/** What one selling unit costs: the price typed for one piece, metre, m², litre or kg times what the unit holds. */
+export const sellingUnitPrice = (price: number, factor: string | number | null | undefined): number =>
+  price * (factor == null ? 1 : Number(factor))

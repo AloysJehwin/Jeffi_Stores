@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Cloud } from 'lucide-react'
 import { Card, Field, Fields } from '@/components/admin/kit/layout'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { badgeCls, type Tone } from '@/components/admin/kit/tones'
 import type { CloudView } from '@controller/lib/infrastructure/load'
 import { FlagshipBadge } from '@controller/components/admin/ecom/cells'
@@ -46,7 +47,7 @@ function libText(t: Translate, text: string): string {
 export default function CloudsPanel({ clouds }: { clouds: CloudView[] }) {
   const t = useTranslations('controller.console')
   return (
-    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+    <WidgetArea area="console.infrastructure.clouds" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 xl:grid-cols-2">
       {clouds.map(c => (
         <Card
           key={c.id}
@@ -68,7 +69,7 @@ export default function CloudsPanel({ clouds }: { clouds: CloudView[] }) {
               value={
                 c.stores ? (
                   <span className="inline-flex items-center gap-1.5">
-                    <Link href={`/infrastructure?tab=stores`} className="text-accent-600 hover:underline">
+                    <Link href={`/infrastructure?tab=stores`} className="text-accent-600 hover:underline max-md:relative max-md:hit-44">
                       {c.stores}
                     </Link>
                     {c.flagship && <FlagshipBadge />}
@@ -82,6 +83,6 @@ export default function CloudsPanel({ clouds }: { clouds: CloudView[] }) {
           </Fields>
         </Card>
       ))}
-    </div>
+    </WidgetArea>
   )
 }

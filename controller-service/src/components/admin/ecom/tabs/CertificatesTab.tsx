@@ -36,7 +36,7 @@ function Expiry({ at }: { at: Date }) {
   return (
     <span className={cls}>
       {f.date(at, {})}
-      <span className="text-xs ml-1.5">{d < 0 ? t('tenantTabs.shared.expiredAgo', { days: String(-d) }) : t('tenantTabs.shared.daysLeft', { days: String(d) })}</span>
+      <span className="text-xs ms-1.5">{d < 0 ? t('tenantTabs.shared.expiredAgo', { days: String(-d) }) : t('tenantTabs.shared.daysLeft', { days: String(d) })}</span>
     </span>
   )
 }
@@ -59,7 +59,7 @@ export default function CertificatesTab({
   const canIssue = !!t.rds_endpoint
 
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
       <Section
         title={tr('tenantTabs.certificates.ownerAccess')}
         action={canIssue ? <IssueCertButton tenantId={t.id} ownerEmail={ownerEmail} hasActive={state === 'active'} /> : undefined}

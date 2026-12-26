@@ -6,8 +6,8 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useDialogA11y } from '@/lib/a11y/use-dialog'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'motion/react'
-import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
+import { useLocale, useTranslations } from 'next-intl'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import { useLocaleRouter, useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -21,7 +21,11 @@ import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import { startBuyNow } from '@/lib/client/buy-now'
 import { useProductLikeShare } from '@/components/visitor/useProductLikeShare'
 import UnitLabel from '@/components/shared/UnitLabel'
-import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
+import { usePackPrice } from './PackNote'
+import { contentLabel, sellingUnitPrice, unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
+import { ownWayText } from '@jeffi/i18n'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface VariantImage {
   id: string
@@ -89,6 +93,8 @@ interface QuickAddPickerProps {
   brandName?: string | null
   categoryName?: string | null
   displayPrice?: number
+  /** The pack displayPrice is for, where only packs can be bought. */
+  pack?: SoldPack | null
   mrp?: number | null
   discountPct?: number
   priorPrice?: ShownPrior | null
@@ -99,10 +105,9 @@ interface QuickAddPickerProps {
 }
 
 const GENERIC_UNITS = new Set(['unit', 'units', 'pc', 'pcs', 'piece', 'pieces', 'nos', 'no', 'each'])
-const amount = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 const ICON_BTN =
-  'ui-btn flex-shrink-0 w-11 h-11 sm:w-8 sm:h-8 rounded-full border border-border-default bg-surface-secondary flex items-center justify-center text-foreground-muted transition-colors disabled:opacity-60'
+  'ui-btn flex-shrink-0 w-control h-control md:w-8 md:h-8 rounded-full border border-border-default bg-surface-secondary flex items-center justify-center text-foreground-muted transition-colors disabled:opacity-60'
 
 /** Like (storefront only) + Share + Close for the quick-add popup header. */
 export function QuickAddHeaderActions({
@@ -176,7 +181,7 @@ export function QuickAddHeaderActions({
           onClose()
         }}
         aria-label={tc('actions.close')}
-        className="ui-btn flex-shrink-0 w-11 h-11 -mr-2 sm:mr-0 sm:w-7 sm:h-7 rounded-full text-xl sm:text-base text-foreground-muted hover:text-foreground flex items-center justify-center"
+        className="ui-btn flex-shrink-0 w-control h-control -me-2 sm:me-0 md:w-7 md:h-7 rounded-full text-xl sm:text-base text-foreground-muted hover:text-foreground flex items-center justify-center"
       >
         &#215;
       </button>
@@ -194,6 +199,7 @@ export default function QuickAddPicker({
   brandName,
   categoryName,
   displayPrice,
+  pack,
   mrp,
   discountPct,
   priorPrice,
@@ -206,9 +212,16 @@ export default function QuickAddPicker({
   const router = useLocaleRouter()
   const localize = useLocalizedHref()
   const t = useTranslations('storefront')
+  const locale = useLocale()
+  const prices = useShopperPrices()
+  const priceText = (n: number) => prices.amount(n, amount => t('product.price.rupees', { amount }))
+  const packPrice = usePackPrice()
   const { addToCart, cartItems } = useCart()
   const { showToast } = useToast()
   const gstEnabled = useStoreConfig().flags.gstEnabled
+  // Abroad we don't know whether a store's prices include tax, so no tax note there.
+  const india = useStoreConfig().region?.isIndia !== false
+  const currency = useStoreConfig().region?.currency
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -291,12 +304,9 @@ export default function QuickAddPicker({
   const qtyMin = sellUnit?.min_qty != null ? Number(sellUnit.min_qty) : 1
   const qtyMax = sellUnit?.max_qty != null ? Number(sellUnit.max_qty) : undefined
 
-  const baseUnit = unitSet.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
-  const baseUnitLabel =
-    baseUnit?.display_label ?? baseUnit?.unit ?? (unitFactor !== 1 && sellUnit?.dimension === 'count' ? 'pc' : null)
-  const showPerBasePrice = unitFactor !== 1
-  const perUnitLabel = showPerBasePrice ? (baseUnitLabel ?? effectiveUnitLabel) : effectiveUnitLabel
-  const showPerUnit = !!perUnitLabel && !GENERIC_UNITS.has(String(perUnitLabel).trim().toLowerCase())
+  // What a pack holds; null for a unit that holds one. The price is the whole unit's, so its own name stands after it.
+  const baseUnitLabel = contentLabel(unitSet, sellUnit)
+  const showPerUnit = !!effectiveUnitLabel && (!!baseUnitLabel || !GENERIC_UNITS.has(effectiveUnitLabel.trim().toLowerCase()))
 
   const effectivePrice = useMemo(() => {
     if (selectedSubVariant) {
@@ -387,7 +397,7 @@ export default function QuickAddPicker({
         price: effectivePrice,
         quantity,
         variant: selectedSubVariant?.sub_variant_name || selectedVariant?.variant_name || null,
-      })
+      }, currency)
       showToast(t('product.actions.added'), 'success')
       onClose()
     } catch (err) {
@@ -449,11 +459,11 @@ export default function QuickAddPicker({
           {displayPrice != null && (
             <div className="flex items-baseline gap-2 flex-wrap">
               <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-                {t('card.quickAdd.fromRupees', { amount: amount(displayPrice) })}
+                {prices.amount(displayPrice, amount => t('card.quickAdd.fromRupees', { amount: packPrice(amount, pack) }), price => t('product.bundle.from', { price: packPrice(price, pack) }))}
               </span>
               {mrp != null && mrp > displayPrice && (
                 <span className="text-sm text-foreground-muted line-through">
-                  {t('product.price.rupees', { amount: amount(mrp) })}
+                  {priceText(mrp)}
                 </span>
               )}
               {mrpDiscountPct(mrp, displayPrice) > 0 && (
@@ -476,7 +486,8 @@ export default function QuickAddPicker({
                 <span className={`w-1.5 h-1.5 rounded-full ${inStock ? 'bg-green-500' : 'bg-foreground-muted'}`} />
                 {inStock ? t('product.stock.inStock') : t('product.stock.outOfStock')}
               </span>
-              <span className="text-foreground-muted">{t('card.inclTaxesShort')}</span>
+              {india && <span className="text-foreground-muted">{t('card.inclTaxesShort')}</span>}
+              <TaxNote digital={isDigital} className="text-foreground-muted" />
             </div>
           )}
         </div>
@@ -517,7 +528,7 @@ export default function QuickAddPicker({
                     onStop(e)
                     setSelectedVariantId(v.id)
                   }}
-                  className={`ui-btn px-3 py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-medium border transition-colors ${
+                  className={`ui-btn px-3 py-1.5 min-h-control md:min-h-0 rounded-lg text-xs font-medium border transition-colors ${
                     selectedVariantId === v.id
                       ? 'bg-accent-500 text-white border-accent-500'
                       : v.stock_status !== 'Out of Stock'
@@ -526,8 +537,8 @@ export default function QuickAddPicker({
                   }`}
                 >
                   {v.stock_status === 'Out of Stock'
-                    ? t('product.options.nameOutOfStock', { name: v.variant_name })
-                    : v.variant_name}
+                    ? t('product.options.nameOutOfStock', { name: ownWayText(v.variant_name, locale) })
+                    : <bdi>{v.variant_name}</bdi>}
                 </button>
               ))}
             </div>
@@ -549,7 +560,7 @@ export default function QuickAddPicker({
                       onStop(e)
                       setSelectedSubVariantId(sv.id)
                     }}
-                    className={`ui-btn px-3 py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-medium border transition-colors ${
+                    className={`ui-btn px-3 py-1.5 min-h-control md:min-h-0 rounded-lg text-xs font-medium border transition-colors ${
                       selectedSubVariantId === sv.id
                         ? 'bg-accent-500 text-white border-accent-500'
                         : sv.stock_status !== 'Out of Stock'
@@ -558,8 +569,8 @@ export default function QuickAddPicker({
                     }`}
                   >
                     {sv.stock_status === 'Out of Stock'
-                      ? t('product.options.nameOutOfStock', { name: sv.sub_variant_name })
-                      : sv.sub_variant_name}
+                      ? t('product.options.nameOutOfStock', { name: ownWayText(sv.sub_variant_name, locale) })
+                      : <bdi>{sv.sub_variant_name}</bdi>}
                   </button>
                 ))}
               </div>
@@ -568,11 +579,17 @@ export default function QuickAddPicker({
 
           <div className="flex items-baseline gap-2 flex-wrap">
             <span className="text-xl font-bold text-primary-600 dark:text-primary-400">
-              {t('product.price.rupees', { amount: amount(effectivePrice * unitFactor) })}
+              {priceText(sellingUnitPrice(effectivePrice, unitFactor))}
             </span>
             {showPerUnit && (
               <span className="text-xs text-foreground-secondary">
-                / <UnitLabel label={perUnitLabel} />
+                / <UnitLabel label={effectiveUnitLabel} />
+              </span>
+            )}
+            {baseUnitLabel && (
+              <span className="text-xs text-foreground-muted">
+                (1 <UnitLabel label={effectiveUnitLabel} /> = {prices.number(unitFactor, { maximumFractionDigits: 6 })}{' '}
+                <UnitLabel label={baseUnitLabel} /> · {priceText(effectivePrice)} / <UnitLabel label={baseUnitLabel} />)
               </span>
             )}
           </div>
@@ -604,7 +621,7 @@ export default function QuickAddPicker({
               onConfirm()
             }}
             disabled={adding || (!isDigital && cap.full)}
-            className="ui-btn w-full min-h-[44px] sm:min-h-0 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
+            className="ui-btn w-full min-h-control md:min-h-0 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 text-white text-sm font-semibold py-2.5 max-md:py-2 rounded-lg transition-colors"
           >
             {isDigital
               ? adding

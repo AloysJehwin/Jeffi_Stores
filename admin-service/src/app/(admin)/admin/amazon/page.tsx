@@ -17,7 +17,7 @@ export default async function AmazonPage() {
   const connected = await amazonConfigured()
   const t = await getTranslations('admin.marketing')
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <PageHeader
         // i18n-ignore
         title="Amazon"

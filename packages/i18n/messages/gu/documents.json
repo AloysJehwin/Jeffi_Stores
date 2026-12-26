@@ -17,11 +17,13 @@
     "code": "કોડ",
     "stateName": "રાજ્ય",
     "phone": "ફોન",
+    "taxId": "ટેક્સ આઈડી",
     "placeOfSupply": "સપ્લાયનું સ્થળ",
     "contact": "સંપર્ક",
     "email": "ઈ-મેલ",
     "whatsapp": "WhatsApp પર ચેટ કરો",
     "invoiceNo": "ઇન્વૉઇસ નં.",
+    "quoteNo": "ક્વોટેશન નં.",
     "dated": "તારીખ",
     "deliveryNote": "ડિલિવરી નોટ",
     "paymentTerms": "ચુકવણીની રીત/શરતો",
@@ -36,6 +38,12 @@
     "termsOfDelivery": "ડિલિવરીની શરતો",
     "expectedDelivery": "અપેક્ષિત ડિલિવરી: {date}",
     "ewayBillNo": "ઈ-વે બિલ નં.",
+    "export": {
+      "country": "ગંતવ્ય દેશ",
+      "lutNo": "LUT નંબર",
+      "shippingBill": "શિપિંગ બિલ",
+      "foreignValue": "ખરીદદારની કરન્સીમાં મૂલ્ય"
+    },
     "ewayBill": "ઈ-વે બિલ નં.",
     "consignee": "માલ મેળવનાર (મોકલવાનું સરનામું)",
     "buyer": "ખરીદદાર (બિલ મેળવનાર)",
@@ -64,18 +72,28 @@
     "taxInWords": "ટેક્સ રકમ (શબ્દોમાં) :",
     "declaration": "ઘોષણા",
     "declarationText": "અમે જાહેર કરીએ છીએ કે આ ઇન્વૉઇસમાં વર્ણવેલા માલની વાસ્તવિક કિંમત દર્શાવી છે અને તમામ વિગતો સાચી તથા બરાબર છે.",
+    "quoteDeclarationText": "અમે જાહેર કરીએ છીએ કે આ ક્વોટેશનમાં વર્ણવેલા માલની વાસ્તવિક કિંમત દર્શાવી છે અને તમામ વિગતો સાચી તથા બરાબર છે.",
     "bankDetails": "કંપનીની બેંક વિગતો",
     "accountHolder": "ખાતાધારકનું નામ",
     "bankName": "બેંકનું નામ",
     "accountNo": "ખાતા નં.",
     "branchIfsc": "શાખા અને IFS કોડ",
+    "branchBic": "શાખા અને BIC",
     "customerSeal": "ગ્રાહકનો સિક્કો અને સહી",
     "forName": "{name} વતી",
     "signatory": "અધિકૃત સહીકર્તા",
     "jurisdiction": "{place} અધિકારક્ષેત્રને આધીન",
     "computerInvoice": "આ કમ્પ્યુટરથી બનેલું ઇન્વૉઇસ છે",
+    "computerQuote": "આ કમ્પ્યુટરથી બનેલું ક્વોટેશન છે",
     "scanVerify": "સ્કેન કરી ચકાસો (NIC)",
-    "payNow": "હમણાં ચૂકવો"
+    "payNow": "હમણાં ચૂકવો",
+    "paymentMode": {
+      "cod": "કૅશ ઑન ડિલિવરી",
+      "bankTransfer": "બેંક ટ્રાન્સફર",
+      "cheque": "ચેક",
+      "credit": "ઉધાર"
+    },
+    "codFee": "COD હેન્ડલિંગ ફી"
   },
   "receipt": {
     "phone": "ફોન",
@@ -90,12 +108,20 @@
     "rate": "ભાવ",
     "amount": "રકમ",
     "mrpDiscount": "MRP {mrp}  છૂટ {discount}",
+    "priceDiscount": "કિંમત {price}  છૂટ {discount}",
     "taxableAmount": "કરપાત્ર રકમ",
     "total": "કુલ",
     "amountInWords": "શબ્દોમાં રકમ: {words}",
     "notes": "નોંધ: {notes}",
     "thanks": "તમારી ખરીદી બદલ આભાર!",
-    "computerGenerated": "આ કમ્પ્યુટરથી બનેલી રસીદ છે."
+    "computerGenerated": "આ કમ્પ્યુટરથી બનેલી રસીદ છે.",
+    "mode": {
+      "card": "કાર્ડ",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    },
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "પેકિંગ સ્લિપ",
@@ -106,6 +132,8 @@
     "near": "નજીક: {landmark}",
     "pin": "પિન: {code}",
     "noAddress": "મોકલવાનું સરનામું નોંધાયેલું નથી",
+    "shipToReference": "સંદર્ભ: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "ઓર્ડરની વસ્તુઓ",
     "product": "ઉત્પાદન",
     "qty": "નંગ",
@@ -190,6 +218,7 @@
       "label": "આ શિપિંગ લેબલ ઑનલાઇન જોવા સ્કેન કરો અથવા ખોલો",
       "purchase_order": "આ ખરીદ ઓર્ડર ઑનલાઇન જોવા સ્કેન કરો અથવા ખોલો"
     },
+    "scanInvoice": "આ ઇન્વૉઇસ ઑનલાઇન જોવા સ્કેન કરો અથવા ખોલો",
     "order": "ઓર્ડર",
     "items": "વસ્તુઓ",
     "numberShort": "નં.",
@@ -227,7 +256,12 @@
       "paid": "ચૂકવેલ",
       "pending": "બાકી",
       "failed": "નિષ્ફળ",
-      "refunded": "રિફંડ થયું"
+      "refunded": "રિફંડ થયું",
+      "unpaid": "ચુકવણી બાકી",
+      "partial": "આંશિક",
+      "cancelled": "રદ",
+      "codPending": "COD બાકી",
+      "codCollected": "COD મળી ગયું"
     },
     "cashReceiptTitle": "રોકડ વેચાણ રસીદ",
     "taxInvoiceTitle": "ટેક્સ ઇન્વૉઇસ",
@@ -238,6 +272,7 @@
     "download": "PDF ડાઉનલોડ કરો",
     "from": "પ્રેષક",
     "phone": "ફોન: {phone}",
+    "taxId": "ટેક્સ આઈડી: {id}",
     "customer": "ગ્રાહક",
     "billTo": "બિલ મેળવનાર",
     "paymentDetails": "ચુકવણીની વિગતો",
@@ -251,13 +286,13 @@
     "rate": "ભાવ",
     "discPctDot": "છૂટ%",
     "amount": "રકમ",
-    "couponDiscount": "કૂપન ડિસ્કાઉન્ટ",
     "businessDiscount": "બિઝનેસ ડિસ્કાઉન્ટ",
     "taxableAmount": "કરપાત્ર રકમ",
     "shipping": "શિપિંગ",
     "total": "કુલ",
     "bankDetails": "બેંક વિગતો",
     "accountHolder": "ખાતાધારક",
+    "holder": "ખાતાધારક",
     "bank": "બેંક",
     "accountNo": "ખાતા નં.",
     "branch": "શાખા",
@@ -282,15 +317,15 @@
     "purchaseQty": "ખરીદ જથ્થો",
     "sellingUnits": "વેચાણ એકમો",
     "unitCost": "એકમ ભાવ",
-    "unit": "એકમ",
-    "units": "એકમો",
     "inclGst": "GST સહિત",
-    "incl": "(સમાવિષ્ટ)",
     "subtotalExclGst": "પેટા કુલ (GST સિવાય)",
+    "taxAt": "ટેક્સ @ {rate}%",
     "receiptHistory": "માલ પ્રાપ્તિ ઇતિહાસ",
     "itemNumber": "વસ્તુ #{number}",
     "footerPurchaseOrder": "આ કમ્પ્યુટરથી બનેલો ખરીદ ઓર્ડર છે. પ્રશ્નો માટે {contact} પર સંપર્ક કરો.",
-    "supplierCode": "સપ્લાયર કોડ: {code}"
+    "supplierCode": "સપ્લાયર કોડ: {code}",
+    "codFee": "COD હેન્ડલિંગ ફી",
+    "pieces": "નંગ"
   },
   "mail": {
     "dear": "પ્રિય {name},",
@@ -307,6 +342,7 @@
     "qty": "નંગ",
     "unitCost": "એકમ ભાવ",
     "amountDue": "ચૂકવવાપાત્ર રકમ:",
+    "amountPaid": "ચૂકવેલી રકમ:",
     "grnNumber": "GRN નંબર:",
     "status": "સ્થિતિ:",
     "qtyReceived": "મળેલો જથ્થો",
@@ -344,16 +380,20 @@
       "thanks": "તમારા સપ્લાય બદલ આભાર.",
       "subject": "માલ મળ્યાની પુષ્ટિ — PO {number} ({status})"
     },
-    "rfq": {
-      "kicker": "બિઝનેસ પોર્ટલ",
-      "title": "ક્વોટેશન {number} તૈયાર છે",
-      "intro": "તમારા RFQ {rfq} ની સમીક્ષા થઈ ગઈ છે અને તમારા માટે ક્વોટેશન તૈયાર કર્યું છે.",
-      "review": "કૃપા કરીને ક્વોટેશન તપાસો. કોઈ પ્રશ્ન હોય તો આ ઈમેલનો જવાબ આપો.",
-      "subject": "ક્વોટેશન {number} તૈયાર — {brand}"
-    },
     "supplierCode": "સપ્લાયર કોડ: {code}"
   },
   "platform": {
-    "invoiceNote": "Razorpay દ્વારા ઑનલાઇન ચુકવણી થઈ (ચુકવણી {payment}). Jeffi Commerce પસંદ કરવા બદલ આભાર."
+    "invoiceNote": "Razorpay દ્વારા ઑનલાઇન ચુકવણી થઈ (ચુકવણી {payment}). Jeffi Commerce પસંદ કરવા બદલ આભાર.",
+    "placeOfSupply": "સપ્લાયનું સ્થળ: ભારતની બહાર. ગંતવ્ય દેશ: {country}.",
+    "inDollars": "{rate} પ્રતિ યુએસ ડૉલરના દરે {amount} એટલે આશરે {usd}."
+  },
+  "paperTax": {
+    "tax": "ટેક્સ",
+    "net": "ચોખ્ખી રકમ",
+    "amount": "ટેક્સની રકમ",
+    "including": "{tax} સામેલ"
+  },
+  "correction": {
+    "correctedOn": "{date} ના રોજ સુધારેલું"
   }
 }

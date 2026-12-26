@@ -5,6 +5,7 @@ import { DEFAULT_SECTIONS, type HomepageSection } from '@/lib/catalog/homepage-s
 import { sectionsToDoc } from './legacy'
 import { siteRegistry } from './blocks'
 import { sitePacks } from './packs'
+import { sayAbroad } from './abroad-words'
 
 // Built-in page templates (more, per archetype, come with the template library) and the ones an owner saved.
 
@@ -26,8 +27,8 @@ function blocksDoc(list: { type: string; props?: Record<string, unknown> }[]): P
 }
 const on = (pages: TemplatePage['page'][], doc: PageDoc): TemplatePage[] => pages.map(page => ({ audience: 'store', surface: 'web', page, doc }))
 
-export function builtInTemplates(): SiteTemplate[] {
-  return [...pageTemplates(), ...sitePacks()]
+export function builtInTemplates(india = true): SiteTemplate[] {
+  return [...(india ? pageTemplates() : sayAbroad(pageTemplates())), ...sitePacks(india)]
 }
 
 function pageTemplates(): SiteTemplate[] {

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { PageInsights } from '@/components/admin/insights'
 import { useReturnsInsights } from './returns-insights'
-import { Kpi, Section, Banner, Table, Badge, count, money, pct, when } from '@/components/admin/channels/ui'
+import { Kpi, Section, Banner, Table, Badge, pct, when } from '@/components/admin/channels/ui'
 import {
   AttentionList,
   PeriodBar,
@@ -21,6 +21,8 @@ import { REQUEST_SEARCH, RETURN_FIELDS } from '@/lib/filters/fields/returns'
 import { BreakdownBars, fmtDays, withAp } from '../../orders/_components/overview-shared'
 import ReturnsOverviewSkeleton from './ReturnsOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 export interface ReturnsKpis {
   requests: number
@@ -77,11 +79,13 @@ const REASON_KEYS: Record<string, string> = {
   not_as_described: 'notAsDescribed',
   damaged: 'damaged',
   other: 'other',
+  withdrawal: 'withdrawal',
   Defective: 'defective',
   'Wrong item': 'wrongItem',
   'Not as described': 'notAsDescribed',
   'Damaged in transit': 'damaged',
   Other: 'other',
+  'Withdrawal, no reason given': 'withdrawal',
 }
 const OPEN_STATUS_KEYS: Record<string, string> = { pending_approval: 'pendingApproval', approved: 'approved', received: 'received' }
 const CONDITION_COLORS: Record<string, string> = {
@@ -112,6 +116,7 @@ export default function ReturnsOverview() {
 }
 
 function Body({ d }: { d: ReturnsData }) {
+  const { money, count } = useStoreKpiFormats()
   const t = useTranslations('admin.commerce')
   const series: SeriesDef[] = [
     { key: 'requests', label: t('returns.overview.requests'), color: 'rgb(239 68 68)', kind: 'bar', axis: 'count', on: true },
@@ -163,7 +168,7 @@ function Body({ d }: { d: ReturnsData }) {
         <Kpi label={t('returns.overview.openNow')} value={count(s.open)} sub={t('returns.overview.rejectedSub', { count: c.rejected, shown: count(c.rejected) })} />
       </WidgetArea>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <WidgetArea area="returns.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <AttentionList items={withAp(d.attention)} title={t('returns.overview.needsAttention')} empty={t('returns.overview.nothingNeedsAttention')} />
         <Section title={t('returns.overview.openByStage')}>
           <ul className="divide-y divide-border-default text-sm">
@@ -177,7 +182,7 @@ function Body({ d }: { d: ReturnsData }) {
             ))}
           </ul>
         </Section>
-      </div>
+      </WidgetArea>
 
       <WidgetArea area="returns.overview.trend" kind="blocks" cols={1}>
       <Section title={t('returns.overview.overTime')}>
@@ -212,7 +217,7 @@ function Body({ d }: { d: ReturnsData }) {
         </Section>
       </WidgetArea>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <WidgetArea area="returns.overview.lists" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Section title={t('returns.overview.mostReturned')}>
           <Table
             rows={d.topProducts}
@@ -239,7 +244,7 @@ function Body({ d }: { d: ReturnsData }) {
           />
         </Section>
         <OldestOpen rows={d.oldestOpen} />
-      </div>
+      </WidgetArea>
     </>
   )
 }
@@ -251,6 +256,7 @@ export function OldestOpen({
   rows: ReturnsData['oldestOpen']
   title?: string
 }) {
+  const region = useStoreConfig().region
   const t = useTranslations('admin.commerce')
   // i18n-keys: admin.commerce.returns.openStatus.*
   const statusText = (s: string) => (OPEN_STATUS_KEYS[s] ? t(`returns.openStatus.${OPEN_STATUS_KEYS[s]}`) : statusLabel(s))
@@ -275,7 +281,7 @@ export function OldestOpen({
           { key: 'customer', wrap: true, label: t('returns.cols.customer'), hideUnder: 'lg', render: r => r.customer || '-' },
           { key: 'reason', label: t('returns.cols.reason'), hideUnder: 'md', wrap: true, render: r => reasonText(r.reason) },
           { key: 'status', label: t('returns.cols.status'), render: r => <Badge tone="amber">{statusText(r.status)}</Badge> },
-          { key: 'created', label: t('returns.cols.raised'), hideUnder: 'sm', render: r => when(r.createdAt) },
+          { key: 'created', label: t('returns.cols.raised'), hideUnder: 'sm', render: r => when(r.createdAt, region) },
         ]}
       />
     </Section>

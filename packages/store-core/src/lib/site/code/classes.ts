@@ -30,6 +30,12 @@ const signed = (group: PanelGroup, prefix: string, value: string): PropDef => ({
   re: new RegExp(`^(-?)${prefix}-(${value})$`),
   make: v => (v.startsWith('-') ? `-${prefix}-${v.slice(1)}` : `${prefix}-${v}`),
 })
+// A side follows the reading direction: it reads the old physical utility (pl-4) and writes the logical one (ps-4).
+const side = (group: PanelGroup, physical: string, logical: string, value: string, sign = false): PropDef => ({
+  group,
+  re: new RegExp(`^(${sign ? '-?' : ''})(?:${physical}|${logical})-(${value})$`),
+  make: v => (v.startsWith('-') ? `-${logical}-${v.slice(1)}` : `${logical}-${v}`),
+})
 
 export const PANEL_PROPS = {
   fontFamily: def('type', 'font', 'sans|serif|mono|display|bebas|inter'),
@@ -37,7 +43,8 @@ export const PANEL_PROPS = {
   fontSize: { group: 'type', re: /^text-(xs|sm|base|lg|xl|[2-9]xl|\[[^\]\s]+\])$/, make: v => `text-${v}` },
   lineHeight: def('type', 'leading', `none|tight|snug|normal|relaxed|loose|\\d+|${ARB}`),
   letterSpacing: def('type', 'tracking', `tighter|tight|normal|wide|wider|widest|${ARB}`),
-  textAlign: def('type', 'text', 'left|center|right|justify|start|end'),
+  // Left and right are the start and end of a line: text-start in the store's language, read back as left.
+  textAlign: { group: 'type', re: /^text-(left|center|right|justify|start|end)$/, make: v => `text-${v === 'left' ? 'start' : v === 'right' ? 'end' : v}` },
   textTransform: word('type', 'uppercase|lowercase|capitalize|normal-case'),
   fontStyle: word('type', 'italic|not-italic'),
   textColor: def('color', 'text', COLOR),
@@ -47,16 +54,16 @@ export const PANEL_PROPS = {
   paddingX: def('spacing', 'px', SPACE),
   paddingY: def('spacing', 'py', SPACE),
   paddingTop: def('spacing', 'pt', SPACE),
-  paddingRight: def('spacing', 'pr', SPACE),
+  paddingRight: side('spacing', 'pr', 'pe', SPACE),
   paddingBottom: def('spacing', 'pb', SPACE),
-  paddingLeft: def('spacing', 'pl', SPACE),
+  paddingLeft: side('spacing', 'pl', 'ps', SPACE),
   margin: signed('spacing', 'm', `${SPACE}|auto`),
   marginX: signed('spacing', 'mx', `${SPACE}|auto`),
   marginY: signed('spacing', 'my', `${SPACE}|auto`),
   marginTop: signed('spacing', 'mt', `${SPACE}|auto`),
-  marginRight: signed('spacing', 'mr', `${SPACE}|auto`),
+  marginRight: side('spacing', 'mr', 'me', `${SPACE}|auto`, true),
   marginBottom: signed('spacing', 'mb', `${SPACE}|auto`),
-  marginLeft: signed('spacing', 'ml', `${SPACE}|auto`),
+  marginLeft: side('spacing', 'ml', 'ms', `${SPACE}|auto`, true),
   gap: def('spacing', 'gap', SPACE),
   gapX: def('spacing', 'gap-x', SPACE),
   gapY: def('spacing', 'gap-y', SPACE),
@@ -98,7 +105,8 @@ export function utilityProp(utility: string): { prop: PanelProp; value: string }
   for (const [prop, d] of PROPS) {
     const m = d.re.exec(utility)
     if (!m) continue
-    const value = m.length > 2 ? `${m[1]}${m[2]}` : (m[1] ?? '')
+    let value = m.length > 2 ? `${m[1]}${m[2]}` : (m[1] ?? '')
+    if (prop === 'textAlign') value = value === 'start' ? 'left' : value === 'end' ? 'right' : value
     // `text-[…]` and `border-[…]`: a length is a size or a width, anything else a colour.
     if ((prop === 'fontSize' || prop === 'borderWidth') && value.startsWith('[') && !LENGTH.test(value)) continue
     if ((prop === 'textColor' || prop === 'borderColor') && value.startsWith('[') && !value.startsWith('[#')) continue

@@ -2,15 +2,6 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 
-export function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="bg-surface-elevated rounded-xl border border-border-default p-4 min-w-0">
-      <p className="text-xs font-medium text-foreground-muted uppercase tracking-wide">{label}</p>
-      <p className="mt-1 text-lg sm:text-xl font-bold tabular-nums text-foreground break-words sm:truncate" title={value}>{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-foreground-secondary">{hint}</p>}
-    </div>
-  )
-}
 
 export const filterInputClass =
   'field-md border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
@@ -41,9 +32,9 @@ export default function ProgramSection({
       <p className="text-sm text-foreground-secondary">{description}</p>
 
       {!on && (
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-dashed border-border-secondary bg-surface-secondary px-4 py-3 text-sm text-foreground-secondary">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg max-md:rounded-xl border border-dashed border-border-secondary bg-surface-secondary px-4 py-3 text-sm text-foreground-secondary">
           <span className="flex-1">{offNote || t('programs.section.off', { title })}</span>
-          <Link href={siteControlsHref} className="font-medium text-accent-500 hover:text-accent-600">
+          <Link href={siteControlsHref} className="font-medium text-accent-500 hover:text-accent-600 max-md:relative max-md:hit-44">
             {t('programs.section.turnOn')}
           </Link>
         </div>

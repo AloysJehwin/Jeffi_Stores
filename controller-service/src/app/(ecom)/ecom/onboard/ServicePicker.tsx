@@ -2,22 +2,23 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { Store, MessageSquare, FileText, PanelsTopLeft } from 'lucide-react'
 import { SHOWCASE_OFFER } from '@/lib/showcase/offer'
 import { Stagger, StaggerItem } from '../_ui/motion'
 import PageHeader from '../dashboard/_components/PageHeader'
+import { useVisitorAbroad } from '../_visitor/Visitor'
 import { PopCheck } from './fx'
 import { primaryBtn } from './ui'
 
 export type ServiceChoice = 'store' | 'messaging' | 'documents' | 'showcase'
 
 // i18n-keys: controller.ecom.onboard.picker.options.*
-const OPTIONS: { id: ServiceChoice; icon: typeof Store; payg?: boolean }[] = [
-  { id: 'store', icon: Store },
+const OPTIONS: { id: ServiceChoice; icon: typeof Store; payg?: boolean; gst?: boolean }[] = [
+  { id: 'store', icon: Store, gst: true },
   { id: 'showcase', icon: PanelsTopLeft },
   { id: 'messaging', icon: MessageSquare, payg: true },
-  { id: 'documents', icon: FileText, payg: true },
+  { id: 'documents', icon: FileText, payg: true, gst: true },
 ]
 
 // Showcase has its own signup (/onboard/showcase), so it is picked on its own; the others can be added later.
@@ -32,9 +33,10 @@ export default function ServicePicker({ initial = [], onContinue }: { initial?: 
   const setPicked = (next: ServiceChoice[]) => setPickedRaw(prev => pick(prev, next))
   const t = useTranslations('controller.ecom')
   const tc = useTranslations('common')
+  const abroad = useVisitorAbroad()
   const tagOf = (o: (typeof OPTIONS)[number]) => {
     if (o.payg) return t('onboard.picker.payAsYouGo')
-    if (o.id === 'showcase') return t('onboard.picker.options.showcase.tag', { count: SHOWCASE_OFFER.freeDays, amount: formatMoney(SHOWCASE_OFFER.priceInr, { fractionDigits: 0 }) })
+    if (o.id === 'showcase') return t('onboard.picker.options.showcase.tag', { count: SHOWCASE_OFFER.freeDays, amount: formatPlatformMoney(SHOWCASE_OFFER.priceInr, { fractionDigits: 0 }) })
     return t('onboard.picker.options.store.tag')
   }
   return (
@@ -51,19 +53,19 @@ export default function ServicePicker({ initial = [], onContinue }: { initial?: 
                   type="button"
                   aria-pressed={on}
                   onClick={() => setPicked(on ? picked.filter(x => x !== o.id) : [...picked, o.id])}
-                  className={`ecom-lift ecom-focus relative flex min-w-0 flex-1 flex-col justify-start rounded-[2rem] border-2 bg-surface-elevated p-5 text-left sm:p-6 ${on ? 'border-[var(--org-burgundy)]' : 'border-border-default'}`}
+                  className={`ecom-lift ecom-focus relative flex min-w-0 flex-1 flex-col justify-start rounded-[2rem] border-2 bg-surface-elevated p-5 text-start sm:p-6 ${on ? 'border-[var(--org-burgundy)]' : 'border-border-default'}`}
                 >
                   <div className="flex w-full items-start gap-4 md:block">
                     <span className={`grid shrink-0 place-items-center w-10 h-10 rounded-full transition-colors ${on ? 'org-burgundy-bg' : 'org-sage org-sage-text'}`}>
                       <Icon className="w-5 h-5" />
                     </span>
-                    <div className="min-w-0 pr-6 md:pr-0">
+                    <div className="min-w-0 pe-6 md:pe-0">
                       <h3 className="font-display font-black text-lg break-words sm:text-xl md:mt-4">{t(`onboard.picker.options.${o.id}.title`)}</h3>
-                      <p className="mt-1.5 text-sm text-foreground-secondary leading-relaxed">{t(`onboard.picker.options.${o.id}.copy`)}</p>
+                      <p className="mt-1.5 text-sm text-foreground-secondary leading-relaxed">{t(`onboard.picker.options.${o.id}.${o.gst && abroad ? 'copyAbroad' : 'copy'}`)}</p>
                       <span className="inline-flex max-w-full items-center mt-3 px-2.5 py-0.5 rounded-xl org-sand text-xs font-medium text-foreground-secondary">{tagOf(o)}</span>
                     </div>
                   </div>
-                  {on && <PopCheck className="absolute right-3 top-3 h-6 w-6 bg-[var(--org-gold)] text-[var(--org-band)]" iconClassName="h-3.5 w-3.5" />}
+                  {on && <PopCheck className="absolute end-3 top-3 h-6 w-6 bg-[var(--org-gold)] text-[var(--org-band)]" iconClassName="h-3.5 w-3.5" />}
                 </button>
               </StaggerItem>
             )

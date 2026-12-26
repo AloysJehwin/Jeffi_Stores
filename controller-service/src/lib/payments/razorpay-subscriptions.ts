@@ -136,6 +136,12 @@ export async function refundPayment(paymentId: string, amountPaise: number, note
   return r.id as string
 }
 
+/** Refunds of a payment: a coupon's share is looked for here before it is given back again. */
+export async function listPaymentRefunds(paymentId: string): Promise<{ id: string; amount: number; notes: Record<string, string> }[]> {
+  const r = await ((await getCentralRazorpay()).payments as any).fetchMultipleRefund(paymentId, { count: 100 })
+  return (r?.items ?? []).map((x: any) => ({ id: String(x.id), amount: Number(x.amount) || 0, notes: x.notes && !Array.isArray(x.notes) ? x.notes : {} }))
+}
+
 /** Paid invoices of a subscription (the sweep's catch-up for missed charge webhooks). */
 export async function listSubscriptionInvoices(subscriptionId: string): Promise<{ id: string; payment_id: string | null; status: string; amount: number; paid_at: number | null }[]> {
   const r = await ((await getCentralRazorpay()).invoices as any).all({ subscription_id: subscriptionId, count: 10 })

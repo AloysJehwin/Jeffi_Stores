@@ -791,7 +791,7 @@
     },
     "2": {
       "title": "Choose the period",
-      "body": "Pick this month, last month or this quarter, or set your own dates. Press the fetch button to load that period."
+      "body": "This month, last month and this quarter load at once. For your own dates, set them and press the fetch button."
     },
     "3": {
       "title": "Totals at a glance",

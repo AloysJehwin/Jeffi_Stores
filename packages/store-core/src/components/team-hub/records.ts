@@ -1,4 +1,5 @@
-import { BadgeCheck, Building2, ClipboardList, FileSpreadsheet, FileText, FolderTree, MessageSquareQuote, Package, PackageCheck, Receipt, RefreshCw, Repeat, ShoppingBag, Star, Tags, TicketPercent, Truck, Undo2, User, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, Building2, ClipboardList, FileSpreadsheet, FileText, FolderTree, Inbox, MessageSquareQuote, Package, PackageCheck, Receipt, RefreshCw, Repeat, ShoppingBag, Star, Tags, TicketPercent, Truck, Undo2, User, type LucideIcon } from 'lucide-react'
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE, currencyDigits, currencySymbol, numberTagFor } from '@jeffi/i18n'
 import type { RecordKind } from '@/lib/team-hub/types'
 
 export interface KindMeta {
@@ -23,6 +24,7 @@ export const KIND_META: Record<RecordKind, KindMeta> = {
   task: { label: 'Task', plural: 'Tasks', icon: ClipboardList },
   pickup: { label: 'Pickup', plural: 'Pickups', icon: PackageCheck },
   rfq: { label: 'RFQ', plural: 'RFQs', icon: MessageSquareQuote },
+  enquiry: { label: 'Enquiry', plural: 'Enquiries', icon: Inbox },
   coupon: { label: 'Coupon', plural: 'Coupons', icon: TicketPercent },
   review: { label: 'Review', plural: 'Reviews', icon: Star },
   subscription: { label: 'Subscription', plural: 'Subscriptions', icon: Repeat },
@@ -31,4 +33,11 @@ export const KIND_META: Record<RecordKind, KindMeta> = {
 }
 
 export const recordKey = (r: { kind: string; id: string }) => `${r.kind}:${r.id}`
-export const rupees = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+/** A record's amount: the currency's sign, then up to its decimals; a sign that ends in a letter gets a space. */
+export function amountText(n: number, currency: string = DEFAULT_CURRENCY): string {
+  const sign = currencySymbol(currency)
+  const amount = n.toLocaleString(numberTagFor(currency, DEFAULT_LOCALE), { maximumFractionDigits: currencyDigits(currency) })
+  return /\p{L}$/u.test(sign) ? `${sign} ${amount}` : sign + amount
+}
+/** India's, where no store currency is at hand. */
+export const rupees = (n: number) => amountText(n)

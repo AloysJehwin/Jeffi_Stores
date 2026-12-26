@@ -5,12 +5,14 @@ export { cardPropsFor, type CardProps } from '@/lib/catalog/product-card-props'
 import {
   VARIANT_MIN_PRICE_INCL_GST_SQL,
   VARIANT_MIN_PRICE_EX_GST_SQL,
+  soldAsSql,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
+  UNITS_SOLD_SQL,
 } from '@/lib/queries'
 import { publicProducts } from '@/lib/catalog/public-product'
 
-export const TOTAL_SOLD_SQL = `COALESCE((SELECT SUM(oi.quantity) FROM order_items oi WHERE oi.product_id = p.id), 0)`
+export const TOTAL_SOLD_SQL = UNITS_SOLD_SQL
 
 /** Card-ready product rows (the shape productCardProps expects). `where` may use $1..$n from `params`. */
 export async function getProductCards(opts: {
@@ -26,6 +28,7 @@ export async function getProductCards(opts: {
     { where: opts.where, orderBy: opts.orderBy, limit: `$${params.length + 1}` },
     {
       minPriceSql: gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL,
+      soldAsSql: soldAsSql(gstEnabled),
       variantStockTotalSql: VARIANT_STOCK_TOTAL_SQL,
       variantMinMrpSql: VARIANT_MIN_MRP_SQL,
       totalSoldSql: TOTAL_SOLD_SQL,

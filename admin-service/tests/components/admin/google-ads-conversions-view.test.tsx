@@ -253,11 +253,11 @@ describe('ConversionsView', () => {
     fireEvent.click(screen.getByLabelText('Upload now'))
     expect(await screen.findByText('Uploaded 2, retrying 0, failed 0, skipped 1.')).toBeTruthy()
 
-    await screen.findByText('ORD-5')
-    fireEvent.click(screen.getByLabelText('Retry'))
+    // The list loads again after an upload.
+    fireEvent.click(await screen.findByLabelText('Retry'))
     await waitFor(() => expect(calls('/conversions/retry')).toHaveLength(1))
     expect(JSON.parse(String(calls('/conversions/retry')[0][1].body))).toEqual({ ids: [5] })
-    fireEvent.click(screen.getByLabelText('Retry all failed'))
+    fireEvent.click(await screen.findByLabelText('Retry all failed'))
     await waitFor(() => expect(calls('/conversions/retry')).toHaveLength(2))
   })
 

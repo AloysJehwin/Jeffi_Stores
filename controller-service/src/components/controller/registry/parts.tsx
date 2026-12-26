@@ -33,7 +33,7 @@ export function KeysList({ provider: p }: { provider: RegistryProviderView }) {
           ) : (
             <CircleHelp aria-hidden className="h-3.5 w-3.5 text-foreground-muted" />
           )}
-          <code className="font-mono">{s.env}</code>
+          <code dir="ltr" className="font-mono">{s.env}</code>
           <span className="text-foreground-muted">
             {s.set === true ? t('providers.registry.keySet') : s.set === false ? t('providers.registry.keyMissing') : t('providers.registry.keyUnknown')}
           </span>

@@ -7,7 +7,7 @@ import { formatDate } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import IconButton from '@/components/ui/IconButton'
 import { ExportButton } from '@/components/admin/export/ExportButton'
-import { Badge, Banner, Kpi, RangePresets, Section, api, btnGhost, btnPrimary, count, lastDays, money, when, type Col } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, RangePresets, Section, TabActionsPortal, api, btnGhost, btnPrimary, count, lastDays, money, when, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -20,12 +20,14 @@ import { Sk } from '@/components/admin/kit/skeleton'
 import { SettlementsLoading } from './skeletons'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { CHANNEL_LABEL, type MarketplaceChannel } from '@/lib/marketplace/types'
+import { consoleApiBase } from '@/lib/marketplace/channels'
 
-type Channel = 'myntra' | 'ajio' | 'flipkart'
-const LABEL: Record<Channel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
+type Channel = MarketplaceChannel
+const LABEL: Record<Channel, string> = CHANNEL_LABEL
 const OVERDUE_DAYS = 20
 
-const fmtDate = (v: string | null, locale: string) => (v ? formatDate(`${v.slice(0, 10)}T00:00:00+05:30`, locale, { day: 'numeric', month: 'short', year: 'numeric' }) : '-')
+const fmtDate = (v: string | null, locale: string) => (v ? formatDate(v.slice(0, 10), locale, { day: 'numeric', month: 'short', year: 'numeric' }, 'UTC') : '-')
 const cols = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : [])
 
 type Field = { key: SettlementField; label: string; multiple?: boolean; hint?: string }
@@ -75,7 +77,7 @@ const unsettledCols = (t: Translate): Col<UnsettledOrder>[] => [
         <span>
           {r.delivered_at ? when(r.delivered_at) : '-'}
           {d != null && d >= OVERDUE_DAYS && (
-            <span className="ml-1.5">
+            <span className="ms-1.5">
               <Badge tone="red">{t('marketplace.settlements.days', { count: d })}</Badge>
             </span>
           )}
@@ -91,7 +93,7 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
   const t = useTranslations('admin.marketing')
   const locale = useLocale()
   const name = LABEL[channel]
-  const base = `/api/admin/${channel}/settlements`
+  const base = `${consoleApiBase(channel)}/settlements`
   const canWrite = useCanWrite(channel)
   const [range, setRange] = useState(() => lastDays(90))
   const [data, setData] = useState<(ChannelSettlementsView & { fields: Field[] }) | null>(null)
@@ -127,37 +129,37 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
     if (r.ok && r.data.status === 'imported') load(true)
   }
 
-  if (error && !data) return <Banner ok={false}>{error}</Banner>
-  if (!data) return <SettlementsLoading />
+  const tools = (
+    <TabActionsPortal>
+      {/* Phones: the tools line, the period at its start and the icons at its end (docs/MOBILE_UI.md). */}
+      <div className="flex items-center justify-end gap-1.5 max-md:w-full">
+        <div className="shrink-0 max-md:me-auto">
+          <RangePresets value={range} onChange={setRange} presets={[30, 90, 180, 365]} />
+        </div>
+        <ExportButton exportKey={`${channel}.settlements`} range={range} />
+        <IconButton icon={RefreshCw} label={t('marketplace.common.refresh')} busy={loading} onClick={() => load()} />
+        {data && canWrite && channel === 'flipkart' && <IconButton icon={CloudDownload} label={t('marketplace.settlements.pullFlipkart')} busy={pulling} onClick={pull} />}
+        {data && canWrite && <IconButton icon={Upload} label={t('marketplace.settlements.importReport')} variant="accent" onClick={() => fileRef.current?.click()} />}
+      </div>
+    </TabActionsPortal>
+  )
+  if (!data)
+    return (
+      <div className="space-y-5 max-md:space-y-4">
+        {tools}
+        {error ? <Banner ok={false}>{error}</Banner> : <SettlementsLoading />}
+      </div>
+    )
   const totals = data.totals
   const rec = data.receivable
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <RangePresets value={range} onChange={setRange} presets={[30, 90, 180, 365]} />
-        <div className="flex items-center gap-1">
-          <ExportButton exportKey={`${channel}.settlements`} range={range} />
-          <IconButton icon={RefreshCw} label={t('marketplace.common.refresh')} busy={loading} onClick={() => load()} />
-          {canWrite && channel === 'flipkart' && <IconButton icon={CloudDownload} label={t('marketplace.settlements.pullFlipkart')} busy={pulling} onClick={pull} />}
-          {canWrite && <IconButton icon={Upload} label={t('marketplace.settlements.importReport')} variant="accent" onClick={() => fileRef.current?.click()} />}
-        </div>
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".xlsx,.xls,.csv"
-          className="hidden"
-          onChange={e => {
-            const f = e.target.files?.[0]
-            e.target.value = ''
-            if (f) setFile(f)
-          }}
-        />
-      </div>
+    <div className="space-y-5 max-md:space-y-4">
+      {tools}
       {error && <Banner ok={false}>{error}</Banner>}
 
       <ListBusy nav={false} busy={loading}>
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area={`marketplace.${channel}.settlements.kpis`}>
         <Kpi label={t('marketplace.settlements.kpi.toBank')} value={money(totals.net)} sub={t('marketplace.settlements.kpi.payouts', { count: count(totals.count) })} highlight />
         <Kpi
@@ -194,6 +196,17 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
       </div>
       </ListBusy>
 
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".xlsx,.xls,.csv"
+        className="hidden"
+        onChange={e => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f) setFile(f)
+        }}
+      />
       {file && (
         <ImportDialog
           channel={channel}
@@ -237,7 +250,7 @@ function ImportDialog({ channel, file, onClose, onDone }: { channel: Channel; fi
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
   const toast = useActionToast()
-  const url = `/api/admin/${channel}/settlements/import`
+  const url = `${consoleApiBase(channel)}/settlements/import`
   const [preview, setPreview] = useState<ImportPreview | null>(null)
   const [mapping, setMapping] = useState<SettlementMapping>({})
   const [checked, setChecked] = useState('')
@@ -347,7 +360,7 @@ function ImportDialog({ channel, file, onClose, onDone }: { channel: Channel; fi
           </div>
         )
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <div>
             <p className="mb-2 text-xs text-foreground-muted">{t('marketplace.settlements.matchHint')}</p>
             <ColumnMapper fields={fields} headers={p.headers} value={first} onChange={onFirst} samples={p.samples} disabled={busy} />

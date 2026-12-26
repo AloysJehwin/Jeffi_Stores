@@ -9,10 +9,15 @@ import { uploadAvatarImage } from '@/lib/shared/s3'
 import { cookieDomainOption } from '@/lib/auth/cookie-domain'
 import { POLICY_VERSION } from '@/lib/legals/policies'
 import { verifyGoogleCredential } from '@/lib/auth/google-verify'
-import { normalizeDob, formatDob } from '@/lib/shared/format'
+import { formatDob } from '@/lib/shared/format'
+import { signupBirthDate } from '@/lib/auth/signup-dob'
 import { attributeReferral } from '@/lib/referrals/attribute'
 import { clearReferralCookie, readReferralCookie } from '@/lib/referrals/cookie'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { storedPhone } from '@/lib/shared/phone'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { optOutFragments } from '@/lib/auth/marketing-opt-out'
+import { localeFragments, pageLocale } from '@/lib/i18n/page-locale'
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is not set')
@@ -34,14 +39,15 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: t('errors.firstNameRequired') }, { status: 400 })
     }
 
-    const digits = String(phone || '').replace(/\D/g, '')
-    const cleanedPhone = digits.startsWith('91') && digits.length === 12 ? digits.slice(2) : digits
-    if (cleanedPhone.length !== 10) {
-      return NextResponse.json({ error: t('errors.invalidMobile') }, { status: 400 })
+    // An Indian store keeps 10 digits; a store abroad saves E.164.
+    const region = await getStoreRegion()
+    const cleanedPhone = storedPhone(String(phone || ''), region.country)
+    if (!cleanedPhone) {
+      return NextResponse.json({ error: t(region.isIndia ? 'errors.invalidMobile' : 'phone.invalidPhoneIntl') }, { status: 400 })
     }
 
-    const normalizedDob = normalizeDob(dateOfBirth)
-    if (!normalizedDob) {
+    const normalizedDob = signupBirthDate(dateOfBirth, region.country)
+    if (normalizedDob === undefined) {
       return NextResponse.json({ error: t('errors.invalidDob') }, { status: 400 })
     }
 
@@ -53,14 +59,16 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: t('errors.accountExists') }, { status: 409 })
     }
 
+    const optOut = optOutFragments(region.country)
+    const own = localeFragments(await pageLocale(request), 8)
     let user
     try {
       user = await queryOne<any>(
         `INSERT INTO users (email, first_name, last_name, phone, is_active, auth_provider, google_id,
-                            last_login, policies_accepted_version, policies_accepted_at, date_of_birth)
-         VALUES ($1, $2, $3, $4, true, 'google', $5, NOW(), $6, NOW(), $7)
+                            last_login, policies_accepted_version, policies_accepted_at, date_of_birth${optOut.column}${own.column})
+         VALUES ($1, $2, $3, $4, true, 'google', $5, NOW(), $6, NOW(), $7${optOut.value}${own.value})
          RETURNING *`,
-        [email, firstName, lastName || null, cleanedPhone, googleId, POLICY_VERSION, normalizedDob]
+        [email, firstName, lastName || null, cleanedPhone, googleId, POLICY_VERSION, normalizedDob, ...own.params]
       )
     } catch (err: any) {
       if (err?.code === '23505') {

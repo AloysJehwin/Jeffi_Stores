@@ -1,5 +1,6 @@
 import 'server-only'
 import { queryOne } from '@/lib/shared/db'
+import { RAZORPAY_CURRENCY } from '@/lib/payments/razorpay-currency'
 
 export interface PlanKey {
   productId: string
@@ -27,7 +28,7 @@ export async function getOrCreatePlan(instance: any, key: PlanKey): Promise<stri
   const plan = await instance.plans.create({
     period: key.period,
     interval: key.interval,
-    item: { name: key.productName.slice(0, 100), amount: key.amountPaise, currency: 'INR' },
+    item: { name: key.productName.slice(0, 100), amount: key.amountPaise, currency: RAZORPAY_CURRENCY },
     notes: { product_id: key.productId },
   })
 

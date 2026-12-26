@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ShoppingCart, X } from 'lucide-react'
-import { formatMoney } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import Link from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useCart } from '@/contexts/CartContext'
@@ -21,9 +21,13 @@ import { AccountSearchProvider } from '@/contexts/AccountSearchContext'
 import FeaturedProducts from '@/components/visitor/FeaturedProducts'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import { wishlistBadges } from '@/components/visitor/account/wishlist-badges'
+import { useAddedAmount } from '@/components/visitor/useAddedAmount'
+import PackNote, { useCardPrice } from '@/components/visitor/PackNote'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
 import { startBuyNow } from '@/lib/client/buy-now'
 import { WishlistSkeleton } from '@/components/visitor/skeletons/account'
 import type { CardNodes } from '@/components/visitor/site/code/parts/utility/cards'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 /** On an AI-designed wishlist: the server action that draws the saved products as the site's product cards. */
 type Cards = (ids: string[]) => Promise<CardNodes>
@@ -32,6 +36,7 @@ interface WishlistItem {
   id: string
   product_id: string
   snapshot_price: number | string | null
+  current_price: number | string | null
   snapshot_in_stock: boolean | null
   inventory_in_stock: boolean | null
   products: {
@@ -46,6 +51,7 @@ interface WishlistItem {
     stock_status: string
     variant_stock_total: number
     variant_min_price: number | null
+    pack?: SoldPack
     variant_min_mrp: number | null
     prior_price?: unknown
     product_images: Array<{
@@ -78,6 +84,11 @@ function WishlistInner({ cards }: { cards?: Cards }) {
   const t = useTranslations('storefront')
   const tc = useTranslations('common')
   const { gstEnabled } = useStoreConfig().flags
+  // Abroad we don't know whether a store's prices include tax, so no tax note there.
+  const india = useStoreConfig().region?.isIndia !== false
+  const f = useStoreFormatters()
+  const addedAmount = useAddedAmount()
+  const cardPrice = useCardPrice()
   const [addingToCart, setAddingToCart] = useState<Set<string>>(new Set())
   const [filterStock, setFilterStock] = useState<'all' | 'in' | 'out'>('all')
   // An AI-designed wishlist shows the products as the site's product cards, drawn on the server by product id.
@@ -147,10 +158,9 @@ function WishlistInner({ cards }: { cards?: Cards }) {
     const p = item.products
     const inStock = !!p.is_digital || (p.has_variants ? Number(p.variant_stock_total) > 0 : p.stock_status !== 'Out of Stock')
     return wishlistBadges({
-      hasVariants: p.has_variants,
       shownPrice: priceOf(p),
       shownInStock: inStock,
-      basePrice: p.base_price,
+      currentPrice: item.current_price,
       inventoryInStock: item.inventory_in_stock,
       snapshotPrice: item.snapshot_price,
       snapshotInStock: item.snapshot_in_stock,
@@ -174,12 +184,8 @@ function WishlistInner({ cards }: { cards?: Cards }) {
     }
   }
 
-  // Digital products never enter the cart: Buy Now, or pick options on the product page.
-  const handleBuyNow = async (productId: string, slug: string, hasVariants: boolean) => {
-    if (hasVariants) {
-      router.push(`/products/${slug}`)
-      return
-    }
+  // Digital products never enter the cart.
+  const handleBuyNow = async (productId: string) => {
     setAddingToCart(prev => new Set(prev).add(productId))
     const r = await startBuyNow({ productId, qty: 1 })
     if (r.ok) {
@@ -197,13 +203,14 @@ function WishlistInner({ cards }: { cards?: Cards }) {
   const handleAddToCart = async (productId: string) => {
     setAddingToCart(prev => new Set(prev).add(productId))
     try {
-      await addToCart(productId, 1)
+      const amount = addedAmount(await addToCart(productId, 1))
+      const packs = amount && t('card.quickAdd.addedAmount', { amount })
       // Moving it to the cart takes it off the wishlist, the way a "move to cart" should.
       if (await removeFromWishlist(productId)) {
         setWishlistItems(prev => prev.filter(item => item.product_id !== productId))
-        showToast(t('wishlist.movedToCart'), 'success')
+        showToast(packs || t('wishlist.movedToCart'), 'success')
       } else {
-        showToast(t('product.actions.added'), 'success')
+        showToast(packs || t('product.actions.added'), 'success')
       }
     } catch (error: any) {
       showToast(error.message || t('product.actions.addFailed'), 'error')
@@ -248,7 +255,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
             <p className="text-foreground-secondary mb-6">{t('wishlist.emptyMessage')}</p>
             <Link
               href="/products"
-              className="ui-btn inline-block bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 rounded-lg font-semibold transition-colors"
+              className="ui-btn inline-block bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors"
             >
               {t('listing.browseProducts')}
             </Link>
@@ -280,7 +287,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
               type="button"
               onClick={() => setFilterStock(val)}
               aria-pressed={filterStock === val}
-              className={`ui-btn inline-flex items-center min-h-11 sm:min-h-0 px-4 sm:px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+              className={`ui-btn inline-flex items-center min-h-control md:min-h-0 px-4 sm:px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                 filterStock === val
                   ? 'bg-accent-500 text-white'
                   : 'bg-surface-elevated border border-border-default text-foreground-secondary hover:bg-surface-secondary'
@@ -317,7 +324,7 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                         type="button"
                         onClick={() => handleRemove(item.product_id)}
                         aria-label={t('wishlist.removeNamed', { name: item.products.name })}
-                        className="ui-btn inline-flex min-h-11 sm:min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-medium text-foreground-secondary transition-colors hover:text-red-600 dark:hover:text-red-400"
+                        className="ui-btn inline-flex min-h-control md:min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-medium text-foreground-secondary transition-colors hover:text-red-600 dark:hover:text-red-400"
                       >
                         <X className="w-3.5 h-3.5" aria-hidden="true" />
                         {tc('actions.remove')}
@@ -354,10 +361,9 @@ function WishlistInner({ cards }: { cards?: Cards }) {
             const mrpDiscount = mrp && mrp > inclPrice ? Math.round(((mrp - inclPrice) / mrp) * 100) : 0
             const isAddingToCart = addingToCart.has(item.product_id)
             const badges = wishlistBadges({
-              hasVariants,
               shownPrice: price,
               shownInStock: isInStock,
-              basePrice: item.products.base_price,
+              currentPrice: item.current_price,
               inventoryInStock: item.inventory_in_stock,
               snapshotPrice: item.snapshot_price,
               snapshotInStock: item.snapshot_in_stock,
@@ -406,12 +412,12 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                   )}
 
                   {mrpDiscount > 0 && (
-                    <div className="ui-badge absolute top-3 right-3 bg-accent-500 text-white px-2 py-1 rounded-full text-xs font-semibold">
+                    <div className="ui-badge absolute top-3 end-3 bg-accent-500 text-white px-2 py-1 rounded-full text-xs font-semibold">
                       {t('product.price.off', { percent: mrpDiscount })}
                     </div>
                   )}
                   {(badges.backInStock || badges.priceDrop) && (
-                    <div className="absolute top-3 left-3 flex flex-col items-start gap-1">
+                    <div className="absolute top-3 start-3 flex flex-col items-start gap-1">
                       {badges.backInStock && (
                         <span className="ui-badge bg-emerald-600 text-white px-2 py-1 rounded-full text-xs font-semibold">
                           {t('wishlist.backInStock')}
@@ -454,26 +460,26 @@ function WishlistInner({ cards }: { cards?: Cards }) {
                   <div className="mt-auto">
                     <div className="flex items-baseline gap-2 mb-1">
                       <span className="text-xl font-bold text-primary-600 dark:text-primary-400">
-                        {hasVariants
-                          ? t('product.bundle.from', { price: formatMoney(price) })
-                          : formatMoney(price)}
+                        {cardPrice(f.money(price), { hasVariants, pack: item.products.pack })}
                       </span>
                       {mrp && mrp > price && (
                         <span className="text-sm text-foreground-muted line-through">
-                          {formatMoney(mrp)}
+                          {f.money(mrp)}
                         </span>
                       )}
                     </div>
+                    <PackNote pack={item.products.pack} className="mb-1" />
                     {badges.priceDrop && (
                       <p className="text-xs text-rose-600 dark:text-rose-400 font-medium mb-1">
                         {t.rich('wishlist.was', {
-                          price: formatMoney(badges.priceDrop.was),
+                          price: f.money(badges.priceDrop.was),
                           s: chunks => <span className="line-through">{chunks}</span>,
                         })}
                       </p>
                     )}
                     {((mrp && mrp > price) || mrpDiscount > 0 || badges.priceDrop) && <PriorPriceNote prior={priorOf(item.products)} className="mb-1" />}
-                    <p className="text-[11px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>
+                    {india && <p className="text-[11px] text-foreground-muted mb-3">{t('product.price.inclTaxes')}</p>}
+                    <TaxNote digital={isDigital} className="text-[11px] text-foreground-muted mb-3" />
 
                     <div className="flex items-center justify-between mb-3">
                       <span className={`text-xs font-medium ${isInStock ? 'text-green-600' : 'text-red-600'}`}>
@@ -483,18 +489,22 @@ function WishlistInner({ cards }: { cards?: Cards }) {
 
                     <button
                       onClick={() =>
-                        isDigital
-                          ? handleBuyNow(item.product_id, item.products.slug, hasVariants)
-                          : handleAddToCart(item.product_id)
+                        hasVariants
+                          ? router.push(`/products/${item.products.slug}`)
+                          : isDigital
+                            ? handleBuyNow(item.product_id)
+                            : handleAddToCart(item.product_id)
                       }
                       disabled={!isInStock || isAddingToCart}
-                      className="ui-btn w-full min-h-11 sm:min-h-0 bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 rounded-lg font-semibold transition-colors disabled:bg-border-default disabled:text-foreground-muted disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
+                      className="ui-btn w-full min-h-control md:min-h-0 bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 rounded-lg font-semibold transition-colors disabled:bg-border-default disabled:text-foreground-muted disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
                     >
                       {isAddingToCart ? (
                         <>
                           <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full"></div>
                           {isDigital ? t('product.actions.processing') : t('product.actions.adding')}
                         </>
+                      ) : hasVariants ? (
+                        t('product.actions.chooseOptions')
                       ) : (
                         <>
                           <ShoppingCart className="w-4 h-4" aria-hidden="true" />

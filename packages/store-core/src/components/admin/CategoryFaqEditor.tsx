@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { FormButton, TextArea, TextInput, useActionToast } from '@/components/admin/kit'
-import { useLiveHold, useLiveRefresh } from '@/lib/client/live-refresh'
+import { useLiveRefresh } from '@/lib/client/live-refresh'
 
 interface FaqRow {
   id?: string
@@ -38,10 +38,9 @@ export default function CategoryFaqEditor({ categoryId, categoryName, disabled }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url])
-  // Unsaved edits hold the page's live refresh; otherwise the FAQs reload quietly.
+  // The FAQs reload quietly, except over unsaved edits.
   const dirtyRef = useRef(dirty)
   dirtyRef.current = dirty
-  useLiveHold(dirty)
   useLiveRefresh(() => {
     if (dirty || saving || loading) return
     fetch(url)
@@ -96,24 +95,24 @@ export default function CategoryFaqEditor({ categoryId, categoryName, disabled }
             <div className="min-w-0 flex-1">
               <AIEnrichButton fieldLabel="Category FAQ question" value={r.question} onChange={question => set(i, { question })} scope="categories:write" format="plain" maxLength={300} write
                 context={`A frequently asked question shown on the ${categoryName ? `"${categoryName}" ` : ''}product category page of the online store, phrased as a customer would ask it.`}>
-                <TextInput value={r.question} disabled={disabled} maxLength={300} onChange={e => set(i, { question: e.target.value })} placeholder={t('categoryForm.faq.question')} className="pr-9" />
+                <TextInput value={r.question} disabled={disabled} maxLength={300} onChange={e => set(i, { question: e.target.value })} placeholder={t('categoryForm.faq.question')} className="pe-9" />
               </AIEnrichButton>
             </div>
             <div className="flex h-control shrink-0 items-center gap-0.5">
-              <button type="button" title={t('categoryForm.faq.moveUp')} disabled={disabled || i === 0} onClick={() => move(i, -1)} className="p-1.5 text-foreground-muted hover:text-foreground disabled:opacity-30">
+              <button type="button" title={t('categoryForm.faq.moveUp')} aria-label={t('categoryForm.faq.moveUp')} disabled={disabled || i === 0} onClick={() => move(i, -1)} className="p-1.5 text-foreground-muted hover:text-foreground disabled:opacity-30">
                 <ChevronUp className="h-4 w-4" />
               </button>
-              <button type="button" title={t('categoryForm.faq.moveDown')} disabled={disabled || i === rows.length - 1} onClick={() => move(i, 1)} className="p-1.5 text-foreground-muted hover:text-foreground disabled:opacity-30">
+              <button type="button" title={t('categoryForm.faq.moveDown')} aria-label={t('categoryForm.faq.moveDown')} disabled={disabled || i === rows.length - 1} onClick={() => move(i, 1)} className="p-1.5 text-foreground-muted hover:text-foreground disabled:opacity-30">
                 <ChevronDown className="h-4 w-4" />
               </button>
-              <button type="button" title={tc('actions.remove')} disabled={disabled} onClick={() => update(rs => rs.filter((_, j) => j !== i))} className="p-1.5 text-foreground-muted hover:text-red-500">
+              <button type="button" title={tc('actions.remove')} aria-label={tc('actions.remove')} disabled={disabled} onClick={() => update(rs => rs.filter((_, j) => j !== i))} className="p-1.5 text-foreground-muted hover:text-red-500">
                 <Trash2 className="h-4 w-4" />
               </button>
             </div>
           </div>
           <AIEnrichButton fieldLabel="Category FAQ answer" value={r.answer} onChange={answer => set(i, { answer })} scope="categories:write" format="plain" maxLength={2000} write multiline
             context={`The answer to a frequently asked question on the ${categoryName ? `"${categoryName}" ` : ''}product category page of the online store; helpful, accurate, plain text.${r.question ? ` Question: "${r.question}".` : ''}`}>
-            <TextArea value={r.answer} disabled={disabled} rows={2} maxLength={2000} onChange={e => set(i, { answer: e.target.value })} placeholder={t('categoryForm.faq.answer')} className="resize-y pr-9" />
+            <TextArea value={r.answer} disabled={disabled} rows={2} maxLength={2000} onChange={e => set(i, { answer: e.target.value })} placeholder={t('categoryForm.faq.answer')} className="resize-y pe-9" />
           </AIEnrichButton>
           <label className="flex items-center gap-2 text-xs text-foreground-secondary">
             <input type="checkbox" checked={r.published !== false} disabled={disabled} onChange={e => set(i, { published: e.target.checked })} />

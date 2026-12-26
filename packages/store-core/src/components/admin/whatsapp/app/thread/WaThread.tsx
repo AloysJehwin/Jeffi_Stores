@@ -10,6 +10,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import { WaActiveDot, WaActivity } from '@/components/admin/support/WaStatus'
 import { windowInfo } from '@/components/admin/support/window'
 import { dayLabel, sameDay } from '@/components/chat/format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { JumpToLatest, OlderHistory } from '@/components/chat/OlderHistory'
 import { useOlderHistory } from '@/components/chat/useOlderHistory'
 import { useWaApp } from '@/components/admin/whatsapp/app/context'
@@ -42,6 +43,7 @@ const NEAR_BOTTOM = 140
 
 /** The conversation view: header (window, AI switch and timer), messages, AI strip and composer. */
 export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatChange }: WaThreadProps) {
+  const { timeZone, country } = useStoreConfig().region ?? {}
   const t = useTranslations('admin.customers')
   const canWrite = useCanWrite('whatsapp')
   const canFinancial = useCanWrite('financial')
@@ -216,20 +218,20 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
 
   const rows: Array<{ sep?: string; msg?: SupportMessage }> = []
   m.messages.forEach((msg, i) => {
-    if (i === 0 || !sameDay(m.messages[i - 1].at, msg.at)) rows.push({ sep: dayLabel(msg.at) })
+    if (i === 0 || !sameDay(m.messages[i - 1].at, msg.at, timeZone)) rows.push({ sep: dayLabel(msg.at, undefined, 'en', undefined, timeZone, country) })
     rows.push({ msg })
   })
 
   return (
     <div className="relative h-full min-h-0 flex flex-col bg-surface-secondary">
       <header className="relative shrink-0 flex flex-wrap items-center gap-x-2 gap-y-1.5 px-2 sm:px-3 py-2 border-b border-border-default bg-surface-elevated">
-        <button type="button" onClick={onBack} aria-label={t('waThread.thread.backToChats')} className="lg:hidden h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+        <button type="button" onClick={onBack} aria-label={t('waThread.thread.backToChats')} className="lg:hidden h-9 max-md:h-control w-9 max-md:w-control shrink-0 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <button type="button" onClick={onToggleInfo} aria-pressed={infoOpen} aria-label={t('waThread.thread.contactInfo')} className="min-w-0 flex-1 basis-52 flex items-center gap-2.5 text-left rounded-lg hover:bg-surface-secondary px-1 py-0.5">
+        <button type="button" onClick={onToggleInfo} aria-pressed={infoOpen} aria-label={t('waThread.thread.contactInfo')} className="min-w-0 flex-1 basis-52 flex items-center gap-2.5 text-start rounded-lg hover:bg-surface-secondary px-1 py-0.5">
           <span className="relative shrink-0">
             <span className="h-9 w-9 rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 text-sm font-semibold flex items-center justify-center">{initials(chat.customer.name)}</span>
-            <span className="absolute -bottom-0.5 -right-0.5">
+            <span className="absolute -bottom-0.5 -end-0.5">
               <WaActiveDot expiresAt={chat.waWindowExpiresAt} />
             </span>
           </span>
@@ -242,7 +244,7 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
           </span>
         </button>
         <div className="flex max-w-full flex-wrap items-center gap-1.5 shrink-0">
-          <button type="button" onClick={() => setSearching(v => !v)} aria-pressed={searching} aria-label={t('waThread.thread.searchInChat')} className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+          <button type="button" onClick={() => setSearching(v => !v)} aria-pressed={searching} aria-label={t('waThread.thread.searchInChat')} className="h-control w-control rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
             <Search className="w-4 h-4" />
           </button>
           <button type="button" onClick={onToggleInfo} aria-pressed={infoOpen} aria-label={infoOpen ? t('waThread.thread.hideInfo') : t('waThread.thread.showInfo')} className="hidden sm:flex h-8 w-8 rounded-full items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
@@ -295,20 +297,20 @@ export default function WaThread({ chat, onBack, onToggleInfo, infoOpen, onChatC
             )
           )}
         </div>
-        <JumpToLatest show={unseen > 0 || !history.atBottom} count={unseen} onClick={() => { history.toBottom(); stick.current = true; setUnseen(0) }} className="absolute bottom-3 right-4" />
+        <JumpToLatest show={unseen > 0 || !history.atBottom} count={unseen} onClick={() => { history.toBottom(); stick.current = true; setUnseen(0) }} className="absolute bottom-3 end-4" />
         {view && <MediaViewer view={view} onClose={() => setView(null)} onChange={setView} />}
       </div>
 
       {selecting ? (
         <div role="toolbar" aria-label={t('waThread.thread.selectedMessages')} className="shrink-0 border-t border-border-default bg-surface px-3 py-2 flex items-center gap-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          <button type="button" onClick={exitSelect} aria-label={t('waThread.thread.cancelSelection')} className="h-8 w-8 rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
+          <button type="button" onClick={exitSelect} aria-label={t('waThread.thread.cancelSelection')} className="h-control w-control rounded-full flex items-center justify-center text-foreground-secondary hover:bg-surface-secondary">
             <X className="w-4 h-4" />
           </button>
           <span className="flex-1 text-sm text-foreground">{t('waThread.thread.selectedCount', { count: selected.size, n: formatNumber(selected.size) })}</span>
-          <button type="button" onClick={copySelected} disabled={!selected.size} className="h-8 px-3 rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap">
+          <button type="button" onClick={copySelected} disabled={!selected.size} className="h-control px-3 rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap">
             <Copy className="w-3.5 h-3.5" /> {t('waThread.thread.copy')}
           </button>
-          <button type="button" onClick={() => { askQuote([...selected]); exitSelect() }} disabled={!selected.size} className="h-8 px-3 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap">
+          <button type="button" onClick={() => { askQuote([...selected]); exitSelect() }} disabled={!selected.size} className="h-control px-3 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap">
             <Sparkles className="w-3.5 h-3.5" /> {t('waThread.thread.aiQuote')}
           </button>
         </div>

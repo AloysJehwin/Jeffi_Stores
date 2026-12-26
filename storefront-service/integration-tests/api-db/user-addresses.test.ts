@@ -3,8 +3,8 @@
 // DB-backed API test (jeffi_test tier) — storefront /api/(public)/user/addresses (+ [id]).
 // Real customer session, real CRUD, real SQL side-effects and ownership/default guards.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
-import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
+import { makeCustomerSession, apiRequest, cleanupRows, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
 
 // The routes translate their messages; this tier has no setup file to stand in for next-intl.
 vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
@@ -17,6 +17,7 @@ describe.skipIf(!API_DB_ENABLED)('user addresses API (real DB)', () => {
   let DELETE: (req: any, ctx: any) => Promise<Response>
   let sid = ''
   const userId = FIXTURES.customerId
+  const orderIds: string[] = []
 
   const validBody = {
     full_name: 'Jane Buyer',
@@ -42,6 +43,7 @@ describe.skipIf(!API_DB_ENABLED)('user addresses API (real DB)', () => {
   })
 
   afterAll(async () => {
+    await cleanupRows(db, [{ table: 'orders', ids: orderIds }])
     await db.query('DELETE FROM addresses WHERE user_id = $1', [userId]).catch(() => {})
     await endPool()
   })
@@ -139,5 +141,33 @@ describe.skipIf(!API_DB_ENABLED)('user addresses API (real DB)', () => {
       { params: Promise.resolve({ id: '00000000-0000-4000-dddd-000000000098' }) }
     )
     expect(res.status).toBe(404)
+  })
+
+  it.each(['edited', 'deleted'] as const)('an order from before copies were kept has its address after that was %s', async how => {
+    const created = await POST(await apiRequest('POST', 'http://localhost/api/user/addresses', { sid, body: validBody }) as any)
+    const { address } = await created.json()
+    const order = (await db.queryOne<{ id: string }>(
+      `INSERT INTO orders (order_number, user_id, subtotal, total_amount, shipping_address_id, billing_address_id) VALUES ($1, $2, 100, 100, $3, $3) RETURNING id`,
+      [`ADR-${uniqueSuffix()}`, userId, address.id]
+    ))!.id
+    orderIds.push(order)
+
+    const url = `http://localhost/api/user/addresses/${address.id}`
+    const params = { params: Promise.resolve({ id: address.id }) }
+    const res =
+      how === 'edited'
+        ? await PATCH(await apiRequest('PATCH', url, { sid, body: { ...validBody, city: 'Mysuru', postal_code: '570001' } }) as any, params)
+        : await DELETE(await apiRequest('DELETE', url, { sid }) as any, params)
+    expect(res.status).toBe(200)
+
+    const kept = await db.queryOne<any>(
+      'SELECT shipping_address_id, shipping_address_snapshot AS shipping, billing_address_snapshot AS billing FROM orders WHERE id = $1',
+      [order]
+    )
+    expect(kept.shipping_address_id).toBe(how === 'edited' ? address.id : null)
+    for (const copy of [kept.shipping, kept.billing])
+      expect(copy).toMatchObject({ full_name: 'Jane Buyer', city: 'Bengaluru', postal_code: '560001', phone: '+919000000001' })
+    // Nothing about the order changed, so its change log says nothing.
+    expect(await db.queryCount(`SELECT count(*) FROM admin_audit_log WHERE entity_id = $1 AND action = 'update'`, [order])).toBe(0)
   })
 })

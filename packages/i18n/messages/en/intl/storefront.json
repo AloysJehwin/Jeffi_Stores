@@ -1,0 +1,23 @@
+{
+  "home": {
+    "whyUs": {
+      "fastDelivery": { "desc": "Prompt dispatch and reliable delivery to your doorstep." },
+      "checkout": { "desc": "Pay safely with one of the payment methods shown at checkout." }
+    },
+    "benefits": {
+      "gst": {
+        "title": "Invoices for businesses",
+        "sub": "Buy for your company and get an invoice with its name and tax ID."
+      }
+    },
+    "trust": { "gstInvoice": "Invoice with every order" }
+  },
+  "preview": { "mobilePlaceholder": "Phone number", "paidByUpi": "Paid by card" },
+  "skeleton": {
+    "trust": { "support": "Support", "help": "We are happy to help" },
+    "about": { "support": { "title": "Support", "body": "We are happy to help." } },
+    "support": { "policies": { "grievance": "Complaints" } }
+  },
+  "siteProduct": { "preview": { "enterPincode": "Enter postcode" } },
+  "product": { "delivery": { "payment": { "detail": "You pay with one of the payment methods shown at checkout, over an encrypted connection. Your card and bank details are never stored on our servers.", "confirm": "Confirmation by email once your payment has arrived" } } }
+}

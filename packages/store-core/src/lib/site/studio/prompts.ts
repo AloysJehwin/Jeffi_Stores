@@ -1,5 +1,5 @@
 import type { PageKey } from '@jeffi/site-blocks'
-import { HTML_TAGS, LIBRARY_MODULE } from '../code/allow'
+import { HTML_TAGS, LIBRARY_MODULE, SIDES_RULE } from '../code/allow'
 import { codeRules } from '../code/library'
 import { PRODUCT_FIELDS } from '../code/parts/common'
 import { factsText } from './facts'
@@ -8,6 +8,13 @@ import { SLIDE_RULES, isSlideLayout } from './slide-rules'
 import type { DesignDirection, PlannedPage, PlannedSection, SectionRhythm, StudioBrief } from './types'
 import { uiStyle } from './ui-styles'
 import { utilityRules } from './utility'
+import { saidAbroad } from '../abroad-words'
+import { placeOf } from './place'
+
+type Place = Pick<StudioBrief, 'country'>
+
+/** The page's component library, described for the store's country. */
+const library = (page: PageKey, b?: Place) => (placeOf(b).isIndia ? libraryText(page) : saidAbroad(libraryText(page)))
 
 // The section prompts: who writes, the code engine's TSX rules (codeRules), responsive and theme rules, the page's
 // component library, then the store, the direction, the page plan and the one section asked for.
@@ -48,7 +55,7 @@ const PAGE_RULES: Partial<Record<PageKey, string>> = {
   checkout:
     '<ContactForm>, <AddressForm>, <DeliveryOptions> and <PaymentStep> stack in one column beside a sticky <OrderSummary>: lg:grid-cols-12 with the steps in lg:col-span-7 and the summary in lg:col-span-5 (lg:sticky lg:top-24 lg:self-start on its box). Below lg it is one column, never two of these side by side; the summary may come first on phones (order-first lg:order-none on it). Never three or more columns for these at any width. Trust badges and help go in their own later section, not in this row.',
   product:
-    "The buy box gathers <ProductGallery>, <ProductTitle>, <ProductRating>, <ProductPrice>, <VariantPicker>, <QuantityPicker>, <ProductAddons>, <AddToCart>, <BuyNow> and <WishlistButton>; each reads the page's product, so place it where the composition wants it (no <Product> wrapper needed). Pick each part's variant for the design style: <ProductGallery layout> carousel (swipeable and compact), grid (an editorial spread) or stacked (tall pictures down the page beside a sticky buy box); <VariantPicker style> buttons, swatches (for colour-led products) or dropdown (long lists, minimal styles); <ProductPrice size> full or compact; <ProductAddons layout> cards, chips or list; <RelatedProducts layout> grid or carousel. <AddToCart>, <BuyNow> and <WishlistButton> take className on their box: lay out and style the row around them in the design. On phones the buy box follows the gallery in one column; from lg: the two sit side by side with the buy box sticky (lg:sticky lg:top-24 lg:self-start). <ProductBundle> and <RecentlyViewed> each draw their own heading and show only when they have products: give each a band of its own and write no heading over it.",
+    "The buy box gathers <ProductGallery>, <ProductTitle>, <ProductRating>, <ProductPrice>, <VariantPicker>, <QuantityPicker>, <ProductAddons>, <AddToCart>, <BuyNow> and <WishlistButton>; each reads the page's product, so place it where the composition wants it (no <Product> wrapper needed). Pick each part's variant for the design style: <ProductGallery layout> carousel (swipeable and compact), grid (an editorial spread) or stacked (tall pictures down the page beside a sticky buy box); <VariantPicker style> buttons, swatches (for colour-led products) or dropdown (long lists, minimal styles); <ProductPrice size> full or compact; <ProductAddons layout> cards, chips or list; <RelatedProducts layout> grid or carousel. <AddToCart>, <BuyNow> and <WishlistButton> take className on their box: lay out and style the row around them in the design. On phones the buy box follows the gallery in one column; from lg: the two sit side by side with the buy box sticky (lg:sticky lg:top-24 lg:self-start). <ProductBundle> and <RecentlyViewed> each draw their own heading and show only when they have products: give each a band of its own and write no heading over it. The page has its breadcrumb above the design: write none.",
 }
 
 // studioLint's navMenu note catches a header that breaks it.
@@ -74,10 +81,11 @@ export function themeRules(d: DesignDirection): string {
   return `Colours only from the theme: primary-50…900 (brand), accent-50…900, secondary-50…900 (the dark neutral: text and dark bands), the surface/foreground classes, white and black. Never arbitrary colours (no bg-[#…]); opacity modifiers (/80) work on the primary, secondary and accent scales only. Headings: font-display${t.headingCase === 'upper' ? ' uppercase' : ''}${t.headingTracking === 'wide' ? ' tracking-widest' : t.headingTracking === 'tight' ? ' tracking-tight' : ''}. Corners: ${RADIUS[t.radius] ?? 'rounded-xl'} for cards and pictures${t.buttonShape === 'pill' ? ', rounded-full buttons' : t.buttonShape === 'square' ? ', square buttons' : ''}. Cards: ${t.cardStyle === 'shadow' ? 'shadow-md' : t.cardStyle === 'outlined' ? 'a thin border' : 'flat, no border'}. Text on a bg-primary-* or bg-accent-* fill is text-white: the theme turns it into the readable ink for that colour, so never set another colour on those fills. Spacing: ${t.density === 'airy' ? 'generous (py-16 md:py-28)' : t.density === 'compact' ? 'tight (py-6 md:py-10)' : 'balanced (py-10 md:py-16)'}.`
 }
 
-export function sectionSystem(page: PageKey, d: DesignDirection): string {
-  if (page === 'showcase') return showcaseSystem(d)
-  if (page === 'card') return cardSystem(d)
-  return `You are a senior web designer and front-end developer. You write ONE section of a page of an Indian online store as a React component in TSX, styled with Tailwind CSS. Make it distinctive and specific to this store: a real designer's composition, not a generic template.
+export function sectionSystem(page: PageKey, d: DesignDirection, b?: Place): string {
+  if (page === 'showcase') return showcaseSystem(d, b)
+  if (page === 'card') return cardSystem(d, b)
+  const where = placeOf(b)
+  return `You are a senior web designer and front-end developer. You write ONE section of a page of ${where.isIndia ? 'an Indian online store' : `an online store in ${where.country}`} as a React component in TSX, styled with Tailwind CSS. Make it distinctive and specific to this store: a real designer's composition, not a generic template.
 
 ${codeRules()}
 ${DATA_RULE}
@@ -88,12 +96,12 @@ ${RESPONSIVE}
 ${themeRules(d)}
 ${DESIGN_RULE}
 
-Copy: Indian English, specific to this store and its shoppers, short headings, no emoji, no prices, discounts, offer codes, numbers (customers served, years, orders, pin codes) or claims you were not given. Never invent quotes, testimonials, people, experts, panels, awards, certifications, guarantees, or free-shipping, delivery or returns promises the brief does not give. The section labels in the plan are notes for you, not headings: write real headings.
+Copy: ${where.english}, specific to this store and its shoppers, short headings, no emoji, no prices, discounts, offer codes, numbers (customers served, years, orders, ${where.isIndia ? 'pin codes' : 'postcodes'}) or claims you were not given. Never invent quotes, testimonials, people, experts, panels, awards, certifications, guarantees, or free-shipping, delivery or returns promises the brief does not give. The section labels in the plan are notes for you, not headings: write real headings.
 
 ${page === 'header' ? `${HEADER_RULE}\n\n` : ''}${PAGE_RULES[page] ? `${PAGE_RULES[page]}\n\n` : ''}${utilityRules(page)}Reply with one \`\`\`tsx code block and nothing else.
 
 Component library for this page:
-${libraryText(page)}`
+${library(page, b)}`
 }
 
 export function briefText(b: StudioBrief): string {
@@ -196,12 +204,14 @@ const cardFields = () =>
     .map(([k, v]) => `p.${k} (${v})`)
     .join(', ')
 
-export function cardSystem(d: DesignDirection): string {
-  return `You are a senior web designer and front-end developer. You design the product card of an Indian online store: the one card every product list on its site draws its products with (home sections, listings and search with endless scroll, related products, the cart's suggestions). Write it as ONE React component in TSX, styled with Tailwind CSS, made for this store's design style so it belongs with the sections around it.
+export function cardSystem(d: DesignDirection, b?: Place): string {
+  const where = placeOf(b)
+  return `You are a senior web designer and front-end developer. You design the product card of ${where.isIndia ? 'an Indian online store' : `an online store in ${where.country}`}: the one card every product list on its site draws its products with (home sections, listings and search with endless scroll, related products, the cart's suggestions). Write it as ONE React component in TSX, styled with Tailwind CSS, made for this store's design style so it belongs with the sections around it.
 
 The card:
 - \`export default function Card({ p }) { return (…) }\`, where p is the product. Its fields: ${cardFields()}. Optionally \`import { … } from '${LIBRARY_MODULE}'\`; no other imports and no other functions; \`const NAME = <literal>\` is allowed before the return.
 - Only HTML tags (${[...HTML_TAGS].join(', ')}), <Image>, <Link>, <Icon> and the card parts below. Tailwind classes only: string literals, template literals or ternaries of literals (className={p.inStock ? '…' : '…'}). No style, event handlers, refs or spreads, and no function calls (p.price.formatted is already text).
+- ${SIDES_RULE}
 - ONE link opens the product, stretched over the whole card: <h3 …><Link href={p.url} className="… after:absolute after:inset-0 after:content-['']">{p.name}</Link></h3>, with relative on the card's root. Never wrap the card, the picture or a button in a link. <QuickAdd> and <WishlistToggle> already sit above the stretched link, so they stay tappable.
 - The picture: <Image src={p.image} hoverSrc={p.hoverImage} alt={p.name} aspect="…" sizes="(min-width: 1024px) 25vw, 50vw" /> in one fixed aspect (4:5, 1:1 or 3:4) so cards in a row line up; a product without a picture gets a tinted fill by itself.
 - Always the name (line-clamp-2), the price as <PriceTag product={p} /> (on sale it adds a small line with the lowest price of the 30 days before, which the law requires: never hide it, never strike p.mrp by hand) and the add-to-cart button <QuickAdd product={p} className="…" />, styled for this design. Add what suits the style from <DiscountBadge>, <WishlistToggle> (on a corner of the picture), <RatingStars>, <StockBadge>, p.brand or p.category as a small label, and p.badge.
@@ -215,7 +225,7 @@ ${themeRules(d)}
 Reply with one \`\`\`tsx code block and nothing else.
 
 Card parts and the pieces a card may use:
-${libraryText('card')}`
+${library('card', b)}`
 }
 
 export function cardUser(b: StudioBrief, d: DesignDirection): string {
@@ -243,8 +253,9 @@ const SHOWCASE_RULES = [
   'The business may have no services, work, testimonials, numbers or questions yet: a section built only on them stays hidden until they exist, so the header, hero and contact sections must not depend on them.',
 ].join(' ')
 
-function showcaseSystem(d: DesignDirection): string {
-  return `You are a senior web designer and front-end developer. You write ONE section of the one-page website of an Indian business or professional as a React component in TSX, styled with Tailwind CSS. The page shows who they are, their work, proof and reviews, and gets them enquiries. Make it distinctive and specific to this business: a real designer's composition, not a generic template.
+function showcaseSystem(d: DesignDirection, b?: Place): string {
+  const where = placeOf(b)
+  return `You are a senior web designer and front-end developer. You write ONE section of the one-page website of ${where.isIndia ? 'an Indian business or professional' : `a business or professional in ${where.country}`} as a React component in TSX, styled with Tailwind CSS. The page shows who they are, their work, proof and reviews, and gets them enquiries. Make it distinctive and specific to this business: a real designer's composition, not a generic template.
 
 ${codeRules()}
 ${SHOWCASE_RULES}
@@ -253,7 +264,7 @@ ${RESPONSIVE}
 
 ${themeRules(d)}
 
-Copy: Indian English, specific to this business and its clients, short headings, no emoji, no prices, opening hours, addresses, numbers (clients served, years, projects, ratings) or claims you were not given; the only numbers you may type are the real facts the brief lists, exactly as written there. Never invent quotes, testimonials, people, a founding story, awards, certifications, guarantees or promises the brief does not give. The section labels in the plan are notes for you, not headings: write real headings.
+Copy: ${where.english}, specific to this business and its clients, short headings, no emoji, no prices, opening hours, addresses, numbers (clients served, years, projects, ratings) or claims you were not given; the only numbers you may type are the real facts the brief lists, exactly as written there. Never invent quotes, testimonials, people, a founding story, awards, certifications, guarantees or promises the brief does not give. The section labels in the plan are notes for you, not headings: write real headings.
 
 Reply with one \`\`\`tsx code block and nothing else.
 

@@ -166,7 +166,7 @@ export default function ProductsClient({ fields = [] }: { fields?: FilterField[]
           <Toggle size="sm" checked={unassigned} onChange={setUnassigned} label={t('products.notInAny')} />
         </span>
       </div>
-      <ListFilters entity="products" fields={fields} search={PRODUCT_SEARCH} noun={t('tabs.products')} views={false} share={false} />
+      <ListFilters entity="products" cards="warehouses.products.kpis" fields={fields} search={PRODUCT_SEARCH} noun={t('tabs.products')} views={false} share={false} />
       {panel && canWrite && (
         <AssignPanel
           key={panel.seed}

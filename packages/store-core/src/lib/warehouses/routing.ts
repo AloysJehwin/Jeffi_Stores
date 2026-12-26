@@ -1,4 +1,5 @@
 import 'server-only'
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { loadRoutingSettings } from './routing-settings'
 import { pickWarehouse } from './routing-pure'
@@ -8,8 +9,6 @@ export { pickWarehouse, holdsLine, pincodeCloseness } from './routing-pure'
 
 // Order routing: which warehouse should ship an order. The suggestion is stored on the order;
 // assignment is automatic (when switched on) or by hand.
-
-const SHIP_PIN = `COALESCE(NULLIF(btrim(o.shipping_address_snapshot->>'postal_code'), ''), NULLIF(btrim(o.shipping_address_snapshot->>'pincode'), ''), (SELECT a.postal_code FROM addresses a WHERE a.id = o.shipping_address_id))`
 
 async function loadCandidates(): Promise<RoutingCandidate[]> {
   const whs = await queryMany<{ id: string; is_default: boolean; pincode: string | null }>(
@@ -49,7 +48,7 @@ export async function suggestWarehouse(orderId: string, preloaded?: { candidates
     loadRoutingSettings(),
     loadLines(orderId),
     preloaded?.candidates ?? loadCandidates(),
-    queryOne<{ pin: string | null }>(`SELECT ${SHIP_PIN} AS pin FROM orders o WHERE o.id = $1`, [orderId]),
+    queryOne<{ pin: string | null }>(`SELECT NULLIF(btrim(sa.postal_code), '') AS pin FROM orders o ${orderAddressJoinSql('sa', 'o')} WHERE o.id = $1`, [orderId]),
   ])
   return pickWarehouse(lines, candidates, pin?.pin ?? null, settings)
 }

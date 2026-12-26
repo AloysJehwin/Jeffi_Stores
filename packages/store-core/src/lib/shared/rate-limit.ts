@@ -23,6 +23,8 @@ const TIERS: Array<{ pattern: RegExp; config: RateLimitConfig }> = [
   // Session re-binding runs for every signed-in browser, many of which share one carrier IP.
   // It does nothing without a valid key signature, so the login-grade limit below is not needed.
   { pattern: /^\/api\/auth\/rt$/, config: { windowSecs: 10, max: 60 } },
+  // Every page load asks who is signed in, from the same shared addresses, and there is nothing to guess.
+  { pattern: /^\/api\/auth\/me$/, config: { windowSecs: 10, max: 60 } },
   { pattern: /^\/api\/auth\//, config: { windowSecs: 60, max: 20 } },
   { pattern: /^\/api\/search/, config: { windowSecs: 10, max: 20 } },
   { pattern: /^\/api\/products/, config: { windowSecs: 10, max: 30 } },
@@ -30,11 +32,15 @@ const TIERS: Array<{ pattern: RegExp; config: RateLimitConfig }> = [
   { pattern: /^\/api\/orders\/create/, config: { windowSecs: 60, max: 10 } },
   { pattern: /^\/api\/upload/, config: { windowSecs: 60, max: 20 } },
   { pattern: /^\/api\/forms\//, config: { windowSecs: 60, max: 10 } },
+  // A store in Europe's withdrawal declaration: each one is recorded and confirmed by email.
+  { pattern: /^\/api\/withdrawal$/, config: { windowSecs: 3600, max: 10 } },
   // A Showcase claim link redeems a bearer token: login-grade.
   { pattern: /^\/api\/ecom\/claim(\/|$)/, config: { windowSecs: 60, max: 10 } },
   // Photo search shares the platform's library quota; a made picture is paid work.
   { pattern: /^\/api\/ecom\/onboard\/showcase\/pictures(\/|$)/, config: { windowSecs: 60, max: 40 } },
   { pattern: /^\/api\/ecom\/partners\/apply$/, config: { windowSecs: 3600, max: 5 } },
+  // Coupon codes of the platform can be guessed at; a page reads them once.
+  { pattern: /^\/api\/ecom\/coupons(\/|$)/, config: { windowSecs: 60, max: 20 } },
   // Staff capture surface (email-OTP, no client cert): login-grade limits on auth, normal on the rest.
   { pattern: /^\/api\/staff\/auth\//, config: { windowSecs: 60, max: 5 } },
   { pattern: /^\/api\/certportal\/auth\//, config: { windowSecs: 60, max: 5 } },
@@ -48,7 +54,9 @@ const TIERS: Array<{ pattern: RegExp; config: RateLimitConfig }> = [
   // Public workflow chat and form triggers run the platform's AI.
   { pattern: /^\/api\/webhooks\/outreach-workflows\/(chat|form)\//, config: { windowSecs: 60, max: 30 } },
   // Marketplace order pushes arrive in bursts from a few IPs; a token guards them.
-  { pattern: /^\/(api\/webhooks\/(myntra|ajio|flipkart)|storefront\/v4|failureinventory)(\/|$)/, config: { windowSecs: 10, max: 2000 } },
+  { pattern: /^\/(api\/webhooks\/(myntra|ajio|flipkart|marketplaces)|storefront\/v4|failureinventory)(\/|$)/, config: { windowSecs: 10, max: 2000 } },
+  // IndiaMART and JustDial send one enquiry a call, for all stores from the same few addresses.
+  { pattern: /^\/api\/webhooks\/enquiries\//, config: { windowSecs: 10, max: 100 } },
   { pattern: /^\/api\/webhooks\//, config: { windowSecs: 10, max: 200 } },
   { pattern: /^\/api\//, config: { windowSecs: 10, max: 60 } },
 ]
@@ -59,7 +67,7 @@ function getClientIp(request: NextRequest): string {
   return clientIp(request.headers)
 }
 
-function getTier(pathname: string): RateLimitConfig | null {
+export function getTier(pathname: string): RateLimitConfig | null {
   for (const { pattern, config } of TIERS) {
     if (pattern.test(pathname)) return config
   }

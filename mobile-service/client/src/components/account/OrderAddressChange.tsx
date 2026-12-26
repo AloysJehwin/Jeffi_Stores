@@ -5,9 +5,12 @@ import { useTranslations } from 'use-intl'
 import { listAddresses } from '../../api/addresses'
 import { getTranslations } from '../../i18n'
 import { requestAddressChange, withdrawAddressChange, type AddressChangeInfo, type AddressLike } from '../../api/account'
+import { countryUnder, townLine } from '../../lib/addressLines'
+import { useStoreRegion } from '../../stores/regionStore'
 import type { Address } from '../../types'
 import { AddAddressSheet } from './AddressSheet'
 import { Badge, BodySmall, Button, Divider, FieldError, ModalSheet, Notice, Radio, Skeleton, Text, TextButton } from '../../ui'
+import { ltr } from '../../i18n/bidi'
 
 // Mirror of controller-service components/shared/OrderAddressChange.tsx.
 
@@ -17,6 +20,8 @@ const isSame = (a: AddressLike, b: AddressLike | null) => !!b && MATCH_FIELDS.ev
 
 function AddressLines({ a, name = true }: { a: AddressLike; name?: boolean }) {
   const tr = useTranslations('mobile.orders')
+  const home = useStoreRegion().country
+  const country = countryUnder(a, home)
   return (
     <>
       {name ? <Text className="font-semibold text-foreground">{a.full_name}</Text> : null}
@@ -26,9 +31,10 @@ function AddressLines({ a, name = true }: { a: AddressLike; name?: boolean }) {
       </BodySmall>
       {!!a.landmark && <BodySmall>{tr('address.landmark', { landmark: a.landmark })}</BodySmall>}
       <BodySmall>
-        {a.city}, {a.state} {a.postal_code}
+        {townLine(a, home)}
       </BodySmall>
-      <BodySmall>{tr('address.phone', { phone: a.phone })}</BodySmall>
+      {!!country && <BodySmall>{country}</BodySmall>}
+      <BodySmall>{tr('address.phone', { phone: ltr(a.phone) })}</BodySmall>
     </>
   )
 }

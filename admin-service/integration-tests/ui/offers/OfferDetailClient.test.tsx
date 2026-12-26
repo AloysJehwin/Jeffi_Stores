@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { asAdmin, asMember } from '../_support'
 
 const push = vi.fn()
@@ -201,8 +201,11 @@ describe('OfferDetailClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     fireEvent.click(screen.getByRole('button', { name: 'Discard changes?' }))
     await waitFor(() => expect(editSession.cancel).toHaveBeenCalled())
-    onCancelled!()
+    const picker = screen.getByText(/^picker:/)
+    act(() => onCancelled!())
     expect(push).toHaveBeenCalledWith('/admin/offers')
+    // Not loaded again: the draft it reads may have gone with the session.
+    expect(screen.getByText(/^picker:/) === picker).toBe(true)
   })
 
   it('disables Publish while the edit session is closing', () => {

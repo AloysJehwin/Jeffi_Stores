@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Upload } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, Kpi, KpiGrid, Section, TabAction, TableSkeleton, count } from '@/components/admin/kit'
+import { Banner, Kpi, ListPeriodBar, Section, TabAction, TableSkeleton, count } from '@/components/admin/kit'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { Pager } from '@/components/admin/kit/pager'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import type { SupportedBank } from '@/lib/finance/bank-statements/types'
@@ -12,7 +13,7 @@ import type { BankAccountRow, BankSummary, BankTxnRow } from '@/lib/finance/bank
 import { AccountDialog } from './bank/AccountDialog'
 import { AccountsStrip } from './bank/AccountsStrip'
 import { BankEmpty } from './bank/BankEmpty'
-import { BankFilterRow, EMPTY_FILTERS, filterQuery, type BankFilters } from './bank/BankFilterRow'
+import { BankFilterRow, EMPTY_FILTERS, filterQuery, summaryQuery, type BankFilters } from './bank/BankFilterRow'
 import { BankToolsDialog } from './bank/BankToolsDialog'
 import { MonthsTable } from './bank/MonthsTable'
 import { TxnDrawer } from './bank/TxnDrawer'
@@ -48,7 +49,7 @@ export function BankTab() {
   const [editing, setEditing] = useState<BankAccountRow | 'new' | null>(null)
 
   const accounts = useOverviewData<AccountsData>(`/api/admin/financial/bank/accounts${showArchived ? '?archived=1' : ''}`)
-  const summary = useOverviewData<BankSummary>(`/api/admin/financial/bank/summary${filters.accountId ? `?accountId=${filters.accountId}` : ''}`)
+  const summary = useOverviewData<BankSummary>(`/api/admin/financial/bank/summary${summaryQuery(filters)}`)
   const txns = useOverviewData<TxnPage>(`/api/admin/financial/bank/transactions?${filterQuery(filters, page, PAGE_SIZE)}`)
   const reload = () => {
     accounts.reload()
@@ -67,7 +68,13 @@ export function BankTab() {
   const empty = !!accounts.data && !list.length && !showArchived
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
+      {!empty && (
+        <ListPeriodBar
+          value={filters.from && filters.to ? { from: filters.from, to: filters.to } : null}
+          onChange={p => applyFilters({ ...filters, from: p?.from ?? '', to: p?.to ?? '' })}
+        />
+      )}
       {canWrite && <TabAction onClick={() => setUploading(true)} icon={<Upload className="h-4 w-4" />} label={t('actions.upload')} />}
       {/* i18n-keys: admin.commerce.financial.bank.errors.* */}
       {accounts.error && <Banner ok={false}>{t(errorKey(accounts.error))}</Banner>}
@@ -77,13 +84,13 @@ export function BankTab() {
         <BankEmpty banks={banks} onUpload={canWrite ? () => setUploading(true) : undefined} />
       ) : (
         <>
-          <KpiGrid>
+          <WidgetArea area="financial.bank.kpis">
             <Kpi label={t('kpi.matched')} value={s ? `${s.matchedPct}%` : '-'} sub={s ? t('kpi.matchedSub', { done: count(s.reconciledLines), total: count(s.lines) }) : undefined} highlight />
             <Kpi label={t('kpi.unmatchedIn')} value={rupees(s?.unmatchedIn.paise ?? 0)} sub={t('kpi.lines', { count: s?.unmatchedIn.count ?? 0 })} />
             <Kpi label={t('kpi.unmatchedOut')} value={rupees(s?.unmatchedOut.paise ?? 0)} sub={t('kpi.lines', { count: s?.unmatchedOut.count ?? 0 })} />
             <Kpi label={t('kpi.toReview')} value={count(s?.suggested ?? 0)} sub={t('kpi.toReviewSub')} />
             <Kpi label={t('kpi.lastStatement')} value={day(s?.lastStatementDate)} sub={s?.balancePaise != null ? t('kpi.balanceSub', { amount: rupees(s.balancePaise) }) : undefined} />
-          </KpiGrid>
+          </WidgetArea>
 
           <AccountsStrip
             accounts={list}

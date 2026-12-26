@@ -2,8 +2,9 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { DATE_FORMAT, formatDate } from '@jeffi/i18n'
+import { DATE_FORMAT, calendarWeek, dateHint, formatDate } from '@jeffi/i18n'
 import Popover from '@/components/ui/Popover'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface DatePickerProps {
@@ -14,6 +15,8 @@ interface DatePickerProps {
   max?: string
   className?: string
   placeholder?: string
+  /** While empty, shows how a date is written ("TT.MM.JJJJ") instead of "Select date". */
+  showFormat?: boolean
   /** Replaces the trigger's default border/padding/background classes, to match the surrounding form. */
   triggerClassName?: string
   /** Shows Clear (sets '') and Today under the month grid. */
@@ -24,7 +27,6 @@ interface DatePickerProps {
 }
 
 const MONTH_INDEXES = Array.from({ length: 12 }, (_, i) => i)
-const DAY_INDEXES = Array.from({ length: 7 }, (_, i) => i)
 
 // Calendar names in the page's language. English short names are the first letters ("Sep", not Intl's "Sept").
 function monthName(month: number, locale: string, width: 'long' | 'short' = 'long'): string {
@@ -84,6 +86,7 @@ export default function DatePicker({
   max,
   className = '',
   placeholder,
+  showFormat,
   triggerClassName,
   clearable,
   size = 'md',
@@ -92,6 +95,7 @@ export default function DatePicker({
   const t = useTranslations('ui.datePicker')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const week = calendarWeek(useStoreConfig().region?.country)
   const parsed = parseDateVal(value)
   const today = new Date()
 
@@ -154,8 +158,8 @@ export default function DatePicker({
     const step: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
     let next: Date
     if (e.key in step) next = addDays(cur, step[e.key])
-    else if (e.key === 'Home') next = addDays(cur, -cur.getDay())
-    else if (e.key === 'End') next = addDays(cur, 6 - cur.getDay())
+    else if (e.key === 'Home') next = addDays(cur, -week.indexOf(cur.getDay()))
+    else if (e.key === 'End') next = addDays(cur, 6 - week.indexOf(cur.getDay()))
     else if (e.key === 'PageUp' || e.key === 'PageDown') {
       const m = viewMonth + (e.key === 'PageUp' ? -1 : 1)
       next = new Date(viewYear, m, Math.min(day, daysInMonth(viewYear, m)))
@@ -201,7 +205,7 @@ export default function DatePicker({
     setMode('month')
   }
 
-  const firstDay = new Date(viewYear, viewMonth, 1).getDay()
+  const firstDay = week.indexOf(new Date(viewYear, viewMonth, 1).getDay())
   const totalDays = daysInMonth(viewYear, viewMonth)
   const cells: (number | null)[] = Array(firstDay).fill(null)
   for (let d = 1; d <= totalDays; d++) cells.push(d)
@@ -237,17 +241,17 @@ export default function DatePicker({
         aria-haspopup="dialog"
         aria-expanded={open}
         data-datepicker-trigger
-        className={`w-full flex items-center justify-between text-left ${size === 'md' ? 'text-sm' : ''} transition-colors ${
+        className={`w-full flex items-center justify-between text-start ${size === 'md' ? 'text-sm' : ''} transition-colors ${
           triggerClassName ? `${triggerClassName} ${open ? 'ring-2 ring-accent-400' : ''}` :
-          `${size === 'xs' ? 'field-xs gap-1 rounded' : size === 'sm' ? 'field-sm gap-2 rounded-lg' : 'h-control px-4 rounded-lg'} border bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 dark:focus:ring-accent-400 ${
+          `${size === 'xs' ? 'field-xs gap-1 rounded' : size === 'sm' ? 'field-sm gap-2 rounded-lg' : 'h-control px-4 rounded-lg max-md:text-[16px]'} border bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 dark:focus:ring-accent-400 ${
             open ? 'border-accent-500 ring-2 ring-accent-500 dark:ring-accent-400' : 'border-border-secondary hover:border-border-default'
           }`
         } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
       >
         <span className={`whitespace-nowrap ${displayVal ? 'text-foreground' : 'text-foreground-muted'}`}>
-          {displayVal || (placeholder ?? t('selectDate'))}
+          {displayVal || (placeholder ?? (showFormat ? dateHint(locale) : t('selectDate')))}
         </span>
-        <Calendar aria-hidden className={`${size === 'md' ? 'w-4 h-4 ml-2' : 'w-3 h-3 ml-1'} text-foreground-muted shrink-0`} />
+        <Calendar aria-hidden className={`${size === 'md' ? 'w-4 h-4 ms-2' : 'w-3 h-3 ms-1'} text-foreground-muted shrink-0`} />
       </button>
 
       <Popover
@@ -298,7 +302,7 @@ export default function DatePicker({
                 </div>
 
                 <div className="grid grid-cols-7 mb-1">
-                  {DAY_INDEXES.map(d => (
+                  {week.map(d => (
                     <div key={d} className="text-center text-xs font-medium text-foreground-muted py-1">
                       {dayName(d, locale)}
                     </div>
@@ -324,7 +328,7 @@ export default function DatePicker({
                         aria-pressed={isSelected}
                         data-selected={isSelected || undefined}
                         data-today={isToday || undefined}
-                        className={`w-8 h-8 max-md:w-full max-md:h-11 mx-auto rounded-lg text-xs font-medium transition-colors ${
+                        className={`w-8 h-8 max-md:w-full max-md:h-control mx-auto rounded-lg text-xs font-medium transition-colors ${
                           isSelected
                             ? 'bg-accent-500 text-white'
                             : isToday
@@ -342,14 +346,14 @@ export default function DatePicker({
                 {clearable && (
                   <div className="mt-2 flex items-center justify-between border-t border-border-default pt-2">
                     <button type="button" disabled={!value} onClick={() => { onChange(''); close(true) }}
-                      className="px-2 py-1 max-md:min-h-11 max-md:px-4 rounded-lg text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40">
+                      className="px-2 py-1 max-md:min-h-control max-md:px-4 rounded-lg text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40">
                       {tc('actions.clear')}
                     </button>
                     <button type="button" onClick={() => {
                       const t = toDateStr(today.getFullYear(), today.getMonth(), today.getDate())
                       if ((min && t < min) || (max && t > max)) return
                       onChange(t); close(true)
-                    }} className="px-2 py-1 max-md:min-h-11 max-md:px-4 rounded-lg text-xs font-semibold text-foreground hover:bg-surface-secondary">
+                    }} className="px-2 py-1 max-md:min-h-control max-md:px-4 rounded-lg text-xs font-semibold text-foreground hover:bg-surface-secondary">
                       {t('today')}
                     </button>
                   </div>
@@ -390,7 +394,7 @@ export default function DatePicker({
                       key={m}
                       type="button"
                       onClick={() => selectMonth(m)}
-                      className={`py-1.5 max-md:min-h-11 rounded-lg text-xs font-medium transition-colors ${
+                      className={`py-1.5 max-md:min-h-control rounded-lg text-xs font-medium transition-colors ${
                         m === viewMonth && viewYear === (parseDateVal(value)?.year ?? -1)
                           ? 'bg-accent-500 text-white'
                           : 'text-foreground hover:bg-surface-secondary'
@@ -432,7 +436,7 @@ export default function DatePicker({
                       key={y}
                       type="button"
                       onClick={() => selectYear(y)}
-                      className={`py-1.5 max-md:min-h-11 rounded-lg text-xs font-medium transition-colors ${
+                      className={`py-1.5 max-md:min-h-control rounded-lg text-xs font-medium transition-colors ${
                         y === (parseDateVal(value)?.year ?? -1)
                           ? 'bg-accent-500 text-white'
                           : 'text-foreground hover:bg-surface-secondary'

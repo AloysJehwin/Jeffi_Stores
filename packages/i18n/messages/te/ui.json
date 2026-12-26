@@ -120,7 +120,11 @@
       "attachFromDrive": "Drive నుండి జోడించండి",
       "recordVoice": "వాయిస్ నోట్ రికార్డ్ చేయండి",
       "saveNote": "నోట్ సేవ్ చేయండి",
-      "send": "పంపండి"
+      "send": "పంపండి",
+      "attachments": "అటాచ్‌మెంట్‌లు",
+      "uploadingFile": "{name} అప్‌లోడ్ అవుతోంది",
+      "cancelUpload": "{name} అప్‌లోడ్‌ను రద్దు చేయండి",
+      "sharedRecords": "షేర్ చేసిన రికార్డులు"
     },
     "voice": {
       "unsupported": "ఈ బ్రౌజర్‌లో వాయిస్ నోట్‌లకు సపోర్ట్ లేదు",
@@ -677,7 +681,9 @@
       "card": "కార్డ్",
       "netbanking": "నెట్ బ్యాంకింగ్",
       "wallet": "వాలెట్",
-      "emi": "EMI"
+      "emi": "EMI",
+      "cash": "నగదు",
+      "cheque": "చెక్"
     },
     "loadFailed": "లావాదేవీలను లోడ్ చేయలేకపోయాం",
     "all": "అన్నీ",
@@ -808,7 +814,10 @@
     "placeOrder": "ఆర్డర్ చేయండి",
     "goBack": "వెనక్కి వెళ్లండి",
     "backToCart": "కార్ట్‌కు తిరిగి వెళ్లండి",
-    "secureCheckout": "సురక్షిత చెక్‌అవుట్"
+    "secureCheckout": "సురక్షిత చెక్‌అవుట్",
+    "abroad": {
+      "dateUnavailable": "ఈ చిరునామాకు డెలివరీ తేదీ అందుబాటులో లేదు"
+    }
   },
   "showcaseParts": {
     "photos": "ఫోటోలు:",
@@ -887,7 +896,11 @@
     "set": "సెట్",
     "pair": "జత",
     "roll": "రోల్",
-    "dozen": "డజను"
+    "dozen": "డజను",
+    "sheet": "షీట్",
+    "bundle": "బండిల్",
+    "case": "కేస్",
+    "kit": "కిట్"
   },
   "languagePicker": {
     "search": "భాషలను వెతకండి",

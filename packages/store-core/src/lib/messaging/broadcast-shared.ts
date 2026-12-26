@@ -1,4 +1,5 @@
 // Client-safe shape of a Messaging email: a library template, or one written in the composer itself.
+import { moneyText } from '@/lib/orders/store-money'
 
 export interface EmailAttachment {
   url: string
@@ -42,20 +43,26 @@ export function emailLayoutKey(e: MessagingEmail, templateLayout?: 'store' | 'no
   return !isCustomEmail(e) && templateLayout === 'none' ? 'none' : 'classic'
 }
 
-export function couponLabel(c: BroadcastCoupon): string {
+/** A fixed discount reads in the store's currency; left out, INR as before. */
+export function couponLabel(c: BroadcastCoupon, currency?: string | null): string {
   const v = Number(c.discount_value)
-  return c.discount_type === 'percentage' ? `${v}% off` : `₹${v.toLocaleString('en-IN')} off`
+  return c.discount_type === 'percentage' ? `${v}% off` : `${moneyText(v, currency, {})} off`
 }
 
 /** Per-recipient values the message's own copy can use: {firstName}, {couponCode}, {discountLabel}… */
-export function broadcastScenario(firstName: string | null | undefined, coupon: BroadcastCoupon | null, own?: Record<string, string>): Record<string, string> {
+export function broadcastScenario(
+  firstName: string | null | undefined,
+  coupon: BroadcastCoupon | null,
+  own?: Record<string, string>,
+  currency?: string | null
+): Record<string, string> {
   return {
     firstName: firstName || 'there',
     ...(coupon
       ? {
           couponCode: coupon.code,
           discountPercent: coupon.discount_type === 'percentage' ? String(coupon.discount_value) : '',
-          discountLabel: couponLabel(coupon),
+          discountLabel: couponLabel(coupon, currency),
         }
       : {}),
     ...(own ?? {}),

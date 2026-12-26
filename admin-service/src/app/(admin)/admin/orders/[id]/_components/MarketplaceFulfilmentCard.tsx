@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { AlertTriangle, Check, ClipboardList, ExternalLink, FileText, Package, PackageCheck, PackageX, Send, Tag, Truck, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
@@ -12,6 +12,7 @@ import { api } from '@/components/admin/kit/core'
 import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { Countdown, LOGISTICS_LABEL, MARKET_STATUS, RETURN_STATUS, useNow } from '@/components/admin/marketplace/queue-shared'
+import { MARKETPLACE_CHANNELS } from '@/lib/marketplace/types'
 import { usePrompt } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
@@ -29,12 +30,13 @@ const MODE_TONE = { live: 'green', sandbox: 'amber', mock: 'blue' } as const
 const DOC_ICON: Record<DocumentKind, LucideIcon> = { label: Tag, invoice: FileText, manifest: ClipboardList }
 const OPEN_RETURNS = ['initiated', 'in_transit', 'received']
 // Return QC calls exist for these channels only (the existing /api/admin/{channel}/returns/action).
-const RETURN_QC = ['flipkart', 'myntra', 'ajio']
+// Channels whose returns the store checks here: every marketplace of the description but Amazon.
+const RETURN_QC: readonly string[] = MARKETPLACE_CHANNELS
 const pillBtn = 'control-md border border-border-default bg-surface-elevated text-foreground hover:bg-surface-secondary disabled:opacity-50 disabled:pointer-events-none'
 
 export default function MarketplaceFulfilmentCard({ orderId, canWrite: canWriteChannel }: { orderId: string; canWrite: boolean }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const when = (v: string | null | undefined) => (v ? f.date(v, { dateStyle: 'medium', timeStyle: 'short' }) : '-')
   const docLabels: Record<DocumentKind, string> = {
     label: t('orders.market.doc.label'),
@@ -150,7 +152,7 @@ export default function MarketplaceFulfilmentCard({ orderId, canWrite: canWriteC
         hint={d.mode === 'live' ? undefined : d.mode === 'mock' ? t('orders.market.mockHint', { channel: name }) : t('orders.market.sandboxHint', { channel: name })}
         action={canWrite && actions.length > 0 ? <RowActions actions={actions} size="md" /> : undefined}
       >
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           {d.buyerCancelRequested && (
             <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-500/40 px-4 py-3 text-sm text-foreground">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />

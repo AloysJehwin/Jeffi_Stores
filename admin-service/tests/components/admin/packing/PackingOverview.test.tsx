@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 
+const store = vi.hoisted(() => ({ india: true }))
+vi.mock('@/hooks/useStoreIsIndia', () => ({ useStoreIsIndia: () => store.india }))
+
 import PackingOverview from '@admin/app/(admin)/admin/orders/packing/PackingOverview'
 import PackingOverviewSkeleton, { PackingSplitSkeleton } from '@admin/app/(admin)/admin/orders/packing/PackingOverviewSkeleton'
 
@@ -11,6 +14,7 @@ const OVERVIEW = {
 }
 
 afterEach(() => {
+  store.india = true
   cleanup()
   vi.unstubAllGlobals()
 })
@@ -26,6 +30,26 @@ describe('PackingOverview', () => {
     expect(screen.getByText('Awaiting pickup')).toBeTruthy()
     expect(screen.getByText('Short stock')).toBeTruthy()
     expect(screen.getByText('Ravi')).toBeTruthy()
+  })
+
+  it('marks a waiting order that goes out unpaid', async () => {
+    const queue = [OVERVIEW.queue[0], { ...OVERVIEW.queue[0], id: 'o3', orderNumber: 'ORD-3', isCod: false, unpaid: true }]
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ...OVERVIEW, queue }))))
+    render(<PackingOverview warehouseId="w1" onOpen={() => {}} />)
+    await screen.findByText('ORD-3')
+    expect(screen.getAllByText('COD')).toHaveLength(1)
+    expect(screen.getAllByText('Unpaid')).toHaveLength(1)
+  })
+
+  it('counts cash on delivery in India only', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(OVERVIEW))))
+    const { unmount } = render(<PackingOverview warehouseId="w1" onOpen={() => {}} />)
+    expect(await screen.findByText('COD to pack')).toBeTruthy()
+    unmount()
+    store.india = false
+    render(<PackingOverview warehouseId="w1" onOpen={() => {}} />)
+    expect(await screen.findByText('Handed over')).toBeTruthy()
+    expect(screen.queryByText('COD to pack')).toBeNull()
   })
 
   it('links through to the bench and the holds', async () => {

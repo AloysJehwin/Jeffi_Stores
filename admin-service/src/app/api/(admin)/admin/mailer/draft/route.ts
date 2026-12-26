@@ -4,6 +4,9 @@ import { randomUUID } from 'crypto'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { actorOf, draftLockResponse, epochFrom, withDraftCreate, withDraftWrite } from '@/lib/admin/draft-locks'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { hasOffset, scheduledAtIn } from '../schedule-time'
 
 // POST /api/admin/mailer/draft — upsert a draft (partial data allowed)
 // Body: { draft_id?, template_key, title?, subject?, template_data?,
@@ -32,6 +35,12 @@ export async function POST(request: NextRequest) {
   const stepClamped =
     typeof wizard_step === 'number' ? Math.min(3, Math.max(1, Math.trunc(wizard_step))) : null
 
+  // A typed schedule time is the store's wall clock (../schedule-time.ts).
+  let schedAt = scheduled_at
+  if (typeof scheduled_at === 'string' && scheduled_at && !hasOffset(scheduled_at)) {
+    schedAt = scheduledAtIn(scheduled_at, await getStoreRegion().catch(() => INDIA_REGION))
+  }
+
   const actor = actorOf(admin)
   try {
     if (draft_id) {
@@ -48,7 +57,7 @@ export async function POST(request: NextRequest) {
               template_data   = COALESCE($4, template_data),
               audience_type   = COALESCE(NULLIF($5,''), audience_type),
               audience_filter = COALESCE($6, audience_filter),
-              scheduled_at    = COALESCE($7, scheduled_at),
+              scheduled_at    = CASE WHEN $11 THEN NULL ELSE COALESCE($7, scheduled_at) END,
               wizard_step     = COALESCE($8, wizard_step),
               channels        = COALESCE($10, channels),
               updated_at      = now()
@@ -60,10 +69,12 @@ export async function POST(request: NextRequest) {
               template_data ? JSON.stringify(template_data) : null,
               audience_type || null,
               audience_filter ? JSON.stringify(audience_filter) : null,
-              scheduled_at || null,
+              schedAt || null,
               stepClamped,
               draft_id,
               channels ? JSON.stringify(channels) : null,
+              // Taken out again in the form; left out of the request it stays.
+              scheduled_at === null || scheduled_at === '',
             ]
           ),
         { epoch: epochFrom(request) }
@@ -86,7 +97,7 @@ export async function POST(request: NextRequest) {
           JSON.stringify(template_data || {}),
           audience_type || 'all',
           JSON.stringify(audience_filter || {}),
-          scheduled_at || null,
+          schedAt || null,
           stepClamped ?? 1,
           admin.adminId,
           JSON.stringify(channels || {}),

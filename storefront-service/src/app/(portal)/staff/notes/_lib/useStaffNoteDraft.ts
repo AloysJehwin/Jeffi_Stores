@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import type { CustomerHit, OrderHit } from '@/lib/shared/customer-notes'
 import type { CustomerNote, NoteTag } from '@/lib/shared/customer-notes-shared'
 import { ORDER_STATUSES } from '@/lib/orders/status-flow'
@@ -17,6 +17,7 @@ const catalogKey = (value: string) => value.replace(/[-_](\w)/g, (_, c) => c.toU
 // the two layouts never drift in behaviour.
 export function useStaffNoteDraft(logoutEndpoint: string) {
   const t = useTranslations('portal.staffNotes')
+  const prices = useShopperPrices()
   const router = useRouter()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<CustomerHit[]>([])
@@ -98,7 +99,7 @@ export function useStaffNoteDraft(logoutEndpoint: string) {
       const status = ORDER_STATUSES.includes(o.status)
         ? t(`orderStatus.${catalogKey(o.status)}`)
         : o.status.replace(/_/g, ' ')
-      const values = { number: o.orderNumber, status, total: formatNumber(o.total) }
+      const values = { number: o.orderNumber, status, total: prices.plain(o.total) }
       return { value: o.id, label: o.returnRequestId ? t('orderOptionReturn', values) : t('orderOption', values) }
     }),
   ]

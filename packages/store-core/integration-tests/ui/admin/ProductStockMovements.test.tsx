@@ -48,6 +48,16 @@ describe('ProductStockMovements', () => {
     expect(screen.getAllByText('Red')).toHaveLength(2)
   })
 
+  it("says in words that a correction's row came from a change of the order's items", async () => {
+    fetchMock.mockResolvedValue(page([tx({ notes: 'correction', transaction_type: 'return', quantity_change: 10 }), tx({ id: 't2' })]))
+    render(<ProductStockMovements productId="p1" />)
+    fireEvent.click(screen.getByText('Stock Movements'))
+    const words = await screen.findByText("Correction: the order's items changed")
+    expect(words).toHaveAttribute('title', "Correction: the order's items changed")
+    expect(screen.getByText('Shipped')).toBeInTheDocument()
+    expect(screen.queryByText('correction')).not.toBeInTheDocument()
+  })
+
   it('shows the empty state', async () => {
     fetchMock.mockResolvedValue(page([]))
     render(<ProductStockMovements productId="p1" />)

@@ -2,14 +2,17 @@
 
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
 import AdminSelect, { SelectOption } from '@/components/admin/AdminSelect'
 import GalleryPicker from '@/components/admin/GalleryPicker'
 import AiMediaButton from '@/components/admin/ai/AiMediaButton'
 import { AI_SIZE_PRESETS } from '@/lib/ai/media-features'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import {
   ALL_DIMENSIONS,
@@ -22,10 +25,11 @@ import ProductsAdvancedFilters from '../products/_components/ProductsAdvancedFil
 import { EmptyState, Pager, PageBody, PageHeader, Sk, fetchJson, fieldInputCls, useActionToast, usePagedList } from '@/components/admin/kit'
 import { HistoryRowsSkeleton, ProductRowsSkeleton } from './_components/ControlsLoadingParts'
 import BulkOpFields, { PANEL_OPS, bulkReady, bulkValue, type BulkFields } from './_components/BulkOpFields'
-import { OPERATIONS, type OpDef, type OpKey } from './_components/operations'
+import { OPERATIONS, operationsFor, type OpDef, type OpKey } from './_components/operations'
 import LogValue from './_components/LogValue'
 import { ADMIN_PRODUCT_FILTER_FIELDS, type AdvancedFilterField } from '@/lib/catalog/product-attribute-filters-shared'
 import { ALLOWED_GST_RATES } from '@/lib/catalog/product-validation'
+import { priceUnits } from '@/lib/filters/region'
 
 type SnapRow = { id: string; name?: string; before: Record<string, any> }
 type OperationSnapshot = {
@@ -88,10 +92,10 @@ interface Product {
 
 const APPLIED_AT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }
 
-function fmt(v: string | null) {
+function fmt(v: string | null, money: (n: number) => string) {
   if (!v) return '—'
   const n = parseFloat(v)
-  return isNaN(n) ? '—' : `₹${n.toFixed(2)}`
+  return isNaN(n) ? '—' : money(n)
 }
 
 const inputCls = fieldInputCls
@@ -108,8 +112,12 @@ export default function ControlsClient({
   const confirm = useConfirm()
   const canWrite = useCanWrite('controls:write')
   const t = useTranslations('admin.core')
-  const locale = useLocale()
   const tc = useTranslations('common')
+  const india = useStoreIsIndia()
+  const formatters = useStoreFormatters()
+  const sign = currencySymbol(useStoreConfig().region?.currency || DEFAULT_CURRENCY)
+  // India keeps its sign and two decimals without grouping; elsewhere the store's own money format.
+  const price = (v: string | null) => fmt(v, n => (india ? `${sign}${n.toFixed(2)}` : formatters.money(n)))
 
   // ── filters ───────────────────────────────────────────────────────────────
   const router = useRouter()
@@ -331,7 +339,12 @@ export default function ControlsClient({
 
   const opDef = OPERATIONS.find(o => o.key === opKey) ?? null
   // i18n-keys: admin.core.controls.opUnits.*
-  const opUnit = opDef?.unit === 'days' || opDef?.unit === 'months' ? t(`controls.opUnits.${opDef.unit}`) : opDef?.unit
+  const opUnit =
+    opDef?.unit === 'days' || opDef?.unit === 'months'
+      ? t(`controls.opUnits.${opDef.unit}`)
+      : opDef?.unit === 'currency'
+        ? sign
+        : opDef?.unit
 
   // ── category / brand select options ──────────────────────────────────────
   const topCats = categories.filter(c => !c.parent_category_id)
@@ -595,12 +608,12 @@ export default function ControlsClient({
   // ── operation groups ──────────────────────────────────────────────────────
   const opGroups = useMemo(() => {
     const g: Record<string, OpDef[]> = {}
-    for (const op of OPERATIONS) {
+    for (const op of operationsFor(india)) {
       g[op.group] = g[op.group] || []
       g[op.group].push(op)
     }
     return g
-  }, [])
+  }, [india])
 
   // i18n-keys: admin.core.controls.groups.*
   const opOptions: SelectOption[] = Object.entries(opGroups).flatMap(([group, ops]) =>
@@ -611,7 +624,7 @@ export default function ControlsClient({
     <PageBody>
       <PageHeader
         title={t('controls.title')}
-        description={t('controls.description')}
+        description={india ? t('controls.description') : t('controls.abroad.description')}
       />
 
       {/* ── Step 1 · Filter ──────────────────────────────────────────── */}
@@ -633,7 +646,7 @@ export default function ControlsClient({
         </div>
         <div className="p-4 space-y-3">
           <ProductsAdvancedFilters
-            fields={[...ADMIN_PRODUCT_FILTER_FIELDS, ...specFields]}
+            fields={[...priceUnits(ADMIN_PRODUCT_FILTER_FIELDS), ...specFields]}
             valuesEndpoint="/api/admin/controls/attribute-values"
             toolbar={{
               search: { placeholder: t('controls.filter.search'), param: 'search' },
@@ -675,7 +688,7 @@ export default function ControlsClient({
             <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground flex-1">
               {t('controls.select.title')}
               {!loading && (
-                <span className="ml-2 font-normal text-foreground-muted">
+                <span className="ms-2 font-normal text-foreground-muted">
                   {t('controls.select.selected', { selected: selectedIds.size, total: products.length })}
                 </span>
               )}
@@ -712,19 +725,25 @@ export default function ControlsClient({
                   />
                   <div className="flex-1 min-w-0">
                     <span className="text-sm text-foreground [overflow-wrap:anywhere]">{p.name}</span>
-                    {p.grade && <span className="ml-2 text-xs text-foreground-muted">{t('controls.select.grade', { grade: p.grade })}</span>}
+                    {p.grade && <span className="ms-2 text-xs text-foreground-muted">{t('controls.select.grade', { grade: p.grade })}</span>}
                   </div>
-                  <div className="w-full sm:w-auto sm:max-w-[45%] text-right shrink-0 space-y-0.5 [overflow-wrap:anywhere]">
+                  <div className="w-full sm:w-auto sm:max-w-[45%] text-end shrink-0 space-y-0.5 [overflow-wrap:anywhere]">
                     <p className="text-xs text-foreground-muted">
                       {p.category_name ?? '—'} {p.brand_name ? `· ${p.brand_name}` : ''}
                     </p>
                     <p className="text-xs text-foreground">
                       {p.mrp_ex_gst
-                        ? t('controls.select.priceOff', { price: fmt(p.mrp_ex_gst), discount: p.discount_pct })
+                        ? india
+                          ? t('controls.select.priceOff', { price: price(p.mrp_ex_gst), discount: p.discount_pct })
+                          : t('controls.abroad.priceOff', { price: price(p.mrp_ex_gst), discount: p.discount_pct })
                         : p.variant_mrp_min
                           ? p.variant_mrp_min === p.variant_mrp_max
-                            ? t('controls.select.priceVariant', { price: fmt(p.variant_mrp_min) })
-                            : t('controls.select.priceVariants', { min: fmt(p.variant_mrp_min), max: fmt(p.variant_mrp_max) })
+                            ? india
+                              ? t('controls.select.priceVariant', { price: price(p.variant_mrp_min) })
+                              : t('controls.abroad.priceVariant', { price: price(p.variant_mrp_min) })
+                            : india
+                              ? t('controls.select.priceVariants', { min: price(p.variant_mrp_min), max: price(p.variant_mrp_max) })
+                              : t('controls.abroad.priceVariants', { min: price(p.variant_mrp_min), max: price(p.variant_mrp_max) })
                           : '—'}
                     </p>
                   </div>
@@ -899,7 +918,7 @@ export default function ControlsClient({
                           {suIsPredefined ? (
                             <div className={lockedCls} title={t('controls.unit.predefined')}>
                               <span className="font-mono text-foreground">{suFactor}</span>
-                              <span className="ml-2 text-[10px] text-foreground-muted">{t('controls.unit.fixed')}</span>
+                              <span className="ms-2 text-[10px] text-foreground-muted">{t('controls.unit.fixed')}</span>
                             </div>
                           ) : (
                             <input
@@ -963,7 +982,7 @@ export default function ControlsClient({
                         {suDimension === 'count' ? (
                           <div className={lockedCls}>
                             <span className="font-mono text-foreground">1</span>
-                            <span className="ml-2 text-[10px] text-foreground-muted">{t('controls.unit.fixed')}</span>
+                            <span className="ms-2 text-[10px] text-foreground-muted">{t('controls.unit.fixed')}</span>
                           </div>
                         ) : (
                           <input
@@ -1042,7 +1061,7 @@ export default function ControlsClient({
                     {suCustomPreview && (
                       <p className="text-[11px] text-accent-600 font-medium">
                         1 {suUnit || t('controls.unit.fallback')} ={' '}
-                        {suCustomPreview.factor.toLocaleString('en-IN', { maximumFractionDigits: 4 })}{' '}
+                        {formatters.number(suCustomPreview.factor, { maximumFractionDigits: 4 })}{' '}
                         {suCustomPreview.label}
                       </p>
                     )}
@@ -1102,7 +1121,7 @@ export default function ControlsClient({
                         <button
                           type="button"
                           onClick={() => setImageSource('gallery')}
-                          className={`px-2.5 h-full border-l border-border-secondary ${imageSource === 'gallery' ? 'bg-accent-500 text-white' : 'bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
+                          className={`px-2.5 h-full border-s border-border-secondary ${imageSource === 'gallery' ? 'bg-accent-500 text-white' : 'bg-surface text-foreground-secondary hover:bg-surface-secondary'}`}
                         >
                           {t('controls.images.gallery')}
                         </button>
@@ -1288,12 +1307,12 @@ export default function ControlsClient({
             )}
             {opKey === 'inflate_price' && (
               <p className="text-xs text-foreground-muted bg-surface rounded p-2.5 border border-border-default">
-                {t('controls.operation.inflateHint')}
+                {india ? t('controls.operation.inflateHint') : t('controls.abroad.inflateHint')}
               </p>
             )}
             {opKey === 'set_discount' && (
               <p className="text-xs text-foreground-muted bg-surface rounded p-2.5 border border-border-default">
-                {t('controls.operation.discountHint')}
+                {india ? t('controls.operation.discountHint') : t('controls.abroad.discountHint')}
               </p>
             )}
             {opKey === 'set_mrp_ex_gst' && (
@@ -1350,7 +1369,7 @@ export default function ControlsClient({
             type="button"
             onClick={loadLogs}
             disabled={logsLoading}
-            className="text-xs text-foreground-muted hover:text-foreground disabled:opacity-50 transition-colors"
+            className="text-xs text-foreground-muted hover:text-foreground disabled:opacity-50 transition-colors max-md:relative max-md:hit-44"
           >
             {logsLoading ? t('controls.history.loading') : t('controls.history.refresh')}
           </button>
@@ -1401,10 +1420,10 @@ export default function ControlsClient({
                               setExpandedLogId(isExpanded ? null : log.id)
                             }
                           }}
-                          className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-surface transition-colors cursor-pointer"
+                          className="w-full flex items-center gap-3 px-4 py-2.5 text-start hover:bg-surface transition-colors cursor-pointer"
                         >
                           <svg
-                            className={`w-3.5 h-3.5 shrink-0 text-foreground-muted transition-transform ${isExpanded ? 'rotate-90' : ''}`}
+                            className={`w-3.5 h-3.5 shrink-0 text-foreground-muted transition-transform rtl:-scale-x-100 ${isExpanded ? 'rotate-90 rtl:-rotate-90' : ''}`}
                             fill="none"
                             viewBox="0 0 24 24"
                             stroke="currentColor"
@@ -1422,7 +1441,7 @@ export default function ControlsClient({
                               {childSummary ? ` (+ ${childSummary})` : ''}
                               {log.applied_by ? ` · ${log.applied_by}` : ''}
                               {' · '}
-                              {formatDate(log.applied_at, locale, APPLIED_AT)}
+                              {formatters.date(log.applied_at, APPLIED_AT)}
                               {log.rolled_back_at ? ` · ${t('controls.history.rolledBack')}` : ''}
                             </p>
                           </div>
@@ -1433,7 +1452,7 @@ export default function ControlsClient({
                                 e.stopPropagation()
                                 handleRollback(log.id, opLabel)
                               }}
-                              className="shrink-0 px-2.5 py-1 rounded border border-border-secondary text-xs text-foreground-secondary hover:border-red-500/40 hover:text-red-600 transition-colors"
+                              className="shrink-0 px-2.5 py-1 max-md:min-h-control rounded border border-border-secondary text-xs text-foreground-secondary hover:border-red-500/40 hover:text-red-600 transition-colors"
                             >
                               {t('controls.history.rollback')}
                             </button>

@@ -78,3 +78,13 @@ export function regionSettings(region: StoreRegion): Record<string, string> {
 }
 
 export const REGION_SETTING_KEYS: ReadonlySet<string> = new Set(Object.values(REGION_KEYS))
+
+/**
+ * Outside India a store charges prices as entered: its price_as_entered triggers (admin-service SQL) only apply to rows
+ * saved once its settings name the country, so rows saved before that are re-saved here. A store schema without the
+ * function yet is left for the next save.
+ */
+export async function repriceAsEntered(db: Queryable): Promise<void> {
+  const r = (await db.query(`SELECT to_regprocedure('public.reprice_as_entered()') IS NOT NULL AS ready`)) as { rows?: { ready?: boolean }[] }
+  if (r.rows?.[0]?.ready) await db.query('SELECT public.reprice_as_entered()')
+}

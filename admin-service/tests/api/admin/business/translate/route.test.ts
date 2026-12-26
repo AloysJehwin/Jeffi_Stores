@@ -46,7 +46,7 @@ describe('GET /api/admin/business/translate', () => {
   it('rejects an unknown kind, a bad id or locale', async () => {
     expect((await get(`kind=order_note&id=${ID}&locale=hi`)).status).toBe(400)
     expect((await get('kind=rfq_note&id=1&locale=hi')).status).toBe(400)
-    expect((await get(`kind=rfq_note&id=${ID}&locale=fr`)).status).toBe(400)
+    expect((await get(`kind=rfq_note&id=${ID}&locale=xx`)).status).toBe(400)
   })
 
   it('404s with a code when there is no text, 502s when the translation fails', async () => {

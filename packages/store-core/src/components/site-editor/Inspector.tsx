@@ -60,7 +60,7 @@ export default function Inspector({ tree, id, canWrite, onSelect, onText, onDone
   const field = 'w-full rounded-lg border border-border-default bg-surface px-2.5 py-2 text-sm text-foreground focus:border-accent-500 focus:outline-none disabled:opacity-60'
   const root = id === tree.id
   const locked = 'locked' in node && !!node.locked
-  const btn = 'inline-flex items-center gap-1 rounded-md border border-border-default px-2 h-7 text-xs text-foreground-secondary hover:text-foreground disabled:opacity-40'
+  const btn = 'inline-flex items-center gap-1 rounded-md border border-border-default px-2 h-7 max-md:h-control text-xs text-foreground-secondary hover:text-foreground disabled:opacity-40'
 
   return (
     <div className="space-y-4">
@@ -109,7 +109,7 @@ export default function Inspector({ tree, id, canWrite, onSelect, onText, onDone
                 <Languages className="h-3.5 w-3.5" />
                 <select
                   aria-label={t('inspector.translateInto')}
-                  className="h-7 rounded-md border border-border-default bg-surface px-1 text-xs"
+                  className="h-7 max-md:h-control rounded-md border border-border-default bg-surface px-1 text-xs"
                   disabled={ai.busy}
                   value=""
                   onChange={e => e.target.value && ai.text(fields[0].id, fields[0].value, 'translate', e.target.value)}
@@ -219,7 +219,7 @@ function AttrField({ label, value, placeholder, disabled, onCommit }: { label: s
     <label className="block space-y-1">
       <span className="block text-xs text-foreground-secondary">{label}</span>
       <input
-        className="w-full rounded-lg border border-border-default bg-surface px-2.5 h-8 text-sm text-foreground focus:border-accent-500 focus:outline-none disabled:opacity-60"
+        className="w-full rounded-lg border border-border-default bg-surface px-2.5 h-control text-sm text-foreground focus:border-accent-500 focus:outline-none disabled:opacity-60"
         value={draft}
         placeholder={placeholder}
         disabled={disabled}

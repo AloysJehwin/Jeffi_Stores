@@ -7,6 +7,7 @@ const contentLocaleForRequest = vi.hoisted(() => vi.fn())
 const localizeStorefrontContent = vi.hoisted(() => vi.fn())
 const US = vi.hoisted(() => ({ country: 'US', currency: 'USD', timeZone: 'America/New_York', taxRegime: 'none', fyStartMonth: 1, isIndia: false }))
 const getStoreRegion = vi.hoisted(() => vi.fn(async () => US))
+const deliveryIsExtra = vi.hoisted(() => vi.fn(async () => false))
 
 vi.mock('@/lib/catalog/site-controls', () => ({ getSiteControls }))
 vi.mock('@/lib/shared/storefront-ai', () => ({ storefrontAiAllowed }))
@@ -14,6 +15,7 @@ vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenant }))
 vi.mock('@/lib/i18n/content/overlay', () => ({ contentLocaleForRequest }))
 vi.mock('@/lib/i18n/content/site-content', () => ({ localizeStorefrontContent }))
 vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion }))
+vi.mock('@/lib/shipping/zones-load', () => ({ deliveryIsExtra }))
 
 import { GET } from '@storefront/app/api/(public)/store-config/route'
 
@@ -49,6 +51,16 @@ describe('GET /api/store-config', () => {
     expect(body.identity).not.toHaveProperty('secretField')
   })
 
+  it('gives the app the store’s own address and opening hours, none of anybody else’s', async () => {
+    expect((await (await GET()).json()).identity).toMatchObject({ address: '', hours: [] })
+    const c = controls()
+    getSiteControls.mockResolvedValue({ ...c, identity: { ...c.identity, address: 'Teststrasse 1, 10115 Berlin' }, storefront: { ...c.storefront, businessHours: 'Mon-Fri: 9-18\nSunday: Closed' } })
+    expect((await (await GET()).json()).identity).toMatchObject({
+      address: 'Teststrasse 1, 10115 Berlin',
+      hours: [{ label: 'Mon-Fri', value: '9-18' }, { label: 'Sunday', value: 'Closed' }],
+    })
+  })
+
   it('serves the tagline in the shopper language', async () => {
     contentLocaleForRequest.mockResolvedValue('hi')
     localizeStorefrontContent.mockImplementation(async (content: Record<string, unknown>) => ({ ...content, metaTagline: 'टैग' }))
@@ -70,6 +82,13 @@ describe('GET /api/store-config', () => {
     const body = await (await GET()).json()
     expect(getStoreRegion).toHaveBeenCalled()
     expect(body.region).toEqual(US)
+  })
+
+  it('tells the app whether the store’s prices come without delivery', async () => {
+    expect((await (await GET()).json()).deliveryExtra).toBe(false)
+    expect(deliveryIsExtra).toHaveBeenCalledWith(US)
+    deliveryIsExtra.mockResolvedValueOnce(true)
+    expect((await (await GET()).json()).deliveryExtra).toBe(true)
   })
 
   it('surfaces a controls failure', async () => {

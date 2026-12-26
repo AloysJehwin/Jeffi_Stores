@@ -47,5 +47,8 @@
     "poweredBy": "Jeffi Commerce से बना · अपना स्टोर बनाएं",
     "accessibility": "सुगम्यता"
   },
-  "skipToContent": "सामग्री पर जाएँ"
+  "skipToContent": "सामग्री पर जाएँ",
+  "meta": {
+    "description": "{name} पर ऑनलाइन खरीदारी करें।"
+  }
 }

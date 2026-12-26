@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import { Badge, Empty, Section, api, btnGhost } from '@/components/admin/channels/ui'
@@ -11,14 +12,12 @@ import Agenda from './Agenda'
 import { CalendarGridLoading } from './loading-parts'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useIsMobile } from '@/hooks/useIsMobile'
-import { STATUS_TONE, dayKey, groupPosts, label, type Post } from './shared'
+import { STATUS_TONE, WEEKDAYS, dayKey, groupPosts, label, postsWeek, type Post } from './shared'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 
-const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
-
-/** Monday-start grid covering the month. */
-function monthGrid(month: Date): Date[] {
-  const offset = (new Date(month.getFullYear(), month.getMonth(), 1).getDay() + 6) % 7
+/** Whole weeks covering the month. */
+function monthGrid(month: Date, week: readonly number[]): Date[] {
+  const offset = week.indexOf(new Date(month.getFullYear(), month.getMonth(), 1).getDay())
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
   const cells = offset + days <= 35 ? 35 : 42
   return Array.from({ length: cells }, (_, i) => new Date(month.getFullYear(), month.getMonth(), 1 - offset + i))
@@ -27,6 +26,9 @@ function monthGrid(month: Date): Date[] {
 export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAdd?: (at: string) => void }) {
   const t = useTranslations('admin.marketing')
   const locale = useLocale()
+  const region = useStoreConfig().region
+  const timeZone = region?.timeZone
+  const week = postsWeek(region)
   const phone = useIsMobile()
   const [view, setView] = useState<'month' | 'list'>('month')
   const [month, setMonth] = useState(() => {
@@ -45,7 +47,7 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
     reload()
   })
 
-  const cells = useMemo(() => monthGrid(month), [month])
+  const cells = useMemo(() => monthGrid(month, week), [month, week])
 
   useEffect(() => {
     const from = cells[0]
@@ -124,11 +126,11 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
       ) : (
         <div className="space-y-4">
           <div className="overflow-x-auto">
-            <div className="grid grid-cols-7 sm:min-w-[700px] border-l border-t border-border-default">
-              {WEEKDAYS.map(w => (
-                <div key={w} className="min-w-0 px-1 sm:px-2 py-1 text-center sm:text-left text-xs text-foreground-muted border-r border-b border-border-default bg-surface-secondary">
+            <div className="grid grid-cols-7 sm:min-w-[700px] border-s border-t border-border-default">
+              {week.map(d => (
+                <div key={d} className="min-w-0 px-1 sm:px-2 py-1 text-center sm:text-start text-xs text-foreground-muted border-e border-b border-border-default bg-surface-secondary">
                   {/* i18n-keys: admin.marketing.socialPosts.weekdays.* */}
-                  {t(`socialPosts.weekdays.${w}`)}
+                  {t(`socialPosts.weekdays.${WEEKDAYS[d]}`)}
                 </div>
               ))}
               {cells.map(c => {
@@ -140,12 +142,12 @@ export default function Calendar({ reloadKey, onAdd }: { reloadKey: number; onAd
                     key={k}
                     type="button"
                     onClick={() => setDay(d => (d === k ? null : k))}
-                    className={`min-w-0 min-h-[52px] sm:min-h-[92px] p-1 text-left align-top border-r border-b border-border-default flex flex-col gap-1 ${inMonth ? '' : 'bg-surface-secondary/50 text-foreground-muted'} ${day === k ? 'ring-2 ring-inset ring-accent-500' : 'hover:bg-surface-secondary'}`}
+                    className={`min-w-0 min-h-[52px] md:min-h-[92px] p-1 text-start align-top border-e border-b border-border-default flex flex-col gap-1 ${inMonth ? '' : 'bg-surface-secondary/50 text-foreground-muted'} ${day === k ? 'ring-2 ring-inset ring-accent-500' : 'hover:bg-surface-secondary'}`}
                   >
                     <span className={`text-xs ${k === todayKey ? 'font-bold text-accent-500' : ''}`}>{c.getDate()}</span>
                     <span className="flex min-w-0 flex-row flex-wrap gap-1 sm:flex-col">
                       {items.slice(0, 3).map(g => {
-                        const time = formatDate(g[0].scheduled_at, locale, { hour: '2-digit', minute: '2-digit' })
+                        const time = formatDate(g[0].scheduled_at, locale, { hour: '2-digit', minute: '2-digit' }, timeZone, region?.country)
                         const platforms = g.map(p => label(p.platform)).join(', ')
                         return (
                           <span key={g[0].group_id ?? g[0].id} className="block min-w-0 text-[11px] leading-tight sm:truncate" title={`${time} ${platforms}`}>

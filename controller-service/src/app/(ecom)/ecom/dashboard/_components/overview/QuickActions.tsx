@@ -24,7 +24,7 @@ export default function QuickActions({ title, items }: { title: string; items: Q
                 <span className="block text-sm font-semibold text-foreground">{label}</span>
                 <span className="block text-xs text-foreground-secondary">{hint}</span>
               </span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-foreground-muted transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden />
+              <ArrowRight className="h-4 w-4 shrink-0 text-foreground-muted transition-transform group-hover:translate-x-1 rtl:group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden />
             </Link>
           </StaggerItem>
         ))}

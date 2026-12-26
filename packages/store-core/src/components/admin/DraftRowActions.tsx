@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
@@ -52,6 +53,7 @@ export default function DraftRowActions({
   const router = useRouter()
   const t = useTranslations('admin.core')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const confirm = useConfirm()
   const [publishing, setPublishing] = useState(false)
   const [discarding, setDiscarding] = useState(false)
@@ -115,22 +117,22 @@ export default function DraftRowActions({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 hover:bg-amber-100 dark:hover:bg-amber-900/30 transition-colors">
-      <Link href={editHref} className="flex-1 min-w-[10rem]">
+      <Link href={editHref} className="flex-1 min-w-[10rem] max-md:py-1">
         <p className="text-sm font-medium text-amber-900 dark:text-amber-200 break-words">{name}</p>
         {subtitle && <p className="text-xs text-amber-600 dark:text-amber-400">{subtitle}</p>}
         {error && <p className="text-xs text-red-500 mt-0.5 [overflow-wrap:anywhere]">{error}</p>}
       </Link>
-      <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 shrink-0">
+      <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2 shrink-0">
         <DraftLockBadge lock={lock} mine={lock?.mine} />
-        <p className="text-xs text-amber-600 dark:text-amber-400 mr-2">
-          {formatDate(updatedAt, locale, { day: 'numeric', month: 'short' })}
+        <p className="text-xs text-amber-600 dark:text-amber-400 me-2">
+          {formatDate(updatedAt, locale, { day: 'numeric', month: 'short' }, timeZone)}
         </p>
         <RequireWrite scope={writeScope}>
           {!lockedByOther && (
             <button
               onClick={handlePublish}
               disabled={publishing || discarding}
-              className="px-2.5 h-control-sm max-md:h-11 whitespace-nowrap text-xs font-semibold bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors disabled:opacity-50"
+              className="px-2.5 h-control-sm max-md:h-control whitespace-nowrap text-xs font-semibold bg-green-600 hover:bg-green-700 text-white rounded-md transition-colors disabled:opacity-50"
             >
               {publishing ? '…' : t('drafts.publish')}
             </button>
@@ -138,7 +140,7 @@ export default function DraftRowActions({
           <button
             onClick={handleDiscard}
             disabled={publishing || discarding}
-            className="px-2.5 h-control-sm max-md:h-11 whitespace-nowrap text-xs font-semibold bg-surface border border-amber-300 dark:border-amber-600 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40 rounded-md transition-colors disabled:opacity-50"
+            className="px-2.5 h-control-sm max-md:h-control whitespace-nowrap text-xs font-semibold bg-surface border border-amber-300 dark:border-amber-600 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40 rounded-md transition-colors disabled:opacity-50"
           >
             {discarding ? '…' : t('drafts.discard')}
           </button>

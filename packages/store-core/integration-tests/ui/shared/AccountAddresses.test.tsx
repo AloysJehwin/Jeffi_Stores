@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { readerLocale } from '../../../tests/helpers/next-intl'
 
 const push = vi.fn()
 const router = { push }
@@ -56,6 +57,11 @@ const route = async (url: any) =>
     ? res({ products: [{ id: 'f1', name: 'Featured Speaker', slug: 'speaker', base_price: 500, product_images: [] }] })
     : res({ addresses: current })
 
+// The PIN keeps its own direction (Ltr), so the line is more than one text node.
+const line = (text: string) => (_: string, el: Element | null) => el?.tagName === 'P' && el.textContent === text
+
+afterEach(() => readerLocale())
+
 describe('AccountAddresses', () => {
   beforeEach(() => {
     push.mockClear()
@@ -77,10 +83,19 @@ describe('AccountAddresses', () => {
     expect(await screen.findByText('Asha Rao')).toBeInTheDocument()
     expect(screen.getByText('Default')).toBeInTheDocument()
     expect(screen.getByText('Near: Metro')).toBeInTheDocument()
-    expect(screen.getAllByText('Chennai, TN 600001')).toHaveLength(2)
+    expect(screen.getAllByText(line('Chennai, TN 600001'))).toHaveLength(2)
     expect(screen.getByText('Office')).toBeInTheDocument()
     expect(await screen.findByText('Featured Speaker')).toBeInTheDocument()
     expect(screen.getByText('visitor-header')).toBeInTheDocument()
+  })
+
+  it("names a country abroad in the reader's language; an Indian address keeps its own text", async () => {
+    loaded([addr(), addr({ id: 'a2', full_name: 'Lena Vogel', city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE' })])
+    readerLocale('de')
+    render(<AccountAddressesVisitor />)
+    expect(await screen.findByText('Lena Vogel')).toBeInTheDocument()
+    expect(screen.getByText('Deutschland')).toBeInTheDocument()
+    expect(screen.getByText('India')).toBeInTheDocument()
   })
 
   it('filters by address type, keeping "both" addresses in each', async () => {
@@ -126,7 +141,7 @@ describe('AccountAddresses', () => {
     fireEvent.click(await screen.findByRole('button', { name: '+ Add New Address' }))
     vi.mocked(fetch).mockResolvedValueOnce(res({})).mockResolvedValueOnce(res({ addresses: [addr()] }))
     fireEvent.click(screen.getByRole('button', { name: 'submit' }))
-    expect(await screen.findByText('Chennai, TN 600001')).toBeInTheDocument()
+    expect(await screen.findByText(line('Chennai, TN 600001'))).toBeInTheDocument()
     const post = vi.mocked(fetch).mock.calls.find(c => (c[1] as any)?.method === 'POST')!
     expect(post[0]).toBe('/api/user/addresses')
     expect(JSON.parse((post[1] as any).body)).toMatchObject({ full_name: 'Asha Rao', phone: '9876543210' })

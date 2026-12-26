@@ -22,6 +22,13 @@ describe('Dialog', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
   })
 
+  it('describes itself by its description, and only when it has one', () => {
+    const { rerender } = render(<Dialog open onClose={() => {}} title="Edit tag" description="Rename it" />)
+    expect(screen.getByRole('dialog', { name: 'Edit tag' })).toHaveAccessibleDescription('Rename it')
+    rerender(<Dialog open onClose={() => {}} title="Edit tag" />)
+    expect(screen.getByRole('dialog', { name: 'Edit tag' })).not.toHaveAttribute('aria-describedby')
+  })
+
   it('closes from the X, Escape and the backdrop', () => {
     const onClose = vi.fn()
     render(<Dialog open onClose={onClose} title="T" />)
@@ -139,6 +146,11 @@ describe('Sheet', () => {
     fireEvent.click(screen.getByText('reopen'))
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('describes itself by its description', () => {
+    render(<Harness />)
+    expect(screen.getByRole('dialog', { name: 'Filters' })).toHaveAccessibleDescription('Narrow down')
   })
 
   it('closes on backdrop click and renders nothing when closed', () => {

@@ -1,6 +1,6 @@
 import type { FieldKeys, FieldSql, FilterEntity } from '@jeffi/list-filters'
 import { REVIEW_FORM_FIELDS } from '../fields/review-forms'
-import { col, containsSearch, ist, nullableTs, yesNo } from './shared'
+import { col, containsSearch, localTime, nullableTs, yesNo } from './shared'
 
 type ReviewFormKey = FieldKeys<typeof REVIEW_FORM_FIELDS>
 
@@ -42,7 +42,7 @@ export const REVIEW_FORMS_ENTITY: FilterEntity<ReviewFormKey> = {
       ),
       col('google_url', 'Google review link', 'rf.google_review_url'),
       col('has_pending', 'Has pending', yesNo(PENDING)),
-      col('created', 'Created', ist('rf.created_at')),
+      col('created', 'Created', localTime('rf.created_at')),
     ],
     keyset: [nullableTs('rf.created_at'), 'rf.id'],
   },

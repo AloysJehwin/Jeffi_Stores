@@ -1,19 +1,27 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope, type AdminJWTPayload } from '@/lib/auth/jwt'
 import { currentTenantPlanGate } from '@/lib/auth/plan-gate'
 import { verifyCronRequest } from '@/lib/shared/cron-auth'
 import { IntegrationNotConnectedError } from '@/lib/integrations/resolve'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { resolveTenant, runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { ChannelJobBusyError, errorText } from './sync-run'
 import type { ChangeActor } from './types'
 
 // Route helpers shared by the channel consoles: scope + plan gate for admin routes, the cron
 // entry (secret, not-connected and busy handled), and readable errors.
 
-/** Plan gate after the scope check: withPlan(await requireAdminScope(req, 'x:write'), 'x:write', 'X'). */
+// A region that can't be read counts as India, as getStoreRegion's own fallback does.
+const storeAbroad = () => getStoreRegion().then(r => !r.isIndia, () => false)
+
+/** Plan gate after the scope check: withPlan(await requireAdminScope(req, 'x:write'), 'x:write', 'X'). No plan to name
+ * for a store abroad means its country doesn't have the feature. */
 export async function withPlan(admin: AdminJWTPayload | NextResponse, scope: string, what: string): Promise<AdminJWTPayload | NextResponse> {
   if (admin instanceof NextResponse) return admin
   const gate = await currentTenantPlanGate(scope)
   if (!gate.allowed) {
+    if (!gate.upgradeRequired && (await storeAbroad()))
+      return NextResponse.json({ error: `${what} isn't available in your store's country.` }, { status: 403 })
     const plan = gate.upgradeRequired ?? 'pro'
     return NextResponse.json(
       { error: `${what} needs the ${plan.charAt(0).toUpperCase()}${plan.slice(1)} plan.`, upgradeRequired: plan },
@@ -59,6 +67,12 @@ export async function channelCron(
     if (e instanceof IntegrationNotConnectedError) return NextResponse.json({ skipped: 'not_connected' })
     return NextResponse.json({ error: errorText(e) }, { status: 500 })
   }
+}
+
+/** Work that takes longer than an answer may: it goes on afterwards, in the same store. */
+export async function afterAnswer(job: () => Promise<unknown>): Promise<void> {
+  const tenant = await resolveTenant().catch(() => null)
+  after(() => (tenant ? runWithTenantContext(tenant, job) : job()).catch(e => console.error('[channels] background job failed', e)))
 }
 
 export async function readJson(request: NextRequest): Promise<any> {

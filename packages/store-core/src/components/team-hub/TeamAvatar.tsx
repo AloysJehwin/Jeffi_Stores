@@ -14,7 +14,7 @@ export function MemberAvatar({ name, id, online, size = 'md' }: { name: string; 
   return (
     <span className="relative inline-flex shrink-0">
       <WaAvatar name={name} colorKey={id} size={size} />
-      {online && <span aria-hidden title="Online" className={`absolute bottom-0 right-0 rounded-full border-surface bg-emerald-500 ${DOT[size]}`} />}
+      {online && <span aria-hidden title="Online" className={`absolute bottom-0 end-0 rounded-full border-surface bg-emerald-500 ${DOT[size]}`} />}
     </span>
   )
 }

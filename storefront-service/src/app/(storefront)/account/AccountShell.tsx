@@ -21,7 +21,7 @@ function PathnameClearer() {
 }
 
 export default function AccountShell({ children }: { children: React.ReactNode }) {
-  const { user, isLoading } = useAuth()
+  const { user, isLoading, unsure } = useAuth()
   const router = useLocaleRouter()
   const pathname = useBarePathname()
 
@@ -47,7 +47,8 @@ export default function AccountShell({ children }: { children: React.ReactNode }
     }
   }, [user, isLoading, router, pathname])
 
-  if (isLoading || user?.isBusiness) return null
+  // Unsure who it is: each page shows its skeleton meanwhile.
+  if ((isLoading && !unsure) || user?.isBusiness) return null
 
   return (
     <AccountSearchProvider>

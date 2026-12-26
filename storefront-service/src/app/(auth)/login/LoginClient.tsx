@@ -13,11 +13,16 @@ import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { openGoogleOAuthPopup } from '@/lib/client/google-oauth-popup'
+import { sameSitePath } from '@/lib/shared/same-site-path'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import PhoneVerifyModal from '@/components/visitor/PhoneVerifyModal'
 import { StoreAuthSkeleton } from '@/components/visitor/skeletons/auth'
 import SocialSignInButtons from '@/components/auth/SocialSignInButtons'
 import { useSignInErrorText } from '@/components/auth/useSignInErrorText'
+import { countryCodeFor } from '@/lib/shared/address-formats'
+import { storedPhone } from '@/lib/shared/phone'
+import { isIndiaStore } from '@/lib/region/country-policy'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 type Channel = 'email' | 'sms' | 'whatsapp'
 
@@ -37,13 +42,16 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
   const router = useLocaleRouter()
   const localize = useLocalizedHref()
   const searchParams = useSearchParams()
-  const rawRedirect = searchParams.get('redirect') || '/'
+  const rawRedirect = sameSitePath(searchParams.get('redirect')) ?? '/'
   // A return URL may already carry a language prefix.
   const redirect = ['/login', '/signup'].some(p => splitLocalePrefix(rawRedirect).pathname.startsWith(p)) ? '/' : rawRedirect
   const { user, isLoading: authLoading, login, googleLoginWithAccessToken, logout } = useAuth()
   const { refreshCart } = useCart()
   const { showToast } = useToast()
   const config = useStoreConfig()
+  // An Indian store keeps its 10-digit rule; any other reads a number as typed.
+  const storeCountry = countryCodeFor(config.region?.country) ?? INDIA_REGION.country
+  const abroad = !isIndiaStore({ country: storeCountry })
   const { leaving, go } = useLeaveTo()
   // Which button started the sign-in, so that one keeps its spinner until the next page opens.
   const via = useRef<'google' | 'form' | null>(null)
@@ -169,7 +177,8 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
     }
   }
 
-  const identifierIsPhone = /^\d/.test(identifier.trim())
+  // Abroad a number may start with '+', and an email never counts as one.
+  const identifierIsPhone = abroad ? /^[+\d]/.test(identifier.trim()) && !identifier.includes('@') : /^\d/.test(identifier.trim())
 
   // The token rides via sessionStorage, never the URL.
   function goToGoogleSignup(accessToken: string, profile: { email: string; firstName: string; lastName: string }) {
@@ -187,8 +196,8 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
       setError(t('login.enterIdentifier'))
       return
     }
-    if (identifierIsPhone && idTrimmed.replace(/\D/g, '').length !== 10) {
-      setError(t('phone.invalidPhone'))
+    if (identifierIsPhone && !(abroad ? storedPhone(idTrimmed, storeCountry) : idTrimmed.replace(/\D/g, '').length === 10)) {
+      setError(abroad ? t('phone.invalidPhoneIntl') : t('phone.invalidPhone'))
       return
     }
     via.current = 'form'
@@ -248,8 +257,8 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
     try {
       await login(email, otpValue, requiresPolicy ? policyAccepted : undefined)
       await refreshCart()
-      // Save channel preference asynchronously — non-blocking
-      fetch('/api/user/update', {
+      // Save channel preference asynchronously — non-blocking. Abroad the account page sets it.
+      if (!abroad) fetch('/api/user/update', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -357,7 +366,8 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
       enabled: whatsappEnabled,
     },
   ]
-  const channelOptions = allChannelOptions.filter(o => o.enabled)
+  // SMS and WhatsApp reach only Indian numbers for now (isReachableBy), so a store abroad sends codes by email.
+  const channelOptions = allChannelOptions.filter(o => o.enabled && (!abroad || o.id === 'email'))
 
   const googleBusy = googleLoading || (leaving && via.current === 'google')
   const formBusy = isLoading || (leaving && via.current === 'form')
@@ -411,8 +421,9 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                   autoCorrect="off"
                   spellCheck={false}
                   onChange={e => setIdentifier(e.target.value)}
-                  className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                  placeholder={t('login.identifierPlaceholder')}
+                  // The hint is a long line in most languages: smaller on phones, where it was cut.
+                  className="ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted max-md:placeholder:text-[13px] placeholder-shown:text-ellipsis focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  placeholder={abroad ? t('login.identifierPlaceholderIntl') : t('login.identifierPlaceholder')}
                 />
               </div>
 
@@ -426,7 +437,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                       type="button"
                       onClick={() => setSelectedChannel(opt.id)}
                       aria-pressed={selectedChannel === opt.id}
-                      className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border-2 text-sm font-medium transition-colors ${
+                      className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 max-md:py-1.5 max-md:min-h-control rounded-lg border-2 text-sm font-medium transition-colors ${
                         selectedChannel === opt.id
                           ? 'border-accent-500 bg-accent-50 dark:bg-accent-950/20 text-accent-600 dark:text-accent-400'
                           : 'border-border-secondary bg-surface text-foreground-secondary hover:border-accent-400 hover:text-foreground'
@@ -442,11 +453,11 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
               <button
                 type="submit"
                 disabled={formBusy}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:h-control max-md:py-0 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>
-                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                     {t('login.sendingOtp')}
                   </>
                 ) : (
@@ -477,7 +488,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
                   value={otp}
                   ref={otpInputRef}
                   onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  className={`ui-input w-full px-4 py-3 border rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500 text-center text-2xl tracking-widest transition-all ${
+                  className={`ui-input w-full px-4 py-3 max-md:h-control max-md:py-0 border rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500 text-center text-2xl tracking-widest transition-all ${
                     otp.length === 6
                       ? 'border-green-500 ring-2 ring-green-200 dark:ring-green-900/40'
                       : 'border-border-secondary'
@@ -546,11 +557,11 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
               <button
                 type="submit"
                 disabled={otp.length !== 6 || formBusy || (requiresPolicy && !policyAccepted)}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:h-control max-md:py-0 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               >
                 {formBusy ? (
                   <>
-                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                     {t('login.loggingIn')}
                   </>
                 ) : (
@@ -573,7 +584,7 @@ function LoginPage({ embedded = false, bare = false }: { embedded?: boolean; bar
             })}
           </div>
         </div>
-        <LanguageSwitcher showLabel className="mt-4 flex justify-center" />
+        <LanguageSwitcher showLabel onDesign={bare} className="mt-4 flex justify-center" />
       </div>
 
       {showPhoneModal && (

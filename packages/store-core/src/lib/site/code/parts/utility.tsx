@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { z } from 'zod'
 import type { PageKey } from '@jeffi/site-blocks'
 import { defineCodeComponent, type RenderCtx } from '../registry'
+import { getAppRegion } from '@/lib/i18n/store-formatters'
 import { studioPreview } from '../../portal'
 import { FRAMED, takePageCore } from '@/components/visitor/site/code/parts/utility/slot'
 import NotFoundView from '@/components/visitor/site/code/parts/utility/NotFoundView'
@@ -61,28 +62,28 @@ core(
   'SignInForm',
   'login',
   "the store's sign-in card with every sign-in option the store has on (a one-time code by email, SMS or WhatsApp, a password, Google), its errors and the way back to where the shopper was. A card about 28rem wide with no heading of its own: your section writes the page heading (e.g. \"Welcome back\" or \"Create your account\") above or beside it, once. Place it in a column, e.g. beside your brand panel.",
-  async ctx => <SignInPreview store={await storeName(ctx)} />
+  async ctx => <SignInPreview store={await storeName(ctx)} country={(await getAppRegion()).country} />
 )
 
 core(
   'SignUpForm',
   'signup',
   "the store's create-account card (name, email and mobile with a one-time code, Google), its checks and the way back to where the shopper was. A card about 28rem wide with no heading of its own: your section writes the page heading (e.g. \"Create your account\") above or beside it, once. Place it in a column, e.g. beside your brand panel.",
-  async ctx => <SignUpPreview store={await storeName(ctx)} />
+  async ctx => <SignUpPreview store={await storeName(ctx)} country={(await getAppRegion()).country} />
 )
 
 core(
   'AccountPage',
   'account',
   "the signed-in shopper's account page they are on: the overview (profile, orders, addresses, wishlist) on /account, and their orders, addresses, rewards, referrals, transactions or subscriptions on those pages, with their own headings and phone menu. Full width in its own row.",
-  ctx => <AccountPreview data={ctx.data} />
+  async ctx => <AccountPreview data={ctx.data} country={(await getAppRegion()).country} />
 )
 
 core(
   'OrderDetail',
   'track',
   'one order: its number, status and tracking, items, address, payment, invoice and actions (cancel, return or replace, review). Full width in its own row.',
-  ctx => <OrderPreview data={ctx.data} />
+  async ctx => <OrderPreview data={ctx.data} country={(await getAppRegion()).country} />
 )
 
 core(

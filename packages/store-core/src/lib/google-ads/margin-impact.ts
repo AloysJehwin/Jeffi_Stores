@@ -1,6 +1,8 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { computeReturnMetrics, googleAdsOrderStats } from './attribution'
 import { dateInZone } from './sync'
+import { accountZone } from './account-region'
+import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
 // Our view of a Google recommendation: what the extra conversions Google forecasts are worth in
 // profit at the store's own margin (cost_price), less the extra spend; the break-even ROAS / CPA
@@ -68,7 +70,7 @@ export function marginImpact(rec: RecImpactInput, econ: Economics, oosShare: num
 /** The store's margin and order value: Google-attributed orders first, every paid order as the fallback. */
 export async function loadEconomics(days = 90, now = new Date()): Promise<Economics> {
   const acc = await queryOne<{ time_zone: string | null }>(`SELECT time_zone FROM ads_account WHERE id = 1`).catch(() => null)
-  const tz = acc?.time_zone || 'Asia/Kolkata'
+  const tz = await accountZone(acc)
   const to = dateInZone(now, tz)
   const start = new Date(`${to}T00:00:00Z`)
   start.setUTCDate(start.getUTCDate() - (days - 1))
@@ -81,13 +83,13 @@ export async function loadEconomics(days = 90, now = new Date()): Promise<Econom
   const all = await queryOne<{ orders: number; revenue: string; tax: string; cogs: string; costed: string }>(
     `WITH o AS (
        SELECT o.id, o.total_amount, COALESCE(o.tax_amount, 0) AS tax_amount FROM orders o
-       WHERE o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')
+       WHERE o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft')
          AND o.created_at >= now() - make_interval(days => $1)
      )
      SELECT (SELECT COUNT(*)::int FROM o) AS orders,
             (SELECT COALESCE(SUM(total_amount), 0) FROM o) AS revenue,
             (SELECT COALESCE(SUM(tax_amount), 0) FROM o) AS tax,
-            (SELECT COALESCE(SUM(oi.quantity * COALESCE(NULLIF(pv.cost_price, 0), p.cost_price, 0)), 0)
+            (SELECT COALESCE(SUM(${orderItemPiecesSql()} * COALESCE(NULLIF(pv.cost_price, 0), p.cost_price, 0)), 0)
                FROM order_items oi JOIN o ON o.id = oi.order_id
                LEFT JOIN products p ON p.id = oi.product_id LEFT JOIN product_variants pv ON pv.id = oi.variant_id) AS cogs,
             (SELECT COALESCE(SUM(oi.total_price) FILTER (WHERE COALESCE(NULLIF(pv.cost_price, 0), p.cost_price, 0) > 0), 0)

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native'
 import { Image } from 'expo-image'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ChevronLeft, ChevronRight, ImageIcon } from 'lucide-react-native'
+import { ImageIcon } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight } from '../../ui/dir-icons'
 import { useTranslations } from 'use-intl'
 import { IconButton, Lightbox, Pill } from '../../ui'
 import { useTokens } from '../../theme'
@@ -10,6 +11,8 @@ import type { PdpImage } from '../../api/pdp'
 import { useImageSource } from '../../hooks/useImageSource'
 import RibbonPill from '../product/RibbonPill'
 import type { Ribbon } from '../../lib/ribbon'
+import { mirrorOffset } from '../../lib/rtl'
+import { RTL } from '../../ui/rtl'
 
 // Mirror of controller-service components/visitor/ProductImageGallery.tsx at the mobile breakpoint, plus swipe paging.
 
@@ -58,10 +61,11 @@ export default function ProductImageGallery({
   const [width, setWidth] = useState(0)
   const [lightbox, setLightbox] = useState(false)
   const mainRef = useRef<ScrollViewInstance>(null)
+  const slideRef = useRef(0)
 
   useEffect(() => {
     setIndex(0)
-    mainRef.current?.scrollTo({ x: 0, animated: false })
+    mainRef.current?.scrollTo({ x: mirrorOffset(0, (displayImages.length - 1) * slideRef.current, RTL), animated: false })
   }, [variantImages])
 
   if (!displayImages || displayImages.length === 0) {
@@ -77,13 +81,16 @@ export default function ProductImageGallery({
   const height = width * (3 / 5)
   // Slides sit inside the 1px border.
   const slideW = width - 2
+  slideRef.current = slideW
+  // Offsets count from the first picture in both directions (lib/rtl mirrorOffset).
+  const lastX = (displayImages.length - 1) * slideW
   const select = (i: number) => {
     setIndex(i)
-    mainRef.current?.scrollTo({ x: i * slideW, animated: true })
+    mainRef.current?.scrollTo({ x: mirrorOffset(i * slideW, lastX, RTL), animated: true })
   }
   const onSwipe = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (!slideW) return
-    setIndex(Math.max(0, Math.min(displayImages.length - 1, Math.round(e.nativeEvent.contentOffset.x / slideW))))
+    setIndex(Math.max(0, Math.min(displayImages.length - 1, Math.round(mirrorOffset(e.nativeEvent.contentOffset.x, lastX, RTL) / slideW))))
   }
   // grid-cols-4 gap-3
   const thumbW = width ? (width - 36) / 4 : 0
@@ -177,20 +184,22 @@ function GalleryLightbox({
   const { width, height } = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const ref = useRef<ScrollViewInstance>(null)
+  const lastX = (images.length - 1) * width
+  const at = (i: number) => mirrorOffset(i * width, lastX, RTL)
   const go = (i: number) => {
     onIndex(i)
-    ref.current?.scrollTo({ x: i * width, animated: true })
+    ref.current?.scrollTo({ x: at(i), animated: true })
   }
 
   return (
-    <Lightbox open={visible} onClose={onClose} caption={`${index + 1} / ${images.length}`} onShow={() => ref.current?.scrollTo({ x: index * width, animated: false })}>
+    <Lightbox open={visible} onClose={onClose} caption={`${index + 1} / ${images.length}`} onShow={() => ref.current?.scrollTo({ x: at(index), animated: false })}>
       <ScrollView
         ref={ref}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        contentOffset={{ x: index * width, y: 0 }}
-        onMomentumScrollEnd={e => onIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
+        contentOffset={{ x: at(index), y: 0 }}
+        onMomentumScrollEnd={e => onIndex(Math.round(mirrorOffset(e.nativeEvent.contentOffset.x, lastX, RTL) / width))}
       >
         {images.map((img, i) => (
           <Pressable

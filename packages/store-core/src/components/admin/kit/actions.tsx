@@ -10,8 +10,9 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { phoneIcon } from './phone-icon'
 import { fitLabel } from './fit-label'
 import { CurrentPageIcon } from './page-icon'
-import { headerActions, headerBack, headerH1, headerRow, headerTitle } from './header-layout'
+import { headerActions, headerBack, headerH1, headerMedia, headerRow, headerSide, headerStates, headerText, headerTitle } from './header-layout'
 import { ActionCorner } from './core'
+import { ownWay } from '@/components/ui/Ltr'
 
 type ConfirmSpec = { title?: string; message: string; confirmLabel?: string; cancelLabel?: string; variant?: 'default' | 'danger' }
 
@@ -38,7 +39,7 @@ const VARIANT = {
   danger: 'border border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-500/10',
 }
 
-/** One action as a 32px (40px with size lg) button or link; disabled (not hidden) without write scope. */
+/** One action as a control-size button or link (32px, 40px with size lg; 44px on phones); disabled (not hidden) without write scope. */
 export function ActionButton({
   action,
   variant = 'secondary',
@@ -48,7 +49,8 @@ export function ActionButton({
   action: KitAction
   variant?: 'primary' | 'secondary'
   size?: 'md' | 'lg'
-  /** Never folded behind the header's More toggle on phones. */
+  /** Marks the main action. Only a header's primary slot (DetailHeader's `primary`, PrimarySlot) keeps it out of the
+   * fold on phones; in a PageHeader's `actions` it folds with the rest. */
   primaryAction?: boolean
 }) {
   const t = useTranslations('admin.kit')
@@ -108,10 +110,19 @@ export interface DetailHeaderProps {
   secondary?: KitAction[]
   /** For actions that are their own client components (e.g. BrochureButton). */
   actions?: ReactNode
+  /** What the record stands at (an order's status and its payment's): on a line of their own just below the actions, end side. */
+  states?: ReactNode
 }
 
-/** Header for [id]/view pages: title, status, identifiers and the action row. */
-export function DetailHeader({ title, subtitle, status, identifiers, media, back, primary, secondary, actions }: DetailHeaderProps) {
+/** Header for [id]/view pages: title, status, identifiers and the action row. On phones the main action is an icon (with
+ * its name as label) and the rest folds behind "…" (ActionCorner). */
+export function DetailHeader({ title, subtitle, status, identifiers, media, back, primary, secondary, actions, states }: DetailHeaderProps) {
+  const corner = (primary || secondary?.length || actions) && (
+    <ActionCorner className={headerActions(!!back)} primary={primary && <ActionButton action={{ ...primary, compact: primary.compact ?? !!primary.icon }} variant="primary" primaryAction />}>
+      {secondary?.map(a => <ActionButton key={a.key ?? a.label} action={a} />)}
+      {actions}
+    </ActionCorner>
+  )
   return (
     <header className={headerRow}>
       {back && (
@@ -123,10 +134,10 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
         </div>
       )}
       <div className={headerTitle(!!back)}>
-        {media ?? <CurrentPageIcon />}
-        <div className="min-w-0 flex-1">
+        <span className={headerMedia}>{media ?? <CurrentPageIcon />}</span>
+        <div className={headerText}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-            <h1 className={headerH1}>{title}</h1>
+            <h1 className={headerH1}>{ownWay(title)}</h1>
             {status}
           </div>
           {subtitle && <p className="mt-0.5 break-words text-sm text-foreground-muted">{subtitle}</p>}
@@ -134,7 +145,7 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground-muted">
               {identifiers.map(id => (
                 <span key={id.label} className="inline-flex min-w-0 max-w-full items-center gap-1">
-                  <span className="shrink-0">{id.label}</span> <span className="min-w-0 font-mono text-foreground [overflow-wrap:anywhere]">{id.value}</span>
+                  <span className="shrink-0">{id.label}</span> <span className="min-w-0 font-mono text-foreground [overflow-wrap:anywhere]"><bdi>{id.value}</bdi></span>
                   {id.copy && <CopyValue value={id.value} />}
                 </span>
               ))}
@@ -142,12 +153,13 @@ export function DetailHeader({ title, subtitle, status, identifiers, media, back
           )}
         </div>
       </div>
-      {(primary || secondary?.length || actions) && (
-        <ActionCorner className={headerActions(!!back)}>
-          {secondary?.map(a => <ActionButton key={a.key ?? a.label} action={a} />)}
-          {actions}
-          {primary && <ActionButton action={primary} variant="primary" primaryAction />}
-        </ActionCorner>
+      {states ? (
+        <div className={headerSide}>
+          {corner}
+          <div className={headerStates}>{states}</div>
+        </div>
+      ) : (
+        corner
       )}
     </header>
   )

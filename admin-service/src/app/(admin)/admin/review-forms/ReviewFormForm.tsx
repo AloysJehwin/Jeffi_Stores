@@ -404,7 +404,7 @@ export default function ReviewFormForm({
             context="Customer review form for this store"
           />
         </div>
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <div>
             <label className={labelClass}>{t('reviewForms.form.templateRequired')}</label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -414,7 +414,7 @@ export default function ReviewFormForm({
                   key={tpl.value}
                   type="button"
                   onClick={() => setTemplateType(tpl.value)}
-                  className={`flex flex-col gap-1.5 p-3 rounded-xl border-2 text-left transition-colors ${
+                  className={`flex flex-col gap-1.5 p-3 rounded-xl border-2 text-start transition-colors ${
                     templateType === tpl.value
                       ? 'border-accent-500 bg-accent-500/5'
                       : 'border-border-default hover:border-accent-500/50'
@@ -449,7 +449,7 @@ export default function ReviewFormForm({
                 value={title}
                 onChange={e => setTitle(e.target.value)}
                 required
-                className={`${inputClass} pr-8`}
+                className={`${inputClass} pe-8`}
                 placeholder={t('reviewForms.form.titlePlaceholder')}
               />
             </AIEnrichButton>
@@ -516,7 +516,7 @@ export default function ReviewFormForm({
                 value={description}
                 onChange={e => setDescription(e.target.value)}
                 rows={2}
-                className={`${inputClass} pr-8`}
+                className={`${inputClass} pe-8`}
                 placeholder={t('reviewForms.form.descriptionPlaceholder')}
               />
             </AIEnrichButton>

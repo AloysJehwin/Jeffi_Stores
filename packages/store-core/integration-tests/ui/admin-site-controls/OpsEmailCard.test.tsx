@@ -12,6 +12,11 @@ vi.mock('@/contexts/ToastContext', () => ({
 
 let canWrite = true
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
+let region: any
+vi.mock('@/contexts/StoreConfigContext', async orig => {
+  const actual = await orig<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import OpsEmailCard, { type OpsEmailAdmin } from '@/components/admin/site-controls/OpsEmailCard'
 import { defaultOpsEmail } from '@/lib/shared/ops-email-config'
@@ -33,6 +38,7 @@ describe('OpsEmailCard', () => {
   beforeEach(() => {
     showToast.mockReset()
     canWrite = true
+    region = undefined
   })
 
   it('renders the heading, recipient select and the on/off toggle', () => {
@@ -107,6 +113,34 @@ describe('OpsEmailCard', () => {
     const campaignsBox = screen.getByRole('checkbox', { name: 'Campaigns' })
     expect(campaignsBox).toBeDisabled()
     expect(screen.getByText('Growth plan')).toBeInTheDocument()
+  })
+
+  it('offers the shipping labels and their size in India only', () => {
+    vi.stubGlobal('fetch', routedFetch())
+    const card = () => render(<OpsEmailCard initial={defaultOpsEmail(true)} admins={admins} lockedSections={{}} lockedAttachments={{}} />)
+    const { unmount } = card()
+    expect(screen.getByLabelText('Shipping labels')).toBeInTheDocument()
+    expect(screen.getByText('Label size')).toBeInTheDocument()
+    unmount()
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    card()
+    expect(screen.getByLabelText('Packing slips')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Shipping labels')).not.toBeInTheDocument()
+    expect(screen.queryByText('Label size')).not.toBeInTheDocument()
+  })
+
+  it("names India's clock on the hour, and abroad the store's own zone under it", () => {
+    vi.stubGlobal('fetch', routedFetch())
+    const card = () => render(<OpsEmailCard initial={{ ...defaultOpsEmail(true), hour: 8 }} admins={admins} lockedSections={{}} lockedAttachments={{}} />)
+    const { unmount } = card()
+    expect(screen.getByText('08:00 IST')).toBeInTheDocument()
+    expect(screen.queryByText(/time zone/)).not.toBeInTheDocument()
+    unmount()
+    region = { country: 'US', currency: 'USD', timeZone: 'America/New_York', isIndia: false }
+    card()
+    expect(screen.getByText('08:00')).toBeInTheDocument()
+    expect(screen.queryByText('08:00 IST')).not.toBeInTheDocument()
+    expect(screen.getByText("Your store's time zone: America/New York")).toBeInTheDocument()
   })
 
   it('disables every control for a read-only admin', () => {

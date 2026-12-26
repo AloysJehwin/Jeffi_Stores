@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ownOrderSql } from '@jeffi/api-contracts'
+import { orderAddressSql } from '@jeffi/gst'
 import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
 import { localizeOrderLines } from '@/lib/i18n/content/entities/catalog-read'
 import { pendingUpiConfirmation } from '@/lib/payments/upi/intents'
@@ -6,17 +8,24 @@ import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { productLabel } from '@/lib/catalog/product-label'
 import { loadOrderAddons } from '@/lib/catalog/product-addons'
 import { resolveReturnPolicy } from '@/lib/catalog/return-policy-rules'
+import { minReturnDays } from '@/lib/legals/europe'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { z } from 'zod'
 import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser, requireAdminScope } from '@/lib/auth/jwt'
 import { listSharedNotesForOrder } from '@/lib/shared/customer-notes'
 import { addressChangeBlockReason, hasPendingAddressChange } from '@/lib/orders/address-change'
+import { afterPaidByHand } from '@/lib/orders/awaits-payment'
+import { paidByHand } from '@/lib/finance/paid-by-hand'
 import { sendOrderStatusUpdate, sendPaymentStatusUpdate } from '@/lib/email'
 import { generateOrderInvoice, assignInvoiceNumber } from '@/lib/documents/invoice'
 import { cancelOrderAwb } from '@/lib/shipping/cancel-awb'
 import { logActivity } from '@/lib/shared/activity'
 import { deductOrderStock } from '@/lib/orders/inventory-deduct'
-import { orderItemFactorSql } from '@/lib/orders/unit-conversion'
+import { orderCustomer } from '@/lib/orders/order-customer'
+import { fromPortal } from '@/lib/orders/order-owner'
+import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
+import { soldUnitPriceSql } from '@/lib/orders/unit-price'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { createAutoTask, completeAutoTask } from '@/lib/shared/auto-tasks'
 import { attributeConversion } from '@/lib/shared/marketing'
@@ -29,6 +38,7 @@ import { askAboutOrder } from '@/lib/replies/ask'
 import { ORDER_STATUSES, orderLockedError, orderTransitionError, paymentStatusError } from '@/lib/orders/status-flow'
 import { marketplaceRefusal } from '@/lib/marketplace/order-guard'
 import { afterProcessing } from '@/lib/orders/placement'
+import { isPaid } from '@/lib/orders/unpaid'
 import {
   notifyOrderConfirmed,
   notifyOrderShipped,
@@ -43,10 +53,15 @@ import { getTranslations } from 'next-intl/server'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { cartItemKey, fitToCart } from '@/lib/orders/cart-limit'
 import { cartFitNotice } from '@storefront/lib/cart-fit-notice'
+import { withSign } from '@/components/visitor/prices'
+import { calendarDay } from '@jeffi/i18n'
 
 const OrderPatchSchema = z.object({
   status: z.string().nullish(),
   payment_status: z.string().nullish(),
+  // With "paid": how and on which day the money came in (lib/finance/paid-by-hand).
+  payment_mode: z.string().nullish(),
+  paid_on: z.string().nullish(),
   batch_assignments: z
     .array(
       z.object({
@@ -68,6 +83,16 @@ const OrderPatchSchema = z.object({
   override_reason: z.string().trim().min(10).max(500).nullish(),
 })
 
+// An order made from a quotation once kept its subtotal without GST: GST inside its prices, nothing added or taken off,
+// and subtotal and GST making up the total. Its goods with GST are its total.
+function shownSubtotal(o: any): number {
+  const n = (v: unknown) => Number(v) || 0
+  const extras = n(o.discount_amount) + n(o.business_discount_amount) + n(o.shipping_amount) + n(o.cod_fee_amount) + n(o.addons_amount)
+  const withoutGst = (o.source === 'business' || o.source === 'offline') && o.prices_include_tax !== false && !o.tax_lines &&
+    n(o.tax_amount) > 0 && extras === 0 && Math.abs(n(o.subtotal) + n(o.tax_amount) - n(o.total_amount)) < 0.015
+  return withoutGst ? n(o.total_amount) : parseFloat(o.subtotal || o.total_amount)
+}
+
 async function handleGet(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const t = await getTranslations('account')
@@ -78,59 +103,24 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
     }
 
     const orderId = id
-    const isBusiness = authUser.isBusiness === true || request.headers.get('x-auth-portal') === 'business'
+    const isBusiness = fromPortal(authUser, request)
 
     // Plan gate: Basic plan has no returns module — hide return/replacement UI.
     const { currentTenantPlanGate } = await import('@/lib/auth/plan-gate')
     const returnsEnabled = (await currentTenantPlanGate('returns:read')).allowed
 
-    let order: any
-    if (isBusiness) {
-      const bizUser = await queryOne<{ email: string; phone: string | null }>(
-        'SELECT email, phone FROM users WHERE id = $1',
-        [authUser.userId]
-      )
-      const email = bizUser?.email || ''
-      const phone = bizUser?.phone || null
-      order = await queryOne(
-        `
+    // Every order "My Orders" lists opens.
+    const order = await queryOne(
+      `
         SELECT o.*,
-          COALESCE(
-            o.shipping_address_snapshot,
-            (SELECT to_jsonb(a) FROM (
-              SELECT full_name, address_line1, address_line2, landmark, city, state, postal_code, phone
-              FROM addresses WHERE id = o.shipping_address_id
-            ) a)
-          ) AS shipping_address,
+          ${orderAddressSql('o')} AS shipping_address,
           orig.order_number AS original_order_number
         FROM orders o
         LEFT JOIN orders orig ON orig.id = o.original_order_id
-        WHERE o.id = $1 AND o.status != 'draft' AND (
-          o.user_id = $2 OR
-          (o.source = 'business' AND (o.customer_email = $3 OR ($4::text IS NOT NULL AND o.customer_phone = $4)))
-        )
+        WHERE o.id = $1 AND ${ownOrderSql('o', '$2', isBusiness)}
       `,
-        [orderId, authUser.userId, email, phone]
-      )
-    } else {
-      order = await queryOne(
-        `
-        SELECT o.*,
-          COALESCE(
-            o.shipping_address_snapshot,
-            (SELECT to_jsonb(a) FROM (
-              SELECT full_name, address_line1, address_line2, landmark, city, state, postal_code, phone
-              FROM addresses WHERE id = o.shipping_address_id
-            ) a)
-          ) AS shipping_address,
-          orig.order_number AS original_order_number
-        FROM orders o
-        LEFT JOIN orders orig ON orig.id = o.original_order_id
-        WHERE o.id = $1 AND o.status != 'draft' AND o.user_id = $2
-      `,
-        [orderId, authUser.userId]
-      )
-    }
+      [orderId, authUser.userId]
+    )
 
     if (!order) {
       return NextResponse.json({ error: t('errors.orders.notFound') }, { status: 404 })
@@ -138,7 +128,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
 
     const rawItems = await queryMany(
       `
-      SELECT oi.id, oi.product_id, oi.product_name, oi.product_sku, oi.variant_name, oi.quantity, oi.unit_price, oi.total_price, oi.buy_mode, oi.buy_unit,
+      SELECT oi.id, oi.product_id, oi.product_name, oi.product_sku, oi.variant_name, oi.quantity, ${soldUnitPriceSql()} AS unit_price, oi.total_price, oi.buy_mode, oi.buy_unit,
         oi.is_digital, oi.granted_at, oi.access_revoked_at,
         (SELECT ve.status FROM vault_entitlements ve WHERE ve.order_item_id = oi.id) AS entitlement_status,
         psv.sub_variant_name, psv.sku AS sub_variant_sku,
@@ -165,6 +155,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
       LEFT JOIN categories c ON p.category_id = c.id
       LEFT JOIN categories pc ON c.parent_category_id = pc.id
       WHERE oi.order_id = $1
+      ORDER BY oi.created_at, oi.id
     `,
       [orderId]
     )
@@ -186,7 +177,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
     let pendingAdjustment: any = null
     try {
       pendingAdjustment = await queryOne<any>(
-      `SELECT a.id, a.status, a.settlement_type, a.net_diff, a.new_total, a.razorpay_order_id,
+      `SELECT a.id, a.status, a.settlement_type, a.net_diff, a.old_total, a.new_total, a.razorpay_order_id,
               (SELECT json_agg(json_build_object('action', l.action, 'old', l.old_snapshot, 'new', l.new_line) ORDER BY l.created_at)
                  FROM order_adjustment_lines l WHERE l.adjustment_id = a.id) AS lines
          FROM order_adjustments a
@@ -194,6 +185,8 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
         ORDER BY a.created_at DESC LIMIT 1`,
         [orderId]
       )
+      // Not paid yet: the card says what they pay instead, never a refund.
+      if (pendingAdjustment) pendingAdjustment.unpaid = !isPaid(order.payment_status)
     } catch {
       pendingAdjustment = null
     }
@@ -231,14 +224,19 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
         coverType: a.cover_type, quantity: Number(a.quantity), unitPrice: Number(a.unit_price), totalPrice: Number(a.total_price),
       }])
     }
+    // The shopper's least number of days to return in this store's country; a business buyer has the store's own.
+    const minDays = isBusiness ? 0 : minReturnDays((await getStoreRegion()).country)
     const orderDetails = {
       id: order.id,
       orderNumber: order.order_number,
       invoiceNumber: order.invoice_number || null,
       viewToken: order.view_token || null,
       totalAmount: parseFloat(order.total_amount),
-      subtotal: parseFloat(order.subtotal || order.total_amount),
+      subtotal: shownSubtotal(order),
       taxAmount: parseFloat(order.tax_amount || '0'),
+      // The tax a store abroad charged, line by line; null for an Indian order, whose tax is GST.
+      taxLines: order.tax_lines ?? null,
+      pricesIncludeTax: order.prices_include_tax !== false,
       discountAmount: parseFloat(order.discount_amount || '0'),
       businessDiscountAmount: parseFloat(order.business_discount_amount || '0'),
       shippingAmount: parseFloat(order.shipping_amount || '0'),
@@ -262,18 +260,10 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
       notes: order.notes,
       trackingUrl: order.tracking_url || null,
       awbNumber: order.awb_number || null,
-      estimatedDeliveryDate: order.estimated_delivery_date
-        ? order.estimated_delivery_date instanceof Date
-          ? order.estimated_delivery_date.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
-          : String(order.estimated_delivery_date).slice(0, 10)
-        : null,
+      estimatedDeliveryDate: order.estimated_delivery_date ? calendarDay(order.estimated_delivery_date) : null,
       deliverySpeed: order.delivery_speed || 'standard',
       deliveryPromiseAt: order.delivery_promise_at ? new Date(order.delivery_promise_at).toISOString() : null,
-      courierEdd: order.courier_edd
-        ? order.courier_edd instanceof Date
-          ? order.courier_edd.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
-          : String(order.courier_edd).slice(0, 10)
-        : null,
+      courierEdd: order.courier_edd ? calendarDay(order.courier_edd) : null,
       originalOrderId: order.original_order_id || null,
       originalOrderNumber: order.original_order_number || null,
       orderType: order.order_type || 'cart',
@@ -288,6 +278,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
           brand: item.brand_policy,
           category: item.category_policy,
           parent: item.parent_policy,
+          minReturnDays: minDays,
         })
         return {
         id: item.id,
@@ -395,7 +386,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
     const currentOrder = await queryOne(
       `
       SELECT
-        o.order_number, o.status, o.payment_status, o.total_amount, o.source,
+        o.order_number, o.status, o.payment_status, o.payment_mode, o.total_amount, o.currency, o.source,
         o.user_id, o.customer_name, o.customer_email, o.gclid, o.gbraid, o.wbraid,
         json_build_object('email', u.email, 'first_name', u.first_name, 'last_name', u.last_name) AS users
       FROM orders o
@@ -434,6 +425,8 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
 
     const statusChanged = status && status !== currentOrder.status
     const paymentStatusChanged = payment_status && payment_status !== currentOrder.payment_status
+    const paid = paymentStatusChanged && payment_status === 'paid' ? await paidByHand(parsed.data) : { via: null, at: null }
+    if (!paid) return NextResponse.json({ error: 'Invalid paid_on' }, { status: 400 })
 
     if (!wantsOverride && statusChanged && status === 'processing' && (await hasPendingAddressChange(orderId))) {
       return NextResponse.json(
@@ -451,15 +444,18 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
     const { inventoryValidationEnabled } = await getFeatureFlags()
 
     if (statusChanged && status === 'processing' && inventoryValidationEnabled) {
+      // An order that already took its stock (a replacement does when it is created) isn't asked for it again.
       const items = await queryMany<any>(
         `SELECT oi.product_id, oi.variant_id, oi.sub_variant_id, oi.quantity, oi.buy_unit, oi.product_name, oi.variant_name,
-          COALESCE(oi.base_quantity, oi.quantity * COALESCE(${orderItemFactorSql()}, 1)) AS base_qty,
+          ${orderItemPiecesSql()} AS base_qty,
           CASE
             WHEN oi.sub_variant_id IS NOT NULL THEN (SELECT inventory_quantity FROM product_sub_variants WHERE id = oi.sub_variant_id)
             WHEN oi.variant_id IS NOT NULL THEN (SELECT inventory_quantity FROM product_variants WHERE id = oi.variant_id)
             ELSE (SELECT inventory_quantity FROM products WHERE id = oi.product_id)
           END AS inventory_quantity
-         FROM order_items oi WHERE oi.order_id = $1 AND oi.is_digital = FALSE`,
+         FROM order_items oi WHERE oi.order_id = $1 AND oi.is_digital = FALSE
+          AND NOT EXISTS (SELECT 1 FROM inventory_transactions it
+            WHERE it.reference_type = 'order' AND it.reference_id = oi.order_id AND it.transaction_type = 'sale')`,
         [orderId]
       )
       const insufficient: string[] = []
@@ -497,6 +493,13 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
       paramIndex++
     }
 
+    for (const [column, value] of Object.entries({ paid_via: paid.via, paid_at: paid.at })) {
+      if (!value) continue
+      updates.push(`${column} = $${paramIndex}`)
+      values.push(value)
+      paramIndex++
+    }
+
     if (status === 'shipped') {
       updates.push(`shipped_at = COALESCE(shipped_at, NOW())`)
     }
@@ -514,6 +517,10 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
     await query(`UPDATE orders SET ${updates.join(', ')} WHERE id = $${paramIndex}`, values)
     // Paid, delivered (COD), cancelled, refunded or returned: keep the Google Ads conversion in step.
     if (statusChanged || paymentStatusChanged) await queueAdsConversion(orderId, currentOrder)
+    // A parcel of the store's own carrier is delivered with its order (status button, packing, scan page, assistant).
+    if (status === 'delivered') {
+      await (await import('@/lib/shipping/manual-tracking')).markManualDelivered(orderId, admin.adminId).catch(() => {})
+    }
 
     // An override skips the transition rules, so it must leave a trail that says who did it
     // and why — otherwise the order history shows a jump no state machine could produce.
@@ -616,7 +623,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
             sourceKind: 'contact_failed_payment',
             sourceRefId: orderId,
             title: `Reach out about failed payment on #${currentOrder.order_number}`,
-            description: `Payment failed for ₹${currentOrder.total_amount}. Customer may need help retrying.`,
+            description: `Payment failed for ${withSign(String(currentOrder.total_amount), currentOrder.currency)}. Customer may need help retrying.`,
             priority: 'medium',
             dueInDays: 1,
           }).catch(() => {})
@@ -661,6 +668,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
     }
     // "Create the shipment automatically" (Site Controls): register the AWB now; a failure leaves a task.
     const shipment = statusChanged && status === 'processing' ? await afterProcessing(orderId) : null
+    if (paymentStatusChanged && payment_status === 'paid' && !statusChanged) await afterPaidByHand(orderId, currentOrder)
 
     const response = NextResponse.json({ success: true, ...(shipment ? { shipment } : {}) })
 
@@ -687,9 +695,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
         }
       }
 
-      const user = currentOrder.users
-      const userEmail = user?.email || currentOrder.customer_email
-      const userName = user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : currentOrder.customer_name
+      const { email: userEmail, name: userName } = orderCustomer(currentOrder)
 
       if (statusChanged && status === 'cancelled') {
         const orderWithAwb = await queryOne<{ awb_number: string | null; shipping_provider?: string | null; provider_order_id?: string | null; provider_shipment_id?: string | null; shipment_status?: string | null }>(
@@ -701,7 +707,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
         }
       }
 
-      if (userEmail && userName && mayContactBuyer(currentOrder.source)) {
+      if (userEmail && mayContactBuyer(currentOrder.source)) {
         if (statusChanged) {
           await sendOrderStatusUpdate(
             userEmail,
@@ -721,7 +727,9 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
             const awb = await queryOne<{ awb_number: string | null; courier_name?: string | null }>('SELECT awb_number, courier_name FROM orders WHERE id = $1', [
               orderId,
             ])
-            notifyOrderShipped(uid, on, awb?.courier_name || 'Delhivery', awb?.awb_number || null).catch(() => {})
+            // India's default courier; abroad only a carrier staff named, else the notice says none.
+            const courier = awb?.courier_name || ((await getStoreRegion()).isIndia ? 'Delhivery' : null)
+            notifyOrderShipped(uid, on, courier, awb?.awb_number || null).catch(() => {})
           } else if (status === 'out_for_delivery') {
             notifyOutForDelivery(uid, on).catch(() => {})
           } else if (status === 'delivered') {
@@ -777,7 +785,7 @@ async function handleDelete(request: NextRequest, { params }: { params: Promise<
       `SELECT o.id, o.status, o.payment_status,
         (SELECT COUNT(*) FROM payments p WHERE p.order_id = o.id AND p.status NOT IN ('pending', 'failed'))::int AS committed_payment_count
        FROM orders o
-       WHERE o.id = $1 AND o.user_id = $2`,
+       WHERE o.id = $1 AND ${ownOrderSql('o', '$2', fromPortal(authUser, request))}`,
       [id, authUser.userId]
     )
 
@@ -839,7 +847,7 @@ async function handleDelete(request: NextRequest, { params }: { params: Promise<
       }
     }
 
-    await query('DELETE FROM orders WHERE id = $1 AND user_id = $2', [id, authUser.userId])
+    await query('DELETE FROM orders WHERE id = $1', [id])
 
     const notice = await cartFitNotice(cartFit)
     return NextResponse.json({ success: true, deleted: true, ...(notice ? { notice, leftOut: cartFit.names } : {}) })

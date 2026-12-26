@@ -57,6 +57,7 @@ type BulkSource = { kind: 'all' } | { kind: 'segment'; segment: string } | { kin
 export default function CouponUserSelector({ name = 'eligible_user_ids' }: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const ts = useTranslations('ui.select')
   const [mode, setMode] = useState<BulkMode>('search')
   const [q, setQ] = useState('')
   const [results, setResults] = useState<UserResult[]>([])
@@ -165,7 +166,8 @@ export default function CouponUserSelector({ name = 'eligible_user_ids' }: Props
               <button
                 type="button"
                 onClick={() => removeUser(u.id)}
-                className="shrink-0 hover:text-red-500 transition-colors leading-none"
+                aria-label={ts('removeOption', { label: u.full_name?.trim() || u.email })}
+                className="shrink-0 hover:text-red-500 transition-colors leading-none max-md:relative max-md:hit-44"
               >
                 ×
               </button>
@@ -174,7 +176,7 @@ export default function CouponUserSelector({ name = 'eligible_user_ids' }: Props
           <button
             type="button"
             onClick={() => setSelected([])}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-red-500 hover:text-red-700 font-medium transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1 max-md:min-h-control text-xs text-red-500 hover:text-red-700 font-medium transition-colors"
           >
             {t('coupons.userPicker.clearAll')}
           </button>
@@ -196,7 +198,7 @@ export default function CouponUserSelector({ name = 'eligible_user_ids' }: Props
           type="button"
           disabled={bulkLoading}
           onClick={() => bulkFetch('mode=all', { kind: 'all' })}
-          className="ml-auto px-3 h-control-sm text-xs font-medium bg-surface-secondary text-foreground-secondary hover:bg-border-default rounded-md transition-colors disabled:opacity-40"
+          className="ms-auto px-3 h-control-sm text-xs font-medium bg-surface-secondary text-foreground-secondary hover:bg-border-default rounded-md transition-colors disabled:opacity-40"
         >
           {bulkLoading ? t('coupons.userPicker.loading') : t('coupons.userPicker.allUsers')}
         </button>
@@ -213,7 +215,7 @@ export default function CouponUserSelector({ name = 'eligible_user_ids' }: Props
             className="w-full px-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
           />
           {loading && (
-            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+            <div className="absolute end-3 top-1/2 -translate-y-1/2">
               <svg className="w-4 h-4 animate-spin text-foreground-muted" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
@@ -227,7 +229,7 @@ export default function CouponUserSelector({ name = 'eligible_user_ids' }: Props
                   key={u.id}
                   type="button"
                   onClick={() => addUser(u)}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 bg-surface hover:bg-surface-secondary text-sm text-left border-b border-border-secondary last:border-0 transition-colors"
+                  className="w-full flex items-center gap-3 px-3 py-2.5 max-md:min-h-control bg-surface hover:bg-surface-secondary text-sm text-start border-b border-border-secondary last:border-0 transition-colors"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="font-medium text-foreground truncate" title={u.full_name?.trim() || undefined}>{u.full_name?.trim() || '—'}</p>
@@ -258,7 +260,7 @@ export default function CouponUserSelector({ name = 'eligible_user_ids' }: Props
               disabled={bulkLoading}
               // i18n-keys: admin.commerce.coupons.segments.*
               onClick={() => bulkFetch(`mode=segment&segment=${seg.key}`, { kind: 'segment', segment: t(`coupons.segments.${seg.labelKey}`) })}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-colors disabled:opacity-40 hover:opacity-80 ${seg.color}`}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-colors disabled:opacity-40 hover:opacity-80 max-md:relative max-md:hit-44 ${seg.color}`}
             >
               {/* i18n-keys: admin.commerce.coupons.segments.* */}
               {t(`coupons.segments.${seg.labelKey}`)}
@@ -278,7 +280,7 @@ export default function CouponUserSelector({ name = 'eligible_user_ids' }: Props
                 type="button"
                 disabled={bulkLoading}
                 onClick={() => bulkFetch(`mode=score&score_min=${b.min}&score_max=${b.max}`, { kind: 'score', range: b.label })}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-colors disabled:opacity-40 hover:opacity-80 ${b.color}`}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-colors disabled:opacity-40 hover:opacity-80 max-md:relative max-md:hit-44 ${b.color}`}
               >
                 {b.label}
               </button>

@@ -17,6 +17,9 @@ import {
 } from './shared'
 import { customerBaseUrlForOrder, orderUrlById, orderUrlByNumber } from '@/lib/shared/customer-links'
 import { mailFor, sendStaffMail } from './recipient'
+import { moneyText } from '@/lib/orders/store-money'
+import { getTranslator } from '@jeffi/i18n/load'
+import { unitSymbol } from '@jeffi/api-contracts/src/unit-symbol'
 
 export async function sendOrderAutoCancelledEmail(
   customerEmail: string,
@@ -233,6 +236,12 @@ export async function sendProductAnnouncementEmail(args: {
   const { t } = m
   const productUrl = (slug: string) => `${siteUrl}${m.href(`/products/${slug}`)}`
   const homeUrl = m.locale === m.defaultLocale ? siteUrl : `${siteUrl}${m.href('/')}`
+  const card = await getTranslator(m.locale, 'ui.productCard')
+  // i18n-keys: ui.productCard.fromPrice
+  const priceOf = (p: AnnouncementProduct) => {
+    const price = moneyText(p.price, m.region?.currency) + (p.pack ? ` / ${unitSymbol(p.pack)}` : '')
+    return p.price_varies ? card('fromPrice', { price }) : price
+  }
   const cleanIntro = intro
     .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
     .replace(/\[([^\]]+)\]\(https?:[^)]+\)/g, '$1')
@@ -249,7 +258,7 @@ export async function sendProductAnnouncementEmail(args: {
         <td style="padding:14px 16px 14px ${p.primary_image_url ? '0' : '16px'};vertical-align:top;">
           <a href="${productUrl(escapeHtml(p.slug))}" style="text-decoration:none;color:#1a3a4a;font-weight:600;font-size:15px;">${escapeHtml(p.name)}</a>
           ${p.short_description ? `<p style="margin:4px 0 6px;color:#475569;font-size:13px;line-height:1.4;">${escapeHtml(p.short_description.slice(0, 140))}</p>` : ''}
-          <p style="margin:6px 0 0;font-weight:600;color:#0f172a;font-size:14px;">₹${escapeHtml(p.price)}</p>
+          <p style="margin:6px 0 0;font-weight:600;color:#0f172a;font-size:14px;">${escapeHtml(priceOf(p))}</p>
         </td>
       </tr>
     </table>`
@@ -271,7 +280,7 @@ export async function sendProductAnnouncementEmail(args: {
     footerLines: [t('optOut', { store: escapeHtml(brand) })],
   })
 
-  const textProducts = products.map(p => `• ${p.name} — ₹${p.price}\n  ${productUrl(p.slug)}`).join('\n\n')
+  const textProducts = products.map(p => `• ${p.name} — ${priceOf(p)}\n  ${productUrl(p.slug)}`).join('\n\n')
   const text = `${greeting(v => v)}\n\n${cleanIntro}\n\n${textProducts}\n\n${t('textCatalogue', { url: homeUrl })}\n\n— ${brand}`
 
   try {
@@ -370,6 +379,11 @@ export async function sendOrderAdjustmentEmail(params: {
   netDiff: number
   settlementType: 'refund' | 'collect' | 'cod_adjust' | 'none'
   newTotal: number
+  /** Not paid yet: what they pay instead of oldTotal. */
+  oldTotal?: number
+  unpaid?: boolean
+  /** No account: the order page won't open for them, so they answer by reply or phone. */
+  guest?: boolean
 }): Promise<{ success: boolean; messageId?: string; error?: unknown }> {
   const from = await customerMailFromAsync()
   const brand = await currentBrandNameAsync()
@@ -385,7 +399,9 @@ export async function sendOrderAdjustmentEmail(params: {
         ? t.markup('orderAdjustment.collect', { amount, strong })
         : params.settlementType === 'cod_adjust'
           ? t.markup('orderAdjustment.codAdjust', { amount: f.money(params.newTotal), strong })
-          : t('orderAdjustment.noChange')
+          : params.unpaid && params.oldTotal != null && params.oldTotal !== params.newTotal
+            ? t.markup('orderAdjustment.unpaidPays', { amount: f.money(params.newTotal), before: f.money(params.oldTotal), strong })
+            : t('orderAdjustment.noChange')
   const rows = params.changes
     .map(c =>
       c.action === 'remove'
@@ -403,8 +419,10 @@ export async function sendOrderAdjustmentEmail(params: {
       <p>${t.markup('orderAdjustment.intro', { number: params.orderNumber, strong })}</p>
       <div class="card">${rows}</div>
       <p>${money}</p>
-      <div class="cta"><a href="${orderUrl}" class="button">${escapeHtml(t('variantChange.cta'))}</a></div>
-      <p class="muted" style="text-align:center;">${t('orderAdjustment.later')}</p>
+      ${params.guest
+        ? `<p>${t('orderAdjustment.answerNoAccount')}</p>`
+        : `<div class="cta"><a href="${orderUrl}" class="button">${escapeHtml(t('variantChange.cta'))}</a></div>
+      <p class="muted" style="text-align:center;">${t('orderAdjustment.later')}</p>`}
     `,
   })
   try {

@@ -1,24 +1,34 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters, type Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Badge, Field } from '@/components/admin/kit'
-import UnitsManager from '@/components/admin/UnitsManager'
 import { CollapsibleCard, FieldGrid, Row } from './CollapsibleCard'
 import { SubscriptionDetails } from './SubscriptionDetails'
 import { GREEN, ORANGE, RED, listOrNull } from './product-view'
 import { ownerRibbon } from '@/lib/catalog/ribbon'
+import { codeLabel, type CodeTranslator } from '@/lib/i18n/code-label'
+import { countryNameIn } from '@/lib/shared/address-formats'
 
 const money = (f: Formatters, v: unknown) => (v != null ? f.money(Number(v)) : null)
 const day = (f: Formatters, v: unknown) => (v ? f.date(v as string, { day: 'numeric', month: 'numeric', year: 'numeric' }) : null)
+/** "2026-06", as the form stores the month of manufacture, in words. */
+const month = (f: Formatters, v: string | null | undefined) =>
+  /^\d{4}-(0[1-9]|1[0-2])$/.test(v ?? '') ? f.date(`${v}-01`, { month: 'long', year: 'numeric' }) : v
+/** A stored code in the product form's word; the store's own package codes have none and stay as typed. */
+const word = (t: CodeTranslator, at: string, code: string | null | undefined, prefix = '') => (code ? codeLabel(t, `productForm.${at}`, prefix + code, code) : '')
 
 function Details({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   return (
     <CollapsibleCard title={t('products.view.sections.details')} defaultOpen>
       <FieldGrid>
         <Row label={t('products.view.fields.category')} value={p.categories?.name} />
         <Row label={t('products.view.fields.brand')} value={p.brands?.name} />
-        <Row label="GST" value={p.gst_percentage != null ? `${Number(p.gst_percentage).toFixed(2)}%` : null} />
-        <Row label={t('products.detail.hsnCode')} value={p.hsn_code} mono />
+        {/* The GST rate and HSN code are India's. */}
+        {india && <Row label="GST" value={p.gst_percentage != null ? `${Number(p.gst_percentage).toFixed(2)}%` : null} />}
+        {india && <Row label={t('products.detail.hsnCode')} value={p.hsn_code} mono />}
         <Row label="MPN" value={p.mpn} mono />
         <Row label="GTIN" value={p.gtin} mono />
         <Row label={t('products.view.fields.barcode')} value={p.barcode} mono />
@@ -27,7 +37,7 @@ function Details({ p }: { p: any }) {
         <Row label={t('products.view.fields.brandPartNo')} value={p.brand_part_number} mono />
         <Row label={t('products.view.fields.variantType')} value={p.variant_type} />
         <Row label={t('products.view.fields.subVariantType')} value={p.sub_variant_type} />
-        <Row label={t('products.view.fields.condition')} value={p.condition} />
+        <Row label={t('products.view.fields.condition')} value={word(t, 'lifecycle', p.condition)} />
         <Row label={t('products.view.fields.grade')} value={p.grade} />
         <Row label={t('products.view.fields.slug')} value={p.slug} mono wide />
       </FieldGrid>
@@ -37,6 +47,7 @@ function Details({ p }: { p: any }) {
 
 function StockShipping({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
+  const locale = useLocale()
   const inventoryQty = p.has_variants ? Number(p.variant_inventory_total || 0) : Number(p.inventory_quantity || 0)
   const listedQty = Number(p.variant_stock_total || 0)
   const stockColor = inventoryQty === 0 ? RED : p.stock_status === 'Low Stock' ? ORANGE : GREEN
@@ -52,7 +63,7 @@ function StockShipping({ p }: { p: any }) {
           }
         />
         {p.has_variants && <Field label={t('products.view.fields.listedOnline')} value={<span className="font-semibold">{listedQty}</span>} />}
-        <Row label={t('products.view.fields.stockStatus')} value={p.stock_status} />
+        <Row label={t('products.view.fields.stockStatus')} value={word(t, 'stock', p.stock_status)} />
         <Row label={t('products.view.fields.weight')} value={p.weight ? `${p.weight} kg` : null} />
         <Row label={t('products.view.fields.weightG')} value={p.weight_grams} />
         <Row label={t('products.view.fields.netWeightG')} value={p.net_weight_grams} />
@@ -69,13 +80,13 @@ function StockShipping({ p }: { p: any }) {
             }
           />
         )}
-        <Row label={t('products.view.fields.packageType')} value={p.package_type} />
+        <Row label={t('products.view.fields.packageType')} value={word(t, 'packageTypes', p.package_type)} />
         <Row label={t('products.view.fields.handlingDays')} value={p.handling_days} />
         <Row label={t('products.view.fields.extraDeliveryDays')} value={p.extra_delivery_days} />
-        <Row label={t('products.view.fields.shippingClass')} value={p.shipping_class} />
+        <Row label={t('products.view.fields.shippingClass')} value={word(t, 'logistics', p.shipping_class)} />
         <Row label={t('products.view.fields.volumetricWeightG')} value={p.volumetric_weight_grams} />
         {p.is_oversized && <Row label={t('products.view.fields.oversized')} value={t('products.view.yes')} />}
-        <Row label={t('products.view.fields.countryOfOrigin')} value={p.country_of_origin} />
+        <Row label={t('products.view.fields.countryOfOrigin')} value={p.country_of_origin && countryNameIn(locale, p.country_of_origin)} />
       </FieldGrid>
     </CollapsibleCard>
   )
@@ -91,20 +102,22 @@ function ribbonText(t: ReturnType<typeof useTranslations<'admin.commerce'>>, p: 
 
 function PricingFinance({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
+  const price = money(f, p.has_variants ? p.variant_min_price : p.base_price)
   return (
     <CollapsibleCard title={t('products.view.sections.pricingFinance')}>
       <FieldGrid>
-        <Row label={t('products.view.fields.mrpInclGst')} value={money(f, p.mrp)} />
-        <Row label={t('products.view.fields.mrpExGst')} value={money(f, p.mrp_ex_gst)} />
-        <Row label={t('products.view.fields.sellingPrice')} value={money(f, p.base_price)} />
-        <Row label={t('products.view.fields.priceExGst')} value={money(f, p.price_ex_gst)} />
+        <Row label={india ? t('products.view.fields.mrpInclGst') : t('products.abroad.listPrice')} value={money(f, p.mrp)} />
+        {india && <Row label={t('products.view.fields.mrpExGst')} value={money(f, p.mrp_ex_gst)} />}
+        <Row label={t('products.view.fields.sellingPrice')} value={p.has_variants && price ? t('products.abroad.fromPrice', { price }) : price} />
+        {india && <Row label={t('products.view.fields.priceExGst')} value={money(f, p.price_ex_gst)} />}
         <Row label={t('products.view.fields.costPrice')} value={money(f, p.cost_price)} />
         <Row label={t('products.view.fields.discountPct')} value={p.discount_pct != null ? `${p.discount_pct}%` : null} />
         <Row label={t('productForm.ribbon.title')} value={ribbonText(t, p)} />
-        <Row label={t('products.view.fields.taxClass')} value={p.tax_class} />
+        <Row label={t('products.view.fields.taxClass')} value={word(t, 'commercial', p.tax_class, 'tax_')} />
         <Row label={t('products.view.fields.inclusiveTax')} value={p.inclusive_tax ? t('products.view.yes') : t('products.view.no')} />
-        <Row label={t('products.view.fields.codAllowed')} value={p.is_cod_allowed ? t('products.view.yes') : t('products.view.no')} />
+        {india && <Row label={t('products.view.fields.codAllowed')} value={p.is_cod_allowed ? t('products.view.yes') : t('products.view.no')} />}
         {p.is_subscription && <Row label={t('products.view.sections.subscription')} value={t('products.view.yes')} />}
       </FieldGrid>
     </CollapsibleCard>
@@ -151,7 +164,7 @@ function PhysicalCompliance({ p }: { p: any }) {
                 !p.warranty_months
                   ? null
                   : p.warranty_type
-                    ? t('products.view.warrantyMonthsTyped', { count: Number(p.warranty_months), type: p.warranty_type })
+                    ? t('products.view.warrantyMonthsTyped', { count: Number(p.warranty_months), type: word(t, 'compliance', p.warranty_type, 'warranty_') })
                     : t('products.view.warrantyMonths', { count: Number(p.warranty_months) })
               }
             />
@@ -171,6 +184,7 @@ function PhysicalCompliance({ p }: { p: any }) {
 
 function Lifecycle({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
+  // launch_date and discontinue_date are DATE columns: India's zone keeps their day in any store.
   const f = createFormatters(useLocale())
   return (
     <CollapsibleCard title={t('products.view.sections.lifecycle')}>
@@ -218,6 +232,7 @@ function Commercial({ p }: { p: any }) {
 
 function LegalMetrology({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
+  const f = useStoreFormatters()
   const keys = ['manufacturer_name', 'packer_name', 'importer_name', 'consumer_care', 'mfg_month_year', 'net_quantity', 'best_before']
   if (!keys.some(k => p[k] != null && p[k] !== '')) return null
   return (
@@ -230,7 +245,7 @@ function LegalMetrology({ p }: { p: any }) {
         <Row label={t('products.view.fields.importer')} value={p.importer_name} />
         <Row label={t('products.view.fields.importerAddress')} value={text(p.importer_address)} wide />
         <Row label={t('products.view.fields.netQuantity')} value={p.net_quantity != null ? `${Number(p.net_quantity)} ${p.net_quantity_unit ?? ''}`.trim() : null} />
-        <Row label={t('products.view.fields.mfgMonthYear')} value={p.mfg_month_year} />
+        <Row label={t('products.view.fields.mfgMonthYear')} value={month(f, p.mfg_month_year)} />
         <Row label={t('products.view.fields.bestBefore')} value={p.best_before} />
         <Row label={t('products.view.fields.consumerCare')} value={text(p.consumer_care)} wide />
       </FieldGrid>
@@ -263,7 +278,7 @@ function Faqs({ faqs }: { faqs: any[] }) {
           <div key={f.id}>
             <dt className="text-sm font-medium text-foreground">
               {f.question}
-              {f.published === false && <span className="ml-2 text-xs font-normal text-foreground-muted">{t('products.view.hidden')}</span>}
+              {f.published === false && <span className="ms-2 text-xs font-normal text-foreground-muted">{t('products.view.hidden')}</span>}
             </dt>
             <dd className="mt-0.5 whitespace-pre-line text-sm text-foreground-secondary">{f.answer}</dd>
           </div>
@@ -296,7 +311,7 @@ function SeoAudience({ p }: { p: any }) {
         <Row label={t('products.view.fields.metaKeywords')} value={listOrNull(p.meta_keywords)} wide />
         <Row label={t('products.view.fields.ageRating')} value={p.age_rating} />
         <Row label={t('products.view.fields.searchable')} value={p.is_searchable ? t('products.view.yes') : t('products.view.no')} />
-        <Row label={t('products.view.fields.targetGender')} value={p.target_gender} />
+        <Row label={t('products.view.fields.targetGender')} value={word(t, 'audience', p.target_gender)} />
         <Row label={t('products.view.fields.targetAudience')} value={listOrNull(p.target_audience)} />
         <Row label={t('products.view.fields.ageRange')} value={p.age_min != null || p.age_max != null ? `${p.age_min ?? '—'} – ${p.age_max ?? '—'}` : null} />
       </FieldGrid>
@@ -322,9 +337,6 @@ export function DetailSections({ p, variants }: { p: any; variants: any[] }) {
           <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">{p.description}</p>
         </CollapsibleCard>
       )}
-      <CollapsibleCard title={t('products.view.sections.sellingUnits')}>
-        <UnitsManager productId={p.id} basePrice={p.base_price} readOnly />
-      </CollapsibleCard>
       <PhysicalCompliance p={p} />
       <Commercial p={p} />
       <LegalMetrology p={p} />

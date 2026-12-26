@@ -66,11 +66,13 @@ describe('GET /api/admin/events', () => {
     expect(authenticateAdmin).toHaveBeenCalledWith(expect.anything(), { passive: true })
   })
 
-  it('streams hello then the notification snapshot', async () => {
+  it('streams hello, with the server\'s release, then the notification snapshot', async () => {
+    vi.stubEnv('NEXT_PUBLIC_GIT_SHA', 'abc123')
     const res = await GET(req())
+    vi.unstubAllEnvs()
     expect(res.headers.get('Content-Type')).toBe('text/event-stream')
     const frames = await readFrames(res, 2)
-    expect(frames[0]).toMatchObject({ kind: 'session', type: 'hello' })
+    expect(frames[0]).toMatchObject({ kind: 'session', type: 'hello', release: 'abc123' })
     expect(frames[1]).toEqual({ kind: 'notifications', items: [{ id: 'n1', is_read: false }], unreadCount: 1 })
     expect(listAdminNotifications).toHaveBeenCalledWith('manager', [], 30, 'a1')
   })

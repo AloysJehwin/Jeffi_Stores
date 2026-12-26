@@ -157,7 +157,7 @@ describe('GET /api/admin/tasks', () => {
 
     await GET(makeGet({ status: 'overdue' }))
     const countSql = mockQueryOne.mock.calls[0][0] as string
-    expect(countSql).toContain('due_date < CURRENT_DATE')
+    expect(countSql).toContain('due_date < (now() AT TIME ZONE (SELECT public.store_tz()))::date')
   })
 
   it('filters by priority when not all', async () => {

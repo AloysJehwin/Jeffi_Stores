@@ -21,7 +21,7 @@ function Entry({ name, value, root, segments, depth, onPick }: { name: string; v
       draggable
       aria-label={t('ndv.insertPath', { path: text })}
       title={text}
-      className="break-all text-left font-mono text-[11px] text-foreground hover:underline"
+      className="break-all text-start font-mono text-[11px] text-foreground hover:underline"
       onDragStart={e => {
         e.dataTransfer.setData(NDV_MIME, JSON.stringify({ root, segments }))
         e.dataTransfer.setData('text/plain', text)
@@ -34,7 +34,7 @@ function Entry({ name, value, root, segments, depth, onPick }: { name: string; v
   )
   if (!container) {
     return (
-      <div className="flex flex-wrap gap-1.5 pl-3">
+      <div className="flex flex-wrap gap-1.5 ps-3">
         {key}
         <Leaf value={value} />
       </div>
@@ -42,7 +42,7 @@ function Entry({ name, value, root, segments, depth, onPick }: { name: string; v
   }
   const entries: [string, unknown][] = Array.isArray(value) ? value.map((v, i) => [String(i), v]) : Object.entries(value as Record<string, unknown>)
   return (
-    <details open={depth < 1} className="pl-3">
+    <details open={depth < 1} className="ps-3">
       <summary className="cursor-pointer select-none">
         {key} <span className="text-[10px] text-foreground-muted">{Array.isArray(value) ? `[${entries.length}]` : `{${entries.length}}`}</span>
       </summary>
@@ -60,7 +60,7 @@ export default function JsonView({ value, root, prefix = [], onPick }: { value: 
   if (value === null || typeof value !== 'object') return <Leaf value={value} />
   const entries: [string, unknown][] = Array.isArray(value) ? value.map((v, i) => [String(i), v]) : Object.entries(value as Record<string, unknown>)
   return (
-    <div data-testid="json-view" className="-ml-3">
+    <div dir="ltr" data-testid="json-view" className="-ms-3">
       {entries.map(([k, v]) => (
         <Entry key={k} name={k} value={v} root={root} segments={[...prefix, Array.isArray(value) ? Number(k) : k]} depth={0} onPick={onPick} />
       ))}

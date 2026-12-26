@@ -4,11 +4,14 @@ import { NextRequest, NextResponse } from 'next/server'
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/shared/admin-audit', () => ({ logAdminAudit: vi.fn() }))
 vi.mock('@/lib/import/template', () => ({ buildTemplateWorkbook: vi.fn(), buildTemplateCsv: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 
 import { GET } from '@admin/app/api/(admin)/admin/data-source/template/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
 import { buildTemplateWorkbook, buildTemplateCsv } from '@/lib/import/template'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const req = (qs = '') => new NextRequest(`http://localhost/api/admin/data-source/template${qs}`)
 const deny = (status: number) => NextResponse.json({ error: 'no' }, { status })
@@ -18,6 +21,7 @@ beforeEach(() => {
   vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1' } as any)
   vi.mocked(buildTemplateWorkbook).mockResolvedValue(Buffer.from('XLSX') as any)
   vi.mocked(buildTemplateCsv).mockReturnValue('a,b\n' as any)
+  vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
 })
 
 describe('GET /api/admin/data-source/template', () => {
@@ -44,6 +48,16 @@ describe('GET /api/admin/data-source/template', () => {
     expect(await res.text()).toBe('a,b\n')
     expect(buildTemplateWorkbook).not.toHaveBeenCalled()
     expect(logAdminAudit).toHaveBeenCalledWith(expect.objectContaining({ summary: expect.stringContaining('csv') }))
+  })
+
+  it('takes the wording from the store\'s country', async () => {
+    await GET(req())
+    expect(buildTemplateWorkbook).toHaveBeenLastCalledWith(true)
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    await GET(req())
+    expect(buildTemplateWorkbook).toHaveBeenLastCalledWith(false)
+    await GET(req('?format=csv'))
+    expect(buildTemplateCsv).toHaveBeenLastCalledWith(false)
   })
 
   it('propagates a workbook build failure', async () => {

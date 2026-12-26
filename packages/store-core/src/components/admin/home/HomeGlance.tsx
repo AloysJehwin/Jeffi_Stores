@@ -10,7 +10,7 @@ import {
 import Popover from '@/components/ui/Popover'
 import { useAdminHost } from '@/contexts/AdminHostContext'
 import { ap } from '@/lib/shared/admin-path'
-import { formatINR } from '@/lib/shared/format'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { topAlerts } from '@/lib/admin/home/brief'
 import type { HomeAlert, HomeSnapshot } from '@/lib/admin/home/snapshot'
 import { CARD, ToneTile } from './HomePrompts'
@@ -30,10 +30,12 @@ const JUMP_ICONS: Record<string, LucideIcon> = {
 }
 
 export const DOT = { red: 'bg-red-500', amber: 'bg-amber-500' }
+// phone-controls: keep (also on a span; the link and the button add max-md:hit-44)
 export const PILL = 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border-default bg-surface-elevated px-3 py-1 text-xs text-foreground-secondary'
 
 /** "Today ₹X · N orders", the setup progress and the "things need you" list. */
 export function GlancePills({ snapshot, tourNeeds }: { snapshot: HomeSnapshot; tourNeeds: boolean }) {
+  const formatters = useStoreFormatters()
   const t = useTranslations('admin.core')
   const host = useAdminHost()
   const anchor = useRef<HTMLButtonElement>(null)
@@ -42,12 +44,12 @@ export function GlancePills({ snapshot, tourNeeds }: { snapshot: HomeSnapshot; t
   const all = topAlerts(alerts, alerts.length).shown
   return (
     <div className="[@media(max-height:680px)]:hidden md:mt-4">
-    <div data-tour="home.today" className="flex items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] max-md:pb-0.5 md:flex-wrap md:justify-center md:overflow-visible md:px-0">
+    <div data-tour="home.today" className="flex items-center gap-2 overflow-x-auto px-3 max-md:px-4 [scrollbar-width:none] max-md:py-2.5 md:flex-wrap md:justify-center md:overflow-visible md:px-0">
       {today && (
-        <span className={PILL}>{t('home.glance.today', { amount: formatINR(today.sales, 0), count: today.orders })}</span>
+        <span className={PILL}>{t('home.glance.today', { amount: formatters.money(today.sales, { fractionDigits: 0 }), count: today.orders })}</span>
       )}
       {setup && (
-        <Link href={ap('/admin/setup', host)} className={`${PILL} hover:border-fuchsia-300 dark:hover:border-fuchsia-500/50`}>
+        <Link href={ap('/admin/setup', host)} className={`${PILL} hover:border-fuchsia-300 dark:hover:border-fuchsia-500/50 max-md:relative max-md:hit-44`}>
           {t('home.glance.setup', { done: setup.done, total: setup.total })}
           <span className="h-1 w-10 overflow-hidden rounded-full bg-surface-secondary" aria-hidden="true">
             <span className="block h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500" style={{ width: `${Math.min(100, Math.round((setup.done / setup.total) * 100))}%` }} />
@@ -63,7 +65,7 @@ export function GlancePills({ snapshot, tourNeeds }: { snapshot: HomeSnapshot; t
             aria-haspopup="dialog"
             aria-expanded={open}
             onClick={() => setOpen(o => !o)}
-            className={`${PILL} font-medium text-foreground hover:border-fuchsia-300 dark:hover:border-fuchsia-500/50`}
+            className={`${PILL} font-medium text-foreground hover:border-fuchsia-300 dark:hover:border-fuchsia-500/50 max-md:relative max-md:hit-44`}
           >
             {t('home.glance.needs', { count: all.length })}
             <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -81,7 +83,7 @@ export function GlancePills({ snapshot, tourNeeds }: { snapshot: HomeSnapshot; t
             <ul>
               {all.map(a => (
                 <li key={a.id}>
-                  <Link href={ap(a.path, host)} onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm text-foreground hover:bg-surface-secondary">
+                  <Link href={ap(a.path, host)} onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 max-md:min-h-control text-sm text-foreground hover:bg-surface-secondary">
                     <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[a.tone]}`} aria-hidden="true" />
                     <span className="min-w-0 flex-1">{a.label}</span>
                     <ChevronRight className="h-3.5 w-3.5 shrink-0 text-foreground-muted" aria-hidden="true" />
@@ -90,7 +92,7 @@ export function GlancePills({ snapshot, tourNeeds }: { snapshot: HomeSnapshot; t
               ))}
             </ul>
             {snapshot.dashboard && (
-              <Link href={ap('/admin/dashboard', host)} onClick={() => setOpen(false)} className="mt-1 flex items-center justify-between rounded-xl border-t border-border-default px-2.5 py-2 text-sm font-medium text-foreground hover:bg-surface-secondary">
+              <Link href={ap('/admin/dashboard', host)} onClick={() => setOpen(false)} className="mt-1 flex items-center justify-between rounded-xl border-t border-border-default px-2.5 py-2 max-md:min-h-control text-sm font-medium text-foreground hover:bg-surface-secondary">
                 {t('home.glance.overview')}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
@@ -134,7 +136,7 @@ export function AlertGrid({ alerts, limit = 8 }: { alerts: HomeAlert[]; limit?: 
   const { shown } = topAlerts(alerts, limit)
   if (!shown.length) return null
   return (
-    <div data-tour="home.needs" className="grid grid-cols-2 gap-2.5 px-3 md:px-0">
+    <div data-tour="home.needs" className="grid grid-cols-2 gap-2.5 px-3 max-md:px-4 md:px-0">
       {shown.map(a => (
         <Link key={a.id} href={ap(a.path, host)} className={`${CARD} flex items-center gap-3`}>
           <ToneTile tone={a.tone}>

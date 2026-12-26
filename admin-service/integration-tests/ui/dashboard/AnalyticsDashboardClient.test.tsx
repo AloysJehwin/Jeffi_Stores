@@ -6,8 +6,14 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a hre
 vi.mock('@admin/app/(admin)/admin/dashboard/_components/OpsInsights', () => ({ default: () => <div>ops-insights</div> }))
 vi.mock('@admin/app/(admin)/admin/dashboard/_components/ProductInsights', () => ({ default: () => <div>product-insights</div> }))
 vi.mock('@admin/app/(admin)/admin/dashboard/_components/GrowthInsights', () => ({ default: () => <div>growth-insights</div> }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import AnalyticsDashboardClient from '@admin/app/(admin)/admin/dashboard/_components/AnalyticsDashboardClient'
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 const analytics = (over: Record<string, unknown> = {}): any => ({
   range: '30d',
@@ -69,6 +75,7 @@ const renderIt = (scopes: string[], over?: any, act: any = activity()) =>
 
 describe('AnalyticsDashboardClient', () => {
   beforeEach(() => {
+    region = undefined
     fetchMock.mockReset()
     vi.stubGlobal('fetch', fetchMock)
   })
@@ -92,9 +99,45 @@ describe('AnalyticsDashboardClient', () => {
     expect(screen.getByText('Bosch')).toBeInTheDocument()
   })
 
+  it("keeps a long sum whole on one line, a step smaller, and lets the curve beside it give way", () => {
+    const { container } = renderIt(['financial:read'], { kpis: { ...analytics().kpis, aov: 134397, orders: 40 } })
+    const value = (label: string) => screen.getByRole('link', { name: label }).querySelector('[data-kpi-value]') as HTMLElement
+    const aov = value('Avg order value')
+    expect(aov.textContent).toMatch(/1,34,397/)
+    expect(aov.className).toContain('whitespace-nowrap')
+    expect(aov.className).not.toContain('overflow-wrap')
+    expect(aov.className).toContain('sm:[--kpi:22px]')
+    expect(value('Orders').className).toContain('sm:[--kpi:28px]')
+    const curve = container.querySelector('[data-kpi-curve]') as HTMLElement
+    expect(curve.className).toMatch(/min-w-\[3\.5rem\].*flex-\[1_1_6rem\]/)
+    expect(curve.parentElement!.className).toMatch(/flex-wrap.*\[container-type:inline-size\]/)
+  })
+
+  it('says on the margin card what it counts, and on how many units sold the cost is known', () => {
+    const card = (over: Record<string, unknown>) => {
+      const { insights } = analytics()
+      const { unmount } = renderIt(['financial:read'], { insights: { ...insights, money: { ...insights.money, ...over } } })
+      const text = screen.getByText('Gross margin').parentElement!.textContent
+      unmount()
+      return text
+    }
+    expect(card({ costCoveragePct: 40 })).toMatch(/· 36\.0% ex-GST, costed lines · Cost price is set on 40% of units sold$/)
+    expect(card({ costCoveragePct: 100 })).toMatch(/· 36\.0% ex-GST, costed lines$/)
+    expect(card({ gross: 0, marginPct: null, costCoveragePct: 0 })).toBe('Gross margin n/a · Cost price is set on 0% of units sold')
+    expect(card({ gross: 0, marginPct: null, costCoveragePct: null })).toMatch(/· No paid revenue yet$/)
+  })
+
   it('computes the repeat rate from new vs returning buyers', () => {
     renderIt([])
     expect(screen.getByText(/30 returning of 40 buyers/)).toBeInTheDocument()
+  })
+
+  it('counts returns, not the courier\'s returns to origin, in a store abroad', () => {
+    region = GERMANY
+    renderIt(['returns:read'])
+    expect(screen.getAllByText('Returns').length).toBeGreaterThan(0)
+    expect(screen.getByText('Return requests')).toBeInTheDocument()
+    expect(screen.queryByText(/RTO/)).not.toBeInTheDocument()
   })
 
   it('hides finance, stock and returns blocks without scopes and shows Paid Orders', () => {
@@ -136,6 +179,12 @@ describe('AnalyticsDashboardClient', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Year' }))
     await waitFor(() => expect(screen.getByRole('radio', { name: '7d' })).not.toBeDisabled())
     expect(screen.getByText(/Revenue, orders and fulfilment · last 30 days/)).toBeInTheDocument()
+  })
+
+  it("gives the cards' links and the quiet lines a finger's room on phones", () => {
+    renderIt(['financial:read', 'inventory:read', 'returns:read', 'traffic:read'])
+    for (const a of screen.getAllByRole('link', { name: /^All orders/ })) expect(a.className).toContain('max-md:hit-44')
+    expect(screen.getByText('Gross margin').closest('a')!.className).toContain('max-md:py-3.5')
   })
 
   it('hides the financial links without the scope', () => {

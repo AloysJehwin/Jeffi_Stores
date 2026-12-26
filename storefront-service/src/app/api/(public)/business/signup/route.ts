@@ -9,8 +9,13 @@ import { logActivity } from '@/lib/shared/activity'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { cookieDomainOption } from '@/lib/auth/cookie-domain'
 import { POLICY_VERSION } from '@/lib/legals/policies'
-import { normalizeDob } from '@/lib/shared/format'
+import { signupBirthDate } from '@/lib/auth/signup-dob'
+import { GSTIN_INVALID, signupTaxId } from '@/lib/auth/signup-tax-id'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { storedPhone } from '@/lib/shared/phone'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { optOutFragments } from '@/lib/auth/marketing-opt-out'
+import { localeFragments, pageLocale } from '@/lib/i18n/page-locale'
 
 if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET environment variable is not set')
 
@@ -18,10 +23,14 @@ async function post(request: NextRequest) {
   try {
     const body = await request.json()
     const { email, firstName, lastName, phone, companyName, gstNumber, businessAddress, industry, dateOfBirth } = body
+    // A GSTIN is Indian: a store abroad takes an optional tax ID, saved as '' when left out.
+    const region = await getStoreRegion()
 
-    if (!email || !firstName || !phone || !companyName || !gstNumber || !businessAddress || !industry) {
+    if (!email || !firstName || !phone || !companyName || (region.isIndia && !gstNumber) || !businessAddress || !industry) {
       return NextResponse.json({ error: 'All fields are required' }, { status: 400 })
     }
+    const taxId = signupTaxId(gstNumber, region.isIndia)
+    if (taxId === null) return NextResponse.json({ error: GSTIN_INVALID }, { status: 400 })
 
     const codeKey = shopCodeKey(email, 'signup')
     const otpValid = await isOTPVerified(codeKey)
@@ -29,14 +38,14 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: 'Please verify your OTP first' }, { status: 400 })
     }
 
-    const digits = phone.replace(/\D/g, '')
-    const cleaned = digits.startsWith('91') && digits.length === 12 ? digits.slice(2) : digits
-    if (cleaned.length !== 10) {
-      return NextResponse.json({ error: 'Enter a valid 10-digit mobile number' }, { status: 400 })
+    // An Indian store keeps 10 digits; a store abroad saves E.164.
+    const cleaned = storedPhone(phone, region.country)
+    if (!cleaned) {
+      return NextResponse.json({ error: region.isIndia ? 'Enter a valid 10-digit mobile number' : 'Enter a valid mobile number' }, { status: 400 })
     }
 
-    const normalizedDob = normalizeDob(dateOfBirth)
-    if (!normalizedDob) {
+    const normalizedDob = signupBirthDate(dateOfBirth, region.country)
+    if (normalizedDob === undefined) {
       return NextResponse.json({ error: 'Enter a valid date of birth' }, { status: 400 })
     }
 
@@ -49,19 +58,21 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: 'A business account with this email already exists', code: 'ACCOUNT_EXISTS' }, { status: 400 })
     }
 
+    const optOut = optOutFragments(region.country)
+    const own = localeFragments(await pageLocale(request, true), 7)
     const newUser = await queryOne<any>(
       `INSERT INTO users (email, first_name, last_name, phone, is_active, user_type, last_login,
-                         policies_accepted_version, policies_accepted_at, date_of_birth)
-       VALUES ($1, $2, $3, $4, true, 'business', NOW(), $5, NOW(), $6)
+                         policies_accepted_version, policies_accepted_at, date_of_birth${optOut.column}${own.column})
+       VALUES ($1, $2, $3, $4, true, 'business', NOW(), $5, NOW(), $6${optOut.value}${own.value})
        RETURNING *`,
-      [email.toLowerCase(), firstName, lastName || null, cleaned, POLICY_VERSION, normalizedDob]
+      [email.toLowerCase(), firstName, lastName || null, cleaned, POLICY_VERSION, normalizedDob, ...own.params]
     )
     if (!newUser) return NextResponse.json({ error: 'Failed to create account' }, { status: 500 })
 
     await query(
       `INSERT INTO business_profiles (user_id, company_name, gst_number, business_address, industry)
        VALUES ($1, $2, $3, $4, $5)`,
-      [newUser.id, companyName.trim(), gstNumber.trim().toUpperCase(), businessAddress.trim(), industry.trim()]
+      [newUser.id, companyName.trim(), taxId, businessAddress.trim(), industry.trim()]
     )
 
     logActivity({

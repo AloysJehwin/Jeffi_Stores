@@ -57,12 +57,13 @@ export default function ExtensionTokenCard() {
           {token ? (
             <input
               readOnly
+              dir="ltr"
               value={token}
               onFocus={e => e.currentTarget.select()}
               className="flex-1 min-w-0 bg-transparent outline-none"
             />
           ) : (
-            <span className="flex-1 min-w-0 overflow-hidden whitespace-nowrap">jfc_••••••••••••••••••••••••••••••</span>
+            <span dir="ltr" className="flex-1 min-w-0 overflow-hidden whitespace-nowrap">jfc_••••••••••••••••••••••••••••••</span>
           )}
         </div>
         {error && <p className="text-sm text-red-500 [overflow-wrap:anywhere]">{error}</p>}

@@ -14,7 +14,7 @@ import { dropOf, encodeDrop, groupEntries, inItemsGroup, itemsGroups, itemsRegro
 export const DRAG_TYPE = 'application/x-wf-node'
 
 const GROUP_ICON: Record<PaletteGroup, LucideIcon> = { triggers: Zap, ai: Bot, apps: LayoutGrid, data: Shuffle, flow: Split, core: Cog, human: UserCheck }
-const ROW = 'flex h-control w-full items-center gap-2 rounded-lg border border-border-default bg-surface px-3 text-left text-sm text-foreground hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 disabled:opacity-50'
+const ROW = 'flex h-control w-full items-center gap-2 rounded-lg border border-border-default bg-surface px-3 text-start text-sm text-foreground hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 disabled:opacity-50'
 const HEADING = 'mb-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-muted'
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
@@ -110,7 +110,7 @@ export default function Palette({ onAdd, onAddBlock, onAddNote, disabled, itemsM
     </li>
   )
   const back = (title: string, to: () => void) => (
-    <button type="button" data-testid="palette-back" onClick={to} className="flex h-control w-full items-center gap-1.5 rounded-lg px-1 text-left text-sm font-medium text-foreground hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
+    <button type="button" data-testid="palette-back" onClick={to} className="flex h-control w-full items-center gap-1.5 rounded-lg px-1 text-start text-sm font-medium text-foreground hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
       <ChevronLeft size={14} className="shrink-0 text-foreground-muted" aria-hidden />
       <span className="min-w-0 truncate">{title}</span>
     </button>
@@ -197,11 +197,11 @@ export default function Palette({ onAdd, onAddBlock, onAddNote, disabled, itemsM
   return (
     <div className="space-y-3" data-testid="palette">
       <div className="relative">
-        <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" aria-hidden />
-        <TextInput aria-label={tw('palette.searchAria')} className="pl-8" placeholder={tw('palette.searchPlaceholder')} value={q} onChange={e => setQ(e.target.value)} />
+        <Search size={14} className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" aria-hidden />
+        <TextInput aria-label={tw('palette.searchAria')} className="ps-8" placeholder={tw('palette.searchPlaceholder')} value={q} onChange={e => setQ(e.target.value)} />
       </div>
       {onAddNote && !t && !open && (
-        <button type="button" disabled={disabled} onClick={onAddNote} title={tw('palette.stickyNote')} className="flex h-control w-full items-center gap-2 rounded-lg border border-dashed border-border-default bg-surface px-3 text-left text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50">
+        <button type="button" disabled={disabled} onClick={onAddNote} title={tw('palette.stickyNote')} className="flex h-control w-full items-center gap-2 rounded-lg border border-dashed border-border-default bg-surface px-3 text-start text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50">
           <StickyNote size={14} aria-hidden className="shrink-0" /> <span className="truncate">{tw('palette.stickyNote')}</span>
         </button>
       )}

@@ -1,6 +1,8 @@
 import 'server-only'
 import { NextResponse } from 'next/server'
 import { PDFDocument } from 'pdf-lib'
+import { orderAddressSql } from '@jeffi/gst'
+import { ebayAddressSql, ebayParcelSql, withEbayAddress } from '@/lib/marketplace/ebay/store'
 import { queryMany } from '@/lib/shared/db'
 import { hasScope } from '@/lib/auth/scopes'
 import type { AdminJWTPayload } from '@/lib/auth/jwt'
@@ -11,6 +13,10 @@ import { buildLabelPDF, type LabelItem } from '@/lib/documents/shipping-label-pd
 import { fetchDelhiveryA4Label, fetchDelhiveryPackages } from '@/lib/documents/delhivery-label'
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
 import { localeColumns } from '@jeffi/i18n/documents'
+import { zonedToday } from '@jeffi/i18n'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { MANUAL_PROVIDER_ID } from '@/lib/shipping/providers/manual'
 
 /** Page order within one order's set. */
 export const ORDER_DOCS = ['invoice', 'packing_slip', 'label'] as const
@@ -40,6 +46,7 @@ export function missingDocScope(admin: AdminJWTPayload, docs: OrderDoc[]): Order
 
 type DocOrder = PackingSlipOrder & {
   awb_number: string | null
+  shipping_provider: string | null
   invoice_number: string | null
   payment_mode: string | null
   payment_status: string | null
@@ -51,11 +58,12 @@ async function loadOrders(ids: string[]): Promise<DocOrder[]> {
   const rows = await queryMany<any>(
     `SELECT o.id, o.order_number, o.created_at, o.customer_name, o.customer_phone,
             o.total_amount, o.discount_amount, o.business_discount_amount, o.shipping_amount,
-            o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount, o.is_igst,
-            o.awb_number, o.invoice_number, o.payment_mode, o.payment_status,
+            o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount, o.is_igst, o.currency,
+            o.awb_number, o.shipping_provider, o.invoice_number, o.payment_mode, o.payment_status,
             (SELECT COUNT(*) FROM order_items d WHERE d.order_id = o.id AND d.is_digital)::int AS digital_item_count,
             ${localeColumns('users.id = o.user_id')},
-            row_to_json(a) AS shipping_address,
+            ${orderAddressSql('o')} AS shipping_address, ${ebayAddressSql('o')} AS ebay_address,
+            ${ebayParcelSql('o')},
             json_agg(json_build_object(
               'product_name', COALESCE(oi.product_name, p.name, 'Product'),
               'variant_name', oi.variant_name,
@@ -75,17 +83,16 @@ async function loadOrders(ids: string[]): Promise<DocOrder[]> {
               'sgst_amount', oi.sgst_amount,
               'igst_amount', oi.igst_amount,
               'image_url', pi.thumbnail_url
-            ) ORDER BY oi.created_at) AS items
+            ) ORDER BY oi.created_at, oi.id) AS items
      FROM orders o
-     LEFT JOIN addresses a ON a.id = o.shipping_address_id
      LEFT JOIN order_items oi ON oi.order_id = o.id AND oi.is_digital IS NOT TRUE
      LEFT JOIN products p ON p.id = oi.product_id
      LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary = true
      WHERE o.id = ANY($1::uuid[])
-     GROUP BY o.id, a.id`,
+     GROUP BY o.id`,
     [ids]
   )
-  const byId = new Map((rows || []).map(r => [r.id, { ...r, items: (r.items || []).filter(Boolean) }]))
+  const byId = new Map((rows || []).map(r => [r.id, { ...withEbayAddress(r), items: (r.items || []).filter(Boolean) }]))
   return ids.map(id => byId.get(id)).filter(Boolean) as DocOrder[]
 }
 
@@ -157,9 +164,12 @@ export async function buildOrderDocuments({
   if (orders.length === 0) return null
 
   const want = new Set(docs)
+  // The label here is Delhivery's: none abroad, and none for a parcel sent with the store's own carrier.
+  if (want.has('label') && !(await getStoreRegion()).isIndia) want.delete('label')
+  const hasLabel = (o: DocOrder) => !!o.awb_number && o.shipping_provider !== MANUAL_PROVIDER_ID
   const skipped: SkippedDocs = { invoice: [], packing_slip: [], label: [] }
   const store = want.has('packing_slip') ? await loadStoreSettings() : null
-  const shipped = want.has('label') ? orders.filter(o => o.awb_number) : []
+  const shipped = want.has('label') ? orders.filter(hasLabel) : []
   const token = shipped.length ? await resolveDelhiveryToken().catch(() => '') : ''
 
   let packages = new Map<string, any>()
@@ -181,7 +191,7 @@ export async function buildOrderDocuments({
       } else if (doc === 'packing_slip') {
         if (order.items.length > 0 || order.digital_item_count === 0)
           bytes = await generatePackingSlipPDF(order, store!)
-      } else if (order.awb_number) {
+      } else if (order.awb_number && hasLabel(order)) {
         if (labelSize === 'a4') {
           if (token)
             bytes = await fetchDelhiveryA4Label(order.awb_number, token)
@@ -224,11 +234,10 @@ function nothingMessage(docs: OrderDoc[], count: number) {
 
 const DOC_FILE: Record<OrderDoc, string> = { invoice: 'invoice', packing_slip: 'packing-slip', label: 'shipping-label' }
 
-export function documentsFilename(docs: OrderDoc[], orderNumbers: string[]): string {
+/** `timeZone`: the store's, so a set saved after midnight there is named for that day. */
+export function documentsFilename(docs: OrderDoc[], orderNumbers: string[], timeZone: string = INDIA_REGION.timeZone): string {
   const what = docs.length === 1 ? DOC_FILE[docs[0]] : 'documents'
-  return orderNumbers.length === 1
-    ? `${what}-${orderNumbers[0]}.pdf`
-    : `order-${what}-${new Date().toISOString().slice(0, 10)}.pdf`
+  return orderNumbers.length === 1 ? `${what}-${orderNumbers[0]}.pdf` : `order-${what}-${zonedToday(timeZone)}.pdf`
 }
 
 /** The PDF, with what was left out in `X-Documents-Skipped` (ASCII JSON) for the page's toast. */

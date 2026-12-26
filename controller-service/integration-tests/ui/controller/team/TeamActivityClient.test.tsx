@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { TabActionsHost, Tabs } from '@/components/admin/kit/core'
+import { presetRange } from '@/lib/overview/period'
 import TeamActivityClient from '@controller/app/(controller)/controller/team/TeamActivityClient'
 
 const members = [
@@ -53,6 +55,21 @@ describe('TeamActivityClient', () => {
     await screen.findByText('Pushed 2 commits to main')
     fireEvent.click(screen.getByRole('button', { name: 'AWS' }))
     await waitFor(() => expect(fetchMock.mock.calls.some(c => (c[0] as string).includes('system=aws'))).toBe(true))
+  })
+
+  it('has its period on the tab line, and asks for the whole days in India', async () => {
+    render(
+      <TabActionsHost>
+        <Tabs tabs={[{ id: 'activity', label: 'Activity' }]} value="activity" onChange={() => {}} />
+        <TeamActivityClient members={members} initialMember={null} />
+      </TabActionsHost>
+    )
+    await screen.findByText('Pushed 2 commits to main')
+    const week = screen.getByRole('button', { name: '7 days' })
+    expect(week.closest('[data-tab-tools]')).not.toBeNull()
+    fireEvent.click(week)
+    const { from } = presetRange('7d')
+    await waitFor(() => expect(new URL(fetchMock.mock.lastCall![0], 'http://x').searchParams.get('from')).toBe(new Date(`${from}T00:00:00+05:30`).toISOString()))
   })
 
   it('preselects the initial member', async () => {

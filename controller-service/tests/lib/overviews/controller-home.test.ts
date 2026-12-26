@@ -18,6 +18,7 @@ import {
   revenueStreams,
 } from '@controller/lib/overviews/controller-home'
 import { PLATFORM_TENANT_ID, buildAttention } from '@controller/lib/overviews/ecom-platform'
+import { PAID_DESIGNS_SQL } from '@controller/lib/site-studio/paid-designs'
 
 const period = { from: '2026-11-01', to: '2026-11-30' }
 const prevPeriod = ['2026-10-02', '2026-10-31']
@@ -83,6 +84,19 @@ describe('series and stream maths', () => {
     expect(REVENUE_ROWS_SQL).toContain(`WHEN 'showcase' THEN 'showcase_site'`)
     expect(REVENUE_ROWS_SQL).toContain(`wl.entry_type <> 'recharge'`)
     expect(REVENUE_ROWS_SQL).not.toContain(`'shipping`)
+  })
+
+  it('adds up store commission from rupee rows only', () => {
+    expect(REVENUE_ROWS_SQL).toContain(`AND x.currency = 'INR'`)
+  })
+
+  it('counts each paid site design once, at the time it was paid, store or not', () => {
+    expect(REVENUE_ROWS_SQL).toContain(`SELECT d.at, d.tenant_id, 'site_design', d.amount`)
+    expect(REVENUE_ROWS_SQL).toContain(`d.tenant_id IS DISTINCT FROM '${PLATFORM_TENANT_ID}'`)
+    expect(PAID_DESIGNS_SQL).toContain(`(p.e->>'paidAt')::timestamptz AS at`)
+    expect(PAID_DESIGNS_SQL).toContain(`p.e->>'payment' IS NOT NULL`)
+    // Free with a coupon: no payment, so no revenue and no fee to look up at Razorpay.
+    expect(PAID_DESIGNS_SQL).toContain(`(p.e->>'inr')::numeric > 0`)
   })
 })
 
@@ -254,6 +268,15 @@ describe('loadActivity and loadTopStores', () => {
       { kind: 'topup', at: '2026-11-20T10:00:00.000Z', tenant_id: 't1', name: 'Halo', amount: 500, detail: null },
       { kind: 'signup', at: '2026-11-19T10:00:00.000Z', tenant_id: 't2', name: 'Mint', amount: null, detail: 'Growth' },
     ])
+  })
+
+  it('lists a site design paid for before its store exists under its owner', async () => {
+    const { pool, calls } = fakePool([[/'signup' AS kind/, [
+      { kind: 'design', at: '2026-11-21T10:00:00Z', tenant_id: null, name: 'Halo owner', amount: '1000', detail: null },
+    ]]])
+    const rows = await loadActivity(pool, 5)
+    expect(calls[0].sql).toContain('LEFT JOIN owners o ON o.id = d.owner_id')
+    expect(rows).toEqual([{ kind: 'design', at: '2026-11-21T10:00:00.000Z', tenant_id: null, name: 'Halo owner', amount: 1000, detail: null }])
   })
 
   it('ranks stores by revenue and by usage', async () => {

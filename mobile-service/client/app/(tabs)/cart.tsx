@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, ShoppingCart } from 'lucide-react-native'
+import { ShoppingCart } from 'lucide-react-native'
+import { ChevronRight } from '../../src/ui/dir-icons'
 import { useTranslations } from 'use-intl'
 import TopNav from '../../src/components/layout/TopNav'
 import {
@@ -16,7 +17,7 @@ import YourCoupons from '../../src/components/cart/YourCoupons'
 import AiInsight from '../../src/components/cart/AiInsight'
 import CartUpsellRow from '../../src/components/cart/CartUpsellRow'
 import FeaturedForYouCompact from '../../src/components/cart/FeaturedForYouCompact'
-import { cartTax, cartTotal, digitalLinesSubtotal, money } from '../../src/components/cart/lines'
+import { cartTax, cartTotal, digitalLinesSubtotal, isDigitalLine, money } from '../../src/components/cart/lines'
 import {
   applyCoupon,
   createCartIntent,
@@ -36,6 +37,8 @@ import { setQuotePrefill } from '../../src/components/business/quotePrefill'
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
 import { openHref } from '../../src/lib/links'
 import { status } from '../../src/theme'
+import TaxNote from '../../src/components/TaxNote'
+import { ltr } from '../../src/i18n/bidi'
 
 type CartSection = { key: 'cart' | 'saved'; data: CartLine[] }
 
@@ -287,6 +290,7 @@ export default function CartScreen() {
             <CardSegment position={segmentAt(index, n)}>
               <CartLineItem
                 item={item}
+                gstEnabled={gstEnabled}
                 last={index === n - 1}
                 updating={updating.has(item.id)}
                 businessPct={business.discountFor(item.products.category_id)}
@@ -299,6 +303,7 @@ export default function CartScreen() {
             <CardSegment position={segmentAt(index, n, { header: true })}>
               <SavedItemRow
                 item={item}
+                gstEnabled={gstEnabled}
                 last={index === n - 1}
                 updating={updating.has(item.id)}
                 onMove={() => handleMove(item.id)}
@@ -423,7 +428,7 @@ export default function CartScreen() {
                   {discount > 0 && (
                     <View className="flex-row justify-between">
                       <Text className="text-sm font-medium text-green-600 dark:text-green-400">{coupons('row', { code: appliedCoupon!.code })}</Text>
-                      <Text className="text-sm font-medium text-green-600 dark:text-green-400">-{money(discount)}</Text>
+                      <Text className="text-sm font-medium text-green-600 dark:text-green-400">{ltr(`-${money(discount)}`)}</Text>
                     </View>
                   )}
                   <View className="border-t border-border-default pt-3">
@@ -435,6 +440,7 @@ export default function CartScreen() {
                       <Text className="mt-1 text-xs text-green-600 dark:text-green-400">{tr('summary.youSave', { amount: money(discount) })}</Text>
                     )}
                     {gstEnabled && <Text className="mt-1 text-xs text-foreground-muted">{tr('summary.taxInclusive')}</Text>}
+                    <TaxNote onTop digital={cartItems.every(isDigitalLine)} className="mt-1 text-xs text-foreground-muted" />
                   </View>
                 </View>
 

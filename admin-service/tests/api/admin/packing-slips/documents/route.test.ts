@@ -3,6 +3,10 @@ import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  getStoreRegion: vi.fn(async () => (await import('@/lib/region/store-region')).INDIA_REGION),
+}))
 vi.mock('@/lib/documents/order-documents', () => {
   class NothingToDownload extends Error {}
   return {

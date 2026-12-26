@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import IconButton from '@/components/ui/IconButton'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -39,6 +40,7 @@ interface Product {
 
 export default function Catalog() {
   const t = useTranslations('admin.marketing')
+  const currency = useStoreConfig().region?.currency
   const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const toast = useActionToast()
@@ -123,7 +125,7 @@ export default function Catalog() {
         <>
           <WidgetArea area="social.catalog.kpis">
             <Kpi label={t('socialPosts.catalog.title')} value={d.summary?.name ?? d.selected.name} />
-            <Kpi label={t('socialPosts.catalog.productsInCatalog')} value={count(d.summary?.productCount ?? 0)} />
+            <Kpi label={t('socialPosts.catalog.productsInCatalog')} value={count(d.summary?.productCount ?? 0, currency)} />
           </WidgetArea>
 
           {canWrite && (

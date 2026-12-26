@@ -68,8 +68,11 @@ export function formatDob(value: unknown): string | null {
   return /^\d{4}-\d{2}-\d{2}$/.test(value.trim()) ? value.trim() : null
 }
 
-export function numberToWords(num: number): string {
-  if (num === 0) return 'Zero'
+export function numberToWords(amount: number): string {
+  // To the paisa first: 659.9976 is 660, not 659 and one hundred paise.
+  const hundredths = Math.round(amount * 100)
+  const num = Math.floor(hundredths / 100)
+  const paise = hundredths % 100
   const ones = [
     '',
     'One',
@@ -105,7 +108,6 @@ export function numberToWords(num: number): string {
   const lakh = Math.floor((num % 10000000) / 100000)
   const thousand = Math.floor((num % 100000) / 1000)
   const remainder = Math.floor(num % 1000)
-  const paise = Math.round((num - Math.floor(num)) * 100)
 
   let result = ''
   if (crore > 0) result += convertGroup(crore) + ' Crore '
@@ -113,10 +115,11 @@ export function numberToWords(num: number): string {
   if (thousand > 0) result += convertGroup(thousand) + ' Thousand '
   if (remainder > 0) result += convertGroup(remainder)
 
-  result = result.trim()
+  result = result.trim() || 'Zero'
   if (paise > 0) result += ' and ' + convertGroup(paise) + ' paise'
   return result
 }
 
+// phone-controls: keep (also on a textarea; admin inputs get the control height from globals.css)
 export const ADMIN_INPUT_CLASS =
   'w-full px-3 py-2 rounded-lg border border-border-default bg-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-secondary-500 focus:border-transparent transition-colors placeholder:text-foreground-muted'

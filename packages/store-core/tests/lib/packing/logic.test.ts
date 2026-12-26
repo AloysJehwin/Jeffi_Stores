@@ -135,12 +135,17 @@ describe('looksLikeOrderCode', () => {
 describe('photo stamp', () => {
   it('formats the time in IST', () => {
     expect(istStamp(new Date('2026-12-12T05:00:00Z'))).toMatch(/12 Dec 2026.*10:30 IST/)
+    expect(istStamp(new Date('2026-12-12T05:00:00Z'), 'Europe/Berlin')).toBe('12 Dec 2026, 06:00 Berlin time')
   })
 
   it('writes the packer, order, AWB and weight into two lines', () => {
     const lines = photoStampLines({ at: new Date('2026-12-12T05:00:00Z'), packer: 'Pat', orderNumber: 'ORD-1', awb: '123', weightGrams: 1500 })
     expect(lines[0]).toContain('Pat')
     expect(lines[1]).toBe('Order ORD-1  |  AWB 123  |  1.50 kg')
+  })
+
+  it('calls the parcel number Tracking abroad', () => {
+    expect(photoStampLines({ at: new Date(), packer: null, orderNumber: '1042', awb: '0034', isIndia: false })[1]).toBe('Order 1042  |  Tracking 0034')
   })
 
   it('leaves out what is not known', () => {

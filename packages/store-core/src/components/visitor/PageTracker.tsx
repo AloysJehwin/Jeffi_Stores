@@ -2,7 +2,16 @@
 
 import { useEffect, useRef } from 'react'
 import { useBarePathname } from '@/components/i18n/LocaleRouting'
-import { captureAttribution } from '@/lib/shared/attribution'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { CONSENT_CHANGE_EVENT, consentAllows, type ConsentChoice } from '@/lib/client/consent'
+import { isEuropeanStore } from '@/lib/legals/europe'
+import { captureAttribution, clearAttributionCookie, parseLandingParams } from '@/lib/shared/attribution'
+
+const SID = 'jeffi_sid'
+// A store in Europe without analytics consent: one visit id while the page lives, in memory only.
+let memorySid: string | null = null
+// Its first URL, for the attribution cookie when ads are allowed later in the same page life.
+let landing: { search: string; path: string } | null = null
 
 function classifyPage(path: string): string {
   if (path === '/') return 'home'
@@ -18,10 +27,10 @@ function classifyPage(path: string): string {
 
 function getOrCreateSessionId(): string {
   try {
-    const key = 'jeffi_sid'
+    const key = SID
     let sid = sessionStorage.getItem(key)
     if (!sid) {
-      sid = crypto.randomUUID()
+      sid = memorySid ?? crypto.randomUUID()
       sessionStorage.setItem(key, sid)
     }
     return sid
@@ -30,21 +39,47 @@ function getOrCreateSessionId(): string {
   }
 }
 
+// A store in Europe: the attribution cookie only with ads consent; without it the landing URL's tags go with that
+// one page view and nothing is kept.
+function consentedAttribution() {
+  landing ??= { search: window.location.search, path: window.location.pathname }
+  return consentAllows('ads') ? captureAttribution() : parseLandingParams(window.location.search, window.location.pathname)
+}
+
 export default function PageTracker() {
   // Without the language prefix: pages classify, and are counted, the same in every language.
   const pathname = useBarePathname()
   const lastTracked = useRef<string>('')
+  // A store in Europe keeps nothing on the device for this until the visitor allows it (lib/legals/europe.ts).
+  const consentFirst = isEuropeanStore(useStoreConfig().region?.country)
+
+  useEffect(() => {
+    if (!consentFirst) return
+    const onChange = (e: Event) => {
+      const c = (e as CustomEvent<ConsentChoice>).detail
+      if (c.ads && landing) captureAttribution(Date.now(), landing)
+      if (!c.ads) clearAttributionCookie()
+      if (!c.analytics) {
+        try {
+          memorySid ??= sessionStorage.getItem(SID)
+          sessionStorage.removeItem(SID)
+        } catch {}
+      }
+    }
+    window.addEventListener(CONSENT_CHANGE_EVENT, onChange)
+    return () => window.removeEventListener(CONSENT_CHANGE_EVENT, onChange)
+  }, [consentFirst])
 
   useEffect(() => {
     if (pathname === lastTracked.current) return
     lastTracked.current = pathname
 
     // Capture on every route, not only tracked page types: an ad can land anywhere.
-    const attr = captureAttribution()
+    const attr = consentFirst ? consentedAttribution() : captureAttribution()
     const page = classifyPage(pathname)
     if (page === 'other') return
 
-    const sessionId = getOrCreateSessionId()
+    const sessionId = consentFirst && !consentAllows('analytics') ? (memorySid ??= crypto.randomUUID()) : getOrCreateSessionId()
     const referrer = typeof document !== 'undefined' ? document.referrer : ''
 
     navigator.sendBeacon(

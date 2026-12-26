@@ -88,4 +88,13 @@ describe('resolveReturnPolicy', () => {
     expect(r.return_window_days).toBe(20)
     expect(r.replacement_window_days).toBe(25)
   })
+
+  it('minReturnDays raises a shorter return window, whatever set it, and nothing else', () => {
+    expect(resolveReturnPolicy({ minReturnDays: 14 })).toMatchObject({ return_window_days: 14, replacement_window_days: 7, source: 'default' })
+    expect(resolveReturnPolicy({ minReturnDays: 14, productReturnWindowDays: 3 }).return_window_days).toBe(14)
+    expect(resolveReturnPolicy({ minReturnDays: 14, productReturnWindowDays: 30 }).return_window_days).toBe(30)
+    expect(resolveReturnPolicy({ minReturnDays: 14, productReturnWindowDays: 0 })).toMatchObject({ return_allowed: false, return_window_days: 0 })
+    expect(resolveReturnPolicy({ minReturnDays: 14, brand: { return_allowed: false } }).return_allowed).toBe(false)
+    expect(resolveReturnPolicy({ minReturnDays: 0 })).toEqual(resolveReturnPolicy({}))
+  })
 })

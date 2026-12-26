@@ -48,7 +48,7 @@ vi.mock('next/cache', () => ({
 
 import { GET, PATCH } from '@admin/app/api/(admin)/admin/products/[id]/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
-import { query } from '@/lib/shared/db'
+import { query, queryMany } from '@/lib/shared/db'
 import { getProduct } from '@/lib/queries'
 import { hasScope } from '@/lib/auth/scopes'
 import { parseBody } from '@/lib/shared/validate'
@@ -143,6 +143,18 @@ describe('GET /api/admin/products/[id]', () => {
     const body = await res.json()
     expect(body.id).toBe('prod-1')
     expect(body.name).toBe('Test Product')
+  })
+
+  it('answers with the units of every level, asked for once', async () => {
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockGetProduct.mockResolvedValue(sampleProduct)
+    const units = [{ unit: 'box', factor: '10', variant_id: null, rules: [] }, { unit: 'pack', factor: '5', variant_id: 'v1', rules: [] }]
+    vi.mocked(queryMany).mockResolvedValue(units)
+    const res = await GET(makeGetRequest('prod-1'), { params: Promise.resolve({ id: 'prod-1' }) })
+    expect((await res.json()).product_units).toEqual(units)
+    expect(queryMany).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(queryMany).mock.calls[0]).toEqual([expect.stringMatching(/FROM product_units pu WHERE pu\.product_id = \$1/), ['prod-1']])
   })
 
   it('returns 500 on unexpected error', async () => {

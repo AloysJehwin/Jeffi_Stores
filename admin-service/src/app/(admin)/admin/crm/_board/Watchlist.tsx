@@ -8,7 +8,7 @@ import { FormButton } from '@/components/admin/kit'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import { AudienceDialog, type Mailing } from './Audience'
-import { BoardCard, EmptyNote, PersonRow, SERIES, ScorePill, inrShort, num, useAgo } from './ui'
+import { BoardCard, EmptyNote, PersonRow, SERIES, ScorePill, useAgo, useBoardFormats } from './ui'
 import type { CrmSnapshot } from './data'
 
 type Tab = 'slipping' | 'lapsed' | 'critical' | 'falling'
@@ -24,6 +24,7 @@ interface Person {
 
 /** Customers worth a win-back message, in four lenses, each one click from the mailer. */
 export default function Watchlist({ snapshot }: { snapshot: CrmSnapshot }) {
+  const { inrShort, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const ago = useAgo()
   const canMail = useHasScope('mailer:write')

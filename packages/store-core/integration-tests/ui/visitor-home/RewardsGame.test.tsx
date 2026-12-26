@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const ctx = vi.hoisted(() => ({
-  auth: { user: { id: 'u1' } as any, isLoading: false },
+  auth: { user: { id: 'u1' }, isLoading: false } as { user: any; isLoading: boolean; unsure?: boolean },
   cart: { cartCount: 0 },
   toast: vi.fn(),
   reduced: false,
@@ -101,6 +101,17 @@ describe('RewardsGame', () => {
     expect(await screen.findByText(/Sign in to play — any coupon you win/)).toBeInTheDocument()
   })
 
+  it('goes by its own answer while nobody can say who is signed in', async () => {
+    ctx.auth = { user: null, isLoading: true, unsure: true }
+    api({})
+    const { unmount } = render(<RewardsGame game={wheel} />)
+    expect(await screen.findByRole('button', { name: 'Play now' })).toBeInTheDocument()
+    unmount()
+    api({ state: res(401) })
+    render(<RewardsGame game={wheel} />)
+    expect(await screen.findByText(/Sign in to play — any coupon you win/)).toBeInTheDocument()
+  })
+
   it('plays the wheel and shows the won coupon with copy and shop links', async () => {
     api({})
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true })
@@ -113,7 +124,8 @@ describe('RewardsGame', () => {
     expect(await screen.findByText('You won')).toBeInTheDocument()
     expect(screen.getByText('WIN10')).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledWith('/api/rewards/game/spin1/play', { method: 'POST', credentials: 'include' })
-    expect(screen.getByRole('link', { name: /Shop now/ })).toHaveAttribute('href', '/products')
+    expect(screen.getByRole('link', { name: 'Shop now' })).toHaveAttribute('href', '/products')
+    expect(screen.getByText('→')).toHaveClass('inline-block', 'rtl:-scale-x-100')
     expect(screen.getByRole('link', { name: 'Your coupons' })).toHaveAttribute('href', '/account/rewards#coupons')
     expect(screen.getByText("You've played this one.")).toBeInTheDocument()
     expect(screen.getByText(/Add something to your cart/)).toBeInTheDocument()
@@ -128,7 +140,7 @@ describe('RewardsGame', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }, configurable: true })
     render(<RewardsGame game={wheel} />)
     expect(await screen.findByText('Your last play')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Apply in cart/ })).toHaveAttribute('href', expect.stringContaining('WIN10'))
+    expect(screen.getByRole('link', { name: 'Apply in cart' })).toHaveAttribute('href', expect.stringContaining('WIN10'))
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
     await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith('Could not copy the code', 'error'))
   })

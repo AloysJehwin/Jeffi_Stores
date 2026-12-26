@@ -12,6 +12,7 @@ vi.mock('@/lib/catalog/site-controls', () => ({
   getStorefrontContent: vi.fn(),
 }))
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 
 import {
   platformBrandName,
@@ -33,11 +34,16 @@ import {
   storeContactLine,
   storeMailTheme,
   storeAddressLine,
+  storeGstin,
   storeOrigin,
   storeDescriptorForPrompt,
+  promptLocale,
+  storeLocaleForPrompt,
   adminMailFrom,
   storeSignature,
 } from '@/lib/catalog/brand'
+import { INDIA_REGION } from '@jeffi/i18n'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
 import { headers } from 'next/headers'
 import { lookupTenantContextBySlug } from '@/lib/tenant-registry'
@@ -267,6 +273,15 @@ describe('db-backed helpers', () => {
     vi.mocked(queryMany).mockRejectedValue(new Error('x'))
     expect(await storeAddressLine()).toBe('')
   })
+  it("storeGstin returns the store's own number, empty without one and on error", async () => {
+    vi.mocked(queryMany).mockResolvedValue([{ value: ' 27AAPFU0939F1ZV ' }] as any)
+    expect(await storeGstin()).toBe('27AAPFU0939F1ZV')
+    expect(vi.mocked(queryMany).mock.calls.at(-1)![0]).toContain("'business_gstin'")
+    vi.mocked(queryMany).mockResolvedValue([] as any)
+    expect(await storeGstin()).toBe('')
+    vi.mocked(queryMany).mockRejectedValue(new Error('x'))
+    expect(await storeGstin()).toBe('')
+  })
   it('storeOrigin maps city/state rows, empties on error', async () => {
     vi.mocked(queryMany).mockResolvedValue([
       { key: 'business_city', value: ' Pune ' },
@@ -299,5 +314,25 @@ describe('storeDescriptorForPrompt', () => {
     expect(await storeDescriptorForPrompt()).toBe('Jeffi Stores, an online store')
     vi.mocked(getStorefrontContent).mockRejectedValue(new Error('x'))
     expect(await storeDescriptorForPrompt()).toBe('Jeffi Stores, an online store')
+  })
+})
+
+describe('storeLocaleForPrompt', () => {
+  it("keeps India's own words", () => {
+    expect(promptLocale(INDIA_REGION)).toEqual({ isIndia: true, country: 'India', currency: 'INR', sign: '₹', timeZone: 'Asia/Kolkata', english: 'Indian English' })
+  })
+
+  it("names a German store's country, currency and zone", async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'simple', fyStartMonth: 1, isIndia: false })
+    expect(await storeLocaleForPrompt()).toEqual({ isIndia: false, country: 'Germany', currency: 'EUR', sign: '€', timeZone: 'Europe/Berlin', english: 'English' })
+  })
+
+  it('writes British English for a UK store', () => {
+    expect(promptLocale({ country: 'GB', currency: 'GBP', timeZone: 'Europe/London', isIndia: false }).english).toBe('British English')
+  })
+
+  it("falls back to India's when the region can't be read", async () => {
+    vi.mocked(getStoreRegion).mockRejectedValue(new Error('no database'))
+    expect(await storeLocaleForPrompt()).toEqual(promptLocale(INDIA_REGION))
   })
 })

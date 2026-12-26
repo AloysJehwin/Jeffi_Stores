@@ -68,7 +68,7 @@ export default function OutputPane({ node, out, pinned, view, port, readOnly, ru
         {shown && <Badge>{IT.items(items.length)}</Badge>}
         {pinned !== null && <Badge tone="blue">{IT.hasPin}</Badge>}
         {run && pinned === null && <span className="text-[11px] text-foreground-muted">{`${IT.executedIn(run.executionTime)}`}</span>}
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ms-auto flex items-center gap-1.5">
           {!readOnly && shown && editing === null && (
             <>
               <button type="button" className={btnGhost} aria-pressed={pinned !== null} onClick={() => onPin(pinned !== null ? null : items.map(i => ({ json: i.json })))} disabled={pinned === null && !items.length}>
@@ -95,7 +95,7 @@ export default function OutputPane({ node, out, pinned, view, port, readOnly, ru
             </div>
           )}
           {out.runs.length > 1 && (
-            <div className="ml-auto min-w-32">
+            <div className="ms-auto min-w-32">
               <AdminSelect ariaLabel="Run" className="w-full" value={String(out.run)} onChange={v => onRun(Number(v))} options={out.runs.map((_, i) => ({ value: String(i), label: IT.runOf(i, out.runs.length) }))} />
             </div>
           )}

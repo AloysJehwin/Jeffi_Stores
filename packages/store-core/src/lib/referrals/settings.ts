@@ -28,6 +28,8 @@ const KEY = {
   qualifyDays: 'referral_qualify_days',
 } as const
 
+// Paid in loyalty points, so the reward follows the store's point value: 100 points are 100 in India and 1.00 in a
+// 2-decimal currency abroad (see loyaltyDefaultsFor), never a rupee-sized amount there.
 export const REFERRAL_DEFAULTS: ReferralSettings = {
   enabled: false,
   rewardPoints: 100,

@@ -12,12 +12,14 @@ import SetupProgressCard from './_components/SetupProgressCard'
 import { getSetupGuide } from '@/lib/setup-guide/status'
 import { setupTenantId } from '@/lib/setup-guide/route'
 import { AttentionList, type AttentionItem } from '@/components/admin/kit'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { attentionAlerts } from '@/lib/admin/home/attention'
-import { QUICK_ACTIONS, MORE_ACTIONS, type QuickAction } from '@/lib/admin/home/actions'
+import { QUICK_ACTIONS, MORE_ACTIONS, openActions, type QuickAction } from '@/lib/admin/home/actions'
 import { adminCookieName } from '@/lib/auth/admin-cookie'
 import { getTranslations } from 'next-intl/server'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -86,7 +88,8 @@ export default async function AdminDashboard() {
   }
   const host = await getHost()
   const can = (scope: string) => hasScope(role, scopes, scope)
-  const [metrics, analytics, period, activity, periodActivity, setup] = await Promise.all([
+  const [region, metrics, analytics, period, activity, periodActivity, setup] = await Promise.all([
+    getStoreRegion(),
     getDashboardMetrics(),
     getDashboardAnalytics('30d').then(staffDashboardAnalytics),
     getDashboardPeriod('30d').then(staffTopProducts),
@@ -99,8 +102,8 @@ export default async function AdminDashboard() {
 
   // i18n-keys: admin.core.dashboard.actions.*
   const labelled = (x: QuickAction) => ({ ...x, label: t(`dashboard.actions.${x.id}`) })
-  const visibleQuick = QUICK_ACTIONS.filter(x => can(x.scope)).map(labelled)
-  const visibleMore = MORE_ACTIONS.filter(x => can(x.scope)).map(labelled)
+  const visibleQuick = openActions(QUICK_ACTIONS, can, region.isIndia).map(labelled)
+  const visibleMore = openActions(MORE_ACTIONS, can, region.isIndia).map(labelled)
 
   const canSeeTasks = can('tasks:read')
   const myTasks = canSeeTasks ? await getMyPendingTasks(adminId) : []
@@ -126,10 +129,10 @@ export default async function AdminDashboard() {
   )
 
   const footerBlock = (
-    <div key="footer" data-tour="dashboard.attention" className="space-y-4">
-      {canSeeTasks && <PendingTasksCard tasks={myTasks} viewAllHref={ap('/admin/tasks', host)} />}
-      <AttentionList items={attention} title={`${alerts.length ? t('dashboard.attention.titleCount', { count: alerts.length }) : t('dashboard.attention.title')} · ${t('dashboard.now')}`} empty={t('dashboard.attention.empty')} />
-    </div>
+    <WidgetArea key="footer" area="dashboard.attention" kind="blocks" cols={1} className="space-y-4" outside tour="dashboard.attention">
+      {canSeeTasks && <PendingTasksCard key="tasks" tasks={myTasks} viewAllHref={ap('/admin/tasks', host)} />}
+      <AttentionList key="attention" items={attention} title={`${alerts.length ? t('dashboard.attention.titleCount', { count: alerts.length }) : t('dashboard.attention.title')} · ${t('dashboard.now')}`} empty={t('dashboard.attention.empty')} />
+    </WidgetArea>
   )
 
   return (

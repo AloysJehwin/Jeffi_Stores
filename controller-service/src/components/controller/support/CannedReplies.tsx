@@ -90,7 +90,7 @@ export default function CannedReplies() {
 
   const addBtn = (
     <FormButton type="button" onClick={() => open('new')}>
-      <Plus className="w-4 h-4 mr-1" /> {t('support.canned.add')}
+      <Plus className="w-4 h-4 me-1" /> {t('support.canned.add')}
     </FormButton>
   )
 
@@ -108,9 +108,9 @@ export default function CannedReplies() {
             <li key={r.id} className="px-4 py-3 flex flex-wrap gap-3 items-start">
               <div className="min-w-0 flex-1 basis-48">
                 <p className="break-words text-sm font-medium text-foreground">{r.title}</p>
-                <p title={r.body} className="mt-0.5 text-xs text-foreground-muted line-clamp-2 whitespace-pre-wrap break-words">{r.body}</p>
+                <p dir="auto" title={r.body} className="mt-0.5 text-xs text-foreground-muted line-clamp-2 whitespace-pre-wrap break-words">{r.body}</p>
               </div>
-              <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 text-xs">
+              <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2 text-xs">
                 {confirmId === r.id ? (
                   <>
                     <span className="text-foreground-muted">{t('support.canned.deleteConfirm')}</span>
@@ -155,7 +155,7 @@ export default function CannedReplies() {
           </FormField>
           <FormField label={t('support.canned.reply')} htmlFor="canned-body">
             <AIEnrichButton fieldLabel={t('support.canned.reply')} value={body} onChange={setBody} scope="settings:write" endpoint={AI_ENDPOINT} format="plain" multiline write maxLength={MAX_BODY} context={`A saved canned reply the Jeffi Stores support team inserts into replies to store owners (the platform's customers, in India). Reply title: ${title}`}>
-              <TextArea id="canned-body" rows={6} value={body} maxLength={MAX_BODY} onChange={e => setBody(e.target.value)} />
+              <TextArea id="canned-body" dir="auto" rows={6} value={body} maxLength={MAX_BODY} onChange={e => setBody(e.target.value)} />
             </AIEnrichButton>
           </FormField>
           {formError && (

@@ -37,7 +37,7 @@ export default async function StoreSpendPage({ params, searchParams }: { params:
   const q = { from: one(sp.from), to: one(sp.to) }
   const tabs = SPEND_TABS.map(k => ({ id: k, label: isSpendCategory(k) ? categoryText(t, k) : t('spend.tabs.overview'), href: k === 'overview' ? `/spend/${id}` : `/spend/${id}?tab=${k}` }))
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <PageHeader
         back={{ href: spendHref('/spend', q), label: t('nav.spend') }}
         title={tenant.display_name || tenant.slug}

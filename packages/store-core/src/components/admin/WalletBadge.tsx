@@ -6,8 +6,13 @@ import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from '@/contexts/AdminHostContext'
 import { LIVE_EVENT } from '@/lib/client/live-refresh'
+import Ltr from '@/components/ui/Ltr'
 
-const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+// Whole rupees, the minus before the sign; a balance that rounds to zero has none ("₹-0" and "₹-6" before).
+const inr = (n: number) => {
+  const whole = Math.round(n) || 0
+  return `${whole < 0 ? '-' : ''}₹${Math.abs(whole).toLocaleString('en-IN')}`
+}
 
 /**
  * Top-nav shipping-wallet balance. Rendered only for platform-Delhivery tenants (the layout gates
@@ -61,7 +66,7 @@ export default function WalletBadge({
     <Link
       href={ap('/admin/wallet', host)}
       title={low ? t('shared.walletBadge.low') : t('shared.walletBadge.balance')}
-      className={`inline-flex items-center gap-1.5 h-7 whitespace-nowrap px-2.5 rounded-full text-xs font-semibold transition-colors ${
+      className={`inline-flex items-center gap-1.5 h-7 whitespace-nowrap px-2.5 rounded-full text-xs font-semibold transition-colors max-md:relative max-md:hit-44 ${
         low
           ? 'bg-amber-400/90 text-amber-950 hover:bg-amber-300'
           : 'bg-white/15 text-white hover:bg-white/25'
@@ -74,7 +79,7 @@ export default function WalletBadge({
           d="M3 10h18M3 10a2 2 0 012-2h14a2 2 0 012 2M3 10v8a2 2 0 002 2h14a2 2 0 002-2v-8m-4 4h.01"
         />
       </svg>
-      {unlimited ? t('shared.walletBadge.unlimited') : inr(balance)}
+      {unlimited ? t('shared.walletBadge.unlimited') : <Ltr>{inr(balance)}</Ltr>}
     </Link>
   )
 }

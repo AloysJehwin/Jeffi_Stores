@@ -76,7 +76,7 @@ export default function ApplyClient() {
         <Field label={t('partners.form.state')} error={err('state')}>{p => <input {...p} className={inputCls} value={v.state} onChange={set('state')} required maxLength={80} autoComplete="address-level1" />}</Field>
         <Field className="sm:col-span-2" label={t('partners.form.website')} hint={t('partners.form.websiteHint')} error={err('website')}>{p => <input {...p} className={inputCls} value={v.website} onChange={set('website')} maxLength={300} autoComplete="url" />}</Field>
         <Field className="sm:col-span-2" label={t('partners.form.message')} error={err('message')}>{p => <textarea {...p} className={`${inputCls} min-h-28`} value={v.message} onChange={set('message')} maxLength={1000} rows={4} />}</Field>
-        <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+        <div aria-hidden className="absolute -start-[9999px] h-0 w-0 overflow-hidden">
           <input name="hp" tabIndex={-1} autoComplete="off" value={v.hp} onChange={set('hp')} />
         </div>
         <div className="sm:col-span-2">

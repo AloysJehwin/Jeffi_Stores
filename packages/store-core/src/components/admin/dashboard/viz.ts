@@ -1,6 +1,6 @@
 // Shared helpers for the dashboard visualisation kit (colours, dates, motion hooks).
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { DEFAULT_LOCALE, formatDate, intlTag } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE, formatDate, intlTag, numberTagFor } from '@jeffi/i18n'
 
 /** Tenant accent shade as an SVG/CSS colour (the theme exposes `--c-accent-<shade>` as "R G B" channels). */
 export const acc = (shade: number, alpha?: number) => (alpha == null ? `rgb(var(--c-accent-${shade}))` : `rgb(var(--c-accent-${shade}) / ${alpha})`)
@@ -21,9 +21,10 @@ export const CARD_SHADOW = 'shadow-[0_0_0_1px_rgba(0,0,0,.05),0_1px_2px_rgba(0,0
 export const TIP_CLASS = 'pointer-events-none absolute z-10 min-w-[8rem] animate-fade-in rounded-xl bg-foreground px-3 py-2 text-[11px] leading-tight text-surface shadow-lg'
 
 /** 0 = Mon … 6 = Sun, in the reader's language (5 Jan 2026 is a Monday). */
-export const weekdayName = (i: number, locale: string, weekday: 'long' | 'short' | 'narrow' = 'short') => formatDate(Date.UTC(2026, 0, 5 + i, 12), locale, { weekday })
+export const weekdayName = (i: number, locale: string, weekday: 'long' | 'short' | 'narrow' = 'short') => formatDate(Date.UTC(2026, 0, 5 + i, 12), locale, { weekday }, 'UTC')
 
-export const nf = (n: number) => n.toLocaleString('en-IN')
+/** A count, grouped as `currency`'s amounts are (lakhs for rupees, the default). */
+export const nf = (n: number, currency?: string) => n.toLocaleString(numberTagFor(currency || DEFAULT_CURRENCY, DEFAULT_LOCALE))
 export const dec1 = (n: number) => (Math.round(n * 10) / 10).toString()
 
 const parse = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00`)

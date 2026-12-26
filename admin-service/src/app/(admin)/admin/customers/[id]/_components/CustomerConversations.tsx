@@ -16,7 +16,6 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
 import { Pager, usePagedList } from '@/components/admin/kit/pager'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
@@ -29,9 +28,13 @@ import {
   type ConversationItem,
   type ConversationSummary,
 } from '@/lib/shared/customer-conversations-shared'
+import type { Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { codeLabel } from '@/lib/i18n/code-label'
 
 // i18n-keys: admin.customers.customers.conversations.channel.*
 // i18n-keys: admin.customers.customers.conversations.failedStatus.*
+// i18n-keys: admin.core.audit.logKind.*
 type T = ReturnType<typeof useTranslations<'admin.customers'>>
 
 const CHANNEL_ICON: Record<ConversationChannel, LucideIcon> = {
@@ -66,15 +69,15 @@ const DIRECTION_BADGE: Record<ConversationItem['direction'], string> = {
 
 const PAGE_LIMIT = 10
 
-function relTime(iso: string, t: T, locale: string): string {
+function relTime(iso: string, t: T, sf: Formatters): string {
   const sec = Math.round((Date.now() - new Date(iso).getTime()) / 1000)
   if (sec < 60) return t('customers.rel.justNow')
   if (sec < 3600) return t('customers.rel.minutesAgo', { n: String(Math.round(sec / 60)) })
   if (sec < 86400) return t('customers.rel.hoursAgo', { n: String(Math.round(sec / 3600)) })
-  return formatDate(iso, locale, { hour: '2-digit', minute: '2-digit' })
+  return sf.date(iso, { hour: '2-digit', minute: '2-digit' })
 }
 
-function dayGroup(iso: string, t: T, locale: string): string {
+function dayGroup(iso: string, t: T, sf: Formatters): string {
   const d = new Date(iso)
   d.setHours(0, 0, 0, 0)
   const today = new Date()
@@ -82,8 +85,8 @@ function dayGroup(iso: string, t: T, locale: string): string {
   const diff = Math.round((today.getTime() - d.getTime()) / 86400000)
   if (diff === 0) return t('customers.rel.today')
   if (diff === 1) return t('customers.rel.yesterday')
-  if (diff < 7) return formatDate(iso, locale, { weekday: 'long' })
-  return formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric' })
+  if (diff < 7) return sf.date(iso, { weekday: 'long' })
+  return sf.date(iso, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 function toNoteAttachments(list: ConversationItem['attachments']): NoteAttachment[] {
@@ -114,7 +117,7 @@ function scrollToId(id: string) {
 
 function Chip({ label, value, tone }: { label: string; value: string; tone?: 'amber' | 'default' }) {
   return (
-    <div
+    <div data-card=""
       className={`rounded-lg border px-3 py-2 ${
         tone === 'amber' ? 'border-amber-500/40 bg-amber-500/5' : 'border-border-default bg-surface'
       }`}
@@ -135,19 +138,19 @@ function Chip({ label, value, tone }: { label: string; value: string; tone?: 'am
 
 function SummaryStrip({ summary }: { summary: ConversationSummary }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const counts = Object.entries(summary.counts30d).filter(([, n]) => n > 0)
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
-      <Chip label={t('customers.conversations.lastInbound')} value={summary.lastInboundAt ? relTime(summary.lastInboundAt, t, locale) : t('customers.conversations.never')} />
-      <Chip label={t('customers.conversations.lastOutbound')} value={summary.lastOutboundAt ? relTime(summary.lastOutboundAt, t, locale) : t('customers.conversations.never')} />
+      <Chip label={t('customers.conversations.lastInbound')} value={summary.lastInboundAt ? relTime(summary.lastInboundAt, t, sf) : t('customers.conversations.never')} />
+      <Chip label={t('customers.conversations.lastOutbound')} value={summary.lastOutboundAt ? relTime(summary.lastOutboundAt, t, sf) : t('customers.conversations.never')} />
       {summary.awaitingReply && summary.awaitingReplySince ? (
-        <Chip label={t('customers.conversations.awaitingSince')} value={relTime(summary.awaitingReplySince, t, locale)} tone="amber" />
+        <Chip label={t('customers.conversations.awaitingSince')} value={relTime(summary.awaitingReplySince, t, sf)} tone="amber" />
       ) : (
         <Chip label={t('customers.conversations.openChats')} value={String(summary.openChats)} />
       )}
       <Chip label={t('customers.conversations.medianResponse')} value={median(summary.medianFirstResponseMinutes, t)} />
-      <div className="col-span-2 sm:col-span-3 rounded-lg border border-border-default bg-surface px-3 py-2">
+      <div data-card="" className="col-span-2 sm:col-span-3 rounded-lg border border-border-default bg-surface px-3 py-2">
         <p className="text-[10px] uppercase tracking-widest font-medium text-foreground-muted">{t('customers.conversations.last30')}</p>
         {counts.length ? (
           <div className="flex flex-wrap gap-2 mt-1">
@@ -194,7 +197,7 @@ function ItemBody({ body }: { body: string }) {
         <button
           type="button"
           onClick={() => setExpanded(v => !v)}
-          className="text-[11px] font-medium text-accent-500 hover:text-accent-600 mt-1 flex items-center gap-0.5"
+          className="text-[11px] font-medium text-accent-500 hover:text-accent-600 mt-1 flex items-center gap-0.5 max-md:relative max-md:hit-44"
         >
           {expanded ? (
             <>
@@ -213,8 +216,11 @@ function ItemBody({ body }: { body: string }) {
 
 function FeedItem({ item, phone }: { item: ConversationItem; phone: string | null }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const tc = useTranslations('admin.core')
+  const sf = useStoreFormatters()
   const Icon = CHANNEL_ICON[item.channel]
+  // A mail comes with the name it is stored under.
+  const actor = item.channel === 'email' ? codeLabel(tc, 'audit.logKind', item.actor) : item.actor
   const label = channelLabel(item.channel, t)
   const direction =
     item.direction === 'inbound'
@@ -233,15 +239,15 @@ function FeedItem({ item, phone }: { item: ConversationItem; phone: string | nul
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-foreground">{label}</span>
           <span className={`inline-block px-1.5 py-0.5 text-[11px] font-medium rounded ${DIRECTION_BADGE[item.direction]}`}>{direction}</span>
-          {item.actor && <span className="min-w-0 text-[11px] text-foreground-muted [overflow-wrap:anywhere]">{item.actor}</span>}
-          <span className="text-[11px] text-foreground-muted">· {relTime(item.at, t, locale)}</span>
+          {actor && <span className="min-w-0 text-[11px] text-foreground-muted [overflow-wrap:anywhere]">{actor}</span>}
+          <span className="text-[11px] text-foreground-muted">· {relTime(item.at, t, sf)}</span>
           {failed && (
             <span className="inline-block px-1.5 py-0.5 text-[11px] font-medium rounded bg-red-500/10 text-red-700 dark:text-red-400">
               {t.has(statusKey) ? t(statusKey) : item.status}
             </span>
           )}
           {item.href && (
-            <a href={item.href} className="text-foreground-muted hover:text-accent-500" title={t('customers.conversations.openRecord')}>
+            <a href={item.href} className="text-foreground-muted hover:text-accent-500 max-md:-my-[15px] max-md:inline-flex max-md:size-control max-md:items-center max-md:justify-center" title={t('customers.conversations.openRecord')} aria-label={t('customers.conversations.openRecord')}>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           )}
@@ -258,7 +264,7 @@ function FeedItem({ item, phone }: { item: ConversationItem; phone: string | nul
           <button
             type="button"
             onClick={() => scrollToId('mailer')}
-            className="text-[11px] font-medium text-foreground-muted hover:text-accent-500 flex items-center gap-1"
+            className="text-[11px] font-medium text-foreground-muted hover:text-accent-500 flex items-center gap-1 max-md:relative max-md:hit-44"
           >
             <Reply className="w-3 h-3" /> {t('customers.conversations.replyEmail')}
           </button>
@@ -266,7 +272,7 @@ function FeedItem({ item, phone }: { item: ConversationItem; phone: string | nul
             <button
               type="button"
               onClick={() => scrollToId('engagement')}
-              className="text-[11px] font-medium text-foreground-muted hover:text-accent-500 flex items-center gap-1"
+              className="text-[11px] font-medium text-foreground-muted hover:text-accent-500 flex items-center gap-1 max-md:relative max-md:hit-44"
             >
               {/* i18n-ignore */}
               <Send className="w-3 h-3" /> WhatsApp
@@ -301,6 +307,7 @@ export default function CustomerConversations({
 }) {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const sf = useStoreFormatters()
   const [summary, setSummary] = useState<ConversationSummary | null>(null)
   const [filter, setFilter] = useState<'all' | ConversationChannel>('all')
   const [search, setSearch] = useState('')
@@ -357,7 +364,7 @@ export default function CustomerConversations({
   const groups = useMemo(() => {
     const byDay = new Map<string, ConversationItem[]>()
     for (const item of items) {
-      const g = dayGroup(item.at, t, locale)
+      const g = dayGroup(item.at, t, sf)
       if (!byDay.has(g)) byDay.set(g, [])
       byDay.get(g)!.push(item)
     }
@@ -380,7 +387,7 @@ export default function CustomerConversations({
               key={f.key}
               type="button"
               onClick={() => setFilter(f.key)}
-              className={`text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors ${
+              className={`text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors max-md:relative max-md:hit-44 ${
                 active
                   ? 'bg-accent-500 text-white border-accent-500'
                   : 'bg-surface border-border-default text-foreground-muted hover:bg-surface-secondary'
@@ -418,7 +425,7 @@ export default function CustomerConversations({
         <p className="text-sm text-foreground-muted">{t('customers.conversations.noneFound')}</p>
       ) : (
         <>
-        <div className="space-y-5 max-h-[700px] overflow-y-auto pr-1">
+        <div className="space-y-5 max-md:space-y-4 max-h-[700px] overflow-y-auto pe-1">
           {groups.map(([group, groupItems]) => (
             <div key={group}>
               <p className="text-[10px] font-semibold text-foreground-muted uppercase tracking-widest mb-1 sticky top-0 z-10 bg-surface-elevated py-1">
@@ -435,7 +442,7 @@ export default function CustomerConversations({
                           n: String(thread.length),
                         })}
                       </p>
-                      <div className="pl-3 border-l-2 border-border-default">
+                      <div className="ps-3 border-s-2 border-border-default">
                         {thread.map(item => (
                           <FeedItem key={item.id} item={item} phone={waPhone} />
                         ))}

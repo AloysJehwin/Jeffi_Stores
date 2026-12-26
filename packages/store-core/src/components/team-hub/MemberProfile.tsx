@@ -5,7 +5,9 @@ import type { MeetingRow } from './hooks'
 import PaneHeader from './PaneHeader'
 import { storeRoleLabel } from '@/lib/auth/scopes'
 import { MemberAvatar } from './TeamAvatar'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { meetingWhen, seenLabel, type DirectoryMember } from './shared'
+import Ltr from '@/components/ui/Ltr'
 
 export interface MemberProfileProps {
   member: DirectoryMember
@@ -20,7 +22,7 @@ export interface MemberProfileProps {
 const roleLabel = (r: string) => (r === 'owner' ? 'Owner' : storeRoleLabel(r).replace(/^\w/, c => c.toUpperCase()))
 
 function Action({ icon, label, onClick, href }: { icon: React.ReactNode; label: string; onClick?: () => void; href?: string }) {
-  const cls = 'flex w-24 flex-col items-center gap-1.5 rounded-xl py-2 text-xs font-medium text-primary-700 hover:bg-surface-secondary dark:text-primary-300'
+  const cls = 'flex w-24 flex-col items-center gap-1.5 rounded-xl py-2 max-md:min-h-control text-xs font-medium text-primary-700 hover:bg-surface-secondary dark:text-primary-300'
   const inner = (
     <>
       <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-500/10">{icon}</span>
@@ -32,6 +34,7 @@ function Action({ icon, label, onClick, href }: { icon: React.ReactNode; label: 
 
 /** The centre pane for one teammate: presence, how to reach them, and the meetings you share. */
 export default function MemberProfile({ member: m, me, meetings, onBack, onMessage, onSchedule, onOpenMeeting }: MemberProfileProps) {
+  const timeZone = useStoreConfig().region?.timeZone
   const self = m.adminId === me
   const shared = meetings
     .filter(x => +new Date(x.endsAt) > Date.now() && (x.createdBy === m.adminId || x.attendees.some(a => a.adminId === m.adminId || a.email.toLowerCase() === m.email.toLowerCase())))
@@ -48,12 +51,12 @@ export default function MemberProfile({ member: m, me, meetings, onBack, onMessa
             <MemberAvatar name={m.name} id={m.adminId} online={m.online} size="lg" />
             <h1 className="mt-3 text-xl font-semibold tracking-tight text-foreground [overflow-wrap:anywhere]">
               {m.name}
-              {self && <span className="ml-1.5 text-sm font-normal text-foreground-muted">(you)</span>}
+              {self && <span className="ms-1.5 text-sm font-normal text-foreground-muted">(you)</span>}
             </h1>
-            <p className="text-sm text-foreground-muted [overflow-wrap:anywhere]">{m.email}</p>
+            <p className="text-sm text-foreground-muted [overflow-wrap:anywhere]"><Ltr>{m.email}</Ltr></p>
             <div className="mt-2 flex items-center gap-2 text-xs">
               <span className="rounded-full bg-surface-secondary px-2 py-0.5 font-medium text-foreground-secondary">{roleLabel(m.role)}</span>
-              <span className={m.online ? 'font-medium text-emerald-600 dark:text-emerald-400' : 'text-foreground-muted'}>{seenLabel(m)}</span>
+              <span className={m.online ? 'font-medium text-emerald-600 dark:text-emerald-400' : 'text-foreground-muted'}>{seenLabel(m, timeZone)}</span>
             </div>
             {!self && (
               <div className="mt-4 flex justify-center gap-1">
@@ -69,9 +72,9 @@ export default function MemberProfile({ member: m, me, meetings, onBack, onMessa
               <ul className="space-y-0.5">
                 {shared.map(x => (
                   <li key={x.id}>
-                    <button type="button" onClick={() => onOpenMeeting(x.id)} className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-surface-secondary">
+                    <button type="button" onClick={() => onOpenMeeting(x.id)} className="w-full rounded-lg px-2 py-1.5 max-md:min-h-control text-start hover:bg-surface-secondary">
                       <span className="block truncate text-sm font-medium text-foreground">{x.title}</span>
-                      <span className="block text-xs text-foreground-muted">{meetingWhen(x.startsAt, x.endsAt)}</span>
+                      <span className="block text-xs text-foreground-muted">{meetingWhen(x.startsAt, x.endsAt, timeZone)}</span>
                     </button>
                   </li>
                 ))}

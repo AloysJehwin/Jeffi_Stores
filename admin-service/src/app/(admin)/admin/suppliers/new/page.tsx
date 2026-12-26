@@ -10,6 +10,10 @@ import { FormButton, FormField, FormFooter, FormGrid, FormPage, FormSection, Num
 import { useActionToast } from '@/components/admin/kit/toast'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import MobileEditBlock from '@/components/admin/MobileEditBlock'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
+import { indianMobileDigits } from '@/lib/shared/phone'
 
 
 const emptyForm = {
@@ -30,6 +34,9 @@ const emptyForm = {
 export default function NewSupplierPage() {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  // Abroad: a tax ID in any form, a BIC without the IFSC lookup, and no UPI.
+  const india = useStoreIsIndia()
+  const country = useStoreConfig().region?.country ?? 'IN'
   const router = useRouter()
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
@@ -39,6 +46,7 @@ export default function NewSupplierPage() {
   const [ifscLookup, setIfscLookup] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle')
 
   async function lookupIfsc(code: string) {
+    if (!india) return
     const clean = code.trim().toUpperCase()
     if (clean.length !== 11) return
     setIfscLookup('loading')
@@ -100,15 +108,15 @@ export default function NewSupplierPage() {
               <FormField label={t('suppliers.form.name')} htmlFor="sup-name" required>
                 <TextInput id="sup-name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder={t('suppliers.form.namePlaceholder')} />
               </FormField>
-              <FormField label="GSTIN" htmlFor="sup-gstin">
+              <FormField label={india ? 'GSTIN' : t('suppliers.form.taxId')} htmlFor="sup-gstin">
                 <TextInput
                   id="sup-gstin"
                   className="font-mono"
                   value={form.gstin}
                   onChange={e => setForm(f => ({ ...f, gstin: e.target.value.toUpperCase() }))}
                   // i18n-ignore
-                  placeholder="00XXXXX0000X0Z0"
-                  maxLength={15}
+                  placeholder={india ? '00XXXXX0000X0Z0' : undefined}
+                  maxLength={india ? 15 : 20}
                 />
               </FormField>
               <FormField label={t('suppliers.form.paymentTermsDays')} htmlFor="sup-terms">
@@ -118,20 +126,23 @@ export default function NewSupplierPage() {
                 <TextInput id="sup-contact" value={form.contact_name} onChange={e => setForm(f => ({ ...f, contact_name: e.target.value }))} />
               </FormField>
               <FormField label={t('suppliers.form.phone')} htmlFor="sup-phone">
+                {india ? (
                 <div className="flex">
-                  <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none">+91</span>
+                  <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-s-lg border border-e-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none">+91</span>
                   <TextInput
                     id="sup-phone"
                     type="tel"
                     inputMode="numeric"
-                    maxLength={10}
-                    className="rounded-l-none"
+                    className="rounded-s-none"
                     value={form.phone}
-                    onChange={e => setForm(f => ({ ...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
+                    onChange={e => setForm(f => ({ ...f, phone: indianMobileDigits(e.target.value) }))}
                     // i18n-ignore
                     placeholder="XXXXXXXXXX"
                   />
                 </div>
+                ) : (
+                  <CountryPhoneInput id="sup-phone" value={form.phone} onChange={phone => setForm(f => ({ ...f, phone }))} country={country} />
+                )}
               </FormField>
               <FormField label={t('suppliers.form.email')} htmlFor="sup-email">
                 <TextInput id="sup-email" type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
@@ -147,7 +158,7 @@ export default function NewSupplierPage() {
 
           <FormSection title={t('suppliers.form.bankDetails')}>
             <FormGrid cols={2}>
-              <FormField label={t('suppliers.form.ifscCode')} htmlFor="sup-ifsc">
+              <FormField label={india ? t('suppliers.form.ifscCode') : t('suppliers.form.bic')} htmlFor="sup-ifsc">
                 <div className="relative">
                   <TextInput
                     id="sup-ifsc"
@@ -157,23 +168,25 @@ export default function NewSupplierPage() {
                       setIfscLookup('idle')
                     }}
                     onBlur={e => lookupIfsc(e.target.value)}
-                    placeholder={t('suppliers.form.ifscPlaceholder')}
+                    placeholder={india ? t('suppliers.form.ifscPlaceholder') : undefined}
                     maxLength={11}
                   />
-                  {ifscLookup === 'loading' && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-foreground-secondary">…</span>}
-                  {ifscLookup === 'ok' && <Check className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-green-600 dark:text-green-400" />}
-                  {ifscLookup === 'error' && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-red-500">?</span>}
+                  {ifscLookup === 'loading' && <span className="absolute end-2 top-1/2 -translate-y-1/2 text-xs text-foreground-secondary">…</span>}
+                  {ifscLookup === 'ok' && <Check className="absolute end-2 top-1/2 -translate-y-1/2 w-4 h-4 text-green-600 dark:text-green-400" />}
+                  {ifscLookup === 'error' && <span className="absolute end-2 top-1/2 -translate-y-1/2 text-xs text-red-500">?</span>}
                 </div>
               </FormField>
               <FormField label={t('suppliers.form.bankName')} htmlFor="sup-bank">
-                <TextInput id="sup-bank" className="bg-surface-secondary/60" value={form.bank_name} onChange={e => setForm(f => ({ ...f, bank_name: e.target.value }))} placeholder={t('suppliers.form.bankNamePlaceholder')} />
+                <TextInput id="sup-bank" className="bg-surface-secondary/60" value={form.bank_name} onChange={e => setForm(f => ({ ...f, bank_name: e.target.value }))} placeholder={india ? t('suppliers.form.bankNamePlaceholder') : undefined} />
               </FormField>
               <FormField label={t('suppliers.form.accountNumber')} htmlFor="sup-account">
                 <TextInput id="sup-account" value={form.account_number} onChange={e => setForm(f => ({ ...f, account_number: e.target.value }))} />
               </FormField>
-              <FormField label={t('suppliers.form.upiId')} htmlFor="sup-upi">
-                <TextInput id="sup-upi" value={form.upi_id} onChange={e => setForm(f => ({ ...f, upi_id: e.target.value }))} placeholder="supplier@upi" /* i18n-ignore */ />
-              </FormField>
+              {india && (
+                <FormField label={t('suppliers.form.upiId')} htmlFor="sup-upi">
+                  <TextInput id="sup-upi" value={form.upi_id} onChange={e => setForm(f => ({ ...f, upi_id: e.target.value }))} placeholder="supplier@upi" /* i18n-ignore */ />
+                </FormField>
+              )}
             </FormGrid>
           </FormSection>
         </FormPage>

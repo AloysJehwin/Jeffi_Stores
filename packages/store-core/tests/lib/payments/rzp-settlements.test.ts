@@ -124,6 +124,20 @@ describe('syncRazorpaySettlements', () => {
     expect(sqlOf(/UPDATE payments p SET fee/)).toHaveLength(1)
   })
 
+  it('counts a site design paid on the platform account as platform billing, by its order or its purpose', async () => {
+    vi.mocked(razorpayAccountFor).mockResolvedValue({ kind: 'central', tenantId: null, slug: null, ownFlag: false })
+    vi.mocked(queryOne).mockResolvedValue({ value: JSON.stringify({ backfilled: true, last_run_at: new Date().toISOString() }) } as any)
+    reports.mockResolvedValueOnce({ items: [line('setl_D', 'pay_d1', { order_id: 'order_D1' })] })
+    vi.mocked(queryMany).mockImplementation(async (sql: string) => (/SELECT DISTINCT rzp_order_id/.test(sql) ? ([{ rzp_order_id: 'order_D1' }] as any) : []))
+    cpQuery.mockImplementation(async (sql: string) => ({ rows: /site_studio_sessions/.test(sql) ? [{ order_id: 'order_D1' }] : [] }))
+
+    await syncRazorpaySettlements({ day: new Date('2026-12-20T06:00:00Z') })
+
+    expect(cpQuery.mock.calls.find(c => /site_studio_sessions/.test(String(c[0])))![1]).toEqual([['order_D1']])
+    expect(sqlOf(/rzp_order_id = ANY\(\$2::text\[\]\)/)[0][1]).toEqual([['setl_D'], ['order_D1']])
+    expect(String(sqlOf(/notes->>'purpose' IN/)[0][0])).toContain(`'site_design'`)
+  })
+
   it('reads an unreadable run state as a first run', async () => {
     vi.mocked(queryOne).mockResolvedValue({ value: '{not json' } as any)
     await expect(lastSettlementSync()).resolves.toEqual({})

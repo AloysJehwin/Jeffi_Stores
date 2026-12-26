@@ -122,7 +122,7 @@ export default function UpiReturnClient({ intentId, orderHref, fallbackHref, ret
     return (
       <Panel icon={<Clock className="h-6 w-6 text-amber-500" aria-hidden />} title={t('upi.notedTitle')}>
         <p className="text-sm text-foreground-secondary">{orderNo ? t('upi.notedBodyOrder', { order: orderNo }) : t('upi.notedBody')}</p>
-        <LocaleLink href={dest} className="ui-btn inline-flex h-11 w-full whitespace-nowrap items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 sm:w-auto">
+        <LocaleLink href={dest} className="ui-btn inline-flex h-11 max-md:h-control w-full whitespace-nowrap items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 sm:w-auto">
           {view?.result?.orderId ? t('upi.viewOrder') : t('upi.continue')}
         </LocaleLink>
       </Panel>
@@ -139,7 +139,7 @@ export default function UpiReturnClient({ intentId, orderHref, fallbackHref, ret
     return (
       <Panel icon={<XCircle className="h-6 w-6 text-red-500" aria-hidden />} title={f.title}>
         <p className="text-sm text-foreground-secondary">{f.body}</p>
-        <LocaleLink href={again} className="ui-btn inline-flex h-11 w-full whitespace-nowrap items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 sm:w-auto">
+        <LocaleLink href={again} className="ui-btn inline-flex h-11 max-md:h-control w-full whitespace-nowrap items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 sm:w-auto">
           {t('upi.tryAgain')}
         </LocaleLink>
       </Panel>
@@ -159,11 +159,11 @@ export default function UpiReturnClient({ intentId, orderHref, fallbackHref, ret
             setAttempt(a => a + 1)
             setPhase('checking')
           }}
-          className="ui-btn inline-flex h-11 items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600"
+          className="ui-btn inline-flex h-11 max-md:h-control items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600"
         >
           {t('upi.checkAgain')}
         </button>
-        <LocaleLink href={dest} className="ui-btn inline-flex h-11 whitespace-nowrap items-center justify-center rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary">
+        <LocaleLink href={dest} className="ui-btn inline-flex h-11 max-md:h-control whitespace-nowrap items-center justify-center rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary">
           {t('upi.continue')}
         </LocaleLink>
       </div>

@@ -11,8 +11,10 @@ import { useToast } from '@/contexts/ToastContext'
 import type { CheckStatus } from '@controller/lib/kyb/extract'
 import { KYB_DOCS, docNumberProblem, formatDocNumber } from '@controller/lib/kyb/requirements'
 import type { KybDocView, KybView } from '@controller/lib/kyb/view'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { Badge, fieldInput, fieldLabel, ghostBtn, primaryBtn, secondaryBtn } from '../../onboard/ui'
 import { kybCall } from './api'
+import Ltr from '@/components/ui/Ltr'
 
 // One KYB document: the file on record and what its automatic check found, with upload, view, explain and remove.
 
@@ -70,6 +72,7 @@ export default function DocCard({
 }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const zone = useStoreZone()
   const confirm = useConfirm()
   const { showToast } = useToast()
   const reduce = useReducedMotion()
@@ -179,18 +182,18 @@ export default function DocCard({
 
   return (
     // Only a file on record lifts: a transform would move the date picker of a card being filled in.
-    <motion.div id={id} className={`rounded-xl border border-border-default bg-surface p-4 ${showForm || explaining ? '' : 'ecom-lift'}`}
+    <motion.div id={id} data-card="" className={`rounded-xl border border-border-default bg-surface p-4 ${showForm || explaining ? '' : 'ecom-lift'}`}
       initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{label}</h3>
           {doc ? (
             <p className="mt-0.5 text-xs text-foreground-muted [overflow-wrap:anywhere]">
-              {doc.fileName || t('business.docCard.fileOnRecord')} · {t('business.docCard.uploadedOn', { date: formatDate(doc.uploadedAt, locale, DAY) })}
+              {doc.fileName || t('business.docCard.fileOnRecord')} · {t('business.docCard.uploadedOn', { date: formatDate(doc.uploadedAt, locale, DAY, zone) })}
               {withNumber && doc.number && (
                 <>
                   {' · '}
-                  {numberLabel.split(',')[0]} <span className="font-mono text-foreground-secondary">{doc.number}</span>
+                  {numberLabel.split(',')[0]} <span className="font-mono text-foreground-secondary"><Ltr>{doc.number}</Ltr></span>
                 </>
               )}
               {doc.expiresOn && <> · {t('business.docCard.validUntilDate', { date: formatDate(`${doc.expiresOn}T00:00:00Z`, locale, DAY, 'UTC') })}</>}
@@ -202,7 +205,7 @@ export default function DocCard({
         <div aria-live="polite" className="flex flex-wrap items-center gap-1.5">
           {pill && (
             <Badge tone={pill.tone}>
-              {pill.busy && <Loader2 aria-hidden className="mr-1 h-3 w-3 animate-spin" />}
+              {pill.busy && <Loader2 aria-hidden className="me-1 h-3 w-3 animate-spin" />}
               {t(`business.docCard.pill.${pill.id}`)}
             </Badge>
           )}
@@ -363,7 +366,7 @@ export default function DocCard({
             )}
             <div>
               <label
-                className={`ecom-field flex min-h-11 items-center justify-center gap-2 rounded-xl border-dashed bg-surface px-3 py-2 text-sm text-foreground-secondary transition-colors ${busy === 'upload' ? 'cursor-wait' : 'cursor-pointer hover:text-foreground'}`}
+                className={`ecom-field flex min-h-11 max-md:min-h-control items-center justify-center gap-2 rounded-xl border-dashed bg-surface px-3 py-2 text-sm text-foreground-secondary transition-colors ${busy === 'upload' ? 'cursor-wait' : 'cursor-pointer hover:text-foreground'}`}
               >
                 {busy === 'upload' ? <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" /> : <Upload aria-hidden className="h-4 w-4 shrink-0" />}
                 <span className="min-w-0 text-center [overflow-wrap:anywhere]">{busy === 'upload' ? t('business.docCard.uploading') : doc ? t('business.docCard.chooseNew') : t('business.docCard.uploadThe', { name })}</span>

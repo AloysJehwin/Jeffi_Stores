@@ -9,8 +9,9 @@ import { getHost } from '@/lib/tenancy/get-host'
 import StepUpGuard from '@/components/admin/security/StepUpGuard'
 import ControllerShell from './ControllerShell'
 import GithubNotice from './GithubNotice'
+import CardHost from './CardHost'
 import { githubNotice } from '@controller/lib/team-access/github-notice'
-import { CONTROLLER_NAV, managedAdsReady } from '@controller/lib/controller-nav'
+import { CONTROLLER_NAV, managedAdsReady, menuLinks } from '@controller/lib/controller-nav'
 import { buildControllerSearchIndex } from '@controller/lib/search/registry'
 import { controllerLogoutAction } from './logout-action'
 import { localizeSearchEntries } from '@controller/lib/nav-text'
@@ -24,7 +25,7 @@ export default async function ControllerLayout({ children }: { children: React.R
   if (!member) return <IntlProvider namespaces={['controller.console']}>{children}</IntlProvider>
 
   // Links outside the member's effective scopes are hidden here (middleware refuses the pages themselves).
-  const navLinks = CONTROLLER_NAV.filter(l => (!l.requiresManagedAds || managedAdsReady()) && !controllerPageRefusal(member, l.href))
+  const navLinks = menuLinks(CONTROLLER_NAV.filter(l => (!l.requiresManagedAds || managedAdsReady()) && !controllerPageRefusal(member, l.href)))
   const displayName = member.name || member.email
   const initial = (displayName || 'C')[0].toUpperCase()
   const [jar, host, notice, t] = await Promise.all([cookies(), getHost(), githubNotice(member.userId).catch(() => null), getTranslations('controller.console')])
@@ -60,7 +61,7 @@ export default async function ControllerLayout({ children }: { children: React.R
       initialCollapsed={jar.get('controller_sidebar_collapsed')?.value === 'true'}
     >
       <GithubNotice notice={notice} />
-      {children}
+      <CardHost app="console">{children}</CardHost>
       <StepUpGuard endpoint="/api/controller/auth/step-up" setupHint={t('shell.stepUpHint')} />
     </ControllerShell>
     </IntlProvider>

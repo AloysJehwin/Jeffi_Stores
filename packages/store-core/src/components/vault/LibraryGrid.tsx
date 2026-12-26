@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
+import { useLocale, useTimeZone, useTranslations } from 'next-intl'
 import { useEffect, useMemo, useState } from 'react'
 import { BookOpen, Clock, File, Film, Headphones, Infinity as InfinityIcon, Repeat, SearchX, Store } from 'lucide-react'
 import { useVaultSearch } from './VaultShell'
@@ -95,7 +95,7 @@ export default function LibraryGrid({
                   setBrand(null)
                   setQuery('')
                 }}
-                className="mt-5 min-h-11 rounded-lg bg-white/[0.08] px-4 py-2 text-sm text-neutral-100 hover:bg-white/[0.12] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                className="mt-5 min-h-11 max-md:min-h-control rounded-lg bg-white/[0.08] px-4 py-2 text-sm text-neutral-100 hover:bg-white/[0.12] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
               >
                 {t('vault.grid.clearFilters')}
               </button>
@@ -116,6 +116,8 @@ export default function LibraryGrid({
 function LibraryCard({ item }: { item: LibraryItem }) {
   const t = useTranslations('account')
   const locale = useLocale()
+  // The vault has no store config; next-intl carries the store's zone (IntlProvider).
+  const timeZone = useTimeZone()
   const kind = primaryKind(item.kinds)
   const Icon = KIND_ICON[kind]
   const wide = kind === 'video'
@@ -164,7 +166,7 @@ function LibraryCard({ item }: { item: LibraryItem }) {
           <p className="line-clamp-2 text-sm font-medium leading-snug text-neutral-100 group-hover:text-white">{item.title}</p>
           <p className={`mt-1.5 flex items-center gap-1 text-xs ${lifetime ? 'text-neutral-500' : 'text-amber-300/90'}`}>
             {lifetime ? <InfinityIcon className="h-3.5 w-3.5" aria-hidden /> : <Clock className="h-3.5 w-3.5" aria-hidden />}
-            {accessText(t, locale, item.access_expires_at)}
+            {accessText(t, locale, item.access_expires_at, timeZone)}
             {item.file_count > 1 ? <span className="text-neutral-500"> · {t('vault.fileCount', { count: item.file_count })}</span> : null}
           </p>
         </div>
@@ -197,7 +199,7 @@ function ChipRow({
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 sm:min-h-0 ${subtle ? 'py-1 text-xs' : 'py-1.5 text-sm'} transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+      className={`inline-flex min-h-control shrink-0 items-center gap-1.5 rounded-full px-3.5 md:min-h-0 ${subtle ? 'py-1 text-xs' : 'py-1.5 text-sm'} transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
         active
           ? 'bg-white text-neutral-950'
           : 'bg-white/[0.05] text-neutral-300 ring-1 ring-inset ring-white/[0.08] hover:bg-white/[0.09]'
@@ -228,7 +230,7 @@ function EmptyState({ storeUrl }: { storeUrl: string }) {
       </p>
       <a
         href={storeUrl}
-        className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-medium text-neutral-950 hover:bg-neutral-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+        className="mt-6 inline-flex min-h-11 max-md:min-h-control items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-medium text-neutral-950 hover:bg-neutral-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
       >
         <Store className="h-4 w-4" aria-hidden />
         {t('vault.grid.browse')}

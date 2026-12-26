@@ -1,5 +1,6 @@
 import { defineFields, type FilterOption } from '@jeffi/list-filters/client'
 import { ORDER_SOURCE_OPTIONS } from './orders'
+import { MONEY_UNIT } from '../region'
 
 // Return and replacement request filters (client-safe; the SQL is in ../entities/returns.ts).
 
@@ -23,6 +24,7 @@ export const RETURN_REASON_OPTIONS = opts([
   ['not_as_described', 'Not as described'],
   ['damaged', 'Damaged in transit'],
   ['other', 'Other'],
+  ['withdrawal', 'Withdrawal, no reason given'],
 ])
 
 const requestFields = (amountLabel: string) =>
@@ -30,7 +32,7 @@ const requestFields = (amountLabel: string) =>
     reason: { label: 'Reason', type: 'multi-select', options: RETURN_REASON_OPTIONS, quick: true, section: 'Request' },
     status: { label: 'Status', type: 'multi-select', options: REQUEST_STATUS_OPTIONS, section: 'Request' },
     created: { name: ['from', 'to'], label: 'Raised on', type: 'date-range', section: 'Request' },
-    amount: { label: amountLabel, type: 'range', unit: '₹', section: 'Request' },
+    amount: { label: amountLabel, type: 'range', unit: MONEY_UNIT, section: 'Request' },
     has_images: { label: 'Customer photos', type: 'toggle', options: YES_NO, section: 'Request' },
     valuation: {
       label: 'Inspection',

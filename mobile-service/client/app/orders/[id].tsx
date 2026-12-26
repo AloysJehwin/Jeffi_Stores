@@ -34,9 +34,11 @@ import { PaymentNotices } from '../../src/components/orders/Payment'
 import { invoiceUrl, RETURN_STATUSES, returnEligibility, returnTitle } from '../../src/components/orders/shared'
 import { Button, EmptyState, List, Screen } from '../../src/ui'
 import { useStoreConfig } from '../../src/hooks/useStoreConfig'
+import { currentRegion } from '../../src/stores/regionStore'
 import { useCartStore } from '../../src/stores/cartStore'
 import { showToast } from '../../src/stores/toastStore'
 import { accent } from '../../src/theme'
+import { ltr } from '../../src/i18n/bidi'
 
 // Mirror of controller-service app/(storefront)/account/orders/[id]/page.tsx; the sections live in
 // src/components/orders.
@@ -67,6 +69,8 @@ export default function OrderDetailScreen() {
   const returnRequest = returnQ.data?.returnRequest ?? null
   const monthlyLimitReached = !!returnQ.data?.monthlyLimitReached
   const refundBreakdown = returnQ.data?.refundBreakdown ?? null
+  const refundSent = returnQ.data?.refundSent ?? null
+  const nothingPaid = !!returnQ.data?.nothingPaid
 
   const [showCancelConfirm, setShowCancelConfirm] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
@@ -82,6 +86,8 @@ export default function OrderDetailScreen() {
   const [isSubmittingReturn, setIsSubmittingReturn] = useState(false)
   const [returnError, setReturnError] = useState('')
   const [returnSelectedItems, setReturnSelectedItems] = useState<Record<string, boolean>>({})
+  // How many of a line go back; a line not in here goes back whole.
+  const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({})
   const [showReviewModal, setShowReviewModal] = useState(false)
 
   const fetchOrder = useCallback(async () => {
@@ -114,8 +120,8 @@ export default function OrderDetailScreen() {
     if (!order) return
     if (order.status === 'cancelled' || order.status === 'cancel_requested') return
     if (order.paymentStatus !== 'failed' && order.paymentStatus !== 'unpaid') return
-    // Only an online-payment checkout has a pay-by deadline; COD, manual, bank transfer and UPI QR orders wait.
-    if (order.paymentMode === 'cod' || order.paymentMode === 'manual' || order.paymentMode === 'bank_transfer' || order.paymentMode === 'upi_qr') return
+    // Only an online-payment checkout has a pay-by deadline; COD, manual, bank transfer, manual method and UPI QR orders wait.
+    if (['cod', 'manual', 'bank_transfer', 'manual_method', 'upi_qr'].includes(order.paymentMode ?? '')) return
     if (order.status !== 'pending') return
     if (!isRazorpayEnabled && !isUpiEnabled) return
     const deadline = new Date(order.createdAt).getTime() + orderAutoCancelMinutes * 60 * 1000
@@ -168,11 +174,12 @@ export default function OrderDetailScreen() {
         reason: returnReason,
         description: returnDescription || undefined,
         image_urls: [],
-        items: selectedItemIds.map(itemId => ({ order_item_id: itemId, quantity: order.items.find(i => i.id === itemId)!.quantity })),
+        items: selectedItemIds.map(itemId => ({ order_item_id: itemId, quantity: returnQuantities[itemId] ?? order.items.find(i => i.id === itemId)!.quantity })),
       })
       showToast(trReturns('submitted'), 'success')
       setShowReturnForm(false)
       setReturnSelectedItems({})
+      setReturnQuantities({})
       await fetchOrder()
     } catch (err: any) {
       showToast(err?.message || trReturns('errors.submit'), 'error')
@@ -195,7 +202,7 @@ export default function OrderDetailScreen() {
     try {
       const rzp = await createRazorpayOrder({ orderId: order.id })
       const paymentData = await RazorpayCheckout.open({
-        description: tr('header.orderNumber', { number: order.orderNumber }),
+        description: tr('header.orderNumber', { number: ltr(order.orderNumber) }),
         currency: rzp.currency,
         key: rzp.key_id,
         amount: String(rzp.amount),
@@ -238,8 +245,8 @@ export default function OrderDetailScreen() {
       if (data.settlement === 'collect' && data.razorpayOrderId) {
         try {
           const r = await RazorpayCheckout.open({
-            description: trPay('razorpay.withLabel', { label, number: order.orderNumber }),
-            currency: data.currency || 'INR',
+            description: trPay('razorpay.withLabel', { label, number: ltr(order.orderNumber) }),
+            currency: data.currency || currentRegion().currency,
             key: data.key_id || '',
             amount: String(data.amount ?? 0),
             order_id: data.razorpayOrderId,
@@ -293,7 +300,8 @@ export default function OrderDetailScreen() {
 
   const { deliveryTs, canRefund, canReplace, canReturn, returnWindowExpired } = returnEligibility(order, returnRequest, monthlyLimitReached)
   const unpaidPending = order.status === 'pending' && order.paymentStatus === 'unpaid'
-  const showInvoice = !!order.invoiceNumber && !order.originalOrderId && !!order.viewToken && (order.paymentStatus === 'paid' || order.paymentStatus === 'cod_collected')
+  // Every order with an invoice shows it: a refund, in part or in full, leaves the invoice issued.
+  const showInvoice = !!order.invoiceNumber && !order.originalOrderId && !!order.viewToken
   const countdown = timeLeft !== null && timeLeft > 0 ? `${Math.floor(timeLeft / 60000)}:${String(Math.floor((timeLeft % 60000) / 1000)).padStart(2, '0')}` : null
 
   const a = order.pendingAdjustment
@@ -327,7 +335,7 @@ export default function OrderDetailScreen() {
 
               {showCancelConfirm && <CancelConfirm unpaidPending={unpaidPending} busy={isCancelling} onConfirm={handleCancelOrder} onKeep={() => setShowCancelConfirm(false)} />}
 
-              <StatusNotices order={order} returnRequest={returnRequest} refundBreakdown={refundBreakdown} />
+              <StatusNotices order={order} returnRequest={returnRequest} refundBreakdown={refundBreakdown} refundSent={refundSent} nothingPaid={nothingPaid} />
 
               {a && (
                 <AdjustmentNotice
@@ -347,7 +355,7 @@ export default function OrderDetailScreen() {
                 />
               )}
 
-              {returnRequest && !!returnRequest.items?.length && RETURN_STATUSES.includes(order.status) && <ReturnItems returnRequest={returnRequest} />}
+              {returnRequest && !!returnRequest.items?.length && RETURN_STATUSES.includes(order.status) && <ReturnItems returnRequest={returnRequest} refundBreakdown={refundBreakdown} />}
 
               {showReturnForm && (
                 <ReturnForm
@@ -360,9 +368,14 @@ export default function OrderDetailScreen() {
                   onType={rt => {
                     setReturnType(rt)
                     setReturnSelectedItems({})
+                    setReturnQuantities({})
                   }}
                   selected={returnSelectedItems}
                   onToggle={(itemId, on) => setReturnSelectedItems(prev => ({ ...prev, [itemId]: on }))}
+                  quantities={returnQuantities}
+                  onQuantity={(itemId, n) => setReturnQuantities(prev => ({ ...prev, [itemId]: n }))}
+                  lineSums={returnQ.data?.returnableLines ?? null}
+                  charge={returnQ.data?.returnCharge ?? 0}
                   reason={returnReason}
                   onReason={setReturnReason}
                   description={returnDescription}
@@ -374,6 +387,7 @@ export default function OrderDetailScreen() {
                     setShowReturnForm(false)
                     setReturnError('')
                     setReturnSelectedItems({})
+                    setReturnQuantities({})
                   }}
                 />
               )}

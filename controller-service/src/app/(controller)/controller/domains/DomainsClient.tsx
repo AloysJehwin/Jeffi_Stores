@@ -5,13 +5,15 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { api, Badge, btnPrimary, inputCls, Kpi, KpiGrid, Section, Table, type Col } from '@/components/admin/kit/core'
+import { api, Badge, btnPrimary, inputCls, Kpi, Section, Table, type Col } from '@/components/admin/kit/core'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { Tone } from '@/components/admin/kit/tones'
 import { useActionToast } from '@/components/admin/kit/toast'
 import type { AdminDomainRow } from '@controller/lib/domains/admin'
 import type { DomainPricingSettings } from '@controller/lib/domains/pricing'
 import DomainsSkeleton from './DomainsSkeleton'
 import { whenIn } from '../_components/console-text'
+import Ltr from '@/components/ui/Ltr'
 
 type View = { domains: AdminDomainRow[]; settings: DomainPricingSettings; defaults: DomainPricingSettings; live: boolean; usdInr: number }
 
@@ -65,12 +67,12 @@ export default function DomainsClient() {
   }
 
   const cols: Col<AdminDomainRow>[] = [
-    { key: 'domain', label: t('domains.columns.domain'), render: r => <span className="font-mono">{r.domain}</span>, sort: r => r.domain },
+    { key: 'domain', label: t('domains.columns.domain'), render: r => <span className="font-mono"><Ltr>{r.domain}</Ltr></span>, sort: r => r.domain },
     {
       key: 'store',
       label: t('domains.columns.store'),
       render: r => (
-        <Link href={`/tenants/${r.tenantId}`} className="hover:underline">
+        <Link href={`/tenants/${r.tenantId}`} className="hover:underline max-md:relative max-md:hit-44">
           {r.storeName || r.slug}
         </Link>
       ),
@@ -82,7 +84,7 @@ export default function DomainsClient() {
       render: r => (
         <span title={r.lastError ?? undefined}>
           <Badge tone={TONE[r.status] ?? 'muted'}>{r.status === 'configuring' ? t('domains.settingUp', { step: String(r.step) }) : t.has(`domains.status.${r.status}`) ? t(`domains.status.${r.status}`) : r.status}</Badge>
-          {!r.contactVerified && r.status === 'active' && <span className="ml-1 text-xs text-foreground-muted">{t('domains.emailUnconfirmed')}</span>}
+          {!r.contactVerified && r.status === 'active' && <span className="ms-1 text-xs text-foreground-muted">{t('domains.emailUnconfirmed')}</span>}
         </span>
       ),
       sort: r => r.status,
@@ -96,7 +98,7 @@ export default function DomainsClient() {
         r.renewal ? (
           <span title={r.renewal.lastError ?? undefined}>
             <Badge tone={RENEWAL_TONE[r.renewal.status] ?? 'muted'}>{t.has(`domains.renewalStatus.${r.renewal.status}`) ? t(`domains.renewalStatus.${r.renewal.status}`) : r.renewal.status}</Badge>
-            {r.renewal.attempts > 0 && r.renewal.status === 'due' && <span className="ml-1 text-xs text-foreground-muted">{t('domains.tries', { count: r.renewal.attempts })}</span>}
+            {r.renewal.attempts > 0 && r.renewal.status === 'due' && <span className="ms-1 text-xs text-foreground-muted">{t('domains.tries', { count: r.renewal.attempts })}</span>}
           </span>
         ) : r.expiresAt && LIVE.includes(r.status) ? (
           <span className="text-xs text-foreground-muted">{t('domains.opens', { when: whenIn(fmt, new Date(new Date(r.expiresAt).getTime() - view.settings.renewLeadDays * 86400_000).toISOString()) })}</span>
@@ -120,12 +122,12 @@ export default function DomainsClient() {
   return (
     <div className="space-y-4 min-w-0">
       {!view.live && <p className="text-xs text-foreground-muted">{t('domains.fakeRegistrar')}</p>}
-      <KpiGrid>
-        <Kpi label={t('domains.kpi.live')} value={String(stats.live)} sub={stats.failed ? t('domains.kpi.failedRefunded', { count: stats.failed }) : undefined} />
-        <Kpi label={t('domains.kpi.yearlyRevenue')} value={inr(stats.yearInr)} sub={t('domains.kpi.nextRenewals')} />
-        <Kpi label={t('domains.kpi.yearlyCost')} value={inr(stats.yearCostInr)} sub={t('domains.kpi.margin', { amount: inr(stats.yearInr - stats.yearCostInr) })} />
-        <Kpi label={t('domains.kpi.atRisk')} value={String(stats.atRisk)} sub={t('domains.kpi.walletShort')} highlight={stats.atRisk > 0} />
-      </KpiGrid>
+      <WidgetArea area="console.domains.kpis">
+        <Kpi key="live" label={t('domains.kpi.live')} value={String(stats.live)} sub={stats.failed ? t('domains.kpi.failedRefunded', { count: stats.failed }) : undefined} />
+        <Kpi key="yearly_revenue" label={t('domains.kpi.yearlyRevenue')} value={inr(stats.yearInr)} sub={t('domains.kpi.nextRenewals')} />
+        <Kpi key="yearly_cost" label={t('domains.kpi.yearlyCost')} value={inr(stats.yearCostInr)} sub={t('domains.kpi.margin', { amount: inr(stats.yearInr - stats.yearCostInr) })} />
+        <Kpi key="at_risk" label={t('domains.kpi.atRisk')} value={String(stats.atRisk)} sub={t('domains.kpi.walletShort')} highlight={stats.atRisk > 0} />
+      </WidgetArea>
 
       <Section title={t('domains.bought')}>
         <Table rows={view.domains} cols={cols} rowKey={r => r.id} empty={t('domains.noneBought')} noun={t('domains.noun')} />

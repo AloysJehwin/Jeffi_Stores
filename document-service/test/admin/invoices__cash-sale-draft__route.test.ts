@@ -16,11 +16,14 @@ vi.mock('../../src/lib/draft-locks.js', () => ({
   epochFrom: vi.fn(() => null),
   withDraftWrite: vi.fn(),
 }))
+vi.mock('../../src/lib/store-region.js', async importOriginal => ({ ...(await importOriginal<any>()), getStoreRegion: vi.fn() }))
 
 import { GET, PATCH, DELETE } from '../../src/admin/invoices/cash-sale-draft.js'
 import { queryOne, withTransaction } from '@jeffi/tenancy'
 import { canDiscard, closeLock, draftLockResponse, withDraftWrite } from '../../src/lib/draft-locks.js'
 import { NextResponse } from '../../src/next.js'
+import { getStoreRegion } from '../../src/lib/store-region.js'
+import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@jeffi/i18n'
 
 const mockQueryOne = vi.mocked(queryOne)
 const mockWithTx = vi.mocked(withTransaction)
@@ -46,6 +49,7 @@ const params = { params: Promise.resolve({ id: ID }) }
 beforeEach(() => {
   vi.clearAllMocks()
   mockDraftLockResponse.mockReturnValue(null)
+  vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
 })
 
 describe('GET cash-sale-draft', () => {
@@ -82,6 +86,13 @@ describe('PATCH cash-sale-draft', () => {
   it('400 when body fails schema (bad payment_mode)', async () => {
     const res = await PATCH(makeReq('PATCH', { payment_mode: 'card' }, adminClaims), params)
     expect(res.status).toBe(400)
+  })
+  it("200 switches a German store's bill to card", async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') } as StoreRegion)
+    mockWithDraftWrite.mockResolvedValue({ rowCount: 1 } as any)
+    const res = await PATCH(makeReq('PATCH', { payment_mode: 'card' }, adminClaims), params)
+    expect(res.status).toBe(200)
+    expect(mockWithDraftWrite).toHaveBeenCalled()
   })
   it('200 ok with no updatable fields', async () => {
     const res = await PATCH(makeReq('PATCH', {}, adminClaims), params)

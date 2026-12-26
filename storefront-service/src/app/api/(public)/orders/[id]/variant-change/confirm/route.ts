@@ -3,8 +3,10 @@ import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { queryOne, query, resolveRequestTenant } from '@/lib/shared/db'
 import { getRazorpayInstanceFor, isRazorpayEnabled } from '@/lib/payments/razorpay'
 import { applyVariantChange } from '@/lib/orders/variant-change'
+import { canAnswerForOrder } from '@/lib/orders/order-owner'
 import { logActivity } from '@/lib/shared/activity'
 import { getTranslations } from 'next-intl/server'
+import { signedAmount } from '@/components/visitor/prices'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,7 +25,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const vcr = await queryOne<any>(
       `SELECT vcr.*, o.order_number, o.user_id, o.status AS order_status, o.awb_number, o.payment_status,
-              o.original_order_id
+              o.original_order_id, o.currency
        FROM variant_change_requests vcr
        JOIN orders o ON o.id = vcr.order_id
        WHERE vcr.order_id = $1 AND vcr.status = 'pending_customer'
@@ -31,7 +33,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       [orderId]
     )
     if (!vcr) return NextResponse.json({ error: t('errors.orders.noPendingVariant') }, { status: 404 })
-    if (vcr.user_id && vcr.user_id !== authUser.userId) {
+    const business = authUser.isBusiness === true || request.headers.get('x-auth-portal') === 'business'
+    if (!(await canAnswerForOrder(orderId, authUser.userId, business))) {
       return NextResponse.json({ error: t('errors.orders.notYourOrder') }, { status: 403 })
     }
     if (vcr.order_status !== 'confirmed' || vcr.awb_number) {
@@ -73,7 +76,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const { instance: razorpay, creds } = await getRazorpayInstanceFor(collectTenant?.tenantId)
       const rzpOrder = await razorpay.orders.create({
         amount: diffPaise,
-        currency: 'INR',
+        currency: vcr.currency,
         receipt: `vcr-${vcr.id.slice(0, 30)}`,
         notes: { purpose: 'variant_change', vcrId: vcr.id, orderId, tenant_id: collectTenant?.tenantId ?? '', tenant_slug: collectTenant?.slug ?? '' },
       })
@@ -87,7 +90,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           kind: 'variant_change',
           referenceId: orderId,
           referenceType: 'orders',
-          summary: `Customer accepted variant change on #${vcr.order_number}; collecting ₹${Math.abs(priceDiff).toFixed(2)}`,
+          summary: `Customer accepted variant change on #${vcr.order_number}; collecting ${signedAmount(Math.abs(priceDiff), vcr.currency, 2)}`,
           metadata: { vcrId: vcr.id, razorpayOrderId: rzpOrder.id },
         }).catch(() => {})
       }
@@ -96,7 +99,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         settlement: 'collect',
         razorpayOrderId: rzpOrder.id,
         amount: diffPaise,
-        currency: 'INR',
+        currency: vcr.currency,
         key_id: creds?.key_id,
       })
     }

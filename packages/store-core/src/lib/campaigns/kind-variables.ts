@@ -1,13 +1,15 @@
 // The variables each campaign kind fills at send time, and which of them its message must use.
 // Client-safe; drives the editor's variable list and the "required variable" checks.
 
+import { DEFAULT_CURRENCY, formatMoney } from '@jeffi/i18n'
 import { SINGLE_PRODUCT_KINDS, MULTI_PRODUCT_KINDS } from '@/lib/campaigns/template-validation'
 
 type Channel = 'email' | 'sms' | 'whatsapp'
 export type KindVariable = { key: string; label: string; description: string; sample: string; required: boolean }
 
-const DEFS: Record<string, [label: string, description: string, sample: string]> = {
-  firstName: ['First name', "Recipient's first name", 'Priya'],
+// `abroad`: the example in a store outside India, where India's doesn't fit.
+const DEFS: Record<string, [label: string, description: string, sample: string, abroad?: string]> = {
+  firstName: ['First name', "Recipient's first name", 'Priya', 'Alex'],
   ctaUrl: ['Button link', 'Where the call-to-action goes (cart, product, store…)', 'https://…'],
   couponCode: ['Coupon code', 'Attached coupon code', 'BACK-AB12CD'],
   discountPercent: ['Discount %', 'Coupon discount percentage', '10'],
@@ -28,11 +30,16 @@ const DEFS: Record<string, [label: string, description: string, sample: string]>
   points: ['Points', 'Loyalty points balance', '1200'],
   pointsWorth: ['Points value', 'What the points are worth', '₹120'],
   tier: ['Tier', 'Loyalty tier', 'Gold'],
-  referralCode: ['Referral code', "The customer's referral code", 'PRIYA10'],
+  referralCode: ['Referral code', "The customer's referral code", 'PRIYA10', 'ALEX10'],
   rewardPoints: ['Reward points', 'Points earned per referral', '500'],
   shareUrl: ['Share link', "The customer's referral link", 'https://…'],
   headline: ['Headline', 'Short offer line', 'A special offer for you'],
 }
+
+// India's loyalty mail reads ₹{pointsWorth} with a bare number; a store abroad gets the worth in its own currency.
+const RUPEE_WORTH = /₹\s?(?=\{\s*pointsWorth\s*\})/g
+/** A template as a store abroad shows and sends it: without that sign. */
+export const templateAbroad = (template: string): string => (template ? template.replace(RUPEE_WORTH, '') : template)
 
 const OFFER = ['firstName', 'ctaUrl', 'couponCode', 'discountPercent']
 const CART = [...OFFER, 'itemsHtml', 'cartItems', 'itemCount']
@@ -80,12 +87,14 @@ export function isCampaignKind(kind: string | null | undefined): kind is string 
   return !!kind && kind in EMAIL
 }
 
-export function campaignVariables(kind: string, channel: Channel): KindVariable[] {
+export function campaignVariables(kind: string, channel: Channel, currency?: string): KindVariable[] {
   const keys = channel === 'email' ? EMAIL[kind] ?? OFFER : shortForm(kind)
   const req = new Set(requiredFor(kind, channel))
   return keys.map(key => {
     const [label, description, sample] = DEFS[key] ?? [key, '', '']
-    return { key, label, description, sample, required: req.has(key) }
+    // A store abroad sees its own examples, the points value's in its currency.
+    const own = !currency || currency === DEFAULT_CURRENCY ? sample : key === 'pointsWorth' ? formatMoney(120, { currency }) : (DEFS[key]?.[3] ?? sample)
+    return { key, label, description, sample: own, required: req.has(key) }
   })
 }
 

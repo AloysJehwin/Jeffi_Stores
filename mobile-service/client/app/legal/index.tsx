@@ -7,11 +7,15 @@ import { BodySmall, Button, Caption, Card, ErrorState, IconButton, Screen, Scree
 import { DEFAULT_POLICY_ICON, POLICY_ICONS, openPolicyPdf } from '../../src/components/info/policy'
 import { listPolicies } from '../../src/api/info'
 import { openHref } from '../../src/lib/links'
+import { money } from '../../src/lib/format'
+import { useStoreIsIndia } from '../../src/stores/regionStore'
 
 // Mirror of controller-service app/(marketing)/legal/page.tsx at the mobile breakpoint.
 
 // i18n-keys: mobile.legal.subscriptions.*
 const SUBSCRIPTION_TERMS = ['renew', 'manage', 'digital', 'physical', 'mandate']
+// The most a mandate charges per cycle without a fresh approval (Razorpay's rule, in rupees).
+const MANDATE_CAP = 15000
 
 // Policy cards: icon, title, two-line summary, date, download column.
 function PoliciesLoading() {
@@ -40,6 +44,7 @@ function PoliciesLoading() {
 export default function LegalIndexScreen() {
   const router = useRouter()
   const tr = useTranslations('mobile.legal')
+  const isIndia = useStoreIsIndia()
   const { data: policies, isLoading, isError, refetch } = useQuery({ queryKey: ['legal-policies'], queryFn: listPolicies, staleTime: 3_600_000 })
 
   return (
@@ -78,13 +83,15 @@ export default function LegalIndexScreen() {
         </View>
       )}
 
+      {/* Subscriptions run on Razorpay mandates, which only Indian stores have. */}
+      {isIndia ? (
       <Card>
         <Subheading className="mb-2">{tr('subscriptions.title')}</Subheading>
         <View className="gap-1.5">
           {SUBSCRIPTION_TERMS.map(term => (
             <View key={term} className="flex-row pl-1">
               <Text className="w-4 text-sm text-foreground-secondary">•</Text>
-              <Text className="flex-1 text-sm text-foreground-secondary">{tr(`subscriptions.${term}`)}</Text>
+              <Text className="flex-1 text-sm text-foreground-secondary">{tr(`subscriptions.${term}`, { amount: money(MANDATE_CAP, 'whole') })}</Text>
             </View>
           ))}
         </View>
@@ -103,6 +110,7 @@ export default function LegalIndexScreen() {
           })}
         </Caption>
       </Card>
+      ) : null}
 
       <Card className="items-center">
         <BodySmall className="mb-4 text-center">{tr('cantFind')}</BodySmall>

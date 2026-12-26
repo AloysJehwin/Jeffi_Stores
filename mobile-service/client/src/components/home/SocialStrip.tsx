@@ -8,6 +8,8 @@ import { GUTTER, SectionHeading } from './layout'
 import { useOnScreen } from './scroll-context'
 import { openHref } from '../../lib/links'
 import type { SectionProps } from '../../types/home'
+import { mirrorOffset } from '../../lib/rtl'
+import { RTL } from '../../ui/rtl'
 
 // Mirror of controller-service components/visitor/home/SocialStrip.tsx at the mobile breakpoint.
 
@@ -49,7 +51,8 @@ function Strip({ section, items }: { section: SectionProps['section']; items: So
   const { ref, onLayout, onScreen } = useOnScreen(items.some(i => i.video))
   const [range, setRange] = useState<[number, number]>(() => inView(0, width))
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const next = inView(e.nativeEvent.contentOffset.x, width)
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent
+    const next = inView(mirrorOffset(contentOffset.x, contentSize.width - layoutMeasurement.width, RTL), width)
     if (next[0] !== range[0] || next[1] !== range[1]) setRange(next)
   }
 

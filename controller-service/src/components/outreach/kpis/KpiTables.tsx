@@ -3,14 +3,15 @@
 import { useTranslations } from 'next-intl'
 import { count, pct } from '@/components/admin/kit/core'
 import { Card } from '@/components/admin/kit/layout'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { FlagCount } from '@controller/lib/outreach/kpis/formulas'
 import type { ToolUse } from '@controller/lib/outreach/kpis/load'
 import type { NamedRow } from '@controller/lib/outreach/kpis/report'
 import { oneDecimal, secondsToMs, useDuration } from './format'
 
 const COLS = ['calls', 'answered', 'accepted', 'nextStep', 'putOff', 'questions', 'duration'] as const
-const th = 'px-3 py-2 text-right font-medium whitespace-nowrap'
-const td = 'px-3 py-2 text-right tabular-nums text-foreground'
+const th = 'px-3 py-2 text-end font-medium whitespace-nowrap'
+const td = 'px-3 py-2 text-end tabular-nums text-foreground'
 
 // i18n-keys: controller.workflows.kpis.groups.cols.*
 /** The same KPIs per workflow, workflow version or agent version (the reference's by-version table). */
@@ -22,7 +23,7 @@ export function GroupTable({ title, rows, name }: { title: string; rows: NamedRo
       {rows.length ? (
         <div className="overflow-x-auto pb-2">
           <table className="w-full min-w-[640px] text-xs">
-            <thead className="text-left text-foreground-muted">
+            <thead className="text-start text-foreground-muted">
               <tr className="border-b border-border-default">
                 <th scope="col" className="px-4 py-2 font-medium sm:px-5">
                   {t('cols.name')}
@@ -101,7 +102,7 @@ export function ToolsCard({ tools }: { tools: ToolUse[] }) {
       {tools.length ? (
         <div className="overflow-x-auto pb-2">
           <table className="w-full min-w-[520px] text-xs">
-            <thead className="text-left text-foreground-muted">
+            <thead className="text-start text-foreground-muted">
               <tr className="border-b border-border-default">
                 <th scope="col" className="px-4 py-2 font-medium sm:px-5">
                   {t('cols.tool')}
@@ -148,15 +149,19 @@ export default function KpiTables({ report, oneWorkflow }: { report: { workflows
   const wfName = (r: NamedRow) => r.workflowName ?? t('deleted')
   return (
     <div className="space-y-4">
-      {!oneWorkflow && <GroupTable title={t('workflows')} rows={report.workflows} name={wfName} />}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <GroupTable title={t('versions')} rows={report.versions} name={r => t('versionOf', { name: wfName(r), version: r.version ?? '?' })} />
-        <GroupTable title={t('agents')} rows={report.agents} name={r => r.agentRef ?? '-'} />
-      </div>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <FlagsCard flags={report.flags} />
-        <ToolsCard tools={report.tools} />
-      </div>
+      {!oneWorkflow && (
+        <WidgetArea area="console.workflows.kpis.by_workflow" kind="blocks" cols={1}>
+          <GroupTable key="workflows" title={t('workflows')} rows={report.workflows} name={wfName} />
+        </WidgetArea>
+      )}
+      <WidgetArea area="console.workflows.kpis.by_version" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <GroupTable key="versions" title={t('versions')} rows={report.versions} name={r => t('versionOf', { name: wfName(r), version: r.version ?? '?' })} />
+        <GroupTable key="agents" title={t('agents')} rows={report.agents} name={r => r.agentRef ?? '-'} />
+      </WidgetArea>
+      <WidgetArea area="console.workflows.kpis.flags_tools" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <FlagsCard key="flags" flags={report.flags} />
+        <ToolsCard key="tools" tools={report.tools} />
+      </WidgetArea>
     </div>
   )
 }

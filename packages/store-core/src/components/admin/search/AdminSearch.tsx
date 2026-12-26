@@ -43,6 +43,7 @@ import type { LocalizedSearchEntry } from '@/lib/admin/nav-i18n'
 import { Highlight, Keys, formatCombo, isEditable } from './parts'
 import { useAnchors } from '@/components/admin/anchors/AnchorProvider'
 import { ANCHOR_GO } from '@/lib/admin/search/anchors'
+import { arrowStep } from '@/lib/shared/reading-direction'
 
 export { formatCombo }
 
@@ -77,6 +78,9 @@ const ENTITY_ICONS: Record<string, ReactNode> = {
   brands: <Tag className="h-4 w-4" />,
   coupons: <TicketPercent className="h-4 w-4" />,
 }
+// These wear their page's icon in the sidebar.
+const ENTITY_PAGES: Record<string, string> = { cash_sales: 'Cash sale', business_rfqs: 'Business RFQs', enquiries: 'Enquiries' }
+const entityIcon = (type = ''): ReactNode => ENTITY_ICONS[type] ?? (ENTITY_PAGES[type] ? navIconFor(ENTITY_PAGES[type]) : undefined)
 
 const NAV_LIMIT = 8
 const ACTION_LIMIT = 4
@@ -388,7 +392,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
     }
     const input = e.currentTarget
     const atEnd = input.selectionStart === input.value.length && input.selectionEnd === input.value.length
-    if (ghost && (e.key === 'Tab' || (e.key === 'ArrowRight' && atEnd)) && !e.shiftKey) {
+    if (ghost && (e.key === 'Tab' || (arrowStep(e.key, input) === 1 && atEnd)) && !e.shiftKey) {
       e.preventDefault()
       setQuery(activeLabel || query + ghost)
       return
@@ -442,13 +446,13 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
       meta = !q && item.entry.kind === 'action' ? undefined : trail(item.entry, t)
       shortcut = item.entry.shortcut
     } else if (item.kind === 'recent') {
-      icon = item.recent.kind === 'entity' ? ENTITY_ICONS[item.recent.type || ''] ?? <Clock className="h-4 w-4" /> : navIcon(item.entry)
+      icon = item.recent.kind === 'entity' ? entityIcon(item.recent.type) ?? <Clock className="h-4 w-4" /> : navIcon(item.entry)
       label = item.recent.label
       const noun = item.recent.type ? ENTITY_LIST_PAGES[item.recent.type]?.noun : undefined
       meta = item.entry ? trail(item.entry, t) : noun && entityName(item.recent.type!, noun.replace(/^./, c => c.toUpperCase()))
       shortcut = item.entry?.shortcut
     } else if (item.kind === 'entity') {
-      icon = ENTITY_ICONS[item.type] ?? <FileText className="h-4 w-4" />
+      icon = entityIcon(item.type) ?? <FileText className="h-4 w-4" />
       label = item.label
       meta = item.sublabel
     } else if (item.kind === 'link') {
@@ -460,7 +464,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
     }
     const href = hrefOf(item)
     const name = item.kind === 'nav' ? item.entry.label : item.kind === 'recent' ? item.recent.label : item.label
-    const cls = `flex w-full items-center gap-3 rounded-lg px-2.5 text-left outline-none h-12 sm:h-10 ${isActive ? 'bg-accent-500/10' : ''}`
+    const cls = `flex w-full items-center gap-3 rounded-lg px-2.5 text-start outline-none h-12 sm:h-10 ${isActive ? 'bg-accent-500/10' : ''}`
     const body = (
       <>
         <span
@@ -529,7 +533,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
                   type="button"
                   onMouseDown={e => e.preventDefault()}
                   onClick={s.action.run}
-                  className="text-[11px] font-medium text-foreground-muted hover:text-foreground max-md:-my-2 max-md:-mr-2 max-md:px-2 max-md:py-2"
+                  className="text-[11px] font-medium text-foreground-muted hover:text-foreground max-md:-my-2 max-md:-me-2 max-md:px-2 max-md:py-2"
                 >
                   {s.action.label}
                 </button>
@@ -559,7 +563,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
           <span className="inline-flex items-center gap-1.5">
             <Keys keys={[mac ? '⌘' : 'Ctrl', '↵']} /> {t('search.newTab')}
           </span>
-          <span className="ml-auto inline-flex items-center gap-1.5">
+          <span className="ms-auto inline-flex items-center gap-1.5">
             <Keys keys={['Esc']} /> {tc('actions.close')}
           </span>
         </div>
@@ -578,10 +582,10 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
             openDesktop ? 'bg-surface-elevated ring-2 ring-accent-500' : 'bg-white/10 ring-1 ring-inset ring-white/10 hover:bg-white/15'
           }`}
         >
-          <Search className={`pointer-events-none absolute left-2.5 h-4 w-4 ${openDesktop ? 'text-foreground-muted' : 'text-white/60'}`} aria-hidden />
+          <Search className={`pointer-events-none absolute start-2.5 h-4 w-4 ${openDesktop ? 'text-foreground-muted' : 'text-white/60'}`} aria-hidden />
           {/* Ghost completion sits under the transparent input, aligned to the typed text. */}
           {openDesktop && ghost && (
-            <div className="pointer-events-none absolute inset-y-0 left-0 right-20 flex items-center overflow-hidden whitespace-pre pl-9 text-sm" aria-hidden>
+            <div className="pointer-events-none absolute inset-y-0 start-0 end-20 flex items-center overflow-hidden whitespace-pre ps-9 text-sm" aria-hidden>
               <span className="invisible">{query}</span>
               <span className="text-foreground-muted">{ghost}</span>
             </div>
@@ -594,11 +598,11 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
               if (!desktopBox.current?.contains(e.relatedTarget as Node)) setSurface(null)
             }}
             placeholder={t('search.placeholder')}
-            className={`relative h-full w-full min-w-0 bg-transparent pl-9 pr-20 text-sm focus:outline-none ${
+            className={`relative h-full w-full min-w-0 bg-transparent ps-9 pe-20 text-sm focus:outline-none ${
               openDesktop ? 'text-foreground placeholder:text-foreground-muted' : 'cursor-pointer text-white placeholder:text-white/60'
             }`}
           />
-          <span className="pointer-events-none absolute right-2 flex items-center gap-1.5">
+          <span className="pointer-events-none absolute end-2 flex items-center gap-1.5">
             {openDesktop && loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-foreground-muted" aria-label={t('search.searchingRecords')} />}
             {!openDesktop && mac !== null && <Keys keys={[mac ? '⌘' : 'Ctrl', 'K']} dark />}
           </span>
@@ -606,7 +610,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
         {openDesktop && (
           <div
             onMouseDown={e => e.preventDefault()}
-            className="absolute left-0 right-0 top-full z-[1100] mt-1.5 flex max-h-[min(560px,calc(100vh-5rem))] flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated shadow-2xl"
+            className="absolute start-0 end-0 top-full z-[1100] mt-1.5 flex max-h-[min(560px,calc(100vh-5rem))] flex-col overflow-hidden rounded-xl border border-border-default bg-surface-elevated shadow-2xl"
           >
             {results}
           </div>
@@ -618,19 +622,20 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
         type="button"
         onClick={() => setSurface('mobile')}
         aria-label={t('search.label')}
-        className="relative hit-44 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 lg:hidden"
+        className="relative hit-44 flex h-9 max-md:h-control w-9 max-md:w-control shrink-0 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 lg:hidden"
       >
         <Search className="h-5 w-5" aria-hidden />
       </button>
       {surface === 'mobile' && (
         <div className="lg:hidden">
           <div className="fixed inset-x-0 top-0 z-[1100] flex h-12 items-center gap-1 bg-secondary-500 px-2 dark:bg-secondary-700">
-            <button type="button" onClick={reset} aria-label={t('search.close')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white/80 hover:bg-white/10">
+            <button type="button" onClick={reset} aria-label={t('search.close')} className="flex h-10 max-md:h-control w-10 max-md:w-control shrink-0 items-center justify-center rounded-lg text-white/80 hover:bg-white/10">
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div className="relative flex h-9 min-w-0 flex-1 items-center rounded-lg bg-white/10">
               {ghost && (
-                <div className="pointer-events-none absolute inset-y-0 left-0 right-9 flex items-center overflow-hidden whitespace-pre pl-3 text-base" aria-hidden>
+                // globals.css sets a phone's inputs to 16px, whatever the page's base size.
+                <div className="pointer-events-none absolute inset-y-0 start-0 end-9 flex items-center overflow-hidden whitespace-pre ps-3 text-base max-md:text-[16px]" aria-hidden>
                   <span className="invisible">{query}</span>
                   <span className="text-white/40">{ghost}</span>
                 </div>
@@ -639,7 +644,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
                 ref={mobileInput}
                 {...comboProps}
                 placeholder={t('search.placeholder')}
-                className="relative h-full w-full min-w-0 bg-transparent pl-3 pr-9 text-base text-white placeholder:text-white/50 focus:outline-none"
+                className="relative h-full w-full min-w-0 bg-transparent ps-3 pe-9 text-base text-white placeholder:text-white/50 focus:outline-none"
               />
               {query && (
                 <button
@@ -649,7 +654,7 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
                     mobileInput.current?.focus()
                   }}
                   aria-label={t('search.clear')}
-                  className="hit-44 absolute right-1 flex h-7 w-7 items-center justify-center rounded-md text-white/70"
+                  className="hit-44 absolute end-1 flex h-7 w-7 items-center justify-center rounded-md text-white/70"
                 >
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
                 </button>

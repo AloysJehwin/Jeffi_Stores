@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronUp, Download, FileSpreadsheet, FileText, FileType2, GripVertical, Loader2, Presentation, RotateCcw, Save, Trash2 } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import DatePicker from '@/components/ui/DatePicker'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Dialog } from '@/components/admin/kit/dialog'
@@ -12,6 +13,7 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import {
   BRANDING_BY_FORMAT,
   BRANDING_LABELS,
+  BRANDING_LABELS_ABROAD,
   FORMAT_LABELS,
   SCOPE_LABELS,
   defaultColumns,
@@ -36,8 +38,8 @@ export interface ExportDialogProps {
   query?: string
   /** The page's own period, when it keeps one outside the URL. */
   range?: DateRange
-  /** Include/exclude values the page already narrowed (e.g. the GST page's ticked sources). */
-  filters?: FilterValues
+  /** Include/exclude values as the page has them (e.g. the GST page's ticked sources); undefined for a key: all of them. */
+  filters?: Partial<FilterValues>
   /** Data the page already holds, for `clientRows` exports. */
   rows?: unknown[]
 }
@@ -50,7 +52,7 @@ const chk = 'h-4 w-4 shrink-0 accent-accent-500'
 function Section({ title, hint, open, onToggle, children }: { title: string; hint?: ReactNode; open: boolean; onToggle: () => void; children: ReactNode }) {
   return (
     <section className={box}>
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 max-md:min-h-control text-start">
         <span className="text-sm font-medium text-foreground">{title}</span>
         <span className="flex min-w-0 items-center gap-2 text-xs text-foreground-muted">
           <span className="truncate">{hint}</span>
@@ -71,7 +73,8 @@ function filenameOf(res: Response, fallback: string) {
 export function ExportDialog({ open, onClose, exportKey, query = '', range, filters, rows: clientRows }: ExportDialogProps) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const fmt = createFormatters(useLocale())
+  const fmt = useStoreFormatters()
+  const isIndia = useStoreIsIndia()
   const toast = useActionToast()
   const confirm = useConfirm()
   const rows = useExportRowsSnapshot(exportKey)
@@ -97,7 +100,9 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
   /** A preset (or the defaults) with the page's own period, filters and scope applied over it. */
   const withPage = useCallback(
     (s: ExportSchema, o: ExportOptions): ExportOptions => {
-      const next = sanitizeOptions(s, { ...o, range: range ?? s.range ?? s.defaults.range, filters: { ...o.filters, ...(filters ?? {}) } })
+      // What the page chose is taken as it is: a value that is new since the last export is not added to it.
+      const offered = Object.fromEntries(Object.entries(o.offered ?? {}).filter(([k]) => !filters || !(k in filters)))
+      const next = sanitizeOptions(s, { ...o, offered, range: range ?? s.range ?? s.defaults.range, filters: { ...o.filters, ...filters } as FilterValues })
       if (!s.scopes.includes(next.scope) || !available(next.scope)) next.scope = s.scopes.includes('filtered') ? 'filtered' : s.scopes[0]
       if (rows.selected?.length && s.scopes.includes('selected')) next.scope = 'selected'
       return next
@@ -261,7 +266,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
       description={schema ? t('shared.export.description') : undefined}
       footer={
         <>
-          {error && <p className="mr-auto min-w-0 text-sm text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
+          {error && <p className="me-auto min-w-0 text-sm text-red-600 dark:text-red-400 [overflow-wrap:anywhere]">{error}</p>}
           <button type="button" onClick={close} className="control-md border border-border-default text-foreground hover:bg-surface-secondary">
             {tc('actions.cancel')}
           </button>
@@ -337,7 +342,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
                     type="button"
                     aria-pressed={on}
                     onClick={() => set({ format: f })}
-                    className={`flex flex-col items-start gap-1 rounded-lg border p-2.5 text-left transition-colors ${on ? 'border-accent-500 bg-accent-500/5 ring-1 ring-accent-500' : 'border-border-default hover:bg-surface-secondary'}`}
+                    className={`flex flex-col items-start gap-1 rounded-lg border p-2.5 text-start transition-colors ${on ? 'border-accent-500 bg-accent-500/5 ring-1 ring-accent-500' : 'border-border-default hover:bg-surface-secondary'}`}
                   >
                     <Icon className={`h-5 w-5 ${on ? 'text-accent-600' : 'text-foreground-muted'}`} />
                     <span className="text-sm font-medium text-foreground">{FORMAT_LABELS[f]}</span>
@@ -361,7 +366,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
                     <label key={s} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${opts.scope === s ? 'border-accent-500 bg-accent-500/5' : 'border-border-default'} ${ok ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}>
                       <input type="radio" name="export-scope" checked={opts.scope === s} disabled={!ok} onChange={() => set({ scope: s })} className={chk} />
                       <span className="text-foreground">{SCOPE_LABELS[s]}</span>
-                      {k != null && <span className="ml-auto text-xs text-foreground-muted">{fmt.number(k)}</span>}
+                      {k != null && <span className="ms-auto text-xs text-foreground-muted">{fmt.number(k)}</span>}
                     </label>
                   )
                 })}
@@ -390,7 +395,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
             ) : (
               t('shared.export.willExport', { count: fmt.number(n), noun })
             )}
-            {capped && <span className="ml-1 text-amber-600 dark:text-amber-400">{t('shared.export.capped', { format: FORMAT_LABELS[opts.format], cap: fmt.number(cap) })}</span>}
+            {capped && <span className="ms-1 text-amber-600 dark:text-amber-400">{t('shared.export.capped', { format: FORMAT_LABELS[opts.format], cap: fmt.number(cap) })}</span>}
           </p>
 
           {schema.filters.length > 0 && (
@@ -452,7 +457,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
                 <RotateCcw className="h-3 w-3" /> {t('shared.export.resetOrder')}
               </button>
             </div>
-            <ul className="max-h-64 space-y-1 overflow-y-auto pr-1">
+            <ul className="max-h-64 space-y-1 overflow-y-auto pe-1">
               {ordered.map((k, i) => {
                 const c = byKey.get(k)!
                 const on = picked.includes(k)
@@ -484,7 +489,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
                 )
               })}
             </ul>
-            <p className="mt-2 text-[11px] text-foreground-muted">{t('shared.export.tablesNote')}</p>
+            <p className="mt-2 text-[11px] text-foreground-muted">{isIndia ? t('shared.export.tablesNote') : t('shared.export.abroad.tablesNote')}</p>
           </Section>
 
           <Section title={t('shared.export.branding')} hint={t('shared.export.brandingHint', { on: brandOn, total: brandKeys.length })} open={!!openSec.branding} onToggle={() => toggle('branding')}>
@@ -501,7 +506,7 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
                       onChange={e => set({ branding: { ...opts.branding, [k]: e.target.checked } as BrandingOptions })}
                       className={chk}
                     />
-                    {k === 'header' ? (opts.format === 'pptx' ? t('shared.export.titleSlide') : opts.format === 'pdf' ? t('shared.export.letterhead') : t('shared.export.headerBlock')) : BRANDING_LABELS[k]}
+                    {k === 'header' ? (opts.format === 'pptx' ? t('shared.export.titleSlide') : opts.format === 'pdf' ? t('shared.export.letterhead') : t('shared.export.headerBlock')) : ((!isIndia && BRANDING_LABELS_ABROAD[k]) || BRANDING_LABELS[k])}
                   </label>
                 )
               })}

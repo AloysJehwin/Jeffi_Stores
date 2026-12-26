@@ -4,8 +4,9 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Card, PageBody, PageHeader } from '@/components/admin/kit/layout'
-import { btnGhost, btnPrimary, inputCls, when } from '@/components/admin/kit/core'
+import { btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import type { PendingDevice } from '@/lib/auth/api-tokens'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 type Preset = 'read' | 'all' | 'custom'
 const TTL_HOURS = [1, 12, 24]
@@ -26,6 +27,7 @@ export default function AuthorizeClient({
   ttlHint: string
 }) {
   const t = useTranslations('admin.core')
+  const { when } = useStoreKpiFormats()
   const ttlOptions = [
     ...TTL_HOURS.map(count => ({ value: `${count}h`, label: t('cli.ttl.hours', { count }) })),
     { value: `${TTL_DAYS}d`, label: t('cli.ttl.days', { count: TTL_DAYS }) },
@@ -104,8 +106,8 @@ export default function AuthorizeClient({
           )}
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <div className="min-w-0 space-y-5 lg:col-span-2">
+        <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:grid-cols-3">
+          <div className="min-w-0 space-y-5 max-md:space-y-4 lg:col-span-2">
             <Card title={t('cli.code.title')}>
               <label className="block text-sm">
                 <span className="block text-foreground-muted">{t('cli.code.label')}</span>
@@ -163,13 +165,13 @@ export default function AuthorizeClient({
             </div>
           </div>
 
-          <div className="min-w-0 space-y-5">
+          <div className="min-w-0 space-y-5 max-md:space-y-4">
             <Card title={t('cli.request')}>{details}</Card>
             <Card title={t('cli.after.title')}>
-              <ul className="list-disc space-y-1.5 pl-4 text-sm text-foreground-muted">
+              <ul className="list-disc space-y-1.5 ps-4 text-sm text-foreground-muted">
                 <li>{t('cli.after.signsIn')}</li>
                 <li>
-                  {t.rich('cli.after.check', { command: 'jeffi whoami', code: chunks => <code className="font-mono text-foreground">{chunks}</code> })}
+                  {t.rich('cli.after.check', { command: 'jeffi whoami', code: chunks => <code dir="ltr" className="font-mono text-foreground">{chunks}</code> })}
                 </li>
                 <li>{t('cli.after.revoke')}</li>
               </ul>

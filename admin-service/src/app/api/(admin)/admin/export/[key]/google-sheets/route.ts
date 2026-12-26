@@ -2,9 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { driveActor } from '@/lib/drive/http'
+import { countText } from '@/lib/export/format'
 import { ExportError, buildDocument, runContext } from '@/lib/export/pipeline'
+import { cellsOf } from '@/lib/export/region'
 import { getExport } from '@/lib/export/registry'
 import type { ExportRequestBody } from '@/lib/export/types'
+import { readScopes } from '@/lib/filters/scopes'
 import { workspaceFailure } from '@/lib/google-workspace/http'
 import { exportToSheet, sheetLink } from '@/lib/google-workspace/sheets'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
@@ -23,7 +26,7 @@ async function load(request: NextRequest, { params }: Params) {
     const t = await getTranslations('admin.core')
     return { error: NextResponse.json({ error: t('api.export.unknownExport') }, { status: 404 }) }
   }
-  const admin = await requireAdminScope(request, def.exportScope ?? def.scope)
+  const admin = await requireAdminScope(request, readScopes(def, true))
   if (admin instanceof NextResponse) return { error: admin }
   const actor = await driveActor(request, 'drive:write')
   if (actor instanceof NextResponse) return { error: actor }
@@ -60,8 +63,8 @@ export async function POST(request: NextRequest, ctx: Params) {
       adminId: admin.adminId,
       action: 'export',
       entityType: def.key,
-      summary: `Exported ${sheet.rowCount.toLocaleString('en-IN')} ${def.noun.toLowerCase()} to Google Sheets`,
-      i18n: { key: 'exported', params: { rows: sheet.rowCount.toLocaleString('en-IN'), format: 'Google Sheets' } },
+      summary: `Exported ${countText(sheet.rowCount, cellsOf(prepared.ctx.region))} ${def.noun.toLowerCase()} to Google Sheets`,
+      i18n: { key: 'exported', params: { rows: countText(sheet.rowCount, cellsOf(prepared.ctx.region)), format: 'Google Sheets' } },
       metadata: { mode: body.mode, scope: prepared.ctx.scope, rows: sheet.rowCount },
       request,
     }).catch(() => {})

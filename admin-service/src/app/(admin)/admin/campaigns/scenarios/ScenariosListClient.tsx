@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { CampaignCardListSkeleton } from '@/components/admin/campaigns/CampaignSkeletons'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
@@ -15,6 +15,7 @@ import { ap } from '@/lib/shared/admin-path'
 import ScenariosMobileList from './_components/ScenariosMobileList'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { channelParamOff } from '../_components/campaign-presentation'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface ScenarioCampaign {
   scenario_kind: string
@@ -53,7 +54,7 @@ function rate(num: number, den: number) {
 
 export default function ScenariosListClient() {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const { showToast } = useToast()
   const confirm = useConfirm()
   const msg = useMessagingChannels()
@@ -224,7 +225,7 @@ export default function ScenariosListClient() {
                 </div>
               </div>
 
-              <div className="mt-3 p-3 bg-surface-secondary rounded-lg border-l-2 border-accent-500">
+              <div className="mt-3 p-3 bg-surface-secondary rounded-lg border-s-2 border-accent-500">
                 <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-1">{t('scenarios.whenFires')}</p>
                 <p className="text-xs text-foreground-secondary leading-relaxed">{s.trigger}</p>
               </div>
@@ -263,7 +264,7 @@ export default function ScenariosListClient() {
                   <p className="text-[10px] uppercase tracking-wide text-foreground-muted">{t('scenarios.list.lastRun')}</p>
                   <p className="text-sm font-medium text-foreground">
                     {s.stats.last_run_at
-                      ? formatDate(s.stats.last_run_at, locale, {
+                      ? sf.date(s.stats.last_run_at, {
                           dateStyle: 'medium',
                           timeStyle: 'short',
                         })
@@ -282,7 +283,7 @@ export default function ScenariosListClient() {
                       <Link
                         key={c.kind}
                         href={ap(`/admin/campaigns/${c.kind}`)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 max-md:min-h-control rounded-lg text-xs font-medium transition-colors ${
                           c.enabled
                             ? 'bg-green-500/5 hover:bg-green-500/10 text-green-700 dark:text-green-400'
                             : 'bg-surface-secondary hover:bg-surface-secondary text-foreground-muted'

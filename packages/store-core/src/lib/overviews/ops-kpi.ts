@@ -1,6 +1,9 @@
 // Shared pieces for the B2B and operations overviews (RFQs, B2B customers, suppliers, tasks,
 // shelving, team, audit, agent). Pure: safe to import from client components.
-import { delta, istRangeSql, previousPeriod, type Bucket, type Period } from '@/lib/overview/period'
+import { delta, previousPeriod, storeRangeSql, type Bucket, type Period } from '@/lib/overview/period'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
+import { moneyText } from '@/lib/orders/store-money'
+import { billsInRupees, countText, wholeMoney } from './store-figures'
 
 export type KpiFormat = 'count' | 'money' | 'pct' | 'hours' | 'days'
 
@@ -39,13 +42,13 @@ export const snapshot = (
 export const n = (v: unknown) => (v == null ? 0 : Number(v) || 0)
 export const nn = (v: unknown) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v))
 
-export function formatKpi(v: number | null, f: KpiFormat): string {
+/** `currency`: the store's, INR when not given. Rupee amounts keep their Rs prefix. */
+export function formatKpi(v: number | null, f: KpiFormat, currency?: string | null): string {
   if (v == null || !Number.isFinite(v)) return '-'
   switch (f) {
     case 'money':
-      return Math.abs(v) < 100 && !Number.isInteger(v)
-        ? `Rs ${v.toFixed(2)}`
-        : `Rs ${Math.round(v).toLocaleString('en-IN')}`
+      if (!billsInRupees(currency)) return Math.abs(v) < 100 && !Number.isInteger(v) ? moneyText(v, currency) : wholeMoney(v, currency)
+      return Math.abs(v) < 100 && !Number.isInteger(v) ? `Rs ${v.toFixed(2)}` : `Rs ${countText(Math.round(v))}`
     case 'pct':
       return `${(v * 100).toFixed(1)}%`
     case 'hours':
@@ -53,7 +56,7 @@ export function formatKpi(v: number | null, f: KpiFormat): string {
     case 'days':
       return `${v.toFixed(1)} d`
     default:
-      return Math.round(v).toLocaleString('en-IN')
+      return countText(Math.round(v), currency)
   }
 }
 
@@ -63,22 +66,22 @@ export function periodSql(p: Period) {
   return {
     previous: prev,
     params: [p.from, p.to, prev.from, prev.to] as string[],
-    cur: (col: string) => istRangeSql(col, p, 1).sql,
-    prev: (col: string) => istRangeSql(col, prev, 3).sql,
+    cur: (col: string) => storeRangeSql(col, p, 1).sql,
+    prev: (col: string) => storeRangeSql(col, prev, 3).sql,
     /** Either period (uses all four params). */
-    span: (col: string) => `((${istRangeSql(col, p, 1).sql}) OR (${istRangeSql(col, prev, 3).sql}))`,
+    span: (col: string) => `((${storeRangeSql(col, p, 1).sql}) OR (${storeRangeSql(col, prev, 3).sql}))`,
   }
 }
 
-/** Bucket starts (YYYY-MM-DD) for the current period at $1/$2; join on `(col AT TIME ZONE IST)::date`. */
+/** Bucket starts (YYYY-MM-DD) for the current period at $1/$2; join on the column's date on the store's clock. */
 export const bucketSeriesSql = (b: Bucket) =>
   `SELECT g::date AS b FROM generate_series(date_trunc('${b}', $1::date::timestamp), $2::date::timestamp, interval '1 ${b}') g`
 
-/** `expr` truncated to the bucket as an IST date. */
-export const bucketOf = (expr: string, b: Bucket) => `date_trunc('${b}', (${expr} AT TIME ZONE 'Asia/Kolkata'))::date`
+/** `expr` truncated to the bucket as the store's date. */
+export const bucketOf = (expr: string, b: Bucket) => `date_trunc('${b}', (${expr} AT TIME ZONE ${STORE_TZ}))::date`
 
 export const hoursBetween = (from: string | Date | null | undefined, now = new Date()) =>
   from == null ? null : Math.max(0, (now.getTime() - new Date(from).getTime()) / 3_600_000)
 
-export const plural = (k: number, one: string, many = `${one}s`) =>
-  `${k.toLocaleString('en-IN')} ${k === 1 ? one : many}`
+export const plural = (k: number, one: string, many = `${one}s`, currency?: string | null) =>
+  `${countText(k, currency)} ${k === 1 ? one : many}`

@@ -1,7 +1,7 @@
 import { View, useWindowDimensions } from 'react-native'
 import { Button, Gradient, Overline, Text, elevationClass, useElevation } from '../../ui'
 import { useRouter } from 'expo-router'
-import { ChevronRight } from 'lucide-react-native'
+import { ChevronRight } from '../../ui/dir-icons'
 import FeedMedia from './FeedMedia'
 import { absUrl, openHref } from '../../lib/links'
 import { SHAPE_COMPACT_H, shapeBox } from '../../lib/shape'

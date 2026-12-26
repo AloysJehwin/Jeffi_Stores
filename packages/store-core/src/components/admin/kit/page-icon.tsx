@@ -7,9 +7,10 @@ import { NavIcon } from '@/components/admin/AdminSidebarNav'
 import { useAdminHost } from '@/contexts/AdminHostContext'
 import { ap } from '@/lib/shared/admin-path'
 
-/** The page-header icon: a bare accent glyph on a soft tile. Pass an h-5 w-5 icon. */
+/** The page-header icon: a bare accent glyph on a soft tile. Pass an h-5 w-5 icon; on phones the header makes the tile
+ * 28px and the glyph 24px (header-layout.ts). */
 export function PageIcon({ children }: { children: ReactNode }) {
-  return <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-secondary text-accent-500">{children}</span>
+  return <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-secondary text-accent-500 max-md:[&>svg]:size-6">{children}</span>
 }
 
 type IconLink = { href: string; label: string; matchPaths?: string[]; iconKey?: string }
@@ -18,6 +19,7 @@ type IconLink = { href: string; label: string; matchPaths?: string[]; iconKey?: 
 const EXTRA: IconLink[] = [
   { href: '/admin/wallet', label: 'Wallet' },
   { href: '/admin/settings/homepage', label: 'Homepage' },
+  { href: '/admin/inflation', label: 'Inflation' },
 ]
 const LINKS: IconLink[] = [...ADMIN_NAV, ...EXTRA]
 

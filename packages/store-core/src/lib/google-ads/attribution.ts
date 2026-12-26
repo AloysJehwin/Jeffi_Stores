@@ -1,6 +1,8 @@
 import { queryOne } from '@/lib/shared/db'
 import { getCurrentTenantId } from '@/lib/tenancy/tenant-context'
 import type { DateRange } from './queries'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
 // Our side of the ROAS: orders that arrived from a Google Ads click (orders.gclid / gbraid / wbraid,
 // captured at checkout). Revenue is what the customer actually paid on non-cancelled orders,
@@ -61,7 +63,8 @@ export function computeReturnMetrics(spend: number, s: Pick<AdsOrderStats, 'reve
   }
 }
 
-export async function googleAdsOrderStats(range: DateRange, timeZone = 'Asia/Kolkata'): Promise<AdsOrderStats> {
+/** `timeZone` is the account's reporting zone, which callers pass; India's when not given. */
+export async function googleAdsOrderStats(range: DateRange, timeZone: string = INDIA_REGION.timeZone): Promise<AdsOrderStats> {
   if (!(await hasAttributionColumns())) return { available: false, orders: 0, revenue: 0, refunds: 0, tax: 0, cogs: 0 }
   const row = await queryOne<{ orders: number; revenue: string; tax: string; cogs: string; refunds: string }>(
     `WITH ads_orders AS (
@@ -69,14 +72,14 @@ export async function googleAdsOrderStats(range: DateRange, timeZone = 'Asia/Kol
        FROM orders o
        WHERE (o.gclid IS NOT NULL OR o.gbraid IS NOT NULL OR o.wbraid IS NOT NULL)
          AND o.payment_status = 'paid'
-         AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')
+         AND o.status NOT IN ('cancelled', 'returned', 'draft')
          AND (o.created_at AT TIME ZONE $3)::date BETWEEN $1::date AND $2::date
      )
      SELECT
        (SELECT COUNT(*)::int FROM ads_orders) AS orders,
        (SELECT COALESCE(SUM(total_amount), 0) FROM ads_orders) AS revenue,
        (SELECT COALESCE(SUM(tax_amount), 0) FROM ads_orders) AS tax,
-       (SELECT COALESCE(SUM(oi.quantity * COALESCE(pv.cost_price, p.cost_price, 0)), 0)
+       (SELECT COALESCE(SUM(${orderItemPiecesSql()} * COALESCE(pv.cost_price, p.cost_price, 0)), 0)
           FROM order_items oi
           JOIN ads_orders ao ON ao.id = oi.order_id
           LEFT JOIN products p ON p.id = oi.product_id

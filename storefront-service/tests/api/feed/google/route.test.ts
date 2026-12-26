@@ -4,6 +4,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const { queryManyMock } = vi.hoisted(() => ({
   queryManyMock: vi.fn(),
 }))
+// The store's country and currency; India unless a test sets another.
+const feed = vi.hoisted(() => ({ plan: null as any }))
+vi.mock('@/lib/merchant/feed-plan', async () => {
+  const { INDIA_PLAN } = await import('@/lib/merchant/feed-target')
+  return { loadFeedPlan: async () => feed.plan ?? INDIA_PLAN, loadFeedTarget: async () => (feed.plan ?? INDIA_PLAN).target }
+})
 
 vi.mock('@/lib/catalog/product-media', () => ({ loadProductMediaMany: vi.fn().mockResolvedValue(new Map()), resolveImageUrls: vi.fn().mockReturnValue([]) }))
 vi.mock('@/lib/shared/db', () => ({
@@ -117,6 +123,7 @@ describe('GET /api/feed/google', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     delete process.env.FEED_SECRET
+    feed.plan = null
   })
 
   it('returns 200 with XML content-type', async () => {
@@ -302,6 +309,55 @@ describe('GET /api/feed/google', () => {
     const xml = await (await GET(makeReq() as any)).text()
 
     expect((xml.match(/<g:identifier_exists>yes<\/g:identifier_exists>/g) || []).length).toBe(2)
+  })
+
+  it('leaves out what the store does not list, per channel', async () => {
+    const off: Record<string, unknown[]> = {
+      gmc: [{ product_id: 'prod-1', variant_id: null, sub_variant_id: null, listed: false }],
+      meta_ads: [
+        { product_id: 'prod-2', variant_id: null, sub_variant_id: null, listed: false },
+        { product_id: 'prod-2', variant_id: 'var-2', sub_variant_id: null, listed: true },
+      ],
+    }
+    queryManyMock.mockImplementation(async (sql: string, params: string[]) =>
+      sql.includes('FROM channel_products') ? off[params[0]] : sql.includes('FROM products p') ? [simpleProduct, variantProduct] : []
+    )
+    const ids = async (url: string) => [...(await (await GET(new Request(url) as any)).text()).matchAll(/<g:id>(.*?)<\/g:id>/g)].map(m => m[1])
+
+    expect(await ids('http://localhost/api/feed/google')).toEqual(['SCS-M6-10', 'SCS-M8-20'])
+    expect(await ids('http://localhost/api/feed/google?channel=meta_ads')).toEqual(['HB-M8', 'SCS-M8-20'])
+  })
+
+  it('adds no delivery line for an Indian store', async () => {
+    queryManyMock.mockResolvedValue([simpleProduct, variantProduct])
+    const xml = await (await GET(makeReq() as any)).text()
+
+    expect(xml).not.toContain('<g:shipping>')
+  })
+
+  it("prices a store abroad's items in its currency, with one unit's delivery to its country", async () => {
+    feed.plan = {
+      target: { country: 'DE', currency: 'EUR', feedLabel: 'DE' },
+      abroad: {
+        zone: { id: 'de', name: 'Germany', countries: ['DE'], postcodes: [], sortOrder: 0, baseRate: 4.9, weightBands: [], freeThreshold: 40, transitDaysMin: null, transitDaysMax: null, isActive: true },
+        defaultGrams: 500,
+      },
+    }
+    process.env.FEED_SECRET = 'secret-key-123'
+    queryManyMock.mockResolvedValue([{ ...simpleProduct, cost_price: '30.00' }, variantProduct])
+    const xml = await (await GET(makeReq('secret-key-123') as any)).text()
+
+    expect(xml).toContain('<g:price>60.00 EUR</g:price>')
+    expect(xml).toContain('<g:sale_price>50.00 EUR</g:sale_price>')
+    expect(xml).toContain('<g:cost_of_goods_sold>30.00 EUR</g:cost_of_goods_sold>')
+    expect(xml).toContain('<g:price>15.00 EUR</g:price>')
+    expect(xml).not.toContain('INR')
+    const line = (price: string) =>
+      `<g:shipping>\n        <g:country>DE</g:country>\n        <g:service>Standard</g:service>\n        <g:price>${price}</g:price>\n      </g:shipping>`
+    // Over the free delivery threshold the bolt ships free; each screw pays the zone's rate.
+    expect(xml).toContain(line('0.00 EUR'))
+    expect((xml.match(new RegExp(line('4.90 EUR'), 'g')) || []).length).toBe(2)
+    expect((xml.match(/<g:shipping>/g) || []).length).toBe(3)
   })
 
   it('cuts titles to 150 characters and never sends a tax category', async () => {

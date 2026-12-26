@@ -25,7 +25,7 @@ function CustomerSearch() {
   const t = useTranslations('portal.staffNotes')
   return (
     <div className="flex gap-2">
-      <div className={`${FIELD} px-4 py-3 text-base`}>{t('searchPlaceholder')}</div>
+      <div className={`${FIELD} px-4 py-3 max-md:flex max-md:h-control max-md:items-center max-md:py-0 text-base`}>{t('searchPlaceholder')}</div>
       <span className="flex items-center px-3 rounded-xl border border-border-secondary text-xs font-medium shrink-0">{t('scan')}</span>
     </div>
   )
@@ -63,7 +63,7 @@ function Tags({ mobile }: { mobile: boolean }) {
       {NOTE_TAGS.map(tag => (
         <span
           key={tag}
-          className={`${mobile ? 'inline-flex min-h-11 items-center px-3 py-1.5' : 'px-2.5 py-1'} rounded-full text-xs font-medium border bg-surface border-border-secondary text-foreground-secondary`}
+          className={`${mobile ? 'inline-flex min-h-11 max-md:min-h-control items-center px-3 py-1.5' : 'px-2.5 py-1'} rounded-full text-xs font-medium border bg-surface border-border-secondary text-foreground-secondary`}
         >
           {/* i18n-keys: portal.staffNotes.tags.* */}
           {t(`tags.${tag.replace(/-(\w)/g, (_, c) => c.toUpperCase())}`)}
@@ -94,7 +94,7 @@ export default function Loading() {
           <Attachments mobile />
         </section>
         <section className="mt-5 space-y-3">
-          <div className={`${FIELD} px-4 py-3 text-base`}>{t('titlePlaceholder')}</div>
+          <div className={`${FIELD} px-4 py-3 max-md:flex max-md:h-control max-md:items-center max-md:py-0 text-base`}>{t('titlePlaceholder')}</div>
           <div className={`${FIELD} px-4 py-3 text-base h-[6.5rem]`}>{t('bodyPlaceholder')}</div>
           <Tags mobile />
           <div className="flex items-center gap-3 rounded-xl border border-border-default p-3 text-sm">
@@ -106,7 +106,7 @@ export default function Loading() {
           </div>
         </section>
         <div className="fixed bottom-0 inset-x-0 z-40 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] bg-surface border-t border-border-default">
-          <div className="w-full py-3.5 rounded-xl bg-accent-500 text-white font-semibold text-base text-center opacity-50">{t('save')}</div>
+          <div className="w-full py-3.5 max-md:h-control max-md:py-1 rounded-xl bg-accent-500 text-white font-semibold text-base text-center opacity-50">{t('save')}</div>
         </div>
       </main>
 

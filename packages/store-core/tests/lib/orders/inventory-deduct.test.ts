@@ -15,7 +15,10 @@ vi.mock('@/lib/orders/inventory', () => ({
   logStockMovement: vi.fn(async () => {}),
   recomputeStockStatusForProduct: vi.fn(async () => {}),
 }))
-vi.mock('@/lib/catalog/shelf', () => ({ syncPerishableStock: vi.fn(async () => {}) }))
+vi.mock('@/lib/catalog/shelf', () => ({
+  syncPerishableStock: vi.fn(async () => {}),
+  decrementNonPerishableShelfStock: vi.fn(async () => {}),
+}))
 
 import {
   InsufficientStockError,
@@ -27,7 +30,7 @@ import {
   deductStockForLines,
 } from '@/lib/orders/inventory-deduct'
 import { logStockMovement, recomputeStockStatusForProduct } from '@/lib/orders/inventory'
-import { syncPerishableStock } from '@/lib/catalog/shelf'
+import { decrementNonPerishableShelfStock, syncPerishableStock } from '@/lib/catalog/shelf'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -128,6 +131,15 @@ describe('checkLineStock', () => {
     const out = await checkLineStock(client as any, [{ product_id: 'p1', quantity: 5, product_name: 'W' }])
     expect(out).toEqual([])
   })
+  it('names an option once when the saved line name holds it already', async () => {
+    const client = {
+      query: vi.fn()
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ inventory_quantity: '1' }] }),
+    }
+    const out = await checkLineStock(client as any, [{ product_id: 'p1', quantity: 3, product_name: 'Kaffeebohnen Hausmischung — 250 g', variant_name: '250 g' }])
+    expect(out[0].label).toBe('Kaffeebohnen Hausmischung — 250 g')
+  })
 })
 
 describe('deductOrderStock (idempotency + plain deduct)', () => {
@@ -154,6 +166,7 @@ describe('deductOrderStock (idempotency + plain deduct)', () => {
     const dec = mockClient.query.mock.calls.find(c => /UPDATE products SET inventory_quantity = inventory_quantity - \$1/.test(c[0]))!
     expect(dec[1]).toEqual([5, 'p1'])
     expect(vi.mocked(logStockMovement)).toHaveBeenCalledWith(mockClient, expect.objectContaining({ transactionType: 'sale', quantityChange: -5, currentStock: 20 }))
+    expect(vi.mocked(decrementNonPerishableShelfStock)).toHaveBeenCalledWith(mockClient, 'p1', null, null, 5, undefined, 'o1')
     expect(vi.mocked(recomputeStockStatusForProduct)).toHaveBeenCalledWith(mockClient, 'p1')
   })
   it('throws InsufficientStockError when plain stock is short', async () => {
@@ -220,6 +233,17 @@ describe('deductStockForLines — serialized', () => {
       return { rows: [] }
     })
     await expect(deductStockForLines(mockClient as any, 'o1', [{ id: 'it1', product_id: 'p1', quantity: 2 }])).rejects.toBeInstanceOf(InsufficientStockError)
+  })
+  it('names an option the saved line name holds once, to staff and to the customer', async () => {
+    mockClient.query.mockImplementation(async (sql: string) => {
+      if (/SELECT perishable, serialized FROM products/.test(sql)) return { rows: [{ perishable: false, serialized: true }] }
+      if (/product_units/.test(sql)) return { rows: [{ unit: 'pc', factor: '1', dimension: 'count', qty_step: '1', min_qty: '1', max_qty: null }] }
+      return { rows: [] }
+    })
+    const line = { id: 'it1', product_id: 'p1', product_name: 'Kaffeebohnen Hausmischung — 250 g', variant_name: '250 g', quantity: 2 }
+    const err = await deductStockForLines(mockClient as any, 'o1', [line]).catch(e => e)
+    expect(err.message).toBe('Not enough serial units for "Kaffeebohnen Hausmischung — 250 g" — need 2, have 0')
+    expect(err.customerMessage).toBe('Sorry, "Kaffeebohnen Hausmischung — 250 g" is currently out of stock. Please reduce the quantity or remove it to continue.')
   })
   it('requireSerialAssignments throws on a count mismatch', async () => {
     mockClient.query.mockImplementation(async (sql: string) => {

@@ -6,7 +6,7 @@ export default function Loading() {
   const t = useTranslations('admin.commerce')
   return (
     <PageLoading back={t('coupons.title')} title={t('coupons.addPage.title')} description={t('coupons.addPage.description')}>
-      <CouponFormLoading />
+      <CouponFormLoading status={false} />
     </PageLoading>
   )
 }

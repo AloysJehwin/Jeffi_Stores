@@ -32,9 +32,10 @@ vi.mock('@/lib/payments/upi/intents', () => ({
   storeDb: { query: vi.fn(async () => ({ rows: [], rowCount: 0 })) },
 }))
 
-import { applyUpiPayment, completeUpgIntent, confirmUpgUtr, matchObservation, recordUpiCapturedPayment, settleUpiIntent } from '@/lib/payments/upi/settle'
+import { applyUpiPayment, completeUpgIntent, confirmUpgUtr, decideUpgUtr, matchObservation, recordUpiCapturedPayment, settleUpiIntent } from '@/lib/payments/upi/settle'
 import { advanceVpa, alertCandidates, claimObservation, releaseObservation, trustedObservationByUtr } from '@/lib/payments/upi/upg'
-import { commitDraftFromCapture } from '@/lib/payments/capture'
+import { commitDraftFromCapture, markOrderPaid } from '@/lib/payments/capture'
+import { queryOne } from '@/lib/shared/db'
 import { recordCapturedPayment } from '@/lib/payments/route-settlement'
 import { settleVariantChangePayment } from '@/lib/orders/variant-change'
 import { settleAdjustmentPayment } from '@/lib/orders/adjustments'
@@ -167,5 +168,14 @@ describe('UPG completion', () => {
     vi.mocked(trustedObservationByUtr).mockResolvedValueOnce(obs())
     expect((await confirmUpgUtr('i1', '431234567890')).status).toBe('completed')
     expect(creditTopup).toHaveBeenCalledTimes(1)
+  })
+
+  it('a UTR staff approve days later paid the order when the payer gave it', async () => {
+    const waiting = upg({ purpose: 'order', status: 'awaiting_confirmation', utr: '431234567890', refs: { orderId: 'o1' }, confirmed_at: '2026-12-23T15:00:00.000Z' })
+    vi.mocked(findUpiIntent).mockResolvedValue(waiting)
+    vi.mocked(claimIntentStatus).mockImplementation(async (_id, _from, to, patch) => ({ ...waiting, status: to, ...patch }) as never)
+    vi.mocked(queryOne).mockResolvedValueOnce({ order_id: 'o1', payment_status: 'unpaid', order_number: 'ORD-1' } as never)
+    await decideUpgUtr('i1', 'approve', 'admin-1')
+    expect(vi.mocked(markOrderPaid).mock.calls[0][0]).toMatchObject({ paymentId: '431234567890', paidAt: new Date('2026-12-23T15:00:00Z') })
   })
 })

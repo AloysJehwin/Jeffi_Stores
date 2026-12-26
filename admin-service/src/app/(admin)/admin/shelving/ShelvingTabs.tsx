@@ -31,7 +31,7 @@ export default function ShelvingTabs({ children }: { children: React.ReactNode }
   return (
     <TabActionsHost>
     <div className="h-full flex flex-col">
-      <div className="px-4 sm:px-6 pt-4 sm:pt-6 shrink-0 space-y-5">
+      <div className="px-4 sm:px-6 pt-4 sm:pt-6 shrink-0 space-y-5 max-md:space-y-4">
         <PageHeader title={t('shelving.title')} description={t('shelving.description')} />
         <div data-tour="shelving.tabs">
         <Tabs

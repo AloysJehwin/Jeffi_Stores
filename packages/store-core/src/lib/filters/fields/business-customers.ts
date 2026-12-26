@@ -1,4 +1,5 @@
 import { defineFields, type FilterAlias, type FilterOption } from '@jeffi/list-filters/client'
+import { MONEY_UNIT } from '../region'
 
 // Business customer (B2B account) filters (client-safe; the SQL is in ../entities/business-customers.ts).
 
@@ -25,7 +26,7 @@ export const B2B_FIELDS = defineFields({
   gstin: { label: 'Has GSTIN', type: 'toggle', options: YES_NO, section: 'Account' },
   state: { label: 'State', type: 'value-help', section: 'Account', noun: 'Accounts' },
   orders: { label: 'Orders', type: 'range', section: 'Buying' },
-  ltv: { label: 'Lifetime value', type: 'range', unit: '₹', section: 'Buying' },
+  ltv: { label: 'Lifetime value', type: 'range', unit: MONEY_UNIT, section: 'Buying' },
 })
 
 // Old links (and the overview's attention items) say ?status=pending.

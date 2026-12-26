@@ -25,10 +25,13 @@ vi.mock('@/lib/shared/db', () => ({
 vi.mock('@/lib/queries', () => ({
   VARIANT_MIN_PRICE_SQL: '(SELECT NULL)',
   VARIANT_MIN_PRICE_INCL_GST_SQL: '(SELECT NULL)',
+  soldAsSql: () => 'NULL',
   VARIANT_MIN_PRICE_EX_GST_SQL: '(SELECT NULL)',
   VARIANT_MIN_MRP_SQL: '(SELECT NULL)',
   VARIANT_STOCK_TOTAL_SQL: '0',
   PRIOR_PRICE_SQL: 'NULL',
+  OPTION_ORDER_SQL: 'pv.created_at',
+  SUB_OPTION_ORDER_SQL: 'sv.created_at',
 }))
 
 vi.mock('@/lib/catalog/site-controls', () => ({

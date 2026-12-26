@@ -1,20 +1,24 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { moneyText } from '@/lib/orders/store-money'
 import { useAp } from '@/contexts/AdminHostContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { docAvailable, docMissing, type DocKey, type DocOrder } from './order-documents'
 import { TONE_CLS } from '@/components/admin/kit/tones'
+import Ltr from '@/components/ui/Ltr'
 
 interface Order extends DocOrder {
   customer_name: string
   created_at: string
   status: string
   total_amount: number
+  currency?: string | null
 }
 
 interface Props {
@@ -44,9 +48,11 @@ export default function PackingSlipsMobileList({
 }: Props) {
   const ap = useAp()
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const storeCurrency = useStoreConfig().region?.currency
   const fmtDate = (s: string) => f.date(s, { day: '2-digit', month: 'short', year: 'numeric' })
-  const fmtAmount = (n: number) => f.number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const fmtAmount = (o: Order) =>
+    moneyText(Number(o.total_amount), o.currency || storeCurrency, f.number(Number(o.total_amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
   const [selected, setSelected] = useState<Order | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
 
@@ -60,7 +66,7 @@ export default function PackingSlipsMobileList({
         // i18n-keys: admin.commerce.packingSlips.download.*
         label: docAvailable(order, doc)
           ? t(`packingSlips.download.${doc}`)
-          : doc === 'invoice' && order.ajio_invoice
+          : (doc === 'invoice' && order.ajio_invoice) || (doc === 'label' && order.awb_number)
             ? docMissing(order, doc, t)
             : // i18n-keys: admin.commerce.packingSlips.mobile.missing.*
               t(`packingSlips.mobile.missing.${doc}`),
@@ -102,9 +108,9 @@ export default function PackingSlipsMobileList({
             />
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono font-medium text-foreground text-sm truncate" title={`#${order.order_number}`}>#{order.order_number}</span>
+                <span className="min-w-0 font-mono font-medium text-foreground text-sm [overflow-wrap:anywhere]"><Ltr>#{order.order_number}</Ltr></span>
                 <span className="shrink-0 font-medium tabular-nums text-foreground text-sm">
-                  &#8377;{fmtAmount(Number(order.total_amount))}
+                  {fmtAmount(order)}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
@@ -130,7 +136,7 @@ export default function PackingSlipsMobileList({
           <button
             type="button"
             onClick={() => setActionsOpen(true)}
-            className="w-full bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
+            className="w-full bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold py-3 max-md:min-h-control rounded-lg transition-colors"
           >
             {t('packingSlips.mobile.actions')}
           </button>
@@ -140,7 +146,7 @@ export default function PackingSlipsMobileList({
           <div className="px-5 py-4 space-y-3 text-sm">
             <div className="flex justify-between gap-3">
               <span className="text-foreground-secondary">{t('packingSlips.cols.customer')}</span>
-              <span className="min-w-0 text-right text-foreground font-medium">{selected.customer_name || '-'}</span>
+              <span className="min-w-0 text-end text-foreground font-medium">{selected.customer_name || '-'}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-foreground-secondary">{t('packingSlips.cols.date')}</span>
@@ -156,7 +162,7 @@ export default function PackingSlipsMobileList({
             </div>
             <div className="flex justify-between">
               <span className="text-foreground-secondary">{t('packingSlips.cols.total')}</span>
-              <span className="text-foreground font-semibold">&#8377;{fmtAmount(Number(selected.total_amount))}</span>
+              <span className="text-foreground font-semibold">{fmtAmount(selected)}</span>
             </div>
           </div>
         )}

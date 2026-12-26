@@ -45,7 +45,7 @@ export default function HomeAgentBox({ cards, start, extras, fullHref, plain, pl
     <div className="flex min-h-0 flex-1 flex-col">
       <div aria-hidden={!started} className={fold(started)}>
         <div className="min-h-0 overflow-hidden">
-          <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-3 py-1.5">
+          <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-3 max-md:px-4 py-1.5">
             <Sparkles className="h-4 w-4 text-fuchsia-600 dark:text-fuchsia-300" aria-hidden="true" />
             <h2 className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">{t('agent.assistant')}</h2>
             <button type="button" onClick={chat.reset} className={btn} title={t('agent.newChat')} aria-label={t('agent.newChat')}>

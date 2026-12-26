@@ -2,7 +2,10 @@ import 'server-only'
 import { z } from 'zod'
 import { queryOne } from '@/lib/shared/db'
 import { createOrderPaymentLink } from '@/lib/payments/payment-link'
+import { isRazorpayCurrency } from '@/lib/payments/razorpay-currency'
+import { orderUrl } from '@/lib/shared/customer-links'
 import type { IntentDef, Scenario } from '../types'
+import { amountText } from '../money'
 import { cancelForCustomer } from './cancel'
 
 // An unpaid invoice, or a payment that failed: the customer asks to pay (gets a payment link),
@@ -13,9 +16,12 @@ interface Snap {
   number: string
   invoiceNumber: string | null
   total: number
+  totalText: string
   paymentStatus: string
   status: string
   userId: string | null
+  /** Payment links collect rupees; an order in another currency is paid on its own page. */
+  byLink: boolean
 }
 
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -24,13 +30,14 @@ const UNPAID = ['unpaid', 'failed']
 async function load(orderId: string, invoiced: boolean): Promise<Snap | null> {
   // An invoice can be queried or disputed after it is paid; a failed payment only while it is unpaid.
   const o = await queryOne<any>(
-    `SELECT id, order_number, invoice_number, total_amount, payment_status, status, user_id FROM orders
+    `SELECT id, order_number, invoice_number, total_amount, payment_status, status, user_id, currency FROM orders
       WHERE id = $1 AND status NOT IN ('cancelled', 'cancel_requested')
         AND ${invoiced ? 'invoice_number IS NOT NULL' : 'payment_status = ANY($2::text[])'}`,
     invoiced ? [orderId] : [orderId, UNPAID]
   )
   if (!o) return null
-  return { orderId: o.id, number: o.order_number, invoiceNumber: o.invoice_number, total: Number(o.total_amount), paymentStatus: o.payment_status, status: o.status, userId: o.user_id }
+  const money = await amountText(rupees, o.currency)
+  return { orderId: o.id, number: o.order_number, invoiceNumber: o.invoice_number, total: Number(o.total_amount), totalText: money(Number(o.total_amount)), paymentStatus: o.payment_status, status: o.status, userId: o.user_id, byLink: isRazorpayCurrency(o.currency) }
 }
 
 const isPaid = (s: Snap) => ['paid', 'cod_collected'].includes(s.paymentStatus)
@@ -39,7 +46,7 @@ const label = (s: Snap) => (s.invoiceNumber ? `invoice ${s.invoiceNumber}` : `or
 const payLink: IntentDef = {
   describe: 'They want to pay now: ask for a payment link, how to pay, or to try again.',
   tier: 'auto',
-  title: s => `Send a payment link for ${label(s)} (${rupees(s.total)})`,
+  title: s => `Send a payment link for ${label(s)} (${s.totalText})`,
 }
 const alreadyPaid: IntentDef = {
   describe: 'They say they have already paid (often with a screenshot, UTR or transaction reference).',
@@ -52,9 +59,10 @@ const alreadyPaid: IntentDef = {
 async function sendLink(s: Snap) {
   if (isPaid(s)) return { ok: true, text: `${label(s)[0].toUpperCase()}${label(s).slice(1)} is already paid. Thank you!` }
   if (s.paymentStatus === 'cod_pending') return { ok: true, text: `Order ${s.number} is cash on delivery: you can pay when it arrives.` }
+  if (!s.byLink) return { ok: true, close: false, text: `You can pay ${s.totalText} on your order's page, which lists the ways to pay: ${await orderUrl(s.orderId, s.userId)}` }
   try {
     const l = await createOrderPaymentLink(s.orderId, 48, false)
-    return { ok: true, close: false, text: `Here's your secure payment link for ${rupees(s.total)}: ${l.paymentLinkUrl}` }
+    return { ok: true, close: false, text: `Here's your secure payment link for ${s.totalText}: ${l.paymentLinkUrl}` }
   } catch (err) {
     console.error('[replies] payment link failed', err instanceof Error ? err.message : err)
     return { ok: false, text: `We couldn't create a payment link just now; our team will send you one shortly.` }
@@ -67,7 +75,7 @@ export const invoicePayment: Scenario<Snap> = {
   scope: 'invoices:write',
   href: ctx => `/admin/invoices/${ctx.entity_id}/view`,
   snapshot: ctx => load(ctx.entity_id, true),
-  describe: s => `We sent the customer invoice ${s.invoiceNumber} for order ${s.number}, ${rupees(s.total)}: ${isPaid(s) ? 'already paid' : s.paymentStatus === 'cod_pending' ? 'cash on delivery' : 'not paid yet'}.`,
+  describe: s => `We sent the customer invoice ${s.invoiceNumber} for order ${s.number}, ${s.totalText}: ${isPaid(s) ? 'already paid' : s.paymentStatus === 'cod_pending' ? 'cash on delivery' : 'not paid yet'}.`,
   intents: {
     pay_link: payLink,
     already_paid: alreadyPaid,
@@ -94,7 +102,7 @@ export const paymentFailed: Scenario<Snap> = {
   scope: 'orders:write',
   href: ctx => `/admin/orders/${ctx.entity_id}/view`,
   snapshot: ctx => load(ctx.entity_id, false),
-  describe: s => `We told the customer the payment for order ${s.number} (${rupees(s.total)}) did not go through.`,
+  describe: s => `We told the customer the payment for order ${s.number} (${s.totalText}) did not go through.`,
   intents: {
     pay_link: payLink,
     already_paid: alreadyPaid,

@@ -53,8 +53,8 @@ const DEFAULT_API_ENDPOINT = '/api/admin/ai/template-scenario'
 // tokens inside the dialog resolve to the ecom portal palette (cream panel, tan borders,
 // terracotta accents) even when the host page is admin. The brand terracotta is still
 // pinned via Tailwind arbitrary values so the primary button is identical in both apps.
-const PRIMARY_CLS = 'inline-flex items-center gap-1.5 rounded-full bg-[#c46a46] hover:bg-[#9f5436] px-5 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40'
-const SECONDARY_CLS = 'inline-flex items-center rounded-full border border-border-default bg-surface px-5 py-2 text-sm font-medium text-foreground-secondary hover:bg-surface-secondary hover:text-foreground disabled:opacity-50'
+const PRIMARY_CLS = 'inline-flex items-center gap-1.5 rounded-full bg-[#c46a46] hover:bg-[#9f5436] px-5 py-2 max-md:min-h-control text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40'
+const SECONDARY_CLS = 'inline-flex items-center rounded-full border border-border-default bg-surface px-5 py-2 max-md:py-1.5 max-md:min-h-control text-sm font-medium text-foreground-secondary hover:bg-surface-secondary hover:text-foreground disabled:opacity-50'
 const FIELD_CLS = 'ecom-field w-full rounded-xl border border-border-default bg-surface px-3 py-2 text-sm text-foreground placeholder:text-foreground-muted'
 
 // i18n-keys: admin.customers.templates.mode.*
@@ -228,7 +228,7 @@ export default function ScenarioFillDialog({
             <div>
               <label htmlFor="scenario-text" className="mb-1.5 block text-xs font-medium text-foreground-secondary">
                 {t('templates.scenario.label')}
-                <span className="ml-0.5 text-red-500">*</span>
+                <span className="ms-0.5 text-red-500">*</span>
               </label>
               <textarea
                 id="scenario-text"
@@ -259,7 +259,7 @@ export default function ScenarioFillDialog({
               {supportsImage && (
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-foreground-secondary">{t('templates.scenario.headerImage')}</label>
-                  <div className="flex h-[32px] items-center">
+                  <div className="flex h-control items-center">
                     <Toggle
                       checked={includeImage}
                       onChange={setIncludeImage}
@@ -341,13 +341,13 @@ export function ScenarioFillUndoBar({ handle, onDismiss, windowMs = UNDO_WINDOW_
     <div
       role="status"
       aria-live="polite"
-      className="animate-fade-in-up fixed bottom-4 right-4 z-[9999] flex items-center gap-3 rounded-lg border border-border-default bg-surface-elevated px-4 py-2.5 shadow-lg"
+      className="animate-fade-in-up fixed bottom-4 end-4 z-[9999] flex items-center gap-3 rounded-lg border border-border-default bg-surface-elevated px-4 py-2.5 shadow-lg"
     >
       <span className="text-sm font-medium text-foreground">{t('templates.scenario.applied')}</span>
       <button
         type="button"
         onClick={handleUndo}
-        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-accent-600 hover:bg-surface-secondary"
+        className="inline-flex items-center gap-1 rounded-md px-2 py-1 max-md:min-h-control text-sm font-semibold text-accent-600 hover:bg-surface-secondary"
       >
         <Undo2 className="h-3.5 w-3.5" />
         {t('templates.scenario.undo')}
@@ -356,7 +356,7 @@ export function ScenarioFillUndoBar({ handle, onDismiss, windowMs = UNDO_WINDOW_
         type="button"
         onClick={onDismiss}
         aria-label={t('templates.scenario.dismiss')}
-        className="control-sm control-icon -mr-1 text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
+        className="control-sm control-icon -me-1 text-foreground-muted hover:bg-surface-secondary hover:text-foreground"
       >
         <X className="h-4 w-4" />
       </button>

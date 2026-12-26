@@ -3,6 +3,7 @@ import { queryMany } from '@/lib/shared/db'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import type { AdvancedFilterField } from '@/lib/catalog/product-attribute-filters-shared'
 import { ALIASED_SPEC_KEYS, COLUMN_SPEC_ALIASES, SPEC_JUNK_SQL, specKeySql, specLabel, specObjectSql } from '@/lib/catalog/product-specs'
+import { EFFECTIVE_MRP_SQL, EFFECTIVE_PRICE_SQL } from '@/lib/queries/shared'
 import {
   SPEC_PARAM_PREFIX,
   SPEC_SECTION,
@@ -78,9 +79,8 @@ const MULTI: Record<string, { expr: string; numeric?: boolean }> = {
 }
 
 const RANGES: Record<string, string> = {
-  price:
-    '(COALESCE((SELECT MIN(pv.price) FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true), p.base_price))',
-  mrp: 'p.mrp',
+  price: EFFECTIVE_PRICE_SQL,
+  mrp: EFFECTIVE_MRP_SQL,
   discount: 'p.discount_pct',
   stock: `(CASE WHEN p.has_variants THEN COALESCE((SELECT SUM(
       CASE WHEN EXISTS (SELECT 1 FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = true)

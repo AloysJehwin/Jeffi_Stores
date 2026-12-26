@@ -1,9 +1,15 @@
 import type { PoolClient } from 'pg'
+import { OPEN_PAYMENT_FOLLOWS } from '@jeffi/api-contracts/src/open-payment'
+import { sellingUnitPrice, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { queryOne, withTransaction } from '@/lib/shared/db'
-import { calculateGST, round2 } from '@/lib/catalog/gst'
+import { calculateGST } from '@/lib/catalog/gst'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
+import { sellingUnitsFor } from '@/lib/catalog/unit-factor'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { logActivity } from '@/lib/shared/activity'
+import { moneyText, orderCurrencySql, roundStoreMoney } from '@/lib/orders/store-money'
+import { taxOrder } from '@/lib/tax/order-tax'
+import { recalcOrderTotals } from './order-totals'
 
 // ── Post-order variant / sub-variant change ────────────────────────────────
 // Admin swaps an ordered variant/sub-variant for another variant of the SAME
@@ -43,6 +49,24 @@ export interface VariantPriceRow {
   price_ex_gst: number | null
   mrp: number | null
   gst_percentage: string | number | null
+  /** Factor of the unit the line is bought by, in the option's own units; null when it isn't sold by that unit. */
+  unit_factor?: string | number | null
+}
+
+/** SQL for unit_factor: 1 for a single piece. The arguments are SQL expressions; `mode` is the line's buy_mode. */
+export const optionFactorSql = (product: string, variant: string, subVariant: string, mode: string) =>
+  `CASE WHEN COALESCE(${mode}::text, 'unit') = 'unit' THEN 1 ELSE (
+     SELECT pu.factor FROM product_units pu
+      WHERE ${unitScopeSql('pu', product, variant, subVariant)} AND pu.unit = ${mode}::text LIMIT 1) END`
+
+/** What the cart charges for the option, per unit the line is bought by (a box of 10 at the box price). */
+export function optionUnitPrice(
+  v: Pick<VariantPriceRow, 'price' | 'price_ex_gst' | 'unit_factor'>,
+  gstEnabled: boolean,
+  currency?: string | null
+): number {
+  const piece = pickUnitPrice({ inclusive: v.price, exGst: v.price_ex_gst }, gstEnabled)
+  return roundStoreMoney(sellingUnitPrice(piece, v.unit_factor), currency)
 }
 
 /**
@@ -63,13 +87,17 @@ function buildProductName(newV: VariantPriceRow, isSubVariant: boolean): string 
 /**
  * Compute the price preview for swapping an order item to `newV`. Used by BOTH
  * the admin create-request and any preview endpoint so they never disagree.
- * The new unit price honours the GST flag (ex-GST when off) via pickUnitPrice.
+ * The new unit price honours the GST flag (ex-GST when off) and the unit the line is bought by.
  */
 export function computeVariantChangePreview(params: {
   oldUnitPrice: number
   qty: number
   newV: VariantPriceRow
   gstEnabled: boolean
+  /** The order's currency; amounts round at its minor unit (INR when absent). */
+  currency?: string | null
+  /** Percent of tax that comes on top of the line's price; none where prices include it. */
+  taxOnTop?: number | null
 }): {
   oldUnitPrice: number
   newUnitPrice: number
@@ -77,14 +105,14 @@ export function computeVariantChangePreview(params: {
   settlementType: 'refund' | 'collect' | 'none'
   codSettlement: 'cod_adjust'
 } {
-  const newUnitPrice = round2(
-    pickUnitPrice({ inclusive: params.newV.price, exGst: params.newV.price_ex_gst }, params.gstEnabled)
-  )
+  const money = (n: number) => roundStoreMoney(n, params.currency)
+  const newUnitPrice = optionUnitPrice(params.newV, params.gstEnabled, params.currency)
   // Signed difference on the whole line (new − old) × qty.
-  const priceDiff = round2((newUnitPrice - params.oldUnitPrice) * params.qty)
+  const goodsDiff = (newUnitPrice - params.oldUnitPrice) * params.qty
+  const priceDiff = money(params.taxOnTop ? goodsDiff * (1 + params.taxOnTop / 100) : goodsDiff)
   const settlementType = priceDiff < 0 ? 'refund' : priceDiff > 0 ? 'collect' : 'none'
   return {
-    oldUnitPrice: round2(params.oldUnitPrice),
+    oldUnitPrice: money(params.oldUnitPrice),
     newUnitPrice,
     priceDiff,
     settlementType,
@@ -92,11 +120,12 @@ export function computeVariantChangePreview(params: {
   }
 }
 
-/** Load a variant or sub-variant priceable row (sub-variant preferred when given). */
+/** Load a variant or sub-variant priceable row (sub-variant preferred when given) for a line bought by `buyMode`. */
 export async function loadVariantPriceRow(
   variantId: string | null,
   subVariantId: string | null,
-  productId: string
+  productId: string,
+  buyMode: string | null = null
 ): Promise<VariantPriceRow | null> {
   if (subVariantId) {
     return queryOne<VariantPriceRow>(
@@ -104,12 +133,12 @@ export async function loadVariantPriceRow(
               COALESCE(NULLIF(psv.sku, ''), p.sku) AS sku,
               p.name AS product_name, pv.variant_name AS parent_variant_name,
               psv.price, psv.price_ex_gst, psv.mrp,
-              p.gst_percentage
+              p.gst_percentage, ${optionFactorSql('p.id', 'psv.variant_id', 'psv.id', '$3')} AS unit_factor
          FROM product_sub_variants psv
          JOIN products p ON p.id = $2
          LEFT JOIN product_variants pv ON pv.id = psv.variant_id
         WHERE psv.id = $1 AND psv.is_active = true`,
-      [subVariantId, productId]
+      [subVariantId, productId, buyMode]
     )
   }
   if (variantId) {
@@ -118,11 +147,11 @@ export async function loadVariantPriceRow(
               COALESCE(NULLIF(pv.sku, ''), p.sku) AS sku,
               p.name AS product_name, NULL::text AS parent_variant_name,
               pv.price, pv.price_ex_gst, pv.mrp,
-              p.gst_percentage
+              p.gst_percentage, ${optionFactorSql('p.id', 'pv.id', 'NULL', '$3')} AS unit_factor
          FROM product_variants pv
          JOIN products p ON p.id = $2
         WHERE pv.id = $1 AND pv.is_active = true`,
-      [variantId, productId]
+      [variantId, productId, buyMode]
     )
   }
   return null
@@ -137,6 +166,7 @@ interface OrderRow {
   payment_mode: string | null
   awb_number: string | null
   is_igst: boolean
+  currency?: string | null
 }
 
 /**
@@ -167,36 +197,39 @@ export async function applyVariantChange(
 
     // Re-assert the guard against the LIVE order state.
     const ordRes = await client.query(
-      `SELECT id, order_number, user_id, status, payment_status, payment_mode, awb_number, is_igst
+      `SELECT id, order_number, user_id, status, payment_status, payment_mode, awb_number, is_igst, currency
          FROM orders WHERE id = $1 FOR UPDATE`,
       [vcr.order_id]
     )
     const order = ordRes.rows[0] as OrderRow | undefined
     if (!order) return { applied: false, reason: 'order_not_found' }
+    // Order money rounds at the order's own minor unit; GST figures keep round2.
+    const money = (n: number) => roundStoreMoney(n, order.currency)
     if (order.status !== 'confirmed' || order.awb_number) {
       return { applied: false, reason: 'order_not_eligible' } // moved to processing/shipped
     }
 
     // Load the order item + the target variant/sub-variant priceable row.
     const itemRes = await client.query(
-      `SELECT id, product_id, quantity, gst_rate FROM order_items WHERE id = $1 AND order_id = $2`,
+      `SELECT id, product_id, quantity, gst_rate, buy_mode, buy_unit FROM order_items WHERE id = $1 AND order_id = $2`,
       [vcr.order_item_id, vcr.order_id]
     )
     const item = itemRes.rows[0] as
-      { id: string; product_id: string; quantity: string; gst_rate: string | null } | undefined
+      | { id: string; product_id: string; quantity: string; gst_rate: string | null; buy_mode: string | null; buy_unit: string | null }
+      | undefined
     if (!item) return { applied: false, reason: 'item_not_found' }
 
-    const newV = await loadVariantPriceRow(vcr.new_variant_id, vcr.new_sub_variant_id, item.product_id)
-    if (!newV) return { applied: false, reason: 'new_variant_unavailable' }
+    const newV = await loadVariantPriceRow(vcr.new_variant_id, vcr.new_sub_variant_id, item.product_id, item.buy_mode)
+    if (!newV || newV.unit_factor === null) return { applied: false, reason: 'new_variant_unavailable' }
 
     const qty = Number(item.quantity) || 1
     // A 'none' settlement moves no money, so the line keeps the price quoted on the request
     // (the current price when the admin waived the difference) instead of the catalogue price.
     const unitPrice =
       vcr.settlement_type === 'none'
-        ? round2(Number(vcr.new_unit_price))
-        : round2(pickUnitPrice({ inclusive: newV.price, exGst: newV.price_ex_gst }, gstEnabled))
-    const itemTotal = round2(unitPrice * qty)
+        ? money(Number(vcr.new_unit_price))
+        : optionUnitPrice(newV, gstEnabled, order.currency)
+    const itemTotal = money(unitPrice * qty)
     const gstRate = parseFloat(String(newV.gst_percentage ?? item.gst_rate ?? '0'))
 
     // GST split for the swapped line (only when GST is on — ex-GST prices carry no tax).
@@ -205,12 +238,19 @@ export async function applyVariantChange(
     const isSubVariant = !!vcr.new_sub_variant_id
     const newProductName = buildProductName(newV, isSubVariant)
 
+    // The new option's unit, as checkout notes it: stock and packing count pieces with it.
+    const [sold] = await sellingUnitsFor(
+      [{ productId: item.product_id, variantId: vcr.new_variant_id, subVariantId: vcr.new_sub_variant_id, unit: item.buy_mode }],
+      'piece'
+    )
+
     await client.query(
       `UPDATE order_items SET
          variant_id = $1, sub_variant_id = $2, variant_name = $3, product_sku = $4, product_name = $5,
          unit_price = $6, total_price = $7, mrp = $8,
-         gst_rate = $9, taxable_amount = $10, cgst_amount = $11, sgst_amount = $12, igst_amount = $13, tax_amount = $14
-       WHERE id = $15`,
+         gst_rate = $9, taxable_amount = $10, cgst_amount = $11, sgst_amount = $12, igst_amount = $13, tax_amount = $14,
+         sold_unit = $15, sold_unit_factor = $16, base_quantity = $17
+       WHERE id = $18`,
       [
         vcr.new_variant_id,
         vcr.new_sub_variant_id,
@@ -226,50 +266,16 @@ export async function applyVariantChange(
         gst ? gst.sgst : 0,
         gst ? gst.igst : 0,
         gst ? gst.totalTax : 0,
+        sold.unit,
+        sold.factor,
+        qty * sold.factor,
         item.id,
       ]
     )
 
-    // Re-sum ALL items → order totals (keep existing discounts + shipping).
-    const sumRes = await client.query(
-      `SELECT
-         COALESCE(SUM(total_price), 0) AS subtotal,
-         COALESCE(SUM(taxable_amount), 0) AS taxable,
-         COALESCE(SUM(cgst_amount), 0) AS cgst,
-         COALESCE(SUM(sgst_amount), 0) AS sgst,
-         COALESCE(SUM(igst_amount), 0) AS igst,
-         COALESCE(SUM(tax_amount), 0) AS tax
-       FROM order_items WHERE order_id = $1`,
-      [vcr.order_id]
-    )
-    const s = sumRes.rows[0]
-    const curRes = await client.query(
-      `SELECT discount_amount, business_discount_amount, shipping_amount FROM orders WHERE id = $1`,
-      [vcr.order_id]
-    )
-    const cur = curRes.rows[0]
-    const subtotal = round2(Number(s.subtotal))
-    const discount = round2(Number(cur.discount_amount || 0))
-    const bizDiscount = round2(Number(cur.business_discount_amount || 0))
-    const shipping = round2(Number(cur.shipping_amount || 0))
-    const total = round2(Math.max(0, subtotal - discount - bizDiscount + shipping))
-
-    await client.query(
-      `UPDATE orders SET
-         subtotal = $1, taxable_amount = $2, cgst_amount = $3, sgst_amount = $4, igst_amount = $5,
-         tax_amount = $6, total_amount = $7, updated_at = NOW()
-       WHERE id = $8`,
-      [
-        subtotal,
-        gstEnabled ? round2(Number(s.taxable)) : 0,
-        gstEnabled ? round2(Number(s.cgst)) : 0,
-        gstEnabled ? round2(Number(s.sgst)) : 0,
-        gstEnabled ? round2(Number(s.igst)) : 0,
-        gstEnabled ? round2(Number(s.tax)) : 0,
-        total,
-        vcr.order_id,
-      ]
-    )
+    const total = await recalcOrderTotals(client, vcr.order_id, gstEnabled)
+    const taxed = await taxOrder(client, vcr.order_id, true)
+    await client.query(OPEN_PAYMENT_FOLLOWS, [vcr.order_id])
 
     await client.query(
       `UPDATE variant_change_requests SET status = 'applied', applied_at = NOW(), updated_at = NOW() WHERE id = $1`,
@@ -277,14 +283,15 @@ export async function applyVariantChange(
     )
 
     if (order.user_id) {
+      const diff = Math.abs(Number(vcr.price_diff))
       logActivity({
         userId: order.user_id,
         actorId: actorAdminId ?? null,
         kind: 'variant_change',
         referenceId: vcr.order_id,
         referenceType: 'orders',
-        summary: `Variant change applied on #${order.order_number} (${vcr.settlement_type}, ₹${Math.abs(Number(vcr.price_diff)).toFixed(2)})`,
-        metadata: { vcrId, settlement: vcr.settlement_type, priceDiff: Number(vcr.price_diff), newTotal: total },
+        summary: `Variant change applied on #${order.order_number} (${vcr.settlement_type}, ${moneyText(diff, order.currency, diff.toFixed(2))})`,
+        metadata: { vcrId, settlement: vcr.settlement_type, priceDiff: Number(vcr.price_diff), newTotal: taxed?.total_amount ?? total },
       }).catch(() => {})
     }
 
@@ -313,8 +320,8 @@ export async function settleVariantChangePayment(params: {
 
   // Record the top-up payment against the order.
   const inserted = await queryOne(
-    `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response)
-     VALUES ($1, $5, $6, $2, $3, 'completed', $4)
+    `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response, currency)
+     VALUES ($1, $5, $6, $2, $3, 'completed', $4, ${orderCurrencySql('$1')})
      ON CONFLICT (transaction_id) DO NOTHING
      RETURNING id`,
     [

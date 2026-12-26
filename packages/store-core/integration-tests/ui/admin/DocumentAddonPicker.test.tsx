@@ -4,6 +4,16 @@ import DocumentAddonPicker, { clearDocumentAddonCache } from '@/components/admin
 import { newLineItem, type LineItem } from '@/components/admin/LineItemsSection'
 import type { DocumentAddon } from '@/lib/documents/addons-shared'
 
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+beforeEach(() => {
+  region = undefined
+})
+
 const addon = (over: Partial<DocumentAddon>): DocumentAddon => ({
   id: 'a1',
   name: 'Packing',
@@ -19,7 +29,7 @@ const addon = (over: Partial<DocumentAddon>): DocumentAddon => ({
   ...over,
 })
 
-const goods = (): LineItem => ({ ...newLineItem(), id: 'L1', product_id: 'p1', product_name: 'Tyre', hsn_code: '4010', gst_rate: '5' })
+const goods = (): LineItem => ({ ...newLineItem(true), id: 'L1', product_id: 'p1', product_name: 'Tyre', hsn_code: '4010', gst_rate: '5' })
 
 const stub = (addons: DocumentAddon[]) => vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ addons }) })))
 const open = () => fireEvent.click(screen.getByRole('button', { name: 'Add add-on' }))
@@ -61,5 +71,18 @@ describe('DocumentAddonPicker', () => {
     render(<DocumentAddonPicker items={[]} gstEnabled onInsert={() => {}} />)
     open()
     expect(await screen.findByText('No add-ons yet. Add them on the Add-ons tab.')).toBeTruthy()
+  })
+
+  it('abroad shows no tax line and adds a line without a rate or tax code', async () => {
+    region = GERMANY
+    stub([addon({ tax_mode: 'own', sac_code: '995461', gst_rate: 12, price: 100 })])
+    const onInsert = vi.fn()
+    render(<DocumentAddonPicker items={[goods()]} gstEnabled={false} onInsert={onInsert} />)
+    open()
+    fireEvent.click(await screen.findByText('Packing'))
+    expect(onInsert.mock.calls[0][0]).toMatchObject({ product_name: 'Packing', gst_rate: '0', hsn_code: '', unit_price: 100 })
+    open()
+    expect(await screen.findByText('€100.00')).toBeTruthy()
+    expect(screen.queryByText(/GST|SAC/)).toBeNull()
   })
 })

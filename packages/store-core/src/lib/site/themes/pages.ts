@@ -5,6 +5,7 @@ import { CODE_SECTION, checkPageParts, compileSection, type CompiledSection } fr
 import { studioPageOf } from '../studio/showcase'
 import type { StudioPlan } from '../studio/types'
 import { SHOWCASE_TEMPLATES, STORE_TEMPLATES } from './templates/index'
+import { saidAbroad } from '../abroad-words'
 import { THEME_STYLES, isThemeStyle, type ThemeAvailable, type ThemeStyleId } from './catalog'
 
 // A ready-made theme's pages: the JSON a style's templates were generated into (templates/<style>.json for a store,
@@ -118,14 +119,15 @@ function compileOnce(source: string, page: PageKey): Promise<CompiledSection | n
 }
 
 /** One template page as a fresh studio page doc (null when none of its sections compiles). */
-async function pageDoc(key: string, page: TemplatePage): Promise<PageDoc | null> {
+async function pageDoc(key: string, page: TemplatePage, india: boolean): Promise<PageDoc | null> {
   const at = key === SHOWCASE_HOME ? 'showcase' : studioPageOf(key)
   if (!at) return null
   const v = siteRegistry.get(CODE_SECTION)?.v ?? 1
   const blocks: Block[] = []
   for (const s of page.sections) {
-    const c = await compileOnce(s.source, at)
-    if (c) blocks.push({ id: randomUUID(), type: CODE_SECTION, v, props: { label: s.label, source: s.source, compiled: structuredClone(c) } })
+    const source = india ? s.source : saidAbroad(s.source)
+    const c = await compileOnce(source, at)
+    if (c) blocks.push({ id: randomUUID(), type: CODE_SECTION, v, props: { label: s.label, source, compiled: structuredClone(c) } })
   }
   if (!blocks.length) return null
   const doc = normalizeDoc({ blocks: Object.fromEntries(blocks.map(b => [b.id, b])), order: blocks.map(b => b.id) })
@@ -140,15 +142,16 @@ async function pageDoc(key: string, page: TemplatePage): Promise<PageDoc | null>
 
 /**
  * A style's pages for a product as studio page docs by key (`store:home`…), each with fresh block ids; `keys` limits
- * them (a preview needs only the page shown and the chrome). Null when the style is not ready.
+ * them (a preview needs only the page shown and the chrome); `india` false: in the words of a store abroad. Null when
+ * the style is not ready.
  */
-export async function themePages(style: unknown, product: ThemeProduct, keys?: string[]): Promise<Record<string, PageDoc> | null> {
+export async function themePages(style: unknown, product: ThemeProduct, keys?: string[], india = true): Promise<Record<string, PageDoc> | null> {
   if (!isThemeStyle(style) || !templateReady(style, product)) return null
   const f = templateFile(style, product)!
   const out: Record<string, PageDoc> = {}
   for (const [key, page] of Object.entries(f.pages)) {
     if (keys && !keys.includes(key)) continue
-    const doc = await pageDoc(key, page)
+    const doc = await pageDoc(key, page, india)
     if (doc?.order.length) out[key] = doc
   }
   return out

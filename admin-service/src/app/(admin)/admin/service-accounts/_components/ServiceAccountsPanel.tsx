@@ -3,6 +3,8 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { ADMIN_SCOPES, assignableScopes, hasScope } from '@/lib/auth/scopes'
+import { regionMaskedScopes } from '@/lib/region/country-policy'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { redirect } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
 import { Plus } from 'lucide-react'
@@ -37,6 +39,8 @@ export default async function ServiceAccountsPanel() {
     scopeLabels[s.key] = t.has(key) ? t(key) : s.label
   })
 
+  const masked = regionMaskedScopes(await getStoreRegion())
+  const offered = assignableScopes(false).filter(s => !masked.has(s.key))
   const active = accounts.filter((a: any) => !a.is_revoked).length
   const revoked = accounts.length - active
   const neverUsed = accounts.filter((a: any) => !a.last_used_at && !a.is_revoked).length
@@ -48,7 +52,7 @@ export default async function ServiceAccountsPanel() {
   return (
     <>
       <SettingsHub active="service-accounts" actions={createLink} />
-      <div className="p-4 sm:p-6 space-y-5">
+      <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
         <WidgetArea area="service_accounts.list.kpis">
           <Kpi label={t('serviceAccounts.kpis.total')} value={String(accounts.length)} />
           <Kpi label={tc('status.active')} value={String(active)} />
@@ -86,7 +90,7 @@ export default async function ServiceAccountsPanel() {
         {/* Scope reference */}
         <Card title={t('serviceAccounts.roles.title')} hint={t('serviceAccounts.roles.hint')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-surface rounded-lg border border-border-default p-4 space-y-3">
+            <div data-card="" className="bg-surface rounded-lg border border-border-default p-4 space-y-3">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-surface-secondary border border-foreground-muted shrink-0" />
                 <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">{t('serviceAccounts.roles.readTitle')}</p>
@@ -95,7 +99,7 @@ export default async function ServiceAccountsPanel() {
                 {t('serviceAccounts.roles.readBody')}
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {assignableScopes(false).filter(s => s.key.endsWith(':read')).map(s => (
+                {offered.filter(s => s.key.endsWith(':read')).map(s => (
                   <span
                     key={s.key}
                     className={badgeCls('muted')}
@@ -105,7 +109,7 @@ export default async function ServiceAccountsPanel() {
                 ))}
               </div>
             </div>
-            <div className="bg-surface rounded-lg border border-border-default p-4 space-y-3">
+            <div data-card="" className="bg-surface rounded-lg border border-border-default p-4 space-y-3">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
                 <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">{t('serviceAccounts.roles.writeTitle')}</p>
@@ -114,7 +118,7 @@ export default async function ServiceAccountsPanel() {
                 {t('serviceAccounts.roles.writeBody')}
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {assignableScopes(false).filter(s => !s.key.endsWith(':read')).map(s => (
+                {offered.filter(s => !s.key.endsWith(':read')).map(s => (
                   <span
                     key={s.key}
                     className={badgeCls('amber')}

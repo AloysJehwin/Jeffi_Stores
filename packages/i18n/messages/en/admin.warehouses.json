@@ -85,6 +85,7 @@
     "phone": "Phone (10 digits)",
     "email": "Email",
     "gstin": "GSTIN",
+    "taxId": "Tax ID",
     "opensAt": "Opens at",
     "closesAt": "Closes at",
     "cutoff": "Daily cut-off",

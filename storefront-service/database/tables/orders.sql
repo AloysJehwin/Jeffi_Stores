@@ -36,8 +36,8 @@ CREATE TABLE public.cart_items (
     price_at_addition numeric(12,2) NOT NULL,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
-    buy_mode character varying(10) DEFAULT 'unit'::character varying NOT NULL,
-    buy_unit character varying(10),
+    buy_mode character varying(20) DEFAULT 'unit'::character varying NOT NULL,
+    buy_unit character varying(20),
     sub_variant_id uuid,
     saved_for_later boolean DEFAULT false NOT NULL,
     saved_at timestamp with time zone,
@@ -68,15 +68,15 @@ CREATE TABLE public.order_items (
     discount_amount numeric(12,2) DEFAULT 0,
     tax_amount numeric(12,2) DEFAULT 0,
     total_price numeric(12,2) NOT NULL,
-    created_at timestamp with time zone DEFAULT now(),
+    created_at timestamp with time zone DEFAULT clock_timestamp(),
     hsn_code character varying(20),
     gst_rate numeric(5,2),
     taxable_amount numeric(12,2) DEFAULT 0,
     cgst_amount numeric(12,2) DEFAULT 0,
     sgst_amount numeric(12,2) DEFAULT 0,
     igst_amount numeric(12,2) DEFAULT 0,
-    buy_mode character varying(10) DEFAULT 'unit'::character varying NOT NULL,
-    buy_unit character varying(10),
+    buy_mode character varying(20) DEFAULT 'unit'::character varying NOT NULL,
+    buy_unit character varying(20),
     sub_variant_id uuid,
     sub_variant_name character varying(255),
     sold_unit character varying(20),
@@ -309,4 +309,25 @@ CREATE TABLE public.address_change_requests (
     reviewed_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now()
+);
+
+--
+-- Name: withdrawal_requests; Type: TABLE; Schema: public; Owner: -
+-- A declaration of withdrawal sent from a store in Europe's withdrawal page (§ 356a BGB): recorded whether or not it
+-- matches an order. order_id is set when the order number and the email match one; email is cleared on account
+-- deletion, like an order's.
+--
+
+CREATE TABLE public.withdrawal_requests (
+    id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
+    order_id uuid,
+    user_id uuid,
+    full_name text NOT NULL,
+    order_reference text NOT NULL,
+    items text,
+    email text,
+    locale character varying(10),
+    received_at timestamp with time zone DEFAULT now() NOT NULL,
+    handled_at timestamp with time zone,
+    handled_by uuid
 );

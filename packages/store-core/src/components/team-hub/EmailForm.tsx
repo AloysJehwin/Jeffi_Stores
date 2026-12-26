@@ -42,12 +42,12 @@ export default function EmailForm({ apiBase, channelId, initial, onDone }: Email
       <input aria-label="To" className={softField} placeholder="To (comma separated emails)" value={to} onChange={e => setTo(e.target.value)} autoFocus />
       {bad && <p role="alert" className="text-xs text-red-600">{bad} is not a valid email address</p>}
       <AIEnrichButton fieldLabel="Subject" value={subject} onChange={setSubject} scope="settings:write" endpoint={aiEndpoint} literal format="subject" write context={`Subject of an email a team member sends from their own Gmail${list.length ? ` to ${list.join(', ')}` : ''}. Message: ${body.slice(0, 400)}`}>
-        <input aria-label="Subject" className={`${softField} pr-9`} placeholder="Subject" value={subject} onChange={e => setSubject(e.target.value)} />
+        <input aria-label="Subject" className={`${softField} pe-9`} placeholder="Subject" value={subject} onChange={e => setSubject(e.target.value)} />
       </AIEnrichButton>
       <AIEnrichButton fieldLabel={channelId ? 'Note' : 'Message'} value={body} onChange={setBody} scope="settings:write" endpoint={aiEndpoint} literal format="plain" multiline write context={`Body of an email a team member sends from their own Gmail${list.length ? ` to ${list.join(', ')}` : ''}. Subject: ${subject}.${channelId ? ' A digest of the latest chat messages is appended automatically, so this is only a short note.' : ''}`}>
         <textarea aria-label="Note" className={`${softField} h-auto py-2`} rows={5} placeholder={channelId ? 'Note (the latest messages are included)' : 'Message'} value={body} onChange={e => setBody(e.target.value)} />
       </AIEnrichButton>
-      <button type="submit" disabled={busy || !list.length || !!bad || !subject.trim()} className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-primary-500 text-sm font-semibold text-white hover:bg-primary-600 disabled:opacity-50">
+      <button type="submit" disabled={busy || !list.length || !!bad || !subject.trim()} className="inline-flex h-9 max-md:h-control w-full items-center justify-center gap-1.5 rounded-lg bg-primary-500 text-sm font-semibold text-white hover:bg-primary-600 disabled:opacity-50">
         <Send className="h-4 w-4" aria-hidden /> Send email
       </button>
     </form>

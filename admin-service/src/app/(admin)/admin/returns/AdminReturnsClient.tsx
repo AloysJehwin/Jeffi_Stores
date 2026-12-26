@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { returnRefund } from '@jeffi/api-contracts/src/return-refund'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { CheckCircle2 } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useExportRows } from '@/components/admin/export/export-rows'
@@ -28,6 +29,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { fmtQty } from '@/lib/shared/number-display'
 import { RETURN_FIELDS, REQUEST_SEARCH } from '@/lib/filters/fields/returns'
 import RequestCardsLoading from './_components/RequestCardsLoading'
+import Ltr from '@/components/ui/Ltr'
 
 interface ReturnRow {
   id: string
@@ -54,6 +56,11 @@ interface ReturnRow {
   last_name?: string | null
   user_email?: string | null
   total_amount?: number | null
+  currency?: string | null
+  /** A withdrawal from the whole order (wholeWithdrawal): what goes back, and the delivery costs in it. */
+  withdrawal?: { amount: number; delivery: number }
+  /** What the store keeps of the refund (returnChargeFor). */
+  return_charge?: number
   items: Array<{
     id: string
     order_item_id: string
@@ -83,6 +90,7 @@ const REASON_KEYS: Record<string, string> = {
   not_as_described: 'notAsDescribed',
   damaged: 'damaged',
   other: 'other',
+  withdrawal: 'withdrawal',
 }
 
 const CONDITION_OPTIONS = [
@@ -101,7 +109,8 @@ function customerName(row: ReturnRow, unknown: string) {
 function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => void }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const money = (n: number) => f.money(n, row.currency ? { currency: row.currency } : undefined)
   const canWrite = useCanWrite('returns:write')
   const [condition, setCondition] = useState<string>('')
   const [notes, setNotes] = useState('')
@@ -136,6 +145,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
 
   const isReceived = row.status === 'received'
   const alreadyValuated = row.valuation_status === 'approved'
+  const refund = returnRefund((row.items ?? []).map(i => parseFloat(String(i.refund_amount))), row.return_charge, Number(row.total_amount ?? Infinity))
 
   return (
     <div className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
@@ -178,7 +188,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
           {row.rvp_awb_number && (
             <div>
               <p className="text-foreground-secondary text-xs mb-0.5">RVP AWB</p>{/* i18n-ignore */}
-              <p className="font-mono text-sm text-foreground break-all">{row.rvp_awb_number}</p>
+              <p className="font-mono text-sm text-foreground break-all"><Ltr>{row.rvp_awb_number}</Ltr></p>
               {row.rvp_created_at && (
                 <p className="text-xs text-foreground-muted">
                   {f.date(row.rvp_created_at, DMY)}
@@ -189,7 +199,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
           {row.return_tracking_number && (
             <div>
               <p className="text-foreground-secondary text-xs mb-0.5">{t('returns.card.returnTracking')}</p>
-              <p className="font-mono text-sm text-foreground break-words">{row.return_tracking_number}</p>
+              <p className="font-mono text-sm text-foreground break-words"><Ltr>{row.return_tracking_number}</Ltr></p>
             </div>
           )}
           {row.received_at && (
@@ -204,12 +214,24 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
         {row.items && row.items.length > 0 && (
           <div>
             <p className="text-xs text-foreground-secondary mb-2">
-              {t.rich('returns.card.itemsReturned', {
-                count: row.items.length,
-                amount: `₹${row.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0).toFixed(0)}`,
-                total: chunks => <span className="font-medium text-foreground">{chunks}</span>,
-              })}
+              {refund.charge > 0 && !row.withdrawal ? (
+                <>
+                  {t('orders.returnReview.itemsReturned')} ({row.items.length}) ·{' '}
+                  <span className="font-medium text-foreground">
+                    {t('orders.returnReview.refundLessCharge', { gross: money(refund.gross), charge: money(refund.charge), net: money(refund.net) })}
+                  </span>
+                </>
+              ) : (
+                t.rich('returns.card.itemsReturned', {
+                  count: row.items.length,
+                  amount: money(row.withdrawal ? row.withdrawal.amount : refund.gross),
+                  total: chunks => <span className="font-medium text-foreground">{chunks}</span>,
+                })
+              )}
             </p>
+            {row.withdrawal && row.withdrawal.delivery > 0 && (
+              <p className="text-xs text-foreground-muted mb-2">{t('orders.returnReview.wholeWithdrawal', { delivery: money(row.withdrawal.delivery) })}</p>
+            )}
             <div className="divide-y divide-border-default border border-border-default rounded-lg overflow-hidden">
               {row.items.map(item => (
                 <div key={item.id} className="flex items-center justify-between px-3 py-2 bg-surface text-sm">
@@ -217,11 +239,11 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
                     <p className="font-medium text-foreground truncate" title={item.product_name ?? undefined}>{item.product_name}</p>
                     {item.variant_name && <p className="text-xs text-foreground-secondary">{item.variant_name}</p>}
                   </div>
-                  <div className="text-right tabular-nums flex-shrink-0 ml-4 max-w-[45%]">
+                  <div className="text-end tabular-nums flex-shrink-0 ms-4 max-w-[45%]">
                     <p className="text-foreground-secondary text-xs">
-                      {t('returns.card.qtyLine', { qty: String(fmtQty(item.quantity)), price: `₹${parseFloat(String(item.unit_price)).toFixed(0)}` })}
+                      {t('returns.card.qtyLine', { qty: String(fmtQty(item.quantity)), price: money(parseFloat(String(item.unit_price))) })}
                     </p>
-                    <p className="font-medium text-foreground">₹{parseFloat(String(item.refund_amount)).toFixed(0)}</p>
+                    <p className="font-medium text-foreground">{money(parseFloat(String(item.refund_amount)))}</p>
                   </div>
                 </div>
               ))}
@@ -272,7 +294,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
                     b: chunks => <strong className="capitalize">{chunks}</strong>,
                   })}
                   {row.valuated_at && (
-                    <span className="ml-1 text-foreground-muted">
+                    <span className="ms-1 text-foreground-muted">
                       · {f.date(row.valuated_at, DMY)}
                     </span>
                   )}
@@ -290,7 +312,7 @@ function ReturnCard({ row, onValuated }: { row: ReturnRow; onValuated: () => voi
                       key={opt.value}
                       type="button"
                       onClick={() => setCondition(opt.value)}
-                      className={`px-3 py-2.5 rounded-lg text-sm font-medium border text-left transition-colors ${
+                      className={`px-3 py-2.5 max-md:min-h-control rounded-lg text-sm font-medium border text-start transition-colors ${
                         condition === opt.value
                           ? opt.color === 'green'
                             ? 'border-green-600 bg-green-600 text-white'
@@ -433,7 +455,7 @@ export default function AdminReturnsClient() {
         )}
       </div>
 
-      <div data-tour="returns.filters"><ListFilters entity="returns" fields={RETURN_FIELDS} search={REQUEST_SEARCH} noun={t('returns.title')} tab="list" exportable /></div>
+      <div data-tour="returns.filters"><ListFilters entity="returns" cards="returns.list.kpis" fields={RETURN_FIELDS} search={REQUEST_SEARCH} noun={t('returns.title')} tab="list" exportable /></div>
 
       <ListBusy busy={list.loading} dim={!list.loading}>
       {list.loading ? (

@@ -90,7 +90,6 @@ export default function OfferDetailClient({
   }
   const [saving, setSaving] = useState(false)
   const [publishing, setPublishing] = useState(false)
-  const [pickerKey, setPickerKey] = useState(0)
   const [conflicts, setConflicts] = useState<MergeConflict[] | null>(null)
 
   const lock = useDraftLock({ resourceType: 'offer', resourceId: draftId, initial: initialLock })
@@ -101,13 +100,12 @@ export default function OfferDetailClient({
     resourceId: draftId,
     lock,
     onCancelled: () => {
-      // Reset local state + remount picker so it re-fetches the restored live rows.
+      // The draft may be gone with it, so the picker isn't loaded again: the page leaves.
       setTitle(offer.title)
       setSavedTitle(offer.title)
       setStartsAt(offer.starts_at)
       setEndsAt(offer.ends_at)
       setIsActive(offer.is_active)
-      setPickerKey(k => k + 1)
       router.push(backHref)
     },
   })
@@ -214,13 +212,13 @@ export default function OfferDetailClient({
       {draftId && <DraftLockBanner lock={lock} scope="coupons:write" />}
       <RecordTabs translations={translations}>
         <LockedFieldset readOnly={readOnly} className="contents">
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[360px_minmax(0,1fr)] items-start">
+          <div className="grid grid-cols-1 gap-6 max-md:gap-4 xl:grid-cols-[360px_minmax(0,1fr)] items-start">
             {/* Stays in view beside the product picker; the columns only sit side by side from xl. */}
             <div
               className="space-y-4 min-w-0 admin-sticky-pane max-xl:!static max-xl:!max-h-none max-xl:!overflow-visible"
               style={canWrite && draftId ? stickyAboveFooter : undefined}
             >
-              <div className="space-y-5 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+              <div className="space-y-5 max-md:space-y-4 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
                 <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('offers.detail.details')}</h2>
 
                 <div>
@@ -243,7 +241,7 @@ export default function OfferDetailClient({
                       onBlur={() => commitTitle()}
                       maxLength={255}
                       disabled={!canWrite}
-                      className={`${INPUT_CLASS} pr-8`}
+                      className={`${INPUT_CLASS} pe-8`}
                     />
                   </AIEnrichButton>
                 </div>
@@ -323,7 +321,6 @@ export default function OfferDetailClient({
 
             <div className="min-w-0 rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
               <OfferProductPicker
-                key={pickerKey}
                 offerId={offer.id}
                 draftId={draftId}
                 canWrite={canWrite && !readOnly}

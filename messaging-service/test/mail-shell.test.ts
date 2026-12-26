@@ -16,6 +16,13 @@ describe('wrapEmail', () => {
     expect(html).toContain('On its way')
   })
 
+  it("puts the store's address above the contact line, escaped", () => {
+    const html = wrapEmail('<p>x</p>', { brand: 'Halo Audio', footerAddress: 'Musterstraße 1 & 2, 20095 Hamburg', footerContact: 'help@halo.test' })
+    expect(html).toContain('Musterstraße 1 &amp; 2, 20095 Hamburg')
+    expect(html.indexOf('Musterstraße')).toBeLessThan(html.indexOf('help@halo.test'))
+    expect(wrapEmail('<p>x</p>', { brand: 'Halo Audio', footerAddress: ' ', footerContact: 'help@halo.test' })).not.toContain('<p> </p>')
+  })
+
   it('a mail sent in Hindi: lang on <html>, the reply line and default kicker in Hindi; a store kicker is kept', async () => {
     const words = await shellIn('hi', 'Notifications')
     expect(words.lang).toBe('hi')

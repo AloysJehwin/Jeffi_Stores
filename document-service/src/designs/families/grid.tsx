@@ -30,8 +30,10 @@ export const grid: Design = {
           {m.showPrices && (
             <View wrap={false} style={{ flexDirection: 'row', marginTop: 0 }}>
               <View style={{ ...cell, flex: 1, borderTopWidth: 0 }}>
-                <Text style={{ fontSize: 7, color: t.muted, textTransform: 'uppercase', letterSpacing: track(t, 1) }}>{m.text.t('design.amountInWords')}</Text>
-                <Text style={{ fontSize: 8.5, fontWeight: 600, marginTop: 3 }}>{m.amountWords}</Text>
+                {m.amountWords ? <>
+                  <Text style={{ fontSize: 7, color: t.muted, textTransform: 'uppercase', letterSpacing: track(t, 1) }}>{m.text.t('design.amountInWords')}</Text>
+                  <Text style={{ fontSize: 8.5, fontWeight: 600, marginTop: 3 }}>{m.amountWords}</Text>
+                </> : null}
               </View>
               <View style={{ ...cell, width: 230, borderTopWidth: 0, borderLeftWidth: 0, padding: 0, paddingHorizontal: 8 }}><TotalsBlock m={m} t={t} variant="lined" width={214} /></View>
             </View>

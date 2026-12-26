@@ -3,6 +3,7 @@ import {
   HEADER_ROW,
   columnByHeader,
   columnsForSheet,
+  helpAbroad,
   keyColumnsFor,
   ALL_COLUMNS,
   ATTRIBUTE_SHEETS,
@@ -102,7 +103,8 @@ function isHelpRow(headers: string[], raw: unknown[], helpOf: Map<string, string
     if (!v) return
     filled++
     const help = helpOf.get(h)
-    if (help && v === help) matched++
+    // A sheet downloaded abroad has the same notes in tax words.
+    if (help && (v === help || v === helpAbroad(help))) matched++
   })
   return filled > 0 && matched * 2 >= filled
 }

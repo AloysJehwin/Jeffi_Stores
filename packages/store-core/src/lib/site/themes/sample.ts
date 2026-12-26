@@ -1,4 +1,5 @@
 import type { SampleCatalog } from '../data/types'
+import { sampleAbroad } from '../abroad-words'
 import { SAMPLE_CATALOGS } from './samples/index'
 
 // The sample catalogue a theme previews with, by the store's selling category: samples/<slug>.json, made once by
@@ -76,9 +77,13 @@ export const GENERIC_SAMPLE: SampleCatalog = {
   offers: [{ slug: 'offer-1', title: 'New in this week', subtitle: 'Fresh picks across the store', badge: 'New', cta: 'Shop now', image: null, endsAt: null }],
 }
 
-/** The catalogue a theme previews with, wearing the store's own details; its offers run for a few more days from now. */
-export function themeSample(category: string | null | undefined, store: SampleCatalog['store'], fallback?: SampleCatalog | null): SampleCatalog {
-  const base = structuredClone(generatedSample(category) ?? fallback ?? GENERIC_SAMPLE)
+/**
+ * The catalogue a theme previews with, wearing the store's own details; its offers run for a few more days from now.
+ * `india` false: said for a store abroad.
+ */
+export function themeSample(category: string | null | undefined, store: SampleCatalog['store'], fallback?: SampleCatalog | null, india = true): SampleCatalog {
+  const sample = generatedSample(category) ?? fallback ?? GENERIC_SAMPLE
+  const base = india ? structuredClone(sample) : sampleAbroad(sample)
   const offers = (base.offers ?? []).map((o, i) => ({ ...o, endsAt: new Date(Date.now() + (3 + i * 4) * 86_400_000).toISOString() }))
   return { ...base, offers, store: { ...store } }
 }

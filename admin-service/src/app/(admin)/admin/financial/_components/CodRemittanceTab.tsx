@@ -3,8 +3,8 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Banner, Kpi, Section, count, money, type Col, type Tone } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
@@ -14,6 +14,7 @@ import { KeyedTrendCard, MixDonutCard, type TrendPoint } from '@/components/admi
 import { SegmentedControl, badgeCls, useActionToast, SplitRow } from '@/components/admin/kit'
 import { delta } from '@/lib/overview/period'
 import { FinancePeriodBar, useFinancePeriod, type FinanceOverviewContract } from './finance'
+import { PaidDialog, type Paid } from './MarkPaidDialog'
 import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
@@ -60,13 +61,13 @@ export function CodRemittanceTab() {
   const url = `/api/admin/financial/cod-remittance?from=${range.from}&to=${range.to}&status=${status}`
   const { data, error, loading, reload } = useOverviewData<CodOverview>(url)
 
-  async function markRemitted(ids: string[]) {
+  async function markRemitted(ids: string[], paid: Paid) {
     if (!ids.length) return
     setMarking(true)
     const res = await fetch('/api/admin/financial/cod-remittance', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ orderIds: ids }),
+      body: JSON.stringify({ orderIds: ids, ...paid }),
     })
     const j = await res.json().catch(() => ({}))
     setMarking(false)
@@ -80,7 +81,7 @@ export function CodRemittanceTab() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <FinancePeriodBar onRefresh={reload} busy={loading} actions={<ExportButton exportKey="financial.cod-remittance" range={range} filters={status === 'all' ? undefined : { status: [status] }} />} />
       <StatusPills value={status} onChange={v => { setStatus(v); setSelected(new Set()) }} />
       {error && <Banner ok={false}>{error}</Banner>}
@@ -122,13 +123,14 @@ function Body({
   selected: Set<string>
   setSelected: Dispatch<SetStateAction<Set<string>>>
   marking: boolean
-  markRemitted: (ids: string[]) => void
+  markRemitted: (ids: string[], paid: Paid) => void
 }) {
   const t = useTranslations('admin.commerce')
-  const locale = useLocale()
+  const [asksPaid, setAsksPaid] = useState(false)
+  const f = useStoreFormatters()
   const meta = statusMeta(t)
   const fmtDate = (v: string | null) =>
-    v ? createFormatters(locale).date(v, { day: 'numeric', month: 'short' }) || '-' : '-'
+    v ? f.date(v, { day: 'numeric', month: 'short' }) || '-' : '-'
   const c = d.current
   const p = d.previous
   // Only cod_collected rows can be marked remitted (POST filter enforces this too).
@@ -142,7 +144,10 @@ function Body({
     })
 
   const eligible = d.top.filter(canSelect)
-  const allChecked = eligible.length > 0 && eligible.every(r => selected.has(r.id))
+  // What is booked is in the list: orders ticked in another period stay out.
+  const pickedRows = eligible.filter(r => selected.has(r.id))
+  const picked = pickedRows.map(r => r.id)
+  const allChecked = eligible.length > 0 && picked.length === eligible.length
   const toggleAll = (on: boolean) =>
     setSelected(prev => {
       const next = new Set(prev)
@@ -199,14 +204,14 @@ function Body({
           {t('financial.cod.selectAll')}
         </label>
       )}
-      {selected.size > 0 && (
+      {picked.length > 0 && (
         <button
           type="button"
-          onClick={() => markRemitted(Array.from(selected))}
+          onClick={() => setAsksPaid(true)}
           disabled={marking}
           className="control-sm relative hit-44 bg-green-600 hover:bg-green-700 text-white font-medium disabled:opacity-50 rounded-md"
         >
-          {marking ? t('financial.cod.marking') : t('financial.cod.markCount', { count: selected.size })}
+          {marking ? t('financial.cod.marking') : t('financial.cod.markCount', { count: picked.length })}
         </button>
       )}
     </div>
@@ -217,7 +222,19 @@ function Body({
     .map(r => ({ label: meta[r.key].label, value: r.amount, color: meta[r.key].color }))
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
+      {asksPaid && (
+        <PaidDialog
+          about={`${t('financial.counts.orders', { count: count(picked.length) })} · ${money(pickedRows.reduce((sum, r) => sum + r.total_amount, 0), 2)}`}
+          terms="cod"
+          action={t('financial.cod.markCount', { count: picked.length })}
+          onClose={() => setAsksPaid(false)}
+          onSave={paid => {
+            setAsksPaid(false)
+            markRemitted(picked, paid)
+          }}
+        />
+      )}
       <WidgetArea area="financial.cod_remittance.kpis">
         <Kpi label={t('financial.kpi.collected')} value={money(c.collected_amount)} sub={t('financial.counts.orders', { count: count(c.collected_count) })} delta={delta(c.collected_amount, p.collected_amount)} highlight />
         <Kpi label={t('financial.kpi.pending')} value={money(c.pending_amount)} sub={t('financial.counts.orders', { count: count(c.pending_count) })} delta={delta(c.pending_amount, p.pending_amount)} invert />
@@ -230,7 +247,7 @@ function Body({
         wide={
           // i18n-keys: admin.commerce.financial.chart.granHint.*
           <KeyedTrendCard
-            title={t('financial.section.weeklyCollection')}
+            title={t('financial.method.cod')}
             hint={t(`financial.chart.granHint.${d.bucket}`)}
             data={d.series}
             keys={['collected', 'remitted']}

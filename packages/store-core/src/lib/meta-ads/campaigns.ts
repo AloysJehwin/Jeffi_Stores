@@ -1,11 +1,15 @@
+import { countryInfo } from '@jeffi/i18n'
 import { queryOne } from '@/lib/shared/db'
 import type { ChangeOutcome } from '@/lib/channels/change-log'
 import type { ChangeActor } from '@/lib/channels/types'
 import { loadBrandGate } from '@/lib/channels/brand-approvals'
+import { listedSql } from '@/lib/channels/product-choice'
 import { errorText } from '@/lib/channels/sync-run'
 import { asJpegOrPng } from '@/lib/shared/image-compat'
 import { savedCatalog } from '@/lib/social/catalog'
 import { catalogBaseUrl } from '@/lib/shared/customer-links'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { MetaApiError, actOf, metaAdsGraph, metaAdsTenantKey, toMinor, type MetaGraph } from './client'
 import { createAd, createAdCreative, fetchImageBytes, metaPageForAds, objectStorySpec, uploadAdImage, type MetaPage } from './creative'
 import { utmLink, utmTags } from './creative-spec'
@@ -21,6 +25,13 @@ import { loadPromotablePost, postCreativeParams, postEligibility, postLabel } fr
 
 const VALIDATE = { execution_options: ['validate_only'] }
 export const INDIA: GeoTarget = { key: 'IN', name: 'India', type: 'country', countryCode: 'IN' }
+
+/** The whole of the store's own country, where a new campaign reaches unless the admin picks places. */
+export function homeLocation(country: string): GeoTarget {
+  const code = String(country ?? '').trim().toUpperCase()
+  const name = countryInfo(code)?.english
+  return name ? { key: code, name, type: 'country', countryCode: code } : INDIA
+}
 
 const budgetKey = (s: MadsCampaignSpec) => (s.budget.type === 'daily' ? 'daily_budget' : 'lifetime_budget')
 
@@ -129,12 +140,14 @@ export async function audienceEstimate(graph: MetaGraph, account: string, s: Mad
   }
 }
 
-async function brandProblem(s: MadsCampaignSpec): Promise<string | null> {
+async function productProblem(s: MadsCampaignSpec): Promise<string | null> {
   if (s.creative.kind !== 'image' || !s.creative.productId) return null
-  const row = await queryOne<{ brand_id: string | null; brand: string | null }>(
-    `SELECT p.brand_id::text AS brand_id, b.name AS brand FROM products p LEFT JOIN brands b ON b.id = p.brand_id WHERE p.id = $1`,
+  const row = await queryOne<{ brand_id: string | null; brand: string | null; listed: boolean; name: string }>(
+    `SELECT p.brand_id::text AS brand_id, b.name AS brand, p.name, ${listedSql('meta_ads')} AS listed
+       FROM products p LEFT JOIN brands b ON b.id = p.brand_id WHERE p.id = $1`,
     [s.creative.productId]
   )
+  if (row?.listed === false) return `Your store does not list ${row.name} on Meta (the product's Channels tab).`
   if (!row?.brand_id) return null
   return (await loadBrandGate('meta_ads')).allows(row.brand_id) ? null : `${row.brand ?? 'This brand'} is not approved for Meta ads (Brands tab).`
 }
@@ -206,8 +219,8 @@ export async function createMetaCampaign(
       after,
       validate: async () => {
         const p = specProblems(s, { pixelId: ecom ? undefined : pixelId, hasPage: !!page, hasInstagram: !!page?.igUserId, hasCatalog: s.creative.kind === 'catalog' ? !!catalog : undefined })
-        const brand = ecom ? null : await brandProblem(s)
-        if (brand) p.push(brand)
+        const product = ecom ? null : await productProblem(s)
+        if (product) p.push(product)
         if (postId && page) {
           const post = await loadedPost()
           const e = await postEligibility(socialOwnerFor(owner), post)
@@ -271,7 +284,12 @@ export async function loadWizardBootstrap(owner?: string): Promise<MadsWizardBoo
   const key = owner ?? (await metaAdsTenantKey())
   const ecom = isEcomMetaAds(key)
   const { graph, cfg } = await metaAdsGraph(key)
-  const [page, catalog, storeUrl] = await Promise.all([metaPageForAds(key), ecom ? null : savedCatalog().catch(() => null), catalogBaseUrl().catch(() => '')])
+  const [page, catalog, storeUrl, region] = await Promise.all([
+    metaPageForAds(key),
+    ecom ? null : savedCatalog().catch(() => null),
+    catalogBaseUrl().catch(() => ''),
+    getStoreRegion().catch(() => INDIA_REGION),
+  ])
   let productSets: MadsWizardBootstrap['productSets'] = []
   let productSetsError: string | null = null
   if (catalog) {
@@ -283,7 +301,7 @@ export async function loadWizardBootstrap(owner?: string): Promise<MadsWizardBoo
     }
   }
   return {
-    currency: cfg.currency ?? 'INR',
+    currency: cfg.currency ?? region.currency,
     adAccountId: cfg.ad_account_id,
     pixelId: ecom ? null : (cfg.pixel_id ?? null),
     page: page ? { id: page.pageId, name: page.pageName, instagram: !!page.igUserId } : null,
@@ -291,7 +309,7 @@ export async function loadWizardBootstrap(owner?: string): Promise<MadsWizardBoo
     productSets,
     productSetsError,
     storeUrl: /^https:\/\//i.test(storeUrl) ? storeUrl.replace(/\/+$/, '') : `https://${storeUrl.replace(/^https?:\/\//i, '').replace(/\/+$/, '') || 'jeffistores.in'}`,
-    defaultLocation: INDIA,
+    defaultLocation: homeLocation(region.country),
   }
 }
 

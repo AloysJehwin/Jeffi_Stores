@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from '@/components/i18n/LocaleLink'
 import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCart } from '@/contexts/CartContext'
 import { useToast } from '@/contexts/ToastContext'
@@ -37,7 +37,7 @@ const WHEN_FORMAT: Intl.DateTimeFormatOptions = {
 
 export default function RewardsGame({ game, eyebrow, title, ctaLabel }: RewardsGameProps) {
   const t = useTranslations('storefront.home.rewards')
-  const { user, isLoading: authLoading } = useAuth()
+  const { user, isLoading: authLoading, unsure } = useAuth()
   const userId = user?.id ?? null
   const { showToast } = useToast()
   const reducedMotion = useReducedMotion() ?? false
@@ -76,10 +76,13 @@ export default function RewardsGame({ game, eyebrow, title, ctaLabel }: RewardsG
   }, [url])
 
   useEffect(() => {
-    if (authLoading) return
-    if (!userId) {
-      setStatus('signed-out')
-      return
+    // Nobody could say who is signed in: the game's own answer tells.
+    if (!unsure) {
+      if (authLoading) return
+      if (!userId) {
+        setStatus('signed-out')
+        return
+      }
     }
     let cancelled = false
     setStatus('loading')
@@ -96,7 +99,7 @@ export default function RewardsGame({ game, eyebrow, title, ctaLabel }: RewardsG
     return () => {
       cancelled = true
     }
-  }, [authLoading, userId, loadState])
+  }, [authLoading, unsure, userId, loadState])
 
   const reveal = useCallback(
     (result: GamePlay, isFresh: boolean) => {
@@ -185,7 +188,7 @@ export default function RewardsGame({ game, eyebrow, title, ctaLabel }: RewardsG
     <section className="py-12 md:py-20 bg-surface-secondary overflow-x-clip">
       <div className="container mx-auto px-4">
         <div className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
-          <div className="flex flex-col items-center gap-3 text-center md:items-start md:text-left">
+          <div className="flex flex-col items-center gap-3 text-center md:items-start md:text-start">
             <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em]">
               {eyebrow ?? t('eyebrow')}
             </p>
@@ -303,7 +306,7 @@ function ResultCard({
 }) {
   const t = useTranslations('storefront.home.rewards')
   const th = useTranslations('storefront.home')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   const { couponTerms } = useCouponTerms()
   const { cartCount } = useCart()
   const coupon = play.coupon
@@ -312,12 +315,12 @@ function ResultCard({
     playLimit === 'once'
       ? t('againOnce')
       : nextPlayAt
-        ? t('againAfter', { when: formatDate(nextPlayAt, locale, WHEN_FORMAT) })
+        ? t('againAfter', { when: fmt.date(nextPlayAt, WHEN_FORMAT) })
         : playLimit === 'daily'
           ? t('againTomorrow')
           : t('againWeek')
   return (
-    <div className="ui-card mt-2 w-full rounded-2xl border border-border-default bg-surface-elevated p-5 text-left shadow-sm">
+    <div className="ui-card mt-2 w-full rounded-2xl border border-border-default bg-surface-elevated p-5 text-start shadow-sm">
       <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em]">
         {fresh ? (coupon ? t('won') : t('thisTime')) : t('lastPlay')}
       </p>
@@ -356,7 +359,7 @@ function ResultCard({
                 href={cartCount > 0 ? cartCouponHref(coupon.code) : '/products'}
                 className="ui-btn inline-flex items-center justify-center rounded-xl bg-accent-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-accent-600"
               >
-                {cartCount > 0 ? t('applyInCart') : th('shopNow')} &rarr;
+                <span>{cartCount > 0 ? t('applyInCart') : th('shopNow')} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span></span>
               </Link>
             )}
             <Link

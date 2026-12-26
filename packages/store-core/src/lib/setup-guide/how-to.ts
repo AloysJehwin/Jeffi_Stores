@@ -1,4 +1,4 @@
-import type { GuideLink } from './registry'
+import { INDIAMART_KEYS, TRADEINDIA, type GuideLink } from './registry'
 
 // "How to do it" walkthroughs, one per setup step: what to have ready, the clicks in order, and
 // where the outside accounts come from. The "use your own credentials" guides stay in registry.ts.
@@ -87,7 +87,7 @@ export const HOW_TO: Record<string, HowTo> = {
       'Access to that domain’s DNS settings',
     ],
     steps: [
-      'Decide the address. A subdomain such as www.yourbrand.in is the simplest; the bare domain (yourbrand.in) works too.',
+      'Decide the address. A subdomain such as www.yourbrand.com is the simplest; the bare domain (yourbrand.com) works too.',
       'Owner portal → Domains → add the domain.',
       'At your DNS provider, add the TXT record shown (name _jeffi.<your domain>). It proves you own the domain.',
       'Add the pointing record shown: a CNAME for a subdomain, or an A record to the IP shown for the bare domain.',
@@ -256,7 +256,7 @@ export const HOW_TO: Record<string, HowTo> = {
   },
   push: {
     steps: [
-      'Open Settings → Site Controls → Notifications. Enter your Store app build ID (your store needs its own mobile app), then turn on App push notifications for order updates, and Marketing push notifications for offers.',
+      'Open Settings → Site Controls → Notifications and turn on App push notifications for order updates, and Marketing push notifications for offers. Both need your store’s own mobile app: without one the switches don’t show.',
       'Customers receive them once they allow notifications in their browser or the app.',
       'Send offers from Marketing.',
     ],
@@ -323,6 +323,57 @@ export const HOW_TO: Record<string, HowTo> = {
     ],
     links: [{ label: 'Flipkart Seller Hub', url: 'https://seller.flipkart.com/' }],
     wait: 'account verification: a few days; brand approvals vary',
+  },
+  jiomart: {
+    before: [
+      'GSTIN, PAN and a bank account',
+      'A trademark certificate or a brand letter for each brand you sell',
+      'To work by itself: a Fynd Konnect account of your own (paid; Fynd gives you a quote). Without it you work with the files of the seller portal',
+    ],
+    steps: [
+      'Fill in the interest form on the JioMart seller portal. After their approval you are invited to sell.',
+      'Open Sales channels → Add a sales channel → JioMart, then its connect panel, and choose how to connect: by itself through Fynd Konnect, or with files.',
+      'With Fynd Konnect: connect JioMart inside Konnect, then copy the user name, the password and the selling location IDs from Konnect into the panel. Paste the notice address shown there into Konnect.',
+      'On the Products tab choose what goes to JioMart. List each product once with JioMart’s category file (Listings tab) and wait for their approval.',
+      'With Fynd Konnect, orders come in every 10 minutes: accept, pack and dispatch them on the Orders tab. With files, download the Order & Return Report from the portal and read it on the Import reports tab.',
+      'Read the payout file on the Settlements tab, so Finance knows what JioMart paid.',
+    ],
+    links: [{ label: 'JioMart seller portal', url: 'https://seller.jiomart.com/' }],
+    wait: 'JioMart’s approval and Fynd’s quote: up to them',
+    notes: ['Reliance Digital takes no outside sellers; JioMart is Reliance’s marketplace for them.'],
+  },
+  ebay: {
+    before: [
+      'An eBay seller account that may sell abroad (PAN, GSTIN, import-export code and a payout account; eBay asks for them)',
+      'Prices and stock in this admin: eBay takes both from here',
+    ],
+    steps: [
+      'Join eBay’s developer programme (free) and make a Production keyset under Application keys.',
+      'Open Sales channels → Add a sales channel → eBay, then its connect panel, and enter the App ID, the Cert ID and the sites you want to sell on, then save.',
+      'Follow the steps the panel shows: enter the deletion notices address and its token at eBay, add the RuName, then press Sign in with eBay.',
+      'On the Products tab choose what goes to eBay. In the connect panel choose eBay’s category for each of yours, and the percentage and price ending per site.',
+      'List them from the Listings tab. eBay needs postage, return and payment policies in your seller account; the panel names what is missing.',
+      'Orders come in every 10 minutes: pack them, enter the courier and tracking number on the Orders tab, and refund returns on the Returns tab.',
+    ],
+    links: [{ label: 'eBay application keys', url: 'https://developer.ebay.com/my/keys' }],
+    wait: 'eBay’s check of a new seller account: up to eBay. New sellers start with a monthly selling limit',
+    notes: ['Sales abroad are exports: the shipping bill and your LUT belong on the order (see GST).'],
+  },
+  enquiries: {
+    before: [
+      'A paid account at the sites you use: IndiaMART with the Lead Manager API, TradeIndia, or a JustDial listing',
+      'For IndiaMART: the phone with your main mobile number, for the one-time code',
+    ],
+    steps: [
+      'Open Enquiries → Sites enquiries come from (top right) and press Connect on the site you use.',
+      'Do what its card says at the site, and enter the key it gives you: see "Use your own credentials".',
+      'Press Test the key. For IndiaMART’s and JustDial’s address, send a test enquiry from there (at JustDial, ask for one). It shows up in the list.',
+      'At the bottom of the page, choose who hears of a new enquiry: the bell, an email or both.',
+      'Open an enquiry to call or answer the buyer, give it to a colleague, set a reminder or make a quotation from it.',
+    ],
+    links: [INDIAMART_KEYS, TRADEINDIA],
+    wait: 'IndiaMART and TradeIndia: none. JustDial: until their team has entered the address.',
+    notes: ['A buyer’s name and phone stay in the admin. Nothing is sent to a buyer by itself: your team presses Send.', 'Enquiries from before you connected a site come in quietly, without the bell.'],
   },
 
   // ── Advertise ──────────────────────────────────────────────────────────

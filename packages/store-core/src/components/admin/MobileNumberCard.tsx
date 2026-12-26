@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import Ltr from '@/components/ui/Ltr'
 
 // The admin's mobile number: verified with a code on WhatsApp (or SMS). The certificate portal asks for
 // it before a download, and the admin assistant answers on WhatsApp from it.
@@ -45,12 +46,12 @@ export default function MobileNumberCard() {
     <div className="space-y-3">
       <p className="text-sm text-foreground-secondary">
         {mobile
-          ? t.rich('account.mobile.verified', { mobile, b: chunks => <span className="font-medium text-foreground">{chunks}</span> })
+          ? t.rich('account.mobile.verified', { mobile, b: chunks => <Ltr className="font-medium text-foreground">{chunks}</Ltr> })
           : t('account.mobile.none')}
       </p>
       <p className="text-xs text-foreground-muted">{t('account.mobile.hint')}</p>
       {!editing ? (
-        <button type="button" className="text-sm font-semibold text-accent-600 hover:underline" onClick={() => setEditing(true)}>
+        <button type="button" className="text-sm font-semibold text-accent-600 hover:underline max-md:relative max-md:hit-44" onClick={() => setEditing(true)}>
           {mobile ? t('account.mobile.change') : t('account.mobile.add')}
         </button>
       ) : (

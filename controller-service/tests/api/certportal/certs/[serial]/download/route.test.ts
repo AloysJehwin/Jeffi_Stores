@@ -7,7 +7,7 @@ const query = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query }) }))
 const crypt = vi.hoisted(() => ({ decryptPortalSecret: vi.fn() }))
 vi.mock('@/lib/tenancy/portal-certs', () => crypt)
-const cm = vi.hoisted(() => ({ certNeedsMobileCheck: vi.fn(), downloadableCert: vi.fn(), inCertStore: vi.fn(), controllerCertRefusal: vi.fn(), isControllerCert: (c: any) => c?.role === 'controller' }))
+const cm = vi.hoisted(() => ({ certNeedsMobileCheck: vi.fn(), downloadableCert: vi.fn(), inCertStore: vi.fn(), controllerCertRefusal: vi.fn(), isControllerCert: (c: any) => c?.role === 'controller', mailCertDownloaded: vi.fn(async () => {}) }))
 vi.mock('@controller/lib/auth/cert-mobile', () => cm)
 
 import { GET } from '@controller/app/api/(public)/certportal/certs/[serial]/download/route'
@@ -138,5 +138,58 @@ describe('GET /api/certportal/certs/[serial]/download', () => {
     const res = await call()
     expect(res.status).toBe(500)
     expect((await res.json()).error).toContain('could not be decrypted')
+  })
+})
+
+describe('admin certificates by the store\'s country', () => {
+  const store = (country: string, verified = false) => ({
+    store: 't-1',
+    storeName: 'Acme',
+    admin: { id: 'a-1', mobile: verified ? '+919876543210' : null, mobile_verified_at: verified ? past : null },
+    region: { country },
+    asksMobile: country === 'IN',
+  })
+  const inStore = (country: string, verified = false) => async (_t: unknown, _s: unknown, _e: unknown, fn: (c: unknown) => unknown) =>
+    fn(store(country, verified))
+
+  beforeEach(() => {
+    cm.certNeedsMobileCheck.mockReturnValue(true)
+    cm.downloadableCert.mockResolvedValue({ tenant_id: 't-1', store_name: 'Acme', role: 'super_admin' })
+  })
+
+  it('lets the admin of a German store download without a mobile number, then mails them that it happened', async () => {
+    cm.inCertStore.mockImplementation(inStore('DE'))
+    const res = await call()
+    expect(res.status).toBe(200)
+    expect(res.headers.get('X-Cert-Password')).toBe(OPENED_PIN)
+    expect(cm.mailCertDownloaded).toHaveBeenCalledWith('t-1', 'Acme', 'a@b.co')
+  })
+
+  it('still hands over the file when that mail fails', async () => {
+    cm.inCertStore.mockImplementation(inStore('DE'))
+    cm.mailCertDownloaded.mockRejectedValueOnce(new Error('mail down'))
+    expect((await call()).status).toBe(200)
+  })
+
+  it('sends that mail with the mobile check switched off too', async () => {
+    cm.certNeedsMobileCheck.mockReturnValue(false)
+    cm.inCertStore.mockImplementation(inStore('DE'))
+    expect((await call()).status).toBe(200)
+    expect(cm.mailCertDownloaded).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses the admin of an Indian store without a verified mobile, before claiming, as before', async () => {
+    cm.inCertStore.mockImplementation(inStore('IN'))
+    const res = await call()
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ needsMobile: true })
+    expect(query).not.toHaveBeenCalled()
+    expect(cm.mailCertDownloaded).not.toHaveBeenCalled()
+  })
+
+  it('lets a verified admin of an Indian store download, with no mail', async () => {
+    cm.inCertStore.mockImplementation(inStore('IN', true))
+    expect((await call()).status).toBe(200)
+    expect(cm.mailCertDownloaded).not.toHaveBeenCalled()
   })
 })

@@ -348,7 +348,7 @@ export async function updateLine(
         patch.ignored,
       ])
     if (patch.category !== undefined)
-      await client.query(`UPDATE bank_transactions SET category = $2, category_auto = false, suggestion = CASE WHEN $2::text IS NULL THEN suggestion ELSE NULL END WHERE id = $1`, [
+      await client.query(`UPDATE bank_transactions SET category = $2, category_auto = false, suggestion = CASE WHEN $2::varchar IS NULL THEN suggestion ELSE NULL END WHERE id = $1`, [
         id,
         patch.category,
       ])

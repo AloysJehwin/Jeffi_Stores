@@ -2,6 +2,7 @@ import { View } from 'react-native'
 import { Card, Overline, Text } from '../../ui'
 import { useColorScheme } from 'nativewind'
 import { useTranslations } from 'use-intl'
+import { useStoreIsIndia } from '../../stores/regionStore'
 import { IconByName } from './Benefits'
 import { accent, primary, secondary } from '../../theme'
 import type { SectionProps } from '../../types/home'
@@ -23,6 +24,7 @@ const ICON_BG = {
 
 export default function WhyUs({ section }: SectionProps) {
   const tr = useTranslations('mobile.home.whyUs')
+  const isIndia = useStoreIsIndia()
   const { colorScheme } = useColorScheme()
   const dark = colorScheme === 'dark'
   const items = section.items as WhyUsItem[] | null
@@ -30,7 +32,7 @@ export default function WhyUs({ section }: SectionProps) {
     items && items.length > 0
       ? items
       : [
-          { icon: 'Zap', title: tr('delivery.title'), desc: tr('delivery.desc'), color: 'primary' },
+          { icon: 'Zap', title: tr('delivery.title'), desc: isIndia ? tr('delivery.desc') : tr('delivery.descAbroad'), color: 'primary' },
           { icon: 'Boxes', title: tr('range.title'), desc: tr('range.desc'), color: 'accent' },
           { icon: 'Clock', title: tr('support.title'), desc: tr('support.desc'), color: 'secondary' },
         ]

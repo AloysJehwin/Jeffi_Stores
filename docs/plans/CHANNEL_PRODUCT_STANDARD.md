@@ -54,6 +54,7 @@ Specifications are `products.specifications` (free-text keys shown on the storef
 | Fixed values | `batteries_required=false`, `dg_hz=not_applicable`, `included_components='Handle'`, `country_of_origin='IN'` when blank | dispatch SLA 2, NON_FBF | — |
 | Checks before push | Live VALIDATION_PREVIEW + product-type schema advice (dry run only) | Brand gate, SKU present | Blank-column count after the fill |
 | Brand gate | Yes; brandless products pass | Yes | Yes |
+| The store's choice (since 26 Dec) | Yes, `lib/channels/product-choice.ts`; what is off gets stock 0 | Yes; what is off gets stock 0 and is set inactive | Yes; what is off gets stock 0 |
 
 ### 2.4 Gap matrix
 

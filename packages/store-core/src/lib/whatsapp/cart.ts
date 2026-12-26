@@ -1,11 +1,28 @@
 import 'server-only'
 import { queryMany } from '@/lib/shared/db'
 import { customerBaseUrl } from '@/lib/shared/customer-links'
+import { smallestAmount, type BuyUnitRow } from '@/lib/catalog/smallest-buy'
+import { unitInForce } from '@jeffi/api-contracts/src/selling-units'
 import type { CatalogMatch } from '@/lib/support/inbox-types'
 import type { CartPayload } from '@/lib/support/types'
 
 // A WhatsApp cart names catalog items by retailer id = our SKU (the variant's sku when the product has variants, else
 // the product's: lib/social/catalog.ts mapProductsToItems).
+
+// An item's price there is that of the smallest amount that can be bought, so a pack sold from five up is five of them.
+async function countItems(found: CatalogMatch[]): Promise<void> {
+  if (!found.length) return
+  const rows = await queryMany<BuyUnitRow & { product_id: string }>(
+    `SELECT product_id::text, variant_id::text, sub_variant_id::text, unit, factor::text, is_base, dimension, min_qty::text, qty_step::text
+       FROM product_units WHERE product_id = ANY($1::uuid[])`,
+    [[...new Set(found.map(c => c.productId))]]
+  ).catch(() => [])
+  for (const c of found) {
+    const units = (rows ?? []).filter(u => u.product_id === c.productId)
+    const each = smallestAmount(units, c.variantId).pieces / (Number(unitInForce(units, c.variantId)?.factor) || 1)
+    if (each > 1 && Number.isInteger(each)) c.each = each
+  }
+}
 
 const num = (v: unknown) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v))
 
@@ -30,8 +47,7 @@ export async function catalogByRetailerId(ids: string[]): Promise<Map<string, Ca
     })
   }
   const rest = want.filter(id => !out.has(id))
-  if (!rest.length) return out
-  const products = await queryMany<any>(
+  const products = !rest.length ? [] : await queryMany<any>(
     `SELECT p.id::text AS product_id, p.name, p.slug, p.sku, p.base_price::text AS price, p.mrp::text AS mrp, p.stock_status,
             p.inventory_quantity::text AS qty, p.net_quantity_unit AS unit, ${image} AS image_url
        FROM products p WHERE p.sku = ANY($1::text[])`,
@@ -44,6 +60,7 @@ export async function catalogByRetailerId(ids: string[]): Promise<Map<string, Ca
       unit: p.unit ?? null, imageUrl: p.image_url ?? null, url: `${base}/products/${encodeURIComponent(p.slug)}`, score: 1,
     })
   }
+  await countItems([...out.values()])
   return out
 }
 
@@ -52,7 +69,7 @@ export async function resolveCart(cart: CartPayload): Promise<CartPayload> {
   const found = await catalogByRetailerId(cart.items.map(i => i.retailerId))
   const items = cart.items.map(i => {
     const c = found.get(i.retailerId)
-    return c ? { ...i, productId: c.productId, variantId: c.variantId, name: c.name, sku: c.sku, imageUrl: c.imageUrl } : i
+    return c ? { ...i, productId: c.productId, variantId: c.variantId, name: c.name, sku: c.sku, imageUrl: c.imageUrl, ...(c.each && { each: c.each }) } : i
   })
   const priced = items.filter(i => i.price != null)
   const total = priced.length ? Math.round(priced.reduce((s, i) => s + i.quantity * (i.price as number), 0) * 100) / 100 : null

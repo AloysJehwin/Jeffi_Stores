@@ -1,8 +1,15 @@
 import type { PoolClient } from 'pg'
+import { isRegistered, orderAddressSql } from '@jeffi/gst'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
-import { isInterState, round2 } from '@/lib/catalog/gst'
+import { round2 } from '@/lib/catalog/gst'
 import { transitDays, eddSettingsFromValues } from '@/lib/shipping/edd'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { taxOrder } from '@/lib/tax/order-tax'
+import { zoneFor, type ShippingZone } from '@/lib/shipping/zones'
+import { isInterStateOrder } from '@/lib/shipping/buyer-state'
+import { loadShippingZones } from '@/lib/shipping/zones-load'
+import { addressCountryCode } from '@/lib/shared/address-formats'
 
 export interface AddressSnapshot {
   full_name: string
@@ -14,6 +21,7 @@ export interface AddressSnapshot {
   state: string
   postal_code: string
   country: string | null
+  country_code?: string | null
 }
 
 // Same keys order creation writes into orders.shipping_address_snapshot.
@@ -27,6 +35,7 @@ const SNAPSHOT_FIELDS = [
   'state',
   'postal_code',
   'country',
+  'country_code',
 ] as const
 
 export const ADDRESS_SNAPSHOT_COLUMNS = SNAPSHOT_FIELDS.join(', ')
@@ -44,9 +53,10 @@ const norm = (v: unknown) =>
 
 type AddressFields = Partial<Record<(typeof SNAPSHOT_FIELDS)[number], unknown>>
 
+// The country's name is compared, its code isn't: older requests and copies lack the code.
 export function sameAddress(a: AddressFields | null | undefined, b: AddressFields | null | undefined): boolean {
   if (!a || !b) return false
-  return SNAPSHOT_FIELDS.every(f => norm(a[f]) === norm(b[f]))
+  return SNAPSHOT_FIELDS.every(f => f === 'country_code' || norm(a[f]) === norm(b[f]))
 }
 
 interface EligibilityFields {
@@ -62,7 +72,7 @@ interface EligibilityFields {
 export function addressChangeBlockReason(order: EligibilityFields): string | null {
   if (order.status !== 'confirmed') return 'The delivery address can only be changed while the order is confirmed.'
   if (order.awb_number) return 'A shipment has already been created for this order.'
-  if (order.irn && order.irn_status !== 'cancelled') return 'An e-invoice has already been issued for this order.'
+  if (isRegistered(order)) return 'An e-invoice has already been issued for this order.'
   if (order.eway_bill_no) return 'An e-way bill has already been issued for this order.'
   return null
 }
@@ -120,32 +130,42 @@ export type ApplyAddressChangeResult =
 
 const num = (v: unknown) => Number(v || 0)
 
-// GST place of supply is where delivery terminates, so the CGST/SGST vs IGST split follows the
-// new state. Taxable value and total tax do not depend on the split, so only the split moves.
+// Outside India the delivery estimate counts as checkout did: the longest transit of the zone that takes the address,
+// else the rest-of-country figure.
+function zoneTransitDays(zones: readonly ShippingZone[], address: unknown, storeCountry: string, restDays: number): number {
+  const postcode = String((address as { postal_code?: unknown } | null)?.postal_code ?? '')
+  const found = zoneFor(zones, addressCountryCode(address, storeCountry), postcode)
+  return (found.zone ? (found.zone.transitDaysMax ?? found.zone.transitDaysMin) : null) ?? restDays
+}
+
+// The order's goods and the services bought with them. Taxable value and total tax do not depend on the
+// CGST/SGST vs IGST split, so only the split moves.
 async function resplitOrderTax(
   client: PoolClient,
   orderId: string,
   order: Record<string, unknown>,
   isIgst: boolean
 ): Promise<void> {
-  const items = await client.query(
-    `SELECT id, cgst_amount, sgst_amount, igst_amount FROM order_items WHERE order_id = $1`,
-    [orderId]
-  )
   let cgst = 0,
     sgst = 0,
     igst = 0
-  for (const it of items.rows) {
-    const split = resplitTax(num(it.cgst_amount) + num(it.sgst_amount) + num(it.igst_amount), isIgst)
-    cgst += split.cgst
-    sgst += split.sgst
-    igst += split.igst
-    await client.query(`UPDATE order_items SET cgst_amount = $1, sgst_amount = $2, igst_amount = $3 WHERE id = $4`, [
-      split.cgst,
-      split.sgst,
-      split.igst,
-      it.id,
-    ])
+  for (const table of ['order_items', 'order_item_addons']) {
+    const items = await client.query(
+      `SELECT id, cgst_amount, sgst_amount, igst_amount FROM ${table} WHERE order_id = $1`,
+      [orderId]
+    )
+    for (const it of items.rows) {
+      const split = resplitTax(num(it.cgst_amount) + num(it.sgst_amount) + num(it.igst_amount), isIgst)
+      cgst += split.cgst
+      sgst += split.sgst
+      igst += split.igst
+      await client.query(`UPDATE ${table} SET cgst_amount = $1, sgst_amount = $2, igst_amount = $3 WHERE id = $4`, [
+        split.cgst,
+        split.sgst,
+        split.igst,
+        it.id,
+      ])
+    }
   }
   const totals =
     cgst + sgst + igst > 0
@@ -166,6 +186,8 @@ export async function applyAddressChange(params: {
   const { requestId, orderId, adminId } = params
   const { gstEnabled } = await getFeatureFlags()
   const bv = await getBusinessValues()
+  const region = await getStoreRegion()
+  const zones = region.isIndia ? [] : await loadShippingZones().catch(() => [])
 
   return withTransaction(async (client: PoolClient): Promise<ApplyAddressChangeResult> => {
     const reqRes = await client.query(
@@ -180,7 +202,8 @@ export async function applyAddressChange(params: {
 
     const ordRes = await client.query(
       `SELECT id, order_number, user_id, status, awb_number, irn, irn_status, eway_bill_no,
-              is_igst, cgst_amount, sgst_amount, igst_amount
+              is_igst, cgst_amount, sgst_amount, igst_amount, buyer_gstin,
+              ${orderAddressSql('orders', 'billing')} AS billing_address
          FROM orders WHERE id = $1 FOR UPDATE`,
       [orderId]
     )
@@ -207,9 +230,11 @@ export async function applyAddressChange(params: {
 
     const oldPin = String(req.old_address_snapshot?.postal_code ?? '')
     const eddSettings = eddSettingsFromValues(bv)
-    const eddShift =
-      transitDays(newAddress.postal_code, bv.delhiveryOriginPincode, eddSettings) -
-      transitDays(oldPin, bv.delhiveryOriginPincode, eddSettings)
+    const eddShift = region.isIndia
+      ? transitDays(newAddress.postal_code, bv.delhiveryOriginPincode, eddSettings) -
+        transitDays(oldPin, bv.delhiveryOriginPincode, eddSettings)
+      : zoneTransitDays(zones, newAddress, region.country, eddSettings.restDays) -
+        zoneTransitDays(zones, req.old_address_snapshot, region.country, eddSettings.restDays)
 
     await client.query(
       `UPDATE orders SET
@@ -222,13 +247,18 @@ export async function applyAddressChange(params: {
     )
 
     let gstSplitChanged = false
-    if (gstEnabled) {
-      const isIgst = isInterState(newAddress.state || '', bv.businessStateCode)
+    // No GST split outside India.
+    if (gstEnabled && region.isIndia) {
+      // The buyer stays billed where they were: a registered one's order keeps to the state of its GSTIN.
+      const { buyer_gstin, billing_address } = order
+      const isIgst = isInterStateOrder({ ...newAddress, address_phone: newAddress.phone, buyer_gstin, billing_address }, bv.businessStateCode)
       if (isIgst !== !!order.is_igst) {
         await resplitOrderTax(client, orderId, order, isIgst)
         gstSplitChanged = true
       }
     }
+    // Abroad the tax follows the new address. Where it came on top of the prices it stays as charged: nothing is settled here.
+    if (region.pricesIncludeTax !== false) await taxOrder(client, orderId, true)
 
     // A PDF already cached for this invoice still carries the old address.
     await client.query(`UPDATE invoices SET pdf_url = NULL WHERE order_id = $1`, [orderId])

@@ -6,6 +6,10 @@ vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/filters/registry', () => ({ getEntity: vi.fn() }))
 vi.mock('@/lib/filters/run', () => ({ getFilterValues: vi.fn() }))
 vi.mock('@/lib/filters/window', () => ({ withDefaultWindow: vi.fn((_e: unknown, q: unknown) => q) }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
 
 import { GET } from '@admin/app/api/(admin)/admin/filters/[entity]/values/route'
 import { isValuesField } from '@jeffi/list-filters'
@@ -35,6 +39,12 @@ describe('GET filters/[entity]/values', () => {
     vi.mocked(requireAdminScope).mockResolvedValue(NextResponse.json({ error: 'no' }, { status: 403 }))
     expect((await GET(req('?field=x'), ctx)).status).toBe(403)
     expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'orders:read')
+  })
+
+  it('asks for both scopes of a list that needs two', async () => {
+    vi.mocked(getEntity).mockReturnValue({ key: 'amazon.products', scope: 'amazon:read', alsoScopes: ['products:read'] } as any)
+    await GET(req('?field=x'), ctx)
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), ['amazon:read', 'products:read'])
   })
 
   it('400s on a field that is not value-helped', async () => {

@@ -49,7 +49,7 @@ export async function enqueueOutbox(client: Pick<PoolClient, 'query'>, events: O
 
 // Fenced on the attempt number: a holder whose lease expired can't overwrite the next one's result.
 const SETTLE = `UPDATE event_outbox SET status = $3, last_error = $4, next_attempt_at = now() + make_interval(secs => $5),
-    locked_until = NULL, processed_at = CASE WHEN $3 = 'done' THEN now() END, updated_at = now()
+    locked_until = NULL, processed_at = CASE WHEN $3::varchar = 'done' THEN now() END, updated_at = now()
   WHERE id = $1 AND attempts = $2 AND status = 'processing'`
 
 async function runOne(q: Query, handlers: OutboxHandlers, row: any): Promise<boolean> {

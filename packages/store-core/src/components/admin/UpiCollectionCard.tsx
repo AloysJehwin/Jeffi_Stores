@@ -3,10 +3,12 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronRight, Copy, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ActionButton, badgeCls, fieldInputCls, useActionToast, useOverviewData } from '@/components/admin/kit'
 import AdminSelect from './AdminSelect'
+import Ltr from '@/components/ui/Ltr'
 
 // GET /api/admin/integrations/upi (docs/plans/UPI_UPG_V2.md §4). Kept here so the card doesn't pull in server types.
 export interface UpiPhonePeInfo {
@@ -51,8 +53,8 @@ const FIELDS: Array<{ k: Exclude<keyof typeof EMPTY, 'env'>; id: string; secret?
 ]
 
 const VPA_RE = /^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9.-]{1,63}$/
-const when = (locale: string, iso?: string | null) =>
-  iso ? formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null
+const when = (locale: string, iso?: string | null, timeZone?: string) =>
+  iso ? formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }, timeZone) : null
 
 /** Only Google's own confirmation links are made clickable. */
 function googleLink(link?: string | null): string | null {
@@ -71,6 +73,7 @@ export default function UpiCollectionCard() {
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const { data, error, reload } = useOverviewData<UpiCollectionInfo>('/api/admin/integrations/upi')
   const canWrite = useCanWrite('financial:write')
   const toast = useActionToast()
@@ -99,7 +102,7 @@ export default function UpiCollectionCard() {
   const summary = prov.label + (data.provider === 'phonepe' ? (pp.clientId ? ` · ${pp.clientId}` : '') : data.vpa ? ` · ${data.vpa}` : '')
 
   const copy = (v: string) => navigator.clipboard?.writeText(v).then(() => toast.success(t('integrations.shared.copied')))
-  const received = when(locale, confirmation?.at)
+  const received = when(locale, confirmation?.at, timeZone)
   const trusted = typeof alerts?.trustedCount30d === 'number' && alerts.trustedCount30d > 0 ? alerts.trustedCount30d : 0
 
   async function call(method: 'POST' | 'PUT' | 'DELETE', body?: unknown, qs = '') {
@@ -148,7 +151,7 @@ export default function UpiCollectionCard() {
 
   return (
     <div className="rounded-xl border border-border-default bg-surface-elevated">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left sm:px-5">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start sm:px-5">
         <span className="flex min-w-0 items-center gap-2">
           {open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
           <span className="shrink-0 text-sm font-semibold uppercase tracking-wide text-foreground">{t('integrations.upi.title')}</span>
@@ -172,7 +175,7 @@ export default function UpiCollectionCard() {
       </button>
 
       {open && (
-        <div className="space-y-5 border-t border-border-default p-4 text-sm sm:px-5">
+        <div className="space-y-5 max-md:space-y-4 border-t border-border-default p-4 text-sm sm:px-5">
           <div className="space-y-1">
             <p className={subhead}>{t('integrations.upi.inEffect')}</p>
             <p className="font-medium text-foreground">{data.killed ? t('integrations.upi.offWouldUse', { provider: prov.label }) : prov.label}</p>
@@ -185,7 +188,7 @@ export default function UpiCollectionCard() {
             <p className={subhead}>{t('integrations.upi.vpa')}</p>
             {vpaEdit === null ? (
               <div className="flex flex-wrap items-center gap-2">
-                {data.vpa ? <code className="break-all font-mono text-sm text-foreground">{data.vpa}</code> : <span className="text-xs text-red-600 dark:text-red-400">{t('integrations.upi.vpaNotSet')}</span>}
+                {data.vpa ? <code className="break-all font-mono text-sm text-foreground"><Ltr>{data.vpa}</Ltr></code> : <span className="text-xs text-red-600 dark:text-red-400">{t('integrations.upi.vpaNotSet')}</span>}
                 {data.vpa && (
                   <button type="button" title={t('integrations.upi.copyVpa')} aria-label={t('integrations.upi.copyVpa')} onClick={() => copy(data.vpa!)} className="control-sm control-icon shrink-0 border border-border-default">
                     <Copy className="h-3.5 w-3.5" />
@@ -252,7 +255,7 @@ export default function UpiCollectionCard() {
               </div>
               <p className="text-xs text-foreground-muted">
                 {t('integrations.upi.forwardIntro')}{' '}
-                {alerts.lastAlertAt ? t('integrations.upi.lastAlert', { when: when(locale, alerts.lastAlertAt) ?? '' }) : t('integrations.upi.noAlertYet')}
+                {alerts.lastAlertAt ? t('integrations.upi.lastAlert', { when: when(locale, alerts.lastAlertAt, timeZone) ?? '' }) : t('integrations.upi.noAlertYet')}
                 {trusted ? ` ${t('integrations.upi.verifiedCount', { count: trusted })}` : ''}
               </p>
               <div className="flex items-center gap-2">
@@ -261,7 +264,7 @@ export default function UpiCollectionCard() {
                   <Copy className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <ol className="list-decimal space-y-1.5 pl-5 text-xs text-foreground-secondary">
+              <ol className="list-decimal space-y-1.5 ps-5 text-xs text-foreground-secondary">
                 <li>
                   {t.rich('integrations.upi.stepForwarding', { b: chunks => <span className="font-medium">{chunks}</span> })}
                 </li>

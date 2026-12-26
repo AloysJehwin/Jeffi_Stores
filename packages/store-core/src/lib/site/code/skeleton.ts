@@ -134,6 +134,8 @@ function fill(v: CodeValue, ctx: Ctx, depth = 0): CodeValue {
       return { k: 'eq', a: f(v.a), b: f(v.b) }
     case 'cmp':
       return { k: 'cmp', op: v.op, a: f(v.a), b: f(v.b) }
+    case 'sum':
+      return { k: 'sum', a: f(v.a), b: f(v.b) }
     case 'cond':
       return { k: 'cond', test: f(v.test), then: f(v.then), else: f(v.else) }
     case 'obj':
@@ -199,6 +201,8 @@ function lengthOf(v: unknown, ctx: Ctx, depth = 0): number {
     }
     case 'tpl':
       return (c.parts ?? []).reduce<number>((n, p) => n + (typeof p === 'string' ? [...p].length : lengthOf(p, ctx, depth + 1)), 0)
+    case 'sum':
+      return Math.max(lengthOf(c.a, ctx, depth + 1), lengthOf(c.b, ctx, depth + 1))
     case 'cond': {
       const t = resolve(c.test, ctx)
       if (t.k === 'lit') return lengthOf(truthy(t.v) ? c.then : c.else, ctx, depth + 1)

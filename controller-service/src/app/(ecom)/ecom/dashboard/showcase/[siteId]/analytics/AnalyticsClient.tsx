@@ -27,7 +27,7 @@ import AnalyticsTabLoading from './_components/AnalyticsLoading'
 import { showcaseInsights } from './_components/showcase-insights'
 
 const secondary =
-  'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border border-border-default px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary max-sm:min-h-11'
+  'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border border-border-default px-4 py-2 max-md:py-1.5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary max-md:min-h-control'
 
 /** The admin Traffic page's layout over one Showcase: tabs in ?tab, the period in ?from&to. */
 export default function AnalyticsClient({ siteId, name, host, status, tenantSlug }: { siteId: string; name: string; host: string; status: ShowcaseStatus; tenantSlug: string }) {
@@ -93,21 +93,20 @@ export default function AnalyticsClient({ siteId, name, host, status, tenantSlug
         />
       </div>
 
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         {status !== 'live' && (
           <p className="rounded-xl org-peach px-4 py-3 text-sm text-foreground">
             {status === 'draft' ? t('showcase.analytics.draftNote') : t('showcase.analytics.pausedNote')}
           </p>
         )}
 
-        {/* i18n-keys: controller.ecom.showcase.analytics.tabs.* */}
-        <Segmented<ShowcaseTab> options={SHOWCASE_TABS.map(id => ({ value: id, label: t(`showcase.analytics.tabs.${id}`) }))} value={tab} onChange={setTab} ariaLabel={t('showcase.actions.analytics')} wrap="rows" />
-
-        {live ? (
-          <p className="text-xs text-foreground-muted">{t('showcase.analytics.liveNote')}</p>
-        ) : (
-          <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
-        )}
+        {/* As the console's tab line (kit TabStrip): the period at the end of the tabs' row, above them where both don't fit, under them on phones. */}
+        <div className="flex flex-wrap-reverse items-center justify-end gap-x-3 gap-y-2 max-md:flex-wrap max-md:gap-y-4">
+          {/* i18n-keys: controller.ecom.showcase.analytics.tabs.* */}
+          <Segmented<ShowcaseTab> options={SHOWCASE_TABS.map(id => ({ value: id, label: t(`showcase.analytics.tabs.${id}`) }))} value={tab} onChange={setTab} ariaLabel={t('showcase.actions.analytics')} wrap="rows" className="me-auto" />
+          {!live && <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} compact />}
+        </div>
+        {live && <p className="text-xs text-foreground-muted">{t('showcase.analytics.liveNote')}</p>}
 
         <ListBusy nav={false} busy={tabPending || loading} dim={!!ready}>
           {error ? (

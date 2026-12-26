@@ -10,7 +10,7 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), use
 let filterQuery = ''
 vi.mock('@/components/admin/kit/list-filters', () => ({
   useFilterQuery: () => filterQuery,
-  ListFilters: ({ entity, exportable }: any) => <div>filters:{entity}:{String(exportable)}</div>,
+  ListFilters: ({ entity, exportable, windowDays }: any) => <div data-window={windowDays}>filters:{entity}:{String(exportable)}</div>,
 }))
 vi.mock('@admin/app/(admin)/admin/audit/AuditLoadingParts', () => ({ LogRowsSkeleton: () => <div>log-skeleton</div> }))
 vi.mock('@/components/admin/channels/ui', () => ({
@@ -32,6 +32,8 @@ const ev = (over: Record<string, unknown> = {}) => ({
   metadata: null, ip_address: '1.2.3.4', created_at: ago(30), admin_first_name: 'Asha', admin_last_name: 'Rao', admin_username: 'asha', ...over,
 })
 const fetchMock = vi.fn()
+// The page's own requests, without the saved card layouts its list's KPI cards ask for.
+const listCalls = () => fetchMock.mock.calls.map(c => String(c[0])).filter(u => !u.includes('/analytics/layouts'))
 const json = (ok: boolean, body: unknown = {}) => ({ ok, json: async () => body })
 let events: any[]
 let cron: any[]
@@ -71,7 +73,7 @@ describe('AdminAuditClient', () => {
   it('lists audit events with actor, relative time, ip, and a field diff', async () => {
     render(asAdmin(<AdminAuditClient />))
     expect(await screen.findByText('Updated coupon "SAVE10"')).toBeInTheDocument()
-    expect(String(fetchMock.mock.calls[0][0])).toContain('/api/admin/audit?page=1&pageSize=50')
+    expect(listCalls()[0]).toContain('/api/admin/audit?page=1&pageSize=50')
     expect(screen.getByText('Coupons · Updated')).toBeInTheDocument()
     expect(screen.getByText('Asha Rao')).toBeInTheDocument()
     expect(screen.getByText('· 1.2.3.4')).toBeInTheDocument()
@@ -81,7 +83,7 @@ describe('AdminAuditClient', () => {
     expect(screen.getByText('true', { selector: 'span' })).toBeInTheDocument()
     expect(screen.getByText('System')).toBeInTheDocument()
     expect(screen.getByText('New record created')).toBeInTheDocument()
-    expect(screen.getByText('filters:audit:true')).toBeInTheDocument()
+    expect(screen.getByText('filters:audit:true')).toHaveAttribute('data-window', '7')
   })
 
   it('shows the empty state text, with and without filters', async () => {
@@ -176,7 +178,7 @@ describe('AdminAuditClient', () => {
     expect(screen.getByText('(no number)')).toBeInTheDocument()
     fireEvent.click(screen.getByText('+919876543210'))
     expect(screen.getByText('SM123')).toBeInTheDocument()
-    expect(screen.getByText('filters:logs.sms:true')).toBeInTheDocument()
+    expect(screen.getByText('filters:logs.sms:true')).toHaveAttribute('data-window', '7')
   })
 
   it('whatsapp log: queries the whatsapp channel and shows no-body text for an empty message', async () => {

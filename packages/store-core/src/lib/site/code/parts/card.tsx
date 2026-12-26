@@ -61,7 +61,7 @@ const PriceTagProps = z.object({
   product,
   mrp: z.boolean().default(true).describe('the MRP struck through when on sale'),
   discount: z.boolean().default(false).describe('"20% off" after it when on sale'),
-  from: z.boolean().default(true).describe('"From ₹…" for a product with options'),
+  from: z.boolean().default(true).describe('"From" before the price, for a product with options'),
 })
 
 defineCodeComponent({

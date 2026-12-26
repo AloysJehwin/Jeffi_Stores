@@ -8,12 +8,15 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useLocale, useTranslations } from 'next-intl'
 import { useUnitWord } from '@/components/shared/UnitLabel'
-import { formatDate } from '@jeffi/i18n'
 import { bp } from '@/lib/shared/business-path'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
 import AccountSearch from '@/components/visitor/AccountSearch'
 import { useInfiniteList, InfiniteFooter } from '@/components/admin/kit/infinite'
+import { PaymentOnItsWay } from '@/components/shared/StripePayRow'
 import { OrdersListSkeleton, OrderCardsSkeleton } from '@/components/visitor/skeletons/account'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import Ltr from '@/components/ui/Ltr'
 
 interface OrderItem {
   id: string
@@ -47,13 +50,12 @@ interface Order {
     city: string
     state: string
     postal_code: string
+    country?: string | null
+    country_code?: string | null
   }
   order_items: OrderItem[]
 }
 
-function fmt(n: number | string | null | undefined): string {
-  return Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
 
 function getStatusColor(status: string) {
   switch (status) {
@@ -93,8 +95,10 @@ const KNOWN_STATUSES = [
 
 export default function OrdersPage() {
   const t = useTranslations('business')
-  const unitWord = useUnitWord()
   const locale = useLocale()
+  const { money, date } = useStoreFormatters()
+  const fmt = (n: number | string | null | undefined): string => money(Number(n))
+  const unitWord = useUnitWord()
   // i18n-keys: business.order.status.*
   const getStatusLabel = (status: string) =>
     KNOWN_STATUSES.includes(status) ? t(`order.status.${status}`) : status.charAt(0).toUpperCase() + status.slice(1)
@@ -183,6 +187,7 @@ export default function OrdersPage() {
       <BusinessAccountMobileHeader />
 
       <div className="container mx-auto px-4 pt-4 pb-8">
+        <PaymentOnItsWay refresh={list.reload} />
         {/* Search */}
         {orders.length > 0 && (
           <div className="mb-4 sm:max-w-xs">
@@ -215,7 +220,7 @@ export default function OrdersPage() {
               <p className="text-foreground-secondary mb-6">{t('orders.list.emptyBody')}</p>
               <Link
                 href={bp('/business/products')}
-                className="ui-btn inline-block px-6 py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
+                className="ui-btn inline-block px-6 py-3 max-md:inline-flex max-md:h-control max-md:items-center max-md:py-0 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
               >
                 {t('orders.list.startShopping')}
               </Link>
@@ -230,7 +235,7 @@ export default function OrdersPage() {
                   firstItem?.products?.product_images?.find(img => img.is_primary) ||
                   firstItem?.products?.product_images?.[0]
                 const extraItems = order.order_items.length - 1
-                const orderDate = formatDate(order.created_at, locale, {
+                const orderDate = date(order.created_at, {
                   day: 'numeric',
                   month: 'short',
                   year: 'numeric',
@@ -247,9 +252,9 @@ export default function OrdersPage() {
                         <div className="flex items-center justify-between gap-2 mb-1.5">
                           <Link
                             href={bp(`/business/account/orders/${order.id}`)}
-                            className="font-mono text-sm font-semibold text-foreground hover:text-accent-500 hover:underline transition-colors truncate"
+                            className="font-mono text-sm font-semibold text-foreground hover:text-accent-500 hover:underline transition-colors truncate max-md:relative max-md:z-[1] max-md:py-3 max-md:-my-3"
                           >
-                            {order.order_number}
+                            <Ltr>{order.order_number}</Ltr>
                           </Link>
                           <span
                             className={`ui-badge flex-shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}
@@ -260,7 +265,7 @@ export default function OrdersPage() {
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground-secondary">
                           <span>{orderDate}</span>
                           <span className="w-px h-3 bg-border-default" />
-                          <span className="font-semibold text-foreground">₹{fmt(order.total_amount)}</span>
+                          <span className="font-semibold text-foreground">{fmt(order.total_amount)}</span>
                         </div>
                       </div>
                       <div className="px-4 py-3">
@@ -301,7 +306,7 @@ export default function OrdersPage() {
                                       : Math.round(Number(firstItem.quantity)),
                                 })}
                                 {extraItems > 0 && (
-                                  <span className="ml-1.5 text-foreground-muted">
+                                  <span className="ms-1.5 text-foreground-muted">
                                     {t('orders.list.moreItems', { count: extraItems })}
                                   </span>
                                 )}
@@ -315,7 +320,7 @@ export default function OrdersPage() {
                             className="inline-flex items-center min-h-11 text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 font-medium text-sm"
                           >
                             {t('orders.list.viewDetails')}
-                            <svg className="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <svg className="w-4 h-4 ms-1 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                             </svg>
                           </Link>
@@ -324,7 +329,7 @@ export default function OrdersPage() {
                               type="button"
                               onClick={() => handleCancelOrder(order.id)}
                               disabled={cancellingOrderId === order.id}
-                              className="min-h-11 -mr-2 px-2 text-right text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 text-xs font-medium disabled:opacity-50"
+                              className="min-h-11 -me-2 px-2 text-end text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 text-xs font-medium disabled:opacity-50"
                             >
                               {cancellingOrderId === order.id ? t('order.submitting') : t('order.requestCancellation')}
                             </button>
@@ -344,7 +349,7 @@ export default function OrdersPage() {
                                 href={bp(`/business/account/orders/${order.id}`)}
                                 className="font-mono text-sm font-medium text-foreground hover:text-accent-500 hover:underline transition-colors"
                               >
-                                {order.order_number}
+                                <Ltr>{order.order_number}</Ltr>
                               </Link>
                             </div>
                             <div>
@@ -353,7 +358,7 @@ export default function OrdersPage() {
                             </div>
                             <div>
                               <p className="text-xs text-foreground-muted mb-1">{t('order.total')}</p>
-                              <p className="text-sm font-semibold text-foreground">₹{fmt(order.total_amount)}</p>
+                              <p className="text-sm font-semibold text-foreground">{fmt(order.total_amount)}</p>
                             </div>
                           </div>
                           <span
@@ -412,11 +417,11 @@ export default function OrdersPage() {
                                     })}
                                   </p>
                                   <p className="text-sm font-semibold text-foreground mt-1">
-                                    ₹{fmt(item.unit_price)} ×{' '}
+                                    {fmt(item.unit_price)} ×{' '}
                                     {item.buy_mode === 'weight' || item.buy_mode === 'length'
                                       ? `${Number(item.quantity).toFixed(3)} ${unitWord(item.buy_unit)}`
                                       : Math.round(Number(item.quantity))}{' '}
-                                    = ₹{fmt(item.total_price)}
+                                    = {fmt(item.total_price)}
                                   </p>
                                 </div>
                               </div>
@@ -427,11 +432,20 @@ export default function OrdersPage() {
                           <div className="mt-6 pt-6 border-t border-border-default">
                             <h4 className="text-sm font-semibold text-foreground mb-2">{t('order.shippingAddress')}</h4>
                             <div className="text-sm text-foreground-secondary [overflow-wrap:anywhere]">
-                              <p>{order.addresses.address_line1}</p>
-                              {order.addresses.address_line2 && <p>{order.addresses.address_line2}</p>}
+                              <p><bdi>{order.addresses.address_line1}</bdi></p>
+                              {order.addresses.address_line2 && <p><bdi>{order.addresses.address_line2}</bdi></p>}
                               <p>
-                                {order.addresses.city}, {order.addresses.state} {order.addresses.postal_code}
+                                <bdi>
+                                  {addressCountry(order.addresses) === 'IN' ? (
+                                    <>
+                                      {order.addresses.city}, {order.addresses.state} {order.addresses.postal_code}
+                                    </>
+                                  ) : (
+                                    localityLine(order.addresses)
+                                  )}
+                                </bdi>
                               </p>
+                              {addressCountry(order.addresses) !== 'IN' && <p>{countryLine(order.addresses, locale)}</p>}
                             </div>
                           </div>
                         )}
@@ -441,7 +455,7 @@ export default function OrdersPage() {
                             className="inline-flex items-center min-h-11 lg:min-h-0 text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 font-medium text-sm"
                           >
                             {t('orders.list.viewOrderDetails')}
-                            <svg className="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <svg className="w-4 h-4 ms-1 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                             </svg>
                           </Link>

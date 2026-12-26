@@ -16,7 +16,7 @@ export function ChannelListSkeleton({ rows = 7 }: { rows?: number }) {
           <span className="min-w-0 flex-1 space-y-2">
             <span className="flex items-center gap-2">
               <Sk className={`h-3.5 ${i % 2 ? 'w-1/2' : 'w-2/3'}`} />
-              <Sk className="ml-auto h-3 w-10" />
+              <Sk className="ms-auto h-3 w-10" />
             </span>
             <Sk className={`h-3 ${widths[i % widths.length]}`} />
           </span>
@@ -91,7 +91,7 @@ export function MemberRowsSkeleton({ rows = 6 }: { rows?: number }) {
 export function TeamHubAppSkeleton() {
   return (
     <div className="flex h-full min-h-0 overflow-hidden bg-surface-elevated" role="status" aria-busy="true" aria-label="Loading Team hub">
-      <aside className="flex min-h-0 w-full shrink-0 flex-col border-r border-border-default lg:w-[300px] min-[1400px]:w-[340px]">
+      <aside className="flex min-h-0 w-full shrink-0 flex-col border-e border-border-default lg:w-[300px] min-[1400px]:w-[340px]">
         <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border-default px-3">
           <span className="min-w-0 flex-1 space-y-1.5">
             <Sk className="h-3.5 w-24" />

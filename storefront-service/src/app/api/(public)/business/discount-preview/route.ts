@@ -5,7 +5,9 @@ import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { loadActiveCart } from '@/lib/orders/order-commit'
 import { withCurrentPrices } from '@/lib/orders/cart-prices'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
-import { round2 } from '@/lib/catalog/gst'
+import { cartLineUnitPrice } from '@/lib/orders/cart-line-price'
+import { roundStoreMoney } from '@/lib/orders/store-money'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,6 +24,8 @@ export async function POST(req: NextRequest) {
   }
 
   let businessDiscountAmount = 0
+  // The same amount the order takes: lines priced as orders/create prices them, rounded in the store's currency.
+  const { currency } = await getStoreRegion()
 
   if (mode === 'cart') {
     const { gstEnabled } = await getFeatureFlags()
@@ -30,9 +34,7 @@ export async function POST(req: NextRequest) {
       const catId = item.products.category_id
       const pct = catId ? (discountMap[catId] ?? 0) : 0
       if (pct > 0) {
-        const linePrice =
-          Number(item.price_at_addition) ||
-          Number(item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
+        const linePrice = cartLineUnitPrice(item, gstEnabled, currency)
         businessDiscountAmount += (linePrice * Number(item.quantity) * pct) / 100
       }
     }
@@ -53,5 +55,5 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ businessDiscountAmount: round2(businessDiscountAmount) })
+  return NextResponse.json({ businessDiscountAmount: roundStoreMoney(businessDiscountAmount, currency) })
 }

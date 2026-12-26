@@ -2,10 +2,11 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { Check, ChevronDown } from 'lucide-react'
-import { formatDate } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Pager, usePagedRows } from '@/components/admin/kit/pager'
+import { useOwnCard } from '@/components/admin/kit/own-card'
 
 interface Task {
   id: string
@@ -20,13 +21,14 @@ interface Task {
 export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]; viewAllHref: string }) {
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
-  const locale = useLocale()
+  const f = useStoreFormatters()
   const [open, setOpen] = useState(false)
   const { shown: paginated, pager } = usePagedRows(tasks)
   const overdueCount = tasks.filter(task => task.overdue).length
+  const { attrs, note, titleIcon } = useOwnCard()
 
   return (
-    <div className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
+    <div {...attrs} className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
       {/* Header — always visible, click to collapse. The toggle lies under the content so the link is not nested in it. */}
       <div className="relative flex items-center justify-between px-4 sm:px-5 py-3 hover:bg-surface-secondary transition-colors">
         <button
@@ -37,7 +39,11 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
           className="absolute inset-0 w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500"
         />
         <div className="flex items-center gap-2">
-          <p className="text-xs uppercase tracking-wide text-foreground-muted font-medium">{t('dashboard.tasks.title')}</p>
+          <p className="text-xs uppercase tracking-wide text-foreground-muted font-medium">
+            {titleIcon}
+            {t('dashboard.tasks.title')}
+            {note}
+          </p>
           <span className="rounded-full border border-border-default px-1.5 py-px text-[10px] font-normal text-foreground-muted">{t('dashboard.now')}</span>
           {tasks.length > 0 && (
             <span className="inline-flex items-center gap-1">
@@ -84,7 +90,7 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
                   <li key={task.id}>
                     <Link
                       href={task.key ? `${viewAllHref}/${task.key}` : viewAllHref}
-                      className="flex items-center gap-3 px-4 sm:px-5 py-2.5 group hover:bg-surface-secondary transition-colors"
+                      className="flex items-center gap-3 px-4 sm:px-5 py-2.5 max-md:min-h-control group hover:bg-surface-secondary transition-colors"
                     >
                       <span
                         className={`w-1.5 h-1.5 rounded-full shrink-0 ${task.priority === 'urgent' ? 'bg-red-500' : task.priority === 'high' ? 'bg-amber-500' : 'bg-foreground-muted/50'}`}
@@ -103,7 +109,7 @@ export default function PendingTasksCard({ tasks, viewAllHref }: { tasks: Task[]
                         >
                           {task.overdue
                             ? t('dashboard.tasks.overdue')
-                            : formatDate(task.due_date, locale, { day: 'numeric', month: 'short' })}
+                            : f.date(task.due_date, { day: 'numeric', month: 'short' })}
                         </span>
                       )}
                     </Link>

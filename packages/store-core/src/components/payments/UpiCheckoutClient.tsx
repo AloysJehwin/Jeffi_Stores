@@ -39,8 +39,8 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-const btnPrimary = 'ui-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
-const btnGhost = 'ui-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-50'
+const btnPrimary = 'ui-btn inline-flex h-11 max-md:h-control w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
+const btnGhost = 'ui-btn inline-flex h-11 max-md:h-control w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-50'
 const frame = 'ui-card mx-auto w-full max-w-md rounded-xl border border-border-default bg-surface-elevated'
 
 /** Deep links that open a UPI app with the payment filled in, from the status `upiUri`. */
@@ -237,7 +237,7 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
     </p>
   )
   const errorNote = actionError && (
-    <p role="alert" className="ui-card rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-left text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300">
+    <p role="alert" className="ui-card rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-start text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300">
       {actionError}
     </p>
   )
@@ -330,7 +330,7 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
                   type="button"
                   onClick={() => copyVpa(vpa)}
                   aria-label={copied ? t('upi.copied') : t('upi.copyUpiId')}
-                  className="ui-btn relative hit-44 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
+                  className="ui-btn relative hit-44 inline-flex h-7 max-md:h-control w-7 max-md:w-control shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
                 >
                   {copied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
                 </button>
@@ -346,7 +346,7 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
                   <a
                     key={l.key}
                     href={l.href}
-                    className="ui-btn flex h-12 min-w-0 items-center gap-2 rounded-lg border border-border-default px-3 text-sm font-semibold text-foreground hover:border-accent-500 hover:bg-surface-secondary"
+                    className="ui-btn flex h-12 max-md:h-control min-w-0 items-center gap-2 rounded-lg border border-border-default px-3 text-sm font-semibold text-foreground hover:border-accent-500 hover:bg-surface-secondary"
                   >
                     <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${APP_DOT[l.key]}`} aria-hidden />
                     <span className="truncate">{l.key === 'other' ? t('upi.otherApp') : l.label}</span>
@@ -459,7 +459,7 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
         {!canUtr ? t('upi.notThroughBody') : status === 'expired' ? t('upi.expiredBody') : t('upi.delayedBody')}
       </p>
       {canUtr && (
-        <form onSubmit={submitUtr} className="space-y-2 text-left">
+        <form onSubmit={submitUtr} className="space-y-2 text-start">
           <label htmlFor={`${uid}-utr`} className="block text-sm font-medium text-foreground-secondary">
             {t('upi.utrLabel')}
           </label>
@@ -474,7 +474,7 @@ export default function UpiCheckoutClient({ intentId, orderHref, fallbackHref, r
             placeholder={t('upi.utrPlaceholder')}
             aria-invalid={utrTouched && !utrOk ? true : undefined}
             aria-describedby={`${uid}-utr-hint`}
-            className="ui-input h-11 w-full rounded-lg border border-border-secondary bg-surface px-3 font-mono text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500"
+            className="ui-input h-11 max-md:h-control w-full rounded-lg border border-border-secondary bg-surface px-3 font-mono text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500"
           />
           <p id={`${uid}-utr-hint`} className={`text-xs ${utrTouched && !utrOk ? 'text-red-600 dark:text-red-400' : 'text-foreground-muted'}`}>
             {utrTouched && !utrOk ? t('upi.utrInvalid') : t('upi.utrHint')}
@@ -522,8 +522,8 @@ export function UpiCheckoutLoading() {
         <div className={`${bar} mx-auto h-52 w-52 rounded-lg sm:h-64 sm:w-64`} />
         <div className={`${bar} mx-auto h-3 w-56`} />
         <div className="space-y-2">
-          <div className={`${bar} h-11 w-full rounded-lg`} />
-          <div className={`${bar} h-11 w-full rounded-lg`} />
+          <div className={`${bar} h-11 max-md:h-control w-full rounded-lg`} />
+          <div className={`${bar} h-11 max-md:h-control w-full rounded-lg`} />
         </div>
       </div>
     </div>

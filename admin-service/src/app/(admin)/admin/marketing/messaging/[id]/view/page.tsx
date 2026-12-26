@@ -1,7 +1,8 @@
+import { recordId } from '@/lib/admin/record-id'
 import { notFound } from 'next/navigation'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { formatNumber } from '@jeffi/i18n'
 import { queryOne, queryMany, queryCount } from '@/lib/shared/db'
 import { EMBEDDED_PAGE_SIZE } from '@/components/admin/kit/page-size'
 import DeliveryLogPager from './DeliveryLogPager'
@@ -18,6 +19,7 @@ import { ChangeLog } from '@/components/admin/change-log'
 import RecordTabs from '@/components/admin/translations/RecordTabs'
 import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -93,12 +95,13 @@ export default async function CampaignDetailPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ logPage?: string; back?: string }>
 }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const resolvedSearchParams = await searchParams
   const host = await getHost()
   const campaign = await queryOne<Campaign>('SELECT * FROM email_campaigns WHERE id = $1', [id])
   if (!campaign) notFound()
   const t = await getTranslations('admin.marketing')
+  const sf = await getStoreFormatters()
   const locale = await getLocale()
 
   const back = resolvedSearchParams?.back
@@ -138,10 +141,14 @@ export default async function CampaignDetailPage({
     campaign.status === 'sending' ||
     Number(counts?.pending ?? 0) > 0 ||
     !!latest?.recent
-  const when = (v: string) => formatDate(v, locale, { dateStyle: 'short', timeStyle: 'short' })
-  const medium = (v: string) => formatDate(v, locale, { dateStyle: 'medium', timeStyle: 'short' })
+  const when = (v: string) => sf.date(v, { dateStyle: 'short', timeStyle: 'short' })
+  const medium = (v: string) => sf.date(v, { dateStyle: 'medium', timeStyle: 'short' })
   // i18n-keys: admin.marketing.messaging.view.skipReason.*
   const skipLabel = (code: string) => (SKIP_CODES.has(code) ? t(`messaging.view.skipReason.${code}`) : code)
+  // i18n-keys: admin.marketing.messaging.audienceCode.*
+  const audience = t.has(`messaging.audienceCode.${campaign.audience_type}`)
+    ? t(`messaging.audienceCode.${campaign.audience_type}`)
+    : campaign.audience_type.replace(/_/g, ' ')
   // i18n-keys: admin.marketing.messaging.view.logStatus.*
   const logStatus = (s: string) => (t.has(`messaging.view.logStatus.${s}`) ? t(`messaging.view.logStatus.${s}`) : s)
 
@@ -166,7 +173,11 @@ export default async function CampaignDetailPage({
         actions={
           <>
             <ShareMenu title={campaign.title} task />
-            {(campaign.status === 'draft' || campaign.status === 'scheduled') && <DispatchCampaignButton id={campaign.id} />}
+            {(campaign.status === 'draft' || campaign.status === 'scheduled') && (
+              <DispatchCampaignButton
+                message={{ id: campaign.id, title: campaign.title, template_key: campaign.template_key, channels: campaign.channels }}
+              />
+            )}
           </>
         }
       />
@@ -182,10 +193,7 @@ export default async function CampaignDetailPage({
             },
             {
               label: t('messaging.columns.audience'),
-              // i18n-keys: admin.marketing.messaging.audienceCode.*
-              value: t.has(`messaging.audienceCode.${campaign.audience_type}`)
-                ? t(`messaging.audienceCode.${campaign.audience_type}`)
-                : campaign.audience_type.replace(/_/g, ' '),
+              value: audience.charAt(0).toLocaleUpperCase(locale) + audience.slice(1),
             },
             { label: t('messaging.columns.recipients'), value: campaign.recipient_count ?? '—' },
             {
@@ -194,7 +202,7 @@ export default async function CampaignDetailPage({
                 ? medium(campaign.sent_at)
                 : campaign.scheduled_at
                   ? medium(campaign.scheduled_at)
-                  : formatDate(campaign.created_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }),
+                  : sf.date(campaign.created_at, { day: 'numeric', month: 'numeric', year: 'numeric' }),
             },
           ].map(stat => (
             <Kpi key={stat.label} label={stat.label} value={String(stat.value)} />
@@ -259,7 +267,7 @@ export default async function CampaignDetailPage({
                   <thead>
                     <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
                       {[t('messaging.columns.recipient'), t('messaging.columns.status'), t('messaging.columns.sentAt'), t('messaging.columns.detail')].map(h => (
-                        <th key={h} className="px-4 sm:px-5 py-2.5 text-left font-medium">
+                        <th key={h} className="px-4 sm:px-5 py-2.5 text-start font-medium">
                           {h}
                         </th>
                       ))}
@@ -274,7 +282,7 @@ export default async function CampaignDetailPage({
                         <td className="px-4 sm:px-5 py-2.5 text-foreground-secondary [overflow-wrap:anywhere]">
                           {l.to_address || l.email || (l.channel === 'push' ? t('messaging.view.signedOutInstall') : '—')}
                           {l.channel !== 'email' && (
-                            <span className="ml-1.5 text-[10px] uppercase text-foreground-muted">{l.channel}</span>
+                            <span className="ms-1.5 text-[10px] uppercase text-foreground-muted">{l.channel}</span>
                           )}
                         </td>
                         <td data-label={t('messaging.columns.status')} className="px-4 sm:px-5 py-2.5">

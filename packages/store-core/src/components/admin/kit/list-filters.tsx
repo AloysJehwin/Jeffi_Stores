@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { SlidersHorizontal, X } from 'lucide-react'
@@ -21,9 +21,12 @@ import { useShareConfig } from '../share/ShareProvider'
 import { autoSharePath, useHasHeaderShare, useShareLink } from '../share/page-link'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { fitLabel } from './fit-label'
-import { ListPeriodBar } from './period'
+import { ListPeriodBar, useStoreDay } from './period'
 import { useListNav } from './list-busy'
-import { isDate, type Period } from '@/lib/overview/period'
+import { addDays, isDate, type Period } from '@/lib/overview/period'
+import { regionFields, regionPlaceholder } from '@/lib/filters/region'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { AddListCards, ListCards, type ListCardsOpener } from '../widgets/ListCards'
 
 // One filter bar for every registered admin list: search, quick selects, a Filters toggle over the
 // full panel (a sheet on phones) and a chip per active filter, all kept in the URL.
@@ -35,7 +38,7 @@ export interface ListFiltersProps {
   entity: string
   fields: FilterField[]
   aliases?: FilterAlias[]
-  search?: { placeholder: string; param?: string; suggestType?: string }
+  search?: { placeholder: string; param?: string; suggestType?: string; stay?: boolean }
   /** On an Overview tab: the PeriodBar owns from / to, so the date field is hidden. */
   period?: boolean
   noun?: string
@@ -46,6 +49,11 @@ export interface ListFiltersProps {
   share?: boolean
   /** The standard Export (right end of the toolbar); set when the entity has export columns. */
   exportable?: boolean
+  /** Area key of the list's own KPI cards ('customers.list.kpis'): drawn above it once the shop adds some. */
+  cards?: string
+  /** A list that reads only its last N days while no date is picked (its entity's defaultWindowDays): the bar shows
+   *  those days, and offers no All time it could not show. */
+  windowDays?: number
   /** Extra controls at the toolbar's right end. */
   children?: ReactNode
 }
@@ -55,7 +63,7 @@ const chipCls =
 
 export function ListFilters({
   entity,
-  fields: allFields,
+  fields: listFields,
   aliases,
   search,
   period,
@@ -64,6 +72,8 @@ export function ListFilters({
   views = true,
   share = true,
   exportable = false,
+  cards,
+  windowDays,
   children,
 }: ListFiltersProps) {
   const sp = useSearchParams()
@@ -71,8 +81,13 @@ export function ListFilters({
   const pathname = usePathname()
   const nav = useListNav()
   const t = useTranslations('admin.kit')
+  // A store abroad sees its own currency sign and words, and no Indian tax filters.
+  const region = useStoreConfig().region
+  const allFields = useMemo(() => regionFields(listFields, region), [listFields, region])
+  const searchBox = useMemo(() => search && { ...search, placeholder: regionPlaceholder(search.placeholder, region) }, [search, region])
   const [open, setOpen] = useState(false)
   const [sheet, setSheet] = useState(false)
+  const opener: ListCardsOpener = useRef<(() => void) | null>(null)
   // One Share per page: the header's takes this list's link; the toolbar shows its own only without one.
   const shareCfg = useShareConfig()
   const headerShare = useHasHeaderShare(!!shareCfg && autoSharePath(pathname ?? ''))
@@ -80,7 +95,8 @@ export function ListFilters({
   // Old links: rewrite their param names to the canonical ones.
   useEffect(() => {
     const { params, changed } = normalizeParams(sp, aliases)
-    const pin = !!tab && !params.get('tab')
+    // Behind a closing editor (?view=edit) the address is already on its way to where the editor sends it.
+    const pin = !!tab && !params.get('tab') && !/^(create|edit|editor)$/.test(params.get('view') ?? '')
     if (pin) params.set('tab', tab)
     if (changed || pin) router.replace(`${pathname}?${params}`, { scroll: false })
   }, [sp, aliases, tab, router, pathname])
@@ -100,6 +116,8 @@ export function ListFilters({
   const from = sp.get(fromKey)
   const to = sp.get(toKey)
   const listPeriod = isDate(from) && isDate(to) && from <= to ? { from, to } : null
+  const { today } = useStoreDay()
+  const shownPeriod = listPeriod ?? (windowDays && !from && !to ? { from: addDays(today, 1 - windowDays), to: today } : null)
   const setPeriod = (p: Period | null, next = basis) => {
     if (!basis || !next) return
     const q = new URLSearchParams(sp.toString())
@@ -155,22 +173,36 @@ export function ListFilters({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 max-md:[&>[data-tab-tools-inline]]:!mb-2">
       {basis && (
         <ListPeriodBar
-          value={listPeriod}
+          value={shownPeriod}
           onChange={p => setPeriod(p)}
+          allowAll={!windowDays}
           bases={dates.map(f => ({ id: idOf(f), label: f.label }))}
           basis={idOf(basis)}
           onBasis={pickBasis}
         />
       )}
+      {cards && <ListCards area={cards} opener={opener} period={shownPeriod} />}
       <DataToolbar
-        search={search}
+        search={searchBox}
         filters={quick}
         activeExtra={nAdvanced}
         clear={listParamNames(fields, { search: searchParam, aliases })}
         hideFiltersBelow="md"
+        filterButton={
+          <button
+            type="button"
+            onClick={() => setSheet(true)}
+            aria-label={active.length ? t('filters.titleCount', { count: active.length }) : t('filters.title')}
+            title={t('filters.title')}
+            className={`control-md shrink-0 border md:hidden ${active.length ? 'gap-1 px-2 border-accent-500/50 bg-accent-500/5 text-accent-600' : 'control-icon border-border-default text-foreground-secondary'}`}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            {active.length > 0 && <span className="text-xs font-semibold tabular-nums">{active.length}</span>}
+          </button>
+        }
       >
         <button
           type="button"
@@ -181,19 +213,10 @@ export function ListFilters({
           <SlidersHorizontal className="h-4 w-4" />
           {nAdvanced ? t('filters.titleDot', { count: nAdvanced }) : t('filters.title')}
         </button>
-        <button
-          type="button"
-          onClick={() => setSheet(true)}
-          aria-label={active.length ? t('filters.titleCount', { count: active.length }) : t('filters.title')}
-          title={t('filters.title')}
-          className={`control-md border md:hidden ${active.length ? 'gap-1 px-2 border-accent-500/50 bg-accent-500/5 text-accent-600' : 'control-icon border-border-default text-foreground-secondary'}`}
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-          {active.length > 0 && <span className="text-xs font-semibold tabular-nums">{active.length}</span>}
-        </button>
         {views && <SavedViewsMenu entity={entity} fields={allFields} search={searchParam} tab={tab} />}
         {share && !headerShare && <ShareFilterLink fields={allFields} search={searchParam} tab={tab} />}
         {children}
+        {cards && <AddListCards opener={opener} />}
         {exportable && <ExportButton exportKey={entity} />}
       </DataToolbar>
 

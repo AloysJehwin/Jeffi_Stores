@@ -95,7 +95,7 @@ defineCodeComponent({
   name: 'Services',
   pages: PAGES,
   props: ServicesProps,
-  binding: { title: 'service name', description: 'what it is (may be empty)', price: 'price as the owner wrote it, e.g. "From ₹2,000" (may be empty)', image: 'image URL or null', number: '"01", "02"…' },
+  binding: { title: 'service name', description: 'what it is (may be empty)', price: 'price as the owner wrote it, e.g. "From 2,000" (may be empty)', image: 'image URL or null', number: '"01", "02"…' },
   describe: "The business's services. Without a render function each shows as a card (picture, name, description, price).",
   count: async (props, data) => {
     const v = await view(data)

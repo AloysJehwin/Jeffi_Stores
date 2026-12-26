@@ -3,6 +3,7 @@
 import { useId, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { Ban } from 'lucide-react'
 import { formatDate } from '@jeffi/i18n'
 import { Dialog } from '@/components/admin/kit/dialog'
@@ -50,6 +51,7 @@ export default function AdminCertificatesDialog({
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const router = useRouter()
   const inputId = useId()
   const [label, setLabel] = useState('')
@@ -60,7 +62,7 @@ export default function AdminCertificatesDialog({
   const [revoking, setRevoking] = useState<string | null>(null)
 
   const certs = certificates || []
-  const day = (d: string) => formatDate(d, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+  const day = (d: string) => formatDate(d, locale, { day: 'numeric', month: 'short', year: 'numeric' }, timeZone)
   const states: StatusMap = {
     active: { label: t('team.certStatus.active'), tone: 'green' },
     pending: { label: t('team.certStatus.pendingDownload'), tone: 'amber' },
@@ -113,7 +115,7 @@ export default function AdminCertificatesDialog({
 
   return (
     <Dialog open={open} onClose={onClose} title={t('team.certs.title')} description={name} size="lg">
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <p className="text-xs text-foreground-muted">{t('team.certs.intro')}</p>
 
         {certs.length === 0 ? (

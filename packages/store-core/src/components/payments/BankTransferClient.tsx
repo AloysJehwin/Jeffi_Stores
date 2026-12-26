@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Check, CheckCircle2, Clock, Copy, Landmark, Loader2, Paperclip, X, XCircle } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, TIME_ZONE, readTypedAmount, typedAmount, zonedToday } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 
 /** GET /api/orders/[id]/bank-transfer. */
@@ -26,13 +28,12 @@ export interface BankTransferView {
 }
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf'
-const btnPrimary = 'ui-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
-const btnGhost = 'ui-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary'
+const btnPrimary = 'ui-btn inline-flex h-11 max-md:h-control w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
+const btnGhost = 'ui-btn inline-flex h-11 max-md:h-control w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary'
 const frame = 'ui-card mx-auto w-full max-w-lg rounded-xl border border-border-default bg-surface-elevated'
-const field = 'ui-input h-11 w-full rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500'
+const field = 'ui-input h-11 max-md:h-control w-full rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500'
 const label = 'mb-1 block text-sm font-medium text-foreground-secondary'
 
-const todayInIndia = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
 
 export function useBankTransfer(orderId: string, headers?: Record<string, string>) {
   const t = useTranslations('checkout')
@@ -62,13 +63,19 @@ export function useBankTransfer(orderId: string, headers?: Record<string, string
 export default function BankTransferClient({ orderId, orderHref, headers }: { orderId: string; orderHref: string; headers?: Record<string, string> }) {
   const t = useTranslations('checkout')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const locale = useLocale()
+  const f = useStoreFormatters()
+  const region = useStoreConfig().region
+  const currency = region?.currency || DEFAULT_CURRENCY
+  // The transfer date is picked on the store's calendar, which the server checks it against.
+  const zone = region?.timeZone || TIME_ZONE
+  const today = () => zonedToday(zone)
   const { view, error, reload, url } = useBankTransfer(orderId, headers)
   const uid = useId()
   const [files, setFiles] = useState<File[]>([])
   const [utr, setUtr] = useState('')
   const [amount, setAmount] = useState<string | null>(null)
-  const [paidOn, setPaidOn] = useState(todayInIndia)
+  const [paidOn, setPaidOn] = useState(today)
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
@@ -101,6 +108,7 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
 
   const { order, bank, proof, limits } = view
   const total = f.money(order.total)
+  const plain = typedAmount(order.total, currency, locale)
 
   if (order.paymentStatus === 'paid' || proof?.status === 'approved') {
     return (
@@ -152,12 +160,12 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
       <div key={key} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
         <dt className="shrink-0 text-sm text-foreground-muted">{name}</dt>
         <dd className="flex min-w-0 max-w-full items-center gap-2">
-          <span className="min-w-0 break-all text-right text-sm font-semibold text-foreground">{value}</span>
+          <span className="min-w-0 break-all text-end text-sm font-semibold text-foreground">{value}</span>
           <button
             type="button"
             onClick={() => copy(key, raw)}
             aria-label={copied === key ? t('bankTransfer.copied') : t('bankTransfer.copy', { label: name })}
-            className="ui-btn relative hit-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
+            className="ui-btn relative hit-44 inline-flex h-control w-control shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
           >
             {copied === key ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
           </button>
@@ -179,15 +187,16 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
     if (busy) return
     if (!files.length) return setFormError(t('bankTransfer.errors.files'))
     if (!/^[A-Za-z0-9]{8,35}$/.test(utr)) return setFormError(t('bankTransfer.errors.utr'))
-    if (!(Number(amount ?? order.total) > 0)) return setFormError(t('bankTransfer.errors.amount'))
-    if (!paidOn || paidOn > todayInIndia()) return setFormError(t('bankTransfer.errors.date'))
+    const paid = amount === null ? order.total : readTypedAmount(amount, currency, locale)
+    if (!paid) return setFormError(t('bankTransfer.errors.amount'))
+    if (!paidOn || paidOn > today()) return setFormError(t('bankTransfer.errors.date'))
     setBusy(true)
     setFormError(null)
     try {
       const body = new FormData()
       for (const file of files) body.append('files', file)
       body.append('utr', utr.trim())
-      body.append('amount', amount ?? order.total.toFixed(2))
+      body.append('amount', paid.toFixed(2))
       body.append('paidOn', paidOn)
       const res = await fetch(url, { method: 'POST', credentials: 'include', headers, body })
       const data = await res.json().catch(() => ({}))
@@ -230,11 +239,11 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
               {row('ifsc', 'IFSC', bank.ifsc)}
               {row('bank', t('bankTransfer.bankName'), bank.bankName)}
               {row('branch', t('bankTransfer.branch'), bank.branch)}
-              {row('amount', t('bankTransfer.amountLabel'), total, order.total.toFixed(2))}
+              {row('amount', t('bankTransfer.amountLabel'), total, plain)}
               {row('remark', t('bankTransfer.remarkLabel'), order.number)}
             </dl>
             <p className="mt-2 text-sm text-foreground-secondary">{t('bankTransfer.remark', { number: order.number })}</p>
-            {bank.instructions && <p className="mt-2 whitespace-pre-line break-words text-sm text-foreground-secondary">{bank.instructions}</p>}
+            {bank.instructions && <p dir="auto" className="mt-2 whitespace-pre-line break-words text-sm text-foreground-secondary">{bank.instructions}</p>}
           </div>
         ) : (
           <p className="text-sm text-red-600 dark:text-red-400">{t('bankTransfer.unavailable')}</p>
@@ -273,7 +282,7 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
                       type="button"
                       onClick={() => setFiles(files.filter((_, n) => n !== i))}
                       aria-label={t('bankTransfer.removeFile', { name: file.name })}
-                      className="relative hit-44 inline-flex h-8 w-8 shrink-0 items-center justify-center text-foreground-muted hover:text-foreground"
+                      className="relative hit-44 inline-flex h-control w-control shrink-0 items-center justify-center text-foreground-muted hover:text-foreground"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -295,13 +304,13 @@ export default function BankTransferClient({ orderId, orderHref, headers }: { or
               <label htmlFor={`${uid}-amount`} className={label}>
                 {t('bankTransfer.amountField')}
               </label>
-              <input id={`${uid}-amount`} value={amount ?? order.total.toFixed(2)} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={`ui-input ${field} tabular-nums`} />
+              <input id={`${uid}-amount`} value={amount ?? plain} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={`ui-input ${field} tabular-nums`} />
             </div>
             <div>
               <label htmlFor={`${uid}-date`} className={label}>
                 {t('bankTransfer.dateLabel')}
               </label>
-              <input id={`${uid}-date`} type="date" value={paidOn} max={todayInIndia()} onChange={e => setPaidOn(e.target.value)} className={`ui-input ${field}`} />
+              <input id={`${uid}-date`} type="date" value={paidOn} max={today()} onChange={e => setPaidOn(e.target.value)} className={`ui-input ${field}`} />
             </div>
           </div>
 
@@ -346,9 +355,9 @@ export function BankTransferLoading() {
       <div className="space-y-5 p-4 sm:p-6">
         <div className={`${bar} mx-auto h-9 w-36`} />
         <div className={`${bar} h-56 w-full rounded-lg`} />
-        <div className={`${bar} h-11 w-full rounded-lg`} />
-        <div className={`${bar} h-11 w-full rounded-lg`} />
-        <div className={`${bar} h-11 w-full rounded-lg`} />
+        <div className={`${bar} h-11 max-md:h-control w-full rounded-lg`} />
+        <div className={`${bar} h-11 max-md:h-control w-full rounded-lg`} />
+        <div className={`${bar} h-11 max-md:h-control w-full rounded-lg`} />
       </div>
     </div>
   )

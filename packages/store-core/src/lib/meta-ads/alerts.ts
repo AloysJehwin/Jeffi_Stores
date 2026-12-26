@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import type { Finding, RuleSet } from '@/lib/channels/alerts-engine'
 import { istDate } from '@/lib/channels/report-store'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { readMetaAdsConfig } from './client'
 
 // Meta Ads alert rules, run after each sync and Conversions API run.
@@ -123,11 +125,12 @@ export function evaluateMads(s: MadsSnapshot, cfg: MadsAlertConfig, now = new Da
 
 async function loadSnapshot(cfg: MadsAlertConfig, now: Date): Promise<MadsSnapshot> {
   const days = Math.max(cfg.roas_target.days, cfg.spend_no_purchases.days)
+  const { timeZone } = await getStoreRegion().catch(() => INDIA_REGION)
   const [campaigns, disapproved, capi, account, conn] = await Promise.all([
     queryMany<any>(
       `SELECT c.campaign_id, c.name, SUM(m.spend) AS spend, SUM(m.purchases) AS purchases, SUM(m.purchase_value) AS value FROM mads_daily_metrics m
        JOIN mads_campaigns c ON c.campaign_id = m.campaign_id WHERE m.date >= $1 AND c.status = 'ACTIVE' GROUP BY c.campaign_id, c.name`,
-      [istDate(now, days)]
+      [istDate(now, days, timeZone)]
     ).catch(() => []),
     queryMany<any>(`SELECT ad_id, name FROM mads_ads WHERE effective_status = 'DISAPPROVED' LIMIT 50`).catch(() => []),
     queryOne<any>(

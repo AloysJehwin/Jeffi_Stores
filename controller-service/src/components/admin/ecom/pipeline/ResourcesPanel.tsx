@@ -63,8 +63,8 @@ export function ResourcesPanel({
           />
         </dl>
         <details className="mt-4">
-          <summary className="text-xs text-foreground-muted cursor-pointer hover:text-foreground transition-colors">{t('pipeline.rawResources')}</summary>
-          <pre className="mt-2 text-[11px] whitespace-pre-wrap break-all bg-surface-secondary rounded-lg p-3 max-h-64 overflow-y-auto">
+          <summary className="text-xs text-foreground-muted cursor-pointer hover:text-foreground transition-colors max-md:relative max-md:hit-44">{t('pipeline.rawResources')}</summary>
+          <pre dir="ltr" className="mt-2 text-[11px] whitespace-pre-wrap break-all bg-surface-secondary rounded-lg p-3 max-h-64 overflow-y-auto">
             {JSON.stringify(res, null, 2)}
           </pre>
         </details>

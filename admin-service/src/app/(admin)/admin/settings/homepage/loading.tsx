@@ -72,13 +72,13 @@ export default function Loading() {
       {/* Section rows: switch, drag handle, position, title and type, chevron. */}
       <div className="space-y-2">
         {titles.map((w, i) => (
-          <div key={i} className="flex items-center gap-2 rounded-lg border border-border-default bg-surface px-3 py-2.5">
+          <div key={i} className="flex items-center gap-2 rounded-lg max-md:rounded-xl border border-border-default bg-surface px-3 py-2.5">
             <Sk className="h-5 w-9 shrink-0 rounded-full" />
             <Sk className="h-4 w-4 shrink-0" />
             <Sk className="h-3.5 w-6 shrink-0" />
             <Sk className={`h-4 ${w}`} />
             <Sk className="hidden h-3 w-20 sm:block" />
-            <Sk className="ml-auto h-4 w-4 shrink-0" />
+            <Sk className="ms-auto h-4 w-4 shrink-0" />
             <Sk className="h-5 w-9 shrink-0 rounded-full" />
           </div>
         ))}

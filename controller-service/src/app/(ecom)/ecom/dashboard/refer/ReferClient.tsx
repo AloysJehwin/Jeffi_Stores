@@ -14,7 +14,7 @@ export default function ReferClient({ link, waHref }: { link: string; waHref: st
       <input id="referral-link" readOnly value={link} onFocus={e => e.currentTarget.select()} className={`${fieldInput} font-mono`} />
       <div className="mt-3 flex flex-wrap gap-2">
         <CopyButton value={link} label={t('refer.copy')} copiedLabel={t('refer.copied')} className="ecom-accent-bg text-white" />
-        <a href={waHref} target="_blank" rel="noopener noreferrer" className={`${secondaryBtn} min-h-11`}>
+        <a href={waHref} target="_blank" rel="noopener noreferrer" className={`${secondaryBtn} min-h-11 max-md:min-h-control`}>
           <Share2 className="h-4 w-4" aria-hidden />
           {t('refer.whatsapp')}
         </a>

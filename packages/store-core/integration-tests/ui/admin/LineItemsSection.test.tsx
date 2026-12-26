@@ -7,7 +7,8 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
 // The picker's filter panel reads the router; the admin pages always have one.
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }))
 let gstEnabled = true
-vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: { gstEnabled } }) }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: { gstEnabled }, region }) }))
 let scanner: { onScan: (c: string) => Promise<void> | void; enabled: boolean }
 vi.mock('@/hooks/useBarcodeScanner', () => ({
   useBarcodeScanner: (o: any) => {
@@ -33,7 +34,7 @@ vi.mock('@/components/admin/AdminTypeahead', () => ({
       <input aria-label={placeholder} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} />
       <button
         onClick={() =>
-          onSelect({ id: 'p1|v1|100|18|9983|118|10|sv1|0|Large|', label: 'Hammer', sublabel: 'HM-1 · Tools' })
+          onSelect({ id: 'p1|v1|100|18|9983|118|10|sv1|0|Large||1', label: 'Hammer', sublabel: 'HM-1 · Tools' })
         }
       >
         pick-suggestion
@@ -56,6 +57,7 @@ import LineItemsSection, {
   seedLineItemFromSuggestion,
   validateDraftLines,
   validateLineItems,
+  withHeldStock,
   type LineItem,
   type SellUnit,
 } from '@/components/admin/LineItemsSection'
@@ -64,7 +66,7 @@ const pcUnit: SellUnit = { unit: 'pc', display_label: 'Pc', factor: 1, dimension
 const boxUnit: SellUnit = { unit: 'box', display_label: 'Box', factor: 12, dimension: 'count', is_base: false, min_qty: 1, max_qty: 5, qty_step: 1 }
 
 const line = (over: Partial<LineItem> = {}): LineItem => ({
-  ...newLineItem(),
+  ...newLineItem(true),
   id: over.id ?? Math.random().toString(36).slice(2),
   product_id: 'p1',
   product_name: 'Hammer',
@@ -86,46 +88,46 @@ const J = (body: unknown, ok = true, status = 200) => ({ ok, status, json: async
 
 describe('line item helpers', () => {
   it('classifies custom and blank lines', () => {
-    expect(isBlankLine(newLineItem())).toBe(true)
-    expect(isBlankLine(newCustomLineItem())).toBe(false)
-    expect(isCustomLine(newCustomLineItem())).toBe(true)
-    expect(isCustomLine({ ...newLineItem(), product_name: 'Freight' })).toBe(true)
+    expect(isBlankLine(newLineItem(true))).toBe(true)
+    expect(isBlankLine(newCustomLineItem(true))).toBe(false)
+    expect(isCustomLine(newCustomLineItem(true))).toBe(true)
+    expect(isCustomLine({ ...newLineItem(true), product_name: 'Freight' })).toBe(true)
     expect(isCustomLine(line())).toBe(false)
   })
 
   it('newCustomLineItem defaults', () => {
-    expect(newCustomLineItem()).toMatchObject({ is_custom: true, gst_rate: '18', unit: 'PCS', product_id: null })
+    expect(newCustomLineItem(true)).toMatchObject({ is_custom: true, gst_rate: '18', unit: 'PCS', product_id: null })
   })
 
   it('lineItemIssues reports each problem in admin wording', () => {
     expect(lineItemIssues(line())).toEqual([])
-    expect(lineItemIssues({ ...newLineItem(), quantity: 0, unit_price: 0 })).toEqual([
+    expect(lineItemIssues({ ...newLineItem(true), quantity: 0, unit_price: 0 })).toEqual([
       'Pick a product or add a custom item',
       'Quantity must be greater than 0',
       'Enter a rate greater than 0',
     ])
-    expect(lineItemIssues({ ...newCustomLineItem(), product_name: ' ', quantity: 1, unit_price: 5 })).toContain('Enter an item name')
+    expect(lineItemIssues({ ...newCustomLineItem(true), product_name: ' ', quantity: 1, unit_price: 5 })).toContain('Enter an item name')
     expect(lineItemIssues(line({ unit_price: -1 }))).toContain('Rate cannot be negative')
     expect(lineItemIssues(line({ gst_rate: '50' }))).toContain('GST % must be between 0 and 40')
     expect(lineItemIssues(line({ discount_pct: 120 }))).toContain('Discount must be between 0 and 100%')
-    expect(lineItemIssues({ ...newCustomLineItem(), product_name: 'X', unit_price: 5, unit: 'WAYTOOLONGUNIT' })).toContain(
+    expect(lineItemIssues({ ...newCustomLineItem(true), product_name: 'X', unit_price: 5, unit: 'WAYTOOLONGUNIT' })).toContain(
       `Unit must be at most ${CUSTOM_UNIT_MAX} characters`
     )
   })
 
   it('drafts may lack a name and a rate', () => {
-    expect(lineItemIssues({ ...newLineItem(), quantity: 1, unit_price: 0 }, { draft: true })).toEqual([])
-    expect(lineItemIssues({ ...newLineItem(), quantity: 0 }, { draft: true })).toContain('Quantity must be greater than 0')
+    expect(lineItemIssues({ ...newLineItem(true), quantity: 1, unit_price: 0 }, { draft: true })).toEqual([])
+    expect(lineItemIssues({ ...newLineItem(true), quantity: 0 }, { draft: true })).toContain('Quantity must be greater than 0')
   })
 
   it('validateLineItems prefixes the first problem with the item number', () => {
-    expect(validateLineItems([newLineItem()])).toBe('Add at least one line item')
+    expect(validateLineItems([newLineItem(true)])).toBe('Add at least one line item')
     expect(validateLineItems([line(), line({ quantity: 0 })])).toBe('Item 2: Quantity must be greater than 0')
-    expect(validateLineItems([newLineItem(), line()])).toBeNull()
+    expect(validateLineItems([newLineItem(true), line()])).toBeNull()
   })
 
   it('validateDraftLines ignores blanks and half-filled lines', () => {
-    expect(validateDraftLines([newLineItem(), { ...newCustomLineItem(), product_name: 'Freight' }])).toBeNull()
+    expect(validateDraftLines([newLineItem(true), { ...newCustomLineItem(true), product_name: 'Freight' }])).toBeNull()
     expect(validateDraftLines([line({ unit_price: -5 })])).toBe('Item 1: Rate cannot be negative')
   })
 
@@ -140,6 +142,12 @@ describe('line item helpers', () => {
     expect(apiErrorMessage(res(400, 'abc123'), { error: 'Boom' }, 'F')).toBe('Boom')
   })
 
+  it('withHeldStock counts the pieces a saved invoice already holds', () => {
+    expect(withHeldStock(5, '24')).toEqual({ inventory_quantity: 29, held_quantity: 24 })
+    expect(withHeldStock('5', null)).toEqual({ inventory_quantity: 5, held_quantity: 0 })
+    expect(withHeldStock(null, 24)).toEqual({ inventory_quantity: null, held_quantity: 24 })
+  })
+
   it('insufficientMessage joins shortfalls', () => {
     expect(insufficientMessage('Short', ['A: 1', 'B: 2'])).toBe('Short: A: 1; B: 2')
     expect(insufficientMessage('Short', undefined)).toBe('Short: ')
@@ -148,31 +156,34 @@ describe('line item helpers', () => {
   it('lineItemPayload sends store lines with MRP as the rate and custom lines as free text', () => {
     const store = lineItemPayload(line({ id: 't1', variant_id: 'v1', quantity: 3, discount_pct: 10 }))
     expect(store).toMatchObject({ product_id: 'p1', variant_id: 'v1', unit_price: 118, discount_pct: 10, is_custom: false, temp_id: 't1', quantity: 3 })
-    const custom = lineItemPayload({ ...newCustomLineItem(), product_name: ' Freight ', unit: 'pcs', unit_price: '50' })
+    const custom = lineItemPayload({ ...newCustomLineItem(true), product_name: ' Freight ', unit: 'pcs', unit_price: '50' })
     expect(custom).toMatchObject({
       product_id: null, product_name: 'Freight', product_sku: '', unit: 'PCS', buy_unit: null, sell_unit_factor: 1, unit_price: 50, is_custom: true,
     })
   })
 
-  it('seedLineItemFromSuggestion prices from MRP or from base price plus GST', () => {
-    const a = seedLineItemFromSuggestion({ product_id: 'p', name: 'Pipe', variant_name: '2in', sku: 'P1', mrp: 200, base_price: 150, gst_percentage: 18, hsn_code: '7306' })
+  it('seedLineItemFromSuggestion prices from the MRP, or from the selling price as it is', () => {
+    const a = seedLineItemFromSuggestion({ product_id: 'p', name: 'Pipe', variant_name: '2in', sku: 'P1', mrp: 200, base_price: 150, gst_percentage: 18, hsn_code: '7306' }, true)
     expect(a).toMatchObject({ product_id: 'p', product_name: 'Pipe — 2in', unit_price: 200, mrp: 200, discount_pct: 25, gst_rate: '18', hsn_code: '7306' })
-    const b = seedLineItemFromSuggestion({ product_id: 'p', name: 'Pipe', sku: 'P1', base_price: 100, gst_percentage: 12 })
-    expect(b).toMatchObject({ unit_price: 112, mrp: 0, gst_rate: '12', discount_pct: 0 })
-    const c = seedLineItemFromSuggestion({ product_id: 'p', name: 'Pipe', sku: 'P1', mrp: 100, base_price: 90, discount_pct: 5, serialized: true })
-    expect(c).toMatchObject({ discount_pct: 5, serialized: true })
+    const b = seedLineItemFromSuggestion({ product_id: 'p', name: 'Pipe', sku: 'P1', base_price: 100, gst_percentage: 12 }, true)
+    expect(b).toMatchObject({ unit_price: 100, mrp: 0, gst_rate: '12', discount_pct: 0 })
+    // A fractional rate stays on the line: 0.25% is not rounded to 0%.
+    expect(seedLineItemFromSuggestion({ product_id: 'p', name: 'Gem', sku: 'G1', base_price: 1000, gst_percentage: 0.25 }, true)).toMatchObject({ unit_price: 1000, gst_rate: '0.25' })
+    const c = seedLineItemFromSuggestion({ product_id: 'p', name: 'Pipe', sku: 'P1', mrp: 100, base_price: 90, discount_pct: 5, serialized: true }, true)
+    // The shop asks 90, whatever discount was stored beside it.
+    expect(c).toMatchObject({ unit_price: 100, discount_pct: 10, serialized: true })
   })
 
   it('fetchSeedLineItem resolves through the scan endpoint', async () => {
     const f = vi.fn<(...a: any[]) => any>().mockResolvedValue(J({ item: { product_id: 'p9', name: 'Saw', sku: 'S1', base_price: 100 } }))
     vi.stubGlobal('fetch', f)
-    const item = await fetchSeedLineItem('p9', 'v9')
+    const item = await fetchSeedLineItem('p9', 'v9', true)
     expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ code: 'v9' })
     expect(item).toMatchObject({ product_id: 'p9', product_name: 'Saw' })
     f.mockResolvedValue(J({}))
-    await expect(fetchSeedLineItem('p9')).resolves.toBeNull()
+    await expect(fetchSeedLineItem('p9', null, true)).resolves.toBeNull()
     f.mockRejectedValue(new Error('x'))
-    await expect(fetchSeedLineItem('p9')).resolves.toBeNull()
+    await expect(fetchSeedLineItem('p9', null, true)).resolves.toBeNull()
   })
 })
 
@@ -223,7 +234,7 @@ describe('LineItemsSection', () => {
     render(<Harness initial={initial} {...extra} />)
 
   it('loads categories on mount and starts blank lines in Scanner mode', async () => {
-    mount([newLineItem()])
+    mount([newLineItem(true)])
     expect(screen.getByPlaceholderText('Scan a SKU / lot / serial…')).toBeInTheDocument()
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/categories', { credentials: 'include' }))
   })
@@ -261,6 +272,12 @@ describe('LineItemsSection', () => {
     expect(screen.getByText('Stock: 1 Box')).toBeInTheDocument()
   })
 
+  it("an issued invoice's line counts the pieces it already holds, and says so", () => {
+    mount([line({ available_units: [boxUnit], selected_unit_key: 'box', buy_unit: 'box', quantity: 2, ...withHeldStock(5, 24) })])
+    expect(screen.getByText(/stock: 29 pcs, 24 of them on this invoice/)).not.toHaveClass('text-amber-500')
+    expect(screen.getByText('Stock: 2 Box')).toBeInTheDocument()
+  })
+
   it('computes line total, taxable value, CGST/SGST and total with GST on', () => {
     mount([line({ quantity: 2 })])
     expect(screen.getByText('Taxable Value').nextSibling).toHaveTextContent('₹200.00')
@@ -268,6 +285,65 @@ describe('LineItemsSection', () => {
     expect(screen.getByText('SGST').nextSibling).toHaveTextContent('₹18.00')
     expect(screen.getByText('Total (incl. GST)').nextSibling).toHaveTextContent('₹236.00')
     expect(screen.getByText('Line total:').parentElement).toHaveTextContent('₹236.00')
+  })
+
+  it('SGST is what CGST leaves of the tax, so the parts add up to the total as on the paper', () => {
+    const lines = [
+      line({ quantity: 2, unit_price: 899, mrp: 899 }),
+      line({ product_id: 'p2', product_name: 'Mug', gst_rate: '12', quantity: 1, unit_price: 291.2, mrp: 291.2 }),
+    ]
+    const { unmount } = mount(lines)
+    expect(screen.getByText('Taxable Value').nextSibling).toHaveTextContent('₹1,783.73')
+    expect(screen.getByText('CGST').nextSibling).toHaveTextContent('₹152.74')
+    expect(screen.getByText('SGST').nextSibling).toHaveTextContent('₹152.73')
+    expect(screen.getByText('Total (incl. GST)').nextSibling).toHaveTextContent('₹2,089.20')
+    unmount()
+    mount(lines, { taxState: 'Karnataka', storeStateCode: '33' })
+    expect(screen.getByText('IGST').nextSibling).toHaveTextContent('₹305.47')
+  })
+
+  it('shows IGST for goods to another state, GSTIN or not, and CGST/SGST within the store state', () => {
+    const { unmount } = mount([line({ quantity: 2 })], { taxState: 'Karnataka', storeStateCode: '33' })
+    expect(screen.getByText('IGST').nextSibling).toHaveTextContent('₹36.00')
+    expect(screen.queryByText('CGST')).toBeNull()
+    expect(screen.getByText('Total (incl. GST)').nextSibling).toHaveTextContent('₹236.00')
+    unmount()
+    mount([line({ quantity: 2 })], { taxState: 'Tamil Nadu', storeStateCode: '33' })
+    expect(screen.getByText('CGST').nextSibling).toHaveTextContent('₹18.00')
+    expect(screen.queryByText('IGST')).toBeNull()
+  })
+
+  it('abroad it adds the sales tax to the total once the server has worked it out', async () => {
+    gstEnabled = false
+    region = { country: 'US', currency: 'USD', timeZone: 'America/New_York', taxRegime: 'simple', pricesIncludeTax: false, fyStartMonth: 1, isIndia: false }
+    const answer = vi.fn(async (url: string, init?: any) =>
+      url === '/api/admin/taxes/preview' ? J({ tax: { lines: [{ name: 'Sales tax', rate: 7.25, taxable: 236, amount: 17.11 }], added: 17.11, included: false } }) : J({}))
+    vi.stubGlobal('fetch', answer)
+    try {
+      render(<LineItemsSection items={[line({ gst_rate: '0' }), newLineItem(false)]} onChange={() => {}} taxState="CA" />)
+      expect(screen.getByText('Working out the tax…')).toBeInTheDocument()
+      expect((await screen.findByText('Sales tax 7.25%')).nextSibling).toHaveTextContent('$17.11')
+      expect(screen.getByText('$253.11')).toBeInTheDocument()
+      const asked = answer.mock.calls.filter(c => c[0] === '/api/admin/taxes/preview')
+      expect(asked.map(c => JSON.parse(c[1].body))).toEqual([{ lines: [{ productId: 'p1', amount: 236 }], state: 'CA' }])
+    } finally {
+      region = undefined
+      gstEnabled = true
+    }
+  })
+
+  it("names the order's own discounts, delivery and services between the lines and the total", () => {
+    const extras = { discount: 20, businessDiscount: 23.6, shipping: 40, codFee: 0, services: 118 }
+    const { rerender } = render(<LineItemsSection items={[line({ quantity: 2 })]} onChange={() => {}} extras={extras} />)
+    expect(screen.getByText('Coupon discount').nextSibling).toHaveTextContent('−₹20.00')
+    expect(screen.getByText('Business discount').nextSibling).toHaveTextContent('−₹23.60')
+    expect(screen.getByText('Shipping').nextSibling).toHaveTextContent('₹40.00')
+    expect(screen.getByText('Services').nextSibling).toHaveTextContent('₹118.00')
+    expect(screen.queryByText(/COD/)).toBeNull()
+    expect(screen.getByText('Total (incl. GST)').nextSibling).toHaveTextContent('₹350.40')
+    // A discount never eats into the paid services.
+    rerender(<LineItemsSection items={[line({ quantity: 2 })]} onChange={() => {}} extras={{ ...extras, discount: 500 }} />)
+    expect(screen.getByText('Total (incl. GST)').nextSibling).toHaveTextContent('₹118.00')
   })
 
   it('with GST off it shows Subtotal, no GST column and an ex-GST total', () => {
@@ -298,6 +374,31 @@ describe('LineItemsSection', () => {
     expect(screen.getByText('Total (incl. GST)').nextSibling).toHaveTextContent('₹118.00')
     fireEvent.change(screen.getByLabelText('select-0%'), { target: { value: '5' } })
     expect(spy.mock.lastCall![0][0].gst_rate).toBe('5')
+  })
+
+  it("a typed price moves a catalogue line's own MRP, so the papers save what was typed", () => {
+    const spy = vi.fn()
+    mount([line({ id: 'a', quantity: 1 }), line({ id: 'b', product_id: 'p2', product_name: 'Saw', quantity: 1, unit_price: 59, mrp: 59 })], { spy })
+    fireEvent.change(screen.getAllByPlaceholderText('0.00')[0], { target: { value: '150' } })
+    const [typed, untouched] = spy.mock.lastCall![0]
+    expect(typed).toMatchObject({ unit_price: '150', mrp: 150 })
+    expect(lineItemPayload(typed).unit_price).toBe(150)
+    // The line nobody typed on keeps its MRP and is saved at it.
+    expect(untouched).toMatchObject({ unit_price: 59, mrp: 59 })
+    expect(lineItemPayload(untouched).unit_price).toBe(59)
+  })
+
+  it('a typed price leaves the MRP of a custom line and of a catalogue line without one as it was', () => {
+    const spy = vi.fn()
+    // A custom line loaded from a saved invoice carries its rate as MRP.
+    const custom = { ...newCustomLineItem(true), id: 'c', product_name: 'Freight', quantity: 1, unit_price: 50, mrp: 50 }
+    mount([custom, line({ id: 'n', quantity: 1, unit_price: 112, mrp: 0 })], { spy })
+    fireEvent.change(screen.getAllByPlaceholderText('0.00')[0], { target: { value: '60' } })
+    expect(spy.mock.lastCall![0][0]).toMatchObject({ unit_price: '60', mrp: 50 })
+    expect(lineItemPayload(spy.mock.lastCall![0][0]).unit_price).toBe(60)
+    fireEvent.change(screen.getAllByPlaceholderText('0.00')[1], { target: { value: '120' } })
+    expect(spy.mock.lastCall![0][1]).toMatchObject({ unit_price: '120', mrp: 0 })
+    expect(lineItemPayload(spy.mock.lastCall![0][1]).unit_price).toBe(120)
   })
 
   it('quantity stepper follows the unit step, floor and cap and reports reductions', () => {
@@ -345,15 +446,31 @@ describe('LineItemsSection', () => {
   })
 
   it('the header custom item button drops blank lines and adds a custom one', () => {
-    mount([line({ id: 'A' }), newLineItem()])
+    mount([line({ id: 'A' }), newLineItem(true)])
     expect(screen.getByText('Item 2')).toBeInTheDocument()
     fireEvent.click(screen.getAllByRole('button', { name: '+ Custom item' })[0])
     expect(screen.getByText('Custom – not in inventory')).toBeInTheDocument()
     expect(screen.getAllByText(/^Item \d$/)).toHaveLength(2)
   })
 
+  it('abroad the buttons that add a line start it at 0%, never India’s 18%', () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'simple', pricesIncludeTax: true, fyStartMonth: 1, isIndia: false }
+    const spy = vi.fn()
+    try {
+      mount([line({ id: 'A', gst_rate: '0' })], { spy })
+      fireEvent.click(screen.getAllByRole('button', { name: '+ Custom item' })[0])
+      expect(spy.mock.lastCall![0].at(-1)).toMatchObject({ is_custom: true, gst_rate: '0' })
+      for (const button of screen.getAllByRole('button', { name: 'Add Item' })) {
+        fireEvent.click(button)
+        expect(spy.mock.lastCall![0].at(-1)).toMatchObject({ product_id: null, gst_rate: '0' })
+      }
+    } finally {
+      region = undefined
+    }
+  })
+
   it('custom lines: name, uppercase unit, rate label, validation and navigation back to search', () => {
-    mount([newLineItem()])
+    mount([newLineItem(true)])
     fireEvent.click(screen.getAllByRole('button', { name: '+ Custom item' })[1])
     expect(screen.getByText('Custom – not in inventory')).toBeInTheDocument()
     expect(screen.getByText(/Rate \(incl\. GST\)/)).toBeInTheDocument()
@@ -370,7 +487,7 @@ describe('LineItemsSection', () => {
   })
 
   it('search modes: name and SKU typeaheads populate the line, fetch units and merge duplicates', async () => {
-    mount([newLineItem()])
+    mount([newLineItem(true)])
     fireEvent.click(screen.getByRole('button', { name: 'Name' }))
     fireEvent.click(screen.getByText('pick-suggestion'))
     expect(await screen.findByText('Stock: 10 pcs')).toBeInTheDocument()
@@ -380,8 +497,19 @@ describe('LineItemsSection', () => {
     expect(fetchMock.mock.calls.some(c => /products\/p1\/units\?chain=1&variant_id=v1&sub_variant_id=sv1/.test(String(c[0])))).toBe(true)
   })
 
+  it('asks for the serial number of a product found by name or SKU, as of a scanned one', async () => {
+    const asks = { renderLineAssignment: (i: LineItem) => (i.serialized ? <p>serials</p> : null), lineAssignmentSummary: () => ({ label: '0 of 1 serials', complete: false }) }
+    for (const mode of ['Name', 'SKU']) {
+      const { unmount } = mount([newLineItem(true)], asks)
+      fireEvent.click(screen.getByRole('button', { name: mode }))
+      fireEvent.click(screen.getByText('pick-suggestion'))
+      expect(await screen.findByText('0 of 1 serials')).toBeInTheDocument()
+      unmount()
+    }
+  })
+
   it('picking the same product on another line merges quantities', async () => {
-    mount([line({ id: 'A', product_id: 'p1', variant_id: 'v1', sub_variant_id: 'sv1', quantity: 2 }), newLineItem()])
+    mount([line({ id: 'A', product_id: 'p1', variant_id: 'v1', sub_variant_id: 'sv1', quantity: 2 }), newLineItem(true)])
     fireEvent.click(screen.getAllByRole('button', { name: 'SKU' })[0])
     fireEvent.click(screen.getByText('pick-suggestion'))
     await waitFor(() => expect(screen.queryByText('Item 2')).toBeNull())
@@ -389,7 +517,7 @@ describe('LineItemsSection', () => {
   })
 
   it('category mode: choose a category, open the picker and pick a product', async () => {
-    mount([newLineItem()])
+    mount([newLineItem(true)])
     fireEvent.click(screen.getByRole('button', { name: 'Category' }))
     const select = await screen.findByLabelText('— Select category —')
     await screen.findByRole('option', { name: 'Hand tools' })
@@ -410,7 +538,7 @@ describe('LineItemsSection', () => {
   })
 
   it('the product picker filters, shows an empty state and closes', async () => {
-    mount([newLineItem()])
+    mount([newLineItem(true)])
     fireEvent.click(screen.getByRole('button', { name: 'Category' }))
     await screen.findByRole('option', { name: 'Hand tools' })
     fireEvent.change(screen.getByLabelText('— Select category —'), { target: { value: 'c1' } })
@@ -439,8 +567,29 @@ describe('LineItemsSection', () => {
     expect(spy.mock.lastCall![0][0]).toMatchObject({ selected_unit_key: 'box', buy_unit: 'box', unit: 'BOX', quantity: '3' })
   })
 
+  it('a saved line keeps the unit and the pack it was sold in, whatever the product offers today', async () => {
+    units = [
+      { unit: 'pc', display_label: 'Pc', factor: 1, dimension: 'count', is_base: true, min_qty: 1, max_qty: null, qty_step: 1 },
+      { unit: 'box', display_label: 'Box', factor: 12, dimension: 'count', is_base: false, min_qty: 1, max_qty: null, qty_step: 1 },
+    ]
+    const opened = async (over: Partial<LineItem>) => {
+      const spy = vi.fn()
+      const { unmount } = mount([line({ available_units: [], selected_unit_key: '', saved: true, quantity: '2', ...over })], { spy })
+      await waitFor(() => expect(spy).toHaveBeenCalled())
+      unmount()
+      const it = spy.mock.lastCall![0][0]
+      return `${it.quantity} ${it.buy_unit} of ${it.sell_unit_factor ?? 1}, ${it.available_units.length} units`
+    }
+    expect(await opened({ buy_unit: 'BOX', sell_unit_factor: 12 })).toBe('2 box of 12, 2 units')
+    // The box held 10 then: that pack stays a choice of its own.
+    expect(await opened({ buy_unit: 'box', sell_unit_factor: 10 })).toBe('2 box of 10, 3 units')
+    expect(await opened({ buy_unit: null, sell_unit_factor: 1, quantity: '2.5' })).toBe('2.5 pc of 1, 2 units')
+    units = []
+    expect(await opened({ buy_unit: 'roll', sell_unit_factor: 5 })).toBe('2 roll of 5, 1 units')
+  })
+
   it('the scan switch toggles the hardware scanner', () => {
-    mount([newLineItem()])
+    mount([newLineItem(true)])
     expect(scanner.enabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Scan: on' }))
     expect(scanner.enabled).toBe(false)
@@ -460,6 +609,17 @@ describe('LineItemsSection', () => {
     })
     await waitFor(() => expect(screen.getByDisplayValue('2')).toBeInTheDocument())
     expect(screen.getAllByText(/^Item \d$/)).toHaveLength(1)
+  })
+
+  it('a scanned product without an MRP is added at its price, GST in it and its discount off it already', async () => {
+    resolveData = { kind: 'item', item: { ...resolveData.item, base_price: 118, mrp: 0, discount_pct: 10 } }
+    const spy = vi.fn()
+    mount([], { spy })
+    await act(async () => {
+      await scanner.onScan('HM-1')
+    })
+    await waitFor(() => expect(spy).toHaveBeenCalled())
+    expect(spy.mock.lastCall![0][0]).toMatchObject({ product_id: 'p1', unit_price: 118, discount_pct: 0, gst_rate: '18' })
   })
 
   it('an unknown scan toasts an error', async () => {
@@ -517,7 +677,7 @@ describe('LineItemsSection', () => {
   })
 
   it('Scanner mode fills the line on Enter and appends a fresh scanner line', async () => {
-    mount([newLineItem()])
+    mount([newLineItem(true)])
     const box = screen.getByPlaceholderText('Scan a SKU / lot / serial…')
     fireEvent.change(box, { target: { value: 'HM-1' } })
     fireEvent.keyDown(box, { key: 'Enter' })
@@ -528,7 +688,7 @@ describe('LineItemsSection', () => {
 
   it('Scanner mode clears the field when nothing matches', async () => {
     resolveData = { kind: 'not_found' }
-    mount([newLineItem()])
+    mount([newLineItem(true)])
     const box = screen.getByPlaceholderText('Scan a SKU / lot / serial…')
     fireEvent.change(box, { target: { value: 'nope' } })
     fireEvent.keyDown(box, { key: 'Enter' })

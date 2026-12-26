@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { intlTag } from '@jeffi/i18n'
+import { INDIA_REGION, intlTag } from '@jeffi/i18n'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { migrationQuote } from '@controller/lib/billing/migrate'
 import { MANDATE_LIMIT_PAISE, sameLine, upiNeedsApproval } from '@controller/lib/billing/lines'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import MoneyHero, { HeroLabel, Money, heroFigure } from '../../wallet/MoneyHero'
 import Rise from '../../wallet/Rise'
 import PageHeader from '../../_components/PageHeader'
@@ -26,13 +27,13 @@ const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigi
 export default async function SubscribePage({ searchParams }: { searchParams: Promise<{ tenant?: string }> }) {
   const { tenant: tenantSlug } = await searchParams
   const { tenant } = await loadOwnerContext({ tenantSlug })
-  const q = await migrationQuote(tenant.id).catch(() => null)
+  const [q, { isIndia: india }] = await Promise.all([migrationQuote(tenant.id).catch(() => null), readTenantRegion(tenant.id).catch(() => INDIA_REGION)])
   const t = await getTranslations('controller.ecom')
   const locale = await getLocale()
   const header = <PageHeader eyebrow={t('billing.eyebrow')} title={t('billing.subscribe.title')} description={t('billing.subscribe.description')} />
   const billing = `/dashboard/billing?tenant=${encodeURIComponent(tenant.slug)}`
   const back = (
-    <Link href={billing} className="text-sm font-semibold ecom-accent-text hover:underline">
+    <Link href={billing} className="max-md:relative max-md:hit-44 text-sm font-semibold ecom-accent-text hover:underline">
       {t('billing.subscribe.back')}
     </Link>
   )
@@ -63,14 +64,14 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
   return (
     <>
       {header}
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         {deadline && (
           <div className="rounded-2xl org-gold-soft px-5 py-3 text-sm text-foreground">
             {t.rich('billing.subscribe.deadline', { date: fmtDate(deadline, locale), strong: chunks => <strong>{chunks}</strong> })}
           </div>
         )}
         <MoneyHero>
-          <HeroLabel>{t('billing.monthlyTotal')}</HeroLabel>
+          <HeroLabel>{india ? t('billing.monthlyTotal') : t('billing.monthlyTotalAbroad')}</HeroLabel>
           <p className={`mt-2 ${heroFigure}`}><Money value={quote.monthlyPaise / 100} whole /></p>
           {yearly && <p className="mt-2 text-sm opacity-75">{t('billing.billedYear', { amount: rupees(quote.cyclePaise) })}</p>}
         </MoneyHero>
@@ -82,7 +83,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
                 {legacy.some(x => sameLine(x, l)) && (
                   <span className="org-gold-soft org-gold-text inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">{t('billing.subscribe.moving')}</span>
                 )}
-                <span className="ml-auto min-w-[5.5rem] text-right text-sm font-semibold tabular-nums text-foreground">
+                <span className="ms-auto min-w-[5.5rem] text-end text-sm font-semibold tabular-nums text-foreground">
                   {l.amountPaise === 0 ? t('billing.subscribe.included') : t('billing.priceMo', { amount: rupees(l.amountPaise) })}
                 </span>
               </Rise>
@@ -94,7 +95,9 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
             {[
               t.rich('billing.subscribe.youPay', { due, b: strong }),
               creditInr > 0 ? t.rich('billing.subscribe.credit', { amount: inr(creditInr), b: strong }) : null,
-              t.rich(upiNeedsApproval(quote.cyclePaise) ? 'billing.subscribe.paymentAbove' : 'billing.subscribe.payment', { limit: rupees(MANDATE_LIMIT_PAISE), b: strong }),
+              india
+                ? t.rich(upiNeedsApproval(quote.cyclePaise) ? 'billing.subscribe.paymentAbove' : 'billing.subscribe.payment', { limit: rupees(MANDATE_LIMIT_PAISE), b: strong })
+                : t.rich('billing.subscribe.paymentAbroad', { b: strong }),
               t.rich('billing.subscribe.walletUsage', { b: strong }),
             ].filter(Boolean).map((step, i) => (
               <Rise as="li" key={i} i={i} className="flex gap-3">

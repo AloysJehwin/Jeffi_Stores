@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { bp } from '@/lib/shared/business-path'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
+import { useStoreCurrency } from '@/components/business/store-money'
 
 interface RFQItem {
   description: string
@@ -20,6 +21,7 @@ const emptyItem = (): RFQItem => ({ description: '', quantity: 1, unit: 'Nos', r
 export default function NewRFQPage() {
   const t = useTranslations('business')
   const tc = useTranslations('common')
+  const { symbol, read, typed } = useStoreCurrency()
   const router = useRouter()
   const [items, setItems] = useState<RFQItem[]>([emptyItem()])
   const [notes, setNotes] = useState('')
@@ -39,6 +41,11 @@ export default function NewRFQPage() {
       setError(t('quotes.new.needItem'))
       return
     }
+    const unread = validItems.find(i => i.requested_price.trim() && read(i.requested_price) === null)
+    if (unread) {
+      setError(t('quoteButton.badPrice', { item: unread.description.trim(), example: typed(1499.95) }))
+      return
+    }
     setError('')
     setSubmitting(true)
     const res = await fetch('/api/business/rfqs', {
@@ -50,7 +57,7 @@ export default function NewRFQPage() {
           description: item.description.trim(),
           quantity: Number(item.quantity) || 1,
           unit: item.unit,
-          requested_price: item.requested_price ? parseFloat(item.requested_price) : null,
+          requested_price: read(item.requested_price),
           notes: item.notes.trim() || null,
           position: i,
         })),
@@ -70,7 +77,7 @@ export default function NewRFQPage() {
     {/* Phones get the back link from the mobile header; the trail shows from lg */}
     <BusinessAccountMobileHeader />
     <div className="container mx-auto px-4 py-4 sm:py-6">
-    <div className="max-w-3xl space-y-5">
+    <div className="max-w-3xl space-y-5 max-md:space-y-4">
       <div className="hidden lg:flex items-center gap-2 text-sm text-foreground-secondary">
         <Link href={bp('/business/quotes')} className="text-accent-500 hover:text-accent-600 transition-colors">
           {t('quote.myQuotes')}
@@ -93,7 +100,7 @@ export default function NewRFQPage() {
           <button
             type="button"
             onClick={addItem}
-            className="min-h-11 sm:min-h-0 -mr-2 px-2 text-xs font-semibold text-accent-500 hover:text-accent-600 transition-colors"
+            className="min-h-11 md:min-h-0 -me-2 px-2 text-xs font-semibold text-accent-500 hover:text-accent-600 transition-colors"
           >
             {t('quotes.new.addItem')}
           </button>
@@ -108,7 +115,7 @@ export default function NewRFQPage() {
                   <button
                     type="button"
                     onClick={() => removeItem(i)}
-                    className="min-h-11 sm:min-h-0 -mr-2 px-2 text-xs text-red-500 hover:text-red-700 font-medium transition-colors"
+                    className="min-h-11 md:min-h-0 -me-2 px-2 text-xs text-red-500 hover:text-red-700 font-medium transition-colors"
                   >
                     {tc('actions.remove')}
                   </button>
@@ -122,7 +129,7 @@ export default function NewRFQPage() {
                   value={item.description}
                   onChange={e => updateItem(i, 'description', e.target.value)}
                   placeholder={t('quotes.new.descriptionPlaceholder')}
-                  className="w-full min-h-11 px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  className="ui-input w-full min-h-11 max-md:min-h-control px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -135,23 +142,21 @@ export default function NewRFQPage() {
                     min={1}
                     value={item.quantity}
                     onChange={e => updateItem(i, 'quantity', e.target.value)}
-                    className="w-full min-h-11 px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                    className="ui-input w-full min-h-11 max-md:min-h-control px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                   />
                 </div>
                 <div className="sm:col-span-3">
                   <label htmlFor={`rfq-price-${i}`} className="block text-xs font-medium text-foreground-secondary mb-1">
-                    {t.rich('quotes.new.targetPrice', { hint: chunks => <span className="text-foreground-muted font-normal">{chunks}</span> })}
+                    {t.rich('quotes.new.targetPrice', { hint: chunks => <span className="text-foreground-muted font-normal">{chunks}</span>, currency: symbol })}
                   </label>
                   <input
                     id={`rfq-price-${i}`}
-                    type="number"
+                    type="text"
                     inputMode="decimal"
-                    min={0}
-                    step={0.01}
                     value={item.requested_price}
                     onChange={e => updateItem(i, 'requested_price', e.target.value)}
                     placeholder={t('quotes.new.targetPlaceholder')}
-                    className="w-full min-h-11 px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                    className="ui-input w-full min-h-11 max-md:min-h-control px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                   />
                   <p className="text-xs text-foreground-muted mt-1">
                     {t('quotes.new.maxDiscount')}
@@ -168,7 +173,7 @@ export default function NewRFQPage() {
                   value={item.notes}
                   onChange={e => updateItem(i, 'notes', e.target.value)}
                   placeholder={t('quotes.new.notesPlaceholder')}
-                  className="w-full min-h-11 px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
+                  className="ui-input w-full min-h-11 max-md:min-h-control px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500"
                 />
               </div>
             </div>
@@ -186,7 +191,7 @@ export default function NewRFQPage() {
           onChange={e => setNotes(e.target.value)}
           rows={3}
           placeholder={t('quotes.new.overallPlaceholder')}
-          className="w-full px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 resize-none"
+          className="ui-input w-full px-3 py-2 text-sm rounded-lg border border-border-default bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 resize-none"
         />
       </div>
 
@@ -195,7 +200,7 @@ export default function NewRFQPage() {
           type="button"
           onClick={handleSubmit}
           disabled={submitting}
-          className="w-full sm:w-auto min-h-11 justify-center px-6 py-2.5 bg-accent-500 text-white text-sm font-semibold rounded-lg hover:bg-accent-600 transition-colors disabled:opacity-60 flex items-center gap-2"
+          className="w-full sm:w-auto min-h-11 max-md:min-h-control justify-center px-6 py-2.5 max-md:py-2 bg-accent-500 text-white text-sm font-semibold rounded-lg hover:bg-accent-600 transition-colors disabled:opacity-60 flex items-center gap-2"
         >
           {submitting && (
             <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -204,7 +209,7 @@ export default function NewRFQPage() {
         </button>
         <Link
           href={bp('/business/quotes')}
-          className="w-full sm:w-auto min-h-11 inline-flex items-center justify-center px-6 py-2.5 border border-border-default text-sm font-medium rounded-lg hover:bg-surface-secondary transition-colors"
+          className="w-full sm:w-auto min-h-11 max-md:min-h-control inline-flex items-center justify-center px-6 py-2.5 max-md:py-1.5 border border-border-default text-sm font-medium rounded-lg hover:bg-surface-secondary transition-colors"
         >
           {tc('actions.cancel')}
         </Link>

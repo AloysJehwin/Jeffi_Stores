@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import { mrpDiscountPct } from '@/lib/catalog/pricing'
 import { onImgError, responsiveImg } from '@/lib/shared/image-url'
@@ -11,6 +10,9 @@ import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import { ribbonPillCls } from '@/components/shared/ribbon-styles'
 import { ownerRibbon, type RibbonFields } from '@/lib/catalog/ribbon'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
+import { useCardPrice } from './PackNote'
+import { useShopperPrices } from './useShopperPrices'
 
 interface Product extends RibbonFields {
   id: string
@@ -19,6 +21,7 @@ interface Product extends RibbonFields {
   base_price: number
   mrp: number | null
   variant_min_price: number | null
+  pack?: SoldPack
   has_variants: boolean
   prior_price?: unknown
   product_images: Array<{ image_url?: string; thumbnail_url: string | null; is_primary: boolean }>
@@ -28,6 +31,8 @@ export default function FeaturedProducts() {
   const [products, setProducts] = useState<Product[]>([])
   const t = useTranslations('storefront')
   const { gstEnabled } = useStoreConfig().flags
+  const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
 
   useEffect(() => {
     fetch('/api/products?sort=popular&limit=4')
@@ -82,13 +87,13 @@ export default function FeaturedProducts() {
                 )}
                 {ribbon !== undefined ? (
                   ribbon && (
-                    <span className={`${ribbonPillCls(ribbon)} absolute top-2 right-2 text-[10px] font-bold px-1.5 py-0.5 rounded-full`}>
+                    <span className={`${ribbonPillCls(ribbon)} absolute top-2 end-2 text-[10px] font-bold px-1.5 py-0.5 rounded-full`}>
                       {ribbon.text}
                     </span>
                   )
                 ) : (
                   discount > 0 && (
-                    <span className="ui-badge absolute top-2 right-2 bg-accent-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    <span className="ui-badge absolute top-2 end-2 bg-accent-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                       {t('product.price.off', { percent: discount })}
                     </span>
                   )
@@ -99,10 +104,10 @@ export default function FeaturedProducts() {
                   {p.name}
                 </p>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-sm font-bold text-foreground">₹{formatNumber(Number(price))}</span>
+                  <span className="text-sm font-bold text-foreground">{cardPrice(prices.plain(Number(price)), { hasVariants: p.has_variants, pack: p.pack })}</span>
                   {mrp && mrp > price && (
                     <span className="text-[10px] text-foreground-muted line-through">
-                      ₹{formatNumber(mrp)}
+                      {prices.plain(mrp)}
                     </span>
                   )}
                 </div>

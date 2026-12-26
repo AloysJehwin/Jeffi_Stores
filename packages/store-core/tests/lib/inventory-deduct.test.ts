@@ -5,11 +5,14 @@ vi.mock('@/lib/orders/inventory', () => ({
   logStockMovement: vi.fn().mockResolvedValue(undefined),
   recomputeStockStatusForProduct: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('@/lib/catalog/shelf', () => ({ syncPerishableStock: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('@/lib/catalog/shelf', () => ({
+  syncPerishableStock: vi.fn().mockResolvedValue(undefined),
+  decrementNonPerishableShelfStock: vi.fn().mockResolvedValue(undefined),
+}))
 
 import { deductOrderStock, deductStockForLines } from '@/lib/orders/inventory-deduct'
 import { logStockMovement } from '@/lib/orders/inventory'
-import { syncPerishableStock } from '@/lib/catalog/shelf'
+import { decrementNonPerishableShelfStock, syncPerishableStock } from '@/lib/catalog/shelf'
 
 // A scripted fake pg client: responses keyed by call index, default { rows: [] }.
 // Also records every SQL string so we can assert ordering/content.
@@ -56,6 +59,7 @@ describe('deductOrderStock — plain product', () => {
             variant_name: null,
             quantity: '3',
             buy_unit: null,
+            warehouse_id: 'wh-2',
           },
         ],
       }, // order_items
@@ -73,7 +77,8 @@ describe('deductOrderStock — plain product', () => {
         referenceId: 'ord-1',
       })
     )
-    // plain product → no perishable sync
+    // plain product → off the shelves of the order's warehouse, no perishable sync
+    expect(decrementNonPerishableShelfStock).toHaveBeenCalledWith(client, 'p1', null, null, 3, 'wh-2', 'ord-1')
     expect(syncPerishableStock).not.toHaveBeenCalled()
   })
 
@@ -125,6 +130,7 @@ describe('deductOrderStock — plain product', () => {
       4: { rows: [{ inventory_quantity: '5' }] }, // only 5 available, need 9
     })
     await expect(deductOrderStock('ord-1', {}, client)).rejects.toThrow(/Insufficient stock/i)
+    expect(decrementNonPerishableShelfStock).not.toHaveBeenCalled()
   })
 })
 

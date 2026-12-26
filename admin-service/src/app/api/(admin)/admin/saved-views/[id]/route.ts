@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getEntity } from '@/lib/filters/registry'
+import { mayRead } from '@/lib/filters/scopes'
 import {
   MAX_QUERY_LENGTH,
   deleteSavedView,
@@ -28,7 +29,7 @@ async function ownView(request: NextRequest, id: string) {
   const view = await getOwnView(admin.adminId, id)
   const entity = view && getEntity(view.pageKey)
   if (!view || !entity) return notFound()
-  if (!hasScope(admin.role, admin.scopes, entity.scope)) {
+  if (!mayRead(admin, entity)) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.common.forbidden') }, { status: 403 })
   }

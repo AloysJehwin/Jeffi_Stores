@@ -2,7 +2,7 @@
 // fills empty fields; an admin approves each field, and approval writes live with a revision.
 import { query, queryMany, queryOne } from '@/lib/shared/db'
 import { aiEnrich } from '@/lib/ai/enrich-client'
-import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
+import { storeDescriptorForPrompt, storeLocaleForPrompt, type PromptLocale } from '@/lib/catalog/brand'
 import { recordDirectRevision } from '@/lib/admin/entity-revisions'
 import { BRAND_PROFILE_FIELDS } from './brand-fields'
 import { CATEGORY_PROFILE_FIELDS } from './category-fields'
@@ -44,6 +44,10 @@ export const ENTITY_AI_FIELDS: Record<EnrichEntity, Record<string, EnrichRole>> 
   },
 }
 
+// What only a tax return in India needs; the category form hides them abroad too.
+const INDIAN_FIELDS = new Set(['default_hsn_code', 'default_gst_rate', 'default_uqc'])
+const aiFields = (type: EnrichEntity, india: boolean) => Object.keys(ENTITY_AI_FIELDS[type]).filter(k => india || !INDIAN_FIELDS.has(k))
+
 const SPECS: Record<EnrichEntity, FieldSpec[]> = { brand: BRAND_PROFILE_FIELDS, category: CATEGORY_PROFILE_FIELDS }
 export const specFor = (type: EnrichEntity, key: string) => SPECS[type].find(s => s.key === key)
 
@@ -55,7 +59,7 @@ interface EntitySource {
   context: Record<string, unknown>
 }
 
-async function loadSource(type: EnrichEntity, id: string): Promise<EntitySource | null> {
+async function loadSource(type: EnrichEntity, id: string, india: boolean): Promise<EntitySource | null> {
   if (type === 'brand') {
     const row = await queryOne<Record<string, any>>('SELECT * FROM brands WHERE id = $1', [id])
     if (!row) return null
@@ -85,11 +89,13 @@ async function loadSource(type: EnrichEntity, id: string): Promise<EntitySource 
       `SELECT name FROM products WHERE category_id = $1 AND is_active ORDER BY sales_count DESC NULLS LAST LIMIT 15`,
       [id]
     ),
-    queryMany<{ hsn: string; gst: string; n: number }>(
-      `SELECT hsn_code AS hsn, gst_percentage::text AS gst, count(*)::int AS n FROM products
+    india
+      ? queryMany<{ hsn: string; gst: string; n: number }>(
+          `SELECT hsn_code AS hsn, gst_percentage::text AS gst, count(*)::int AS n FROM products
         WHERE category_id = $1 AND NULLIF(hsn_code, '') IS NOT NULL GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 5`,
-      [id]
-    ),
+          [id]
+        )
+      : [],
     queryMany<{ k: string }>(
       `SELECT k FROM products p, jsonb_object_keys(CASE WHEN jsonb_typeof(p.specifications) = 'object' THEN p.specifications ELSE '{}' END) k
         WHERE p.category_id = $1 GROUP BY k ORDER BY count(*) DESC LIMIT 12`,
@@ -104,20 +110,20 @@ async function loadSource(type: EnrichEntity, id: string): Promise<EntitySource 
       description: row.description,
       google_category: row.google_product_category,
       products: products.map(p => p.name),
-      product_hsn_and_gst: hsn,
+      ...(india ? { product_hsn_and_gst: hsn } : {}),
       spec_keys: specKeys.map(s => s.k),
     },
   }
 }
 
-function buildPrompt(type: EnrichEntity, src: EntitySource, keys: string[], wantFaqs: boolean): string {
+function buildPrompt(type: EnrichEntity, src: EntitySource, keys: string[], wantFaqs: boolean, loc: PromptLocale): string {
   const fields = keys.map(k => {
     const s = specFor(type, k)!
     const extra = s.kind === 'links' ? ` (object with keys ${s.subkeys?.join(', ')})` : s.kind === 'list' ? ' (array of strings)' : s.max ? ` (max ${s.max} chars)` : ''
     return `- ${k}: ${s.label}${extra}${s.hint ? `. ${s.hint}` : ''}`
   })
   return [
-    `Fill missing profile fields for this ${type} of an Indian online store. Context (JSON):`,
+    `Fill missing profile fields for this ${type} of ${loc.isIndia ? 'an Indian online store' : `an online store in ${loc.country}`}. Context (JSON):`,
     JSON.stringify(src.context),
     '',
     'Fields you may fill:',
@@ -125,9 +131,9 @@ function buildPrompt(type: EnrichEntity, src: EntitySource, keys: string[], want
     wantFaqs ? '- faqs: 3 to 5 buying-guide questions shoppers ask about this category, as [{"question","answer"}]' : '',
     '',
     'Rules: return one JSON object with only the fields you are confident about; leave a field out rather than guess.',
-    'Facts (legal name, founding year, headquarters, origin, links, warranty, HSN, GST) must be ones you know to be true; if unsure, omit them.',
-    'country_of_origin is a two-letter ISO code. default_hsn_code is 4 to 8 digits; default_gst_rate is a number (0, 5, 12, 18 or 28).',
-    'Write in plain English, no marketing superlatives, no HTML or markdown. Add "sources": {field: "why you believe it"} for each fact field.',
+    `Facts (legal name, founding year, headquarters, origin, links, warranty${loc.isIndia ? ', HSN, GST' : ''}) must be ones you know to be true; if unsure, omit them.`,
+    `country_of_origin is a two-letter ISO code.${loc.isIndia ? ' default_hsn_code is 4 to 8 digits; default_gst_rate is a number (0, 5, 12, 18 or 28).' : ''}`,
+    `Write in plain ${loc.isIndia ? 'English' : loc.english}, no marketing superlatives, no HTML or markdown. Add "sources": {field: "why you believe it"} for each fact field.`,
   ]
     .filter(Boolean)
     .join('\n')
@@ -136,22 +142,25 @@ function buildPrompt(type: EnrichEntity, src: EntitySource, keys: string[], want
 export interface EnrichContext {
   system: string
   cacheNamespace: string
+  loc: PromptLocale
 }
 
-/** Resolve inside the request: a detached job has no request context for the tenant or store name. */
+/** Resolve inside the request: a detached job has no request context for the tenant, store name or country. */
 export async function entityEnrichmentContext(): Promise<EnrichContext> {
   const { resolveTenantId } = await import('@/lib/tenancy/tenant-context')
   return {
     system: `You write accurate catalogue data for ${await storeDescriptorForPrompt()}.`,
     cacheNamespace: (await resolveTenantId()) ?? 'platform',
+    loc: await storeLocaleForPrompt(),
   }
 }
 
 /** Asks the model for the entity's empty AI fields and stores a proposal. Returns the log id, or null when nothing to fill. */
 export async function proposeEntityEnrichment(type: EnrichEntity, id: string, ctx?: EnrichContext): Promise<string | null> {
-  const src = await loadSource(type, id)
+  const { system, cacheNamespace, loc } = ctx ?? (await entityEnrichmentContext())
+  const src = await loadSource(type, id, loc.isIndia)
   if (!src) return null
-  const keys = Object.keys(ENTITY_AI_FIELDS[type]).filter(k => specFor(type, k) && empty(src.row[k]))
+  const keys = aiFields(type, loc.isIndia).filter(k => specFor(type, k) && empty(src.row[k]))
   let wantFaqs = false
   if (type === 'category') {
     const n = await queryOne<{ n: number }>('SELECT count(*)::int AS n FROM category_faqs WHERE category_id = $1', [id])
@@ -159,7 +168,6 @@ export async function proposeEntityEnrichment(type: EnrichEntity, id: string, ct
   }
   if (!keys.length && !wantFaqs) return null
 
-  const { system, cacheNamespace } = ctx ?? (await entityEnrichmentContext())
   const r = await aiEnrich({
     feature: 'enrichment',
     cacheNamespace,
@@ -167,7 +175,7 @@ export async function proposeEntityEnrichment(type: EnrichEntity, id: string, ct
     temperature: 0.2,
     messages: [
       { role: 'system', content: system },
-      { role: 'user', content: buildPrompt(type, src, keys, wantFaqs) },
+      { role: 'user', content: buildPrompt(type, src, keys, wantFaqs, loc) },
     ],
   })
   let raw: Record<string, any> = {}
@@ -265,7 +273,8 @@ export async function rejectEntityEnrichment(logId: string, adminId?: string | n
 /** Entities with at least one empty AI field and no open or recent proposal. */
 export async function entitiesNeedingEnrichment(type: EnrichEntity, limit = 100): Promise<string[]> {
   const table = type === 'brand' ? 'brands' : 'categories'
-  const textKeys = Object.keys(ENTITY_AI_FIELDS[type]).filter(k => {
+  const { isIndia } = await storeLocaleForPrompt()
+  const textKeys = aiFields(type, isIndia).filter(k => {
     const kind = specFor(type, k)?.kind
     return kind && !['list', 'links', 'int', 'decimal'].includes(kind)
   })

@@ -1,15 +1,17 @@
+import { randomUUID } from 'node:crypto'
 import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { withTransaction, queryMany } from '@jeffi/tenancy'
+import { taxPaperRows } from '@jeffi/gst'
 import {
   calculateGST,
-  getFinancialYear,
   generateInvoiceNumber,
   getNextInvoiceSequence,
-  round2,
 } from '../../lib/gst'
+import { roundStoreMoney } from '../../lib/doc-region'
 import { getFeatureFlags } from '../../lib/site-controls'
+import { chargesGst, documentFinancialYear, getStoreRegion, lineGstRate } from '../../lib/store-region'
 import { findDigitalProductIds } from '../../lib/digital-guard'
 import { lineItemFromMrpIncl, lineItemExGst } from '../../lib/pricing'
 import { deductStockForLines, InsufficientStockError, type LineItem } from '../../lib/inventory-deduct'
@@ -22,6 +24,8 @@ import { parseBody } from '../../lib/validate'
 
 
 const VALID_PAYMENT_MODES = ['cash', 'upi', 'upi_qr']
+// Abroad: cash, or card on the shop's own terminal (we don't process it); UPI and its QR are India's.
+const ABROAD_PAYMENT_MODES = ['cash', 'card']
 
 const cashSaleSchema = z.object({
   items: z.array(invoiceLineSchema).min(1, 'Add at least one line item'),
@@ -58,8 +62,9 @@ export async function POST(request: NextRequest) {
 
     const { paymentMode: rawPaymentMode, notes, items, draft_id: draftId } = parsed.data
     const paymentMode = rawPaymentMode ?? 'cash'
+    const region = await getStoreRegion()
 
-    if (!VALID_PAYMENT_MODES.includes(paymentMode)) {
+    if (!(region.isIndia ? VALID_PAYMENT_MODES : ABROAD_PAYMENT_MODES).includes(paymentMode)) {
       return NextResponse.json({ error: 'Invalid payment mode for cash sale' }, { status: 400 })
     }
     // UPI QR: a dry run when the QR is made, then the real sale once Razorpay confirmed the payment.
@@ -105,12 +110,15 @@ export async function POST(request: NextRequest) {
     // GST off ⇒ charge the ex-GST equivalent of the admin-entered incl price and
     // write zero tax columns. GST on ⇒ existing MRP-incl behaviour.
     const { gstEnabled, inventoryValidationEnabled } = await getFeatureFlags()
+    // Amounts at the store currency's minor unit, as the sale is stored in it (whole yen in JPY).
+    const money = (n: number) => roundStoreMoney(n, region.currency)
 
     const processedItems = items.map((item: any, idx: number) => {
       const unitPrice = parseFloat(item.unit_price) || 0
       const rawQty = parseFloat(item.quantity) || 0
       const discPct = parseFloat(item.discount_pct || '0') || 0
-      const gstRate = parseFloat(item.gst_rate || '18')
+      // Under any regime but Indian GST the typed price is the price: every line's rate reads 0.
+      const gstRate = chargesGst(region) ? lineGstRate(item.gst_rate) : 0
       const unitInfo = item.product_id ? unitInfoAt.get(idx) : undefined
       const unitCode = item.product_id ? item.buy_unit || null : (item.buy_unit || item.unit || 'PCS').toUpperCase()
       const effectiveQty = unitInfo?.dimension === 'count' && unitInfo.factor > 1 ? rawQty * unitInfo.factor : rawQty
@@ -118,10 +126,10 @@ export async function POST(request: NextRequest) {
       if (!gstEnabled) {
         // Strip GST out of the entered incl price, apply discount, no tax added.
         const exUnit = gstRate > 0 ? unitPrice / (1 + gstRate / 100) : unitPrice
-        const lineTotal = round2(lineItemExGst(effectiveQty, exUnit, discPct))
+        const lineTotal = money(lineItemExGst(effectiveQty, exUnit, discPct))
         subtotal += lineTotal
-        const mrpLineTotal = round2(effectiveQty * unitPrice)
-        const discountAmount = discPct > 0 ? round2(mrpLineTotal - lineTotal) : 0
+        const mrpLineTotal = money(effectiveQty * unitPrice)
+        const discountAmount = discPct > 0 ? money(mrpLineTotal - lineTotal) : 0
         return {
           product_id: item.product_id || null,
           product_name: item.product_name || '',
@@ -133,6 +141,7 @@ export async function POST(request: NextRequest) {
           hsn_code: item.hsn_code || null,
           gst_rate: 0,
           quantity: rawQty,
+          pieces: effectiveQty,
           buy_unit: unitCode,
           buy_mode: item.buy_mode || 'unit',
           unit_price: unitPrice,
@@ -147,7 +156,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      const lineTotal = round2(lineItemFromMrpIncl(effectiveQty, unitPrice, discPct, gstRate))
+      const lineTotal = money(lineItemFromMrpIncl(effectiveQty, unitPrice, discPct, gstRate))
       const gst = calculateGST(lineTotal, gstRate, orderIsIgst)
 
       subtotal += lineTotal
@@ -156,8 +165,8 @@ export async function POST(request: NextRequest) {
       totalSgst += gst.sgst
       totalIgst += gst.igst
 
-      const mrpLineTotal = round2(effectiveQty * unitPrice)
-      const discountAmount = discPct > 0 ? round2(mrpLineTotal - lineTotal) : 0
+      const mrpLineTotal = money(effectiveQty * unitPrice)
+      const discountAmount = discPct > 0 ? money(mrpLineTotal - lineTotal) : 0
 
       return {
         product_id: item.product_id || null,
@@ -169,22 +178,23 @@ export async function POST(request: NextRequest) {
         hsn_code: item.hsn_code || null,
         gst_rate: gstRate,
         quantity: rawQty,
+        pieces: effectiveQty,
         buy_unit: unitCode,
         buy_mode: item.buy_mode || 'unit',
         unit_price: unitPrice,
         total_price: lineTotal,
         discount_amount: discountAmount,
-        taxable_amount: round2(gst.taxableAmount),
-        cgst_amount: round2(gst.cgst),
-        sgst_amount: round2(gst.sgst),
-        igst_amount: round2(gst.igst),
-        tax_amount: round2(gst.cgst + gst.sgst + gst.igst),
+        taxable_amount: money(gst.taxableAmount),
+        cgst_amount: money(gst.cgst),
+        sgst_amount: money(gst.sgst),
+        igst_amount: money(gst.igst),
+        tax_amount: money(gst.cgst + gst.sgst + gst.igst),
         temp_id: item.temp_id || null,
       }
     })
 
-    const taxAmount = round2(totalCgst + totalSgst + totalIgst)
-    const totalAmount = round2(subtotal)
+    const taxAmount = money(totalCgst + totalSgst + totalIgst)
+    const totalAmount = money(subtotal)
     if (qr) {
       const mismatch = amountMismatch(totalAmount, qr)
       if (mismatch) return mismatch
@@ -211,7 +221,7 @@ export async function POST(request: NextRequest) {
       {
         const settingsResult = await client.query(`SELECT value FROM site_settings WHERE key = 'invoice_prefix'`)
         const prefix = settingsResult.rows[0]?.value || 'JS'
-        fy = getFinancialYear(new Date())
+        fy = documentFinancialYear(new Date(), region)
         seq = await getNextInvoiceSequence(client, fy)
         invoiceNumber = generateInvoiceNumber(prefix, fy, seq)
       }
@@ -222,13 +232,13 @@ export async function POST(request: NextRequest) {
           customer_name, payment_mode, payment_status,
           subtotal, tax_amount, total_amount,
           taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst,
-          notes
+          notes, currency
         ) VALUES (
           $1, $2, now(), $3, $4,
           'Walk-in Customer', $5, 'paid',
           $6, $7, $8,
           $9, $10, $11, $12, false,
-          $13
+          $13, (SELECT public.store_currency())
         ) RETURNING id, sale_number`,
         [
           saleNumber,
@@ -239,10 +249,10 @@ export async function POST(request: NextRequest) {
           subtotal,
           taxAmount,
           totalAmount,
-          round2(totalTaxable),
-          round2(totalCgst),
-          round2(totalSgst),
-          round2(totalIgst),
+          money(totalTaxable),
+          money(totalCgst),
+          money(totalSgst),
+          money(totalIgst),
           notes || null,
         ]
       )
@@ -251,18 +261,26 @@ export async function POST(request: NextRequest) {
 
       if (invoiceNumber && fy && seq !== null) {
         await client.query(
-          `INSERT INTO invoices (order_id, sale_id, invoice_number, financial_year, sequence_number) VALUES (NULL, $1, $2, $3, $4)`,
+          `INSERT INTO invoices (order_id, sale_id, invoice_number, financial_year, sequence_number, currency)
+           VALUES (NULL, $1, $2, $3, $4, (SELECT cs.currency FROM cash_sales cs WHERE cs.id = $1))`,
           [saleId, invoiceNumber, fy, seq]
         )
       }
 
+      // A sale has no order_items: stock is taken for its own rows. The ids the screen gave its lines (temp_id), which
+      // the batch and serial assignments name, become those rows' ids.
+      const lines: LineItem[] = []
+      const rowIds = new Map<string, string>()
       for (const item of processedItems) {
+        const id = randomUUID()
         await client.query(
           `INSERT INTO cash_sale_items (
             sale_id, product_id, product_name, product_sku, variant_id, sub_variant_id, variant_name, sub_variant_name,
             hsn_code, gst_rate, quantity, buy_unit, buy_mode, unit_price, discount_amount, tax_amount,
-            total_price, taxable_amount, cgst_amount, sgst_amount, igst_amount
-          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
+            total_price, taxable_amount, cgst_amount, sgst_amount, igst_amount, cost_amount, id
+          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,
+            (SELECT NULLIF(COALESCE(pv.cost_price, p.cost_price, 0), 0) * $22::numeric
+               FROM products p LEFT JOIN product_variants pv ON pv.id = $5::uuid WHERE p.id = $2::uuid), $23)`,
           [
             saleId,
             item.product_id,
@@ -285,39 +303,41 @@ export async function POST(request: NextRequest) {
             item.cgst_amount,
             item.sgst_amount,
             item.igst_amount,
+            item.pieces,
+            id,
           ]
         )
-      }
-
-      // Deduct stock via the shared helper. Cash sale has no order_items, so we
-      // pass the in-memory processed lines directly. Each line's `id` is its
-      // temp_id — the same key the batch/serial assignments reference. The
-      // sale id is recorded on the ledger and product_serials.order_id.
-      const lines: LineItem[] = processedItems
-        .filter(item => item.product_id)
-        .map(item => ({
-          id: item.temp_id ?? '',
-          product_id: item.product_id as string,
+        if (item.temp_id) rowIds.set(item.temp_id, id)
+        if (!item.product_id) continue
+        lines.push({
+          id,
+          product_id: item.product_id,
           variant_id: item.variant_id,
           sub_variant_id: item.sub_variant_id,
           product_name: item.product_name,
           variant_name: item.variant_name,
           quantity: item.quantity,
           buy_unit: item.buy_unit,
-        }))
+        })
+      }
+      const ofRow = <T extends { order_item_id: string }>(a: T): T => ({ ...a, order_item_id: rowIds.get(a.order_item_id) ?? a.order_item_id })
 
+      const taxed = await taxPaperRows(client, 'cash_sales', saleId, region)
+      const total = taxed?.total_amount ?? totalAmount
+
+      // The sale id is recorded on the ledger and product_serials.order_id.
       // Flag OFF ⇒ no inventory module: record the sale without touching stock.
       if (inventoryValidationEnabled) {
         await deductStockForLines(client, saleId, lines, {
-          batchAssignments,
-          serialAssignments,
+          batchAssignments: batchAssignments.map(ofRow),
+          serialAssignments: serialAssignments.map(ofRow),
           requireSerialAssignments: true,
           defaultUnitFallback: true,
         })
       }
 
-      if (dryRun) throw new DryRun({ totalAmount })
-      return { invoiceNumber, saleId, saleNumber }
+      if (dryRun) throw new DryRun({ totalAmount: total })
+      return { invoiceNumber, saleId, saleNumber, total, taxed }
     })
     if (draftId) await announceLock(admin, 'cash_sale', draftId, lockRes)
 
@@ -326,7 +346,12 @@ export async function POST(request: NextRequest) {
       invoiceNumber: result.invoiceNumber,
       saleId: result.saleId,
       saleNumber: result.saleNumber,
-      totalAmount,
+      totalAmount: result.total,
+      // As saved for the paper: each line after its discount, and the tax (GST in India, the store's rates elsewhere).
+      lineTotals: processedItems.map((it: any) => it.total_price),
+      taxAmount: result.taxed?.tax_amount ?? taxAmount,
+      taxLines: result.taxed?.tax_lines ?? null,
+      pricesIncludeTax: result.taxed?.prices_include_tax ?? null,
       invoiceUrl: `/api/admin/cash-sale/${result.saleId}/receipt`,
     })
   } catch (err: any) {

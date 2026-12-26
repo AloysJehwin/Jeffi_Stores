@@ -2,8 +2,10 @@
 
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import Ltr from '@/components/ui/Ltr'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import { ORDER_STATUSES } from '@/lib/orders/status-flow'
 import type { ConfirmPayload, SupportPayload } from '@/lib/support/types'
 
@@ -15,7 +17,6 @@ const STATUS_TONE: Record<string, string> = {
 
 const SETTLED = ['done', 'confirmed', 'declined', 'failed', 'expired']
 
-const inr = (n: number) => `₹${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 
 function ConfirmCard({ p, onDecide }: { p: ConfirmPayload; onDecide?: (actionId: string, d: 'confirm' | 'decline') => Promise<void> }) {
   const t = useTranslations('ui.chat.confirm')
@@ -42,7 +43,7 @@ function ConfirmCard({ p, onDecide }: { p: ConfirmPayload; onDecide?: (actionId:
             type="button"
             disabled={!!busy}
             onClick={() => decide('confirm')}
-            className="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-primary-500 hover:bg-primary-600 text-white disabled:opacity-60"
+            className="flex-1 py-1.5 max-md:min-h-control rounded-lg text-xs font-semibold bg-primary-500 hover:bg-primary-600 text-white disabled:opacity-60"
           >
             {busy === 'confirm' ? t('working') : p.confirmLabel || tc('actions.confirm')}
           </button>
@@ -50,7 +51,7 @@ function ConfirmCard({ p, onDecide }: { p: ConfirmPayload; onDecide?: (actionId:
             type="button"
             disabled={!!busy}
             onClick={() => decide('decline')}
-            className="flex-1 py-1.5 rounded-lg text-xs font-semibold border border-border-default hover:bg-surface-secondary disabled:opacity-60"
+            className="flex-1 py-1.5 max-md:min-h-control rounded-lg text-xs font-semibold border border-border-default hover:bg-surface-secondary disabled:opacity-60"
           >
             {busy === 'decline' ? '…' : t('decline')}
           </button>
@@ -78,7 +79,8 @@ interface Props {
 /** Rich parts of a message: confirm cards, order cards, reply chips, links. */
 export default function PayloadView({ payloads, onDecide, onChip, orderHref }: Props) {
   const tStatus = useTranslations('ui.chat.orderStatus')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
+  const prices = useShopperPrices()
   if (!payloads.length) return null
   return (
     <div className="space-y-2 mt-1.5">
@@ -91,7 +93,7 @@ export default function PayloadView({ payloads, onDecide, onChip, orderHref }: P
                 const body = (
                   <>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="min-w-0 text-xs font-bold [overflow-wrap:anywhere]">#{o.number}</span>
+                      <span className="min-w-0 text-xs font-bold [overflow-wrap:anywhere]"><Ltr>#{o.number}</Ltr></span>
                       <span className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize ${STATUS_TONE[o.status] ?? 'bg-surface-secondary text-foreground-secondary'}`}>
                         {/* i18n-keys: ui.chat.orderStatus.* */}
                         {ORDER_STATUSES.includes(o.status) ? tStatus(o.status) : o.status.replace(/_/g, ' ')}
@@ -99,12 +101,13 @@ export default function PayloadView({ payloads, onDecide, onChip, orderHref }: P
                     </div>
                     {o.items && <p className="text-xs text-foreground-secondary truncate mt-0.5">{o.items}</p>}
                     <div className="flex items-center justify-between gap-2 mt-0.5 text-[11px] text-foreground-muted">
-                      <span>{formatDate(o.placedAt, locale, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                      <span className="font-semibold text-foreground">{inr(o.total)}</span>
+                      <span>{fmt.date(o.placedAt, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                      <span className="font-semibold text-foreground">{prices.plain(Number(o.total))}</span>
                     </div>
                   </>
                 )
-                const cls = 'block w-full text-left px-3 py-2 rounded-xl border border-border-default bg-surface text-foreground'
+                // phone-controls: keep (an order card, taller than 44)
+                const cls = 'block w-full text-start px-3 py-2 rounded-xl border border-border-default bg-surface text-foreground'
                 return orderHref ? (
                   <a key={o.id} href={orderHref(o.id)} className={`${cls} hover:border-primary-300 dark:hover:border-primary-700`}>
                     {body}
@@ -119,14 +122,14 @@ export default function PayloadView({ payloads, onDecide, onChip, orderHref }: P
           )
         if (p.type === 'chips')
           return (
-            <div key={i} className="flex flex-wrap gap-1.5">
+            <div key={i} className="flex flex-wrap gap-1.5 max-md:gap-y-2">
               {p.chips.map(c => (
                 <button
                   key={c.label}
                   type="button"
                   disabled={!onChip}
                   onClick={() => onChip?.(c.text)}
-                  className="px-3 py-1.5 text-xs font-medium rounded-full border border-primary-300 dark:border-primary-700 text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 enabled:hover:bg-primary-100 dark:enabled:hover:bg-primary-900/40 disabled:opacity-70"
+                  className="px-3 py-1.5 max-md:relative max-md:hit-44 text-xs font-medium rounded-full border border-primary-300 dark:border-primary-700 text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 enabled:hover:bg-primary-100 dark:enabled:hover:bg-primary-900/40 disabled:opacity-70"
                 >
                   {c.label}
                 </button>
@@ -142,10 +145,10 @@ export default function PayloadView({ payloads, onDecide, onChip, orderHref }: P
                   href={l.href}
                   target={/^https?:/.test(l.href) ? '_blank' : undefined}
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface border border-border-default hover:border-primary-300 dark:hover:border-primary-700 text-sm text-foreground"
+                  className="flex items-center gap-2 px-3 py-2 max-md:min-h-control rounded-lg bg-surface border border-border-default hover:border-primary-300 dark:hover:border-primary-700 text-sm text-foreground"
                 >
                   <span className="truncate">{l.label}</span>
-                  <ChevronRight className="w-3.5 h-3.5 ml-auto text-foreground-muted shrink-0" />
+                  <ChevronRight className="w-3.5 h-3.5 ms-auto text-foreground-muted shrink-0" />
                 </a>
               ))}
             </div>

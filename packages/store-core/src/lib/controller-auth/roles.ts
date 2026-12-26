@@ -290,7 +290,8 @@ const CONTROLLER_API_AREAS: Array<[string, ControllerArea]> = [
 /** Controller APIs any active member may call (their own profile and session, and search). */
 // Search returns only the record types the member's scopes open (the handler checks each).
 // '/api/controller/cli': a member's own terminals. '/api/controller/agent': the assistant (its handlers check overview:read and each tool its own scope).
-const SELF_APIS = ['/api/controller/profile', '/api/controller/auth', '/api/controller/search', '/api/controller/cli', '/api/controller/agent']
+// '/api/controller/widget-layouts': a member's own card layouts (the team default checks team:write in the handler).
+const SELF_APIS = ['/api/controller/profile', '/api/controller/auth', '/api/controller/search', '/api/controller/cli', '/api/controller/agent', '/api/controller/widget-layouts']
 
 /** The area an API path belongs to on the controller host; null = self-service; unknown paths need 'platform'. */
 export function apiArea(path: string): ControllerArea | null {

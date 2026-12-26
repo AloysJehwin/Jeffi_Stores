@@ -175,6 +175,17 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
     expect(data.error).toMatch(/not found/i)
   })
 
+  it.each([null, '', '  '])('refuses an emptied unit cost (%j) instead of booking the goods at 0', async unit_cost => {
+    mockAuth.mockResolvedValue(admin as any)
+    mockHasScope.mockReturnValue(true)
+    const { parseBody } = await vi.importActual<typeof import('../../src/lib/validate')>('../../src/lib/validate')
+    mockParseBody.mockImplementation(parseBody as any)
+    const item = { ...validBody.items[0], po_item_id: crypto.randomUUID(), product_id: crypto.randomUUID(), unit_cost }
+    const res = await POST(makePost({ ...validBody, items: [item] }), params as any)
+    expect(res.status).toBe(400)
+    expect((await res.json()).fields).toEqual({ 'items.0.unit_cost': 'Unit cost is required' })
+  })
+
   it('returns 400 when PO is cancelled', async () => {
     mockAuth.mockResolvedValue(admin as any)
     mockHasScope.mockReturnValue(true)
@@ -220,7 +231,7 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
   it('creates GRN with variant (no sub-variant)', async () => {
     mockAuth.mockResolvedValue(admin as any)
     mockHasScope.mockReturnValue(true)
-    const itemsWithVariant = [{ ...validBody.items[0], variant_id: 'var-1', product_id: 'prod-1' }]
+    const itemsWithVariant = [{ ...validBody.items[0], variant_id: 'var-1', product_id: 'prod-1', location_id: 'loc-1' }]
     mockParseBody.mockReturnValue({ ok: true, data: { items: itemsWithVariant } } as any)
     mockQueryOne.mockResolvedValueOnce(mockPO as any).mockResolvedValueOnce({ cnt: 2 } as any)
 
@@ -242,9 +253,23 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
     expect(res.status).toBe(200)
     const data = await res.json()
     expect(data.success).toBe(true)
+    // The receipt raises the stock and the product's total; shelving it adds nothing to either.
+    const calls: any[] = client.query.mock.calls
+    expect(calls.filter(c => c[0].includes('UPDATE product_variants SET inventory_quantity')).map(c => c[1])).toEqual([
+      [10, 'var-1'],
+    ])
+    const total = calls.findIndex(c => c[0].includes('UPDATE products p SET inventory_quantity = v.total'))
+    expect(calls[total][1]).toEqual([['prod-1']])
+    expect(total).toBeLessThan(calls.findIndex(c => c[0] === 'COMMIT'))
+    expect(vi.mocked(adjustStock)).toHaveBeenCalledWith(
+      'loc-1', 'prod-1', 'var-1', null, 10, 'GRN receive — PO PO-001', 'a1'
+    )
   })
 
-  it('creates GRN with sub-variant', async () => {
+  it.each([
+    ['onto a shelf, which puts it back on sale', 'loc-1', true],
+    ['without a shelf', null, false],
+  ])('creates GRN with sub-variant %s', async (_, location_id, onSale) => {
     mockAuth.mockResolvedValue(admin as any)
     mockHasScope.mockReturnValue(true)
     const itemsWithSub = [
@@ -252,6 +277,7 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
         ...validBody.items[0],
         variant_id: 'var-1',
         sub_variant_id: 'sv-1',
+        location_id,
       },
     ]
     mockParseBody.mockReturnValue({ ok: true, data: { items: itemsWithSub } } as any)
@@ -275,6 +301,10 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
     expect(res.status).toBe(200)
     const data = await res.json()
     expect(data.success).toBe(true)
+    const paramsOf = (sql: string) => (client.query.mock.calls as any[]).find(c => c[0].includes(sql))[1]
+    expect(paramsOf('UPDATE product_sub_variants')).toEqual([10, 'sv-1', onSale])
+    expect(paramsOf('UPDATE product_variants pv SET inventory_quantity = s.total')).toEqual([['var-1']])
+    expect(paramsOf('UPDATE products p SET inventory_quantity = v.total')).toEqual([['prod-1']])
   })
 
   it('sets status to partial when not all items received', async () => {
@@ -347,6 +377,34 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
     )
   })
 
+  it("names the received lines as the order does, and bills them by the order's own totals", async () => {
+    mockAuth.mockResolvedValue(admin as any)
+    mockHasScope.mockReturnValue(true)
+    mockParseBody.mockReturnValue({ ok: true, data: { items: validBody.items } } as any)
+    mockQueryOne.mockResolvedValueOnce({ ...mockPO, currency: 'INR' } as any).mockResolvedValueOnce({ cnt: 0 } as any)
+    const client = buildMockClient()
+    const answer = client.query.getMockImplementation() as (sql: string) => any
+    // 20 pieces for 1,600.00 with 18%: one piece is saved as 67.80. Then 5 of 10 at another price than ordered.
+    const rows = [
+      { tax_rate: '18.00', quantity: '20.000', ordered_cost: '67.80', total_cost: '1600.00', quantity_received: '20.000', unit_cost: '67.80' },
+      { tax_rate: '12.00', quantity: '10.000', ordered_cost: '100.00', total_cost: '1120.00', quantity_received: '5.000', unit_cost: '90.00' },
+    ]
+    client.query.mockImplementation((sql: string) => (sql.includes('AS ordered_cost') ? { rows } : answer(sql)))
+    mockGetClient.mockResolvedValue(client as any)
+    mockQueryMany.mockImplementation(async (sql: string) =>
+      sql.includes('FROM purchase_order_items poi')
+        ? [{ id: 'poi-1', product_name: 'Mug — Blue', variant_name: 'Blue', base_unit: 'box', base_unit_factor: '10', base_unit_dimension: 'count' }]
+        : [{ po_item_id: 'poi-1', quantity_received: '10.000', unit_cost: '50.00' }]
+    )
+
+    expect((await POST(makePost(validBody), params as any)).status).toBe(200)
+    const bill = client.query.mock.calls.find((c: any[]) => c[0].includes('INSERT INTO expenses'))![1]
+    expect(bill.slice(3, 6)).toEqual([1805.93, 298.07, 2104])
+    expect(mockSendEmail.mock.calls[0]![6]).toEqual([
+      expect.objectContaining({ product_name: 'Mug — Blue', variant_name: 'Blue', base_unit: 'box', base_unit_factor: '10', quantity_received: 10, unit_cost: 50 }),
+    ])
+  })
+
   it('does not fail if email sending throws', async () => {
     mockAuth.mockResolvedValue(admin as any)
     mockHasScope.mockReturnValue(true)
@@ -405,7 +463,7 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
             return {
               rows: [{ unit: 'm', factor: '1', dimension: 'length', qty_step: '0.5', min_qty: '0.5', max_qty: null }],
             }
-          if (sql.includes('FROM product_serials WHERE product_id')) return { rows: [] } // no dupes
+          if (sql.includes('FROM product_serials')) return { rows: [] } // no dupes
           if (sql.includes('SUM(quantity_remaining)')) return { rows: [{ total: '0' }] }
           if (sql.includes('INSERT INTO product_batches')) return { rows: [{ id: 'batch-s' }] }
           if (sql.includes('FROM products WHERE id')) return { rows: [{ inventory_quantity: '100' }] }
@@ -454,6 +512,23 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
       const inserts = client.query.mock.calls.filter((c: any[]) => /INSERT INTO product_serials/.test(c[0]))
       expect(inserts).toHaveLength(8)
     })
+
+    it('refuses a serial number typed twice, on one line or on two', async () => {
+      mockAuth.mockResolvedValue(admin as any)
+      mockHasScope.mockReturnValue(true)
+      mockQueryMany.mockResolvedValue([])
+      const eight = (from: number) => Array.from({ length: 8 }, (_, i) => `S-${from + i}`)
+      const refused = async (...lists: string[][]) => {
+        const items = lists.map(serial_numbers => ({ ...serializedItem, serial_numbers }))
+        mockParseBody.mockReturnValue({ ok: true, data: { items } } as any)
+        mockQueryOne.mockResolvedValueOnce(mockPO as any).mockResolvedValueOnce({ cnt: 0 } as any)
+        mockGetClient.mockResolvedValue(serializedClient() as any)
+        const res = await POST(makePost(validBody), params as any)
+        return [res.status, (await res.json()).error]
+      }
+      expect(await refused([...eight(1).slice(0, 7), 'S-1'])).toEqual([500, 'Serial number S-1 is entered twice'])
+      expect(await refused(eight(1), eight(8))).toEqual([500, 'Serial number S-8 is entered twice'])
+    })
   })
 
   // ── New branch coverage ────────────────────────────────────────────────────────
@@ -478,7 +553,7 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
         if (sql.includes('perishable, serialized')) return { rows: [{ perishable: false, serialized: true }] }
         if (sql.includes('FROM product_units'))
           return { rows: [{ unit: 'pc', factor: '1', dimension: 'count', qty_step: '1', min_qty: '1', max_qty: null }] }
-        if (sql.includes('FROM product_serials WHERE product_id')) return { rows: [{ serial_number: 'SN-DUPE' }] }
+        if (sql.includes('FROM product_serials')) return { rows: [{ serial_number: 'SN-DUPE' }] }
         if (sql.includes('FROM products WHERE id')) return { rows: [{ inventory_quantity: '10' }] }
         return { rows: [] }
       }),
@@ -581,7 +656,7 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
         if (sql.includes('perishable, serialized')) return { rows: [{ perishable: false, serialized: true }] }
         if (sql.includes('FROM product_units'))
           return { rows: [{ unit: 'pc', factor: '1', dimension: 'count', qty_step: '1', min_qty: '1', max_qty: null }] }
-        if (sql.includes('FROM product_serials WHERE product_id')) return { rows: [] }
+        if (sql.includes('FROM product_serials')) return { rows: [] }
         if (sql.includes('SUM(quantity_remaining)')) return { rows: [{ total: '0' }] }
         if (sql.includes('INSERT INTO product_batches')) return { rows: [{ id: 'batch-s1' }] }
         if (sql.includes('FROM purchase_order_items WHERE po_id'))
@@ -722,5 +797,49 @@ describe('POST /api/admin/inventory/po/[id]/receive', () => {
     const res = await POST(makePost(validBody), params as any)
     expect(res.status).toBe(200)
     expect(capturedGrnItemQty).toBe(12)
+  })
+
+  describe('stock it could not place on a shelf', () => {
+    const receive = async (names: () => Promise<unknown>, items: any[] = validBody.items, client = buildMockClient() as any) => {
+      mockAuth.mockResolvedValue(admin as any)
+      mockHasScope.mockReturnValue(true)
+      mockParseBody.mockReturnValue({ ok: true, data: { items } } as any)
+      mockQueryOne.mockResolvedValueOnce(mockPO as any).mockResolvedValueOnce({ cnt: 0 } as any)
+      mockGetClient.mockResolvedValue(client)
+      mockQueryMany.mockImplementation(((sql: string) => (sql.includes('FROM purchase_order_items WHERE id = ANY') ? names() : Promise.resolve([]))) as any)
+      const res = await POST(makePost(validBody), params as any)
+      expect(res.status).toBe(200)
+      return (await res.json()).warnings
+    }
+
+    it('names the product by its line on the PO', async () => {
+      expect(await receive(async () => [{ id: 'poi-1', name: 'Cordless Drill' }])).toEqual([
+        'No shelf location for Cordless Drill — stock added but not placed on a shelf.',
+      ])
+      const lookup = mockQueryMany.mock.calls.find(c => String(c[0]).includes('WHERE id = ANY'))
+      expect(lookup?.[1]).toEqual([['poi-1']])
+    })
+
+    it('says so for goods with a batch too', async () => {
+      const client = buildMockClient() as any
+      const plain = client.query
+      client.query = vi.fn(async (sql: string, p?: unknown[]) =>
+        sql.includes('perishable, serialized')
+          ? { rows: [{ id: 'prod-1', perishable: true, serialized: false }] }
+          : sql.includes('INSERT INTO product_batches')
+            ? { rows: [{ id: 'batch-1' }] }
+            : plain(sql, p)
+      )
+      const jars = validBody.items.map((i: any) => ({ ...i, expiry_date: '2027-06-30' }))
+      expect(await receive(async () => [{ id: 'poi-1', name: 'Honey' }], jars, client)).toEqual([
+        'No shelf location for Honey — stock added but not placed on a shelf.',
+      ])
+    })
+
+    it('falls back to the product id when the line cannot be read', async () => {
+      expect(await receive(() => Promise.reject(new Error('db down')))).toEqual([
+        'No shelf location for product prod-1 — stock added but not placed on a shelf.',
+      ])
+    })
   })
 })

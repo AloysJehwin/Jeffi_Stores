@@ -53,8 +53,8 @@ export default function EnrichmentDemo() {
               <Head title={t('apps.demos.enrichment.enriching', { count: ITEMS.length })} right={<Sparkle when={beat >= 6} className="h-6 w-6" />} />
               <Bar pct={Math.min(100, (beat / 6) * 100)} className="mb-3" />
               <div className="relative rounded-3xl org-sand p-3">
-                <Sparkle when={beat >= 6} className="absolute -top-0.5 right-0 h-7 w-7" />
-                <p className="mb-2 flex min-w-0 items-center gap-2 pr-8 text-sm font-semibold text-foreground"><Tile kind="throw" /><span className="min-w-0 truncate">{item('throw')}</span></p>
+                <Sparkle when={beat >= 6} className="absolute -top-0.5 end-0 h-7 w-7" />
+                <p className="mb-2 flex min-w-0 items-center gap-2 pe-8 text-sm font-semibold text-foreground"><Tile kind="throw" /><span className="min-w-0 truncate">{item('throw')}</span></p>
                 <div className="space-y-2">
                   <Cell label={t('apps.demos.enrichment.description')} wrap><Typed text={text} run={beat >= 1} ms={18} /></Cell>
                   <Show when={beat >= 4}><Cell label={t('apps.words.seoTitle')}><Typed text={seo} run={beat >= 4} /></Cell></Show>
@@ -83,7 +83,7 @@ export default function EnrichmentDemo() {
                 </span>
               </Show>
               <Show when={beat >= 2} y={20} className="relative mt-3 rounded-2xl border-2 border-border-secondary bg-surface-elevated p-3">
-                <Sparkle when={beat >= 3} className="absolute right-2 top-2 h-6 w-6" />
+                <Sparkle when={beat >= 3} className="absolute end-2 top-2 h-6 w-6" />
                 <Chip tone="ok">{t('apps.demos.enrichment.after')}</Chip>
                 <p className="mt-2 text-xs leading-snug text-foreground sm:text-sm">{text}</p>
                 <p className="mt-2 truncate text-xs font-semibold org-burgundy-text">{seo}</p>
@@ -99,8 +99,8 @@ export default function EnrichmentDemo() {
             <div className="flex h-full flex-col items-center justify-center text-center">
               <span className="relative grid h-20 w-20 place-items-center rounded-full org-rose">
                 <Sparkle when={beat >= 1} className="h-10 w-10" />
-                <Sparkle when={beat >= 3} className="absolute -right-3 -top-1 h-6 w-6" />
-                <Sparkle when={beat >= 4} className="absolute -left-4 bottom-0 h-5 w-5" />
+                <Sparkle when={beat >= 3} className="absolute -end-3 -top-1 h-6 w-6" />
+                <Sparkle when={beat >= 4} className="absolute -start-4 bottom-0 h-5 w-5" />
               </span>
               <h3 className="mt-4 font-display text-2xl font-black text-foreground">{t('apps.demos.enrichment.applyTitle')}</h3>
               <p className="mt-2 max-w-xs text-sm text-foreground-secondary">{t('apps.demos.enrichment.applyCopy')}</p>

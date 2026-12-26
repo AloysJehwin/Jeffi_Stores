@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react'
+import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { defineCodeComponent, type RenderCtx } from '../registry'
@@ -36,7 +36,7 @@ export const PRODUCT_FIELDS: Record<string, string> = {
   url: 'link to the product page',
   image: 'image URL or null',
   hoverImage: 'second image URL or null',
-  price: '{ formatted: "₹1,299", value: 1299 }',
+  price: '{ formatted: the price with its currency symbol, value: 1299 }',
   mrp: '{ formatted, value } when on sale, else null',
   discountPct: 'percent off MRP, 0 when not on sale',
   prior: '{ formatted, value, note } the lowest price of the 30 days before the sale, when on sale, else null; the law wants it beside any struck MRP, % off or sale badge: <PriceTag product={p} /> shows it, else show p.prior.note',
@@ -356,11 +356,22 @@ defineCodeComponent({
   },
 })
 
+/** An item out of the fragment of its own a .map() puts it in, so a mapped <Tab> keeps its label. Several children stay one item. */
+function bare(node: ReactNode): ReactNode {
+  let el = node
+  while (isValidElement<{ children?: ReactNode }>(el) && el.type === Fragment) {
+    const kids = Children.toArray(el.props.children)
+    if (kids.length !== 1) break
+    el = kids[0]
+  }
+  return el
+}
+
 /** The interpreter hands children as one fragment; sliders and tabs want them one by one. */
 function childArray(children: ReactNode): ReactNode[] {
   const el = children as ReactElement<{ children?: ReactNode }> | null
   const inner = el && typeof el === 'object' && 'props' in el ? el.props.children : children
-  return (Array.isArray(inner) ? inner : [inner]).flat(Infinity as 1).filter(c => c != null && c !== false && c !== '')
+  return (Array.isArray(inner) ? inner : [inner]).flat(Infinity as 1).map(c => bare(c)).filter(c => c != null && c !== false && c !== '')
 }
 
 const TabsProps = z.object({ variant: z.enum(['underline', 'pills', 'boxed']).default('underline'), align: z.enum(['left', 'center']).default('left') })

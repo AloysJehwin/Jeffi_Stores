@@ -18,7 +18,7 @@ defineCodeComponent({
   pages: LISTING,
   props: z.object({ layout: z.enum(['sidebar', 'drawer', 'top']).default('sidebar') }),
   describe:
-    'The listing filters (price, brand, category, colour, stock, offers, specs): sidebar (a column on desktop, a sheet on phones), drawer (a Filters button opening a sheet, with sort, at every width) or top (that button with in-stock and on-sale chips). Nothing where the page has no filters.',
+    'The listing filters (price, brand, category, colour, stock, offers, specs): sidebar (a column on desktop, a sheet on phones), drawer (a Filters button opening a sheet at every width; a Sort button stands beside it only on a page without SortMenu) or top (that button with in-stock and on-sale chips). Nothing where the page has no filters.',
   render: (props, ctx) =>
     listingParts() ? (
       <FiltersPart layout={props.layout as 'sidebar' | 'drawer' | 'top' | undefined} className={str(props.className)} />
@@ -31,7 +31,7 @@ defineCodeComponent({
   name: 'SortMenu',
   pages: LISTING,
   props: z.object({}),
-  describe: 'The sort dropdown (featured, newest, price, discount, name…).',
+  describe: 'The sort dropdown (featured, newest, price, discount, name…) with its own "Sort by" label: write none beside it.',
   render: (props, ctx) => (listingParts() ? <SortMenuPart className={str(props.className)} /> : renderListingPreview('SortMenu', ctx, props)),
 })
 

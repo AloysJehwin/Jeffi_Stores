@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { TIME_ZONE, formatDate, formatNumber } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { codeLabel } from '@/lib/i18n/code-label'
 import { CheckCircle, XCircle, Loader2, Code, Mail, Sparkles } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
@@ -40,6 +41,8 @@ const CREATED_AT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric
 export default function ProposedToolsPage() {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const region = useStoreConfig().region
+  const storeTz = region?.timeZone || TIME_ZONE
   const { showToast } = useToast()
   const [busyId, setBusyId] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<'proposed' | 'approved' | 'rejected' | 'all'>('proposed')
@@ -143,7 +146,7 @@ export default function ProposedToolsPage() {
                 </div>
                 <p className="text-sm text-foreground">{item.description}</p>
                 <p className="text-[10px] text-foreground-muted mt-1">
-                  {codeLabel(t, 'agent.proposed.kind', item.kind)} · {formatDate(item.created_at, locale, CREATED_AT)}
+                  {codeLabel(t, 'agent.proposed.kind', item.kind)} · {formatDate(item.created_at, locale, CREATED_AT, storeTz, region?.country)}
                   {item.status === 'approved' &&
                     ` · ${t('agent.proposed.invocations', { count: item.invocation_count, n: formatNumber(item.invocation_count) })}`}
                 </p>
@@ -164,7 +167,7 @@ export default function ProposedToolsPage() {
 
             <details className="mb-3">
               <summary className="text-[11px] text-foreground-muted cursor-pointer">{t('agent.proposed.argsSchema')}</summary>
-              <pre className="text-[11px] font-mono mt-1 p-2 bg-surface-secondary rounded overflow-x-auto">
+              <pre dir="ltr" className="text-[11px] font-mono mt-1 p-2 bg-surface-secondary rounded overflow-x-auto">
                 {JSON.stringify(item.args_schema, null, 2)}
               </pre>
             </details>
@@ -172,7 +175,7 @@ export default function ProposedToolsPage() {
             {item.kind === 'readonly_sql' && item.sql_template && (
               <details className="mb-3" open>
                 <summary className="text-[11px] text-foreground-muted cursor-pointer">{t('agent.proposed.sqlTemplate')}</summary>
-                <pre className="text-[11px] font-mono mt-1 p-2 bg-surface-secondary rounded overflow-x-auto whitespace-pre-wrap">
+                <pre dir="ltr" className="text-[11px] font-mono mt-1 p-2 bg-surface-secondary rounded overflow-x-auto whitespace-pre-wrap">
                   {item.sql_template}
                 </pre>
               </details>
@@ -187,7 +190,7 @@ export default function ProposedToolsPage() {
                   </p>
                   <p>
                     <strong>{t('agent.proposed.recipientArg')}</strong>{' '}
-                    <code className="font-mono">{item.email_template.recipientArg}</code>
+                    <code dir="ltr" className="font-mono">{item.email_template.recipientArg}</code>
                   </p>
                   <pre className="font-mono whitespace-pre-wrap [overflow-wrap:anywhere] text-[11px] mt-2">{item.email_template.body}</pre>
                 </div>

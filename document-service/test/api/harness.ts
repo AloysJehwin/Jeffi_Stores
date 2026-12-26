@@ -3,6 +3,7 @@
 import { vi } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { signServiceToken } from '@jeffi/service-auth'
+import { INDIA_REGION } from '@jeffi/i18n'
 
 process.env.SERVICE_AUTH_SECRET = 'test-secret'
 process.env.DOCUMENTS_DATABASE_URL = 'postgres://x'
@@ -41,6 +42,9 @@ export const bulk = {
   BulkItemError: class BulkItemError extends Error {},
 }
 export const wallet = { debit: vi.fn(), trueUp: vi.fn() }
+// The caller's control-plane region; India unless a test says otherwise.
+export const region = { tenantRegion: vi.fn() }
+export const regionMock = async (orig: () => Promise<any>) => ({ ...(await orig()), tenantRegion: region.tenantRegion })
 export const storage = { putPdf: vi.fn(), getPdf: vi.fn(), pdfUrl: vi.fn(async (_key: string, fallback: string) => fallback) }
 export const settings = {
   getSettings: vi.fn(), saveSettings: vi.fn(), saveLogo: vi.fn(), loadLogo: vi.fn(),
@@ -65,6 +69,7 @@ export function resetFakes() {
   storage.getPdf.mockResolvedValue(PDF)
   storage.pdfUrl.mockImplementation(async (_key: string, fallback: string) => fallback)
   settings.resolveBranding.mockResolvedValue({ design: 'aurora', branding: { accent: '#112233', font: 'editorial' } })
+  region.tenantRegion.mockReset().mockResolvedValue(INDIA_REGION)
 }
 
 export async function boot(): Promise<FastifyInstance> {

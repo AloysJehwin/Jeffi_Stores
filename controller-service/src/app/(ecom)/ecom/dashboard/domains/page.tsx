@@ -46,7 +46,7 @@ export default async function DomainsPage() {
         ))}
       </Stagger>
       <Zari className="my-6" />
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <div id="subdomains" className="scroll-mt-6">
           <Card title={t('domains.subdomainsTitle')}>
             <SubdomainList slug={tenant.slug} plan={tenant.plan} rdsReady={!!tenant.rds_endpoint} />

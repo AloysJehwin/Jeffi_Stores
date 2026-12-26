@@ -51,6 +51,9 @@
   "enterAValidEmail": "Enter a valid email",
   "failed": "Failed",
   "orderNotFound": "Order not found",
+  "withdrawalNotFound": "Withdrawal not found",
+  "failedToLoadWithdrawals": "Failed to load withdrawals",
+  "failedToUpdateWithdrawal": "Failed to update the withdrawal",
   "rvpShipmentCreatedAwb": "RVP shipment created. AWB: {awb}",
   "failedToUpdateAccess": "Failed to update access",
   "failedToSendEmail": "Failed to send email",
@@ -65,6 +68,7 @@
   "failedToDeleteProduct": "Failed to delete product",
   "variantNotFound": "Variant not found",
   "subVariantNotFound": "Sub-variant not found",
+  "variantNotSoldByUnit": "This variant is not sold in the unit \"{unit}\". Pick another variant.",
   "failedToFetchReviews": "Failed to fetch reviews",
   "invalidAction": "Invalid action",
   "failedToUpdateReview": "Failed to update review",
@@ -94,6 +98,7 @@
   "categoryIdRequired": "category_id required",
   "customCustomerEmailsAreNotIncludedIn": "Custom customer emails are not included in your plan.",
   "unitCannotBeEmpty": "unit cannot be empty",
+  "packCalledUnit": "\"unit\" means a single piece. Give the pack a name of its own, such as pack or box.",
   "minQtyMustBePositive": "min_qty must be positive",
   "maxQtyMustBePositive": "max_qty must be positive",
   "qtyStepMustBePositive": "qty_step must be positive",
@@ -116,6 +121,7 @@
   "fromAndToDateParamsRequiredYyyy": "from and to date params required (YYYY-MM-DD)",
   "aRefreshIsAlreadyInProgress": "A refresh is already in progress",
   "invoiceNotGeneratedYet": "Invoice not generated yet",
+  "einvoiceNeedsGstin": "The buyer has no GSTIN. An e-invoice is made only for a buyer with a GSTIN or for an export.",
   "noOrdersMatchTheseFilters": "No orders match these filters.",
   "chooseAtLeastOneDocument": "Choose at least one document",
   "orderIdsRequired": "order_ids required",
@@ -147,6 +153,10 @@
   "subVariantDiscountRange": "Sub-variant \"{name}\": discount must be between 0 and 100%.",
   "subVariantPriceAboveMrp": "Sub-variant \"{name}\": selling price (₹{price}) cannot be higher than MRP (₹{mrp}).",
   "subVariantPriceExGstAboveMrp": "Sub-variant \"{name}\": selling price ex. GST (₹{price}) cannot be higher than MRP ex. GST (₹{mrp}).",
+  "subVariantPriceAboveListPrice": "Sub-variant \"{name}\": selling price ({price}) cannot be higher than the list price ({mrp}).",
+  "subVariantListPriceNotNumber": "Sub-variant \"{name}\": list price must be a number.",
+  "subVariantListPriceNegative": "Sub-variant \"{name}\": list price cannot be negative.",
+  "subVariantListPriceTooLarge": "Sub-variant \"{name}\": list price is too large.",
   "cannotPublishYet": "Cannot publish yet: {first} Open the draft to complete it.",
   "failedToPublishDraft": "Failed to publish draft",
   "failedToCreateDraft": "Failed to create draft",
@@ -172,5 +182,25 @@
     "notShippable": "This order cannot be marked shipped in its current status.",
     "shippedInFuture": "The shipping time cannot be in the future.",
     "orderChanged": "The order changed meanwhile. Reload it and try again."
-  }
+  },
+  "packing": {
+    "awaitsPayment": "This order is still waiting for its payment. Approve the payment on the order's page first, then pack it."
+  },
+  "topUpInConsole": "The store's owner adds balance in the Jeffi console.",
+  "startProcessing": {
+    "address": "The customer asked for another delivery address. Approve or reject it first, then ship the order.",
+    "serials": "This order has products with serial numbers. Set it to “Processing” first and pick the numbers that leave.",
+    "serialsNotTaken": "This order has products with serial numbers that never left the stock. Set it back to “Confirmed” with “Override status”, then to “Processing”, and pick the numbers that leave.",
+    "stock": "There is not enough stock for this order: {items}. Add the stock first, then ship the order."
+  },
+  "messageNoChannel": "This message has nothing to send yet. Choose a channel and its text first.",
+  "scheduleTimeOver": "This time is over. Pick a later one.",
+  "enquiryKeysMissing": "Some values are missing. Copy all of them from {source}.",
+  "enquirySourceNoKey": "There is no key for {source} to try.",
+  "enquirySourceNotConnected": "Connect {source} first.",
+  "enquiryPerson": "Choose somebody who can read enquiries",
+  "enquiryNoMail": "This enquiry has no email address",
+  "enquiryWhatsAppFailed": "Could not reach WhatsApp. Try again.",
+  "enquiryFollowUp": "Follow up the {source} enquiry",
+  "enquiryFollowUpProduct": "Follow up the {source} enquiry: {product}"
 }

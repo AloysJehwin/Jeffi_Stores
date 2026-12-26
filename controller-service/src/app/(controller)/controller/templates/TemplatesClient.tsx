@@ -224,7 +224,7 @@ export default function TemplatesClient() {
   }, [paged.shown])
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Tabs
         tabs={CHANNELS.map(c => ({
           id: c,
@@ -232,7 +232,7 @@ export default function TemplatesClient() {
             <>
               {channelText(c)}
               {channel === c && !loading && !failed && (
-                <span className="ml-1 text-xs text-foreground-muted tabular-nums">{items.length}</span>
+                <span className="ms-1 text-xs text-foreground-muted tabular-nums">{items.length}</span>
               )}
             </>
           ),
@@ -263,7 +263,7 @@ export default function TemplatesClient() {
           note={t('messageTemplates.libraryNote')}
         />
       ) : (
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_1fr]">
+      <div className="grid grid-cols-1 items-start gap-5 max-md:gap-4 lg:grid-cols-[320px_1fr]">
         <aside className="overflow-hidden rounded-xl border border-border-default bg-surface-elevated">
           <div className="space-y-2 border-b border-border-default p-3">
             <div className="flex items-center gap-2">
@@ -315,7 +315,7 @@ export default function TemplatesClient() {
                 <button
                   type="button"
                   onClick={() => load()}
-                  className="mt-2 text-xs font-medium text-accent-600 hover:text-accent-700"
+                  className="mt-2 text-xs font-medium text-accent-600 hover:text-accent-700 max-md:relative max-md:hit-44"
                 >
                   {tc('actions.retry')}
                 </button>
@@ -345,15 +345,15 @@ export default function TemplatesClient() {
                           <button
                             type="button"
                             onClick={() => updateUrl({ slug: it.slug })}
-                            className={`w-full border-b border-l-2 border-b-border-default px-4 py-3 text-left transition-colors ${
+                            className={`w-full border-b border-s-2 border-b-border-default px-4 py-3 text-start transition-colors ${
                               active
-                                ? 'border-l-accent-500 bg-surface-secondary'
-                                : 'border-l-transparent hover:bg-surface-secondary'
+                                ? 'border-s-accent-500 bg-surface-secondary'
+                                : 'border-s-transparent hover:bg-surface-secondary'
                             }`}
                           >
                             <div className="truncate text-sm font-medium text-foreground" title={it.name || it.slug}>{it.name || it.slug}</div>
                             <div className="mt-0.5 flex items-center gap-2 text-xs text-foreground-muted">
-                              <code className="truncate" title={it.slug}>{it.slug}</code>
+                              <code dir="ltr" className="truncate" title={it.slug}>{it.slug}</code>
                               {it.channel === 'whatsapp' &&
                                 ([['TW', it.approval_status], ['AWS', it.aws_approval_status]] as const).map(
                                   ([label, st]) =>
@@ -472,7 +472,7 @@ export default function TemplatesClient() {
         <ul className="mt-3 max-h-60 space-y-1 overflow-y-auto text-xs text-foreground-muted">
           {pending.map(it => (
             <li key={it.id} className="truncate">
-              <code title={it.slug}>{it.slug}</code>
+              <code dir="ltr" title={it.slug}>{it.slug}</code>
             </li>
           ))}
         </ul>

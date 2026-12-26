@@ -11,6 +11,7 @@ import { EMBEDDED_PAGE_SIZE, Pager } from '@/components/admin/kit/pager'
 import { ListBusy } from '@/components/admin/kit/list-busy'
 import { badgeCls } from '@/components/admin/kit/tones'
 import IconButton from '@/components/ui/IconButton'
+import Ltr from '@/components/ui/Ltr'
 
 interface EligibleUser {
   id: string
@@ -149,7 +150,7 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
                   <p className="font-medium text-foreground truncate" title={`${u.first_name ?? ''} ${u.last_name ?? ''}`.trim() || undefined}>
                     {u.first_name || u.last_name ? `${u.first_name ?? ''} ${u.last_name ?? ''}`.trim() : '—'}
                   </p>
-                  <p className="text-xs text-foreground-muted truncate" title={u.email}>{u.email}</p>
+                  <p className="text-xs text-foreground-muted truncate" title={u.email}><Ltr>{u.email}</Ltr></p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   <span className={badgeCls(u.times_used > 0 ? 'green' : 'muted')}>
@@ -169,32 +170,32 @@ export default function CouponEligibleUsersClient({ couponId, initialUsers, canR
         <table className="w-full text-sm">
           <thead className="bg-surface-secondary">
             <tr>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wider sm:pl-5">
+              <th className="px-4 py-3 text-start text-xs font-semibold text-foreground-secondary uppercase tracking-wider sm:ps-5">
                 {t('coupons.eligible.user')}
               </th>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
+              <th className="px-4 py-3 text-start text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
                 {t('coupons.eligible.email')}
               </th>
-              <th className="px-4 py-3 text-left text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
+              <th className="px-4 py-3 text-start text-xs font-semibold text-foreground-secondary uppercase tracking-wider">
                 {t('coupons.eligible.redeemed')}
               </th>
-              {showRemove && <th className="px-4 py-3 w-16 sm:pr-5" />}
+              {showRemove && <th className="px-4 py-3 w-16 sm:pe-5" />}
             </tr>
           </thead>
           <tbody className="divide-y divide-border-default">
             {users.map(u => (
               <tr key={u.id} className="hover:bg-surface-secondary/50 transition-colors">
-                <td className="px-4 py-3 font-medium text-foreground sm:pl-5">
+                <td className="px-4 py-3 font-medium text-foreground sm:ps-5">
                   {u.first_name || u.last_name ? `${u.first_name ?? ''} ${u.last_name ?? ''}`.trim() : '—'}
                 </td>
-                <td className="px-4 py-3 text-foreground-secondary">{u.email}</td>
+                <td className="px-4 py-3 text-foreground-secondary"><Ltr>{u.email}</Ltr></td>
                 <td className="px-4 py-3">
                   <span className={badgeCls(u.times_used > 0 ? 'green' : 'muted')}>
                     {u.times_used > 0 ? t('coupons.eligible.timesUsed', { count: u.times_used }) : t('coupons.eligible.notUsed')}
                   </span>
                 </td>
                 {showRemove && (
-                  <td className="px-4 py-2 text-right sm:pr-5">
+                  <td className="px-4 py-2 text-end sm:pe-5">
                     <IconButton icon={Trash2} label={tc('actions.remove')} variant="danger" size="sm" busy={removing === u.id} onClick={() => handleRemove(u)} />
                   </td>
                 )}

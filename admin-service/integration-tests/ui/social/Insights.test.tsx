@@ -1,12 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 
 vi.mock('@/components/admin/kit', () => ({ useActionToast: () => ({ result: vi.fn() }) }))
 vi.mock('@/components/admin/social/loading-parts', () => ({ InsightsLoading: () => <div>loading</div> }))
 const apiMock = vi.fn()
 vi.mock('@/components/admin/channels/ui', () => ({
   api: (...a: any[]) => apiMock(...a),
-  btnGhost: '',
   count: (n: number) => String(n),
   money: (n: number) => `Rs${n}`,
   when: (v: string) => v,
@@ -22,6 +21,7 @@ vi.mock('@/components/admin/channels/ui', () => ({
 }))
 
 import Insights from '@/components/admin/social/Insights'
+import { TabActionsHost, Tabs } from '@/components/admin/kit/core'
 import { SocialSurfaceProvider } from '@/components/admin/social/surface-context'
 
 const totals = { posts: 3, impressions: 100, reach: 80, engagement: 9, clicks: 4, orders: 2, revenue: 500 }
@@ -38,6 +38,21 @@ describe('Insights', () => {
     expect(apiMock).toHaveBeenCalledWith('/api/admin/social/insights?days=30')
   })
 
+  it('has its period on the tab line', async () => {
+    render(
+      <TabActionsHost>
+        <Tabs tabs={[{ id: 'insights', label: 'Insights' }]} value="insights" onChange={vi.fn()} />
+        <Insights onSynced={vi.fn()} />
+      </TabActionsHost>
+    )
+    await screen.findByText('Revenue:Rs500')
+    const days = screen.getByRole('button', { name: '90d' })
+    expect(days.closest('[data-tab-tools]')).not.toBeNull()
+    fireEvent.click(days)
+    expect(apiMock).toHaveBeenLastCalledWith('/api/admin/social/insights?days=90')
+    await screen.findByText('Revenue:Rs500')
+  })
+
   it('ecom: hides revenue and orders', async () => {
     render(
       <SocialSurfaceProvider surface={{ kind: 'ecom', services: [] }}>
@@ -48,5 +63,7 @@ describe('Insights', () => {
     expect(screen.queryByText(/^Revenue:/)).not.toBeInTheDocument()
     expect(screen.queryByText('col:Orders')).not.toBeInTheDocument()
     expect(screen.queryByText('col:Revenue')).not.toBeInTheDocument()
+    // The console keeps no arrangement of the tiles.
+    expect(screen.queryByRole('button', { name: 'Customise' })).not.toBeInTheDocument()
   })
 })

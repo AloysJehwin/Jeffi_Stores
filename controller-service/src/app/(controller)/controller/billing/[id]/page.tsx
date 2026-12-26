@@ -6,10 +6,13 @@ import { billingOverview } from '@controller/lib/billing/overview'
 import { currentSubscription, pendingReplacement, type BillingSubscription } from '@controller/lib/billing/subscription'
 import { getTenantBillingCharges } from '@controller/lib/overviews/ecom-billing'
 import { hasOwnDelhiveryToken, hasOwnShiprocketAuth, storedPhonePeCreds, storedRazorpayKeys } from '@/lib/integrations/resolve'
+import { isIndiaStore } from '@/lib/region/country-policy'
 import { DETAIL_PAGE_SIZE, loadTenantDetail, pageParam } from '@controller/lib/ecom/detail'
 import TenantObjectHeader from '@controller/components/admin/ecom/TenantObjectHeader'
 import { Field, FieldGrid, Section } from '@controller/components/admin/ecom/EcomUI'
-import { dateIN, inr, inrHr } from '@controller/components/admin/ecom/cells'
+import { BillingTile } from '@controller/components/admin/ecom/EcomCards'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { dateIN, inr, inrHr, money, rowRegion } from '@controller/components/admin/ecom/cells'
 import {
   BillingChargesTable,
   BillingLinesTable,
@@ -33,15 +36,6 @@ type Search = { tp?: string; lp?: string; wp?: string; cp?: string }
 
 // The wallet ledger has no count or offset, so a page reads every row up to it (capped like before at 1,000).
 const WALLET_PAGES = 100
-
-function Tile({ label, value, tone = 'text-foreground' }: { label: string; value: string; tone?: string }) {
-  return (
-    <div className="rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5 sm:p-4 min-w-0">
-      <div className="text-[11px] sm:text-xs text-foreground-muted uppercase tracking-wide font-medium truncate" title={label}>{label}</div>
-      <div className={`text-base sm:text-xl font-bold tabular-nums break-words ${tone}`}>{value}</div>
-    </div>
-  )
-}
 
 const cap = (s: string | null | undefined) => (s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ') : '—')
 
@@ -84,11 +78,18 @@ export default async function TenantBillingPage({ params, searchParams }: { para
   const lp = pageParam(sp.lp)
   const wp = Math.min(WALLET_PAGES, pageParam(sp.wp))
   const cp = pageParam(sp.cp)
+  // A store's sales add up in its own currency; the settlement balance, wallet and plan are rupees.
+  const region = rowRegion(t)
+  const currency = region.currency
+  const sales = (v: number) => money(v, currency, 2)
+  // Abroad: no Razorpay, UPI, Delhivery or Shiprocket account to switch, and no payouts through the platform.
+  const india = isIndiaStore(region)
 
   const [billing, wallet, spend, ownRazorpayCreds, ownDelhiveryCreds, ownShiprocketCreds, phonePeCreds, upiId, sub] = await Promise.all([
     getTenantBilling(id, {
       transactions: { limit: DETAIL_PAGE_SIZE, offset: (tp - 1) * DETAIL_PAGE_SIZE },
       ledger: { limit: DETAIL_PAGE_SIZE, offset: (lp - 1) * DETAIL_PAGE_SIZE },
+      currency,
     }),
     getTenantWallet(id, wp * DETAIL_PAGE_SIZE + 1).catch(() => null),
     walletSpend(id).catch(() => null),
@@ -116,30 +117,32 @@ export default async function TenantBillingPage({ params, searchParams }: { para
   const interval = cur && INTERVALS.includes(cur.interval) ? tr(`billing.intervals.${cur.interval}`) : cap(cur?.interval)
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 w-full max-w-full min-w-0 overflow-x-hidden">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4 w-full max-w-full min-w-0 overflow-x-hidden">
       <TenantObjectHeader d={d} back={{ href: '/billing', label: tr('nav.billing') }} section="billing" />
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-3">
-        <Tile label={tr('billing.detail.settlementBalance')} value={inr(balance, 2)} tone={balance >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'} />
-        <Tile label={tr('billing.detail.gmv')} value={inr(totals.gross, 2)} />
-        <Tile label={tr('billing.tables.tenantShare')} value={inr(totals.tenantShare, 2)} />
-        <Tile label={tr('billing.detail.yourCommission')} value={inr(totals.commission, 2)} tone="text-accent-600" />
-        <Tile label={tr('billing.detail.gatewayFees')} value={inr(totals.fees, 2)} />
-        <Tile label={tr('billing.tables.cod')} value={inr(totals.codGross, 2)} />
-      </div>
+      <WidgetArea area="console.billing.tenant.kpis" className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-3">
+        <BillingTile key="settlement_balance" label={tr('billing.detail.settlementBalance')} value={inr(balance, 2)} tone={balance >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'} />
+        <BillingTile key="gmv" label={tr('billing.detail.gmv')} value={sales(totals.gross)} />
+        <BillingTile key="tenant_share" label={tr('billing.tables.tenantShare')} value={sales(totals.tenantShare)} />
+        <BillingTile key="commission" label={tr('billing.detail.yourCommission')} value={sales(totals.commission)} tone="text-accent-600" />
+        <BillingTile key="gateway_fees" label={tr('billing.detail.gatewayFees')} value={sales(totals.fees)} />
+        <BillingTile key="cod" label={tr('billing.tables.cod')} value={sales(totals.codGross)} />
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
-        <Section title={tr('billing.detail.accounts')}>
-          <div className="divide-y divide-border-default">
-            <AccountModeToggle tenantId={id} initial={t.own_razorpay === true} hasOwnCreds={ownRazorpayCreds} />
-            {d.isStore && <UpiModeToggle tenantId={id} initial={t.upi_mode ?? 'auto'} hasPhonePe={phonePeCreds} upiId={upiId} />}
-            {d.isStore && <DeliveryModeToggle tenantId={id} initial={t.own_delhivery === true} hasOwnCreds={ownDelhiveryCreds} />}
-            {d.isStore && <DeliveryModeToggle tenantId={id} carrier="shiprocket" initial={t.own_shiprocket === true} hasOwnCreds={ownShiprocketCreds} />}
-            <SettingRow title={tr('billing.detail.settlements')} value={tr('billing.detail.reconcileCaptured')} hint={tr('billing.detail.reconcileHint')}>
-              <ReconcileButton tenantId={id} />
-            </SettingRow>
-          </div>
-        </Section>
+      <div className={`grid grid-cols-1 gap-5 sm:gap-6 max-md:gap-4 ${india ? 'lg:grid-cols-2' : ''}`}>
+        {india && (
+          <Section title={tr('billing.detail.accounts')}>
+            <div className="divide-y divide-border-default">
+              <AccountModeToggle tenantId={id} initial={t.own_razorpay === true} hasOwnCreds={ownRazorpayCreds} />
+              {d.isStore && <UpiModeToggle tenantId={id} initial={t.upi_mode ?? 'auto'} hasPhonePe={phonePeCreds} upiId={upiId} />}
+              {d.isStore && <DeliveryModeToggle tenantId={id} initial={t.own_delhivery === true} hasOwnCreds={ownDelhiveryCreds} />}
+              {d.isStore && <DeliveryModeToggle tenantId={id} carrier="shiprocket" initial={t.own_shiprocket === true} hasOwnCreds={ownShiprocketCreds} />}
+              <SettingRow title={tr('billing.detail.settlements')} value={tr('billing.detail.reconcileCaptured')} hint={tr('billing.detail.reconcileHint')}>
+                <ReconcileButton tenantId={id} />
+              </SettingRow>
+            </div>
+          </Section>
+        )}
 
         {d.isStore && (
           <Section title={tr('billing.detail.storePlan')}>
@@ -151,8 +154,8 @@ export default async function TenantBillingPage({ params, searchParams }: { para
               <Field label={tr('billing.cost.planFee')} value={<span className="tabular-nums">{t.monthly_price_inr ? inr(t.monthly_price_inr) : '—'}</span>} />
               <Field label={tr('billing.cost.infraRate')} value={<span className="tabular-nums">{inrHr(cost.priceHour)}</span>} />
               <Field label={tr('billing.detail.infraThisMonth')} value={<span className="tabular-nums">{cost.mtdEstimate == null ? '—' : tr('billing.cost.estimate', { amount: inr(cost.mtdEstimate) })}</span>} />
-              <Field label={tr('billing.detail.payout')} value={t.daily_payout ? tr('billing.detail.daily') : tr('billing.detail.weekly')} />
-              <Field wide label={tr('billing.detail.linkedAccount')} value={<Copyable value={t.razorpay_linked_account_id} />} />
+              {india && <Field label={tr('billing.detail.payout')} value={t.daily_payout ? tr('billing.detail.daily') : tr('billing.detail.weekly')} />}
+              {india && <Field wide label={tr('billing.detail.linkedAccount')} value={<Copyable value={t.razorpay_linked_account_id} />} />}
             </FieldGrid>
             <p className="mt-3 text-xs text-foreground-muted">{tr('billing.detail.planNote')}</p>
           </Section>
@@ -163,7 +166,7 @@ export default async function TenantBillingPage({ params, searchParams }: { para
         {!sub ? (
           <p className="text-sm text-foreground-muted">{tr('billing.detail.subscriptionUnreadable')}</p>
         ) : (
-          <div className="space-y-5 min-w-0">
+          <div className="space-y-5 max-md:space-y-4 min-w-0">
             {cur ? (
               <FieldGrid>
                 <Field label={tr('billing.tables.status')} value={<SubscriptionBadge status={cur.status} />} />
@@ -234,24 +237,25 @@ export default async function TenantBillingPage({ params, searchParams }: { para
         )}
       </Section>
 
-      <Section title={tr('billing.detail.shippingWallet')} action={<WalletCredit tenantId={id} />}>
+      <Section title={india ? tr('billing.detail.shippingWallet') : tr('tenantDetail.kpi.wallet')} action={<WalletCredit tenantId={id} />}>
         {!wallet ? (
           <p className="text-sm text-foreground-muted">{tr('billing.detail.walletUnreadable')}</p>
         ) : (
           <div className="space-y-4 min-w-0">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
-              <Tile
+            <WidgetArea area="console.billing.tenant.wallet" className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
+              <BillingTile
+                key="balance"
                 label={tr('billing.tables.balance')}
                 value={wallet.unlimited ? tr('billing.detail.unlimited') : inr(wallet.balance, 2)}
                 tone={wallet.unlimited || wallet.balance >= wallet.minBalance ? 'text-foreground' : 'text-red-600 dark:text-red-400'}
               />
-              {wallet.unlimited ? <Tile label={tr('billing.detail.netBalance')} value={inr(wallet.balance, 2)} /> : <Tile label={tr('billing.detail.minimum')} value={inr(wallet.minBalance, 2)} />}
-              <Tile label={tr('billing.detail.spent30')} value={spend ? inr(spend.month, 2) : '—'} />
-              <Tile label={tr('billing.detail.spentAll')} value={spend ? inr(spend.total, 2) : '—'} />
-              <Tile label={tr('billing.detail.shipsOn')} value={`Delhivery: ${t.own_delhivery ? tr('billing.detail.own') : tr('billing.detail.platform')} · Shiprocket: ${t.own_shiprocket ? tr('billing.detail.own') : tr('billing.detail.platform')}`} />
-            </div>
+              {wallet.unlimited ? <BillingTile key="net_balance" label={tr('billing.detail.netBalance')} value={inr(wallet.balance, 2)} /> : <BillingTile key="minimum" label={tr('billing.detail.minimum')} value={inr(wallet.minBalance, 2)} />}
+              <BillingTile key="spent_30d" label={tr('billing.detail.spent30')} value={spend ? inr(spend.month, 2) : '—'} />
+              <BillingTile key="spent_all" label={tr('billing.detail.spentAll')} value={spend ? inr(spend.total, 2) : '—'} />
+              {india && <BillingTile key="ships_on" label={tr('billing.detail.shipsOn')} value={`Delhivery: ${t.own_delhivery ? tr('billing.detail.own') : tr('billing.detail.platform')} · Shiprocket: ${t.own_shiprocket ? tr('billing.detail.own') : tr('billing.detail.platform')}`} />}
+            </WidgetArea>
             <UnlimitedWalletToggle tenantId={id} initial={wallet.unlimited} locked={t.kind === 'flagship'} />
-            <p className="text-xs text-foreground-muted">{tr('billing.detail.walletNote')}</p>
+            {india && <p className="text-xs text-foreground-muted">{tr('billing.detail.walletNote')}</p>}
             <WalletTable rows={walletRows} hasNext={walletNext} paging={{ page: wp, pageSize: DETAIL_PAGE_SIZE, param: 'wp' }} />
           </div>
         )}

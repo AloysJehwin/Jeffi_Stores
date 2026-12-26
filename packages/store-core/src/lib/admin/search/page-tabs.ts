@@ -1,3 +1,4 @@
+import { channelPagePath, sharedRouteSpecs } from '../../marketplace/channels'
 import type { AdminPageTab } from './types'
 
 // URL-addressable tabs per admin page, keyed by the un-prefixed page path. `id` is what the page reads from the
@@ -8,6 +9,8 @@ import type { AdminPageTab } from './types'
 const overview = (): AdminPageTab => ({ id: 'overview', label: 'Overview', keywords: ['summary', 'kpi'] })
 const drafts = (label = 'Drafts'): AdminPageTab => ({ id: 'drafts', label, keywords: ['unsaved', 'pending'] })
 const list = (label: string): AdminPageTab => ({ id: 'list', label })
+// The products a sales channel lists (ChannelProducts).
+const chosenProducts = (id = 'products', label = 'Products'): AdminPageTab => ({ id, label, keywords: ['choose', 'list', 'take off', 'catalogue'] })
 
 // Overview / list (/ drafts) pages that share the same tab strip.
 const overviewList = (listLabel: string): AdminPageTab[] => [overview(), list(listLabel)]
@@ -20,6 +23,7 @@ const overviewListDrafts = (listLabel: string, draftsLabel?: string): AdminPageT
 // Myntra / AJIO / Flipkart console (MarketplaceConsole).
 const marketplaceTabs = (): AdminPageTab[] => [
   overview(),
+  chosenProducts(),
   { id: 'orders', label: 'Orders' },
   { id: 'returns', label: 'Returns' },
   { id: 'listings', label: 'Listings', keywords: ['mapping', 'catalogue'] },
@@ -59,7 +63,7 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
 
   '/admin/offers': [
     overview(),
-    { id: 'bank', label: 'Bank Offers', keywords: ['card', 'emi', 'cashback'] },
+    { id: 'bank', label: 'Bank Offers', keywords: ['card', 'emi', 'cashback'], indiaOnly: true },
     { id: 'offers', label: 'Offers', keywords: ['deals', 'discounts'] },
     drafts(),
   ],
@@ -87,12 +91,21 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
   ],
 
   '/admin/replacements': overviewList('Replacement requests'),
-  '/admin/returns': overviewList('Return requests'),
+  '/admin/returns': [
+    ...overviewList('Return requests'),
+    {
+      id: 'withdrawals',
+      label: 'Withdrawals',
+      keywords: ['withdraw', 'revoke', 'revocation', 'cancel the contract', '14 days', 'cooling off', 'widerruf'],
+      europeOnly: true,
+    },
+  ],
 
   '/admin/purchase-orders': [overview(), { id: 'orders', label: 'Purchase orders', keywords: ['po'] }, drafts()],
 
   '/admin/amazon': [
     overview(),
+    chosenProducts(),
     { id: 'sales', label: 'Sales & payouts', keywords: ['revenue', 'settlements'] },
     { id: 'orders', label: 'Orders & stock' },
     { id: 'listings', label: 'Listings & push', keywords: ['catalogue', 'sync'] },
@@ -116,11 +129,11 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'transactions', label: 'Transactions', keywords: ['ledger'] },
     { id: 'pl', label: 'P&L', keywords: ['profit', 'loss', 'pnl'] },
     { id: 'cashflow', label: 'Cashflow', keywords: ['cash flow'] },
-    { id: 'cod_remittance', label: 'COD Remittance', keywords: ['cod', 'cash on delivery'] },
+    { id: 'cod_remittance', label: 'COD Remittance', keywords: ['cod', 'cash on delivery'], indiaOnly: true },
     // Shown only when the store's Razorpay account is a route or own-key account.
-    { id: 'razorpay', label: 'Razorpay settlements', keywords: ['payouts', 'route'] },
-    { id: 'marketplaces', label: 'Marketplaces', keywords: ['settlements'] },
-    { id: 'disputes', label: 'Disputes', keywords: ['chargebacks'] },
+    { id: 'razorpay', label: 'Razorpay settlements', keywords: ['payouts', 'route'], indiaOnly: true },
+    { id: 'marketplaces', label: 'Marketplaces', keywords: ['settlements'], indiaOnly: true },
+    { id: 'disputes', label: 'Disputes', keywords: ['chargebacks'], indiaOnly: true },
     { id: 'messaging', label: 'Messaging', keywords: ['sms', 'whatsapp', 'spend'] },
     { id: 'ai_costs', label: 'AI costs', keywords: ['ai spend', 'credits'] },
   ],
@@ -228,11 +241,11 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'valuation', label: 'Valuation', keywords: ['stock value'] },
   ],
 
-  // ?channel= picks the tab; sms and whatsapp show only when Site Controls leaves that channel on.
+  // ?channel= picks the tab; sms and whatsapp show only when Site Controls leaves that channel on, so never abroad.
   '/admin/marketing/messaging-templates': [
     { id: 'email', label: 'Email', href: '/admin/marketing/messaging-templates?channel=email' },
-    { id: 'sms', label: 'SMS', href: '/admin/marketing/messaging-templates?channel=sms' },
-    { id: 'whatsapp', label: 'WhatsApp', href: '/admin/marketing/messaging-templates?channel=whatsapp' },
+    { id: 'sms', label: 'SMS', href: '/admin/marketing/messaging-templates?channel=sms', indiaOnly: true },
+    { id: 'whatsapp', label: 'WhatsApp', href: '/admin/marketing/messaging-templates?channel=whatsapp', indiaOnly: true },
   ],
 
   '/admin/social-posts': [
@@ -256,6 +269,7 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
     { id: 'ads', label: 'Ads' },
     { id: 'breakdowns', label: 'Audience & placement', keywords: ['audience', 'placements'] },
     { id: 'capi', label: 'Conversions API', keywords: ['capi', 'pixel'] },
+    chosenProducts('products', 'Catalogue products'),
     { id: 'brands', label: 'Catalogue brands', keywords: ['catalog'] },
     { id: 'alerts', label: 'Alerts' },
     { id: 'changes', label: 'Change history', keywords: ['audit'] },
@@ -264,7 +278,8 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
 
   '/admin/merchant': [
     overview(),
-    { id: 'products', label: 'Products & sync', keywords: ['feed'] },
+    chosenProducts('choice'),
+    { id: 'products', label: 'Listings & push', keywords: ['feed', 'sync'] },
     { id: 'issues', label: 'Issues', keywords: ['disapproved', 'errors'] },
     { id: 'performance', label: 'Performance', keywords: ['clicks', 'impressions'] },
     { id: 'competitiveness', label: 'Price competitiveness', keywords: ['benchmark'] },
@@ -283,6 +298,7 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
   '/admin/myntra': marketplaceTabs(),
   '/admin/ajio': marketplaceTabs(),
   '/admin/flipkart': marketplaceTabs(),
+  ...Object.fromEntries(sharedRouteSpecs().map(c => [`/admin${channelPagePath(c)}`, marketplaceTabs()])),
   '/admin/myntra-ads': marketplaceAdsTabs(),
   '/admin/ajio-ads': marketplaceAdsTabs(),
   '/admin/flipkart-ads': marketplaceAdsTabs(),

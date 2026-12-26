@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { bucketKeys, fillSeries, istBounds, trafficPeriod, trendBucket, weekStart } from '@/lib/traffic/period'
+import { bucketKeys, dayBounds, dayStart, fillSeries, istBounds, trafficPeriod, trendBucket, weekStart } from '@/lib/traffic/period'
 import { previousPeriod } from '@/lib/overview/period'
 
 // 2026-10-16 10:00 IST
@@ -28,6 +28,21 @@ describe('traffic period helpers', () => {
 
   it('bounds the period on IST midnights', () => {
     expect(istBounds({ from: '2026-10-01', to: '2026-10-16' })).toEqual(['2026-10-01T00:00:00+05:30', '2026-10-17T00:00:00+05:30'])
+  })
+
+  it('bounds a store abroad on its own midnights, across clock changes', () => {
+    expect(dayBounds({ from: '2026-10-01', to: '2026-10-16' }, 'Asia/Kolkata')).toEqual(istBounds({ from: '2026-10-01', to: '2026-10-16' }))
+    // Berlin leaves summer time on 25 October 2026.
+    expect(dayBounds({ from: '2026-10-24', to: '2026-10-25' }, 'Europe/Berlin')).toEqual(['2026-10-24T00:00:00+02:00', '2026-10-26T00:00:00+01:00'])
+    expect(dayStart('2026-10-25', 'Europe/Berlin')).toBe('2026-10-25T00:00:00+02:00')
+    expect(dayStart('2026-03-08', 'America/New_York')).toBe('2026-03-08T00:00:00-05:00')
+    // Sydney's clocks go back after midnight on 5 April 2026: that midnight is still summer time.
+    expect(dayStart('2026-04-05', 'Australia/Sydney')).toBe('2026-04-05T00:00:00+11:00')
+    expect(dayStart('2026-07-01', 'UTC')).toBe('2026-07-01T00:00:00+00:00')
+  })
+
+  it('takes today in the zone given', () => {
+    expect(trafficPeriod(null, null, new Date('2026-10-16T20:00:00Z'), 'Europe/Berlin').to).toBe('2026-10-16')
   })
 
   it('lists day and Monday-week bucket keys', () => {

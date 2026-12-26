@@ -1,14 +1,17 @@
 import { Pressable, View } from 'react-native'
 import { announcesReduction } from '../../lib/prior-price'
 import PriorPriceText from '../product/PriorPriceText'
+import PackNote from '../product/PackNote'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
-import { ArrowDown, ArrowUp, ArrowUpDown, Box, ChevronRight } from 'lucide-react-native'
+import { ArrowDown, ArrowUp, ArrowUpDown, Box } from 'lucide-react-native'
+import { ChevronRight } from '../../ui/dir-icons'
 import { useTranslations } from 'use-intl'
 import { Badge, Card, Text } from '../../ui'
 import type { ListingCard } from '../../api/products'
 import { absUrl } from '../../lib/links'
-import { inr } from '../../lib/format'
+import { money } from '../../lib/format'
+import { cardPrice } from '../../lib/pack'
 import { useTokens } from '../../theme'
 import { PRODUCT_TABLE_COLUMNS, nextTableSort, tableSortState, type ProductTableColumn } from './listing'
 
@@ -28,6 +31,7 @@ function StockBadge({ effectiveStock, stockStatus }: { effectiveStock: number; s
 function TableRow({ product: c, stripe, last }: { product: ListingCard; stripe: boolean; last: boolean }) {
   const router = useRouter()
   const t = useTokens()
+  const tr = useTranslations('mobile.productCard')
   const src = absUrl(c.primaryImage?.thumbnail_url || c.primaryImage?.image_url)
   const specs = [c.grade, c.material, c.finish].filter(Boolean) as string[]
   const mrp = c.mrp
@@ -61,8 +65,9 @@ function TableRow({ product: c, stripe, last }: { product: ListingCard; stripe: 
         </View>
       </View>
       <View className="min-w-[80px] shrink-0 items-end">
-        <Text className="text-sm font-bold text-foreground">₹{inr(c.displayPrice)}</Text>
-        {mrp && mrp > c.displayPrice ? <Text className="text-[11px] text-foreground-muted line-through">₹{inr(mrp)}</Text> : null}
+        <Text className="text-sm font-bold text-foreground">{cardPrice(c.displayPrice, c, price => tr('fromPrice', { price }))}</Text>
+        <PackNote pack={c.pack} className="text-right" />
+        {mrp && mrp > c.displayPrice ? <Text className="text-[11px] text-foreground-muted line-through">{money(mrp)}</Text> : null}
         {announcesReduction(c.displayPrice, mrp, c.discountPct) ? <PriorPriceText compact prior={c.priorPrice} className="text-right" /> : null}
       </View>
       <View className="w-10 shrink-0 items-center">

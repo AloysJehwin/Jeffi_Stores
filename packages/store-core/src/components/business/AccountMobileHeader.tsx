@@ -7,6 +7,7 @@ import { ChevronLeft } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { businessBackLink, useBusinessNavItems } from '@/components/business/AccountSidebar'
 import { bp } from '@/lib/shared/business-path'
+import Ltr from '@/components/ui/Ltr'
 
 /** The account sections as phone tabs: two rows of three under sm (six in a row leaves ~56 px a label), one row above. */
 function MobileTabs() {
@@ -22,7 +23,7 @@ function MobileTabs() {
               key={item.href}
               href={bp(item.href)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex-1 min-w-0 min-h-14 flex flex-col items-center justify-center gap-1 px-0.5 py-2 font-medium transition-colors border-b-2 ${
+              className={`flex-1 min-w-0 min-h-14 flex flex-col items-center justify-center gap-1 px-0.5 py-2 max-md:min-h-control font-medium transition-colors border-b-2 ${
                 isActive
                   ? 'text-accent-600 border-accent-500 dark:text-accent-400'
                   : 'text-foreground-muted border-transparent'
@@ -40,7 +41,7 @@ function MobileTabs() {
 
 export function BusinessAccountMobileTabBar() {
   return (
-    <div className="lg:hidden mx-3 mt-3 mb-4">
+    <div className="lg:hidden mx-3 max-md:mx-4 mt-3 mb-4">
       <MobileTabs />
     </div>
   )
@@ -61,7 +62,7 @@ export default function BusinessAccountMobileHeader() {
         <div className="container mx-auto px-2 py-1">
           <Link
             href={bp(back.href)}
-            className="inline-flex items-center gap-1 min-h-11 pl-1 pr-3 rounded-lg text-sm font-medium text-accent-600 dark:text-accent-400 hover:bg-surface-secondary"
+            className="inline-flex items-center gap-1 min-h-11 ps-1 pe-3 rounded-lg text-sm font-medium text-accent-600 dark:text-accent-400 hover:bg-surface-secondary"
           >
             <ChevronLeft className="w-5 h-5 shrink-0" aria-hidden />
             {t(back.labelKey)}
@@ -95,12 +96,12 @@ export default function BusinessAccountMobileHeader() {
             <p className="text-xl font-bold text-white truncate">
               {user.firstName} {user.lastName}
             </p>
-            <p className="text-sm text-white/70 mt-0.5 truncate">{user.email}</p>
+            <p className="text-sm text-white/70 mt-0.5 truncate"><Ltr>{user.email}</Ltr></p>
           </div>
         </div>
       </div>
 
-      <div className="lg:hidden relative z-10 mx-4 -mt-8 mb-4">
+      <div className="lg:hidden relative z-10 mx-4 -mt-8 mb-4 max-md:mb-0">
         <MobileTabs />
       </div>
     </>

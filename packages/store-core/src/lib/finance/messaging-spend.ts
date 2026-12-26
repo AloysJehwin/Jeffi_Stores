@@ -10,7 +10,8 @@ import { loadMessagePricing } from '@/lib/billing/message-pricing'
 // nothing. Email has no delivery callback so it is always the live charged price. The rates are bound parameters:
 // $3/$4 = sms/whatsapp for message_logs queries, $3 = email for email_logs queries.
 
-const IST = `'Asia/Kolkata'`
+// The store's own zone, read in SQL from its settings (India's when unset).
+const STORE_TZ = '(SELECT public.store_tz())'
 const n = (v: unknown) => (v == null ? 0 : Number(v) || 0)
 
 const SMS_WA_COST = `COALESCE(price,
@@ -28,7 +29,7 @@ async function rates() {
 }
 
 const inRange = (col: string) =>
-  `${col} >= ($1::date::timestamp AT TIME ZONE ${IST}) AND ${col} < (($2::date + 1)::timestamp AT TIME ZONE ${IST})`
+  `${col} >= ($1::date::timestamp AT TIME ZONE ${STORE_TZ}) AND ${col} < (($2::date + 1)::timestamp AT TIME ZONE ${STORE_TZ})`
 
 // Direction classifier: campaigns → marketing, coupon/offer kinds → promo, else transactional.
 const DIR_EXPR = (kindCol: string, entityCol: string) =>
@@ -67,6 +68,7 @@ export interface ByDirectionRow {
 }
 
 export interface ByTemplateRow {
+  /** The template, or what the message was logged as when it had none; named by messageKindLabel. */
   slug: string
   channel: ChannelKey
   sends: number
@@ -178,7 +180,7 @@ async function byTemplate(p: Period): Promise<ByTemplateRow[]> {
   const r = await rates()
   const [smsWa, email] = await Promise.all([
     queryMany<Record<string, string>>(
-      `SELECT COALESCE(NULLIF(kind, ''), '-') AS slug, channel, COUNT(*) AS sends,
+      `SELECT COALESCE(kind, '') AS slug, channel, COUNT(*) AS sends,
          COALESCE(SUM(${SMS_WA_COST}), 0) AS spent
        FROM message_logs
        WHERE direction = 'outbound' AND channel IN ('sms','whatsapp') AND ${inRange('sent_at')}
@@ -186,7 +188,7 @@ async function byTemplate(p: Period): Promise<ByTemplateRow[]> {
       [p.from, p.to, r.sms, r.whatsapp]
     ).catch(() => []),
     queryMany<Record<string, string>>(
-      `SELECT COALESCE(NULLIF(template_name, ''), '-') AS slug, 'email'::text AS channel, COUNT(*) AS sends,
+      `SELECT COALESCE(NULLIF(NULLIF(template_name, ''), 'messaging/custom'), kind, '') AS slug, 'email'::text AS channel, COUNT(*) AS sends,
          COALESCE(SUM(${EMAIL_COST}), 0) AS spent
        FROM email_logs WHERE ${inRange('sent_at')}
        GROUP BY 1 ORDER BY 4 DESC, 3 DESC LIMIT 50`,
@@ -217,7 +219,7 @@ async function byCampaign(p: Period): Promise<ByCampaignRow[]> {
       `SELECT l.entity_id AS id, COALESCE(c.title, '(deleted)') AS name, 'email'::text AS channel,
          COUNT(*) AS sends, COALESCE(SUM(${EMAIL_COST}), 0) AS spent
        FROM email_logs l
-       LEFT JOIN email_campaigns c ON c.id::text = l.entity_id
+       LEFT JOIN (SELECT id, title FROM email_campaigns) c ON c.id::text = l.entity_id
        WHERE l.entity_type = 'campaign' AND l.entity_id IS NOT NULL AND ${inRange('l.sent_at')}
        GROUP BY 1, 2 ORDER BY 5 DESC, 4 DESC LIMIT 25`,
       [p.from, p.to, r.email]
@@ -257,14 +259,14 @@ async function trend(p: Period, bucket: 'day' | 'week' | 'month') {
   const r = await rates()
   const [smsWa, email] = await Promise.all([
     queryMany<{ b: string; k: string; v: string }>(
-      `SELECT date_trunc($5::text, (sent_at AT TIME ZONE ${IST}))::date::text AS b, channel AS k, SUM(${SMS_WA_COST}) AS v
+      `SELECT date_trunc($5::text, (sent_at AT TIME ZONE ${STORE_TZ}))::date::text AS b, channel AS k, SUM(${SMS_WA_COST}) AS v
        FROM message_logs
        WHERE direction = 'outbound' AND channel IN ('sms','whatsapp') AND ${inRange('sent_at')}
        GROUP BY 1, 2`,
       [p.from, p.to, r.sms, r.whatsapp, bucket]
     ).catch(() => []),
     queryMany<{ b: string; k: string; v: string }>(
-      `SELECT date_trunc($4::text, (sent_at AT TIME ZONE ${IST}))::date::text AS b, 'email'::text AS k, SUM(${EMAIL_COST}) AS v
+      `SELECT date_trunc($4::text, (sent_at AT TIME ZONE ${STORE_TZ}))::date::text AS b, 'email'::text AS k, SUM(${EMAIL_COST}) AS v
        FROM email_logs WHERE ${inRange('sent_at')} GROUP BY 1, 2`,
       [p.from, p.to, r.email, bucket]
     ).catch(() => []),

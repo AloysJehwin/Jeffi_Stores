@@ -15,6 +15,8 @@ export interface CustomerSubscriptionItem {
   interval: string | null
   intervalLabel: string
   quantity: number
+  /** The pack the quantity counts; null = single pieces. */
+  unit: string | null
   amount: number
   currentCycle: number
   /** Fixed number of charges, or null = until cancelled. */
@@ -72,6 +74,7 @@ export async function loadCustomerSubscriptions(userId: string, id?: string): Pr
       interval,
       intervalLabel: isSubscriptionInterval(interval) ? SUBSCRIPTION_INTERVAL_LABELS[interval] : (interval ?? ''),
       quantity: qty,
+      unit: r.buy_unit ?? null,
       amount,
       currentCycle: Number(r.current_cycle ?? 0),
       totalCycles: r.term_cycles != null ? Number(r.term_cycles) : null,

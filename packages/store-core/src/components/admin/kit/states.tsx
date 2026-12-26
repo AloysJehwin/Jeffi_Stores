@@ -20,7 +20,7 @@ export interface EmptyStateProps {
 export function EmptyState({ icon, title, body, action, actionNode, bare }: EmptyStateProps) {
   const go = fitLabel(action?.label)
   return (
-    <div className={`flex flex-col items-center justify-center px-6 py-10 text-center ${bare ? '' : 'rounded-xl border border-border-default bg-surface-elevated'}`}>
+    <div className={`flex flex-col items-center justify-center px-6 max-md:px-4 py-10 text-center ${bare ? '' : 'rounded-xl border border-border-default bg-surface-elevated'}`}>
       <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface-secondary text-foreground-muted">{icon ?? <Inbox className="h-5 w-5" />}</div>
       <p className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">{title}</p>
       {body && <p className="mt-1 max-w-sm text-xs text-foreground-muted [overflow-wrap:anywhere]">{body}</p>}
@@ -78,7 +78,7 @@ export function TableSkeleton({ rows = 8, cols = 5 }: { rows?: number; cols?: nu
 /** Header, KPI row, toolbar and table. */
 export function ListSkeleton({ kpis = 3, rows = 8, cols = 5, header = true }: { kpis?: number; rows?: number; cols?: number; header?: boolean }) {
   return (
-    <div className="space-y-5 animate-pulse">
+    <div className="space-y-5 max-md:space-y-4 animate-pulse">
       {header && <HeaderSkeleton />}
       {kpis > 0 && (
         <div className="kpi-grid">
@@ -101,7 +101,7 @@ export function ListSkeleton({ kpis = 3, rows = 8, cols = 5, header = true }: { 
 /** Header, KPI row, then main (two columns) beside an aside. */
 export function DetailSkeleton({ kpis = 3 }: { kpis?: number }) {
   return (
-    <div className="space-y-5 animate-pulse">
+    <div className="space-y-5 max-md:space-y-4 animate-pulse">
       <HeaderSkeleton />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {Array.from({ length: kpis }).map((_, i) => (
@@ -119,7 +119,7 @@ export function DetailSkeleton({ kpis = 3 }: { kpis?: number }) {
 /** Header and form sections with field rows, then the footer bar. */
 export function FormSkeleton({ sections = 2 }: { sections?: number }) {
   return (
-    <div className="space-y-5 animate-pulse">
+    <div className="space-y-5 max-md:space-y-4 animate-pulse">
       <HeaderSkeleton />
       {Array.from({ length: sections }).map((_, i) => (
         <div key={i} className={`${card} space-y-4 p-4 sm:p-5`}>

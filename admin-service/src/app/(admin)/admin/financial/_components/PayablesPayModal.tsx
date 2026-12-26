@@ -4,8 +4,10 @@ import { Dispatch, SetStateAction } from 'react'
 import { useTranslations } from 'next-intl'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DatePicker from '@/components/ui/DatePicker'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Dialog, FormField, TextInput, NumberInput } from '@/components/admin/kit'
-import { paymentMethodOptions, btnPrimary, btnSecondary, formatINR } from './shared'
+import { paymentMethodOptions, btnPrimary, btnSecondary, useWholeMoney } from './shared'
+import Ltr from '@/components/ui/Ltr'
 
 type PayForm = { amount: string; payment_date: string; payment_method: string; reference: string }
 
@@ -26,14 +28,17 @@ export function PayablesPayModal({
 }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const hasBank = !!(payModal.supplier_account_number && payModal.supplier_ifsc)
+  const money = useWholeMoney()
+  const india = useStoreIsIndia()
+  // Abroad the code is a BIC, which an IBAN can do without.
+  const hasBank = !!(payModal.supplier_account_number && (payModal.supplier_ifsc || !india))
   const hasUpi = !!payModal.supplier_upi_id
   return (
     <Dialog
       open
       onClose={closePayModal}
       title={payModal.supplier_name}
-      description={t('financial.payModal.remaining', { amount: formatINR(parseFloat(payModal.total_amount) - parseFloat(payModal.paid_amount)) })}
+      description={t('financial.payModal.remaining', { amount: money(parseFloat(payModal.total_amount) - parseFloat(payModal.paid_amount)) })}
       footer={
         <>
           <button type="button" className={btnSecondary} onClick={closePayModal}>
@@ -55,13 +60,18 @@ export function PayablesPayModal({
             )}
             {hasBank && (
               <p className="text-foreground-secondary">
-                {t('financial.payModal.account')} <span className="text-foreground font-mono">{payModal.supplier_account_number}</span> · IFSC:{' '}
-                <span className="text-foreground font-mono">{payModal.supplier_ifsc}</span>
+                {t('financial.payModal.account')} <span className="text-foreground font-mono"><Ltr>{payModal.supplier_account_number}</Ltr></span>
+                {payModal.supplier_ifsc && (
+                  <>
+                    {' '}· {india ? 'IFSC' : t('suppliers.form.bic')}:{' '}
+                    <span className="text-foreground font-mono"><Ltr>{payModal.supplier_ifsc}</Ltr></span>
+                  </>
+                )}
               </p>
             )}
             {hasUpi && (
               <p className="text-foreground-secondary">
-                UPI: <span className="text-foreground font-mono">{payModal.supplier_upi_id}</span>
+                UPI: <span className="text-foreground font-mono"><Ltr>{payModal.supplier_upi_id}</Ltr></span>
               </p>
             )}
           </div>
@@ -78,7 +88,7 @@ export function PayablesPayModal({
             label={t('financial.col.method')}
             value={payForm.payment_method}
             onChange={v => setPayForm(f => ({ ...f, payment_method: v }))}
-            options={paymentMethodOptions(t)}
+            options={paymentMethodOptions(t, india)}
           />
           <FormField label={t('financial.payModal.referenceUtr')}>
             <TextInput value={payForm.reference} onChange={e => setPayForm(f => ({ ...f, reference: e.target.value }))} />

@@ -161,6 +161,56 @@ describe.skipIf(!API_DB_ENABLED)('products (public) API (real DB)', () => {
     expect(res.status).toBe(404)
   })
 
+  it('lists options as they were entered; options saved together go cheapest first, then by size', async () => {
+    // Coffee and scarf saved their options together (one created_at), the shirt one after another.
+    const made = ['d', 'e', 'f'].map(c => `00000000-0000-4000-${c}000-${suf}`)
+    const [coffee, scarf, shirt] = made
+    const slugOf = (id: string) => `api-test-order-${id.slice(19, 23)}-${suf}`
+    const option = (id: string, name: string, price: number, at: string) =>
+      db.query(`INSERT INTO product_variants (product_id, sku, variant_name, price, created_at) VALUES ($1, $2, $3, $4, $5)`, [
+        id, `${slugOf(id)}-${name.replace(/\W/g, '')}`, name, price, at,
+      ])
+    try {
+      for (const id of made) {
+        await db.query(
+          `INSERT INTO products (id, sku, name, slug, base_price, inventory_quantity, is_active, is_draft, stock_status)
+           VALUES ($1, $2, $2, $2, 10, 10, true, false, 'In Stock')`,
+          [id, slugOf(id)]
+        )
+      }
+      const together = '2026-01-01T10:00:00Z'
+      for (const [name, price] of [['1 kg', 32.9], ['500 g', 17.9], ['250 g', 10.9]] as const) await option(coffee, name, price, together)
+      for (const name of ['XL', 'L', 'M', 'S']) await option(scarf, name, 25, together)
+      for (const [i, name] of ['Blau', 'Rot', 'Grün'].entries()) await option(shirt, name, 19, `2026-01-01T10:00:0${i}Z`)
+      const small = (await db.queryOne<{ id: string }>(`SELECT id FROM product_variants WHERE product_id = $1 AND variant_name = '250 g'`, [coffee]))!.id
+      for (const [i, name] of ['Gemahlen', 'Ganze Bohne'].entries()) {
+        await db.query(
+          `INSERT INTO product_sub_variants (variant_id, product_id, sku, sub_variant_name, price, is_active, created_at)
+           VALUES ($1, $2, $3, $4, 10.9, true, $5)`,
+          [small, coffee, `${slugOf(coffee)}-250-${i}`, name, `2026-01-01T10:00:0${i}Z`]
+        )
+      }
+      const lists = async (id: string) => {
+        const slug = slugOf(id)
+        const ctx = { params: Promise.resolve({ slug }) }
+        const quick = await (await variantsGET(await apiRequest('GET', `http://localhost/api/products/slug/${slug}/variants`) as any, ctx)).json()
+        const page = await (await slugGET(await apiRequest('GET', `http://localhost/api/products/slug/${slug}`) as any, { params: Promise.resolve({ slug }) })).json()
+        return [quick.product_variants, page.product.product_variants]
+      }
+      const names = (list: any[], key = 'variant_name') => list.map(v => v[key])
+      for (const list of await lists(coffee)) {
+        expect(names(list)).toEqual(['250 g', '500 g', '1 kg'])
+        expect(names(list[0].sub_variants, 'sub_variant_name')).toEqual(['Gemahlen', 'Ganze Bohne'])
+      }
+      for (const list of await lists(scarf)) expect(names(list)).toEqual(['S', 'M', 'L', 'XL'])
+      for (const list of await lists(shirt)) expect(names(list)).toEqual(['Blau', 'Rot', 'Grün'])
+    } finally {
+      await db.query(`DELETE FROM product_sub_variants WHERE product_id = ANY($1::uuid[])`, [made])
+      await db.query(`DELETE FROM product_variants WHERE product_id = ANY($1::uuid[])`, [made])
+      await db.query(`DELETE FROM products WHERE id = ANY($1::uuid[])`, [made])
+    }
+  })
+
   // ---- GET /products/[id]/primary-image ----
   it('GET /products/:id/primary-image returns the seeded primary image + name', async () => {
     const res = await primaryImageGET(await apiRequest('GET', `http://localhost/api/products/${extraId}/primary-image`) as any, {

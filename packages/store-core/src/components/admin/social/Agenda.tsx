@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ChevronDown, Plus } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import { Badge, Empty } from '@/components/admin/channels/ui'
@@ -31,6 +32,7 @@ export default function Agenda({
 }) {
   const t = useTranslations('admin.marketing')
   const locale = useLocale()
+  const region = useStoreConfig().region
   const [open, setOpen] = useState<string | null>(null)
   const now = new Date()
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
@@ -69,12 +71,12 @@ export default function Agenda({
                           type="button"
                           aria-expanded={isOpen}
                           onClick={() => setOpen(isOpen ? null : id)}
-                          className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-border-default px-3 py-2 text-left hover:bg-surface-secondary"
+                          className="flex min-h-11 max-md:min-h-control w-full items-center gap-2 rounded-lg border border-border-default px-3 py-2 text-start hover:bg-surface-secondary"
                         >
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground-muted">
                               <span className="font-medium tabular-nums text-foreground">
-                                {formatDate(head.scheduled_at, locale, { hour: '2-digit', minute: '2-digit' })}
+                                {formatDate(head.scheduled_at, locale, { hour: '2-digit', minute: '2-digit' }, region?.timeZone, region?.country)}
                               </span>
                               <Badge tone={STATUS_TONE[head.status]}>{statusLabel(t, head.status)}</Badge>
                               <span>{g.map(p => label(p.platform)).join(', ')}</span>

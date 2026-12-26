@@ -28,10 +28,11 @@ import {
   RFQ,
   demoDate,
 } from './data'
+import Ltr from '@/components/ui/Ltr'
 
 const PANEL = 'bg-surface-elevated rounded-xl border border-border-default'
 const BTN =
-  'inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-11 sm:min-h-0 rounded-xl text-sm font-semibold text-white ecom-accent-bg disabled:opacity-40 disabled:cursor-not-allowed'
+  'inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-control md:min-h-0 rounded-xl text-sm font-semibold text-white ecom-accent-bg disabled:opacity-40 disabled:cursor-not-allowed'
 export const rupees = (n: number) => '₹' + formatNumber(Math.round(n))
 
 const STOCK_KEY: Record<string, string> = {
@@ -108,7 +109,7 @@ export type Col = {
   align?: 'left' | 'center' | 'right'
   cell: (row: Record<string, unknown>) => ReactNode
 }
-const AL: Record<string, string> = { left: 'text-left', center: 'text-center', right: 'text-right' }
+const AL: Record<string, string> = { left: 'text-start', center: 'text-center', right: 'text-end' }
 export function DataTable({
   cols,
   rows,
@@ -428,7 +429,7 @@ export function GstInvoiceView() {
       <div className="flex items-start justify-between gap-3 shrink-0">
         <div>
           <p className="text-xs text-foreground-muted uppercase tracking-wider">{t('demo.gst.taxInvoice')}</p>
-          <p className="text-sm font-semibold text-foreground mt-0.5">{inv.number}</p>
+          <p className="text-sm font-semibold text-foreground mt-0.5"><Ltr>{inv.number}</Ltr></p>
         </div>
         <ReceiptText className="w-5 h-5 ecom-accent-text" />
       </div>

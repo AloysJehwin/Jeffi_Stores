@@ -11,6 +11,8 @@ import { storePublicBaseUrl } from '@/lib/merchant/store-url'
 import { IntegrationNotConnectedError, deleteMarketplaceCreds, resolveMarketplaceCreds, saveMarketplaceCreds, type MarketplaceCreds } from '@/lib/integrations/resolve'
 import { resolveOAuthApp } from '@/lib/integrations/own-apps'
 import { credentialOwnerId } from '@/lib/integrations/owner'
+import { channelWebhookPath, salesChannel } from './channels'
+import { kitExtras } from './kit-extras'
 import { MARKETPLACE_FIELDS, getAdapter, sendMockTestOrder } from './registry'
 import type { MarketplaceChannel, MarketplaceMode } from './types'
 
@@ -29,6 +31,8 @@ export interface MarketplaceFieldStatus {
   /** Only for non-secret fields. */
   value: string | null
   options?: { value: string; label: string }[]
+  showWhen?: { key: string; value: string }
+  askWhenLive?: string
 }
 
 export interface MarketplaceConnectionStatus {
@@ -46,6 +50,8 @@ export interface MarketplaceConnectionStatus {
   previousTokenValidUntil: string | null
   ipAllowlist: string[]
   lastEventAt: string | null
+  /** What the channel's kit shows beside the fields (eBay: the deletion address's verification token). */
+  shown?: Record<string, string>
 }
 
 const fieldDefs = (channel: MarketplaceChannel) => MARKETPLACE_FIELDS[channel] ?? []
@@ -64,7 +70,8 @@ async function readCreds(channel: MarketplaceChannel): Promise<MarketplaceCreds 
 export async function marketplacePushUrl(channel: MarketplaceChannel): Promise<string> {
   const tenant = await resolveTenant().catch(() => null)
   const base = tenant?.slug ? `https://${tenant.slug}.${process.env.PLATFORM_DOMAIN || 'jeffistores.in'}` : await storePublicBaseUrl()
-  return `${base}/api/webhooks/${channel}`
+  const spec = salesChannel(channel)
+  return `${base}${spec ? channelWebhookPath(spec) : `/api/webhooks/${channel}`}`
 }
 
 async function lastEventAt(channel: MarketplaceChannel): Promise<string | null> {
@@ -87,7 +94,7 @@ function previousValidUntil(c: MarketplaceCreds | null): string | null {
 function redact(channel: MarketplaceChannel, c: MarketplaceCreds | null) {
   return fieldDefs(channel).map<MarketplaceFieldStatus>(f => {
     const v = c?.fields?.[f.key]
-    return { key: f.key, label: f.label, secret: !!f.secret, placeholder: f.placeholder ?? null, set: !!v, value: f.secret || !v ? null : v, ...(f.options ? { options: f.options } : {}) }
+    return { key: f.key, label: f.label, secret: !!f.secret, placeholder: f.placeholder ?? null, set: !!v, value: f.secret || !v ? null : v, ...(f.options ? { options: f.options } : {}), ...(f.showWhen ? { showWhen: f.showWhen } : {}), ...(f.askWhenLive ? { askWhenLive: f.askWhenLive } : {}) }
   })
 }
 
@@ -104,6 +111,7 @@ export async function marketplaceConnectionStatus(channel: MarketplaceChannel): 
     lastEventAt(channel),
     channel === 'flipkart' ? flipkartSignInReady() : undefined,
   ])
+  const kit = kitExtras(channel)
   return {
     channel,
     connected: !!c,
@@ -117,6 +125,7 @@ export async function marketplaceConnectionStatus(channel: MarketplaceChannel): 
     previousTokenValidUntil: previousValidUntil(c),
     ipAllowlist: c?.ip_allowlist ?? [],
     lastEventAt: last,
+    ...(kit?.shown ? { shown: kit.shown(c) } : {}),
   }
 }
 
@@ -140,14 +149,23 @@ function mergeCreds(channel: MarketplaceChannel, current: MarketplaceCreds | nul
     const typed = body.fields[f.key]?.trim()
     if (typed) fields[f.key] = typed
   }
-  return { ...(current ?? {}), mode: body.mode, fields }
+  // The day the way of connecting changed: orders placed before it are only updated through the new way.
+  if (current?.fields?.connect_via && fields.connect_via !== current.fields.connect_via) fields.connect_via_since = new Date().toISOString()
+  const merged: MarketplaceCreds = { ...(current ?? {}), mode: body.mode, fields }
+  const kit = kitExtras(channel)
+  return kit?.prepare ? kit.prepare(merged) : merged
 }
 
 function missingFields(channel: MarketplaceChannel, creds: MarketplaceCreds): string[] {
   if (creds.mode === 'mock') return []
   const signedIn = !!creds.fields.refresh_token
-  const missing = fieldDefs(channel).filter(f => !f.optional && !creds.fields[f.key] && !(signedIn && f.optionalWhenSignedIn))
-  return missing.length ? [`Enter ${missing.map(f => f.label).join(', ')}.`] : []
+  const defs = fieldDefs(channel)
+  // A choice left alone holds its first option; a field of the other choice is not asked for.
+  const value = (key: string) => creds.fields[key] || defs.find(d => d.key === key)?.options?.[0]?.value || ''
+  const asked = (f: (typeof defs)[number]) => !f.showWhen || value(f.showWhen.key) === f.showWhen.value
+  const missing = defs.filter(f => !f.optional && !f.options && asked(f) && !creds.fields[f.key] && !(signedIn && f.optionalWhenSignedIn))
+  const live = creds.mode === 'live' ? defs.flatMap(f => (f.askWhenLive && asked(f) && !creds.fields[f.key] ? [f.askWhenLive] : [])) : []
+  return [...(missing.length ? [`Enter ${missing.map(f => f.label).join(', ')}.`] : []), ...live]
 }
 
 async function testCreds(channel: MarketplaceChannel, creds: MarketplaceCreds): Promise<{ ok: boolean; message?: string }> {

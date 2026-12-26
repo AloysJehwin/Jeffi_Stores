@@ -17,11 +17,13 @@
     "code": "ಕೋಡ್",
     "stateName": "ರಾಜ್ಯ",
     "phone": "ಫೋನ್",
+    "taxId": "ತೆರಿಗೆ ಐಡಿ",
     "placeOfSupply": "ಪೂರೈಕೆ ಸ್ಥಳ",
     "contact": "ಸಂಪರ್ಕ",
     "email": "ಇಮೇಲ್",
     "whatsapp": "WhatsApp ನಲ್ಲಿ ಚಾಟ್ ಮಾಡಿ",
     "invoiceNo": "ಇನ್‌ವಾಯ್ಸ್ ಸಂ.",
+    "quoteNo": "ಕೊಟೇಶನ್ ಸಂ.",
     "dated": "ದಿನಾಂಕ",
     "deliveryNote": "ಡೆಲಿವರಿ ನೋಟ್",
     "paymentTerms": "ಪಾವತಿ ವಿಧಾನ/ಷರತ್ತುಗಳು",
@@ -36,6 +38,12 @@
     "termsOfDelivery": "ವಿತರಣೆಯ ಷರತ್ತುಗಳು",
     "expectedDelivery": "ನಿರೀಕ್ಷಿತ ವಿತರಣೆ: {date}",
     "ewayBillNo": "ಇ-ವೇ ಬಿಲ್ ಸಂ.",
+    "export": {
+      "country": "ಗಮ್ಯಸ್ಥಾನ ದೇಶ",
+      "lutNo": "LUT ಸಂಖ್ಯೆ",
+      "shippingBill": "ಶಿಪ್ಪಿಂಗ್ ಬಿಲ್",
+      "foreignValue": "ಖರೀದಿದಾರರ ಕರೆನ್ಸಿಯಲ್ಲಿ ಮೌಲ್ಯ"
+    },
     "ewayBill": "ಇ-ವೇ ಬಿಲ್ ಸಂ.",
     "consignee": "ಸರಕು ಸ್ವೀಕರಿಸುವವರು (ರವಾನೆ)",
     "buyer": "ಖರೀದಿದಾರ (ಬಿಲ್ ವಿಳಾಸ)",
@@ -64,18 +72,28 @@
     "taxInWords": "ತೆರಿಗೆ ಮೊತ್ತ (ಅಕ್ಷರಗಳಲ್ಲಿ) :",
     "declaration": "ಘೋಷಣೆ",
     "declarationText": "ಈ ಇನ್‌ವಾಯ್ಸ್ ವಿವರಿಸಿದ ಸರಕುಗಳ ನೈಜ ಬೆಲೆಯನ್ನು ತೋರಿಸುತ್ತದೆ ಮತ್ತು ಎಲ್ಲಾ ವಿವರಗಳು ಸತ್ಯ ಹಾಗೂ ಸರಿಯಾಗಿವೆ ಎಂದು ನಾವು ಘೋಷಿಸುತ್ತೇವೆ.",
+    "quoteDeclarationText": "ಈ ಕೊಟೇಶನ್ ವಿವರಿಸಿದ ಸರಕುಗಳ ನೈಜ ಬೆಲೆಯನ್ನು ತೋರಿಸುತ್ತದೆ ಮತ್ತು ಎಲ್ಲಾ ವಿವರಗಳು ಸತ್ಯ ಹಾಗೂ ಸರಿಯಾಗಿವೆ ಎಂದು ನಾವು ಘೋಷಿಸುತ್ತೇವೆ.",
     "bankDetails": "ಕಂಪನಿಯ ಬ್ಯಾಂಕ್ ವಿವರಗಳು",
     "accountHolder": "ಖಾತೆದಾರರ ಹೆಸರು",
     "bankName": "ಬ್ಯಾಂಕ್ ಹೆಸರು",
     "accountNo": "ಖಾತೆ ಸಂ.",
     "branchIfsc": "ಶಾಖೆ ಮತ್ತು IFS ಕೋಡ್",
+    "branchBic": "ಶಾಖೆ ಮತ್ತು BIC",
     "customerSeal": "ಗ್ರಾಹಕರ ಮುದ್ರೆ ಮತ್ತು ಸಹಿ",
     "forName": "{name} ಪರವಾಗಿ",
     "signatory": "ಅಧಿಕೃತ ಸಹಿದಾರ",
     "jurisdiction": "{place} ನ್ಯಾಯವ್ಯಾಪ್ತಿಗೆ ಒಳಪಟ್ಟಿದೆ",
     "computerInvoice": "ಇದು ಕಂಪ್ಯೂಟರ್ ರಚಿತ ಇನ್‌ವಾಯ್ಸ್",
+    "computerQuote": "ಇದು ಕಂಪ್ಯೂಟರ್ ರಚಿತ ಕೊಟೇಶನ್",
     "scanVerify": "ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಪರಿಶೀಲಿಸಿ (NIC)",
-    "payNow": "ಈಗ ಪಾವತಿಸಿ"
+    "payNow": "ಈಗ ಪಾವತಿಸಿ",
+    "paymentMode": {
+      "cod": "ಕ್ಯಾಶ್ ಆನ್ ಡೆಲಿವರಿ",
+      "bankTransfer": "ಬ್ಯಾಂಕ್ ವರ್ಗಾವಣೆ",
+      "cheque": "ಚೆಕ್",
+      "credit": "ಸಾಲ"
+    },
+    "codFee": "COD ನಿರ್ವಹಣಾ ಶುಲ್ಕ"
   },
   "receipt": {
     "phone": "ಫೋನ್",
@@ -90,12 +108,20 @@
     "rate": "ದರ",
     "amount": "ಮೊತ್ತ",
     "mrpDiscount": "MRP {mrp}  ರಿಯಾಯಿತಿ {discount}",
+    "priceDiscount": "ಬೆಲೆ {price}  ರಿಯಾಯಿತಿ {discount}",
     "taxableAmount": "ತೆರಿಗೆಯೋಗ್ಯ ಮೊತ್ತ",
     "total": "ಒಟ್ಟು",
     "amountInWords": "ಅಕ್ಷರಗಳಲ್ಲಿ ಮೊತ್ತ: {words}",
     "notes": "ಟಿಪ್ಪಣಿಗಳು: {notes}",
     "thanks": "ನಿಮ್ಮ ಖರೀದಿಗೆ ಧನ್ಯವಾದಗಳು!",
-    "computerGenerated": "ಇದು ಕಂಪ್ಯೂಟರ್ ರಚಿತ ರಸೀದಿ."
+    "computerGenerated": "ಇದು ಕಂಪ್ಯೂಟರ್ ರಚಿತ ರಸೀದಿ.",
+    "mode": {
+      "card": "ಕಾರ್ಡ್",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    },
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "ಪ್ಯಾಕಿಂಗ್ ಸ್ಲಿಪ್",
@@ -106,6 +132,8 @@
     "near": "ಹತ್ತಿರ: {landmark}",
     "pin": "ಪಿನ್: {code}",
     "noAddress": "ರವಾನೆ ವಿಳಾಸ ದಾಖಲಾಗಿಲ್ಲ",
+    "shipToReference": "ಉಲ್ಲೇಖ: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "ಆರ್ಡರ್ ವಸ್ತುಗಳು",
     "product": "ಉತ್ಪನ್ನ",
     "qty": "ಪ್ರಮಾಣ",
@@ -190,6 +218,7 @@
       "label": "ಈ ಶಿಪ್ಪಿಂಗ್ ಲೇಬಲ್ ಅನ್ನು ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ನೋಡಲು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಅಥವಾ ತೆರೆಯಿರಿ",
       "purchase_order": "ಈ ಖರೀದಿ ಆದೇಶವನ್ನು ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ನೋಡಲು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಅಥವಾ ತೆರೆಯಿರಿ"
     },
+    "scanInvoice": "ಈ ಇನ್‌ವಾಯ್ಸ್ ಅನ್ನು ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ನೋಡಲು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಅಥವಾ ತೆರೆಯಿರಿ",
     "order": "ಆರ್ಡರ್",
     "items": "ವಸ್ತುಗಳು",
     "numberShort": "ಸಂ.",
@@ -227,7 +256,12 @@
       "paid": "ಪಾವತಿಸಲಾಗಿದೆ",
       "pending": "ಬಾಕಿ",
       "failed": "ವಿಫಲ",
-      "refunded": "ಮರುಪಾವತಿಸಲಾಗಿದೆ"
+      "refunded": "ಮರುಪಾವತಿಸಲಾಗಿದೆ",
+      "unpaid": "ಪಾವತಿಸಿಲ್ಲ",
+      "partial": "ಭಾಗಶಃ",
+      "cancelled": "ರದ್ದು",
+      "codPending": "COD ಬಾಕಿ",
+      "codCollected": "COD ಸಂಗ್ರಹಿಸಲಾಗಿದೆ"
     },
     "cashReceiptTitle": "ನಗದು ಮಾರಾಟ ರಸೀದಿ",
     "taxInvoiceTitle": "ತೆರಿಗೆ ಇನ್‌ವಾಯ್ಸ್",
@@ -238,6 +272,7 @@
     "download": "PDF ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
     "from": "ಕಳುಹಿಸುವವರು",
     "phone": "ಫೋನ್: {phone}",
+    "taxId": "ತೆರಿಗೆ ಐಡಿ: {id}",
     "customer": "ಗ್ರಾಹಕ",
     "billTo": "ಬಿಲ್ ವಿಳಾಸ",
     "paymentDetails": "ಪಾವತಿ ವಿವರಗಳು",
@@ -251,13 +286,13 @@
     "rate": "ದರ",
     "discPctDot": "ರಿಯಾ.%",
     "amount": "ಮೊತ್ತ",
-    "couponDiscount": "ಕೂಪನ್ ರಿಯಾಯಿತಿ",
     "businessDiscount": "ವ್ಯಾಪಾರ ರಿಯಾಯಿತಿ",
     "taxableAmount": "ತೆರಿಗೆಯೋಗ್ಯ ಮೊತ್ತ",
     "shipping": "ಶಿಪ್ಪಿಂಗ್",
     "total": "ಒಟ್ಟು",
     "bankDetails": "ಬ್ಯಾಂಕ್ ವಿವರಗಳು",
     "accountHolder": "ಖಾತೆದಾರ",
+    "holder": "ಖಾತೆದಾರ",
     "bank": "ಬ್ಯಾಂಕ್",
     "accountNo": "ಖಾತೆ ಸಂ.",
     "branch": "ಶಾಖೆ",
@@ -282,15 +317,15 @@
     "purchaseQty": "ಖರೀದಿ ಪ್ರಮಾಣ",
     "sellingUnits": "ಮಾರಾಟ ಘಟಕಗಳು",
     "unitCost": "ಘಟಕ ದರ",
-    "unit": "ಘಟಕ",
-    "units": "ಘಟಕಗಳು",
     "inclGst": "GST ಸೇರಿ",
-    "incl": "(ಸೇರಿ)",
     "subtotalExclGst": "ಉಪಮೊತ್ತ (GST ಹೊರತುಪಡಿಸಿ)",
+    "taxAt": "ತೆರಿಗೆ @ {rate}%",
     "receiptHistory": "ಸರಕು ಸ್ವೀಕೃತಿ ಇತಿಹಾಸ",
     "itemNumber": "ವಸ್ತು #{number}",
     "footerPurchaseOrder": "ಇದು ಕಂಪ್ಯೂಟರ್ ರಚಿತ ಖರೀದಿ ಆದೇಶ. ಪ್ರಶ್ನೆಗಳಿಗೆ {contact} ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.",
-    "supplierCode": "ಪೂರೈಕೆದಾರರ ಕೋಡ್: {code}"
+    "supplierCode": "ಪೂರೈಕೆದಾರರ ಕೋಡ್: {code}",
+    "codFee": "COD ನಿರ್ವಹಣಾ ಶುಲ್ಕ",
+    "pieces": "ತುಂಡುಗಳು"
   },
   "mail": {
     "dear": "ಆತ್ಮೀಯ {name},",
@@ -307,6 +342,7 @@
     "qty": "ಪ್ರಮಾಣ",
     "unitCost": "ಘಟಕ ದರ",
     "amountDue": "ಪಾವತಿಸಬೇಕಾದ ಮೊತ್ತ:",
+    "amountPaid": "ಪಾವತಿಸಿದ ಮೊತ್ತ:",
     "grnNumber": "GRN ಸಂಖ್ಯೆ:",
     "status": "ಸ್ಥಿತಿ:",
     "qtyReceived": "ಸ್ವೀಕರಿಸಿದ ಪ್ರಮಾಣ",
@@ -344,16 +380,20 @@
       "thanks": "ನಿಮ್ಮ ಪೂರೈಕೆಗೆ ಧನ್ಯವಾದಗಳು.",
       "subject": "ಸರಕು ಸ್ವೀಕೃತಿ ದೃಢೀಕರಣ — PO {number} ({status})"
     },
-    "rfq": {
-      "kicker": "ಬಿಸಿನೆಸ್ ಪೋರ್ಟಲ್",
-      "title": "ಕೊಟೇಶನ್ {number} ಸಿದ್ಧವಾಗಿದೆ",
-      "intro": "ನಿಮ್ಮ RFQ {rfq} ಪರಿಶೀಲಿಸಲಾಗಿದೆ ಮತ್ತು ನಿಮಗಾಗಿ ಕೊಟೇಶನ್ ಸಿದ್ಧಪಡಿಸಲಾಗಿದೆ.",
-      "review": "ದಯವಿಟ್ಟು ಕೊಟೇಶನ್ ಪರಿಶೀಲಿಸಿ. ಪ್ರಶ್ನೆಗಳಿದ್ದರೆ ಈ ಇಮೇಲ್‌ಗೆ ಉತ್ತರಿಸಿ.",
-      "subject": "ಕೊಟೇಶನ್ {number} ಸಿದ್ಧ — {brand}"
-    },
     "supplierCode": "ಪೂರೈಕೆದಾರರ ಕೋಡ್: {code}"
   },
   "platform": {
-    "invoiceNote": "Razorpay ಮೂಲಕ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಲಾಗಿದೆ (ಪಾವತಿ {payment}). Jeffi Commerce ಆಯ್ಕೆ ಮಾಡಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು."
+    "invoiceNote": "Razorpay ಮೂಲಕ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಲಾಗಿದೆ (ಪಾವತಿ {payment}). Jeffi Commerce ಆಯ್ಕೆ ಮಾಡಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು.",
+    "placeOfSupply": "ಪೂರೈಕೆ ಸ್ಥಳ: ಭಾರತದ ಹೊರಗೆ. ಗಮ್ಯಸ್ಥಾನ ದೇಶ: {country}.",
+    "inDollars": "ಒಂದು US ಡಾಲರ್‌ಗೆ {rate} ದರದಲ್ಲಿ {amount} ಎಂದರೆ ಸುಮಾರು {usd}."
+  },
+  "paperTax": {
+    "tax": "ತೆರಿಗೆ",
+    "net": "ನಿವ್ವಳ ಮೊತ್ತ",
+    "amount": "ತೆರಿಗೆ ಮೊತ್ತ",
+    "including": "{tax} ಸೇರಿ"
+  },
+  "correction": {
+    "correctedOn": "{date} ರಂದು ಸರಿಪಡಿಸಲಾಗಿದೆ"
   }
 }

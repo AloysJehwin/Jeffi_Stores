@@ -1,8 +1,18 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import HomeFeedEditor from '@/components/admin/homepage/editors/HomeFeedEditor'
 import type { EditorProps } from '@/components/admin/homepage/editors/fields'
 import { choose, commit, group, input, renderEditor, P1, P2 } from './editor-kit'
+
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+beforeEach(() => {
+  region = undefined
+})
 
 const options = { topCategories: [{ value: P1, label: 'Tools' }, { value: P2, label: 'Paint' }] } as EditorProps['options']
 const open = (config: Record<string, unknown> = {}, extra: Partial<EditorProps> = {}) => renderEditor(HomeFeedEditor, 'home_feed', { id: 'home_feed', config }, { options, ...extra })
@@ -34,6 +44,16 @@ describe('HomeFeedEditor', () => {
     expect(saved(onSave).config.categoryIds).toEqual([P2, P1])
     commit(input('Price limits'), '₹999, 199, 199, abc')
     expect(saved(onSave).config.bands).toEqual([199, 999])
+  })
+
+  it('asks a store abroad for the price limits in its own currency', () => {
+    const { unmount } = open()
+    expect(screen.getByText(/^Amounts in rupees/)).toBeInTheDocument()
+    unmount()
+    region = GERMANY
+    open()
+    expect(screen.getByText(/^Amounts in EUR/)).toBeInTheDocument()
+    expect(screen.queryByText(/rupees/)).toBeNull()
   })
 
   it('saves how rows rotate and load, held to their limits', () => {

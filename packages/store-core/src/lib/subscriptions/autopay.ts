@@ -17,7 +17,7 @@ import {
 } from '@/lib/payments/upi/autopay'
 import { PhonePeError } from '@/lib/payments/upi/phonepe'
 import { INTERVAL_SPEC } from './intervals'
-import { deriveSubscriptionOffer, snapshotAddress, type OfferInput } from './offer'
+import { assertPackShown, deriveSubscriptionOffer, snapshotAddress, type OfferInput } from './offer'
 import { applySubscriptionState, commitCycle, type TenantRef } from './cycle'
 import {
   AUTOPAY_FREQUENCY,
@@ -87,6 +87,7 @@ export interface AutopayStartResult {
 /** Creates the local subscription and the PhonePe mandate setup; the customer finishes on PhonePe's page. */
 export async function createAutopaySubscription(input: OfferInput & { addressId: string; returnUrl: (localId: string) => string }): Promise<AutopayStartResult> {
   const offer = await deriveSubscriptionOffer(input)
+  assertPackShown(offer, input)
   if (!offer.address) throw new SubscriptionError('Address is required')
   const store: Store = offer.tenantId ? { tenantId: offer.tenantId, slug: '' } : null
   const creds = await autopaySignupCreds(offer.tenantId)
@@ -104,11 +105,12 @@ export async function createAutopaySubscription(input: OfferInput & { addressId:
        phonepe_merchant_subscription_id, phonepe_setup_order_id, phonepe_mandate_expires_at,
        variant_id, sub_variant_id, quantity, interval, interval_count, period, unit_price_paise,
        unit_price_ex_gst, shipping_paise, gst_rate, hsn_code, is_digital, address_id, address_snapshot,
-       collecting_account, current_cycle, total_count, min_cycles, term_cycles, consent_version, consent_at, locked_price_at
+       collecting_account, current_cycle, total_count, min_cycles, term_cycles, consent_version, consent_at, locked_price_at,
+       buy_unit, unit_factor
      ) VALUES (
        $1, $2, $3, 'created', $4, NOW() + make_interval(mins => $4), 'phonepe', 'phonepe',
        $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21::jsonb,
-       $22, 0, $23, $24, $25, $26, NOW(), NOW()
+       $22, 0, $23, $24, $25, $26, NOW(), NOW(), $27, $28
      )`,
     [
       localId,
@@ -137,6 +139,8 @@ export async function createAutopaySubscription(input: OfferInput & { addressId:
       offer.minCycles,
       offer.totalCycles,
       CONSENT_VERSION,
+      offer.unit?.unit ?? null,
+      offer.unit?.factor ?? null,
     ]
   )
 

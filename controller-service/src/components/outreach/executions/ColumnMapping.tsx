@@ -17,7 +17,7 @@ export default function ColumnMapping({ inputs, columns, mapping, onChange, disa
           <div key={i.name} className="min-w-0">
             <span className="mb-1.5 block break-words text-xs font-medium text-foreground-secondary">
               {label}
-              {i.required && <span className="ml-0.5 text-red-500">*</span>}
+              {i.required && <span className="ms-0.5 text-red-500">*</span>}
             </span>
             <AdminSelect ariaLabel={ti('columnFor', { label })} className="w-full" disabled={disabled} value={mapping[i.name] ?? ''} placeholder={ti('notMapped')} onChange={v => onChange({ ...mapping, [i.name]: v })} options={options} />
             {missing && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{ti('pickColumn')}</p>}

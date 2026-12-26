@@ -1,5 +1,7 @@
 // Admin UI kit. Import from '@/components/admin/kit' (or a module directly).
 export * from './core'
+export * from './card-slot'
+export * from './own-card'
 export * from './period'
 export * from './segmented'
 export * from './tones'

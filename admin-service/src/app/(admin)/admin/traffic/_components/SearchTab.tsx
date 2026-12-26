@@ -1,7 +1,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Empty, Kpi, Section, change, count, pct, when, type Col } from '@/components/admin/channels/ui'
+import { Empty, Kpi, Section, change, pct, type Col } from '@/components/admin/channels/ui'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { SearchData, SearchTerm } from '@/lib/traffic/types'
 import { Note, rateText, ratio } from './shared'
@@ -11,6 +12,7 @@ type ZeroTerm = SearchData['zeroTerms'][number]
 
 export default function SearchTab({ data }: { data: SearchData }) {
   const t = useTranslations('admin.marketing')
+  const { count, when } = useStoreKpiFormats()
   const c = data.current
   const p = data.previous
   if (!c.searches) return <Empty msg={t('traffic.search.empty')} />
@@ -32,7 +34,7 @@ export default function SearchTab({ data }: { data: SearchData }) {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="traffic.search.kpis">
         <Kpi label={t('traffic.columns.searches')} value={count(c.searches)} delta={change(c.searches, p.searches)} />
         <Kpi label={t('traffic.kpi.uniqueSearchers')} value={count(c.searchers)} delta={change(c.searchers, p.searchers)} />
@@ -56,7 +58,7 @@ export default function SearchTab({ data }: { data: SearchData }) {
         <Table rows={data.terms} cols={termCols} rowKey={r => r.term} />
       </Section>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 max-md:gap-4">
         <Section title={t('traffic.sections.zeroTerms')}>
           <Table rows={data.zeroTerms} cols={zeroCols} rowKey={r => r.term} empty={t('traffic.search.allFound')} pageSize={10} />
         </Section>

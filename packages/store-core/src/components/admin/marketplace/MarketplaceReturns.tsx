@@ -7,16 +7,22 @@ import { Check, PackageCheck, PackageX, Truck, X } from 'lucide-react'
 import MobileCard from '@/components/admin/MobileCard'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
 import { Badge, api, money, when } from '@/components/admin/kit/core'
+import { Dialog } from '@/components/admin/kit/dialog'
 import { DataTable, type DataCol } from '@/components/admin/kit/data-table'
+import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { usePrompt } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ExportButton } from '@/components/admin/export/ExportButton'
+import { AddListCards, ListCards } from '@/components/admin/widgets/ListCards'
 import { ap } from '@/lib/shared/admin-path'
 import type { ReturnDecision } from '@/lib/marketplace/adapter'
 import type { ReturnRow } from '@/lib/marketplace/console'
 import { CHANNEL_NAME, RETURN_STATUS, StatusPill, type Channel } from './queue-shared'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import Ltr from '@/components/ui/Ltr'
+import { consoleApiBase } from '@/lib/marketplace/channels'
+import ReturnPiecesCheck from './ReturnPiecesCheck'
 
 // Marketplace returns and RTOs. "Received / QC ok" brings the stock back (once); "QC failed"
 // records the return without restocking. Approve, reject and pickup show where the row allows them.
@@ -41,7 +47,7 @@ const CLAIMS_ELSEWHERE: (Channel | 'amazon')[] = ['amazon', 'myntra']
 export default function MarketplaceReturns({ channel }: { channel: Channel | 'amazon' }) {
   const t = useTranslations('admin.marketing')
   const name = CHANNEL_NAME[channel]
-  const base = `/api/admin/${channel}`
+  const base = consoleApiBase(channel)
   const scope = `${channel}_orders:write`
   const [scopeView, setScopeView] = useState<'open' | 'all'>('open')
   const [rows, setRows] = useState<ReturnRow[]>([])
@@ -51,6 +57,9 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
   const toast = useActionToast()
   const prompt = usePrompt()
   const canWrite = useCanWrite(`${channel}_orders`)
+  const cardsOpener = useRef<(() => void) | null>(null)
+  // A return with its lines known is checked piece by piece; the others take one answer.
+  const [checking, setChecking] = useState<{ row: ReturnRow; bad: boolean } | null>(null)
 
   // Only the latest load lands (open/all switched mid-flight).
   const seq = useRef(0)
@@ -70,6 +79,7 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
   useLiveRefresh(() => void load(true).catch(() => {}))
 
   async function act(row: ReturnRow, action: Step) {
+    if ((action === 'qc_pass' || action === 'qc_fail') && row.pieces?.length) return setChecking({ row, bad: action === 'qc_fail' })
     const p = prompts(t)[action]
     // i18n-keys: admin.marketing.marketplace.returns.claims.*
     const claim = CLAIMS_ELSEWHERE.includes(channel) ? ` ${t(`marketplace.returns.claims.${channel}`)}` : ''
@@ -102,7 +112,7 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
       <p className="text-foreground">{r.external_order_id ?? '-'}</p>
       {r.order_id && r.order_number && (
         <Link href={ap(`/admin/orders/${r.order_id}/view`)} className="text-xs text-accent-500 hover:underline">
-          #{r.order_number}
+          <Ltr>#{r.order_number}</Ltr>
         </Link>
       )}
     </div>
@@ -135,6 +145,8 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
   ]
 
   return (
+    <div className="space-y-4">
+    <ListCards area={`${channel}.returns.kpis`} opener={cardsOpener} className="" />
     <DataTable<ReturnRow>
       rows={rows}
       cols={cols}
@@ -146,18 +158,15 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
       exportKey={`${channel}.returns`}
       toolbar={
         <>
-          <div className="flex w-fit h-control gap-0.5 rounded-lg border border-border-default bg-surface-elevated p-0.5">
-          {(['open', 'all'] as const).map(s => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => setScopeView(s)}
-              className={`flex items-center rounded-md px-3 text-xs font-medium ${scopeView === s ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
-            >
-              {s === 'open' ? t('marketplace.returns.open') : t('marketplace.returns.all')}
-            </button>
-          ))}
-          </div>
+          <SegmentedControl
+            value={scopeView}
+            onChange={setScopeView}
+            options={[
+              { value: 'open', label: t('marketplace.returns.open') },
+              { value: 'all', label: t('marketplace.returns.all') },
+            ]}
+          />
+          <AddListCards opener={cardsOpener} />
           <ExportButton exportKey={`${channel}.returns`} query={`scope=${scopeView}`} />
         </>
       }
@@ -180,5 +189,21 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
       )}
       empty={{ title: scopeView === 'open' ? t('marketplace.returns.noOpen') : t('marketplace.returns.noneYet'), body: t('marketplace.returns.emptyBody', { channel: name }) }}
     />
+    <Dialog open={!!checking} onClose={() => setChecking(null)} title={checking ? `${t('marketplace.returnPieces.title')}: ${checking.row.external_return_id}` : ''}>
+      {checking && (
+        <ReturnPiecesCheck
+          key={`${checking.row.id}:${checking.bad}`}
+          channel={channel}
+          returnId={checking.row.id}
+          lines={checking.row.pieces ?? []}
+          allBad={checking.bad}
+          onDone={() => {
+            setChecking(null)
+            load()
+          }}
+        />
+      )}
+    </Dialog>
+    </div>
   )
 }

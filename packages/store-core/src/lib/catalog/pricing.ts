@@ -48,6 +48,8 @@ export function mrpDiscountPct(mrp: number | null | undefined, price: number): n
   return Math.round(((mrp - price) / mrp) * 100)
 }
 
+export { pickedLinePrice } from '@jeffi/api-contracts/src/picked-price'
+
 /**
  * Choose the unit price for a line based on the GST feature flag.
  *

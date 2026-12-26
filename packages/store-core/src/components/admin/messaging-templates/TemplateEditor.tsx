@@ -28,7 +28,9 @@ import type {
   TemplateScenarioFill,
   TenantContext as ScenarioTenantContext,
 } from '@/lib/ai/template-scenario.schema'
-import { emailPreviewDoc, emailBodyDoc, previewSubject } from '@/lib/templates/email-preview'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { samplePhone } from '@/lib/shared/phone'
+import { campaignSampleVars, emailPreviewDoc, emailBodyDoc, previewSubject } from '@/lib/templates/email-preview'
 import { campaignVariables, isCampaignKind, missingRequired } from '@/lib/campaigns/kind-variables'
 import { BRAND_VAR, rejectionHints, withBrandToken } from '@jeffi/api-contracts'
 import { PAGES, pagesOf, placementTags, scenarioOf, type PageKey } from '@/lib/messaging/placements'
@@ -209,6 +211,8 @@ export default function TemplateEditor({
   banner,
 }: Props) {
   const t = useTranslations('admin.customers')
+  const place = useStoreConfig().region
+  const samples = campaignSampleVars(place)
   const waStatus = (st?: string | null) => {
     const s = st === 'received' ? 'pending' : st || 'unsubmitted'
     // i18n-keys: admin.customers.templates.editor.waStatus.*
@@ -233,7 +237,7 @@ export default function TemplateEditor({
   )
   const composerVars = useMemo(() => {
     if (kind)
-      return campaignVariables(kind, 'email').map(v => ({
+      return campaignVariables(kind, 'email', place?.currency).map(v => ({
         key: v.key,
         label: v.label,
         description: v.description,
@@ -259,7 +263,7 @@ export default function TemplateEditor({
           section: t('templates.editor.sectionTemplate'),
         }))
       : undefined
-  }, [kind, variableNames, ownVars, t])
+  }, [kind, variableNames, ownVars, t, place?.currency])
   // Everything the AI may use as a merge variable in this template.
   const aiVars = useMemo(
     () => [
@@ -310,7 +314,7 @@ export default function TemplateEditor({
         {children}
         <AIBtn hide={readOnly}
           placement="in-field"
-          anchorClassName={multiline ? 'absolute right-2 bottom-2' : 'absolute right-2 top-1/2 -translate-y-1/2'}
+          anchorClassName={multiline ? 'absolute end-2 bottom-2' : 'absolute end-2 top-1/2 -translate-y-1/2'}
           fieldLabel={field}
           value={v}
           onChange={oc}
@@ -672,7 +676,7 @@ export default function TemplateEditor({
   return (
     <>
     {banner && <div className="mb-4">{banner}</div>}
-    <div className={embedded ? 'space-y-4' : 'grid grid-cols-1 lg:grid-cols-2 gap-6'}>
+    <div className={embedded ? 'space-y-4' : 'grid grid-cols-1 lg:grid-cols-2 gap-6 max-md:gap-4'}>
       <input ref={fileRef} type="file" accept="image/*" className="hidden" />
       {!embedded && (
         <p className="md:hidden text-sm text-foreground-secondary">
@@ -707,7 +711,7 @@ export default function TemplateEditor({
             context: `A short human name for a ${value.channel} template with slug "${value.slug}". Body starts: "${(value.body ?? '').replace(/<[^>]+>/g, ' ').slice(0, 160)}"`,
             children: (
               <input
-                className="w-full px-4 py-2 pr-10 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
+                className="w-full px-4 py-2 max-md:h-control pe-10 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
                 value={value.name}
                 onChange={e => onChange({ ...value, name: e.target.value })}
               />
@@ -730,7 +734,7 @@ export default function TemplateEditor({
                   .slice(0, 400)}"`,
                 children: (
                   <input
-                    className="w-full px-4 py-2 pr-10 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
+                    className="w-full px-4 py-2 max-md:h-control pe-10 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
                     value={value.subject ?? ''}
                     onChange={e => onChange({ ...value, subject: e.target.value })}
                     placeholder={t('templates.editor.subjectPlaceholder', { token: '{{order_number}}' })}
@@ -749,7 +753,7 @@ export default function TemplateEditor({
                 context: `${aiCtx} The short preview text shown after the subject in the inbox list. Subject: "${value.subject ?? ''}".`,
                 children: (
                   <input
-                    className="w-full px-4 py-2 pr-10 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
+                    className="w-full px-4 py-2 max-md:h-control pe-10 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
                     value={value.preheader ?? ''}
                     maxLength={200}
                     onChange={e => onChange({ ...value, preheader: e.target.value })}
@@ -799,7 +803,7 @@ export default function TemplateEditor({
                   {/* Bottom corner: the top-right holds the composer's "Edit HTML source" button. */}
                   <AIBtn hide={readOnly}
                     placement="in-field"
-                    anchorClassName="absolute right-2 bottom-2 z-10"
+                    anchorClassName="absolute end-2 bottom-2 z-10"
                     fieldLabel="Email body (HTML)"
                     value={typeof value.body === 'string' ? value.body : ''}
                     onChange={html => onChange({ ...value, body: html, blocks: html, blocks_format: 'tiptap-html' })}
@@ -833,7 +837,7 @@ export default function TemplateEditor({
               children: (
                 <textarea
                   ref={textRef}
-                  className="w-full px-4 py-2 pr-10 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm font-mono"
+                  className="w-full px-4 py-2 pe-10 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm font-mono"
                   rows={6}
                   value={value.body}
                   onChange={e => onChange({ ...value, body: e.target.value, blocks_format: 'sms-text' })}
@@ -860,7 +864,7 @@ export default function TemplateEditor({
               </label>
               <input
                 id="dlt-template-id"
-                className="w-full px-4 py-2 border border-border-default rounded-lg bg-surface text-foreground text-sm font-mono"
+                className="w-full px-4 py-2 max-md:h-control border border-border-default rounded-lg bg-surface text-foreground text-sm font-mono"
                 placeholder={t('templates.editor.dltPlaceholder')}
                 maxLength={40}
                 value={value.dlt_template_id ?? ''}
@@ -1109,7 +1113,7 @@ export default function TemplateEditor({
                     children: (
                       <textarea
                         ref={textRef}
-                        className="w-full px-4 py-2 pr-10 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm font-mono"
+                        className="w-full px-4 py-2 pe-10 border border-border-default border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm font-mono"
                         rows={6}
                         value={value.body}
                         onChange={e => onChange({ ...value, body: e.target.value, blocks_format: 'wa-content' })}
@@ -1126,7 +1130,7 @@ export default function TemplateEditor({
                     <button
                       type="button"
                       disabled={buttons.length >= 3}
-                      className="px-2 py-1 text-xs border border-border-default rounded-lg hover:bg-surface-secondary disabled:opacity-50"
+                      className="px-2 py-1 max-md:min-h-control text-xs border border-border-default rounded-lg hover:bg-surface-secondary disabled:opacity-50"
                       onClick={addButton}
                     >
                       {t('templates.editor.addButton')}
@@ -1154,7 +1158,7 @@ export default function TemplateEditor({
                         />
                         <div className="relative flex-1 min-w-[8rem]">
                           <input
-                            className="field-sm w-full pr-9 border border-border-secondary rounded-lg bg-surface text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
+                            className="field-sm w-full pe-9 border border-border-secondary rounded-lg bg-surface text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
                             placeholder={t('templates.editor.buttonLabel')}
                             maxLength={25}
                             value={btn.label}
@@ -1162,7 +1166,7 @@ export default function TemplateEditor({
                           />
                           <AIBtn hide={readOnly}
                             placement="in-field"
-                            anchorClassName="absolute right-1 top-1/2 -translate-y-1/2"
+                            anchorClassName="absolute end-1 top-1/2 -translate-y-1/2"
                             fieldLabel="WhatsApp button label"
                             value={btn.label}
                             onChange={label => updateButton(i, { label })}
@@ -1175,7 +1179,7 @@ export default function TemplateEditor({
                         {btn.type !== 'quick_reply' && (
                           <input
                             className="field-sm border border-border-secondary rounded-lg bg-surface text-sm text-foreground flex-1 min-w-[10rem] focus:outline-none focus:ring-2 focus:ring-accent-500"
-                            placeholder={btn.type === 'url' ? t('templates.editor.urlPlaceholder', { token: '{{1}}' }) : '+911234567890'}
+                            placeholder={btn.type === 'url' ? t('templates.editor.urlPlaceholder', { token: '{{1}}' }) : place?.isIndia === false ? samplePhone(place.country).replace(/\s/g, '') : '+911234567890'}
                             value={btn.value ?? ''}
                             onChange={e => updateButton(i, { value: e.target.value })}
                           />
@@ -1198,7 +1202,7 @@ export default function TemplateEditor({
                     <button
                       type="button"
                       disabled={cards.length >= 10}
-                      className="px-2 py-1 text-xs border border-border-default rounded-lg hover:bg-surface-secondary disabled:opacity-50"
+                      className="px-2 py-1 max-md:min-h-control text-xs border border-border-default rounded-lg hover:bg-surface-secondary disabled:opacity-50"
                       onClick={addCard}
                     >
                       {t('templates.editor.addCard')}
@@ -1217,7 +1221,7 @@ export default function TemplateEditor({
                       >
                         <button
                           type="button"
-                          className="absolute top-1 right-1 text-xs text-red-600 hover:underline"
+                          className="absolute top-1 end-1 text-xs text-red-600 hover:underline"
                           onClick={() => removeCard(i)}
                         >
                           {t('templates.editor.remove')}
@@ -1225,14 +1229,14 @@ export default function TemplateEditor({
                         <div className="text-xs text-foreground-secondary mb-1">{t('templates.editor.card', { n: i + 1 })}</div>
                         <div className="relative mb-1">
                           <input
-                            className="w-full pr-9 border border-border-default rounded-lg px-2 py-1 text-sm"
+                            className="w-full pe-9 border border-border-default rounded-lg px-2 py-1 max-md:h-control text-sm"
                             placeholder={t('templates.editor.cardTitle')}
                             value={card.title ?? ''}
                             onChange={e => updateCard(i, { title: e.target.value })}
                           />
                           <AIBtn hide={readOnly}
                             placement="in-field"
-                            anchorClassName="absolute right-1 top-1/2 -translate-y-1/2"
+                            anchorClassName="absolute end-1 top-1/2 -translate-y-1/2"
                             fieldLabel={`Carousel card ${i + 1} title`}
                             value={card.title ?? ''}
                             onChange={title => updateCard(i, { title })}
@@ -1243,7 +1247,7 @@ export default function TemplateEditor({
                         </div>
                         <div className="relative">
                           <textarea
-                            className="w-full pr-9 border border-border-default rounded-lg px-2 py-1 text-sm font-mono"
+                            className="w-full pe-9 border border-border-default rounded-lg px-2 py-1 text-sm font-mono"
                             rows={2}
                             placeholder={t('templates.editor.cardBody', { one: '{{1}}', two: '{{2}}' })}
                             value={card.body ?? ''}
@@ -1251,7 +1255,7 @@ export default function TemplateEditor({
                           />
                           <AIBtn hide={readOnly}
                             placement="in-field"
-                            anchorClassName="absolute right-1 bottom-1"
+                            anchorClassName="absolute end-1 bottom-1"
                             fieldLabel={`Carousel card ${i + 1} body`}
                             value={card.body ?? ''}
                             onChange={body => updateCard(i, { body })}
@@ -1306,7 +1310,7 @@ export default function TemplateEditor({
                         <label key={v} className="flex items-center gap-2 text-xs">
                           <code className="shrink-0 text-foreground-secondary">{`{{${v}}}`}</code>
                           <input
-                            className="w-full px-3 py-1.5 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-xs"
+                            className="w-full px-3 py-1.5 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent text-xs"
                             placeholder={t('templates.editor.autoFilled')}
                             value={samples[v] ?? ''}
                             onChange={e => setBlocks({ variables: { ...samples, [v]: e.target.value } })}
@@ -1319,7 +1323,7 @@ export default function TemplateEditor({
 
                 <div className="border border-border-default rounded-lg p-3 bg-surface-elevated space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-medium text-foreground mr-auto">{t('templates.editor.metaApproval')}</span>
+                    <span className="text-sm font-medium text-foreground me-auto">{t('templates.editor.metaApproval')}</span>
                     {(['twilio', 'aws'] as const).map(p => {
                       const st = p === 'aws' ? value.aws_approval_status : value.approval_status
                       return (
@@ -1420,7 +1424,7 @@ export default function TemplateEditor({
                         <p>
                           {t.rich('templates.editor.rejectedNoReason', { b: c => <b>{c}</b> })}
                         </p>
-                        <ul className="mt-1 list-disc pl-4 space-y-0.5">
+                        <ul className="mt-1 list-disc ps-4 space-y-0.5">
                           {rejectionHints(value.body ?? '', value.blocks as WaBlocks, value.meta_category).map(h => (
                             <li key={h}>{h}</li>
                           ))}
@@ -1458,7 +1462,7 @@ export default function TemplateEditor({
                 type="button"
                 onClick={runPreview}
                 disabled={previewing || !value.slug}
-                className="text-xs px-3 py-1.5 bg-surface border border-border-default border-border-secondary hover:bg-surface-secondary text-foreground rounded-lg font-medium transition-colors disabled:opacity-60"
+                className="text-xs px-3 py-1.5 max-md:min-h-control bg-surface border border-border-default border-border-secondary hover:bg-surface-secondary text-foreground rounded-lg font-medium transition-colors disabled:opacity-60"
               >
                 {previewing ? t('templates.editor.rendering') : t('templates.editor.renderSample')}
               </button>
@@ -1487,13 +1491,13 @@ export default function TemplateEditor({
               {(() => {
                 const server = preview?.body && preview.renderedFor === value.body ? preview : null
                 // Same renderer + sample data as the campaign editor's preview, so both pages match.
-                const subject = server ? server.subject : previewSubject(value.subject ?? '')
+                const subject = server ? server.subject : previewSubject(value.subject ?? '', samples, place)
                 const empty = `<p style="color:#999">${t('templates.editor.startWriting')}</p>`
                 const html = server
                   ? server.body!
                   : value.layout === 'none'
-                    ? emailBodyDoc(value.body || empty)
-                    : emailPreviewDoc(value.body || empty)
+                    ? emailBodyDoc(value.body || empty, samples, place)
+                    : emailPreviewDoc(value.body || empty, undefined, samples, place)
                 return (
                   <>
                     {subject && <div className="font-semibold mb-2">{subject}</div>}

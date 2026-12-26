@@ -1,0 +1,103 @@
+{
+  "dataDeletion": {
+    "metaTitle": "Status der Datenlöschung",
+    "title": "Löschung der Facebook-Daten",
+    "loading": "Wird geladen",
+    "received": "Wir haben Ihre Anfrage am {date} IST über Facebook erhalten.",
+    "receivedOn": "Wir haben Ihre Anfrage am {date} über Facebook erhalten.",
+    "deleted": "Abgeschlossen: Wir haben {count, plural, one {die Verbindung} other {die {count} Verbindungen}} und die Zugriffstoken gelöscht, die wir zu Ihrem Facebook-Konto gespeichert hatten.",
+    "nothing": "Abgeschlossen: Wir hatten weder Verbindungen noch Zugriffstoken zu Ihrem Facebook-Konto gespeichert.",
+    "code": "Bestätigungscode: {code}",
+    "invalid": "Dieser Bestätigungscode ist ungültig. Verwenden Sie den Link, den Facebook Ihnen nach Ihrem Löschantrag gegeben hat."
+  },
+  "returns": {
+    "title": "So starten Sie eine Rücksendung",
+    "steps": {
+      "open": "Öffnen Sie die Bestellung unter „Meine Bestellungen“",
+      "choose": "Wählen Sie die Artikel aus, die Sie zurücksenden oder ersetzen möchten, und nennen Sie uns den Grund",
+      "follow": "Verfolgen Sie Ihre Anfrage auf der Bestellseite"
+    },
+    "goToOrders": "Zu meinen Bestellungen",
+    "lastUpdated": "Zuletzt aktualisiert: {date}",
+    "downloadPdf": "PDF herunterladen"
+  },
+  "about": {
+    "title": "Über {store}",
+    "whoWeAre": "Wer wir sind",
+    "offer": "Unser Angebot",
+    "stats": {
+      "products": "Produkte",
+      "categories": "Kategorien",
+      "brands": "Marken"
+    },
+    "brandsTitle": "Marken in unserem Sortiment",
+    "viewCategories": "Alle Kategorien anzeigen",
+    "contact": "Kontakt",
+    "browse": "Produkte durchsuchen"
+  },
+  "support": {
+    "metaTitle": "Support | {store}",
+    "metaDescription": "Hilfe zu Bestellungen, Zahlungen und mehr.",
+    "eyebrow": "Hilfe & Support",
+    "title": "Wie können wir Ihnen helfen?",
+    "subtitle": "Chatten Sie mit unserem Support-Bot oder kontaktieren Sie uns direkt.",
+    "contactUs": "Kontakt",
+    "whatsappChat": "Auf WhatsApp chatten",
+    "whatsappQr": "QR-Code zum Chatten auf WhatsApp",
+    "email": "E-Mail",
+    "address": "Adresse",
+    "hours": "Geschäftszeiten",
+    "quickLinks": "Schnelllinks",
+    "links": {
+      "orders": "Meine Bestellungen",
+      "account": "Mein Kundenkonto",
+      "wishlist": "Wunschliste",
+      "products": "Produkte durchsuchen",
+      "categories": "Alle Kategorien",
+      "about": "Über uns"
+    },
+    "legalTitle": "Rechtliches & Richtlinien",
+    "policies": {
+      "privacy": "Datenschutzerklärung",
+      "terms": "Allgemeine Geschäftsbedingungen",
+      "returns": "Richtlinie zu Rücksendung & Rückerstattung",
+      "shipping": "Versandrichtlinie",
+      "cancellation": "Stornierungsrichtlinie",
+      "warranty": "Garantierichtlinie",
+      "faq": "Häufige Fragen",
+      "grievance": "Beschwerden"
+    },
+    "chatEyebrow": "Support-Chat",
+    "chatTitle": "Chatten Sie mit uns",
+    "signInTitle": "Für den Support-Chat anmelden",
+    "signInBody": "Melden Sie sich an, um mit unserem Support-Bot zu chatten und Hilfe zu Ihren Bestellungen und Ihrem Kundenkonto zu erhalten.",
+    "signIn": "Anmelden"
+  },
+  "legal": {
+    "metaTitle": "Rechtliches & Richtlinien | {store}",
+    "metaDescription": "Datenschutzerklärung, Allgemeine Geschäftsbedingungen, Versand, Rückgabe und weitere rechtliche Dokumente von {store}.",
+    "indexTitle": "Richtlinien & Rechtliches",
+    "indexIntro": "Alles, was Sie über unsere Arbeitsweise, Ihre Rechte und unsere Verpflichtungen Ihnen gegenüber wissen müssen.",
+    "updated": "Aktualisiert am {date}",
+    "lastUpdated": "Zuletzt aktualisiert: {date}",
+    "lastUpdatedLabel": "Zuletzt aktualisiert:",
+    "downloadPdf": "PDF herunterladen",
+    "downloadNamed": "{title} als PDF herunterladen",
+    "cantFind": "Sie finden nicht, wonach Sie suchen? Unser Support-Team hilft Ihnen gerne weiter.",
+    "contactSupport": "Support kontaktieren",
+    "back": "Rechtliches & Richtlinien",
+    "questions": "Haben Sie Fragen zu unseren Richtlinien?",
+    "loadingOne": "Richtlinie wird geladen",
+    "subscriptions": {
+      "title": "Abonnements & automatische Abbuchung",
+      "renew": "Abonnements verlängern sich in jedem Zyklus automatisch über ein Razorpay-Zahlungsmandat (UPI Autopay, Karte oder E-Mandat), bis Sie kündigen, mit bis zu {amount} pro Zyklus.",
+      "cancel": "Sie können jederzeit unter „Meine Abonnements“ pausieren, fortsetzen oder kündigen. Die Kündigung wird zum Ende des aktuellen Zyklus wirksam; danach wird Ihnen nichts mehr berechnet.",
+      "digital": "Ein berechneter Zyklus eines digitalen Abonnements ist nach Freischaltung des Zugangs nicht erstattungsfähig.",
+      "physical": "Für jeden zugestellten Zyklus eines physischen Abonnements gelten die Richtlinien für Rücksendung und Rückerstattung.",
+      "mandate": "Im Mandat wird der Name des Zahlungsempfängers angezeigt: „Jeffi“, wenn der Shop Zahlungen über die Plattform Jeffi Commerce einzieht, andernfalls der eigene Name des Shops.",
+      "fullTerms": "Vollständige Bedingungen:",
+      "terms": "Allgemeine Geschäftsbedingungen",
+      "returns": "Richtlinie zu Rücksendung & Rückerstattung"
+    }
+  }
+}

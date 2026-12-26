@@ -1,6 +1,8 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { getStorefrontContent, getStoreIdentity } from '@/lib/catalog/site-controls'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { copyDefaultsFor, defaultAboutCopy, resolveAboutStats, tileDefaultsFor } from '@/lib/catalog/homepage-sections'
+import { ON_SALE_SQL } from '@/lib/queries/shared'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import type { SectionCopy, SectionType } from '@/lib/catalog/homepage-sections'
 
@@ -69,15 +71,16 @@ export async function loadSectionOptions(
        count(*) FILTER (WHERE is_featured = true)          AS featured,
        count(*)                                            AS new_arrivals,
        count(*)                                            AS best_sellers,
-       count(*) FILTER (WHERE mrp IS NOT NULL AND mrp > base_price) AS on_sale,
+       count(*) FILTER (WHERE ${ON_SALE_SQL})              AS on_sale,
        count(*) FILTER (WHERE is_bundle = true)            AS bundles,
        (SELECT count(*) FROM product_reviews WHERE is_approved = true) AS approved_reviews
-     FROM products WHERE is_active = true`
+     FROM products p WHERE is_active = true`
   ).catch(() => null)
   const topCategories = await queryMany<{ id: string; name: string }>(
     `SELECT id, name FROM categories WHERE parent_category_id IS NULL AND is_active = true ORDER BY display_order ASC, name ASC`
   ).catch(() => [] as { id: string; name: string }[])
 
+  const india = (await getStoreRegion()).isIndia
   return {
     categories,
     brands,
@@ -92,17 +95,17 @@ export async function loadSectionOptions(
     },
     // What the storefront shows for empty fields: the flagship's copy, or the neutral one for every other store.
     copyDefaults: {
-      ...(flagship ? {} : { why_us: copyDefaultsFor('why_us', false), business_cta: copyDefaultsFor('business_cta', false) }),
-      about: { ...(flagship ? {} : copyDefaultsFor('about', false)), subtitle: defaultAboutCopy(storefront.aboutCopy, identity.name) },
+      ...(flagship ? {} : { why_us: copyDefaultsFor('why_us', false, india), business_cta: copyDefaultsFor('business_cta', false, india) }),
+      about: { ...(flagship ? {} : copyDefaultsFor('about', false, india)), subtitle: defaultAboutCopy(storefront.aboutCopy, identity.name, india) },
     },
     tileDefaults: {
       about: resolveAboutStats(storefront.statsJson, flagship),
       ...(flagship
         ? {}
         : {
-            trust_strip: tileDefaultsFor('trust_strip', false) ?? [],
-            why_us: tileDefaultsFor('why_us', false) ?? [],
-            benefits: tileDefaultsFor('benefits', false) ?? [],
+            trust_strip: tileDefaultsFor('trust_strip', false, india) ?? [],
+            why_us: tileDefaultsFor('why_us', false, india) ?? [],
+            benefits: tileDefaultsFor('benefits', false, india) ?? [],
           }),
     },
     homeFeed: storefront.homeFeedEnabled,

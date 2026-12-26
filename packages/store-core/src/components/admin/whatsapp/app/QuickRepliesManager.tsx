@@ -109,10 +109,10 @@ export default function QuickRepliesManager() {
                 </span>
                 {canWrite && deleteId !== r.id && (
                   <>
-                    <button type="button" aria-label={t('waApp.quick.edit', { shortcut: r.shortcut })} onClick={() => { setEditId(r.id); setEditing({ shortcut: r.shortcut, body: r.body }); setError(null) }} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary">
+                    <button type="button" aria-label={t('waApp.quick.edit', { shortcut: r.shortcut })} onClick={() => { setEditId(r.id); setEditing({ shortcut: r.shortcut, body: r.body }); setError(null) }} className="flex h-7 max-md:h-control w-7 max-md:w-control shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary">
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
-                    <button type="button" aria-label={t('waApp.quick.delete', { shortcut: r.shortcut })} onClick={() => setDeleteId(r.id)} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-red-500 hover:bg-surface-secondary">
+                    <button type="button" aria-label={t('waApp.quick.delete', { shortcut: r.shortcut })} onClick={() => setDeleteId(r.id)} className="flex h-7 max-md:h-control w-7 max-md:w-control shrink-0 items-center justify-center rounded-md text-red-500 hover:bg-surface-secondary">
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </>
@@ -121,8 +121,8 @@ export default function QuickRepliesManager() {
               {deleteId === r.id && (
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                   <span className="text-foreground">{t('waApp.quick.deleteConfirm', { shortcut: r.shortcut })}</span>
-                  <button type="button" disabled={busy} onClick={() => remove(r.id)} className="h-7 rounded-lg bg-red-600 px-2.5 font-medium text-white hover:bg-red-700 disabled:opacity-50">{t('waApp.quick.yesDelete')}</button>
-                  <button type="button" disabled={busy} onClick={() => setDeleteId(null)} className="h-7 rounded-lg border border-border-default px-2.5 text-foreground-secondary hover:bg-surface-secondary">{t('waApp.keepIt')}</button>
+                  <button type="button" disabled={busy} onClick={() => remove(r.id)} className="h-7 max-md:h-control rounded-lg bg-red-600 px-2.5 font-medium text-white hover:bg-red-700 disabled:opacity-50">{t('waApp.quick.yesDelete')}</button>
+                  <button type="button" disabled={busy} onClick={() => setDeleteId(null)} className="h-7 max-md:h-control rounded-lg border border-border-default px-2.5 text-foreground-secondary hover:bg-surface-secondary">{t('waApp.keepIt')}</button>
                 </div>
               )}
             </li>

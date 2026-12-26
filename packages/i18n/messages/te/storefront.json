@@ -38,13 +38,14 @@
       "heading": "క్రమబద్ధీకరణ విధానం",
       "label": "క్రమం:",
       "featured": "ఫీచర్ చేసినవి",
+      "bestSellers": "బెస్ట్ సెల్లర్లు",
       "newest": "కొత్తవి ముందు",
       "priceAsc": "ధర: తక్కువ నుండి ఎక్కువ",
       "priceDesc": "ధర: ఎక్కువ నుండి తక్కువ",
       "nameAsc": "పేరు: A నుండి Z"
     },
-    "minRupee": "కనిష్ఠం ₹",
-    "maxRupee": "గరిష్ఠం ₹",
+    "minPrice": "కనిష్ఠం {currency}",
+    "maxPrice": "గరిష్ఠం {currency}",
     "inStockOnly": "స్టాక్‌లో ఉన్నవి మాత్రమే",
     "ratingAndAbove": "{stars}, ఆపైన",
     "expandCategory": "{name} విస్తరించు",
@@ -68,6 +69,7 @@
     "groupByCategory": "వర్గం వారీగా సమూహం",
     "gridView": "గ్రిడ్ వీక్షణ",
     "tableView": "పట్టిక వీక్షణ",
+    "viewAs": "ఉత్పత్తులను చూపించే విధానం",
     "otherGroup": "ఇతరాలు",
     "groupCount": "{count, plural, one {{count} ఉత్పత్తి} other {{count} ఉత్పత్తులు}}",
     "pagination": {
@@ -163,6 +165,7 @@
       "off": "{percent}% తగ్గింపు",
       "total": "మొత్తం ({quantity} <unit></unit>):",
       "youSave": "మీరు ₹{amount} ఆదా చేస్తారు",
+      "youSaveAmount": "మీరు {amount} ఆదా చేస్తారు",
       "inclTaxes": "అన్ని పన్నులతో కలిపి",
       "inclTaxesRate": "అన్ని పన్నులతో కలిపి ({rate}% GST)"
     },
@@ -194,6 +197,8 @@
         "label": "ఉచిత డెలివరీ",
         "sub": "₹{amount} పైబడిన ఆర్డర్‌లపై",
         "detail": "₹{amount} పైబడిన అన్ని ఆర్డర్‌లపై ఉచిత డెలివరీ. ఈ పరిమితి కంటే తక్కువ ఆర్డర్‌లకు సాధారణ షిప్పింగ్ ఛార్జీలు వర్తిస్తాయి.",
+        "subAbove": "{amount} పైబడిన ఆర్డర్‌లపై",
+        "detailAbove": "{amount} పైబడిన అన్ని ఆర్డర్‌లపై ఉచిత డెలివరీ. ఈ పరిమితి కంటే తక్కువ ఆర్డర్‌లకు సాధారణ షిప్పింగ్ ఛార్జీలు వర్తిస్తాయి.",
         "time": "3–7 పని దినాలలో డెలివరీ",
         "sameDay": "మధ్యాహ్నం 2 గంటల లోపు చేసిన ఆర్డర్‌లు అదే రోజు పంపబడతాయి",
         "tracking": "పంపిన తర్వాత {channels} ద్వారా ట్రాకింగ్ లింక్ పంపబడుతుంది",
@@ -232,6 +237,11 @@
         "incorrect": "తప్పు వస్తువు వస్తే ఎటువంటి ఖర్చు లేకుండా మార్చి ఇస్తాం",
         "warranty": "తయారీ లోపాలు బ్రాండ్ వారంటీ కింద కవర్ అవుతాయి",
         "contact": "సహాయం కోసం {email} వద్ద మమ్మల్ని సంప్రదించండి"
+      },
+      "faulty": {
+        "label": "ఏదైనా లోపం ఉంటే",
+        "sub": "మరమ్మతు లేదా రీప్లేస్‌మెంట్",
+        "detail": "పాడైన లేదా లోపమున్న వస్తువు వచ్చిందా? స్టోర్ దాన్ని బాగుచేసి ఇస్తుంది లేదా మార్చి ఇస్తుంది. లోపమున్న వస్తువులకు మీ చట్టపరమైన హక్కులు వర్తిస్తాయి."
       },
       "genuine": {
         "label": "100% అసలైనది",
@@ -305,6 +315,17 @@
     "quantity": {
       "label": "పరిమాణం"
     },
+    "addons": {
+      "services": "సర్వీస్ జోడించండి",
+      "warranty": "దీన్ని రక్షించుకోండి",
+      "warrantyFor": "· వారంటీ: {cover}",
+      "guaranteeFor": "· గ్యారంటీ: {cover}",
+      "perUnit": "ఒక్కొక్కటికి",
+      "perOrderLine": "ఒకసారి",
+      "addedTotal": "జోడించిన సర్వీసులు, రక్షణ: {amount}",
+      "coverYears": "{count, plural, one {{count} సంవత్సరం} other {{count} సంవత్సరాలు}}",
+      "coverMonths": "{count, plural, one {{count} నెల} other {{count} నెలలు}}"
+    },
     "notices": {
       "comingSoon": "త్వరలో వస్తోంది — {date} నుండి అందుబాటులో",
       "discontinued": "ఈ ఉత్పత్తి నిలిపివేయబడింది"
@@ -346,6 +367,7 @@
       "itemsAdded": "{count, plural, one {{count} వస్తువు కార్ట్‌కు జోడించబడింది!} other {{count} వస్తువులు కార్ట్‌కు జోడించబడ్డాయి!}}",
       "partlyAdded": "{total} వస్తువులలో {added} జోడించబడ్డాయి. {failure}",
       "itemFailure": "{name}: {reason}",
+      "itemAmount": "{name}: {amount}",
       "notAdded": "జోడించలేకపోయాము"
     },
     "features": {
@@ -475,6 +497,7 @@
       "preview": "ఇది ప్రివ్యూ: మీ స్టోర్ లైవ్ అయ్యాక కార్ట్ పని చేస్తుంది.",
       "added": "కార్ట్‌కు జోడించబడింది!",
       "addedCount": "{count, plural, one {{count} కార్ట్‌కు జోడించబడింది!} other {{count} కార్ట్‌కు జోడించబడ్డాయి!}}",
+      "addedAmount": "కార్ట్‌కు జోడించబడింది: {amount}!",
       "addFailed": "కార్ట్‌కు జోడించలేకపోయాం",
       "chooseOptionsFor": "{name} - ఎంపికలను ఎంచుకోండి",
       "buyName": "{name} కొనండి",
@@ -568,6 +591,8 @@
       "check": "తనిఖీ చేయండి",
       "size": "సైజు",
       "colour": "రంగు",
+      "addonService": "ఇన్‌స్టాలేషన్",
+      "addonWarranty": "పొడిగించిన వారంటీ",
       "policy": {
         "delivery": "డెలివరీ",
         "returns": "రిటర్న్స్",
@@ -699,6 +724,7 @@
     "clearFilter": "ఫిల్టర్ తీసివేయండి",
     "showing": "{stars, plural, one {{stars} స్టార్} other {{stars} స్టార్ల}} {count, plural, one {{count} సమీక్ష} other {{count} సమీక్షలు}} చూపిస్తున్నాం",
     "verified": "ధృవీకరించబడింది",
+    "waiting": "స్టోర్ చూసే వరకు ఇది మీకు మాత్రమే కనిపిస్తుంది.",
     "readMore": "మరింత చదవండి",
     "translatedFrom": "{language} భాష నుండి అనువదించబడింది",
     "showOriginal": "అసలును చూపించు",
@@ -1028,7 +1054,10 @@
       "teamAlt": "{storeName} బృందం",
       "years": "వ్యాపారంలో సంవత్సరాలు",
       "customers": "సంతృప్త కస్టమర్లు",
-      "story": "{storeName} మీ కోసం ఎంపిక చేసిన నాణ్యమైన ఉత్పత్తులను అందిస్తుంది, భారతదేశమంతటా డెలివరీ."
+      "story": "{storeName} మీ కోసం ఎంపిక చేసిన నాణ్యమైన ఉత్పత్తులను అందిస్తుంది, భారతదేశమంతటా డెలివరీ.",
+      "abroad": {
+        "story": "{storeName} మీ కోసం ఎంపిక చేసిన నాణ్యమైన ఉత్పత్తులను అందిస్తుంది, మీ ఇంటికే డెలివరీ."
+      }
     },
     "businessCta": {
       "eyebrow": "వ్యాపారాల కోసం",
@@ -1036,10 +1065,12 @@
       "title": "వ్యాపారం కోసం కొంటున్నారా?",
       "subtitle": "బల్క్ తగ్గింపులు, GSTIN ఇన్‌వాయిస్‌లు, ప్రత్యేక ఖాతా మేనేజర్. భారతదేశమంతటా 500+ వ్యాపారాల నమ్మకం.",
       "tenantSubtitle": "వ్యాపార ధరలు, GST ఇన్‌వాయిస్‌లు, బల్క్ ఆర్డర్లకు కోట్‌లు.",
+      "tenantSubtitleAbroad": "వ్యాపార ధరలు, పన్ను ఇన్‌వాయిస్‌లు, బల్క్ ఆర్డర్లకు కోట్‌లు.",
       "cta": "ఇప్పుడే నమోదు చేసుకోండి",
       "tenantCta": "ఇప్పుడే నమోదు చేసుకోండి",
       "tieredPricing": "పరిమాణాన్ని బట్టి బల్క్ ధరలు",
       "gstInvoices": "GST నిబంధనలకు అనుగుణమైన ఇన్‌వాయిస్‌లు",
+      "taxInvoices": "పన్ను ఇన్‌వాయిస్‌లు",
       "rfq": "24 గంటల్లో RFQ స్పందన",
       "quotes": "అభ్యర్థనపై కోట్‌లు"
     },
@@ -1185,6 +1216,7 @@
         "viewQuotes": "కోట్‌లు చూడండి",
         "company": "మీ వ్యాపారం",
         "gstin": "GSTIN {number}",
+        "taxId": "పన్ను ఐడి {number}",
         "contact": "మీ సేల్స్ సంప్రదింపు"
       }
     },
@@ -1398,12 +1430,14 @@
       "signupDivider": "లేదా ఇమెయిల్‌తో సైన్ అప్ చేయండి",
       "identifierLabel": "ఇమెయిల్ లేదా మొబైల్ నంబర్",
       "identifierPlaceholder": "your@email.com లేదా 10 అంకెల నంబర్",
+      "identifierPlaceholderIntl": "your@email.com లేదా ఫోన్ నంబర్",
       "sendVia": "OTP దీని ద్వారా పంపండి",
       "firstName": "మొదటి పేరు *",
       "firstNameExample": "రవి",
       "lastName": "చివరి పేరు",
       "lastNameExample": "కుమార్",
       "email": "ఇమెయిల్ చిరునామా *",
+      "emailExample": "your@email.com",
       "mobile": "మొబైల్ నంబర్ *",
       "dob": "పుట్టిన తేదీ *",
       "dobPlaceholder": "రోజు/నెల/సంవత్సరం",

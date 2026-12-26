@@ -1,6 +1,7 @@
 import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { queryMany, queryOne, resolveRequestTenant } from '@/lib/shared/db'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
@@ -9,11 +10,13 @@ import { loadActiveCart, cartSubtotal, cartItemsForHash, validateCouponForUser, 
 import { addonsTotal } from '@/lib/catalog/product-addons'
 import { cartLimitError } from '@/lib/orders/cart-limit'
 import { loadOpenAdjustment } from '@/lib/orders/adjustment-decision'
+import { canAnswerForOrder } from '@/lib/orders/order-owner'
 import { closeReplyContexts } from '@/lib/replies/context'
 import { topupAmounts, topupNotes } from '@/lib/billing/topup'
 import { lookupTenantContextBySlug } from '@/lib/tenant-registry'
 import { runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { isFlagship } from '@/lib/payments/webhook-tenant'
+import { requestOrigin } from '@/lib/payments/return-origin'
 import { PhonePeError } from './phonepe'
 import { upiAvailable, walletUpiAvailable } from './creds'
 import { getUpiIntent, listUpiIntents, platformDb, storeDb, UPI_INTENT_STATUSES, UPI_PURPOSES, type UpiDb, type UpiIntent, type UpiIntentStatus, type UpiPurpose, type UpiRefs } from './intents'
@@ -55,14 +58,6 @@ const dbFor = (auth: UpiAuth): UpiDb => (auth.kind === 'customer' ? storeDb : pl
 
 /** Only a same-site path survives; anything else falls back. */
 const safePath = (v: string | null | undefined, fallback: string) => (v && /^\/(?!\/)[^\s\\]*$/.test(v) ? v : fallback)
-
-function originOf(request: NextRequest): string {
-  const first = (v: string | null) => (v ?? '').split(',')[0].trim()
-  const host = first(request.headers.get('x-forwarded-host')) || first(request.headers.get('host')) || request.nextUrl.host
-  const local = /^(localhost|127\.|\[::1\])/.test(host)
-  const proto = first(request.headers.get('x-forwarded-proto')) || (local ? 'http' : 'https')
-  return `${proto}://${host}`
-}
 
 async function requestStore(): Promise<UpiStore> {
   const t = await resolveRequestTenant()
@@ -109,20 +104,10 @@ async function planDraft(token: string, userId: string): Promise<Plan> {
 
 /** An existing unpaid order, with the same ownership rule as create-order. */
 async function planOrder(orderId: string, userId: string, isBusiness: boolean): Promise<Plan> {
-  let order: any
-  if (isBusiness) {
-    const u = await queryOne<{ email: string; phone: string | null }>('SELECT email, phone FROM users WHERE id = $1', [userId])
-    order = await queryOne(
-      `SELECT id, order_number, user_id, total_amount, payment_status, status FROM orders
-       WHERE id = $1 AND (
-         user_id = $2 OR
-         (source = 'business' AND (customer_email = $3 OR ($4::text IS NOT NULL AND customer_phone = $4)))
-       )`,
-      [orderId, userId, u?.email || '', u?.phone || null]
-    )
-  } else {
-    order = await queryOne('SELECT id, order_number, user_id, total_amount, payment_status, status FROM orders WHERE id = $1 AND user_id = $2', [orderId, userId])
-  }
+  const order = await queryOne(
+    `SELECT id, order_number, user_id, total_amount, payment_status, status FROM orders WHERE id = $1 AND ${ownOrderSql('orders', '$2', isBusiness)}`,
+    [orderId, userId]
+  )
   if (!order) return err('Order not found', 404)
   if (order.payment_status === 'paid') return err('Order is already paid', 400)
   if (order.status === 'cancelled') return err('This order was cancelled and can no longer be paid', 400)
@@ -131,11 +116,11 @@ async function planOrder(orderId: string, userId: string, isBusiness: boolean): 
 }
 
 /** The extra owed on an approved product adjustment (confirmAdjustment's collect branch). */
-async function planAdjustment(adjId: string, orderId: string | null | undefined, userId: string): Promise<Plan> {
+async function planAdjustment(adjId: string, orderId: string | null | undefined, userId: string, isBusiness: boolean): Promise<Plan> {
   const oid = orderId || (await queryOne<{ order_id: string }>(`SELECT order_id FROM order_adjustments WHERE id = $1`, [adjId]))?.order_id
   const adj = oid ? await loadOpenAdjustment(adjId, oid) : null
   if (!adj) return err('Change request not found.', 404)
-  if (adj.user_id && adj.user_id !== userId) return err('This order does not belong to you.', 403)
+  if (!(await canAnswerForOrder(adj.order_id, userId, isBusiness))) return err('This order does not belong to you.', 403)
   if (adj.status !== 'pending_customer' && adj.status !== 'awaiting_payment') return err('This change is no longer open.', 409)
   if (adj.order_status !== 'confirmed' || adj.awb_number) return err('This order can no longer be changed (it has moved to fulfilment).', 400)
   if (adj.settlement_type !== 'collect') return err('Nothing to collect for this change.', 400)
@@ -146,7 +131,7 @@ async function planAdjustment(adjId: string, orderId: string | null | undefined,
 }
 
 /** The extra owed on an accepted variant change (variant-change/confirm's collect branch). */
-async function planVariantChange(requestId: string | null | undefined, orderId: string | null | undefined, userId: string): Promise<Plan> {
+async function planVariantChange(requestId: string | null | undefined, orderId: string | null | undefined, userId: string, isBusiness: boolean): Promise<Plan> {
   const vcr = await queryOne<any>(
     `SELECT vcr.*, o.order_number, o.user_id, o.status AS order_status, o.awb_number
        FROM variant_change_requests vcr JOIN orders o ON o.id = vcr.order_id
@@ -156,7 +141,7 @@ async function planVariantChange(requestId: string | null | undefined, orderId: 
     [requestId ?? null, orderId ?? null]
   )
   if (!vcr) return err('No pending variant change request for this order.', 404)
-  if (vcr.user_id && vcr.user_id !== userId) return err('This order does not belong to you.', 403)
+  if (!(await canAnswerForOrder(vcr.order_id, userId, isBusiness))) return err('This order does not belong to you.', 403)
   if (vcr.order_status !== 'confirmed' || vcr.awb_number) return err('This order can no longer be changed (it has moved to fulfilment).', 400)
   if (vcr.settlement_type !== 'collect') return err('Nothing to collect for this change.', 400)
   const amountPaise = Math.round(Math.abs(Number(vcr.price_diff)) * 100)
@@ -173,7 +158,7 @@ export async function handleUpiStart(request: NextRequest, auth: UpiAuth, opts: 
     if (!parsed.ok) return parsed.response
     const body = parsed.data
     const prefix = opts.returnPrefix ?? ''
-    const redirectBase = `${originOf(request)}${prefix}`
+    const redirectBase = `${requestOrigin(request)}${prefix}`
 
     let plan: Plan
     let tenant: UpiStore
@@ -190,10 +175,10 @@ export async function handleUpiStart(request: NextRequest, auth: UpiAuth, opts: 
         plan = await planOrder(body.orderId, auth.userId, auth.isBusiness === true)
       } else if (body.purpose === 'order_adjustment') {
         if (!body.adjustmentId) return err('adjustmentId is required', 400)
-        plan = await planAdjustment(body.adjustmentId, body.orderId, auth.userId)
+        plan = await planAdjustment(body.adjustmentId, body.orderId, auth.userId, auth.isBusiness === true)
       } else {
         if (!body.requestId && !body.orderId) return err('requestId or orderId is required', 400)
-        plan = await planVariantChange(body.requestId, body.orderId, auth.userId)
+        plan = await planVariantChange(body.requestId, body.orderId, auth.userId, auth.isBusiness === true)
       }
       if (!(plan instanceof NextResponse)) plan.returnTo = `${prefix}${plan.returnTo}`
     } else {

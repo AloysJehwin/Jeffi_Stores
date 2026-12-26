@@ -83,7 +83,7 @@ export function PipelineView({ tenantId }: { tenantId: string }) {
   const shown = pipeline?.jobs[shownIdx]
 
   return (
-    <div className="space-y-5 min-w-0">
+    <div className="space-y-5 max-md:space-y-4 min-w-0">
       <div className="flex flex-wrap items-center gap-3">
         <ActionButton action={{ label: t('pipeline.refresh'), icon: RefreshCw, onClick: load }} />
         <label className="flex items-center gap-2 text-sm text-foreground-muted select-none cursor-pointer">
@@ -91,7 +91,7 @@ export function PipelineView({ tenantId }: { tenantId: string }) {
           {t('pipeline.live')}
           {live && <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />}
         </label>
-        {job && <span className="ml-auto text-xs text-foreground-muted">{t('pipeline.updated', { time: f.date(job.updated_at, { hour: 'numeric', minute: '2-digit', second: '2-digit' }) })}</span>}
+        {job && <span className="ms-auto text-xs text-foreground-muted">{t('pipeline.updated', { time: f.date(job.updated_at, { hour: 'numeric', minute: '2-digit', second: '2-digit' }) })}</span>}
       </div>
 
       {err && (
@@ -131,7 +131,7 @@ export function PipelineView({ tenantId }: { tenantId: string }) {
                     type="button"
                     aria-current={on ? 'true' : undefined}
                     onClick={() => setSelected(j.id)}
-                    className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm ${on ? 'bg-surface-secondary text-foreground font-medium' : 'text-foreground hover:bg-surface-secondary'}`}
+                    className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 max-md:min-h-control text-start text-sm ${on ? 'bg-surface-secondary text-foreground font-medium' : 'text-foreground hover:bg-surface-secondary'}`}
                   >
                     <Icon className={`w-4 h-4 shrink-0 ${cls}`} />
                     <span className="min-w-0 flex-1 truncate" title={pipelineName(t, j.label)}>{pipelineName(t, j.label)}</span>

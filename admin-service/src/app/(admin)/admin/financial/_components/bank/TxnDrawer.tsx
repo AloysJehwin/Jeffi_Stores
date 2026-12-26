@@ -51,7 +51,7 @@ function Drawer({ id, onClose, onChanged }: { id: string; onClose: () => void; o
       }}
     >
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div ref={panel} tabIndex={-1} className="absolute inset-y-0 right-0 flex w-full flex-col bg-surface outline-none md:max-w-[560px] md:rounded-l-2xl md:shadow-2xl">
+      <div ref={panel} tabIndex={-1} className="absolute inset-y-0 end-0 flex w-full flex-col bg-surface outline-none md:max-w-[560px] md:rounded-s-2xl md:shadow-2xl">
         <header className="flex items-start justify-between gap-3 border-b border-border-default px-5 pb-3 pt-4">
           <div className="min-w-0">
             <h2 id={titleId} className="text-base font-semibold text-foreground">
@@ -63,11 +63,11 @@ function Drawer({ id, onClose, onChanged }: { id: string; onClose: () => void; o
               </p>
             )}
           </div>
-          <button type="button" onClick={onClose} aria-label={t('drawer.close')} title={t('drawer.close')} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary">
+          <button type="button" onClick={onClose} aria-label={t('drawer.close')} title={t('drawer.close')} className="inline-flex h-control w-control shrink-0 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary">
             <X className="h-4 w-4" />
           </button>
         </header>
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+        <div className="flex-1 space-y-5 max-md:space-y-4 overflow-y-auto px-5 py-4">
           {!line ? detail.error ? <Banner ok={false}>{t(errorKey(detail.error))}</Banner> : <TableSkeleton rows={6} cols={2} /> : <Body line={line} onChanged={applied} />}
         </div>
       </div>

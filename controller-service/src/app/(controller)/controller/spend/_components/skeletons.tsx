@@ -10,7 +10,7 @@ import { CardLoading } from '../../_components/overview/skeletons'
 export function SpendListLoading() {
   const t = useTranslations('controller.console')
   return (
-    <div className="space-y-5" aria-busy="true">
+    <div className="space-y-5 max-md:space-y-4" aria-busy="true">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <DashCard className="h-full lg:min-h-[14rem]">
           <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">{t('spend.hero.label')}</p>
@@ -37,7 +37,7 @@ export function SpendListLoading() {
 export function StoreSpendLoading() {
   const t = useTranslations('controller.console')
   return (
-    <div className="space-y-5" aria-busy="true">
+    <div className="space-y-5 max-md:space-y-4" aria-busy="true">
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <DashCard key={i} className="h-full">

@@ -4,11 +4,14 @@ import { NextRequest, NextResponse } from 'next/server'
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/payments/upi/handlers', () => ({ handleUpiStart: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 
 import { POST } from '@admin/app/api/(admin)/admin/financial/wallet/topup/upi/start/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { handleUpiStart } from '@/lib/payments/upi/handlers'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 const ADMIN = { adminId: 'a1', role: 'admin', scopes: ['delhivery'] }
 const AUTH = { kind: 'admin', adminId: 'a1' }
@@ -19,6 +22,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
   vi.mocked(hasScope).mockReturnValue(true)
+  vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
   vi.mocked(handleUpiStart).mockResolvedValue(NextResponse.json({ ok: true, status: 'pending' }))
 })
 
@@ -33,6 +37,12 @@ describe('POST /api/admin/financial/wallet/topup/upi/start', () => {
     vi.mocked(hasScope).mockReturnValue(false)
     expect((await call()).status).toBe(403)
     expect(hasScope).toHaveBeenCalledWith('admin', ['delhivery'], 'delhivery:write')
+    expect(handleUpiStart).not.toHaveBeenCalled()
+  })
+
+  it('never starts for a store abroad', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    expect((await call()).status).toBe(409)
     expect(handleUpiStart).not.toHaveBeenCalled()
   })
 

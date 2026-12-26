@@ -19,6 +19,7 @@ import PermissionsDialog from './PermissionsDialog'
 import { roleName, type Translate } from './team-text'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import Ltr from '@/components/ui/Ltr'
 
 export interface Member {
   id: string
@@ -154,7 +155,7 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
   const who = (m: Member, manageable: boolean) => (
     <>
       <div className="font-medium text-foreground">{m.name || m.email}</div>
-      {m.name && <div className="text-xs text-foreground-muted">{m.email}</div>}
+      {m.name && <div className="text-xs text-foreground-muted"><Ltr>{m.email}</Ltr></div>}
       {m.owner && <span className="text-xs text-foreground-muted">{t('team.members.owner')}</span>}
       {!m.owner && m.status !== 'removed' &&
         (m.github_login ? (
@@ -163,9 +164,9 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
           <div className="text-xs text-amber-600 dark:text-amber-400">
             {t('team.noGithubUsername')}
             {manageable ? (
-              <button type="button" className="ml-1 font-medium underline underline-offset-2 max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-1" onClick={() => setDlg({ kind: 'github', m })}>{tc('actions.add')}</button>
+              <button type="button" className="ms-1 font-medium underline underline-offset-2 max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-1" onClick={() => setDlg({ kind: 'github', m })}>{tc('actions.add')}</button>
             ) : m.id === data.me.id ? (
-              <Link href="/settings" className="ml-1 font-medium underline underline-offset-2 max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-1">{t('team.members.addYours')}</Link>
+              <Link href="/settings" className="ms-1 font-medium underline underline-offset-2 max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-1">{t('team.members.addYours')}</Link>
             ) : null}
           </div>
         ))}
@@ -229,7 +230,7 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
         <div className="overflow-x-auto rounded-xl border border-border-default bg-surface-elevated">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border-default text-left text-xs text-foreground-muted">
+              <tr className="border-b border-border-default text-start text-xs text-foreground-muted">
                 <th className="px-3 py-2">{t('team.memberColumn')}</th>
                 <th className="px-3 py-2">{t('team.roleColumn')}</th>
                 <th className="px-3 py-2">{t('team.members.statusColumn')}</th>
@@ -249,7 +250,7 @@ export default function TeamMembersClient({ initial }: { initial?: MembersData }
                     <td className="px-3 py-2">{who(m, manageable)}</td>
                     <td className="px-3 py-2">
                       {roleName(t, m.role)}
-                      {isCustomScopes(m) && <span className="ml-2"><Badge>{t('team.custom')}</Badge></span>}
+                      {isCustomScopes(m) && <span className="ms-2"><Badge>{t('team.custom')}</Badge></span>}
                     </td>
                     <td className="px-3 py-2">
                       <StatusBadge status={m.status} map={STATUS} />

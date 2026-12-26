@@ -6,7 +6,7 @@ import { listCategories, withDetails, type CategoryDetail } from '../../src/api/
 import { getHome } from '../../src/api/home'
 import CategoryIcon from '../../src/components/catalog/CategoryIcon'
 import CompareBar from '../../src/components/catalog/CompareBar'
-import { ChevronRight } from 'lucide-react-native'
+import { ChevronRight } from '../../src/ui/dir-icons'
 import { accent, useTokens } from '../../src/theme'
 import { Badge, Caption, Card, ErrorState, Screen, ScreenHeader, Skeleton, Text, useBottomInset } from '../../src/ui'
 

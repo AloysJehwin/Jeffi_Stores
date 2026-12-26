@@ -155,14 +155,14 @@ export function CreateIssueDialog({ open, onClose, prefill, onCreated }: Props) 
         }
       }}
       footer={
-        <div className="flex items-center justify-end gap-2">
+        <>
           <FormButton type="button" variant="secondary" onClick={onClose}>
             {tc('actions.cancel')}
           </FormButton>
           <FormButton type="button" pending={busy} pendingLabel={t('create.creating')} onClick={() => void submit()}>
             {t('create.submit')}
           </FormButton>
-        </div>
+        </>
       }
     >
       <div className="space-y-4">
@@ -197,7 +197,7 @@ export function CreateIssueDialog({ open, onClose, prefill, onCreated }: Props) 
           <FormField label={t('create.assignee')} htmlFor={ids.assignee}>
             <AdminSelect id={ids.assignee} value={assigneeId} onChange={pickAssignee} options={peopleOptions} />
             {me && assigneeId !== me && (
-              <button type="button" onClick={() => pickAssignee(me)} className="mt-1 text-xs font-medium text-accent-600 hover:underline">
+              <button type="button" onClick={() => pickAssignee(me)} className="mt-1 text-xs font-medium text-accent-600 hover:underline max-md:inline-flex max-md:min-h-control max-md:items-center">
                 {t('create.assignToMe')}
               </button>
             )}

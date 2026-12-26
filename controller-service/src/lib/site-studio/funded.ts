@@ -1,15 +1,15 @@
 import 'server-only'
 import { runStudioFunded, studioSpentInr } from '@/lib/site/studio'
 import { addStudioSpend, type StudioSession } from './sessions'
-import { allowanceOf, BUDGET_INR, freeCapInr } from './allowance'
+import { allowanceOf, BUDGET_INR, studioCapInr } from './allowance'
 
 // Every studio AI call runs platform-funded (lib/site/studio runStudioFunded) and its spend is added to the session,
 // so the free generation's cap (SITE_STUDIO_BUDGET_INR, ₹1,000; a Showcase's ₹150) holds across requests, not per
-// request.
+// request. A design paid for has the whole cap from its payment on.
 
 /** What is left of the owner's free generation. */
-export const freeBudgetLeft = (s: Pick<StudioSession, 'spent_inr'> & { product?: StudioSession['product'] }) =>
-  Math.max(0, freeCapInr(s.product) - Number(s.spent_inr || 0))
+export const freeBudgetLeft = (s: Pick<StudioSession, 'spent_inr'> & { product?: StudioSession['product']; design_payments?: StudioSession['design_payments'] }) =>
+  Math.max(0, studioCapInr(s) - Number(s.spent_inr || 0))
 
 /**
  * A call before the build (brief, plan, directions, hints) comes out of the free generation's budget. A Showcase whose

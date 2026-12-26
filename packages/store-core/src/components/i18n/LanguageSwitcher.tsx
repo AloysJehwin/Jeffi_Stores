@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Languages } from 'lucide-react'
-import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_INFO, isLocale, localizeHref, type Locale } from '@jeffi/i18n'
+import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_INFO, isLocale, localeStatus, localizeHref, type Locale } from '@jeffi/i18n'
 import { saveLocaleAction } from '@/lib/i18n/set-locale-action'
 import Select from '@/components/ui/Select'
 import { useLocaleRouting } from './LocaleRouting'
@@ -39,13 +39,22 @@ const TONES = {
   site: {
     label: 'text-foreground-secondary',
     trigger:
-      'w-full h-9 flex items-center justify-between border border-primary-300 bg-surface px-3 text-left text-sm text-foreground transition-colors hover:border-primary-500 focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60 cursor-pointer [border-radius:var(--radius-button)] [font-family:var(--font-body)]',
+      'w-full h-9 max-md:h-control flex items-center justify-between border border-primary-300 bg-surface px-3 text-start text-sm text-foreground transition-colors hover:border-primary-500 focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60 cursor-pointer [border-radius:var(--radius-button)] [font-family:var(--font-body)]',
   },
   bar: {
     label: 'text-white/80',
     trigger:
-      'w-full h-8 flex items-center justify-between rounded-lg border border-white/20 bg-transparent px-2.5 text-left text-xs sm:text-sm text-white transition-colors hover:border-white/40 focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60 cursor-pointer',
+      'w-full h-8 flex items-center justify-between rounded-lg border border-white/20 bg-transparent px-2.5 text-start text-xs sm:text-sm text-white transition-colors hover:border-white/40 focus:outline-none focus:ring-2 focus:ring-accent-400 disabled:opacity-60 cursor-pointer',
   },
+}
+
+// Up to 640 px a designed sign-in page shows behind the form, light or dark; above, the form has a surface of its own.
+const GROUND = 'max-sm:mx-auto max-sm:w-fit max-sm:rounded-lg max-sm:bg-surface max-sm:px-3 max-sm:py-2'
+
+/** The English name where it differs from the language's own, and a beta language's label. */
+export function languageHint(code: Locale, betaLabel: string): string | undefined {
+  const english = LOCALE_INFO[code].english !== LOCALE_INFO[code].label ? LOCALE_INFO[code].english : ''
+  return [english, localeStatus(code) === 'beta' ? betaLabel : ''].filter(Boolean).join(' · ') || undefined
 }
 
 /** For visitors without an account: footers and sign-in pages, never headers. Hidden when there is only one language. */
@@ -53,10 +62,13 @@ export default function LanguageSwitcher({
   className = '',
   tone = 'surface',
   showLabel = false,
+  onDesign = false,
 }: {
   className?: string
   tone?: keyof typeof TONES
   showLabel?: boolean
+  /** Straight on a design's page, whatever its colour: on phones the row brings the surface its own colours need. */
+  onDesign?: boolean
 }) {
   const t = useTranslations('common')
   const { locale, defaultLocale, enabled, prefixed } = useLocaleRouting()
@@ -70,7 +82,7 @@ export default function LanguageSwitcher({
   }
 
   return (
-    <div className={`items-center gap-1.5 text-sm ${TONES[tone].label} ${className || 'inline-flex'}`}>
+    <div className={`items-center gap-1.5 text-sm ${TONES[tone].label} ${className || 'inline-flex'} ${onDesign ? GROUND : ''}`}>
       <span className="inline-flex items-center gap-1.5">
         <Languages className="h-4 w-4 shrink-0" aria-hidden="true" />
         {showLabel && <span className="font-medium">{t('language')}</span>}
@@ -88,7 +100,7 @@ export default function LanguageSwitcher({
           value: code,
           label: LOCALE_INFO[code].label,
           lang: code,
-          hint: LOCALE_INFO[code].english !== LOCALE_INFO[code].label ? LOCALE_INFO[code].english : undefined,
+          hint: languageHint(code, t('languageBeta')),
         }))}
       />
     </div>

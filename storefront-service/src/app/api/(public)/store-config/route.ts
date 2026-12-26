@@ -4,8 +4,10 @@ import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
 import { localizeStorefrontContent } from '@/lib/i18n/content/site-content'
 import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
 import { resolveTenant } from '@/lib/tenancy/tenant-context'
-import { publicManualMethod, usableManualMethods } from '@/lib/payments/manual-methods/catalog'
+import { publicManualMethod, shopperManualMethods } from '@/lib/payments/manual-methods/catalog'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { parseHours } from '@/lib/site/hours'
+import { deliveryIsExtra } from '@/lib/shipping/zones-load'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,6 +31,9 @@ export async function GET() {
         phone: '',
         web: c.identity.web,
         logoUrl: c.identity.logoUrl,
+        // The app's support page: the address and opening hours the web's shows.
+        address: c.identity.address ?? '',
+        hours: parseHours(storefront.businessHours ?? ''),
       },
       flags: {
         razorpayEnabled: c.flags.razorpayEnabled,
@@ -56,9 +61,10 @@ export async function GET() {
         metaTagline: storefront.metaTagline,
       },
       // Payee details the owner chose to show shoppers (manual methods); empty when off.
-      manualMethods: c.flags.manualPaymentsEnabled ? usableManualMethods(c.manualMethods ?? []).map(publicManualMethod) : [],
+      manualMethods: c.flags.manualPaymentsEnabled ? shopperManualMethods(c).map(publicManualMethod) : [],
       // Country, currency, time zone, tax regime and financial-year month, so the app formats money and dates like the store.
       region,
+      deliveryExtra: await deliveryIsExtra(region),
     },
     // No browser/CDN caching: flag changes must reach clients within the
     // reader's own 30s server-side TTL, not compound with a browser cache

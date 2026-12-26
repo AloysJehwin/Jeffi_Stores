@@ -13,12 +13,17 @@ import { ChevronRight, ImageIcon, Minus, Plus, ShoppingCart } from 'lucide-react
 import FeaturedForYou from '@/components/visitor/FeaturedForYou'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import RequestQuoteButton from '@/components/business/RequestQuoteButton'
-import { mrpDiscountPct, applyDiscount } from '@/lib/catalog/pricing'
+import { mrpDiscountPct, applyDiscount, pickUnitPrice } from '@/lib/catalog/pricing'
+import { cartLineMrp, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
+import { roundStoreLine } from '@/lib/orders/store-money'
 import { bp } from '@/lib/shared/business-path'
 import { isDigitalLine } from '@/components/visitor/cart/digital-lines'
+import { TotalBarRow } from '@/components/visitor/cart/MobileCheckoutBar'
 import { CartSkeleton } from '@/components/visitor/skeletons/commerce'
 import CartLineAddons from '@/components/shared/CartLineAddons'
 import { LineDeliveryNote } from '@/components/shared/DeliverySpeed'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 interface AppliedCoupon {
   couponId: string
@@ -28,6 +33,18 @@ interface AppliedCoupon {
 }
 
 const SUMMARY_CTA_ID = 'biz-cart-summary-cta'
+
+type CartLine = ReturnType<typeof useCart>['cartItems'][number]
+const inclusivePiece = (item: CartLine) => item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price
+const isCustomQtyLine = (item: CartLine) => item.buy_mode === 'weight' || item.buy_mode === 'length'
+const countFactor = (item: CartLine) =>
+  !isCustomQtyLine(item) && item.cart_item_unit?.factor ? Number(item.cart_item_unit.factor) : 1
+
+/** One of the unit bought, before the business discount. GST off: the ex-GST price, as the order charges it. */
+function regularPrice(item: CartLine, gstEnabled: boolean, currency: string | undefined): number {
+  if (!gstEnabled) return cartLineUnitPrice(item, false, currency)
+  return isCustomQtyLine(item) ? Number(item.price_at_addition) : Number(inclusivePiece(item)) * countFactor(item)
+}
 
 // Phones and tablets: the total and checkout stay in reach until the summary's own button is on screen.
 function MobileTotalBar({ watchId, label, amount, children }: { watchId: string; label: string; amount: string; children: ReactNode }) {
@@ -58,13 +75,9 @@ function MobileTotalBar({ watchId, label, amount, children }: { watchId: string;
       data-bottom-bar="checkout"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border-default bg-surface-elevated pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.25)] animate-slide-up motion-reduce:animate-none"
     >
-      <div className="container mx-auto flex items-center gap-3 px-4 py-2.5">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-xs text-foreground-muted">{label}</p>
-          <p className="truncate text-lg font-bold leading-tight tabular-nums text-foreground">{amount}</p>
-        </div>
+      <TotalBarRow label={label} amount={amount}>
         {children}
-      </div>
+      </TotalBarRow>
     </div>
   )
 }
@@ -88,7 +101,11 @@ export default function CartPage() {
     setLineAddons,
   } = useCart()
   const taddons = useTranslations('checkout.addons')
-  const gstEnabled = useStoreConfig().flags.gstEnabled
+  const { flags, region } = useStoreConfig()
+  const gstEnabled = flags.gstEnabled
+  const storeCurrency = region?.currency
+  const fmt = useStoreFormatters()
+  const isIndia = useStoreIsIndia()
   const { user } = useAuth()
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -169,7 +186,7 @@ export default function CartPage() {
           <p className="text-foreground-secondary mb-6">{t('empty.body')}</p>
           <Link
             href={bp('/business/products')}
-            className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 rounded-lg font-semibold transition-colors"
+            className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-8 py-3 max-md:inline-flex max-md:h-control max-md:items-center max-md:py-0 rounded-lg font-semibold transition-colors"
           >
             {t('empty.browse')}
           </Link>
@@ -179,16 +196,14 @@ export default function CartPage() {
   }
 
   const total = cartItems.reduce((sum, item) => {
-    const price =
-      Number(item.price_at_addition) ||
-      Number(item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
+    const price = cartLineUnitPrice(item, gstEnabled, storeCurrency)
     const categoryId = item.products.category_id
     const discountPct =
       user?.isBusiness && user.approvalStatus === 'approved' && categoryId
         ? (user.businessDiscountMap?.[categoryId] ?? 0)
         : 0
     const effectivePrice = discountPct > 0 ? price * (1 - discountPct / 100) : price
-    return sum + effectivePrice * Number(item.quantity)
+    return sum + roundStoreLine(effectivePrice * Number(item.quantity), storeCurrency)
   }, 0)
   const tax = getCartTax()
   const discount = appliedCoupon?.discountAmount ?? 0
@@ -220,7 +235,7 @@ export default function CartPage() {
         showToast(
           t('toast.couponApplied', {
             code: data.code,
-            amount: data.discountAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+            amount: fmt.money(data.discountAmount),
           }),
           'success'
         )
@@ -264,14 +279,12 @@ export default function CartPage() {
                 {cartItems.map(item => {
                   const primaryImage =
                     item.products.product_images?.find(img => img.is_primary) || item.products.product_images?.[0]
-                  const isCustomQty = item.buy_mode === 'weight' || item.buy_mode === 'length'
-                  const unitFactor =
-                    !isCustomQty && item.cart_item_unit?.factor ? Number(item.cart_item_unit.factor) : 1
+                  const isCustomQty = isCustomQtyLine(item)
+                  const unitFactor = countFactor(item)
                   const qtyMax = item.cart_item_unit?.max_qty != null ? Number(item.cart_item_unit.max_qty) : undefined
-                  const price = isCustomQty
-                    ? item.price_at_addition
-                    : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
-                  const mrp = item.sub_variant?.mrp ?? item.variant?.mrp ?? item.products.mrp ?? null
+                  // Per unit bought (e.g. box = 10 pcs → the price of the box).
+                  const regularUnitPrice = regularPrice(item, gstEnabled, storeCurrency)
+                  const mrp = cartLineMrp(item, gstEnabled)
                   const isOutOfStock =
                     (item.sub_variant?.stock_status ?? item.variant?.stock_status ?? item.products.stock_status) ===
                     'Out of Stock'
@@ -280,14 +293,10 @@ export default function CartPage() {
                     !isCustomQty && user?.isBusiness && user.approvalStatus === 'approved' && categoryId
                       ? (user.businessDiscountMap?.[categoryId] ?? 0)
                       : 0
-                  const discountedPrice =
-                    itemDiscountPct > 0 ? applyDiscount(Number(price), itemDiscountPct) : Number(price)
-                  // Apply unit factor for display (e.g. box = 10 pcs → show price per box)
-                  const displayUnitPrice = discountedPrice * unitFactor
-                  const displayMrp = mrp ? Number(mrp) * unitFactor : null
-                  const itemTotal = isCustomQty
-                    ? item.price_at_addition * item.quantity
-                    : displayUnitPrice * item.quantity
+                  const displayUnitPrice =
+                    itemDiscountPct > 0 ? applyDiscount(regularUnitPrice, itemDiscountPct) : regularUnitPrice
+                  const displayMrp = mrp ? mrp * unitFactor : null
+                  const itemTotal = roundStoreLine(displayUnitPrice * Number(item.quantity), storeCurrency)
                   const isUpdating = updatingItems.has(item.id)
                   const showMrp = !isCustomQty && displayMrp !== null && displayMrp > displayUnitPrice
                   const discountPct = showMrp ? mrpDiscountPct(displayMrp!, displayUnitPrice) : 0
@@ -319,7 +328,7 @@ export default function CartPage() {
                         <div className="flex-1 min-w-0">
                           <Link
                             href={bp(`/business/products/${item.products.slug}`)}
-                            className="block text-base sm:text-lg font-semibold text-foreground hover:text-accent-600 transition-colors [overflow-wrap:anywhere]"
+                            className="block text-base sm:text-lg font-semibold text-foreground hover:text-accent-600 transition-colors [overflow-wrap:anywhere] max-md:relative max-md:hit-44"
                           >
                             {item.products.name}
                           </Link>
@@ -339,12 +348,12 @@ export default function CartPage() {
                           <div className="flex flex-wrap gap-1 mt-1">
                             {item.variant && (
                               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
-                                {item.variant.variant_name}
+                                <bdi>{item.variant.variant_name}</bdi>
                               </span>
                             )}
                             {item.sub_variant && (
                               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
-                                {item.sub_variant.sub_variant_name}
+                                <bdi>{item.sub_variant.sub_variant_name}</bdi>
                               </span>
                             )}
                           </div>
@@ -356,11 +365,7 @@ export default function CartPage() {
                                 <div className="flex items-center gap-2">
                                   <span className="text-xs text-foreground-muted">{t('item.regular')}</span>
                                   <span className="text-sm text-foreground-muted line-through">
-                                    ₹
-                                    {(Number(price) * unitFactor).toLocaleString('en-IN', {
-                                      minimumFractionDigits: 2,
-                                      maximumFractionDigits: 2,
-                                    })}
+                                    {fmt.money(regularUnitPrice)}
                                     {isCustomQty
                                       ? `/${unitLabel ?? item.buy_unit}`
                                       : showUnitLabel
@@ -373,11 +378,7 @@ export default function CartPage() {
                                     {t('item.businessPrice')}
                                   </span>
                                   <span className="text-lg font-bold text-primary-600 dark:text-primary-400">
-                                    ₹
-                                    {displayUnitPrice.toLocaleString('en-IN', {
-                                      minimumFractionDigits: 2,
-                                      maximumFractionDigits: 2,
-                                    })}
+                                    {fmt.money(displayUnitPrice)}
                                     {showUnitLabel ? `/${unitLabel}` : ''}
                                   </span>
                                   <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 whitespace-nowrap">
@@ -388,11 +389,7 @@ export default function CartPage() {
                             ) : (
                               <div className="flex items-center gap-3 flex-wrap">
                                 <span className="text-lg font-bold text-primary-600 dark:text-primary-400">
-                                  ₹
-                                  {displayUnitPrice.toLocaleString('en-IN', {
-                                    minimumFractionDigits: 2,
-                                    maximumFractionDigits: 2,
-                                  })}
+                                  {fmt.money(displayUnitPrice)}
                                   {isCustomQty
                                     ? `/${unitLabel ?? item.buy_unit}`
                                     : showUnitLabel
@@ -402,11 +399,7 @@ export default function CartPage() {
                                 {showMrp && (
                                   <>
                                     <span className="text-sm text-foreground-muted line-through">
-                                      ₹
-                                      {displayMrp!.toLocaleString('en-IN', {
-                                        minimumFractionDigits: 2,
-                                        maximumFractionDigits: 2,
-                                      })}
+                                      {fmt.money(displayMrp!)}
                                     </span>
                                     <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400">
                                       {t('item.percentOff', { percent: discountPct })}
@@ -442,25 +435,21 @@ export default function CartPage() {
                                     if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
                                   }}
                                   disabled={isUpdating}
-                                  className="w-24 h-11 px-3 border border-border-secondary rounded-lg bg-surface text-foreground font-semibold text-sm text-center focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500 disabled:opacity-50"
+                                  className="ui-input w-24 h-11 max-md:h-control px-3 border border-border-secondary rounded-lg bg-surface text-foreground font-semibold text-sm text-center focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500 disabled:opacity-50"
                                 />
                                 <span className="text-sm text-foreground-muted">{unitLabel ?? item.buy_unit}</span>
                                 <span className="text-xs text-foreground-muted">
-                                  @ ₹
-                                  {Number(item.price_at_addition).toLocaleString('en-IN', {
-                                    minimumFractionDigits: 2,
-                                    maximumFractionDigits: 2,
-                                  })}
+                                  @ {fmt.money(regularUnitPrice)}
                                   /{unitLabel ?? item.buy_unit}
                                 </span>
                               </div>
                             ) : (
-                              <div className="flex items-center border border-border-secondary rounded-lg">
+                              <div className="flex items-center max-md:h-control border border-border-secondary rounded-lg">
                                 <button
                                   onClick={() => handleQuantityChange(item.id, Number(item.quantity) - 1)}
                                   disabled={isUpdating || Number(item.quantity) <= 1}
                                   aria-label={t('item.decrease', { name: item.products.name })}
-                                  className="w-11 h-11 flex items-center justify-center hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                  className="w-11 h-11 max-md:h-full flex items-center justify-center hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                   <Minus className="w-4 h-4" />
                                 </button>
@@ -468,7 +457,7 @@ export default function CartPage() {
                                   <span
                                     role="status"
                                     aria-label={t('item.loading')}
-                                    className="h-11 px-4 border-x border-border-secondary min-w-[60px] text-center flex items-center justify-center"
+                                    className="h-11 max-md:h-full px-4 border-x border-border-secondary min-w-[60px] text-center flex items-center justify-center"
                                   >
                                     <div className="animate-spin w-4 h-4 border-2 border-accent-500 border-t-transparent rounded-full"></div>
                                   </span>
@@ -489,14 +478,14 @@ export default function CartPage() {
                                     onKeyDown={e => {
                                       if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
                                     }}
-                                    className="w-16 h-11 px-1 border-x border-border-secondary text-center font-semibold bg-surface text-foreground focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                    className="w-16 h-11 max-md:h-control px-1 border-x border-border-secondary text-center font-semibold bg-surface text-foreground focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                   />
                                 )}
                                 <button
                                   onClick={() => handleQuantityChange(item.id, Number(item.quantity) + 1)}
                                   disabled={isUpdating || (qtyMax !== undefined && Number(item.quantity) >= qtyMax)}
                                   aria-label={t('item.increase', { name: item.products.name })}
-                                  className="w-11 h-11 flex items-center justify-center hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                  className="w-11 h-11 max-md:h-full flex items-center justify-center hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                   <Plus className="w-4 h-4" />
                                 </button>
@@ -539,20 +528,12 @@ export default function CartPage() {
                           <div className="mt-4">
                             <span className="text-sm text-foreground-secondary">{t('item.subtotal')} </span>
                             <span className="text-lg font-bold text-foreground">
-                              ₹
-                              {itemTotal.toLocaleString('en-IN', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
+                              {fmt.money(itemTotal)}
                             </span>
                             {itemDiscountPct > 0 && (
-                              <span className="text-xs text-foreground-muted ml-2">
+                              <span className="text-xs text-foreground-muted ms-2">
                                 ({Math.round(Number(item.quantity))}
-                                {unitLabel ? ` ${unitLabel}` : ''} × ₹
-                                {displayUnitPrice.toLocaleString('en-IN', {
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2,
-                                })}
+                                {unitLabel ? ` ${unitLabel}` : ''} × {fmt.money(displayUnitPrice)}
                                 )
                               </span>
                             )}
@@ -576,10 +557,7 @@ export default function CartPage() {
                   {savedItems.map(item => {
                     const primaryImage =
                       item.products.product_images?.find(img => img.is_primary) || item.products.product_images?.[0]
-                    const isCustomQty = item.buy_mode === 'weight' || item.buy_mode === 'length'
-                    const price = isCustomQty
-                      ? item.price_at_addition
-                      : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
+                    const isCustomQty = isCustomQtyLine(item)
                     const isUpdating = updatingItems.has(item.id)
                     const savedUnitLabel =
                       item.cart_item_unit?.display_label ?? item.cart_item_unit?.unit ?? item.buy_unit ?? null
@@ -618,22 +596,18 @@ export default function CartPage() {
                           <div className="flex flex-wrap gap-1 mt-0.5">
                             {item.variant && (
                               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
-                                {item.variant.variant_name}
+                                <bdi>{item.variant.variant_name}</bdi>
                               </span>
                             )}
                             {item.sub_variant && (
                               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
-                                {item.sub_variant.sub_variant_name}
+                                <bdi>{item.sub_variant.sub_variant_name}</bdi>
                               </span>
                             )}
                           </div>
                           <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
                           <p className="text-sm font-bold text-primary-600 dark:text-primary-400 mt-1">
-                            ₹
-                            {Number(price).toLocaleString('en-IN', {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            })}
+                            {fmt.money(regularPrice(item, gstEnabled, storeCurrency))}
                             {isCustomQty
                               ? `/${savedUnitLabel ?? item.buy_unit}`
                               : savedShowUnitLabel
@@ -691,7 +665,7 @@ export default function CartPage() {
                 {/* Coupon Input */}
                 <div className="mb-5">
                   {appliedCoupon ? (
-                    <div className="flex items-center justify-between gap-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg pl-3 pr-1 py-1">
+                    <div className="flex items-center justify-between gap-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg ps-3 pe-1 py-1">
                       <div className="min-w-0 [overflow-wrap:anywhere]">
                         <p className="text-sm font-semibold text-green-700 dark:text-green-400">
                           {t('summary.applied', { code: appliedCoupon.code })}
@@ -719,12 +693,12 @@ export default function CartPage() {
                           }}
                           onKeyDown={e => e.key === 'Enter' && handleApplyCoupon()}
                           placeholder={t('summary.couponPlaceholder')}
-                          className="min-w-0 flex-1 h-11 px-3 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
+                          className="ui-input min-w-0 flex-1 h-11 max-md:h-control px-3 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
                         />
                         <button
                           onClick={handleApplyCoupon}
                           disabled={couponLoading || !couponCode.trim()}
-                          className="shrink-0 min-h-11 px-4 text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                          className="shrink-0 min-h-11 max-md:min-h-control px-4 text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         >
                           {couponLoading ? '...' : t('summary.apply')}
                         </button>
@@ -738,14 +712,14 @@ export default function CartPage() {
                   <div className="flex justify-between gap-3 text-foreground-secondary">
                     <span className="min-w-0">{t('summary.subtotal', { count: cartCount })}</span>
                     <span className="shrink-0 tabular-nums">
-                      ₹{total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {fmt.money(total)}
                     </span>
                   </div>
                   {gstEnabled && (
                     <div className="flex justify-between gap-3 text-foreground-muted text-sm">
                       <span className="min-w-0">{t('summary.inclGst')}</span>
                       <span className="shrink-0 tabular-nums">
-                        ₹{tax.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {fmt.money(tax)}
                       </span>
                     </div>
                   )}
@@ -753,31 +727,31 @@ export default function CartPage() {
                     <div className="flex justify-between gap-3 text-green-600 dark:text-green-400 text-sm font-medium">
                       <span className="min-w-0 [overflow-wrap:anywhere]">{t('summary.coupon', { code: appliedCoupon!.code })}</span>
                       <span className="shrink-0 tabular-nums">
-                        -₹{discount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        -{fmt.money(discount)}
                       </span>
                     </div>
                   )}
                   {addonsTotal > 0 && (
                     <div className="flex justify-between gap-3 text-foreground-secondary">
                       <span className="min-w-0">{taddons('summary')}</span>
-                      <span className="shrink-0 tabular-nums">₹{addonsTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      <span className="shrink-0 tabular-nums">{fmt.money(addonsTotal)}</span>
                     </div>
                   )}
                   <div className="border-t border-border-default pt-3">
                     <div className="flex justify-between gap-3 text-lg font-bold text-foreground">
                       <span className="min-w-0">{t('summary.total')}</span>
                       <span className="shrink-0 tabular-nums">
-                        ₹{finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {fmt.money(finalTotal)}
                       </span>
                     </div>
                     {discount > 0 && (
                       <p className="text-xs text-green-600 dark:text-green-400 mt-1">
                         {t('summary.youSave', {
-                          amount: discount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                          amount: fmt.money(discount),
                         })}
                       </p>
                     )}
-                    {gstEnabled && <p className="text-xs text-foreground-muted mt-1">{t('summary.taxNote')}</p>}
+                    {isIndia && gstEnabled && <p className="text-xs text-foreground-muted mt-1">{t('summary.taxNote')}</p>}
                   </div>
                 </div>
 
@@ -787,20 +761,20 @@ export default function CartPage() {
                     type="button"
                     onClick={proceedToCheckout}
                     disabled={proceedingToCheckout || cartCount === 0}
-                    className="w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center justify-center"
+                    className="w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors flex items-center justify-center"
                   >
                     {proceedingToCheckout ? t('summary.starting') : t('summary.proceed')}
-                    <ChevronRight className="w-5 h-5 ml-2" />
+                    <ChevronRight className="w-5 h-5 ms-2" />
                   </button>
                 ) : (
                   <div className="space-y-3">
                     <Link
                       id={SUMMARY_CTA_ID}
                       href={bp('/business/signin?redirect=/checkout')}
-                      className="w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center justify-center"
+                      className="w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors flex items-center justify-center"
                     >
                       {t('summary.login')}
-                      <ChevronRight className="w-5 h-5 ml-2" />
+                      <ChevronRight className="w-5 h-5 ms-2" />
                     </Link>
                     <p className="text-sm text-foreground-secondary text-center">
                       {t.rich('summary.newCustomer', {
@@ -826,18 +800,24 @@ export default function CartPage() {
 
                 <RequestQuoteButton
                   items={cartItems.map(item => {
-                    const isCustomQty = item.buy_mode === 'weight' || item.buy_mode === 'length'
-                    const qItemFactor =
-                      !isCustomQty && item.cart_item_unit?.factor ? Number(item.cart_item_unit.factor) : 1
+                    const isCustomQty = isCustomQtyLine(item)
+                    const qItemFactor = countFactor(item)
+                    // Per piece: the quote dialog applies the factor.
                     const price = isCustomQty
-                      ? item.price_at_addition
-                      : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
+                      ? regularPrice(item, gstEnabled, storeCurrency)
+                      : pickUnitPrice(
+                          {
+                            inclusive: inclusivePiece(item),
+                            exGst: item.sub_variant?.price_ex_gst ?? item.variant?.price_ex_gst ?? item.products.price_ex_gst,
+                          },
+                          gstEnabled
+                        )
                     const categoryId = item.products.category_id
                     const discountPct =
                       !isCustomQty && user?.isBusiness && user.approvalStatus === 'approved' && categoryId
                         ? (user.businessDiscountMap?.[categoryId] ?? 0)
                         : 0
-                    const currentPrice = discountPct > 0 ? Number(price) * (1 - discountPct / 100) : Number(price)
+                    const currentPrice = discountPct > 0 ? price * (1 - discountPct / 100) : price
                     const primaryImage =
                       item.products.product_images?.find((img: any) => img.is_primary) ||
                       item.products.product_images?.[0]
@@ -866,7 +846,7 @@ export default function CartPage() {
                     }
                   })}
                   label={t('summary.requestQuote')}
-                  className="mt-3 w-full flex items-center justify-center gap-2 px-6 py-3 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors disabled:opacity-60"
+                  className="mt-3 w-full flex items-center justify-center gap-2 px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors disabled:opacity-60"
                 />
               </div>
             </div>
@@ -877,21 +857,21 @@ export default function CartPage() {
         <MobileTotalBar
           watchId={SUMMARY_CTA_ID}
           label={tparts('totalItems', { count: cartCount })}
-          amount={`₹${finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          amount={fmt.money(finalTotal)}
         >
           {user ? (
             <button
               type="button"
               onClick={proceedToCheckout}
               disabled={proceedingToCheckout || cartCount === 0}
-              className="shrink-0 min-h-11 px-5 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-sm font-semibold transition-colors"
+              className="min-h-11 max-md:min-h-control px-5 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-sm leading-tight font-semibold transition-colors"
             >
               {proceedingToCheckout ? tparts('starting') : tparts('checkout')}
             </button>
           ) : (
             <Link
               href={bp('/business/signin?redirect=/checkout')}
-              className="shrink-0 inline-flex min-h-11 items-center px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors"
+              className="inline-flex min-h-11 max-md:min-h-control items-center justify-center text-center px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm leading-tight font-semibold transition-colors"
             >
               {tparts('loginToCheckoutBar')}
             </Link>

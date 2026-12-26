@@ -1,4 +1,4 @@
--- Release statements schema-diff.sh never applies (it adds no FKs and never alters a column).
+-- Release statements schema-diff.sh never applies (it adds no FKs and no triggers, and never alters a column).
 -- Run on jeffi_stores as app_user by 10-platform-schema.sh; idempotent.
 
 -- Phone-channel campaign logs carry no email.
@@ -207,6 +207,38 @@ DO $$ BEGIN
   END IF;
 END $$;
 
+-- channel_enquiries (new table: nothing to validate; its audit trigger too, which the diff never creates).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'channel_enquiries_product_fkey' AND conrelid = 'public.channel_enquiries'::regclass) THEN
+    ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_product_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'channel_enquiries_variant_fkey' AND conrelid = 'public.channel_enquiries'::regclass) THEN
+    ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_variant_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'channel_enquiries_user_fkey' AND conrelid = 'public.channel_enquiries'::regclass) THEN
+    ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_user_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'channel_enquiries_assigned_to_fkey' AND conrelid = 'public.channel_enquiries'::regclass) THEN
+    ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_assigned_to_fkey FOREIGN KEY (assigned_to) REFERENCES public.admins(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'channel_enquiries_quotation_fkey' AND conrelid = 'public.channel_enquiries'::regclass) THEN
+    ALTER TABLE ONLY public.channel_enquiries ADD CONSTRAINT channel_enquiries_quotation_fkey FOREIGN KEY (quotation_id) REFERENCES public.quotations(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_audit_channel_enquiries' AND tgrelid = 'public.channel_enquiries'::regclass) THEN
+    CREATE TRIGGER trg_audit_channel_enquiries AFTER DELETE OR UPDATE ON public.channel_enquiries FOR EACH ROW EXECUTE FUNCTION public.audit_row_change('status,assigned_to,quotation_id,replied_at,product_id,variant_id');
+  END IF;
+END $$;
+
 -- order_tracking_updates (new table: nothing to validate).
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'order_tracking_updates_order_id_fkey' AND conrelid = 'public.order_tracking_updates'::regclass) THEN
@@ -216,5 +248,83 @@ END $$;
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'order_tracking_updates_created_by_admin_id_fkey' AND conrelid = 'public.order_tracking_updates'::regclass) THEN
     ALTER TABLE ONLY public.order_tracking_updates ADD CONSTRAINT order_tracking_updates_created_by_admin_id_fkey FOREIGN KEY (created_by_admin_id) REFERENCES public.admins(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+
+-- order_trackers, withdrawal_requests, team_wa_conversations.consent_by (new tables and a new column: nothing to validate).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'order_trackers_order_id_fkey' AND conrelid = 'public.order_trackers'::regclass) THEN
+    ALTER TABLE ONLY public.order_trackers ADD CONSTRAINT order_trackers_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'withdrawal_requests_order_id_fkey' AND conrelid = 'public.withdrawal_requests'::regclass) THEN
+    ALTER TABLE ONLY public.withdrawal_requests ADD CONSTRAINT withdrawal_requests_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'withdrawal_requests_user_id_fkey' AND conrelid = 'public.withdrawal_requests'::regclass) THEN
+    ALTER TABLE ONLY public.withdrawal_requests ADD CONSTRAINT withdrawal_requests_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'withdrawal_requests_handled_by_fkey' AND conrelid = 'public.withdrawal_requests'::regclass) THEN
+    ALTER TABLE ONLY public.withdrawal_requests ADD CONSTRAINT withdrawal_requests_handled_by_fkey FOREIGN KEY (handled_by) REFERENCES public.admins(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'team_wa_conversations_consent_by_fkey' AND conrelid = 'public.team_wa_conversations'::regclass) THEN
+    ALTER TABLE ONLY public.team_wa_conversations ADD CONSTRAINT team_wa_conversations_consent_by_fkey FOREIGN KEY (consent_by) REFERENCES public.controller_users(id) ON DELETE SET NULL;
+  END IF;
+END $$;
+
+-- channel_products (new table: nothing to validate).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'channel_products_product_fkey' AND conrelid = 'public.channel_products'::regclass) THEN
+    ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_product_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'channel_products_variant_fkey' AND conrelid = 'public.channel_products'::regclass) THEN
+    ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_variant_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'channel_products_sub_variant_fkey' AND conrelid = 'public.channel_products'::regclass) THEN
+    ALTER TABLE ONLY public.channel_products ADD CONSTRAINT channel_products_sub_variant_fkey FOREIGN KEY (sub_variant_id) REFERENCES public.product_sub_variants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+
+-- eBay's tables (new tables: nothing to validate).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ebay_offers_product_fkey' AND conrelid = 'public.ebay_offers'::regclass) THEN
+    ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_product_fkey FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ebay_offers_variant_fkey' AND conrelid = 'public.ebay_offers'::regclass) THEN
+    ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_variant_fkey FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ebay_offers_sub_variant_fkey' AND conrelid = 'public.ebay_offers'::regclass) THEN
+    ALTER TABLE ONLY public.ebay_offers ADD CONSTRAINT ebay_offers_sub_variant_fkey FOREIGN KEY (sub_variant_id) REFERENCES public.product_sub_variants(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ebay_category_choices_category_fkey' AND conrelid = 'public.ebay_category_choices'::regclass) THEN
+    ALTER TABLE ONLY public.ebay_category_choices ADD CONSTRAINT ebay_category_choices_category_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ebay_order_contacts_order_fkey' AND conrelid = 'public.ebay_order_contacts'::regclass) THEN
+    ALTER TABLE ONLY public.ebay_order_contacts ADD CONSTRAINT ebay_order_contacts_order_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE;
+  END IF;
+END $$;
+
+-- The audit trigger of a new table (the diff creates no triggers).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_audit_tax_rates' AND tgrelid = 'public.tax_rates'::regclass) THEN
+    CREATE TRIGGER trg_audit_tax_rates AFTER INSERT OR DELETE OR UPDATE ON public.tax_rates FOR EACH ROW EXECUTE FUNCTION public.audit_row_change();
   END IF;
 END $$;

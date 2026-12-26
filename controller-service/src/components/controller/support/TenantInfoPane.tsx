@@ -10,9 +10,10 @@ import type { OwnerConversation, Tenant360 } from '@controller/lib/owner-support
 import { channelText, valueText } from './text'
 import Tenant360View, { tone } from './Tenant360View'
 import { TenantReloadContext } from './Tenant360Actions'
+import Ltr from '@/components/ui/Ltr'
 
 const POLL_MS = 30_000
-const linkCls = 'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border-default px-2.5 text-xs text-foreground hover:bg-surface-secondary'
+const linkCls = 'inline-flex h-control items-center gap-1.5 whitespace-nowrap rounded-lg border border-border-default px-2.5 text-xs text-foreground hover:bg-surface-secondary'
 
 /** The right pane: who wrote in, and the store behind them (Tenant 360 with its actions). */
 export default function TenantInfoPane({ conv, onClose }: { conv: OwnerConversation | null; onClose: () => void }) {
@@ -51,7 +52,7 @@ export default function TenantInfoPane({ conv, onClose }: { conv: OwnerConversat
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-surface">
       <div className="flex shrink-0 items-center gap-2 border-b border-border-default bg-surface-secondary px-2 py-2.5">
-        <button type="button" onClick={onClose} aria-label={t('support.info.close')} className="flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
+        <button type="button" onClick={onClose} aria-label={t('support.info.close')} className="flex h-9 max-md:h-control w-9 max-md:w-control items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
           <ArrowLeft className="h-5 w-5 lg:hidden" />
           <X className="hidden h-5 w-5 lg:block" />
         </button>
@@ -79,7 +80,7 @@ export default function TenantInfoPane({ conv, onClose }: { conv: OwnerConversat
                 <p title={tenant.name} className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{tenant.name}</p>
                 <Badge tone={tone(tenant.status)}>{valueText(t, tenant.status)}</Badge>
               </div>
-              <p title={tenant.slug} className="truncate text-xs text-foreground-muted">{tenant.slug}</p>
+              <p title={tenant.slug} className="truncate text-xs text-foreground-muted"><Ltr>{tenant.slug}</Ltr></p>
               <div className="flex flex-wrap gap-1.5">
                 <Link href={`/support/tenants/${tenant.id}`} className={linkCls}>
                   {t('support.info.fullPage')}

@@ -8,8 +8,9 @@ import { Badge } from '@/components/admin/kit/core'
 import { humanize } from '@/components/admin/kit/status'
 import WaAvatar from '@/components/admin/whatsapp/app/avatar'
 import { teamWaName, type TeamWaContactPane, type TeamWaConversation } from '@controller/lib/team-whatsapp/types'
+import Ltr from '@/components/ui/Ltr'
 
-const linkCls = 'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border-default px-2.5 text-xs text-foreground hover:bg-surface-secondary'
+const linkCls = 'inline-flex h-control items-center gap-1.5 whitespace-nowrap rounded-lg border border-border-default px-2.5 text-xs text-foreground hover:bg-surface-secondary'
 const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
 
 function flagText(t: ReturnType<typeof useTranslations>, v: unknown): string {
@@ -31,7 +32,7 @@ export default function TeamWaContact({ conv, contact, onClose }: { conv: TeamWa
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-surface">
       <div className="flex shrink-0 items-center gap-2 border-b border-border-default bg-surface-secondary px-2 py-2.5">
-        <button type="button" onClick={onClose} aria-label={t('support.info.close')} className="flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
+        <button type="button" onClick={onClose} aria-label={t('support.info.close')} className="flex h-9 max-md:h-control w-9 max-md:w-control items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
           <ArrowLeft className="h-5 w-5 lg:hidden" />
           <X className="hidden h-5 w-5 lg:block" />
         </button>
@@ -41,8 +42,8 @@ export default function TeamWaContact({ conv, contact, onClose }: { conv: TeamWa
         {conv && (
           <div className="flex flex-col items-center gap-2 text-center">
             <WaAvatar name={name} colorKey={conv.contactId ?? conv.id} size="lg" />
-            <p className="max-w-full break-words font-semibold text-foreground">{name}</p>
-            <p className="text-xs text-foreground-muted">{conv.phone}</p>
+            <p dir="auto" className="max-w-full break-words font-semibold text-foreground">{name}</p>
+            <p className="text-xs text-foreground-muted"><Ltr>{conv.phone}</Ltr></p>
           </div>
         )}
         {contact === undefined && <p className="text-center text-xs text-foreground-muted">{tc('status.loading')}</p>}
@@ -92,14 +93,14 @@ export default function TeamWaContact({ conv, contact, onClose }: { conv: TeamWa
                   <p className="text-foreground-secondary">
                     {[call.startedAt ? f.date(call.startedAt, DAY) : null, call.durationS != null ? t('teamWa.contact.duration', { seconds: call.durationS }) : null, call.outcome ? humanize(call.outcome) : null].filter(Boolean).join(' · ')}
                   </p>
-                  {call.summary && <p className="whitespace-pre-wrap break-words text-foreground">{call.summary}</p>}
+                  {call.summary && <p dir="auto" className="whitespace-pre-wrap break-words text-foreground">{call.summary}</p>}
                   {call.transcript.length > 0 && (
                     <details className="rounded-lg border border-border-default">
-                      <summary className="cursor-pointer px-2.5 py-1.5 text-foreground-secondary">{t('teamWa.contact.transcript', { count: call.transcript.length })}</summary>
+                      <summary className="cursor-pointer px-2.5 py-1.5 text-foreground-secondary max-md:py-3.5">{t('teamWa.contact.transcript', { count: call.transcript.length })}</summary>
                       <ol className="max-h-72 space-y-1 overflow-y-auto border-t border-border-default px-2.5 py-2">
                         {call.transcript.map((turn, i) => (
                           <li key={i} className="break-words">
-                            <span className="font-medium text-foreground-secondary">{humanize(turn.role)}:</span> <span className="text-foreground">{turn.text}</span>
+                            <span className="font-medium text-foreground-secondary">{humanize(turn.role)}:</span> <span dir="auto" className="text-foreground">{turn.text}</span>
                           </li>
                         ))}
                       </ol>

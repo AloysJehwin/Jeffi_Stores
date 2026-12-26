@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
+import { EFFECTIVE_MRP_SQL, EFFECTIVE_PRICE_SQL, PRICE_VARIES_SQL } from '@/lib/queries/shared'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,7 +38,8 @@ export async function GET(request: NextRequest) {
     if (!row && pid) {
       row = await queryOne(
         `SELECT p.id AS product_id, NULL::uuid AS variant_id, p.name, NULL AS variant_name,
-                p.sku, p.base_price, p.mrp, COALESCE(p.gst_percentage, 0) AS gst_percentage,
+                p.sku, ${EFFECTIVE_PRICE_SQL} AS base_price, ${PRICE_VARIES_SQL} AS price_varies, ${EFFECTIVE_MRP_SQL} AS mrp,
+                COALESCE(p.gst_percentage, 0) AS gst_percentage,
                 b.name AS brand_name, COALESCE(p.inventory_quantity, 0) AS inventory_quantity
          FROM products p LEFT JOIN brands b ON b.id = p.brand_id
          WHERE p.id = $1::uuid`,
@@ -47,7 +49,8 @@ export async function GET(request: NextRequest) {
     if (!row && sku) {
       row = await queryOne(
         `SELECT p.id AS product_id, NULL::uuid AS variant_id, p.name, NULL AS variant_name,
-                p.sku, p.base_price, p.mrp, COALESCE(p.gst_percentage, 0) AS gst_percentage,
+                p.sku, ${EFFECTIVE_PRICE_SQL} AS base_price, ${PRICE_VARIES_SQL} AS price_varies, ${EFFECTIVE_MRP_SQL} AS mrp,
+                COALESCE(p.gst_percentage, 0) AS gst_percentage,
                 b.name AS brand_name, COALESCE(p.inventory_quantity, 0) AS inventory_quantity
          FROM products p LEFT JOIN brands b ON b.id = p.brand_id
          WHERE p.sku = $1 LIMIT 1`,

@@ -22,7 +22,7 @@ import { ownerPhoneE164 } from '@/lib/tenant-registry/owners'
 
 const BERLIN = { line1: 'Invalidenstraße 1', line2: '', city: 'Berlin', region: '', postcode: '10115' }
 
-describe('tax IDs outside India (D10)', () => {
+describe('tax IDs outside India', () => {
   it('asks the EU and the UK for a VAT number, and nobody else', () => {
     expect(taxIdRequired('DE')).toBe(true)
     expect(taxIdRequired('FR')).toBe(true)
@@ -72,7 +72,7 @@ describe('addresses outside India', () => {
     expect(addressIssue('DE', BERLIN)).toBeNull()
     expect(addressIssue('DE', { ...BERLIN, line1: '1' })).toBe('line1')
     expect(addressIssue('DE', { ...BERLIN, postcode: '' })).toBe('postcodeMissing')
-    expect(oneLineAddress('DE', BERLIN)).toBe('Invalidenstraße 1, Berlin, 10115, Germany')
+    expect(oneLineAddress('DE', BERLIN)).toBe('Invalidenstraße 1, 10115 Berlin, Germany')
     expect(oneLineAddress('US', { line1: '1 Main St', line2: 'Suite 2', city: 'Austin', region: 'TX', postcode: '73301' })).toContain('1 Main St, Suite 2, Austin, Texas 73301')
   })
 })
@@ -135,7 +135,7 @@ const doc = (docType: string, over: Partial<KybDoc> = {}): KybDoc => ({
 })
 const DOCS = [doc('photo_id'), doc('address_proof')]
 
-describe('evaluateKyb outside India (D18)', () => {
+describe('evaluateKyb outside India', () => {
   it('needs the ID, the proof of address and the VAT number, not PAN, GST or a payout account', () => {
     const { items, services } = evaluateKyb({ profile: profile(), docs: DOCS, bankVerified: false, licences: null, country: 'DE' })
     expect(items.pan.state).toBe('not_needed')

@@ -2,6 +2,7 @@ import type { FilterScope } from '@jeffi/list-filters'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { bucketFor, ratio, type Period } from '@/lib/overview/period'
 import type { AttentionItem } from '@/lib/overview/attention'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
 import {
   bucketOf,
   bucketSeriesSql,
@@ -13,12 +14,13 @@ import {
   snapshot,
   type OverviewKpi,
 } from './ops-kpi'
+import { CURRENCY_COL, amountParam, billsInRupees, countText, wholeMoney } from './store-figures'
 
 // B2B customers overview. A B2B order is one placed on the business channel (orders.source =
 // 'business') or by a user with a business profile. Sales are billed value on the invoice date
 // (finance's date); outstanding follows finance receivables (unpaid/partial, not cancelled).
 
-const INACTIVE = `('cancelled', 'returned', 'draft', 'cancel_rejected')`
+const INACTIVE = `('cancelled', 'returned', 'draft')`
 export const OVERDUE_DAYS = 30
 const DAY = `COALESCE(o.invoice_date, o.created_at)`
 /** `f`: the account filters, as `AND o.user_id IN (…)`. */
@@ -26,7 +28,7 @@ const b2bOrdersSql = (f = '') => `
   SELECT o.id, o.user_id, o.total_amount, o.payment_status, ${DAY} AS billed_at,
     COALESCE(bp.company_name, NULLIF(o.customer_name, ''), 'Customer') AS name,
     COALESCE(o.user_id::text, lower(NULLIF(o.customer_name, '')), o.id::text) AS cust_key,
-    ((now() AT TIME ZONE 'Asia/Kolkata')::date - (${DAY} AT TIME ZONE 'Asia/Kolkata')::date) AS age_days
+    ((now() AT TIME ZONE ${STORE_TZ})::date - (${DAY} AT TIME ZONE ${STORE_TZ})::date) AS age_days
   FROM orders o
   LEFT JOIN business_profiles bp ON bp.user_id = o.user_id
   WHERE o.status NOT IN ${INACTIVE} AND (o.source = 'business' OR bp.id IS NOT NULL)${f}`
@@ -65,7 +67,9 @@ export function b2bAttention(
   pending: PendingApplication[],
   overdue: { amount: number; count: number },
   dormant: number,
-  now = new Date()
+  now = new Date(),
+  /** The store's, INR when not given. */
+  currency?: string | null
 ): AttentionItem[] {
   const out: AttentionItem[] = []
   if (pending.length) {
@@ -84,9 +88,13 @@ export function b2bAttention(
     out.push({
       key: 'overdue',
       severity: 'warning',
-      title: `Rs ${Math.round(overdue.amount).toLocaleString('en-IN')} owed by B2B buyers for over ${OVERDUE_DAYS} days`,
-      sub: plural(overdue.count, 'unpaid order'),
-      i18n: { title: 'b2b.overdue.title', sub: 'b2b.overdue.sub', params: { amount: Math.round(overdue.amount).toLocaleString('en-IN'), days: OVERDUE_DAYS, count: overdue.count } },
+      title: `${billsInRupees(currency) ? `Rs ${countText(Math.round(overdue.amount))}` : wholeMoney(overdue.amount, currency)} owed by B2B buyers for over ${OVERDUE_DAYS} days`,
+      sub: plural(overdue.count, 'unpaid order', undefined, currency),
+      i18n: {
+        title: billsInRupees(currency) ? 'b2b.overdue.title' : 'b2b.overdue.titleAbroad',
+        sub: 'b2b.overdue.sub',
+        params: { amount: amountParam(overdue.amount, currency), days: OVERDUE_DAYS, count: overdue.count },
+      },
       href: '/admin/financial?tab=receivables',
     })
   if (dormant)
@@ -147,7 +155,7 @@ export async function getB2bCustomerOverview(period: Period, now = new Date(), s
     queryOne<Record<string, unknown>>(
       `SELECT COALESCE(SUM(total_amount), 0) AS amount, COUNT(*) AS count,
               COALESCE(SUM(total_amount) FILTER (WHERE age_days > ${OVERDUE_DAYS}), 0) AS overdue_amount,
-              COUNT(*) FILTER (WHERE age_days > ${OVERDUE_DAYS}) AS overdue_count
+              COUNT(*) FILTER (WHERE age_days > ${OVERDUE_DAYS}) AS overdue_count, ${CURRENCY_COL}
        FROM (${b2bOrdersSql(o0.sql)}) o WHERE payment_status IN ('unpaid', 'partial')`,
       ...args0(o0.params)
     ),
@@ -231,7 +239,7 @@ export async function getB2bCustomerOverview(period: Period, now = new Date(), s
       outstanding: n(t.outstanding),
     })),
     pending: pending.slice(0, 8),
-    attention: b2bAttention(pending, overdue, n(dormant?.n), now),
+    attention: b2bAttention(pending, overdue, n(dormant?.n), now, outstanding?.currency == null ? null : String(outstanding.currency)),
     filtered: on,
   }
 }

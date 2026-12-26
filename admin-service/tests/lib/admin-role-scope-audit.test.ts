@@ -31,6 +31,7 @@ const OWNER_AREAS: Record<string, string[]> = {
   'settings/providers/route.ts': ['credentials:read', 'credentials:write'],
   'settings/ai-enrichment/route.ts': ['credentials:read', 'credentials:write'],
   'integrations/razorpay/route.ts': ['credentials:write'],
+  'integrations/ship24/route.ts': ['credentials:write'],
   'integrations/phonepe/route.ts': ['credentials:write'],
   'integrations/oauth-app/[family]/route.ts': ['credentials:write'], // reads derive credentials:read from it
   'integrations/meta-app/route.ts': ['credentials:read', 'credentials:write'],

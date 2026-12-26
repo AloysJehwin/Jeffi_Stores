@@ -3,11 +3,14 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { AlertTriangle, Check, FileText, X } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { ActionButton, Badge, CopyValue, Dialog, fetchJson, fieldInputCls, useActionToast, type Tone } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
 import type { PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
+import { sameAmount } from '@/lib/payments/bank-transfer/match'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import Ltr from '@/components/ui/Ltr'
 
 type CheckResult = 'match' | 'mismatch' | 'not_found'
 
@@ -42,17 +45,21 @@ const CHECK: Record<CheckResult, { key: string; tone: Tone }> = {
 const STATUS_TONE: Record<ProofRow['status'], Tone> = { pending: 'amber', approved: 'green', rejected: 'red' }
 
 /** A transfer proof beside what its receipt says, with Approve and Reject while it waits. */
-export default function BankProofReview({ proof, account, onDecided, showOrder = true }: { proof: ProofRow; account: string | null; onDecided: () => void; showOrder?: boolean }) {
+export default function BankProofReview({ proof, account, onDecided, showOrder = true, decideScope = 'financial:write' }: { proof: ProofRow; account: string | null; onDecided: () => void; showOrder?: boolean; decideScope?: string }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const toast = useActionToast()
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const total = f.money(Number(proof.total_amount))
-  const read = proof.ocr_status === 'done' ? proof.ocr_fields : null
+  // The receipt reader knows UPI and NEFT receipts only: abroad the card lists what to check, without its reading.
+  const india = useStoreIsIndia()
+  const read = india && proof.ocr_status === 'done' ? proof.ocr_fields : null
   const manual = proof.method ?? null
+  // While it waits, against what the order costs now: it may have changed since the customer sent this.
+  const differs = proof.status === 'pending' ? !sameAmount(Number(proof.amount), Number(proof.total_amount)) : proof.checks?.typedAmount === 'mismatch'
 
   async function decide(action: 'approve' | 'reject') {
     setBusy(true)
@@ -89,7 +96,7 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
                 #{proof.order_number}
               </Link>
               <span className="block text-foreground">{proof.customer_name ?? '-'}</span>
-              {proof.customer_email && <span className="block text-xs text-foreground-muted">{proof.customer_email}</span>}
+              {proof.customer_email && <span className="block text-xs text-foreground-muted"><Ltr>{proof.customer_email}</Ltr></span>}
             </>
           )}
           <span className="block text-xs text-foreground-muted">
@@ -105,13 +112,13 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
       </div>
 
       <div className="mt-3 overflow-x-auto">
-        <table className="table-stack w-full text-left text-sm">
+        <table className="table-stack w-full text-start text-sm">
           <thead className="text-xs text-foreground-muted">
             <tr>
-              <th className="py-1 pr-3 font-medium">{t('financial.bankProofs.field')}</th>
-              <th className="py-1 pr-3 font-medium">{t('financial.bankProofs.expected')}</th>
-              <th className="py-1 pr-3 font-medium">{t('financial.bankProofs.onReceipt')}</th>
-              <th className="py-1 font-medium">{t('financial.bankProofs.result')}</th>
+              <th className="py-1 pe-3 font-medium">{t('financial.bankProofs.field')}</th>
+              <th className="py-1 pe-3 font-medium">{t('financial.bankProofs.expected')}</th>
+              {india && <th className="py-1 pe-3 font-medium">{t('financial.bankProofs.onReceipt')}</th>}
+              {india && <th className="py-1 font-medium">{t('financial.bankProofs.result')}</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-border-default">
@@ -120,14 +127,14 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
               return (
                 <tr key={r.key} className="align-top max-md:py-1.5">
                   {/* i18n-keys: admin.commerce.financial.bankProofs.fields.* */}
-                  <td className="py-1.5 pr-3 text-foreground-secondary max-md:font-medium max-md:text-foreground">{r.label ?? t(`financial.bankProofs.fields.${r.key}`)}</td>
-                  <td data-label={t('financial.bankProofs.expected')} className="py-1.5 pr-3 text-foreground [overflow-wrap:anywhere]">
+                  <td className="py-1.5 pe-3 text-foreground-secondary max-md:font-medium max-md:text-foreground">{r.label ?? t(`financial.bankProofs.fields.${r.key}`)}</td>
+                  <td data-label={t('financial.bankProofs.expected')} className="py-1.5 pe-3 text-foreground [overflow-wrap:anywhere]">
                     {r.expected}
                     {r.key === 'utr' && proof.utr && <CopyValue value={proof.utr} label={manual ? t('manualPay.copyReference') : t('financial.upi.copyUtr')} />}
                   </td>
-                  <td data-label={t('financial.bankProofs.onReceipt')} className="py-1.5 pr-3 text-foreground [overflow-wrap:anywhere]">{r.seen ?? '-'}</td>
+                  {india && <td data-label={t('financial.bankProofs.onReceipt')} className="py-1.5 pe-3 text-foreground [overflow-wrap:anywhere]">{r.seen ?? '-'}</td>}
                   {/* i18n-keys: admin.commerce.financial.bankProofs.check.* */}
-                  <td data-label={t('financial.bankProofs.result')} className="py-1.5">{check ? <Badge tone={check.tone}>{t(`financial.bankProofs.check.${check.key}`)}</Badge> : '-'}</td>
+                  {india && <td data-label={t('financial.bankProofs.result')} className="py-1.5">{check ? <Badge tone={check.tone}>{t(`financial.bankProofs.check.${check.key}`)}</Badge> : '-'}</td>}
                 </tr>
               )
             })}
@@ -135,10 +142,10 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
         </table>
       </div>
 
-      {proof.ocr_status !== 'done' && proof.files.length > 0 && (
+      {india && proof.ocr_status !== 'done' && proof.files.length > 0 && (
         <p className="mt-2 text-xs text-foreground-muted">{proof.ocr_status === 'pending' ? t('financial.bankProofs.reading') : t('financial.bankProofs.unreadable')}</p>
       )}
-      {proof.checks?.typedAmount === 'mismatch' && (
+      {differs && (
         <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
           {t('financial.bankProofs.typedDiffers', { amount: f.money(Number(proof.amount)), total })}
@@ -173,13 +180,13 @@ export default function BankProofReview({ proof, account, onDecided, showOrder =
 
       {proof.status === 'pending' && (
         <div className="mt-3 flex flex-wrap justify-end gap-2">
-          <ActionButton action={{ label: t('financial.bankProofs.reject'), icon: X, danger: true, scope: 'financial:write', onClick: () => setRejecting(true) }} />
+          <ActionButton action={{ label: t('financial.bankProofs.reject'), icon: X, danger: true, scope: decideScope, onClick: () => setRejecting(true) }} />
           <ActionButton
             variant="primary"
             action={{
               label: t('financial.bankProofs.approve'),
               icon: Check,
-              scope: 'financial:write',
+              scope: decideScope,
               confirm: {
                 title: manual ? t('manualPay.approveTitle', { method: manual.name }) : t('financial.bankProofs.approveTitle'),
                 message: manual

@@ -12,7 +12,8 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
 const auth: { user: any } = { user: null }
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth }))
 const flags = { gstEnabled: true }
-vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags }) }))
+let store: object = {}
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags, ...store }) }))
 const resolveEdd = vi.fn<(...a: any[]) => Promise<string | null>>()
 vi.mock('@/lib/shipping/edd-cache', () => ({ resolveEdd: (...a: any[]) => resolveEdd(...a) }))
 vi.mock('@/components/shared/QuantityInput', () => ({
@@ -30,6 +31,7 @@ vi.mock('@/components/subscriptions/SubscribeOption', () => ({
 }))
 
 import ProductActions from '@/components/business/ProductActions'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const variant = (over: Record<string, any> = {}) => ({
   id: 'v1',
@@ -63,8 +65,22 @@ describe('business ProductActions', () => {
     cart.cartItems = []
     auth.user = null
     flags.gstEnabled = true
+    store = {}
     resolveEdd.mockResolvedValue(null)
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 404 })))
+  })
+
+  it('a store in Europe says under the price that delivery is extra, linked to the shop, not for a digital product', () => {
+    store = { region: { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }, deliveryExtra: true, storefrontOrigin: 'https://brezel.example' }
+    const variants = [variant(), variant({ id: 'v2', variant_name: 'White', sku: 'H-WHT' })]
+    for (const over of [{}, { variants }]) {
+      const { unmount } = render(<ProductActions {...base(over)} />)
+      expect(screen.getByRole('link', { name: 'delivery' })).toHaveAttribute('href', 'https://brezel.example/legal/shipping-policy')
+      unmount()
+      const digital = render(<ProductActions {...base({ ...over, delivered: false })} />)
+      expect(screen.queryByText(/delivery$/)).toBeNull()
+      digital.unmount()
+    }
   })
 
   it('shows price, MRP strike-through, savings, GST note and stock for a simple product', () => {
@@ -96,6 +112,13 @@ describe('business ProductActions', () => {
     render(<ProductActions {...base({ mrp: 2000, basePrice: 1500, variants: [variant({ price: 1760, mrp: 2000 })] })} />)
     expect(screen.getByText(/₹1,760\.00/, { selector: 'span.text-4xl' })).toBeInTheDocument()
     expect(screen.getByText('12% off')).toBeInTheDocument()
+  })
+
+  it('opens on the first option that can be bought', () => {
+    const options = [variant({ price: 1760, stock_status: 'Out of Stock' }), variant({ id: 'v2', variant_name: 'White', sku: 'H-WHT', price: 1500 })]
+    render(<ProductActions {...base({ variants: options })} />)
+    expect(screen.getByText(/₹1,500\.00/, { selector: 'span.text-4xl' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Buy Now' })).toBeEnabled()
   })
 
   it('drops the tax note and uses the ex-GST price when GST is off', () => {
@@ -228,6 +251,28 @@ describe('business ProductActions', () => {
     )
     expect(onUnitChange).toHaveBeenLastCalledWith('box', 'Box of 6', expect.objectContaining({ factor: 6, min: 1, dimension: 'count' }))
     expect(screen.getAllByText(/6,000\.00/).length).toBeGreaterThan(0)
+  })
+
+  it("an option's pack price is named by the pack, with what it holds and what one piece costs", () => {
+    const units = [
+      { id: 'u1', variant_id: null, sub_variant_id: null, unit: 'box', factor: 6, is_base: true, is_purchase_default: true, display_label: 'Box of 6', dimension: 'count' },
+      { id: 'u2', variant_id: null, sub_variant_id: null, unit: 'bolt', factor: 1, is_base: false, is_purchase_default: false, display_label: null, dimension: 'count' },
+      { id: 'u3', variant_id: 'v2', sub_variant_id: null, unit: 'sheet', factor: '2.880000', is_base: true, is_purchase_default: true, display_label: null, dimension: 'area' },
+    ]
+    const { container } = render(<ProductActions {...base({ variants: [variant(), variant({ id: 'v2', variant_name: 'White', sku: 'H-WHT', price: 50, mrp: null })], productUnits: units })} />)
+    expect(container).toHaveTextContent('₹6,000.00/ Box of 6')
+    expect(container).toHaveTextContent('(1 Box of 6 = 6 bolt · ₹1,000.00 / bolt)')
+    fireEvent.click(screen.getByRole('button', { name: 'White' }))
+    expect(container).toHaveTextContent('₹144.00/ sheet')
+    expect(container).toHaveTextContent('(1 sheet = 2.88 m² · ₹50.00 / m²)')
+  })
+
+  it('without options the price of one piece says so beside the price of the box', () => {
+    const { container } = render(
+      <ProductActions {...base({ productUnits: [{ id: 'u1', variant_id: null, sub_variant_id: null, unit: 'box', factor: 6, is_base: true, is_purchase_default: true, display_label: null, dimension: 'count' }] })} />
+    )
+    expect(container).toHaveTextContent('₹1,000.00/ pc')
+    expect(container).toHaveTextContent('₹6,000.00 / box(1 box = 6 pc × ₹1,000.00)')
   })
 
   it('enforces the minimum order quantity', () => {

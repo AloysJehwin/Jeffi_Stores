@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DndContext, DragOverlay } from '@dnd-kit/core'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import {
   LayoutTemplate,
@@ -174,6 +175,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const region = useStoreConfig().region
   // i18n-keys: admin.core.siteBuilder.editor.pages.*
   const pageName = (key: string) => (PAGES.includes(key as PageKey) ? t(`siteBuilder.editor.pages.${key}`) : undefined)
   // i18n-keys: admin.core.siteBuilder.editor.surfaces.*
@@ -687,15 +689,19 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
 
   async function applyPack(tpl: SiteTemplate) {
     if (!draftId) return
+    const packUrl = `/api/admin/site-builder/drafts/${draftId}/pack`
+    const { ok: known, data: look } = await api<{ back?: string[]; error?: string }>(`${packUrl}?packId=${encodeURIComponent(tpl.id)}`)
+    if (!known) return showToast(look.error || t('siteBuilder.editor.pack.failed'), 'error')
+    const back = look.back?.length ?? 0
+    const count = new Set(tpl.pages.map(p => p.page)).size
     const ok = await showConfirm({
       title: t('siteBuilder.editor.pack.title', { name: tpl.name }),
-      message: t('siteBuilder.editor.pack.message', { count: new Set(tpl.pages.map(p => p.page)).size }),
+      message: [t('siteBuilder.editor.pack.message', { count }), back > 0 && t('siteBuilder.editor.pack.back', { count: back })].filter(Boolean).join(' '),
       confirmText: t('siteBuilder.editor.pack.confirm'),
     })
     if (!ok) return
-    const count = new Set(tpl.pages.map(p => p.page)).size
     setWork({ title: t('siteBuilder.editor.pack.applying', { name: tpl.name }), step: t('siteBuilder.editor.pack.writing', { count }) })
-    const { ok: done, data } = await api<{ pages?: number; error?: string }>(`/api/admin/site-builder/drafts/${draftId}/pack`, { method: 'POST', json: { packId: tpl.id } })
+    const { ok: done, data } = await api<{ pages?: number; error?: string }>(packUrl, { method: 'POST', json: { packId: tpl.id } })
     if (!done) {
       setWork(null)
       return showToast(data.error || t('siteBuilder.editor.pack.failed'), 'error')
@@ -819,9 +825,9 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
           <div className="space-y-1.5">
             <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('siteBuilder.openDrafts')}</p>
             {drafts.map(d => (
-              <button key={d.id} type="button" onClick={() => openDraft(d.id)} className="w-full flex items-center justify-between gap-3 rounded-lg border border-border-default px-3 py-2 text-left text-sm hover:border-accent-500">
+              <button key={d.id} type="button" onClick={() => openDraft(d.id)} className="w-full flex items-center justify-between gap-3 rounded-lg border border-border-default px-3 py-2 max-md:min-h-control text-start text-sm hover:border-accent-500">
                 <span className="min-w-0 break-words text-foreground">{d.title || t('siteBuilder.editor.draft.untitled')}</span>
-                <span className="shrink-0 text-xs text-foreground-muted">{formatDate(d.updated_at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                <span className="shrink-0 text-xs text-foreground-muted">{formatDate(d.updated_at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, region?.timeZone, region?.country)}</span>
               </button>
             ))}
           </div>
@@ -934,7 +940,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
                 ? t('siteBuilder.editor.link.onTitle', { web: surfaceName('web'), phone: surfaceName('web_mobile'), surface: surfaceName(surface) })
                 : t('siteBuilder.editor.link.offTitle', { surface: surfaceName(surface), other: surfaceName(sibling) })
             }
-            className={`inline-flex items-center gap-1.5 px-2.5 h-8 whitespace-nowrap text-xs font-medium rounded-lg border ${isLinked ? 'border-accent-500 bg-accent-500/10 text-accent-600' : 'border-border-default text-foreground-muted hover:text-foreground'}`}
+            className={`inline-flex items-center gap-1.5 px-2.5 h-control whitespace-nowrap text-xs font-medium rounded-lg border ${isLinked ? 'border-accent-500 bg-accent-500/10 text-accent-600' : 'border-border-default text-foreground-muted hover:text-foreground'}`}
           >
             {isLinked ? <Link2 className="w-3.5 h-3.5" /> : <Unlink2 className="w-3.5 h-3.5" />} {sibling === 'web_mobile' ? t('siteBuilder.editor.link.sameOnPhone') : t('siteBuilder.editor.link.sameOnDesktop')}
           </button>
@@ -974,13 +980,13 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
             type="button"
             onClick={() => setVisualOn(true)}
             title={t('siteBuilder.editor.visual.backTitle')}
-            className="inline-flex items-center gap-1.5 px-2.5 h-8 whitespace-nowrap text-xs font-medium rounded-lg border border-accent-500 text-accent-600 hover:bg-accent-500/10"
+            className="inline-flex items-center gap-1.5 px-2.5 h-control whitespace-nowrap text-xs font-medium rounded-lg border border-accent-500 text-accent-600 hover:bg-accent-500/10"
           >
             <WandSparkles className="w-3.5 h-3.5" /> {t('siteBuilder.editor.visual.button')}
           </button>
         )}
         {visual && <span className="text-xs font-medium text-foreground-muted">{t('siteBuilder.editor.classic')}</span>}
-        <div className="ml-auto flex flex-wrap gap-2">
+        <div className="ms-auto flex flex-wrap gap-2">
           {canWrite && (
             <div className="w-48">
               <AdminSelect
@@ -1054,7 +1060,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
               onClick={() => setPicking(p => !p)}
               title={picking ? t('siteBuilder.editor.preview.arrowOn') : t('siteBuilder.editor.preview.arrowOff')}
               aria-pressed={picking}
-              className={`absolute top-2 left-2 z-10 inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium shadow ${picking ? 'bg-accent-500 text-white' : 'bg-surface-elevated text-foreground-secondary border border-border-default'}`}
+              className={`absolute top-2 start-2 z-10 inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium shadow max-md:hit-44 ${picking ? 'bg-accent-500 text-white' : 'bg-surface-elevated text-foreground-secondary border border-border-default'}`}
             >
               <MousePointer2 className="w-4 h-4" /> {picking ? t('siteBuilder.editor.preview.select') : t('siteBuilder.editor.preview.browse')}
             </button>
@@ -1102,7 +1108,7 @@ function Builder({ options, planTypes, business, initialDraftId, drafts: draftsP
                 ['theme', Palette],
               ] as const
             ).map(([id, Icon]) => (
-              <button key={id} type="button" onClick={() => setPanel(id)} className={`flex flex-col items-center gap-0.5 rounded-md py-1.5 text-[11px] ${panel === id ? 'bg-accent-500/10 text-accent-600' : 'text-foreground-muted hover:text-foreground'}`}>
+              <button key={id} type="button" onClick={() => setPanel(id)} className={`flex flex-col items-center gap-0.5 rounded-md py-1.5 max-md:min-h-control text-[11px] ${panel === id ? 'bg-accent-500/10 text-accent-600' : 'text-foreground-muted hover:text-foreground'}`}>
                 <Icon className="w-4 h-4" />
                 {/* i18n-keys: admin.core.siteBuilder.editor.panels.* */}
                 {t(`siteBuilder.editor.panels.${id}`)}

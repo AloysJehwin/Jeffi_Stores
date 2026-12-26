@@ -1,6 +1,8 @@
 import type { FieldKeys, FieldSql, FilterEntity } from '@jeffi/list-filters'
 import { buildProductSearchClause } from '@/lib/catalog/search'
+import { PRICE_TAX_SQL } from '@/lib/tax/price-tax-sql'
 import { LEDGER_ALIASES, LEDGER_DEFAULT_DAYS, LEDGER_FIELDS, VALUATION_ALIASES, VALUATION_FIELDS } from '../fields/inventory'
+import { LEDGER_REFERENCE, localTime } from './shared'
 
 // Inventory tabs: the stock ledger (inventory_transactions, high volume: default window, capped
 // count) and the valuation (one row per active product; its leaves carry the stock).
@@ -8,7 +10,6 @@ import { LEDGER_ALIASES, LEDGER_DEFAULT_DAYS, LEDGER_FIELDS, VALUATION_ALIASES, 
 type LedgerKey = FieldKeys<typeof LEDGER_FIELDS>
 type ValuationKey = FieldKeys<typeof VALUATION_FIELDS>
 
-const IST = (col: string) => `to_char(${col} AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI')`
 const LEAF_SKU = `COALESCE((SELECT sv.sku FROM product_sub_variants sv WHERE sv.id = it.sub_variant_id),
   (SELECT pv.sku FROM product_variants pv WHERE pv.id = it.variant_id),
   (SELECT p.sku FROM products p WHERE p.id = it.product_id))`
@@ -25,7 +26,7 @@ const LEDGER_SQL: Record<LedgerKey, FieldSql> = {
   direction: { kind: 'enum', virtual: { in: 'it.quantity_change > 0', out: 'it.quantity_change < 0' } },
   created: { kind: 'date', expr: 'it.created_at' },
   quantity: { kind: 'range', expr: 'abs(it.quantity_change)' },
-  reference: { kind: 'values', expr: 'it.reference_type' },
+  reference: { kind: 'values', expr: LEDGER_REFERENCE },
   product: { kind: 'values', lateral: { from: 'products p', link: 'p.id = it.product_id', expr: 'p.name' } },
   sku: { kind: 'values', fold: 'upper', expr: LEAF_SKU },
   tracked: { kind: 'bool', expr: '(it.batch_id IS NOT NULL OR it.lot_number IS NOT NULL OR it.serial_number IS NOT NULL)' },
@@ -38,7 +39,7 @@ export const LEDGER_SORTS: Record<string, string> = {
   type: 'MIN(it.transaction_type)',
   change: 'SUM(it.quantity_change)',
   balance: 'MAX(it.quantity_after)',
-  reference: 'MIN(it.reference_type)',
+  reference: `MIN(${LEDGER_REFERENCE})`,
   batch: 'MIN(COALESCE(it.serial_number, it.lot_number))',
 }
 
@@ -59,7 +60,7 @@ export const LEDGER_ENTITY: FilterEntity<LedgerKey> = {
   defaultWindowDays: LEDGER_DEFAULT_DAYS,
   export: {
     columns: [
-      { key: 'date', label: 'Date', sql: IST('it.created_at') },
+      { key: 'date', label: 'Date', sql: localTime('it.created_at') },
       { key: 'type', label: 'Type', sql: 'it.transaction_type' },
       { key: 'product', label: 'Product', sql: '(SELECT p.name FROM products p WHERE p.id = it.product_id)' },
       {
@@ -72,13 +73,13 @@ export const LEDGER_ENTITY: FilterEntity<LedgerKey> = {
       { key: 'change', label: 'Change', sql: 'it.quantity_change' },
       { key: 'balance', label: 'Balance', sql: 'it.quantity_after' },
       { key: 'unit', label: 'Unit', sql: 'it.unit_label' },
-      { key: 'reference_type', label: 'Reference type', sql: 'it.reference_type' },
+      { key: 'reference_type', label: 'Reference type', sql: LEDGER_REFERENCE },
       {
         key: 'reference',
         label: 'Reference',
-        sql: `CASE it.reference_type
-          WHEN 'order' THEN (SELECT o.invoice_number FROM orders o WHERE o.id = it.reference_id)
-          WHEN 'order_line' THEN (SELECT o.invoice_number FROM orders o WHERE o.id = it.reference_id)
+        sql: `CASE ${LEDGER_REFERENCE}
+          WHEN 'order' THEN (SELECT COALESCE(o.invoice_number, o.order_number) FROM orders o WHERE o.id = it.reference_id)
+          WHEN 'order_line' THEN (SELECT COALESCE(o.invoice_number, o.order_number) FROM orders o WHERE o.id = it.reference_id)
           WHEN 'cash_sale' THEN (SELECT cs.invoice_number FROM cash_sales cs WHERE cs.id = it.reference_id)
           WHEN 'grn' THEN (SELECT g.grn_number FROM grns g WHERE g.id = it.reference_id) END`,
       },
@@ -105,7 +106,9 @@ const LEAVES = `(SELECT CASE WHEN p.has_variants THEN NULL ELSE COALESCE(p.inven
   WHERE pv.product_id = p.id AND pv.is_active AND sv.is_active) l`
 const anyLeaf = (cond: string) => `EXISTS (SELECT 1 FROM ${LEAVES} WHERE l.q IS NOT NULL AND ${cond})`
 export const PRODUCT_QTY_SQL = `(SELECT COALESCE(SUM(l.q), 0) FROM ${LEAVES})`
-export const PRODUCT_VALUE_SQL = `(SELECT COALESCE(SUM(l.q * ROUND(l.price / (1 + COALESCE(p.gst_percentage, 0) / 100), 2)), 0) FROM ${LEAVES})`
+export const PRODUCT_VALUE_SQL = `(SELECT COALESCE(SUM(l.q * ROUND(l.price / (1 + ${PRICE_TAX_SQL} / 100), 2)), 0) FROM ${LEAVES})`
+/** The stock of `p` at its selling prices, tax included; an oversold option counts as none. */
+export const PRODUCT_SHELF_SQL = `(SELECT COALESCE(SUM(GREATEST(l.q, 0) * l.price), 0) FROM ${LEAVES})`
 
 const VALUATION_SQL: Record<ValuationKey, FieldSql> = {
   // A product matches when any of its leaves does (the valuation pages by product).

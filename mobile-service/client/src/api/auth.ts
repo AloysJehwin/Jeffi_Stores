@@ -70,6 +70,8 @@ async function authPost<T>(path: string, body: unknown): Promise<{ ok: boolean; 
 
 export interface SendOtpResult {
   resolvedEmail?: string
+  /** Where the code went: the account's email when it has no verified mobile number. */
+  channel?: OtpChannel
   nextCooldown?: number
   retryAfter?: number
   requiresPolicyAcceptance?: boolean
@@ -81,7 +83,6 @@ export interface SendOtpResult {
 export function requestOtp(body: {
   identifier?: string
   email?: string
-  phone?: string
   channel: OtpChannel
   isSignup: boolean
   userType?: 'business'

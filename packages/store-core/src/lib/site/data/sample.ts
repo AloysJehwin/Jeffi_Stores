@@ -1,5 +1,5 @@
 import { offerHref } from '@/lib/catalog/product-offers-shared'
-import { money, priorView, stars } from './format'
+import { money, priorView, stars, type MoneyFormat } from './format'
 import type { ProductDetailView, ProductQuery, ProductView, SampleCatalog, SiteData } from './types'
 import { mapsUrl } from '@/lib/site/hours'
 
@@ -12,13 +12,14 @@ const attrs = (a: SampleProduct['attributes']) =>
   Array.isArray(a) ? a.filter(x => x && x.name).map(x => ({ name: String(x.name), value: String(x.value ?? '') })) : Object.entries(a ?? {}).map(([name, value]) => ({ name, value: String(value) }))
 
 // Questions a category page can show before the owner writes its own (no promises the store has not made).
-const sampleFaqs = (name: string) => [
+const sampleFaqs = (name: string, india: boolean) => [
   { question: `How do I choose the right ${name}?`, answer: 'Every product lists its details and measurements. Compare a few side by side, or write to us for help choosing.' },
-  { question: 'When will my order arrive?', answer: 'Enter your pin code on a product page to see when it can reach you.' },
+  { question: 'When will my order arrive?', answer: india ? 'Enter your pin code on a product page to see when it can reach you.' : 'The checkout shows the delivery time for your address.' },
   { question: `Can I return ${name}?`, answer: "Returns and exchanges follow the store's return policy." },
 ]
 
-export function sampleSiteData(catalog: SampleCatalog): SiteData {
+/** `format`: prices in the previewed store's currency; India's when left out. `india` false: no PIN code in the sample answers. */
+export function sampleSiteData(catalog: SampleCatalog, format?: MoneyFormat, india = true): SiteData {
   const cats = catalog.categories ?? []
   const brands = catalog.brands ?? []
   const reviews = catalog.reviews ?? []
@@ -63,10 +64,10 @@ export function sampleSiteData(catalog: SampleCatalog): SiteData {
       url: `/products/${p.slug}`,
       image: images[0] ?? null,
       hoverImage: images[1] ?? null,
-      price: money(p.price),
-      mrp: mrp ? money(mrp) : null,
+      price: money(p.price, format),
+      mrp: mrp ? money(mrp, format) : null,
       discountPct: pct,
-      prior: mrp ? priorView({ price: mrp, since: null }) : null,
+      prior: mrp ? priorView({ price: mrp, since: null }, undefined, format) : null,
       badge: p.badge ?? (pct >= 5 ? `${pct}% off` : p.featured ? 'Featured' : null),
       brand: p.brand ? (brandBySlug.get(p.brand)?.name ?? null) : null,
       category: catBySlug.get(p.category)?.name ?? null,
@@ -156,7 +157,7 @@ export function sampleSiteData(catalog: SampleCatalog): SiteData {
         parentName: parent?.name ?? null,
         parentUrl: parent ? `/categories/${parent.slug}` : null,
         children: shown.map(subView),
-        faqs: (c.faqs?.length ? c.faqs : sampleFaqs(lower)).map((f, i) => ({ id: `sample-faq-${i}`, question: f.question, answer: f.answer })),
+        faqs: (c.faqs?.length ? c.faqs : sampleFaqs(lower, india)).map((f, i) => ({ id: `sample-faq-${i}`, question: f.question, answer: f.answer })),
         seoText: c.seo ?? `A few paragraphs about your ${lower} go here, for shoppers and search engines. You write them in the category's settings.`,
       }
     },

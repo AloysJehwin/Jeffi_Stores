@@ -7,8 +7,14 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => toast }))
 const push = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import TextOnWhatsAppButton from '@/components/admin/whatsapp/TextOnWhatsAppButton'
+import WhatsAppTextDialog from '@/components/admin/whatsapp/WhatsAppTextDialog'
 import { resetTemplateCache } from '@/components/admin/support/templates'
 
 const TEMPLATES = [
@@ -31,6 +37,7 @@ let posted: { body: unknown; status: number }
 
 beforeEach(() => {
   canWrite = true
+  region = undefined
   current = info()
   posted = { body: { sessionId: 's-1', href: '/admin/whatsapp?c=s-1', sent: 'text' }, status: 200 }
   resetTemplateCache()
@@ -54,6 +61,12 @@ const openPanel = async () => {
 const postBody = () => JSON.parse(fetchMock.mock.calls.find(c => c[1]?.method === 'POST')![1].body)
 
 describe('TextOnWhatsAppButton', () => {
+  it('is not offered in a store abroad', () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+    const { container } = render(<TextOnWhatsAppButton orderId="o-1" />)
+    expect(container.innerHTML).toBe('')
+  })
+
   it('drafts the order summary and sends the edited text into the open chat, then opens it', async () => {
     render(<TextOnWhatsAppButton orderId="o-1" />)
     const box = await openPanel()
@@ -117,5 +130,31 @@ describe('TextOnWhatsAppButton', () => {
     canWrite = false
     const { container } = render(<TextOnWhatsAppButton orderId="o-1" />)
     expect(container.innerHTML).toBe('')
+  })
+})
+
+describe('WhatsAppTextDialog', () => {
+  const words = { loadFailed: 'No chat for this enquiry', messageHint: 'Edit it', noteHint: 'Kept as a note', noPhone: 'This enquiry has no phone number.' }
+  const draw = () =>
+    render(<WhatsAppTextDialog open onClose={() => {}} url="/api/admin/enquiries/e-1/whatsapp" title="Text the buyer" describe={() => 'IndiaMART'} draft={i => `Hi ${i.customer.name}`} topic={() => 'your enquiry'} words={words} />)
+
+  it('sends to the address it is given, in the words of its page', async () => {
+    draw()
+    const box = (await screen.findByLabelText('Message')) as HTMLTextAreaElement
+    expect(box.value).toBe('Hi Asha Verma')
+    expect(screen.getByText('Edit it')).toBeTruthy()
+    fireEvent.click(screen.getByText('Send'))
+    await waitFor(() => expect(postBody()).toEqual({ text: 'Hi Asha Verma' }))
+    expect(fetchMock.mock.calls.every(c => c[0] === '/api/admin/enquiries/e-1/whatsapp')).toBe(true)
+  })
+
+  it('says that the record has no number, or that the chat did not load', async () => {
+    current = info({ state: 'no_phone' })
+    const { unmount } = draw()
+    expect(await screen.findByText('This enquiry has no phone number.')).toBeTruthy()
+    unmount()
+    fetchMock.mockImplementation(() => json({}, 502))
+    draw()
+    expect(await screen.findByText('No chat for this enquiry')).toBeTruthy()
   })
 })

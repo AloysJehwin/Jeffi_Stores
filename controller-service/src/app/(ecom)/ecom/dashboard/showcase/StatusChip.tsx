@@ -10,7 +10,7 @@ const TONE: Record<ShowcaseStatus, string> = {
 export default function StatusChip({ status, children }: { status: ShowcaseStatus; children: string }) {
   return (
     <span title={children} className={`inline-block max-w-full shrink-0 truncate rounded-full px-2.5 py-1 text-xs font-semibold ${TONE[status]}`}>
-      {status === 'live' && <span aria-hidden className="ecom-live-dot mr-1.5" />}
+      {status === 'live' && <span aria-hidden className="ecom-live-dot me-1.5" />}
       {children}
     </span>
   )

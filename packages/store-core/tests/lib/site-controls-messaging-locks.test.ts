@@ -1,6 +1,8 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
-vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(async () => [{ key: 'feature_sms_enabled', value: 'true' }, { key: 'feature_whatsapp_enabled', value: 'true' }]) }))
+const ON = [{ key: 'feature_sms_enabled', value: 'true' }, { key: 'feature_whatsapp_enabled', value: 'true' }]
+let settings = ON
+vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(async () => settings) }))
 vi.mock('next/headers', () => ({ headers: async () => ({ get: () => null }) }))
 let tenantId: string | null = 't-1'
 vi.mock('@/lib/tenancy/tenant-context', () => ({
@@ -15,13 +17,17 @@ vi.mock('@/lib/tenant-registry', () => ({ controlPlanePool: () => ({ query: asyn
 vi.mock('@/lib/auth/plan-gate', () => ({ getTenantPlan: async () => ({ scopes: new Set(['inventory:read', 'campaigns:read']) }) }))
 const messagingEntitlement = vi.fn()
 vi.mock('@/lib/billing/messaging-addon', () => ({ messagingEntitlement: (...a: unknown[]) => messagingEntitlement(...a) }))
+const customerReach = vi.fn()
+vi.mock('@/lib/messaging/tenant-senders', () => ({ customerReach: (...a: unknown[]) => customerReach(...a) }))
 
 import { getSiteControls, invalidateSiteControlsCache } from '@/lib/catalog/site-controls'
 
 beforeEach(() => {
   tenantId = 't-1'
+  settings = ON
   invalidateSiteControlsCache()
   messagingEntitlement.mockReset()
+  customerReach.mockReset().mockResolvedValue({ sms: ['DE'], whatsapp: ['DE', 'FR'] })
 })
 
 describe('site-controls SMS & WhatsApp add-on locks', () => {
@@ -56,5 +62,29 @@ describe('site-controls SMS & WhatsApp add-on locks', () => {
     expect(c.locks).toMatchObject({ sms: 'addon', whatsapp: 'addon' })
     expect(c.flags.smsEnabled).toBe(false)
     expect(c.flags.whatsappEnabled).toBe(false)
+  })
+})
+
+describe("the countries a store's own numbers reach", () => {
+  const GERMANY = { key: 'store_country', value: 'DE' }
+
+  it('is told abroad, where the switches themselves read off', async () => {
+    settings = [...ON, GERMANY]
+    messagingEntitlement.mockResolvedValue({ sms: 'ok', whatsapp: 'ok' })
+    const c = await getSiteControls()
+    expect(c.reach).toEqual({ sms: ['DE'], whatsapp: ['DE', 'FR'] })
+    expect(c.flags).toMatchObject({ smsEnabled: false, whatsappEnabled: false })
+  })
+
+  it('leaves out a channel that is switched off or not paid for', async () => {
+    settings = [{ key: 'feature_sms_enabled', value: 'false' }, ON[1], GERMANY]
+    messagingEntitlement.mockResolvedValue({ sms: 'ok', whatsapp: 'addon' })
+    expect((await getSiteControls()).reach).toEqual({ sms: [], whatsapp: [] })
+  })
+
+  it('is not asked for in India', async () => {
+    messagingEntitlement.mockResolvedValue({ sms: 'ok', whatsapp: 'ok' })
+    expect(await getSiteControls()).not.toHaveProperty('reach')
+    expect(customerReach).not.toHaveBeenCalled()
   })
 })

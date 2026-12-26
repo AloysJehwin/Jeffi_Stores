@@ -8,6 +8,8 @@ import Toggle from '@/components/ui/Toggle'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import {
   OPS_ATTACHMENTS,
   OPS_EMAIL_KEY,
@@ -31,7 +33,10 @@ const fieldCls =
   'px-2.5 rounded-lg border border-border-secondary bg-surface text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
 const inputCls = `w-full h-control-sm ${fieldCls}`
 const fieldLabelCls = 'block mb-2 text-sm font-medium text-foreground-secondary'
-const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${String(h).padStart(2, '0')}:00 IST` }))
+const hours = (zone: string) => Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${String(h).padStart(2, '0')}:00${zone}` }))
+const HOURS = hours(' IST')
+// Sent on the store's own clock, whose zone stands under the field abroad.
+const HOURS_ABROAD = hours('')
 
 export default function OpsEmailCard({
   initial,
@@ -47,6 +52,8 @@ export default function OpsEmailCard({
 }) {
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
+  const india = useStoreIsIndia()
+  const timeZone = useStoreConfig().region?.timeZone
   const t = useTranslations('admin.core')
   const tk = useTranslations('admin.kit')
   const tc = useTranslations('common')
@@ -133,7 +140,7 @@ export default function OpsEmailCard({
 
   const disabled = !canWrite
   return (
-    <section className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 space-y-6">
+    <section className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5 space-y-6 max-md:space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide">{t('siteControls.dailyEmail.heading')}</h2>
@@ -142,10 +149,18 @@ export default function OpsEmailCard({
         <Toggle checked={cfg.enabled} onChange={v => set({ enabled: v })} disabled={disabled} label={cfg.enabled ? t('siteControls.dailyEmail.on') : t('siteControls.dailyEmail.off')} />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className="min-w-0 space-y-5">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 max-md:gap-4">
+        <div className="min-w-0 space-y-5 max-md:space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <AdminSelect sm label={t('siteControls.dailyEmail.sendAt')} value={String(cfg.hour)} onChange={v => set({ hour: Number(v) })} options={HOURS} disabled={disabled} />
+            <AdminSelect
+              sm
+              label={t('siteControls.dailyEmail.sendAt')}
+              value={String(cfg.hour)}
+              onChange={v => set({ hour: Number(v) })}
+              options={india ? HOURS : HOURS_ABROAD}
+              hint={!india && timeZone ? t('siteControls.dailyEmail.sendAtZone', { zone: timeZone.replace(/_/g, ' ') }) : undefined}
+              disabled={disabled}
+            />
             <AdminSelect
               sm
               label={t('siteControls.dailyEmail.sendTo')}
@@ -246,7 +261,7 @@ export default function OpsEmailCard({
                       <p className="text-sm font-medium text-foreground">
                         {label}
                         {lock && (
-                          <span className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-foreground-muted">
+                          <span className="ms-2 inline-flex items-center gap-1 text-xs font-normal text-foreground-muted">
                             <Lock className="h-3 w-3" /> {lock}
                           </span>
                         )}
@@ -274,10 +289,10 @@ export default function OpsEmailCard({
                       )}
                     </div>
                     <div className="flex shrink-0 gap-1 max-md:flex-col">
-                      <button type="button" onClick={() => move(i, -1)} disabled={disabled || i === 0} className="h-7 w-7 max-md:h-8 max-md:w-8 inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={t('siteControls.dailyEmail.moveUp', { section: label })}>
+                      <button type="button" onClick={() => move(i, -1)} disabled={disabled || i === 0} className="h-7 w-7 max-md:h-control max-md:w-control inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={t('siteControls.dailyEmail.moveUp', { section: label })}>
                         <ArrowUp className="h-3.5 w-3.5 max-md:h-4 max-md:w-4" />
                       </button>
-                      <button type="button" onClick={() => move(i, 1)} disabled={disabled || i === cfg.sections.length - 1} className="h-7 w-7 max-md:h-8 max-md:w-8 inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={t('siteControls.dailyEmail.moveDown', { section: label })}>
+                      <button type="button" onClick={() => move(i, 1)} disabled={disabled || i === cfg.sections.length - 1} className="h-7 w-7 max-md:h-control max-md:w-control inline-flex items-center justify-center rounded-md hover:bg-surface-secondary disabled:opacity-30" aria-label={t('siteControls.dailyEmail.moveDown', { section: label })}>
                         <ArrowDown className="h-3.5 w-3.5 max-md:h-4 max-md:w-4" />
                       </button>
                     </div>
@@ -290,7 +305,8 @@ export default function OpsEmailCard({
           <div className="space-y-2">
             <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide">{t('siteControls.dailyEmail.attachHeading')}</p>
             <div className="flex flex-wrap gap-4">
-              {(Object.keys(OPS_ATTACHMENTS) as Array<keyof typeof OPS_ATTACHMENTS>).map(k => {
+              {/* The shipping labels are an Indian courier's: abroad there are none to attach. */}
+              {(Object.keys(OPS_ATTACHMENTS) as Array<keyof typeof OPS_ATTACHMENTS>).filter(k => india || k !== 'labels').map(k => {
                 const lock = lockedAttachments[k]
                 return (
                   <label key={k} className={`inline-flex items-center gap-1.5 text-sm text-foreground max-md:min-h-11 ${lock ? 'opacity-60' : ''}`}>
@@ -309,17 +325,19 @@ export default function OpsEmailCard({
               })}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <AdminSelect
-                sm
-                label={t('siteControls.dailyEmail.labelSize')}
-                value={cfg.attachments.labelSize}
-                onChange={v => set({ attachments: { ...cfg.attachments, labelSize: v as '4x6' | 'a4' } })}
-                options={[
-                  { value: '4x6', label: t('siteControls.dailyEmail.labelThermal') },
-                  { value: 'a4', label: 'A4' },
-                ]}
-                disabled={disabled || !cfg.attachments.labels}
-              />
+              {india && (
+                <AdminSelect
+                  sm
+                  label={t('siteControls.dailyEmail.labelSize')}
+                  value={cfg.attachments.labelSize}
+                  onChange={v => set({ attachments: { ...cfg.attachments, labelSize: v as '4x6' | 'a4' } })}
+                  options={[
+                    { value: '4x6', label: t('siteControls.dailyEmail.labelThermal') },
+                    { value: 'a4', label: 'A4' },
+                  ]}
+                  disabled={disabled || !cfg.attachments.labels}
+                />
+              )}
               <label className="block">
                 <span className={`block ${fieldLabelCls}`}>{t('siteControls.dailyEmail.maxAttachment')}</span>
                 <input

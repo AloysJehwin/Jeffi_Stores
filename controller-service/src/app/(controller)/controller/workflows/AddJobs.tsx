@@ -272,7 +272,7 @@ function ImportPanel({ agentId, inputs, disabled, onCreated }: { agentId: string
             <div className="max-h-64 overflow-auto rounded-lg border border-border-default">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-left text-foreground-muted border-b border-border-default [&>th]:font-medium">
+                  <tr className="text-start text-foreground-muted border-b border-border-default [&>th]:font-medium">
                     <th className="px-3 py-1.5">{tx('outreach.addJobs.row')}</th>
                     <th className="px-3 py-1.5">{tx('outreach.addJobs.errors')}</th>
                   </tr>
@@ -316,7 +316,7 @@ function ApiPanel({ agentId, inputs }: { agentId: string; inputs: Record<string,
       <div className="flex flex-wrap items-center gap-2">
         {/* i18n-ignore: HTTP method */}
         <Badge tone="blue">POST</Badge>
-        <code className="min-w-0 break-all text-xs">{url}</code>
+        <code dir="ltr" className="min-w-0 break-all text-xs">{url}</code>
         <button type="button" className={btnGhost} onClick={() => copy(url)}>{tx('outreach.clipboard.copyUrl')}</button>
       </div>
       <div>
@@ -324,9 +324,9 @@ function ApiPanel({ agentId, inputs }: { agentId: string; inputs: Record<string,
           <span className="text-xs text-foreground-muted">{tx('outreach.addJobs.sampleBody')}</span>
           <button type="button" className={btnGhost} onClick={() => copy(body)}>{tx('outreach.clipboard.copy')}</button>
         </div>
-        <pre aria-label={tx('outreach.addJobs.sampleBody')} className="max-h-72 overflow-auto rounded-lg bg-surface-secondary p-3 text-xs font-mono whitespace-pre-wrap break-words">{body}</pre>
+        <pre dir="ltr" aria-label={tx('outreach.addJobs.sampleBody')} className="max-h-72 overflow-auto rounded-lg bg-surface-secondary p-3 text-xs font-mono whitespace-pre-wrap break-words">{body}</pre>
       </div>
-      <pre aria-label={tx('outreach.addJobs.sampleResponse')} className="rounded-lg bg-surface-secondary p-3 text-xs font-mono whitespace-pre-wrap">{`{ "results": [ { "ok": true, "created": true, "jobId": "…", "errors": [] } ] }`}</pre>
+      <pre dir="ltr" aria-label={tx('outreach.addJobs.sampleResponse')} className="rounded-lg bg-surface-secondary p-3 text-xs font-mono whitespace-pre-wrap">{`{ "results": [ { "ok": true, "created": true, "jobId": "…", "errors": [] } ] }`}</pre>
     </div>
   )
 }

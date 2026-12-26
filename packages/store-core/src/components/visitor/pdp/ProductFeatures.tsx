@@ -12,7 +12,7 @@ export default function ProductFeatures({ product }: { product: Record<string, a
   if (!hasFeatures && !hasUseCases && !hasWhoUses && !hasApplication) return null
 
   return (
-    <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 sm:p-8 mb-8">
+    <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-6 max-md:p-4 sm:p-8 mb-8 max-md:mb-4">
       <h2 className="ui-heading text-xl font-bold text-foreground mb-6">{t('title')}</h2>
       <div className="space-y-6">
         {hasFeatures && (

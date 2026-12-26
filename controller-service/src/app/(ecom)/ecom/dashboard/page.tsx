@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server'
-import { intlTag } from '@jeffi/i18n'
+import { INDIA_REGION, intlTag } from '@jeffi/i18n'
 import { priceList } from '@jeffi/pricing'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { hasService } from '@/lib/tenant-registry'
@@ -7,6 +7,7 @@ import { getTenantWallet } from '@/lib/payments/wallet'
 import { StatusPill } from '@controller/components/admin/ecom/EcomUI'
 import { TENANT_STATUS } from '@controller/components/admin/ecom/cells'
 import { serviceStates } from '@controller/lib/ecom/service-states'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import SiteReachabilityBadge from './SiteReachabilityBadge'
 import ServicesClient from './services/ServicesClient'
 import Hero, { type HeroAction } from './_components/overview/Hero'
@@ -31,8 +32,9 @@ const TENANT_KEY: Record<string, string> = {
   suspended: 'suspended', rejected: 'rejected', terminated: 'terminated',
 }
 
-function dayPart(now: Date) {
-  const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(now))
+/** Morning, afternoon or evening on the store's clock. */
+function dayPart(now: Date, timeZone: string) {
+  const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(now))
   return hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'
 }
 
@@ -41,13 +43,16 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const { owner, tenants, tenant } = await loadOwnerContext({ tenantSlug })
   const isLive = tenant.status === 'active' && tenant.store_request !== 'provisioning'
   const isStore = hasService(tenant, 'store')
+  // The greeting and the date follow the store's clock, its sales are in its currency.
+  const storeRegion = readTenantRegion(tenant.id).catch(() => INDIA_REGION)
 
-  const [services, wallet, data, showcase] = await Promise.all([
+  const [services, wallet, data, showcase, region] = await Promise.all([
     serviceStates(tenant),
     // The prepaid wallet, as the Wallet page reads it (the settlement ledger's balance is a different figure).
     getTenantWallet(tenant.id, 0).catch(() => null),
-    isStore ? loadStore(tenant, owner.id, tenants, isLive) : loadWorkspace(tenant, owner.id),
+    isStore ? loadStore(tenant, owner.id, tenants, isLive, storeRegion) : loadWorkspace(tenant, owner.id),
     loadShowcase(owner.id),
+    storeRegion,
   ])
   // A store reads its API use only once an API service is on.
   const usage = data.kind === 'workspace' ? data.usage : API_SERVICES.some(s => services[s].status === 'live') ? await loadUsage(tenant.id) : null
@@ -68,11 +73,12 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     showcase,
     usage,
     wallet: wallet && { balance, minBalance, unlimited: wallet.unlimited },
+    india: region.isIndia,
   }
 
   // A Showcase-only workspace's next step is its site, not the API.
   const showcaseOnly = !isStore && hasService(tenant, 'showcase') && !API_SERVICES.some(s => hasService(tenant, s))
-  const steps = data.kind === 'workspace' && !showcaseOnly ? workspaceSteps(t, locale, services, data.kyb, balance, minBalance, data.usage?.keys ?? 0) : []
+  const steps = data.kind === 'workspace' && !showcaseOnly ? workspaceSteps(t, locale, services, data.kyb, balance, minBalance, data.usage?.keys ?? 0, region.isIndia) : []
   const next = steps.find(s => !s.done)
 
   let line: string
@@ -111,31 +117,33 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   }
 
   const now = new Date()
-  const part = dayPart(now)
+  const zone = region.timeZone
+  const part = dayPart(now, zone)
   const firstName = owner.name?.trim().split(/\s+/)[0]
 
   return (
     <>
       <Hero
-        eyebrow={`${t('overview.eyebrow')} · ${now.toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' })}`}
+        eyebrow={`${t('overview.eyebrow')} · ${now.toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'long', timeZone: zone })}`}
         greeting={firstName ? t(`overview.hero.greetingName.${part}`, { name: firstName }) : t(`overview.hero.greeting.${part}`)}
         title={tenant.display_name}
         line={line}
         live={live}
         badges={
           <>
-            <StatusPill status={tenant.status} map={statusMap} />
+            {/* The pill's tint is see-through: on the burgundy band it needs its own ground to be readable. */}
+            <span className="inline-flex max-w-full rounded bg-[var(--org-frame)]"><StatusPill status={tenant.status} map={statusMap} /></span>
             {isStore && isLive && <SiteReachabilityBadge url={storeUrl} />}
           </>
         }
         actions={actions}
       />
 
-      <div className="space-y-8">
+      <div className="space-y-8 max-md:space-y-4">
         {data.kind === 'store' ? (
-          <StoreOverview tenant={tenant} isLive={isLive} building={building} data={data} planName={planName} balance={balance} cards={cards} addOns={addOns} locale={locale} />
+          <StoreOverview tenant={tenant} region={region} isLive={isLive} building={building} data={data} planName={planName} balance={balance} cards={cards} addOns={addOns} locale={locale} />
         ) : (
-          <WorkspaceOverview tenant={tenant} services={services} data={data} steps={steps} showcaseOnly={showcaseOnly} balance={balance} cards={cards} addOns={addOns} locale={locale} />
+          <WorkspaceOverview tenant={tenant} services={services} data={data} steps={steps} showcaseOnly={showcaseOnly} balance={balance} cards={cards} addOns={addOns} locale={locale} zone={zone} />
         )}
       </div>
     </>

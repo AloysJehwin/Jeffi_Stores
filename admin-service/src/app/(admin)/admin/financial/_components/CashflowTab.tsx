@@ -2,9 +2,8 @@
 
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
-import { Banner, Kpi, Section, money, type Col } from '@/components/admin/channels/ui'
+import { useTranslations } from 'next-intl'
+import { Banner, Kpi, Section, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { CashflowTabSkeleton } from './FinanceSkeletons'
@@ -13,6 +12,8 @@ import { CashflowTrendCard, MixDonutCard, type TrendPoint } from './OverviewChar
 import { FinancePeriodBar, useFinancePeriod, type FinanceOverviewContract } from './finance'
 import { SplitRow } from '@/components/admin/kit'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 type Totals = {
   cash_in: number
@@ -60,7 +61,7 @@ export function CashflowTab({ initialData }: { initialData?: unknown }) {
   const d = data ?? seeded
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <FinancePeriodBar defaultPreset="fy" onRefresh={reload} busy={loading} actions={<ExportButton exportKey="financial.cashflow" range={range} />} />
       {error && <Banner ok={false}>{error}</Banner>}
       {loading && !d ? <CashflowTabSkeleton /> : d ? <Body d={d} /> : null}
@@ -76,7 +77,8 @@ function isCashflow(v: unknown): v is Cashflow {
 
 function Body({ d }: { d: Cashflow }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const { money } = useStoreKpiFormats()
+  const f = useStoreFormatters()
   const monthLabel = (m: string) => f.date(m + '-01', { month: 'short', year: 'numeric' })
   const c = d.current
   const p = d.previous
@@ -144,7 +146,7 @@ function Body({ d }: { d: Cashflow }) {
   const outRows = d.by_dim2 ?? []
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="financial.cashflow.kpis">
         <Kpi label={t('financial.kpi.cashIn')} value={money(c.cash_in)} delta={delta(c.cash_in, p.cash_in)} highlight />
         <Kpi label={t('financial.kpi.cashOut')} value={money(c.cash_out)} delta={delta(c.cash_out, p.cash_out)} invert />

@@ -107,6 +107,11 @@ describe('platform routes (49-routes.yaml)', () => {
     expect(defined).toContain('backend')
   })
 
+  // Traefik takes a 502 our own app wrote for a dead pod, without a minimum of requests: one closed a quiet store.
+  it('has no circuit breaker on any chain', () => {
+    expect(readFileSync(join(PLATFORM_DIR, '30-edge.yaml'), 'utf8')).not.toMatch(/^ *circuitBreaker:/m)
+  })
+
   it('keeps the catch-all below every other platform route', () => {
     const catchAll = platformIngressRoutes().find(o => o.metadata.name === 'jeffi-stores-catch-all')!
     const top = Math.max(...catchAll.spec.routes.map(r => r.priority))

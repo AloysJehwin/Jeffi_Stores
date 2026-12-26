@@ -4,7 +4,7 @@ import { LoadingFacts, LoadingLines, LoadingSection, LoadingSplit, PageLoading, 
 export default function Loading() {
   const t = useTranslations('admin.commerce')
   return (
-    <PageLoading back={t('orders.page.title')} actions={3}>
+    <PageLoading back={t('orders.page.title')} actions={3} states={2}>
       <LoadingSplit
         main={
           <>

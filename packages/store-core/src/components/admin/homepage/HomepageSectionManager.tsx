@@ -345,7 +345,8 @@ export default function HomepageSectionManager({
   return (
     <div className="space-y-4">
       <DndContext id="homepage-sections" sensors={sensors} collisionDetection={pointerWithin} onDragStart={e => setActiveId(String(e.active.id))} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
-        <div className="space-y-1">
+        {/* On phones the first row's drop gap (4 + 4 px) comes out of the 16 above the list. */}
+        <div className="space-y-1 max-md:-mt-2">
           {rows.map((row, ri) => (
             <Fragment key={row[0].id}>
               <Gap id={`gap:${row[0].id}`} active={!!dragging} />
@@ -447,7 +448,7 @@ export default function HomepageSectionManager({
                   type="button"
                   disabled={copying}
                   onClick={() => copyFrom(s, audience, false)}
-                  className="inline-flex items-center gap-1 px-2 h-7 max-md:h-11 rounded-md border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
+                  className="inline-flex items-center gap-1 px-2 h-7 max-md:h-control rounded-md border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                 >
                   <Copy className="w-3.5 h-3.5" /> {deviceName(s)}
                 </button>
@@ -457,7 +458,7 @@ export default function HomepageSectionManager({
                   type="button"
                   disabled={copying}
                   onClick={() => copyFrom(surface, 'store', false)}
-                  className="inline-flex items-center gap-1 px-2 h-7 max-md:h-11 rounded-md border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
+                  className="inline-flex items-center gap-1 px-2 h-7 max-md:h-control rounded-md border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                 >
                   <Copy className="w-3.5 h-3.5" /> {t('homepage.manager.storeHomepage')}
                 </button>
@@ -487,7 +488,7 @@ export default function HomepageSectionManager({
                     type="button"
                     disabled={!!blocked}
                     onClick={() => addSection(type)}
-                    className="text-left p-3 rounded-lg border border-border-default hover:border-accent-400 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="text-start p-3 rounded-lg border border-border-default hover:border-accent-400 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
                       {sectionLabel(type)}
@@ -611,7 +612,7 @@ function SectionRow({
   )
 
   return (
-    <div ref={setNodeRef} className={`rounded-lg border border-border-default bg-surface ${isDragging ? 'opacity-50' : ''}`}>
+    <div ref={setNodeRef} className={`rounded-lg max-md:rounded-xl border border-border-default bg-surface ${isDragging ? 'opacity-50' : ''}`}>
       <div className="flex items-center gap-2 px-3 py-2.5">
         {/* Listeners stay on the grip: on the row they would swallow clicks on the toggle
             and every input inside the expanded editor. */}
@@ -635,22 +636,22 @@ function SectionRow({
             {badges}
           </div>
         ) : (
-          <button type="button" onClick={() => setExpanded(e => !e)} aria-expanded={expanded} className="flex-1 flex items-center gap-2 text-left min-w-0 max-sm:flex-wrap max-sm:gap-y-1 max-md:min-h-11">
+          <button type="button" onClick={() => setExpanded(e => !e)} aria-expanded={expanded} className="flex-1 flex items-center gap-2 text-start min-w-0 max-sm:flex-wrap max-sm:gap-y-1 max-md:min-h-11">
             <span className="text-sm font-medium text-foreground truncate" title={section.title || label}>{section.title || label}</span>
             {badges}
-            <ChevronDown className={`w-4 h-4 ml-auto shrink-0 text-foreground-muted transition-transform ${expanded ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`w-4 h-4 ms-auto shrink-0 text-foreground-muted transition-transform ${expanded ? 'rotate-180' : ''}`} />
           </button>
         )}
 
         {half && (
           <div className="flex items-center gap-0.5 shrink-0">
             {onSwap && (
-              <button type="button" onClick={onSwap} title={t('homepage.manager.swap')} className="p-1 max-md:p-2.5 rounded text-foreground-muted hover:text-foreground">
+              <button type="button" onClick={onSwap} title={t('homepage.manager.swap')} aria-label={t('homepage.manager.swap')} className="p-1 max-md:p-2.5 rounded text-foreground-muted hover:text-foreground">
                 <ArrowLeftRight className="w-3.5 h-3.5" />
               </button>
             )}
             {onFull && (
-              <button type="button" onClick={onFull} title={t('homepage.manager.makeFull')} className="p-1 max-md:p-2.5 rounded text-foreground-muted hover:text-foreground">
+              <button type="button" onClick={onFull} title={t('homepage.manager.makeFull')} aria-label={t('homepage.manager.makeFull')} className="p-1 max-md:p-2.5 rounded text-foreground-muted hover:text-foreground">
                 <Maximize2 className="w-3.5 h-3.5" />
               </button>
             )}

@@ -3,6 +3,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Hash, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { unitSymbol } from '@jeffi/api-contracts/src/unit-symbol'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import ImageUrlInput from '@/components/admin/ImageUrlInput'
 import VideoUrlInput from '@/components/admin/media/VideoUrlInput'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -39,7 +43,10 @@ interface Product {
   name: string
   slug: string
   short_description: string | null
-  base_price: number | null
+  /** What the shop asks: the lowest option's price, a whole pack's where only packs are sold. */
+  sold_price: number | null
+  sold_pack: string | null
+  price_varies: boolean
   stock_status: string | null
   product_images?: { image_url: string; thumbnail_url?: string; is_primary?: boolean }[]
 }
@@ -60,8 +67,12 @@ export default function Composer({
   /** Local 'YYYY-MM-DDTHH:mm' to schedule for, when opened from a calendar day. */
   initialAt?: string
 }) {
+  const currency = useStoreConfig().region?.currency
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
+  const tk = useTranslations('admin.kit')
   const canWrite = useCanWrite('social')
   const surface = useSocialSurface()
   const ecom = surface.kind === 'ecom'
@@ -89,6 +100,7 @@ export default function Composer({
   const [at, setAt] = useState(initialAt)
   const [requestApproval, setRequestApproval] = useState(false)
   const [templates, setTemplates] = useState<Template[]>([])
+  const [fromPrice, setFromPrice] = useState<string>()
   const [suggested, setSuggested] = useState<string[]>([])
   const [suggesting, setSuggesting] = useState(false)
   const [submitting, setSubmitting] = useState<'post' | 'draft' | null>(null)
@@ -99,9 +111,11 @@ export default function Composer({
   const connected = (p: Platform) => netOf(p)?.status === 'connected'
 
   useEffect(() => {
-    api<{ templates: Template[] }>('/api/admin/social/templates').then(
-      r => r.ok && setTemplates(r.data.templates ?? [])
-    )
+    api<{ templates: Template[]; fromPrice?: string }>('/api/admin/social/templates').then(r => {
+      if (!r.ok) return
+      setTemplates(r.data.templates ?? [])
+      setFromPrice(r.data.fromPrice)
+    })
   }, [])
 
   useEffect(() => {
@@ -163,9 +177,18 @@ export default function Composer({
   function applyTemplate(id: string) {
     const tpl = templates.find(x => x.id === id)
     if (!tpl) return
-    const fill = product ? { name: product.name, price: product.base_price, url: productUrl(product.slug) } : service ? { name: service.name, price: null, url: service.url } : null
-    setCaption(fillTemplate(tpl.caption, fill))
+    const fill = product
+      ? { name: product.name, price: Number(product.sold_price), varies: product.price_varies, pack: product.sold_pack, url: productUrl(product.slug) }
+      : service ? { name: service.name, price: null, url: service.url } : null
+    setCaption(fillTemplate(tpl.caption, fill, currency, fromPrice))
     setHashtags(tpl.hashtags ?? '')
+  }
+
+  function cost(p: Product) {
+    if (p.sold_price == null) return ''
+    const pack = p.sold_pack ? ` / ${unitSymbol(p.sold_pack)}` : ''
+    const price = (india ? t('socialPosts.composer.price', { price: String(p.sold_price) }) : f.money(Number(p.sold_price))) + pack
+    return p.price_varies ? tk('abroad.fromPrice', { price }) : price
   }
 
   async function suggest() {
@@ -327,7 +350,7 @@ export default function Composer({
                   setProductName(item.label)
                 }}
                 placeholder={t('socialPosts.composer.productSearch')}
-                inputClassName={inputCls + ' pr-9'}
+                inputClassName={inputCls + ' pe-9'}
               />
             </div>
             )}
@@ -370,7 +393,7 @@ export default function Composer({
                   <div className="min-w-[8rem] flex-1">
                     <p className="text-sm font-medium truncate" title={product.name}>{product.name}</p>
                     <p className="text-xs text-foreground-muted truncate">
-                      {product.base_price != null ? t('socialPosts.composer.price', { price: String(product.base_price) }) : ''}
+                      {cost(product)}
                       {product.stock_status ? ` - ${product.stock_status}` : ''}
                     </p>
                   </div>
@@ -422,7 +445,7 @@ export default function Composer({
                 write
                 context={`Title of a YouTube video or Pinterest pin.${product ? ` Product: ${product.name}.` : service ? ` Service: ${service.name}.` : ''}${caption ? ` Caption: ${caption.slice(0, 300)}` : ''}`}
               >
-                <input className={`${inputCls} pr-8`} value={title} onChange={e => setTitle(e.target.value)} />
+                <input className={`${inputCls} pe-8`} value={title} onChange={e => setTitle(e.target.value)} />
               </AIEnrichButton>
             </div>
           )}
@@ -450,7 +473,7 @@ export default function Composer({
                 value={caption}
                 onChange={e => setCaption(e.target.value)}
                 rows={4}
-                className={inputCls + ' resize-y pr-8'}
+                className={inputCls + ' resize-y pe-8'}
                 placeholder={productId ? t('socialPosts.composer.captionBlank') : t('socialPosts.composer.captionWrite')}
               />
             </AIEnrichButton>

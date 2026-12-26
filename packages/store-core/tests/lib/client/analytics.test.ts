@@ -95,6 +95,13 @@ describe('trackPurchase', () => {
     for (let i = 0; i < 60; i++) trackPurchase({ ...order, orderNumber: `ORD-${i}` })
     expect(JSON.parse(localStorage.getItem('jeffi_ga_purchased')!)).toHaveLength(50)
   })
+
+  it('without remember (a store in Europe, no consent) sends the purchase but keeps nothing on the browser', () => {
+    expect(trackPurchase(order, false)).toBe(true)
+    expect(w.gtag).toHaveBeenCalledWith('event', 'purchase', expect.objectContaining({ transaction_id: 'ORD-1-ABC' }))
+    expect(localStorage.getItem('jeffi_ga_purchased')).toBeNull()
+    expect(trackPurchase(order, false)).toBe(true)
+  })
 })
 
 describe('funnel events', () => {
@@ -118,5 +125,23 @@ describe('funnel events', () => {
     expect(trackViewItem({ sku: '', name: 'A', price: 1 })).toBe(false)
     delete w.gtag
     expect(trackAddToCart({ sku: 'A', name: 'A', price: 1 })).toBe(false)
+  })
+})
+
+describe('currency', () => {
+  it('sends the currency the caller names, India\'s when none', () => {
+    trackViewItem({ sku: 'A-1', name: 'A', price: 10 }, ' eur ')
+    expect(w.gtag).toHaveBeenLastCalledWith('event', 'view_item', expect.objectContaining({ currency: 'EUR' }))
+    trackBeginCheckout([{ sku: 'A-1', name: 'A', price: 10 }], 'USD')
+    expect(w.gtag).toHaveBeenLastCalledWith('event', 'begin_checkout', expect.objectContaining({ currency: 'USD' }))
+    trackAddToCart({ sku: 'A-1', name: 'A', price: 10 })
+    expect(w.gtag).toHaveBeenLastCalledWith('event', 'add_to_cart', expect.objectContaining({ currency: 'INR' }))
+  })
+
+  it('a purchase and its Ads conversion carry the order\'s own currency', () => {
+    w.jeffiAds = { sendTo: 'AW-111222333/lbl_123' }
+    trackPurchase({ ...order, orderNumber: 'ORD-EUR', currency: 'EUR' })
+    expect(w.gtag).toHaveBeenCalledWith('event', 'purchase', expect.objectContaining({ transaction_id: 'ORD-EUR', currency: 'EUR' }))
+    expect(w.gtag).toHaveBeenLastCalledWith('event', 'conversion', expect.objectContaining({ transaction_id: 'ORD-EUR', currency: 'EUR' }))
   })
 })

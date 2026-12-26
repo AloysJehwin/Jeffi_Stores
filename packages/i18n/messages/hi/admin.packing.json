@@ -1,0 +1,13 @@
+{
+  "scan": {
+    "abroad": {
+      "placeholder": "ऑर्डर, ट्रैकिंग नंबर, SKU या बिन स्कैन करें"
+    }
+  },
+  "dispatch": {
+    "abroad": {
+      "addTracking": "ट्रैकिंग जोड़ें",
+      "noTracking": "अभी ट्रैकिंग नंबर नहीं"
+    }
+  }
+}

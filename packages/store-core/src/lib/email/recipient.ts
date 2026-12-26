@@ -4,9 +4,9 @@
 import 'server-only'
 import {
   DEFAULT_LOCALE,
-  createFormatters,
   localizeHref,
   resolveRecipientLocale,
+  type CopyRegion,
   type Formatters,
   type Locale,
   type Translate,
@@ -14,6 +14,8 @@ import {
 import { getTranslator } from '@jeffi/i18n/load'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { getStoreLocales } from '@/lib/i18n/store-locales'
+import { getAppRegion, regionFormatters, type FormatRegion } from '@/lib/i18n/store-formatters'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 export type MailRecipient = {
   /** customer: users; staff: admins; controller: controller_users; owner: owners; address: no account;
@@ -23,6 +25,8 @@ export type MailRecipient = {
   email?: string | null
   /** The saved language when the caller has already read it (null: never chose). Left out: looked up. */
   preferred?: string | null
+  /** The language of the page they asked from (pageLocale), for whoever has none saved: no account yet, never chose. */
+  page?: string | null
   /** Chosen for this one send. */
   override?: string | null
 }
@@ -31,6 +35,8 @@ export type MailLocale = {
   locale: Locale
   /** The store's default language: its storefront links carry no prefix. */
   defaultLocale: Locale
+  /** The currency, time zone and country it formats in: null for a platform mail (India's); left out, this app's region. */
+  region?: FormatRegion | null
 }
 
 export type Mail = MailLocale & {
@@ -97,20 +103,25 @@ export async function recipientLocale(r: MailRecipient): Promise<MailLocale> {
     platform ? DEFAULT_LOCALE : storeDefaultLocale(),
   ])
   return {
-    locale: resolveRecipientLocale({ override: r.override, preferred, storeDefault: platform ? null : defaultLocale }),
+    locale: resolveRecipientLocale({ override: r.override, preferred: preferred || r.page, storeDefault: platform ? null : defaultLocale }),
     defaultLocale,
+    ...(platform ? { region: null } : {}),
   }
 }
 
 /** The words and formats for one language. */
-export async function writeMail(namespace: string, { locale, defaultLocale }: MailLocale): Promise<Mail> {
-  const [t, shell] = await Promise.all([getTranslator(locale, namespace), getTranslator(locale, 'email.shell')])
+export async function writeMail(namespace: string, { locale, defaultLocale, region }: MailLocale): Promise<Mail> {
+  const formatsIn = region !== undefined ? region : await getAppRegion().catch(() => INDIA_REGION)
+  // A store abroad words its mails neutrally (the overlay); a platform mail (null) and an Indian store read India's.
+  const copy = formatsIn && 'isIndia' in formatsIn ? (formatsIn as CopyRegion) : null
+  const [t, shell] = await Promise.all([getTranslator(locale, namespace, copy), getTranslator(locale, 'email.shell', copy)])
   const href = (path: string) => localizeHref(path, locale, defaultLocale)
   return {
     locale,
     defaultLocale,
+    region: formatsIn,
     t,
-    f: createFormatters(locale),
+    f: regionFormatters(locale, formatsIn),
     frame: { lang: locale, replyHintText: shell('replyHint') },
     href,
     async url(full: string) {
@@ -126,9 +137,11 @@ export async function mailFor(namespace: string, recipient: MailRecipient): Prom
   return writeMail(namespace, await recipientLocale(recipient))
 }
 
-/** A comma separated staff list as one send per language, in the list's order. */
+/** A comma separated staff list as one send per address, each in its holder's language, in the list's order: the
+ *  message service takes a single address, so a joined `to` was refused for a store with two or more staff. */
 export async function staffByLocale(list: string): Promise<{ to: string; lang: MailLocale }[]> {
-  const addresses = list.split(',').map(a => a.trim()).filter(Boolean)
+  const listed = list.split(',').map(a => a.trim()).filter(Boolean)
+  const addresses = listed.filter((a, i) => listed.findIndex(b => b.toLowerCase() === a.toLowerCase()) === i)
   const saved = new Map<string, string | null>()
   try {
     const rows = await queryMany<{ email: string; preferred_locale: string | null }>(
@@ -141,16 +154,14 @@ export async function staffByLocale(list: string): Promise<{ to: string; lang: M
     // Everyone gets the store's default.
   }
   const defaultLocale = await storeDefaultLocale()
-  const groups = new Map<Locale, string[]>()
-  for (const address of addresses) {
-    const locale = resolveRecipientLocale({ preferred: saved.get(address.toLowerCase()), storeDefault: defaultLocale })
-    groups.set(locale, [...(groups.get(locale) ?? []), address])
-  }
-  if (!groups.size) return [{ to: list, lang: { locale: defaultLocale, defaultLocale } }]
-  return [...groups].map(([locale, to]) => ({ to: to.join(', '), lang: { locale, defaultLocale } }))
+  if (!addresses.length) return [{ to: list, lang: { locale: defaultLocale, defaultLocale } }]
+  return addresses.map(to => ({
+    to,
+    lang: { locale: resolveRecipientLocale({ preferred: saved.get(to.toLowerCase()), storeDefault: defaultLocale }), defaultLocale },
+  }))
 }
 
-/** One send per language of a staff list. Every group is tried; the first failure is thrown after. */
+/** One send per address of a staff list, in its holder's language. Every address is tried; the first failure is thrown after. */
 export async function sendStaffMail(
   list: string,
   namespace: string,

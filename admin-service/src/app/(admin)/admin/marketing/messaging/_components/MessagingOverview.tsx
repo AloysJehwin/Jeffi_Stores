@@ -11,16 +11,18 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Banner, Kpi, Section, count, money, pct, when } from '@/components/admin/channels/ui'
+import { Banner, Kpi, Section, pct } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { delta, type Bucket } from '@/lib/overview/period'
 import type { MessagingState, MessagingTotals } from '@/lib/overviews/marketing-messaging'
 import { ap } from '@/lib/shared/admin-path'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ListFilters, useFilterQuery, SplitRow } from '@/components/admin/kit'
 import { MESSAGING_FIELDS, MESSAGING_SEARCH } from '@/lib/filters/fields/messaging'
 import { MessagingOverviewLoading } from './MessagingLoading'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 interface Data {
   bucket: Bucket
@@ -46,6 +48,9 @@ interface Data {
 
 type T = ReturnType<typeof useTranslations>
 
+// Abroad a store has email and app push; WhatsApp and SMS, with their prices and Meta's cap, are India's.
+const INDIA_CHANNELS = new Set(['whatsapp', 'sms'])
+
 const seriesDefs = (t: T): SeriesDef[] => [
   { key: 'email', label: t('messaging.channels.email'), color: 'rgb(59 130 246)', kind: 'bar', axis: 'count', on: true },
   { key: 'whatsapp', label: t('messaging.channels.whatsapp'), color: 'rgb(34 197 94)', kind: 'bar', axis: 'count', on: true },
@@ -59,6 +64,8 @@ const human = (s: string) => s.replace(/_/g, ' ')
 
 export default function MessagingOverview() {
   const t = useTranslations('admin.marketing')
+  const { money, count, when } = useStoreKpiFormats()
+  const india = useStoreIsIndia()
   const [period, setPeriod] = usePeriod()
   // KPIs and charts follow the broadcast list's filters (then only broadcasts count); the
   // PeriodBar owns from / to.
@@ -71,7 +78,7 @@ export default function MessagingOverview() {
 
   return (
     <div className="space-y-4">
-      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={messagingInsights(t)} />} />
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={messagingInsights(t, india)} />} />
       <ListFilters entity="messaging" fields={MESSAGING_FIELDS} search={{ ...MESSAGING_SEARCH, placeholder: t('messaging.searchPlaceholder') }} period noun={t('messaging.noun')} tab="overview" exportable />
       {filters && <p className="text-xs text-foreground-muted">{t('messaging.overview.filtered')}</p>}
       {error && <Banner ok={false}>{error}</Banner>}
@@ -87,12 +94,14 @@ export default function MessagingOverview() {
               sub={t('messaging.overview.broadcasts', { shown: count(c.broadcasts) })}
             />
             <Kpi label={t('messaging.channels.email')} value={count(c.emails)} delta={delta(c.emails, p.emails)} />
-            <Kpi
-              label={t('messaging.channels.whatsapp')}
-              value={count(c.whatsapp)}
-              delta={delta(c.whatsapp, p.whatsapp)}
-              sub={t('messaging.overview.smsCount', { shown: count(c.sms) })}
-            />
+            {india && (
+              <Kpi
+                label={t('messaging.channels.whatsapp')}
+                value={count(c.whatsapp)}
+                delta={delta(c.whatsapp, p.whatsapp)}
+                sub={t('messaging.overview.smsCount', { shown: count(c.sms) })}
+              />
+            )}
             <Kpi
               label={t('messaging.columns.failed')}
               value={count(c.failed)}
@@ -100,24 +109,30 @@ export default function MessagingOverview() {
               invert
               sub={t('messaging.overview.ofMessages', { rate: pct(c.failure_rate) })}
             />
-            <Kpi
-              label={t('messaging.overview.marketingCap')}
-              value={count(c.wa_cap)}
-              delta={delta(c.wa_cap, p.wa_cap)}
-              invert
-              sub={t('messaging.overview.heldByMeta')}
-            />
-            <Kpi
-              label={t('messaging.columns.spend')}
-              value={money(c.spend, 2)}
-              delta={delta(c.spend, p.spend)}
-              invert
-              sub={c.priced ? t('messaging.overview.pricedSends', { shown: count(c.priced) }) : t('messaging.overview.noPrices')}
-              highlight
-            />
+            {india && (
+              <Kpi
+                label={t('messaging.overview.marketingCap')}
+                value={count(c.wa_cap)}
+                delta={delta(c.wa_cap, p.wa_cap)}
+                invert
+                sub={t('messaging.overview.heldByMeta')}
+              />
+            )}
+            {india && (
+              <Kpi
+                label={t('messaging.columns.spend')}
+                value={money(c.spend, 2)}
+                delta={delta(c.spend, p.spend)}
+                invert
+                sub={c.priced ? t('messaging.overview.pricedSends', { shown: count(c.priced) }) : t('messaging.overview.noPrices')}
+                highlight
+              />
+            )}
           </WidgetArea>
 
+          <WidgetArea area="marketing.messaging.overview.attention" kind="blocks" cols={1}>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          </WidgetArea>
 
           <WidgetArea area="marketing.messaging.overview.charts" kind="blocks" cols={1}>
           <SplitRow
@@ -126,7 +141,7 @@ export default function MessagingOverview() {
               <Section title={t('messaging.overview.byChannel')}>
                 <TrendChart
                   points={data.series}
-                  series={seriesDefs(t)}
+                  series={seriesDefs(t).filter(s => india || !INDIA_CHANNELS.has(s.key))}
                   bucket={data.bucket}
                   height={220}
                   ariaLabel={t('messaging.overview.byChannelAria')}
@@ -161,9 +176,10 @@ export default function MessagingOverview() {
           />
           </WidgetArea>
 
+          <WidgetArea area="marketing.messaging.overview.channels" kind="blocks" cols={1}>
           <Section title={t('messaging.overview.byChannelStatus')}>
             <Table
-              rows={data.channels}
+              rows={data.channels.filter(r => india || !INDIA_CHANNELS.has(r.channel))}
               rowKey={r => r.channel}
               empty={t('messaging.overview.noMessages')}
               cols={[
@@ -178,12 +194,13 @@ export default function MessagingOverview() {
                   sort: r => r.delivered,
                 },
                 { key: 'failed', label: t('messaging.columns.failed'), num: true, render: r => count(r.failed), sort: r => r.failed },
-                { key: 'spend', label: t('messaging.columns.spend'), num: true, render: r => money(r.spend, 2), sort: r => r.spend },
+                ...(india ? [{ key: 'spend', label: t('messaging.columns.spend'), num: true, render: (r: Data['channels'][number]) => money(r.spend, 2), sort: (r: Data['channels'][number]) => r.spend }] : []),
               ]}
             />
           </Section>
+          </WidgetArea>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <WidgetArea area="marketing.messaging.overview.lists" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Section
               title={t('messaging.overview.broadcastsSent')}
               action={
@@ -208,9 +225,9 @@ export default function MessagingOverview() {
                       <Link
                         href={ap(`/admin/marketing/messaging/${r.id}/view`)}
                         title={r.title}
-                        className="text-accent-500 hover:underline line-clamp-1"
+                        className="block text-accent-500 hover:underline max-md:relative max-md:hit-44"
                       >
-                        {r.title}
+                        <span className="line-clamp-1">{r.title}</span>
                       </Link>
                     ),
                   },
@@ -235,7 +252,7 @@ export default function MessagingOverview() {
                 ]}
               />
             </Section>
-            <Section title={t('messaging.overview.templatesUsed')}>
+            {india && <Section title={t('messaging.overview.templatesUsed')}>
               <Table
                 rows={data.templates}
                 rowKey={r => `${r.kind}:${r.channel}`}
@@ -248,8 +265,8 @@ export default function MessagingOverview() {
                   { key: 'spend', label: t('messaging.columns.spend'), num: true, render: r => money(r.spend, 2), sort: r => r.spend },
                 ]}
               />
-            </Section>
-          </div>
+            </Section>}
+          </WidgetArea>
           {(data.state.scheduled > 0 || data.state.drafts > 0) && (
             <p className="text-xs text-foreground-muted">
               {data.state.next_scheduled

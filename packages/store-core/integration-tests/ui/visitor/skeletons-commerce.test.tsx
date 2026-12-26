@@ -1,5 +1,9 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
+
+// No region known reads as India.
+const store = vi.hoisted(() => ({ region: undefined as any }))
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: {}, region: store.region }) }))
 
 import {
   CartSkeleton,
@@ -11,6 +15,10 @@ import {
 } from '@/components/visitor/skeletons/commerce'
 
 const sk = (c: HTMLElement) => c.querySelectorAll('.sk').length
+
+beforeEach(() => {
+  store.region = undefined
+})
 
 describe('commerce skeletons', () => {
   it.each([
@@ -33,6 +41,13 @@ describe('commerce skeletons', () => {
     const b = render(<CartSkeleton sticky="lg:top-8" />)
     expect(b.container.innerHTML).toContain('lg:top-8')
     expect(b.container.innerHTML).not.toContain('lg:top-24')
+  })
+
+  it('a store abroad loads without the Indian tax note', () => {
+    store.region = { isIndia: false }
+    render(<CartSkeleton />)
+    expect(screen.getByText('Total')).toBeInTheDocument()
+    expect(screen.queryByText('Price inclusive of all taxes')).not.toBeInTheDocument()
   })
 
   it('checkout and review keep their static section titles', () => {

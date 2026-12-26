@@ -42,7 +42,7 @@ export function MediaThumb({ m, className = 'h-full w-full' }: { m: ProductMedia
         <Icon className="h-6 w-6 text-foreground-muted" />
       )}
       {m.kind !== 'image' && poster && (
-        <span className="absolute bottom-1 right-1 rounded bg-black/60 p-0.5 text-white">
+        <span className="absolute bottom-1 end-1 rounded bg-black/60 p-0.5 text-white">
           <Icon className="h-3 w-3" />
         </span>
       )}
@@ -134,7 +134,7 @@ export function DocumentList({ items, title }: { items: ProductMediaItem[]; titl
       <ul className="divide-y divide-border-default rounded-lg border border-border-default">
         {docs.map(d => (
           <li key={d.id}>
-            <a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-3 py-2.5 hover:bg-surface-secondary/60">
+            <a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-3 py-2.5 max-md:min-h-control hover:bg-surface-secondary/60">
               <FileText className="h-5 w-5 shrink-0 text-red-500" />
               <span className="min-w-0 flex-1 truncate text-sm text-foreground">{d.caption || d.file_name || t('kind.document')}</span>
               <span className="text-xs text-foreground-muted">{formatBytes(d.size_bytes)}</span>

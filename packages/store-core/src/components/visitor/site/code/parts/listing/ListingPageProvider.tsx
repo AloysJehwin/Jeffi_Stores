@@ -12,6 +12,7 @@ export interface ListingPageState {
   start: number
   end: number
   filters: ListingFilters | null
+  sortMenu?: boolean
 }
 
 const ListingPageContext = createContext<ListingPageState | null>(null)

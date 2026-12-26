@@ -1,10 +1,9 @@
 import type { CartLine } from '../../api/cart'
-import { inr } from '../../lib/format'
 import { unitSymbol } from '../../../../../packages/api-contracts/src/unit-symbol'
 
-// Cart pricing exactly as the web's CartContext (getCartTotal / getCartTax) and digital-lines.ts compute it.
+export { money } from '../../lib/format'
 
-export const money = (n: number | string | null | undefined) => `₹${inr(n)}`
+// Cart pricing exactly as the web's CartContext (getCartTotal / getCartTax) and digital-lines.ts compute it.
 
 /** ft2 → ft², "Pack of 12" as typed (unitSymbol, the web's rule). */
 export const unitText = (label: string | null | undefined): string => unitSymbol(label)
@@ -31,6 +30,29 @@ export const inclusiveUnit = (item: CartLine) =>
 export const exGstUnit = (item: CartLine) =>
   item.sub_variant?.price_ex_gst ?? item.variant?.price_ex_gst ?? item.products.price_ex_gst
 
+/** GET /api/cart's factor of the unit bought (buy_mode), for every dimension; an answer without it keeps the count unit's. */
+const boughtFactor = (item: CartLine) => {
+  const raw = (item as CartLine & { unit_factor?: number | string | null }).unit_factor
+  const f = raw === undefined ? unitFactor(item) : Number(raw)
+  return f > 0 ? f : 1
+}
+
+/** GST off: one of the unit bought at the ex-GST price, to the paisa, as the order charges it (the web's cart-line-price.ts). */
+export const exGstLinePrice = (item: CartLine) =>
+  parseFloat((pickUnitPrice(inclusiveUnit(item), exGstUnit(item), false) * boughtFactor(item)).toFixed(2))
+
+/** One of the unit bought, as the total and the order charge it: ex-GST when GST is off. */
+export const linePrice = (item: CartLine, gstEnabled: boolean): number =>
+  !gstEnabled ? exGstLinePrice(item) : isCustomQty(item) ? Number(item.price_at_addition) : inclusiveUnit(item) * unitFactor(item)
+
+/** The MRP of one piece on the shown price's basis: without GST when GST is off (the web's cartLineMrp). */
+export function lineMrp(item: CartLine, gstEnabled: boolean): number | null {
+  const mrp = item.sub_variant?.mrp ?? item.variant?.mrp ?? item.products.mrp ?? null
+  if (mrp === null) return null
+  const rate = Number(item.products.gst_percentage || 0)
+  return !gstEnabled && rate > 0 ? parseFloat((Number(mrp) / (1 + rate / 100)).toFixed(2)) : Number(mrp)
+}
+
 export const isDigitalLine = (item: CartLine) => item.is_digital === true || item.products?.is_digital === true
 
 export const primaryImage = (item: CartLine) =>
@@ -41,15 +63,8 @@ export const lineSku = (item: CartLine) => item.sub_variant?.sku || item.variant
 /** `discountFor`: a business account's per-category discount, in percent (the business cart's total). */
 export function cartTotal(items: CartLine[], gstEnabled: boolean, discountFor?: (categoryId: string | null) => number): number {
   return items.reduce((total, item) => {
-    const custom = isCustomQty(item)
-    const factor = unitFactor(item)
-    const price = !gstEnabled
-      ? pickUnitPrice(inclusiveUnit(item), exGstUnit(item), false) * factor
-      : custom
-        ? Number(item.price_at_addition)
-        : inclusiveUnit(item) * factor
-    const pct = !custom && discountFor ? discountFor(item.products.category_id) : 0
-    return total + price * (1 - pct / 100) * Number(item.quantity)
+    const pct = !isCustomQty(item) && discountFor ? discountFor(item.products.category_id) : 0
+    return total + linePrice(item, gstEnabled) * (1 - pct / 100) * Number(item.quantity)
   }, 0)
 }
 

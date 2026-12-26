@@ -2,6 +2,7 @@ import { queryOne } from '@/lib/shared/db'
 import { ratio, type Period } from '@/lib/overview/period'
 import type { AttentionItem } from '@/lib/overview/attention'
 import { kpi, n, periodSql, plural, snapshot, type OverviewKpi } from './ops-kpi'
+import { CURRENCY_COL, countText } from './store-figures'
 
 // Shelving strip. Utilisation is active locations holding any stock; unshelved stock is an
 // active product with central stock (products.inventory_quantity, synced from its leaves) but
@@ -15,6 +16,8 @@ export interface ShelfSnapshot {
   unshelved_products: number
   unshelved_units: number
   over_shelved: number
+  /** The store's currency, for its digit grouping; INR when not given. */
+  currency?: string | null
 }
 
 export function shelfAttention(s: ShelfSnapshot): AttentionItem[] {
@@ -35,8 +38,8 @@ export function shelfAttention(s: ShelfSnapshot): AttentionItem[] {
       key: 'unshelved',
       severity: 'warning',
       title: `${plural(s.unshelved_products, 'product')} with stock not on a shelf`,
-      sub: `${Math.round(s.unshelved_units).toLocaleString('en-IN')} units unassigned`,
-      i18n: { title: 'shelving.unshelved.title', sub: 'shelving.unshelved.sub', params: { count: s.unshelved_products, units: Math.round(s.unshelved_units).toLocaleString('en-IN') } },
+      sub: `${countText(Math.round(s.unshelved_units), s.currency)} units unassigned`,
+      i18n: { title: 'shelving.unshelved.title', sub: 'shelving.unshelved.sub', params: { count: s.unshelved_products, units: countText(Math.round(s.unshelved_units), s.currency) } },
       href: '/admin/shelving?tab=locations',
     })
   if (s.over_shelved)
@@ -75,7 +78,8 @@ export async function getShelvingOverview(period: Period) {
               (SELECT COUNT(*) FROM shelved WHERE q > 0) AS products_shelved,
               (SELECT COUNT(*) FROM gap WHERE diff > 0) AS unshelved_products,
               (SELECT COALESCE(SUM(diff), 0) FROM gap WHERE diff > 0) AS unshelved_units,
-              (SELECT COUNT(*) FROM gap WHERE diff < 0) AS over_shelved`
+              (SELECT COUNT(*) FROM gap WHERE diff < 0) AS over_shelved,
+              ${CURRENCY_COL}`
     ),
     queryOne<Record<string, unknown>>(
       `SELECT COUNT(*) FILTER (WHERE ${ps.cur('created_at')}) AS cur, COUNT(*) FILTER (WHERE ${ps.prev('created_at')}) AS prev,
@@ -102,5 +106,6 @@ export async function getShelvingOverview(period: Period) {
     kpi('moves', 'Shelf movements', n(moves?.cur), n(moves?.prev), 'count'),
     kpi('units', 'Units moved', n(moves?.cur_units), n(moves?.prev_units), 'count'),
   ]
-  return { range: period, previous_range: ps.previous, kpis, snapshot: s, attention: shelfAttention(s) }
+  const currency = snap?.currency == null ? null : String(snap.currency)
+  return { range: period, previous_range: ps.previous, kpis, snapshot: s, attention: shelfAttention({ ...s, currency }) }
 }

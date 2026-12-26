@@ -1,4 +1,5 @@
 import { defineFields, type FilterAlias, type FilterOption } from '@jeffi/list-filters/client'
+import { MONEY_UNIT } from '../region'
 
 // Cash sale (counter bill) filters (client-safe; the SQL is in ../entities/cash-sale.ts).
 
@@ -44,7 +45,7 @@ export const CASH_SALE_FIELDS = defineFields({
     ]),
   },
   invoice: { name: ['from', 'to'], label: 'Bill date', type: 'date-range', section: 'Sale' },
-  amount: { label: 'Bill total', type: 'range', unit: '₹', section: 'Sale' },
+  amount: { label: 'Bill total', type: 'range', unit: MONEY_UNIT, section: 'Sale' },
   igst: { label: 'IGST (inter-state)', type: 'toggle', options: YES_NO, section: 'Sale' },
   customer: { label: 'Customer', type: 'text', placeholder: 'Name or phone', section: 'Sale' },
 })

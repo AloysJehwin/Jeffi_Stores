@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/site/apply-pack', () => ({ applySitePack: vi.fn() }))
+vi.mock('@/lib/site/left-behind', () => ({ layoutsOf: vi.fn(), pagesGoingBack: vi.fn() }))
 vi.mock('@/lib/site/store', () => {
   class SiteDocInvalid extends Error {
     constructor(readonly issues: { blockId?: string; message: string }[], message = 'Invalid') {
@@ -14,9 +15,10 @@ vi.mock('@/lib/site/store', () => {
 vi.mock('@/lib/site/themes/apply', () => ({ applyThemeToDraft: vi.fn() }))
 vi.mock('@/lib/site/themes/catalog', () => ({ THEME_PACK_PREFIX: 'theme:' }))
 
-import { POST } from '@admin/app/api/(admin)/admin/site-builder/drafts/[id]/pack/route'
+import { GET, POST } from '@admin/app/api/(admin)/admin/site-builder/drafts/[id]/pack/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { applySitePack } from '@/lib/site/apply-pack'
+import { layoutsOf, pagesGoingBack } from '@/lib/site/left-behind'
 import { SiteDocInvalid } from '@/lib/site/store'
 import { applyThemeToDraft } from '@/lib/site/themes/apply'
 
@@ -31,6 +33,34 @@ const req = (body?: unknown) =>
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(requireAdminScope).mockResolvedValue({ adminId: 'a1' } as any)
+})
+
+describe('GET /api/admin/site-builder/drafts/[id]/pack', () => {
+  const ask = (packId = 'theme:glass.aurora') => GET(new NextRequest(`http://localhost/api/admin/site-builder/drafts/d1/pack?packId=${encodeURIComponent(packId)}`), ctx)
+
+  it.each([[401], [403]])('passes through the %i from requireAdminScope', async (status) => {
+    vi.mocked(requireAdminScope).mockResolvedValue(NextResponse.json({ error: 'no' }, { status }) as any)
+    expect((await ask()).status).toBe(status)
+    expect(requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'settings:write')
+    expect(pagesGoingBack).not.toHaveBeenCalled()
+  })
+
+  it('names the pages that go back to the built-in look', async () => {
+    const brings = [{ audience: 'store', surface: 'web', page: 'home' }]
+    vi.mocked(layoutsOf).mockResolvedValue(brings as any)
+    vi.mocked(pagesGoingBack).mockResolvedValue(['legal', 'support'])
+    expect(await (await ask()).json()).toEqual({ back: ['legal', 'support'] })
+    expect(layoutsOf).toHaveBeenCalledWith('theme:glass.aurora')
+    expect(pagesGoingBack).toHaveBeenCalledWith('d1', brings)
+  })
+
+  it('returns 404 for an unknown pack and a draft that is gone', async () => {
+    vi.mocked(layoutsOf).mockResolvedValueOnce(null)
+    expect((await ask('nope')).status).toBe(404)
+    vi.mocked(layoutsOf).mockResolvedValue([])
+    vi.mocked(pagesGoingBack).mockRejectedValueOnce(new Error('Draft not found'))
+    expect((await ask()).status).toBe(404)
+  })
 })
 
 describe('POST /api/admin/site-builder/drafts/[id]/pack', () => {

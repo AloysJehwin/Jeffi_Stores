@@ -20,11 +20,11 @@ export default function CompareBar() {
   return (
     <div
       data-bottom-bar="compare"
-      className="ui-raised fixed bottom-0 left-0 right-0 z-30 bg-surface-elevated border-t border-border-default shadow-2xl pb-[env(safe-area-inset-bottom,0px)]"
+      className="ui-raised fixed bottom-0 start-0 end-0 z-30 bg-surface-elevated border-t border-border-default shadow-2xl pb-[env(safe-area-inset-bottom,0px)]"
     >
       <div className="container mx-auto px-4 py-3 flex items-center gap-3">
         {/* Product thumbnails */}
-        <div className="flex-1 flex items-center gap-2 overflow-x-auto min-w-0 py-2 -my-2 pr-2">
+        <div className="flex-1 flex items-center gap-2 overflow-x-auto min-w-0 py-2 -my-2 pe-2">
           {compareList.map(p => (
             <div key={p.id} className="relative flex-shrink-0 group">
               <div className="ui-media w-12 h-12 rounded-lg border border-border-default bg-surface-secondary overflow-hidden">
@@ -47,9 +47,10 @@ export default function CompareBar() {
                   </div>
                 )}
               </div>
+              {/* phone-controls: keep (a × on the picture keeps its face; on phones its 44 px ::before hangs inward from its corner, inside the strip) */}
               <button
                 onClick={() => removeFromCompare(p.id)}
-                className="ui-btn absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 transition-opacity shadow before:absolute before:-inset-2.5 before:content-['']"
+                className="ui-btn absolute -top-1.5 -end-1.5 w-5 h-5 rounded-full bg-red-500 text-white flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 transition-opacity shadow before:absolute before:-inset-2.5 max-md:before:inset-auto max-md:before:top-0 max-md:before:end-0 max-md:before:size-11 before:content-['']"
                 aria-label={t('remove', { name: p.name })}
               >
                 <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
@@ -78,7 +79,7 @@ export default function CompareBar() {
           </button>
           <button
             onClick={handleCompare}
-            className="ui-btn bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold px-4 py-2 min-h-[44px] lg:min-h-0 rounded-lg transition-colors whitespace-nowrap"
+            className="ui-btn bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold px-4 py-2 min-h-[44px] max-md:min-h-control lg:min-h-0 rounded-lg transition-colors whitespace-nowrap"
           >
             {t('compareNow')}
           </button>

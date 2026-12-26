@@ -21,12 +21,12 @@ interface MobileListCardProps {
 export default function MobileListCard({ children, accent, onTap, href, name, ariaLabel, className = '' }: MobileListCardProps) {
   const t = useTranslations('admin.kit')
   const prefersReduced = useReducedMotion()
-  const base = `bg-surface-elevated rounded-xl shadow-sm border p-4 w-full text-left ${accent ? 'border-yellow-400 dark:border-yellow-600' : 'border-border-default'}`
+  const base = `bg-surface-elevated rounded-xl shadow-sm border p-4 w-full text-start ${accent ? 'border-yellow-400 dark:border-yellow-600' : 'border-border-default'}`
   const press = prefersReduced ? undefined : { scale: 0.98 }
 
   if (href)
     return (
-      <motion.div whileTap={press} transition={{ duration: 0.12 }} className={`relative ${base} ${className}`}>
+      <motion.div whileTap={press} transition={{ duration: 0.12 }} data-list-card="" className={`relative ${base} ${className}`}>
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">{children}</div>
           <span className="w-7 flex-shrink-0" aria-hidden="true" />
@@ -37,8 +37,9 @@ export default function MobileListCard({ children, accent, onTap, href, name, ar
           type="button"
           onClick={onTap}
           aria-haspopup="dialog"
+          data-list-more=""
           aria-label={name ? t('actions.moreFor', { name }) : t('actions.more')}
-          className="absolute right-1 top-1 z-10 flex h-11 w-11 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+          className="absolute end-1 top-1 z-10 flex h-11 w-11 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
         >
           <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -53,6 +54,7 @@ export default function MobileListCard({ children, accent, onTap, href, name, ar
       aria-haspopup="dialog"
       whileTap={press}
       transition={{ duration: 0.12 }}
+      data-list-card=""
       className={`${base} ${className}`}
     >
       <div className="flex items-start gap-2">

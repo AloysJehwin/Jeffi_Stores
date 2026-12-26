@@ -1,4 +1,5 @@
 import 'server-only'
+import { formatDate, startOfZonedDay, zonedToday } from '@jeffi/i18n'
 import { loadCampaignList } from '@/lib/campaigns/list'
 import { campaignChannels } from '@/lib/campaigns/channels'
 import { listCampaignSends } from '@/lib/campaigns/sends'
@@ -24,6 +25,7 @@ import { loadIssues as loadMerchantIssues, loadPerformance as loadMerchantPerfor
 import { getCrmDashboardData } from '@/lib/shared/admin-crm'
 import { getCrmOverview } from '@/lib/crm/overview-query'
 import { parsePeriod as parseCrmPeriod, istToday as crmToday } from '@/lib/crm/period'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { queryMany } from '@/lib/shared/db'
 import { parsePeriod as parseOverviewPeriod, previousPeriod, delta } from '@/lib/overview/period'
 import { periodArgs as programsArgs } from '@/lib/overviews/marketing'
@@ -42,8 +44,6 @@ type Summary = NonNullable<ExportSection['summary']>
 
 // ---- helpers ----------------------------------------------------------------------------------
 
-const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
-
 function shiftDay(day: string, n: number): string {
   const t = new Date(`${day}T00:00:00Z`)
   t.setUTCDate(t.getUTCDate() + n)
@@ -52,9 +52,12 @@ function shiftDay(day: string, n: number): string {
 
 /** The consoles' default period: the last 30 days (ending `endOffset` days ago). */
 function rangeOf(ctx: ExportRunContext, endOffset = 0): Required<DateRange> {
-  const to = shiftDay(istToday(), -endOffset)
+  const to = shiftDay(zonedToday(ctx.region.timeZone), -endOffset)
   return { from: ctx.range.from ?? shiftDay(to, -29), to: ctx.range.to ?? to }
 }
+
+/** The overview pages' period: the dialog's range up to the store's today, else its last 30 days. */
+const overviewPeriod = (ctx: ExportRunContext) => parseOverviewPeriod(ctx.range.from, ctx.range.to, zonedToday(ctx.region.timeZone))
 
 function rangeFromQuery(q: URLSearchParams): DateRange | undefined {
   const from = q.get('from') ?? undefined
@@ -516,7 +519,7 @@ const POST_STATUS: [string, string][] = [['draft', 'Draft'], ['pending', 'Schedu
 const POST_PLATFORM_FILTER = multi('platforms', 'Networks', PLATFORMS)
 const POST_STATUS_FILTER = multi('statuses', 'Statuses', POST_STATUS)
 
-const dayStart = (d: string) => `${d}T00:00:00+05:30`
+const dayStart = (ctx: ExportRunContext, d: string) => startOfZonedDay(ctx.region.timeZone, d).toISOString()
 
 export const SOCIAL_POSTS_EXPORT = defineExport({
   key: 'social-posts.posts',
@@ -552,8 +555,8 @@ export const SOCIAL_POSTS_EXPORT = defineExport({
   sections: async ctx => {
     const platforms = narrowed(POST_PLATFORM_FILTER, ctx.filters)
     const statuses = narrowed(POST_STATUS_FILTER, ctx.filters)
-    const from = ctx.range.from ? dayStart(ctx.range.from) : undefined
-    const to = ctx.range.to ? dayStart(shiftDay(ctx.range.to, 1)) : undefined
+    const from = ctx.range.from ? dayStart(ctx, ctx.range.from) : undefined
+    const to = ctx.range.to ? dayStart(ctx, shiftDay(ctx.range.to, 1)) : undefined
     const plat = Object.fromEntries(PLATFORMS) as Record<string, string>
     const stat = Object.fromEntries(POST_STATUS) as Record<string, string>
     const approval: Record<string, string> = { none: 'Not needed', pending: 'Waiting', approved: 'Approved', rejected: 'Rejected' }
@@ -597,7 +600,7 @@ export const SOCIAL_POSTS_EXPORT = defineExport({
 // ---- Traffic ----------------------------------------------------------------------------------
 
 async function traffic<T extends 'acquisition' | 'behaviour' | 'products' | 'search' | 'audience'>(tab: T, ctx: ExportRunContext) {
-  const period = trafficPeriod(ctx.range.from ?? null, ctx.range.to ?? null)
+  const period = trafficPeriod(ctx.range.from ?? null, ctx.range.to ?? null, new Date(), ctx.region.timeZone)
   return trafficReport(tab, period, { selfHosts: selfHostsFor(null, process.env.NEXT_PUBLIC_BASE_URL) })
 }
 
@@ -1375,7 +1378,7 @@ export const CRM_TOP_CUSTOMERS_EXPORT = defineExport({
   rangeFromQuery,
   sections: async ctx => {
     const bands = narrowed(HEALTH_BAND_FILTER, ctx.filters)
-    const period = parseCrmPeriod(ctx.range.from, ctx.range.to, crmToday())
+    const period = parseCrmPeriod(ctx.range.from, ctx.range.to, crmToday(new Date(), ctx.region.timeZone))
     const d = await getCrmOverview(period)
     const rows = d.topCustomers.filter(c => !bands || bands.includes(healthBand(c.healthScore)))
     const k = d.current
@@ -1392,12 +1395,12 @@ export const CRM_TOP_CUSTOMERS_EXPORT = defineExport({
 })
 
 const COHORT_MONTH_OPTIONS = async (): Promise<ExportFilter[]> => {
-  const [y, m] = crmToday().slice(0, 7).split('-').map(Number)
+  const [y, m] = crmToday(new Date(), (await getStoreRegion()).timeZone).slice(0, 7).split('-').map(Number)
   const months: [string, string][] = []
   for (let i = 11; i >= 0; i--) {
     const t = new Date(Date.UTC(y, m - 1 - i, 1))
     const value = t.toISOString().slice(0, 7)
-    months.push([value, t.toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })])
+    months.push([value, formatDate(`${value}-01`, 'en', { month: 'short', year: 'numeric' }, 'UTC')])
   }
   return [multi('months', 'First-order months', months, 'Untick a month to leave that cohort out.')]
 }
@@ -1423,7 +1426,7 @@ export const CRM_COHORTS_EXPORT = defineExport({
     const picked = ctx.filters.months
     const months = Array.isArray(picked) ? picked : null
     // The cohorts do not depend on the period; the page's default window feeds the same function.
-    const d = await getCrmOverview(parseCrmPeriod(null, null, crmToday()))
+    const d = await getCrmOverview(parseCrmPeriod(null, null, crmToday(new Date(), ctx.region.timeZone)))
     const all = d.cohorts
     const rows = all
       .filter(c => !months || months.includes(c.cohort))
@@ -1456,7 +1459,7 @@ export const LOYALTY_TOP_EARNERS_EXPORT = defineExport({
   rangeFromQuery,
   sections: async ctx => {
     const tiers = narrowed(EARNER_TIER_FILTER, ctx.filters)
-    const period = parseOverviewPeriod(ctx.range.from, ctx.range.to)
+    const period = overviewPeriod(ctx)
     const raw = await queryMany<Record<string, unknown>>(TOP_EARNERS_SQL, programsArgs(period, previousPeriod(period)))
     const rows = toTopEarners(raw)
       .filter(r => inPick(tiers, r.tier, TIER_KEYS))
@@ -1482,7 +1485,7 @@ export const REFERRALS_TOP_REFERRERS_EXPORT = defineExport({
   dateRange: true,
   rangeFromQuery,
   sections: async ctx => {
-    const period = parseOverviewPeriod(ctx.range.from, ctx.range.to)
+    const period = overviewPeriod(ctx)
     const raw = await queryMany<Record<string, unknown>>(TOP_REFERRERS_SQL, programsArgs(period, previousPeriod(period)))
     const rows = toTopReferrers(raw)
     return [{ key: 'referrers', rows, summary: [{ label: 'Referrers listed', value: rows.length, type: 'int' }] }]
@@ -1519,7 +1522,7 @@ export const OFFERS_RANKING_EXPORT = defineExport({
   rangeFromQuery,
   sections: async ctx => {
     const statuses = narrowed(OFFER_RANK_FILTER, ctx.filters)
-    const period = parseOverviewPeriod(ctx.range.from, ctx.range.to)
+    const period = overviewPeriod(ctx)
     const args = catalogArgs(period, previousPeriod(period))
     const [raw, totals] = await Promise.all([queryMany<Record<string, unknown>>(OFFERS_SQL, args), queryMany<Record<string, unknown>>(OFFER_TOTALS_SQL, args)])
     const label: Record<string, string> = { live: 'Live', scheduled: 'Scheduled', ended: 'Ended', hidden: 'Hidden' }

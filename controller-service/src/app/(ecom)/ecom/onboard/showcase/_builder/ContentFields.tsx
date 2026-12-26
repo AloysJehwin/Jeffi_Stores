@@ -77,13 +77,13 @@ function ListCard<T>({
                   {render(item, patch => update(list => list.map((x, j) => (j === i ? edited(x, patch) : x))), i)}
                 </div>
                 <div className="flex shrink-0 flex-col gap-1">
-                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t('showcase.content.moveUp')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30 sm:h-8 sm:w-8">
+                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t('showcase.content.moveUp')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30 md:h-8 sm:w-8">
                     <ArrowUp className="h-4 w-4" />
                   </button>
-                  <button type="button" onClick={() => move(i, 1)} disabled={i === items.length - 1} aria-label={t('showcase.content.moveDown')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30 sm:h-8 sm:w-8">
+                  <button type="button" onClick={() => move(i, 1)} disabled={i === items.length - 1} aria-label={t('showcase.content.moveDown')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-foreground disabled:opacity-30 md:h-8 sm:w-8">
                     <ArrowDown className="h-4 w-4" />
                   </button>
-                  <button type="button" onClick={() => update(list => list.filter((_, j) => j !== i))} aria-label={t('showcase.content.remove')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-red-700 sm:h-8 sm:w-8">
+                  <button type="button" onClick={() => update(list => list.filter((_, j) => j !== i))} aria-label={t('showcase.content.remove')} className="org-square ecom-focus grid h-11 w-9 place-items-center rounded-lg text-foreground-muted ecom-hover hover:text-red-700 md:h-8 sm:w-8">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
@@ -160,7 +160,7 @@ function Stars({ value, onChange }: { value: number | undefined; onChange: (v: n
           aria-checked={value === n}
           aria-label={t('showcase.content.stars', { count: n })}
           onClick={() => onChange(value === n ? undefined : n)}
-          className="ecom-focus rounded p-0.5 text-[var(--org-gold)] transition-transform motion-safe:hover:scale-110"
+          className="ecom-focus rounded p-0.5 text-[var(--org-gold)] transition-transform motion-safe:hover:scale-110 max-md:grid max-md:size-control max-md:place-items-center"
         >
           <Star className={`h-5 w-5 ${value && n <= value ? 'fill-current' : 'opacity-35'}`} />
         </button>
@@ -209,7 +209,7 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
                   {t('showcase.content.description')}
                 </label>
                 <AIEnrichButton fieldLabel={t('showcase.content.description')} value={s.description ?? ''} onChange={v => set({ description: v })} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" literal multiline write={!!s.title.trim()} maxLength={600} context={`Description of the service "${s.title}"${s.price ? ` (${s.price})` : ''} on the website of ${subject}. A few sentences for customers.`}>
-                  <textarea id={`sv-desc-${i}`} className={`${inp} h-20 resize-y pr-8`} maxLength={600} value={s.description ?? ''} onChange={e => set({ description: e.target.value })} />
+                  <textarea id={`sv-desc-${i}`} className={`${inp} h-20 resize-y pe-8`} maxLength={600} value={s.description ?? ''} onChange={e => set({ description: e.target.value })} />
                 </AIEnrichButton>
               </div>
             </div>
@@ -256,7 +256,7 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
                   {t('showcase.content.description')}
                 </label>
                 <AIEnrichButton fieldLabel={t('showcase.content.description')} value={w.description ?? ''} onChange={v => set({ description: v })} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" literal maxLength={600} context={`Caption of the past-work item "${w.title}" in the portfolio on the website of ${subject}. One or two short sentences.`}>
-                  <input id={`wk-desc-${i}`} className={`${inp} pr-8`} maxLength={600} value={w.description ?? ''} onChange={e => set({ description: e.target.value })} />
+                  <input id={`wk-desc-${i}`} className={`${inp} pe-8`} maxLength={600} value={w.description ?? ''} onChange={e => set({ description: e.target.value })} />
                 </AIEnrichButton>
               </div>
               {!w.image && <p className={`text-xs sm:col-span-2 ${errorCls}`}>{t('showcase.content.work.needPicture')}</p>}
@@ -380,7 +380,7 @@ export default function ContentFields({ form, setForm, siteId }: { form: Details
               </label>
               {/* Improve only: the answer's facts are the owner's. */}
               <AIEnrichButton fieldLabel={t('showcase.content.faqs.answer')} value={f.a} onChange={v => set({ a: v })} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" literal multiline maxLength={1500} context={`Answer to the FAQ "${f.q}" on the website of ${subject}.`}>
-                <textarea id={`fq-a-${i}`} className={`${inp} h-20 resize-y pr-8`} maxLength={1500} value={f.a} onChange={e => set({ a: e.target.value })} />
+                <textarea id={`fq-a-${i}`} className={`${inp} h-20 resize-y pe-8`} maxLength={1500} value={f.a} onChange={e => set({ a: e.target.value })} />
               </AIEnrichButton>
             </div>
           </div>

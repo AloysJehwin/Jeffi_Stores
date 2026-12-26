@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import Ltr from '@/components/ui/Ltr'
 import Link from '@/components/i18n/LocaleLink'
 import { Send, ThumbsUp, ThumbsDown, X, Bot, User } from 'lucide-react'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import AutoGrowTextarea from '@/components/ui/AutoGrowTextarea'
 import { useChatEnter } from '@/components/chat/useChatEnter'
 import { useDialogA11y } from '@/lib/a11y/use-dialog'
+import { useShopperPrices, type ShopperPrices } from '@/components/visitor/useShopperPrices'
 
 interface SearchHit {
   slug: string
@@ -69,9 +71,20 @@ function tokenize(text: string): Token[] {
   return tokens
 }
 
+/** An answer's price in the shopper's words: "from 100.00 / pair" reads "From ₹100.00 / pair". */
+function useAnswerPrice() {
+  const prices = useShopperPrices()
+  const t = useTranslations('ui.productCard')
+  return (price: string) => (price.startsWith('from ') ? t('fromPrice', { price: prices.withSign(price.slice(5)) }) : prices.withSign(price))
+}
+
 // i18n-keys: storefront.assistant.status.*
-function parseContent(text: string, onClose: () => void, t: ReturnType<typeof useTranslations>): React.ReactNode {
+function parseContent(text: string, onClose: () => void, t: ReturnType<typeof useTranslations>, prices: ShopperPrices, priceText: (price: string) => string): React.ReactNode {
   const tokens = tokenize(text)
+  // Lines listing prices are dropped once the cards show them; the store's sign marks them.
+  const sign = prices.sign.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const numberedPrice = new RegExp(`^\\d+\\.\\s*[-–]?\\s*${sign}`)
+  const dashedPrice = new RegExp(`^[-–]\\s*${sign}`)
   const allTextParts: { node: React.ReactNode; raw: string }[] = []
   const productCards: { slug: string; name: string; price?: string }[] = []
   const orderCards: { number: string; status: string; amount: string; date: string }[] = []
@@ -92,8 +105,8 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
   const visibleText = hasCards
     ? allTextParts
         .filter(({ raw }) => {
-          if (/^\d+\.\s*[-–]?\s*₹/.test(raw)) return false
-          if (/^[-–]\s*₹/.test(raw)) return false
+          if (numberedPrice.test(raw)) return false
+          if (dashedPrice.test(raw)) return false
           if (/these items|can help|for the assembly|assembl/i.test(raw)) return false
           return true
         })
@@ -110,7 +123,7 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
               key={slug}
               href={`/products/${slug}`}
               onClick={onClose}
-              className="ui-card flex items-center gap-2 px-3 py-2 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-500 transition-colors group min-w-0 overflow-hidden"
+              className="ui-card flex items-center gap-2 px-3 py-2 max-md:min-h-control rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-500 transition-colors group min-w-0 overflow-hidden"
             >
               <div className="w-7 h-7 rounded-lg bg-accent-500/10 flex items-center justify-center shrink-0">
                 <svg
@@ -130,10 +143,10 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
                 <p className="text-sm font-medium text-foreground group-hover:text-accent-600 dark:group-hover:text-accent-400 truncate">
                   {name}
                 </p>
-                {price && <p className="text-xs text-foreground-muted">₹{price}</p>}
+                {price && <p className="text-xs text-foreground-muted">{priceText(price)}</p>}
               </div>
               <svg
-                className="w-3.5 h-3.5 text-foreground-muted shrink-0"
+                className="w-3.5 h-3.5 text-foreground-muted shrink-0 rtl:-scale-x-100"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -147,7 +160,7 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
               key={number}
               href={`/account/orders`}
               onClick={onClose}
-              className="ui-card flex items-center gap-2 px-3 py-2 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary transition-colors group min-w-0 overflow-hidden"
+              className="ui-card flex items-center gap-2 px-3 py-2 max-md:min-h-control rounded-xl border border-border-default bg-surface hover:bg-surface-secondary transition-colors group min-w-0 overflow-hidden"
             >
               <div className="w-7 h-7 rounded-lg bg-foreground/5 flex items-center justify-center shrink-0">
                 <svg
@@ -164,9 +177,9 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
                 </svg>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground truncate">#{number}</p>
+                <p className="text-sm font-medium text-foreground truncate"><Ltr>#{number}</Ltr></p>
                 <p className="text-xs text-foreground-muted">
-                  {date} · ₹{amount}
+                  {date} · {prices.withSign(amount)}
                 </p>
               </div>
               <span
@@ -184,6 +197,7 @@ function parseContent(text: string, onClose: () => void, t: ReturnType<typeof us
 
 function UnavailableNotice({ msg, onClose }: { msg: ChatMessage; onClose: () => void }) {
   const t = useTranslations('storefront.assistant')
+  const priceText = useAnswerPrice()
   return (
     <div role="status" className="ui-card rounded-xl border border-border-default bg-surface px-3.5 py-3 text-sm">
       <p className="text-foreground-secondary">{msg.content}</p>
@@ -198,10 +212,10 @@ function UnavailableNotice({ msg, onClose }: { msg: ChatMessage; onClose: () => 
                 <Link
                   href={`/products/${p.slug}`}
                   onClick={onClose}
-                  className="ui-card flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors"
+                  className="ui-card flex items-center justify-between gap-2 px-3 py-2 max-md:min-h-control rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary transition-colors"
                 >
                   <span className="truncate text-foreground">{p.name}</span>
-                  {p.price && <span className="shrink-0 text-xs text-foreground-muted">₹{p.price}</span>}
+                  {p.price && <span className="shrink-0 text-xs text-foreground-muted">{priceText(p.price)}</span>}
                 </Link>
               </li>
             ))}
@@ -219,6 +233,8 @@ function uid() {
 
 export default function CustomerChatModal({ isOpen, onClose }: Props) {
   const t = useTranslations('storefront.assistant')
+  const prices = useShopperPrices()
+  const priceText = useAnswerPrice()
   const tCommon = useTranslations('common.actions')
   const { flags, identity } = useStoreConfig()
   const aiEnabled = flags.aiStorefrontEnabled
@@ -382,7 +398,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                     key={p}
                     type="button"
                     onClick={() => submit(t(`prompts.${p}`))}
-                    className="ui-btn w-full text-left text-sm px-3 py-2.5 rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary text-foreground-secondary transition-colors"
+                    className="ui-btn w-full text-start text-sm px-3 py-2.5 max-md:min-h-control rounded-lg border border-border-default hover:border-accent-500 hover:bg-surface-secondary text-foreground-secondary transition-colors"
                   >
                     {t(`prompts.${p}`)}
                   </button>
@@ -412,11 +428,11 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                   <div
                     className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words overflow-hidden ${
                       msg.role === 'user'
-                        ? 'bg-accent-500 text-white rounded-tr-sm'
-                        : 'bg-surface-secondary text-foreground rounded-tl-sm w-full'
+                        ? 'bg-accent-500 text-white rounded-se-sm'
+                        : 'bg-surface-secondary text-foreground rounded-ss-sm w-full'
                     }`}
                   >
-                    {msg.role === 'assistant' ? parseContent(msg.content, onClose, t) : msg.content}
+                    {msg.role === 'assistant' ? parseContent(msg.content, onClose, t, prices, priceText) : msg.content}
                   </div>
                   {msg.role === 'assistant' && (
                     <div className="flex items-center gap-5 px-1">
@@ -457,7 +473,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
                 <div className="w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center shrink-0">
                   <Bot className="w-3.5 h-3.5 text-white" />
                 </div>
-                <div className="bg-surface-secondary rounded-2xl rounded-tl-sm px-3.5 py-3 flex items-center gap-1">
+                <div className="bg-surface-secondary rounded-2xl rounded-ss-sm px-3.5 py-3 flex items-center gap-1">
                   {[0, 1, 2].map(i => (
                     <span
                       key={i}
@@ -495,7 +511,7 @@ export default function CustomerChatModal({ isOpen, onClose }: Props) {
               <button
                 type="submit"
                 disabled={loading || input.trim().length === 0}
-                className="ui-btn p-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 text-white transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                className="ui-btn p-2 min-w-control min-h-control md:min-w-0 md:min-h-0 flex items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 text-white transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                 aria-label={t('send')}
               >
                 <Send className="w-4 h-4" aria-hidden="true" />

@@ -3,13 +3,15 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { codeLabel } from '@/lib/i18n/code-label'
-import { Badge, Kpi, Section, count, money, when, type Col } from '@/components/admin/channels/ui'
+import { Badge, Kpi, Section, type Col } from '@/components/admin/channels/ui'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { RealtimeData } from '@/lib/traffic/types'
 import { ap } from '@/lib/shared/admin-path'
 import { BarSeries, HBars } from '@/components/admin/traffic/charts'
 import { Note, useChannelLabel, useValueLabel } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 type Sess = RealtimeData['sessions'][number]
 type Order = RealtimeData['orders'][number]
@@ -19,6 +21,7 @@ const minutesSince = (iso: string, now: string) => Math.max(0, Math.round((Date.
 export default function RealtimeTab({ data }: { data: RealtimeData }) {
   const t = useTranslations('admin.marketing')
   const tk = useTranslations('admin.kit')
+  const { count, money, when } = useStoreKpiFormats()
   const channelLabel = useChannelLabel()
   const valueLabel = useValueLabel()
   const ago = (iso: string, now: string) => {
@@ -38,14 +41,14 @@ export default function RealtimeTab({ data }: { data: RealtimeData }) {
     { key: 'seen', label: t('traffic.columns.lastSeen'), num: true, sort: r => r.lastSeen, render: r => ago(r.lastSeen, data.at) },
   ]
   const orderCols: Col<Order>[] = [
-    { key: 'no', label: t('traffic.columns.order'), render: r => <Link href={ap(`/admin/orders/${r.id}`)} className="hover:text-accent-600">{r.orderNumber}</Link> },
+    { key: 'no', label: t('traffic.columns.order'), render: r => <Link href={ap(`/admin/orders/${r.id}`)} className="hover:text-accent-600"><Ltr>{r.orderNumber}</Ltr></Link> },
     { key: 'total', label: t('traffic.columns.total'), num: true, render: r => money(r.total) },
     { key: 'status', label: t('traffic.columns.status'), render: r => <Badge tone={r.paymentStatus === 'paid' ? 'green' : 'muted'}>{codeLabel(tk, 'codes.orderStatus', r.status)} · {codeLabel(tk, 'codes.paymentStatus', r.paymentStatus)}</Badge> },
     { key: 'source', wrap: true, label: t('traffic.columns.source'), render: r => r.source },
     { key: 'at', label: t('traffic.columns.placed'), render: r => when(r.createdAt) },
   ]
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="traffic.realtime.kpis">
         <Kpi label={t('traffic.sections.activeSessions')} value={count(data.activeSessions)} sub={t('traffic.realtime.last30')} highlight />
         <Kpi label={t('traffic.kpi.pageviews')} value={count(data.pageviews)} sub={t('traffic.realtime.last30')} />
@@ -59,7 +62,7 @@ export default function RealtimeTab({ data }: { data: RealtimeData }) {
       </Section>
       </WidgetArea>
 
-      <WidgetArea area="traffic.realtime.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="traffic.realtime.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <Section title={t('traffic.sections.pagesBeingViewed')}>
           <HBars empty={t('traffic.realtime.noBrowsing')} rows={data.pages.map(p => ({ key: p.path, label: p.path, value: p.sessions }))} />
         </Section>

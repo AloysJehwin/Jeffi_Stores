@@ -2,6 +2,11 @@ import { queryOne, queryMany } from '@/lib/shared/db'
 import { buildSearchClause, buildVectorSearchClause } from '@/lib/catalog/search'
 import { round2 } from '@/lib/catalog/gst'
 import { isMarketplaceSource } from '@/lib/marketplace/sources'
+import { FREE_REPLACEMENT, LIVE_PAYOUT, RETURNED_COST, SALES_REFUNDS, SOLD, counterCost } from '@/lib/finance/money-back'
+import { moneyIn } from '@/lib/finance/money-in'
+import { inStoreDays, storeMonth } from '@/lib/finance/store-days'
+import { gstInvoices } from '@/lib/gst/invoice-set'
+import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
 export interface ReceivableRow {
   order_id: string
@@ -123,7 +128,8 @@ export async function getReceivablesAging(filters: {
 
   const conditions: string[] = [
     "o.payment_status IN ('unpaid', 'partial')",
-    "o.status NOT IN ('draft', 'cancelled', 'cancel_rejected', 'returned')",
+    // A refused cancellation leaves the order as it was: what is unpaid on it is owed.
+    "o.status NOT IN ('draft', 'cancelled', 'returned')",
   ]
   const params: any[] = []
   let i = 1
@@ -304,81 +310,79 @@ export async function getPayables(filters: {
   return { rows: rows || [], summary, total }
 }
 
-export async function getPLReport(from: string, to: string): Promise<{ monthly: PLMonth[]; totals: PLTotals }> {
-  const toTs = to + ' 23:59:59'
+/** `gst`: an Indian store's tax collected is the GST its returns count (lib/gst/invoice-set.ts); off, the tax on its sales. */
+export interface PLOptions {
+  gst?: boolean
+}
 
-  const [revenueRows, refundRows, opexRows] = await Promise.all([
-    // Revenue: paid active orders, grouped by month + source
+// Sales in the store's days [$1, $2], by its month: orders that count as sales (lib/finance/money-back.ts) and paid counter
+// sales. A sale stays one when money goes back on it: the refund comes off in the month it went back. With each sale's
+// cost of goods: a paid order's lines carry it, a refunded one's when its stock ledger shows what it took. A free
+// replacement has that cost only, it `counts` as no sale.
+const SALES_BY_MONTH = `
+  SELECT ${storeMonth('COALESCE(o.invoice_date, o.created_at)')} AS month, o.source, o.total_amount AS amount,
+    CASE WHEN o.payment_status = 'paid' THEN o.tax_amount ELSE 0 END AS tax,
+    CASE WHEN o.payment_status = 'paid' OR EXISTS (SELECT 1 FROM inventory_transactions t
+        WHERE t.reference_type = 'order' AND t.reference_id = o.id AND t.transaction_type = 'sale')
+      THEN (SELECT COALESCE(SUM(${orderItemPiecesSql()} * COALESCE(pv.cost_price, p.cost_price, 0)), 0) FROM order_items oi
+              JOIN products p ON p.id = oi.product_id LEFT JOIN product_variants pv ON pv.id = oi.variant_id WHERE oi.order_id = o.id)
+      ELSE 0 END AS cogs, NOT ${FREE_REPLACEMENT('o')} AS counts
+  FROM orders o
+  WHERE ${SOLD('o')} AND ${inStoreDays('COALESCE(o.invoice_date, o.created_at)', '$1', '$2')}
+  UNION ALL
+  SELECT ${storeMonth('cs.created_at')}, 'cash_sale', cs.total_amount, cs.tax_amount, ${counterCost('cs.id')}, true
+  FROM cash_sales cs
+  WHERE cs.payment_status = 'paid' AND ${inStoreDays('cs.created_at', '$1', '$2')}`
+
+// What went back on sales in the store's days [$1, $2], by the month it went back.
+const REFUNDS_BY_MONTH = `
+  SELECT ${storeMonth('r.at')} AS month, COALESCE(SUM(r.amount), 0) AS amount
+  FROM (${SALES_REFUNDS}) r WHERE ${inStoreDays('r.at', '$1', '$2')} GROUP BY 1`
+
+export async function getPLReport(from: string, to: string, opts: PLOptions = {}): Promise<{ monthly: PLMonth[]; totals: PLTotals }> {
+  const gst = opts.gst !== false
+
+  const [revenueRows, refundRows, opexRows, returnedRows, gstRows] = await Promise.all([
+    // Revenue: sales, grouped by month + source
     queryMany<any>(
-      `
-      SELECT
-        TO_CHAR(DATE_TRUNC('month', COALESCE(o.invoice_date, o.created_at)), 'YYYY-MM') AS month,
-        o.source,
-        COALESCE(SUM(o.total_amount), 0)  AS revenue,
-        COALESCE(SUM(o.tax_amount), 0)    AS tax_collected,
-        COUNT(*)::int                      AS order_count,
-        COALESCE(SUM(cogs.line_cogs), 0)  AS cogs
-      FROM orders o
-      LEFT JOIN LATERAL (
-        SELECT COALESCE(SUM(oi.quantity * COALESCE(pv.cost_price, p.cost_price, 0)), 0) AS line_cogs
-        FROM order_items oi
-        JOIN products p ON p.id = oi.product_id
-        LEFT JOIN product_variants pv ON pv.id = oi.variant_id
-        WHERE oi.order_id = o.id
-      ) cogs ON TRUE
-      WHERE o.payment_status = 'paid'
-        AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')
-        AND COALESCE(o.invoice_date, o.created_at) >= $1
-        AND COALESCE(o.invoice_date, o.created_at) <= $2
-      GROUP BY 1, 2
-
-      UNION ALL
-
-      SELECT
-        TO_CHAR(DATE_TRUNC('month', cs.created_at), 'YYYY-MM') AS month,
-        'cash_sale' AS source,
-        COALESCE(SUM(cs.total_amount), 0),
-        COALESCE(SUM(cs.tax_amount), 0),
-        COUNT(*)::int,
-        0
-      FROM cash_sales cs
-      WHERE cs.payment_status = 'paid'
-        AND cs.created_at >= $1
-        AND cs.created_at <= $2
-      GROUP BY 1, 2
-    `,
-      [from, toTs]
+      `SELECT s.month, s.source, COALESCE(SUM(s.amount), 0) AS revenue, COALESCE(SUM(s.tax), 0) AS tax_collected,
+         COUNT(*) FILTER (WHERE s.counts)::int AS order_count, COALESCE(SUM(s.cogs), 0) AS cogs
+       FROM (${SALES_BY_MONTH}) s GROUP BY 1, 2`,
+      [from, to]
     ),
 
-    // Refunds: cancelled/returned orders that had been paid
-    queryMany<any>(
-      `
-      SELECT
-        TO_CHAR(DATE_TRUNC('month', COALESCE(o.invoice_date, o.created_at)), 'YYYY-MM') AS month,
-        COALESCE(SUM(o.total_amount), 0) AS refunds
-      FROM orders o
-      WHERE o.status IN ('cancelled', 'returned')
-        AND o.payment_status = 'paid'
-        AND COALESCE(o.invoice_date, o.created_at) >= $1
-        AND COALESCE(o.invoice_date, o.created_at) <= $2
-      GROUP BY 1
-    `,
-      [from, toTs]
-    ),
+    // Refunds: what went back on sales, in the month it went back
+    queryMany<any>(`SELECT r.month, r.amount AS refunds FROM (${REFUNDS_BY_MONTH}) r`, [from, to]),
 
-    // Operating expenses: actual supplier/PO payments made
+    // Operating expenses: the bills paid that bought no goods. Goods bought on a purchase order count as cost of goods
+    // when they are sold, so paying the supplier for them is no second cost.
     queryMany<any>(
       `
       SELECT
         TO_CHAR(DATE_TRUNC('month', ep.payment_date::timestamp), 'YYYY-MM') AS month,
         COALESCE(SUM(ep.amount), 0) AS operating_expenses
       FROM expense_payments ep
+      JOIN expenses e ON e.id = ep.expense_id
       WHERE ep.payment_date >= $1::date
         AND ep.payment_date <= $2::date
+        AND e.po_id IS NULL
+        AND ${LIVE_PAYOUT}
       GROUP BY 1
     `,
       [from, to]
     ),
+
+    // The cost of returned lines comes off in the month they came back to stock
+    queryMany<any>(
+      `SELECT ${storeMonth('rc.at')} AS month, COALESCE(SUM(rc.amount), 0) AS cogs
+       FROM (${RETURNED_COST}) rc WHERE ${inStoreDays('rc.at', '$1', '$2')} GROUP BY 1`,
+      [from, to]
+    ),
+
+    // GST collected: the invoices the returns count, by month
+    gst
+      ? queryMany<any>(`SELECT ${storeMonth('g.at')} AS month, COALESCE(SUM(g.tax), 0) AS tax FROM (${gstInvoices('$1', '$2')}) g GROUP BY 1`, [from, to])
+      : Promise.resolve([]),
   ])
 
   // Merge by month
@@ -412,7 +416,7 @@ export async function getPLReport(from: string, to: string): Promise<{ monthly: 
     const row = ensureMonth(r.month)
     const rev = parseFloat(r.revenue)
     row.revenue += rev
-    row.tax_collected += parseFloat(r.tax_collected)
+    if (!gst) row.tax_collected += parseFloat(r.tax_collected)
     row.order_count += r.order_count
     row.cogs += parseFloat(r.cogs)
     if (r.source === 'online') row.revenue_online += rev
@@ -431,6 +435,9 @@ export async function getPLReport(from: string, to: string): Promise<{ monthly: 
     const row = ensureMonth(r.month)
     row.operating_expenses += parseFloat(r.operating_expenses)
   }
+
+  for (const r of returnedRows || []) ensureMonth(r.month).cogs -= parseFloat(r.cogs)
+  for (const r of gstRows || []) ensureMonth(r.month).tax_collected += parseFloat(r.tax)
 
   // Compute derived fields
   for (const row of Object.values(monthMap)) {
@@ -485,35 +492,12 @@ export async function getPLReport(from: string, to: string): Promise<{ monthly: 
 }
 
 export async function getCashflow(from: string, to: string): Promise<{ monthly: CashflowMonth[] }> {
-  const toTs = to + ' 23:59:59'
-
   const [inRows, poRows, refundRows] = await Promise.all([
-    // Cash in: paid active orders + cash sales, by source
+    // Cash in: what came in on sales, in the month it came in, by source
     queryMany<any>(
-      `
-      SELECT
-        TO_CHAR(DATE_TRUNC('month', COALESCE(o.invoice_date, o.created_at)), 'YYYY-MM') AS month,
-        o.source,
-        COALESCE(SUM(o.total_amount), 0) AS amount
-      FROM orders o
-      WHERE o.payment_status = 'paid'
-        AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')
-        AND COALESCE(o.invoice_date, o.created_at) >= $1
-        AND COALESCE(o.invoice_date, o.created_at) <= $2
-      GROUP BY 1, 2
-
-      UNION ALL
-
-      SELECT
-        TO_CHAR(DATE_TRUNC('month', cs.created_at), 'YYYY-MM') AS month,
-        'cash_sale' AS source,
-        COALESCE(SUM(cs.total_amount), 0)
-      FROM cash_sales cs
-      WHERE cs.payment_status = 'paid'
-        AND cs.created_at >= $1 AND cs.created_at <= $2
-      GROUP BY 1, 2
-    `,
-      [from, toTs]
+      `SELECT ${storeMonth('m.at')} AS month, m.source, COALESCE(SUM(m.amount), 0) AS amount
+       FROM (${moneyIn()}) m WHERE ${inStoreDays('m.at', '$1', '$2')} GROUP BY 1, 2`,
+      [from, to]
     ),
 
     // Cash out: PO / supplier bill payments
@@ -529,20 +513,8 @@ export async function getCashflow(from: string, to: string): Promise<{ monthly: 
       [from, to]
     ),
 
-    // Cash out: refunds for cancelled/returned paid orders
-    queryMany<any>(
-      `
-      SELECT
-        TO_CHAR(DATE_TRUNC('month', o.updated_at), 'YYYY-MM') AS month,
-        COALESCE(SUM(o.total_amount), 0) AS refunds_out
-      FROM orders o
-      WHERE o.status IN ('cancelled', 'returned')
-        AND o.payment_status = 'paid'
-        AND o.updated_at >= $1 AND o.updated_at <= $2
-      GROUP BY 1
-    `,
-      [from, toTs]
-    ),
+    // Cash out: refunds that went back, in the month they went back (not returns still waiting for theirs)
+    queryMany<any>(`SELECT r.month, r.amount AS refunds_out FROM (${REFUNDS_BY_MONTH}) r`, [from, to]),
   ])
 
   const monthMap: Record<string, CashflowMonth> = {}
@@ -609,7 +581,7 @@ export async function getCustomerCreditStatus(userId: string): Promise<CustomerC
       `
       SELECT COALESCE(SUM(total_amount), 0) AS outstanding
       FROM orders
-      WHERE user_id = $1 AND payment_status IN ('unpaid', 'partial')
+      WHERE user_id = $1 AND payment_status IN ('unpaid', 'partial') AND status NOT IN ('draft', 'cancelled', 'returned')
     `,
       [userId]
     ),

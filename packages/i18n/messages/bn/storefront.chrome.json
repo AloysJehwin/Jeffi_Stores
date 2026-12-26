@@ -47,5 +47,8 @@
     "poweredBy": "Jeffi Commerce দিয়ে তৈরি · আপনার স্টোর তৈরি করুন",
     "accessibility": "অ্যাক্সেসিবিলিটি"
   },
-  "skipToContent": "বিষয়বস্তুতে যান"
+  "skipToContent": "বিষয়বস্তুতে যান",
+  "meta": {
+    "description": "{name}-এ অনলাইনে কেনাকাটা করুন।"
+  }
 }

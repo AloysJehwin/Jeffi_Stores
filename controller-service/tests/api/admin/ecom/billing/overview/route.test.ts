@@ -77,6 +77,24 @@ describe('GET /api/admin/ecom/billing/overview', () => {
     expect(query).not.toHaveBeenCalled()
   })
 
+  it('lists sales in other currencies beside the rupee GMV, never in it', async () => {
+    query.mockImplementation(async (sql: string) => ({
+      rows: sql.includes('count(DISTINCT tenant_id)::int AS stores')
+        ? [
+            { cur: true, currency: 'EUR', gross: '118', stores: 1 },
+            { cur: false, currency: 'USD', gross: '40.5', stores: 2 },
+          ]
+        : rows(sql),
+    }))
+    const j = await (await GET(req('?from=2026-10-01&to=2026-10-10'))).json()
+    expect(j.current.gmv).toBe(1000)
+    expect(j.current.gmv_other).toEqual([{ currency: 'EUR', amount: 118, stores: 1 }])
+    expect(j.previous.gmv_other).toEqual([{ currency: 'USD', amount: 40.5, stores: 2 }])
+    const sums = query.mock.calls.map(c => String(c[0])).filter(s => s.includes('AS gateway_fees'))
+    expect(sums.length).toBeGreaterThan(0)
+    for (const s of sums) expect(s).toContain(`currency = 'INR'`)
+  })
+
   it('returns MRR, movement, collections, wallet revenue and renewals', async () => {
     const j = await (await GET(req('?from=2026-10-01&to=2026-10-10'))).json()
     expect(j.snapshot).toMatchObject({ mrr: 12998, arr: 155976, paying: 2, arpa: 6499 })

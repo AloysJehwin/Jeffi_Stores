@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
 import { motion, useReducedMotion } from 'motion/react'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import CopyButton from './CopyButton'
 
 export interface Key { id: string; name: string; key_prefix: string; scopes: string[]; status: string; last_used_at: string | null; created_at: string; requests_30d: number; spend_paise_30d: string; rate_limit_per_min?: number }
@@ -14,7 +15,7 @@ export function Sweep() {
   const reduce = useReducedMotion()
   if (reduce) return null
   return (
-    <motion.span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-1/3 -skew-x-12 bg-[linear-gradient(90deg,transparent,var(--org-gold-soft),transparent)]"
+    <motion.span aria-hidden className="pointer-events-none absolute inset-y-0 start-0 -z-10 w-1/3 -skew-x-12 bg-[linear-gradient(90deg,transparent,var(--org-gold-soft),transparent)]"
       initial={{ x: '-130%' }} animate={{ x: '430%' }} transition={{ duration: 1.2, delay: 0.3, ease: 'easeInOut' }} />
   )
 }
@@ -23,6 +24,7 @@ export function Sweep() {
 export default function KeyCard({ k, index, totalRequests, onRevoke }: { k: Key; index: number; totalRequests: number; onRevoke: () => void }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const zone = useStoreZone()
   const reduce = useReducedMotion()
   const active = k.status === 'active'
   const share = totalRequests ? Math.round((k.requests_30d / totalRequests) * 100) : 0
@@ -34,20 +36,20 @@ export default function KeyCard({ k, index, totalRequests, onRevoke }: { k: Key;
   return (
     <motion.li className="min-w-0" initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: Math.min(index, 8) * 0.07, ease: EASE }}>
-      <article className={`h-full rounded-2xl border border-border-default bg-surface p-4 ${active ? 'ecom-lift' : 'opacity-60'}`}>
+      <article data-list-card="" className={`h-full rounded-2xl border border-border-default bg-surface p-4 ${active ? 'ecom-lift' : 'opacity-60'}`}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold text-foreground" title={k.name}>{k.name}</h3>
             <p className="text-xs text-foreground-muted">{t('apiKeys.scopeCount', { count: k.scopes.length })}</p>
           </div>
           {active
-            ? <button type="button" onClick={onRevoke} className="-mr-2 -mt-2 min-h-11 shrink-0 rounded-full px-3 text-xs font-semibold org-burgundy-text hover:underline ecom-focus">{t('apiKeys.revoke')}</button>
+            ? <button type="button" onClick={onRevoke} className="-me-2 -mt-2 min-h-11 max-md:min-h-control shrink-0 rounded-full px-3 text-xs font-semibold org-burgundy-text hover:underline ecom-focus">{t('apiKeys.revoke')}</button>
             : <span className="shrink-0 rounded-full org-sand px-2.5 py-0.5 text-xs font-semibold">{t('apiKeys.revoked')}</span>}
         </div>
 
         <div className="mt-3">
           <div className={label}>{t('apiKeys.columns.key')}</div>
-          <div className="relative isolate mt-1 flex items-center gap-1 overflow-hidden rounded-xl org-sand pl-3 pr-1">
+          <div className="relative isolate mt-1 flex items-center gap-1 overflow-hidden rounded-xl org-sand ps-3 pe-1">
             <Sweep />
             <span className="flex min-w-0 flex-1 items-baseline gap-1 py-2 font-mono text-xs">
               <code className="truncate">{k.key_prefix}…</code>
@@ -84,7 +86,7 @@ export default function KeyCard({ k, index, totalRequests, onRevoke }: { k: Key;
 
         <p className="mt-3 flex flex-wrap justify-between gap-x-2 text-xs text-foreground-muted">
           <span>{t('apiKeys.columns.lastUsed')}</span>
-          <span className="text-foreground-secondary">{k.last_used_at ? new Date(k.last_used_at).toLocaleString(intlTag(locale)) : '—'}</span>
+          <span className="text-foreground-secondary">{k.last_used_at ? new Date(k.last_used_at).toLocaleString(intlTag(locale), { timeZone: zone }) : '—'}</span>
         </p>
       </article>
     </motion.li>

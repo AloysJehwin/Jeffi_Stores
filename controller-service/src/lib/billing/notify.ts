@@ -10,19 +10,21 @@ export type BillingNotice =
   | { kind: 'payment_pending'; amountInr: number; payUrl: string | null }
   | { kind: 'halted'; graceUntil: string; store: boolean }
   | { kind: 'trial_ending'; site: string; endsAt: string }
+  | { kind: 'coupon_trial_ending'; addon: 'ad_free' | 'messaging_addon' | 'showcase_site' | 'showcase_multilingual'; code: string; endsAt: string }
   | { kind: 'trial_ended'; site: string }
   | { kind: 'site_paused'; site: string }
   | { kind: 'migrate_announce' | 'migrate_remind'; deadline: string; items: string[] }
   | { kind: 'migrate_ended'; items: string[] }
+  | { kind: 'store_closing'; closesAt: string }
 
 const CONSOLE = `https://ecom.${ROOT_DOMAIN}/dashboard`
 const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }
 const esc = (s: string) => s.replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' })[c]!)
 
-async function ownerOf(tenantId: string): Promise<{ email: string; name: string | null; slug: string } | null> {
-  const r = await controlPlanePool().query<{ email: string; name: string | null; slug: string }>(
-    `SELECT o.email, o.name, t.slug FROM owner_tenants ot JOIN owners o ON o.id = ot.owner_id JOIN tenants t ON t.id = ot.tenant_id
+async function ownerOf(tenantId: string): Promise<{ email: string; name: string | null; slug: string; store: string | null } | null> {
+  const r = await controlPlanePool().query<{ email: string; name: string | null; slug: string; store: string | null }>(
+    `SELECT o.email, o.name, t.slug, t.display_name AS store FROM owner_tenants ot JOIN owners o ON o.id = ot.owner_id JOIN tenants t ON t.id = ot.tenant_id
       WHERE ot.tenant_id = $1 ORDER BY ot.created_at LIMIT 1`,
     [tenantId]
   )
@@ -65,6 +67,15 @@ export async function notifyBilling(tenantId: string, n: BillingNotice): Promise
         lines: [m.t.markup('trialEnding.line', { site: esc(n.site), date: day(n.endsAt), strong })],
         cta: billing,
       })
+    case 'coupon_trial_ending': {
+      const addon = m.t(`addonNames.${n.addon}`)
+      return send({
+        subject: m.t('couponTrialEnding.subject', { addon, date: day(n.endsAt) }),
+        title: m.t('couponTrialEnding.title'),
+        lines: [m.t.markup('couponTrialEnding.line', { code: esc(n.code), addon: esc(addon), date: day(n.endsAt), strong })],
+        cta: billing,
+      })
+    }
     case 'trial_ended':
     case 'site_paused':
       return send({
@@ -91,6 +102,13 @@ export async function notifyBilling(tenantId: string, n: BillingNotice): Promise
         title: m.t('migrateEnded.title'),
         lines: [m.t('migrateEnded.notMoved'), list(n.items), m.t('migrateEnded.bringBack')],
         cta: subscribe,
+      })
+    case 'store_closing':
+      return send({
+        subject: m.t('storeClosing.subject', { date: day(n.closesAt) }),
+        title: m.t('storeClosing.title'),
+        lines: [m.t.markup('storeClosing.line', { store: esc(owner.store || owner.slug), date: day(n.closesAt), strong }), m.t('storeClosing.keep')],
+        cta: billing,
       })
   }
 }

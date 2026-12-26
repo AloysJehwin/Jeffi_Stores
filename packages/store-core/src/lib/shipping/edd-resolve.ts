@@ -2,7 +2,11 @@ import 'server-only'
 import { getRedisClient } from '@/lib/shared/redis'
 import { billingTenantId } from '@/lib/tenancy/tenant-context'
 import { enabledProviders, getProvider, isCarrierId } from '@/lib/shipping/providers'
-import { computeEddBreakdown, eddSettingsFromValues, type EddBreakdown, type EddSettings, type EddStore } from '@/lib/shipping/edd'
+import { EDD_DEFAULTS, computeEddBreakdown, eddSettingsFromValues, type EddBreakdown, type EddSettings, type EddStore } from '@/lib/shipping/edd'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { zoneFor } from '@/lib/shipping/zones'
+import { loadShippingZones } from '@/lib/shipping/zones-load'
 
 const CACHE_TTL_S = 12 * 60 * 60
 const CARRIER_TIMEOUT_MS = 1500
@@ -17,6 +21,14 @@ type Opts = {
   store?: EddStore
   from?: Date
   tenantId?: string
+  /** Outside India: the address's country, the store's own when left out. */
+  country?: string | null
+}
+
+/** Outside India: the longest transit of the zone that takes the address; null when no zone does or it names none. */
+async function zoneTransit(country: string, postcode: string): Promise<number | null> {
+  const found = zoneFor(await loadShippingZones(), country, postcode)
+  return found.zone ? (found.zone.transitDaysMax ?? found.zone.transitDaysMin) : null
 }
 
 /** Carrier-quoted transit days for a lane, cached per tenant, carrier and lane; null when unknown. */
@@ -44,8 +56,15 @@ export async function carrierTransitDays(carrier: string, tenantId: string | und
  */
 export async function resolveCheckoutEddBreakdown(opts: Opts): Promise<EddBreakdown> {
   const settings = opts.settings ?? (opts.store ? eddSettingsFromValues(opts.store) : undefined)
-  const { tenantId, ...rest } = opts
+  const { tenantId, country, ...rest } = opts
   const base = { ...rest, settings }
+  const region = await getStoreRegion().catch(() => INDIA_REGION)
+  if (!region.isIndia) {
+    // The zone's transit in the store's calendar: no carrier quote, no PIN zones. No zone days: the rest-of-country figure.
+    const transit = await zoneTransit(String(country || region.country), String(opts.pin ?? '')).catch(() => null)
+    const b = computeEddBreakdown({ ...base, transitOverride: transit ?? (settings ?? EDD_DEFAULTS).restDays, timeZone: region.timeZone })
+    return { ...b, source: 'rules' }
+  }
   if (!settings || settings.source === 'rules') return { ...computeEddBreakdown(base), source: 'rules' }
   const originPin = opts.originPin ?? opts.store?.delhiveryOriginPincode ?? ''
   const tenant = tenantId ?? (await billingTenantId().catch(() => undefined))

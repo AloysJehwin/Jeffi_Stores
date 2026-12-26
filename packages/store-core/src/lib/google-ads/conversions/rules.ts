@@ -1,4 +1,5 @@
 import type { ConversionKind, UploadStatus } from './types'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 // Server-side conversion rules. Value = orders.total_amount (incl. tax and shipping), the value the
 // Google tag's purchase event sends. Cancelled / fully refunded = 0 (retraction); a refund return =
@@ -48,6 +49,8 @@ export interface OrderConversionState extends ClickIds {
   /** Sum of that request's returned item refund amounts. */
   returned_value: number | string | null
   returned_items: number | null
+  /** The order's own currency; the store's when not read. */
+  currency?: string | null
 }
 
 export interface QueueRowLite {
@@ -171,12 +174,12 @@ export function canAdjust(c: ClickIds): boolean {
 }
 
 /** Google's "yyyy-mm-dd hh:mm:ss+hh:mm" in the given time zone (the account's; India by default). */
-export function formatAdsDateTime(d: Date, timeZone: string | null | undefined = 'Asia/Kolkata'): string {
+export function formatAdsDateTime(d: Date, timeZone: string | null | undefined = INDIA_REGION.timeZone): string {
   let parts: Record<string, string>
   try {
-    parts = zoneParts(d, timeZone || 'Asia/Kolkata')
+    parts = zoneParts(d, timeZone || INDIA_REGION.timeZone)
   } catch {
-    parts = zoneParts(d, 'Asia/Kolkata')
+    parts = zoneParts(d, INDIA_REGION.timeZone)
   }
   const wall = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second)
   const offset = Math.round((wall - Math.floor(d.getTime() / 1000) * 1000) / 60_000)

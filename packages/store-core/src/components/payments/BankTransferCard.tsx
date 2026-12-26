@@ -1,15 +1,15 @@
 'use client'
 
 import { Landmark } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useBankTransfer } from './BankTransferClient'
 
 /** The order page's way back to the proof screen while a bank transfer is not yet confirmed. */
 export default function BankTransferCard({ orderId, href, headers }: { orderId: string; href: string; headers?: Record<string, string> }) {
   const t = useTranslations('checkout')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const { view } = useBankTransfer(orderId, headers)
   if (!view) return null
   const { proof, order } = view
@@ -33,7 +33,7 @@ export default function BankTransferCard({ orderId, href, headers }: { orderId: 
       </div>
       <LocaleLink
         href={href}
-        className={`ui-btn inline-flex h-11 shrink-0 items-center justify-center rounded-lg px-4 text-sm font-semibold ${
+        className={`ui-btn inline-flex min-h-11 max-md:min-h-control max-md:py-1.5 max-md:leading-tight max-md:text-center shrink-0 items-center justify-center rounded-lg px-4 text-sm font-semibold ${
           review ? 'border border-border-default text-foreground hover:bg-surface-secondary' : 'bg-accent-500 text-white hover:bg-accent-600'
         }`}
       >

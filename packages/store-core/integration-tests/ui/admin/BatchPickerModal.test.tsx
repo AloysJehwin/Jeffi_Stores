@@ -111,9 +111,9 @@ describe('BatchPickerModal', () => {
   it('stepper buttons and typing change the take, capped at availability', () => {
     mount()
     const inputs = () => screen.getAllByRole('spinbutton') as HTMLInputElement[]
-    fireEvent.click(screen.getAllByRole('button', { name: '‹' })[1])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Decrease quantity' })[1])
     expect(inputs()[1]).toHaveValue(4)
-    fireEvent.click(screen.getAllByRole('button', { name: '›' })[1])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Increase quantity' })[1])
     expect(inputs()[1]).toHaveValue(5)
     fireEvent.change(inputs()[1], { target: { value: '99' } })
     expect(inputs()[1]).toHaveValue(20)
@@ -144,7 +144,7 @@ describe('BatchPickerModal', () => {
   it('Cancel and × both cancel', () => {
     const { onCancel } = mount()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    fireEvent.click(screen.getByRole('button', { name: '×' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(onCancel).toHaveBeenCalledTimes(2)
   })
 

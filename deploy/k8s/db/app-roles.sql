@@ -1,13 +1,24 @@
 -- jeffi_app: the services' login. Rows only (SELECT/INSERT/UPDATE/DELETE on every table, the sequences); no schema
 -- changes: no CREATE on public, owns nothing. jeffi_scenario_reader: SELECT on exactly the campaign-scenario allowlist
 -- (packages/store-core/src/lib/campaigns/scenario-tables.json); jeffi_app switches to it for that SQL.
--- Run as a superuser (15-app-roles.sh, after the schema steps); idempotent. psql variables:
+-- Run as the master (15-app-roles.sh, after the schema steps): a superuser, or the managed server's admin, which is
+-- not one (deploy/azure/postgres/README.md); idempotent. psql variables:
 --   migrator  the login that creates tables (app_user in production); its new tables get jeffi_app's grants
 --   tables    the allowlist as a text[] literal, e.g. {users,orders}
 SELECT 'CREATE ROLE jeffi_app LOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'jeffi_app') \gexec
 SELECT 'CREATE ROLE jeffi_scenario_reader NOLOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'jeffi_scenario_reader') \gexec
-ALTER ROLE jeffi_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS INHERIT;
-ALTER ROLE jeffi_scenario_reader NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+-- Only a superuser may name SUPERUSER, REPLICATION or BYPASSRLS; roles a non-superuser made can't carry them, and the
+-- check after says so.
+SELECT format('ALTER ROLE jeffi_app LOGIN NOCREATEDB NOCREATEROLE INHERIT%s', s),
+       format('ALTER ROLE jeffi_scenario_reader NOLOGIN NOCREATEDB NOCREATEROLE%s', s)
+  FROM (SELECT CASE WHEN rolsuper THEN ' NOSUPERUSER NOREPLICATION NOBYPASSRLS' ELSE '' END AS s
+          FROM pg_roles WHERE rolname = current_user) m \gexec
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN ('jeffi_app', 'jeffi_scenario_reader')
+               AND (rolsuper OR rolreplication OR rolbypassrls)) THEN
+    RAISE EXCEPTION 'jeffi_app or jeffi_scenario_reader has SUPERUSER, REPLICATION or BYPASSRLS';
+  END IF;
+END $$;
 SELECT format('GRANT CONNECT ON DATABASE %I TO jeffi_app', current_database()) \gexec
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 -- the migrator keeps CREATE whoever owns public (a restored dump can leave it with the master)
@@ -23,7 +34,8 @@ SELECT format('GRANT SELECT ON public.%I TO jeffi_scenario_reader', t) FROM unne
 GRANT jeffi_scenario_reader TO jeffi_app;
 -- db_login_sessions(secs): every session opened in the last secs seconds, its login and where from, for the
 -- controller's login watch (cron db-logins). jeffi_app can't see other logins' addresses in pg_stat_activity; this
--- returns those four columns only, as the superuser running this file.
+-- returns those four columns only, as the master running this file (on the managed server its admin must see other
+-- logins' addresses: pg_read_all_stats, which rehearse.sh checks).
 CREATE OR REPLACE FUNCTION public.db_login_sessions(secs integer)
 RETURNS TABLE (usename name, client text, application text, started timestamptz)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$

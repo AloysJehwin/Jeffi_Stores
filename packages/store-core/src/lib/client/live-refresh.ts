@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { isTextField } from './keep-place'
 
 // Live refresh, page side. LiveRefresh (components/admin) fires LIVE_EVENT when a change concerns the page on
 // screen; server-drawn parts redraw through router.refresh, and whatever a client component loaded reloads
@@ -28,6 +29,11 @@ export type SoftHold = 'pointer' | 'gesture' | 'typing' | 'selection'
 let downAt = 0
 let lastGesture = 0
 let lastTyping = 0
+let lastSeen = 0
+// What the person did on the page on screen. A field they wrote in can be filled again after a full load; a panel
+// they opened or a row they picked can't.
+const typed = new Set<Element>()
+let used = false
 let watchers = 0
 let unwatch: (() => void) | null = null
 
@@ -38,14 +44,28 @@ const editable = (el: EventTarget | Element | null) =>
 export function watchInteraction(): () => void {
   if (typeof window === 'undefined') return () => {}
   if (watchers++ === 0) {
-    const down = () => { downAt = Date.now() }
-    const up = () => { downAt = 0; lastGesture = Date.now() }
-    const gesture = () => { lastGesture = Date.now() }
+    const seen = () => { lastSeen = Date.now() }
+    const down = () => { downAt = lastSeen = Date.now() }
+    const up = () => { downAt = 0; lastGesture = lastSeen = Date.now() }
+    const gesture = () => { lastGesture = lastSeen = Date.now() }
     const key = (e: KeyboardEvent) => {
-      if (editable(e.target)) lastTyping = Date.now()
-      else lastGesture = Date.now()
+      if (editable(e.target)) lastTyping = lastSeen = Date.now()
+      else gesture()
+    }
+    const click = (e: Event) => {
+      const el = e.target
+      if (!(el instanceof Element) || (!el.closest('a[href], nav') && !isTextField(el))) used = true
+    }
+    const input = (e: Event) => {
+      const el = e.target
+      if (el instanceof Element) typed.add(el)
+      if (!(el instanceof HTMLInputElement && el.type === 'search')) used = true
     }
     const opts = { capture: true, passive: true }
+    seen()
+    window.addEventListener('pointermove', seen, opts)
+    window.addEventListener('click', click, opts)
+    window.addEventListener('input', input, opts)
     window.addEventListener('pointerdown', down, opts)
     window.addEventListener('pointerup', up, opts)
     window.addEventListener('pointercancel', up, opts)
@@ -54,6 +74,9 @@ export function watchInteraction(): () => void {
     window.addEventListener('touchmove', gesture, opts)
     window.addEventListener('keydown', key, opts)
     unwatch = () => {
+      window.removeEventListener('pointermove', seen, opts)
+      window.removeEventListener('click', click, opts)
+      window.removeEventListener('input', input, opts)
       window.removeEventListener('pointerdown', down, opts)
       window.removeEventListener('pointerup', up, opts)
       window.removeEventListener('pointercancel', up, opts)
@@ -62,6 +85,7 @@ export function watchInteraction(): () => void {
       window.removeEventListener('touchmove', gesture, opts)
       window.removeEventListener('keydown', key, opts)
       downAt = lastGesture = lastTyping = 0
+      newPage()
     }
   }
   let stopped = false
@@ -84,6 +108,28 @@ export function softHold(now = Date.now()): SoftHold | null {
   const sel = window.getSelection()
   if (sel && !sel.isCollapsed && sel.toString().trim()) return 'selection'
   return null
+}
+
+/** Another page is on screen: what was done on the one before no longer counts. */
+export function newPage(): void {
+  typed.clear()
+  used = false
+}
+
+/** The fields the person wrote in on this page. */
+export const typedFields = (): Iterable<Element> => typed
+
+/** The person did more here than read, scroll, search and follow links: a full load would lose it. */
+export const pageUsed = (): boolean => used
+
+/** How long nobody has touched the page. */
+export const quietFor = (now = Date.now()): number => now - lastSeen
+
+/** Unsaved work, as the page's own guards against leaving (`beforeunload`) say. */
+export function unsavedWork(): boolean {
+  const e = new Event('beforeunload', { cancelable: true })
+  window.dispatchEvent(e)
+  return e.defaultPrevented
 }
 
 /** Holds live refresh while `on`. */

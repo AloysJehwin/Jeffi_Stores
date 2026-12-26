@@ -1,6 +1,8 @@
 import { z } from 'zod'
-import { calculateGST, round2 } from '@/lib/catalog/gst'
+import { calculateGST } from '@/lib/catalog/gst'
+import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 import { lineItemExGst, lineItemFromMrpIncl } from '@/lib/catalog/pricing'
+import type { TaxRegime } from '@jeffi/i18n'
 
 /**
  * Shared line-item rules for quotations, invoices and cash sales.
@@ -157,11 +159,15 @@ export interface PricedInvoice {
 /**
  * Price invoice lines from an MRP-incl-GST per-piece `unit_price`. GST off ⇒ the
  * ex-GST equivalent is charged and tax columns are zero (same rule everywhere).
+ * Under a regime other than Indian GST the typed price is the price, every rate 0; none given is Indian GST.
+ * Amounts round at `currency`'s minor unit (INR's two decimals when none): whole yen on every line of a JPY store.
  */
 export function priceInvoiceLines(
   items: InvoiceLineInput[],
-  opts: { gstEnabled: boolean; orderIsIgst: boolean }
+  opts: { gstEnabled: boolean; orderIsIgst: boolean; taxRegime?: TaxRegime; currency?: string | null }
 ): PricedInvoice {
+  const typedPriceIsPrice = opts.taxRegime != null && opts.taxRegime !== 'in_gst'
+  const money = (n: number) => roundStoreMoney(n, opts.currency)
   let subtotal = 0
   let totalTaxable = 0
   let totalCgst = 0
@@ -175,7 +181,7 @@ export function priceInvoiceLines(
     const factor = lineFactor(item)
     const baseQty = qty * factor
     const discPct = Number(item.discount_pct) || 0
-    const gstRate = Number(item.gst_rate ?? 18)
+    const gstRate = typedPriceIsPrice ? 0 : Number(item.gst_rate ?? 18)
     const unit = isCustom ? (item.buy_unit || item.unit || 'PCS').trim().toUpperCase() : item.buy_unit || null
     const base = {
       product_id: item.product_id || null,
@@ -201,12 +207,12 @@ export function priceInvoiceLines(
 
     if (!opts.gstEnabled) {
       const exUnit = gstRate > 0 ? unitPrice / (1 + gstRate / 100) : unitPrice
-      const lineTotal = round2(lineItemExGst(baseQty, exUnit, discPct))
+      const lineTotal = money(lineItemExGst(baseQty, exUnit, discPct))
       subtotal += lineTotal
       return {
         ...base,
         gst_rate: 0,
-        discount_amount: discPct > 0 ? round2(baseQty * exUnit * (discPct / 100)) : 0,
+        discount_amount: discPct > 0 ? money(baseQty * exUnit * (discPct / 100)) : 0,
         total_price: lineTotal,
         taxable_amount: 0,
         cgst_amount: 0,
@@ -216,7 +222,7 @@ export function priceInvoiceLines(
       }
     }
 
-    const lineTotal = round2(lineItemFromMrpIncl(baseQty, unitPrice, discPct, gstRate))
+    const lineTotal = money(lineItemFromMrpIncl(baseQty, unitPrice, discPct, gstRate))
     const gst = calculateGST(lineTotal, gstRate, opts.orderIsIgst)
     subtotal += lineTotal
     totalTaxable += gst.taxableAmount
@@ -226,21 +232,21 @@ export function priceInvoiceLines(
     return {
       ...base,
       gst_rate: gstRate,
-      discount_amount: discPct > 0 ? round2(((baseQty * unitPrice) / (1 + gstRate / 100)) * (discPct / 100)) : 0,
+      discount_amount: discPct > 0 ? money(((baseQty * unitPrice) / (1 + gstRate / 100)) * (discPct / 100)) : 0,
       total_price: lineTotal,
-      taxable_amount: round2(gst.taxableAmount),
-      cgst_amount: round2(gst.cgst),
-      sgst_amount: round2(gst.sgst),
-      igst_amount: round2(gst.igst),
-      tax_amount: round2(gst.cgst + gst.sgst + gst.igst),
+      taxable_amount: money(gst.taxableAmount),
+      cgst_amount: money(gst.cgst),
+      sgst_amount: money(gst.sgst),
+      igst_amount: money(gst.igst),
+      tax_amount: money(gst.cgst + gst.sgst + gst.igst),
     }
   })
 
   return {
     lines,
-    subtotal,
-    taxAmount: round2(totalCgst + totalSgst + totalIgst),
-    totalAmount: round2(subtotal),
+    subtotal: roundStoreLine(subtotal, opts.currency),
+    taxAmount: money(totalCgst + totalSgst + totalIgst),
+    totalAmount: money(subtotal),
     totalTaxable,
     totalCgst,
     totalSgst,
@@ -279,7 +285,7 @@ export function quotationLineAmount(item: QuotationLineInput): number {
 }
 
 /** Row values for quotation_items (factor/base qty only on store-product count lines). */
-export function quotationLineRow(item: QuotationLineInput, gstEnabled: boolean) {
+export function quotationLineRow(item: QuotationLineInput, gstEnabled: boolean, currency?: string | null) {
   const isCustom = !item.product_id
   const factor = lineFactor(item)
   return {
@@ -293,7 +299,7 @@ export function quotationLineRow(item: QuotationLineInput, gstEnabled: boolean) 
     base_quantity: factor > 1 ? Number(item.quantity) * factor : null,
     rate: Number(item.rate),
     discount_pct: Number(item.discount_pct) || 0,
-    amount: quotationLineAmount(item),
+    amount: roundStoreLine(quotationLineAmount(item), currency),
     product_id: item.product_id || null,
     variant_id: isCustom ? null : item.variant_id || null,
     sub_variant_id: isCustom ? null : item.sub_variant_id || null,
@@ -302,10 +308,11 @@ export function quotationLineRow(item: QuotationLineInput, gstEnabled: boolean) 
   }
 }
 
-export function quotationTotals(items: { amount: number; gst_rate: number }[]) {
-  const subtotal = items.reduce((s, i) => s + Number(i.amount), 0)
-  const cgst = items.reduce((s, i) => s + (Number(i.amount) * Number(i.gst_rate)) / 200, 0)
-  return { subtotal, cgst_amount: cgst, sgst_amount: cgst, total_amount: round2(subtotal + 2 * cgst) }
+/** In the quotation's currency (INR when none): outside INR the sums sit at its minor unit, as its lines do. */
+export function quotationTotals(items: { amount: number; gst_rate: number }[], currency?: string | null) {
+  const subtotal = roundStoreLine(items.reduce((s, i) => s + Number(i.amount), 0), currency)
+  const cgst = roundStoreLine(items.reduce((s, i) => s + (Number(i.amount) * Number(i.gst_rate)) / 200, 0), currency)
+  return { subtotal, cgst_amount: cgst, sgst_amount: cgst, total_amount: roundStoreMoney(subtotal + 2 * cgst, currency) }
 }
 
 /** Persist one quotation_items row on the caller's client (transaction). */

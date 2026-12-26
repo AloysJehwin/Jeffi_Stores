@@ -17,7 +17,7 @@ const SLIDE_KEYS = ['id', 'image', 'video', 'caption', 'ctaLabel', 'url', 'secon
 const BLANK_SLIDE: Tile = { id: '', image: '', video: '', caption: '', ctaLabel: '', url: '', seconds: '' }
 
 const BTN_CLASS =
-  'px-2 py-1 max-md:min-h-11 text-xs font-medium rounded-md border border-border-secondary bg-surface text-foreground hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed'
+  'px-2 py-1 max-md:min-h-control text-xs font-medium rounded-md border border-border-secondary bg-surface text-foreground hover:bg-surface-secondary disabled:opacity-40 disabled:cursor-not-allowed'
 
 interface GroupDraft {
   id: string

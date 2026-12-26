@@ -127,6 +127,13 @@ describe('ajio listings/submit route', () => {
     expect(m.sql.some(s => s.sql.includes('INSERT INTO marketplace_listing_tasks'))).toBe(false)
   })
 
+  it('never submits what the store does not list on AJIO', async () => {
+    m.rows[0].listed = false
+    const body = await (await post({ keys: [key(P1)] })).json()
+    expect(body).toMatchObject({ ok: true, submitted: 0, skipped: [{ key: key(P1), reason: 'Your store does not list it on AJIO' }] })
+    expect(m.submitListings).not.toHaveBeenCalled()
+  })
+
   it('holds back a brand with no approval at all and a pending one', async () => {
     m.approvals = [{ brand_id: BAD_BRAND, status: 'pending' }]
     const res = await post({ keys: [key(P1), key(P2), key(P3)] })

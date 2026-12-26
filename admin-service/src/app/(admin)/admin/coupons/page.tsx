@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { useTranslations } from 'next-intl'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { createFormatters } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 import { canonicalQuery, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
 import { isListUrl, tabHref } from '@/lib/admin/filter-url'
@@ -44,7 +44,7 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
     <PageBody>
       <PageHeader title={t('coupons.title')} description={t('coupons.description')} />
 
-      <TabActionsHost>
+      <TabActionsHost keepLine={tab === 'list'}>
       <div data-tour="coupons.tabs">
       <OverviewTabs
         basePath={ap('/admin/coupons', host)}
@@ -119,7 +119,7 @@ async function CouponsStats({ q }: { q: FilterQuery }) {
 
   const { total: totalCoupons, active: activeCoupons, expired: expiredCoupons, campaign: campaignCoupons } = summary
   const t = await getTranslations('admin.commerce')
-  const f = createFormatters(await getLocale())
+  const f = await getStoreFormatters()
 
   return (
     <div className="animate-fade-in space-y-4">
@@ -173,7 +173,7 @@ async function CouponPendingDrafts() {
           <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 px-4 h-11">
             <span className="flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">
               <svg
-                className="w-4 h-4 shrink-0 transition-transform group-open:rotate-90"
+                className="w-4 h-4 shrink-0 transition-transform rtl:-scale-x-100 group-open:rotate-90 rtl:group-open:-rotate-90"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"

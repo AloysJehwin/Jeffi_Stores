@@ -4,6 +4,7 @@ import type { StoreSocialNetwork } from '@/lib/catalog/store-socials'
 import type { ShowcaseView } from '../../showcase/types'
 import type { StockCredit } from '../../ai/stock-credits'
 import type { Ribbon } from '@/lib/catalog/ribbon'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
 
 // What code sections read: the store's catalogue as flat, render-ready views. Prices come formatted and as numbers.
 
@@ -29,7 +30,11 @@ export interface ProductView {
   url: string
   image: string | null
   hoverImage: string | null
+  /** Of a product sold only in packs one pack's, and `formatted` says so: "₹236.00 / box". */
   price: Money
+  pack?: SoldPack
+  /** What that pack holds: "1 box = 10 pc". */
+  packNote?: string
   mrp: Money | null
   /** Off MRP, whole percent; 0 when not on sale. */
   discountPct: number

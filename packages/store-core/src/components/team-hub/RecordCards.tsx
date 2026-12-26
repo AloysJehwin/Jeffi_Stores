@@ -2,11 +2,13 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Lock, X } from 'lucide-react'
+import { formatDate } from '@jeffi/i18n'
 import { api } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { ap } from '@/lib/shared/admin-path'
 import type { RecordCard, RecordRef } from '@/lib/team-hub/types'
-import { KIND_META, recordKey, rupees } from './records'
+import { KIND_META, amountText, recordKey } from './records'
 
 interface Resolver {
   get: (key: string) => RecordCard | undefined
@@ -94,10 +96,12 @@ export function useRecordCard(ref: RecordRef | null): RecordCard | undefined {
 }
 
 export const pill = 'inline-flex h-5 items-center rounded-full bg-surface-secondary px-2 text-[10px] font-medium capitalize text-foreground-secondary'
-const shell = 'flex min-w-0 items-center gap-2.5 rounded-xl border border-border-default bg-surface px-2.5 py-2 text-left'
+// phone-controls: keep (a record card, taller than 44)
+const shell = 'flex min-w-0 items-center gap-2.5 rounded-xl border border-border-default bg-surface px-2.5 py-2 text-start'
 
 /** One shared record. Denied and missing cards carry no data, only a plain sentence. */
 export function RecordCardView({ record, className = '' }: { record: RecordRef; className?: string }) {
+  const region = useStoreConfig().region
   const card = useRecordCard(record)
   const meta = KIND_META[record.kind] ?? KIND_META.order
   const Icon = meta.icon
@@ -151,10 +155,10 @@ export function RecordCardView({ record, className = '' }: { record: RecordRef; 
         {card.subtitle && <span className="block truncate text-xs text-foreground-secondary">{card.subtitle}</span>}
         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
           {card.status && <span className={pill}>{card.status.replace(/_/g, ' ')}</span>}
-          {record.kind === 'product' && card.price != null && <span className="text-xs font-medium tabular-nums text-foreground">{rupees(card.price)}</span>}
+          {record.kind === 'product' && card.price != null && <span className="text-xs font-medium tabular-nums text-foreground">{`${card.from ? 'From ' : ''}${amountText(card.price, region?.currency)}`}</span>}
           {record.kind === 'product' && card.stock != null && <span className={`text-xs ${card.stock > 0 ? 'text-foreground-muted' : 'text-red-600 dark:text-red-400'}`}>{card.stock > 0 ? `${card.stock} in stock` : 'Out of stock'}</span>}
-          {record.kind !== 'product' && card.amount != null && <span className="text-xs font-medium tabular-nums text-foreground">{rupees(card.amount)}</span>}
-          {card.date && <span className="text-xs text-foreground-muted">{new Date(card.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
+          {record.kind !== 'product' && card.amount != null && <span className="text-xs font-medium tabular-nums text-foreground">{amountText(card.amount, region?.currency)}</span>}
+          {card.date && <span className="text-xs text-foreground-muted">{formatDate(card.date, 'en', { day: 'numeric', month: 'short', year: 'numeric' }, region?.timeZone)}</span>}
         </span>
       </span>
     </>
@@ -175,11 +179,11 @@ export function RecordChip({ record, label, onRemove }: { record: RecordRef; lab
   const Icon = meta.icon
   const text = label ?? (card?.access === 'ok' ? card.title : meta.label)
   return (
-    <span className="inline-flex h-7 max-w-[16rem] shrink-0 items-center gap-1.5 rounded-full border border-border-default bg-surface-secondary pl-2 pr-1 text-xs text-foreground">
+    <span className="inline-flex h-7 max-w-[16rem] shrink-0 items-center gap-1.5 rounded-full border border-border-default bg-surface-secondary ps-2 pe-1 text-xs text-foreground">
       <Icon className="h-3.5 w-3.5 shrink-0 text-violet-500" aria-hidden />
       <span className="truncate">{text}</span>
       {onRemove && (
-        <button type="button" aria-label={`Remove ${text}`} onClick={onRemove} className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-surface">
+        <button type="button" aria-label={`Remove ${text}`} onClick={onRemove} className="flex h-5 w-5 max-md:relative max-md:hit-44 shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-surface">
           <X className="h-3 w-3" aria-hidden />
         </button>
       )}

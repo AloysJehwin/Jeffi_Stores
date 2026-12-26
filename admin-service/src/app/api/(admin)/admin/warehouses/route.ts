@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { listWarehouses, createWarehouse } from '@/lib/warehouses/warehouses'
-import { warehouseSchema } from '@/lib/warehouses/schemas'
+import { warehouseSchemaFor } from '@/lib/warehouses/schemas'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION } from '@/lib/region/store-region'
 import { recomputeOpenOrders } from '@/lib/warehouses/routing'
 import { parseBody } from '@/lib/shared/validate'
 
@@ -26,7 +28,9 @@ export async function POST(request: NextRequest) {
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'warehouses:write')) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
-  const parsed = parseBody(warehouseSchema, await request.json().catch(() => null))
+  // The postcode and phone rules are the store country's.
+  const region = await getStoreRegion().catch(() => INDIA_REGION)
+  const parsed = parseBody(warehouseSchemaFor(region.country), await request.json().catch(() => null))
   if (!parsed.ok) return parsed.response
   try {
     const r = await createWarehouse(parsed.data)

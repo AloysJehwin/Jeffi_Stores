@@ -45,6 +45,9 @@ vi.mock('next/headers', () => ({
   cookies: vi.fn().mockResolvedValue(mockCookieStore),
 }))
 
+const region = vi.hoisted(() => ({ isIndia: true, country: 'IN' }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn(async () => region) }))
+
 import { POST } from '@storefront/app/api/(public)/auth/login/route'
 import { NextRequest } from 'next/server'
 import * as otpLib from '@/lib/auth/otp'
@@ -157,6 +160,18 @@ describe('POST /api/auth/login', () => {
       expect(body.message).toBe('Login successful')
       expect(body.user.id).toBe('user-1')
       expect(body.user.email).toBe('user@example.com')
+    })
+
+    it('takes the sign-in channel for the order updates in India only: abroad the account page sets it', async () => {
+      const saved = () => vi.mocked(db.query).mock.calls.filter(c => /notification_channel/.test(String(c[0]))).map(c => c[1])
+      vi.mocked(otpLib.verifyOTP).mockResolvedValue({ valid: true } as any)
+      vi.mocked(db.queryOne).mockResolvedValue({ ...ACTIVE_USER, notification_channel: 'sms' } as any)
+      Object.assign(region, { isIndia: false, country: 'DE' })
+      await POST(makeRequest({ email: 'user@example.com', otp: '123456', channel: 'email' }))
+      expect(saved()).toEqual([])
+      Object.assign(region, { isIndia: true, country: 'IN' })
+      await POST(makeRequest({ email: 'user@example.com', otp: '123456', channel: 'email' }))
+      expect(saved()).toEqual([['email', 'user-1']])
     })
 
     it('sets user_sid cookie on successful login', async () => {

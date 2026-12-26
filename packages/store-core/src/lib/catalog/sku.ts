@@ -41,3 +41,13 @@ export function generateVariantSku(productSku: string, variantName: string): str
   const suffix = variantName.toUpperCase().replace(/[^A-Z0-9]/g, '')
   return `${productSku}-${suffix}`
 }
+
+/**
+ * The SKU somebody typed for an option, '' when it has none or one made from its parent's SKU and its name (`was`),
+ * which follows both.
+ */
+export function typedSku(own: unknown, was?: { parentSku?: string | null; names: unknown[] }): string {
+  const sku = String(own ?? '').trim()
+  const made = was?.names.some(n => n && generateVariantSku(was.parentSku ?? '', String(n)).toUpperCase() === sku.toUpperCase())
+  return made ? '' : sku
+}

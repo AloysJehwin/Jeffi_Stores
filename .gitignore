@@ -100,6 +100,7 @@ next-env.d.ts
 !/scripts/component-owners.json
 !/scripts/component-anchors.mjs
 !/scripts/check-service-routes.mjs
+!/scripts/check-sql.mjs
 !/scripts/service-routes-allowlist.json
 # Local development credentials from the controller (docs/TEAM_DEV_CREDENTIALS.md).
 !/scripts/team-env.mjs
@@ -112,6 +113,19 @@ next-env.d.ts
 !/scripts/check-store-time.mjs
 !/scripts/check-store-locale.test.mjs
 !/scripts/store-locale-allowlist/
+!/scripts/check-rtl-classes.mjs
+!/scripts/check-rtl-classes.test.mjs
+!/scripts/rtl-allowlist/
+!/scripts/phone-controls.mjs
+!/scripts/phone-controls-allowlist.json
+!/scripts/phone-controls.test.mjs
+!/scripts/mobile-audit.mjs
+!/scripts/mobile-audit.test.mjs
+!/scripts/mobile-audit-exceptions.json
+# Every card of the store admin and the console can be adjusted on its own (CI ratchet).
+!/scripts/check-adjustable-cards.mjs
+!/scripts/check-adjustable-cards.test.mjs
+!/scripts/adjustable-cards-allowlist.txt
 # Code graphs and house rules (docs/CODE_STYLE.md).
 !/scripts/graphify.mjs
 !/scripts/check-conventions.mjs
@@ -163,6 +177,9 @@ ML_JOURNEY.md
 # Claude-generated planning/architecture docs (not checked in)
 docs/MULTI_TENANT_ARCHITECTURE.md
 docs/MULTI_TENANT_PHASES.md
+# Research reports and their notes. Anchored: admin-service has reports/ folders of its own.
+/reports/
+/research_notes/
 
 # Graphify dated snapshot directories (regenerated on demand)
 graphify-out/20*/

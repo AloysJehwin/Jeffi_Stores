@@ -223,7 +223,7 @@ export default function ConnectionsPanel() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="min-w-0 break-words font-medium">{c.name}</span>
                 <Badge>{kindName(c.kind)}</Badge>
-                <span className="ml-auto flex items-center gap-1">
+                <span className="ms-auto flex items-center gap-1">
                   <IconButton icon={Zap} label={tc('test', { name: c.name })} onClick={() => setTesting({ id: c.id, url: c.settings.baseUrl ?? '', busy: false })} disabled={!canWrite} />
                   {canWrite && <IconButton icon={Pencil} label={tc('edit', { name: c.name })} onClick={() => edit(c)} />}
                   {canWrite && <IconButton icon={Trash2} variant="danger" label={tc('delete', { name: c.name })} onClick={() => void remove(c)} />}
@@ -257,7 +257,7 @@ export default function ConnectionsPanel() {
                       <p className={`break-words ${testing.result.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
                         {resultText(testing.result)}
                       </p>
-                      {testing.result.bodyExcerpt && <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px]">{testing.result.bodyExcerpt}</pre>}
+                      {testing.result.bodyExcerpt && <pre dir="ltr" className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px]">{testing.result.bodyExcerpt}</pre>}
                     </div>
                   )}
                 </div>

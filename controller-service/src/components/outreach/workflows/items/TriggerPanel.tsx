@@ -50,7 +50,7 @@ export function ChatUrlPanel({ workflowId, node }: { workflowId: string; node: W
         <>
           <span className="text-xs font-semibold text-foreground">Chat URL</span>
           <div className="flex items-center gap-2">
-            <code className="min-w-0 flex-1 truncate rounded bg-surface px-2 py-1 font-mono text-[11px] text-foreground" title={url} data-testid="chat-url">
+            <code dir="ltr" className="min-w-0 flex-1 truncate rounded bg-surface px-2 py-1 font-mono text-[11px] text-foreground" title={url} data-testid="chat-url">
               {url || '…'}
             </code>
             <button type="button" className={btnGhost} aria-label="Copy URL" disabled={!url} onClick={() => void navigator.clipboard?.writeText(url)}>
@@ -145,13 +145,13 @@ export default function TriggerPanel({ workflowId, node, readOnly, busy, onSave,
     <div className="space-y-3 rounded-lg border border-border-default bg-surface-secondary p-3" data-testid="trigger-panel">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold text-foreground">{form ? 'Form URLs' : 'Webhook URLs'}</span>
-        <div className="ml-auto">
+        <div className="ms-auto">
           <SegmentedControl ariaLabel="Address" value={which} onChange={setWhich} options={[{ value: 'test', label: 'Test URL' }, { value: 'production', label: 'Production URL' }]} />
         </div>
       </div>
       <div className="flex items-center gap-2">
         <span className="shrink-0 rounded bg-surface px-2 py-1 font-mono text-[11px] font-semibold text-foreground">{method}</span>
-        <code className="min-w-0 flex-1 truncate rounded bg-surface px-2 py-1 font-mono text-[11px] text-foreground" title={url} data-testid="trigger-url">
+        <code dir="ltr" className="min-w-0 flex-1 truncate rounded bg-surface px-2 py-1 font-mono text-[11px] text-foreground" title={url} data-testid="trigger-url">
           {url || '…'}
         </code>
         <button type="button" className={btnGhost} aria-label="Copy URL" disabled={!url} onClick={() => void navigator.clipboard?.writeText(url)}>
@@ -175,7 +175,7 @@ export default function TriggerPanel({ workflowId, node, readOnly, busy, onSave,
               <span className="flex items-center gap-1.5 text-xs text-foreground" data-testid="trigger-listening">
                 <Loader2 size={14} className="animate-spin" aria-hidden /> Listening for a test event…
               </span>
-              <button type="button" className={`${btnGhost} ml-auto`} onClick={() => void stop(null)}>
+              <button type="button" className={`${btnGhost} ms-auto`} onClick={() => void stop(null)}>
                 <Square size={14} aria-hidden /> Stop listening
               </button>
             </>

@@ -7,6 +7,7 @@ import ProductCard from '@/components/visitor/ProductCard'
 import BusinessProductCard from '@/components/business/ProductCard'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 import type { Ribbon } from '@/lib/catalog/ribbon'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
 
 interface CardProps {
   id: string
@@ -14,6 +15,7 @@ interface CardProps {
   slug: string
   hasVariants: boolean
   displayPrice: number
+  pack?: SoldPack
   mrp: number | null
   mrpDiscount: number
   priorPrice?: ShownPrior | null
@@ -96,7 +98,7 @@ export default function FeaturedForYou({
             className="hidden sm:flex items-center gap-1 text-sm text-accent-500 hover:text-accent-400 font-semibold shrink-0 transition-colors"
           >
             {t('exploreMore')}
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+            <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
           </Link>

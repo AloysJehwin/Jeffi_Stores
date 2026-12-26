@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('@/lib/auth/jwt', () => ({
   authenticateAnyUser: vi.fn(),
 }))
 vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
+  query: vi.fn(),
 }))
 vi.mock('@/lib/orders/order-commit', () => ({
   cartLineAddons: vi.fn(async (items: any[]) => (items ?? []).map(() => [])),
@@ -36,12 +37,27 @@ vi.mock('@/lib/shared/validate', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/shared/validate')>()
   return { ...actual }
 })
+// India unless a test sets a store abroad; a plain function, so clearAllMocks leaves it alone.
+const store = vi.hoisted(() => ({ region: null as null | Record<string, unknown> }))
+// The reader's language: English unless a test sets another.
+const intl = vi.hoisted(() => ({ locale: 'en' }))
+vi.mock('next-intl/server', async () => ({
+  ...(await import('../../../../../packages/store-core/tests/helpers/next-intl')).server,
+  getLocale: async () => intl.locale,
+}))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: async () => store.region ?? INDIA_REGION }
+})
 
 import { POST } from '@storefront/app/api/(public)/orders/draft/route'
 import * as jwt from '@/lib/auth/jwt'
+import { query } from '@/lib/shared/db'
 import * as orderCommit from '@/lib/orders/order-commit'
 import * as orderDraft from '@/lib/orders/order-draft'
 import * as checkoutIntent from '@/lib/orders/checkout-intent'
+import { defaultsForCountry } from '@/lib/region/store-region'
+import { ShippingRefused } from '@/lib/shipping/zones'
 
 const USER = { userId: 'user-1' }
 
@@ -68,10 +84,10 @@ const VALID_BODY = {
   mode: 'cart',
 }
 
-function makeRequest(body: unknown = VALID_BODY) {
+function makeRequest(body: unknown = VALID_BODY, headers: Record<string, string> = {}) {
   return new Request('http://localhost/api/orders/draft', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   })
 }
@@ -139,6 +155,14 @@ describe('POST /api/orders/draft', () => {
     expect(body.total).toBeDefined()
     expect(body.subtotal).toBe(500)
     expect(orderDraft.signDraftToken).toHaveBeenCalled()
+  })
+
+  it('saves the language of the page, which the order paid later has no page for', async () => {
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
+    await POST(makeRequest() as any)
+    expect(query).not.toHaveBeenCalled()
+    expect((await POST(makeRequest(VALID_BODY, { 'x-jeffi-locale': 'de' }) as any)).status).toBe(200)
+    expect(query).toHaveBeenCalledWith(expect.stringMatching(/SET preferred_locale = \$2 WHERE id = \$1 AND preferred_locale IS NULL/), ['user-1', 'de'])
   })
 
   it('all-digital cart: quotes shipping 0 without calling the carrier', async () => {
@@ -240,5 +264,63 @@ describe('POST /api/orders/draft', () => {
     expect(res.status).toBe(403)
     const body = await res.json()
     expect(body.error).toMatch(/does not belong to this user/i)
+  })
+})
+
+describe('POST /api/orders/draft — shipping zones abroad', () => {
+  const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
+    vi.mocked(orderCommit.loadActiveCart).mockResolvedValue(MOCK_CART as any)
+    vi.mocked(orderCommit.loadAddress).mockResolvedValue(MOCK_ADDRESS as any)
+    vi.mocked(orderCommit.findExistingUnpaidRazorpayOrder).mockResolvedValue(null)
+    vi.mocked(orderCommit.cartSubtotal).mockReturnValue(500)
+    vi.mocked(orderCommit.quoteShipping).mockResolvedValue({ shipping: 0, codFee: 0 })
+  })
+  afterEach(() => {
+    store.region = null
+    intl.locale = 'en'
+  })
+
+  it("writes the store's smallest order the reader's way", async () => {
+    store.region = GERMANY
+    intl.locale = 'de'
+    vi.mocked(orderCommit.cartSubtotal).mockReturnValue(21.8)
+    vi.mocked(orderCommit.getMinOrderAmount).mockResolvedValueOnce(49.95)
+    const res = await POST(makeRequest() as any)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/49,95\s€/)
+  })
+
+  it('refuses an address the zones do not take before any payment, where India drafts it', async () => {
+    expect((await POST(makeRequest() as any)).status).toBe(200)
+
+    store.region = GERMANY
+    vi.mocked(orderCommit.loadAddress).mockResolvedValue({ id: 'addr-us', postal_code: '94105', city: 'San Francisco', state: 'CA', country_code: 'US' } as any)
+    vi.mocked(orderCommit.quoteShipping).mockRejectedValue(new ShippingRefused('country'))
+    vi.mocked(orderDraft.signDraftToken).mockClear()
+    const res = await POST(makeRequest() as any)
+    expect(res.status).toBe(422)
+    const body = await res.json()
+    expect(body.unserviceable).toBe(true)
+    expect(body.error).not.toMatch(/pincode/i)
+    expect(orderCommit.quoteShipping).toHaveBeenLastCalledWith(expect.objectContaining({ destinationPin: '94105', country: 'US' }))
+    expect(orderDraft.signDraftToken).not.toHaveBeenCalled()
+  })
+
+  it('quotes an address without a postcode abroad, where India skips the quote', async () => {
+    vi.mocked(orderCommit.loadAddress).mockResolvedValue({ ...MOCK_ADDRESS, postal_code: '' } as any)
+    expect((await POST(makeRequest() as any)).status).toBe(200)
+    expect(orderCommit.quoteShipping).not.toHaveBeenCalled()
+
+    store.region = GERMANY
+    vi.mocked(orderCommit.loadAddress).mockResolvedValue({ id: 'addr-hk', postal_code: '', city: 'Hong Kong', state: '', country_code: 'HK' } as any)
+    vi.mocked(orderCommit.quoteShipping).mockResolvedValue({ shipping: 29.9, codFee: 0 })
+    const res = await POST(makeRequest() as any)
+    expect(res.status).toBe(200)
+    expect((await res.json()).shippingAmount).toBe(29.9)
+    expect(orderCommit.quoteShipping).toHaveBeenCalledWith(expect.objectContaining({ destinationPin: '', country: 'HK' }))
   })
 })

@@ -11,6 +11,7 @@ vi.mock('@/lib/site/code/allow', () => ({ inertCss: (css: string) => css }))
 vi.mock('@/components/visitor/site/code/common/tiles', () => ({
   ProductTile: ({ product }: any) => <div data-testid="tile">{product.name}</div>,
 }))
+vi.mock('@/lib/region/store-region-server', async () => ({ getStoreRegion: async () => (await import('@/lib/region/store-region')).INDIA_REGION }))
 
 import { SiteCardView, SiteCardStyles, ProductItem, CardSamples } from '@/components/visitor/site/code/common/SiteCard'
 

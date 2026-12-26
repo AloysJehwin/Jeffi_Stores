@@ -73,11 +73,11 @@ export default function ProductBarcodesCard({ productId }: { productId: string }
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wide text-foreground-muted">
-              <th className="py-1.5 pr-3 font-medium">{t('barcodes.unit.variation')}</th>
-              <th className="py-1.5 pr-3 font-medium">{t('barcodes.unit.sku')}</th>
-              <th className="py-1.5 pr-3 font-medium">{t('barcodes.unit.part')}</th>
-              <th className="py-1.5 pr-3 font-medium">{t('barcodes.unit.gtin')}</th>
+            <tr className="text-start text-xs uppercase tracking-wide text-foreground-muted">
+              <th className="py-1.5 pe-3 font-medium">{t('barcodes.unit.variation')}</th>
+              <th className="py-1.5 pe-3 font-medium">{t('barcodes.unit.sku')}</th>
+              <th className="py-1.5 pe-3 font-medium">{t('barcodes.unit.part')}</th>
+              <th className="py-1.5 pe-3 font-medium">{t('barcodes.unit.gtin')}</th>
               <th className="py-1.5 font-medium">{t('barcodes.unit.asin')}</th>
             </tr>
           </thead>
@@ -103,10 +103,10 @@ function UnitRows({ u, canWrite, onDecide }: { u: UnitRow; canWrite: boolean; on
   return (
     <>
       <tr className="border-t border-border-default align-top">
-        <td className="py-2 pr-3">{u.label || t('barcodes.unit.whole')}</td>
-        <td className="py-2 pr-3 font-mono text-xs">{u.sku ?? '-'}</td>
-        <td className="py-2 pr-3 font-mono text-xs">{u.part ?? '-'}</td>
-        <td className="py-2 pr-3">
+        <td className="py-2 pe-3">{u.label || t('barcodes.unit.whole')}</td>
+        <td className="py-2 pe-3 font-mono text-xs">{u.sku ?? '-'}</td>
+        <td className="py-2 pe-3 font-mono text-xs">{u.part ?? '-'}</td>
+        <td className="py-2 pe-3">
           {u.gtin ? (
             <span className="inline-flex flex-wrap items-center gap-1.5">
               <span className="font-mono text-xs">{u.gtin}</span>

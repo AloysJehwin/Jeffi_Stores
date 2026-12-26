@@ -1,0 +1,1322 @@
+{
+  "dialog": {
+    "areYouSure": "هل أنت متأكد؟",
+    "ok": "حسنًا"
+  },
+  "infinite": {
+    "retry": "إعادة المحاولة",
+    "loadingMore": "جارٍ تحميل المزيد...",
+    "loadMore": "تحميل المزيد",
+    "rows": "صفوف",
+    "showing": "عرض <n>{shown}</n> {noun}",
+    "showingOf": "عرض <n>{shown}</n> من أصل <n>{total}</n> {noun}",
+    "failed": "تعذّر التحميل"
+  },
+  "select": {
+    "placeholder": "اختر...",
+    "empty": "لا توجد خيارات بعد"
+  },
+  "nav": {
+    "unread": "{count, plural, zero {لا توجد رسائل غير مقروءة} one {رسالة واحدة غير مقروءة} two {رسالتان غير مقروءتين} few {{count} رسائل غير مقروءة} many {{count} رسالة غير مقروءة} other {{count} رسالة غير مقروءة}}",
+    "notInPlan": "{label} (غير متاح في باقتك)",
+    "open": "فتح قائمة التنقل",
+    "close": "إغلاق قائمة التنقل",
+    "adminPanel": "لوحة الإدارة"
+  },
+  "states": {
+    "loadingNamed": "جارٍ تحميل {title}",
+    "loading": "جارٍ التحميل",
+    "couldNotLoad": "تعذّر تحميل هذا المحتوى"
+  },
+  "status": {
+    "active": {
+      "true": "نشط",
+      "false": "غير نشط"
+    },
+    "order": {
+      "pending": "قيد الانتظار",
+      "confirmed": "مؤكد",
+      "processing": "قيد المعالجة",
+      "shipped": "تم الشحن",
+      "out_for_delivery": "خرج للتوصيل",
+      "delivered": "تم التوصيل",
+      "granted": "تم منح الوصول",
+      "cancel_requested": "طُلب الإلغاء",
+      "cancelled": "ملغى",
+      "returned": "تم الإرجاع",
+      "refunded": "تم استرداد المبلغ"
+    },
+    "payment": {
+      "paid": "مدفوع",
+      "cod_collected": "تم تحصيل الدفع عند الاستلام",
+      "partial": "مدفوع جزئيًا",
+      "pending": "قيد الانتظار",
+      "cod": "الدفع عند الاستلام",
+      "cod_pending": "الدفع عند الاستلام قيد الانتظار",
+      "unpaid": "غير مدفوع",
+      "failed": "فشل",
+      "refunded": "تم استرداد المبلغ",
+      "cancelled": "ملغى"
+    },
+    "shipment": {
+      "created": "تم الإنشاء",
+      "picked_up": "تم الاستلام",
+      "in_transit": "قيد الشحن",
+      "out_for_delivery": "خرج للتوصيل",
+      "delivery_attempted": "تمت محاولة التوصيل",
+      "delivered": "تم التوصيل",
+      "rto_initiated": "بدأ الإرجاع",
+      "rto_in_transit": "قيد الإرجاع إلى المصدر",
+      "rto_out_for_return": "خرجت للإرجاع",
+      "rto_delivered": "أُرجعت إلى المصدر"
+    },
+    "invoice": {
+      "draft": "مسودة",
+      "finalized": "نهائية"
+    },
+    "quotation": {
+      "draft": "مسودة",
+      "final": "نهائي",
+      "sent": "مُرسَل",
+      "accepted": "مقبول",
+      "rejected": "مرفوض",
+      "expired": "منتهي الصلاحية"
+    },
+    "step": {
+      "todo": "للتنفيذ",
+      "in_progress": "قيد الانتظار",
+      "done": "تم",
+      "needs_attention": "يحتاج إلى انتباه",
+      "skipped": "تم التخطي"
+    }
+  },
+  "stats": {
+    "vsPrevious": "مقارنةً بالفترة السابقة",
+    "daysShort": "{days} ي",
+    "noData": "لا توجد بيانات بعد."
+  },
+  "charts": {
+    "weekOf": "أسبوع {day}",
+    "noData": "لا توجد بيانات في هذا النطاق.",
+    "noDataShort": "لا توجد بيانات في هذه الفترة",
+    "overPeriod": "{title} خلال الفترة.",
+    "keyboardHint": "{label}. استخدم مفاتيح الأسهم لقراءة كل نقطة.",
+    "revenueOrders": "الإيرادات والطلبات بمرور الوقت",
+    "turnOnSeries": "فعّل سلسلة بيانات من الأعلى",
+    "units": "وحدات",
+    "orders": "طلبات",
+    "valueUnit": "{value} {unit}",
+    "hourTitle": "{hour}:00  {value} {unit}",
+    "busiestHour": "أكثر ساعة نشاطًا من {from}:00 إلى {to}:00 بعدد {max} {unit} (IST)",
+    "noUnit": "لا توجد {unit} في هذه الفترة.",
+    "granHint": {
+      "day": "حسب اليوم",
+      "week": "حسب الأسبوع",
+      "month": "حسب الشهر"
+    },
+    "series": {
+      "revenue": "الإيرادات",
+      "orders": "الطلبات",
+      "paidOrders": "الطلبات المدفوعة",
+      "aov": "متوسط قيمة الطلب",
+      "units": "الوحدات",
+      "customers": "العملاء"
+    },
+    "funnel": {
+      "pending": "قيد الانتظار",
+      "processing": "قيد المعالجة",
+      "shipped": "تم الشحن",
+      "out_for_delivery": "قيد التوصيل",
+      "delivered": "تم التوصيل",
+      "cancelled": "ملغى"
+    }
+  },
+  "period": {
+    "presetsLabel": "فترات محددة مسبقًا",
+    "presets": {
+      "today": "اليوم",
+      "yesterday": "أمس",
+      "7d": "7 أيام",
+      "30d": "30 يومًا",
+      "month": "هذا الشهر",
+      "last_month": "الشهر الماضي",
+      "90d": "90 يومًا",
+      "fy": "السنة المالية الحالية"
+    },
+    "all": "كل الفترات",
+    "choose": "اختر الفترة",
+    "dateBy": "التاريخ",
+    "from": "من",
+    "between": "إلى",
+    "to": "إلى",
+    "versus": "مقارنةً بالفترة من {from} إلى {to}",
+    "refresh": "تحديث",
+    "failed": "تعذّر التحميل",
+    "needsAttention": "يحتاج إلى انتباه",
+    "allClear": "لا يوجد ما يتطلب انتباهك حاليًا."
+  },
+  "draftLock": {
+    "admin": "المسؤول",
+    "viewerEditing": "{name} (يحرّر)",
+    "viewerViewing": "{name} (يشاهد)",
+    "lastActive": "آخر نشاط {when}",
+    "you": "أنت",
+    "anotherAdmin": "مسؤول آخر",
+    "viewDraft": "عرض المسودة (للقراءة فقط) · {name}",
+    "handoverTitle": "تسليم المسودة",
+    "handoverDescription": "سيصبح هو المحرر، وستحتفظ بصلاحية القراءة فقط.",
+    "handOver": "تسليم",
+    "loading": "جارٍ التحميل…",
+    "noCandidates": "لا يوجد مسؤول نشط آخر يمكنه تحرير هذه المسودة.",
+    "takeoverTitle": "تولّي تحرير المسودة",
+    "takeoverDescription": "سيفقد {name} صلاحية التحرير وسيُبلَّغ بالسبب الذي تذكره. لن تُحفظ تغييراته غير المحفوظة.",
+    "currentEditor": "المحرر الحالي",
+    "takeOver": "تولَّ التحرير",
+    "reason": "السبب",
+    "mine": "أنت تحرّر هذه المسودة",
+    "release": "تحرير",
+    "readOnly": "<b>للقراءة فقط.</b> {summary} · نشط {when}",
+    "readOnlyTakenOver": "<b>للقراءة فقط.</b> {summary} · نشط {when} · تم تولّي التحرير: {reason}",
+    "requestAccess": "اطلب الوصول",
+    "ownerLostAccess": "لم يعد بإمكان {name} تعديل هذه المسودة.",
+    "theEditor": "المحرر",
+    "noEditor": "لا أحد يعدّل هذه المسودة.",
+    "unsaved": "لم تُحفظ آخر تغييراتك — <btn>انسخها</btn>",
+    "mineWithRequests": "أنت تعدّل هذه المسودة · {count, plural, zero {لا توجد طلبات} one {طلب واحد} two {طلبان} few {{count} طلبات} many {{count} طلبًا} other {{count} طلب}}",
+    "closedToast": "{name} {reason} هذه المسودة",
+    "closedSummary": "{name} {reason} هذه المسودة · {ago}",
+    "closedReason": {
+      "published": "نشر",
+      "discarded": "تجاهل",
+      "finalized": "أنهى",
+      "sent": "أُرسلت",
+      "converted": "محوَّل",
+      "deleted": "تم الحذف",
+      "other": "مغلق"
+    },
+    "tookOverToast": "تولّى {name} هذه المسودة",
+    "tookOverReasonToast": "تولّى {name} هذه المسودة: {reason}",
+    "nowHolds": "أصبحت هذه المسودة لدى {name}",
+    "lostHold": "لم تعد هذه المسودة لديك",
+    "released": "تم تحرير المسودة",
+    "handedOver": "تم تسليم المسودة",
+    "nowHold": "أصبحت هذه المسودة بحوزتك الآن",
+    "lockFailed": "تعذّر تحديث قفل المسودة",
+    "networkError": "خطأ في الشبكة",
+    "askedToast": "طلب {name} هذه المسودة",
+    "askedToastWithNote": "طلب {name} هذه المسودة: «{note}»",
+    "requestSent": "تم طلب هذه المسودة من {name}",
+    "handedTo": "تم تسليم المسودة إلى {name}",
+    "declined": "تم رفض الطلب",
+    "withdrawn": "تم سحب الطلب",
+    "deleted": "تم حذف المسودة",
+    "unclaimed": "مسودة غير مُسندة",
+    "draftBy": "مسودة من {name} · بدأت {ago}",
+    "someone": "شخص ما",
+    "anOwner": "أحد المالكين"
+  },
+  "form": {
+    "show": "إظهار",
+    "lockedByOther": "شخص آخر يعدّل هذه المسودة",
+    "discardDraft": "تجاهل المسودة",
+    "unsavedChanges": "تغييرات غير محفوظة",
+    "chooseFile": "اختر ملفًا",
+    "noFile": "لم يتم اختيار ملف"
+  },
+  "drafts": {
+    "restore": "استعادة",
+    "discard": "تجاهل",
+    "discardChanges": "تجاهل التغييرات؟",
+    "localNewer": "يوجد حفظ تلقائي محلي أحدث لهذه المسودة.",
+    "editing": "أنت تعدّل مسودة. لن يتغير السجل المنشور حتى تنشرها.",
+    "status": {
+      "saving": "جارٍ الحفظ…",
+      "saved": "تم حفظ المسودة",
+      "error": "فشل الحفظ",
+      "locked": "للقراءة فقط",
+      "idle": "مسودة"
+    }
+  },
+  "actions": {
+    "noWriteAccess": "ليست لديك صلاحية التعديل",
+    "copy": "نسخ",
+    "done": "تم.",
+    "failed": "حدث خطأ ما.",
+    "kind": {
+      "view": "عرض",
+      "edit": "تعديل",
+      "delete": "حذف",
+      "send": "إرسال",
+      "run": "تشغيل الآن",
+      "toggle": "تبديل",
+      "download": "تنزيل",
+      "open": "فتح",
+      "email": "البريد الإلكتروني",
+      "print": "طباعة",
+      "duplicate": "تكرار",
+      "revoke": "إلغاء الصلاحية",
+      "document": "مستند"
+    },
+    "confirmNamed": "{label}؟",
+    "more": "مزيد من الإجراءات",
+    "moreFor": "مزيد من الإجراءات: {name}"
+  },
+  "table": {
+    "all": "الكل",
+    "selectRow": "تحديد الصف",
+    "empty": "لا يوجد شيء هنا بعد.",
+    "retry": "إعادة المحاولة",
+    "selectAll": "تحديد كل الصفوف المحمّلة",
+    "actions": "الإجراءات",
+    "selected": "تم تحديد {count} <m>(من أصل {total} محمّلة)</m>",
+    "clearSelection": "إلغاء التحديد"
+  },
+  "filters": {
+    "any": "أي",
+    "count": "{count, plural, zero {لا توجد عوامل تصفية} one {عامل تصفية واحد} two {عاملا تصفية} few {{count} عوامل تصفية} many {{count} عامل تصفية} other {{count} عامل تصفية}}",
+    "hide": "إخفاء عوامل التصفية",
+    "more": "مزيد من عوامل التصفية",
+    "general": "عام",
+    "yes": "نعم",
+    "no": "لا",
+    "yesOnly": "نعم فقط",
+    "min": "الحد الأدنى",
+    "max": "الحد الأقصى",
+    "from": "من",
+    "to": "إلى",
+    "chipFrom": "من {value}",
+    "chipTo": "إلى {value}",
+    "filterBy": "تصفية حسب {label}",
+    "title": "عوامل التصفية",
+    "titleDot": "عوامل التصفية · {count}",
+    "titleCount": "عوامل التصفية ({count})",
+    "selected": "تم تحديد {count}",
+    "removeNamed": "إزالة عامل التصفية {label}",
+    "reset": "إعادة تعيين",
+    "apply": "تطبيق",
+    "clearAll": "مسح الكل",
+    "resetAll": "إعادة تعيين الكل",
+    "applyFilters": "تطبيق عوامل التصفية",
+    "values": {
+      "any": "أي {label}",
+      "browse": "استعراض قيم {label}",
+      "select": "اختر {label}",
+      "search": "بحث في {label}…",
+      "none": "لم يتم العثور على قيم",
+      "value": "القيمة",
+      "products": "المنتجات",
+      "loading": "جارٍ التحميل…",
+      "loadMore": "تحميل المزيد",
+      "apply": "تطبيق ({count} محددة)"
+    }
+  },
+  "list": {
+    "sortBy": "ترتيب حسب",
+    "sortDefault": "الترتيب: افتراضي",
+    "sortNamed": "الترتيب: {label}",
+    "sortReverse": "عكس الترتيب",
+    "sortDir": {
+      "text": {
+        "asc": "تصاعدي",
+        "desc": "تنازلي"
+      },
+      "number": {
+        "asc": "من الأقل إلى الأعلى",
+        "desc": "من الأعلى إلى الأقل"
+      },
+      "date": {
+        "asc": "الأقدم أولاً",
+        "desc": "الأحدث أولاً"
+      }
+    }
+  },
+  "pager": {
+    "rows": "صفوف",
+    "retry": "إعادة المحاولة",
+    "range": "<n>{from}–{to}</n> {noun}",
+    "rangeOf": "<n>{from}–{to}</n> من <n>{total}</n> {noun}",
+    "loading": "جارٍ التحميل",
+    "previous": "الصفحة السابقة",
+    "next": "الصفحة التالية",
+    "failed": "تعذّر التحميل"
+  },
+  "savedViews": {
+    "networkError": "خطأ في الشبكة",
+    "saveTitle": "حفظ طريقة العرض",
+    "saveMessage": "أدخل اسمًا لمجموعة عوامل التصفية هذه.",
+    "namePlaceholder": "مثال: طلبات الدفع عند الاستلام الجاهزة للشحن",
+    "saved": "تم حفظ \"{name}\"",
+    "renameTitle": "إعادة تسمية طريقة العرض",
+    "newName": "الاسم الجديد",
+    "rename": "إعادة التسمية",
+    "deleteTitle": "حذف طريقة العرض",
+    "deleteMessage": "هل تريد حذف \"{name}\"؟",
+    "deleted": "تم حذف طريقة العرض",
+    "linkCopied": "تم نسخ الرابط",
+    "copyFailed": "تعذّر نسخ الرابط",
+    "by": "بواسطة {owner}",
+    "sharedWithTeam": "مُشارَك مع الفريق",
+    "updateToCurrent": "تحديث إلى عوامل التصفية الحالية",
+    "updated": "تم تحديث العرض",
+    "stopSharing": "إيقاف المشاركة",
+    "shareWithTeam": "مشاركة مع الفريق",
+    "unshared": "لم يعد مُشارَكًا",
+    "copyLink": "نسخ الرابط",
+    "views": "المشاهدات",
+    "saveCurrent": "حفظ عوامل التصفية الحالية كعرض",
+    "loading": "جارٍ التحميل…",
+    "empty": "لا توجد عروض محفوظة بعد. اضبط عوامل التصفية، ثم احفظها هنا.",
+    "mine": "عروضي",
+    "shared": "مشتركة",
+    "filtersCopied": "تم نسخ رابط عوامل التصفية هذه",
+    "shareFilters": "مشاركة عوامل التصفية هذه",
+    "share": "مشاركة"
+  },
+  "layout": {
+    "desktopTitle": "افتح هذا على جهاز كمبيوتر",
+    "desktopMessage": "يتطلب هذا شاشة أكبر. افتح الصفحة نفسها على جهاز كمبيوتر لإجراء التغييرات.",
+    "goBack": "رجوع"
+  },
+  "gallery": {
+    "driveVideoTitle": "اختر فيديو من Drive",
+    "driveTitle": "اختر من Drive",
+    "use": "استخدم",
+    "makePublic": "هل تريد جعله عامًا؟",
+    "publishMessage": "{count, plural, zero {ستُضاف نسخ من هذه الملفات ({count}) إلى المعرض العام ليتمكن المتجر من عرضها. يمكن لأي شخص لديه الرابط رؤية النسخة، ويبقى الأصل في Drive خاصًا.} one {ستُضاف نسخة من هذا الملف إلى المعرض العام ليتمكن المتجر من عرضه. يمكن لأي شخص لديه الرابط رؤية النسخة، ويبقى الأصل في Drive خاصًا.} two {ستُضاف نسختان من هذين الملفين إلى المعرض العام ليتمكن المتجر من عرضهما. يمكن لأي شخص لديه الرابط رؤية النسخة، ويبقى الأصل في Drive خاصًا.} few {ستُضاف نسخ من هذه الملفات الـ {count} إلى المعرض العام ليتمكن المتجر من عرضها. يمكن لأي شخص لديه الرابط رؤية النسخة، ويبقى الأصل في Drive خاصًا.} many {ستُضاف نسخ من هذه الملفات الـ {count} إلى المعرض العام ليتمكن المتجر من عرضها. يمكن لأي شخص لديه الرابط رؤية النسخة، ويبقى الأصل في Drive خاصًا.} other {ستُضاف نسخ من هذه الملفات الـ {count} إلى المعرض العام ليتمكن المتجر من عرضها. يمكن لأي شخص لديه الرابط رؤية النسخة، ويبقى الأصل في Drive خاصًا.}}",
+    "addToGallery": "إضافة إلى المعرض",
+    "chooseVideo": "اختر فيديو",
+    "chooseFromGallery": "اختر من المعرض",
+    "addCount": "إضافة {count, plural, zero {{count} صورة} one {صورة واحدة} two {صورتين} few {{count} صور} many {{count} صورة} other {{count} صورة}}",
+    "addImages": "إضافة صور",
+    "images": "الصور",
+    "videos": "مقاطع الفيديو",
+    "searchByName": "ابحث بالاسم…",
+    "fromDrive": "من Drive",
+    "allCategories": "جميع الفئات",
+    "noImageMatches": "لا توجد صور تطابق عوامل التصفية.",
+    "noImages": "لا توجد صور في المعرض بعد.",
+    "imagesNoun": "الصور",
+    "videosNoun": "الفيديوهات",
+    "noVideoMatches": "لا توجد فيديوهات تطابق بحثك.",
+    "noVideos": "لا توجد فيديوهات في المعرض بعد.",
+    "video": "فيديو",
+    "aiVideo": "فيديو بالذكاء الاصطناعي"
+  },
+  "media": {
+    "urlPlaceholder": "https://… أو ارفع ملفًا",
+    "uploading": "جارٍ الرفع…",
+    "uploadingVideo": "جارٍ رفع الفيديو…",
+    "upload": "رفع",
+    "gallery": "المعرض",
+    "uploadFailed": "فشل الرفع",
+    "copyImageFailed": "تعذّر نسخ الصورة",
+    "imageOrVideoTypes": "استخدم ملفًا بصيغة PNG أو JPEG أو WebP أو GIF أو MP4 أو WebM",
+    "imageTypes": "استخدم صورة بصيغة PNG أو JPEG أو WebP أو GIF",
+    "imageTooBig": "يجب أن يكون حجم الصورة أقل من 5 MB",
+    "imageUpdated": "تم تحديث الصورة",
+    "videoTypes": "استخدم فيديو بصيغة MP4 أو WebM",
+    "videoTooBig": "يجب أن يكون حجم الفيديو أقل من 50 MB",
+    "videoUpdated": "تم تحديث الفيديو",
+    "videoFailed": "تعذّر رفع الفيديو",
+    "empty": "فارغة",
+    "video": "فيديو",
+    "generateImage": "إنشاء صورة",
+    "generateVideo": "إنشاء فيديو",
+    "removeVideo": "إزالة الفيديو",
+    "clearSlot": "إفراغ هذه الخانة",
+    "loopNote": "يُشغَّل بلا صوت وبشكل متكرر. الصورة هي غلافه وتظهر حيث يكون الفيديو معطّلًا."
+  },
+  "setupParts": {
+    "progress": "تم إنجاز {done} من {total}",
+    "needAttention": "{count} بحاجة إلى انتباه",
+    "waiting": "{count} قيد الانتظار",
+    "skippedCount": "تم تخطي {count}",
+    "register": "ما يجب تسجيله",
+    "copyNamed": "نسخ {label}",
+    "appliedOn": "تاريخ التقديم",
+    "noteOptional": "ملاحظة (اختيارية)",
+    "notePlaceholder": "الرقم المرجعي، جهة الاتصال…",
+    "markApplied": "وضع علامة \"تم التقديم\"",
+    "approved": "موافق عليه",
+    "skip": "تخطَّ",
+    "youApplied": "لقد قدّمت الطلب",
+    "youAppliedOn": "قدّمت الطلب في {date}",
+    "markedApproved": "تم وضع علامة \"تمت الموافقة\"",
+    "skipped": "تم التخطي",
+    "missingKeys": "مفقود في خدمة الإدارة هذه: {keys}",
+    "allKeys": "تم تعيين جميع المفاتيح ({keys})",
+    "howToGet": "طريقة الحصول عليه",
+    "consoles": "لوحات التحكم",
+    "steps": "الخطوات",
+    "approvals": "الموافقات ومدد الانتظار المعتادة",
+    "rejections": "أسباب الرفض الشائعة",
+    "loadFailed": "تعذر التحميل",
+    "platformNote": "موافقات لا تمنحها إلا المنصة. تُقرأ حالة المفاتيح من خدمة الإدارة هذه، أما الموافقات فهي ما تضع عليه علامة هنا."
+  },
+  "dashboard": {
+    "channel": "القناة",
+    "daysShort": "{days} ي",
+    "activity": {
+      "title": "الطلبات التي تم شحنها",
+      "unit": "تم الشحن",
+      "noun": "طلبات",
+      "empty": "لا توجد شحنات في هذه الفترة.",
+      "channels": {
+        "all": "جميع القنوات",
+        "online": "عبر الإنترنت",
+        "cod": "الدفع عند الاستلام",
+        "business": "الأعمال"
+      },
+      "sections": {
+        "weekdayRhythm": "النشاط حسب أيام الأسبوع",
+        "timeToShip": "وقت الشحن",
+        "throughput": "الإنتاجية · أسبوعيًا",
+        "topProducts": "المنتجات الأكثر شحنًا"
+      }
+    },
+    "compare": {
+      "current": "هذه الفترة",
+      "previous": "السابق",
+      "empty": "لا توجد بيانات في هذا النطاق.",
+      "label": "{current} مقابل {previous}، {count, plural, zero {{count} نقطة} one {نقطة واحدة} two {نقطتان} few {{count} نقاط} many {{count} نقطة} other {{count} نقطة}}. استخدم مفاتيح الأسهم للفحص."
+    },
+    "delta": {
+      "noData": "لا توجد بيانات عن التغيير",
+      "flat": "بلا تغيير",
+      "up": "ارتفاع بنسبة {value} بالمئة",
+      "down": "انخفاض بنسبة {value} بالمئة"
+    },
+    "calendar": {
+      "less": "أقل",
+      "more": "المزيد",
+      "empty": "لا توجد شحنات بعد.",
+      "label": "الطلبات المشحونة يوميًا على مدى {weeks, plural, zero {{weeks} أسبوع} one {أسبوع واحد} two {أسبوعين} few {{weeks} أسابيع} many {{weeks} أسبوعًا} other {{weeks} أسبوع}}",
+      "shipped": "تم شحن {count}",
+      "order": "من الاثنين إلى الأحد، من الأعلى إلى الأسفل"
+    },
+    "flow": {
+      "empty": "لم تُقدَّم أي طلبات في هذه الفترة.",
+      "placed": "الطلبات المقدمة",
+      "paid": "مدفوع",
+      "shipped": "تم الشحن",
+      "delivered": "تم التوصيل",
+      "cancelled": "ملغاة <b>{count}</b>",
+      "returned": "مُرجعة <b>{count}</b>"
+    },
+    "iso": {
+      "subject": "الطلبات التي تم شحنها",
+      "unit": "تم الشحن",
+      "empty": "لا توجد شحنات في هذه الفترة.",
+      "summary": "{subject} يوميًا على مدى {weeks, plural, zero {{weeks} أسبوع} one {أسبوع واحد} two {أسبوعين} few {{weeks} أسابيع} many {{weeks} أسبوعًا} other {{weeks} أسبوع}}: {total} في المجموع.",
+      "summaryBusiest": "{subject} يوميًا على مدى {weeks, plural, zero {{weeks} أسبوع} one {أسبوع واحد} two {أسبوعين} few {{weeks} أسابيع} many {{weeks} أسبوعًا} other {{weeks} أسبوع}}: {total} في المجموع، وكان أكثر الأيام نشاطًا {date} بقيمة {value}.",
+      "rotate": "{summary} استخدم مفتاحي السهم الأيمن والأيسر للتدوير.",
+      "cell": "{date}: {value} {unit}",
+      "busiest": "الأكثر نشاطًا",
+      "vsAverage": "{unit} · {ratio}× المتوسط اليومي",
+      "others": "أخرى",
+      "hintBar": "مرّر المؤشر فوق شريط لعرض التفاصيل · اسحب للتدوير",
+      "hintCell": "مرّر المؤشر فوق خلية لعرض التفاصيل",
+      "date": "التاريخ",
+      "details": "التفاصيل"
+    },
+    "metrics": {
+      "empty": "لا توجد بيانات تنفيذ بعد."
+    },
+    "products": {
+      "empty": "لم يُشحن أي منتج في هذه الفترة.",
+      "product": "المنتج",
+      "shipped": "تم الشحن",
+      "onTime": "في الموعد",
+      "avgDays": "متوسط الأيام",
+      "lastWeeks": "آخر 8 أسابيع",
+      "trend": "آخر {count, plural, zero {{count} أسبوع} one {أسبوع واحد} two {أسبوعين} few {{count} أسابيع} many {{count} أسبوعًا} other {{count} أسبوع}}: {values}"
+    },
+    "spark": {
+      "label": "الاتجاه",
+      "noData": "{label}: لا توجد بيانات"
+    },
+    "throughput": {
+      "shipped": "تم الشحن",
+      "placed": "الطلبات المقدمة",
+      "empty": "لا يوجد نشاط أسبوعي بعد.",
+      "backlog": "المتأخرات {count}",
+      "name": "الطلبات المقدمة والمشحونة أسبوعيًا",
+      "label": "{name}، {count, plural, zero {{count} أسبوع} one {أسبوع واحد} two {أسبوعان} few {{count} أسابيع} many {{count} أسبوعًا} other {{count} أسبوع}}. استخدم مفاتيح الأسهم للاستعراض.",
+      "weekOf": "أسبوع {date}"
+    },
+    "timeToShip": {
+      "empty": "لا توجد طلبات تم شحنها بعد.",
+      "median": "الوسيط {days} يوم",
+      "bucket": "{bucket}: {count, plural, zero {{count} طلب} one {طلب واحد} two {طلبان} few {{count} طلبات} many {{count} طلبًا} other {{count} طلب}}",
+      "within": "{percent}% تُشحن خلال يومين"
+    },
+    "weekdayBars": {
+      "day": "{date}: {count} مقدَّم",
+      "dayToday": "{date}: {count} مقدَّم (اليوم)",
+      "average": "المتوسط {value}",
+      "empty": "لم تُقدَّم أي طلبات هذا الأسبوع بعد."
+    },
+    "rhythm": {
+      "unit": "تم الشحن",
+      "empty": "لا توجد شحنات بعد.",
+      "bar": "{day}: {value} {unit} يوميًا في المتوسط",
+      "summary": "الذروة يوم {day} · عطلات نهاية الأسبوع {value}"
+    }
+  },
+  "drive": {
+    "items": {
+      "moreActions": "مزيد من الإجراءات",
+      "systemFolder": "مجلد النظام",
+      "owner": "المالك: {name}",
+      "team": "الفريق",
+      "count": "{count, plural, zero {{count} عنصر} one {عنصر واحد} two {عنصران} few {{count} عناصر} many {{count} عنصرًا} other {{count} عنصر}}"
+    },
+    "columns": {
+      "uploadedBy": "رفعه",
+      "name": "الاسم",
+      "amount": "المبلغ",
+      "size": "الحجم",
+      "deleted": "محذوف",
+      "added": "تاريخ الإضافة",
+      "supplier": "المورّد",
+      "customer": "العميل"
+    },
+    "folders": "المجلدات",
+    "files": "الملفات",
+    "select": "تحديد {name}",
+    "loadingFiles": "جارٍ تحميل الملفات",
+    "drive": "Drive",
+    "myDrive": "ملفاتي",
+    "gallery": "المعرض",
+    "trash": "المهملات",
+    "documents": "المستندات",
+    "privacyNote": "الملفات هنا خاصة بالموظفين. الروابط موقَّعة وتنتهي صلاحيتها بعد بضع دقائق. عناصر المعرض عامة.",
+    "picker": {
+      "title": "اختر من Drive",
+      "wrongType": "لا يمكن استخدام هذا النوع هنا",
+      "tooLarge": "أكبر من {size}",
+      "onlyKindsAndSize": "{kinds} فقط، حتى {size}",
+      "onlyKinds": "{kinds} فقط",
+      "upTo": "حتى {size}",
+      "pickUpTo": "اختر حتى {max}",
+      "attachCount": "إرفاق {count, plural, zero {{count} ملف} one {ملف واحد} two {ملفين} few {{count} ملفات} many {{count} ملفًا} other {{count} ملف}}",
+      "attach": "إرفاق",
+      "folder": "المجلد",
+      "searchAll": "البحث في كل الملفات",
+      "noMatch": "لا توجد ملفات تطابق بحثك.",
+      "emptyUpload": "لا يوجد شيء هنا بعد. ارفع ملفًا لاستخدامه.",
+      "empty": "لا يوجد شيء هنا بعد.",
+      "nouns": {
+        "image": "الصور",
+        "video": "الفيديوهات",
+        "audio": "صوت",
+        "pdf": "ملفات PDF",
+        "doc": "مستندات",
+        "other": "ملفات أخرى"
+      }
+    },
+    "kinds": {
+      "all": "كل الأنواع",
+      "image": "الصور",
+      "video": "مقاطع الفيديو",
+      "audio": "صوت",
+      "pdf": "ملفات PDF",
+      "doc": "المستندات",
+      "other": "أخرى"
+    },
+    "selected": "تم تحديد {count}",
+    "searchFolder": "ابحث في هذا المجلد",
+    "upload": "رفع",
+    "showMore": "عرض المزيد",
+    "showMoreOf": "عرض المزيد ({shown} من {total})",
+    "openFolder": "افتح مجلدًا",
+    "noFolders": "لا توجد مجلدات بداخله",
+    "openRecord": "فتح السجل",
+    "openInGoogle": "فتح في Google",
+    "download": "تنزيل",
+    "saveToGoogle": "حفظ في Google Drive",
+    "linkGoogleFolder": "ربط مجلد Google",
+    "clearSelection": "إلغاء التحديد",
+    "fromRecords": "· مُنشأ من سجلاتك، ومحدَّث دائمًا",
+    "move": {
+      "topLevel": "المستوى الأعلى",
+      "moveTo": "نقل إلى {place}",
+      "up": "لأعلى",
+      "folder": "نقل المجلد",
+      "file": "نقل الملف",
+      "files": "{count, plural, zero {نقل {count} ملف} one {نقل ملف واحد} two {نقل ملفين} few {نقل {count} ملفات} many {نقل {count} ملفًا} other {نقل {count} ملف}}"
+    },
+    "preview": {
+      "public": "عام (المعرض)",
+      "newTab": "فتح في علامة تبويب جديدة",
+      "noPreview": "لا تتوفر معاينة لهذا النوع من الملفات. نزّله لفتحه."
+    },
+    "share": {
+      "levels": {
+        "view": {
+          "label": "يمكنه العرض",
+          "hint": "الفتح والتنزيل"
+        },
+        "edit": {
+          "label": "يمكنه التعديل",
+          "hint": "وكذلك الرفع وإعادة التسمية والنقل والحذف"
+        },
+        "manage": {
+          "label": "يمكنه الإدارة",
+          "hint": "وكذلك المشاركة مع الآخرين"
+        }
+      },
+      "everyone": "كل من دوره {role}",
+      "roles": "الأدوار",
+      "staff": "الموظف",
+      "people": "الأشخاص",
+      "title": "مشاركة “{name}”",
+      "description": "لا يمكن منح الوصول إلا للموظفين. تبقى الملفات خاصة: الروابط موقّعة وتنتهي صلاحيتها بعد بضع دقائق.",
+      "general": "الوصول العام",
+      "add": "إضافة أشخاص أو أدوار",
+      "choose": "اختر شخصًا أو دورًا",
+      "loading": "جارٍ التحميل…",
+      "share": "مشاركة",
+      "withAccess": "الأشخاص الذين لديهم حق الوصول",
+      "none": "لم تتم المشاركة مع أي شخص بعد.",
+      "role": "الدور: {role}",
+      "remove": "إزالة الوصول"
+    },
+    "visibility": {
+      "private": "خاص",
+      "team": "الفريق بأكمله",
+      "shared": "مشترك"
+    },
+    "visibilityHint": {
+      "private": "أنت فقط والأشخاص الذين تشاركهم",
+      "team": "كل من لديه حق الوصول إلى Drive",
+      "shared": "الأشخاص الذين تشاركهم"
+    },
+    "docs": {
+      "invoices": {
+        "name": "الفواتير",
+        "search": "بحث في الفواتير",
+        "none": "لا توجد فواتير بعد"
+      },
+      "cashSales": {
+        "name": "إيصالات البيع النقدي",
+        "search": "بحث في إيصالات البيع النقدي",
+        "none": "لا توجد إيصالات بيع نقدي بعد"
+      },
+      "quotations": {
+        "name": "عروض الأسعار",
+        "search": "بحث في عروض الأسعار",
+        "none": "لا توجد عروض أسعار بعد"
+      },
+      "purchaseOrders": {
+        "name": "أوامر الشراء",
+        "search": "بحث في أوامر الشراء",
+        "none": "لا توجد أوامر شراء بعد"
+      },
+      "packingSlips": {
+        "name": "قوائم التعبئة",
+        "search": "بحث في قوائم التعبئة",
+        "none": "لا توجد قوائم تعبئة بعد"
+      },
+      "shippingLabels": {
+        "name": "ملصقات الشحن",
+        "search": "بحث في ملصقات الشحن",
+        "none": "لا توجد ملصقات شحن بعد"
+      }
+    },
+    "toast": {
+      "savedOne": "تم الحفظ في ملفاتي",
+      "savedMany": "تم حفظ {count} ملفات في ملفاتي",
+      "trashedOne": "تم النقل إلى سلة المهملات",
+      "trashedMany": "تم نقل {count} ملفات إلى سلة المهملات",
+      "folderDeleted": "تم حذف المجلد",
+      "restoredOne": "تمت الاستعادة",
+      "restoredMany": "تمت استعادة {count} ملفات",
+      "addedToGallery": "تمت الإضافة إلى المعرض",
+      "moved": "تم النقل"
+    },
+    "rename": {
+      "file": "إعادة تسمية الملف",
+      "folder": "إعادة تسمية المجلد",
+      "newName": "الاسم الجديد"
+    },
+    "delete": {
+      "fileTitle": "هل تريد حذف الملف؟",
+      "filesTitle": "هل تريد حذف {count} ملفات؟",
+      "filesMessage": "سيتم نقلها إلى سلة المهملات ويمكن استعادتها خلال 30 يومًا.",
+      "folderTitle": "هل تريد حذف “{name}”؟",
+      "folderMessage": "سيتم نقل المجلد وكل محتوياته إلى سلة المهملات."
+    },
+    "publish": {
+      "title": "هل تريد الإضافة إلى المعرض؟",
+      "message": "ستتم إضافة نسخة من “{name}” إلى المعرض العام، حيث يمكن لأي شخص لديه الرابط رؤيتها. ويبقى الأصل خاصًا هنا."
+    },
+    "menu": {
+      "open": "فتح",
+      "restore": "استعادة",
+      "rename": "إعادة التسمية",
+      "move": "نقل",
+      "share": "مشاركة",
+      "shareAccess": "المشاركة والوصول",
+      "addToGallery": "إضافة إلى المعرض",
+      "linkGoogle": "الربط مع Google Drive"
+    },
+    "google": {
+      "importedFrom": "تم الاستيراد من Google Drive",
+      "summary": {
+        "imported": "تم استيراد {count, plural, zero {{count} ملف} one {ملف واحد} two {ملفين} few {{count} ملفات} many {{count} ملفًا} other {{count} ملف}}",
+        "saved": "تم حفظ {count, plural, zero {{count} ملف} one {ملف واحد} two {ملفين} few {{count} ملفات} many {{count} ملفًا} other {{count} ملف}}",
+        "leftOut": "تم استبعاد {count}",
+        "moreSmaller": "لا يزال هناك المزيد، أعد التشغيل مع تحديد أصغر",
+        "inSync": "المزامنة محدّثة بالفعل",
+        "fromGoogle": "{count, plural, zero {{count} ملف} one {ملف واحد} two {ملفان} few {{count} ملفات} many {{count} ملفًا} other {{count} ملف}} من Google",
+        "toGoogle": "{count, plural, zero {{count} ملف} one {ملف واحد} two {ملفان} few {{count} ملفات} many {{count} ملفًا} other {{count} ملف}} إلى Google",
+        "moreSync": "لا يزال هناك المزيد، أعد المزامنة"
+      },
+      "syncFinished": "اكتملت المزامنة",
+      "unlinkTitle": "هل تريد إلغاء ربط هذا المجلد؟",
+      "unlinkMessage": "ستتوقف مزامنته مع “{name}”. وتبقى الملفات في الجانبين.",
+      "unlink": "إلغاء الربط",
+      "unlinked": "غير مرتبط",
+      "linkedTo": "مرتبط بمجلد Google Drive <strong>{name}</strong>",
+      "syncedAt": "· تمت المزامنة {time}",
+      "notSynced": "· لم تتم المزامنة بعد",
+      "syncing": "جارٍ المزامنة…",
+      "syncNow": "زامن الآن",
+      "saveTo": "حفظ في “{name}”",
+      "saveNote": "تُحفظ نسخة في المجلد الذي تختاره. يؤدي الحفظ مرة أخرى إلى تحديث تلك النسخة، ما لم تكن قد عُدّلت في Google.",
+      "savedTo": "تم الحفظ في Google Drive",
+      "linkTitle": "ربط “{name}” بـ Google Drive",
+      "linkPick": "ربط “{name}”",
+      "linkNote": "لن يُنقل أي شيء حتى تضغط على «مزامنة الآن». تنسخ المزامنة في الاتجاهين، ويُعتمد الملف الأحدث ولا يُحذف أي شيء. سيرى كل من يمكنه فتح هذا المجلد ما يُضاف إليه.",
+      "linked": "تم الربط. اضغط على «مزامنة الآن» لنسخ الملفات.",
+      "working": "جارٍ التنفيذ…",
+      "sharedDrive": "Drive مشترك",
+      "allowTitle": "اسمح بالوصول إلى Google Drive",
+      "connectWorkspace": "ربط Google Workspace",
+      "browseBody": "تصفّح Google Drive وملفات Drive المشتركة وابحث فيها هنا، ثم استورد الملفات التي تختارها. لن يُنسخ أي شيء حتى تنقر.",
+      "allowDrive": "السماح بـ Google Drive",
+      "connectDrive": "ربط Google Drive",
+      "noPreview": "لا تتوفر معاينة لهذا الملف",
+      "searchResults": "· نتائج البحث",
+      "searchPlaceholder": "ابحث في Google Drive وملفات Drive المشتركة",
+      "import": "استيراد",
+      "connectAgain": "إعادة الربط",
+      "openNamed": "فتح {name} في Google",
+      "sharedDrives": "ملفات Drive المشتركة",
+      "importOne": "استيراد “{name}”",
+      "importMany": "{count, plural, zero {استيراد {count} عنصر} one {استيراد عنصر واحد} two {استيراد عنصرين} few {استيراد {count} عناصر} many {استيراد {count} عنصرًا} other {استيراد {count} عنصر}}",
+      "importTo": "استيراد إلى {place}",
+      "myFiles": "ملفاتي",
+      "arriveAs": "تصل مستندات Google Docs وSheets وSlides بصيغة",
+      "office": "ملفات Word وExcel وPowerPoint",
+      "pdf": "ملفات PDF",
+      "errors": {
+        "accessDenied": "تم إلغاء تسجيل الدخول عبر Google",
+        "scopeDenied": "لم يُمنح الإذن، لذا لم يتغير شيء",
+        "exchangeFailed": "لم يُكمل Google تسجيل الدخول. حاول مرة أخرى.",
+        "notConfigured": "لم يُعدّ تسجيل الدخول عبر Google على هذه المنصة بعد",
+        "other": "لم يكتمل تسجيل الدخول عبر Google"
+      },
+      "connectFailed": "تعذّر ربط Google Workspace. {reason}",
+      "connected": "تم ربط Google Workspace",
+      "disconnectTitle": "هل تريد فصل Google Workspace؟",
+      "disconnectMessage": "سيُلغي Google وصول هذا التطبيق إلى الحساب. ويشمل ذلك أي شيء آخر مرتبط بحساب Google نفسه، مثل Merchant Center أو Ads أو YouTube أو مزامنة جداول البيانات. تبقى الملفات المستوردة هنا ولن يُحذف أي شيء في Google.",
+      "disconnect": "قطع الاتصال",
+      "disconnected": "غير متصل",
+      "removedHere": "تمت الإزالة هنا. لم تؤكد Google ذلك، لذا أزِل التطبيق أيضًا من myaccount.google.com/permissions.",
+      "on": {
+        "connected": "متصل",
+        "connectedAs": "متصل بحساب {email}",
+        "notConnected": "غير متصل"
+      },
+      "notSetUp": "لم يتم إعداد تسجيل الدخول عبر Google على هذه المنصة بعد.",
+      "features": {
+        "base": {
+          "name": "التصدير إلى Google Sheets",
+          "what": "صدِّر القوائم إلى Google Sheets وحدِّثها. لا يصل إلا إلى الملفات التي ينشئها هذا التطبيق."
+        },
+        "drive": {
+          "what": "تصفّح Drive والمساحات المشتركة وابحث فيها، واستورد الملفات إلى هنا، واحفظ الملفات هناك، وزامن المجلدات التي تربطها."
+        },
+        "docs": {
+          "what": "عدّل أوصاف المنتجات ونصوص الصفحات وملاحظات عروض الأسعار في Google Docs ثم أعِد النص إلى هنا."
+        }
+      },
+      "feature": {
+        "on": "مفعّل",
+        "allow": "السماح",
+        "off": "متوقف",
+        "note": "تطلب كل ميزة إذنها الخاص من Google في المرة الأولى. لا تُنقل الملفات إلا عندما ينقر أحد."
+      },
+      "allowFeature": "السماح بـ {name}",
+      "continue": "المتابعة إلى Google",
+      "askAdmin": "اطلب من مسؤول لديه صلاحية تعديل Drive تفعيل هذه الميزة.",
+      "asksYou": "ستطلب منك Google منح الإذن. لن يُنقل أي شيء بين Google وهذا المتجر حتى تنقر على شيء.",
+      "newTab": "يُفتح تسجيل الدخول في علامة تبويب جديدة، فتبقى هذه الصفحة كما هي.",
+      "done": "تم"
+    },
+    "search": {
+      "trash": "البحث في سلة المهملات",
+      "all": "البحث في جميع ملفاتك"
+    },
+    "empty": {
+      "noMatch": "لا توجد ملفات تطابق بحثك",
+      "trash": "سلة المهملات فارغة",
+      "gallery": "لا توجد صور في المعرض بعد",
+      "root": "Drive الخاص بك فارغ",
+      "folder": "هذا المجلد فارغ",
+      "trashBody": "تبقى الملفات المحذوفة هنا لمدة 30 يومًا قبل حذفها نهائيًا.",
+      "uploadBody": "أفلت الملفات هنا أو استخدم زر الرفع. تُحفظ أيضًا في Drive الملفات المرسلة في محادثات الدعم وإلى المساعد."
+    },
+    "drop": {
+      "gallery": "أفلت الملفات لرفعها إلى المعرض",
+      "folder": "أفلت الملفات لرفعها إلى {name}",
+      "myFiles": "أفلت الملفات لرفعها إلى ملفاتي"
+    },
+    "layout": {
+      "label": "التخطيط",
+      "grid": "شبكة",
+      "list": "قائمة"
+    },
+    "uploads": {
+      "done": "عمليات الرفع",
+      "running": "جارٍ رفع {count}…"
+    },
+    "newFolder": {
+      "title": "مجلد جديد",
+      "create": "إنشاء",
+      "name": "اسم المجلد",
+      "who": "من يمكنه رؤيته"
+    }
+  },
+  "providers": {
+    "errors": {
+      "save": "تعذّر حفظ {key}",
+      "reset": "تعذّرت إعادة تعيين {key}"
+    },
+    "keys": {
+      "inSecrets": "المفاتيح في الأسرار",
+      "missing": "{name} مفقود",
+      "missingMore": "{name} و{count} أخرى مفقودة",
+      "ready": "جاهز",
+      "notReady": "غير جاهز"
+    },
+    "twilio": {
+      "title": "خط اختبار Twilio",
+      "fromFormat": "بتنسيق E.164، مثل +14155550100.",
+      "keys": "Account SID والرمز المميز",
+      "testHint": "يتحقق من حساب Twilio في الأسرار. لا يتم إجراء أي مكالمة.",
+      "save": "حفظ خط الاختبار",
+      "from": "رقم المرسل",
+      "fromHelp": "رقم Twilio يدعم المكالمات الصوتية. لا يتصل إلا بأرقام الاختبار.",
+      "numbers": "أرقام الاختبار",
+      "addNumber": "إضافة رقم اختبار",
+      "numbersHelp": "الأرقام الوحيدة التي يمكن لخط الاختبار الاتصال بها.",
+      "numberFormat": "استخدم صيغة E.164: علامة + ثم رمز الدولة والرقم."
+    },
+    "saveFailed": "فشل الحفظ",
+    "sectionSaved": "تم حفظ {label}",
+    "unsaved": "تغييرات غير محفوظة",
+    "saving": "جارٍ الحفظ…",
+    "test": {
+      "couldNotRun": "تعذّر تشغيل الاختبار",
+      "passed": "نجح الاختبار",
+      "failed": "فشل الاختبار",
+      "testing": "جارٍ الاختبار…",
+      "button": "اختبار"
+    },
+    "title": "المزوّدون",
+    "storeOverride": "إعداد خاص بالمتجر",
+    "inherited": "موروث من المنصة",
+    "platformDefault": "الإعداد الافتراضي للمنصة",
+    "reset": "إعادة تعيين",
+    "channels": {
+      "calling": "الاتصال",
+      "sendingThrough": "يتم الإرسال عبر {provider}",
+      "neither": "لم يتم إعداد {first} ولا {second}، لذا لا يمكن لـ {channel} الإرسال.",
+      "fallback": "لم يتم إعداد {provider} بعد، لذا يتم إرسال {channel} عبر {other} إلى أن يتم إعداده.",
+      "needed": "المطلوب: {needs}",
+      "resetDone": "تمت إعادة تعيين {channel} إلى الإعداد الافتراضي للمنصة",
+      "messagingAndCalling": "المراسلة والاتصال",
+      "messaging": "المراسلة",
+      "save": "حفظ المزودين",
+      "providerOf": "مزود {channel}",
+      "notSet": "غير محدد",
+      "managed": "تُديره المنصة",
+      "notSetKeep": "غير محدد: تحتفظ المتاجر باختيارها السابق",
+      "resetAria": "إعادة تعيين {channel} إلى الإعداد الافتراضي للمنصة",
+      "numbers": "الأرقام"
+    },
+    "page": {
+      "unreachable": "تعذّر الوصول إلى الخادم",
+      "loadFailed": "تعذّر تحميل المزودين",
+      "overridesTitle": "إعدادات المتاجر الخاصة",
+      "overridesIntro": "المزودون وتوجيه الذكاء الاصطناعي الخاصة بالمتجر، وهي تتقدم على الإعداد الافتراضي للمنصة.",
+      "readOnly": "للقراءة فقط: تتم التغييرات في وحدة التحكم.",
+      "configOnly": "الإعدادات فقط.",
+      "keys": "تُحفظ المفاتيح في أسرار المنصة.",
+      "store": "المتجر",
+      "showing": "العرض",
+      "scope": "النطاق",
+      "pickStore": "اختر متجرًا",
+      "pickStoreBody": "يظهر هنا توجيه الرسائل النصية وWhatsApp والذكاء الاصطناعي الخاص به. كل ما لا يحدده المتجر بنفسه يتبع الإعداد الافتراضي للمنصة.",
+      "showingStore": "يتم عرض <store>{name}</store>. كل ما ليس له إعداد خاص بالمتجر يتبع الإعداد الافتراضي للمنصة.",
+      "thisStore": "هذا المتجر",
+      "loading": "جارٍ تحميل المزودين"
+    },
+    "caps": {
+      "text": "النصوص والمحادثة",
+      "image": "الصور",
+      "video": "فيديو",
+      "stt": "تحويل الكلام إلى نص",
+      "tts": "تحويل النص إلى كلام",
+      "embed": "التضمينات"
+    },
+    "capNotes": {
+      "text": "الرؤية تتبع النص."
+    },
+    "routing": {
+      "title": "توجيه الذكاء الاصطناعي",
+      "unhealthy": "غير سليم: تتجاوزه البوابة حاليًا",
+      "notConfigured": "غير مُعدّ على المنصة",
+      "followsAgain": "{capability} يتبع المنصة مجددًا",
+      "storeDescription": "تجرّب كل قدرة مزوّديها بالترتيب وتنتقل إلى التالي عند الفشل. الأسعار هي ما يدفعه هذا المتجر لكل استخدام.",
+      "platformDescription": "تجرّب كل قدرة مزوّديها بالترتيب وتنتقل إلى التالي عند الفشل. تتبع المتاجر هذا الإعداد ما لم تحدّد إعدادها الخاص. الأسعار هي ما يدفعه المتجر لكل استخدام.",
+      "save": "حفظ توجيه الذكاء الاصطناعي",
+      "gatewayDown": "لم تستجب بوابة الذكاء الاصطناعي. يمكن تعديل التوجيه من الإعدادات المحفوظة، لكن قوائم النماذج وحالة الجاهزية غير معروفة حتى تعود البوابة.",
+      "defaultQuality": "الجودة الافتراضية",
+      "imageQuality": "جودة الصورة الافتراضية",
+      "callerDecides": "يحدّدها الطرف المستدعي",
+      "resetAria": "إعادة تعيين {capability} إلى إعداد المنصة",
+      "orderOf": "ترتيب {capability}",
+      "addOne": "أضف مزوّدًا واحدًا على الأقل.",
+      "notInOrder": "غير مُدرج في الترتيب",
+      "addTo": "إضافة {provider} إلى {capability}",
+      "notConfiguredTag": "· غير مُعدّ",
+      "modelFor": "نموذج {capability} لـ {provider}",
+      "modelsUnknown": "قائمة النماذج غير معروفة أثناء تعطّل البوابة",
+      "defaultModel": "النموذج الافتراضي",
+      "default": "افتراضي",
+      "notOffered": "{model} (غير متاح)",
+      "noPrice": "لم يُحدَّد سعر",
+      "position": "الموضع",
+      "moveUp": "نقل {provider} لأعلى في {capability}",
+      "earlier": "سابقًا",
+      "moveDown": "نقل {provider} لأسفل في {capability}",
+      "later": "لاحقًا",
+      "removeFrom": "إزالة {provider} من {capability}",
+      "removeFromOrder": "إزالة من الترتيب",
+      "embedProvider": "مزوّد التضمينات",
+      "reembedStore": "يؤدي التبديل إلى إعادة تضمين كتالوج هذا المتجر. يعتمد البحث على الكلمات المفتاحية حتى تنتهي العملية.",
+      "reembedPlatform": "يؤدي التبديل إلى إعادة تضمين كتالوج كل متجر يتبع المنصة. يعتمد البحث على الكلمات المفتاحية حتى تنتهي العملية."
+    },
+    "quality": {
+      "draft": "مسودة",
+      "standard": "قياسي",
+      "premium": "ممتاز"
+    },
+    "units": {
+      "text": "لكل 1k رمز إدخال",
+      "image": "لكل صورة",
+      "video": "لكل ثانية",
+      "stt": "لكل دقيقة",
+      "tts": "لكل 1k حرف",
+      "embed": "لكل 1k رمز إدخال"
+    },
+    "regions": {
+      "mumbai": "مومباي",
+      "singapore": "سنغافورة"
+    },
+    "azureRegions": {
+      "centralindia": "وسط الهند",
+      "southindia": "جنوب الهند",
+      "westindia": "غرب الهند",
+      "southeastasia": "جنوب شرق آسيا",
+      "eastasia": "شرق آسيا",
+      "uaenorth": "شمال الإمارات"
+    },
+    "languages": {
+      "en": "الإنجليزية",
+      "hi": "الهندية",
+      "ta": "التاميلية",
+      "te": "التيلوغوية",
+      "kn": "الكنادية",
+      "ml": "المالايالامية",
+      "mr": "الماراثية",
+      "bn": "البنغالية",
+      "gu": "الغوجاراتية"
+    },
+    "integrations": {
+      "title": "التكاملات",
+      "description": "الاتصال، والذكاء الاصطناعي الصوتي للمكالمات، وDLT للرسائل النصية في الهند. إعدادات فقط: تُقرأ المفاتيح من أسرار المنصة.",
+      "voiceMissing": "تعذّر تحميل إعدادات الصوت.",
+      "incomplete": "غير مكتملة"
+    },
+    "exotel": {
+      "title": "الاتصال عبر Exotel",
+      "idFormat": "أحرف وأرقام و- و_ فقط.",
+      "phoneFormat": "رقم هاتف، مثل +911401234567.",
+      "keys": "مفتاح API والرمز المميز",
+      "testHint": "يقرأ رصيد الحساب باستخدام المفاتيح الموجودة في الأسرار. لن يتم إجراء أي مكالمة.",
+      "save": "حفظ إعدادات Exotel",
+      "accountSid": "Account SID",
+      "accountSidHelp": "Exotel ← Settings ← API settings.",
+      "region": "المنطقة",
+      "callerNumber": "رقم المتصل",
+      "callerHelp": "رقم ExoPhone الخاص بك من سلسلة 140.",
+      "appId": "معرّف تطبيق AgentStream",
+      "appIdHelp": "مسار App Bazaar الذي يتضمن تطبيق AgentStream المصغّر."
+    },
+    "voice": {
+      "title": "صوت المكالمات",
+      "modelFormat": "معرّف نموذج، مثل claude-haiku-5-5.",
+      "speakerFormat": "اسم المتحدث بأحرف صغيرة.",
+      "azureFormat": "صوت مثل hi-IN-SwaraNeural.",
+      "federation": "Claude عبر هوية حمل العمل",
+      "testSarvam": "اختبار Sarvam",
+      "testSarvamHint": "يتحقق من مفتاح Sarvam الموجود في الأسرار. لن يتم نطق أو تفريغ أي شيء.",
+      "testAzure": "اختبار Azure Speech",
+      "testAzureHint": "يطلب من المنطقة رمزًا مميزًا قصير الأجل باستخدام المفتاح الموجود في الأسرار.",
+      "save": "حفظ صوت المكالمات",
+      "sttOrder": "ترتيب محركات تحويل الكلام إلى نص",
+      "thenEngine": "{first}، ثم {second}",
+      "takeover": "يتولى المحرك الثاني المهمة عندما يتعذّر تشغيل الأول.",
+      "ttsEngine": "محرك تحويل النص إلى كلام",
+      "llm": "نموذج Claude للمكالمات",
+      "llmHelp": "يدير حوار المكالمة. الافتراضي {model}.",
+      "sttModel": "نموذج Sarvam لتحويل الكلام إلى نص",
+      "ttsModel": "نموذج Sarvam لتحويل النص إلى كلام",
+      "azureRegion": "منطقة Azure Speech",
+      "perLanguage": "الصوت لكل لغة",
+      "speakers": "متحدثو Sarvam وAzure",
+      "language": "اللغة",
+      "sarvamVoice": "صوت Sarvam",
+      "azureVoice": "صوت Azure",
+      "sarvamVoiceFor": "صوت Sarvam باللغة {language}",
+      "azureVoiceFor": "صوت Azure باللغة {language}",
+      "emptyDefault": "يُستخدم الإعداد الافتراضي المعروض إذا تُرك الحقل فارغًا."
+    },
+    "dlt": {
+      "title": "SMS India DLT",
+      "digits": "أرقام فقط، كما تظهر في بوابة DLT.",
+      "save": "حفظ DLT",
+      "entityId": "معرّف كيان DLT",
+      "entityFromEnv": "من أسرار المنصة (AWS_SMS_DLT_ENTITY_ID).",
+      "entityHelp": "معرّف الكيان الرئيسي من بوابة Airtel DLT.",
+      "senderIds": "معرّفات المرسل",
+      "addSender": "إضافة معرّف مرسل",
+      "sendersFromEnv": "من أسرار المنصة (AWS_SMS_DLT_SENDER_IDS).",
+      "sendersHelp": "ترويسات معتمدة من 6 أحرف.",
+      "senderFormat": "6 أحرف أو أرقام، مثل JEFFIS."
+    },
+    "list": {
+      "atMost": "{max} كحد أقصى.",
+      "remove": "إزالة {value}",
+      "addTo": "إضافة إلى {list}"
+    },
+    "secrets": {
+      "groups": {
+        "ai": "الذكاء الاصطناعي",
+        "messaging": "المراسلة",
+        "calling": "الاتصال",
+        "voice": "صوت المكالمات"
+      },
+      "title": "الأسرار",
+      "description": "الأسماء وحالة الوجود فقط؛ لا تغادر القيم مخزن الأسرار أبدًا. أضف المفتاح أو جدّده هناك، ثم اختبره هنا.",
+      "count": "تم تعيين {set} من {total}",
+      "countUnreachable": "تم تعيين {set} من {total} · تعذّر الوصول إلى بوابة الذكاء الاصطناعي",
+      "none": "لم يتم الإبلاغ عن أي حالة للأسرار.",
+      "groupAria": "أسرار {group}",
+      "unknownHint": "لم تستجب بوابة الذكاء الاصطناعي، لذا يتعذّر التحقق من مفاتيحها",
+      "unknown": "غير معروف",
+      "set": "مُعيَّن",
+      "missing": "غير موجود"
+    },
+    "stock": {
+      "done": "تم.",
+      "failed": "حدث خطأ ما.",
+      "keySet": "تم تعيين المفتاح",
+      "noKey": "لا يوجد مفتاح: يتخطاها بحث الصور الجاهزة",
+      "addKey": "أضفه إلى أسرار المنصة، ثم أعد إنشاء سر بوابة الذكاء الاصطناعي وأعد تشغيلها. احصل على مفتاح من <link>{host}</link>.",
+      "loadFailed": "تعذّر تحميل مفاتيح الصور الجاهزة",
+      "title": "الصور الجاهزة",
+      "description": "مكتبات الصور التي يتم البحث فيها قبل الإنشاء بالذكاء الاصطناعي، لكل متجر. تحتفظ بوابة الذكاء الاصطناعي بمفاتيحها من أسرار المنصة.",
+      "loading": "جارٍ التحميل…",
+      "libraries": "مكتبات الصور الجاهزة"
+    },
+    "enrichment": {
+      "title": "الإثراء بالذكاء الاصطناعي",
+      "description": "تُخصم تكلفة كل زر \"إثراء بالذكاء الاصطناعي\" وكل عملية إثراء للكتالوج من محفظة هذا المتجر. يبقى هذا الخيار معطّلًا حتى تفعّله هنا.",
+      "loading": "جارٍ التحميل...",
+      "loadFailed": "تعذّر تحميل إعداد الإثراء بالذكاء الاصطناعي.",
+      "saveFailed": "تعذّر حفظ إعداد الإثراء بالذكاء الاصطناعي.",
+      "on": "مفعّل: الإثراء بالذكاء الاصطناعي متاح",
+      "off": "معطّل: أزرار الإثراء بالذكاء الاصطناعي مخفية",
+      "toggle": "الإثراء بالذكاء الاصطناعي",
+      "changed": "غيّره {by} في {at}",
+      "needsWrite": "تحتاج إلى صلاحية تعديل الإعدادات لتغيير هذا.",
+      "dialogTitle": "هل تريد تفعيل الإثراء بالذكاء الاصطناعي؟",
+      "dialogBody": "تُخصم تكلفة كل طلب إثراء من محفظة المتجر. تحقّق من السعر قبل الموافقة.",
+      "cancel": "إلغاء",
+      "accept": "فعّل ووافق على الرسوم",
+      "priceMoved": "تغيّر السعر. راجع السعر الجديد وأكّد مرة أخرى.",
+      "perCall": "{price} لكل طلب",
+      "perCallUpTo": "حتى {price} لكل طلب",
+      "tokensNote": "هذا تقدير للحد الأقصى بناءً على طلب نموذجي، وقد تكون الرسوم الفعلية أقل.",
+      "estimate": "{calls} طلب = نحو {total}",
+      "estimateUpTo": "{calls} طلب = حتى نحو {total}",
+      "recent": "آخر 30 يومًا: {avg} في المتوسط لكل طلب، {count} طلب."
+    }
+  },
+  "stepUp": {
+    "couldNotStart": "تعذّر بدء التأكيد.",
+    "failed": "لم تنجح العملية. حاول مرة أخرى.",
+    "passkeyClosed": "أُغلقت نافذة مفتاح المرور.",
+    "passkeyFailed": "فشلت نافذة مفتاح المرور.",
+    "title": "أكّد هويتك",
+    "description": "يتطلب هذا التغيير تأكيدًا جديدًا.",
+    "loading": "جارٍ التحميل…",
+    "usePasskey": "استخدم مفتاح المرور",
+    "totpCode": "رمز تطبيق المصادقة",
+    "unavailable": "لا يتوفر مفتاح مرور أو تطبيق مصادقة على هذا العنوان.",
+    "setupHint": "أضف واحدًا من الإعدادات › أمان الحساب."
+  },
+  "authPolicy": {
+    "roles": {
+      "superAdmin": "مسؤول أعلى",
+      "admin": "مدير",
+      "moderator": "الموظفون"
+    },
+    "factors": {
+      "passkey": "مفتاح المرور",
+      "totp": "تطبيق المصادقة",
+      "phone": "رمز عبر رسالة نصية أو WhatsApp",
+      "emailCode": "رمز عبر البريد الإلكتروني"
+    },
+    "stepUp": {
+      "team": "تغييرات الفريق",
+      "payouts": "تحويل المستحقات وشحن رصيد المحفظة",
+      "pricing": "تغيير الأسعار بالجملة"
+    },
+    "needed": {
+      "twoMethods": "مطلوب ما دامت طريقتان مطلوبتين",
+      "passkeyRole": "مطلوب ما دام أحد الأدوار يتطلب مفتاح مرور"
+    },
+    "saveFailed": "تعذّر حفظ السياسة.",
+    "minutes": "{count, plural, zero {{count} دقيقة} one {دقيقة واحدة} two {دقيقتان} few {{count} دقائق} many {{count} دقيقة} other {{count} دقيقة}}",
+    "title": "سياسة تسجيل دخول المشرفين",
+    "hint": "ما يجب على كل مشرف في كل متجر استخدامه لتسجيل الدخول، بعد رمز البريد الإلكتروني أو Google.",
+    "lastChanged": "آخر تغيير في {date}.",
+    "defaults": "الإعدادات الافتراضية: لم يغيّرها أحد بعد.",
+    "allowed": "الطرق المسموح بها",
+    "keepStrong": "أبقِ مفتاح المرور أو تطبيق المصادقة مفعّلًا على الأقل: تُؤكَّد التغييرات الحساسة بأحدهما.",
+    "requirePasskey": "اشترط مفتاح مرور لـ",
+    "rolesNote": "يُطلب من هذه الأدوار مفتاح مرور بعد رمز البريد الإلكتروني، ويُعِدّون واحدًا عند تسجيل الدخول التالي إن لم يكن لديهم.",
+    "confirmBefore": "التأكيد مجددًا قبل",
+    "ownMethods": "تتطلب التغييرات على طرق تسجيل الدخول الخاصة بالمشرف نفسه تأكيدًا دائمًا.",
+    "minimum": "الحد الأدنى لطرق تسجيل الدخول المُعدّة",
+    "minimumNote": "لا تُحتسب رموز الاسترداد. يُعِدّ المشرفون الذين لم يبلغوا الحد طريقة عند تسجيل الدخول التالي.",
+    "lasts": "مدة صلاحية التأكيد",
+    "saving": "جارٍ الحفظ…",
+    "save": "احفظ السياسة",
+    "discard": "تجاهل",
+    "saved": "تم الحفظ. تلتزم بها جميع لوحات الإدارة خلال دقيقة.",
+    "readOnly": "يمكنك عرض السياسة، ويتطلب تغييرها صلاحية الكتابة في الفريق والوصول."
+  },
+  "siteCode": {
+    "altPlaceholder": "ما تعرضه الصورة",
+    "badLink": "استخدم صفحة من متجرك: ابدأ بـ / (مثل /products) أو #.",
+    "reading": "جارٍ قراءة القسم…",
+    "nothing": "لا يحتوي هذا القسم على نصوص أو روابط أو صور خاصة به، بل يعرض بيانات متجرك. اطلب من الذكاء الاصطناعي تغييره."
+  },
+  "codes": {
+    "orderStatus": {
+      "pending": "قيد الانتظار",
+      "confirmed": "مؤكد",
+      "processing": "قيد المعالجة",
+      "shipped": "تم الشحن",
+      "outForDelivery": "خرج للتوصيل",
+      "delivered": "تم التوصيل",
+      "granted": "تم منح الوصول",
+      "cancelRequested": "تم طلب الإلغاء",
+      "cancelled": "ملغى",
+      "returned": "تم الإرجاع",
+      "refunded": "تم استرداد المبلغ",
+      "cancelRejected": "تم رفض الإلغاء",
+      "returnRequested": "تم طلب الإرجاع",
+      "returnApproved": "تمت الموافقة على الإرجاع",
+      "returnReceived": "تم استلام الإرجاع",
+      "returnRejected": "تم رفض الإرجاع",
+      "draft": "مسودة"
+    },
+    "paymentStatus": {
+      "paid": "مدفوع",
+      "codCollected": "تم تحصيل الدفع عند الاستلام",
+      "partial": "مدفوع جزئيًا",
+      "pending": "قيد الانتظار",
+      "cod": "الدفع عند الاستلام",
+      "codPending": "الدفع عند الاستلام قيد الانتظار",
+      "unpaid": "غير مدفوع",
+      "failed": "فشل",
+      "refunded": "تم استرداد المبلغ",
+      "cancelled": "ملغى",
+      "completed": "مكتمل"
+    }
+  },
+  "draftRequest": {
+    "notePlaceholder": "أضف ملاحظة (اختياري)",
+    "cancel": "إلغاء",
+    "sending": "جارٍ الإرسال…",
+    "status": {
+      "pending": "قيد الانتظار",
+      "approved": "موافق عليه",
+      "declined": "مرفوض",
+      "cancelled": "مسحوب",
+      "expired": "منتهٍ",
+      "superseded": "مغلق"
+    },
+    "anAdmin": "أحد المسؤولين",
+    "theHolder": "صاحب المسودة",
+    "asked": "طلب <b>{name}</b> هذه المسودة · {ago}",
+    "approve": "موافقة",
+    "approveHint": "يحفظ تغييراتك، ثم يسلّم المسودة",
+    "decline": "رفض",
+    "declineTitle": "رفض طلب {name}",
+    "declineThisRequest": "رفض هذا الطلب",
+    "replyPlaceholder": "الرد (اختياري)",
+    "requested": "طُلب {ago} · {expiry}",
+    "cancelRequest": "إلغاء الطلب",
+    "askTitle": "اطلب هذه المسودة من {name}",
+    "whyPlaceholder": "سبب حاجتك إليها (اختياري)",
+    "sendRequest": "أرسل الطلب",
+    "expiry": {
+      "expired": "منتهي الصلاحية",
+      "minutes": "تنتهي خلال {count} د",
+      "hours": "تنتهي خلال {count} س"
+    }
+  },
+  "anchors": {
+    "copyLink": "نسخ رابط {label}",
+    "copied": "تم نسخ الرابط",
+    "showing": "عرض {label}",
+    "notFound": "تعذّر العثور على {label} في هذه الصفحة"
+  },
+  "abroad": {
+    "listPrice": "سعر القائمة",
+    "listPriceRequired": "سعر القائمة *",
+    "price": "السعر",
+    "priceRequired": "السعر *",
+    "priceFormula": "سعر القائمة × (1 − نسبة الخصم%)",
+    "discountOffList": "نسبة الخصم % (من سعر القائمة)",
+    "discountHint": "أدخل سعر القائمة ونسبة الخصم %: سيُملأ السعر لجميع الخيارات.",
+    "costPrice": "سعر التكلفة ({currency})",
+    "subscriptionPricesHint": "اتركه فارغًا لتحصيل سعر الشراء لمرة واحدة في كل دورة. بحد أقصى {max} لكل دورة.",
+    "fromPrice": "ابتداءً من {price}",
+    "busiestHour": "أكثر ساعة نشاطًا من {from}:00 إلى {to}:00 بعدد {max} {unit}",
+    "savedViewExample": "مثال: مدفوع، للشحن"
+  },
+  "phone": {
+    "count": "<n>{count}</n> {noun}"
+  }
+}

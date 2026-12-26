@@ -20,10 +20,10 @@ export function shareStats(s: InsightsSeries<unknown>, copy: InsightsCopy, picks
 
 /**
  * Stat strip for a page's insights: the period total, then each series' total with its share, and the busiest
- * day when there is room. `money` shows rupee amounts.
+ * day when there is room. `money` shows amounts: through the given formatter, or in rupees when `true`.
  */
-export function seriesStats({ money = false }: { money?: boolean } = {}) {
-  const fmt = (n: number) => (money ? `₹${nf(Math.round(n))}` : nf(n))
+export function seriesStats({ money = false }: { money?: boolean | ((n: number) => string) } = {}) {
+  const fmt = (n: number) => (typeof money === 'function' ? money(Math.round(n)) : money ? `₹${nf(Math.round(n))}` : nf(n))
   return (s: InsightsSeries, copy: InsightsCopy): InsightsStat[] => {
     const per = s.series.map((_, i) => s.days.reduce((sum, d) => sum + (d.values[i] ?? 0), 0))
     const sum = per.reduce((a, b) => a + b, 0)

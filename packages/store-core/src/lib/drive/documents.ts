@@ -1,7 +1,11 @@
 import 'server-only'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { moneyText } from '@/lib/orders/store-money'
+import { INDIA_REGION, type StoreRegion } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { PHYSICAL_ITEMS_SQL } from '@/lib/filters/entities/packing-slips'
-import { ajioInvoiceSql } from '@/lib/marketplace/ajio-invoice'
+import { theirInvoiceSql } from '@/lib/marketplace/ajio-invoice'
 import { DOC_FOLDERS, isDocFolder, type DocFolder, type DriveFile } from './types'
 
 export { DOC_FOLDERS, isDocFolder, type DocFolder }
@@ -18,13 +22,18 @@ interface DocRow {
   extra?: string | null
 }
 
-const inr = (n: string | null) => (n == null ? '' : `₹${Math.round(Number(n)).toLocaleString('en-IN')}`)
+// India's line keeps whole rupees; abroad the amount keeps its cents, in the store's currency.
+const amountText = (n: string | null, currency: string) => {
+  if (n == null) return ''
+  const india = currency === DEFAULT_CURRENCY
+  return moneyText(india ? Math.round(Number(n)) : Number(n), currency, india ? { maximumFractionDigits: 0 } : undefined)
+}
 
 // Per section: the rows (id, number, party, amount, at, extra), the search columns, the file name and
 // the record's admin page.
-const SOURCES: Record<DocFolder, { from: string; select: string; search: string[]; file: (r: DocRow) => string; href: (r: DocRow) => string; meta?: (r: DocRow) => string }> = {
+const SOURCES: Record<DocFolder, { from: string; select: string; search: string[]; file: (r: DocRow) => string; href: (r: DocRow) => string; meta?: (r: DocRow, isIndia: boolean) => string }> = {
   invoices: {
-    from: `orders o WHERE o.invoice_number IS NOT NULL AND NOT ${ajioInvoiceSql('o')}`,
+    from: `orders o WHERE o.invoice_number IS NOT NULL AND NOT ${theirInvoiceSql('o')}`,
     select: `o.id::text, o.invoice_number AS number, o.customer_name AS party, o.total_amount::text AS amount, COALESCE(o.invoice_date::timestamptz, o.created_at) AS at`,
     search: ['o.invoice_number', 'o.order_number', 'o.customer_name'],
     file: r => `${r.number}.pdf`,
@@ -58,13 +67,14 @@ const SOURCES: Record<DocFolder, { from: string; select: string; search: string[
     file: r => `packing-slip-${r.number}.pdf`,
     href: r => `/admin/orders/${r.id}/view`,
   },
+  // A parcel with the store's own carrier has its label on the carrier's site.
   'shipping-labels': {
-    from: `orders o WHERE o.awb_number IS NOT NULL`,
+    from: `orders o WHERE o.awb_number IS NOT NULL AND o.shipping_provider IS DISTINCT FROM 'manual'`,
     select: `o.id::text, o.order_number AS number, o.customer_name AS party, NULL::text AS amount, COALESCE(o.shipped_at, o.updated_at, o.created_at) AS at, o.awb_number AS extra`,
     search: ['o.order_number', 'o.awb_number', 'o.customer_name'],
     file: r => `label-${r.number}.pdf`,
     href: r => `/admin/orders/${r.id}/view`,
-    meta: r => [r.party, r.extra && `AWB ${r.extra}`].filter(Boolean).join(' · '),
+    meta: (r, isIndia) => [r.party, r.extra && `${isIndia ? 'AWB' : 'Tracking'} ${r.extra}`].filter(Boolean).join(' · '),
   },
 }
 
@@ -73,14 +83,15 @@ export async function listDocuments(folder: DocFolder, o: { search?: string | nu
   const q = o.search?.trim() ? `%${o.search.trim()}%` : null
   const where = q ? ` AND (${src.search.map(c => `${c} ILIKE $1`).join(' OR ')})` : ''
   const params = q ? [q] : []
-  const [rows, n] = await Promise.all([
+  const [rows, n, region] = await Promise.all([
     queryMany<DocRow>(`SELECT ${src.select} FROM ${src.from}${where} ORDER BY at DESC LIMIT ${o.limit} OFFSET ${o.offset}`, params),
     queryOne<{ n: string }>(`SELECT count(*) AS n FROM ${src.from}${where}`, params),
+    getStoreRegion().catch(() => INDIA_REGION),
   ])
-  return { files: rows.map(r => toFile(folder, r)), total: Number(n?.n ?? 0) }
+  return { files: rows.map(r => toFile(folder, r, region)), total: Number(n?.n ?? 0) }
 }
 
-function toFile(folder: DocFolder, r: DocRow): DriveFile {
+function toFile(folder: DocFolder, r: DocRow, { currency, isIndia }: StoreRegion): DriveFile {
   const src = SOURCES[folder]
   const url = `/api/admin/drive/documents/${folder}/${r.id}`
   return {
@@ -101,7 +112,7 @@ function toFile(folder: DocFolder, r: DocRow): DriveFile {
     thumbUrl: null,
     downloadUrl: `${url}?download=1`,
     access: 'view',
-    meta: src.meta ? src.meta(r) : [r.party, inr(r.amount)].filter(Boolean).join(' · '),
+    meta: src.meta ? src.meta(r, isIndia) : [r.party, amountText(r.amount, currency)].filter(Boolean).join(' · '),
     href: src.href(r),
   }
 }

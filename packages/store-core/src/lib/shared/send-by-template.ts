@@ -9,7 +9,10 @@ import { resilientFetch } from '@jeffi/resilience'
 import { createFormatters, type Formatters, type Translate } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
 import { recipientLocale } from '@/lib/messaging/recipient-locale'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import type { SenderAudience } from '@/lib/messaging/audiences'
+import { reachesAbroad } from '@/lib/messaging/abroad'
 
 const MESSAGING_URL = (process.env.MESSAGING_URL || 'http://localhost:3101').replace(/\/$/, '')
 
@@ -57,34 +60,42 @@ export interface SendResult {
   locale?: string | null
 }
 
-export async function brandFields(channel: Channel): Promise<{ brand?: string; kicker?: string; footer_contact?: string; accent?: string }> {
+export async function brandFields(channel: Channel): Promise<{ brand?: string; kicker?: string; footer_contact?: string; footer_address?: string; accent?: string }> {
   if (channel !== 'email') return {}
   try {
-    const { currentBrandNameAsync, storeContactLine, storeMailTheme } = await import('@/lib/catalog/brand')
-    const [brand, footer_contact, theme] = await Promise.all([currentBrandNameAsync(), storeContactLine(), storeMailTheme()])
+    const { currentBrandNameAsync, storeAddressLine, storeContactLine, storeMailTheme } = await import('@/lib/catalog/brand')
+    const [brand, footer_contact, address, theme] = await Promise.all([currentBrandNameAsync(), storeContactLine(), storeAddressLine(), storeMailTheme()])
     return {
       brand,
       kicker: 'Notifications',
       footer_contact: footer_contact || undefined,
+      // The store's address heads the footer, as in the mails the store apps build themselves.
+      footer_address: address.slice(0, 500) || undefined,
       accent: /^#[0-9a-f]{6}$/i.test(theme.accent) ? theme.accent : undefined,
     }
   } catch { return {} }
 }
 
-// Site Controls' SMS / WhatsApp switches; messaging-service enforces them too.
-async function channelOn(channel: Channel): Promise<boolean> {
+// Site Controls' SMS / WhatsApp switches, or a store abroad's own number; messaging-service enforces them too.
+async function channelOn(channel: Channel, to: string): Promise<boolean> {
   if (channel === 'email') return true
   try {
     const { getFeatureFlags } = await import('@/lib/catalog/site-controls')
     const flags = await getFeatureFlags()
-    return channel === 'sms' ? flags.smsEnabled : flags.whatsappEnabled
+    return (channel === 'sms' ? flags.smsEnabled : flags.whatsappEnabled) || (await reachesAbroad(channel, to))
   } catch {
     return process.env[channel === 'sms' ? 'SMS_DISABLED' : 'WHATSAPP_DISABLED'] !== 'true'
   }
 }
 
+// The platform's own sends format as India; a store's, in its currency, time zone and country.
+async function sendFormats(locale: string, asPlatform?: boolean): Promise<Formatters> {
+  const region = asPlatform ? INDIA_REGION : await getStoreRegion().catch(() => INDIA_REGION)
+  return createFormatters(locale, { currency: region.currency, timeZone: region.timeZone, country: region.country })
+}
+
 export async function sendByTemplate(i: SendByTemplateInput): Promise<SendResult> {
-  if (!i.asPlatform && !(await channelOn(i.channel))) return { status: 'skipped', error: 'channel_disabled' }
+  if (!i.asPlatform && !(await channelOn(i.channel, i.to))) return { status: 'skipped', error: 'channel_disabled' }
   const tenant = i.asPlatform ? { tenantId: FLAGSHIP_TENANT_ID, slug: 'platform' } : await messagingTenant()
   const senderTenant = i.asPlatform && i.channel !== 'email' ? i.senderTenant ?? undefined : undefined
   const extra = await brandFields(i.channel)
@@ -92,7 +103,7 @@ export async function sendByTemplate(i: SendByTemplateInput): Promise<SendResult
     ? i.locale
     : await recipientLocale({ override: i.locale, userId: i.recipientId, phone: i.to, audience: i.audience === 'admin' || i.audience === 'ecom' ? i.audience : 'customer', platform: i.asPlatform && i.audience !== 'admin' })
   const localized = i.channel !== 'email' && i.localize && locale && locale !== 'en'
-    ? i.localize(await getTranslator(locale, 'messaging'), createFormatters(locale))
+    ? i.localize(await getTranslator(locale, 'messaging'), await sendFormats(locale, i.asPlatform))
     : undefined
   const body = {
     channel: i.channel,

@@ -2,6 +2,7 @@
 
 import { useId } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { DashboardActivity } from '../../../lib/dashboard/activity-types'
 import { acc, fmtShort, GRID_LINE, linePath, NEUTRAL_LINE, nf, svgId, TIP_CLASS, useIndexNav } from './viz'
 
@@ -23,6 +24,7 @@ const PB = 6
 
 /** Weekly placed (dashed neutral) against shipped (accent), with a Backlog badge. */
 export function ThroughputLines({ throughput, backlog, labels: labelsProp, ariaLabel, emptyText: emptyProp, className = '' }: ThroughputLinesProps) {
+  const currency = useStoreConfig().region?.currency
   const t = useTranslations('admin.kit')
   const locale = useLocale()
   const labels: NonNullable<ThroughputLinesProps['labels']> = labelsProp ?? { shipped: t('dashboard.throughput.shipped'), placed: t('dashboard.throughput.placed') }
@@ -39,7 +41,7 @@ export function ThroughputLines({ throughput, backlog, labels: labelsProp, ariaL
   const hot = idx != null ? throughput[idx] : null
   const left = idx != null ? (x(idx) / W) * 100 : 0
   return (
-    <div className={className}>
+    <div dir="ltr" className={className}>
       <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-foreground-muted">
         <span className="flex items-center gap-3">
           <span className="flex items-center gap-1">
@@ -53,7 +55,7 @@ export function ThroughputLines({ throughput, backlog, labels: labelsProp, ariaL
             </span>
           )}
         </span>
-        {backlog != null && <span className="rounded-full bg-surface-secondary px-2 py-0.5 font-medium tabular-nums text-foreground-secondary">{t('dashboard.throughput.backlog', { count: nf(backlog) })}</span>}
+        {backlog != null && <span className="rounded-full bg-surface-secondary px-2 py-0.5 font-medium tabular-nums text-foreground-secondary">{t('dashboard.throughput.backlog', { count: nf(backlog, currency) })}</span>}
       </div>
       {empty ? (
         <p className="py-8 text-center text-xs text-foreground-muted">{emptyText}</p>
@@ -79,12 +81,12 @@ export function ThroughputLines({ throughput, backlog, labels: labelsProp, ariaL
               <div className="mb-1 font-medium opacity-70">{t('dashboard.throughput.weekOf', { date: fmtShort(hot.weekStart, locale) })}</div>
               <div className="flex justify-between gap-4">
                 <span className="opacity-70">{labels.shipped}</span>
-                <span className="font-semibold tabular-nums">{nf(hot.shipped)}</span>
+                <span className="font-semibold tabular-nums">{nf(hot.shipped, currency)}</span>
               </div>
               {two && (
                 <div className="flex justify-between gap-4">
                   <span className="opacity-70">{labels.placed}</span>
-                  <span className="tabular-nums">{nf(hot.placed)}</span>
+                  <span className="tabular-nums">{nf(hot.placed, currency)}</span>
                 </div>
               )}
             </div>

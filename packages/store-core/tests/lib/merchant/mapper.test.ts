@@ -10,6 +10,8 @@ vi.mock('@/lib/shared/google-merchant-helpers', () => ({
 
 import { productToGmcItems, gmcItemProblem } from '@/lib/merchant/mapper'
 import { buildVelocity } from '@/lib/merchant/custom-labels'
+import { feedTarget, type FeedPlan } from '@/lib/merchant/feed-target'
+import type { ShippingZone } from '@/lib/shipping/zones'
 
 const BASE = 'https://shop.example.com'
 import * as helpers from '@/lib/shared/google-merchant-helpers'
@@ -451,6 +453,61 @@ describe('merchant/mapper', () => {
       })
       const items = productToGmcItems(product, BASE)
       expect(items[0].productAttributes.gtins).toEqual(['variant-gtin'])
+    })
+  })
+
+  describe('productToGmcItems - store abroad', () => {
+    const germany: ShippingZone = {
+      id: 'de',
+      name: 'Germany',
+      countries: ['DE'],
+      postcodes: [],
+      sortOrder: 0,
+      baseRate: 0,
+      weightBands: [
+        { upToKg: 1, price: 4.9 },
+        { upToKg: 10, price: 9.9 },
+      ],
+      freeThreshold: 100,
+      transitDaysMin: 2,
+      transitDaysMax: 4,
+      isActive: true,
+    }
+    const plan = (zone: ShippingZone | null = germany): FeedPlan => ({ target: feedTarget({ country: 'DE', currency: 'EUR' }), abroad: { zone, defaultGrams: 500 } })
+
+    it("lists items in the store's country and currency", () => {
+      const [item] = productToGmcItems(makeProduct({ base_price: 19.99, mrp: 24.99, cost_price: 8 }), BASE, { plan: plan() })
+      expect(item.contentLanguage).toBe('en')
+      expect(item.feedLabel).toBe('DE')
+      expect(item.productAttributes.price).toEqual({ amountMicros: '24990000', currencyCode: 'EUR' })
+      expect(item.productAttributes.salePrice).toEqual({ amountMicros: '19990000', currencyCode: 'EUR' })
+      expect(item.productAttributes.costOfGoodsSold).toEqual({ amountMicros: '8000000', currencyCode: 'EUR' })
+    })
+
+    it("carries each item's delivery to that country, priced by the store's zone", () => {
+      const [simple] = productToGmcItems(makeProduct({ base_price: 20, mrp: null, weight_grams: 800 }), BASE, { plan: plan() })
+      expect(simple.productAttributes.shipping).toEqual([{ country: 'DE', service: 'Standard', price: { amountMicros: '4900000', currencyCode: 'EUR' } }])
+      const items = productToGmcItems(
+        makeProduct({
+          has_variants: true,
+          weight_grams: 800,
+          product_variants: [
+            { sku: 'V-S', variant_name: 'S', price: 20, stock_status: 'In Stock', weight_grams: 3000 },
+            { sku: 'V-L', variant_name: 'L', price: 120, stock_status: 'In Stock' },
+          ],
+        }),
+        BASE,
+        { plan: plan() }
+      )
+      expect(items.map(i => i.productAttributes.shipping[0].price)).toEqual([
+        { amountMicros: '9900000', currencyCode: 'EUR' },
+        { amountMicros: '0', currencyCode: 'EUR' },
+      ])
+    })
+
+    it("leaves delivery to the account's settings when no zone prices the whole country", () => {
+      const [item] = productToGmcItems(makeProduct({ base_price: 20 }), BASE, { plan: plan(null) })
+      expect(item.productAttributes.shipping).toBeUndefined()
     })
   })
 

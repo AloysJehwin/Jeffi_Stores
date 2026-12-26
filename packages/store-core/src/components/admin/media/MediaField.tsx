@@ -180,7 +180,7 @@ export default function MediaField({
             </div>
           )}
           {(video || isGif) && (
-            <span className="absolute bottom-1 left-1 rounded bg-black/65 px-1 text-[10px] font-semibold uppercase text-white">
+            <span className="absolute bottom-1 start-1 rounded bg-black/65 px-1 text-[10px] font-semibold uppercase text-white">
               {video ? t('media.video') : 'GIF'}
             </span>
           )}

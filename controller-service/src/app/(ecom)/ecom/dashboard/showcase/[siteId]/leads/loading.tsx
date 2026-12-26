@@ -11,7 +11,7 @@ export default function Loading() {
           <PillLoading className="w-24" />
         </div>
         {Array.from({ length: 3 }).map((_, i) => (
-          <section key={i} className="rounded-2xl border border-border-default bg-surface-elevated p-5">
+          <section key={i} className="rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4">
             <Sk className="h-4 w-40" />
             <Sk className="mt-2 h-3 w-28" />
             <div className="mt-4">

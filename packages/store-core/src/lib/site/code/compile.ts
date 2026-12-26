@@ -54,7 +54,7 @@ const DATA_LISTS = new Set(['Products', 'Categories', 'Brands', 'Reviews', 'Offe
 const SLIDERS = new Set(['Carousel', 'Marquee'])
 const MAX_ISSUES = 25
 
-type Binding = { root: string; prefix: string[]; fields: Set<string> | null; label: string }
+type Binding = { root: string; prefix: string[]; fields: Set<string> | null; label: string; index?: true }
 type Scope = Map<string, Binding>
 
 interface Ctx {
@@ -74,6 +74,10 @@ interface Ctx {
 
 const lit = (v: Extract<CodeValue, { k: 'lit' }>['v']): CodeValue => ({ k: 'lit', v })
 const isLit = (v: CodeValue): v is Extract<CodeValue, { k: 'lit' }> => v.k === 'lit'
+const isNumber = (v: CodeValue, scope: Scope) => (v.k === 'lit' && typeof v.v === 'number') || v.k === 'sum' || (v.k === 'path' && !v.path.length && !!scope.get(v.root)?.index)
+const isText = (v: CodeValue) => (v.k === 'lit' && typeof v.v === 'string') || v.k === 'tpl'
+/** `+` adds when one side is a number and the other isn't text (`i + 1`); otherwise it joins text, as before. */
+const adds = (a: CodeValue, b: CodeValue, scope: Scope) => (isNumber(a, scope) && !isText(b)) || (isNumber(b, scope) && !isText(a))
 const empty: CodeNode = { t: 'frag', children: [] }
 
 function issue(ctx: Ctx, node: t.Node | null | undefined, message: string) {
@@ -234,9 +238,10 @@ function value(ctx: Ctx, raw: t.Node, scope: Scope): CodeValue {
         case '>=':
           return { k: 'cmp', op: e.operator, a, b }
         case '+':
+          if (adds(a, b, scope)) return { k: 'sum', a, b }
           return { k: 'tpl', parts: [...(a.k === 'tpl' ? a.parts : [a]), ...(b.k === 'tpl' ? b.parts : [b])] }
         default:
-          issue(ctx, e, `The ${e.operator} operator isn't allowed: only comparisons, + to join text, &&, || and ?:`)
+          issue(ctx, e, `The ${e.operator} operator isn't allowed: only comparisons, + to add numbers or join text, &&, || and ?:`)
           return lit(null)
       }
     }
@@ -470,7 +475,7 @@ function arrowScope(ctx: Ctx, fn: t.ArrowFunctionExpression, scope: Scope, field
     if (second.type !== 'Identifier') issue(ctx, second, `${label}: the second parameter must be a name (the index)`)
     else {
       index = second.name
-      next.set(second.name, { root: second.name, prefix: [], fields: new Set(), label: `${second.name} (the index)` })
+      next.set(second.name, { root: second.name, prefix: [], fields: new Set(), label: `${second.name} (the index)`, index: true })
     }
   }
   return { scope: next, param, index }

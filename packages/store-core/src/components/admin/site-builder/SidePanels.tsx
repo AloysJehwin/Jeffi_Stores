@@ -103,7 +103,7 @@ export function BlockLibrary({
                 draggable={draggable}
                 disabled={false}
                 onClick={() => onAddSaved(block)}
-                className="flex-1 min-w-0 text-left rounded-lg border border-border-default px-3 py-2 hover:border-accent-500"
+                className="flex-1 min-w-0 text-start rounded-lg border border-border-default px-3 py-2 hover:border-accent-500"
               >
                 <span className="block text-sm font-medium text-foreground truncate" title={tpl.name}>{tpl.name}</span>
                 <span className="block text-xs text-foreground-muted">{t('siteBuilder.library.savedBlock')}</span>
@@ -131,7 +131,7 @@ export function BlockLibrary({
                 draggable={draggable}
                 disabled={!!why}
                 onClick={() => onAdd(d.type)}
-                className="w-full text-left rounded-lg border border-border-default px-3 py-2 hover:border-accent-500 disabled:opacity-50 disabled:hover:border-border-default"
+                className="w-full text-start rounded-lg border border-border-default px-3 py-2 hover:border-accent-500 disabled:opacity-50 disabled:hover:border-border-default"
               >
                 <span className="block text-sm font-medium text-foreground">{name}</span>
                 <span className="block text-xs text-foreground-muted line-clamp-2" title={why ?? description}>{why ?? description}</span>

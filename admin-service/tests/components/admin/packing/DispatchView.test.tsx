@@ -1,7 +1,15 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-library/react'
 const scopes = vi.hoisted(() => ({ canWrite: true }))
-vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.canWrite, useHasScope: () => scopes.canWrite }))
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.canWrite, useHasScope: () => scopes.canWrite, RequireWrite: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }) }))
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => async () => false }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import { ToastProvider } from '@/contexts/ToastContext'
 import DispatchView from '@admin/app/(admin)/admin/orders/packing/DispatchView'
@@ -28,6 +36,7 @@ describe('DispatchView', () => {
     cleanup()
     vi.unstubAllGlobals()
     vi.clearAllMocks()
+    region = undefined
   })
 
   it('puts each parcel in its column, grouped by provider and warehouse', async () => {
@@ -53,6 +62,13 @@ describe('DispatchView', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Print label' }))
     await waitFor(() => expect(calls.find(c => c.url.endsWith('/stage'))?.body).toEqual({ stage: 'labelled' }))
     expect(open).toHaveBeenCalledWith('/api/admin/orders/o1/shipping-label?size=4R&print=1', '_blank')
+  })
+
+  it("lets a parcel of the store's own carrier go straight on: no label to print", async () => {
+    rows = [row({ awbs: ['BD1'], ownCarrier: true })]
+    mount()
+    expect(await screen.findByRole('button', { name: 'Hand over' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Print label' })).toBeNull()
   })
 
   it('hands over, then moves the order to shipped', async () => {
@@ -87,5 +103,29 @@ describe('DispatchView', () => {
     await waitFor(() => expect(scan).toBeTruthy())
     await act(async () => { await scan!('nope') })
     expect(await screen.findByText('No parcel for nope in dispatch')).toBeTruthy()
+  })
+
+  it('abroad offers Add tracking with the order dialog instead of booking, and no courier name', async () => {
+    region = GERMANY
+    rows = [row({ provider: null }), row({ sessionId: 's2', orderNumber: 'ORD-2', stage: 'labelled', awbs: ['DHL1'] })]
+    mount()
+    expect(await screen.findAllByText('ORD-1')).toBeTruthy()
+    expect(screen.getByText('No tracking number yet')).toBeTruthy()
+    expect(screen.queryByText('delhivery · Main')).toBeNull()
+    expect(screen.getAllByText('Main').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: 'Book' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Add tracking' }))
+    expect(await screen.findByLabelText(/Tracking number/)).toBeTruthy()
+    expect(calls.some(c => c.url.endsWith('/book'))).toBe(false)
+  })
+
+  it('abroad hands a packed parcel over with no label step', async () => {
+    region = GERMANY
+    rows = [row({ provider: null, awbs: ['DHL1'] })]
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Hand over' }))
+    await waitFor(() => expect(calls.find(c => c.url.endsWith('/stage'))?.body).toEqual({ stage: 'handed_over' }))
+    expect(screen.queryByRole('button', { name: 'Print label' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: /Labelled/ })).toBeNull()
   })
 })

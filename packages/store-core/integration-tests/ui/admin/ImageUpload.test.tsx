@@ -11,8 +11,10 @@ vi.mock('@/components/admin/GalleryPicker', () => ({
   ),
 }))
 vi.mock('@/components/admin/ai/AiMediaButton', () => ({
-  default: ({ onPick }: any) => (
-    <button onClick={() => onPick({ url: 'https://cdn.test/ai.png', galleryId: 'ai1' })}>ai-image</button>
+  default: ({ onPickMany, max }: any) => (
+    <button data-max={max} onClick={() => onPickMany([{ url: 'https://cdn.test/ai.png', galleryId: 'ai1' }, { url: 'https://cdn.test/ai2.png', galleryId: 'ai2' }])}>
+      ai-image
+    </button>
   ),
 }))
 
@@ -43,6 +45,15 @@ describe('ImageUpload', () => {
     expect(screen.getByText('No images selected yet')).toBeInTheDocument()
     expect(screen.getByText(/up to 3 images/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Choose from Gallery' })).toBeInTheDocument()
+  })
+
+  it('keeps a picture just picked when a refresh brings the same saved ones again', () => {
+    const { container, rerender } = render(<ImageUpload existingImages={existing} />)
+    selectFiles(container, [file('new.png')])
+    rerender(<ImageUpload existingImages={existing.map(i => ({ ...i }))} />)
+    expect(screen.getByAltText('new.png')).toBeInTheDocument()
+    rerender(<ImageUpload existingImages={existing.slice(0, 1)} />)
+    expect(screen.queryByAltText('two.jpg')).not.toBeInTheDocument()
   })
 
   it('seeds existing images and reports them once on mount', () => {
@@ -161,13 +172,15 @@ describe('ImageUpload', () => {
     expect(screen.queryByTestId('gallery')).toBeNull()
   })
 
-  it('AI generation adds the saved gallery image; absent without the ai prop', () => {
+  it('AI generation adds the saved gallery images in their order; absent without the ai prop', () => {
     const first = render(<ImageUpload />)
     expect(screen.queryByText('ai-image')).toBeNull()
     first.unmount()
     const onChange = vi.fn()
-    render(<ImageUpload ai={{ defaultPrompt: 'a shirt' }} onImagesChange={onChange} />)
+    render(<ImageUpload ai={{ defaultPrompt: 'a shirt' }} maxImages={3} onImagesChange={onChange} />)
+    expect(screen.getByText('ai-image').dataset.max).toBe('3')
     fireEvent.click(screen.getByText('ai-image'))
-    expect(onChange.mock.lastCall![2]).toEqual([{ id: 'ai1', isPrimary: true }])
+    expect(onChange.mock.lastCall![2]).toEqual([{ id: 'ai1', isPrimary: true }, { id: 'ai2', isPrimary: false }])
+    expect(screen.getByText('ai-image').dataset.max).toBe('1')
   })
 })

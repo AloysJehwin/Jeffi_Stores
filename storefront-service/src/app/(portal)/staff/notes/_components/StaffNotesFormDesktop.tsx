@@ -1,7 +1,7 @@
 'use client'
 
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { NOTE_TAGS } from '@/lib/shared/customer-notes-shared'
 import AdminSelect from '@/components/admin/AdminSelect'
 import NoteAttachments from '@/components/admin/NoteAttachments'
@@ -11,6 +11,7 @@ import StaffAttachmentsPicker from './StaffAttachmentsPicker'
 import StaffNoteSaved from './StaffNoteSaved'
 import type { StaffNoteDraft } from '@storefront/app/(portal)/staff/notes/_lib/useStaffNoteDraft'
 
+// phone-controls: keep (the input adds max-md:h-control; the textarea shares it)
 const inputClass =
   'w-full px-4 py-2.5 border border-border-secondary rounded-xl bg-surface text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent'
 
@@ -33,7 +34,7 @@ export default function StaffNotesFormDesktop({
   staff: { email: string; name: string | null }
 }) {
   const t = useTranslations('portal.staffNotes')
-  const locale = useLocale()
+  const f = useStoreFormatters()
   return (
     <div>
       {d.scanning && <StaffQrScanner onResult={d.onScanResult} onClose={() => d.setScanning(false)} />}
@@ -75,7 +76,7 @@ export default function StaffNotesFormDesktop({
                   value={d.title}
                   onChange={e => d.setTitle(e.target.value)}
                   placeholder={t('titlePlaceholder')}
-                  className={inputClass}
+                  className={`${inputClass} max-md:h-control`}
                   maxLength={200}
                 />
                 <textarea
@@ -86,13 +87,13 @@ export default function StaffNotesFormDesktop({
                   className={inputClass}
                   maxLength={2000}
                 />
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-1.5 max-md:gap-y-2.5">
                   {NOTE_TAGS.map(tag => (
                     <button
                       key={tag}
                       type="button"
                       onClick={() => d.toggleTag(tag)}
-                      className={`px-2.5 py-1 rounded-full text-xs font-medium border ${d.tags.includes(tag) ? 'bg-accent-500 text-white border-accent-500' : 'bg-surface border-border-secondary text-foreground-secondary'}`}
+                      className={`px-2.5 py-1 max-md:relative max-md:hit-44 rounded-full text-xs font-medium border ${d.tags.includes(tag) ? 'bg-accent-500 text-white border-accent-500' : 'bg-surface border-border-secondary text-foreground-secondary'}`}
                     >
                       {d.tagLabel(tag)}
                     </button>
@@ -112,7 +113,7 @@ export default function StaffNotesFormDesktop({
                   type="button"
                   onClick={d.submit}
                   disabled={d.submitting || !d.canSubmit}
-                  className="w-full py-2.5 rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-semibold text-sm disabled:opacity-50"
+                  className="w-full py-2.5 max-md:py-2 max-md:min-h-control rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-semibold text-sm disabled:opacity-50"
                 >
                   {d.submitting ? t('saving') : t('save')}
                 </button>
@@ -136,7 +137,7 @@ export default function StaffNotesFormDesktop({
                       <NoteAttachments attachments={n.attachments} size="sm" />
                       <p className="text-[11px] text-foreground-muted mt-2">
                         {n.adminUsername ? `${n.adminUsername} · ` : ''}
-                        {formatDate(n.createdAt, locale, NOTE_TIME)}
+                        {f.date(n.createdAt, NOTE_TIME)}
                       </p>
                     </li>
                   ))}

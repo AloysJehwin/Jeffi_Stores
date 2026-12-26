@@ -70,6 +70,12 @@ describe('invoices', () => {
     expect(a[0]).toMatchObject({ severity: 'critical', title: '3 unpaid invoices older than 30 days' })
     expect(invoiceAttention({ aging: aging.map(b => ({ ...b, count: 0, amount: 0 })), drafts: 0, b2bNoIrn: 0, voided: 0 })).toEqual([])
   })
+  it('asks for e-invoices only in India, though an order abroad carries a tax ID too', () => {
+    const rows = (currency?: string) => invoiceAttention({ aging: [], drafts: 0, b2bNoIrn: 2, voided: 0, currency }).map(x => x.key)
+    expect(rows()).toEqual(['irn'])
+    expect(rows('INR')).toEqual(['irn'])
+    expect(rows('EUR')).toEqual([])
+  })
   it('loads with the period args and links each invoice kind', async () => {
     vi.mocked(queryOne).mockResolvedValue({ drafts: '0', b2b_no_irn: '2' } as any)
     vi.mocked(queryMany).mockImplementation(async (sql: string) => {
@@ -106,6 +112,15 @@ describe('quotations', () => {
     expect(d.pipeline).toMatchObject({ open: 3, openValue: 900, staleDrafts: 2 })
     expect(d.won.current).toEqual({ count: 0, value: 0, avgDaysToAccept: null })
     expect(d.attention.map(a => a.key)).toEqual(['expiring', 'drafts'])
+  })
+  it('words the pipeline amounts in the currency the snapshot reads', async () => {
+    vi.mocked(queryMany).mockResolvedValue([])
+    vi.mocked(queryOne).mockResolvedValue({ open: '3', open_value: '900', expiring: '1', expiring_value: '1000', lapsed: '0', lapsed_value: '0', stale_drafts: '0', currency: 'EUR' } as any)
+    const d = await loadQuotationOverview(P)
+    expect(d.attention[0]).toMatchObject({ key: 'expiring', sub: `€1,000 to follow up before day ${QUOTE_VALID_DAYS}` })
+    expect(d.attention[0].i18n).toMatchObject({ sub: 'quotations.expiring.subAbroad', params: { amount: '€1,000' } })
+    expect(d.pipeline).not.toHaveProperty('currency')
+    expect(vi.mocked(queryOne).mock.calls[0][0]).toContain('public.store_currency()')
   })
 })
 

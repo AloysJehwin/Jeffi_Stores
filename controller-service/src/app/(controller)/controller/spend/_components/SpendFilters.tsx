@@ -39,7 +39,7 @@ export default function SpendFilters() {
   const categoryOpts = [{ value: '', label: t('spend.filters.allCategories') }, ...SPEND_CATEGORIES.map(c => ({ value: c, label: categoryText(t, c) }))]
 
   return (
-    <div className="bg-surface-elevated rounded-xl border border-border-default p-3 sm:p-4 grid grid-cols-2 gap-3 items-end sm:grid-cols-[minmax(0,200px)_minmax(0,200px)_1fr]">
+    <div className="bg-surface-elevated rounded-xl border border-border-default p-3 sm:p-4 max-md:p-4 grid grid-cols-2 gap-3 items-end sm:grid-cols-[minmax(0,200px)_minmax(0,200px)_1fr]">
       <AdminSelect label={t('tenants.filters.status')} value={params.get('status') || ''} options={statusOpts} onChange={v => setParam('status', v)} sm className="min-w-0" />
       <AdminSelect label={t('spend.filters.category')} value={params.get('category') || ''} options={categoryOpts} onChange={v => setParam('category', v)} sm className="min-w-0" />
       <div className="col-span-2 sm:col-span-1 min-w-0">

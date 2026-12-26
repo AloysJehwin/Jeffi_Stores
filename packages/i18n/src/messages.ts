@@ -1,4 +1,6 @@
-// Message trees: English fallback and namespace nesting. Platform neutral.
+// Message trees: English fallback, the regional overlay and namespace nesting. Platform neutral.
+import { DEFAULT_LOCALE, LOCALE_INFO, isLocale } from './config'
+
 export type Messages = { [key: string]: string | Messages }
 
 function isTree(value: unknown): value is Messages {
@@ -28,6 +30,46 @@ export function mergeWithFallback(
     }
   }
   return { messages, missing }
+}
+
+/** Outside India the catalogs read the overlay (messages/en/intl/<namespace>.json): the English texts that name GST,
+ *  PIN codes or UPI, written neutrally. No region, or India, reads the catalogs as they are. */
+export type CopyRegion = { readonly isIndia: boolean }
+
+export const readsOverlay = (region: CopyRegion | null | undefined): boolean => region?.isIndia === false
+
+/** A language translated from India's English (an Indian Intl tag): its text for an overlay key names the same things. */
+export function translatedFromIndia(locale: string): boolean {
+  return isLocale(locale) && locale !== DEFAULT_LOCALE && /-IN(?:-|$)/.test(LOCALE_INFO[locale].intl)
+}
+
+/** `base` with the overlay's texts over it. Only keys `base` has; without an overlay, `base` itself. */
+export function withOverlay(base: Messages, overlay: Messages | null | undefined): Messages {
+  if (!overlay) return base
+  const out: Messages = { ...base }
+  for (const [key, value] of Object.entries(overlay)) {
+    const current = base[key]
+    if (isTree(current) && isTree(value)) out[key] = withOverlay(current, value)
+    else if (typeof current === 'string' && typeof value === 'string' && value !== '') out[key] = value
+  }
+  return out
+}
+
+/**
+ * One namespace as `locale` reads it: the translation over English, English under any gap. With an overlay (a store
+ * abroad) English reads neutrally, and a language translated from India's English takes the overlay's English for
+ * those keys rather than its own "GST". `missing`: the keys the translation lacks.
+ */
+export function mergeCatalog(
+  locale: string,
+  english: Messages,
+  translation: Messages | null | undefined,
+  overlay?: Messages | null,
+): { messages: Messages; missing: string[] } {
+  const neutral = withOverlay(english, overlay)
+  if (locale === DEFAULT_LOCALE) return { messages: neutral, missing: [] }
+  const { messages, missing } = mergeWithFallback(neutral, translation)
+  return { messages: translatedFromIndia(locale) ? withOverlay(messages, overlay) : messages, missing }
 }
 
 /** `admin.orders` content as { admin: { orders: content } }. */

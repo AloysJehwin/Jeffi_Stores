@@ -51,6 +51,9 @@
   "enterAValidEmail": "സാധുവായ ഇമെയിൽ നൽകുക.",
   "failed": "പരാജയപ്പെട്ടു",
   "orderNotFound": "ഓർഡർ കണ്ടെത്തിയില്ല",
+  "withdrawalNotFound": "കരാർ പിന്മാറ്റത്തിന്റെ രേഖ കണ്ടെത്താനായില്ല",
+  "failedToLoadWithdrawals": "കരാർ പിന്മാറ്റങ്ങൾ ലോഡ് ചെയ്യാനായില്ല",
+  "failedToUpdateWithdrawal": "കരാർ പിന്മാറ്റം അപ്ഡേറ്റ് ചെയ്യാനായില്ല",
   "rvpShipmentCreatedAwb": "RVP ഷിപ്പ്‌മെന്റ് സൃഷ്ടിച്ചു. AWB: {awb}",
   "failedToUpdateAccess": "ആക്സസ് അപ്ഡേറ്റ് ചെയ്യാനായില്ല",
   "failedToSendEmail": "ഇമെയിൽ അയയ്ക്കാനായില്ല",
@@ -65,6 +68,7 @@
   "failedToDeleteProduct": "ഉൽപ്പന്നം ഇല്ലാതാക്കാനായില്ല.",
   "variantNotFound": "വേരിയന്റ് കണ്ടെത്താനായില്ല",
   "subVariantNotFound": "സബ്-വേരിയന്റ് കണ്ടെത്താനായില്ല",
+  "variantNotSoldByUnit": "ഈ വേരിയന്റ് \"{unit}\" യൂണിറ്റിൽ വിൽക്കുന്നില്ല. മറ്റൊരു വേരിയന്റ് തിരഞ്ഞെടുക്കുക.",
   "failedToFetchReviews": "റിവ്യൂകൾ ലഭിച്ചില്ല",
   "invalidAction": "അസാധുവായ പ്രവർത്തനം",
   "failedToUpdateReview": "റിവ്യൂ അപ്ഡേറ്റ് ചെയ്യാനായില്ല",
@@ -94,6 +98,7 @@
   "categoryIdRequired": "category_id ആവശ്യമാണ്",
   "customCustomerEmailsAreNotIncludedIn": "ഇഷ്ടാനുസൃത ഉപഭോക്തൃ ഇമെയിലുകൾ നിങ്ങളുടെ പ്ലാനിൽ ഉൾപ്പെടുന്നില്ല.",
   "unitCannotBeEmpty": "unit ശൂന്യമാകരുത്",
+  "packCalledUnit": "\"unit\" എന്നാൽ ഒരു പീസ് ആണ്. പാക്കിന് സ്വന്തം പേര് നൽകുക, ഉദാ. pack അല്ലെങ്കിൽ box.",
   "minQtyMustBePositive": "min_qty പോസിറ്റീവ് ആയിരിക്കണം",
   "maxQtyMustBePositive": "max_qty പോസിറ്റീവ് ആയിരിക്കണം",
   "qtyStepMustBePositive": "qty_step പോസിറ്റീവ് ആയിരിക്കണം",
@@ -116,6 +121,7 @@
   "fromAndToDateParamsRequiredYyyy": "from, to തീയതി പാരാമീറ്ററുകൾ ആവശ്യമാണ് (YYYY-MM-DD)",
   "aRefreshIsAlreadyInProgress": "റിഫ്രഷ് ഇതിനകം പുരോഗമിക്കുന്നു",
   "invoiceNotGeneratedYet": "ഇൻവോയ്സ് ഇതുവരെ സൃഷ്ടിച്ചിട്ടില്ല",
+  "einvoiceNeedsGstin": "വാങ്ങുന്നയാൾക്ക് GSTIN ഇല്ല. GSTIN ഉള്ള വാങ്ങുന്നയാൾക്കോ കയറ്റുമതിക്കോ മാത്രമേ ഇ-ഇൻവോയ്സ് ഉണ്ടാക്കൂ.",
   "noOrdersMatchTheseFilters": "ഈ ഫിൽട്ടറുകൾക്ക് ചേരുന്ന ഓർഡറുകളില്ല.",
   "chooseAtLeastOneDocument": "കുറഞ്ഞത് ഒരു രേഖയെങ്കിലും തിരഞ്ഞെടുക്കുക",
   "orderIdsRequired": "order_ids ആവശ്യമാണ്",
@@ -147,6 +153,10 @@
   "subVariantDiscountRange": "സബ്-വേരിയന്റ് \"{name}\": കിഴിവ് 0 മുതൽ 100% വരെ ആയിരിക്കണം.",
   "subVariantPriceAboveMrp": "സബ്-വേരിയന്റ് \"{name}\": വിൽപ്പന വില (₹{price}) MRP-യേക്കാൾ (₹{mrp}) കൂടുതലാകരുത്.",
   "subVariantPriceExGstAboveMrp": "സബ്-വേരിയന്റ് \"{name}\": GST ഒഴികെയുള്ള വിൽപ്പന വില (₹{price}) GST ഒഴികെയുള്ള MRP-യേക്കാൾ (₹{mrp}) കൂടുതലാകരുത്.",
+  "subVariantPriceAboveListPrice": "സബ്-വേരിയന്റ് \"{name}\": വിൽപ്പന വില ({price}) ലിസ്റ്റ് വിലയേക്കാൾ ({mrp}) കൂടുതലാകരുത്.",
+  "subVariantListPriceNotNumber": "സബ്-വേരിയന്റ് \"{name}\": ലിസ്റ്റ് വില ഒരു സംഖ്യയായിരിക്കണം.",
+  "subVariantListPriceNegative": "സബ്-വേരിയന്റ് \"{name}\": ലിസ്റ്റ് വില നെഗറ്റീവ് ആകരുത്.",
+  "subVariantListPriceTooLarge": "സബ്-വേരിയന്റ് \"{name}\": ലിസ്റ്റ് വില വളരെ വലുതാണ്.",
   "cannotPublishYet": "ഇതുവരെ പ്രസിദ്ധീകരിക്കാനാകില്ല: {first} പൂർത്തിയാക്കാൻ ഡ്രാഫ്റ്റ് തുറക്കുക.",
   "failedToPublishDraft": "ഡ്രാഫ്റ്റ് പ്രസിദ്ധീകരിക്കാൻ കഴിഞ്ഞില്ല",
   "failedToCreateDraft": "ഡ്രാഫ്റ്റ് സൃഷ്ടിക്കാൻ കഴിഞ്ഞില്ല",
@@ -172,5 +182,25 @@
     "notShippable": "ഈ ഓർഡർ അതിന്റെ ഇപ്പോഴത്തെ സ്റ്റാറ്റസിൽ “അയച്ചു” എന്ന് അടയാളപ്പെടുത്താനാവില്ല.",
     "shippedInFuture": "അയച്ച സമയം ഭാവിയിലാകാൻ പാടില്ല.",
     "orderChanged": "ഇതിനിടെ ഓർഡർ മാറി. അത് വീണ്ടും ലോഡ് ചെയ്ത് വീണ്ടും ശ്രമിക്കുക."
-  }
+  },
+  "packing": {
+    "awaitsPayment": "ഈ ഓർഡർ ഇപ്പോഴും പേയ്‌മെന്റിനായി കാത്തിരിക്കുന്നു. ആദ്യം ഓർഡറിന്റെ പേജിൽ പേയ്‌മെന്റ് അംഗീകരിക്കുക, പിന്നെ പാക്ക് ചെയ്യുക."
+  },
+  "topUpInConsole": "സ്റ്റോറിന്റെ ഉടമ Jeffi കൺസോളിൽ ബാലൻസ് ചേർക്കുന്നു.",
+  "startProcessing": {
+    "address": "ഉപഭോക്താവ് മറ്റൊരു ഡെലിവറി വിലാസം ആവശ്യപ്പെട്ടിട്ടുണ്ട്. ആദ്യം അത് അംഗീകരിക്കുകയോ നിരസിക്കുകയോ ചെയ്യുക, പിന്നെ ഓർഡർ അയയ്ക്കുക.",
+    "serials": "ഈ ഓർഡറിൽ സീരിയൽ നമ്പറുള്ള ഉൽപ്പന്നങ്ങളുണ്ട്. ആദ്യം ഇത് “പ്രോസസ്സിങ്ങിൽ” ആക്കി, അയയ്ക്കുന്ന നമ്പറുകൾ തിരഞ്ഞെടുക്കുക.",
+    "serialsNotTaken": "ഈ ഓർഡറിലെ സീരിയൽ നമ്പറുള്ള ഉൽപ്പന്നങ്ങൾ സ്റ്റോക്കിൽ നിന്ന് പോയിട്ടില്ല. “നില ഓവർറൈഡ് ചെയ്യുക” ഉപയോഗിച്ച് ഇത് വീണ്ടും “സ്ഥിരീകരിച്ചു” ആക്കുക, പിന്നെ “പ്രോസസ്സിങ്ങിൽ” ആക്കി, അയയ്ക്കുന്ന നമ്പറുകൾ തിരഞ്ഞെടുക്കുക.",
+    "stock": "ഈ ഓർഡറിന് ആവശ്യത്തിന് സ്റ്റോക്കില്ല: {items}. ആദ്യം സ്റ്റോക്ക് ചേർക്കുക, പിന്നെ ഓർഡർ അയയ്ക്കുക."
+  },
+  "messageNoChannel": "ഈ സന്ദേശത്തിൽ അയയ്ക്കാൻ ഇതുവരെ ഒന്നുമില്ല. ആദ്യം ഒരു ചാനലും അതിലെ വാചകവും തിരഞ്ഞെടുക്കുക.",
+  "scheduleTimeOver": "ഈ സമയം കഴിഞ്ഞു. പിന്നീടുള്ള ഒരു സമയം തിരഞ്ഞെടുക്കുക.",
+  "enquiryKeysMissing": "ചില വിവരങ്ങൾ നൽകിയിട്ടില്ല. {source}-ൽ നിന്ന് എല്ലാം കോപ്പി ചെയ്യുക.",
+  "enquirySourceNoKey": "പരിശോധിക്കാൻ {source} കീ ഒന്നുമില്ല.",
+  "enquirySourceNotConnected": "ആദ്യം {source} കണക്റ്റ് ചെയ്യുക.",
+  "enquiryPerson": "അന്വേഷണങ്ങൾ കാണാൻ കഴിയുന്ന ഒരാളെ തിരഞ്ഞെടുക്കുക",
+  "enquiryNoMail": "ഈ അന്വേഷണത്തിൽ ഇമെയിൽ വിലാസമില്ല",
+  "enquiryWhatsAppFailed": "WhatsApp-ൽ എത്താനായില്ല. വീണ്ടും ശ്രമിക്കുക.",
+  "enquiryFollowUp": "{source} അന്വേഷണം ഫോളോ-അപ്പ് ചെയ്യുക",
+  "enquiryFollowUpProduct": "{source} അന്വേഷണം ഫോളോ-അപ്പ് ചെയ്യുക: {product}"
 }

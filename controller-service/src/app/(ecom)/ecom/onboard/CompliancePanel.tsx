@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, type Dispatch, type SetStateAction } from 'react'
+import { useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { Loader2, Upload } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import DatePicker from '@/components/ui/DatePicker'
+import { MERCHANT_AGREEMENT, MERCHANT_AGREEMENT_INTL } from '@/lib/legals/merchant-agreement'
 import { ChoiceChips } from '../_ui'
 import { PopCheck } from './fx'
 import { alertCls, errorCls, fieldInput, fieldLabel, fieldRow, noteCls } from './ui'
@@ -132,7 +133,7 @@ export function FileField({ id, label, fileName, onFile, onRemove }: { id: strin
         <div className={`flex items-center gap-2 rounded-xl border border-[var(--org-sage-deep)] org-sage px-3 motion-safe:animate-fade-in ${fieldRow}`}>
           <PopCheck className="h-4 w-4 bg-[var(--org-sage-deep)] text-white" iconClassName="h-2.5 w-2.5" />
           <span className="min-w-0 flex-1 truncate text-sm org-sage-text" title={fileName}>{fileName}</span>
-          <button type="button" onClick={onRemove} className="shrink-0 text-xs text-foreground-muted hover:text-foreground">
+          <button type="button" onClick={onRemove} className="shrink-0 text-xs text-foreground-muted hover:text-foreground max-md:relative max-md:hit-44">
             {tc('actions.remove')}
           </button>
         </div>
@@ -293,19 +294,18 @@ export default function CompliancePanel({
   const card = (d: string) => <DocCard key={d} docId={d} value={value.docs?.[d]} onPatch={patchDoc(d)} />
 
   const quiet = plan.sections.filter(s => !s.required.length && !s.questions.length && !s.notes.length).map(s => s.category)
+  const agreementLink = (chunks: ReactNode) => (
+    <a href={`/legal/${restrictedOnly ? MERCHANT_AGREEMENT_INTL : MERCHANT_AGREEMENT}#6-restricted-categories-licences-certificates-required`} target="_blank" rel="noopener noreferrer" className="underline">
+      {chunks}
+    </a>
+  )
 
   return (
     <div className="space-y-4">
       <div>
         <h3 className="text-sm font-semibold text-foreground">{t('onboard.compliance.title')}</h3>
         <p className="mt-1 text-xs text-foreground-muted">
-          {t.rich('onboard.compliance.intro', {
-            a: chunks => (
-              <a href="/legal/merchant-agreement#6-restricted-categories-licences-certificates-required" target="_blank" rel="noopener noreferrer" className="underline">
-                {chunks}
-              </a>
-            ),
-          })}
+          {restrictedOnly ? t.rich('onboard.intl.licencesIntro', { a: agreementLink }) : t.rich('onboard.compliance.intro', { a: agreementLink })}
         </p>
       </div>
 

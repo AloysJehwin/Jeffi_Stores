@@ -13,6 +13,7 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { digitalActive } from '@/lib/catalog/digital'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { resolveReturnPolicy } from '@/lib/catalog/return-policy-rules'
+import { minReturnDays } from '@/lib/legals/europe'
 import type { ReviewSummary } from '@/lib/shared/review-summary-types'
 import type { ProductAddon } from '@/lib/catalog/product-addons-shared'
 import { useProductPurchase, type ProductPurchase } from '../ProductActions'
@@ -212,10 +213,12 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
   const [notifyEmail, setNotifyEmail] = useState('')
   const [notifySubmitted, setNotifySubmitted] = useState(false)
   const pincodeRef = useRef<HTMLInputElement>(null)
-  const { user } = useAuth()
+  const { user, unsure } = useAuth()
   const { showToast, showConfirm } = useToast()
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const digitalMaster = useStoreConfig().flags.digitalProductsEnabled
+  const storeCountry = useStoreConfig().region?.country
+  const india = useStoreConfig().region?.isIndia !== false
   const isDigital = digitalActive(digitalMaster, product.is_digital ?? false)
   const router = useLocaleRouter()
   const t = useTranslations('storefront')
@@ -300,6 +303,7 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
     productReturnWindowDays: product.return_window_days,
     brand: product.brands,
     category: product.categories,
+    minReturnDays: minReturnDays(storeCountry),
   })
   const returnAllowed = resolved.return_allowed
   const replacementAllowed = resolved.replacement_allowed
@@ -308,12 +312,12 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
     returnDays: returnAllowed ? resolved.return_window_days : 0,
     replacementAllowed,
     replacementDays: replacementAllowed ? resolved.replacement_window_days : 0,
-    isCodAllowed: product.is_cod_allowed ?? false,
+    isCodAllowed: india && (product.is_cod_allowed ?? false),
     freeShippingThreshold,
   }
 
   const handleWishlist = useCallback(async () => {
-    if (!user) {
+    if (!user && !unsure) {
       showConfirm({
         title: t('product.wishlist.signInTitle'),
         message: t('product.wishlist.signInMessage'),
@@ -330,7 +334,7 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
     if (result === 'added') showToast(t('product.wishlist.added'), 'success')
     else if (result === 'removed') showToast(t('product.wishlist.removed'), 'success')
     else showToast(t('product.wishlist.failed'), 'error')
-  }, [user, product.id, product.slug, toggleWishlist, t])
+  }, [user, unsure, product.id, product.slug, toggleWishlist, t])
 
   const handleShare = useCallback(async () => {
     const url = window.location.href
@@ -361,7 +365,7 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
     discountPct: product.discount_pct != null ? Number(product.discount_pct) : null,
     extraDeliveryDays: Number(product.extra_delivery_days ?? 0),
     handlingDays: Number(product.handling_days ?? 2),
-    isCodAllowed: product.is_cod_allowed ?? false,
+    isCodAllowed: india && (product.is_cod_allowed ?? false),
     onVariantChange: variant => setVariantImages(variant?.variant_images && variant.variant_images.length > 0 ? variant.variant_images : undefined),
     onSelectionChange: (variantId, subVariantId) =>
       setMediaSel(cur => (cur.variantId === variantId && cur.subVariantId === subVariantId ? cur : { variantId, subVariantId })),
@@ -370,6 +374,7 @@ function useProductPageState({ product, initialSkuParam, freeShippingThreshold =
     discontinueDate: product.discontinue_date ?? null,
     stickyImage: primaryImage?.thumbnail_url || primaryImage?.image_url || null,
     digital: isDigital,
+    delivered: !product.is_digital,
     alreadyOwned: vaultOwned.owned,
     vaultUrl: vaultOwned.url,
     isSubscription: product.is_subscription ?? false,

@@ -1,4 +1,6 @@
 import 'server-only'
+import { taxLineName } from '@jeffi/i18n'
+import { getTranslator } from '@jeffi/i18n/load'
 import {
   sendAuditedMail,
   mailShell,
@@ -12,17 +14,22 @@ import {
   storeAddressLine,
 } from './shared'
 import { orderUrlById } from '@/lib/shared/customer-links'
-import { mailFor, sendStaffMail } from './recipient'
+import { mailFor, sendStaffMail, type Mail } from './recipient'
 import { forRecipient } from '@/lib/messaging/content'
 import { LINE_NAME } from '@/lib/i18n/content/entities/messaging'
 import { poweredByEmailLine } from '@/lib/branding/powered-by-server'
 import { loadOrderAddons, type OrderAddonRow } from '@/lib/catalog/product-addons'
+import { moneyText } from '@/lib/orders/store-money'
+import { storeGstin } from '@/lib/catalog/brand'
+import type { PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
+import { orderContract } from './contract-terms'
+import { payToBox } from './pay-to'
 
-/** The manual method (PayPal, Wise…) an order pays with, by name; null for every other order. */
-async function manualMethodName(order: any): Promise<string | null> {
+/** The manual method (PayPal, Wise…) an order pays with; null for every other order. */
+async function manualMethodOf(order: any): Promise<PublicManualMethod | null> {
   if (order?.payment_mode !== 'manual_method' || !order.id) return null
   const method = await import('@/lib/payments/manual-methods/settings').then(m => m.orderManualMethod(order.id)).catch(() => null)
-  return method?.name || null
+  return method?.name ? method : null
 }
 
 async function addonsFor(order: any): Promise<Map<string, OrderAddonRow[]>> {
@@ -32,6 +39,35 @@ async function addonsFor(order: any): Promise<Map<string, OrderAddonRow[]>> {
     by.set(String(a.order_item_id), [...(by.get(String(a.order_item_id)) ?? []), a])
   }
   return by
+}
+
+/** Its words: email.newOrder.mode. payment_mode defaults to 'cash' for online (Razorpay) orders. */
+function paymentModeKey(order: any): string {
+  const keys: Record<string, string> = { cod: 'cod', upi_qr: 'upiQr', credit: 'credit', bank_transfer: 'bankTransfer' }
+  return keys[order.payment_mode] ?? 'online'
+}
+
+/** What the total is made of, in both order mails; a discount is negative. */
+function charges(order: any, t: (k: string) => string): Row[] {
+  const all: Row[] = [
+    [t('newOrder.subtotal'), Number(order.subtotal)],
+    [t('newOrder.discount'), -(Number(order.discount_amount || 0) + Number(order.business_discount_amount || 0))],
+    [t('newOrder.shipping'), Number(order.shipping_amount)],
+    [t('core.addonsTotal'), Number(order.addons_amount)],
+    [t('newOrder.codFee'), Number(order.cod_fee_amount)],
+  ]
+  return all.filter(([, amount]) => amount)
+}
+
+type Row = [label: string, amount: number]
+
+/** The tax a store abroad charged on the order: rows that come on top of the prices, else what the total holds. */
+async function ownTax(order: any, m: Mail): Promise<{ onTop: Row[]; held: Row[] }> {
+  const lines = (order.tax_lines ?? []) as { name: string; rate: number; amount: number }[]
+  const rows = lines.map((l): Row => [taxLineName(l, m.locale), l.amount])
+  if (!rows.length || order.prices_include_tax === false) return { onTop: rows, held: [] }
+  const taxWords = await getTranslator(m.locale, 'common.tax')
+  return { onTop: [], held: rows.map(([tax, amount]) => [taxWords('including', { tax }), amount]) }
 }
 
 function addonName(a: OrderAddonRow, t: (k: string, v?: any) => string): string {
@@ -46,48 +82,55 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
   const from = await customerMailFromAsync()
   const brand = await currentBrandNameAsync()
   const address = await storeAddressLine()
+  const gst = order.taxable_amount > 0 && !order.tax_lines
+  const gstin = gst ? await storeGstin() : ''
   const m = await mailFor('email', { kind: 'customer', userId: order?.user_id, email })
   const { t, f } = m
+  const tax = await ownTax(order, m)
   const lines = await forRecipient(orderItems, m.locale, LINE_NAME)
   const addons = await addonsFor(order)
   const orderLink = orderPage ? await m.url(orderPage) : null
   const money = (n: unknown) => f.money(Number(n || 0))
+  const small = ([label, n]: Row) => `<p style="margin: 3px 0; font-size: 14px;">${label}: ${n < 0 ? `− ${money(-n)}` : money(n)}</p>`
   const subject = t('orderConfirmation.subject', { number: order.order_number })
   // Digital lines are delivered to the vault, not dispatched.
   const allDigital = order.status === 'granted' || (orderItems.length > 0 && orderItems.every((i: any) => i.is_digital))
   const hasDigital = allDigital || orderItems.some((i: any) => i.is_digital)
   const vaultLink = hasDigital ? await import('@/lib/vault/links').then(m => m.vaultLibraryUrl()) : null
   const awaitingTransfer = order.payment_mode === 'bank_transfer' && order.payment_status !== 'paid'
-  const manualMethod = order.payment_status !== 'paid' ? await manualMethodName(order) : null
+  // A shopper of a store in Europe also reads how they pay, when it comes, each charge and the terms.
+  const contract = await orderContract(order, m)
+  const unpaid = order.payment_status !== 'paid'
+  const method = contract || unpaid ? await manualMethodOf(order) : null
+  const manualMethod = unpaid ? method : null
+  const payTo = manualMethod || awaitingTransfer ? await payToBox(order, manualMethod, m).catch(() => '') : ''
+  // The terms below say the order is accepted when it is dispatched: until then it is received, not confirmed.
+  const received = !!contract && !allDigital
   const nextSteps = manualMethod
-    ? t('manualPay.next', { method: manualMethod })
-    : t(`orderConfirmation.${awaitingTransfer ? 'nextBankTransfer' : allDigital ? 'nextDigital' : hasDigital ? 'nextMixed' : 'next'}`)
+    ? t('manualPay.next', { method: manualMethod.name })
+    : t(`orderConfirmation.${awaitingTransfer ? 'nextBankTransfer' : allDigital ? 'nextDigital' : hasDigital ? 'nextMixed' : unpaid ? 'nextUnpaid' : 'next'}`)
   const html = mailShell({
     brand,
     ...m.frame,
     kicker: t('orderConfirmation.kicker'),
     title: t('orderConfirmation.title'),
-    preheader: t(`orderConfirmation.${allDigital ? 'preheaderDigital' : 'preheader'}`),
+    preheader: received ? t('orderStatus.states.pending.message') : t(`orderConfirmation.${allDigital ? 'preheaderDigital' : 'preheader'}`),
     extraCss: `
       .order-box { background-color: #e3f2fd; border: 2px solid #2563eb; padding: 20px; border-radius: 8px; margin: 20px 0; }
       .total { background-color: #fff3cd; padding: 15px; border-radius: 5px; margin: 20px 0; text-align: right; }
     `,
     content: `
       <p>${t('core.hello', { name: order.customer_name ?? '' })}</p>
-      <p>${t(`orderConfirmation.${allDigital ? 'thanksDigital' : 'thanks'}`)}</p>
+      <p>${t(`orderConfirmation.${allDigital ? 'thanksDigital' : unpaid ? 'thanksUnpaid' : 'thanks'}`)}</p>
 
       <div class="order-box">
         <h3 style="margin-top: 0;">${t('core.orderDetails')}</h3>
         <p><strong>${t('core.orderNumber')}</strong> ${order.order_number}</p>
         <p><strong>${t('core.orderDate')}</strong> ${f.date(order.created_at)}</p>
-        <p><strong>${t('core.status')}</strong> <span style="color: #16a34a; font-weight: bold;">${t(`orderConfirmation.${allDigital ? 'badgeGranted' : 'badgeConfirmed'}`)}</span></p>
-        ${
-          order.taxable_amount > 0
-            ? `
-        <p><strong>GSTIN:</strong> 22AQFPJ2897M1ZG</p>
-        `
-            : ''
-        }
+        ${received ? '' : `<p><strong>${t('core.status')}</strong> <span style="color: #16a34a; font-weight: bold;">${t(`orderConfirmation.${allDigital ? 'badgeGranted' : 'badgeConfirmed'}`)}</span></p>`}
+        ${gstin ? `<p><strong>GSTIN:</strong> ${gstin}</p>` : ''}
+        ${contract ? `<p><strong>${t('newOrder.payment')}</strong> ${method?.name ?? t(`newOrder.mode.${paymentModeKey(order)}`)}</p>` : ''}
+        ${contract?.due ? `<p><strong>${t('orderConfirmation.expectedDelivery')}</strong> ${f.date(contract.due)}</p>` : ''}
       </div>
 
       <h3>${t('core.orderItems')}</h3>
@@ -119,7 +162,7 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
 
       <div class="total">
         ${
-          order.taxable_amount > 0
+          gst
             ? `
         <p style="margin: 3px 0; font-size: 14px;">${t('orderConfirmation.taxable', { amount: money(order.taxable_amount) })}</p>
         ${
@@ -132,13 +175,16 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
         `
             : ''
         }
+        ${[...(contract || tax.onTop.length ? charges(order, t) : []), ...tax.onTop].map(small).join('')}
         <h3 style="margin: 0;">${t('orderConfirmation.total', { amount: money(order.total_amount) })}</h3>
+        ${tax.held.map(small).join('')}
       </div>
 
       <div class="success">
         <h4 style="margin-top: 0;">${t('orderConfirmation.whatNext')}</h4>
         <p style="margin: 5px 0;">${nextSteps}</p>
       </div>
+      ${payTo}
 
       ${vaultLink ? `<div class="cta"><a href="${vaultLink}" class="button" style="color:#ffffff;">${t('core.openVault')}</a></div>` : ''}
 
@@ -146,6 +192,7 @@ export async function sendOrderConfirmationEmail(email: string, order: any, orde
 
       <p>${t('orderConfirmation.questions')}</p>
       ${contactLine}
+      ${contract?.html ?? ''}
     `,
     footerLines: [address, await poweredByEmailLine(m)],
   })
@@ -178,7 +225,7 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
     title: `New order ${order.order_number}`,
     message:
       order.total_amount != null
-        ? `Total ₹${Number(order.total_amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+        ? `Total ${moneyText(order.total_amount, order.currency, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
         : null,
     link: order.id ? `/admin/orders/${order.id}` : '/admin/orders',
     entityType: 'order',
@@ -195,13 +242,11 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
       : `${Math.round(Number(item.quantity))}${item.sold_unit && item.sold_unit !== 'unit' ? ` ${item.sold_unit}` : ''}`
   const isCod = order.payment_mode === 'cod'
   const paid = order.payment_status === 'paid' || order.payment_status === 'cod_collected'
-  const discount = Number(order.discount_amount || 0) + Number(order.business_discount_amount || 0)
   const status = String(order.status || 'pending')
   const statusColor = order.status === 'cancelled' ? '#ef4444' : order.status === 'pending' ? '#d97706' : '#16a34a'
-  // payment_mode defaults to 'cash' for online (Razorpay) orders.
-  const mode = isCod ? 'cod' : order.payment_mode === 'upi_qr' ? 'upiQr' : order.payment_mode === 'credit' ? 'credit' : order.payment_mode === 'bank_transfer' ? 'bankTransfer' : 'online'
+  const mode = paymentModeKey(order)
   const payState = paid ? (isCod ? 'collected' : 'paid') : String(order.payment_status || 'pending')
-  const manualMethod = await manualMethodName(order)
+  const manualMethod = (await manualMethodOf(order))?.name
 
   try {
     const info = await sendStaffMail(adminEmail, 'email', async (to, m) => {
@@ -209,6 +254,7 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
       const lines = await forRecipient(orderItems, m.locale, LINE_NAME)
       const addons = await addonsFor(order)
       const inr = (n: unknown) => f.money(Number(n || 0))
+      const tax = await ownTax(order, m)
       const statusText = t.has(`newOrder.statusBadge.${status}`) ? t(`newOrder.statusBadge.${status}`) : status.replace(/_/g, ' ').toUpperCase()
       const paymentText = t('newOrder.paymentLine', {
         mode: manualMethod ? t('manualPay.mode', { method: manualMethod }) : t(`newOrder.mode.${mode}`),
@@ -268,15 +314,12 @@ export async function sendNewOrderNotification(order: any, orderItems: any[], _u
           `
             )
             .join('')}
-          ${Number(order.subtotal) > 0 ? sumRow(t('newOrder.subtotal'), inr(order.subtotal)) : ''}
-          ${discount > 0 ? sumRow(t('newOrder.discount'), `− ${inr(discount)}`) : ''}
-          ${Number(order.shipping_amount) > 0 ? sumRow(t('newOrder.shipping'), inr(order.shipping_amount)) : ''}
-          ${Number(order.addons_amount) > 0 ? sumRow(t('core.addonsTotal'), inr(order.addons_amount)) : ''}
-          ${Number(order.cod_fee_amount) > 0 ? sumRow(t('newOrder.codFee'), inr(order.cod_fee_amount)) : ''}
+          ${[...charges(order, t), ...tax.onTop].map(([label, n]) => sumRow(label, n < 0 ? `− ${inr(-n)}` : inr(n))).join('')}
           <tr style="background-color: #fff3cd; font-weight: bold;">
             <td style="text-align: right;">${t('newOrder.total')}</td>
             <td style="text-align: right; white-space: nowrap;">${inr(order.total_amount)}</td>
           </tr>
+          ${tax.held.map(([label, n]) => sumRow(label, inr(n))).join('')}
         </tbody>
       </table>
 

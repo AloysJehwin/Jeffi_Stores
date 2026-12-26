@@ -22,6 +22,8 @@ export interface ChatDocument {
   entityId: string
   number: string
   amount: number
+  /** The quotation's or order's own currency. */
+  currency?: string | null
   /** The customer-facing page on the store's document host. */
   viewUrl: string | null
   customerName: string | null
@@ -68,6 +70,7 @@ export async function loadDocument(doc: DocKind, id: string, admin: AdminClaims)
       entityId: id,
       number: q.quote_number,
       amount: Number(q.total_amount ?? 0),
+      currency: q.currency ?? null,
       viewUrl: q.view_token ? await documentUrl('quotation', q.view_token).catch(() => null) : null,
       customerName: q.consignee_name || q.buyer_name || null,
       phone: q.consignee_phone || q.buyer_phone || null,
@@ -79,7 +82,7 @@ export async function loadDocument(doc: DocKind, id: string, admin: AdminClaims)
   }
   // invoice and order: the order's tax invoice (a receipt-only order has none yet)
   const o = await queryOne<any>(
-    `SELECT o.id::text, o.order_number, o.invoice_number, o.total_amount::float AS total, o.view_token::text, o.customer_name, o.source,
+    `SELECT o.id::text, o.order_number, o.invoice_number, o.total_amount::float AS total, o.currency, o.view_token::text, o.customer_name, o.source,
             COALESCE(NULLIF(o.customer_phone, ''), NULLIF(u.phone, '')) AS phone,
             COALESCE(NULLIF(o.customer_name, ''), NULLIF(trim(concat_ws(' ', u.first_name, u.last_name)), '')) AS name
        FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = $1`,
@@ -96,6 +99,7 @@ export async function loadDocument(doc: DocKind, id: string, admin: AdminClaims)
     entityId: id,
     number: o.invoice_number,
     amount: o.total,
+    currency: o.currency ?? null,
     viewUrl: o.view_token ? await documentUrl('invoice', o.view_token).catch(() => null) : null,
     customerName: o.name,
     phone: o.phone,

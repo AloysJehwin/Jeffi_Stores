@@ -561,6 +561,20 @@ describe('priceDrop scenario', () => {
     )
   })
 
+  it('send says "from" where options cost differently, and the pack the price is for', async () => {
+    const row = { user_id: 'u1', product_id: 'p1', product_name: 'Drill', product_slug: 'drill', snapshot_price: '500.00', current_price: '400.00' }
+    const headline = async (more: object) => {
+      vi.mocked(sendCampaignWhatsApp).mockClear()
+      mockSendEmail.mockResolvedValueOnce({ ok: true })
+      await priceDrop.send({ ...row, ...more }, { campaign: makeCampaign({ kind: 'price_drop' }) as any, params: { ...priceDrop.defaultParams, whatsappEnabled: true } })
+      return vi.mocked(sendCampaignWhatsApp).mock.calls[0][2].headline
+    }
+    expect(await headline({})).toBe('Drill is now ₹400')
+    expect(await headline({ price_varies: true })).toBe('Drill is now from ₹400')
+    expect(await headline({ price_varies: true, pack: 'box', prior_price: 450 })).toBe('Drill is now from ₹400 / box')
+    expect(mockRenderHeroProduct).toHaveBeenLastCalledWith(expect.objectContaining({ oldPrice: 500, newPrice: 400, priorPrice: 450, from: true, pack: 'box' }))
+  })
+
   it('send also fires WhatsApp when enabled and the email went out', async () => {
     mockSendEmail.mockResolvedValueOnce({ ok: true })
     const row = {

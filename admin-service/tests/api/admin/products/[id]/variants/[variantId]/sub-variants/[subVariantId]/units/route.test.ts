@@ -188,6 +188,15 @@ describe('POST /api/admin/products/[id]/variants/[variantId]/sub-variants/[subVa
     expect(body.error).toMatch(/unit/)
   })
 
+  it('refuses a pack called "unit", which is a single piece', async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue({ id: 'sv-1' })
+    const res = await POST(makePostReq({ unit: ' Unit', factor: 10 }), { params })
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/single piece/)
+  })
+
   it('returns 400 when factor is zero', async () => {
     mockAuth.mockResolvedValue(admin)
     mockHasScope.mockReturnValue(true)

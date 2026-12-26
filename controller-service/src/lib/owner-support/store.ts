@@ -74,6 +74,10 @@ export function toConversation(r: Row, names: Map<string, string> = new Map()): 
   }
 }
 
+/** The provider a send stored outside production carries (captureMode): nothing left. */
+export const CAPTURE_PROVIDER = 'capture'
+export const TEMPLATE_PROVIDER = 'whatsapp-template'
+
 export function toMessage(r: Row): OwnerMessage {
   return {
     id: r.id,
@@ -84,9 +88,10 @@ export function toMessage(r: Row): OwnerMessage {
     body: r.body,
     authorId: r.author_controller_user_id ?? null,
     authorName: r.author_name ?? null,
-    status: r.status,
+    status: r.provider === CAPTURE_PROVIDER && r.status === 'sent' ? 'captured' : r.status,
     error: r.error ?? null,
     aiDrafted: !!r.ai_drafted,
+    viaTemplate: r.provider === TEMPLATE_PROVIDER,
     attachments: Array.isArray(r.attachments) ? r.attachments : [],
     createdAt: iso(r.created_at)!,
   }
@@ -127,6 +132,13 @@ export async function listMessagesPage(conversationId: string, q: HistoryQuery):
   params.push(q.limit + 1)
   const r = await pool().query(`SELECT m.* FROM owner_support_messages m WHERE ${where} ORDER BY m.created_at DESC, m.id DESC LIMIT $${params.length}`, params)
   return toHistoryPage(r.rows.map(toMessage), q.limit, m => m.id)
+}
+
+/** Messages by id, in no order (the person timeline orders them). */
+export async function messagesByIds(ids: string[]): Promise<OwnerMessage[]> {
+  if (!ids.length) return []
+  const r = await pool().query(`SELECT * FROM owner_support_messages WHERE id = ANY($1::uuid[])`, [ids])
+  return r.rows.map(toMessage)
 }
 
 export async function getMessage(id: string): Promise<OwnerMessage | null> {
@@ -333,6 +345,11 @@ export async function updateConversation(id: string, p: ConversationPatch): Prom
   if (p.tenantId !== undefined) set('tenant_id', p.tenantId)
   if (sets.length) await pool().query(`UPDATE owner_support_conversations SET ${sets.join(', ')}, updated_at = now() WHERE id = $1`, args)
   return getConversation(id)
+}
+
+/** A contact matched to an owner later (by number or email, as an inbound message would be): their Help chat shows it. */
+export async function linkOwner(id: string, ownerId: string): Promise<void> {
+  await pool().query(`UPDATE owner_support_conversations SET owner_id = $2, updated_at = now() WHERE id = $1 AND owner_id IS NULL`, [id, ownerId])
 }
 
 /** A team reply that went out: the conversation now waits on the owner. */

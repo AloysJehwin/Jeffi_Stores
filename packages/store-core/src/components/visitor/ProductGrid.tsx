@@ -5,7 +5,6 @@ import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import { useState, Fragment } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { formatMoney, formatNumber } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import { useLocaleRouter, useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import ProductCard from './ProductCard'
@@ -20,6 +19,9 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { nextTableSort, tableSortState, type ProductTableColumn } from '@jeffi/api-contracts/src/product-sort'
 import { ListingViewContext } from './listing/listing-view'
 import { ownerRibbon, type RibbonFields } from '@/lib/catalog/ribbon'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
+import { useCardPrice } from './PackNote'
+import { useShopperPrices } from './useShopperPrices'
 
 interface ProductItem extends RibbonFields {
   is_digital?: boolean
@@ -32,6 +34,7 @@ interface ProductItem extends RibbonFields {
   gst_percentage: number | null
   has_variants: boolean
   variant_min_price: number | null
+  pack?: SoldPack
   variant_min_mrp: number | null
   variant_stock_total: number
   stock_status: string
@@ -63,6 +66,7 @@ interface CategoryBanner {
     base_price: number
     price_ex_gst: number | null
     variant_min_price: number | null
+    pack?: SoldPack
     product_images?: { image_url: string; thumbnail_url?: string }[] | null
   }[]
 }
@@ -91,7 +95,7 @@ interface Props {
 }
 
 const DEFAULT_GRID = 'grid grid-flow-row-dense grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6'
-const CHIP_H = 'h-11 lg:h-9'
+const CHIP_H = 'h-11 max-md:h-control lg:h-9'
 
 type ViewMode = 'grid' | 'table'
 
@@ -156,6 +160,8 @@ function CategoryBannerRow({
   categoryBase: string
 }) {
   const t = useTranslations('storefront.listing')
+  const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
   const visible = banners.slice(0, 4)
   if (visible.length === 0) return null
   // Each slot shows a different window of products per category (4 per slot)
@@ -173,7 +179,7 @@ function CategoryBannerRow({
             className="flex items-center gap-1 text-sm text-accent-500 hover:text-accent-400 font-semibold transition-colors"
           >
             {t('allCategoriesLink')}
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+            <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
           </Link>
@@ -193,7 +199,7 @@ function CategoryBannerRow({
                 </Link>
                 <Link
                   href={`${categoryBase}/${cat.slug}`}
-                  className="relative hit-44 text-xs text-accent-500 hover:text-accent-400 font-semibold whitespace-nowrap ml-2 shrink-0"
+                  className="relative hit-44 text-xs text-accent-500 hover:text-accent-400 font-semibold whitespace-nowrap ms-2 shrink-0"
                 >
                   {t('seeAll')}
                 </Link>
@@ -231,7 +237,7 @@ function CategoryBannerRow({
                         )}
                       </div>
                       <p className="text-[11px] sm:text-xs font-medium text-foreground line-clamp-2 leading-tight">{p.name}</p>
-                      <p className="text-[11px] sm:text-xs font-bold text-accent-500">₹{formatNumber(price)}</p>
+                      <p className="text-[11px] sm:text-xs font-bold text-accent-500">{cardPrice(prices.plain(price), { hasVariants: p.has_variants, pack: p.pack })}</p>
                     </Link>
                   )
                 })}
@@ -256,7 +262,9 @@ function TableRow({
   productBase: string
 }) {
   const localize = useLocalizedHref()
-  const { displayPrice, effectiveStock, mrp, mrpDiscount, priorPrice } = resolve(product, gstEnabled)
+  const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
+  const { hasVariants, displayPrice, effectiveStock, mrp, mrpDiscount, priorPrice } = resolve(product, gstEnabled)
   const img = product.product_images?.find(i => i.is_primary) || product.product_images?.[0]
   const specs = [product.grade, product.material, product.finish].filter(Boolean) as string[]
 
@@ -302,13 +310,13 @@ function TableRow({
           ))}
         </div>
       </div>
-      <div className="shrink-0 text-right min-w-[80px]">
+      <div className="shrink-0 text-end min-w-[80px]">
         <span className="text-sm font-bold text-foreground">
-          {formatMoney(displayPrice)}
+          {cardPrice(prices.money(displayPrice), { hasVariants, pack: product.pack })}
         </span>
         {mrp && mrp > displayPrice && (
           <div className="text-[10px] text-foreground-muted line-through">
-            {formatMoney(mrp)}
+            {prices.money(mrp)}
           </div>
         )}
         {((mrp && mrp > displayPrice) || Number(product.discount_pct ?? 0) > 0) && <PriorPriceNote compact prior={priorPrice} />}
@@ -322,7 +330,7 @@ function TableRow({
         <StockBadge effectiveStock={effectiveStock} stockStatus={product.stock_status} />
       </div>
       <svg
-        className="w-3.5 h-3.5 text-foreground-muted shrink-0 group-hover:text-accent-500 transition-colors"
+        className="w-3.5 h-3.5 text-foreground-muted shrink-0 group-hover:text-accent-500 transition-colors rtl:-scale-x-100"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
@@ -446,14 +454,14 @@ export default function ProductGrid({
           <span className="sm:hidden">{t('group')}</span>
           <span className="hidden sm:inline">{t('groupByCategory')}</span>
         </button>
-        <div className={`ui-btn shrink-0 flex items-center ${CHIP_H} border border-border-default rounded-lg overflow-hidden`}>
+        <div role="group" aria-label={t('viewAs')} className={`ui-btn shrink-0 flex items-center ${CHIP_H} border border-border-default rounded-lg overflow-hidden max-md:gap-0.5 max-md:p-0.5`}>
           <button
             type="button"
             onClick={() => setViewMode('grid')}
             title={t('gridView')}
             aria-label={t('gridView')}
             aria-pressed={viewMode === 'grid'}
-            className={`px-3 lg:px-2.5 h-full transition-colors ${viewMode === 'grid' ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'}`}
+            className={`px-3 lg:px-2.5 h-full max-md:rounded-md transition-colors ${viewMode === 'grid' ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'}`}
           >
             <svg
               viewBox="0 0 16 16"
@@ -471,7 +479,7 @@ export default function ProductGrid({
             title={t('tableView')}
             aria-label={t('tableView')}
             aria-pressed={viewMode === 'table'}
-            className={`px-3 lg:px-2.5 h-full border-l border-border-default transition-colors ${viewMode === 'table' ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'}`}
+            className={`px-3 lg:px-2.5 h-full border-s border-border-default max-md:rounded-md max-md:border-s-0 transition-colors ${viewMode === 'table' ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'}`}
           >
             <svg
               viewBox="0 0 16 16"
@@ -484,7 +492,7 @@ export default function ProductGrid({
           </button>
         </div>
         {viewMode === 'grid' && (
-          <div className="hidden lg:flex ml-auto">
+          <div className="hidden lg:flex ms-auto">
             <SortDropdown basePath={basePath} />
           </div>
         )}
@@ -578,6 +586,7 @@ export default function ProductGrid({
                           slug={product.slug}
                           hasVariants={hasVariants}
                           displayPrice={displayPrice}
+                          pack={product.pack}
                           mrp={mrp}
                           mrpDiscount={mrpDiscount}
                           priorPrice={priorPrice}
@@ -597,7 +606,7 @@ export default function ProductGrid({
                           ribbon={ownerRibbon(product)}
                         />
                         {specs.length > 0 && (
-                          <div className="absolute bottom-0 left-0 right-0 pointer-events-none overflow-hidden rounded-b-lg">
+                          <div className="absolute bottom-0 start-0 end-0 pointer-events-none overflow-hidden rounded-b-lg">
                             <div className="translate-y-full group-hover:translate-y-0 transition-transform duration-200 bg-foreground dark:bg-surface-elevated px-3 py-2.5">
                               <div className="flex flex-wrap gap-x-3 gap-y-1">
                                 {specs.map(s => (

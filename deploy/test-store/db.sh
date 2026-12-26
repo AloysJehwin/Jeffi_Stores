@@ -23,6 +23,8 @@ else
   psql "$server/postgres" -v ON_ERROR_STOP=1 -q -c 'DROP DATABASE IF EXISTS schema_desired WITH (FORCE)' -c 'CREATE DATABASE schema_desired'
   for set in platform control-plane; do
     TARGET_URL=$url SCHEMA_TEMP_URL=$server/schema_desired bash deploy/schema-diff.sh "--set=$set"
+    # As 10-platform-schema.sh does on live: what the diff never adds (foreign keys, triggers).
+    [ "$set" != platform ] || q -f deploy/k8s/db/manual.sql >/dev/null
     psql "$server/postgres" -q -c 'DROP DATABASE schema_desired WITH (FORCE)' -c 'CREATE DATABASE schema_desired'
   done
   DATABASE_URL=$url bash deploy/run-migrations.sh
@@ -31,4 +33,8 @@ fi
 tables=$(python3 -I -c 'import json, sys; print("{" + ",".join(json.load(open(sys.argv[1]))) + "}")' packages/store-core/src/lib/campaigns/scenario-tables.json)
 q -1 -v migrator=postgres -v tables="$tables" -f deploy/k8s/db/app-roles.sql >/dev/null
 q -v pw="$(cat "$OUT/app-db.pw")" <<<"ALTER ROLE jeffi_app PASSWORD :'pw'"
+# The platform's message templates, which every store's messaging service reads here: live's 50-seeds.sh, after its rollout.
+for script in seed-catalog.ts 'refresh-email-catalog.ts --apply'; do
+  (cd messaging-service && MESSAGING_DATABASE_URL=$url DB_SSL=verify DB_SSL_CA=$PGSSLROOTCERT node --import tsx scripts/$script)
+done
 echo "platform database ready: $(q -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'") tables"

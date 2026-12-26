@@ -11,6 +11,7 @@ import Toggle from '@/components/ui/Toggle'
 import type { WorkflowRow, WorkflowSettings } from '@controller/lib/outreach/workflows/types'
 import SearchPicker from './params/SearchPicker'
 import { WF_API, type Options } from './types'
+import Ltr from '@/components/ui/Ltr'
 
 const NAME_RE = /^[A-Za-z0-9_]+$/
 const MAX_TEST_NUMBERS = 20
@@ -91,9 +92,9 @@ export default function WorkflowSettingsPanel({ workflowId, settings, workflows,
 
   const resetRow = (phone: string, key: string) => (
     <div key={key} className="flex flex-wrap items-center justify-between gap-2">
-      <span className="min-w-0 truncate font-mono text-foreground" title={phone}>{phone}</span>
+      <span className="min-w-0 truncate font-mono text-foreground" title={phone}><Ltr>{phone}</Ltr></span>
       {confirmReset === phone ? (
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ms-auto flex shrink-0 items-center gap-2">
           <FormButton type="button" variant="secondary" disabled={resetting} onClick={() => void resetHistory(phone)}>{tw('workflowSettings.resetConfirmYes')}</FormButton>
           <IconButton icon={X} label={tw('workflowSettings.resetKeep')} onClick={() => setConfirmReset(null)} />
         </div>

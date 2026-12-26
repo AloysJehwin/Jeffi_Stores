@@ -61,6 +61,9 @@ export default function ImageUpload({
   // autosave (before the widget is touched) would report an empty image set.
   const didInitNotify = useRef(false)
 
+  // Seeded again only when the saved pictures changed: a page refresh brings the same ones in a new list, and
+  // pictures just picked must stay.
+  const saved = existingImages.map(img => `${img.id}:${img.is_primary}`).join()
   useEffect(() => {
     if (existingImages && existingImages.length > 0) {
       const seeded = existingImages.map(img => ({
@@ -77,7 +80,8 @@ export default function ImageUpload({
         notifyChange(seeded)
       }
     }
-  }, [existingImages])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved])
 
   useEffect(() => {
     return () => {
@@ -238,12 +242,8 @@ export default function ImageUpload({
                 sizes={[AI_SIZE_PRESETS.square, AI_SIZE_PRESETS.portrait]}
                 defaultPrompt={ai.defaultPrompt}
                 saveToGallery
-                onPick={img => {
-                  if (img.galleryId)
-                    handleUseGalleryImages([
-                      { id: img.galleryId, image_url: img.url, thumbnail_url: null, file_name: 'ai-image.png' },
-                    ])
-                }}
+                max={maxImages - images.length}
+                onPickMany={imgs => handleUseGalleryImages(imgs.flatMap(i => (i.galleryId ? [{ id: i.galleryId, image_url: i.url, thumbnail_url: null, file_name: 'ai-image.png' }] : [])))}
               />
             )}
             <button
@@ -302,11 +302,11 @@ export default function ImageUpload({
                   />
                 </div>
                 {image.isPrimary && (
-                  <div className="absolute top-2 left-2 bg-accent-500 text-white text-xs px-2 py-1 rounded">
+                  <div className="absolute top-2 start-2 bg-accent-500 text-white text-xs px-2 py-1 rounded">
                     {t('images.upload.primary')}
                   </div>
                 )}
-                <div className="absolute top-2 right-2 bg-black/50 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">
+                <div className="absolute top-2 end-2 bg-black/50 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">
                   {index + 1}
                 </div>
                 {images.length > 1 && (
@@ -315,7 +315,7 @@ export default function ImageUpload({
                       type="button"
                       onClick={() => moveImage(index, index - 1)}
                       disabled={index === 0}
-                      className="w-7 h-7 flex items-center justify-center rounded-full bg-black/60 text-white text-xs leading-none disabled:opacity-30"
+                      className="w-7 max-md:w-control h-7 max-md:h-control flex items-center justify-center rounded-full bg-black/60 text-white text-xs leading-none disabled:opacity-30"
                       title={t('images.moveLeft')}
                       aria-label={t('images.moveImageLeft')}
                     >
@@ -325,7 +325,7 @@ export default function ImageUpload({
                       type="button"
                       onClick={() => moveImage(index, index + 1)}
                       disabled={index === images.length - 1}
-                      className="w-7 h-7 flex items-center justify-center rounded-full bg-black/60 text-white text-xs leading-none disabled:opacity-30"
+                      className="w-7 max-md:w-control h-7 max-md:h-control flex items-center justify-center rounded-full bg-black/60 text-white text-xs leading-none disabled:opacity-30"
                       title={t('images.moveRight')}
                       aria-label={t('images.moveImageRight')}
                     >

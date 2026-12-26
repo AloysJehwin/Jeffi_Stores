@@ -95,7 +95,7 @@ export function ProductSearch({ onPick }: { onPick: (p: Product) => void }) {
             <li key={p.id}>
               <button
                 type="button"
-                className="flex w-full items-center gap-2 px-3 py-2 max-md:min-h-11 text-left text-sm hover:bg-surface-secondary"
+                className="flex w-full items-center gap-2 px-3 py-2 max-md:min-h-11 text-start text-sm hover:bg-surface-secondary"
                 onClick={() => {
                   onPick(p)
                   setQ('')
@@ -308,7 +308,7 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
           broadcast
           context={`${adContext} Primary text of a Facebook/Instagram ad; keep the hook within the first ${TEXT_LIMITS.message.recommended} characters.`}
         >
-          <textarea className={`${inputCls} pr-8`} aria-label={t('metaAds.dialog.primaryText')} rows={3} maxLength={TEXT_LIMITS.message.max} value={f.message} onChange={e => set('message', e.target.value)} />
+          <textarea className={`${inputCls} pe-8`} aria-label={t('metaAds.dialog.primaryText')} rows={3} maxLength={TEXT_LIMITS.message.max} value={f.message} onChange={e => set('message', e.target.value)} />
         </AIEnrichButton>
       </Field>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -324,7 +324,7 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
             broadcast
             context={`${adContext} Headline under the ad image.`}
           >
-            <input className={`${inputCls} pr-8`} aria-label={t('metaAds.dialog.headline')} maxLength={TEXT_LIMITS.headline} value={f.headline} onChange={e => set('headline', e.target.value)} />
+            <input className={`${inputCls} pe-8`} aria-label={t('metaAds.dialog.headline')} maxLength={TEXT_LIMITS.headline} value={f.headline} onChange={e => set('headline', e.target.value)} />
           </AIEnrichButton>
         </Field>
         <Field label={t('metaAds.dialog.descriptionOptional')} counter={<Counter n={f.description.length} max={TEXT_LIMITS.description} />}>
@@ -339,7 +339,7 @@ export function NewAdDialog({ onClose, onDone }: { onClose: () => void; onDone: 
             broadcast
             context={`${adContext} Short line under the headline.`}
           >
-            <input className={`${inputCls} pr-8`} aria-label={t('metaAds.dialog.description')} maxLength={TEXT_LIMITS.description} value={f.description} onChange={e => set('description', e.target.value)} />
+            <input className={`${inputCls} pe-8`} aria-label={t('metaAds.dialog.description')} maxLength={TEXT_LIMITS.description} value={f.description} onChange={e => set('description', e.target.value)} />
           </AIEnrichButton>
         </Field>
       </div>

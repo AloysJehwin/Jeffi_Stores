@@ -39,12 +39,17 @@ export type Say = (key: string, values?: Record<string, number>) => string
 
 const OPEN: Record<string, boolean> = { needs_attention: true, todo: true, in_progress: true }
 
+// Today and yesterday start on the store's clock (India's for an Indian store); the day is counted back there, not in hours.
+const TZ = '(SELECT public.store_tz())'
+const TODAY = `(date_trunc('day', NOW() AT TIME ZONE ${TZ}) AT TIME ZONE ${TZ})`
+const YESTERDAY = `((date_trunc('day', NOW() AT TIME ZONE ${TZ}) - INTERVAL '1 day') AT TIME ZONE ${TZ})`
+
 async function orderCounts(): Promise<{ today: number; yesterday: number }> {
   const row = await queryOne<{ today: string; yesterday: string }>(`
-    SELECT COUNT(*) FILTER (WHERE created_at >= date_trunc('day', NOW())) AS today,
-           COUNT(*) FILTER (WHERE created_at < date_trunc('day', NOW())) AS yesterday
+    SELECT COUNT(*) FILTER (WHERE created_at >= ${TODAY}) AS today,
+           COUNT(*) FILTER (WHERE created_at < ${TODAY}) AS yesterday
       FROM orders
-     WHERE created_at >= date_trunc('day', NOW() - INTERVAL '1 day') AND NOT is_test
+     WHERE created_at >= ${YESTERDAY} AND NOT is_test
   `)
   return { today: parseInt(row?.today || '0'), yesterday: parseInt(row?.yesterday || '0') }
 }

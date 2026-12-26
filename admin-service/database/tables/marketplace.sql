@@ -17,6 +17,7 @@ CREATE TABLE public.marketplace_orders (
     id uuid DEFAULT public.uuid_generate_v4() NOT NULL,
     channel character varying(16) NOT NULL,
     external_order_id text NOT NULL,
+    alt_order_id text,
     order_id uuid,
     status character varying(24) NOT NULL,
     raw_status text,

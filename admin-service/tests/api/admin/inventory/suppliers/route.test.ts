@@ -88,6 +88,8 @@ describe('GET /api/admin/inventory/suppliers', () => {
     expect(body.total).toBe(1)
     expect(body.page).toBe(1)
     expect(body.limit).toBe(20)
+    // Each supplier says whether it is in another state than the store (its purchase orders then carry IGST).
+    expect(mockQueryMany.mock.calls[0][0]).toContain('AS inter_state')
   })
 
   it('includes inactive suppliers when all=true', async () => {

@@ -1,8 +1,10 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signOf } from '@/components/admin/kit/format'
 import Toggle from '@/components/ui/Toggle'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -19,7 +21,8 @@ const SAMPLE_SUBTOTALS = [500, 2000, 6000]
 export default function DeliverySettingsForm({ initial }: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const sign = signOf(useStoreConfig().region?.currency)
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
   const [settings, setSettings] = useState<DeliverySettings>(initial)
@@ -62,8 +65,8 @@ export default function DeliverySettingsForm({ initial }: Props) {
   }, [settings])
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3 p-4 bg-surface-secondary rounded-lg border border-border-default">
+    <div className="space-y-6 max-md:space-y-4">
+      <div data-list-card="" className="flex items-center justify-between gap-3 p-4 bg-surface-secondary rounded-lg border border-border-default">
         <div>
           <p className="text-sm font-semibold text-foreground">{t('shared.deliverySettings.title')}</p>
           <p className="text-xs text-foreground-muted mt-0.5">
@@ -83,7 +86,7 @@ export default function DeliverySettingsForm({ initial }: Props) {
         <Field
           label={t('shared.deliverySettings.thresholdLabel')}
           hint={t('shared.deliverySettings.thresholdHint')}
-          prefix="₹"
+          prefix={sign}
           value={settings.freeThreshold}
           onChange={v => bump('freeThreshold', v)}
           onBlur={() => save('delivery_free_threshold', settings.freeThreshold)}
@@ -91,7 +94,7 @@ export default function DeliverySettingsForm({ initial }: Props) {
         />
       </div>
 
-      <div className="bg-surface-secondary rounded-lg border border-border-default p-4">
+      <div data-card="" className="bg-surface-secondary rounded-lg border border-border-default p-4">
         <h3 className="text-xs font-semibold text-foreground-muted uppercase tracking-widest mb-3">
           {t('shared.deliverySettings.preview', { amount: String(SAMPLE_BASE_CHARGE) })}
         </h3>
@@ -103,7 +106,7 @@ export default function DeliverySettingsForm({ initial }: Props) {
                 {r.charge === 0 ? (
                   <span className="text-green-600 dark:text-green-400">{t('shared.deliverySettings.free')}</span>
                 ) : (
-                  <>₹{r.charge.toFixed(2)}</>
+                  <>{sign}{r.charge.toFixed(2)}</>
                 )}
               </span>
               <span className="text-xs text-foreground-muted self-center">
@@ -144,7 +147,7 @@ function Field({ label, hint, prefix, suffix, value, max, onChange, onBlur, savi
       {hint && <p className="text-xs text-foreground-muted mb-2">{hint}</p>}
       <div className="relative max-w-xs">
         {prefix && (
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-secondary text-sm">{prefix}</span>
+          <span className="absolute start-3 top-1/2 -translate-y-1/2 text-foreground-secondary text-sm">{prefix}</span>
         )}
         <input
           type="number"
@@ -166,10 +169,10 @@ function Field({ label, hint, prefix, suffix, value, max, onChange, onBlur, savi
             onBlur()
           }}
           disabled={saving}
-          className={`w-full ${prefix ? 'pl-7' : 'pl-3'} ${suffix ? 'pr-9' : 'pr-3'} h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60`}
+          className={`w-full ${prefix ? 'ps-7' : 'ps-3'} ${suffix ? 'pe-9' : 'pe-3'} h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60`}
         />
         {suffix && (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-secondary text-sm">{suffix}</span>
+          <span className="absolute end-3 top-1/2 -translate-y-1/2 text-foreground-secondary text-sm">{suffix}</span>
         )}
       </div>
     </div>

@@ -8,7 +8,7 @@ import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
 
-const item = z.object({ productId: z.string().uuid(), variantId: z.string().uuid().nullish(), qty: z.number().positive().max(100000), name: z.string().max(200).optional() })
+const item = z.object({ productId: z.string().uuid(), variantId: z.string().uuid().nullish(), qty: z.number().positive().max(100000), unit: z.string().max(20).nullish(), name: z.string().max(200).optional() })
 const items = z.array(item).min(1).max(50)
 const schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('preview'), items }),
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const denied = needScope(ctx.admin, body.action === 'preview' || body.action === 'reorder_preview' ? 'orders:read' : 'invoices:write')
   if (denied) return denied
   try {
-    const norm = (list: z.infer<typeof items>) => list.map(i => ({ productId: i.productId, variantId: i.variantId ?? null, qty: i.qty, name: i.name }))
+    const norm = (list: z.infer<typeof items>) => list.map(i => ({ productId: i.productId, variantId: i.variantId ?? null, qty: i.qty, unit: i.unit, name: i.name }))
     if (body.action === 'preview') return NextResponse.json(await priceCart(norm(body.items)))
     if (body.action === 'reorder_preview') return NextResponse.json(await reorderPreview(ctx.session))
     if (body.action === 'create' && body.mode === 'cash' && body.cashReceived !== true) return NextResponse.json({ error: 'Confirm the cash was received' }, { status: 400 })

@@ -130,6 +130,12 @@ describe('Google Business Profile', () => {
     })
   })
 
+  it('labels a post with the language it is given', async () => {
+    on('https://mybusiness.googleapis.com/v4/accounts/1/locations/9/localPosts', () => json({ name: 'accounts/1/locations/9/localPosts/78' }))
+    await gbpProvider.publish(auth('accounts/1/locations/9'), { caption: 'Hallo', imageUrls: [], languageCode: 'en-DE' })
+    expect(bodyOf(0).languageCode).toBe('en-DE')
+  })
+
   it('reads reviews and replies', async () => {
     on('https://mybusiness.googleapis.com/v4/accounts/1/locations/9/reviews', () =>
       json({

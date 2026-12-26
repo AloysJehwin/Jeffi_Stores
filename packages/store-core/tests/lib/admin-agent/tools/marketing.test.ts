@@ -1,10 +1,13 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),
   queryMany: vi.fn(),
   queryOne: vi.fn(),
 }))
+// Undefined reads as India; a test abroad sets the region.
+const region = vi.hoisted(() => ({ getStoreRegion: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => region)
 
 import { MARKETING_TOOLS } from '@/lib/admin-agent/tools/marketing'
 import * as db from '@/lib/shared/db'
@@ -716,5 +719,40 @@ describe('admin-agent/tools/marketing', () => {
       })) as any
       expect(result.confirmation).toContain('1 recipient (all_opted_in)')
     })
+  })
+})
+
+describe('coupons abroad', () => {
+  const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'simple', fyStartMonth: 1, isIndia: false }
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-24T23:30:00Z'))
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('keeps an Indian coupon in rupees', async () => {
+    mockQueryOne.mockResolvedValueOnce(null)
+    const r = (await getTool('propose_create_coupon').handler({ code: 'FLAT100', discountType: 'fixed', discountValue: 100, minPurchaseAmount: 500 })) as any
+    expect(r.confirmation).toBe('Create coupon FLAT100 (₹100 off)?')
+    expect(JSON.stringify(r.ui_blocks)).toContain('(min cart ₹500)')
+  })
+
+  it("writes a fixed coupon abroad in the store's currency", async () => {
+    region.getStoreRegion.mockResolvedValue(GERMANY)
+    mockQueryOne.mockResolvedValueOnce(null)
+    const r = (await getTool('propose_create_coupon').handler({ code: 'FLAT10', discountType: 'fixed', discountValue: 10, minPurchaseAmount: 50 })) as any
+    expect(r.confirmation).toBe('Create coupon FLAT10 (€10.00 off)?')
+    const text = JSON.stringify(r.ui_blocks)
+    expect(text).toContain('(min cart €50.00)')
+    expect(text).not.toContain('₹')
+  })
+
+  it("dates a personal coupon abroad on the store's calendar", async () => {
+    region.getStoreRegion.mockResolvedValue(GERMANY)
+    mockQueryOne.mockResolvedValueOnce({ id: 'u1', email: 'alice@test.com', first_name: 'Alice', last_name: 'Smith', marketing_opt_out: false })
+    const r = (await getTool('propose_generate_personalized_coupon').handler({ userId: 'u1', discountType: 'fixed', discountValue: 5, daysValid: 1 })) as any
+    expect(r.confirmation).toBe('Generate a €5.00 off coupon for Alice Smith valid 1 days (campaign: manual_offer)?')
+    expect(JSON.stringify(r.ui_blocks)).toContain('1 day (until 2026-12-26)')
   })
 })

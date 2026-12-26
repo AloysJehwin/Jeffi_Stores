@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { queryMany, queryCount, queryOne } from '@/lib/shared/db'
+import { ownOrderSql } from '@jeffi/api-contracts'
+import { orderAddressSql } from '@jeffi/gst'
+import { queryMany, queryCount } from '@/lib/shared/db'
+import { soldUnitPriceSql } from '@/lib/orders/unit-price'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
+import { fromPortal } from '@/lib/orders/order-owner'
 import { getTranslations } from 'next-intl/server'
 import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
 import { localizeOrderGroups } from '@/lib/i18n/content/entities/catalog-read'
@@ -13,41 +17,13 @@ export async function GET(request: NextRequest) {
     const auth = await authenticateUser(request)
     if (!auth) return NextResponse.json({ error: t('errors.orders.unauthorized') }, { status: 401 })
     const userId = auth.userId
-    const isBusiness = auth.isBusiness === true || request.headers.get('x-auth-portal') === 'business'
 
     const { searchParams } = new URL(request.url)
     const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10))
     const limit = PAGE_SIZE
     const offset = (page - 1) * limit
 
-    let whereClause: string
-    let countClause: string
-    let queryParams: any[]
-    let countParams: any[]
-
-    // The fallback needs email AND phone to match, and a customer never matches business-source orders.
-    const me = await queryOne<{ email: string; phone: string | null }>('SELECT email, phone FROM users WHERE id = $1', [
-      userId,
-    ])
-    const email = me?.email || ''
-    const phone = me?.phone || null
-
-    const emailPhoneMatch = `(o.customer_email = $2 AND $3::text IS NOT NULL AND o.customer_phone = $3)`
-
-    if (isBusiness) {
-      const cond = `(o.user_id = $1 OR ${emailPhoneMatch}) AND o.status != 'draft'`
-      whereClause = `WHERE ${cond}`
-      countClause = `SELECT COUNT(*) FROM orders o WHERE ${cond}`
-    } else {
-      const cond = `(o.user_id = $1 OR (${emailPhoneMatch} AND (o.source IS DISTINCT FROM 'business'))) AND o.status != 'draft'`
-      whereClause = `WHERE ${cond}`
-      countClause = `SELECT COUNT(*) FROM orders o WHERE ${cond}`
-    }
-    queryParams = [userId, email, phone, limit, offset]
-    countParams = [userId, email, phone]
-
-    const limitIdx = queryParams.length - 1
-    const offsetIdx = queryParams.length
+    const mine = `WHERE ${ownOrderSql('o', '$1', fromPortal(auth, request))}`
 
     const [orders, total] = await Promise.all([
       queryMany(
@@ -60,18 +36,12 @@ export async function GET(request: NextRequest) {
             THEN to_char(o.estimated_delivery_date, 'YYYY-MM-DD')
             ELSE NULL
           END AS estimated_delivery_date,
-          COALESCE(
-            o.shipping_address_snapshot,
-            (SELECT to_jsonb(a) FROM (
-              SELECT address_line1, address_line2, city, state, postal_code
-              FROM addresses WHERE id = o.shipping_address_id
-            ) a)
-          ) AS addresses,
+          ${orderAddressSql('o')} AS addresses,
           COALESCE(
             (SELECT json_agg(
               json_build_object(
                 'id', oi.id, 'product_id', oi.product_id, 'product_name', oi.product_name, 'variant_name', oi.variant_name,
-                'quantity', oi.quantity, 'unit_price', oi.unit_price, 'total_price', oi.total_price,
+                'quantity', oi.quantity, 'unit_price', ${soldUnitPriceSql()}, 'total_price', oi.total_price,
                 'buy_mode', oi.buy_mode, 'buy_unit', oi.buy_unit,
                 'products', json_build_object(
                   'slug', pr.slug,
@@ -82,7 +52,7 @@ export async function GET(request: NextRequest) {
                     '[]'::json
                   )
                 )
-              )
+              ) ORDER BY oi.created_at, oi.id
             )
             FROM order_items oi
             LEFT JOIN products pr ON oi.product_id = pr.id
@@ -90,13 +60,13 @@ export async function GET(request: NextRequest) {
             '[]'::json
           ) AS order_items
         FROM orders o
-        ${whereClause}
+        ${mine}
         ORDER BY o.created_at DESC
-        LIMIT $${limitIdx} OFFSET $${offsetIdx}
+        LIMIT $2 OFFSET $3
       `,
-        queryParams
+        [userId, limit, offset]
       ),
-      queryCount(countClause, countParams),
+      queryCount(`SELECT COUNT(*) FROM orders o ${mine}`, [userId]),
     ])
 
     const locale = await contentLocaleForRequest(new URL(request.url).searchParams.get('locale'))

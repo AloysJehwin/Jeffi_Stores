@@ -101,7 +101,7 @@ function ImageBanner({ p, priority }: { p: P; priority: boolean }) {
         </picture>
       )}
       {overlay && <div className={`absolute inset-0 ${overlay}`} />}
-      <div className={`relative container mx-auto px-4 py-10 ${p.align === 'left' ? 'text-left' : 'text-center'}`}>
+      <div className={`relative container mx-auto px-4 py-10 ${p.align === 'left' ? 'text-start' : 'text-center'}`}>
         {/* theme-exempt: dark ink over the light photo scrim */}
         <div className={`max-w-2xl space-y-4 ${p.align === 'left' ? '' : 'mx-auto'} ${light ? 'text-white' : 'text-gray-900'}`}>
           {str(p.heading) && <h2 className="ui-heading font-display text-4xl md:text-6xl leading-tight">{str(p.heading)}</h2>}
@@ -152,7 +152,7 @@ async function ContactDetails({ p }: { p: P }) {
           {rows.map(r => (
             <a key={r.label} href={r.href} className="ui-card rounded-[var(--radius-card,0.75rem)] border border-border-default bg-surface-elevated p-4 hover:border-accent-500 transition-colors">
               <span className="block text-xs uppercase tracking-wide text-foreground-muted">{r.label}</span>
-              <span className="block mt-1 font-medium text-foreground break-words">{r.value}</span>
+              <span className="block mt-1 font-medium text-foreground break-words"><bdi>{r.value}</bdi></span>
             </a>
           ))}
           {p.showHours !== false && hours.length > 0 && (

@@ -2,6 +2,7 @@ import postcss, { type AcceptedPlugin, type Container } from 'postcss'
 import selectorParser from 'postcss-selector-parser'
 import preset from '../../../../tailwind.preset'
 import { inertCss, safeClass } from './allow'
+import { logicalCss } from './logical'
 
 // A code section's Tailwind classes compiled at save time with the shared preset (so theme colours and fonts resolve
 // to the store's CSS variables) and every rule scoped under the section's wrapper. No preflight and no base layer: the
@@ -117,10 +118,14 @@ const fnv = (s: string) => {
 /**
  * A stored section's (or card's) CSS in the current format: CSS saved in an earlier one gets the section's mark (its
  * `id`) on its own rules, the rest kept as saved, once per process (keyed by the id and a hash of the CSS). Sites built
- * before need no rebuild.
+ * before need no rebuild. Rules of left/right classes come out logical (logical.ts).
  */
 export function currentCss(css: unknown, id = ''): string {
   if (typeof css !== 'string') return ''
+  return logicalCss(formatted(css, id))
+}
+
+function formatted(css: string, id: string): string {
   if (!css || css.startsWith(CSS_FORMAT)) return css
   const key = `${id}:${css.length}:${fnv(css)}`
   let out = upgraded.get(key)

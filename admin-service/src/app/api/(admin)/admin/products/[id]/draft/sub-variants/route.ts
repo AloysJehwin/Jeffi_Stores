@@ -4,10 +4,13 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { isDigitalProduct } from '@/lib/catalog/digital-guard'
-import { priceIssues, priceIssueText, roundMoneyFields, type PriceIssue } from '@/lib/catalog/product-validation'
+import { priceMsgs, roundMoneyFields } from '@/lib/catalog/product-validation'
 import { actorOf, assertDraftHolder, draftLockResponse, epochFrom, type DraftActor } from '@/lib/admin/draft-locks'
 import { productDraftIdFor } from '@/lib/catalog/product-draft-id'
 import { adminApi, adminZod } from '@/lib/i18n/api-text'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import type { StoreRegion } from '@/lib/region/store-region'
+import { storePriceMsg } from '@/lib/catalog/store-price-msg'
 
 export const dynamic = 'force-dynamic'
 
@@ -65,34 +68,33 @@ async function readBody<T>(req: NextRequest, schema: z.ZodType<T>): Promise<T> {
 }
 
 // admin.api keys wording each price issue (the English is `priceIssueText` after `Sub-variant "<name>": `).
-const PRICE_KEYS: Partial<Record<PriceIssue['code'], string>> = {
+const PRICE_KEYS: Record<string, string> = {
   notNumber: 'subVariantPriceNotNumber',
   negative: 'subVariantPriceNegative',
   tooLarge: 'subVariantPriceTooLarge',
   discountRange: 'subVariantDiscountRange',
   aboveMrp: 'subVariantPriceAboveMrp',
   exGstAboveMrp: 'subVariantPriceExGstAboveMrp',
+  // A store abroad (storePriceMsg).
+  aboveListPrice: 'subVariantPriceAboveListPrice',
+  notNumberListPrice: 'subVariantListPriceNotNumber',
+  negativeListPrice: 'subVariantListPriceNegative',
+  tooLargeListPrice: 'subVariantListPriceTooLarge',
 }
 
-function priceCheck(sv: Record<string, any>) {
-  const issues = priceIssues({
+function priceCheck(sv: Record<string, any>, region: Pick<StoreRegion, 'isIndia' | 'currency'>) {
+  const prices = {
     price: sv.price,
     mrp: sv.mrp,
     priceExGst: sv.price_ex_gst,
     mrpExGst: sv.mrp_ex_gst,
     cost: sv.cost_price,
     discountPct: sv.discount_pct,
-  })
-  const issue = issues[0]
-  if (!issue) return
-  const name = String(sv.sub_variant_name ?? '')
-  const values: Record<string, string | number> = { name }
-  if ('field' in issue) values.field = issue.field
-  if ('price' in issue) {
-    values.price = String(issue.price)
-    values.mrp = String(issue.mrp)
   }
-  throw new RouteError(`Sub-variant "${name}": ${priceIssueText(issue)}`, 400, PRICE_KEYS[issue.code], values)
+  const m = priceMsgs(undefined, prices, { currency: region.currency }).flatMap(x => storePriceMsg(x, region))[0]
+  if (!m) return
+  const name = String(sv.sub_variant_name ?? '')
+  throw new RouteError(`Sub-variant "${name}": ${m.text}`, 400, PRICE_KEYS[m.key.split('.').pop()!], { name, ...m.values })
 }
 
 function nameClash(all: any[], variantId: string | null, name: unknown, exceptId?: string) {
@@ -134,6 +136,9 @@ function variantTouched(all: any[], variantId: string): boolean {
   return all.some((sv: any) => sv.variant_id === variantId)
 }
 
+// An option added in the draft: the form's id for it until it is published.
+const isNewOption = (variantId: string) => variantId.startsWith('temp-')
+
 type Client = { query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }> }
 
 // Locked read-modify-write of product_drafts.sub_variants: concurrent add/edit/delete calls
@@ -162,7 +167,7 @@ async function mutateSubVariants<T>(
 // set (created_at order) into the draft array so siblings aren't lost and order is
 // stable. Live rows are tagged `_seeded` so publish knows the whole set is staged.
 async function ensureVariantSeeded(client: Client, variantId: string, all: any[]): Promise<any[]> {
-  if (variantTouched(all, variantId)) return all
+  if (variantTouched(all, variantId) || isNewOption(variantId)) return all
   const live = (
     await client.query(`SELECT * FROM product_sub_variants WHERE variant_id = $1 ORDER BY created_at ASC`, [variantId])
   ).rows
@@ -195,6 +200,8 @@ export async function GET(req: NextRequest, { params }: Params) {
   try {
     const all = await getAllDraftSubVariants(draftId)
     if (!variantTouched(all, variantId)) {
+      // A new option of the draft (temp-…) has no live rows yet.
+      if (isNewOption(variantId)) return NextResponse.json({ sub_variants: [] })
       const live = await queryMany(`SELECT * FROM product_sub_variants WHERE variant_id = $1 ORDER BY created_at ASC`, [
         variantId,
       ])
@@ -221,7 +228,8 @@ export async function POST(req: NextRequest, { params }: Params) {
     if (!variantId) throw new RouteError('variant_id required', 400, 'variantIdRequired')
     if (await isDigitalProduct(id)) throw new RouteError('Digital products cannot have variants', 409, 'digitalProductsCannotHaveVariants')
     const body = await readBody(req, PostSchema)
-    priceCheck(body)
+    const region = await getStoreRegion()
+    priceCheck(body, region)
 
     const newSv = await mutateSubVariants(
       draftId,
@@ -229,7 +237,7 @@ export async function POST(req: NextRequest, { params }: Params) {
         const all = await ensureVariantSeeded(client, variantId, stored)
         nameClash(all, variantId, body.sub_variant_name)
         const sv = {
-          ...roundMoneyFields(body),
+          ...roundMoneyFields(body, undefined, region.currency),
           id: `draft-sv-${Date.now()}-${Math.random().toString(36).slice(2)}`,
           variant_id: variantId,
         }
@@ -287,14 +295,15 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   try {
     const variantId = req.nextUrl.searchParams.get('variant_id')
     const body = await readBody(req, PatchSchema)
-    const { id: svId, ...updates } = roundMoneyFields(body)
+    const region = await getStoreRegion()
+    const { id: svId, ...updates } = roundMoneyFields(body, undefined, region.currency)
 
     const result = await mutateSubVariants(
       draftId,
       async (stored, client) => {
         const all = variantId ? await ensureVariantSeeded(client, variantId, stored) : stored
         const existing = all.find((sv: any) => sv.id === svId)
-        priceCheck({ ...(existing || {}), ...updates })
+        priceCheck({ ...(existing || {}), ...updates }, region)
         if (updates.sub_variant_name !== undefined)
           nameClash(all, existing?.variant_id ?? variantId, updates.sub_variant_name, svId)
         // Merge onto the existing row and mark it edited so publish reliably detects a change;

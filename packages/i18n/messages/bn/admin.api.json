@@ -51,6 +51,9 @@
   "enterAValidEmail": "সঠিক ইমেল লিখুন।",
   "failed": "ব্যর্থ",
   "orderNotFound": "অর্ডার পাওয়া যায়নি",
+  "withdrawalNotFound": "চুক্তি থেকে সরে আসার এন্ট্রি পাওয়া যায়নি",
+  "failedToLoadWithdrawals": "চুক্তি থেকে সরে আসার বার্তা লোড করা যায়নি",
+  "failedToUpdateWithdrawal": "চুক্তি থেকে সরে আসার বার্তা আপডেট করা যায়নি",
   "rvpShipmentCreatedAwb": "RVP শিপমেন্ট তৈরি হয়েছে। AWB: {awb}",
   "failedToUpdateAccess": "অ্যাক্সেস আপডেট করা যায়নি",
   "failedToSendEmail": "ইমেল পাঠানো যায়নি",
@@ -65,6 +68,7 @@
   "failedToDeleteProduct": "পণ্য মোছা যায়নি।",
   "variantNotFound": "ভেরিয়েন্ট পাওয়া যায়নি",
   "subVariantNotFound": "সাব-ভেরিয়েন্ট পাওয়া যায়নি",
+  "variantNotSoldByUnit": "এই ভেরিয়েন্ট \"{unit}\" ইউনিটে বিক্রি হয় না। অন্য একটি ভেরিয়েন্ট বেছে নিন।",
   "failedToFetchReviews": "রিভিউ আনা যায়নি",
   "invalidAction": "অ্যাকশন সঠিক নয়",
   "failedToUpdateReview": "রিভিউ আপডেট করা যায়নি",
@@ -94,6 +98,7 @@
   "categoryIdRequired": "category_id প্রয়োজন",
   "customCustomerEmailsAreNotIncludedIn": "কাস্টম গ্রাহক ইমেল আপনার প্ল্যানে অন্তর্ভুক্ত নয়।",
   "unitCannotBeEmpty": "unit ফাঁকা হতে পারে না",
+  "packCalledUnit": "\"unit\" মানে একটি পিস। প্যাকের নিজস্ব নাম দিন, যেমন pack বা box।",
   "minQtyMustBePositive": "min_qty ধনাত্মক হতে হবে",
   "maxQtyMustBePositive": "max_qty ধনাত্মক হতে হবে",
   "qtyStepMustBePositive": "qty_step ধনাত্মক হতে হবে",
@@ -116,6 +121,7 @@
   "fromAndToDateParamsRequiredYyyy": "from ও to তারিখ প্যারামিটার প্রয়োজন (YYYY-MM-DD)",
   "aRefreshIsAlreadyInProgress": "রিফ্রেশ ইতিমধ্যে চলছে",
   "invoiceNotGeneratedYet": "ইনভয়েস এখনও তৈরি হয়নি",
+  "einvoiceNeedsGstin": "ক্রেতার GSTIN নেই। ই-ইনভয়েস শুধু GSTIN আছে এমন ক্রেতার জন্য বা রপ্তানির জন্য তৈরি হয়।",
   "noOrdersMatchTheseFilters": "এই ফিল্টারের সাথে মেলে এমন কোনো অর্ডার নেই।",
   "chooseAtLeastOneDocument": "কমপক্ষে একটি নথি বেছে নিন",
   "orderIdsRequired": "order_ids প্রয়োজন",
@@ -147,6 +153,10 @@
   "subVariantDiscountRange": "সাব-ভ্যারিয়েন্ট \"{name}\": ছাড় ০ থেকে ১০০% এর মধ্যে হতে হবে।",
   "subVariantPriceAboveMrp": "সাব-ভ্যারিয়েন্ট \"{name}\": বিক্রয়মূল্য (₹{price}) MRP (₹{mrp}) এর চেয়ে বেশি হতে পারে না।",
   "subVariantPriceExGstAboveMrp": "সাব-ভ্যারিয়েন্ট \"{name}\": GST ছাড়া বিক্রয়মূল্য (₹{price}) GST ছাড়া MRP (₹{mrp}) এর চেয়ে বেশি হতে পারে না।",
+  "subVariantPriceAboveListPrice": "সাব-ভ্যারিয়েন্ট \"{name}\": বিক্রয়মূল্য ({price}) তালিকা মূল্য ({mrp}) এর চেয়ে বেশি হতে পারে না।",
+  "subVariantListPriceNotNumber": "সাব-ভ্যারিয়েন্ট \"{name}\": তালিকা মূল্য একটি সংখ্যা হতে হবে।",
+  "subVariantListPriceNegative": "সাব-ভ্যারিয়েন্ট \"{name}\": তালিকা মূল্য ঋণাত্মক হতে পারে না।",
+  "subVariantListPriceTooLarge": "সাব-ভ্যারিয়েন্ট \"{name}\": তালিকা মূল্য অনেক বড়।",
   "cannotPublishYet": "এখনও প্রকাশ করা যাচ্ছে না: {first} সম্পূর্ণ করতে খসড়াটি খুলুন।",
   "failedToPublishDraft": "খসড়া প্রকাশ করা যায়নি",
   "failedToCreateDraft": "খসড়া তৈরি করা যায়নি",
@@ -172,5 +182,25 @@
     "notShippable": "এই অর্ডারটিকে এর বর্তমান স্ট্যাটাসে “পাঠানো হয়েছে” করা যাবে না।",
     "shippedInFuture": "পাঠানোর সময় ভবিষ্যতের হতে পারে না।",
     "orderChanged": "ইতিমধ্যে অর্ডারটি বদলে গেছে। এটি আবার লোড করে আবার চেষ্টা করুন।"
-  }
+  },
+  "packing": {
+    "awaitsPayment": "এই অর্ডারের পেমেন্ট এখনও বাকি। আগে অর্ডারের পেজে পেমেন্ট অনুমোদন করুন, তারপর এটি প্যাক করুন।"
+  },
+  "topUpInConsole": "স্টোরের মালিক Jeffi কনসোলে ব্যালেন্স যোগ করেন।",
+  "startProcessing": {
+    "address": "গ্রাহক ডেলিভারির জন্য অন্য ঠিকানা চেয়েছেন। আগে সেটি অনুমোদন বা প্রত্যাখ্যান করুন, তারপর অর্ডার পাঠান।",
+    "serials": "এই অর্ডারে সিরিয়াল নম্বর আছে এমন পণ্য রয়েছে। আগে এটিকে “প্রক্রিয়াধীন” করুন এবং যে নম্বরগুলো যাবে সেগুলো বেছে নিন।",
+    "serialsNotTaken": "এই অর্ডারের সিরিয়াল নম্বর আছে এমন পণ্য স্টক থেকে কখনও বেরোয়নি। “অবস্থা ওভাররাইড করুন” দিয়ে এটিকে আবার “নিশ্চিত” করুন, তারপর “প্রক্রিয়াধীন” করুন, এবং যে নম্বরগুলো যাবে সেগুলো বেছে নিন।",
+    "stock": "এই অর্ডারের জন্য পর্যাপ্ত স্টক নেই: {items}। আগে স্টক যোগ করুন, তারপর অর্ডার পাঠান।"
+  },
+  "messageNoChannel": "এই মেসেজে এখনও পাঠানোর মতো কিছু নেই। আগে একটি চ্যানেল ও তার লেখা বেছে নিন।",
+  "scheduleTimeOver": "এই সময় পেরিয়ে গেছে। পরের একটি সময় বেছে নিন।",
+  "enquiryKeysMissing": "কিছু তথ্য দেওয়া হয়নি। {source} থেকে সবগুলো কপি করুন।",
+  "enquirySourceNoKey": "পরীক্ষা করার মতো {source}-এর কোনো কী নেই।",
+  "enquirySourceNotConnected": "আগে {source} কানেক্ট করুন।",
+  "enquiryPerson": "এমন কাউকে বেছে নিন যিনি অনুসন্ধান দেখতে পারেন",
+  "enquiryNoMail": "এই অনুসন্ধানে কোনো ইমেল ঠিকানা নেই",
+  "enquiryWhatsAppFailed": "WhatsApp-এর নাগাল পাওয়া যায়নি। আবার চেষ্টা করুন।",
+  "enquiryFollowUp": "{source}-এর অনুসন্ধানের ফলো-আপ করুন",
+  "enquiryFollowUpProduct": "{source}-এর অনুসন্ধানের ফলো-আপ করুন: {product}"
 }

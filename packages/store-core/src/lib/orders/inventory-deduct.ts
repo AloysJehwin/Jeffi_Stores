@@ -1,8 +1,8 @@
 import { withTransaction } from '@/lib/shared/db'
-import { productLabel } from '@/lib/catalog/product-label'
+import { grainsOnce, productLabel } from '@/lib/catalog/product-label'
 import type { PoolClient } from 'pg'
 import { logStockMovement, recomputeStockStatusForProduct } from '@/lib/orders/inventory'
-import { syncPerishableStock } from '@/lib/catalog/shelf'
+import { decrementNonPerishableShelfStock, syncPerishableStock } from '@/lib/catalog/shelf'
 import { toSellingUnit, toBaseQuantity, serialCountForBaseQuantity, type SellingUnit } from '@/lib/catalog/selling-unit'
 import { buildShortfall, type Shortfall } from '@/lib/documents/invoice-line-items'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
@@ -113,6 +113,8 @@ interface OrderItemRow {
   sold_unit?: string | null
   sold_unit_factor?: string | number | null
   base_quantity?: string | number | null
+  /** Where the line ships from, once routing or an admin picked one. */
+  warehouse_id?: string | null
 }
 
 export async function deductOrderStock(
@@ -264,7 +266,7 @@ export async function checkLineStock(
     if (baseQty <= 1e-6) continue
     const available = await readAvailableStock(client, { ...line, product_id: line.product_id })
     const s = buildShortfall(
-      productLabel(line),
+      productLabel(grainsOnce(line)),
       unit?.unit ?? line.buy_unit ?? line.sold_unit ?? null,
       factor,
       baseQty,
@@ -287,7 +289,8 @@ async function deductInTx(client: PoolClient, orderId: string, opts: DeductOptio
 
   const items = await client.query<OrderItemRow>(
     `SELECT id, product_id, variant_id, sub_variant_id, product_name, variant_name, quantity, buy_unit,
-            sold_unit, sold_unit_factor, base_quantity
+            sold_unit, sold_unit_factor, base_quantity,
+            COALESCE(warehouse_id, (SELECT warehouse_id FROM orders WHERE id = $1)) AS warehouse_id
        FROM order_items WHERE order_id = $1 AND is_digital = FALSE`,
     [orderId]
   )
@@ -316,18 +319,14 @@ async function deductItems(
 
     const manualBatches = (opts.batchAssignments ?? []).filter(a => a.order_item_id === item.id)
     const manualSerials = (opts.serialAssignments ?? []).filter(a => a.order_item_id === item.id)
-    const label = `${productLabel(item)}`
+    const label = `${productLabel(grainsOnce(item))}`
 
     if (isSerialized) {
       const needed = serialCountForBaseQuantity(baseQty, unit)
       // Exact, not >=: over-assignment silently marks the extra serials sold
       // (perSerialBase rescales the batch decrement, so nothing else complains).
       if (opts.requireSerialAssignments && manualSerials.length !== needed) {
-        const step = unit && unit.qty_step > 0 ? unit.qty_step : 1
-        throw new Error(
-          `Serial numbers for "${label}" — expected ${needed} serial number(s) ` +
-            `(${baseQty} base units / ${step} qty_step), got ${manualSerials.length}`
-        )
+        throw new Error(`Serial numbers for "${label}" — expected ${needed} serial number(s), got ${manualSerials.length}`)
       }
       await deductSerialized(client, referenceId, item, baseQty, needed, manualSerials, label)
       touchedPerishable.push({
@@ -571,6 +570,15 @@ async function deductPlain(
     referenceId: orderId,
     currentStock: before,
   })
+  await decrementNonPerishableShelfStock(
+    client,
+    item.product_id,
+    item.variant_id,
+    item.sub_variant_id,
+    baseQty,
+    item.warehouse_id,
+    orderId
+  )
   // If inventory_sync is ON, flip stock_status to match the new quantity (e.g. the
   // storefront buy button goes Out of Stock at qty 0). No-op when OFF.
   await recomputeStockStatusForProduct(client, item.product_id)

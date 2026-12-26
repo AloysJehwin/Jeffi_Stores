@@ -11,18 +11,27 @@ import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import Link from 'next/link'
 import { useEffect, useState, useRef, Suspense, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Check, Headset, ImageIcon, Info, Loader2, Lock, Mail, RefreshCw, ShieldCheck } from 'lucide-react'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
-import { mrpDiscountPct, pickUnitPrice } from '@/lib/catalog/pricing'
+import { mrpDiscountPct } from '@/lib/catalog/pricing'
+import { cartLineUnitPrice } from '@/lib/orders/cart-line-price'
+import { roundStoreCents, roundStoreLine } from '@/lib/orders/store-money'
 import { bp } from '@/lib/shared/business-path'
 import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/digital-lines'
+import { TotalBarRow } from '@/components/visitor/cart/MobileCheckoutBar'
 import { CheckoutSkeleton } from '@/components/visitor/skeletons/commerce'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
 import type { ResolvedAddon } from '@/lib/catalog/product-addons-shared'
 import { LineDeliveryNote, OptionChargeNote } from '@/components/shared/DeliverySpeed'
 import { orderOptionCharge } from '@/lib/shipping/option-delivery'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreCurrency } from '@/components/business/store-money'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
+import Ltr from '@/components/ui/Ltr'
+import { ltrText } from '@jeffi/i18n'
 
 const UPI_HEADERS = { 'X-Auth-Portal': 'business' }
 const SUMMARY_CTA_ID = 'biz-checkout-summary-cta'
@@ -55,13 +64,9 @@ function MobileTotalBar({ watchId, label, amount, children }: { watchId: string;
       data-bottom-bar="checkout"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border-default bg-surface-elevated pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.25)] animate-slide-up motion-reduce:animate-none"
     >
-      <div className="container mx-auto flex items-center gap-3 px-4 py-2.5">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-xs text-foreground-muted">{label}</p>
-          <p className="truncate text-lg font-bold leading-tight tabular-nums text-foreground">{amount}</p>
-        </div>
+      <TotalBarRow label={label} amount={amount}>
         {children}
-      </div>
+      </TotalBarRow>
     </div>
   )
 }
@@ -76,10 +81,15 @@ export default function CheckoutPageWrapper() {
 
 function CheckoutPage() {
   const t = useTranslations('business.checkout')
+  const locale = useLocale()
   const tpay = useTranslations('checkout.checkoutScreen')
   const tbar = useTranslations('checkout.bar')
   const taddons = useTranslations('checkout.addons')
-  const { cartItems, cartCount, getCartTotal, getCartTax, getAddonsTotal, clearCart, isLoading: cartLoading } = useCart()
+  const fmt = useStoreFormatters()
+  const { code: storeCurrency } = useStoreCurrency()
+  const isIndia = useStoreIsIndia()
+  const tAbroad = useTranslations('business.abroad')
+  const { cartItems, cartCount, getCartTotal, getCartTax, getAddonsTotal, clearCart, refreshCart, isLoading: cartLoading } = useCart()
   const { user, isLoading: authLoading } = useAuth()
   const { showToast } = useToast()
   const storeIdentity = useStoreConfig().identity
@@ -107,24 +117,17 @@ function CheckoutPage() {
 
   const businessDiscountAmount =
     !isBuyNow && user?.isBusiness && user.approvalStatus === 'approved'
-      ? Math.round(
+      ? roundStoreCents(
           cartItems.reduce((sum, item) => {
             const categoryId = item.products.category_id
             const discountPct = categoryId ? (user.businessDiscountMap?.[categoryId] ?? 0) : 0
             if (discountPct <= 0) return sum
-            const price = !gstEnabled
-              ? pickUnitPrice(
-                  {
-                    inclusive: item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price,
-                    exGst: item.sub_variant?.price_ex_gst ?? item.variant?.price_ex_gst ?? item.products.price_ex_gst,
-                  },
-                  false
-                )
-              : Number(item.price_at_addition) ||
-                Number(item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
+            // Each line priced as the order prices it (GST off: ex-GST times the unit's factor).
+            const price = cartLineUnitPrice(item, gstEnabled, storeCurrency)
             return sum + (price * Number(item.quantity) * discountPct) / 100
-          }, 0) * 100
-        ) / 100
+          }, 0),
+          storeCurrency
+        )
       : 0
 
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -144,6 +147,8 @@ function CheckoutPage() {
   const [existingOrder, setExistingOrder] = useState<{ id: string; orderNumber: string } | null>(null)
   const [isCancellingPrevious, setIsCancellingPrevious] = useState(false)
   const razorpayOpen = useRef(false)
+  /** The order is in: the emptied cart must not send the buyer to the cart page. */
+  const placed = useRef(false)
   const razorpayCleanup = useRef<(() => void) | null>(null)
   const [pendingVerify, setPendingVerify] = useState<{
     razorpayOrderId: string
@@ -277,7 +282,7 @@ function CheckoutPage() {
       return
     }
 
-    if (!intentToken && !isBuyNow && !cartLoading && cartCount === 0 && !razorpayOpen.current) {
+    if (!intentToken && !isBuyNow && !cartLoading && cartCount === 0 && !razorpayOpen.current && !placed.current) {
       router.push(bp('/business/cart'))
       return
     }
@@ -430,7 +435,10 @@ function CheckoutPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [upi.error, upi.manual])
 
-  const fetchShipping = (postalCode: string) => {
+  // Outside India the store's zones price the address by its country (lib/shipping/zones).
+  const rateCountry = (a: any): string => (isIndia || !a ? '' : addressCountry(a))
+
+  const fetchShipping = (postalCode: string, country = '') => {
     if (isBuyNow && !buyNowItem) return
     if (!isBuyNow && allDigital) {
       setShippingCharge(0)
@@ -438,19 +446,19 @@ function CheckoutPage() {
       return
     }
     const subtotal = isBuyNow
-      ? buyNowItem!.price * buyNowItem!.qty
+      ? roundStoreLine(buyNowItem!.price * buyNowItem!.qty, storeCurrency)
       : Math.max(0, getCartTotal() - digitalLinesSubtotal(cartItems as any[], gstEnabled))
     const items = isBuyNow
-      ? [{ productId: buyNowItem!.productId, variantId: buyNowItem!.variantId || null, subVariantId: buyNowItem!.subVariantId || null, quantity: buyNowItem!.qty }]
+      ? [{ productId: buyNowItem!.productId, variantId: buyNowItem!.variantId || null, subVariantId: buyNowItem!.subVariantId || null, quantity: buyNowItem!.qty, buyUnit: buyNowItem!.buyUnit }]
       : cartItems
           .filter((i: any) => !isDigitalLine(i))
-          .map(i => ({ productId: i.product_id, variantId: i.variant_id || null, subVariantId: i.sub_variant_id || null, quantity: Number(i.quantity) }))
+          .map(i => ({ productId: i.product_id, variantId: i.variant_id || null, subVariantId: i.sub_variant_id || null, quantity: Number(i.quantity), buyUnit: i.buy_unit || null }))
     if (items.length === 0) return
     fetch('/api/shipping/rate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Auth-Portal': 'business' },
       credentials: 'include',
-      body: JSON.stringify({ destinationPin: postalCode, cartItems: items, subtotal }),
+      body: JSON.stringify({ destinationPin: postalCode, cartItems: items, subtotal, ...(country ? { country } : {}) }),
     })
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
@@ -476,7 +484,7 @@ function CheckoutPage() {
         const selectedAddr = data.addresses.find((a: any) => a.id === addressId)
         if (selectedAddr) {
           setAddress(selectedAddr)
-          if (!skipShipping) fetchShipping(selectedAddr.postal_code)
+          if (!skipShipping) fetchShipping(selectedAddr.postal_code, rateCountry(selectedAddr))
         } else {
           router.push(bp('/business/checkout/review'))
         }
@@ -492,15 +500,15 @@ function CheckoutPage() {
 
   // Re-fetch shipping when cart items change after address is already loaded
   useEffect(() => {
-    if (!address?.postal_code) return
-    fetchShipping(address.postal_code)
+    if (!address?.postal_code && !rateCountry(address)) return
+    fetchShipping(address.postal_code, rateCountry(address))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cartItems])
 
   // Re-apply coupon from server once address + subtotal are known — never trust URL value
   useEffect(() => {
     if (!couponId) return
-    const subtotal = isBuyNow ? (buyNowItem ? buyNowItem.price * buyNowItem.qty : 0) : getCartTotal()
+    const subtotal = isBuyNow ? (buyNowItem ? roundStoreLine(buyNowItem.price * buyNowItem.qty, storeCurrency) : 0) : getCartTotal()
     if (subtotal === 0) return
     fetch('/api/coupons/apply', {
       method: 'POST',
@@ -732,7 +740,7 @@ function CheckoutPage() {
     }
 
     if (!serviceable) {
-      setError(t('errors.notServiceable'))
+      setError(isIndia ? t('errors.notServiceable') : tAbroad('checkout.notServiceable'))
       setIsSubmitting(false)
       return
     }
@@ -773,6 +781,7 @@ function CheckoutPage() {
           setIsSubmitting(false)
           return
         }
+        if (draftData.code === 'CART_CHANGED') void refreshCart()
         if (!draftRes.ok) throw new Error(draftData.error || t('errors.startPayment'))
 
         if (paymentMethod === 'upi') {
@@ -834,10 +843,12 @@ function CheckoutPage() {
         return
       }
 
+      if (data.code === 'CART_CHANGED') void refreshCart()
       if (!response.ok) {
         throw new Error(data.error || t('errors.createOrder'))
       }
 
+      placed.current = true
       if (!isBuyNow) clearCart()
       router.push(
         bp(
@@ -890,10 +901,11 @@ function CheckoutPage() {
   if (!user || (!isBuyNow && cartCount === 0) || !address) return <CheckoutSkeleton />
 
   const effectiveBusinessDiscount = isBuyNow ? buyNowBusinessDiscount : businessDiscountAmount
-  const subtotal = isBuyNow ? (buyNowItem ? buyNowItem.price * buyNowItem.qty : 0) : getCartTotal()
+  // A fractional buy-now quantity is whole yen in a JPY store, as the order takes it; INR keeps the plain product.
+  const subtotal = isBuyNow ? (buyNowItem ? roundStoreLine(buyNowItem.price * buyNowItem.qty, storeCurrency) : 0) : getCartTotal()
   const tax = isBuyNow ? 0 : getCartTax()
   const addonsTotal = isBuyNow
-    ? Math.round((buyNowItem?.addons ?? []).reduce((s, a) => s + Number(a.total || 0), 0) * 100) / 100
+    ? roundStoreCents((buyNowItem?.addons ?? []).reduce((s, a) => s + Number(a.total || 0), 0), storeCurrency)
     : getAddonsTotal()
   const finalTotal = Math.max(0, subtotal - discountAmount - effectiveBusinessDiscount + (shippingCharge ?? 0)) + addonsTotal
   const displayItems = isBuyNow ? (buyNowItem ? [buyNowItem] : []) : cartItems
@@ -905,7 +917,7 @@ function CheckoutPage() {
     (chosenManualId != null && !chosenManual) ||
     (paymentMethod === 'upi' && !upiEnabled) ||
     (paymentMethod === 'razorpay' && (!isRazorpayEnabled || !razorpayLoaded))
-  const totalText = `₹${finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const totalText = fmt.money(finalTotal)
 
   return (
     <div className="bg-surface min-h-screen py-4 sm:py-6 lg:py-8">
@@ -919,7 +931,7 @@ function CheckoutPage() {
               <div className="flex flex-wrap gap-3 mt-3">
                 <Link
                   href={bp(`/business/account/orders/${existingOrder.id}`)}
-                  className="inline-flex min-h-11 items-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-medium transition-colors"
+                  className="inline-flex min-h-11 max-md:min-h-control items-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-medium transition-colors"
                 >
                   {t('previous.goTo', { number: existingOrder.orderNumber })}
                 </Link>
@@ -927,7 +939,7 @@ function CheckoutPage() {
                   type="button"
                   onClick={handleCancelPreviousOrder}
                   disabled={isCancellingPrevious}
-                  className="inline-flex min-h-11 items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors disabled:bg-red-300"
+                  className="inline-flex min-h-11 max-md:min-h-control items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors disabled:bg-red-300"
                 >
                   {isCancellingPrevious ? t('previous.cancelling') : t('previous.cancel')}
                 </button>
@@ -970,12 +982,12 @@ function CheckoutPage() {
                         <div className="flex flex-wrap gap-1 mt-1">
                           {buyNowItem.variantName && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
-                              {buyNowItem.variantName}
+                              <bdi>{buyNowItem.variantName}</bdi>
                             </span>
                           )}
                           {buyNowItem.subVariantName && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
-                              {buyNowItem.subVariantName}
+                              <bdi>{buyNowItem.subVariantName}</bdi>
                             </span>
                           )}
                         </div>
@@ -986,7 +998,7 @@ function CheckoutPage() {
                             (buyNowItem.buyMode && buyNowItem.buyMode !== 'unit') ||
                             !!(buyNowItem.buyUnit && buyNowItem.buyUnit !== 'unit')
                           const effectiveBuyNowQty = isBuyNowFractional ? buyNowItem.qty : Math.round(buyNowItem.qty)
-                          const buyNowTotal = buyNowItem.price * effectiveBuyNowQty
+                          const buyNowTotal = roundStoreLine(buyNowItem.price * effectiveBuyNowQty, storeCurrency)
                           const displayUnit =
                             buyNowItem.buyUnit && buyNowItem.buyUnit !== 'unit'
                               ? buyNowItem.buyUnit
@@ -996,11 +1008,7 @@ function CheckoutPage() {
                           return (
                             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 mt-2">
                               <p className="min-w-0 text-sm text-foreground-secondary">
-                                ₹
-                                {buyNowItem.price.toLocaleString('en-IN', {
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2,
-                                })}{' '}
+                                {fmt.money(buyNowItem.price)}{' '}
                                 ×{' '}
                                 {isBuyNowFractional ? (
                                   <>
@@ -1021,11 +1029,7 @@ function CheckoutPage() {
                                   <>
                                     {' '}
                                     <span className="line-through text-foreground-muted">
-                                      ₹
-                                      {buyNowItem.mrp.toLocaleString('en-IN', {
-                                        minimumFractionDigits: 2,
-                                        maximumFractionDigits: 2,
-                                      })}
+                                      {fmt.money(buyNowItem.mrp)}
                                     </span>{' '}
                                     <span className="text-accent-600 dark:text-accent-400 font-semibold">
                                       {t('items.percentOff', { percent: mrpDiscountPct(buyNowItem.mrp, buyNowItem.price) })}
@@ -1033,12 +1037,8 @@ function CheckoutPage() {
                                   </>
                                 )}
                               </p>
-                              <p className="ml-auto shrink-0 text-sm font-semibold text-foreground tabular-nums">
-                                ₹
-                                {buyNowTotal.toLocaleString('en-IN', {
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2,
-                                })}
+                              <p className="ms-auto shrink-0 text-sm font-semibold text-foreground tabular-nums">
+                                {fmt.money(buyNowTotal)}
                               </p>
                             </div>
                           )
@@ -1056,7 +1056,7 @@ function CheckoutPage() {
                             return (
                               <p className="text-[11px] text-foreground-muted mt-0.5">
                                 {t('items.inclGst', {
-                                  amount: gst.toLocaleString('en-IN', { minimumFractionDigits: 3 }),
+                                  amount: fmt.number(gst, { style: 'currency', currency: storeCurrency, minimumFractionDigits: 3, maximumFractionDigits: 3 }),
                                   percent: buyNowItem.gstPercentage,
                                 })}
                               </p>
@@ -1070,22 +1070,14 @@ function CheckoutPage() {
                         item.products.product_images?.find((img: any) => img.is_primary) ||
                         item.products.product_images?.[0]
                       const isCustomQty = item.buy_mode && item.buy_mode !== 'unit'
+                      // GST off: the ex-GST price times the unit's factor, as the order charges it.
                       const price = !gstEnabled
-                        ? pickUnitPrice(
-                            {
-                              inclusive: item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price,
-                              exGst:
-                                item.sub_variant?.price_ex_gst ??
-                                item.variant?.price_ex_gst ??
-                                item.products.price_ex_gst,
-                            },
-                            false
-                          )
+                        ? cartLineUnitPrice(item, false, storeCurrency)
                         : isCustomQty
                           ? item.price_at_addition
                           : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
                       const effectiveQty = isCustomQty ? Number(item.quantity) : Math.round(Number(item.quantity))
-                      const itemTotal = price * effectiveQty
+                      const itemTotal = roundStoreLine(price * effectiveQty, storeCurrency)
                       const mrp = item.sub_variant?.mrp ?? item.variant?.mrp ?? item.products.mrp ?? null
                       const showMrp = mrp !== null && Number(mrp) > Number(price)
                       const discountPct = showMrp ? mrpDiscountPct(Number(mrp), Number(price)) : 0
@@ -1120,19 +1112,19 @@ function CheckoutPage() {
                             <div className="flex flex-wrap gap-1 mt-1">
                               {item.variant && (
                                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
-                                  {item.variant.variant_name}
+                                  <bdi>{item.variant.variant_name}</bdi>
                                 </span>
                               )}
                               {item.sub_variant && (
                                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
-                                  {item.sub_variant.sub_variant_name}
+                                  <bdi>{item.sub_variant.sub_variant_name}</bdi>
                                 </span>
                               )}
                             </div>
                             <LineDeliveryNote days={item.option_extra_days} charge={item.option_extra_charge} />
                             <AddonLineList addons={item.addons} />
                             <p className="text-sm text-foreground-secondary mt-1">
-                              ₹{price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              {fmt.money(price)}
                               {isCustomQty ? (
                                 <>
                                   {' '}
@@ -1176,11 +1168,7 @@ function CheckoutPage() {
                                 <>
                                   {' '}
                                   <span className="line-through text-foreground-muted">
-                                    ₹
-                                    {Number(mrp).toLocaleString('en-IN', {
-                                      minimumFractionDigits: 2,
-                                      maximumFractionDigits: 2,
-                                    })}
+                                    {fmt.money(Number(mrp))}
                                   </span>{' '}
                                   <span className="text-accent-600 dark:text-accent-400 font-semibold">
                                     {t('items.percentOff', { percent: discountPct })}
@@ -1189,11 +1177,7 @@ function CheckoutPage() {
                               )}
                             </p>
                             <p className="text-sm font-semibold text-foreground mt-1">
-                              ₹
-                              {itemTotal.toLocaleString('en-IN', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
+                              {fmt.money(itemTotal)}
                             </p>
                           </div>
                         </div>
@@ -1209,22 +1193,31 @@ function CheckoutPage() {
                   <h2 className="min-w-0 text-xl font-bold text-foreground">{t('address.title')}</h2>
                   <Link
                     href={bp('/business/checkout/review')}
-                    className="shrink-0 inline-flex min-h-11 items-center px-2 -mr-2 text-accent-600 dark:text-accent-400 hover:text-accent-700 text-sm font-medium"
+                    className="shrink-0 inline-flex min-h-11 items-center px-2 -me-2 text-accent-600 dark:text-accent-400 hover:text-accent-700 text-sm font-medium"
                   >
                     {t('address.change')}
                   </Link>
                 </div>
                 <div className="bg-surface p-4 rounded-lg [overflow-wrap:anywhere]">
                   <p className="font-semibold text-foreground">{address.full_name}</p>
-                  <p className="text-foreground-secondary mt-2">{address.address_line1}</p>
-                  {address.address_line2 && <p className="text-foreground-secondary">{address.address_line2}</p>}
+                  <p className="text-foreground-secondary mt-2"><bdi>{address.address_line1}</bdi></p>
+                  {address.address_line2 && <p className="text-foreground-secondary"><bdi>{address.address_line2}</bdi></p>}
                   {address.landmark && (
                     <p className="text-foreground-secondary text-sm">{t('address.landmark', { landmark: address.landmark })}</p>
                   )}
                   <p className="text-foreground-secondary">
-                    {address.city}, {address.state} {address.postal_code}
+                    <bdi>
+                      {addressCountry(address) === 'IN' ? (
+                        <>
+                          {address.city}, {address.state} {address.postal_code}
+                        </>
+                      ) : (
+                        localityLine(address)
+                      )}
+                    </bdi>
                   </p>
-                  <p className="text-foreground-secondary mt-2">{t('address.phone', { phone: address.phone })}</p>
+                  {addressCountry(address) !== 'IN' && <p className="text-foreground-secondary">{countryLine(address, locale)}</p>}
+                  <p className="text-foreground-secondary mt-2">{t('address.phone', { phone: ltrText(address.phone, locale) })}</p>
                 </div>
               </div>
 
@@ -1235,7 +1228,7 @@ function CheckoutPage() {
                   rows={4}
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
-                  className="w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                   placeholder={t('notes.placeholder')}
                 />
               </div>
@@ -1249,7 +1242,7 @@ function CheckoutPage() {
                     <h2 className="text-xl font-bold text-foreground mb-4">{t('payment.title')}</h2>
                     {!serviceable && (
                       <div className="mb-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-3 text-sm text-red-800 dark:text-red-300">
-                        {t('errors.notServiceable')}
+                        {isIndia ? t('errors.notServiceable') : tAbroad('checkout.notServiceable')}
                       </div>
                     )}
                     <PaymentSections
@@ -1329,14 +1322,14 @@ function CheckoutPage() {
                   <div className="flex justify-between gap-3 text-foreground-secondary">
                     <span className="min-w-0">{!isBuyNow ? t('summary.subtotalItems', { count: cartCount }) : t('summary.subtotal')}</span>
                     <span className="shrink-0 tabular-nums">
-                      ₹{subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {fmt.money(subtotal)}
                     </span>
                   </div>
                   {!isBuyNow && gstEnabled && (
                     <div className="flex justify-between gap-3 text-foreground-muted text-sm">
                       <span className="min-w-0 [overflow-wrap:anywhere]">{t('summary.inclGst')}</span>
                       <span className="shrink-0 tabular-nums">
-                        ₹{tax.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {fmt.money(tax)}
                       </span>
                     </div>
                   )}
@@ -1344,8 +1337,7 @@ function CheckoutPage() {
                     <div className="flex justify-between gap-3 text-green-600 dark:text-green-400 text-sm font-medium">
                       <span className="min-w-0 [overflow-wrap:anywhere]">{t('summary.coupon', { code: couponCode })}</span>
                       <span className="shrink-0 tabular-nums">
-                        −₹
-                        {discountAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        −{fmt.money(discountAmount)}
                       </span>
                     </div>
                   )}
@@ -1353,18 +1345,14 @@ function CheckoutPage() {
                     <div className="flex justify-between gap-3 text-green-600 dark:text-green-400 text-sm font-medium">
                       <span className="min-w-0 [overflow-wrap:anywhere]">{t('summary.businessDiscount')}</span>
                       <span className="shrink-0 tabular-nums">
-                        −₹
-                        {effectiveBusinessDiscount.toLocaleString('en-IN', {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
+                        −{fmt.money(effectiveBusinessDiscount)}
                       </span>
                     </div>
                   )}
                   {addonsTotal > 0 && (
                     <div className="flex justify-between gap-3 text-foreground-secondary text-sm">
                       <span className="min-w-0 [overflow-wrap:anywhere]">{taddons('summary')}</span>
-                      <span className="shrink-0 tabular-nums">₹{addonsTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      <span className="shrink-0 tabular-nums">{fmt.money(addonsTotal)}</span>
                     </div>
                   )}
                   {shippingCharge != null && (
@@ -1373,7 +1361,7 @@ function CheckoutPage() {
                       <span className="shrink-0 tabular-nums">
                         {shippingCharge === 0
                           ? t('summary.free')
-                          : `₹${shippingCharge.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                          : fmt.money(shippingCharge)}
                       </span>
                     </div>
                   )}
@@ -1395,10 +1383,10 @@ function CheckoutPage() {
                     <div className="flex justify-between gap-3 text-lg font-bold text-foreground">
                       <span className="min-w-0">{t('summary.total')}</span>
                       <span className="shrink-0 tabular-nums">
-                        ₹{finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {fmt.money(finalTotal)}
                       </span>
                     </div>
-                    <p className="text-xs text-foreground-muted mt-1">{t('summary.taxNote')}</p>
+                    {isIndia && <p className="text-xs text-foreground-muted mt-1">{t('summary.taxNote')}</p>}
                   </div>
                 </div>
 
@@ -1411,7 +1399,7 @@ function CheckoutPage() {
                       className="flex min-h-11 items-center gap-3 text-foreground-secondary hover:text-accent-600 dark:hover:text-accent-400 transition-colors"
                     >
                       <Mail className="w-5 h-5 shrink-0 text-accent-500" />
-                      <span className="min-w-0 [overflow-wrap:anywhere]">{storeIdentity.email}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere]"><Ltr>{storeIdentity.email}</Ltr></span>
                     </a>
                   </div>
                 </div>
@@ -1420,24 +1408,24 @@ function CheckoutPage() {
                   id={SUMMARY_CTA_ID}
                   type="submit"
                   disabled={placeDisabled}
-                  className="w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
+                  className="w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
                 >
                   {isSubmitting ? (
                     <>
-                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full me-2"></div>
                       {offlinePay ? t('summary.placing') : t('summary.processing')}
                     </>
                   ) : !offlinePay ? (
                     <>
-                      <Lock className="w-5 h-5 mr-2 shrink-0" />
+                      <Lock className="w-5 h-5 me-2 shrink-0" />
                       {t('summary.pay', {
-                        amount: finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                        amount: fmt.money(finalTotal),
                       })}
                     </>
                   ) : (
                     <>
                       {t('summary.placeOrder')}
-                      <Check className="w-5 h-5 ml-2 shrink-0" />
+                      <Check className="w-5 h-5 ms-2 shrink-0" />
                     </>
                   )}
                 </button>
@@ -1455,7 +1443,7 @@ function CheckoutPage() {
             <button
               type="submit"
               disabled={placeDisabled}
-              className="shrink-0 inline-flex min-h-11 items-center justify-center px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
+              className="inline-flex min-h-11 max-md:min-h-control items-center justify-center text-center leading-tight px-5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
             >
               {isSubmitting
                 ? offlinePay

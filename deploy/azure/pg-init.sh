@@ -12,6 +12,8 @@
 export JEFFI_CLOUD=azure
 APPLY=false; for a in "$@"; do [ "$a" = --apply ] && APPLY=true; done
 source "$(dirname "$0")/../k8s/db/lib.sh"
+db_target
+[ "$FLAGSHIP_DB" = pod ] || { echo "pg-init.sh sets up the pod; the managed server gets its roles and database from deploy/azure/pg-managed (deploy/azure/postgres/README.md)" >&2; exit 2; }
 NS=$AZ_PG_NAMESPACE POD=flagship-postgres-0
 
 say "k8s Secret flagship-postgres in $NS"

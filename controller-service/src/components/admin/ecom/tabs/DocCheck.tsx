@@ -114,7 +114,7 @@ export default function DocCheck({ doc }: { doc: Pick<KybDocView, 'analysis' | '
       {lines.length > 0 &&
         (a?.verdict === 'verified' ? (
           <details className="mt-1.5">
-            <summary className="cursor-pointer text-foreground-muted hover:text-foreground">
+            <summary className="cursor-pointer text-foreground-muted hover:text-foreground max-md:relative max-md:hit-44">
               {t('tenantTabs.kyc.check.passed', { count: lines.length })}
             </summary>
             <ul className="mt-1 space-y-1">{lines}</ul>

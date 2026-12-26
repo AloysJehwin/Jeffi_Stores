@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
 import { Sk } from '@/components/admin/kit/skeleton'
@@ -26,6 +27,9 @@ type Carrier = { id: string; label: string }
 
 // Label and hint: admin.core.siteControls.estimate.fields.<key>.
 const DAY_FIELDS: Array<keyof EddSettings> = ['handlingDays', 'sameCityDays', 'sameRegionDays', 'metroDays', 'restDays', 'remoteDays']
+// Abroad the date is the handling days plus the shipping zone's transit, or these rest-of-country days where a zone
+// sets none (lib/shipping/edd-resolve): no PIN zones, carrier quotes or preview by PIN.
+const ABROAD_DAY_FIELDS: Array<keyof EddSettings> = ['handlingDays', 'restDays']
 
 const fmt = (d: string, locale: string) =>
   formatDate(d + 'T00:00:00Z', locale, {
@@ -42,9 +46,11 @@ const inputCls =
 export default function DeliveryEstimateCard() {
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
+  const isIndia = useStoreIsIndia()
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const abroadRest = (key: keyof EddSettings) => !isIndia && key === 'restDays'
   const [settings, setSettings] = useState<EddSettings | null>(null)
   const [defaults, setDefaults] = useState<EddSettings | null>(null)
   const [metroText, setMetroText] = useState('')
@@ -139,6 +145,8 @@ export default function DeliveryEstimateCard() {
     <SectionCard
       title={t('siteControls.estimate.title')}
       description={t('siteControls.estimate.description')}
+      // Abroad there is no courier date to explain. India's text stays a literal prop: the admin search index reads it.
+      {...(isIndia ? {} : { description: t('siteControls.estimate.abroad.description') })}
       columns
     >
       {error && (
@@ -161,6 +169,7 @@ export default function DeliveryEstimateCard() {
       )}
       {settings && (
         <>
+          {isIndia && (
           <FullSpan>
             <AdminSelect
               label={t('siteControls.estimate.warehouse')}
@@ -174,6 +183,8 @@ export default function DeliveryEstimateCard() {
               onChange={setWarehouse}
             />
           </FullSpan>
+          )}
+          {isIndia && (
           <FullSpan>
             <AdminSelect
               label={t('siteControls.estimate.source')}
@@ -187,12 +198,13 @@ export default function DeliveryEstimateCard() {
               onChange={v => setSettings({ ...settings, source: v as EddSource })}
             />
           </FullSpan>
+          )}
           {/* i18n-keys: admin.core.siteControls.estimate.fields.* */}
-          {DAY_FIELDS.map(key => (
+          {(isIndia ? DAY_FIELDS : ABROAD_DAY_FIELDS).map(key => (
             <div key={key}>
               <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 mb-1 min-w-0">
-                <span className="text-sm font-medium text-foreground shrink-0">{t(`siteControls.estimate.fields.${key}.label`)}</span>
-                <span title={t(`siteControls.estimate.fields.${key}.hint`)} className="text-xs text-foreground-muted truncate max-md:whitespace-normal [@media(hover:none)]:whitespace-normal">{t(`siteControls.estimate.fields.${key}.hint`)}</span>
+                <span className="text-sm font-medium text-foreground shrink-0">{abroadRest(key) ? t('siteControls.estimate.abroad.restDays.label') : t(`siteControls.estimate.fields.${key}.label`)}</span>
+                <span title={abroadRest(key) ? t('siteControls.estimate.abroad.restDays.hint') : t(`siteControls.estimate.fields.${key}.hint`)} className="text-xs text-foreground-muted truncate max-md:whitespace-normal [@media(hover:none)]:whitespace-normal">{abroadRest(key) ? t('siteControls.estimate.abroad.restDays.hint') : t(`siteControls.estimate.fields.${key}.hint`)}</span>
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -210,6 +222,7 @@ export default function DeliveryEstimateCard() {
               </div>
             </div>
           ))}
+          {isIndia && (
           <FullSpan>
             <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 mb-1 min-w-0">
               <span className="text-sm font-medium text-foreground shrink-0">{t('siteControls.estimate.metroPrefixes')}</span>
@@ -223,6 +236,7 @@ export default function DeliveryEstimateCard() {
               className="w-full px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60 resize-y"
             />
           </FullSpan>
+          )}
           <FullSpan>
             <div className="flex items-center justify-between gap-4">
               <span className="min-w-0">
@@ -236,6 +250,7 @@ export default function DeliveryEstimateCard() {
               />
             </div>
           </FullSpan>
+          {isIndia && (
           <FullSpan>
             <div className="pt-3 border-t border-border-default">
               <p className="text-sm font-medium text-foreground mb-1">{t('siteControls.estimate.preview')}</p>
@@ -272,6 +287,7 @@ export default function DeliveryEstimateCard() {
               </div>
             </div>
           </FullSpan>
+          )}
           {canWrite && (
             <FullSpan>
               <div className="flex flex-wrap gap-2">

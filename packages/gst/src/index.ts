@@ -1,60 +1,5 @@
-// Indian GST state codes (2-digit codes for all states and union territories)
-const STATE_CODES: Record<string, string> = {
-  'jammu and kashmir': '01',
-  'himachal pradesh': '02',
-  punjab: '03',
-  chandigarh: '04',
-  uttarakhand: '05',
-  haryana: '06',
-  delhi: '07',
-  rajasthan: '08',
-  'uttar pradesh': '09',
-  bihar: '10',
-  sikkim: '11',
-  'arunachal pradesh': '12',
-  nagaland: '13',
-  manipur: '14',
-  mizoram: '15',
-  tripura: '16',
-  meghalaya: '17',
-  assam: '18',
-  'west bengal': '19',
-  jharkhand: '20',
-  odisha: '21',
-  chhattisgarh: '22',
-  'madhya pradesh': '23',
-  gujarat: '24',
-  'dadra and nagar haveli and daman and diu': '26',
-  maharashtra: '27',
-  'andhra pradesh': '37',
-  karnataka: '29',
-  goa: '30',
-  lakshadweep: '31',
-  kerala: '32',
-  'tamil nadu': '33',
-  puducherry: '34',
-  'andaman and nicobar islands': '35',
-  telangana: '36',
-  ladakh: '38',
-}
-
-export function getStateCode(stateName: string): string {
-  if (!stateName) return ''
-  const normalized = stateName.toLowerCase().trim()
-  return STATE_CODES[normalized] || ''
-}
-
-/** '33' → 'Tamil Nadu' (first two digits of a GSTIN). */
-export function stateFromCode(code: string): string {
-  const hit = Object.entries(STATE_CODES).find(([, c]) => c === code)
-  return hit ? hit[0].replace(/\b\w/g, m => m.toUpperCase()) : ''
-}
-
-export function isInterState(buyerState: string, sellerStateCode: string): boolean {
-  const buyerCode = getStateCode(buyerState)
-  if (!buyerCode || !sellerStateCode) return false
-  return buyerCode !== sellerStateCode
-}
+export * from './states'
+export * from './gstin'
 
 export interface GSTBreakdown {
   taxableAmount: number
@@ -89,6 +34,19 @@ export function calculateGST(inclusivePrice: number, gstRate: number, isIGST: bo
   return { taxableAmount, cgst, sgst, igst: 0, totalTax }
 }
 
+/**
+ * CGST and SGST of an invoice's rounded taxes, one pair for each: a pair adds up to its tax. The odd paise go to CGST and
+ * SGST in turn, so over the whole invoice the two are equal or CGST has one paisa more.
+ */
+export function halveTaxes(taxes: number[]): { cgst: number; sgst: number }[] {
+  let odd = 0
+  return taxes.map(tax => {
+    const paise = Math.round(tax * 100)
+    const cgst = paise % 2 && odd++ % 2 ? (paise - 1) / 2 : Math.ceil(paise / 2)
+    return { cgst: cgst / 100, sgst: (paise - cgst) / 100 }
+  })
+}
+
 export function getFinancialYear(date: Date = new Date()): string {
   const year = date.getFullYear()
   const month = date.getMonth() // 0-indexed, so March = 2, April = 3
@@ -105,3 +63,8 @@ export function generateInvoiceNumber(prefix: string, fy: string, seq: number): 
   return `${prefix}/${fy}/${paddedSeq}`
 }
 
+export * from './e-invoice'
+export * from './simple-tax'
+export * from './order-address'
+export * from './order-tax'
+export * from './export'

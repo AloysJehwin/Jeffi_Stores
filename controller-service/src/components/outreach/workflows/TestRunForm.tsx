@@ -132,7 +132,7 @@ export default function TestRunForm({ workflowId, inputs, subject, sample, onSav
         </div>
         {refusal && <p role="alert" className="mt-3 break-words text-sm text-red-600 dark:text-red-400">{refusal}</p>}
         {draftIssues.length > 0 && (
-          <ul className="mt-2 list-disc space-y-0.5 break-words pl-5 text-xs text-red-600 dark:text-red-400" data-testid="draft-issues">
+          <ul className="mt-2 list-disc space-y-0.5 break-words ps-5 text-xs text-red-600 dark:text-red-400" data-testid="draft-issues">
             {draftIssues.map((t, i) => (
               <li key={i}>{t}</li>
             ))}

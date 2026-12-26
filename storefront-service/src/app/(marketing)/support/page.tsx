@@ -117,7 +117,7 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
             {address && (
               <div>
                 <p className="text-xs text-foreground-muted mb-1">{t('address')}</p>
-                <p className="text-sm font-medium text-foreground leading-snug whitespace-pre-line">{address}</p>
+                <p className="text-sm font-medium text-foreground leading-snug whitespace-pre-line"><bdi>{address}</bdi></p>
               </div>
             )}
 
@@ -130,7 +130,7 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
                       <span className="text-foreground-secondary">{h.label}</span>
                       {h.value && (
                         <span
-                          className={`text-right ${/^closed$/i.test(h.value) ? 'text-red-600 dark:text-red-400 font-medium' : 'text-foreground font-medium'}`}
+                          className={`text-end ${/^closed$/i.test(h.value) ? 'text-red-600 dark:text-red-400 font-medium' : 'text-foreground font-medium'}`}
                         >
                           {h.value}
                         </span>
@@ -148,7 +148,7 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
             <div className="divide-y divide-border-default">
               {/* i18n-keys: marketing.support.links.* */}
               {[
-                { key: 'orders', href: '/orders' },
+                { key: 'orders', href: '/account/orders' },
                 { key: 'account', href: '/account' },
                 { key: 'wishlist', href: '/wishlist' },
                 { key: 'products', href: '/products' },

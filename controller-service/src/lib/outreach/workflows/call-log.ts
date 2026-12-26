@@ -126,7 +126,7 @@ export function turnLines(callId: string, turns: TranscriptTurn[]): CallLine[] {
 }
 
 const ERRORS = new Set(['llm_error', 'llm_timeout', 'stt_error', 'tts_error', 'pipeline_error', 'tool_failed', 'failure'])
-const WARNINGS = new Set(['silence', 'dead_air', 'voicemail', 'max_duration'])
+const WARNINGS = new Set(['silence', 'dead_air', 'empty_reply', 'voicemail', 'max_duration'])
 
 const text = (v: unknown, max = 300): string | undefined => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined)
 
@@ -138,6 +138,8 @@ function activityMessage(kind: string, i: Record<string, unknown>): string {
       return i.step === 'goodbye' ? 'Still silent: the agent said goodbye' : `Silence${typeof i.afterS === 'number' ? ` for ${i.afterS}s` : ''}: the agent checked they are there`
     case 'dead_air':
       return i.step === 'no_reply' ? 'No reply was produced: apologised and ended' : 'Reply running late: played a filler'
+    case 'empty_reply':
+      return 'The language model answered without words: asked again'
     case 'llm_error':
       return `Language model error${why}`
     case 'llm_timeout':

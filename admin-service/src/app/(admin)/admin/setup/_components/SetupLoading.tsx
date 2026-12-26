@@ -40,13 +40,13 @@ export default function SetupGuideLoading() {
       <ProgressLoading />
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((f, i) => (
-          <span key={f} className={`rounded-full border px-3 py-1 text-xs font-medium ${i === 0 ? 'border-accent-500 bg-accent-500/10 text-accent-700 dark:text-accent-300' : 'border-border-default text-foreground-secondary'}`}>
+          <span key={f} className={`rounded-full border px-3 py-1 text-xs font-medium max-md:flex max-md:min-h-control max-md:items-center max-md:py-2 ${i === 0 ? 'border-accent-500 bg-accent-500/10 text-accent-700 dark:text-accent-300' : 'border-border-default text-foreground-secondary'}`}>
             {t(`setup.filters.${f}`)}
           </span>
         ))}
       </div>
       {SECTIONS.map((sec, i) => (
-        <div key={sec.id} className="rounded-xl border border-border-default bg-surface-elevated p-5">
+        <div key={sec.id} className="rounded-xl border border-border-default bg-surface-elevated p-5 max-md:p-4">
           <span className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t.has(`setup.sections.${sec.id}`) ? t(`setup.sections.${sec.id}`) : sec.title}</span>
           {i < 2 && <StepsLoading />}
         </div>

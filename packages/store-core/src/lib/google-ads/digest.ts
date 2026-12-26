@@ -5,6 +5,9 @@ import { computeReturnMetrics, googleAdsOrderStats, type ReturnMetrics } from '.
 import { listAlerts } from './alerts'
 import { SETTING, adsConsoleUrl, adsRecipients, flag, readSetting } from './notify'
 import { dateInZone } from './sync'
+import { accountCurrency, accountZone } from './account-region'
+import { moneyText } from '@/lib/orders/store-money'
+import { numberTagFor } from '@jeffi/i18n'
 import type { DateRange } from './queries'
 import { staffByLocale, writeMail, type Mail } from '@/lib/email/recipient'
 
@@ -91,7 +94,7 @@ export function rankCampaigns(rows: DigestCampaign[]): { top: DigestCampaign[]; 
 
 export async function collectDigest(now = new Date()): Promise<DigestData> {
   const acc = await queryOne<{ time_zone: string | null; currency_code: string | null }>(`SELECT time_zone, currency_code FROM ads_account WHERE id = 1`).catch(() => null)
-  const tz = acc?.time_zone || 'Asia/Kolkata'
+  const tz = await accountZone(acc)
   const { range, previous } = digestRanges(dateInZone(now, tz))
   const [current, prior, campaigns, wasted, alerts] = await Promise.all([
     totals(range, tz),
@@ -118,7 +121,7 @@ export async function collectDigest(now = new Date()): Promise<DigestData> {
   return {
     range,
     previous,
-    currency: acc?.currency_code || 'INR',
+    currency: await accountCurrency(acc),
     current,
     prior,
     attribution: current.available,
@@ -128,7 +131,8 @@ export async function collectDigest(now = new Date()): Promise<DigestData> {
   }
 }
 
-const fmt = (v: number | null, c: string) => (v == null ? '-' : `${c === 'INR' ? '₹' : `${c} `}${Math.round(v).toLocaleString('en-IN')}`)
+// Rupees read as they always did; other currencies in their own symbol and digits.
+const fmt = (v: number | null, c: string) => (v == null ? '-' : moneyText(Math.round(v), c, { maximumFractionDigits: 0 }))
 const x = (v: number | null) => (v == null ? '-' : `${v.toFixed(2)}x`)
 
 function delta(cur: number | null, prev: number | null, lowerIsBetter = false): string {
@@ -167,7 +171,7 @@ export function renderDigest(d: DigestData, brand: string, url: string, words?: 
     <p class="muted">${say('compared', `${compared.from} to ${compared.to}, compared with ${compared.previousFrom} to ${compared.previousTo}.`, compared)}</p>
     <table class="rows">
       ${kpi(spend, fmt(cur.cost, c), delta(cur.cost, pre.cost, true))}
-      ${kpi(clicks, cur.clicks.toLocaleString('en-IN'), delta(cur.clicks, pre.clicks))}
+      ${kpi(clicks, cur.clicks.toLocaleString(numberTagFor(c, 'en')), delta(cur.clicks, pre.clicks))}
       ${kpi(say('conversions', 'Conversions (Google)'), cur.conversions.toFixed(1), delta(cur.conversions, pre.conversions))}
       ${
         d.attribution

@@ -68,7 +68,7 @@ export default function BrandsDemo() {
 
           {step === 'publish' && (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-              <div className="w-full max-w-sm text-left"><Row title="Halo Audio" sub={beat >= 3 ? t('apps.demos.brands.liveList') : t('apps.demos.brands.notPublished')} right={<Status tone={beat >= 3 ? 'ok' : 'warn'} label={beat >= 3 ? t('apps.words.published') : t('apps.demos.brands.draft')} />} /></div>
+              <div className="w-full max-w-sm text-start"><Row title="Halo Audio" sub={beat >= 3 ? t('apps.demos.brands.liveList') : t('apps.demos.brands.notPublished')} right={<Status tone={beat >= 3 ? 'ok' : 'warn'} label={beat >= 3 ? t('apps.words.published') : t('apps.demos.brands.draft')} />} /></div>
               <Show when={beat >= 1}><Press icon={FileText} label={t('apps.demos.brands.saveDraft')} done={beat >= 2} doneLabel={t('apps.demos.brands.draftSaved')} /></Show>
               <Show when={beat >= 3}><Press icon={Send} label={t('apps.demos.brands.publish')} done={beat >= 4} doneLabel={t('apps.words.published')} /></Show>
             </div>

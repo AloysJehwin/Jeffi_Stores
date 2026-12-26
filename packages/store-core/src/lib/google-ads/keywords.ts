@@ -1,7 +1,8 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
 import type { GoogleAdsClient } from './client'
 import type { KeywordSpec, MatchType } from './campaign-spec'
-import { INDIA } from './campaign-spec'
+import { storeRegion } from './account-region'
+import { countryTarget } from './country-targets'
 import { cleanKeyword, keywordProblem } from './limits'
 import { OpList, rn, toMicros } from './mutate'
 
@@ -75,9 +76,11 @@ export async function generateKeywordIdeas(
       ? { keywordAndUrlSeed: { url: opts.url, keywords } }
       : { urlSeed: { url: opts.url } }
     : { keywordSeed: { keywords } }
+  // No locations given: the store's whole country, or every location when the country has no known id.
+  const home = opts.locations?.length ? null : countryTarget((await storeRegion()).country)
   const res = await ads.post<any>(':generateKeywordIdeas', {
     language: opts.language || 'languageConstants/1000',
-    geoTargetConstants: opts.locations?.length ? opts.locations.slice(0, 10) : [INDIA.id],
+    geoTargetConstants: opts.locations?.length ? opts.locations.slice(0, 10) : home ? [home.id] : [],
     includeAdultKeywords: false,
     keywordPlanNetwork: 'GOOGLE_SEARCH',
     pageSize: Math.max(1, Math.min(100, opts.pageSize ?? 50)),

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const push = vi.fn()
@@ -13,7 +13,9 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
 let user: any = null
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user }) }))
 let gstEnabled = true
-vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: { gstEnabled } }) }))
+let region: any
+let deliveryExtra: boolean | undefined
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: { gstEnabled }, region, deliveryExtra }) }))
 const trackAddToCart = vi.fn()
 const trackViewItem = vi.fn()
 vi.mock('@/lib/client/analytics', () => ({ trackAddToCart: (...a: any[]) => trackAddToCart(...a), trackViewItem: (...a: any[]) => trackViewItem(...a) }))
@@ -27,10 +29,11 @@ vi.mock('@/components/shared/QuantityInput', () => ({
   ),
 }))
 vi.mock('@/components/shared/InCartQtyHint', async (orig: () => Promise<any>) => ({ ...(await orig()), default: ({ cap }: any) => (cap.inCart ? <p>{`${cap.inCart} already in cart`}</p> : null) }))
-vi.mock('@/components/visitor/pdp/StickyAddToCartBar', () => ({ default: ({ name, adding }: any) => <div data-testid="sticky">{`${name}:${adding}`}</div> }))
+vi.mock('@/components/visitor/pdp/StickyAddToCartBar', () => ({ default: ({ name, adding, unitLabel }: any) => <div data-testid="sticky" data-unit={unitLabel ?? ''}>{`${name}:${adding}`}</div> }))
 vi.mock('@/components/subscriptions/SubscribeOption', () => ({ default: ({ isSubscription }: any) => <div data-testid="subscribe">{String(isSubscription)}</div> }))
 
-import ProductActions, { useProductPurchase, PurchaseButtons, PurchaseNotices } from '@/components/visitor/ProductActions'
+import ProductActions, { useProductPurchase, PurchaseButtons, PurchaseNotices, PurchasePrice } from '@/components/visitor/ProductActions'
+import { resolveEdd } from '@/lib/shipping/edd-cache'
 
 const fetchMock = vi.fn()
 const variant = (id: string, over: Record<string, any> = {}) => ({
@@ -46,12 +49,18 @@ function Harness(props: any) {
 }
 const mount = (over: Record<string, any> = {}) => render(<Harness {...base(over)} />)
 
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 describe('ProductActions', () => {
   beforeEach(() => {
     for (const m of [push, addToCart, flyToCart, showToast, trackAddToCart, trackViewItem, fetchMock]) m.mockReset()
     cartItems = []
     user = null
     gstEnabled = true
+    region = undefined
+    deliveryExtra = undefined
     addToCart.mockResolvedValue(undefined)
     vi.stubGlobal('fetch', fetchMock)
     window.history.replaceState(null, '', '/products/halo')
@@ -66,13 +75,41 @@ describe('ProductActions', () => {
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Item added to cart!', 'success'))
     expect(addToCart).toHaveBeenCalledWith('p1', 2, undefined, 'unit', 'unit', undefined, [])
     expect(flyToCart).toHaveBeenCalled()
-    expect(trackAddToCart).toHaveBeenCalledWith(expect.objectContaining({ name: 'Halo Speaker', quantity: 2, price: 1180 }))
+    expect(trackAddToCart).toHaveBeenCalledWith(expect.objectContaining({ name: 'Halo Speaker', quantity: 2, price: 1180 }), undefined)
+  })
+
+  it('a product without a selling unit totals its items, with no empty place for a unit', () => {
+    mount()
+    expect(screen.getByText('Total for 1 item')).toBeInTheDocument()
+    expect(screen.queryByText(/Total \(1\s*\):/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'qty+' }))
+    expect(screen.getByText('Total for 2 items')).toBeInTheDocument()
   })
 
   it('with GST off the ex-GST price is shown', () => {
     gstEnabled = false
     mount()
     expect(screen.getAllByText('Rs. 1,000.00').length).toBeGreaterThan(0)
+  })
+
+  it('a store in Europe says under the price that delivery is extra, a compact price included; not for what nobody delivers', () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'simple', pricesIncludeTax: true, isIndia: false }
+    const Price = ({ delivered }: { delivered?: boolean }) => <PurchasePrice s={useProductPurchase({ ...base(), delivered } as any)} compact />
+    const text = (ui: React.ReactElement) => {
+      const { container, unmount } = render(ui)
+      const found = container.textContent
+      unmount()
+      return found
+    }
+    expect(text(<Harness {...base()} />)).toContain('Tax included')
+    expect(text(<Price />)).not.toContain('Tax')
+    deliveryExtra = true
+    expect(text(<Harness {...base()} />)).toContain('Tax included, plus delivery')
+    expect(text(<Price />)).toContain('Tax included, plus delivery')
+    render(<Price />)
+    expect(screen.getByRole('link', { name: 'delivery' })).toHaveAttribute('href', '/legal/shipping-policy')
+    expect(text(<Harness {...base({ delivered: false })} />)).not.toContain('plus delivery')
+    expect(text(<Price delivered={false} />)).not.toContain('plus delivery')
   })
 
   it('a cart failure is toasted and the button comes back', async () => {
@@ -87,6 +124,8 @@ describe('ProductActions', () => {
     mount({ variants: [variant('a'), variant('b', { price: 2360 })] })
     expect(screen.getByText('Select Size')).toBeInTheDocument()
     expect(screen.getAllByText('Rs. 1,180.00').length).toBeGreaterThan(0)
+    // Its own direction, so "250 g" stays "250 g" on an Arabic page.
+    expect(screen.getByRole('button', { name: 'Var b' }).querySelector('bdi')).toHaveTextContent('Var b')
     fireEvent.click(screen.getByRole('button', { name: 'Var b' }))
     expect(screen.getAllByText('Rs. 2,360.00').length).toBeGreaterThan(0)
   })
@@ -110,12 +149,20 @@ describe('ProductActions', () => {
     expect(window.location.search).toContain('sku=SKU-a')
     fireEvent.click(screen.getByRole('button', { name: 'Var b' }))
     expect(window.location.search).toContain('sku=SKU-b')
-    await waitFor(() => expect(trackViewItem).toHaveBeenCalledWith(expect.objectContaining({ sku: 'SKU-a' })))
+    await waitFor(() => expect(trackViewItem).toHaveBeenCalledWith(expect.objectContaining({ sku: 'SKU-a' }), undefined))
   })
 
   it('opens on the variant named in the sku param', () => {
     mount({ variants: [variant('a'), variant('b', { price: 3000 })], initialSkuParam: 'SKU-b' })
     expect(screen.getAllByText('Rs. 3,000.00').length).toBeGreaterThan(0)
+  })
+
+  it('preselects the first option that can be bought, with that option\'s sub-option', () => {
+    const subs = [{ id: 's1', sub_variant_name: 'White', sku: 'S-W', price: 1300, mrp: null, price_ex_gst: null, stock_status: 'In Stock', is_active: true }]
+    mount({ variants: [variant('a', { price: 900, stock_status: 'Out of Stock' }), variant('b', { price: 2360, sub_variant_type: 'Colour', sub_variants: subs })] })
+    expect(screen.getByRole('button', { name: 'Add to Cart' })).toBeEnabled()
+    expect(screen.getByText('Select Colour')).toBeInTheDocument()
+    expect(screen.getAllByText('Rs. 1,300.00').length).toBeGreaterThan(0)
   })
 
   it('an out-of-stock selection disables both buy buttons', () => {
@@ -166,6 +213,54 @@ describe('ProductActions', () => {
     expect(screen.getByText('2 already in cart')).toBeInTheDocument()
   })
 
+  const unit = (over: Record<string, any> = {}) => ({
+    id: 'u', variant_id: null, sub_variant_id: null, unit: 'box', factor: 10, is_base: true, is_purchase_default: true, display_label: 'Box', dimension: 'count', ...over,
+  })
+
+  it('a box says what it costs, what it holds and what one piece costs, also in the bar at the foot', () => {
+    const { container } = mount({ productUnits: [unit()] })
+    expect(container).toHaveTextContent('Rs. 1,180.00/ pc')
+    expect(container).toHaveTextContent('Rs. 11,800.00 / Box(1 Box = 10 pc × Rs. 1,180.00)')
+    expect(container).toHaveTextContent('Total (1 Box):Rs. 11,800.00')
+    expect(screen.getByTestId('sticky')).toHaveAttribute('data-unit', 'pc')
+  })
+
+  it('a product sold by the piece has no unit after its price', () => {
+    const { container } = mount({ productUnits: [unit({ unit: 'pc', display_label: null, factor: 1 })] })
+    expect(container).not.toHaveTextContent('/ pc')
+    expect(container).not.toHaveTextContent('=')
+    expect(screen.getByTestId('sticky')).toHaveAttribute('data-unit', '')
+  })
+
+  it('an option with units of its own shows them once it is picked', () => {
+    const { container } = mount({
+      variants: [variant('a'), variant('b', { price: 100, mrp: null })],
+      productUnits: [unit(), unit({ id: 'v', variant_id: 'b', unit: 'pair', display_label: null, factor: 2 })],
+    })
+    expect(container).toHaveTextContent('1 Box = 10 pc')
+    fireEvent.click(screen.getByRole('button', { name: 'Var b' }))
+    expect(container).toHaveTextContent('Rs. 200.00 / pair(1 pair = 2 pc × Rs. 100.00)')
+    expect(container).not.toHaveTextContent('Box')
+    expect(screen.getByText('Quantity (pair)')).toBeInTheDocument()
+  })
+
+  it('a sheet sold whole is priced per m², in the numbers of the store', () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    const { container } = mount({ mrp: null, basePrice: 50, productUnits: [unit({ unit: 'sheet', display_label: null, factor: '2.880000', dimension: 'area' })] })
+    expect(container).toHaveTextContent('€50.00/ m²')
+    expect(container).toHaveTextContent('€144.00 / sheet(1 sheet = 2.88 m² × €50.00)')
+  })
+
+  it('the short price of a design names the box too, and stays one line without one', () => {
+    const Short = (props: any) => <PurchasePrice s={useProductPurchase(props)} compact />
+    const box = render(<Short {...base({ productUnits: [unit()] })} />)
+    expect(box.container).toHaveTextContent('Rs. 11,800.00 / Box(1 Box = 10 pc × Rs. 1,180.00)')
+    expect(box.container).not.toHaveTextContent('Total')
+    box.unmount()
+    const single = render(<Short {...base({ mrp: null })} />)
+    expect(single.container).toHaveTextContent(/^Rs\. 1,180\.00$/)
+  })
+
   it('shows "View cart" once the product is in the cart', () => {
     cartItems = [{ product_id: 'p1', variant_id: null, sub_variant_id: null, buy_mode: 'unit', quantity: 1 }]
     mount()
@@ -180,6 +275,16 @@ describe('ProductActions', () => {
     mount({ digital: true, alreadyOwned: true, vaultUrl: 'https://vault.test/x' })
     expect(screen.getByRole('link', { name: 'Open in vault' })).toHaveAttribute('href', 'https://vault.test/x')
     expect(screen.queryByRole('button', { name: 'Buy Now' })).not.toBeInTheDocument()
+  })
+
+  it("a product opens on its launch day in the store's own zone", () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T20:00:00Z') }) // 25 December in India
+    const india = mount({ launchDate: '2026-12-25' })
+    expect(screen.queryByText(/Coming Soon/)).not.toBeInTheDocument()
+    india.unmount()
+    region = { currency: 'USD', timeZone: 'America/New_York', isIndia: false }
+    mount({ launchDate: '2026-12-25' })
+    expect(screen.getByText(/Coming Soon/)).toHaveTextContent(/25/)
   })
 
   it('a pre-launch product shows "Coming Soon" and cannot be bought; a discontinued one says so', () => {
@@ -225,6 +330,43 @@ describe('ProductActions', () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ addresses: [{ postal_code: '411001', is_default: true }] }) })
     mount()
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/user/addresses'))
+  })
+
+  async function pickSecondAddress(addresses: Record<string, unknown>[], postcode: string) {
+    user = { id: 'u1' }
+    fetchMock.mockImplementation(async (url: string) => ({
+      ok: true,
+      json: async () => (url === '/api/user/addresses' ? { addresses } : { edd: '2027-01-08' }),
+    }))
+    vi.mocked(resolveEdd).mockResolvedValueOnce('2027-01-06')
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Change' }))
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(postcode) }))
+  }
+
+  it('abroad asks for the delivery date with the address country, on the first load and for another address picked', async () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    await pickSecondAddress(
+      [
+        { full_name: 'Ana', city: 'Berlin', postal_code: '10117', country_code: 'DE', is_default: true },
+        { full_name: 'Ana', city: 'Paris', postal_code: '75001', country_code: 'FR' },
+      ],
+      '75001'
+    )
+    expect(resolveEdd).toHaveBeenCalledWith(true, 2, 0, undefined, true)
+    expect(fetchMock).toHaveBeenCalledWith('/api/products/edd?pin=75001&country=FR&handlingDays=2')
+  })
+
+  it('in India asks for the delivery date with the pincode only', async () => {
+    await pickSecondAddress(
+      [
+        { full_name: 'Asha', city: 'Pune', state: 'Maharashtra', postal_code: '411001', is_default: true },
+        { full_name: 'Asha', city: 'Chennai', state: 'Tamil Nadu', postal_code: '600001' },
+      ],
+      '600001'
+    )
+    expect(resolveEdd).toHaveBeenCalledWith(true, 2, 0, undefined, false)
+    expect(fetchMock).toHaveBeenCalledWith('/api/products/edd?pin=600001&handlingDays=2')
   })
 })
 

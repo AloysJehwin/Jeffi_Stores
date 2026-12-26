@@ -1,7 +1,7 @@
 import { UsersRound } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import { PageBody, PageHeader } from '@/components/admin/kit/layout'
-import { TabLinks } from '@/components/admin/kit/core'
+import { TabActionsHost, TabLinks } from '@/components/admin/kit/core'
 import { controllerPageArea, controllerPageScope } from '@/lib/controller-auth/page'
 import { connectorStatuses } from '@controller/lib/team-access/connectors'
 import { listRoles } from '@controller/lib/team-access/roles'
@@ -38,14 +38,16 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           </PageIcon>
         }
       />
-      <TabLinks tabs={tabs} value={tab} replace />
-      {tab === 'members' && <TeamMembersClient />}
-      {tab === 'access' && <AccessPanel />}
-      {tab === 'activity' && <TeamActivityClient members={(await listControllerUsers()).map(u => ({ id: u.id, email: u.email, name: u.name }))} initialMember={typeof member === 'string' ? member : null} />}
-      {tab === 'grants' && <AccessGrantsClient canWrite={!!(await controllerPageScope('team:write'))} />}
-      {tab === 'roles' && <RolesMatrix initial={await listRoles(me)} />}
-      {tab === 'connectors' && <ConnectorsPanel statuses={connectorStatuses()} />}
-      {tab === 'sign-in' && <SignInPolicyTab />}
+      <TabActionsHost>
+        <TabLinks tabs={tabs} value={tab} replace />
+        {tab === 'members' && <TeamMembersClient />}
+        {tab === 'access' && <AccessPanel />}
+        {tab === 'activity' && <TeamActivityClient members={(await listControllerUsers()).map(u => ({ id: u.id, email: u.email, name: u.name }))} initialMember={typeof member === 'string' ? member : null} />}
+        {tab === 'grants' && <AccessGrantsClient canWrite={!!(await controllerPageScope('team:write'))} />}
+        {tab === 'roles' && <RolesMatrix initial={await listRoles(me)} />}
+        {tab === 'connectors' && <ConnectorsPanel statuses={connectorStatuses()} />}
+        {tab === 'sign-in' && <SignInPolicyTab />}
+      </TabActionsHost>
     </PageBody>
   )
 }

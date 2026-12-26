@@ -2,6 +2,7 @@ import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
 import { tenantLogoBuffer } from '@/lib/documents/store-logo'
+import { withLocality } from '@/lib/site/address-lines'
 import type { AdminJWTPayload } from '@/lib/auth/jwt'
 
 // The store's letterhead for export headers: the current tenant's name, GSTIN, address and logo.
@@ -19,14 +20,18 @@ export interface StoreBrand {
 export async function loadBrand(opts: { logo: boolean }): Promise<StoreBrand> {
   const [identity, rows, logo] = await Promise.all([
     getStoreIdentity().catch(() => null),
-    queryMany<{ key: string; value: string | null }>("SELECT key, value FROM site_settings WHERE key LIKE 'business\\_%'", []).catch(() => []),
+    queryMany<{ key: string; value: string | null }>("SELECT key, value FROM site_settings WHERE key LIKE 'business\\_%' OR key = 'store_country'", []).catch(() => []),
     opts.logo ? tenantLogoBuffer().then(b => (b ? pngOrJpeg(b) : null)) : Promise.resolve(null),
   ])
   const s: Record<string, string> = {}
   for (const r of rows) s[r.key] = (r.value ?? '').trim()
   const place = [s.business_city, s.business_state, s.business_pincode].filter(Boolean).join(', ')
   const street = s.business_address || ''
-  const address = street && s.business_state && street.includes(s.business_state) ? street : [street, place].filter(Boolean).join(', ')
+  // Abroad the line is set up with its town and postcode in it ("Hauptstrasse 1, 10115 Berlin, Germany").
+  const address =
+    s.store_country && s.store_country !== 'IN'
+      ? withLocality(street, { city: s.business_city, state: s.business_state, postal_code: s.business_pincode, country_code: s.store_country })
+      : street && s.business_state && street.includes(s.business_state) ? street : [street, place].filter(Boolean).join(', ')
   return {
     name: s.business_trade_name || identity?.name || s.business_legal_name || '',
     legalName: s.business_legal_name || '',

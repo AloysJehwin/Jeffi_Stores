@@ -2,7 +2,8 @@ import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { ServerCog } from 'lucide-react'
 import { PageBody, PageHeader } from '@/components/admin/kit/layout'
-import { Kpi, KpiGrid, TabLinks } from '@/components/admin/kit/core'
+import { Kpi, TabLinks } from '@/components/admin/kit/core'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { infrastructurePageActor } from '@controller/lib/infrastructure/access'
 import {
   capacityView,
@@ -65,13 +66,13 @@ export default async function InfrastructurePage({ searchParams }: { searchParam
   return (
     <PageBody>
       <PageHeader title={t('nav.infrastructure')} description={t('infrastructure.description')} media={<PageIcon><ServerCog className="h-5 w-5" /></PageIcon>} />
-      <KpiGrid>
-        <Kpi label={t('infrastructure.kpi.cluster')} value={cluster.connected ? cluster.name : t('infrastructure.kpi.notConnected')} sub={cluster.connected ? cluster.version ?? undefined : t('infrastructure.kpi.usageUnknown')} href="/infrastructure?tab=nodes" />
-        <Kpi label={t('infrastructure.kpi.nodesReady')} value={nodesReady} href="/infrastructure?tab=nodes" />
-        <Kpi label={t('infrastructure.kpi.storesWithInfra')} value={String(summary.stores)} href="/infrastructure?tab=stores" />
-        <Kpi label={t('infrastructure.kpi.buildsInProgress')} value={String(summary.queue.live)} sub={summary.queue.stuck ? t('infrastructure.kpi.stuck', { count: summary.queue.stuck }) : undefined} href="/infrastructure?tab=provisioning" />
-        <Kpi label={t('infrastructure.kpi.failedBuilds')} value={String(summary.queue.failed)} href="/infrastructure?tab=provisioning" />
-      </KpiGrid>
+      <WidgetArea area="console.infrastructure.kpis">
+        <Kpi key="cluster" label={t('infrastructure.kpi.cluster')} value={cluster.connected ? cluster.name : t('infrastructure.kpi.notConnected')} sub={cluster.connected ? cluster.version ?? undefined : t('infrastructure.kpi.usageUnknown')} href="/infrastructure?tab=nodes" />
+        <Kpi key="nodes_ready" label={t('infrastructure.kpi.nodesReady')} value={nodesReady} href="/infrastructure?tab=nodes" />
+        <Kpi key="stores_with_infra" label={t('infrastructure.kpi.storesWithInfra')} value={String(summary.stores)} href="/infrastructure?tab=stores" />
+        <Kpi key="builds_in_progress" label={t('infrastructure.kpi.buildsInProgress')} value={String(summary.queue.live)} sub={summary.queue.stuck ? t('infrastructure.kpi.stuck', { count: summary.queue.stuck }) : undefined} href="/infrastructure?tab=provisioning" />
+        <Kpi key="failed_builds" label={t('infrastructure.kpi.failedBuilds')} value={String(summary.queue.failed)} href="/infrastructure?tab=provisioning" />
+      </WidgetArea>
       <TabLinks tabs={INFRA_TABS.map(x => ({ ...x, label: t(`infrastructure.tabs.${x.id}`) }))} value={tab} replace />
       {body}
     </PageBody>

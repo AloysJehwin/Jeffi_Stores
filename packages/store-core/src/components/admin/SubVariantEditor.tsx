@@ -2,6 +2,9 @@
 
 import { useTranslations } from 'next-intl'
 import AdminSelect from './AdminSelect'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signLabel } from '@/components/admin/kit/format'
 
 export interface SubVariantDraft {
   name: string
@@ -107,6 +110,10 @@ export default function SubVariantEditor({
 }: Props) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const tk = useTranslations('admin.kit')
+  // Outside India a sub-variant has one price and one list price (gstRate is 0 there).
+  const isIndia = useStoreIsIndia()
+  const currency = useStoreConfig().region?.currency
   // Values are stored in English.
   const stockOptions = [
     { value: 'In Stock', label: t('subVariants.stock.inStock') },
@@ -119,7 +126,7 @@ export default function SubVariantEditor({
   const needsDims = DIMS_REQUIRED_TYPES.includes(effectivePackage)
   const packageLabel = (v: string) => packageTypes.find(p => p.value === v)?.label || v
   const inheritedPackageLabel = inherited.package_type ? packageLabel(inherited.package_type) : ''
-  const per = unitKey ? <span className="ml-1 text-[10px] font-normal text-foreground-muted">/ {unitKey}</span> : null
+  const per = unitKey ? <span className="ms-1 text-[10px] font-normal text-foreground-muted">/ {unitKey}</span> : null
   const dimPlaceholder = (axis: string, inheritedValue?: string) =>
     inheritedValue ? `${axis} (${inheritedValue})` : axis
 
@@ -156,7 +163,7 @@ export default function SubVariantEditor({
           />
         </div>
         <div>
-          <label className={labelCls}>{t('subVariants.mrpExGst')}{per}</label>
+          <label className={labelCls}>{isIndia ? t('subVariants.mrpExGst') : tk('abroad.listPriceRequired')}{per}</label>
           <input
             type="number"
             step="0.01"
@@ -178,18 +185,22 @@ export default function SubVariantEditor({
             title={t('subVariants.productDiscount')}
           />
         </div>
+        {isIndia && (
+          <div>
+            <label className={labelCls}>{t('subVariants.mrpInclGst')}{per}</label>
+            <input type="number" readOnly value={d.mrp} className={lockedCls} placeholder={t('subVariants.autoCalculated')} />
+          </div>
+        )}
         <div>
-          <label className={labelCls}>{t('subVariants.mrpInclGst')}{per}</label>
-          <input type="number" readOnly value={d.mrp} className={lockedCls} placeholder={t('subVariants.autoCalculated')} />
-        </div>
-        <div>
-          <label className={labelCls}>{t('subVariants.priceInclGst')}{per}</label>
+          <label className={labelCls}>{isIndia ? t('subVariants.priceInclGst') : tk('abroad.price')}{per}</label>
           <input type="number" readOnly value={d.price} className={lockedCls} placeholder={t('subVariants.autoCalculated')} />
         </div>
-        <div>
-          <label className={labelCls}>{t('subVariants.priceExGst')}{per}</label>
-          <input type="number" readOnly value={d.price_ex_gst} className={lockedCls} placeholder={t('subVariants.autoCalculated')} />
-        </div>
+        {isIndia && (
+          <div>
+            <label className={labelCls}>{t('subVariants.priceExGst')}{per}</label>
+            <input type="number" readOnly value={d.price_ex_gst} className={lockedCls} placeholder={t('subVariants.autoCalculated')} />
+          </div>
+        )}
         <div>
           <label className={labelCls}>{t('subVariants.stockStatus')}</label>
           <AdminSelect
@@ -327,7 +338,7 @@ export default function SubVariantEditor({
             />
           </div>
           <div>
-            <label className={labelCls}>{t('subVariants.extraDeliveryCharge')}</label>
+            <label className={labelCls}>{signLabel(t('subVariants.extraDeliveryCharge'), currency)}</label>
             <input
               type="number"
               step="0.01"

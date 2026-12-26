@@ -120,30 +120,23 @@
 }
 
 /* ── Control size tiers ───────────────────────────────────────────────────
-   Every interactive control — input, select trigger, button — picks a tier, and
-   controls that sit next to each other must share one.
+   One control size (docs/MOBILE_UI.md): --control-h, 32px on phones and computers alike (tailwind.preset.ts).
+   Every button, field, select trigger and tab reads it; controls side by side share it.
 
    Heights are PINNED, not left to padding. With border-box, a pinned height is
    the same whether or not the element has a border; padding alone is not, so a
-   bordered input and a borderless button with the same py- differ by 2px. That
-   2px (and the 6px cases) is what these tiers exist to remove.
+   bordered input and a borderless button with the same py- differ by 2px.
 
-     .field-md / .control-md   32px   AdminSelect default + md
-     .field-sm / .control-sm   32px   AdminSelect sm (same height, tighter padding)
-     .field-xs / .control-xs   26px   AdminSelect xs
+     .field-md / .control-md   --control-h   AdminSelect default + md
+     .field-sm / .control-sm   --control-h   AdminSelect sm (same height, tighter padding)
+     .field-xs / .control-xs   26px          AdminSelect xs; --control-h on phones
+     .control-lg               40px          --control-h on phones
 
    field-* on inputs and textareas, control-* on buttons and links styled as
    buttons. They are the same size; the two names just read correctly in place.
-   md and sm share one height (the tab-line action button) so every input, select, search,
-   date picker, button and segmented chip bar lines up.
+   On phones there is no second size: xs and lg are --control-h too, and fields hold 16px text (iOS zooms into less).
 
-   text-sm and text-xs carry fixed line-heights (20px / 16px) even though the
-   font-size is a clamp, so these hold at every breakpoint.
-
-   Height-only form: h-control / h-control-sm (both 32px) from tailwind.config.
-   Admin buttons and fields that keep their own padding/width/text use these to
-   pin height — h-control is the default, h-control-sm for dense toolbars,
-   table rows and pagination.
+   Height-only form: h-control / h-control-sm, w-control, min-h-control, size-control (all --control-h).
    ──────────────────────────────────────────────────────────────────────── */
 @layer components {
   .field-md,
@@ -155,7 +148,7 @@
     @apply h-control-sm px-2 py-0 text-sm rounded-lg;
   }
   .field-xs {
-    @apply h-[26px] px-1.5 py-1 text-xs rounded leading-none;
+    @apply h-[26px] px-1.5 py-1 text-xs rounded leading-none max-md:h-control;
   }
 
   /* Buttons need the same box plus centring, since they have no text baseline
@@ -164,13 +157,13 @@
     @apply h-control inline-flex items-center justify-center gap-2 px-4 text-sm rounded-lg;
   }
   .control-lg {
-    @apply h-10 inline-flex items-center justify-center gap-2 px-5 text-sm font-medium rounded-lg;
+    @apply h-10 max-md:h-control inline-flex items-center justify-center gap-2 px-5 text-sm font-medium rounded-lg;
   }
   .control-sm {
     @apply h-control-sm inline-flex items-center justify-center gap-1.5 px-3 text-sm rounded-lg;
   }
   .control-xs {
-    @apply h-[26px] inline-flex items-center justify-center gap-1 px-2 text-xs rounded leading-none;
+    @apply h-[26px] max-md:h-control inline-flex items-center justify-center gap-1 px-2 text-xs rounded leading-none;
   }
 
   /* Grows a small control's hit area to at least 44px square without changing its look. The control needs a
@@ -185,31 +178,41 @@
     height: max(100%, 44px);
   }
 
-  /* A page header's action corner on phones (kit ActionCorner): each button and link gets a 44px-tall tap area that
-     spreads over half the 6px gap to its neighbours, never onto them. */
-  @media (max-width: 767.98px) {
-    .action-corner :is(a, button) {
-      position: relative;
-    }
-    .action-corner :is(a, button)::before {
-      content: '';
-      position: absolute;
-      top: min(0px, calc(50% - 22px));
-      height: max(100%, 44px);
-      left: -3px;
-      right: -3px;
-    }
-  }
-
   /* Icon-only: square, so a row of them lines up with the fields beside it. */
   .control-md.control-icon {
-    @apply w-[32px] px-0;
+    @apply w-control px-0;
   }
   .control-sm.control-icon {
-    @apply w-[32px] px-0;
+    @apply w-control px-0;
   }
   .control-xs.control-icon {
-    @apply w-[26px] px-0;
+    @apply w-[26px] max-md:w-control px-0;
+  }
+
+  @media (max-width: 767.98px) {
+    .field-md,
+    .field-normal,
+    .field-sm,
+    .field-compact,
+    .field-xs {
+      font-size: 16px;
+    }
+  }
+}
+
+/* Phones: a control that may take a second line (min-h-control) has the one height while it has one line. Its padding is
+   what a line, or a 20px icon, leaves of that height, whatever py- it carries; tiles and rows of several lines keep
+   theirs. A browser without `lh` keeps every py-. */
+@media (max-width: 767.98px) {
+  :is(a, button, summary, [role='button'], [role='tab'], [role='radio']):is(.min-h-control, .max-md\:min-h-control):not(.flex-col, .items-start) {
+    padding-block: calc((var(--control-h) - max(1lh, 1.25rem)) / 2 - 1px) !important;
+  }
+  :is(a, button, summary, [role='button'], [role='tab'], [role='radio']):is(.min-h-control, .max-md\:min-h-control).border-2:not(.flex-col, .items-start) {
+    padding-block: calc((var(--control-h) - max(1lh, 1.25rem)) / 2 - 2px) !important;
+  }
+  /* A field centres its text itself; padding would only cut into it. */
+  :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), select)[class*='h-control'] {
+    padding-block: 0 !important;
   }
 }
 
@@ -217,7 +220,7 @@
    so ad-hoc search boxes line up with the selects and buttons beside them. Textareas,
    checkboxes, radios, ranges and files are left alone. */
 :is(.admin-shell, .admin-dialog) input:not(.field-xs):where(:not([type]), [type='text'], [type='search'], [type='email'], [type='url'], [type='tel'], [type='number'], [type='password'], [type='date'], [type='datetime-local'], [type='time']) {
-  height: 32px;
+  height: var(--control-h, 32px);
   padding-top: 0;
   padding-bottom: 0;
 }
@@ -429,45 +432,50 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 }
 
 @media (max-width: 767px) {
-  /* 16px text fields in the admin and controller on phones (portalled dialogs too), so iOS Safari doesn't zoom on focus. */
-  body:has(.admin-shell)
+  /* 16px text fields on phones in the admin, the controller, the owner portal, the shop and the business portal (portalled dialogs and
+     sheets too), so iOS Safari doesn't zoom on focus; a select of our own (role=combobox, or a listbox button) reads the
+     same. Larger text (OTP boxes) is left alone. */
+  body:has(.admin-shell, [data-storefront], .ecom-scope)
     :is(
       input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='button'], [type='submit'], [type='reset'], [type='image']),
       select,
-      textarea
+      textarea,
+      [role='combobox'],
+      [aria-haspopup='listbox']
     ):not(.text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl) {
     font-size: 16px;
   }
+  /* No text under 11px (docs/MOBILE_UI.md) in the admin, the controller, the owner portal and the business portal: the
+     9 and 10px sizes read as 11. One with a phone size of its own keeps it, and so does a store's own site design shown
+     inside an app (data-site-design). */
+  body:has(.admin-shell, .ecom-scope, [data-business])
+    :is(.text-\[9px\], .text-\[10px\], .text-\[10\.5px\]):not([class*='max-md:text-\['], [class*='max-md:text-xs'], [class*='max-md:text-sm'], [class*='max-sm:text-'], [data-site-design] *) {
+    font-size: 11px;
+  }
   /* Full-width toasts, kept above a sticky form footer. */
   body:has(.admin-shell) [data-toast] {
-    left: 1rem;
+    inset-inline-start: 1rem;
     max-width: none;
   }
   body:has(.admin-shell) [data-toast] p {
-    min-width: 0;
-    flex: 1;
     overflow-wrap: anywhere;
   }
   body:has(.admin-shell [data-form-footer]) [data-toast] {
     margin-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+  /* And above an open sheet's buttons: two lines of them, or one when there is one button. */
+  body:has(.admin-shell):has([role='dialog'] .dialog-footer) [data-toast] {
+    margin-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  body:has(.admin-shell):has([role='dialog'] .dialog-footer > :only-child) [data-toast] {
+    margin-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
   }
 }
 
 @media (max-width: 639px) {
   /* Full-width storefront toasts on phones. */
   body:has([data-storefront]) [data-toast] {
-    left: 1rem;
-  }
-
-  /* 16px text fields on storefront phones (portalled sheets too) so iOS Safari doesn't zoom on focus.
-     Larger text (OTP boxes) is left alone. */
-  body:has([data-storefront])
-    :is(
-      input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='button'], [type='submit'], [type='reset'], [type='image']),
-      select,
-      textarea
-    ):not(.text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl) {
-    font-size: 16px;
+    inset-inline-start: 1rem;
   }
 }
 
@@ -517,6 +525,21 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 :where(.kpi-grid > div > *) { min-height: var(--kpi-card-min-h, auto); }
 .kpi-fill { display: flex; flex-direction: column; }
 .kpi-fill > div { flex: 1 1 auto; align-content: stretch; }
+
+/* Cards that can be adjusted (widgets/WidgetArea). On a touch screen a card is held to open its settings, so holding it
+   must not select its text or open the browser's menu; the ring grows only once the press is clearly not a tap. */
+@media (pointer: coarse) {
+  [data-widget] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  [data-widget] :is(input, textarea, select, [contenteditable='true']) { -webkit-user-select: auto; user-select: auto; }
+}
+[data-widget][data-held] {
+  transform: scale(0.985);
+  box-shadow: 0 0 0 2px rgb(var(--c-accent-500) / 0.5);
+  transition: transform 0.35s ease-out 0.12s, box-shadow 0.35s ease-out 0.12s;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-widget][data-held] { transform: none; }
+}
 
 /* A homepage box in the admin's chosen shape. Size containment lets the ratio alone set its height (the
    copy can't stretch it); on a short shape the copy sheds extras: -short below 15rem, -shorter below
@@ -607,9 +630,9 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 .ui-heading:where(.font-bold) { font-weight: var(--ui-heading-weight, 700); }
 .ui-heading:where(.font-extrabold) { font-weight: var(--ui-heading-weight, 800); }
 .ui-heading:where(.font-black) { font-weight: var(--ui-heading-weight, 900); }
-.ui-input:where(.rounded-r-lg) { border-top-right-radius: var(--ui-input-radius, 0.5rem); border-bottom-right-radius: var(--ui-input-radius, 0.5rem); }
-.ui-addon:where(.rounded-l-lg) { border-top-left-radius: var(--ui-input-radius, 0.5rem); border-bottom-left-radius: var(--ui-input-radius, 0.5rem); }
-.ui-addon:where(.border.border-r-0) { border-width: var(--ui-addon-border-width, 1px 0 1px 1px); }
+.ui-input:where(.rounded-e-lg) { border-start-end-radius: var(--ui-input-radius, 0.5rem); border-end-end-radius: var(--ui-input-radius, 0.5rem); }
+.ui-addon:where(.rounded-s-lg) { border-start-start-radius: var(--ui-input-radius, 0.5rem); border-end-start-radius: var(--ui-input-radius, 0.5rem); }
+.ui-addon:where(.border.border-e-0) { border-width: var(--ui-addon-border-width, 1px); border-inline-end-width: 0; }
 .ui-addon:where(.border-border-secondary) { border-color: var(--ui-input-border, var(--color-border-secondary)); }
 /* The store's product card (ProductCard), whose corners change at sm: 20px on phones and 0.5rem from sm up (the card,
    and its stretched link's focus ring), each breakpoint restated so an unset token keeps it; its picture frame; and a
@@ -663,7 +686,7 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 }
 
 /* A hand-rolled admin table on a phone: instead of scrolling sideways each row stacks, and a cell with
-   data-label names itself. A cell without one (the row's heading, its actions) stays left-aligned.
+   data-label names itself. A cell without one (the row's heading, its actions) keeps to the start.
    A cell hidden below a breakpoint (`hidden sm:table-cell`) shows here; `max-md:!hidden` keeps it hidden. */
 @media (max-width: 767.98px) {
   table.table-stack, .table-stack tbody, .table-stack tfoot, .table-stack tr { display: block; width: 100%; min-width: 0; }
@@ -671,10 +694,149 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   .table-stack tr { padding-top: 0.5rem; padding-bottom: 0.5rem; }
   /* flow-root keeps the floated label inside its cell. */
   .table-stack td { display: flow-root; width: auto; max-width: none; padding: 0.125rem 0.5rem; white-space: normal; overflow-wrap: anywhere; }
-  .table-stack td[data-label] { text-align: right; }
-  .table-stack td[data-label]::before { content: attr(data-label); @apply float-left mr-3 text-left text-xs font-normal text-foreground-muted; }
-  .table-stack td:not([data-label]) { text-align: left; }
+  .table-stack td[data-label] { text-align: end; }
+  .table-stack td[data-label]::before { content: attr(data-label); @apply float-left me-3 text-start text-xs font-normal text-foreground-muted; }
+  [dir='rtl'] .table-stack td[data-label]::before { float: right; }
+  .table-stack td:not([data-label]) { text-align: start; }
   .table-stack td:empty { display: none; }
+}
+
+/* The phone structure (docs/MOBILE_UI.md). An action row (ActionCorner, kit/core.tsx) holds its actions in a panel that
+   is display:contents, so from md up nothing changes; an empty row takes no room at any width. */
+.action-corner > [data-fold-panel] {
+  display: contents;
+}
+.action-corner > [data-fold-more] {
+  display: none;
+}
+.action-corner:not(:has(> [data-fold-panel] > *)):not(:has(> [data-fold-primary] > *)) {
+  display: none;
+}
+/* A tab line without tools (TabStrip): the empty box takes no line of its own above tabs that fill the page. */
+[data-tab-tools]:not(:has(> :not(span:empty))) {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  /* Two or more actions fold behind "…", and so does a customise action alone (CSS guesses before the script counts, so
+     the first paint has its height). :where, not :is: the guess must weigh less than the rule that opens the menu. */
+  .action-corner {
+    position: relative;
+  }
+  .action-corner:where([data-fold='menu'], :not([data-fold]):has(> [data-fold-panel] > :nth-child(2)), :not([data-fold]):has(> [data-fold-panel] [data-fold-always])) > [data-fold-more] {
+    display: inline-flex;
+  }
+  .action-corner:where([data-fold='menu'], :not([data-fold]):has(> [data-fold-panel] > :nth-child(2)), :not([data-fold]):has(> [data-fold-panel] [data-fold-always])) > [data-fold-panel] {
+    display: none;
+  }
+  .action-corner[data-fold='menu'][data-open] > [data-fold-panel] {
+    @apply absolute end-0 top-full z-50 mt-1 flex w-max min-w-[13rem] max-w-[calc(100vw-2rem)] flex-col items-stretch gap-0 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-1 shadow-lg;
+    max-height: min(70vh, 28rem);
+  }
+  /* Each row: the action's icon and name, one control high. A label hidden for space shows again; an icon-only action
+     is named from its label (data-fold-name). */
+  .action-corner[data-fold='menu'] [data-fold-box] {
+    display: block;
+    width: 100%;
+  }
+  .action-corner[data-fold='menu'] [data-fold-item] {
+    @apply flex h-control w-full min-w-0 max-w-none items-center justify-start gap-3 rounded-lg border-0 bg-transparent px-3 text-start text-sm font-normal text-foreground shadow-none;
+  }
+  .action-corner[data-fold='menu'] [data-fold-item]:is([class*='text-red-'], [class*='border-red-']) {
+    @apply text-red-600 dark:text-red-400;
+  }
+  .action-corner[data-fold='menu'] [data-fold-item]:is(:hover, [aria-pressed='true']) {
+    @apply bg-surface-secondary;
+  }
+  .action-corner[data-fold='menu'] [data-fold-item][aria-pressed='true'] {
+    @apply font-medium text-accent-600 dark:text-accent-400;
+  }
+  .action-corner[data-fold='menu'] [data-fold-item]:focus-visible {
+    @apply outline-none ring-2 ring-inset ring-accent-500;
+  }
+  .action-corner[data-fold='menu'] [data-fold-item] :is(.sr-only, .max-md\:sr-only) {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: nowrap;
+  }
+  .action-corner[data-fold='menu'] [data-fold-item] svg {
+    flex-shrink: 0;
+  }
+  .action-corner[data-fold='menu'] [data-fold-item][data-fold-name]::after {
+    content: attr(data-fold-name);
+  }
+
+  /* Tabs first, the tools line under them: TabActionsPortal keeps its content in place on phones. */
+  [data-tab-tools-inline][hidden]:not(:empty) {
+    display: block;
+  }
+  [data-tab-tools-inline][hidden]:not(:empty):first-child {
+    margin-bottom: 1rem;
+  }
+  [data-tab-tools-inline][hidden]:not(:empty):not(:first-child) {
+    margin-top: 1rem;
+  }
+
+  /* No card in a card: one inside another loses its frame, and list cards in it become rows with a line between. */
+  [data-card] [data-card] {
+    border-width: 0;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+  }
+  /* A held adjustable card keeps its ring (widgets/WidgetArea). */
+  [data-card] [data-card][data-held] {
+    box-shadow: 0 0 0 2px rgb(var(--c-accent-500) / 0.5);
+  }
+  [data-card] [data-card]:not(:has(> [data-card-pad])) {
+    padding: 0;
+  }
+  [data-card] [data-card] > [data-card-pad] {
+    padding-inline: 0;
+  }
+  [data-card] [data-list-card] {
+    margin-top: 0;
+    border-width: 0 0 1px;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+    padding-inline: 0;
+  }
+  [data-card] [data-list-card]:last-child {
+    border-bottom-width: 0;
+  }
+  /* Its "…" (44 px wide, the mark 12 px inside) follows the words to the edge, else it touches the amount beside it. */
+  [data-card] [data-list-card] > [data-list-more] {
+    inset-inline-end: -0.75rem;
+  }
+
+  /* Buttons that end a form or card share the width: one fills it, two share it, with more the main (last) one fills
+     the first line and the others go two per line below it. In a dialog the main one fills the last line. */
+  :is(.button-row, .dialog-footer) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :is(.button-row, .dialog-footer) > * {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    min-height: var(--control-h);
+    justify-content: center;
+  }
+  .button-row > :only-child,
+  .button-row > :nth-last-child(2):nth-child(odd):nth-child(n + 3),
+  .dialog-footer > :last-child,
+  .dialog-footer > :nth-last-child(2):nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .button-row > :last-child:nth-child(n + 3) {
+    grid-column: 1 / -1;
+    order: -1;
+  }
 }
 
 /* React Flow canvases (workflow editor, run graph): its controls and minimap are white by default, so dark mode
@@ -733,6 +895,14 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   text-decoration: underline;
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
 }
+@media (max-width: 767.98px) {
+  .skip-link {
+    display: flex;
+    align-items: center;
+    min-height: var(--control-h);
+    padding-block: 0.25rem;
+  }
+}
 .skip-link:focus {
   transform: none;
 }
@@ -755,6 +925,39 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   }
 }
 
+/* ── Right-to-left text ─────────────────────────────────────────────
+   Use the classes that follow the text (ms-, me-, ps-, pe-, start-, end-, text-start, text-end); npm run check:rtl
+   refuses new ones that name left or right. `--forward` is 1 where "next" is to the right and -1 where it is to the
+   left: translateX(calc(var(--forward, 1) * 1rem)). */
+[dir='ltr'] { --forward: 1; }
+[dir='rtl'] { --forward: -1; }
+/* Icons that point back, forward or out turn around. `scale` adds to the transform a class or animation sets. */
+[dir='rtl'] :is(
+  .lucide-chevron-left, .lucide-chevron-right, .lucide-chevrons-left, .lucide-chevrons-right,
+  .lucide-arrow-left, .lucide-arrow-right, .lucide-arrow-up-right, .lucide-arrow-up-left, .lucide-arrow-down-left, .lucide-arrow-down-right,
+  .lucide-corner-up-left, .lucide-corner-up-right, .lucide-corner-down-left, .lucide-corner-down-right,
+  .lucide-undo-2, .lucide-redo-2, .lucide-reply, .lucide-send, .lucide-send-horizontal, .lucide-external-link, .lucide-log-in, .lucide-log-out,
+  .lucide-panel-left, .lucide-panel-left-open, .lucide-panel-left-close, .lucide-panel-right
+) { scale: -1 1; }
+[dir='rtl'] [dir='ltr'] .lucide { scale: none; }
+/* A cut text loses its end, not its beginning, whatever script it is in, and stays where the page puts it. */
+:where([dir='rtl'] .truncate) {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+/* A text the store wrote in a designed section takes the direction of its first letter, so an English sentence ends
+   with its own mark; alignment stays the page's. The words of a link too; not buttons or table cells, which align
+   themselves, nor the shop's own lines of several names: those hold a <bdi>, which a design cannot write. */
+:where([dir='rtl'] [data-code-section] :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, dt, dd, figcaption, a > span, a:not(:has(*))):not(:has(bdi))) {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+/* A heading cell centres itself unless something around it sets an alignment, and `start` counts as nothing (it is the
+   initial value; `left` was not). Sections stored with .text-left are drawn with start too. */
+:where(.text-start, .text-left) :is(th, caption) { text-align: inherit; }
+
 /* ListBusy (kit/list-busy.tsx) wraps a list region in two boxes. The boxes inside keep the gap a space-y parent
    gives its own children, the same rule Tailwind's space-y uses. */
 .space-y-0\.5 > [data-list-busy] > [data-list-busy-inner] > :not([hidden]) ~ :not([hidden]) { margin-top: 0.125rem; }
@@ -771,3 +974,11 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 .space-y-8 > [data-list-busy] > [data-list-busy-inner] > :not([hidden]) ~ :not([hidden]) { margin-top: 2rem; }
 .space-y-10 > [data-list-busy] > [data-list-busy-inner] > :not([hidden]) ~ :not([hidden]) { margin-top: 2.5rem; }
 .space-y-12 > [data-list-busy] > [data-list-busy-inner] > :not([hidden]) ~ :not([hidden]) { margin-top: 3rem; }
+
+/* Arabic letters join, so tracking breaks words apart, and the script has no italic: a slanted Latin-style oblique
+   is wrong. !important (and the universal selector) reach theme tokens, tracking utilities and the inline styles of
+   AI-written sections. */
+:root[lang='ar'], :root[lang='ar'] *, :root[lang='ar'] ::before, :root[lang='ar'] ::after {
+  letter-spacing: normal !important;
+  font-style: normal !important;
+}

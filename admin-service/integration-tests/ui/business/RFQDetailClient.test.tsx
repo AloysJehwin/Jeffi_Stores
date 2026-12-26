@@ -7,16 +7,23 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a hre
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
 vi.mock('@/components/admin/change-log', () => ({ ChangeLog: () => <div>changelog</div> }))
+const cfg = vi.hoisted(() => ({ region: undefined as undefined | Record<string, unknown> }))
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region: cfg.region }) }
+})
 vi.mock('@/components/admin/replies/RecordReplies', () => ({ default: () => <div>record-replies</div> }))
 vi.mock('@/components/admin/AIEnrichButton', () => ({ default: ({ children }: any) => <div>{children}</div> }))
 vi.mock('@/components/ui/CopySku', () => ({ default: () => null }))
 vi.mock('@/components/admin/AutosaveStatusPill', () => ({ default: () => <span>autosave-pill</span> }))
 const trigger = vi.fn()
-vi.mock('@/hooks/useAutosaveDraft', async orig => ({ ...(await orig<any>()), useAutosaveDraft: () => ({ trigger, flush: vi.fn(), status: 'idle' }) }))
+const cancel = vi.fn()
+vi.mock('@/hooks/useAutosaveDraft', async orig => ({ ...(await orig<any>()), useAutosaveDraft: () => ({ trigger, cancel, flush: vi.fn(), status: 'idle' }) }))
 vi.mock('@/lib/client/draft-lock-client', () => ({ assertDraftResponse: vi.fn(async () => {}), lockHeaders: () => ({}) }))
 vi.mock('@admin/app/(admin)/admin/business/rfqs/[id]/view/loading', () => ({ default: () => <div>rfq-loading</div> }))
 
 import RFQDetailClient from '@admin/app/(admin)/admin/business/rfqs/[id]/RFQDetailClient'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const rfq = (over: Record<string, unknown> = {}) => ({
   id: 'r1', rfq_number: 'RFQ-100', status: 'pending', notes: 'Need fast delivery', admin_note: null, created_at: '2026-03-01T10:00:00Z',
@@ -38,9 +45,11 @@ const draw = (scopes = ['business_rfqs:write'], role: 'a' | 'm' = 'm') => render
 
 describe('RFQDetailClient', () => {
   beforeEach(() => {
+    cfg.region = undefined
     state = { rfq: rfq(), items: [item()], messages: [], draft: null }
     showToast.mockReset()
     trigger.mockReset()
+    cancel.mockReset().mockResolvedValue(undefined)
     fetchMock.mockReset()
     fetchMock.mockImplementation(async (url: string, init?: any) => {
       const m = init?.method || 'GET'
@@ -72,6 +81,49 @@ describe('RFQDetailClient', () => {
     expect(screen.getByText('+91 9876543210')).toBeInTheDocument()
     expect(screen.getByText('Need fast delivery')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'View customer profile' })).toHaveAttribute('href', expect.stringContaining('/admin/business/customers/u1/view'))
+  })
+
+  it("shows a cheap product's MRP as it is: 6.00, near as it is to the price before tax, holds the GST", async () => {
+    state.items = [item({ requested_price: null, base_price: 6, product_mrp: 6 })]
+    const { container } = draw()
+    expect((await screen.findAllByText('₹6.00')).length).toBeGreaterThan(0)
+    expect(container.textContent).not.toMatch(/7\.08/)
+  })
+
+  it('names a product asked for by its own name once, with its option', async () => {
+    state.items = [item({ description: 'Drill Pro — 18V Kit' })]
+    draw()
+    expect(await screen.findAllByText('Drill Pro — 18V Kit')).toHaveLength(1)
+  })
+
+  it("outside India shows the saved phone as it is (E.164), without India's code", async () => {
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    state.rfq = rfq({ phone: '+4930123456' })
+    draw()
+    expect(await screen.findByText('RFQ-100')).toBeInTheDocument()
+    expect(screen.getByText('+4930123456')).toBeInTheDocument()
+    expect(screen.queryByText(/\+91/)).toBeNull()
+  })
+
+  it('outside India compares a request with the list price as it is, in the store\'s currency', async () => {
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    state.items = [item({ requested_price: 600 })]
+    const { container } = draw()
+    expect(await screen.findByText('RFQ-100')).toBeInTheDocument()
+    expect((await screen.findAllByText('€1,000.00')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('List price').length).toBeGreaterThan(0)
+    expect(container.textContent).not.toMatch(/MRP|₹/)
+  })
+
+  it("writes a message's time as the store's country does", async () => {
+    state.rfq = rfq({ status: 'negotiating' })
+    state.messages = [{ id: 'm1', sender: 'customer', message: 'Can you do 650?', counter_items: null, created_at: '2026-03-01T12:00:00Z' }]
+    const { unmount } = draw()
+    expect(await screen.findByText(/05:30 pm, 1 Mar/)).toBeInTheDocument()
+    unmount()
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    draw()
+    expect(await screen.findByText(/13:00, 1 Mar/)).toBeInTheDocument()
   })
 
   it('shows not found when the RFQ cannot be loaded', async () => {
@@ -159,6 +211,18 @@ describe('RFQDetailClient', () => {
     expect(await screen.findByText('Negotiating')).toBeInTheDocument()
   })
 
+  it('says beside Send that a reply is missing when only prices are typed, as the server needs one', async () => {
+    draw()
+    await screen.findByText('Quick Replies')
+    fireEvent.click(screen.getByRole('button', { name: 'Make an offer — attach counter prices' }))
+    fireEvent.change(screen.getByPlaceholderText('700'), { target: { value: '680' } })
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Send' })).toHaveAccessibleDescription('Pick a reply above to send your prices.')
+    fireEvent.click(screen.getByRole('button', { name: "We've received your request and are reviewing it." }))
+    expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled()
+    expect(screen.queryByText('Pick a reply above to send your prices.')).not.toBeInTheDocument()
+  })
+
   it('negotiation: lists the thread with counter prices and sends a reply with a counter offer', async () => {
     state.rfq = rfq({ status: 'negotiating' })
     state.messages = [{ id: 'm1', sender: 'customer', message: 'Can you do 650?', counter_items: [{ rfq_item_id: 'i1', offered_price: 650 }], created_at: '2026-03-01T12:00:00Z' }]
@@ -209,6 +273,20 @@ describe('RFQDetailClient', () => {
     fireEvent.change(box, { target: { value: 'Hi' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send Reply' }))
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Locked thread', 'error'))
+    // The typed text is worth a draft again.
+    expect(trigger).toHaveBeenLastCalledWith({ message: 'Hi', counter_prices: {}, show_counter: false })
+  })
+
+  it('calls the waiting draft off before it sends, so the sent reply is not kept as one', async () => {
+    state.rfq = rfq({ status: 'negotiating' })
+    cancel.mockImplementation(async () => {
+      expect(fetchMock.mock.calls.some(c => c[1]?.method === 'POST')).toBe(false)
+    })
+    draw()
+    fireEvent.change(await screen.findByPlaceholderText(/Type a reply/), { target: { value: 'Hi' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send Reply' }))
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Reply sent', 'success'))
+    expect(cancel).toHaveBeenCalledTimes(1)
   })
 
   it('hides action buttons and the composer without write access', async () => {

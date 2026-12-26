@@ -7,6 +7,9 @@ import {
 } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { accent } from '../../theme'
+import { money } from '../../lib/format'
+import { indianPromise } from '../../lib/indianTiles'
+import { useStoreIsIndia } from '../../stores/regionStore'
 import type { SectionProps } from '../../types/home'
 
 // Mirror of controller-service components/visitor/home/TrustStrip.tsx at the mobile breakpoint.
@@ -20,18 +23,28 @@ const ICONS: Record<string, LucideIcon> = {
 
 export default function TrustStrip({ section, data }: SectionProps) {
   const tr = useTranslations('mobile.home.trust')
-  const amount = `₹${Number(data.freeShippingThreshold).toLocaleString('en-IN')}`
+  const isIndia = useStoreIsIndia()
+  const amount = money(data.freeShippingThreshold, 'loose')
   const defaults = [
     { icon: 'Truck', label: tr('freeDelivery', { amount }) },
     { icon: 'Receipt', label: tr('gstInvoice') },
     { icon: 'Boxes', label: tr('inStock') },
     { icon: 'CreditCard', label: tr('cod') },
   ]
+  const saved = section.items && section.items.length > 0 ? section.items : null
+  // Abroad: no GST invoice, cash on delivery or UPI (Indian promises), and no free-delivery tile without a threshold.
+  const free = data.freeShippingThreshold > 0
+  const source = isIndia
+    ? (saved ?? defaults)
+    : saved
+      ? saved.filter(item => !indianPromise(item.label) && (free || !(item.label ?? '').includes('{amount}')))
+      : [...(free ? [defaults[0]] : []), defaults[2]]
   // Store-written tiles may carry {amount} themselves.
-  const tiles = (section.items && section.items.length > 0 ? section.items : defaults).map(item => ({
+  const tiles = source.map(item => ({
     icon: item.icon,
     label: (item.label ?? '').replace(/\{amount\}/g, amount),
   }))
+  if (!tiles.length) return null
 
   return (
     <View className="border-b border-border-default bg-surface-elevated px-4">

@@ -105,7 +105,7 @@ describe('BatchSerialLabelPicker batch mode', () => {
     fireEvent.click(await screen.findByText('Syrup — 100ml'))
     expect(screen.getByRole('button', { name: 'Download PDF — 24 labels' })).toBeEnabled()
     expect(screen.getByText('24', { selector: '.font-semibold' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '−' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease quantity' }))
     expect(screen.getByRole('button', { name: 'Download PDF — 23 labels' })).toBeInTheDocument()
     fireEvent.change(screen.getAllByRole('spinbutton')[1], { target: { value: '5' } })
     fireEvent.change(screen.getAllByRole('spinbutton')[0], { target: { value: '2' } })

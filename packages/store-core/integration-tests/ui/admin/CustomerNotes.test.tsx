@@ -78,6 +78,11 @@ describe('CustomerNotes', () => {
     expect(screen.queryByPlaceholderText(/Write a note/)).toBeNull()
   })
 
+  it('gives each tag a 36 px box on phones, so the next row of tags does not cut its reach', () => {
+    render(<CustomerNotes customerId="c1" initialNotes={[]} canWrite />)
+    for (const tag of NOTE_TAGS) expect(screen.getByRole('button', { name: tag })).toHaveClass('max-md:min-h-control')
+  })
+
   it('keeps Add Note disabled until there is content', () => {
     render(<CustomerNotes customerId="c1" initialNotes={[]} canWrite />)
     const add = screen.getByRole('button', { name: 'Add Note' })

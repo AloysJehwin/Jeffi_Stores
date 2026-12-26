@@ -8,8 +8,8 @@ import { razorpayFetcher } from '@controller/lib/costs/razorpay'
 
 const range = { from: '2026-11-01', to: '2026-11-30' }
 
-function fakePool(charges: Record<string, unknown>[], topups: Record<string, unknown>[]) {
-  const query = vi.fn(async (sql: string, _params?: unknown[]) => ({ rows: /FROM billing_charges/.test(sql) ? charges : topups }))
+function fakePool(charges: Record<string, unknown>[], topups: Record<string, unknown>[], designs: Record<string, unknown>[] = []) {
+  const query = vi.fn(async (sql: string, _params?: unknown[]) => ({ rows: /FROM billing_charges/.test(sql) ? charges : /site_studio_sessions/.test(sql) ? designs : topups }))
   return { pool: { query } as unknown as Pool, query }
 }
 
@@ -22,19 +22,20 @@ describe('razorpayFetcher', () => {
     expect(razorpayFetcher.status()).toMatchObject({ configured: true, missing: [] })
   })
 
-  it('turns charges and top-ups into fee rows (paise to rupees, GST in the note)', async () => {
-    const { pool, query } = fakePool([{ id: 'pay_c1', tenant_id: 't1', day: '2026-11-03' }], [{ id: 'pay_w1', tenant_id: 't2', day: '2026-11-04' }])
-    fetchPayment.mockImplementation(async (id: string) => (id === 'pay_c1' ? { fee: 2360, tax: 360 } : { fee: 118, tax: 18 }))
+  it('turns charges, top-ups and site designs into fee rows (paise to rupees, GST in the note)', async () => {
+    const { pool, query } = fakePool([{ id: 'pay_c1', tenant_id: 't1', day: '2026-11-03' }], [{ id: 'pay_w1', tenant_id: 't2', day: '2026-11-04' }], [{ id: 'pay_d1', tenant_id: null, day: '2026-11-05' }])
+    fetchPayment.mockImplementation(async (id: string) => (id === 'pay_c1' ? { fee: 2360, tax: 360 } : id === 'pay_d1' ? { fee: 236, tax: 36 } : { fee: 118, tax: 18 }))
     const rows = await razorpayFetcher.fetch(range, { pool })
     expect(rows).toEqual(expect.arrayContaining([
       { provider: 'razorpay', service: 'Subscription charge fee', category: 'fees', tenantId: 't1', day: '2026-11-03', amount: 23.6, currency: 'INR', ref: 'pay_c1', note: 'GST Rs 3.6' },
       { provider: 'razorpay', service: 'Wallet top-up fee', category: 'fees', tenantId: 't2', day: '2026-11-04', amount: 1.18, currency: 'INR', ref: 'pay_w1', note: 'GST Rs 0.18' },
+      { provider: 'razorpay', service: 'Site design fee', category: 'fees', tenantId: null, day: '2026-11-05', amount: 2.36, currency: 'INR', ref: 'pay_d1', note: 'GST Rs 0.36' },
     ]))
-    expect(rows).toHaveLength(2)
-    expect(query).toHaveBeenCalledTimes(2)
+    expect(rows).toHaveLength(3)
+    expect(query).toHaveBeenCalledTimes(3)
   })
 
-  it('bounds both queries to the UTC days of the range', async () => {
+  it('bounds every query to the UTC days of the range', async () => {
     const { pool, query } = fakePool([], [])
     await razorpayFetcher.fetch(range, { pool })
     for (const [sql, params] of query.mock.calls) {
@@ -46,6 +47,8 @@ describe('razorpayFetcher', () => {
     const topupSql = query.mock.calls.find(c => /wallet_ledger/.test(c[0]))![0]
     expect(topupSql).toMatch(/entry_type = 'recharge'/)
     expect(topupSql).toContain('pay\\_%')
+    const designSql = query.mock.calls.find(c => /site_studio_sessions/.test(c[0]))![0]
+    expect(designSql).toContain(`p.e->>'payment' IS NOT NULL`)
     expect(fetchPayment).not.toHaveBeenCalled()
   })
 

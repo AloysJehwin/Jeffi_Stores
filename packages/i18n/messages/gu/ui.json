@@ -120,7 +120,11 @@
       "attachFromDrive": "Drive માંથી જોડો",
       "recordVoice": "વૉઇસ નોટ રેકોર્ડ કરો",
       "saveNote": "નોટ સાચવો",
-      "send": "મોકલો"
+      "send": "મોકલો",
+      "attachments": "જોડાણો",
+      "uploadingFile": "{name} અપલોડ થઈ રહી છે",
+      "cancelUpload": "{name} નું અપલોડ રદ કરો",
+      "sharedRecords": "શેર કરેલા રેકોર્ડ"
     },
     "voice": {
       "unsupported": "આ બ્રાઉઝરમાં વૉઇસ નોટ કામ કરતી નથી",
@@ -677,7 +681,9 @@
       "card": "કાર્ડ",
       "netbanking": "નેટ બૅન્કિંગ",
       "wallet": "વૉલેટ",
-      "emi": "EMI"
+      "emi": "EMI",
+      "cash": "રોકડ",
+      "cheque": "ચેક"
     },
     "loadFailed": "વ્યવહારો લોડ થઈ શક્યા નહીં",
     "all": "બધા",
@@ -808,7 +814,10 @@
     "placeOrder": "ઑર્ડર આપો",
     "goBack": "પાછા જાઓ",
     "backToCart": "કાર્ટ પર પાછા જાઓ",
-    "secureCheckout": "સુરક્ષિત ચેકઆઉટ"
+    "secureCheckout": "સુરક્ષિત ચેકઆઉટ",
+    "abroad": {
+      "dateUnavailable": "આ સરનામા માટે ડિલિવરી તારીખ ઉપલબ્ધ નથી"
+    }
   },
   "showcaseParts": {
     "photos": "ફોટા:",
@@ -887,7 +896,11 @@
     "set": "સેટ",
     "pair": "જોડી",
     "roll": "રોલ",
-    "dozen": "ડઝન"
+    "dozen": "ડઝન",
+    "sheet": "શીટ",
+    "bundle": "બંડલ",
+    "case": "કેસ",
+    "kit": "કિટ"
   },
   "languagePicker": {
     "search": "ભાષાઓ શોધો",

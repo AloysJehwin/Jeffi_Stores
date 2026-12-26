@@ -43,7 +43,7 @@ export default function IssueDrawer({ open, onClose, label, children }: { open: 
       <div
         ref={panel}
         tabIndex={-1}
-        className={`absolute inset-y-0 right-0 flex w-full flex-col overflow-y-auto bg-surface outline-none transition-transform duration-300 ease-out motion-reduce:transition-none md:max-w-5xl md:rounded-l-2xl md:shadow-2xl ${entered ? 'translate-x-0' : 'translate-x-full'}`}
+        className={`absolute inset-y-0 end-0 flex w-full flex-col overflow-y-auto bg-surface outline-none transition-transform duration-300 ease-out motion-reduce:transition-none md:max-w-5xl md:rounded-s-2xl md:shadow-2xl ${entered ? 'translate-x-0' : 'translate-x-full rtl:-translate-x-full'}`}
       >
         {children}
       </div>

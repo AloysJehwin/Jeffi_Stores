@@ -1,0 +1,103 @@
+{
+  "packing": {
+    "5": {
+      "body": "Scan an order code, the courier's tracking number, a SKU or a shelf bin, or type it in. A barcode scanner works without clicking first."
+    }
+  },
+  "packingSlips": {
+    "1": {
+      "body": "Print the packing slip or invoice for any order."
+    },
+    "5": {
+      "body": "Pick which papers to download: the slip, the invoice or both. Tick several orders to download them together."
+    },
+    "6": {
+      "body": "Use the icons on each row to download that order's slip or invoice."
+    }
+  },
+  "orderDetail": {
+    "2": {
+      "body": "Download or print the packing slip and invoice for this order."
+    }
+  },
+  "financial": {
+    "2": {
+      "body": "Receivables, payables, transactions, profit and loss, cashflow, messaging and AI costs each have a tab."
+    }
+  },
+  "paymentConfirmations": {
+    "1": {
+      "body": "Customers who paid you directly, such as by bank transfer, wait here until you confirm the money arrived."
+    }
+  },
+  "cashSale": {
+    "1": {
+      "body": "Bill a customer standing in front of you, in cash or by card, without an online order."
+    },
+    "5": {
+      "body": "Pick cash, or card if they pay on your own card terminal."
+    }
+  },
+  "customerDetail": {
+    "2": {
+      "body": "Start a support chat from here. The health score shows how likely this customer is to keep buying."
+    },
+    "3": {
+      "body": "Every chat and email with this customer, and how fast you usually reply. Use it so nobody is left waiting."
+    }
+  },
+  "businessCustomers": {
+    "5": {
+      "body": "Find an account by company, contact, tax ID or industry, and narrow the list by status or date."
+    },
+    "6": {
+      "body": "Each row is a company with its tax ID, industry and status. Open one to approve or reject an application and see its orders."
+    }
+  },
+  "support": {
+    "1": {
+      "body": "Chats from your website, app and email all land in one inbox. An assistant answers first, and anything it cannot handle comes to you."
+    }
+  },
+  "campaigns": {
+    "1": {
+      "body": "Campaigns are automatic emails sent when a customer does something, like leaving items in the cart. Set one up once and it keeps running."
+    },
+    "4": {
+      "body": "Find a campaign by name, or filter by status to see only what you need."
+    }
+  },
+  "messaging": {
+    "1": {
+      "body": "Send one-time emails to a group of customers, like a sale announcement. Past sends and their results are listed here."
+    },
+    "6": {
+      "body": "Pick the channel and the customers, write the message, then send it now or schedule it for later."
+    }
+  },
+  "messagingTemplates": {
+    "3": {
+      "body": "Search by name to find the one you need."
+    },
+    "4": {
+      "body": "Pick a template to open it in the editor."
+    },
+    "5": {
+      "body": "Write the text and add the blanks that fill in per customer. A preview shows how it will look."
+    },
+    "6": {
+      "body": "Start a new template. Keep it short and clear."
+    }
+  },
+  "offers": {
+    "1": {
+      "body": "Offers are deals shown on your store without a code, such as a themed sale on selected products."
+    },
+    "2": {
+      "body": "Overview shows how offers perform. The other tabs hold your product offers and your drafts."
+    },
+    "5": {
+      "body": "A product offer groups products under a theme with start and end dates, like a summer sale. Customers see it on your store."
+    }
+  }
+}

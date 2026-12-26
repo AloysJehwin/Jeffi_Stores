@@ -11,12 +11,13 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, Section, Table, count } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table } from '@/components/admin/channels/ui'
 import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
 import { ap } from '@/lib/shared/admin-path'
 import { LoadingKpis, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
 import { LoadingAttention } from '../../products/_components/loading-parts'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 // i18n-keys: admin.customers.agent.overview.kpi.*
 const KPIS = ['conversations', 'prompts', 'tools', 'actions', 'pending', 'spend']
@@ -30,6 +31,7 @@ interface Data {
 // Agent usage strip: conversations, tool calls, actions, approvals and agent spend.
 export default function AgentOverview() {
   const t = useTranslations('admin.customers')
+  const { count } = useStoreKpiFormats()
   const insights = useMemo(() => agentInsights(t), [t])
   const calls = t('agent.overview.calls')
   const errors = t('agent.overview.errors')
@@ -66,7 +68,7 @@ export default function AgentOverview() {
               />
             ))}
           </WidgetArea>
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <WidgetArea area="agent.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 gap-3 max-md:gap-4 lg:grid-cols-2">
             <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
             <Section title={t('agent.overview.toolsUsed')}>
               <Table
@@ -80,7 +82,7 @@ export default function AgentOverview() {
                 ]}
               />
             </Section>
-          </div>
+          </WidgetArea>
         </>
       )}
     </div>

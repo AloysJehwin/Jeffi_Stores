@@ -1,6 +1,9 @@
 import { z } from 'zod'
-import { calculateGST, round2 } from './gst'
+import { calculateGST } from './gst'
+import { roundStoreLine, roundStoreMoney } from './doc-region'
 import { lineItemExGst, lineItemFromMrpIncl } from './pricing'
+import { typedCountry } from '@jeffi/gst'
+import { countryInfo, type StoreRegion, type TaxRegime } from '@jeffi/i18n'
 
 /**
  * Shared line-item rules for quotations, invoices and cash sales.
@@ -98,6 +101,35 @@ export const draftInvoiceLineSchema = invoiceLine(true)
 
 export type InvoiceLineInput = z.infer<typeof invoiceLineSchema>
 
+/** An ISO code. Only the form of a store abroad sends one; in an Indian store it changes nothing. */
+const zCountry = z.string().trim().toUpperCase().refine(c => /^[A-Z]{2}$/.test(c) && !!countryInfo(c), 'Choose the country').nullish()
+
+/** The "Buyer (Bill to)" when it is not the consignee; its GSTIN is the invoice's buyerGstin. */
+export const billToSchema = z.object({
+  name: z.string().trim().min(1, 'Buyer name is required'),
+  phone: z.string().nullish(),
+  email: z.string().email('Enter a valid email').or(z.literal('')).nullish(),
+  addressLine1: z.string().nullish(),
+  addressLine2: z.string().nullish(),
+  city: z.string().nullish(),
+  state: z.string().nullish(),
+  postalCode: z.string().nullish(),
+  country: zCountry,
+})
+export type BillTo = z.infer<typeof billToSchema>
+
+/** writeOrderBilling's address of a typed buyer. */
+export const billingOf = (b: BillTo, region: Pick<StoreRegion, 'isIndia'>) => ({
+  name: b.name, phone: b.phone || '', line1: b.addressLine1, line2: b.addressLine2, city: b.city, state: b.state, postalCode: b.postalCode,
+  country: typedCountry(region, b.country),
+})
+
+/** The order's customer: a separate buyer, else the consignee. */
+export const customerOf = (d: { customerName: string; customerPhone?: string | null; customerEmail?: string | null; billTo?: BillTo | null }) =>
+  d.billTo
+    ? { name: d.billTo.name, phone: d.billTo.phone || d.customerPhone, email: d.billTo.email || d.customerEmail }
+    : { name: d.customerName, phone: d.customerPhone, email: d.customerEmail }
+
 /** Header + lines for invoice drafts / edits (address fields optional on drafts, lines may be half-filled). */
 export const draftInvoiceSchema = z.object({
   customerName: z.string({ error: 'Customer name is required' }).trim().min(1, 'Customer name is required'),
@@ -108,7 +140,11 @@ export const draftInvoiceSchema = z.object({
   city: z.string().nullish(),
   state: z.string().nullish(),
   postalCode: z.string().nullish(),
+  country: zCountry,
   buyerGstin: z.string().nullish(),
+  billTo: billToSchema.nullish(),
+  /** The account staff picked as the order's customer (TYPED_ORDER_ACCOUNT). */
+  customerId: z.string().uuid().nullish(),
   paymentMode: z.string().nullish(),
   invoiceDate: z.string().nullish(),
   notes: z.string().nullish(),
@@ -163,11 +199,15 @@ export interface PricedInvoice {
 /**
  * Price invoice lines from an MRP-incl-GST per-piece `unit_price`. GST off ⇒ the
  * ex-GST equivalent is charged and tax columns are zero (same rule everywhere).
+ * Under a regime other than Indian GST the typed price is the price, every rate 0; none given is Indian GST.
+ * Amounts round at `currency`'s minor unit (INR's two decimals when none): whole yen on every line of a JPY store.
  */
 export function priceInvoiceLines(
   items: InvoiceLineInput[],
-  opts: { gstEnabled: boolean; orderIsIgst: boolean }
+  opts: { gstEnabled: boolean; orderIsIgst: boolean; taxRegime?: TaxRegime; currency?: string | null }
 ): PricedInvoice {
+  const typedPriceIsPrice = opts.taxRegime != null && opts.taxRegime !== 'in_gst'
+  const money = (n: number) => roundStoreMoney(n, opts.currency)
   let subtotal = 0
   let totalTaxable = 0
   let totalCgst = 0
@@ -181,7 +221,7 @@ export function priceInvoiceLines(
     const factor = lineFactor(item)
     const baseQty = qty * factor
     const discPct = Number(item.discount_pct) || 0
-    const gstRate = Number(item.gst_rate ?? 18)
+    const gstRate = typedPriceIsPrice ? 0 : Number(item.gst_rate ?? 18)
     const unit = isCustom ? (item.buy_unit || item.unit || 'PCS').trim().toUpperCase() : item.buy_unit || null
     const base = {
       product_id: item.product_id || null,
@@ -207,12 +247,12 @@ export function priceInvoiceLines(
 
     if (!opts.gstEnabled) {
       const exUnit = gstRate > 0 ? unitPrice / (1 + gstRate / 100) : unitPrice
-      const lineTotal = round2(lineItemExGst(baseQty, exUnit, discPct))
+      const lineTotal = money(lineItemExGst(baseQty, exUnit, discPct))
       subtotal += lineTotal
       return {
         ...base,
         gst_rate: 0,
-        discount_amount: discPct > 0 ? round2(baseQty * exUnit * (discPct / 100)) : 0,
+        discount_amount: discPct > 0 ? money(baseQty * exUnit * (discPct / 100)) : 0,
         total_price: lineTotal,
         taxable_amount: 0,
         cgst_amount: 0,
@@ -222,7 +262,7 @@ export function priceInvoiceLines(
       }
     }
 
-    const lineTotal = round2(lineItemFromMrpIncl(baseQty, unitPrice, discPct, gstRate))
+    const lineTotal = money(lineItemFromMrpIncl(baseQty, unitPrice, discPct, gstRate))
     const gst = calculateGST(lineTotal, gstRate, opts.orderIsIgst)
     subtotal += lineTotal
     totalTaxable += gst.taxableAmount
@@ -232,21 +272,21 @@ export function priceInvoiceLines(
     return {
       ...base,
       gst_rate: gstRate,
-      discount_amount: discPct > 0 ? round2(((baseQty * unitPrice) / (1 + gstRate / 100)) * (discPct / 100)) : 0,
+      discount_amount: discPct > 0 ? money(((baseQty * unitPrice) / (1 + gstRate / 100)) * (discPct / 100)) : 0,
       total_price: lineTotal,
-      taxable_amount: round2(gst.taxableAmount),
-      cgst_amount: round2(gst.cgst),
-      sgst_amount: round2(gst.sgst),
-      igst_amount: round2(gst.igst),
-      tax_amount: round2(gst.cgst + gst.sgst + gst.igst),
+      taxable_amount: money(gst.taxableAmount),
+      cgst_amount: money(gst.cgst),
+      sgst_amount: money(gst.sgst),
+      igst_amount: money(gst.igst),
+      tax_amount: money(gst.cgst + gst.sgst + gst.igst),
     }
   })
 
   return {
     lines,
-    subtotal,
-    taxAmount: round2(totalCgst + totalSgst + totalIgst),
-    totalAmount: round2(subtotal),
+    subtotal: roundStoreLine(subtotal, opts.currency),
+    taxAmount: money(totalCgst + totalSgst + totalIgst),
+    totalAmount: money(subtotal),
     totalTaxable,
     totalCgst,
     totalSgst,
@@ -312,7 +352,7 @@ export function quotationLineAmount(item: QuotationLineInput): number {
 }
 
 /** Row values for quotation_items (factor/base qty only on store-product count lines). */
-export function quotationLineRow(item: QuotationLineInput, gstEnabled: boolean) {
+export function quotationLineRow(item: QuotationLineInput, gstEnabled: boolean, currency?: string | null) {
   const isCustom = !item.product_id
   const factor = lineFactor(item)
   return {
@@ -326,7 +366,7 @@ export function quotationLineRow(item: QuotationLineInput, gstEnabled: boolean) 
     base_quantity: factor > 1 ? Number(item.quantity) * factor : null,
     rate: Number(item.rate),
     discount_pct: Number(item.discount_pct) || 0,
-    amount: quotationLineAmount(item),
+    amount: roundStoreLine(quotationLineAmount(item), currency),
     product_id: item.product_id || null,
     variant_id: isCustom ? null : item.variant_id || null,
     sub_variant_id: isCustom ? null : item.sub_variant_id || null,
@@ -335,10 +375,13 @@ export function quotationLineRow(item: QuotationLineInput, gstEnabled: boolean) 
   }
 }
 
-export function quotationTotals(items: { amount: number; gst_rate: number }[]) {
-  const subtotal = items.reduce((s, i) => s + Number(i.amount), 0)
-  const cgst = items.reduce((s, i) => s + (Number(i.amount) * Number(i.gst_rate)) / 200, 0)
-  return { subtotal, cgst_amount: cgst, sgst_amount: cgst, total_amount: round2(subtotal + 2 * cgst) }
+/** In the quotation's currency (INR when none): outside INR the sums sit at its minor unit, as its lines do. Inter-state
+ *  (quotationParties): the same tax, all of it IGST. */
+export function quotationTotals(items: { amount: number; gst_rate: number }[], currency?: string | null, inter = false) {
+  const subtotal = roundStoreLine(items.reduce((s, i) => s + Number(i.amount), 0), currency)
+  const cgst = roundStoreLine(items.reduce((s, i) => s + (Number(i.amount) * Number(i.gst_rate)) / 200, 0), currency)
+  const half = inter ? 0 : cgst
+  return { subtotal, cgst_amount: half, sgst_amount: half, igst_amount: inter ? 2 * cgst : 0, total_amount: roundStoreMoney(subtotal + 2 * cgst, currency) }
 }
 
 /** Persist one quotation_items row on the caller's client (transaction). */

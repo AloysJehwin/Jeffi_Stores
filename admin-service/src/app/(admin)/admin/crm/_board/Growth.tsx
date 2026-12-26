@@ -5,11 +5,12 @@ import { CompareArea, DeltaChip } from '@/components/admin/dashboard'
 import { DonutSplit, formatBucket } from '@/components/admin/kit/charts'
 import type { CrmOverviewData } from '@/lib/crm/overview'
 import type { CrmInsights } from '@/lib/shared/crm-insights-shared'
-import { BoardCard, SERIES, SplitBar, deltaPct, inr, inrShort, num, pctOf, sum } from './ui'
+import { BoardCard, SERIES, SplitBar, deltaPct, pctOf, sum, useBoardFormats } from './ui'
 import { revenueOf } from './data'
 
 /** Revenue against the previous period, split by first-time and returning buyers. */
 export function RevenueCard({ data, className = '' }: { data: CrmOverviewData; className?: string }) {
+  const { inr, inrShort } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const tk = useTranslations('admin.kit')
   const locale = useLocale()
@@ -54,6 +55,7 @@ export function RevenueCard({ data, className = '' }: { data: CrmOverviewData; c
 
 /** Who bought: first-time against returning buyers, and how quickly people come back. */
 export function MixCard({ data, insights, windowNote }: { data: CrmOverviewData; insights: CrmInsights | null; windowNote?: string }) {
+  const { num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const k = data.current
   const returning = Math.max(0, k.activeCustomers - k.firstTimeBuyers)
@@ -81,8 +83,8 @@ export function MixCard({ data, insights, windowNote }: { data: CrmOverviewData;
       />
       <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-default pt-4">
         {facts.map(f => (
-          <div key={f.label} className="min-w-0">
-            <dt className="truncate text-[11px] text-foreground-muted" title={f.label}>{f.label}</dt>
+          <div key={f.label} className="min-w-0 max-md:flex max-md:flex-col max-md:justify-between">
+            <dt className="truncate max-md:whitespace-normal text-[11px] text-foreground-muted" title={f.label}>{f.label}</dt>
             <dd className="text-base font-semibold tabular-nums text-foreground">{f.value}</dd>
           </div>
         ))}

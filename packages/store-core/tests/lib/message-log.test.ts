@@ -127,6 +127,39 @@ describe('logMessage', () => {
     expect(values![7]).toBe('boom')
   })
 
+  it('clips values to their columns so the row is never lost', () => {
+    logMessage({
+      channel: 'whatsapp',
+      to: '+919876543210',
+      from: 'messaging-service',
+      body: 'hi',
+      kind: 'k'.repeat(80),
+      status: 'sent',
+      provider: 'messaging-service',
+      providerSid: 's'.repeat(200),
+      locale: 'zh-Hant-TW-x',
+    })
+    const [, values] = mockQuery.mock.calls[0]!
+    expect(values![12]).toBe('messaging-servic')
+    expect(values![5]).toHaveLength(64)
+    expect(values![8]).toHaveLength(128)
+    expect(values![15]).toHaveLength(10)
+  })
+
+  it('leaves one line in the server log when the insert fails, without the text or the number', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mockQuery.mockRejectedValueOnce(Object.assign(new Error('value too long for type character varying(16)'), { code: '22001' }))
+    logMessage({ channel: 'sms', to: '+919876543210', from: 'x', body: 'Your parcel is here', kind: 'order_shipped', status: 'sent' })
+    await new Promise(r => setTimeout(r, 0))
+    expect(warn).toHaveBeenCalledTimes(1)
+    const line = String(warn.mock.calls[0][0])
+    expect(line).toContain('message_logs')
+    expect(line).toContain('22001')
+    expect(line).not.toContain('9876543210')
+    expect(line).not.toContain('parcel')
+    warn.mockRestore()
+  })
+
   it('swallows a rejected query (fire-and-forget, never throws)', () => {
     mockQuery.mockRejectedValueOnce(new Error('db down'))
     expect(() =>

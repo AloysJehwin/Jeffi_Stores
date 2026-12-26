@@ -15,7 +15,7 @@ import { ADMIN_SCOPES, TENANT_SCOPE_KEYS, getScopeForPath, hasScope, minRoleFor 
 
 type Handler = (req: any, ctx?: any) => Promise<Response>
 const ID = '00000000-0000-4000-a000-000000000999'
-const load = (dir: string): Promise<Record<string, Handler>> => LOADERS[dir]()
+const load = (dir: string): Promise<Record<string, Handler>> => LOADERS[dir.replace(NAMED, '[$1]')]()
 
 // scope, route dir, accepted statuses
 const READS: Array<[string, string, number[]?]> = [
@@ -30,6 +30,8 @@ const READS: Array<[string, string, number[]?]> = [
   ['myntra:read', 'myntra/settlements'],
   ['ajio:read', 'ajio/settlements'],
   ['flipkart:read', 'flipkart/settlements'],
+  ['jiomart:read', 'marketplaces/[channel=jiomart]/settlements'],
+  ['ebay:read', 'marketplaces/[channel=ebay]/settlements'],
   ['orders:read', 'orders/overview'],
   ['returns:read', 'returns/overview'],
   ['replacements:read', 'replacements/overview'],
@@ -37,6 +39,7 @@ const READS: Array<[string, string, number[]?]> = [
   ['warehouses:read', 'warehouses'],
   ['packing:read', 'packing/warehouses'],
   ['quotations:read', 'quotations/overview'],
+  ['enquiries:read', 'enquiries/sources'],
   ['invoices:read', 'invoices/overview'],
   ['customers:read', 'customers/overview'],
   ['crm:read', 'crm/overview'],
@@ -94,6 +97,10 @@ const WRITES: Array<[string, string, string, string]> = [
   ['ajio_orders:write', 'POST', 'ajio/orders/action', 'ajio:write'],
   ['flipkart:write', 'POST', 'flipkart/settlements/import', 'flipkart:read'],
   ['flipkart_orders:write', 'POST', 'flipkart/orders/action', 'flipkart:write'],
+  ['jiomart:write', 'POST', 'marketplaces/[channel=jiomart]/settlements/import', 'jiomart:read'],
+  ['jiomart_orders:write', 'POST', 'marketplaces/[channel=jiomart]/orders/action', 'jiomart:write'],
+  ['ebay:write', 'POST', 'marketplaces/[channel=ebay]/settlements/import', 'ebay:read'],
+  ['ebay_orders:write', 'POST', 'marketplaces/[channel=ebay]/orders/action', 'ebay:write'],
   ['orders:write', 'POST', 'orders/[id]/cancel', 'orders:read'],
   ['returns:write', 'POST', 'returns/[id]/valuate', 'returns:read'],
   ['replacements:write', 'POST', 'returns/[id]/valuate', 'replacements:read'],
@@ -101,6 +108,7 @@ const WRITES: Array<[string, string, string, string]> = [
   ['warehouses:write', 'POST', 'warehouses', 'warehouses:read'],
   ['packing:write', 'POST', 'packing/boxes', 'packing:read'],
   ['quotations:write', 'POST', 'quotations/[id]/convert-to-invoice', 'quotations:read'],
+  ['enquiries:write', 'PUT', 'enquiries/sources/[source]', 'enquiries:read'],
   ['invoices:write', 'POST', 'invoices/drafts', 'invoices:read'],
   ['customers:write', 'POST', 'customers/[id]/notes', 'customers:read'],
   ['crm:write', 'POST', 'customers/[id]/whatsapp', 'crm:read'],
@@ -246,6 +254,8 @@ const LOADERS: Record<string, () => Promise<Record<string, Handler>>> = {
   'delhivery/pickup-locations/create': () => import('@admin/app/api/(admin)/admin/delhivery/pickup-locations/create/route') as any,
   'drive': () => import('@admin/app/api/(admin)/admin/drive/route') as any,
   'drive/folders': () => import('@admin/app/api/(admin)/admin/drive/folders/route') as any,
+  'enquiries/sources': () => import('@admin/app/api/(admin)/admin/enquiries/sources/route') as any,
+  'enquiries/sources/[source]': () => import('@admin/app/api/(admin)/admin/enquiries/sources/[source]/route') as any,
   'financial/overview': () => import('@admin/app/api/(admin)/admin/financial/overview/route') as any,
   'financial/payables': () => import('@admin/app/api/(admin)/admin/financial/payables/route') as any,
   'flipkart-ads/console': () => import('@admin/app/api/(admin)/admin/flipkart-ads/console/route') as any,
@@ -267,6 +277,9 @@ const LOADERS: Record<string, () => Promise<Record<string, Handler>>> = {
   'labels/overview': () => import('@admin/app/api/(admin)/admin/labels/overview/route') as any,
   'mailer/draft': () => import('@admin/app/api/(admin)/admin/mailer/draft/route') as any,
   'marketing/messaging/overview': () => import('@admin/app/api/(admin)/admin/marketing/messaging/overview/route') as any,
+  'marketplaces/[channel]/orders/action': () => import('@admin/app/api/(admin)/admin/marketplaces/[channel]/orders/action/route') as any,
+  'marketplaces/[channel]/settlements': () => import('@admin/app/api/(admin)/admin/marketplaces/[channel]/settlements/route') as any,
+  'marketplaces/[channel]/settlements/import': () => import('@admin/app/api/(admin)/admin/marketplaces/[channel]/settlements/import/route') as any,
   'merchant/register': () => import('@admin/app/api/(admin)/admin/merchant/register/route') as any,
   'merchant/status': () => import('@admin/app/api/(admin)/admin/merchant/status/route') as any,
   'messaging-templates': () => import('@admin/app/api/(admin)/admin/messaging-templates/route') as any,
@@ -310,7 +323,10 @@ const LOADERS: Record<string, () => Promise<Record<string, Handler>>> = {
   'traffic/insights': () => import('@admin/app/api/(admin)/admin/traffic/insights/route') as any,
 }
 
-const urlOf = (dir: string) => `http://localhost/api/admin/${dir.replace(/\[[^\]]+\]/g, ID)}`
+// `[channel=jiomart]`: the shared route `[channel]`, asked for that channel. Every other parameter is ID.
+const NAMED = /\[(\w+)=(\w+)\]/g
+const urlOf = (dir: string) => `http://localhost/api/admin/${dir.replace(NAMED, '$2').replace(/\[[^\]]+\]/g, ID)}`
+const paramsOf = (dir: string) => new Proxy(Object.fromEntries([...dir.matchAll(NAMED)].map(m => [m[1], m[2]])), { get: (named, k) => named[k as string] ?? ID })
 // The role that may hold the scope: an Owner-only scope is held by an owner session (which holds every scope).
 const roleFor = (scope: string) => (minRoleFor(scope) === 'super_admin' ? 'super_admin' : 'admin')
 const readScopes = READS.map(r => r[0])
@@ -345,7 +361,7 @@ describe('scope matrix: catalog coverage and middleware map', () => {
     for (const path of ['/admin/team', '/admin/service-accounts', '/api/admin/users', '/api/admin/team/overview', '/api/admin/settings/providers']) {
       expect(hasScope('admin', below('admin'), getScopeForPath(path)!), path).toBe(false)
     }
-    for (const path of ['/admin/settings/site-builder', '/admin/settings/site-controls', '/admin/controls', '/admin/inflation', '/admin/audit']) {
+    for (const path of ['/admin/settings/site-builder', '/admin/settings/site-controls', '/admin/settings/shipping', '/admin/settings/taxes', '/admin/controls', '/admin/inflation', '/admin/audit']) {
       expect(hasScope('moderator', below('moderator'), getScopeForPath(path)!), path).toBe(false)
       expect(hasScope('admin', below('admin'), getScopeForPath(path)!), path).toBe(true)
     }
@@ -371,7 +387,7 @@ describe.skipIf(!API_DB_ENABLED)('admin scope matrix (real DB)', () => {
     const sid = scope ? await sidFor(Array.isArray(scope) ? scope : [scope], role) : undefined
     const body = method === 'GET' ? undefined : {}
     try {
-      const res = await handler(await apiRequest(method, urlOf(dir), { sid, body }), { params: Promise.resolve(new Proxy({}, { get: () => ID })) })
+      const res = await handler(await apiRequest(method, urlOf(dir), { sid, body }), { params: Promise.resolve(paramsOf(dir)) })
       return res.status
     } catch {
       return 599 // past the scope check: a proxy to a service that is not running here

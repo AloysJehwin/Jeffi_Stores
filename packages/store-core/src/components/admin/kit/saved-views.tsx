@@ -19,6 +19,7 @@ import { canonicalQuery, toParams, type FilterField, type ParamSource } from '@j
 import IconButton from '@/components/ui/IconButton'
 import Anchored from '@/components/ui/Popover'
 import { useConfirm, usePrompt } from '@/contexts/ConfirmContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { api } from './core'
 import { useActionToast } from './toast'
 import { useListNav } from './list-busy'
@@ -71,7 +72,7 @@ export const filterLink = (sp: Extract<ParamSource, { get: unknown }>, fields: F
   absolute(withTab(viewQueryOf(sp, fields, search), sp.get('tab') || tab))
 
 const btnCls = (on: boolean) =>
-  `control-md shrink-0 border px-2.5 max-md:w-8 max-md:px-0 md:px-4 ${on ? 'border-accent-500/50 bg-accent-500/5 text-accent-600' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`
+  `control-md shrink-0 border px-2.5 max-md:w-control max-md:px-0 md:px-4 ${on ? 'border-accent-500/50 bg-accent-500/5 text-accent-600' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`
 
 /** A toolbar button with a panel portalled out of the toolbar's scroll box, right-aligned under it. */
 function Popover({
@@ -93,7 +94,7 @@ function Popover({
 
   return (
     <>
-      <button ref={trigger} type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={btnCls(!!active || open)}>
+      <button ref={trigger} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="dialog" aria-label={typeof label === 'string' ? label : undefined} title={typeof label === 'string' ? label : undefined} className={btnCls(!!active || open)}>
         <Icon className="h-4 w-4" />
         <span className="hidden max-w-[10rem] truncate md:inline">{label}</span>
       </button>
@@ -113,6 +114,7 @@ export function SavedViewsMenu({ entity, fields, search, tab }: ListRef) {
   const prompt = usePrompt()
   const t = useTranslations('admin.kit')
   const tc = useTranslations('common')
+  const india = useStoreIsIndia()
   const [open, setOpen] = useState(false)
   const [views, setViews] = useState<View[] | null>(null)
   const [canShare, setCanShare] = useState(false)
@@ -152,7 +154,7 @@ export function SavedViewsMenu({ entity, fields, search, tab }: ListRef) {
 
   const save = async () => {
     setOpen(false)
-    const name = await prompt({ title: t('savedViews.saveTitle'), message: t('savedViews.saveMessage'), placeholder: t('savedViews.namePlaceholder'), confirmLabel: tc('actions.save') })
+    const name = await prompt({ title: t('savedViews.saveTitle'), message: t('savedViews.saveMessage'), placeholder: india ? t('savedViews.namePlaceholder') : t('abroad.savedViewExample'), confirmLabel: tc('actions.save') })
     if (name) await run('new', () => api('/api/admin/saved-views', { method: 'POST', json: { page: entity, name, query: current } }), t('savedViews.saved', { name }))
   }
   const rename = async (v: View) => {
@@ -185,8 +187,8 @@ export function SavedViewsMenu({ entity, fields, search, tab }: ListRef) {
   const row = (v: View) => {
     const on = v.id === activeView?.id
     return (
-      <li key={v.id} className={`flex items-center gap-1 rounded-lg pl-2 ${on ? 'bg-accent-500/10' : 'hover:bg-surface-secondary'}`}>
-        <button type="button" onClick={() => apply(v)} className="min-w-0 flex-1 py-1.5 max-md:min-h-11 text-left text-sm">
+      <li key={v.id} className={`flex items-center gap-1 rounded-lg ps-2 ${on ? 'bg-accent-500/10' : 'hover:bg-surface-secondary'}`}>
+        <button type="button" onClick={() => apply(v)} className="min-w-0 flex-1 py-1.5 max-md:min-h-11 text-start text-sm">
           <span className={`block truncate ${on ? 'font-semibold text-accent-600' : 'text-foreground'}`}>{v.name}</span>
           {!v.mine && v.ownerName && <span className="block truncate text-[11px] text-foreground-muted">{t('savedViews.by', { owner: v.ownerName })}</span>}
           {v.mine && v.isShared && <span className="block text-[11px] text-foreground-muted">{t('savedViews.sharedWithTeam')}</span>}
@@ -222,7 +224,7 @@ export function SavedViewsMenu({ entity, fields, search, tab }: ListRef) {
         type="button"
         onClick={save}
         disabled={!current || busy === 'new'}
-        className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-accent-600 hover:bg-surface-secondary disabled:opacity-40 disabled:hover:bg-transparent"
+        className="flex w-full items-center gap-2 rounded-lg px-2 py-2 max-md:min-h-control text-sm font-medium text-accent-600 hover:bg-surface-secondary disabled:opacity-40 disabled:hover:bg-transparent"
       >
         <BookmarkPlus className="h-4 w-4" />
         {t('savedViews.saveCurrent')}

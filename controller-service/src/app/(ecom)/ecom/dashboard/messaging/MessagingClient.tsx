@@ -10,7 +10,9 @@ import { SandTableLoading, SkeletonRows, Sk } from '../_components/Skeleton'
 import { MESSAGE_COLUMNS } from './columns'
 import Pager, { useCursorPages } from '../_components/Pager'
 import { STATUS_PILL, fmt, fmtDate } from '../_components/finance'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { useToast } from '@/contexts/ToastContext'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import BulkMessages from './BulkMessages'
 import TemplateEditor, { toEditorTemplate, type Channel, type EditorTemplate } from '@/components/admin/messaging-templates/TemplateEditor'
 import { ECOM_ENRICH_ENDPOINT, ECOM_SCENARIO_ENDPOINT } from '@/components/admin/AIEnrichButton'
@@ -22,6 +24,7 @@ import LivePrices from './LivePrices'
 import MessagingHero from './MessagingHero'
 import { DeliveryTimeline, MessagingStats } from './DeliveryOverview'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import Ltr from '@/components/ui/Ltr'
 
 interface ListItem { id: string; slug: string; channel: Channel; name: string; category?: string | null; approval_status?: string | null; aws_approval_status?: string | null; source?: 'tenant' | 'platform'; review_status?: string | null }
 interface Msg { id: string; channel: string; to: string; template: string | null; status: string; price_inr: number; charged_inr: number; error: string | null; created_at: string }
@@ -41,6 +44,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
   const t = useTranslations('controller.ecom')
   const phone = useIsMobile()
   const locale = useLocale()
+  const zone = useStoreZone()
   const [tab, setTab] = useState<'log' | 'templates' | 'bulk'>('log')
   const { showToast } = useToast()
   const [channel, setChannel] = useState<Channel>('email')
@@ -147,7 +151,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
   const customised = (items ?? []).filter(i => i.source === 'tenant').length
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       <PageHeader
         eyebrow={t('messaging.eyebrow')}
         title={t('messaging.title')}
@@ -172,19 +176,19 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
         <MessagingStats rows={msgs} balance={props.balance} />
         <div>
         <Card>
-          {msgs === null ? <SandTableLoading columns={MESSAGE_COLUMNS.map(c => t(`messaging.columns.${c}`))} rows={6} edge="-m-6" minWidth="min-w-[720px]" /> : msgs.length === 0 ? (
+          {msgs === null ? <SandTableLoading columns={MESSAGE_COLUMNS.map(c => t(`messaging.columns.${c}`))} rows={6} edge="-m-6 max-md:-m-4" minWidth="min-w-[720px]" /> : msgs.length === 0 ? (
             <EmptyState bare icon={MessageSquare} title={t('messaging.emptyTitle')} action={{ href: '/dashboard/api-keys', label: t('messaging.createKey') }}>
               {t('messaging.emptyBody')}
             </EmptyState>
           ) : (
             phone ? (
-            <ul className="-m-6 divide-y divide-border-default">
+            <ul className="-m-6 max-md:-m-4 divide-y divide-border-default">
               {msgs.map(m => (
-                <li key={m.id} className="px-6 py-3">
+                <li key={m.id} className="px-6 max-md:px-4 py-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-mono text-xs [overflow-wrap:anywhere]">{m.to}</p>
-                      <p className="mt-0.5 text-xs text-foreground-muted [overflow-wrap:anywhere]"><span className="capitalize">{m.channel === 'email' ? t('messaging.emailCell') : m.channel}</span> · {fmtDate(m.created_at, locale)}{m.template && ` · ${m.template}`}</p>
+                      <p className="mt-0.5 text-xs text-foreground-muted [overflow-wrap:anywhere]"><span className="capitalize">{m.channel === 'email' ? t('messaging.emailCell') : m.channel}</span> · {fmtDate(m.created_at, locale, zone)}{m.template && ` · ${m.template}`}</p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
                       <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[m.status] ?? 'org-sand'}`}>{m.status in TONE ? t(`messaging.status.${m.status}`) : m.status}</span>
@@ -196,36 +200,39 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
               ))}
             </ul>
             ) : (
-            <div className="-m-6 overflow-x-auto rounded-2xl"><table className="w-full text-sm min-w-[720px]"><thead className="org-sand text-foreground-secondary"><tr>{MESSAGE_COLUMNS.map(c => <th key={c} className="px-6 py-2 text-left text-xs font-semibold">{t(`messaging.columns.${c}`)}</th>)}</tr></thead>
-              <tbody className="divide-y divide-border-default">{msgs.map(m => <tr key={m.id} className="ecom-hover"><td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(m.created_at, locale)}</td><td className="px-6 py-2.5 capitalize">{m.channel === 'email' ? t('messaging.emailCell') : m.channel}</td><td className="px-6 py-2.5 font-mono text-xs"><span className="block max-w-[16rem] truncate" title={m.to}>{m.to}</span></td><td className="px-6 py-2.5 text-xs"><span className="block max-w-[14rem] truncate" title={m.template ?? undefined}>{m.template ?? '—'}</span></td><td className="px-6 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[m.status] ?? 'org-sand'}`} title={m.error ?? ''}>{m.status in TONE ? t(`messaging.status.${m.status}`) : m.status}</span></td><td className="px-6 py-2.5 tabular-nums">{fmt(m.charged_inr)}</td></tr>)}</tbody></table></div>
+            <div className="-m-6 max-md:-m-4 overflow-x-auto rounded-2xl"><table className="w-full text-sm min-w-[720px]"><thead className="org-sand text-foreground-secondary"><tr>{MESSAGE_COLUMNS.map(c => <th key={c} className="px-6 py-2 text-start text-xs font-semibold">{t(`messaging.columns.${c}`)}</th>)}</tr></thead>
+              <tbody className="divide-y divide-border-default">{msgs.map(m => <tr key={m.id} className="ecom-hover"><td className="px-6 py-2.5 whitespace-nowrap text-foreground-secondary">{fmtDate(m.created_at, locale, zone)}</td><td className="px-6 py-2.5 capitalize">{m.channel === 'email' ? t('messaging.emailCell') : m.channel}</td><td className="px-6 py-2.5 font-mono text-xs"><span className="block max-w-[16rem] truncate" title={m.to}>{m.to}</span></td><td className="px-6 py-2.5 text-xs"><span className="block max-w-[14rem] truncate" title={m.template ?? undefined}>{m.template ?? '—'}</span></td><td className="px-6 py-2.5"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[m.status] ?? 'org-sand'}`} title={m.error ?? ''}>{m.status in TONE ? t(`messaging.status.${m.status}`) : m.status}</span></td><td className="px-6 py-2.5 tabular-nums">{fmt(m.charged_inr)}</td></tr>)}</tbody></table></div>
             )
           )}
         </Card>
         <Pager page={logPage} hasNext={logNext} onPage={logGo} />
         </div>
-        <DeliveryTimeline rows={msgs} />
-        <LivePrices
-          title={t('messaging.pricesTitle')}
-          items={[
-            { key: 'whatsapp', label: 'WhatsApp', price: props.prices.whatsapp, icon: MessageCircle },
-            { key: 'sms', label: 'SMS*', price: props.prices.sms, icon: MessageSquare },
-            { key: 'email', label: t('site.api.email'), price: props.prices.email, icon: Mail },
-            { key: 'media', label: t('site.api.imageHosting'), price: props.prices.media, icon: ImageIcon },
-          ]}
-          notes={[t('site.api.perSendNote'), t('site.api.smsNote')]}
-        />
+        <WidgetArea area="portal.messaging.log.summary" kind="blocks" cols={1} outside className="space-y-6 max-md:space-y-4">
+          <DeliveryTimeline key="delivery_timeline" rows={msgs} />
+          <LivePrices
+            key="prices"
+            title={t('messaging.pricesTitle')}
+            items={[
+              { key: 'whatsapp', label: 'WhatsApp', price: props.prices.whatsapp, icon: MessageCircle },
+              { key: 'sms', label: 'SMS*', price: props.prices.sms, icon: MessageSquare },
+              { key: 'email', label: t('site.api.email'), price: props.prices.email, icon: Mail },
+              { key: 'media', label: t('site.api.imageHosting'), price: props.prices.media, icon: ImageIcon },
+            ]}
+            notes={[t('site.api.perSendNote'), t('site.api.smsNote')]}
+          />
+        </WidgetArea>
         </>
       )}
 
       {tab === 'templates' && (
         <>
 
-          <div className="grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] gap-6 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] gap-6 max-md:gap-4 items-start">
             <aside className="rounded-2xl border border-border-default bg-surface-elevated overflow-hidden md:sticky md:top-6">
               <div className="flex items-center gap-2 p-3 border-b border-border-default">
                 <div className="relative min-w-0 flex-1">
-                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
-                  <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('messaging.filterPlaceholder')} className={`w-full bg-surface pl-9 pr-3 py-2 text-sm text-foreground ${fieldCls}`} />
+                  <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
+                  <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('messaging.filterPlaceholder')} className={`w-full bg-surface ps-9 pe-3 py-2 max-md:h-control text-sm text-foreground ${fieldCls}`} />
                 </div>
                 {canEdit && <button onClick={createNew} title={t('messaging.newTemplate')} aria-label={t('messaging.newTemplate')} className={`ecom-accent-bg ecom-control inline-flex aspect-square shrink-0 items-center justify-center rounded-full text-white ${focusRing}`}><Plus className="w-4 h-4" /></button>}
               </div>
@@ -259,7 +266,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
                             <button
                               onClick={() => open(it)}
                               aria-current={active || undefined}
-                              className={`w-full rounded-xl border border-border-default px-3 py-3 text-left ${focusRing} ${active ? currentRowCls : 'ecom-lift ecom-hover bg-surface'}`}
+                              className={`w-full rounded-xl border border-border-default px-3 py-3 text-start ${focusRing} ${active ? currentRowCls : 'ecom-lift ecom-hover bg-surface'}`}
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="min-w-0 text-sm font-medium truncate">{it.name || it.slug}</span>
@@ -271,7 +278,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
                                 </span>
                               </div>
                               <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground-muted">
-                                <code className="min-w-0 max-w-full truncate">{it.slug}</code>
+                                <code className="min-w-0 max-w-full truncate"><Ltr>{it.slug}</Ltr></code>
                                 {it.source === 'tenant' && it.review_status && it.review_status !== 'approved' && (
                                   <span className={`rounded-full px-1.5 text-[10px] font-medium ${it.review_status === 'rejected' ? BAD : 'org-peach org-brown'}`}>{it.review_status === 'pending' ? t('messaging.inReview') : t('messaging.changesRejected')}</span>
                                 )}
@@ -313,7 +320,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
                   {selected.id && (
                     <div className="-mt-2 mb-3 flex items-center justify-end">
                       <button type="button" onClick={() => setPlay({ kind: 'message', channel: selected.channel, slug: selected.slug, name: selected.name })}
-                        title={t('messaging.testLive')} aria-label={t('messaging.testLive')} className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 text-xs font-semibold ecom-hover ecom-focus">
+                        title={t('messaging.testLive')} aria-label={t('messaging.testLive')} className="inline-flex min-h-11 max-md:min-h-control max-w-full items-center gap-1.5 rounded-full border border-border-default px-4 text-xs font-semibold ecom-hover ecom-focus">
                         <Play className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{t('messaging.testLive')}</span>
                       </button>
                     </div>
@@ -322,7 +329,7 @@ export default function MessagingClient({ storeName, ...props }: { prices: Recor
                   {!selected.id && (
                     <label className="block mb-4">
                       <span className="block text-xs text-foreground-muted">{t('messaging.slugLabel')}</span>
-                      <input className={`mt-1 w-full bg-surface px-3 py-2 text-sm ${fieldCls}`} value={selected.slug} onChange={e => setSelected({ ...selected, slug: e.target.value })} />
+                      <input className={`mt-1 w-full bg-surface px-3 py-2 max-md:h-control text-sm ${fieldCls}`} value={selected.slug} onChange={e => setSelected({ ...selected, slug: e.target.value })} />
                     </label>
                   )}
                   <TemplateEditor

@@ -12,7 +12,8 @@ vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: vi.fn() }))
 vi.mock('@/lib/shared/notify', () => ({ notifyVariantChangeRequested: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('@/lib/email', () => ({ sendVariantChangeRequestedEmail: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('@/lib/shared/activity', () => ({ logActivity: vi.fn().mockResolvedValue(undefined) }))
-vi.mock('@/lib/orders/variant-change', () => ({
+vi.mock('@/lib/orders/variant-change', async orig => ({
+  ...(await orig<typeof import('@/lib/orders/variant-change')>()),
   computeVariantChangePreview: vi.fn(),
   loadVariantPriceRow: vi.fn(),
 }))
@@ -87,6 +88,21 @@ describe('GET variant-change', () => {
     expect(body.gstEnabled).toBe(true)
     expect(body.variants[0].effectivePrice).toBe(120)
     expect(body.subVariants[0].effectivePrice).toBe(60)
+    expect(vi.mocked(db.queryMany).mock.calls[0][1]).toEqual(['prod-1', null])
+  })
+
+  it('prices the variants by the box for a line bought by the box, and leaves out those not sold so', async () => {
+    vi.mocked(db.queryOne).mockResolvedValueOnce({ buy_mode: 'box', currency: 'INR' } as any)
+    vi.mocked(db.queryMany)
+      .mockResolvedValueOnce([
+        { id: 'v1', price: '120.00', price_ex_gst: '100.00', unit_factor: '10.000000' },
+        { id: 'v2', price: '90.00', price_ex_gst: null, unit_factor: null },
+      ] as any)
+      .mockResolvedValueOnce([] as any)
+    const body = await (await GET(makeGet('?productId=prod-1&orderItemId=item-1'), PARAMS)).json()
+    expect(vi.mocked(db.queryOne).mock.calls[0][1]).toEqual(['item-1', 'order-1'])
+    expect(vi.mocked(db.queryMany).mock.calls[0][1]).toEqual(['prod-1', 'box'])
+    expect(body.variants.map((v: any) => [v.id, v.effectivePrice])).toEqual([['v1', 1200]])
   })
 
   it('500 on thrown error', async () => {
@@ -108,6 +124,7 @@ describe('POST variant-change', () => {
     payment_mode: 'razorpay',
     awb_number: null,
     user_id: 'user-1',
+    currency: 'INR',
     customer_email: 'c@x.com',
     customer_name: 'Cust',
     user_email: 'u@x.com',
@@ -125,9 +142,10 @@ describe('POST variant-change', () => {
   }
   const NEWV = { id: 'v-2', name: 'Large', sku: 'SKU-L', mrp: 150 }
 
-  function setupHappy(previewOverride: any = {}) {
+  function setupHappy(previewOverride: any = {}, order = ORDER) {
     vi.mocked(db.queryOne)
-      .mockResolvedValueOnce(ORDER as any) // order
+      .mockReset()
+      .mockResolvedValueOnce(order as any) // order
       .mockResolvedValueOnce(null as any) // no open request
       .mockResolvedValueOnce(ITEM as any) // order item
       .mockResolvedValueOnce({ id: 'vcr-1' } as any) // insert vcr
@@ -202,8 +220,29 @@ describe('POST variant-change', () => {
     expect(res.status).toBe(404)
   })
 
-  it('creates request (online collect) and sends email + notify', async () => {
-    setupHappy()
+  it('refuses a variant that is not sold by the unit the line was bought in', async () => {
+    vi.mocked(db.queryOne)
+      .mockResolvedValueOnce(ORDER as any)
+      .mockResolvedValueOnce(null as any)
+      .mockResolvedValueOnce({ ...ITEM, buy_mode: 'box', buy_unit: 'box' } as any)
+    vi.mocked(vc.loadVariantPriceRow).mockResolvedValue({ ...NEWV, unit_factor: null } as any)
+    const res = await POST(makePost({ orderItemId: UUID, newVariantId: UUID2 }), PARAMS)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toContain('"box"')
+    expect(vc.loadVariantPriceRow).toHaveBeenCalledWith(UUID2, null, 'prod-1', 'box')
+    expect(db.queryOne).toHaveBeenCalledTimes(3) // nothing saved
+  })
+
+  it('refuses a dearer variant when the difference is not in rupees', async () => {
+    setupHappy({}, { ...ORDER, currency: 'EUR' })
+    const res = await POST(makePost({ orderItemId: UUID, newVariantId: UUID2 }), PARAMS)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toContain('Turn off "Settle payment"')
+    expect(db.queryOne).toHaveBeenCalledTimes(3) // nothing saved
+  })
+
+  it('creates request (online refund) and sends email + notify', async () => {
+    setupHappy({ newUnitPrice: 80, priceDiff: -40, settlementType: 'refund' }, { ...ORDER, currency: 'EUR' })
     // Force the .catch(() => {}) handlers on email/notify/logActivity to execute.
     vi.mocked(email.sendVariantChangeRequestedEmail).mockRejectedValueOnce(new Error('mail fail'))
     vi.mocked(notify.notifyVariantChangeRequested).mockRejectedValueOnce(new Error('notify fail'))
@@ -214,7 +253,9 @@ describe('POST variant-change', () => {
     expect(res.status).toBe(200)
     expect(body.success).toBe(true)
     expect(body.requestId).toBe('vcr-1')
-    expect(body.preview.settlementType).toBe('collect')
+    expect(body.preview.settlementType).toBe('refund')
+    expect(vc.computeVariantChangePreview).toHaveBeenCalledWith(expect.objectContaining({ currency: 'EUR' }))
+    expect(activity.logActivity).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Variant change requested on #ORD-1 (refund, €40.00)' }))
     expect(email.sendVariantChangeRequestedEmail).toHaveBeenCalled()
     expect(notify.notifyVariantChangeRequested).toHaveBeenCalled()
     // SMS/WhatsApp get this store's order page, never NEXT_PUBLIC_BASE_URL or localhost.
@@ -226,13 +267,15 @@ describe('POST variant-change', () => {
     setupHappy()
     vi.mocked(db.queryOne)
       .mockReset()
-      .mockResolvedValueOnce({ ...ORDER, payment_mode: 'cod' } as any)
+      .mockResolvedValueOnce({ ...ORDER, payment_mode: 'cod', total_amount: '560.00' } as any)
       .mockResolvedValueOnce(null as any)
       .mockResolvedValueOnce(ITEM as any)
       .mockResolvedValueOnce({ id: 'vcr-2' } as any)
     const res = await POST(makePost({ orderItemId: UUID, newVariantId: UUID2 }), PARAMS)
     const body = await res.json()
     expect(body.preview.settlementType).toBe('cod_adjust')
+    // What the courier will ask for: the order's total with the difference.
+    expect(vi.mocked(email.sendVariantChangeRequestedEmail).mock.calls[0]).toContainEqual(expect.objectContaining({ settlementType: 'cod_adjust', newTotal: 600 }))
   })
 
   it('settlement none stays none regardless of COD', async () => {

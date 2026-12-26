@@ -70,7 +70,10 @@ function read(v: CodeValue | undefined, out: Words, depth = 0): void {
     out.path ??= pathName(v)
     if (!out.long && LONG.has(v.path[v.path.length - 1] ?? '')) out.long = pathName(v)
   } else if (v.k === 'tpl') v.parts.forEach(p => (typeof p === 'string' ? (out.typed += p) : read(p, out, depth + 1)))
-  else if (v.k === 'cond') {
+  else if (v.k === 'sum') {
+    read(v.a, out, depth + 1)
+    read(v.b, out, depth + 1)
+  } else if (v.k === 'cond') {
     read(v.then, out, depth + 1)
     read(v.else, out, depth + 1)
   }

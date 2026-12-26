@@ -4,9 +4,11 @@ import { z } from 'zod'
 import { query, queryOne, queryMany } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { logActivity } from '@/lib/shared/activity'
-import { parseBody, zNonEmpty, zPhone, zIndianPin, zAddress } from '@/lib/shared/validate'
+import { parseBody, zNonEmpty, zPhone, zPhoneFor, zIndianPin, zAddress } from '@/lib/shared/validate'
 import { addressCountryCode, countryNameFor, isCountryCode } from '@/lib/shared/address-formats'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { toE164 } from '@/lib/shared/phone'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 const CreateAddressSchema = z.object({
   address_type: z.string().optional().default('shipping'),
@@ -58,7 +60,10 @@ async function post(request: NextRequest) {
     const body = await request.json()
     // The country picks the address rules; India keeps the schema above.
     const countryCode = addressCountryCode(body)
-    const parsed = countryCode === 'IN' ? parseBody(CreateAddressSchema, body) : parseBody(CreateAddressSchema.extend(zAddress(countryCode).shape), body)
+    // The store's country sets the phone rule: 10 digits in India, any number abroad, saved E.164.
+    const region = await getStoreRegion()
+    const base = CreateAddressSchema.extend({ phone: zPhoneFor(region.country) })
+    const parsed = countryCode === 'IN' ? parseBody(base, body) : parseBody(base.extend(zAddress(countryCode).shape), body)
     if (!parsed.ok) return parsed.response
     const {
       address_type,
@@ -77,12 +82,10 @@ async function post(request: NextRequest) {
     if (!phone) {
       return NextResponse.json({ error: t('errors.user.phoneRequired') }, { status: 400 })
     }
-    const phoneDigits = phone.replace(/\D/g, '')
-    const cleanedPhone = phoneDigits.startsWith('91') && phoneDigits.length === 12 ? phoneDigits.slice(2) : phoneDigits
-    if (cleanedPhone.length !== 10) {
-      return NextResponse.json({ error: t('errors.user.invalidMobile') }, { status: 400 })
+    const normalizedPhone = toE164(phone, region.country)
+    if (!normalizedPhone) {
+      return NextResponse.json({ error: t(region.isIndia ? 'errors.user.invalidMobile' : 'addressFormat.phoneInvalid') }, { status: 400 })
     }
-    const normalizedPhone = `+91${cleanedPhone}`
 
     if (is_default) {
       await query('UPDATE addresses SET is_default = false WHERE user_id = $1 AND address_type = $2', [

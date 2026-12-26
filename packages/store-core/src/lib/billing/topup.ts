@@ -8,8 +8,8 @@ import { topupAmounts } from './topup-amounts'
 export { topupAmounts } from './topup-amounts'
 const r2 = (n: number) => Math.round(n * 100) / 100
 
-export function topupNotes(tenant: { id: string; slug?: string | null }, creditInr: number) {
-  const a = topupAmounts(creditInr)
+export function topupNotes(tenant: { id: string; slug?: string | null }, creditInr: number, india = true) {
+  const a = topupAmounts(creditInr, india)
   return { purpose: 'wallet_topup', tenant_id: tenant.id, tenant_slug: tenant.slug ?? '', credit_inr: String(a.credit), gst_inr: String(a.gst) }
 }
 

@@ -1,5 +1,6 @@
 import type { StudioProduct, StudioSession } from '@controller/lib/site-studio/sessions'
 import type { StudioAllowance } from '@controller/lib/site-studio/allowance'
+import type { DesignQuote } from '@controller/lib/site-studio/design-payment'
 import type { StudioStoreContext } from '@controller/lib/site-studio/context'
 import type { ClientSite } from '@controller/lib/showcase-builder/site'
 import type { DesignDirection, StudioAnswers, StudioBrief, StudioPlan } from '@/lib/site/studio/types'
@@ -12,7 +13,9 @@ export interface PageOutline {
   edited?: boolean
 }
 
-export type SessionView = Omit<StudioSession, 'catalog' | 'owner_id' | 'brief' | 'plan' | 'directions' | 'direction' | 'answers' | 'pages'> & {
+export type { DesignQuote }
+
+export type SessionView = Omit<StudioSession, 'catalog' | 'owner_id' | 'brief' | 'plan' | 'directions' | 'direction' | 'answers' | 'pages' | 'design_payments'> & {
   hasCatalog: boolean
   /** The sample products have photos (the photo step can fail while the image service is down). */
   hasPictures?: boolean
@@ -34,6 +37,8 @@ export interface StudioView {
   site?: ClientSite | null
   /** False while Claude is unreachable: the wizard then carries on without the studio. */
   ai?: { available: boolean }
+  /** A store's site design, paid for in Your site: its price, and how the owner pays (the studio's load only). */
+  quote?: DesignQuote
 }
 
 export class StudioError extends Error {
@@ -95,6 +100,8 @@ export function studioUrl(path = '', params: Record<string, string> = {}): strin
 export const AI_UNAVAILABLE = 'ai_unavailable'
 export const WALLET_LOW = 'wallet_low'
 export const PRICE_CHANGED = 'price_changed'
+/** The store's site design isn't paid for yet (402). */
+export const PAY_FIRST = 'pay_first'
 
 /** The server said Claude is unreachable, so studio AI is off for now. */
 export const isAiDown = (e: unknown) => e instanceof StudioError && e.code === AI_UNAVAILABLE
@@ -104,6 +111,8 @@ export const isWalletLow = (e: unknown): e is StudioError => e instanceof Studio
 
 /** The price this page showed is out of date (a Showcase's free design was used meanwhile): load it again and ask. */
 export const isPriceChanged = (e: unknown) => e instanceof StudioError && e.code === PRICE_CHANGED
+
+export const isPayFirst = (e: unknown) => e instanceof StudioError && e.code === PAY_FIRST
 
 export async function studioGet(opts: { fresh?: boolean; setup?: boolean } = {}): Promise<StudioView> {
   const res = await fetch(studioUrl('', { ...(opts.fresh ? { fresh: '1' } : {}), ...(opts.setup ? { setup: '1' } : {}) }), { cache: 'no-store' })

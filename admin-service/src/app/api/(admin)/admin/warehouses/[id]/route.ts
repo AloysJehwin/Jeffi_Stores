@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { getWarehouse, updateWarehouse, setWarehouseActive, removeWarehouse } from '@/lib/warehouses/warehouses'
-import { warehousePatchSchema } from '@/lib/warehouses/schemas'
+import { warehousePatchSchemaFor } from '@/lib/warehouses/schemas'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION } from '@/lib/region/store-region'
 import { recomputeOpenOrders } from '@/lib/warehouses/routing'
 import { parseBody } from '@/lib/shared/validate'
 
@@ -10,7 +12,8 @@ export const dynamic = 'force-dynamic'
 
 type Ctx = { params: Promise<{ id: string }> }
 
-const patchSchema = warehousePatchSchema.extend({ is_active: z.boolean().optional() })
+// The postcode and phone rules are the store country's.
+const patchSchemaFor = (country: string) => warehousePatchSchemaFor(country).extend({ is_active: z.boolean().optional() })
 
 export async function GET(request: NextRequest, { params }: Ctx) {
   const admin = await requireAdminScope(request, 'warehouses:read')
@@ -31,7 +34,8 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
   const admin = await requireAdminScope(request, 'warehouses:write')
   if (admin instanceof NextResponse) return admin
   const { id } = await params
-  const parsed = parseBody(patchSchema, await request.json().catch(() => null))
+  const region = await getStoreRegion().catch(() => INDIA_REGION)
+  const parsed = parseBody(patchSchemaFor(region.country), await request.json().catch(() => null))
   if (!parsed.ok) return parsed.response
   try {
     const { is_active, ...fields } = parsed.data

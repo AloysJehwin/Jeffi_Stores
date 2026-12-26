@@ -1,13 +1,18 @@
 import { getTranslations } from 'next-intl/server'
+import { INDIA_REGION } from '@jeffi/i18n'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
 import { requireStore } from '@controller/lib/ecom/require-store'
+import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { computeSpecEnabled, computePlans } from '@controller/lib/compute/catalog'
 import { legacySpecFor } from '@/lib/compute/legacy'
 import { getTenantCompute } from '@controller/lib/compute/store'
 import { priceInrMonthForPlan } from '@controller/lib/compute/pricing-month'
-import { planFeatureMatrix, COMPARISON_ROWS } from '@/lib/tenant-registry'
+import { planFeatureMatrix } from '@/lib/tenant-registry'
+import { comparisonRowsFor } from '@/lib/tenant-registry/owners'
 import { paymentRequired } from '@/lib/billing/payment-required'
+import { loadUsdInr } from '@/lib/billing/fx'
 import { getTenantS3UsageBytes } from '@jeffi/tenancy'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import PageHeader from '../_components/PageHeader'
 import { Card } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
@@ -48,14 +53,16 @@ export default async function ComputePage({ searchParams }: { searchParams: Prom
       </>
     )
   }
-  const [row, plans, matrix, s3Bytes] = await Promise.all([
+  const [row, plans, matrix, s3Bytes, region] = await Promise.all([
     getTenantCompute(tenant.id),
     computePlans(),
     planFeatureMatrix(),
     getTenantS3UsageBytes(tenant.id).catch(() => 0),
+    readTenantRegion(tenant.id).catch(() => INDIA_REGION),
   ])
   const current = row?.applied ?? legacySpecFor(tenant.plan)
   const priceInrMonth = await priceInrMonthForPlan(tenant.plan ?? 'basic', current).catch(() => null)
+  const usdRate = region.isIndia ? null : await loadUsdInr().then(f => f.rate, () => null)
   const featureMatrix = Object.fromEntries(Object.entries(matrix).map(([k, v]) => [k, Array.from(v)]))
   const s3CapGb = (row?.desired ?? current)?.storage?.s3Gb ?? 0
   const s3UsedGb = s3Bytes / (1024 * 1024 * 1024)
@@ -63,7 +70,7 @@ export default async function ComputePage({ searchParams }: { searchParams: Prom
   return (
     <>
       {header}
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <ComputeClient
           tenantId={tenant.id}
           planSlug={tenant.plan ?? 'basic'}
@@ -79,13 +86,16 @@ export default async function ComputePage({ searchParams }: { searchParams: Prom
           paused={row?.status === 'paused'}
           plans={plans.map(p => ({ slug: p.slug, name: p.name }))}
           featureMatrix={featureMatrix}
-          comparisonRows={COMPARISON_ROWS}
+          comparisonRows={comparisonRowsFor(region)}
           yearlyMonths={YEARLY_MULTIPLIER}
+          usdRate={usdRate}
         />
         {s3CapGb > 0 ? (
-          <Card>
-            <Meter label={t('compute.files.title')} detail={t('compute.files.used', { used: s3UsedGb.toFixed(2), cap: s3CapGb, pct: s3Pct })} pct={s3Pct} />
-          </Card>
+          <WidgetArea area="portal.compute.files" kind="blocks" cols={1} className="max-md:space-y-4">
+            <Card key="files">
+              <Meter label={t('compute.files.title')} detail={t('compute.files.used', { used: s3UsedGb.toFixed(2), cap: s3CapGb, pct: s3Pct })} pct={s3Pct} />
+            </Card>
+          </WidgetArea>
         ) : null}
       </div>
     </>

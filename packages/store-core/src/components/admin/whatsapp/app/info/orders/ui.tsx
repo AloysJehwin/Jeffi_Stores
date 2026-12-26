@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 
-export const inputCls = 'h-8 w-full min-w-0 rounded-lg border border-border-default bg-surface px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400'
+export const inputCls = 'h-control w-full min-w-0 rounded-lg border border-border-default bg-surface px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400'
 
 /** A small button: chip (outline), primary (filled) or danger. */
 export function ActBtn({ children, onClick, disabled, busy, tone = 'chip', label }: { children: ReactNode; onClick?: () => void; disabled?: boolean; busy?: boolean; tone?: 'chip' | 'primary' | 'danger'; label?: string }) {
@@ -13,7 +13,7 @@ export function ActBtn({ children, onClick, disabled, busy, tone = 'chip', label
     danger: 'bg-red-600 text-white hover:bg-red-700',
   }[tone]
   return (
-    <button type="button" onClick={onClick} disabled={disabled || busy} aria-label={label} className={`inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 ${cls}`}>
+    <button type="button" onClick={onClick} disabled={disabled || busy} aria-label={label} className={`inline-flex h-7 max-md:h-control items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 ${cls}`}>
       {busy && <Loader2 className="h-3 w-3 animate-spin" />}
       {children}
     </button>

@@ -7,7 +7,8 @@ import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { useCompare } from '@/contexts/CompareContext'
-import { PDP_BUY_BUTTONS_ID, PDP_OPTIONS_ID, formatRupees, scrollToId, type StickyBarAction } from './pdp'
+import { PDP_BUY_BUTTONS_ID, PDP_OPTIONS_ID, scrollToId, type StickyBarAction } from './pdp'
+import { useShopperPrices } from '../useShopperPrices'
 
 // The fixed site header is h-16 / lg:h-20; buy buttons tucked under it count as scrolled away.
 const HEADER_OFFSET_PX = 80
@@ -47,6 +48,8 @@ export default function StickyAddToCartBar({
   const [pastControls, setPastControls] = useState(false)
   const { compareList } = useCompare()
   const t = useTranslations('storefront.product')
+  const prices = useShopperPrices()
+  const priceText = (n: number) => prices.amount(n, amount => t('price.rupees', { amount }))
   const word = useUnitWord()
 
   useEffect(() => {
@@ -84,12 +87,12 @@ export default function StickyAddToCartBar({
           <p className="text-sm font-semibold text-foreground truncate">{name}</p>
           <p className="flex items-baseline gap-x-2 text-sm whitespace-nowrap overflow-hidden">
             <span className="font-bold text-primary-600 dark:text-primary-400">
-              {t('price.rupees', { amount: formatRupees(price) })}
+              {priceText(price)}
             </span>
             {unit && <span className="text-xs text-foreground-secondary">/ {unit}</span>}
             {showMrp && (
               <span className="hidden sm:inline text-xs text-foreground-muted line-through">
-                {t('price.rupees', { amount: formatRupees(Number(mrp)) })}
+                {priceText(Number(mrp))}
               </span>
             )}
             {quantity !== 1 && <span className="text-xs text-foreground-muted">{t('sticky.qty', { quantity })}</span>}
@@ -101,7 +104,7 @@ export default function StickyAddToCartBar({
             type="button"
             onClick={e => onAdd(e.currentTarget)}
             disabled={adding}
-            className="ui-btn shrink-0 inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-4 sm:px-6 py-2.5 min-h-[44px] lg:min-h-0 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="ui-btn shrink-0 inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-4 sm:px-6 py-2.5 max-md:py-2 min-h-[44px] max-md:min-h-control lg:min-h-0 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {adding && (
               <span
@@ -121,7 +124,7 @@ export default function StickyAddToCartBar({
           <button
             type="button"
             onClick={() => scrollToId(PDP_OPTIONS_ID, 'center')}
-            className="ui-btn shrink-0 min-h-[44px] lg:min-h-0 bg-accent-500 hover:bg-accent-600 text-white px-4 sm:px-6 py-2.5 rounded-lg text-sm font-semibold transition-colors"
+            className="ui-btn shrink-0 min-h-[44px] max-md:min-h-control lg:min-h-0 bg-accent-500 hover:bg-accent-600 text-white px-4 sm:px-6 py-2.5 max-md:py-2 rounded-lg text-sm font-semibold transition-colors"
           >
             {t('actions.chooseOptions')}
           </button>

@@ -4,12 +4,15 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
 import HoverCard from '@/components/ui/HoverCard'
 import { useToast } from '@/contexts/ToastContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
+import { useOffSaleConfirm } from '@/hooks/useOffSaleConfirm'
 import { ap } from '@/lib/shared/admin-path'
 import { DataTable, Dialog, Field, Fields, StatusBadge, ACTIVE_STATUS, badgeCls, type DataCol, type LoadPage } from '@/components/admin/kit'
 import BrandsMobileList from './BrandsMobileList'
+import Ltr from '@/components/ui/Ltr'
 
 interface Brand {
   id: string
@@ -22,6 +25,8 @@ interface Brand {
   return_window_days: number
   replacement_allowed: boolean
   replacement_window_days: number
+  /** Its products on sale. */
+  on_sale?: number
 }
 
 const site = (url: string) => url.replace(/^https?:\/\//, '')
@@ -30,31 +35,22 @@ const site = (url: string) => url.replace(/^https?:\/\//, '')
 function StatusCell({ brand }: { brand: Brand }) {
   const [isActive, setIsActive] = useState(brand.is_active)
   const [toggling, setToggling] = useState(false)
+  const confirmOffSale = useOffSaleConfirm()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
 
   async function toggleStatus(e: React.MouseEvent) {
     e.stopPropagation()
     if (toggling) return
-    setToggling(true)
     const next = !isActive
+    if (!next && !(await confirmOffSale(brand.name, brand.on_sale ?? 0))) return
+    setToggling(true)
     setIsActive(next)
     try {
       const res = await fetch(`/api/admin/brands/${brand.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: brand.name,
-          slug: brand.slug,
-          description: brand.description,
-          website: brand.website,
-          logo_url: null,
-          is_active: next,
-          return_allowed: brand.return_allowed,
-          return_window_days: brand.return_window_days,
-          replacement_allowed: brand.replacement_allowed,
-          replacement_window_days: brand.replacement_window_days,
-        }),
+        body: JSON.stringify({ is_active: next }),
       })
       if (!res.ok) setIsActive(!next)
     } catch {
@@ -101,6 +97,7 @@ export default function BrandsTable({
   const router = useRouter()
   const { showToast } = useToast()
   const [open, setOpen] = useState<Brand | null>(null)
+  const [editing, setEditing] = useState<Brand | null>(null)
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const viewHref = (b: Brand) => ap(`/admin/brands/${b.id}?back=${encodeURIComponent(backUrl)}`)
@@ -151,7 +148,7 @@ export default function BrandsTable({
               <div className="text-xs text-foreground-secondary space-y-1">
                 <div className="flex justify-between gap-4">
                   <span>{t('brands.labels.slug')}</span>
-                  <span className="min-w-0 break-all font-mono text-foreground">{b.slug}</span>
+                  <span className="min-w-0 break-all font-mono text-foreground"><Ltr>{b.slug}</Ltr></span>
                 </div>
                 {b.website && (
                   <div className="flex justify-between gap-4">
@@ -173,7 +170,7 @@ export default function BrandsTable({
         </div>
       ),
     },
-    { key: 'slug', label: t('brands.labels.slug'), sortParam: 'slug', render: b => <span className="block max-w-[200px] truncate font-mono text-xs text-foreground-secondary" title={b.slug}>{b.slug}</span> },
+    { key: 'slug', label: t('brands.labels.slug'), sortParam: 'slug', render: b => <span className="block max-w-[200px] truncate font-mono text-xs text-foreground-secondary" title={b.slug}><Ltr>{b.slug}</Ltr></span> },
     {
       key: 'website',
       label: t('brands.labels.website'),
@@ -213,7 +210,7 @@ export default function BrandsTable({
             key: 'edit',
             kind: 'edit',
             label: t('brands.actions.edit'),
-            href: ap(`/admin/brands/${b.id}/edit?back=${encodeURIComponent(backUrl)}`),
+            onSelect: () => setEditing(b),
             scope: 'brands:write',
           },
           {
@@ -232,11 +229,23 @@ export default function BrandsTable({
         ]}
       />
 
+      {editing && (
+        <DraftConfirmModal
+          entity="brands"
+          productId={editing.id}
+          productName={editing.name}
+          productSku={null}
+          existingDraftId={null}
+          backUrl={backUrl}
+          onClose={() => setEditing(null)}
+        />
+      )}
+
       <Dialog
         open={!!open}
         onClose={() => setOpen(null)}
         title={open?.name}
-        description={open && <span className="font-mono">{open.slug}</span>}
+        description={open && <span className="font-mono"><Ltr>{open.slug}</Ltr></span>}
         zIndex="z-[300]"
         footer={
           open && (
@@ -247,7 +256,7 @@ export default function BrandsTable({
         }
       >
         {open && (
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <Fields>
               <Field label={t('brands.labels.status')} value={<StatusBadge status={String(open.is_active)} map={ACTIVE_STATUS} />} />
               {open.website && (

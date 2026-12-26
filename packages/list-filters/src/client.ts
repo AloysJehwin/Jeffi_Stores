@@ -8,6 +8,9 @@ export interface FilterOption {
   label: string
 }
 
+/** The unit of a range over the store's money; the admin shows it as the store's currency sign. */
+export const MONEY_UNIT = 'money'
+
 export interface FilterField {
   name: string | [string, string]
   label: string

@@ -1,7 +1,7 @@
 'use client'
 
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { Badge } from '@/components/admin/kit'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import AskItemUnavailableButton from './AskItemUnavailableButton'
@@ -24,7 +24,7 @@ export interface UnavailableItem {
 
 export default function ItemUnavailableCard({ orderId, items }: { orderId: string; items: UnavailableItem[] }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const when = (v: string) => f.date(v, { dateStyle: 'medium', timeStyle: 'short' })
   if (!items.length) return null
   return (

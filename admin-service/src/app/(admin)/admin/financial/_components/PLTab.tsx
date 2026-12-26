@@ -7,9 +7,8 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
-import { Banner, Kpi, Section, count, money, type Col } from '@/components/admin/channels/ui'
+import { useTranslations } from 'next-intl'
+import { Banner, Kpi, Section, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { PLTabSkeleton } from './FinanceSkeletons'
@@ -21,6 +20,9 @@ import type { PLMonth, PLTotals } from '@/lib/payments/financial'
 import { SplitRow } from '@/components/admin/kit'
 import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 type SourceRow = { key: string; label: string; revenue: number }
 // Mirrors FinanceOverviewContract<PLTotals, PLMonth>, but by_dim2 carries source rows (not PLMonth).
@@ -45,8 +47,8 @@ const SOURCE_COLOR: Record<string, string> = {
 }
 const SOURCE_FALLBACK = 'rgb(148 163 184)'
 
-// UTC midnight, so the month reads the same once formatted in IST.
-const monthStart = (m: string) => `${m.slice(0, 7)}-01T00:00:00Z`
+// A calendar day reads the same in every time zone.
+const monthStart = (m: string) => `${m.slice(0, 7)}-01`
 
 function monthRange(m: string): { from: string; to: string } {
   const y = +m.slice(0, 4)
@@ -64,7 +66,7 @@ export function PLTab() {
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <FinancePeriodBar onRefresh={reload} busy={loading} defaultPreset="fy" actions={<ExportButton exportKey="financial.pl" range={range} />} />
       {error && <Banner ok={false}>{error}</Banner>}
       {loading && !data ? (
@@ -78,7 +80,9 @@ export function PLTab() {
 
 function Body({ d }: { d: PL }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const { money, count } = useStoreKpiFormats()
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
   const monthShort = (m: string) => f.date(monthStart(m), { month: 'short', year: 'numeric' })
   const c = d.current
   const p = d.previous
@@ -126,7 +130,7 @@ function Body({ d }: { d: PL }) {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="financial.pl.kpis">
         <Kpi
           label={t('financial.kpi.revenue')}
@@ -153,19 +157,21 @@ function Body({ d }: { d: PL }) {
           value={money(c.operating_expenses)}
           delta={delta(c.operating_expenses, p.operating_expenses)}
           invert
-          sub={t('financial.overview.supplierPoPayments')}
+          sub={t('suppliers.detail.tabs.bills')}
         />
         <Kpi
           label={t('financial.kpi.opProfit')}
           value={money(c.operating_profit)}
           delta={delta(c.operating_profit, p.operating_profit)}
         />
-        <Kpi
-          label={t('financial.kpi.gstCollected')}
-          value={money(c.tax_collected)}
-          delta={delta(c.tax_collected, p.tax_collected)}
-          sub={t('financial.pl.outputOnPaid')}
-        />
+        {(india || c.tax_collected > 0) && (
+          <Kpi
+            label={india ? t('financial.kpi.gstCollected') : t('invoices.abroad.taxCollected')}
+            value={money(c.tax_collected)}
+            delta={delta(c.tax_collected, p.tax_collected)}
+            sub={t(india ? 'financial.pl.onInvoices' : 'financial.pl.onPaidSales')}
+          />
+        )}
         <Kpi label={t('financial.kpi.orders')} value={count(c.order_count)} delta={delta(c.order_count, p.order_count)} />
       </WidgetArea>
 
@@ -198,6 +204,7 @@ function Body({ d }: { d: PL }) {
       />
       </WidgetArea>
 
+      <WidgetArea area="financial.pl.monthly" kind="blocks" cols={1}>
       <Section title={t('financial.section.monthlyPl')}>
         <Table
           rows={monthly}
@@ -206,13 +213,16 @@ function Body({ d }: { d: PL }) {
           empty={t('financial.pl.noPaidOrders')}
         />
       </Section>
+      </WidgetArea>
     </div>
   )
 }
 
 function MonthDetail({ d, month }: { d: PL; month: string }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const { money, count } = useStoreKpiFormats()
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
   const monthShort = (v: string) => f.date(monthStart(v), { month: 'short', year: 'numeric' })
   const monthLong = (v: string) => f.date(monthStart(v), { month: 'long', year: 'numeric' })
   const monthly = d.by_dim ?? []
@@ -246,7 +256,7 @@ function MonthDetail({ d, month }: { d: PL; month: string }) {
   ].filter(s => s.revenue > 0)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide">
           {t('financial.pl.monthTitle', { month: monthLong(month) })}
@@ -263,9 +273,10 @@ function MonthDetail({ d, month }: { d: PL; month: string }) {
         <Kpi label={t('financial.kpi.grossProfit')} value={money(m.gross_profit)} sub={t('financial.pl.marginSub', { margin: m.gross_margin_pct })} />
         <Kpi label={t('financial.kpi.opExpenses')} value={money(m.operating_expenses)} />
         <Kpi label={t('financial.kpi.opProfit')} value={money(m.operating_profit)} />
-        <Kpi label={t('financial.kpi.gstCollected')} value={money(m.tax_collected)} />
+        {(india || m.tax_collected > 0) && <Kpi label={india ? t('financial.kpi.gstCollected') : t('invoices.abroad.taxCollected')} value={money(m.tax_collected)} />}
       </WidgetArea>
       {sources.length > 0 && (
+        <WidgetArea area="financial.pl.charts_2" kind="blocks" cols={1}>
         <MixDonutCard
           title={t('financial.section.revenueBySource')}
           segments={sources.map(s => ({
@@ -276,6 +287,7 @@ function MonthDetail({ d, month }: { d: PL; month: string }) {
           total={money(m.revenue)}
           totalLabel={t('financial.kpi.revenue')}
         />
+        </WidgetArea>
       )}
       <Section
         title={t('financial.pl.drill')}

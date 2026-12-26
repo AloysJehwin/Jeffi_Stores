@@ -11,9 +11,11 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, Section, Table, money, count, when } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table } from '@/components/admin/channels/ui'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
-import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
+import type { OverviewKpi } from '@/lib/overviews/ops-kpi'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ap } from '@/lib/shared/admin-path'
 import { ListFilters, useFilterQuery, SplitRow } from '@/components/admin/kit'
 import { B2B_ALIASES, B2B_FIELDS, B2B_SEARCH } from '@/lib/filters/fields/business-customers'
@@ -50,7 +52,9 @@ const KPI_KEY: Record<string, string> = {
 }
 
 export default function B2bCustomersOverview() {
+  const { formatKpi, money, count, when } = useStoreKpiFormats()
   const t = useTranslations('admin.customers')
+  const india = useStoreIsIndia()
   const kpiLabel = (key: string, fallback: string) => {
     const path = `business.customers.kpi.${KPI_KEY[key] ?? key}`
     return t.has(path) ? t(path) : fallback
@@ -70,7 +74,7 @@ export default function B2bCustomersOverview() {
         entity="business_customers"
         fields={B2B_FIELDS}
         aliases={B2B_ALIASES}
-        search={B2B_SEARCH}
+        search={india ? B2B_SEARCH : { ...B2B_SEARCH, placeholder: t('business.abroad.search') }}
         period
         noun={t('business.customers.noun')}
         tab="overview"
@@ -93,12 +97,15 @@ export default function B2bCustomersOverview() {
               />
             ))}
           </WidgetArea>
+          <WidgetArea area="business.customers.overview.attention" kind="blocks" cols={1}>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          </WidgetArea>
           <WidgetArea area="business.customers.overview.trend" kind="blocks" cols={1}>
           <Section title={t('business.customers.kpi.sales')}>
             <TrendChart points={data.series} bucket={data.bucket} series={series} ariaLabel={t('business.customers.overview.salesAndOrders')} />
           </Section>
           </WidgetArea>
+          <WidgetArea area="business.customers.overview.lists" kind="blocks" cols={1}>
           <SplitRow
             scroll="narrow"
             wide={
@@ -147,7 +154,7 @@ export default function B2bCustomersOverview() {
                       <li key={p.user_id}>
                         <Link
                           href={ap(`/admin/business/customers/${p.user_id}/view`)}
-                          className="flex items-center justify-between gap-2 py-2 text-sm hover:text-accent-500"
+                          className="flex items-center justify-between gap-2 py-2 max-md:min-h-control text-sm hover:text-accent-500"
                         >
                           <span className="min-w-0 truncate" title={p.company_name}>{p.company_name}</span>
                           <span className="text-xs text-foreground-muted whitespace-nowrap">{when(p.created_at)}</span>
@@ -162,6 +169,7 @@ export default function B2bCustomersOverview() {
               </Section>
             }
           />
+          </WidgetArea>
         </>
       )}
     </div>

@@ -13,22 +13,22 @@ export function HeroShapes() {
   const fast = useTransform(scrollY, [0, 900], [0, reduce ? 0 : 120])
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      <motion.div style={{ y: slow }} className="absolute -top-24 -right-36 sm:-top-40 sm:-right-24">
+      <motion.div style={{ y: slow }} className="absolute -top-24 -end-36 sm:-top-40 sm:-end-24">
         <div className="ecom-float-slow org-sand h-[300px] w-[300px] rounded-[58%_42%_52%_48%/46%_56%_44%_54%] sm:h-[560px] sm:w-[560px]" />
       </motion.div>
-      <motion.div style={{ y: mid }} className="absolute top-40 right-4 sm:top-56 sm:right-[22%]">
+      <motion.div style={{ y: mid }} className="absolute top-40 end-4 sm:top-56 sm:end-[22%]">
         <div className="ecom-float h-24 w-24 rounded-full border-2 border-[var(--org-gold)] sm:h-40 sm:w-40" />
       </motion.div>
-      <motion.div style={{ y: fast }} className="absolute top-[58%] -left-10 sm:-left-16">
+      <motion.div style={{ y: fast }} className="absolute top-[58%] -start-10 sm:-start-16">
         <div className="ecom-float-slow org-burgundy-bg h-28 w-28 rounded-[46%_54%_60%_40%/55%_45%_55%_45%] opacity-90 sm:h-44 sm:w-44" />
       </motion.div>
-      <motion.div style={{ y: slow }} className="absolute top-28 left-[42%] hidden sm:block">
+      <motion.div style={{ y: slow }} className="absolute top-28 start-[42%] hidden sm:block">
         <div className="ecom-float org-rose h-16 w-40 rounded-full" />
       </motion.div>
-      <motion.div style={{ y: mid }} className="absolute bottom-8 right-10 hidden sm:block">
+      <motion.div style={{ y: mid }} className="absolute bottom-8 end-10 hidden sm:block">
         <div className="ecom-float-slow org-gold-soft h-20 w-20 rounded-full" />
       </motion.div>
-      <motion.div style={{ y: fast }} className="absolute top-[34%] left-[8%] hidden lg:block">
+      <motion.div style={{ y: fast }} className="absolute top-[34%] start-[8%] hidden lg:block">
         <div className="ecom-float h-3 w-3 rounded-full bg-[var(--org-gold)]" />
       </motion.div>
     </div>

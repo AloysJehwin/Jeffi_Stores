@@ -10,6 +10,8 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ChatAppShell, ChatEmptyState, ChatListHeader } from '@/components/admin/chat-app/ChatAppShell'
 import WaAvatar from '@/components/admin/whatsapp/app/avatar'
 import { dayLabel, previewOf, sameDay, timeLabel } from '@/components/chat/format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { withLiveWindow, type SupportChannel, type SupportEvent, type SupportSession } from '@/lib/support/types'
 import SupportConversation, { CHANNEL_ICON, CHANNEL_LABEL } from './SupportConversation'
 import NewChatPanel from './NewChatPanel'
@@ -23,6 +25,7 @@ type Filter = 'needs_human' | 'approval' | 'mine' | 'ai' | 'open' | 'closed'
 // i18n-keys: admin.customers.support.filter.*
 // i18n-keys: admin.customers.support.channel.*
 const TABS: Filter[] = ['needs_human', 'approval', 'mine', 'ai', 'open', 'closed']
+const CHANNELS = ['', 'web', 'app', 'whatsapp', 'email'] as const
 
 const needsHuman = (s: SupportSession) => s.status === 'open' && s.handler === 'human' && !s.assignedAdminId
 const order = (a: SupportSession, b: SupportSession) =>
@@ -38,8 +41,9 @@ function fits(s: SupportSession, f: Filter, me: string | null) {
   return true
 }
 
-const rowTime = (iso: string) => (sameDay(iso, new Date().toISOString()) ? timeLabel(iso) : dayLabel(iso))
-const chip = (on: boolean) => `h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
+const rowTime = (iso: string, timeZone?: string, country?: string) =>
+  sameDay(iso, new Date().toISOString(), timeZone) ? timeLabel(iso, 'en', timeZone, country) : dayLabel(iso, undefined, 'en', undefined, timeZone, country)
+const chip = (on: boolean) => `h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors max-md:relative max-md:hit-44 ${on ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300' : 'bg-surface-secondary text-foreground-secondary hover:bg-border-default/50'}`
 
 const WIDE = '(min-width: 1400px)'
 const isWide = () => typeof window !== 'undefined' && !!window.matchMedia?.(WIDE).matches
@@ -75,6 +79,9 @@ function WhatsAppPageLink() {
 
 /** The support inbox: every conversation, the ones needing a person first, and the open one beside it. */
 export default function SupportInbox({ initialId, initialFilter, me }: { initialId?: string | null; initialFilter?: Filter | null; me: string | null }) {
+  const { timeZone, country } = useStoreConfig().region ?? {}
+  // WhatsApp is off outside India: no link to it, no new chat by number, no WhatsApp channel.
+  const isIndia = useStoreIsIndia()
   const t = useTranslations('admin.customers')
   const [filter, setFilter] = useState<Filter>(initialFilter ?? 'open')
   const [channel, setChannel] = useState<SupportChannel | ''>('')
@@ -224,8 +231,8 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
         subtitle={(counts.open ?? 0) > 0 ? t('support.inbox.openCount', { count: counts.open!, n: counts.open! }) : t('support.inbox.subtitle')}
         actions={
           <>
-            <WhatsAppPageLink />
-            {canWrite && (
+            {isIndia && <WhatsAppPageLink />}
+            {canWrite && isIndia && (
               <button
                 type="button"
                 onClick={() => setNewChat(v => !v)}
@@ -233,7 +240,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
                 aria-label={t('support.newChat.title')}
                 title={t('support.newChat.title')}
                 data-tour="support.newChat"
-                className={`flex h-control w-8 shrink-0 items-center justify-center rounded-full max-md:relative max-md:hit-44 ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
+                className={`flex h-control w-8 max-md:w-control shrink-0 items-center justify-center rounded-full max-md:relative max-md:hit-44 ${newChat ? 'bg-primary-500 text-white' : 'bg-primary-500/10 text-primary-700 hover:bg-primary-500/20 dark:text-primary-300'}`}
               >
                 <Plus className="h-5 w-5" />
               </button>
@@ -245,32 +252,32 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
       <div className="flex min-h-0 flex-1 flex-col bg-surface">
         <div className="space-y-2 px-3 pb-2 pt-2.5">
           <div data-tour="support.search" className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
             <input
               value={q}
               onChange={e => setQ(e.target.value)}
               placeholder={t('support.inbox.searchPlaceholder')}
               aria-label={t('support.inbox.search')}
-              className="h-9 w-full rounded-lg bg-surface-secondary pl-9 pr-8 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
+              className="h-9 max-md:h-control w-full rounded-lg bg-surface-secondary ps-9 pe-8 text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400"
             />
             {q && (
-              <button type="button" aria-label={t('support.inbox.clearSearch')} onClick={() => setQ('')} className="hit-44 absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
+              <button type="button" aria-label={t('support.inbox.clearSearch')} onClick={() => setQ('')} className="hit-44 absolute end-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:bg-border-default/60">
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
-          <div data-tour="support.filters" className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('support.inbox.filterConversations')}>
+          <div data-tour="support.filters" className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 max-md:py-2" role="group" aria-label={t('support.inbox.filterConversations')}>
             {TABS.map(key => (
               <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`${chip(filter === key)} inline-flex items-center`}>
                 {t(`support.filter.${key}`)}
                 {key !== 'closed' && (counts[key] ?? 0) > 0 && (
-                  <span className={`ml-1.5 rounded-full px-1.5 text-[10px] font-bold tabular-nums ${key === 'needs_human' || key === 'approval' ? 'bg-red-500 text-white' : filter === key ? 'bg-primary-500/20' : 'bg-surface text-foreground-muted'}`}>{counts[key]}</span>
+                  <span className={`ms-1.5 rounded-full px-1.5 text-[10px] font-bold tabular-nums ${key === 'needs_human' || key === 'approval' ? 'bg-red-500 text-white' : filter === key ? 'bg-primary-500/20' : 'bg-surface text-foreground-muted'}`}>{counts[key]}</span>
                 )}
               </button>
             ))}
           </div>
-          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5" role="group" aria-label={t('support.inbox.filterByChannel')}>
-            {(['', 'web', 'app', 'whatsapp', 'email'] as const).map(c => (
+          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 max-md:py-2" role="group" aria-label={t('support.inbox.filterByChannel')}>
+            {(isIndia ? CHANNELS : CHANNELS.filter(c => c !== 'whatsapp')).map(c => (
               <button key={c || 'all'} type="button" aria-pressed={channel === c} onClick={() => setChannel(c)} className={chip(channel === c)}>
                 {t(`support.channel.${c || 'all'}`)}
               </button>
@@ -310,10 +317,10 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
             const present = !isWa && !!(s.customer.id || s.customerLastSeenAt)
             return (
               <li key={s.id} className={`border-b border-border-default/40 ${selected === s.id ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}>
-                <button type="button" onClick={() => pick(s.id)} aria-current={selected === s.id ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
+                <button type="button" onClick={() => pick(s.id)} aria-current={selected === s.id ? 'true' : undefined} className="flex w-full items-center gap-3 px-3 py-2.5 max-md:min-h-control text-start">
                   <span className="relative shrink-0">
                     <WaAvatar name={s.customer.name} colorKey={s.customer.phone ?? s.customer.id ?? s.id} size="md" />
-                    <span className="absolute -bottom-0.5 -right-0.5">
+                    <span className="absolute -bottom-0.5 -end-0.5">
                       {isWa && <WaActiveDot expiresAt={s.waWindowExpiresAt} />}
                       {present && <PresenceBadge compact lastSeenAt={s.customerLastSeenAt} />}
                     </span>
@@ -322,7 +329,7 @@ export default function SupportInbox({ initialId, initialFilter, me }: { initial
                     <span className="flex items-baseline gap-2">
                       <span title={s.customer.name} className={`min-w-0 truncate text-[15px] ${s.unread ? 'font-semibold text-foreground' : 'font-medium text-foreground'}`}>{s.customer.name}</span>
                       <Icon className="h-3 w-3 shrink-0 self-center text-foreground-muted" aria-label={t(`support.channel.${s.channel}`)} />
-                      <span className={`ml-auto shrink-0 whitespace-nowrap text-xs ${s.unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(at)}</span>
+                      <span className={`ms-auto shrink-0 whitespace-nowrap text-xs ${s.unread ? 'font-medium text-primary-600 dark:text-primary-400' : 'text-foreground-muted'}`}>{rowTime(at, timeZone, country)}</span>
                     </span>
                     <span className="mt-0.5 flex items-center gap-1.5">
                       <span title={last ?? undefined} className={`min-w-0 flex-1 truncate text-[13px] ${s.unread ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>{last ?? t('support.noMessages')}</span>

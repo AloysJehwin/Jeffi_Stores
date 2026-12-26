@@ -6,7 +6,9 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import Popover from '@/components/ui/Popover'
 import { FormButton } from '@/components/admin/kit/form'
+import { arrowStep } from '@/lib/shared/reading-direction'
 import { useHasScopes } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ALL_TOURS, TOUR_SCOPES, shouldAutoStart, tourForPath, visibleSteps, type AdminTour, type TourProgress, type TourStep } from '@/lib/admin/tours'
 import {
   TOUR_RESET_EVENT,
@@ -50,6 +52,7 @@ export default function PageTour() {
   const t = useTranslations('admin.tours')
   const pathname = usePathname() || ''
   const scopes = useHasScopes(TOUR_SCOPES)
+  const india = useStoreIsIndia()
   const [session, setSession] = useState<Session | null>(null)
   const [box, setBox] = useState<Box | null>(null)
   const [phone, setPhone] = useState(false)
@@ -82,7 +85,7 @@ export default function PageTour() {
       const found = await waitForTargets(names, { minMs: mode.auto ? AUTO_SETTLE_MS : 0, maxMs: MAX_WAIT_MS, firstMs: mode.auto ? FIRST_TARGET_MS : undefined, signal })
       if (signal?.cancelled) return false
       const small = isPhone()
-      const steps = visibleSteps(target.steps, found, small)
+      const steps = visibleSteps(target.steps, found, small, india)
       // A page that never rendered its parts (still loading) gets no tour of its own accord this time.
       if (!steps.length || (mode.auto && !steps.some(s => s.target))) return false
       opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -90,7 +93,7 @@ export default function PageTour() {
       setSession({ tour: target, steps, index: 0 })
       return true
     },
-    []
+    [india]
   )
 
   // A page opened or navigated to: start its tour when the rule allows.
@@ -208,10 +211,10 @@ export default function PageTour() {
         e.preventDefault()
         e.stopPropagation()
         close('dismissed')
-      } else if (e.key === 'ArrowRight' && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      } else if (arrowStep(e.key, dialog.current ?? document.documentElement) === 1 && !e.altKey && !e.metaKey && !e.ctrlKey) {
         e.preventDefault()
         if (session.index < session.steps.length - 1) go(1)
-      } else if (e.key === 'ArrowLeft' && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      } else if (arrowStep(e.key, dialog.current ?? document.documentElement) === -1 && !e.altKey && !e.metaKey && !e.ctrlKey) {
         e.preventDefault()
         go(-1)
       } else if (e.key === 'Tab' && dialog.current) {
@@ -251,7 +254,7 @@ export default function PageTour() {
       aria-labelledby={titleId}
       aria-describedby={bodyId}
       tabIndex={-1}
-      className="pointer-events-auto flex w-[22rem] max-w-[calc(100vw-1rem)] flex-col gap-3 rounded-xl border border-border-default bg-surface-elevated p-4 text-left shadow-xl outline-none max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none"
+      className="pointer-events-auto flex w-[22rem] max-w-[calc(100vw-1rem)] flex-col gap-3 rounded-xl border border-border-default bg-surface-elevated p-4 text-start shadow-xl outline-none max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none"
     >
       <div className="space-y-1">
         <p className="text-[11px] font-medium uppercase tracking-wide text-foreground-muted">{t('ui.stepOf', { current: session.index + 1, total: count })}</p>

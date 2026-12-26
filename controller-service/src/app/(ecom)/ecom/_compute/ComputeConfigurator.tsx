@@ -4,15 +4,18 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { useTranslations } from 'next-intl'
 import { Store } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { ChoiceCards, Segmented, fieldCls } from '../_ui'
 import { fieldRow } from '../onboard/ui'
 import { BASIC_DB_CLASSES, DEDICATED_PRESETS, PRESET_DB_CLASS, TRAFFIC_BANDS, presetOf, presetSpec, recommendedPresetKey, specKey, withDedicatedDb, withHighAvailability } from '@/lib/compute/presets'
-import { monthlyTotal, quoteSpec, type Quote } from '@controller/lib/compute/pricing'
+import { linesInclGst, monthlyTotal, planMonth, quoteSpec, type Quote } from '@controller/lib/compute/pricing'
 import { LIMITS, PRESET_RANK, fitOf, fittingServers, nodeTier, planCompatibilityError, serverFitErrors, validateSpec, type Fit, type Validation } from '@/lib/compute/validate'
 import { activeServices, cloneSpec, type Catalog, type ComputeSpec, type PodSize, type PresetKey, type ServiceName } from '@/lib/compute/spec'
+import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
 import { ConfiguratorLoading } from './ConfiguratorLoading'
 import { dbSize, plainQuoteLine, presetLabel } from './labels'
 import { EmptyState } from '../dashboard/_components/EmptyState'
+import type { QuoteCoupon } from '@controller/lib/billing/coupon-preview'
 
 export interface ComputePlan {
   slug: string
@@ -44,9 +47,9 @@ type DbMode = 'node' | 'dedicated'
 const SIZE_KEY: Record<PodSize, string> = { S: 'small', M: 'medium', L: 'large' }
 const SIZE_COLUMNS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-1 sm:grid-cols-2', 3: 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3', 4: 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4' }
 
-const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: 0 })
 const fmtVisitors = (n: number) => n >= 1_000_000 ? `${n / 1_000_000}M` : n >= 1_000 ? `${n / 1_000}k` : `${n}`
-const numberCls = `w-full rounded-xl border bg-surface px-3 py-2 text-sm text-foreground ${fieldCls}`
+const numberCls = `w-full rounded-xl border bg-surface px-3 py-2 max-md:h-control text-sm text-foreground ${fieldCls}`
 const checkRowCls = 'flex cursor-pointer items-start gap-3 rounded-xl border border-border-default bg-surface p-4 text-sm text-foreground transition-colors hover:bg-surface-secondary'
 const checkCls = 'mt-0.5 h-4 w-4 shrink-0 rounded accent-accent-600'
 const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i)
@@ -113,6 +116,8 @@ export function ComputeConfigurator({
   current,
   planFeeInr,
   onPlanChange,
+  india: indiaGiven,
+  coupon,
 }: {
   planSlug: string
   value: ComputeSpec | null
@@ -123,8 +128,14 @@ export function ComputeConfigurator({
   planFeeInr?: number
   /** Caller controls planSlug (onboard switches the plan here instead of a separate step). */
   onPlanChange?: (slug: string) => void
+  /** False for a store abroad: the same prices without a word on GST. Unset: as the console's store. */
+  india?: boolean
+  /** The owner's coupons on the server's price (sign-up: interval and add-ons; plan change: tenantId); `version` asks again. */
+  coupon?: { interval: 'monthly' | 'yearly'; addons?: readonly string[]; tenantId?: string; version?: number; onCoupon: (c: QuoteCoupon | null) => void }
 }) {
   const t = useTranslations('controller.ecom')
+  const indiaConsole = useIndiaStore()
+  const india = indiaGiven ?? indiaConsole
   // i18n-keys: controller.ecom.compute.service.*
   const serviceLabel = (k: ServiceName) => t(`compute.service.${k}`)
   // i18n-keys: controller.ecom.compute.podSize.*
@@ -215,20 +226,29 @@ export function ComputeConfigurator({
   const choice = useMemo(() => (spec ? evaluate(spec, planSlug) : null), [spec, catalog, plan, planFeeInr, visitorIdx]) // eslint-disable-line react-hooks/exhaustive-deps
   const validation = useMemo(() => (spec && catalog && plan ? validateSpec(spec, catalog, plan, { current }) : null), [spec, catalog, plan, current])
 
-  // Server capacity (the vCPU quota) is only known to the server.
+  // Server capacity (the vCPU quota) is only known to the server; so is what a coupon does to the price.
+  const couponAsk = coupon ? { interval: coupon.interval, addons: coupon.addons ? [...coupon.addons] : undefined, tenantId: coupon.tenantId } : undefined
+  const couponKey = couponAsk ? `${JSON.stringify(couponAsk)}:${coupon?.version ?? 0}` : ''
+  const onCoupon = useRef(coupon?.onCoupon)
+  onCoupon.current = coupon?.onCoupon
   useEffect(() => {
-    if (!spec || !validation?.ok) return setCapacityError(null)
+    if (!spec || !validation?.ok) {
+      onCoupon.current?.(null)
+      return setCapacityError(null)
+    }
     const timer = setTimeout(() => {
-      fetch('/api/ecom/compute/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ planSlug, spec }) })
+      fetch('/api/ecom/compute/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ planSlug, spec, ...(couponAsk ? { coupon: couponAsk } : {}) }) })
         .then(async r => {
           const d = await r.json().catch(() => null)
+          onCoupon.current?.(r.ok ? (d?.coupon ?? null) : null)
           if (!r.ok) return setCapacityError(d?.error || true)
           setCapacityError(d?.capacityError ?? (d?.validation?.ok === false ? (d.validation.errors?.[0] ?? null) : null))
         })
         .catch(() => setCapacityError(null))
     }, 600)
     return () => clearTimeout(timer)
-  }, [spec, validation?.ok, planSlug])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spec, validation?.ok, planSlug, couponKey])
 
   if (loadFailed) return <p className="text-sm text-red-600">{t('compute.pricesFailed')}</p>
   if (!catalog) return <ConfiguratorLoading />
@@ -297,11 +317,7 @@ export function ComputeConfigurator({
     set(next)
   }
   const priceFor = (key: PresetKey, p: ComputePlan) => quoteSpec(presetSpec(key), catalog, p).inrMonth
-  const planFloorPrice = (p: ComputePlan) => {
-    const k = (p.minPreset ?? p.defaultPreset ?? (p.minPlacement === 'pool' ? 'shared' : 'small')) as PresetKey
-    const base = quoteSpec(presetSpec(k), catalog, p)
-    return monthlyTotal(base, p.monthlyPriceInr, catalog.settings.gstRate).total
-  }
+  const planFloorPrice = (p: ComputePlan) => planMonth(p, catalog).total
   const ec2 = catalog.prices.filter(p => p.kind === 'ec2' && p.sellable)
   const rds = catalog.prices.filter(p => p.kind === 'rds' && p.sellable)
   let fit: Fit | null = null
@@ -383,9 +399,9 @@ export function ComputeConfigurator({
             label: p.name,
             content: (
               <>
-                <div className="pr-6 font-semibold text-foreground">{p.name}</div>
+                <div className="pe-6 font-semibold text-foreground">{p.name}</div>
                 <div className="mt-1 text-lg font-bold text-foreground">{t.rich('compute.card.from', { price: inr(planFloorPrice(p)), small })}</div>
-                <div className="mt-1 text-xs text-foreground-secondary">{t('compute.card.included')}</div>
+                <div className="mt-1 text-xs text-foreground-secondary">{india ? t('compute.card.included') : t('compute.card.includedAbroad')}</div>
               </>
             ),
           }))}
@@ -399,7 +415,7 @@ export function ComputeConfigurator({
           <p className="mt-1 text-sm text-foreground-secondary">
             {dbMode === 'dedicated' ? t('compute.basic.dedicated') : t('compute.basic.node')}
           </p>
-          {basicTotal != null && <p className="mt-2 text-sm text-foreground">{t('compute.basic.total', { price: inr(basicTotal) })}</p>}
+          {basicTotal != null && <p className="mt-2 text-sm text-foreground">{india ? t('compute.basic.total', { price: inr(basicTotal) }) : perMonth(basicTotal)}</p>}
           <div className="mt-3">
             <div className="mb-1 text-sm font-medium text-foreground">{t('compute.database')}</div>
             <Segmented<DbMode>
@@ -424,7 +440,7 @@ export function ComputeConfigurator({
         <div className="rounded-2xl border border-border-default bg-surface-elevated p-4">
           <div className="font-semibold text-foreground">{presetLabel(t, 'shared')}</div>
           <p className="mt-1 text-sm text-foreground-secondary">{presetBlurb('shared')}</p>
-          <p className="mt-2 text-sm text-foreground">{t('compute.pool.price', { price: inr(priceFor('shared', plan)) })}</p>
+          <p className="mt-2 text-sm text-foreground">{t('compute.pool.price', { price: inr(priceFor('shared', plan) * (india ? 1 : 1 + catalog.settings.gstRate)) })}</p>
         </div>
       ) : (
         <>
@@ -469,9 +485,9 @@ export function ComputeConfigurator({
                 label: presetLabel(t, k),
                 content: (
                   <>
-                    <div className="flex items-center justify-between pr-6">
+                    <div className="flex items-center justify-between pe-6">
                       <div className="font-semibold text-foreground">{presetLabel(t, k)}</div>
-                      {recKey === k && <span className="ml-1 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold org-sage org-sage-text">{t('compute.recommended')}</span>}
+                      {recKey === k && <span className="ms-1 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold org-sage org-sage-text">{t('compute.recommended')}</span>}
                     </div>
                     <div className="mt-2 space-y-0.5 text-sm">
                       {onServer != null && (
@@ -485,7 +501,7 @@ export function ComputeConfigurator({
                         </div>
                       )}
                     </div>
-                    <div className="mt-1 text-[10px] text-foreground-muted">{t('compute.card.inclPlan', { plan: plan.name })}</div>
+                    <div className="mt-1 text-[10px] text-foreground-muted">{india ? t('compute.card.inclPlan', { plan: plan.name }) : t('compute.card.inclPlanAbroad', { plan: plan.name })}</div>
                     <div className="mt-1 text-xs text-foreground-secondary">{presetBlurb(k)}</div>
                   </>
                 ),
@@ -657,7 +673,7 @@ export function ComputeConfigurator({
 
       {choice?.quote && choice.total && (
         <div className="rounded-2xl border border-border-default bg-surface p-4 text-sm">
-          {choice.quote.lines.map(l => {
+          {(india ? choice.quote.lines : linesInclGst(choice.quote, choice.total)).map(l => {
             const { label, detail } = plainQuoteLine(t, l)
             return (
               <div key={l.key} className="flex justify-between gap-3 py-0.5">
@@ -666,12 +682,14 @@ export function ComputeConfigurator({
               </div>
             )
           })}
-          <div className="mt-2 flex justify-between border-t border-border-default/60 pt-2 text-foreground-secondary">
-            <span>{t('compute.quote.gst')}</span>
-            <span>{inr(choice.total.gstOnInfra)}</span>
-          </div>
+          {india && (
+            <div className="mt-2 flex justify-between border-t border-border-default/60 pt-2 text-foreground-secondary">
+              <span>{t('compute.quote.gst')}</span>
+              <span>{inr(choice.total.gstOnInfra)}</span>
+            </div>
+          )}
           {choice.total.planFee > 0 && (
-            <div className="flex justify-between text-foreground-secondary"><span>{t('compute.quote.planFee', { plan: plan.name })}</span><span>{inr(choice.total.planFee)}</span></div>
+            <div className={`flex justify-between text-foreground-secondary${india ? '' : ' mt-2 border-t border-border-default/60 pt-2'}`}><span>{india ? t('compute.quote.planFee', { plan: plan.name }) : t('compute.quote.planFeeAbroad', { plan: plan.name })}</span><span>{inr(choice.total.planFee)}</span></div>
           )}
           <div className="mt-2 flex justify-between border-t border-border-default/60 pt-2 text-base font-bold">
             <span>{t('compute.quote.total')}</span>

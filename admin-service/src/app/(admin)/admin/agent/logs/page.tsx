@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { TIME_ZONE, formatDate, formatNumber } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { Bot, RefreshCw, CheckCircle2, XCircle, ChevronDown } from 'lucide-react'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
@@ -11,7 +12,7 @@ import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/k
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import { ListBusy } from '@/components/admin/kit/list-busy'
 import { useExportRows } from '@/components/admin/export/export-rows'
-import { AGENT_LOG_FIELDS } from '@/lib/filters/fields/agent'
+import { AGENT_LOG_DEFAULT_DAYS, AGENT_LOG_FIELDS } from '@/lib/filters/fields/agent'
 import { LOG_COUNT_CAP } from '@/lib/filters/fields/audit'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { LogRowsSkeleton } from '../_components/AgentLoadingParts'
@@ -28,18 +29,19 @@ interface ToolLogMessage {
 
 type T = ReturnType<typeof useTranslations<'admin.customers'>>
 
-function relTime(t: T, locale: string, iso: string) {
+function relTime(t: T, locale: string, iso: string, timeZone: string) {
   const sec = Math.round((Date.now() - new Date(iso).getTime()) / 1000)
   if (sec < 60) return t('agent.time.justNow')
   if (sec < 3600) return t('agent.time.minutes', { n: Math.round(sec / 60) })
   if (sec < 86400) return t('agent.time.hours', { n: Math.round(sec / 3600) })
   if (sec < 86400 * 30) return t('agent.time.days', { n: Math.round(sec / 86400) })
-  return formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric' })
+  return formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric' }, timeZone)
 }
 
 export default function AgentLogsPage() {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const storeTz = useStoreConfig().region?.timeZone || TIME_ZONE
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const canExport = useCanWrite('agent')
   // The filters live in the URL; without dates the log shows its last 30 days.
@@ -63,7 +65,7 @@ export default function AgentLogsPage() {
   const loading = list.loading || list.loadingMore
 
   return (
-    <div className="p-4 sm:p-6 w-full space-y-5">
+    <div className="p-4 sm:p-6 w-full space-y-5 max-md:space-y-4">
       <PageHeader
         title={t('agent.logs.title')}
         description={t('agent.logs.description')}
@@ -82,7 +84,7 @@ export default function AgentLogsPage() {
       />
 
       <div data-tour="agentLogs.filters">
-        <ListFilters entity="agent.actions" fields={AGENT_LOG_FIELDS} noun={t('agent.logs.noun')} exportable={canExport} />
+        <ListFilters entity="agent.actions" cards="agent.logs.kpis" windowDays={AGENT_LOG_DEFAULT_DAYS} fields={AGENT_LOG_FIELDS} noun={t('agent.logs.noun')} exportable={canExport} />
       </div>
       {(meta?.window || meta?.capped) && (
         <p className="text-xs text-foreground-muted">
@@ -123,7 +125,7 @@ export default function AgentLogsPage() {
                     type="button"
                     onClick={() => setExpandedId(isExpanded ? null : msg.id)}
                     aria-expanded={isExpanded}
-                    className="w-full px-4 py-3 flex items-start gap-3 text-left hover:bg-surface-secondary/50 transition-colors"
+                    className="w-full px-4 py-3 flex items-start gap-3 text-start hover:bg-surface-secondary/50 transition-colors"
                   >
                     <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent-500 to-secondary-500 flex items-center justify-center shrink-0">
                       <Bot className="w-4 h-4 text-white" />
@@ -138,7 +140,7 @@ export default function AgentLogsPage() {
                             <XCircle className="w-3 h-3" /> {t('agent.logs.errors', { count: errorCount, n: formatNumber(errorCount) })}
                           </span>
                         )}
-                        <span className="text-[10px] text-foreground-muted">{relTime(t, locale, msg.created_at)}</span>
+                        <span className="text-[10px] text-foreground-muted">{relTime(t, locale, msg.created_at, storeTz)}</span>
                         <span className="text-[10px] text-foreground-muted">{t('agent.logs.by', { name: adminName })}</span>
                       </div>
                       <p
@@ -168,7 +170,7 @@ export default function AgentLogsPage() {
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-[11px]">
                               <div>
                                 <p className="text-[10px] uppercase tracking-wide text-foreground-muted mb-1">{t('agent.logs.input')}</p>
-                                <pre className="bg-surface-secondary rounded p-2 overflow-x-auto whitespace-pre-wrap break-all text-foreground font-mono leading-relaxed">
+                                <pre dir="ltr" className="bg-surface-secondary rounded p-2 overflow-x-auto whitespace-pre-wrap break-all text-foreground font-mono leading-relaxed">
                                   {inputStr}
                                 </pre>
                               </div>

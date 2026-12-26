@@ -1,6 +1,6 @@
 import { queryMany } from '@/lib/shared/db'
 import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } from '@/lib/shared/automation-emails'
-import { PRODUCT_IN_STOCK_SQL } from '@/lib/queries/shared'
+import { PRICE_VARIES_SQL, PRODUCT_IN_STOCK_SQL, SOLD_PACK_SQL, SOLD_PRICE_SQL } from '@/lib/queries/shared'
 import { SAVED_ITEMS_SQL } from './_wishlist-base'
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
@@ -182,11 +182,13 @@ export const wishlistReminder: ScenarioModule<Params, Row> = {
       name: string
       source: 'wishlist' | 'cart'
       price: number
+      price_varies: boolean
+      pack: string | null
       image_url: string | null
     }>(
       `
       SELECT p.id::text AS product_id, p.slug AS product_slug, p.name, wi.source,
-             p.base_price::float AS price,
+             ${SOLD_PRICE_SQL}::float AS price, ${PRICE_VARIES_SQL} AS price_varies, ${SOLD_PACK_SQL} AS pack,
              (SELECT image_url FROM product_images WHERE product_id = p.id ORDER BY display_order ASC LIMIT 1) AS image_url
       FROM ${SAVED_ITEMS_SQL} wi
       JOIN products p ON p.id = wi.product_id
@@ -203,6 +205,8 @@ export const wishlistReminder: ScenarioModule<Params, Row> = {
       lines.items.slice(0, params.maxItemsPerEmail).map(i => ({
         name: i.name,
         price: i.price,
+        from: i.price_varies,
+        pack: i.pack,
         imageUrl: i.image_url,
         productUrl: i.product_slug ? `${user.baseUrl}/products/${i.product_slug}` : null,
       }))

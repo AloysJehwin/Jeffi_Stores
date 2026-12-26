@@ -55,6 +55,7 @@ export async function GET(request: NextRequest) {
     })
   } catch (err) {
     console.error('[route]', err)
-    return NextResponse.json({ user: null })
+    // Our fault, not a sign-out: the page keeps the user it knows and asks again.
+    return NextResponse.json({ user: null }, { status: 500 })
   }
 }

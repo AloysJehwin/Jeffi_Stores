@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { Search } from 'lucide-react'
 import { formatDate, formatNumber, formatPercent } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -69,7 +70,7 @@ function SegBar({ segs, total, legend = true }: { segs: Seg[]; total: number; le
 
 function Loading() {
   return (
-    <div className="space-y-5" aria-busy>
+    <div className="space-y-5 max-md:space-y-4" aria-busy>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[0, 1, 2, 3].map(i => (
           <Sk key={i} className="h-20 rounded-xl" />
@@ -86,6 +87,7 @@ function Loading() {
 export default function CatalogBarcodesPanel() {
   const t = useTranslations('admin.commerce')
   const locale = useLocale()
+  const region = useStoreConfig().region
   const canWrite = useCanWrite('products:write')
   const toast = useActionToast()
   const [data, setData] = useState<Payload | null>(null)
@@ -176,7 +178,7 @@ export default function CatalogBarcodesPanel() {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <SegmentedControl options={tabs} value={tab} onChange={setTab} ariaLabel={t('barcodes.title')} />
 
       {tab === 'overview' && (
@@ -200,7 +202,7 @@ export default function CatalogBarcodesPanel() {
                 <div className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
                   <Badge tone={TONE[run.status]}>{t(`barcodes.run.status.${run.status}`)}</Badge>
                   <Badge tone={run.mode === 'dry_run' ? 'muted' : 'blue'}>{t(run.mode === 'dry_run' ? 'barcodes.run.modeDry' : 'barcodes.run.modeApply')}</Badge>
-                  <span>{formatDate(run.finishedAt ?? run.createdAt, locale, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                  <span>{formatDate(run.finishedAt ?? run.createdAt, locale, { dateStyle: 'medium', timeStyle: 'short' }, region?.timeZone, region?.country)}</span>
                 </div>
               )}
             </div>
@@ -243,8 +245,8 @@ export default function CatalogBarcodesPanel() {
               <h3 className="text-sm font-semibold text-foreground">{t('barcodes.brands.title')}</h3>
               {data.brands.length > 10 && (
                 <label className="relative block w-full sm:w-56">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground-muted" />
-                  <input value={q} onChange={e => setQ(e.target.value)} aria-label={t('barcodes.brands.search')} placeholder={t('barcodes.brands.search')} className="control-md w-full rounded-lg border border-border-default bg-surface-elevated pl-8 pr-2 text-sm" />
+                  <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground-muted" />
+                  <input value={q} onChange={e => setQ(e.target.value)} aria-label={t('barcodes.brands.search')} placeholder={t('barcodes.brands.search')} className="control-md w-full rounded-lg border border-border-default bg-surface-elevated ps-8 pe-2 text-sm" />
                 </label>
               )}
             </div>
@@ -261,7 +263,7 @@ export default function CatalogBarcodesPanel() {
                       <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-secondary" role="img" aria-label={`${t('barcodes.coverage.withGtin')} ${n(b.withGtin)} / ${n(b.units)}`}>
                         <div className="h-full bg-green-500" style={{ width: `${b.units ? (b.withGtin / b.units) * 100 : 0}%` }} />
                       </div>
-                      <span className="w-20 shrink-0 text-right text-xs tabular-nums text-foreground-secondary">
+                      <span className="w-20 shrink-0 text-end text-xs tabular-nums text-foreground-secondary">
                         {n(b.withGtin)} <span className="text-foreground-muted">({pctOf(b.withGtin, b.units)})</span>
                       </span>
                     </div>

@@ -247,7 +247,7 @@ export default function AdminTypeahead({
   }
 
   const defaultInputCls =
-    'w-full px-3 py-1.5 bg-surface border border-border-secondary rounded-lg text-sm text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent transition-colors hover:border-border-default placeholder:text-foreground-muted'
+    'w-full px-3 py-1.5 max-md:h-control bg-surface border border-border-secondary rounded-lg text-sm text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent transition-colors hover:border-border-default placeholder:text-foreground-muted'
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
@@ -265,9 +265,9 @@ export default function AdminTypeahead({
           disabled={disabled}
           autoFocus={autoFocus}
           autoComplete="off"
-          className={`${inputClassName || defaultInputCls} pr-9`}
+          className={`${inputClassName || defaultInputCls} pe-9`}
         />
-        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none">
+        <span className="absolute end-2 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none">
           {loading ? (
             <span className="w-4 h-4 border-2 border-accent-500 border-t-transparent rounded-full animate-spin block" />
           ) : (
@@ -295,7 +295,7 @@ export default function AdminTypeahead({
                 e.preventDefault()
                 selectItem(item)
               }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 max-md:min-h-11 text-left transition-colors ${activeIdx === idx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 max-md:min-h-control text-start transition-colors ${activeIdx === idx ? 'bg-surface-secondary' : 'hover:bg-surface-secondary'}`}
             >
               <div className="flex-1 min-w-0">
                 <p title={item.label} className="text-sm text-foreground font-medium truncate">

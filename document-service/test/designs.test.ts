@@ -20,4 +20,20 @@ describe('document designs', () => {
       expect(pdf.subarray(0, 4).toString(), `${d.key}/${type}`).toBe('%PDF')
     }
   }, 60_000)
+
+  it('every design renders a EUR invoice and packing slip under no tax regime, and the thermal receipt too', async () => {
+    const abroad = (type: 'invoice' | 'packing_slip' | 'receipt') => ({
+      ...sampleRequest(type), currency: 'EUR', tax_regime: 'none' as const, ship_to: undefined,
+      seller: { name: 'Nova GmbH', address: 'Hauptstraße 5', city: 'Berlin', pincode: '10115', country: 'DE' },
+      buyer: { name: 'Anna Martin', city: 'Paris', pincode: '75001', country: 'FR' },
+    })
+    for (const d of DESIGNS) for (const type of ['invoice', 'packing_slip'] as const) {
+      const req = abroad(type)
+      const pdf = await renderDocument(d.key, type, req, computeTotals(req), 'INV/2026/1', 'https://x.test/d/abc', {}, 'Europe/Berlin')
+      expect(pdf.subarray(0, 4).toString(), `${d.key}/${type}`).toBe('%PDF')
+    }
+    const receipt = abroad('receipt')
+    const pdf = await renderDocument('thermal-80mm', 'receipt', receipt, computeTotals(receipt), 'RCT/2026/1', 'https://x.test/d/abc', {}, 'Europe/Berlin')
+    expect(pdf.subarray(0, 4).toString()).toBe('%PDF')
+  }, 60_000)
 })

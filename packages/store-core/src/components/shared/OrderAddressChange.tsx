@@ -1,8 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useEffect, useId, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import AddressFormModal from '@/components/visitor/AddressFormModal'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
+import Ltr from '@/components/ui/Ltr'
+import { ltrText } from '@jeffi/i18n'
 
 interface AddressLike {
   full_name: string
@@ -13,6 +16,8 @@ interface AddressLike {
   state: string
   postal_code: string
   phone: string
+  country?: string | null
+  country_code?: string | null
 }
 
 interface SavedAddress extends AddressLike {
@@ -58,18 +63,30 @@ const isSame = (a: AddressLike, b: AddressLike | null) => !!b && MATCH_FIELDS.ev
 
 function AddressLines({ a }: { a: AddressLike }) {
   const t = useTranslations('ui.address')
+  const locale = useLocale()
   return (
     <>
       <p className="font-semibold text-foreground">{a.full_name}</p>
       <p className="text-sm">
-        {a.address_line1}
-        {a.address_line2 ? `, ${a.address_line2}` : ''}
+        <bdi>
+          {a.address_line1}
+          {a.address_line2 ? `, ${a.address_line2}` : ''}
+        </bdi>
       </p>
       {a.landmark && <p className="text-sm">{t('landmarkLine', { landmark: a.landmark })}</p>}
       <p className="text-sm">
-        {a.city}, {a.state} {a.postal_code}
+        <bdi>
+          {addressCountry(a) === 'IN' ? (
+            <>
+              {a.city}, {a.state} <Ltr>{a.postal_code}</Ltr>
+            </>
+          ) : (
+            localityLine(a)
+          )}
+        </bdi>
       </p>
-      {a.phone && <p className="text-sm">{t('phoneLine', { phone: a.phone })}</p>}
+      {addressCountry(a) !== 'IN' && <p className="text-sm">{countryLine(a, locale)}</p>}
+      {a.phone && <p className="text-sm">{t('phoneLine', { phone: ltrText(a.phone, locale) })}</p>}
     </>
   )
 }
@@ -83,6 +100,7 @@ export default function OrderAddressChange({
   onChanged,
 }: Props) {
   const [open, setOpen] = useState(false)
+  const titleId = useId()
   const [showAddForm, setShowAddForm] = useState(false)
   const [addresses, setAddresses] = useState<SavedAddress[]>([])
   const [loading, setLoading] = useState(false)
@@ -195,7 +213,7 @@ export default function OrderAddressChange({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="text-sm font-medium text-accent-600 hover:text-accent-700"
+            className="text-sm font-medium text-accent-600 hover:text-accent-700 max-md:relative max-md:hit-44"
           >
             {t('change')}
           </button>
@@ -205,10 +223,10 @@ export default function OrderAddressChange({
 
       {open && !showAddForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm bg-black/30 animate-fade-in">
-          <div className="ui-raised bg-surface-elevated rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-fade-in">
+          <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="ui-raised bg-surface-elevated rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-fade-in">
             <div className="p-4 sm:p-6">
               <div className="flex items-center justify-between mb-1">
-                <h3 className="ui-heading text-lg font-bold text-foreground">{t('title')}</h3>
+                <h3 id={titleId} className="ui-heading text-lg font-bold text-foreground">{t('title')}</h3>
                 <button
                   onClick={() => setOpen(false)}
                   aria-label={tc('actions.close')}
@@ -292,7 +310,7 @@ export default function OrderAddressChange({
                   type="button"
                   onClick={submit}
                   disabled={!selectedId || busy}
-                  className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {busy ? t('submitting') : t('request')}
                 </button>
@@ -300,7 +318,7 @@ export default function OrderAddressChange({
                   type="button"
                   onClick={() => setOpen(false)}
                   disabled={busy}
-                  className="ui-btn px-4 py-2 rounded-lg font-medium border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
+                  className="ui-btn px-4 py-2 max-md:py-1 max-md:min-h-control rounded-lg font-medium border border-border-secondary text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50"
                 >
                   {tc('actions.cancel')}
                 </button>
@@ -318,6 +336,7 @@ export default function OrderAddressChange({
           setSelectedId(address.id)
           setShowAddForm(false)
         }}
+        isFirst={!loading && !error && addresses.length === 0}
         portalHeader={portalHeader}
       />
     </div>

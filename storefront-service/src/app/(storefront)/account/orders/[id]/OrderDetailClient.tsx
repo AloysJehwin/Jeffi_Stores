@@ -4,7 +4,8 @@ import { documentUrlForLocation } from '@/lib/tenancy/forms-host'
 import { useAuth } from '@/contexts/AuthContext'
 import { use, useEffect, useState, useRef, useCallback, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatMoney } from '@jeffi/i18n'
+import { formatDate, ltrText, TIME_ZONE, zonedToday } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter, useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useCart } from '@/contexts/CartContext'
@@ -17,6 +18,7 @@ import { DeliveryPromise } from '@/components/shared/DeliverySpeed'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import ReviewModal from './ReviewModal'
 import OrderAddressChange, { type AddressChangeInfo } from '@/components/shared/OrderAddressChange'
+import OrderChangeCard, { type PendingOrderChange } from '@/components/shared/OrderChangeCard'
 import { fmtQty } from '@/lib/shared/number-display'
 import { OrderDetailSkeleton } from '@/components/visitor/skeletons/account'
 import { BankTransferCard, PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice, type UpiStartBody } from '@/components/payments'
@@ -25,10 +27,19 @@ import ManualPayCard from '@/components/payments/ManualPayCard'
 import { useOrderStatusLabel } from '../_lib/useOrderStatusLabel'
 import UnitLabel from '@/components/shared/UnitLabel'
 import { AddonLineList } from '@/components/shared/CartLineAddons'
-import { ChevronLeft, Clock, FileText, FolderLock, Undo2, X } from 'lucide-react'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
+import { ChevronLeft, Clock, FileText, FolderLock, Minus, Plus, Undo2, X } from 'lucide-react'
+import type { TaxLine } from '@jeffi/gst'
+import { TaxRows } from '@/components/shared/CheckoutTax'
+import { orderTax } from '@/lib/shared/order-tax'
+import { lineRefund, returnRefund } from '@jeffi/api-contracts/src/return-refund'
 
 const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'processing']
 const RETURN_STATUSES = ['return_requested', 'return_approved', 'return_received', 'return_rejected', 'returned']
+// The return reason that declares a withdrawal (WITHDRAWAL_REASON on the server).
+const WITHDRAWAL = 'withdrawal'
+// A return can be asked again after one was refused (RETURNABLE_ORDER_STATUSES on the server).
+const RETURNABLE = ['delivered', 'return_rejected']
 
 interface OrderItemAddon {
   name: string
@@ -85,6 +96,8 @@ interface OrderDetails {
   totalAmount: number
   subtotal: number
   taxAmount: number
+  taxLines?: TaxLine[] | null
+  pricesIncludeTax?: boolean
   discountAmount: number
   shippingAmount: number
   codFeeAmount?: number
@@ -121,21 +134,12 @@ interface OrderDetails {
     city: string
     state: string
     postal_code: string
+    country?: string | null
+    country_code?: string | null
     phone: string
   } | null
   items: OrderItem[]
-  pendingAdjustment?: {
-    id: string
-    status: string
-    settlement_type: 'refund' | 'collect' | 'cod_adjust' | 'none'
-    net_diff: string | number
-    new_total: string | number
-    lines: Array<{
-      action: 'switch' | 'remove' | 'quantity'
-      old: { name: string; quantity: number; unit: string | null }
-      new: { productName: string; quantity: number; unit: string | null; total: number } | null
-    }> | null
-  } | null
+  pendingAdjustment?: PendingOrderChange | null
   pendingVariantChange?: {
     id: string
     productName: string
@@ -152,36 +156,36 @@ interface OrderDetails {
 
 const LONG_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' }
 
-// Whole rupees print without paise.
-const rupees = (n: number) => formatMoney(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 })
-
 function resolveOrderEdd(order: OrderDetails, locale: string): string | null {
   if (!order.estimatedDeliveryDate) return null
-  return formatDate(order.estimatedDeliveryDate + 'T00:00:00Z', locale, LONG_DATE)
+  // A calendar day, read in UTC so no time zone moves it.
+  return formatDate(order.estimatedDeliveryDate + 'T00:00:00Z', locale, LONG_DATE, 'UTC')
 }
 function getEddDisplay(
   order: OrderDetails,
   edd: string,
   t: ReturnType<typeof useTranslations>,
-  locale: string
+  locale: string,
+  zone: string
 ): { label: string; sub: string; color: string } {
-  if (order.status === 'delivered') {
+  // A return is asked for a delivered order only: it stays delivered.
+  if (order.status === 'delivered' || RETURN_STATUSES.includes(order.status)) {
     return {
       label: t('orderDetail.edd.delivered'),
-      sub: order.deliveredAt ? formatDate(order.deliveredAt, locale, LONG_DATE) : edd,
+      sub: order.deliveredAt ? formatDate(order.deliveredAt, locale, LONG_DATE, zone) : edd,
       color: 'text-green-600 dark:text-green-400',
     }
   }
   if (order.status === 'out_for_delivery') {
     return { label: t('orderDetail.edd.arrivingToday'), sub: t('orderDetail.edd.outForDelivery'), color: 'text-accent-500' }
   }
-  const todayIST = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }))
-  todayIST.setHours(0, 0, 0, 0)
+  // Today in the store's zone, as a local midnight.
+  const today = new Date(zonedToday(zone) + 'T00:00:00')
   // Compute the day diff from the normalized ISO date (YYYY-MM-DD) parsed as UTC —
   // matching the admin page — so both surfaces agree on the calendar day regardless
   // of the server's local timezone. (`edd` is the already-formatted display string.)
   const eddDate = new Date(String(order.estimatedDeliveryDate).slice(0, 10) + 'T00:00:00Z')
-  const diffDays = Math.round((eddDate.getTime() - todayIST.getTime()) / 86400000)
+  const diffDays = Math.round((eddDate.getTime() - today.getTime()) / 86400000)
   if (diffDays === 0) return { label: t('orderDetail.edd.arrivingToday'), sub: edd, color: 'text-accent-500' }
   if (diffDays === 1) return { label: t('orderDetail.edd.arrivingTomorrow'), sub: edd, color: 'text-accent-500' }
   if (diffDays < 0)
@@ -251,8 +255,12 @@ function getPaymentStatusColor(status: string) {
 export default function OrderDetailClient({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const t = useTranslations('account')
+  const tq = useTranslations('ui.quantity')
   const tAddons = useTranslations('checkout.addons')
   const locale = useLocale()
+  const f = useStoreFormatters()
+  // On the pay button a whole amount prints without decimals.
+  const rupees = (n: number) => f.money(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 })
   const statusLabel = useOrderStatusLabel()
   const localize = useLocalizedHref()
   const { user, isLoading: authLoading } = useAuth()
@@ -261,7 +269,9 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
     flags: storeFlags,
     orderAutoCancelMinutes,
     identity: storeIdentity,
+    region,
   } = useStoreConfig()
+  const zone = region?.timeZone || TIME_ZONE
   const upiEnabled = upiFlag(storeFlags)
   const offerBank = !!storeFlags.razorpayBankTransferEnabled
   const canPayOnline = isRazorpayEnabled || upiEnabled
@@ -310,6 +320,9 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
     charge: number
     netRefund: number
   } | null>(null)
+  // False while a refund is still owed: no gateway took it and the store has not recorded sending it.
+  const [refundSent, setRefundSent] = useState<boolean | null>(null)
+  const [nothingPaid, setNothingPaid] = useState(false)
   const [showReturnForm, setShowReturnForm] = useState(false)
   const [returnType, setReturnType] = useState<'refund' | 'replacement'>('refund')
   const [returnReason, setReturnReason] = useState('')
@@ -320,6 +333,22 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
   const [returnImagePreviews, setReturnImagePreviews] = useState<string[]>([])
   const [isUploadingImages, setIsUploadingImages] = useState(false)
   const [returnSelectedItems, setReturnSelectedItems] = useState<Record<string, boolean>>({})
+  // How many of a line go back; a line not in here goes back whole.
+  const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({})
+  // What each line gives back when all of it is returned, from the server.
+  const [returnableLines, setReturnableLines] = useState<Record<string, number> | null>(null)
+  // Kept back from a refund once per return, when it is closed.
+  const [returnCharge, setReturnCharge] = useState(0)
+  // Stores in Europe: the refund the return names (what went back, or after a withdrawal from the whole order its sum),
+  // and the form's refund when every line goes back after a withdrawal on record.
+  const [refundTotal, setRefundTotal] = useState<number | null>(null)
+  const [wholeRefund, setWholeRefund] = useState<number | null>(null)
+  // A store in Europe's 14 days: money back as a withdrawal, no reason or photo needed; every line back is everything paid.
+  const [withdrawalUntil, setWithdrawalUntil] = useState<string | null>(null)
+  const [withdrawalRefund, setWithdrawalRefund] = useState<number | null>(null)
+  const withdrawing = returnType === 'refund' && !!withdrawalUntil
+  const withdrawalAsked = withdrawing && returnReason === WITHDRAWAL
+  const photoMissing = !withdrawalAsked && returnImages.length === 0
 
   const [reviewMap, setReviewMap] = useState<
     Record<
@@ -370,6 +399,14 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
         setReturnRequest(retData.returnRequest ? { ...retData.returnRequest, items: retData.returnItems || [] } : null)
         setMonthlyLimitReached(!!retData.monthlyLimitReached)
         setRefundBreakdown(retData.refundBreakdown ?? null)
+        setRefundSent(retData.refundSent ?? null)
+        setNothingPaid(!!retData.nothingPaid)
+        setReturnableLines(retData.returnableLines ?? null)
+        setReturnCharge(Number(retData.returnCharge) || 0)
+        setRefundTotal(retData.refundTotal ?? null)
+        setWholeRefund(retData.wholeRefund ?? null)
+        setWithdrawalUntil(retData.withdrawalUntil ?? null)
+        setWithdrawalRefund(retData.withdrawalRefund ?? null)
       }
     } catch (err: any) {
       setError(err.message)
@@ -480,7 +517,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
       setIsSubmittingReturn(false)
       return
     }
-    if (returnImages.length === 0) {
+    if (photoMissing) {
       setReturnError(t('orderDetail.errors.photoRequired'))
       setIsSubmittingReturn(false)
       return
@@ -522,7 +559,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
           image_urls: uploadedUrls,
           items: selectedItemIds.map(itemId => ({
             order_item_id: itemId,
-            quantity: order!.items.find(i => i.id === itemId)!.quantity,
+            quantity: returnQuantities[itemId] ?? order!.items.find(i => i.id === itemId)!.quantity,
           })),
         }),
       })
@@ -531,6 +568,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
       showToast(t('orderDetail.returnSubmitted'), 'success')
       setShowReturnForm(false)
       setReturnSelectedItems({})
+      setReturnQuantities({})
       await fetchOrder()
     } catch (err: any) {
       showToast(err.message, 'error')
@@ -779,9 +817,12 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
 
   if (!user) return null
 
+  // Delivered, and no request but a refused one.
+  const mayAsk = !!order && RETURNABLE.includes(order.status) && (!returnRequest || returnRequest.status === 'rejected')
+
   const canRefund =
-    order?.status === 'delivered' &&
-    !returnRequest &&
+    !!order &&
+    mayAsk &&
     order.items.length > 0 &&
     (() => {
       const deliveryDate = order.deliveredAt || order.updatedAt
@@ -793,8 +834,8 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
     })()
 
   const canReplace =
-    order?.status === 'delivered' &&
-    !returnRequest &&
+    !!order &&
+    mayAsk &&
     order.items.length > 0 &&
     (() => {
       const deliveryDate = order.deliveredAt || order.updatedAt
@@ -809,8 +850,8 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
   const canReturn = !monthlyLimitReached && (canRefund || canReplace)
 
   const returnWindowExpired =
-    order?.status === 'delivered' &&
-    !returnRequest &&
+    !!order &&
+    mayAsk &&
     !monthlyLimitReached &&
     !(canRefund || canReplace) &&
     (() => {
@@ -837,7 +878,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
               <p className="text-foreground-secondary mb-6">{error || t('orderDetail.loadFailed')}</p>
               <LocaleLink
                 href="/account/orders"
-                className="ui-btn inline-block px-6 py-3 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
+                className="ui-btn inline-block px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold transition-colors"
               >
                 {t('orderDetail.viewAllOrders')}
               </LocaleLink>
@@ -861,15 +902,30 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
       : canRefund
         ? t('orderDetail.returnActions.refund')
         : t('orderDetail.returnActions.replacement')
-  const returnedTotal = rupees((returnRequest?.items ?? []).reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0))
-  const canViewInvoice =
-    !!order.invoiceNumber &&
-    !order.originalOrderId &&
-    !!order.viewToken &&
-    (order.paymentStatus === 'paid' || order.paymentStatus === 'cod_collected')
+  // A request stored before its discount counted can ask for more than the order cost.
+  const returnedTotal = f.money(Math.min((returnRequest?.items ?? []).reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0), order.totalAmount))
+  // The form's refund, as the server will store it: the chosen part of each line, at most what the order cost.
+  const formLines =
+    returnType === 'refund' && returnableLines
+      ? order.items
+          .filter(i => returnSelectedItems[i.id] && returnableLines[i.id] != null)
+          .map(i => lineRefund(returnableLines[i.id], Number(i.quantity), returnQuantities[i.id] ?? Number(i.quantity)))
+      : []
+  // Every line going back in full after a withdrawal, on record or asked now: everything paid comes back, the delivery included.
+  const wholeSum = wholeRefund ?? (withdrawalAsked ? withdrawalRefund : null)
+  const wholeBack =
+    wholeSum != null &&
+    returnType === 'refund' &&
+    order.items.every(i => returnSelectedItems[i.id] && returnableLines?.[i.id] != null && (returnQuantities[i.id] ?? Number(i.quantity)) >= Number(i.quantity))
+  const formRefund = wholeBack && wholeSum != null ? { gross: wholeSum, charge: 0, net: wholeSum } : formLines.length ? returnRefund(formLines, returnCharge, order.totalAmount) : null
+  // Every order with an invoice shows it: a refund, in part or in full, leaves the invoice issued.
+  const canViewInvoice = !!order.invoiceNumber && !order.originalOrderId && !!order.viewToken
+  // The return form's − and +: a 44px square on phones, as the header's actions.
+  const stepButton =
+    'flex h-control w-control md:h-8 md:w-8 items-center justify-center rounded-full border border-border-secondary bg-surface text-foreground hover:border-accent-400 disabled:cursor-not-allowed disabled:opacity-40'
   // Phones: a 44px icon square (the label stays for screen readers); wider: the labelled pill.
   const headerAction =
-    'ui-btn relative inline-flex h-11 w-11 sm:h-auto sm:w-auto items-center justify-center gap-1.5 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-colors'
+    'ui-btn relative inline-flex h-control max-md:h-control w-control max-md:w-control sm:h-auto sm:w-auto max-md:min-h-control items-center justify-center gap-1.5 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-colors'
   const utrRef = (chunks: ReactNode) => <span className="font-mono font-medium">{chunks}</span>
   const bold = (chunks: ReactNode) => <strong>{chunks}</strong>
   const struck = (chunks: ReactNode) => <span className="line-through">{chunks}</span>
@@ -911,13 +967,13 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                   )}
                   <p className="text-sm text-foreground-secondary mt-1">
                     {t('orderDetail.placedOn', {
-                      date: formatDate(order.createdAt, locale, LONG_DATE),
-                      time: formatDate(order.createdAt, locale, { hour: '2-digit', minute: '2-digit' }),
+                      date: f.date(order.createdAt, LONG_DATE),
+                      time: f.date(order.createdAt, { hour: '2-digit', minute: '2-digit' }),
                     })}
                   </p>
                   <p className="text-sm text-foreground-secondary mt-0.5">
                     {t('orderDetail.totals.total')}{' '}
-                    <span className="font-semibold text-foreground">{formatMoney(order.totalAmount)}</span>
+                    <span className="font-semibold text-foreground">{f.money(order.totalAmount)}</span>
                   </p>
                 </div>
                 {((order.hasDigital && order.vaultUrl) || canViewInvoice) && (
@@ -966,7 +1022,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     {t('orderDetail.returnWindowClosed')}
                   </span>
                 )}
-                {monthlyLimitReached && (canRefund || canReplace) && !returnRequest && (
+                {monthlyLimitReached && (canRefund || canReplace) && (
                   <span className="ui-badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 italic">
                     <Clock className="w-3 h-3 shrink-0" aria-hidden />
                     {t('orderDetail.monthlyLimit')}
@@ -980,7 +1036,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     <button
                       type="button"
                       onClick={() => setShowCancelConfirm(true)}
-                      className="ui-btn inline-flex flex-1 sm:flex-none min-h-11 sm:min-h-0 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors"
+                      className="ui-btn inline-flex flex-1 sm:flex-none min-h-control md:min-h-0 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-red-500 hover:bg-red-600 text-white shadow-sm transition-colors"
                     >
                       <X className="w-3.5 h-3.5 shrink-0" aria-hidden />
                       {order.status === 'pending' && order.paymentStatus === 'unpaid'
@@ -993,9 +1049,10 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       type="button"
                       onClick={() => {
                         setReturnType(canRefund ? 'refund' : 'replacement')
+                        setReturnReason(r => (canRefund && withdrawalUntil ? r || WITHDRAWAL : r === WITHDRAWAL ? '' : r))
                         setShowReturnForm(true)
                       }}
-                      className="ui-btn inline-flex flex-1 sm:flex-none min-h-11 sm:min-h-0 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition-colors"
+                      className="ui-btn inline-flex flex-1 sm:flex-none min-h-control md:min-h-0 items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-sm sm:text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition-colors"
                     >
                       <Undo2 className="w-3.5 h-3.5 shrink-0" aria-hidden />
                       {returnHeading}
@@ -1028,11 +1085,11 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     type="button"
                     onClick={handleCancelOrder}
                     disabled={isCancelling}
-                    className="ui-btn px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium text-sm transition-colors disabled:bg-red-300 disabled:cursor-not-allowed flex items-center"
+                    className="ui-btn px-4 py-2 max-md:min-h-control bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium text-sm transition-colors disabled:bg-red-300 disabled:cursor-not-allowed flex items-center"
                   >
                     {isCancelling ? (
                       <>
-                        <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                        <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2"></div>
                         {order.status === 'pending' && order.paymentStatus === 'unpaid'
                           ? t('orderDetail.cancelDialog.cancelling')
                           : t('orderDetail.submitting')}
@@ -1047,7 +1104,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     type="button"
                     onClick={() => setShowCancelConfirm(false)}
                     disabled={isCancelling}
-                    className="ui-btn px-4 py-2 bg-surface-elevated hover:bg-surface-secondary text-foreground-secondary rounded-lg font-medium text-sm border border-border-secondary transition-colors"
+                    className="ui-btn px-4 py-2 max-md:py-1.5 max-md:min-h-control bg-surface-elevated hover:bg-surface-secondary text-foreground-secondary rounded-lg font-medium text-sm border border-border-secondary transition-colors"
                   >
                     {t('orderDetail.cancelDialog.keep')}
                   </button>
@@ -1077,8 +1134,9 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
               </div>
             )}
 
-            {(order.paymentMode === 'bank_transfer' || (offerBank && order.paymentStatus === 'pending')) && order.paymentStatus !== 'paid' && <BankTransferCard orderId={order.id} href={`/pay/bank/${order.id}`} />}
-            {order.paymentMode === 'manual_method' && order.paymentStatus !== 'paid' && <ManualPayCard orderId={order.id} href={`/pay/manual/${order.id}`} />}
+            {/* The pay cards load the amount themselves: once more when a change moved the total. */}
+            {(order.paymentMode === 'bank_transfer' || (offerBank && order.paymentStatus === 'pending')) && order.paymentStatus !== 'paid' && <BankTransferCard key={`bank-${order.totalAmount}`} orderId={order.id} href={`/pay/bank/${order.id}`} />}
+            {order.paymentMode === 'manual_method' && order.paymentStatus !== 'paid' && order.status !== 'cancel_requested' && <ManualPayCard key={`manual-${order.totalAmount}`} orderId={order.id} href={`/pay/manual/${order.id}`} />}
 
             {order.upiConfirmation && order.status !== 'cancelled' && order.status !== 'cancel_requested' && (
               <div className="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
@@ -1094,7 +1152,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                           {order.upiConfirmation.submittedAt
                             ? t.rich('orderDetail.payment.utrSent', {
                                 utr: order.upiConfirmation.utr,
-                                time: formatDate(order.upiConfirmation.submittedAt, locale, {
+                                time: f.date(order.upiConfirmation.submittedAt, {
                                   day: 'numeric',
                                   month: 'short',
                                   hour: '2-digit',
@@ -1160,11 +1218,11 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         type="button"
                         onClick={handlePayNow}
                         disabled={isPayingNow}
-                        className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 sm:min-h-0 justify-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
+                        className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-control md:min-h-0 justify-center px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
                       >
                         {isPayingNow ? (
                           <>
-                            <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                            <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2"></div>
                             {t('orderDetail.payment.processing')}
                           </>
                         ) : (
@@ -1250,11 +1308,11 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         type="button"
                         onClick={handlePayNow}
                         disabled={isPayingNow}
-                        className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-11 sm:min-h-0 justify-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-red-300 disabled:cursor-not-allowed flex items-center"
+                        className="ui-btn flex-shrink-0 w-full sm:w-auto min-h-control md:min-h-0 justify-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-red-300 disabled:cursor-not-allowed flex items-center"
                       >
                         {isPayingNow ? (
                           <>
-                            <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                            <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2"></div>
                             {t('orderDetail.payment.processing')}
                           </>
                         ) : (
@@ -1288,53 +1346,16 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
               </div>
             )}
 
-            {/* Pending variant-change request — awaiting this customer's approval */}
-            {order.pendingAdjustment && (() => {
-              const a = order.pendingAdjustment
-              const amt = formatMoney(Math.abs(Number(a.net_diff)))
-              const qty = (q: number, u: string | null) => `${q}${u ? ` ${u}` : ''}`
-              return (
-                <div className="bg-orange-50 dark:bg-orange-900/30 border border-orange-200 dark:border-orange-800 rounded-lg p-4">
-                  <h3 className="ui-heading font-semibold text-foreground">
-                    {a.status === 'awaiting_payment' ? t('orderDetail.adjustment.awaitingPayment') : t('orderDetail.adjustment.needsApproval')}
-                  </h3>
-                  <ul className="mt-2 space-y-1 text-sm text-foreground-secondary">
-                    {(a.lines || []).map((l, i) => (
-                      <li key={i}>
-                        {l.action === 'remove' ? (
-                          t.rich('orderDetail.adjustment.removeLine', { name: l.old.name, quantity: qty(l.old.quantity, l.old.unit), s: struck })
-                        ) : l.action === 'quantity' ? (
-                          <>{l.old.name}: {qty(l.old.quantity, l.old.unit)} → <strong>{qty(l.new!.quantity, l.new!.unit)}</strong></>
-                        ) : (
-                          <><span className="line-through">{l.old.name}</span> → <strong>{l.new!.productName}</strong> ({qty(l.new!.quantity, l.new!.unit)})</>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="text-sm mt-2">
-                    {a.settlement_type === 'refund' ? t.rich('orderDetail.settlement.refund', { amount: amt, b: bold })
-                      : a.settlement_type === 'collect' ? t.rich('orderDetail.settlement.collect', { amount: amt, b: bold })
-                      : a.settlement_type === 'cod_adjust' ? t.rich('orderDetail.settlement.codTotal', { amount: formatMoney(Number(a.new_total)), b: bold })
-                      : t('orderDetail.settlement.nonePay')}
-                  </p>
-                  {a.settlement_type === 'collect' && upiEnabled && (
-                    <div className="mt-3 max-w-md">
-                      <PaymentSections compact upi razorpay={isRazorpayEnabled} value={payChoice} onChange={setPayPick} />
-                    </div>
-                  )}
-                  <div className="flex flex-wrap gap-2 mt-3">
-                    <button onClick={() => handleConfirmAdjustment(a.id)} disabled={vcrBusy}
-                      className="ui-btn px-4 py-2 text-sm font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg disabled:opacity-50">
-                      {vcrBusy ? t('orderDetail.processingShort') : a.settlement_type === 'collect' ? t('orderDetail.adjustment.confirmAndPay', { amount: amt }) : t('orderDetail.adjustment.confirm')}
-                    </button>
-                    <button onClick={() => handleRejectAdjustment(a.id)} disabled={vcrBusy}
-                      className="px-4 py-2 text-sm text-foreground-muted hover:text-foreground disabled:opacity-50">
-                      {t('orderDetail.decline')}
-                    </button>
-                  </div>
-                </div>
-              )
-            })()}
+            {/* Changed items waiting for this customer's answer */}
+            {order.pendingAdjustment && (
+              <OrderChangeCard
+                change={order.pendingAdjustment}
+                busy={vcrBusy}
+                onConfirm={handleConfirmAdjustment}
+                onDecline={handleRejectAdjustment}
+                payment={upiEnabled ? <PaymentSections compact upi razorpay={isRazorpayEnabled} value={payChoice} onChange={setPayPick} /> : undefined}
+              />
+            )}
 
             {order.pendingVariantChange && order.pendingVariantChange.status === 'pending_customer' && (
               <div className="bg-orange-50 dark:bg-orange-900/30 border border-orange-200 dark:border-orange-800 rounded-lg p-4">
@@ -1366,12 +1387,12 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     <p className="text-sm mt-1">
                       {order.pendingVariantChange.settlementType === 'refund'
                         ? t.rich('orderDetail.settlement.refund', {
-                            amount: formatMoney(Math.abs(order.pendingVariantChange.priceDiff)),
+                            amount: f.money(Math.abs(order.pendingVariantChange.priceDiff)),
                             b: bold,
                           })
                         : order.pendingVariantChange.settlementType === 'collect'
                           ? t.rich('orderDetail.settlement.collect', {
-                              amount: formatMoney(Math.abs(order.pendingVariantChange.priceDiff)),
+                              amount: f.money(Math.abs(order.pendingVariantChange.priceDiff)),
                               b: bold,
                             })
                           : order.pendingVariantChange.settlementType === 'cod_adjust'
@@ -1387,7 +1408,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       <button
                         onClick={handleConfirmVariantChange}
                         disabled={vcrBusy}
-                        className="ui-btn px-4 py-2 text-sm font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg disabled:opacity-50"
+                        className="ui-btn px-4 py-2 max-md:min-h-control text-sm font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg disabled:opacity-50"
                       >
                         {vcrBusy
                           ? t('orderDetail.processingShort')
@@ -1398,7 +1419,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       <button
                         onClick={handleRejectVariantChange}
                         disabled={vcrBusy}
-                        className="px-4 py-2 text-sm text-foreground-muted hover:text-foreground disabled:opacity-50"
+                        className="px-4 py-2 max-md:min-h-control text-sm text-foreground-muted hover:text-foreground disabled:opacity-50"
                       >
                         {t('orderDetail.decline')}
                       </button>
@@ -1473,19 +1494,33 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       ),
                     })}
                   </p>
+                ) : nothingPaid ? (
+                  <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">{t('orderDetail.returnStatus.nothingOwed')}</p>
                 ) : refundBreakdown && refundBreakdown.netRefund <= 0 && refundBreakdown.charge > 0 ? (
                   <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">
                     {t('orderDetail.returnStatus.noRefund', {
-                      charge: rupees(refundBreakdown.charge),
-                      gross: rupees(refundBreakdown.grossRefund),
+                      charge: f.money(refundBreakdown.charge),
+                      gross: f.money(refundBreakdown.grossRefund),
                     })}
+                  </p>
+                ) : refundSent === false ? (
+                  <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">
+                    {!refundBreakdown
+                      ? t('orderDetail.returnStatus.owedLater')
+                      : refundBreakdown.charge > 0
+                        ? t('orderDetail.returnStatus.owedLess', {
+                            net: f.money(refundBreakdown.netRefund),
+                            gross: f.money(refundBreakdown.grossRefund),
+                            charge: f.money(refundBreakdown.charge),
+                          })
+                        : t('orderDetail.returnStatus.owed', { amount: f.money(refundBreakdown.netRefund) })}
                   </p>
                 ) : refundBreakdown && refundBreakdown.charge > 0 ? (
                   <p className="text-purple-700 dark:text-purple-300 text-sm mt-1">
                     {t('orderDetail.returnStatus.netRefund', {
-                      net: rupees(refundBreakdown.netRefund),
-                      gross: rupees(refundBreakdown.grossRefund),
-                      charge: rupees(refundBreakdown.charge),
+                      net: f.money(refundBreakdown.netRefund),
+                      gross: f.money(refundBreakdown.grossRefund),
+                      charge: f.money(refundBreakdown.charge),
                     })}
                   </p>
                 ) : (
@@ -1504,10 +1539,16 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     {returnRequest.type === 'replacement'
                       ? t('orderDetail.returnedItems.replacementTitle')
                       : t('orderDetail.returnedItems.returnTitle')}
-                    <span className="ml-2 text-sm font-normal text-foreground-secondary">
-                      {returnRequest.type === 'refund'
-                        ? t('orderDetail.returnedItems.refundTotal', { amount: returnedTotal })
-                        : t('orderDetail.returnedItems.valueTotal', { amount: returnedTotal })}
+                    <span className="ms-2 text-sm font-normal text-foreground-secondary">
+                      {returnRequest.type !== 'refund'
+                        ? t('orderDetail.returnedItems.valueTotal', { amount: returnedTotal })
+                        : refundBreakdown && refundBreakdown.charge > 0
+                          ? t('orderDetail.returnedItems.refundLessCharge', {
+                              gross: f.money(refundBreakdown.grossRefund),
+                              charge: f.money(refundBreakdown.charge),
+                              net: f.money(refundBreakdown.netRefund),
+                            })
+                          : t('orderDetail.returnedItems.refundTotal', { amount: refundTotal != null ? f.money(refundTotal) : returnedTotal })}
                     </span>
                   </h3>
                   <div className="divide-y divide-border-default border border-border-default rounded-lg overflow-hidden">
@@ -1519,17 +1560,17 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         <div className="min-w-0">
                           <p className="font-medium text-foreground truncate">{item.product_name}</p>
                           {item.variant_name && (
-                            <p className="text-xs text-foreground-secondary">{item.variant_name}</p>
+                            <p className="text-xs text-foreground-secondary"><bdi>{item.variant_name}</bdi></p>
                           )}
                         </div>
-                        <div className="text-right flex-shrink-0 ml-4">
+                        <div className="text-end flex-shrink-0 ms-4">
                           <p className="text-xs text-foreground-secondary">
                             {t('orderDetail.returnedItems.line', {
                               quantity: fmtQty(item.quantity),
-                              price: rupees(parseFloat(String(item.unit_price))),
+                              price: f.money(parseFloat(String(item.unit_price))),
                             })}
                           </p>
-                          <p className="font-medium text-foreground">{rupees(parseFloat(String(item.refund_amount)))}</p>
+                          <p className="font-medium text-foreground">{f.money(parseFloat(String(item.refund_amount)))}</p>
                         </div>
                       </div>
                     ))}
@@ -1564,7 +1605,9 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                                 checked={returnType === kind}
                                 onChange={() => {
                                   setReturnType(kind)
+                                  setReturnReason(r => (kind === 'refund' ? (withdrawalUntil && !r ? WITHDRAWAL : r) : r === WITHDRAWAL ? '' : r))
                                   setReturnSelectedItems({})
+                                  setReturnQuantities({})
                                 }}
                                 className="accent-accent-500"
                               />
@@ -1594,15 +1637,23 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         const thumb =
                           item.products?.product_images?.find(img => img.is_primary)?.thumbnail_url ||
                           item.products?.product_images?.[0]?.thumbnail_url
+                        const whole = Number(item.quantity)
+                        const chosen = returnQuantities[item.id] ?? whole
+                        // Pieces can go back in part; a weighed or measured line goes back whole.
+                        const partial = Number.isInteger(whole) && whole > 1
+                        const setChosen = (n: number) => setReturnQuantities(prev => ({ ...prev, [item.id]: Math.min(whole, Math.max(1, n)) }))
+                        const lineSum =
+                          returnType === 'refund' && returnableLines?.[item.id] != null ? lineRefund(returnableLines[item.id], whole, chosen) : null
                         return (
-                          <label
+                          <div
                             key={item.id}
-                            className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                            className={`rounded-lg border transition-colors ${
                               checked
                                 ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20'
                                 : 'border-border-secondary bg-surface hover:border-accent-400'
                             }`}
                           >
+                          <label className="flex items-center gap-3 p-3 cursor-pointer">
                             <input
                               type="checkbox"
                               checked={checked}
@@ -1616,28 +1667,58 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                               <p className="text-sm font-medium text-foreground truncate">{item.productName}</p>
                               {item.variantName && (
                                 <p className="text-xs text-foreground-secondary">
-                                  {item.variantName}
-                                  {item.subVariantName ? ` / ${item.subVariantName}` : ''}
+                                  <bdi>{[item.variantName, item.subVariantName].filter(Boolean).join(' / ')}</bdi>
                                 </p>
                               )}
                               <p className="text-xs text-foreground-muted">
                                 {t('orderDetail.returnForm.itemLine', {
                                   quantity: fmtQty(item.quantity),
-                                  price: formatMoney(item.unitPrice, { fractionDigits: 0 }),
+                                  price: f.money(item.unitPrice),
                                 })}
                               </p>
                             </div>
+                            {checked && lineSum != null && <span className="shrink-0 text-sm font-medium text-foreground">{f.money(lineSum)}</span>}
                           </label>
+                          {checked && partial && (
+                            <div role="group" aria-label={item.productName} className="flex items-center gap-2 pe-3 ps-10 pb-3">
+                              <button type="button" aria-label={tq('decrease')} disabled={chosen <= 1} onClick={() => setChosen(chosen - 1)} className={stepButton}>
+                                <Minus className="w-4 h-4" aria-hidden />
+                              </button>
+                              <span aria-live="polite" className="min-w-8 text-center text-sm font-medium tabular-nums text-foreground">
+                                {fmtQty(chosen)}
+                              </span>
+                              <button type="button" aria-label={tq('increase')} disabled={chosen >= whole} onClick={() => setChosen(chosen + 1)} className={stepButton}>
+                                <Plus className="w-4 h-4" aria-hidden />
+                              </button>
+                            </div>
+                          )}
+                          </div>
                         )
                       })}
                     </div>
+                    {formRefund && (
+                      <p className="mt-3 text-sm font-medium text-foreground">
+                        {formRefund.charge > 0
+                          ? t('orderDetail.returnForm.refundLessCharge', {
+                              gross: f.money(formRefund.gross),
+                              charge: f.money(formRefund.charge),
+                              net: f.money(formRefund.net),
+                            })
+                          : t('orderDetail.returnForm.refundTotal', { amount: f.money(formRefund.net) })}
+                      </p>
+                    )}
+                    {wholeBack && <p className="mt-1 text-sm text-foreground-secondary">{t('orderDetail.returnForm.wholeWithdrawal')}</p>}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-foreground-secondary mb-1">{t('orderDetail.returnForm.reason')}</label>
+                    <label htmlFor="return-reason" className="block text-sm font-medium text-foreground-secondary mb-1">
+                      {t('orderDetail.returnForm.reason')}
+                    </label>
                     <CustomSelect
+                      id="return-reason"
                       value={returnReason}
                       placeholder={t('orderDetail.returnForm.reasonPlaceholder')}
                       options={[
+                        ...(withdrawing ? [{ value: WITHDRAWAL, label: t('orderDetail.returnForm.reasons.withdrawal') }] : []),
                         { value: 'defective', label: t('orderDetail.returnForm.reasons.defective') },
                         { value: 'wrong_item', label: t('orderDetail.returnForm.reasons.wrongItem') },
                         { value: 'not_as_described', label: t('orderDetail.returnForm.reasons.notAsDescribed') },
@@ -1646,13 +1727,25 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                       ]}
                       onChange={val => setReturnReason(val)}
                     />
+                    {withdrawing && (
+                      <p className="mt-1 text-xs text-foreground-muted">
+                        {t.rich('orderDetail.returnForm.withdrawalNote', {
+                          link: chunks => (
+                            <LocaleLink href="/withdrawal" className="underline font-medium">
+                              {chunks}
+                            </LocaleLink>
+                          ),
+                        })}
+                      </p>
+                    )}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-foreground-secondary mb-1">
+                    <label htmlFor="return-description" className="block text-sm font-medium text-foreground-secondary mb-1">
                       {t('orderDetail.returnForm.description')}{' '}
                       <span className="text-foreground-muted">{t('orderDetail.returnForm.optional')}</span>
                     </label>
                     <textarea
+                      id="return-description"
                       value={returnDescription}
                       onChange={e => setReturnDescription(e.target.value)}
                       rows={3}
@@ -1664,8 +1757,14 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-foreground-secondary mb-1">
-                      {t('orderDetail.returnForm.photos')} <span className="text-red-600 dark:text-red-400">*</span>{' '}
-                      <span className="text-foreground-muted">{t('orderDetail.returnForm.photosHint')}</span>
+                      {t('orderDetail.returnForm.photos')}{' '}
+                      {withdrawalAsked ? (
+                        <span className="text-foreground-muted">{t('orderDetail.returnForm.optional')}</span>
+                      ) : (
+                        <>
+                          <span className="text-red-600 dark:text-red-400">*</span> <span className="text-foreground-muted">{t('orderDetail.returnForm.photosHint')}</span>
+                        </>
+                      )}
                     </label>
                     <div className="flex gap-2 flex-wrap">
                       {returnImagePreviews.map((src, i) => (
@@ -1679,7 +1778,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                             onClick={() => handleReturnImageRemove(i)}
                             aria-label={t('orderDetail.returnForm.removePhoto')}
                             title={t('orderDetail.returnForm.removePhoto')}
-                            className="hit-44 absolute top-0.5 right-0.5 w-6 h-6 bg-black/60 rounded-full flex items-center justify-center text-white"
+                            className="hit-44 absolute top-0.5 end-0.5 w-6 h-6 bg-black/60 rounded-full flex items-center justify-center text-white"
                           >
                             <X className="w-3.5 h-3.5" aria-hidden />
                           </button>
@@ -1711,14 +1810,16 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     <button
                       type="button"
                       onClick={handleSubmitReturn}
-                      disabled={isSubmittingReturn || returnImages.length === 0}
-                      className="ui-btn flex-1 px-4 py-2.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
+                      disabled={isSubmittingReturn || photoMissing}
+                      className="ui-btn flex-1 px-4 py-2.5 max-md:py-2 max-md:min-h-control bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-sm transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
                     >
                       {isSubmittingReturn ? (
                         <>
-                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                          <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2"></div>
                           {isUploadingImages ? t('orderDetail.returnForm.uploading') : t('orderDetail.submitting')}
                         </>
+                      ) : photoMissing ? (
+                        t('orderDetail.returnForm.photoMissing')
                       ) : (
                         t('orderDetail.returnForm.submit')
                       )}
@@ -1731,9 +1832,10 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         setReturnImages([])
                         setReturnImagePreviews([])
                         setReturnSelectedItems({})
+                        setReturnQuantities({})
                       }}
                       disabled={isSubmittingReturn}
-                      className="ui-btn px-4 py-2.5 bg-surface-elevated hover:bg-surface-secondary text-foreground-secondary rounded-lg font-medium text-sm border border-border-secondary transition-colors"
+                      className="ui-btn px-4 py-2.5 max-md:py-1.5 max-md:min-h-control bg-surface-elevated hover:bg-surface-secondary text-foreground-secondary rounded-lg font-medium text-sm border border-border-secondary transition-colors"
                     >
                       {t('orderDetail.returnForm.cancel')}
                     </button>
@@ -1748,7 +1850,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
               (() => {
                 const edd = resolveOrderEdd(order, locale)
                 if (!edd) return null
-                const { label, sub, color } = getEddDisplay(order, edd, t, locale)
+                const { label, sub, color } = getEddDisplay(order, edd, t, locale, zone)
                 return (
                   <div className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default px-4 sm:px-6 py-4 flex items-center gap-3">
                     <svg
@@ -1767,7 +1869,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                     <div>
                       <p className={`text-sm font-semibold ${color}`}>{label}</p>
                       <p className="text-xs text-foreground-muted">{sub}</p>
-                      {order.status !== 'delivered' && (
+                      {order.status !== 'delivered' && !RETURN_STATUSES.includes(order.status) && (
                         <DeliveryPromise speed={order.deliverySpeed} promiseAt={order.deliveryPromiseAt} className="text-xs font-medium text-accent-600 dark:text-accent-400 mt-0.5" />
                       )}
                     </div>
@@ -1870,12 +1972,12 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                         )}
                         {item.variantName && (
                           <span className="ui-badge inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
-                            {item.variantName}
+                            <bdi>{item.variantName}</bdi>
                           </span>
                         )}
                         {item.subVariantName && (
-                          <span className="ui-badge inline-flex items-center mt-1 ml-1 px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
-                            {item.subVariantName}
+                          <span className="ui-badge inline-flex items-center mt-1 ms-1 px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
+                            <bdi>{item.subVariantName}</bdi>
                           </span>
                         )}
                         <AddonLineList addons={addonRows(item.addons)} />
@@ -1937,7 +2039,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                                 )}
                               </p>
                               <p className="text-sm font-semibold text-foreground mt-1">
-                                {formatMoney(item.unitPrice)}
+                                {f.money(item.unitPrice)}
                                 {unitLabel ? (
                                   <>
                                     {' '}
@@ -1955,7 +2057,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                                 ) : (
                                   ''
                                 )}{' '}
-                                = {formatMoney(item.totalPrice)}
+                                = {f.money(item.totalPrice)}
                               </p>
                             </>
                           )
@@ -1970,45 +2072,49 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
               <div className="mt-6 pt-4 border-t-2 border-border-default space-y-2">
                 <div className="flex justify-between text-sm text-foreground-secondary">
                   <span>{t('orderDetail.totals.subtotal')}</span>
-                  <span>{formatMoney(order.subtotal)}</span>
+                  <span>{f.money(order.subtotal)}</span>
                 </div>
-                {order.taxAmount > 0 && (
+                {order.taxAmount > 0 && !order.taxLines && (
                   <div className="flex justify-between text-sm text-foreground-muted">
-                    <span>{t('orderDetail.totals.inclGst')}</span>
-                    <span>{formatMoney(order.taxAmount)}</span>
+                    <span>{t(region?.isIndia === false ? 'orderDetail.totals.inclTax' : 'orderDetail.totals.inclGst')}</span>
+                    <span>{f.money(order.taxAmount)}</span>
                   </div>
                 )}
                 {order.discountAmount > 0 && (
                   <div className="flex justify-between text-sm text-green-600 dark:text-green-400 font-medium">
                     <span>{t('orderDetail.totals.discount')}</span>
-                    <span>−{formatMoney(order.discountAmount)}</span>
+                    <span>−{f.money(order.discountAmount)}</span>
                   </div>
                 )}
                 {order.shippingAmount > 0 && (
                   <div className="flex justify-between text-sm text-foreground-secondary">
                     <span>{t('orderDetail.totals.delivery')}</span>
-                    <span>{formatMoney(order.shippingAmount)}</span>
+                    <span>{f.money(order.shippingAmount)}</span>
                   </div>
                 )}
                 {(order.codFeeAmount ?? 0) > 0 && (
                   <div className="flex justify-between text-sm text-foreground-secondary">
                     <span>{t('orderDetail.totals.codFee')}</span>
-                    <span>{formatMoney(order.codFeeAmount ?? 0)}</span>
+                    <span>{f.money(order.codFeeAmount ?? 0)}</span>
                   </div>
                 )}
                 {(order.addonsAmount ?? 0) > 0 && (
                   <div className="flex justify-between text-sm text-foreground-secondary">
                     <span>{tAddons('summary')}</span>
-                    <span>{formatMoney(order.addonsAmount ?? 0)}</span>
+                    <span>{f.money(order.addonsAmount ?? 0)}</span>
                   </div>
                 )}
+                <div className="space-y-2 text-sm empty:hidden">
+                  <TaxRows tax={orderTax(order.taxLines, order.pricesIncludeTax)} place="above" />
+                </div>
                 <div className="flex justify-between items-center pt-2">
                   <span className="text-lg font-bold text-foreground">{t('orderDetail.totals.total')}</span>
                   <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-                    {formatMoney(order.totalAmount)}
+                    {f.money(order.totalAmount)}
                   </span>
                 </div>
-                {order.taxAmount > 0 && <p className="text-xs text-foreground-muted">{t('orderDetail.totals.allTaxes')}</p>}
+                <TaxRows tax={orderTax(order.taxLines, order.pricesIncludeTax)} place="below" />
+                {order.taxAmount > 0 && !order.taxLines && <p className="text-xs text-foreground-muted">{t('orderDetail.totals.allTaxes')}</p>}
               </div>
             </div>
 
@@ -2026,7 +2132,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                   </div>
                   <button
                     onClick={() => setShowReviewModal(true)}
-                    className="ui-btn flex-shrink-0 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
+                    className="ui-btn flex-shrink-0 px-4 py-2 max-md:min-h-control rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
                   >
                     {order.items.every(item => reviewMap[item.productId]) ? t('orderDetail.rate.edit') : t('orderDetail.rate.write')}
                   </button>
@@ -2087,7 +2193,7 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                           <audio key={a.id} controls preload="none" src={a.url} className="mt-3 w-full" />
                         ))}
                       <p className="text-[11px] text-foreground-muted mt-2">
-                        {formatDate(n.createdAt, locale, {
+                        {f.date(n.createdAt, {
                           year: 'numeric',
                           month: 'numeric',
                           day: 'numeric',
@@ -2110,18 +2216,27 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
                 </h3>
                 <div className="text-foreground-secondary">
                   <p className="font-semibold">{order.shippingAddress.full_name}</p>
-                  <p className="mt-2">{order.shippingAddress.address_line1}</p>
-                  {order.shippingAddress.address_line2 && <p>{order.shippingAddress.address_line2}</p>}
+                  <p className="mt-2"><bdi>{order.shippingAddress.address_line1}</bdi></p>
+                  {order.shippingAddress.address_line2 && <p><bdi>{order.shippingAddress.address_line2}</bdi></p>}
                   {order.shippingAddress.landmark && (
                     <p className="text-foreground-secondary text-sm">
                       {t('orderDetail.address.landmark', { landmark: order.shippingAddress.landmark })}
                     </p>
                   )}
                   <p>
-                    {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
+                    <bdi>
+                      {addressCountry(order.shippingAddress) === 'IN' ? (
+                        <>
+                          {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
+                        </>
+                      ) : (
+                        localityLine(order.shippingAddress)
+                      )}
+                    </bdi>
                   </p>
+                  {addressCountry(order.shippingAddress) !== 'IN' && <p>{countryLine(order.shippingAddress, locale)}</p>}
                   {order.shippingAddress.phone && (
-                    <p className="mt-2 text-foreground-secondary">{t('orderDetail.address.phone', { phone: order.shippingAddress.phone })}</p>
+                    <p className="mt-2 text-foreground-secondary">{t('orderDetail.address.phone', { phone: ltrText(order.shippingAddress.phone, locale) })}</p>
                   )}
                 </div>
                 <OrderAddressChange
@@ -2146,13 +2261,13 @@ export default function OrderDetailClient({ params }: { params: Promise<{ id: st
             <div className="flex flex-col sm:flex-row gap-4">
               <LocaleLink
                 href="/account/orders"
-                className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors text-center"
+                className="ui-btn flex-1 bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors text-center"
               >
                 {t('orderDetail.viewAllOrders')}
               </LocaleLink>
               <LocaleLink
                 href="/products"
-                className="ui-btn flex-1 bg-surface-elevated text-foreground-secondary px-6 py-3 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
+                className="ui-btn flex-1 bg-surface-elevated text-foreground-secondary px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
               >
                 {t('orderDetail.continueShopping')}
               </LocaleLink>

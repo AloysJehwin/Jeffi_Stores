@@ -1,4 +1,5 @@
 import { queryOne } from '@/lib/shared/db'
+import { salesChannel } from './channels'
 import { CHANNEL_LABEL, isOrderChannel } from './types'
 
 // Amazon, Myntra, AJIO and Flipkart orders are fulfilled from the order's marketplace panel: the marketplace's courier ships them, so
@@ -48,7 +49,8 @@ const AJIO_EINVOICE = "This is an AJIO order: its e-invoice (IRN) isn't handled 
 export function marketplaceRefusal(source: string | null | undefined, kind: RefusalKind): string | null {
   if (!isOrderChannel(source)) return null
   const name = CHANNEL_LABEL[source]
-  if (kind === 'invoice' && source === 'ajio') return null
+  // Our invoice like every order's; a number the marketplace issued is guarded where invoices are made.
+  if (kind === 'invoice' && salesChannel(source)?.issuesInvoiceNumbers) return null
   if (kind === 'einvoice' && source === 'ajio') return AJIO_EINVOICE
   const what = STOREFRONT_ONLY[kind]
   if (what) return `This is a ${name} order: ${name} handles ${what}, so this isn't available here. Use the order's marketplace panel or the ${name} page.`
@@ -58,6 +60,8 @@ export function marketplaceRefusal(source: string | null | undefined, kind: Refu
 }
 
 export async function marketplaceRefusalFor(orderId: string, kind: RefusalKind): Promise<string | null> {
-  const row = await queryOne<{ source: string | null }>(`SELECT source FROM orders WHERE id = $1`, [orderId]).catch(() => null)
+  const row = await queryOne<{ source: string | null; export_type?: string | null }>(`SELECT source, export_type FROM orders WHERE id = $1`, [orderId]).catch(() => null)
+  // A sale abroad: the seller is the exporter, its invoice and IRN are the store's own.
+  if (row?.export_type && (kind === 'invoice' || kind === 'einvoice')) return null
   return marketplaceRefusal(row?.source, kind)
 }

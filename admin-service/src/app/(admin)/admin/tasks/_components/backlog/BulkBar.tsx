@@ -61,7 +61,7 @@ export default function BulkBar({ count, sprints, people, busy, onMove, onAssign
           options={PRIORITIES.map(p => ({ value: p, label: t(`priority.${p}`) }))}
         />
       </div>
-      <button type="button" onClick={onClear} className="control-sm ml-auto gap-1 text-xs text-foreground-muted hover:text-foreground">
+      <button type="button" onClick={onClear} className="control-sm ms-auto gap-1 text-xs text-foreground-muted hover:text-foreground">
         <X className="h-3.5 w-3.5" aria-hidden />
         {t('backlog.bulk.clear')}
       </button>

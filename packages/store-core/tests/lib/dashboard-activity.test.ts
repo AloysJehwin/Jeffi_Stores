@@ -352,7 +352,7 @@ describe('getDashboardActivity: empty data and SQL shape', () => {
     const withParams = mockQueryMany.mock.calls.find(c => String(c[0]).includes('WITH placed'))!
     expect(withParams[1]).toEqual(['2026-08-31', '2026-11-29'])
     expect(String(withParams[0])).toContain('buyer_gstin')
-    expect(String(withParams[0])).toContain("Asia/Kolkata")
+    expect(String(withParams[0])).toContain('AT TIME ZONE (SELECT public.store_tz())')
     const products = mockQueryMany.mock.calls.find(c => String(c[0]).includes('LATERAL'))!
     expect(products[1]).toEqual(['2026-08-31', '2026-11-29', '2026-11-23'])
   })

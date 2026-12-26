@@ -50,7 +50,7 @@ export default function MessagingSenders({
   const url = (channel: Channel, audience: SenderAudience) => `/api/admin/ecom/${tenantId}/messaging-senders/${channel}?audience=${audience}`
 
   return (
-    <div className="space-y-5 min-w-0">
+    <div className="space-y-5 max-md:space-y-4 min-w-0">
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
         <div>
           <dt className="text-xs uppercase tracking-wide text-foreground-muted font-medium">{t('tenantDetail.messaging.addon')}</dt>
@@ -111,7 +111,7 @@ export default function MessagingSenders({
       ))}
 
       <p className="text-xs text-foreground-muted">
-        {t.rich('tenantDetail.messaging.footer', { code: c => <code className="text-[11px]">{c}</code> })}
+        {t.rich('tenantDetail.messaging.footer', { code: c => <code dir="ltr" className="text-[11px]">{c}</code> })}
       </p>
     </div>
   )

@@ -38,11 +38,8 @@ export function exGstRate(price: number, priceExGst: number | null, gstRate: num
   return round2(price / (1 + gstRate / 100))
 }
 
-export async function draftQuotation(input: { session: SessionRow; admin: QuoteAdmin; items: QuoteItemInput[]; insightId?: string | null }): Promise<{ quotationId: string; number: string; editUrl: string }> {
-  const { session, admin } = input
-  const items = input.items.filter(i => i.productId && Number(i.qty) > 0)
-  if (!items.length) throw new QuoteDraftError('Pick at least one product for the quotation.')
-
+/** What the catalogue says of these products, as lines of a quotation; one that is gone throws a 404. */
+export async function catalogueLines(items: QuoteItemInput[]) {
   const productIds = [...new Set(items.map(i => i.productId))]
   const products = await queryMany<any>(
     `SELECT p.id::text, p.name, p.base_price::text AS price, p.price_ex_gst::text AS price_ex_gst, COALESCE(p.gst_percentage, 18)::text AS gst, p.hsn_code,
@@ -63,7 +60,7 @@ export async function draftQuotation(input: { session: SessionRow; admin: QuoteA
       )
     : []
 
-  const lines = items.map(it => {
+  return items.map(it => {
     const p = products.find(x => x.id === it.productId)
     if (!p) throw new QuoteDraftError('A product in this list is no longer in the catalogue.', 404)
     const v = it.variantId ? variants.find(x => x.id === it.variantId && x.product_id === p.id) : null
@@ -85,20 +82,30 @@ export async function draftQuotation(input: { session: SessionRow; admin: QuoteA
       variant_name: v?.variant_name ?? null,
     }
   })
+}
 
+/** Stores a new draft through document-service, which numbers and taxes it. */
+export async function storeDraft(admin: QuoteAdmin, body: Record<string, unknown>): Promise<{ quotationId: string; number: string }> {
+  const res = await docServiceFetch('/admin/quotations', { adminId: admin.adminId, role: admin.role, scopes: admin.scopes ?? [] }, { method: 'POST', body })
+  const json: any = await res.json().catch(() => ({}))
+  if (!res.ok || !json?.quotation?.id) throw new QuoteDraftError(typeof json?.error === 'string' ? json.error : 'The quotation could not be created.', res.status === 403 ? 403 : 502)
+  return { quotationId: String(json.quotation.id), number: String(json.quotation.quote_number ?? '') }
+}
+
+export async function draftQuotation(input: { session: SessionRow; admin: QuoteAdmin; items: QuoteItemInput[]; insightId?: string | null }): Promise<{ quotationId: string; number: string; editUrl: string }> {
+  const { session, admin } = input
+  const items = input.items.filter(i => i.productId && Number(i.qty) > 0)
+  if (!items.length) throw new QuoteDraftError('Pick at least one product for the quotation.')
+  const lines = await catalogueLines(items)
   const c = await customerContact(session)
-  const body = {
+  const { quotationId, number } = await storeDraft(admin, {
     consignee_name: c.name || 'Customer',
     consignee_phone: c.phone,
     ...(c.email ? { consignee_email: c.email } : {}),
     items: lines,
-  }
-  const res = await docServiceFetch('/admin/quotations', { adminId: admin.adminId, role: admin.role, scopes: admin.scopes ?? [] }, { method: 'POST', body })
-  const json: any = await res.json().catch(() => ({}))
-  if (!res.ok || !json?.quotation?.id) throw new QuoteDraftError(typeof json?.error === 'string' ? json.error : 'The quotation could not be created.', res.status === 403 ? 403 : 502)
-  const quotationId = String(json.quotation.id)
+  })
   if (input.insightId) await updateInsight(input.insightId, { entity: { type: 'quotation', id: quotationId } }).catch(() => null)
-  return { quotationId, number: String(json.quotation.quote_number ?? ''), editUrl: `/admin/quotations/${quotationId}` }
+  return { quotationId, number, editUrl: `/admin/quotations/${quotationId}` }
 }
 
 const numOrNull = (v: unknown) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v))

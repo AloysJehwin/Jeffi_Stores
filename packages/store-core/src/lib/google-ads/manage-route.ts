@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { AdminJWTPayload } from '@/lib/auth/jwt'
-import { currentTenantPlanGate } from '@/lib/auth/plan-gate'
+import { withPlan } from '@/lib/channels/route'
 import { IntegrationNotConnectedError } from '@/lib/integrations/resolve'
 import { GoogleAdsApiError, GoogleAdsNotConfiguredError } from './client'
 import { AdsMutationError, type ChangeActor } from './mutate'
@@ -9,7 +9,8 @@ import { AdsMutationError, type ChangeActor } from './mutate'
 // google_ads:read (Growth and up). Session scopes are already narrowed to the tenant's plan; the
 // plan gate here also turns a downgraded tenant away with the plan it needs. Routes call
 // withCampaignPlan(await requireAdminScope(request, 'google_ads_campaigns:write')) so each one
-// shows its write scope (tests/lib/admin-write-scope-audit.test.ts reads it).
+// shows its write scope (tests/lib/admin-write-scope-audit.test.ts reads it). A store abroad whose country can't have
+// campaigns is told so, not sent to a plan that wouldn't help.
 
 export const MANAGE_SCOPE = 'google_ads_campaigns:write'
 
@@ -17,16 +18,7 @@ export async function withCampaignPlan(
   admin: AdminJWTPayload | NextResponse,
   what = 'Managing Google Ads campaigns'
 ): Promise<AdminJWTPayload | NextResponse> {
-  if (admin instanceof NextResponse) return admin
-  const gate = await currentTenantPlanGate(MANAGE_SCOPE)
-  if (!gate.allowed) {
-    const plan = gate.upgradeRequired ?? 'pro'
-    return NextResponse.json(
-      { error: `${what} needs the ${plan.charAt(0).toUpperCase()}${plan.slice(1)} plan.`, upgradeRequired: plan },
-      { status: 403 }
-    )
-  }
-  return admin
+  return withPlan(admin, MANAGE_SCOPE, what)
 }
 
 export const actorOf = (admin: AdminJWTPayload): ChangeActor => ({ adminId: admin.adminId || null, email: admin.email ?? null })

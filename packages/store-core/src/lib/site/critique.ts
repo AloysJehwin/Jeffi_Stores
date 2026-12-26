@@ -2,6 +2,7 @@ import { normalizeDoc, normalizeTheme, paletteFrom, parsePageRefKey, topBlocks, 
 import { queryOne } from '@/lib/shared/db'
 import { aiChat } from '@/lib/shared/ai-client'
 import { parseAiJson } from '@/lib/auth/ai-scope'
+import { storeLocaleForPrompt } from '@/lib/catalog/brand'
 import { listActiveOffers } from '@/lib/catalog/product-offers'
 import { loadSectionExtras } from '@/lib/catalog/homepage-extras'
 import { configNumber, type ProductSource } from '@/lib/catalog/homepage-sections'
@@ -198,6 +199,7 @@ function readable(hex: string, shadeFor: (h: string) => string): string {
 /** Shorter versions of the texts that are too long, in one AI call. */
 async function shorten(items: { id: string; key: string; value: string; max: number }[]): Promise<Map<string, string>> {
   if (!items.length) return new Map()
+  const { english } = await storeLocaleForPrompt()
   const r = await aiChat({
     feature: 'site_builder',
     modelHint: 'copy',
@@ -206,7 +208,7 @@ async function shorten(items: { id: string; key: string; value: string; max: num
     temperature: 0.3,
     noCache: true,
     messages: [
-      { role: 'system', content: 'Shorten each text for a store web page, keeping its meaning and voice. Stay under each max length. Indian English, no emoji. Return JSON {"<id>": "shorter text"}.' },
+      { role: 'system', content: `Shorten each text for a store web page, keeping its meaning and voice. Stay under each max length. ${english}, no emoji. Return JSON {"<id>": "shorter text"}.` },
       { role: 'user', content: JSON.stringify(Object.fromEntries(items.map(i => [`${i.id}|${i.key}`, { text: i.value, max: i.max }]))) },
     ],
   }).catch(() => null)

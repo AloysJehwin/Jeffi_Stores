@@ -16,7 +16,7 @@ export const TONES: Record<CardTone, string> = {
 }
 
 export const CARD =
-  'rounded-2xl border border-border-default bg-surface-elevated p-3 text-left transition hover:-translate-y-px hover:border-fuchsia-300 dark:hover:border-fuchsia-500/50 hover:shadow-sm motion-reduce:transform-none'
+  'rounded-2xl border border-border-default bg-surface-elevated p-3 text-start transition hover:-translate-y-px hover:border-fuchsia-300 dark:hover:border-fuchsia-500/50 hover:shadow-sm motion-reduce:transform-none'
 
 export function ToneTile({ tone, children }: { tone: CardTone; children: React.ReactNode }) {
   return <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${TONES[tone]}`}>{children}</span>
@@ -30,16 +30,17 @@ export const FOLD_INNER = '-mx-1 -mb-2 min-h-0 overflow-hidden px-1 pb-2'
 export default function HomePrompts({ cards, onPick }: { cards: PromptCard[]; onPick: (prompt: string) => void }) {
   const t = useTranslations('admin.core')
   return (
-    <div className="flex snap-x snap-mandatory scroll-px-3 gap-2.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0">
+    <div className="flex snap-x snap-mandatory scroll-px-3 max-md:scroll-px-4 gap-2.5 overflow-x-auto px-3 max-md:px-4 pb-1 [scrollbar-width:none] md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0">
       {cards.map(c => {
         const Icon = ICONS[c.icon]
+        // phone-controls: keep (two lines of text)
         return (
           <button key={c.id} type="button" onClick={() => onPick(c.prompt)} className={`${CARD} flex w-[78%] shrink-0 snap-start items-start gap-3 md:w-auto md:shrink`}>
             <ToneTile tone={c.tone}>
               <Icon className="h-4 w-4" aria-hidden="true" />
             </ToneTile>
             <span className="min-w-0">
-              <span className="block truncate text-sm font-medium text-foreground">{t(`home.prompts.title.${c.id}`, { count: c.count ?? 0 })}</span>
+              <span className="block truncate max-md:whitespace-normal text-sm font-medium text-foreground">{t(`home.prompts.title.${c.id}`, { count: c.count ?? 0 })}</span>
               <span className="block truncate text-xs text-foreground-muted">{t(`home.prompts.caption.${c.caption}`)}</span>
             </span>
           </button>

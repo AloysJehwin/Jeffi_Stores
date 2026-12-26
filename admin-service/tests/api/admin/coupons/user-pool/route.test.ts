@@ -9,6 +9,7 @@ import { GET } from '@admin/app/api/(admin)/admin/coupons/user-pool/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryMany } from '@/lib/shared/db'
+import { CUSTOMER_SEGMENTS } from '@/lib/filters/entities/customers'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -85,9 +86,12 @@ describe('GET /api/admin/coupons/user-pool', () => {
     }
   )
 
-  it('VIP spend counts granted (digital) orders as fulfilled', async () => {
+  it('VIP is the segment of the customers list: what was paid, a granted (digital) order like any other', async () => {
     await GET(makeReq({ mode: 'segment', segment: 'vip' }))
-    expect(String(mockQueryMany.mock.calls.at(-1)![0])).toContain("o.status IN ('delivered', 'granted')")
+    const sql = String(mockQueryMany.mock.calls.at(-1)![0])
+    expect(sql).toContain(CUSTOMER_SEGMENTS.vip)
+    expect(sql).toContain("x.payment_status IN ('paid', 'cod_collected')")
+    expect(sql).not.toContain("'delivered'")
   })
 
   it('returns users for mode=score with defaults', async () => {

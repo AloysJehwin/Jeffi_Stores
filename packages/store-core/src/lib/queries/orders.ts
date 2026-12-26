@@ -1,11 +1,13 @@
 import { buildWhere, normalizeQuery, type FilterCtx, type FilterQuery } from '@jeffi/list-filters'
+import { orderAddressSql } from '@jeffi/gst'
 import { queryOne, queryMany, queryCount, entityOrderBy } from './shared'
 import { ORDERS_ENTITY } from '@/lib/filters/entities/orders'
 import { FULFILLED_SQL } from '@/lib/orders/fulfilled-status'
 import { presignStoredUrl } from '@/lib/shared/s3'
 import { orderItemFactorSql, orderItemUnitSql } from '@/lib/orders/unit-conversion'
+import { soldUnitPriceSql } from '@/lib/orders/unit-price'
 import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
-import { ajioInvoiceSql } from '@/lib/marketplace/ajio-invoice'
+import { theirInvoiceSql } from '@/lib/marketplace/ajio-invoice'
 
 // The line's unit (any dimension) in the set in force for its product / variant / sub-variant.
 const LINE_UNIT = `${unitScopeSql('pu', 'oi.product_id', 'oi.variant_id', 'oi.sub_variant_id')} AND lower(pu.unit) = lower(oi.buy_unit)`
@@ -32,7 +34,7 @@ const ORDER_LIST_SELECT = `
           'last_name', u.last_name, 'phone', u.phone
         ) AS users,
         mpo.id AS marketplace_order_id, mpo.status AS marketplace_status, mpo.logistics AS marketplace_logistics,
-        ${ajioInvoiceSql('o')} AS ajio_invoice
+        ${theirInvoiceSql('o')} AS ajio_invoice
       FROM orders o
       LEFT JOIN users u ON o.user_id = u.id
       LEFT JOIN LATERAL (SELECT mo.id, mo.status, mo.logistics FROM marketplace_orders mo WHERE mo.order_id = o.id ORDER BY mo.created_at LIMIT 1) mpo ON true`
@@ -130,7 +132,8 @@ export async function getOrder(id: string) {
     `
     SELECT
       o.*,
-      ${ajioInvoiceSql('o')} AS ajio_invoice,
+      o.export_shipping_bill_date::text AS export_shipping_bill_date,
+      ${theirInvoiceSql('o')} AS ajio_invoice,
       json_build_object(
         'id', u.id, 'email', u.email, 'first_name', u.first_name,
         'last_name', u.last_name, 'phone', u.phone
@@ -141,7 +144,7 @@ export async function getOrder(id: string) {
             'id', oi.id, 'order_id', oi.order_id, 'product_id', oi.product_id,
             'product_name', oi.product_name, 'product_sku', oi.product_sku,
             'variant_name', oi.variant_name, 'quantity', oi.quantity,
-            'unit_price', oi.unit_price, 'discount_amount', oi.discount_amount,
+            'unit_price', ${soldUnitPriceSql()}, 'discount_amount', oi.discount_amount,
             'tax_amount', oi.tax_amount, 'total_price', oi.total_price,
             'buy_mode', oi.buy_mode, 'buy_unit', oi.buy_unit,
             'created_at', oi.created_at,
@@ -173,7 +176,7 @@ export async function getOrder(id: string) {
                 'inventory_quantity', psv.inventory_quantity
               )
             ELSE NULL END
-          )
+          ) ORDER BY oi.created_at, oi.id
         )
         FROM order_items oi
         LEFT JOIN products pr ON oi.product_id = pr.id
@@ -182,14 +185,8 @@ export async function getOrder(id: string) {
         WHERE oi.order_id = o.id),
         '[]'::json
       ) AS order_items,
-      COALESCE(
-        (SELECT row_to_json(sa) FROM addresses sa WHERE sa.id = o.shipping_address_id),
-        o.shipping_address_snapshot::json
-      ) AS shipping_address,
-      COALESCE(
-        (SELECT row_to_json(ba) FROM addresses ba WHERE ba.id = o.billing_address_id),
-        o.billing_address_snapshot::json
-      ) AS billing_address,
+      ${orderAddressSql('o')} AS shipping_address,
+      ${orderAddressSql('o', 'billing')} AS billing_address,
       COALESCE(
         (SELECT json_agg(pay) FROM payments pay WHERE pay.order_id = o.id),
         '[]'::json

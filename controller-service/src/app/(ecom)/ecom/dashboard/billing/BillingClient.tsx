@@ -6,12 +6,15 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { TenantRow } from '@/lib/tenant-registry'
 import { paymentRequired } from '@/lib/billing/payment-required'
 import type { BillingOverview, OverviewLine } from '@controller/lib/billing/overview'
 import { focusRing } from '../../_ui'
 import MoneyHero, { HeroLabel, HeroStat, HeroStats, Money, heroFigure } from '../wallet/MoneyHero'
 import Meter from './Meter'
+import { LineCouponNote } from '../../_ui/CouponBill'
+import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
 
 interface Plan {
   slug: string
@@ -81,10 +84,10 @@ function lineNote(t: T, locale: string, l: OverviewLine): string | null {
 }
 
 const pill = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium'
-const btn = 'inline-block max-w-full shrink-0 text-center px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+const btn = 'inline-block max-md:inline-flex max-md:items-center max-md:justify-center max-w-full shrink-0 text-center px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-xl max-md:rounded-full text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
 const primary = `${btn} border border-transparent ecom-accent-bg ecom-sheen ${focusRing}`
 const notice = 'mt-4 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-sm'
-const box = 'rounded-2xl border border-border-default bg-surface-elevated p-6'
+const box = 'rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4'
 // Wraps the action under the text rather than squeezing the text beside it.
 const noticeText = 'min-w-0 flex-1 basis-56'
 
@@ -96,7 +99,9 @@ export default function BillingClient({
   priceInrMonth = null,
   storage = null,
   yearlyMonths = 10,
+  closingDays = 7,
   children,
+  coupons,
 }: {
   tenant: TenantRow
   plans: Plan[]
@@ -109,11 +114,16 @@ export default function BillingClient({
   storage?: { usedGb: number; capGb: number } | null
   /** Months a yearly subscription bills (lib/billing/lines YEARLY_MULTIPLIER, which is server-only). */
   yearlyMonths?: number
+  /** Days an Optional store stays open once its owner closes it (lib/billing/closing CLOSING_DAYS). */
+  closingDays?: number
   /** Add-on cards and invoices, shown between the subscription and the cancel section. */
   children?: ReactNode
+  /** The coupon field and Showcase coupons waiting for a site. */
+  coupons?: ReactNode
 }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const india = useIndiaStore()
   const router = useRouter()
   const { showToast } = useToast()
   const [overview, setOverview] = useState(initialOverview)
@@ -188,7 +198,24 @@ export default function BillingClient({
         window.location.href = data.checkoutUrl
         return
       }
-      showToast(t('billing.toast.storeCancelled'), 'success')
+      showToast(data.status === 'closing_scheduled' ? t('billing.toast.storeClosing', { date: fmtDate(new Date(data.endsAt * 1000).toISOString(), locale) }) : t('billing.toast.storeCancelled'), 'success')
+      router.refresh()
+    } catch {
+      showToast(t('billing.toast.network'), 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function keepStore() {
+    setBusy('cancel')
+    try {
+      const res = await fetch('/api/ecom/provisioning', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'keep', tenantId: tenant.id }),
+      })
+      showToast(res.ok ? t('billing.toast.storeKept') : t('billing.toast.keepFailed'), res.ok ? 'success' : 'error')
       router.refresh()
     } catch {
       showToast(t('billing.toast.network'), 'error')
@@ -215,6 +242,12 @@ export default function BillingClient({
   const interval = tenant.pending_billing_interval
   const intervalWord = interval === 'yearly' ? t('billing.intervalWord.yearly') : interval === 'monthly' ? t('billing.intervalWord.monthly') : interval
   const strong = (chunks: ReactNode) => <strong>{chunks}</strong>
+  const breakdown = (month: number) => ({
+    plan: inr(fee),
+    servers: inr(Math.max(0, month - fee)),
+    total: t('billing.priceMo', { amount: inr(month) }),
+    b: (chunks: ReactNode) => <span className="font-semibold text-foreground">{chunks}</span>,
+  })
   const pendingKey = pending?.startAt
     ? pending.upfrontPaise > 0
       ? 'billing.notice.changeFromUpfront'
@@ -224,57 +257,83 @@ export default function BillingClient({
       : 'billing.notice.change'
   const nextCharge = current && ['created', 'authenticated', 'active', 'pending'].includes(current.status) ? current.currentEnd ?? current.startAt : null
 
-  const canCloseStore = isStore && !!tenant.razorpay_subscription_id && !ENDED.includes(tenant.subscription_status) && storeLine?.status !== 'ending'
+  const subscribed = !!tenant.razorpay_subscription_id && !ENDED.includes(tenant.subscription_status)
+  const canCloseStore = isStore && subscribed && storeLine?.status !== 'ending'
+  // An Optional store has no paid cycle to run out: it closes some days after its owner asks.
+  const optional = isStore && tenant.kind !== 'flagship' && !paymentRequired(tenant)
+  const closesAt = optional ? tenant.closes_at ?? null : null
+  const canCloseOptional = optional && !subscribed && !closesAt && ['active', 'suspended'].includes(tenant.status)
   const canCancelAll = !isStore && !!current && !ENDED.includes(current.status) && lines.some(l => ['active', 'trial', 'awaiting_payment'].includes(l.status))
+  const closing = canCloseOptional
+    ? { title: t('billing.close.title'), text: t('billing.close.text', { days: closingDays }), sure: t('billing.close.confirm'), yes: t('billing.close.yes'), keep: t('billing.close.keep'), run: closeStore }
+    : canCloseStore
+      ? { title: t('billing.cancel.title'), text: t('billing.cancel.storeText'), sure: t('billing.cancel.confirmStore'), yes: t('billing.cancel.yes'), keep: t('billing.cancel.keep'), run: closeStore }
+      : canCancelAll
+        ? { title: t('billing.cancel.title'), text: t('billing.cancel.sitesText'), sure: t('billing.cancel.confirmSites'), yes: t('billing.cancel.yes'), keep: t('billing.cancel.keep'), run: cancelAll }
+        : null
   const heroPrice = overview && lines.length > 0 && overview.monthlyPaise > 0 ? overview.monthlyPaise / 100 : isStore && !storeLine && priceInrMonth ? priceInrMonth : null
   const period = current && ['authenticated', 'active', 'pending'].includes(current.status) && current.currentEnd ? billingPeriod(current.currentEnd, current.interval === 'yearly') : null
 
   return (
-    <div className="space-y-8">
-      <MoneyHero>
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-          <div className="min-w-0">
-            <HeroLabel as="h2">{t('billing.current.title')}</HeroLabel>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <div className="font-display text-3xl font-black [overflow-wrap:anywhere]">{isStore ? plan?.name ?? tenant.plan ?? '—' : 'Showcase'}</div>
-              <span className={`${pill} ${status?.color ?? GREY}`}>{status?.label ?? idleLabel}</span>
+    <div className="space-y-8 max-md:space-y-4">
+      <WidgetArea area="portal.billing.summary" kind="blocks" cols={1} className="max-md:space-y-4">
+        <MoneyHero key="plan">
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+            <div className="min-w-0">
+              <HeroLabel as="h2">{t('billing.current.title')}</HeroLabel>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <div className="font-display text-3xl font-black [overflow-wrap:anywhere]">{isStore ? plan?.name ?? tenant.plan ?? '—' : 'Showcase'}</div>
+                <span className={`${pill} ${status?.color ?? GREY}`}>{status?.label ?? idleLabel}</span>
+              </div>
+              <div className="mt-1 text-sm opacity-75">{yearly ? t('billing.current.yearly') : t('billing.current.monthly')}</div>
             </div>
-            <div className="mt-1 text-sm opacity-75">{yearly ? t('billing.current.yearly') : t('billing.current.monthly')}</div>
+            {heroPrice != null && (
+              <div className="min-w-0 sm:text-end">
+                <div className={heroFigure}><Money value={heroPrice} whole /></div>
+                <div className="mt-1 text-xs opacity-75">{india ? t('billing.hero.perMonth') : t('billing.hero.perMonthAbroad')}</div>
+              </div>
+            )}
           </div>
-          {heroPrice != null && (
-            <div className="min-w-0 sm:text-right">
-              <div className={heroFigure}><Money value={heroPrice} whole /></div>
-              <div className="mt-1 text-xs opacity-75">{t('billing.hero.perMonth')}</div>
+          {tenant.pending_plan && (
+            <div className="mt-4 text-sm opacity-90">
+              {/* i18n-keys: controller.ecom.billing.current.* */}
+              {t.rich(interval ? 'billing.current.movesToInterval' : 'billing.current.movesTo', {
+                plan: planName(tenant.pending_plan),
+                interval: intervalWord ?? '',
+                b: chunks => <span className="font-bold">{chunks}</span>,
+              })}
             </div>
           )}
-        </div>
-        {tenant.pending_plan && (
-          <div className="mt-4 text-sm opacity-90">
-            {/* i18n-keys: controller.ecom.billing.current.* */}
-            {t.rich(interval ? 'billing.current.movesToInterval' : 'billing.current.movesTo', {
-              plan: planName(tenant.pending_plan),
-              interval: intervalWord ?? '',
-              b: chunks => <span className="font-bold">{chunks}</span>,
-            })}
-          </div>
-        )}
-        {(nextCharge || current?.paymentMethod) && (
-          <HeroStats>
-            {nextCharge && current && (
-              <HeroStat label={t('billing.current.nextCharge')}>
-                <span className="font-sans text-base font-semibold">{t('billing.current.amountOn', { amount: rupees(current.amountPaise), date: fmtDate(nextCharge, locale) })}</span>
-              </HeroStat>
-            )}
-            {current?.paymentMethod && (
-              <HeroStat label={t('billing.current.paymentMethod')}>
-                <span className="font-sans text-base font-semibold">{METHOD[current.paymentMethod] ? t(METHOD[current.paymentMethod]) : current.paymentMethod}</span>
-              </HeroStat>
-            )}
-          </HeroStats>
-        )}
-      </MoneyHero>
+          {(nextCharge || current?.paymentMethod) && (
+            <HeroStats>
+              {nextCharge && current && (
+                <HeroStat label={t('billing.current.nextCharge')}>
+                  <span className="font-sans text-base font-semibold">{t('billing.current.amountOn', { amount: rupees(current.amountPaise), date: fmtDate(nextCharge, locale) })}</span>
+                  {overview?.nextCoupon && (
+                    <span className="mt-0.5 block text-xs opacity-75">{t('coupons.bill.nextBack', { amount: rupees(overview.nextCoupon.paise), codes: overview.nextCoupon.codes.join(', ') })}</span>
+                  )}
+                  {current.prepaid && <span className="mt-0.5 block text-xs opacity-75">{t('coupons.bill.paidUntil', { code: current.prepaid.code, date: fmtDate(current.prepaid.until, locale) })}</span>}
+                </HeroStat>
+              )}
+              {current?.paymentMethod && (
+                <HeroStat label={t('billing.current.paymentMethod')}>
+                  <span className="font-sans text-base font-semibold">{METHOD[current.paymentMethod] ? t(METHOD[current.paymentMethod]) : current.paymentMethod}</span>
+                </HeroStat>
+              )}
+            </HeroStats>
+          )}
+        </MoneyHero>
+      </WidgetArea>
 
       <div className={`${box} empty:hidden [&>*:first-child]:mt-0`}>
+        {closesAt && (
+          <div className={`${notice} org-rose org-burgundy-text`}>
+            <p className={noticeText}>{t.rich('billing.close.notice', { date: fmtDate(closesAt, locale), strong })}</p>
+            <button onClick={keepStore} disabled={busy !== null} className={`${btn} border border-transparent org-burgundy-bg ecom-sheen ${focusRing}`}>
+              {t('billing.close.keep')}
+            </button>
+          </div>
+        )}
         {current?.status === 'created' && current.checkoutUrl && (
           <div className={`${notice} org-peach`}>
             <p className={noticeText}>{t('billing.notice.approveToStart')}</p>
@@ -341,16 +400,17 @@ export default function BillingClient({
                     <div className="min-w-0 flex-1 basis-40">
                       <div className="text-sm font-medium text-foreground break-words">{l.label}</div>
                       {note && <div className="text-xs text-foreground-muted mt-0.5">{note}</div>}
+                      <LineCouponNote coupon={l.coupon} pricePaise={l.amountPaise} className="mt-0.5 text-xs text-foreground-secondary" />
                     </div>
                     <span className={`${pill} ${st.color}`}>{t(st.label)}</span>
-                    <div className="ml-auto min-w-[5.5rem] text-right text-sm font-semibold tabular-nums text-foreground">{t('billing.priceMo', { amount: rupees(l.amountPaise) })}</div>
+                    <div className="ms-auto min-w-[5.5rem] text-end text-sm font-semibold tabular-nums text-foreground">{t('billing.priceMo', { amount: rupees(l.amountPaise) })}</div>
                   </li>
                 )
               })}
             </ul>
             <div className="flex flex-wrap items-baseline justify-between gap-2 pt-3 text-sm">
-              <span className="text-foreground-muted">{t('billing.monthlyTotal')}</span>
-              <span className="ml-auto text-right font-semibold text-foreground tabular-nums">
+              <span className="text-foreground-muted">{india ? t('billing.monthlyTotal') : t('billing.monthlyTotalAbroad')}</span>
+              <span className="ms-auto text-end font-semibold text-foreground tabular-nums">
                 {t('billing.priceMo', { amount: rupees(overview.monthlyPaise) })}
                 {yearly && <span className="font-normal text-foreground-muted"> · {t('billing.billedYear', { amount: rupees(overview.cyclePaise) })}</span>}
               </span>
@@ -360,12 +420,7 @@ export default function BillingClient({
 
         {isStore && !storeLine && priceInrMonth != null && priceInrMonth > 0 && (
           <div className="mt-4 text-sm text-foreground-secondary">
-            {t.rich('billing.breakdown', {
-              plan: inr(fee),
-              servers: inr(Math.max(0, priceInrMonth - fee)),
-              total: t('billing.priceMo', { amount: inr(priceInrMonth) }),
-              b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
-            })}
+            {india ? t.rich('billing.breakdown', breakdown(priceInrMonth)) : t.rich('billing.breakdownAbroad', breakdown(priceInrMonth))}
             {yearly && <> · {t('billing.billedYear', { amount: inr(priceInrMonth * yearlyMonths) })}</>}
             {!current && !mandatory && <span className="text-foreground-muted"> {t('billing.startsLater')}</span>}
           </div>
@@ -375,51 +430,50 @@ export default function BillingClient({
             {t.rich('billing.changePlan', { link: chunks => <a href="/dashboard/compute" className={`underline ${focusRing}`}>{chunks}</a> })}
           </p>
         )}
+        {coupons}
       </div>
 
       {(period || storage) && (
-        <div className={box}>
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-foreground-muted">{t('billing.usage.title')}</h2>
-          <div className="space-y-5">
-            {period && <Meter label={t('billing.usage.cycle')} detail={t('billing.usage.daysLeft', { count: period.left })} pct={((period.days - period.left) / period.days) * 100} />}
-            {storage && <Meter label={t('billing.usage.storage')} detail={t('billing.usage.storageDetail', { used: storage.usedGb.toFixed(2), cap: storage.capGb })} pct={(storage.usedGb / storage.capGb) * 100} />}
+        <WidgetArea area="portal.billing.usage" kind="blocks" cols={1} className="max-md:space-y-4">
+          <div key="usage" className={box}>
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-widest text-foreground-muted">{t('billing.usage.title')}</h2>
+            <div className="space-y-5 max-md:space-y-4">
+              {period && <Meter label={t('billing.usage.cycle')} detail={t('billing.usage.daysLeft', { count: period.left })} pct={((period.days - period.left) / period.days) * 100} />}
+              {storage && <Meter label={t('billing.usage.storage')} detail={t('billing.usage.storageDetail', { used: storage.usedGb.toFixed(2), cap: storage.capGb })} pct={(storage.usedGb / storage.capGb) * 100} />}
+            </div>
           </div>
-        </div>
+        </WidgetArea>
       )}
 
       {children}
 
-      {(canCloseStore || canCancelAll) && (
-        <div className="rounded-2xl border border-[var(--org-rose-deep)] bg-surface-elevated p-6">
-          <h2 className="org-burgundy-text text-sm font-semibold uppercase tracking-widest mb-2">{t('billing.cancel.title')}</h2>
-          <p className="text-sm text-foreground-muted mb-4">
-            {canCloseStore ? t('billing.cancel.storeText') : t('billing.cancel.sitesText')}
-          </p>
+      {closing && (
+        <div className="rounded-2xl border border-[var(--org-rose-deep)] bg-surface-elevated p-6 max-md:p-4">
+          <h2 className="org-burgundy-text text-sm font-semibold uppercase tracking-widest mb-2">{closing.title}</h2>
+          <p className="text-sm text-foreground-muted mb-4">{closing.text}</p>
           {!confirmCancel ? (
             <button
               onClick={() => setConfirmCancel(true)}
-              className={`org-burgundy-text px-5 py-2.5 rounded-xl border border-[var(--org-rose-deep)] hover:bg-[var(--org-rose)] text-sm font-semibold transition-colors ${focusRing}`}
+              className={`org-burgundy-text px-5 py-2.5 max-md:py-1.5 max-md:min-h-control rounded-xl max-md:rounded-full border border-[var(--org-rose-deep)] hover:bg-[var(--org-rose)] text-sm font-semibold transition-colors ${focusRing}`}
             >
-              {t('billing.cancel.title')}
+              {closing.title}
             </button>
           ) : (
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-sm text-foreground">
-                {canCloseStore ? t('billing.cancel.confirmStore') : t('billing.cancel.confirmSites')}
-              </span>
+              <span className="text-sm text-foreground">{closing.sure}</span>
               <button
-                onClick={canCloseStore ? closeStore : cancelAll}
+                onClick={closing.run}
                 disabled={busy !== null}
-                className={`org-burgundy-bg border border-transparent px-4 py-2 rounded-xl hover:opacity-90 disabled:opacity-40 text-sm font-semibold transition-opacity ${focusRing}`}
+                className={`org-burgundy-bg border border-transparent px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-xl max-md:rounded-full hover:opacity-90 disabled:opacity-40 text-sm font-semibold transition-opacity ${focusRing}`}
               >
-                {busy === 'cancel' ? t('billing.cancel.cancelling') : t('billing.cancel.yes')}
+                {busy === 'cancel' && !canCloseOptional ? t('billing.cancel.cancelling') : closing.yes}
               </button>
               <button
                 onClick={() => setConfirmCancel(false)}
                 disabled={busy !== null}
-                className="px-4 py-2 rounded-xl border border-border-default text-foreground-muted hover:bg-surface-secondary text-sm font-medium transition-colors"
+                className="px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-xl max-md:rounded-full border border-border-default text-foreground-muted hover:bg-surface-secondary text-sm font-medium transition-colors"
               >
-                {t('billing.cancel.keep')}
+                {closing.keep}
               </button>
             </div>
           )}

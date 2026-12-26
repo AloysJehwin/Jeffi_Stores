@@ -29,7 +29,11 @@ vi.mock('@/lib/shared/email-business', () => ({
   sendRfqSubmittedEmail: mockSendRfqSubmittedEmail,
 }))
 
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
+
 import { POST } from '@storefront/app/api/(public)/business/rfqs/[id]/resubmit/route'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 const APPROVED_USER = {
@@ -76,6 +80,7 @@ function makePost(id: string, body: object = {}) {
 describe('POST /api/business/rfqs/[id]/resubmit', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
     mockQuery.mockResolvedValue({ rows: [] })
     mockSendRfqSubmittedEmail.mockResolvedValue(undefined)
   })
@@ -133,6 +138,25 @@ describe('POST /api/business/rfqs/[id]/resubmit', () => {
     const body = await res.json()
     expect(body.rfq.id).toBe('rfq-new-1')
     expect(mockSendRfqSubmittedEmail).toHaveBeenCalledWith(APPROVED_USER.email, 'Biz Owner', NEW_RFQ.rfq_number, NEW_RFQ.id)
+  })
+
+  it("numbers the new request in the store's own year", async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-25T12:00:00Z'), toFake: ['Date'] })
+    try {
+      const numbered = async () => {
+        mockQueryOne.mockReset()
+        mockAuthenticateBusiness.mockResolvedValue(APPROVED_USER)
+        mockQueryOne.mockResolvedValueOnce(REJECTED_RFQ).mockResolvedValueOnce({ max_seq: '3' }).mockResolvedValueOnce(NEW_RFQ).mockResolvedValueOnce(null)
+        mockQueryMany.mockResolvedValue(SOURCE_ITEMS)
+        await POST(makePost(RFQ_ID) as any, { params: Promise.resolve({ id: RFQ_ID }) })
+        return mockQueryOne.mock.calls[2][1][0]
+      }
+      expect(await numbered()).toBe('RFQ/26-27/DEC/4')
+      vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+      expect(await numbered()).toBe('RFQ/2026/DEC/4')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('sets notes to "Resubmitted from ..." with original notes when no additional notes given', async () => {

@@ -37,7 +37,7 @@ export function hashAt(text: string, caret: number): { start: number; query: str
   return m ? { start: caret - m[2].length - 1, query: m[2] } : null
 }
 
-const round = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full'
+const round = 'flex h-10 max-md:h-control w-10 max-md:w-control shrink-0 items-center justify-center rounded-full'
 const ghost = `${round} text-foreground-secondary hover:bg-surface-secondary disabled:opacity-40`
 const MAX_FILES = 10
 let seq = 0
@@ -263,7 +263,7 @@ export default function Composer({ apiBase, channelId, members, threadRootId, pl
         <Popover as="ul" open anchor={box} placement="top-start" role="listbox" aria-label="Mention a teammate" className="max-h-56 w-64 overflow-auto rounded-xl border border-border-default bg-surface-elevated py-1 shadow-xl">
           {options.map((m, i) => (
             <li key={m.adminId} role="option" aria-selected={i === hi}>
-              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => insert(m)} className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm ${i === hi ? 'bg-surface-secondary' : ''}`}>
+              <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => insert(m)} className={`flex w-full items-center gap-2 px-3 py-1.5 max-md:min-h-control text-start text-sm ${i === hi ? 'bg-surface-secondary' : ''}`}>
                 <MemberAvatar name={m.name} id={m.adminId} online={m.online} size="xs" />
                 <span className="truncate text-foreground">{m.name}</span>
               </button>
@@ -323,7 +323,7 @@ export default function Composer({ apiBase, channelId, members, threadRootId, pl
               e.preventDefault()
               addFiles(e.clipboardData.files)
             }}
-            className="max-h-40 min-h-10 min-w-0 flex-1 resize-none rounded-2xl bg-surface-secondary px-3.5 py-2.5 text-sm leading-5 text-foreground placeholder:truncate placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400 disabled:opacity-60"
+            className="max-h-40 min-h-10 max-md:min-h-control min-w-0 flex-1 resize-none rounded-2xl bg-surface-secondary px-3.5 py-2.5 max-md:py-1.5 text-sm leading-5 text-foreground placeholder:truncate placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400 disabled:opacity-60"
           />
           {canVoice ? (
             <button type="button" aria-label="Record a voice note" title="Record a voice note" disabled={busy} onClick={() => setRecording(true)} className={ghost}>

@@ -8,19 +8,24 @@ import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { formatDate, ltrText } from '@jeffi/i18n'
 import { useEffect, useState, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import AddressFormModal from '@/components/visitor/AddressFormModal'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import CouponHintBanner from '@/components/visitor/CouponHintBanner'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
-import { mrpDiscountPct, pickUnitPrice } from '@/lib/catalog/pricing'
+import { mrpDiscountPct } from '@/lib/catalog/pricing'
 import { round2 } from '@/lib/catalog/gst'
+import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
+import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 import { bp } from '@/lib/shared/business-path'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
 import CheckoutRecapSummary from '@/components/storefront-ai/CheckoutRecapSummary'
 import { isDigitalLine, digitalLinesSubtotal } from '@/components/visitor/cart/digital-lines'
 import { orderOptionCharge } from '@/lib/shipping/option-delivery'
+import { crossesCustoms, type ShippingRefusal } from '@/lib/shipping/zones'
+import { isEuropeanStore } from '@/lib/legals/europe'
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, upiFlag, useUpiPayment, type PaymentChoice } from '@/components/payments'
 import { manualChoice, manualMethodIdOf } from '@/lib/payments/manual-methods/catalog'
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
@@ -31,7 +36,12 @@ import { AddonLineList } from '@/components/shared/CartLineAddons'
 import { DeliverySpeedPicker, LineDeliveryNote, OptionChargeNote, useFastDelivery, type FastQuoteItem } from '@/components/shared/DeliverySpeed'
 import type { ResolvedAddon } from '@/lib/catalog/product-addons-shared'
 import PriorPriceNote from '@/components/shared/PriorPrice'
+import { TaxRows, useCheckoutTax } from '@/components/shared/CheckoutTax'
+import StripePayRow, { openStripeCheckout, useStripeAvailable } from '@/components/shared/StripePayRow'
+import PaypalPayRow, { PaypalDeclined, openPaypalCheckout, usePaypalAvailable } from '@/components/shared/PaypalPayRow'
+import { isHosted, type HostedChoice } from '@/components/shared/hosted-pay'
 import { shownPrior, type ShownPrior } from '@/lib/catalog/prior-price-shared'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 
 interface CouponResult {
   couponId: string
@@ -43,7 +53,7 @@ interface CouponResult {
 }
 
 function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
-  const { cartItems, cartCount, getCartTotal, getCartTax, getAddonsTotal, clearCart, isLoading: cartLoading } = useCart()
+  const { cartItems, cartCount, getCartTotal, getCartTax, getAddonsTotal, clearCart, refreshCart, isLoading: cartLoading } = useCart()
   const [buyNowAddons, setBuyNowAddons] = useState<ResolvedAddon[]>([])
   const { user, isLoading: authLoading } = useAuth()
   const { showToast } = useToast()
@@ -56,15 +66,25 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const gstEnabled = useStoreConfig().flags.gstEnabled
   const upiEnabled = upiFlag(useStoreConfig().flags)
   const channels = useMessagingChannels()
-  const updatesVia = channels.whatsapp ? (channels.sms ? 'whatsappSms' : 'whatsapp') : channels.sms ? 'sms' : 'email'
+  const updatesVia = user?.orderUpdates?.channel ?? (channels.whatsapp ? (channels.sms ? 'whatsappSms' : 'whatsapp') : channels.sms ? 'sms' : 'email')
   const t = useTranslations('ui.checkoutReview')
   const ta = useTranslations('ui.address')
   const tc = useTranslations('common')
   const tpay = useTranslations('checkout.checkoutScreen')
   const taddons = useTranslations('checkout.addons')
+  // Rupee stores keep this page's rupee messages; other currencies print formatted amounts.
+  const tamount = useTranslations('checkout.reviewAmounts')
+  const prices = useShopperPrices()
+  const two = (n: number) => prices.number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const locale = useLocale()
   const localize = useLocalizedHref()
   const storeName = useStoreConfig().identity.name
+  // Outside India delivery is priced by the store's shipping zones (lib/shipping/zones).
+  const storeRegion = useStoreConfig().region
+  const abroad = storeRegion?.isIndia === false
+  // In Europe the button that places a shopper's order must say it costs money, whatever the method (§ 312j (3) BGB).
+  const orderAndPay = !isBusiness && isEuropeanStore(storeRegion?.country)
+  const tzone = useTranslations('checkout.zones')
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -109,6 +129,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const [isLoadingShipping, setIsLoadingShipping] = useState(false)
   const [shippingError, setShippingError] = useState('')
   const [serviceable, setServiceable] = useState<boolean>(true)
+  const [noCourier, setNoCourier] = useState(false)
   // Buy-now learns digitalness from the rate quote (the intent payload doesn't carry it).
   const [rateDigital, setRateDigital] = useState<{ hasDigital: boolean; digitalOnly: boolean } | null>(null)
   const [minOrderAmount, setMinOrderAmount] = useState(0)
@@ -117,7 +138,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [notes, setNotes] = useState('')
-  const [paymentMethod, setPaymentMethod] = useState<PaymentChoice>(
+  // 'stripe' / 'paypal': paid on the company's page, on the store's own account (a store abroad, when the platform offers it).
+  const [paymentMethod, setPaymentMethod] = useState<PaymentChoice | HostedChoice>(
     upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : isBusiness ? 'manual' : 'cod'
   )
   // Once the customer picks a method the UPI default stops re-applying.
@@ -131,6 +153,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const [existingOrder, setExistingOrder] = useState<{ id: string; orderNumber: string } | null>(null)
   const [isCancellingPrevious, setIsCancellingPrevious] = useState(false)
   const razorpayOpen = useRef(false)
+  /** The order is in: the emptied cart must not send the shopper to the cart page. */
+  const placed = useRef(false)
   const razorpayCleanup = useRef<(() => void) | null>(null)
   const [pendingVerify, setPendingVerify] = useState<{
     razorpayOrderId: string
@@ -364,12 +388,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           router.replace(localize(`${reviewPath}?${next.toString()}`))
         })
         .catch(() => router.push(localize(homePath)))
-    } else if (!intentToken && !cartLoading && cartCount === 0) {
+    } else if (!intentToken && !cartLoading && cartCount === 0 && !placed.current) {
       router.replace(localize(withCoupon(cartPath, urlCoupon(searchParams), 'cart')))
     }
   }, [cartCount, user, authLoading, cartLoading, router, isBuyNow, intentToken])
 
-  const fetchAddresses = async () => {
+  const fetchAddresses = async (preferId?: string) => {
     try {
       const response = await fetch('/api/user/addresses', {
         credentials: 'include',
@@ -379,9 +403,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         const data = await response.json()
         setAddresses(data.addresses || [])
 
-        const addressIdFromUrl = searchParams.get('addressId')
-        if (addressIdFromUrl) {
-          const addr = data.addresses.find((a: any) => a.id === addressIdFromUrl)
+        const chosenId = preferId ?? searchParams.get('addressId')
+        if (chosenId) {
+          const addr = data.addresses.find((a: any) => a.id === chosenId)
           if (addr) setSelectedAddress(addr)
         } else {
           const defaultAddr = data.addresses.find((a: any) => a.is_default)
@@ -394,7 +418,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
     }
   }
 
-  const cartSubtotal = isBuyNow ? (buyNowItem ? buyNowItem.price * buyNowItem.qty : 0) : getCartTotal()
+  // A fractional quantity is whole yen in a JPY store, as the order takes it; INR keeps the plain product.
+  const cartSubtotal = isBuyNow ? (buyNowItem ? roundStoreLine(buyNowItem.price * buyNowItem.qty, prices.currency) : 0) : getCartTotal()
 
   // Line items for the AI recap — works for both cart and buy-now flows.
   const recapItems = isBuyNow
@@ -431,12 +456,22 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
     ? cartSubtotal
     : Math.max(0, cartSubtotal - digitalLinesSubtotal(cartItems as any[], gstEnabled))
 
+  // Abroad the route needs the address's country, and a zone may take an address with no postcode.
+  const rateCountry = abroad && selectedAddress ? addressCountry(selectedAddress) : ''
+  const zoneRefusal = (reason?: ShippingRefusal) =>
+    reason === 'weight' ? tzone('tooHeavy') : reason === 'area' ? tzone('areaNotServed') : tzone('countryNotServed')
+
+  // Every change asks again, and only the latest request's answer is kept.
+  const rateSeq = useRef(0)
   useEffect(() => {
+    const seq = ++rateSeq.current
+    const latest = () => seq === rateSeq.current
     const pin = selectedAddress?.postal_code
-    if (!pin || cartSubtotal === 0) {
+    if ((!pin && !rateCountry) || cartSubtotal === 0) {
       setShippingCharge(null)
       setShippingMeta(null)
       setShippingError('')
+      setIsLoadingShipping(false)
       return
     }
     if (!isBuyNow && allDigital) {
@@ -444,10 +479,16 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       setShippingMeta(null)
       setShippingError('')
       setServiceable(true)
+      setIsLoadingShipping(false)
       return
     }
     setIsLoadingShipping(true)
     setShippingError('')
+    // Abroad the order is stored at this address's zone price: the last address's price never stays on screen.
+    if (abroad) {
+      setShippingCharge(null)
+      setShippingMeta(null)
+    }
     const items =
       isBuyNow && buyNowItem
         ? [
@@ -456,6 +497,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               variantId: buyNowItem.variantId,
               subVariantId: buyNowItem.subVariantId,
               quantity: buyNowItem.qty,
+              buyUnit: buyNowItem.buyUnit,
             },
           ]
         : cartItems
@@ -465,6 +507,8 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               variantId: i.variant_id || null,
               subVariantId: i.sub_variant_id || null,
               quantity: parseFloat(i.quantity),
+              // Abroad a box weighs its pieces; India's rate ignores the unit (shipping-rate weighedLines).
+              buyUnit: i.buy_unit || null,
             }))
     fetch('/api/shipping/rate', {
       method: 'POST',
@@ -478,24 +522,35 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         cartItems: items,
         subtotal: physicalSubtotal,
         isCod: paymentMethod === 'cod',
+        ...(rateCountry ? { country: rateCountry } : {}),
       }),
     })
       .then(r => r.json())
       .then(data => {
+        if (!latest()) return
         if (isBuyNow) setRateDigital({ hasDigital: !!data.hasDigital, digitalOnly: !!data.digitalOnly })
         setServiceable(data.serviceable !== false)
+        setNoCourier(data.serviceable === false && data.source === 'no_courier')
         if (data.serviceable === false) {
           setShippingCharge(null)
           setShippingMeta(null)
-          setShippingError('Delivery is not available to this pincode.')
+          setShippingError(rateCountry ? zoneRefusal(data.refusal) : 'Delivery is not available to this pincode.')
         } else if (data.charge != null) {
           setShippingCharge(data.charge)
           setShippingMeta({ source: data.source, freeShippingThreshold: data.freeShippingThreshold })
         } else setShippingError(data.error || 'Unavailable')
       })
-      .catch(() => setShippingError('Could not fetch rate'))
-      .finally(() => setIsLoadingShipping(false))
-  }, [selectedAddress?.postal_code, cartSubtotal, physicalSubtotal, allDigital, paymentMethod])
+      .catch(() => {
+        if (latest()) setShippingError('Could not fetch rate')
+      })
+      .finally(() => {
+        if (latest()) setIsLoadingShipping(false)
+      })
+  }, [selectedAddress?.postal_code, rateCountry, cartSubtotal, physicalSubtotal, allDigital, paymentMethod])
+  // Abroad the refusal names the reason, never a pincode.
+  const notServiceableText = rateCountry ? shippingError || tzone('countryNotServed') : noCourier ? tpay('noCourier') : t('notServiceable')
+  // DAP: a delivery across a customs border may owe import duties on arrival, not in this total.
+  const dutyNotice = !!rateCountry && serviceable && !allDigital && crossesCustoms(storeRegion?.country ?? '', rateCountry)
 
   const fastItems: FastQuoteItem[] =
     isBuyNow && buyNowItem
@@ -526,7 +581,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
 
   useEffect(() => {
     const pin = selectedAddress?.postal_code
-    if (!pin || allDigital) {
+    if ((!pin && !rateCountry) || allDigital) {
       setEdd(null)
       return
     }
@@ -539,7 +594,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       ? (buyNowItem?.handlingDays ?? 0)
       : Math.max(0, ...physical.map((i: any) => Number(i.products?.handling_days ?? 0)))
     setIsLoadingEdd(true)
-    fetch(`/api/products/edd?pin=${pin}&extraDays=${extraDays}&handlingDays=${handlingDays}`)
+    // Abroad the zone that prices the address also dates it, found by its country.
+    const where = rateCountry ? `pin=${encodeURIComponent(pin ?? '')}&country=${rateCountry}` : `pin=${pin}`
+    fetch(`/api/products/edd?${where}&extraDays=${extraDays}&handlingDays=${handlingDays}`)
       .then(r => (r.ok ? r.json() : null))
       .then(data => {
         if (data?.edd) setEdd(data.edd)
@@ -548,6 +605,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       .finally(() => setIsLoadingEdd(false))
   }, [
     selectedAddress?.postal_code,
+    rateCountry,
     isBuyNow,
     buyNowItem?.extraDeliveryDays,
     buyNowItem?.handlingDays,
@@ -647,8 +705,23 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   }, [isBusiness, user, isBuyNow, buyNowItem, cartCount])
 
   // Services and warranty are charged on top: coupons and free-delivery thresholds count goods only.
-  const addonsTotal = isBuyNow ? round2(buyNowAddons.reduce((s, a) => s + Number(a.total || 0), 0)) : getAddonsTotal()
-  const finalTotal = Math.max(0, cartSubtotal - discountAmount - businessDiscountAmount + (deliveryCharge ?? 0)) + addonsTotal
+  const addonsTotal = isBuyNow ? roundStoreMoney(buyNowAddons.reduce((s, a) => s + Number(a.total || 0), 0), prices.currency) : getAddonsTotal()
+  const addonLine = (a: ResolvedAddon) => ({ amount: Number(a.total || 0) })
+  const storeTax = useCheckoutTax(
+    rateCountry && (allDigital || deliveryCharge != null)
+      ? {
+          lines: isBuyNow
+            ? [{ productId: buyNowItem?.productId, amount: cartSubtotal }, ...buyNowAddons.map(addonLine)]
+            : cartItems.flatMap(i => [{ productId: i.product_id, amount: cartLineTotal(i, gstEnabled, prices.currency) }, ...(i.addons ?? []).map(addonLine)]),
+          discount: discountAmount,
+          business: businessDiscountAmount,
+          shipping: deliveryCharge ?? 0,
+          country: rateCountry,
+          state: selectedAddress?.state,
+        }
+      : null
+  )
+  const finalTotal = Math.max(0, cartSubtotal - discountAmount - businessDiscountAmount + (deliveryCharge ?? 0)) + addonsTotal + storeTax.added
 
   // COD shows only when enabled at BOTH the site level AND for every item; never for B2B.
   const codAvailable =
@@ -666,14 +739,20 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
   const manualKey = manualMethods.map(m => m.id).join(',')
   const chosenManualId = manualMethodIdOf(paymentMethod)
   const chosenManual = chosenManualId ? (manualMethods.find(m => m.id === chosenManualId) ?? null) : null
-  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !manualAvailable && !upiEnabled && manualMethods.length === 0
-  const isOnlinePay = paymentMethod === 'razorpay' || paymentMethod === 'upi'
+  const stripeOn = useStripeAvailable(abroad)
+  const paypalOn = usePaypalAvailable(abroad)
+  const hostedOff = (paymentMethod === 'stripe' && !stripeOn) || (paymentMethod === 'paypal' && !paypalOn)
+  const hostedFirst: HostedChoice | null = stripeOn ? 'stripe' : paypalOn ? 'paypal' : null
+  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !manualAvailable && !upiEnabled && manualMethods.length === 0 && !hostedFirst
+  const isOnlinePay = paymentMethod === 'razorpay' || paymentMethod === 'upi' || isHosted(paymentMethod)
 
   // Reset payment method if the selected option becomes unavailable; UPI is the default while untouched.
   useEffect(() => {
     const offline = codAvailable ? 'cod' : bankAvailable ? 'bank_transfer' : manualAvailable ? 'manual' : manualMethods[0] ? manualChoice(manualMethods[0].id) : null
-    const fallback = upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : offline
-    if (paymentMethod === 'upi' && !upiEnabled) {
+    const fallback = upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : (hostedFirst ?? offline)
+    if (hostedOff) {
+      setPaymentMethod(hostedFirst ?? offline ?? 'cod')
+    } else if (paymentMethod === 'upi' && !upiEnabled) {
       setPaymentMethod(isRazorpayEnabled ? 'razorpay' : (offline ?? 'upi'))
     } else if (paymentMethod === 'razorpay' && !isRazorpayEnabled) {
       setPaymentMethod(fallback ?? 'razorpay')
@@ -687,9 +766,11 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       setPaymentMethod(fallback ?? paymentMethod)
     } else if (upiEnabled && paymentMethod !== 'upi' && !payTouched.current) {
       setPaymentMethod('upi')
+    } else if (hostedFirst && !upiEnabled && !isRazorpayEnabled && !isHosted(paymentMethod) && !payTouched.current) {
+      setPaymentMethod(hostedFirst)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [codAvailable, bankAvailable, isRazorpayEnabled, manualAvailable, upiEnabled, manualKey])
+  }, [codAvailable, bankAvailable, isRazorpayEnabled, manualAvailable, upiEnabled, manualKey, stripeOn, paypalOn])
 
   // Start errors surface as toasts; the manual dialog shows its own confirm errors.
   useEffect(() => {
@@ -929,12 +1010,17 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
       return
     }
     if (belowMinimum) {
-      const more = (minOrderAmount - cartSubtotal).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-      showToast(t('minOrderToast', { min: String(minOrderAmount), more }), 'warning')
+      const gap = minOrderAmount - cartSubtotal
+      showToast(
+        prices.rupees
+          ? t('minOrderToast', { min: String(minOrderAmount), more: two(gap) })
+          : tamount('minOrderToast', { min: prices.money(minOrderAmount), more: prices.money(gap) }),
+        'warning',
+      )
       return
     }
     if (!serviceable) {
-      showToast(t('notServiceable'), 'warning')
+      showToast(notServiceableText, 'warning')
       return
     }
     if (
@@ -991,12 +1077,28 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           setIsSubmitting(false)
           return
         }
+        if (draftData.code === 'CART_CHANGED') void refreshCart()
         if (!draftRes.ok) throw new Error(draftData.error || t('errors.startFailed'))
 
         if (paymentMethod === 'upi') {
           // PhonePe leaves the page; manual opens the UTR dialog (the draft commits on confirm).
           const started = await upi.start({ purpose: 'order_draft', draftToken: draftData.draftToken })
           if (!started || started.mode === 'manual') setIsSubmitting(false)
+          return
+        }
+        if (isHosted(paymentMethod)) {
+          // The shopper leaves for Stripe's or PayPal's page; the order is made once the company confirms the payment.
+          const failed = await (paymentMethod === 'stripe' ? openStripeCheckout : openPaypalCheckout)({
+            draftToken: draftData.draftToken,
+            ordersPath: localize(ordersPath),
+            cancelPath: `${window.location.pathname}${window.location.search}`,
+            locale: document.documentElement.lang || undefined,
+            headers: portalHeader,
+          })
+          if (failed !== null) {
+            setSubmitError(failed || t('errors.startFailed'))
+            setIsSubmitting(false)
+          }
           return
         }
         await initiateRazorpayPayment({ draftToken: draftData.draftToken })
@@ -1055,8 +1157,10 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         setIsSubmitting(false)
         return
       }
+      if (data.code === 'CART_CHANGED') void refreshCart()
       if (!response.ok) throw new Error(data.error || t('errors.createFailed'))
 
+      placed.current = true
       if (!isBuyNow) clearCart()
       if (paymentMethod === 'bank_transfer') router.push(isBusiness ? bp(`/business/pay/bank/${data.order.id}`) : localize(`/pay/bank/${data.order.id}`))
       else if (chosenManual) router.push(isBusiness ? bp(`/business/pay/manual/${data.order.id}`) : localize(`/pay/manual/${data.order.id}`))
@@ -1107,7 +1211,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
-          <div className="lg:col-span-2 space-y-6">
+          <div className="lg:col-span-2 space-y-6 max-md:space-y-4">
             {/* AI cart recap (silent until the store AI answers) */}
             <CheckoutRecapSummary items={recapItems} total={cartSubtotal} />
             {/* Delivery Address */}
@@ -1152,7 +1256,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   <p className="text-foreground-secondary mb-4">{t('noAddresses')}</p>
                   <button
                     onClick={() => setShowAddressModal(true)}
-                    className="ui-btn inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-2 rounded-lg font-medium"
+                    className="ui-btn inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-2 max-md:py-1.5 max-md:min-h-control rounded-lg font-medium"
                   >
                     {t('addDeliveryAddress')}
                   </button>
@@ -1189,16 +1293,27 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           </span>
                         </div>
                         <p className="text-foreground-secondary text-sm">
-                          {address.address_line1}
-                          {address.address_line2 && `, ${address.address_line2}`}
+                          <bdi>
+                            {address.address_line1}
+                            {address.address_line2 && `, ${address.address_line2}`}
+                          </bdi>
                         </p>
                         {address.landmark && (
                           <p className="text-foreground-secondary text-sm">{ta('landmarkLine', { landmark: address.landmark })}</p>
                         )}
                         <p className="text-foreground-secondary text-sm">
-                          {address.city}, {address.state} {address.postal_code}
+                          <bdi>
+                            {addressCountry(address) === 'IN' ? (
+                              <>
+                                {address.city}, {address.state} {address.postal_code}
+                              </>
+                            ) : (
+                              localityLine(address)
+                            )}
+                          </bdi>
                         </p>
-                        {address.phone && <p className="text-foreground-secondary text-sm mt-1">{ta('phoneLine', { phone: address.phone })}</p>}
+                        {addressCountry(address) !== 'IN' && <p className="text-foreground-secondary text-sm">{countryLine(address, locale)}</p>}
+                        {address.phone && <p className="text-foreground-secondary text-sm mt-1">{ta('phoneLine', { phone: ltrText(address.phone, locale) })}</p>}
                       </div>
                     </label>
                   ))}
@@ -1261,12 +1376,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       <div className="flex flex-wrap gap-1 mt-1">
                         {buyNowItem.variantName && (
                           <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
-                            {buyNowItem.variantName}
+                            <bdi>{buyNowItem.variantName}</bdi>
                           </span>
                         )}
                         {buyNowItem.subVariantName && (
                           <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
-                            {buyNowItem.subVariantName}
+                            <bdi>{buyNowItem.subVariantName}</bdi>
                           </span>
                         )}
                       </div>
@@ -1277,7 +1392,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           (buyNowItem.buyMode && buyNowItem.buyMode !== 'unit') ||
                           !!(buyNowItem.buyUnit && buyNowItem.buyUnit !== 'unit')
                         const effectiveQty = isFractional ? buyNowItem.qty : Math.round(buyNowItem.qty)
-                        const lineTotal = buyNowItem.price * effectiveQty
+                        const lineTotal = roundStoreLine(buyNowItem.price * effectiveQty, prices.currency)
                         const displayUnit =
                           buyNowItem.buyUnit && buyNowItem.buyUnit !== 'unit'
                             ? buyNowItem.buyUnit
@@ -1287,11 +1402,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         return (
                           <div className="mt-2">
                             <p className="text-sm text-foreground-secondary">
-                              ₹
-                              {buyNowItem.price.toLocaleString('en-IN', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}{' '}
+                              {prices.money(buyNowItem.price)}{' '}
                               ×{' '}
                               {isFractional ? (
                                 <>
@@ -1312,11 +1423,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                                 <>
                                   {' '}
                                   <span className="line-through text-foreground-muted">
-                                    ₹
-                                    {buyNowItem.mrp.toLocaleString('en-IN', {
-                                      minimumFractionDigits: 2,
-                                      maximumFractionDigits: 2,
-                                    })}
+                                    {prices.money(buyNowItem.mrp)}
                                   </span>{' '}
                                   <span className="text-accent-600 dark:text-accent-400 font-semibold">
                                     {t('percentOff', { percent: mrpDiscountPct(buyNowItem.mrp, buyNowItem.price) })}
@@ -1326,11 +1433,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                             </p>
                             {!isBusiness && buyNowItem.mrp != null && buyNowItem.mrp > buyNowItem.price && <PriorPriceNote prior={buyNowItem.prior} />}
                             <p className="text-sm font-semibold text-foreground mt-0.5">
-                              ₹
-                              {lineTotal.toLocaleString('en-IN', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
+                              {prices.money(lineTotal)}
                             </p>
                           </div>
                         )
@@ -1347,10 +1450,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           const gst = lineTotal - lineTotal / (1 + buyNowItem.gstPercentage / 100)
                           return (
                             <p className="text-[11px] text-foreground-muted mt-0.5">
-                              {t('inclGst', {
-                                amount: gst.toLocaleString('en-IN', { minimumFractionDigits: 3 }),
-                                rate: String(buyNowItem.gstPercentage),
-                              })}
+                              {prices.rupees
+                                ? t('inclGst', { amount: two(gst), rate: String(buyNowItem.gstPercentage) })
+                                : tamount('inclGst', { amount: prices.money(gst), rate: String(buyNowItem.gstPercentage) })}
                             </p>
                           )
                         })()}
@@ -1362,22 +1464,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       item.products.product_images?.find((img: any) => img.is_primary) ||
                       item.products.product_images?.[0]
                     const isCustomQty = item.buy_mode && item.buy_mode !== 'unit'
+                    // GST off: the ex-GST price times the unit's factor, as the order charges it.
                     const price = !gstEnabled
-                      ? pickUnitPrice(
-                          {
-                            inclusive: item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price,
-                            exGst:
-                              item.sub_variant?.price_ex_gst ??
-                              item.variant?.price_ex_gst ??
-                              item.products.price_ex_gst,
-                          },
-                          false
-                        )
+                      ? cartLineUnitPrice(item, false, prices.currency)
                       : isCustomQty
                         ? item.price_at_addition
                         : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
                     const effectiveQty = isCustomQty ? Number(item.quantity) : Math.round(Number(item.quantity))
-                    const itemTotal = price * effectiveQty
+                    const itemTotal = roundStoreLine(price * effectiveQty, prices.currency)
                     const mrp = item.sub_variant?.mrp ?? item.variant?.mrp ?? item.products.mrp ?? null
                     const showMrp = mrp !== null && Number(mrp) > Number(price)
                     const discountPct = showMrp ? mrpDiscountPct(Number(mrp), Number(price)) : 0
@@ -1434,12 +1528,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           <div className="flex flex-wrap gap-1 mt-1">
                             {item.variant && (
                               <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
-                                {item.variant.variant_name}
+                                <bdi>{item.variant.variant_name}</bdi>
                               </span>
                             )}
                             {item.sub_variant && (
                               <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
-                                {item.sub_variant.sub_variant_name}
+                                <bdi>{item.sub_variant.sub_variant_name}</bdi>
                               </span>
                             )}
                           </div>
@@ -1447,7 +1541,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                           <AddonLineList addons={item.addons} />
                           <div className="mt-2">
                             <p className="text-sm text-foreground-secondary">
-                              ₹{price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              {prices.money(price)}
                               {isCustomQty ? (
                                 <>
                                   {' '}
@@ -1491,11 +1585,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                                 <>
                                   {' '}
                                   <span className="line-through text-foreground-muted">
-                                    ₹
-                                    {Number(mrp).toLocaleString('en-IN', {
-                                      minimumFractionDigits: 2,
-                                      maximumFractionDigits: 2,
-                                    })}
+                                    {prices.money(Number(mrp))}
                                   </span>{' '}
                                   <span className="text-accent-600 dark:text-accent-400 font-semibold">
                                     {t('percentOff', { percent: discountPct })}
@@ -1505,19 +1595,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                             </p>
                             <PriorPriceNote prior={prior} />
                             <p className="text-sm font-semibold text-foreground mt-0.5">
-                              ₹
-                              {itemTotal.toLocaleString('en-IN', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
+                              {prices.money(itemTotal)}
                             </p>
                           </div>
                           {gstRate > 0 && (
                             <p className="text-[11px] text-foreground-muted mt-0.5">
-                              {t('inclGst', {
-                                amount: itemGst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-                                rate: String(gstRate),
-                              })}
+                              {prices.rupees
+                                ? t('inclGst', { amount: two(itemGst), rate: String(gstRate) })
+                                : tamount('inclGst', { amount: prices.money(itemGst), rate: String(gstRate) })}
                             </p>
                           )}
                         </div>
@@ -1530,9 +1615,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               {!isBuyNow && (
                 <LocaleLink
                   href={cartPath}
-                  className="block text-center text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium mt-4"
+                  className="block max-md:relative max-md:hit-44 text-center text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium mt-4"
                 >
-                  ← {t('modifyCart')}
+                  <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {t('modifyCart')}
                 </LocaleLink>
               )}
             </div>
@@ -1572,7 +1657,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     </p>
                   ) : isLoadingEdd ? (
                     <div className="h-5 w-48 bg-border-default rounded animate-pulse" />
-                  ) : edd ? (
+                  ) : edd && serviceable ? (
                     <>
                       <p className="text-sm text-foreground-secondary">{t('expectedDelivery')}</p>
                       <p className="text-lg font-semibold text-foreground">
@@ -1580,7 +1665,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       </p>
                     </>
                   ) : (
-                    <p className="text-sm text-foreground-muted">{t('dateUnavailable')}</p>
+                    <p className="text-sm text-foreground-muted">{abroad ? t('abroad.dateUnavailable') : t('dateUnavailable')}</p>
                   )}
                   {!allDigital && selectedAddress && fast.quote && shippingCharge != null && (
                     <DeliverySpeedPicker
@@ -1588,7 +1673,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       chosen={fast.chosen}
                       onChoose={fast.choose}
                       disabled={isSubmitting}
-                      standardPrice={shippingCharge === 0 ? t('free') : `₹${shippingCharge.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                      standardPrice={shippingCharge === 0 ? t('free') : prices.money(shippingCharge)}
                       standardHint={edd ? formatDate(`${edd}T00:00:00Z`, locale, { weekday: 'short', day: 'numeric', month: 'short' }, 'UTC') : null}
                     />
                   )}
@@ -1617,16 +1702,19 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                 <div>
                   <h3 className="ui-heading font-semibold text-foreground mb-2">{t('promise.title')}</h3>
                   <ul className="space-y-1.5 text-sm text-foreground-secondary">
-                    <li className="flex items-center gap-2">
-                      <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                        <path
-                          fillRule="evenodd"
-                          d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                      {t('promise.sameDay')}
-                    </li>
+                    {/* No store sets a dispatch time; only India's stores keep this line. */}
+                    {!abroad && (
+                      <li className="flex items-center gap-2">
+                        <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                          <path
+                            fillRule="evenodd"
+                            d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                            clipRule="evenodd"
+                          />
+                        </svg>
+                        {t('promise.sameDay')}
+                      </li>
+                    )}
                     <li className="flex items-center gap-2">
                       <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                         <path
@@ -1663,24 +1751,20 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                 <div className="flex justify-between text-foreground-secondary">
                   <span>{isBuyNow ? t('subtotal') : t('subtotalCount', { count: cartCount })}</span>
                   <span>
-                    ₹{cartSubtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {prices.money(cartSubtotal)}
                   </span>
                 </div>
                 {!isBuyNow && gstEnabled && (
                   <div className="flex justify-between text-foreground-muted text-sm">
                     <span>{t('inclGstLabel')}</span>
-                    <span>₹{tax.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    <span>{prices.money(tax)}</span>
                   </div>
                 )}
                 {appliedCoupon && (
                   <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
                     <span>{t('couponLine', { code: appliedCoupon.code })}</span>
                     <span>
-                      −₹
-                      {appliedCoupon.discountAmount.toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      −{prices.money(appliedCoupon.discountAmount)}
                     </span>
                   </div>
                 )}
@@ -1688,18 +1772,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
                     <span>{t('businessDiscount')}</span>
                     <span>
-                      −₹
-                      {businessDiscountAmount.toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      −{prices.money(businessDiscountAmount)}
                     </span>
                   </div>
                 )}
                 {addonsTotal > 0 && (
                   <div className="flex justify-between text-foreground-secondary">
                     <span>{taddons('summary')}</span>
-                    <span>₹{addonsTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    <span>{prices.money(addonsTotal)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-foreground-secondary">
@@ -1715,8 +1795,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       <span className="font-medium text-green-600 dark:text-green-400">{t('free')}</span>
                     ) : (
                       <span className="font-medium">
-                        ₹
-                        {deliveryCharge.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {prices.money(deliveryCharge)}
                       </span>
                     )
                   ) : (
@@ -1730,7 +1809,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   <>
                     {shippingMeta.source === 'free_threshold' && shippingMeta.freeShippingThreshold && (
                       <div className="text-xs text-green-600 dark:text-green-400 -mt-1">
-                        {t('freeAbove', { amount: shippingMeta.freeShippingThreshold.toLocaleString('en-IN') })}
+                        {prices.rupees
+                          ? t('freeAbove', { amount: prices.number(shippingMeta.freeShippingThreshold) })
+                          : tamount('freeAbove', { amount: prices.plain(shippingMeta.freeShippingThreshold) })}
                       </div>
                     )}
                     {shippingMeta.source === 'admin_disabled' && (
@@ -1740,13 +1821,21 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     )}
                   </>
                 )}
+                {dutyNotice && (
+                  <div className="ui-card rounded-lg border border-border-default px-3 py-2 text-xs text-foreground-secondary">
+                    <p className="font-medium text-foreground">{tzone('dutyTitle')}</p>
+                    <p className="mt-0.5">{tzone('dutyBody')}</p>
+                  </div>
+                )}
+                <TaxRows tax={storeTax} place="above" />
                 <div className="border-t border-border-default pt-3">
                   <div className="flex justify-between text-xl font-bold text-foreground">
                     <span>{t('total')}</span>
                     <span>
-                      ₹{finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {prices.money(finalTotal)}
                     </span>
                   </div>
+                  <TaxRows tax={storeTax} place="below" />
                   {gstEnabled && <p className="text-xs text-foreground-muted mt-1">{t('inclusiveTaxes')}</p>}
                 </div>
               </div>
@@ -1765,7 +1854,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     </div>
                     <button
                       onClick={handleRemoveCoupon}
-                      className="relative hit-44 shrink-0 text-xs text-red-500 hover:text-red-600 font-medium ml-3"
+                      className="relative hit-44 shrink-0 text-xs text-red-500 hover:text-red-600 font-medium ms-3"
                     >
                       {tc('actions.remove')}
                     </button>
@@ -1788,12 +1877,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         autoCapitalize="characters"
                         spellCheck={false}
                         enterKeyHint="go"
-                        className="ui-input min-w-0 flex-1 min-h-11 sm:min-h-0 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
+                        className="ui-input min-w-0 flex-1 min-h-control md:min-h-0 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                       />
                       <button
                         onClick={handleApplyCoupon}
                         disabled={isApplyingCoupon || !couponCode.trim()}
-                        className="ui-btn shrink-0 min-h-11 sm:min-h-0 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed"
+                        className="ui-btn shrink-0 min-h-control md:min-h-0 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {isApplyingCoupon ? '...' : t('apply')}
                       </button>
@@ -1805,13 +1894,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
 
               {belowMinimum && (
                 <p className="text-xs text-red-500 mb-3 text-center font-medium">
-                  {t('minOrderNote', {
-                    min: String(minOrderAmount),
-                    more: (minOrderAmount - cartSubtotal).toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    }),
-                  })}
+                  {prices.rupees
+                    ? t('minOrderNote', { min: String(minOrderAmount), more: two(minOrderAmount - cartSubtotal) })
+                    : tamount('minOrderNote', { min: prices.money(minOrderAmount), more: prices.money(minOrderAmount - cartSubtotal) })}
                 </p>
               )}
 
@@ -1832,6 +1917,27 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
               {/* Payment Method */}
               <div className="mb-4 space-y-2">
                 <p className="text-sm font-medium text-foreground-secondary">{t('paymentMethod')}</p>
+                {stripeOn && (
+                  <StripePayRow
+                    compact
+                    checked={paymentMethod === 'stripe'}
+                    onSelect={() => {
+                      payTouched.current = true
+                      setPaymentMethod('stripe')
+                    }}
+                  />
+                )}
+                {paypalOn && <PaypalDeclined />}
+                {paypalOn && (
+                  <PaypalPayRow
+                    compact
+                    checked={paymentMethod === 'paypal'}
+                    onSelect={() => {
+                      payTouched.current = true
+                      setPaymentMethod('paypal')
+                    }}
+                  />
+                )}
                 <PaymentSections
                   compact
                   amountInr={finalTotal}
@@ -1841,7 +1947,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   cod={codAvailable}
                   manual={manualAvailable}
                   manualMethods={manualMethods}
-                  value={paymentMethod}
+                  value={isHosted(paymentMethod) ? null : paymentMethod}
                   onChange={v => {
                     payTouched.current = true
                     setPaymentMethod(v)
@@ -1859,7 +1965,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                 )}
                 {!serviceable && (
                   <p className="text-xs text-red-600 dark:text-red-400">
-                    {t('notServiceable')}
+                    {notServiceableText}
                   </p>
                 )}
               </div>
@@ -1871,7 +1977,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     <div className="flex flex-wrap gap-2 mt-2">
                       <LocaleLink
                         href={`${ordersPath}/${existingOrder.id}`}
-                        className="ui-btn inline-flex items-center min-h-11 sm:min-h-0 px-3 py-1.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-xs font-medium transition-colors"
+                        className="ui-btn inline-flex items-center min-h-control md:min-h-0 px-3 py-1.5 bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-xs font-medium transition-colors"
                       >
                         {t('goToOrder', { number: existingOrder.orderNumber })}
                       </LocaleLink>
@@ -1879,7 +1985,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                         type="button"
                         onClick={handleCancelPreviousOrder}
                         disabled={isCancellingPrevious}
-                        className="ui-btn inline-flex items-center min-h-11 sm:min-h-0 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium transition-colors disabled:bg-red-300"
+                        className="ui-btn inline-flex items-center min-h-control md:min-h-0 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-medium transition-colors disabled:bg-red-300"
                       >
                         {isCancellingPrevious ? t('cancelling') : t('cancelPrevious')}
                       </button>
@@ -1890,7 +1996,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
 
               {noPaymentMethod ? (
                 <div className="ui-card bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg text-sm">
-                  {t('unableToAccept')}
+                  {hasDigital ? tpay('digitalNeedsOnlinePay') : t('unableToAccept')}
                 </div>
               ) : (
                 <form onSubmit={handleSubmitOrder}>
@@ -1906,25 +2012,31 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                       (paymentMethod === 'bank_transfer' && !bankAvailable) ||
                       (chosenManualId != null && !chosenManual) ||
                       (paymentMethod === 'upi' && !upiEnabled) ||
+                      hostedOff ||
                       (shippingCharge === null && !shippingError) ||
+                      // Abroad the order is stored at the zone price: never without one for this address.
+                      (abroad && !allDigital && shippingCharge === null) ||
+                      storeTax.pending ||
                       isSubmitting ||
                       (paymentMethod === 'razorpay' && isRazorpayEnabled && !razorpayLoaded)
                     }
-                    className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:bg-border-secondary disabled:cursor-not-allowed flex items-center justify-center"
+                    className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
                   >
                     {isSubmitting ? (
                       <>
-                        <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                        <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                         {isOnlinePay ? t('processing') : t('placingOrder')}
                       </>
                     ) : isLoadingShipping ? (
                       <>
-                        <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full mr-2" />
+                        <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full me-2" />
                         {t('calculatingDelivery')}
                       </>
-                    ) : (paymentMethod === 'razorpay' && isRazorpayEnabled) || (paymentMethod === 'upi' && upiEnabled) ? (
+                    ) : orderAndPay ? (
+                      tpay('orderAndPay')
+                    ) : (paymentMethod === 'razorpay' && isRazorpayEnabled) || (paymentMethod === 'upi' && upiEnabled) || (isHosted(paymentMethod) && !hostedOff) ? (
                       <>
-                        <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-5 h-5 me-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -1932,14 +2044,12 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                             d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"
                           />
                         </svg>
-                        {t('pay', {
-                          amount: finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-                        })}
+                        {prices.rupees ? t('pay', { amount: two(finalTotal) }) : tpay('pay', { amount: prices.money(finalTotal) })}
                       </>
                     ) : paymentMethod === 'cod' ? (
                       <>
                         {t('placeCod')}
-                        <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-5 h-5 ms-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -1951,14 +2061,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                     ) : paymentMethod === 'manual' ? (
                       <>
                         {t('placeManual')}
-                        <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-5 h-5 ms-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                         </svg>
                       </>
                     ) : (
                       <>
                         {t('placeOrder')}
-                        <svg className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-5 h-5 ms-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                         </svg>
                       </>
@@ -1972,14 +2082,14 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                   onClick={() => router.back()}
                   className="flex w-full min-h-11 items-center justify-center text-center text-foreground-secondary hover:text-foreground font-medium mt-4"
                 >
-                  ← {t('goBack')}
+                  <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {t('goBack')}
                 </button>
               ) : (
                 <LocaleLink
                   href={cartPath}
                   className="flex w-full min-h-11 items-center justify-center text-center text-foreground-secondary hover:text-foreground font-medium mt-4"
                 >
-                  ← {t('backToCart')}
+                  <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {t('backToCart')}
                 </LocaleLink>
               )}
 
@@ -2010,9 +2120,10 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           onClose={() => setShowAddressModal(false)}
           onSaved={newAddress => {
             setShowAddressModal(false)
-            fetchAddresses()
+            fetchAddresses(newAddress.id)
             setSelectedAddress(newAddress)
           }}
+          isFirst={!isLoadingAddresses && addresses.length === 0}
           {...(isBusiness ? { portalHeader: 'business' } : {})}
         />
         <UpiManualDialog

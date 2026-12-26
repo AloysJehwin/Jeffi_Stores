@@ -59,6 +59,15 @@ describe('AccessibilityStatement', () => {
     await expectNoViolations(container)
   })
 
+  it('names the Indian standard and act for an Indian store only', () => {
+    const { container, unmount } = render(<AccessibilityStatement name="Halo Audio" email="hi@halo.test" />)
+    expect(container.textContent).toMatch(/IS 17802/)
+    unmount()
+    const abroad = render(<AccessibilityStatement name="Halo Audio" email="hi@halo.test" abroad />)
+    expect(abroad.container.textContent).toMatch(/WCAG 2\.2 level AA/)
+    expect(abroad.container.textContent).not.toMatch(/IS 17802|India/)
+  })
+
   it('says how to reach the owner when there is no email, and names the platform kind', async () => {
     render(<AccessibilityStatement name="Jeffi Commerce" email={null} kind="platform" />)
     expect(screen.queryByRole('link', { name: /@/ })).not.toBeInTheDocument()

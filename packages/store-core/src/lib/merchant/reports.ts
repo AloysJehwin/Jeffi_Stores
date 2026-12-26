@@ -1,4 +1,6 @@
 import { queryMany } from '@/lib/shared/db'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { withChannelLock, type RunResult } from '@/lib/channels/sync-run'
 import { istDate, replaceAll, replaceDateRange } from '@/lib/channels/report-store'
 import {
@@ -13,6 +15,7 @@ import {
   reportSearch,
 } from './console-api'
 import { buildOfferId } from './mapper'
+import { feedTarget } from './feed-target'
 
 // Daily refresh of the Merchant console: reports (performance, price competitiveness, price
 // insights, best sellers matched to our catalogue) and account state (issues, programs, shipping,
@@ -113,9 +116,9 @@ export function mapBestSellers(rows: any[], byGtin: Map<string, CatalogGtin>, li
   return out
 }
 
-/** Monday of the last complete week, in India time (best-seller weeks start on Monday). */
-export function lastWeekStart(now = new Date()): string {
-  const today = new Date(`${istDate(now)}T00:00:00Z`)
+/** Monday of the last complete week in the store's clock, India's unless given (best-seller weeks start on Monday). */
+export function lastWeekStart(now = new Date(), timeZone: string = INDIA_REGION.timeZone): string {
+  const today = new Date(`${istDate(now, 0, timeZone)}T00:00:00Z`)
   const dow = (today.getUTCDay() + 6) % 7
   today.setUTCDate(today.getUTCDate() - dow - 7)
   return today.toISOString().slice(0, 10)
@@ -171,26 +174,29 @@ const BS_COLS = [
 ]
 
 export async function refreshMerchantReports(now = new Date()): Promise<RunResult> {
+  const region = await getStoreRegion().catch(() => INDIA_REGION)
+  const { country } = feedTarget(region)
+  const zone = region.timeZone
   return withChannelLock('gmc', 'gmc_reports', 'reports', async ({ db, step }) => {
     await step('performance', async () => {
-      const range = { from: istDate(now, PERFORMANCE_DAYS), to: istDate(now, 1) }
+      const range = { from: istDate(now, PERFORMANCE_DAYS, zone), to: istDate(now, 1, zone) }
       const rows = mapPerformance(await reportSearch(REPORT_QUERIES.performance(range.from, range.to)))
       return replaceDateRange(db, 'gmc_product_performance', range, PERF_COLS, rows)
     })
     await step('price_competitiveness', async () =>
-      replaceAll(db, 'gmc_price_competitiveness', PC_COLS, mapPriceCompetitiveness(await reportSearch(REPORT_QUERIES.priceCompetitiveness())))
+      replaceAll(db, 'gmc_price_competitiveness', PC_COLS, mapPriceCompetitiveness(await reportSearch(REPORT_QUERIES.priceCompetitiveness(country))))
     )
     await step('price_insights', async () =>
       replaceAll(db, 'gmc_price_insights', PI_COLS, mapPriceInsights(await reportSearch(REPORT_QUERIES.priceInsights())))
     )
     await step('best_sellers', async () => {
-      let week = lastWeekStart(now)
-      let rows = await reportSearch(REPORT_QUERIES.bestSellers(week), 5)
+      let week = lastWeekStart(now, zone)
+      let rows = await reportSearch(REPORT_QUERIES.bestSellers(week, country), 5)
       if (!rows.length) {
         const prev = new Date(`${week}T00:00:00Z`)
         prev.setUTCDate(prev.getUTCDate() - 7)
         week = prev.toISOString().slice(0, 10)
-        rows = await reportSearch(REPORT_QUERIES.bestSellers(week), 5)
+        rows = await reportSearch(REPORT_QUERIES.bestSellers(week, country), 5)
       }
       const listed = new Set(
         (await queryMany<{ offer_id: string }>(`SELECT lower(offer_id) AS offer_id FROM merchant_gmc_status WHERE status IN ('approved', 'pending')`)).map(

@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import { permanentRedirect } from 'next/navigation'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
@@ -11,7 +12,7 @@ export default async function Page({
   params: Promise<{ id: string }>
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const q = await searchParams
   const sp = new URLSearchParams()
   for (const [k, v] of Object.entries(q)) if (typeof v === 'string') sp.set(k, v)

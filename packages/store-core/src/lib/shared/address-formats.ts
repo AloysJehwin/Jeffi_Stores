@@ -3,7 +3,7 @@
 // India's PIN rule and state list stay where they already live (zIndianPin, gst.ts, the PIN lookup), so its row lists
 // fields only. Client-safe: no zod and no server imports, so forms and routes read the same table.
 
-import { COUNTRIES, countryInfo } from '@jeffi/i18n'
+import { COUNTRIES, DEFAULT_LOCALE, countryInfo, countryName, formatList } from '@jeffi/i18n'
 
 export interface AddressFormat {
   country: string
@@ -139,6 +139,11 @@ const FORMATS: Readonly<Record<string, AddressFormat>> = Object.freeze(Object.fr
 // Anywhere else: city required, region and a loose postcode optional.
 const GENERIC = row('', STREET, LINE_CITY, 'region', ['^[A-Z0-9][A-Z0-9 -]{0,8}[A-Z0-9]$', ''])
 
+/** Whether the country's addresses name a state (province, county…); most of Europe writes the town only. */
+export function addressHasRegion(country: string): boolean {
+  return addressFormat(country).fields.includes('region')
+}
+
 /** The format for a country code or English name; countries not in the table get the generic format. */
 export function addressFormat(country: string): AddressFormat {
   const code = countryCodeFor(country)
@@ -176,6 +181,17 @@ export function addressCountryCode(body: unknown, fallback = 'IN'): string {
 export function countryNameFor(code: string, current?: string | null): string {
   if (current && countryCodeFor(current) === code) return current
   return countryInfo(code)?.english ?? code
+}
+
+/** The country as somebody reading `locale` names it ("Deutschland"). English keeps the address's own text, as countryNameFor does. */
+export function countryNameIn(locale: string, code: string, current?: string | null): string {
+  return locale === DEFAULT_LOCALE ? countryNameFor(code, current) : countryName(code, locale)
+}
+
+/** "Germany and Austria" in the reader's language. Server text only: a browser may name a country differently. */
+export function countryNames(codes: readonly string[], locale: string): string {
+  const names = new Intl.DisplayNames([locale, 'en'], { type: 'region' })
+  return formatList(codes.map(c => names.of(c) ?? c), locale)
 }
 
 /** The listed region a code or name points to ('ca' or 'California' give California), or null. */

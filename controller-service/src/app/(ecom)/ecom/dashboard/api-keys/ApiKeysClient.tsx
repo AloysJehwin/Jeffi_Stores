@@ -1,12 +1,14 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'motion/react'
 import { ExternalLink, KeyRound } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreCountry } from '@controller/components/ecom/StoreRegion'
 import { Sk } from '../_components/Skeleton'
 import { Card, StatTile } from '../_components/Card'
 import { EmptyState } from '../_components/EmptyState'
@@ -14,7 +16,7 @@ import { ChoiceChips, fieldCls } from '../../_ui'
 import { fieldRow, primaryBtn } from '../../onboard/ui'
 import { CountUp, Zari } from '../../_ui/motion'
 import KeyCard, { Sweep, type Key } from './KeyCard'
-import CodeSamples, { SAMPLE_BODY } from './CodeSamples'
+import CodeSamples, { sampleBody } from './CodeSamples'
 import CopyButton from './CopyButton'
 
 // Scope, its label key, the service it needs.
@@ -29,6 +31,7 @@ const SCOPES: [string, string, 'messaging' | 'documents' | null][] = [
 // the Services page only, where the business verification is checked first.
 export default function ApiKeysClient({ services, approved, docsUrl }: { services: { messaging: boolean; documents: boolean }; approved: boolean; docsUrl: string }) {
   const t = useTranslations('controller.ecom')
+  const sample = sampleBody(useStoreCountry())
   const reduce = useReducedMotion()
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -57,17 +60,17 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
   const totalRequests = (keys ?? []).reduce((n, k) => n + Number(k.requests_30d || 0), 0)
   const totalSpend = (keys ?? []).reduce((n, k) => n + Number(k.spend_paise_30d || 0), 0) / 100
   const stats = [
-    { label: t('apiKeys.stats.active'), value: (keys ?? []).filter(k => k.status === 'active').length, money: false },
-    { label: t('apiKeys.stats.requests'), value: totalRequests, money: false },
-    { label: t('apiKeys.stats.spend'), value: totalSpend, money: true },
+    { key: 'active_keys', label: t('apiKeys.stats.active'), value: (keys ?? []).filter(k => k.status === 'active').length, money: false },
+    { key: 'requests', label: t('apiKeys.stats.requests'), value: totalRequests, money: false },
+    { key: 'spend', label: t('apiKeys.stats.spend'), value: totalSpend, money: true },
   ]
   // The sample call for the key just made, against the service it can use.
   const newCurl = created && `curl ${docsUrl}${services.messaging ? '/v1/messages' : '/v1/documents/invoice'} \\
   -H "Authorization: Bearer ${created}" \\
   -H "Content-Type: application/json" \\
-  -d '${services.messaging ? SAMPLE_BODY.messages : SAMPLE_BODY.documents}'`
+  -d '${services.messaging ? sample.messages : sample.documents}'`
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       {!noService && (!services.messaging || !services.documents) && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl org-sand px-5 py-3 text-sm">
           <span>{t('apiKeys.alsoNeed', { service: t(`shared.serviceName.${other}`) })}</span>
@@ -79,17 +82,17 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
         <motion.div initial={reduce ? false : { opacity: 0, y: 20, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.5, ease: [0.2, 0.7, 0.2, 1] }} className="overflow-hidden rounded-[2rem] org-peach">
           <Zari />
-          <div className="p-5 sm:p-6">
+          <div className="p-5 max-md:p-4 sm:p-6">
             <p className="font-display font-black text-xl">{t('apiKeys.newKey.title')}</p>
             <p className="text-sm text-foreground-secondary mt-1">{t('apiKeys.newKey.copyNow')}</p>
-            <div className="relative isolate mt-3 flex flex-wrap items-center gap-2 overflow-hidden rounded-xl bg-surface-elevated py-1 pl-4 pr-1">
+            <div className="relative isolate mt-3 flex flex-wrap items-center gap-2 overflow-hidden rounded-xl bg-surface-elevated py-1 ps-4 pe-1">
               <Sweep />
               <code className="min-w-0 flex-1 basis-60 py-2 text-sm break-all select-all">{created}</code>
               <CopyButton value={created} label={t('apiKeys.copyKey')} copiedLabel={t('apiKeys.copied')} className="ecom-accent-bg" />
             </div>
             <div className="org-band relative mt-4 overflow-hidden rounded-xl">
-              <pre className="overflow-x-auto p-4 pr-14 text-xs">{newCurl}</pre>
-              <CopyButton iconOnly value={newCurl} label={t('documents.designs.copyCurl')} copiedLabel={t('apiKeys.copied')} className="absolute right-1 top-1 text-[var(--org-band-text)]" />
+              <pre dir="ltr" className="overflow-x-auto p-4 pe-14 rtl:ps-14 text-xs">{newCurl}</pre>
+              <CopyButton iconOnly value={newCurl} label={t('documents.designs.copyCurl')} copiedLabel={t('apiKeys.copied')} className="absolute end-1 top-1 text-[var(--org-band-text)]" />
             </div>
             <p className="mt-2 text-xs text-foreground-secondary">{t('apiKeys.newKey.replaceNumber')}</p>
             <button type="button" onClick={() => setCreated(null)} className="mt-2 min-h-11 rounded-full text-sm org-brown font-semibold hover:underline ecom-focus">{t('apiKeys.newKey.done')}</button>
@@ -100,7 +103,7 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
       {!noService && (
         <Card title={t('apiKeys.createTitle')}>
           <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-4 items-end">
-            <label className="block"><span className="block text-xs text-foreground-muted">{t('apiKeys.name')}</span><input value={name} onChange={e => setName(e.target.value)} placeholder={t('apiKeys.namePlaceholder')} className={`mt-1 w-full rounded-xl bg-surface-elevated px-4 py-2.5 text-sm ${fieldCls}`} /></label>
+            <label className="block"><span className="block text-xs text-foreground-muted">{t('apiKeys.name')}</span><input value={name} onChange={e => setName(e.target.value)} placeholder={t('apiKeys.namePlaceholder')} className={`mt-1 w-full rounded-xl bg-surface-elevated px-4 py-2.5 max-md:h-control text-sm ${fieldCls}`} /></label>
             <button onClick={create} disabled={busy || name.length < 1 || scopes.length === 0} className={`${primaryBtn} ${fieldRow}`}>{t('apiKeys.createKey')}</button>
           </div>
           <ChoiceChips multiple ariaLabel={t('apiKeys.columns.scopes')} className="mt-4" value={scopes} onChange={setScopes}
@@ -109,13 +112,11 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
       )}
 
       {keys?.length !== 0 && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <WidgetArea area="portal.api_keys.kpis" className="grid grid-cols-1 gap-3 max-md:gap-4 sm:grid-cols-3">
           {stats.map(st => (
-            <div key={st.label} className="ecom-lift min-w-0 rounded-2xl [&>div]:h-full">
-              <StatTile label={st.label} value={<CountUp value={st.value} format={st.money ? 'inr' : 'number'} decimals={st.money ? 2 : 0} />} />
-            </div>
+            <LiftStat key={st.key} label={st.label} value={<CountUp value={st.value} format={st.money ? 'inr' : 'number'} decimals={st.money ? 2 : 0} />} />
           ))}
-        </div>
+        </WidgetArea>
       )}
 
       <Card title={t('apiKeys.keys')}>
@@ -147,10 +148,19 @@ export default function ApiKeysClient({ services, approved, docsUrl }: { service
 
       <p className="text-sm text-foreground-secondary">
         {t('apiKeys.reference')}{' '}
-        <a href={`${docsUrl}/docs`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 org-brown font-semibold hover:underline">
+        <a href={`${docsUrl}/docs`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 max-md:relative max-md:hit-44 org-brown font-semibold hover:underline">
           {t('apiKeys.documentation')} <ExternalLink aria-hidden className="h-3.5 w-3.5" />
         </a>
       </p>
+    </div>
+  )
+}
+
+/** A StatTile that rises under the pointer; `label` names it in its area. */
+function LiftStat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
+  return (
+    <div className="ecom-lift min-w-0 rounded-2xl [&>div]:h-full">
+      <StatTile label={label} value={value} sub={sub} />
     </div>
   )
 }

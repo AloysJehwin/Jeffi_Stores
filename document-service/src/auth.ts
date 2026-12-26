@@ -17,9 +17,9 @@ export async function authenticateAdmin(req: NextRequest): Promise<AdminClaims |
   return { id: c.adminId, adminId: c.adminId, principalId: c.adminId, tenantId: c.tenantId, role: c.role ?? '', scopes: c.scopes ?? [] }
 }
 
-export async function authenticateAnyUser(req: NextRequest): Promise<{ userId: string } | null> {
+export async function authenticateAnyUser(req: NextRequest): Promise<{ userId: string; portal: boolean } | null> {
   const c = req.claims
-  return c?.internal && c.userId ? { userId: c.userId } : null
+  return c?.internal && c.userId ? { userId: c.userId, portal: c.portal === true } : null
 }
 
 export async function requireAdminScope(req: NextRequest, scope: string | null): Promise<AdminClaims | NextResponse> {

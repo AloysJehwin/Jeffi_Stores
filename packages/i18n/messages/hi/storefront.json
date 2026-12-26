@@ -38,13 +38,14 @@
       "heading": "क्रम चुनें",
       "label": "क्रम:",
       "featured": "खास पसंद",
+      "bestSellers": "सबसे ज़्यादा बिकने वाले",
       "newest": "सबसे नए पहले",
       "priceAsc": "कीमत: कम से ज़्यादा",
       "priceDesc": "कीमत: ज़्यादा से कम",
       "nameAsc": "नाम: A से Z"
     },
-    "minRupee": "न्यूनतम ₹",
-    "maxRupee": "अधिकतम ₹",
+    "minPrice": "न्यूनतम {currency}",
+    "maxPrice": "अधिकतम {currency}",
     "inStockOnly": "सिर्फ़ स्टॉक वाले",
     "ratingAndAbove": "{stars} और उससे ऊपर",
     "expandCategory": "{name} खोलें",
@@ -68,6 +69,7 @@
     "groupByCategory": "श्रेणी के अनुसार समूह",
     "gridView": "ग्रिड व्यू",
     "tableView": "टेबल व्यू",
+    "viewAs": "प्रोडक्ट कैसे दिखें",
     "otherGroup": "अन्य",
     "groupCount": "{count, plural, one {{count} प्रोडक्ट} other {{count} प्रोडक्ट}}",
     "pagination": {
@@ -163,6 +165,7 @@
       "off": "{percent}% छूट",
       "total": "कुल ({quantity} <unit></unit>):",
       "youSave": "आप ₹{amount} बचाते हैं",
+      "youSaveAmount": "आप {amount} बचाते हैं",
       "inclTaxes": "सभी टैक्स सहित",
       "inclTaxesRate": "सभी टैक्स सहित ({rate}% GST)"
     },
@@ -194,6 +197,8 @@
         "label": "मुफ़्त डिलीवरी",
         "sub": "₹{amount} से ऊपर के ऑर्डर पर",
         "detail": "₹{amount} से ऊपर के सभी ऑर्डर पर मुफ़्त डिलीवरी। इससे कम के ऑर्डर पर सामान्य शिपिंग शुल्क लगेगा।",
+        "subAbove": "{amount} से ऊपर के ऑर्डर पर",
+        "detailAbove": "{amount} से ऊपर के सभी ऑर्डर पर मुफ़्त डिलीवरी। इससे कम के ऑर्डर पर सामान्य शिपिंग शुल्क लगेगा।",
         "time": "3–7 कार्य दिवसों में डिलीवरी",
         "sameDay": "दोपहर 2 बजे से पहले दिए गए ऑर्डर उसी दिन भेजे जाते हैं",
         "tracking": "भेजे जाने के बाद {channels} से ट्रैकिंग लिंक मिलेगा",
@@ -232,6 +237,11 @@
         "incorrect": "गलत आइटम मिलने पर बिना किसी शुल्क के बदला जाएगा",
         "warranty": "निर्माण दोष ब्रांड वारंटी के तहत कवर होते हैं",
         "contact": "मदद के लिए {email} पर हमसे संपर्क करें"
+      },
+      "faulty": {
+        "label": "अगर कुछ खराब निकले",
+        "sub": "मरम्मत या रिप्लेसमेंट",
+        "detail": "टूटा हुआ या खराब आया? स्टोर इसकी मरम्मत करेगा या इसे बदल देगा। खराब सामान के लिए आपके कानूनी अधिकार लागू रहते हैं।"
       },
       "genuine": {
         "label": "100% असली",
@@ -305,6 +315,17 @@
     "quantity": {
       "label": "मात्रा"
     },
+    "addons": {
+      "services": "सर्विस जोड़ें",
+      "warranty": "इसे सुरक्षित करें",
+      "warrantyFor": "· वारंटी: {cover}",
+      "guaranteeFor": "· गारंटी: {cover}",
+      "perUnit": "प्रति पीस",
+      "perOrderLine": "एक बार",
+      "addedTotal": "जोड़ी गई सर्विस और सुरक्षा: {amount}",
+      "coverYears": "{count, plural, one {{count} साल} other {{count} साल}}",
+      "coverMonths": "{count, plural, one {{count} महीना} other {{count} महीने}}"
+    },
     "notices": {
       "comingSoon": "जल्द आ रहा है — {date} से उपलब्ध",
       "discontinued": "यह प्रोडक्ट बंद कर दिया गया है"
@@ -346,6 +367,7 @@
       "itemsAdded": "{count, plural, one {{count} आइटम कार्ट में डाला गया!} other {{count} आइटम कार्ट में डाले गए!}}",
       "partlyAdded": "{total} में से {added} आइटम जोड़े गए। {failure}",
       "itemFailure": "{name}: {reason}",
+      "itemAmount": "{name}: {amount}",
       "notAdded": "जोड़ा नहीं जा सका"
     },
     "features": {
@@ -475,6 +497,7 @@
       "preview": "यह प्रीव्यू है: आपका स्टोर लाइव होने पर कार्ट काम करेगा।",
       "added": "कार्ट में जोड़ा गया!",
       "addedCount": "{count, plural, one {{count} कार्ट में जोड़ा गया!} other {{count} कार्ट में जोड़े गए!}}",
+      "addedAmount": "कार्ट में जोड़ा गया: {amount}!",
       "addFailed": "कार्ट में नहीं डाला जा सका",
       "chooseOptionsFor": "{name} के विकल्प चुनें",
       "buyName": "{name} खरीदें",
@@ -568,6 +591,8 @@
       "check": "जाँचें",
       "size": "साइज़",
       "colour": "रंग",
+      "addonService": "इंस्टॉलेशन",
+      "addonWarranty": "एक्सटेंडेड वारंटी",
       "policy": {
         "delivery": "डिलीवरी",
         "returns": "रिटर्न",
@@ -699,6 +724,7 @@
     "clearFilter": "फ़िल्टर हटाएँ",
     "showing": "{stars, plural, one {{stars} स्टार} other {{stars} स्टार}} वाली {count, plural, one {{count} समीक्षा} other {{count} समीक्षाएँ}} दिख रही हैं",
     "verified": "सत्यापित",
+    "waiting": "स्टोर के देख लेने तक यह सिर्फ़ आपको दिखता है।",
     "readMore": "और पढ़ें",
     "translatedFrom": "{language} से अनुवादित",
     "showOriginal": "मूल देखें",
@@ -1028,7 +1054,10 @@
       "teamAlt": "{storeName} टीम",
       "years": "कारोबार में साल",
       "customers": "खुश ग्राहक",
-      "story": "{storeName} आपके लिए लाता है गुणवत्ता वाले चुनिंदा प्रोडक्ट, पूरे भारत में डिलीवरी के साथ।"
+      "story": "{storeName} आपके लिए लाता है गुणवत्ता वाले चुनिंदा प्रोडक्ट, पूरे भारत में डिलीवरी के साथ।",
+      "abroad": {
+        "story": "{storeName} आपके लिए लाता है गुणवत्ता वाले चुनिंदा प्रोडक्ट, आपके दरवाज़े तक डिलीवरी के साथ।"
+      }
     },
     "businessCta": {
       "eyebrow": "व्यवसाय के लिए",
@@ -1036,10 +1065,12 @@
       "title": "व्यवसाय के लिए खरीद रहे हैं?",
       "subtitle": "थोक छूट, GSTIN इनवॉइस और समर्पित अकाउंट मैनेजर। पूरे भारत में 500+ व्यवसायों का भरोसा।",
       "tenantSubtitle": "बिज़नेस कीमतें, GST इनवॉइस और थोक ऑर्डर के लिए कोटेशन।",
+      "tenantSubtitleAbroad": "बिज़नेस कीमतें, टैक्स इनवॉइस और थोक ऑर्डर के लिए कोटेशन।",
       "cta": "अभी पंजीकरण करें",
       "tenantCta": "अभी पंजीकरण करें",
       "tieredPricing": "मात्रा के अनुसार थोक कीमत",
       "gstInvoices": "GST-अनुरूप इनवॉइस",
+      "taxInvoices": "टैक्स इनवॉइस",
       "rfq": "24 घंटे में RFQ का जवाब",
       "quotes": "अनुरोध पर कोटेशन"
     },
@@ -1185,6 +1216,7 @@
         "viewQuotes": "कोटेशन देखें",
         "company": "आपका व्यवसाय",
         "gstin": "GSTIN {number}",
+        "taxId": "टैक्स आईडी {number}",
         "contact": "आपका सेल्स संपर्क"
       }
     },
@@ -1398,12 +1430,14 @@
       "signupDivider": "या ईमेल से साइन अप करें",
       "identifierLabel": "ईमेल या मोबाइल नंबर",
       "identifierPlaceholder": "your@email.com या 10 अंकों का नंबर",
+      "identifierPlaceholderIntl": "your@email.com या फ़ोन नंबर",
       "sendVia": "OTP इसके ज़रिए भेजें",
       "firstName": "पहला नाम *",
       "firstNameExample": "राहुल",
       "lastName": "अंतिम नाम",
       "lastNameExample": "शर्मा",
       "email": "ईमेल पता *",
+      "emailExample": "your@email.com",
       "mobile": "मोबाइल नंबर *",
       "dob": "जन्मतिथि *",
       "dobPlaceholder": "दिन/माह/वर्ष",

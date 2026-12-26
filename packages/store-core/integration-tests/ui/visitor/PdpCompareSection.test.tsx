@@ -1,12 +1,20 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
+// No region known reads as India.
+const store = vi.hoisted(() => ({ region: undefined as any }))
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags: {}, region: store.region }) }))
 
 import PdpCompareSection from '@/components/visitor/PdpCompareSection'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const prod = (id: string, over: Record<string, any> = {}) => ({
   id, name: `Product ${id}`, slug: `p-${id}`, price: 1000, mrp: null, image: null, brandName: 'Halo', categoryId: 'c1', ...over,
+})
+
+beforeEach(() => {
+  store.region = undefined
 })
 
 describe('PdpCompareSection', () => {
@@ -34,6 +42,14 @@ describe('PdpCompareSection', () => {
     expect(screen.getAllByText(/% off/)).toHaveLength(1)
   })
 
+  it('says what a price is for: a pack with what it holds, the lowest of several options', () => {
+    const pack = { unit: 'box', display_label: null, dimension: 'count', factor: 10, min_qty: 1, qty_step: 1 }
+    render(<PdpCompareSection currentProduct={prod('a', { price: 236, pack })} relatedProducts={[prod('b', { price: 60, hasVariants: true })]} />)
+    expect(screen.getByText('₹236.00 / box')).toBeInTheDocument()
+    expect(screen.getByText('1 box = 10 pc')).toBeInTheDocument()
+    expect(screen.getByText('From ₹60.00')).toBeInTheDocument()
+  })
+
   it('always shows a brand row and flags a differing brand', () => {
     render(<PdpCompareSection currentProduct={prod('a')} relatedProducts={[prod('b', { brandName: 'Other' }), prod('c', { brandName: null })]} />)
     const row = screen.getByText('Brand').closest('tr')!
@@ -51,7 +67,7 @@ describe('PdpCompareSection', () => {
     )
     const cell = (label: string) => screen.getByText(label).closest('tr')!
     expect(within(cell('Material')).getByText('Steel')).toBeInTheDocument()
-    expect(within(cell('Material')).getByText('Brass').className).toContain('text-amber-600')
+    expect(within(cell('Material')).getByText('Brass').closest('td')!.className).toContain('text-amber-600')
     expect(within(cell('Weight')).getByText('2 kg')).toBeInTheDocument()
     expect(within(cell('Warranty')).getByText('12 months (brand)')).toBeInTheDocument()
     expect(within(cell('Warranty')).getByText('1 month')).toBeInTheDocument()
@@ -62,6 +78,18 @@ describe('PdpCompareSection', () => {
     expect(within(cell('Volume')).getByText('250 ml')).toBeInTheDocument()
     expect(screen.queryByText('Finish')).not.toBeInTheDocument()
     expect(screen.queryByText('HSN Code')).not.toBeInTheDocument()
+  })
+
+  it('leaves the GST and HSN rows out for a store abroad', () => {
+    const product = prod('a', { material: 'Steel', hsn_code: '7318', gst_percentage: '18.00' }) as any
+    const { unmount } = render(<PdpCompareSection currentProduct={product} relatedProducts={[]} />)
+    expect(screen.getByText('HSN Code')).toBeInTheDocument()
+    unmount()
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    render(<PdpCompareSection currentProduct={product} relatedProducts={[]} />)
+    expect(screen.getByText('Material')).toBeInTheDocument()
+    expect(screen.queryByText('HSN Code')).not.toBeInTheDocument()
+    expect(screen.queryByText('GST')).not.toBeInTheDocument()
   })
 
   it('swap menu: opens, excludes products already in other slots, and replaces the chosen slot', () => {

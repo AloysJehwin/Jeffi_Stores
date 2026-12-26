@@ -1,8 +1,8 @@
+import { recordId } from '@/lib/admin/record-id'
 import { notFound } from 'next/navigation'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import Link from 'next/link'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { createFormatters } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
 import {
   Badge,
   Card,
@@ -21,6 +21,9 @@ import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { getAdminSession } from '@/lib/auth/admin-auth'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { moneyText } from '@/lib/orders/store-money'
 import { draftsForView } from '@/lib/admin/draft-branches'
 import { couponDrafts } from '@/lib/catalog/coupon-draft'
 import EntityDrafts from '@/components/admin/drafts/EntityDrafts'
@@ -29,6 +32,7 @@ import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Pencil } from 'lucide-react'
 import { phoneIcon } from '@/components/admin/kit/phone-icon'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 export const dynamic = 'force-dynamic'
 
@@ -79,7 +83,7 @@ export default async function CouponViewPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ back?: string }>
 }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const { back } = await searchParams
   const host = await getHost()
   const backUrl = back && back.startsWith('/admin/coupons') ? back : '/admin/coupons'
@@ -157,10 +161,10 @@ export default async function CouponViewPage({
 
   const t = await getTranslations('admin.commerce')
   const tc = await getTranslations('common')
-  const f = createFormatters(await getLocale())
+  const [f, region] = await Promise.all([getStoreFormatters(), getStoreRegion()])
+  const money = (n: number | string, inr = String(n)) => moneyText(n, region.currency, inr)
   const day = (d: string) => f.date(d, { day: 'numeric', month: 'short', year: 'numeric' })
-  const dateTime = (d: string) =>
-    f.date(d, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })
+  const dateTime = (d: string) => f.date(d, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
   const typeLabel =
     coupon.discount_type === 'percentage' ? t('coupons.types.percentage') : coupon.discount_type === 'fixed' ? t('coupons.types.fixed') : coupon.discount_type
   const thead = 'border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted'
@@ -171,7 +175,7 @@ export default async function CouponViewPage({
       header={
         <DetailHeader
           back={{ href: ap(backUrl, host), label: t('coupons.title') }}
-          title={<span className="font-mono">{coupon.code}</span>}
+          title={<span className="font-mono"><Ltr>{coupon.code}</Ltr></span>}
           status={
             <>
               <StatusBadge status={String(coupon.is_active)} map={ACTIVE_STATUS} />
@@ -207,12 +211,12 @@ export default async function CouponViewPage({
           <Kpi label={t('coupons.view.timesUsed')} value={`${coupon.times_used}${coupon.usage_limit ? `/${coupon.usage_limit}` : ''}`} />
           <Kpi
             label={t('coupons.view.totalDiscount')}
-            value={`₹${f.number(totalDiscount, { maximumFractionDigits: 2 })}`}
+            value={money(totalDiscount, f.number(totalDiscount, { maximumFractionDigits: 2 }))}
           />
           <Kpi label={t('coupons.view.eligibleUsersKpi')} value={eligibleCount > 0 ? String(eligibleCount) : t('coupons.view.all')} />
           <Kpi
             label={t('coupons.columns.discount')}
-            value={coupon.discount_type === 'percentage' ? `${coupon.discount_value}%` : `₹${coupon.discount_value}`}
+            value={coupon.discount_type === 'percentage' ? `${coupon.discount_value}%` : money(coupon.discount_value)}
             highlight
           />
         </WidgetArea>
@@ -227,11 +231,13 @@ export default async function CouponViewPage({
               value={
                 coupon.discount_type === 'percentage'
                   ? t('coupons.table.percentOff', { value: coupon.discount_value })
-                  : t('coupons.table.rupeesOff', { value: coupon.discount_value })
+                  : region.isIndia
+                    ? t('coupons.table.rupeesOff', { value: coupon.discount_value })
+                    : t('coupons.table.amountOff', { value: money(coupon.discount_value) })
               }
             />
-            <Field label={t('coupons.columns.minPurchase')} value={coupon.min_purchase_amount ? `₹${coupon.min_purchase_amount}` : null} />
-            <Field label={t('coupons.view.maxDiscount')} value={coupon.max_discount_amount ? `₹${coupon.max_discount_amount}` : null} />
+            <Field label={t('coupons.columns.minPurchase')} value={coupon.min_purchase_amount ? money(coupon.min_purchase_amount) : null} />
+            <Field label={t('coupons.view.maxDiscount')} value={coupon.max_discount_amount ? money(coupon.max_discount_amount) : null} />
             <Field label={t('coupons.view.usageLimit')} value={coupon.usage_limit ? t('coupons.view.totalLimit', { count: coupon.usage_limit }) : t('coupons.form.unlimited')} />
             <Field
               label={t('coupons.form.perUserLimit')}
@@ -278,7 +284,7 @@ export default async function CouponViewPage({
                           <p className="text-xs text-foreground-muted truncate" title={r.user_email || undefined}>{r.user_email || '—'}</p>
                         </div>
                         <p className="font-semibold tabular-nums text-green-600 dark:text-green-400 whitespace-nowrap">
-                          ₹{f.number(Number(r.discount_amount))}
+                          {money(r.discount_amount, f.number(Number(r.discount_amount)))}
                         </p>
                       </div>
                       <div className="mt-3 flex items-center justify-between gap-2 text-xs text-foreground-muted">
@@ -302,10 +308,10 @@ export default async function CouponViewPage({
                   <table className="w-full text-sm">
                     <thead>
                       <tr className={thead}>
-                        <th className="px-5 py-2.5 text-left font-medium">{t('coupons.view.user')}</th>
-                        <th className="px-3 py-2.5 text-left font-medium">{t('coupons.view.order')}</th>
-                        <th className="px-3 py-2.5 text-right font-medium">{t('coupons.columns.discount')}</th>
-                        <th className="px-5 py-2.5 text-left font-medium">{t('coupons.view.date')}</th>
+                        <th className="px-5 py-2.5 text-start font-medium">{t('coupons.view.user')}</th>
+                        <th className="px-3 py-2.5 text-start font-medium">{t('coupons.view.order')}</th>
+                        <th className="px-3 py-2.5 text-end font-medium">{t('coupons.columns.discount')}</th>
+                        <th className="px-5 py-2.5 text-start font-medium">{t('coupons.view.date')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -327,8 +333,8 @@ export default async function CouponViewPage({
                               '—'
                             )}
                           </td>
-                          <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-green-600 dark:text-green-400">
-                            ₹{f.number(Number(r.discount_amount))}
+                          <td className="px-3 py-2.5 text-end font-semibold tabular-nums text-green-600 dark:text-green-400">
+                            {money(r.discount_amount, f.number(Number(r.discount_amount)))}
                           </td>
                           <td className="px-5 py-2.5 text-xs text-foreground-muted">{day(r.created_at)}</td>
                         </tr>
@@ -376,7 +382,7 @@ export default async function CouponViewPage({
                           <p className="font-medium text-foreground truncate" title={[u.first_name, u.last_name].filter(Boolean).join(' ') || undefined}>
                             {[u.first_name, u.last_name].filter(Boolean).join(' ') || '—'}
                           </p>
-                          <p className="text-xs text-foreground-muted truncate" title={u.email}>{u.email}</p>
+                          <p className="text-xs text-foreground-muted truncate" title={u.email}><Ltr>{u.email}</Ltr></p>
                         </div>
                         {u.times_used > 0 ? (
                           <span className={badgeCls('green')}>{u.times_used}×</span>
@@ -395,9 +401,9 @@ export default async function CouponViewPage({
                   <table className="w-full text-sm">
                     <thead>
                       <tr className={thead}>
-                        <th className="px-5 py-2.5 text-left font-medium">{t('coupons.view.user')}</th>
-                        <th className="px-3 py-2.5 text-left font-medium">{isCampaign ? t('coupons.view.sentAt') : t('coupons.view.addedAt')}</th>
-                        <th className="px-5 py-2.5 text-left font-medium">{t('coupons.columns.used')}</th>
+                        <th className="px-5 py-2.5 text-start font-medium">{t('coupons.view.user')}</th>
+                        <th className="px-3 py-2.5 text-start font-medium">{isCampaign ? t('coupons.view.sentAt') : t('coupons.view.addedAt')}</th>
+                        <th className="px-5 py-2.5 text-start font-medium">{t('coupons.columns.used')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -407,7 +413,7 @@ export default async function CouponViewPage({
                             <p className="font-medium text-foreground">
                               {[u.first_name, u.last_name].filter(Boolean).join(' ') || '—'}
                             </p>
-                            <p className="text-xs text-foreground-muted">{u.email}</p>
+                            <p className="text-xs text-foreground-muted"><Ltr>{u.email}</Ltr></p>
                           </td>
                           <td className="px-3 py-2.5 text-xs text-foreground-muted">{day(u.added_at)}</td>
                           <td className="px-5 py-2.5">

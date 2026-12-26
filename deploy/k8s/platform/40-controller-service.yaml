@@ -44,6 +44,9 @@ spec:
             - { name: WEB_CONCURRENCY, value: '1' }
             - { name: IN_PROCESS_CRON, value: 'false' }
             - { name: CLIENT_CERT_PROXY, value: traefik }
+            # Sign-ups from the countries of SIGNUP_ALLOWLIST (docs/STORES_ABROAD.md); staff approve each store. A
+            # platform_infra row intl_signups_enabled = false closes them without a release.
+            - { name: INTL_SIGNUPS_ENABLED, value: 'true' }
             - { name: MESSAGING_URL, value: 'http://jeffi-stores-messaging-service.jeffi.svc.cluster.local:3101' }
             - { name: DOCUMENTS_URL, value: 'http://jeffi-stores-document-service.jeffi.svc.cluster.local:3102' }
             - { name: VOICE_SERVICE_URL, value: 'http://jeffi-stores-voice-service.jeffi.svc.cluster.local:8080' }

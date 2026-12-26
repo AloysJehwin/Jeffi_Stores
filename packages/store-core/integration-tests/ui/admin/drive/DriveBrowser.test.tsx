@@ -31,6 +31,9 @@ vi.mock('@/contexts/AdminScopesContext', () => ({
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() }
 vi.mock('@/contexts/ToastContext', () => ({ useToastOptional: () => ({ showToast: (t: string, k: string) => (toast as any)[k]?.(t) }) }))
 
+const store = vi.hoisted(() => ({ india: true }))
+vi.mock('@/hooks/useStoreIsIndia', () => ({ useStoreIsIndia: () => store.india }))
+
 import DriveBrowser from '@/components/admin/drive/DriveBrowser'
 
 const file = (id: string, o: any = {}) => ({
@@ -50,6 +53,7 @@ beforeEach(() => {
   promptFn.mockReset()
   writable = true
   scopes = {}
+  store.india = true
   api.list.mockResolvedValue(listing())
   api.updateFile.mockResolvedValue({})
   api.deleteFile.mockResolvedValue({})
@@ -175,6 +179,19 @@ describe('DriveBrowser places', () => {
     await waitFor(() => expect(api.list).toHaveBeenCalledWith(expect.objectContaining({ folder: 'invoices' }), expect.any(AbortSignal)))
     expect(screen.getByPlaceholderText('Search invoices')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Upload/ })).toBeNull()
+  })
+
+  it("keeps the Indian couriers' labels to India", async () => {
+    scopes = { 'orders:read': true, 'packing_slips:read': true, 'packing-slips:read': true }
+    const { unmount } = renderBrowser()
+    await screen.findByText('a.png')
+    expect(screen.getByRole('button', { name: 'Shipping labels' })).toBeInTheDocument()
+    unmount()
+    store.india = false
+    renderBrowser()
+    await screen.findByText('a.png')
+    expect(screen.getByRole('button', { name: 'Packing slips' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Shipping labels' })).toBeNull()
   })
 })
 

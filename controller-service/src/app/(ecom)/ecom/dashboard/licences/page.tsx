@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
-import { requireStore } from '@controller/lib/ecom/require-store'
+import { requireIndia, requireStore } from '@controller/lib/ecom/require-store'
 import { getKyc } from '@/lib/tenant-registry'
 import { categoryList, complianceStanding, todayIst } from '@controller/lib/catalog/compliance'
 import { listComplianceDocuments } from '@controller/lib/catalog/compliance-docs'
@@ -23,6 +23,7 @@ const iso = (v: string | Date | null) => (v ? new Date(v).toISOString() : null)
 export default async function LicencesPage() {
   const { tenant } = await loadOwnerContext()
   requireStore(tenant)
+  await requireIndia(tenant)
   const [docs, kyc] = await Promise.all([listComplianceDocuments(tenant.id).catch(() => []), getKyc(tenant.id).catch(() => null)])
   // Dates are compared in IST on the server, so the page and the reminders agree.
   const today = todayIst()

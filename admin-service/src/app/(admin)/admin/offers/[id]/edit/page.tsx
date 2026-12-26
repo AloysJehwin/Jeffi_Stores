@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import { notFound, redirect } from 'next/navigation'
 import { z } from 'zod'
 import { getTranslations } from 'next-intl/server'
@@ -79,9 +80,8 @@ export default async function EditOfferPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ [key: string]: string | undefined }>
 }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const { draft } = await searchParams
-  if (!z.guid().safeParse(id).success) notFound()
 
   const offer = await getOfferById(id)
   if (!offer) notFound()

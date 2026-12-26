@@ -8,6 +8,8 @@ import {
 } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { accent } from '../../theme'
+import { indianPromise } from '../../lib/indianTiles'
+import { useStoreIsIndia } from '../../stores/regionStore'
 import type { SectionProps } from '../../types/home'
 
 // Mirror of controller-service components/visitor/home/Benefits.tsx.
@@ -33,6 +35,7 @@ interface BenefitItem {
 
 export default function Benefits({ section }: SectionProps) {
   const tr = useTranslations('mobile.home.benefits')
+  const isIndia = useStoreIsIndia()
   const { title, eyebrow } = section.copy
   const items = section.items as BenefitItem[] | null
   const tiles: BenefitItem[] =
@@ -43,6 +46,9 @@ export default function Benefits({ section }: SectionProps) {
           { icon: 'CreditCard', title: tr('bulk.title'), sub: tr('bulk.sub') },
           { icon: 'Clock', title: tr('manager.title'), sub: tr('manager.sub') },
         ]
+  // GST input credit is Indian: other stores get neither the built-in tile nor a saved one that promises it.
+  const shown = isIndia ? tiles : items && items.length > 0 ? tiles.filter(item => !indianPromise(item.title, item.sub)) : tiles.slice(1)
+  if (!shown.length) return null
 
   return (
     <View className="border-y border-border-default bg-surface px-4 py-8">
@@ -61,7 +67,7 @@ export default function Benefits({ section }: SectionProps) {
         </View>
       ) : null}
       <View className="gap-4">
-        {tiles.map((item, i) => (
+        {shown.map((item, i) => (
           <Card key={i} className="flex-row items-start gap-3">
             <View className="h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-500/10">
               <IconByName name={item.icon} size={20} color={accent[500]} />

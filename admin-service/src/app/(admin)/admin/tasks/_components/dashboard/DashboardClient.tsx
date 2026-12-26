@@ -5,10 +5,12 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { SlidersHorizontal } from 'lucide-react'
 import { EmptyState, ErrorState, FormButton, api, useActionToast } from '@/components/admin/kit'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import type { DashboardGadget, DashboardPayload, TaskPreferences, TaskProject, TaskStatus } from '@/lib/tasks/types'
 import { useProjectName } from '../ui'
 import { dashboardUrl, periodOf, visibleGadgets, type Period } from './dashboard-logic'
 import DashboardConfigDialog, { type DashboardSettings } from './DashboardConfigDialog'
+import { onDashboardSettings } from './open-settings'
 import { AssignedGadget, DueGadget } from './IssueGadgets'
 import { BurndownGadget, CreatedResolvedGadget, StatusGadget } from './ChartGadgets'
 import { ActivityGadget, WorkloadGadget } from './TeamGadgets'
@@ -53,6 +55,8 @@ export default function DashboardClient() {
       live = false
     }
   }, [])
+  // Phones open the settings from the page header's "…" menu.
+  useEffect(() => (ready ? onDashboardSettings(() => setConfigOpen(true)) : undefined), [ready])
 
   const load = useCallback(async () => {
     const mine = ++seq.current
@@ -160,14 +164,16 @@ export default function DashboardClient() {
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <p className="min-w-0 truncate text-xs text-foreground-muted">{ready ? t('dashboard.scope.line', { project: scope, days }) : ''}</p>
-        <button type="button" onClick={() => setConfigOpen(true)} disabled={!ready} aria-label={t('dashboard.configure')} title={t('dashboard.configure')} className={iconBtn}>
+        <button type="button" onClick={() => setConfigOpen(true)} disabled={!ready} aria-label={t('dashboard.configure')} title={t('dashboard.configure')} className={`${iconBtn} max-md:hidden`}>
           <SlidersHorizontal className="h-4 w-4" aria-hidden />
         </button>
       </div>
       {failed && <p className="text-xs text-red-600 dark:text-red-400">{t('dashboard.errors.load')}</p>}
 
       {gadgets.length ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">{gadgets.map(gadget)}</div>
+        <WidgetArea area="tasks.dashboard.gadgets" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {gadgets.map(gadget)}
+        </WidgetArea>
       ) : (
         <EmptyState
           title={t('dashboard.noGadgets.title')}

@@ -14,6 +14,11 @@ const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
 vi.mock('@/components/admin/kit/list-filters', async orig => ({ ...(await orig<any>()), ListFilters: () => <div>filters</div> }))
 vi.mock('@admin/app/(admin)/admin/returns/_components/RequestCardsLoading', () => ({ default: () => <div>cards-loading</div> }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import AdminReturnsClient from '@admin/app/(admin)/admin/returns/AdminReturnsClient'
 
@@ -38,10 +43,13 @@ const row = (over: Record<string, unknown> = {}) => ({
 })
 const json = (ok: boolean, body: unknown = {}) => ({ ok, json: async () => body })
 const fetchMock = vi.fn()
+// The page's own requests, without the saved card layouts its list's KPI cards ask for.
+const listCalls = () => fetchMock.mock.calls.map(c => String(c[0])).filter(u => !u.includes('/analytics/layouts'))
 
 describe('AdminReturnsClient', () => {
   beforeEach(() => {
     sp = new URLSearchParams()
+    region = undefined
     vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
     fetchMock.mockReset()
     fetchMock.mockImplementation(async (_u: string, init?: any) => (init?.method === 'POST' ? json(true, {}) : json(true, { returns: [row()], total: 1 })))
@@ -52,14 +60,38 @@ describe('AdminReturnsClient', () => {
     render(asAdmin(<AdminReturnsClient />, ['returns:write']))
     expect(screen.getByText('cards-loading')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: '#ORD-9' })).toHaveAttribute('href', expect.stringContaining('/admin/orders/o1/view'))
-    expect(String(fetchMock.mock.calls[0][0])).toContain('bucket=all')
+    expect(listCalls()[0]).toContain('bucket=all')
     expect(screen.getByText('Received')).toBeInTheDocument()
     expect(screen.getByText('Asha Rao')).toBeInTheDocument()
     expect(screen.getByText('Damaged in transit')).toBeInTheDocument()
     expect(screen.getByText('RVP123')).toBeInTheDocument()
     expect(screen.getByText('Power Drill')).toBeInTheDocument()
-    expect(screen.getByText(/Total refund: ₹1000/)).toBeInTheDocument()
+    expect(screen.getByText('Total refund: ₹1,000.00')).toBeInTheDocument()
     expect(screen.getByText('Arrived cracked')).toBeInTheDocument()
+  })
+
+  it('writes rupees with their paise and commas, as the order page does', async () => {
+    fetchMock.mockImplementation(async () => json(true, { returns: [row({ total_amount: '5686.45', currency: 'INR', items: [{ ...row().items[0], quantity: '7.000', unit_price: '812.35', refund_amount: '5686.45' }] })], total: 1 }))
+    render(asAdmin(<AdminReturnsClient />))
+    expect(await screen.findByText('Total refund: ₹5,686.45')).toBeInTheDocument()
+    expect(screen.getByText('Qty 7 × ₹812.35')).toBeInTheDocument()
+    expect(screen.getByText('₹5,686.45', { selector: 'p' })).toBeInTheDocument()
+  })
+
+  it('names the refund less the return charge, as the shopper reads it', async () => {
+    const mouse = { ...row().items[0], quantity: '1.000', unit_price: '899.00', refund_amount: '899.00' }
+    fetchMock.mockImplementation(async () => json(true, { returns: [row({ total_amount: '948.00', currency: 'INR', return_charge: 100, items: [mouse] })], total: 1 }))
+    render(asAdmin(<AdminReturnsClient />))
+    const refund = await screen.findByText('Refund: ₹899.00 less a return charge of ₹100.00: ₹799.00')
+    expect(refund.parentElement!.textContent).toBe('Items being returned (1) · Refund: ₹899.00 less a return charge of ₹100.00: ₹799.00')
+    expect(screen.queryByText(/Total refund/)).not.toBeInTheDocument()
+  })
+
+  it('names a withdrawal asked on the order page', async () => {
+    fetchMock.mockImplementation(async () => json(true, { returns: [row({ reason: 'withdrawal' })], total: 1 }))
+    render(asAdmin(<AdminReturnsClient />))
+    expect(await screen.findByText('Withdrawal, no reason given')).toBeInTheDocument()
+    expect(screen.queryByText('withdrawal')).not.toBeInTheDocument()
   })
 
   it('switching tabs updates the URL, and History reveals the outcome filter', async () => {
@@ -75,7 +107,7 @@ describe('AdminReturnsClient', () => {
     sp = new URLSearchParams('bucket=history&outcome=rejected')
     render(asAdmin(<AdminReturnsClient />))
     await screen.findByRole('link', { name: '#ORD-9' })
-    expect(String(fetchMock.mock.calls[0][0])).toContain('filter=rejected')
+    expect(listCalls()[0]).toContain('filter=rejected')
     fireEvent.click(screen.getByRole('button', { name: 'Approved' }))
     expect(replace).toHaveBeenCalledWith(expect.stringContaining('outcome=approved'), { scroll: false })
   })
@@ -142,5 +174,22 @@ describe('AdminReturnsClient', () => {
     render(asAdmin(<AdminReturnsClient />))
     fireEvent.click(await screen.findByAltText('Return photo 1'))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('after a withdrawal from the whole order names what goes back as the order page does; otherwise never more than the order cost', async () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+    fetchMock.mockImplementation(async () => json(true, { returns: [row({ total_amount: '1004.90', currency: 'EUR', withdrawal: { amount: 1004.9, delivery: 4.9 } }), row({ id: 'r2', order_number: 'ORD-10', total_amount: '900.00', currency: 'EUR' })], total: 2 }))
+    render(asAdmin(<AdminReturnsClient />))
+    expect(await screen.findByText('Total refund: €1,004.90')).toBeInTheDocument()
+    expect(screen.getAllByText('The customer withdrew from the whole order, so everything they paid goes back, the €4.90 delivery costs included.')).toHaveLength(1)
+    expect(screen.getByText('Total refund: €900.00')).toBeInTheDocument()
+  })
+
+  it('a store in Germany shows the refund in euros', async () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+    render(asAdmin(<AdminReturnsClient />, ['returns:write']))
+    expect(await screen.findByText(/Total refund: €1,000\.00/)).toBeInTheDocument()
+    expect(screen.getByText(/Qty 2 × €500\.00/)).toBeInTheDocument()
+    expect(screen.queryByText(/₹/)).not.toBeInTheDocument()
   })
 })

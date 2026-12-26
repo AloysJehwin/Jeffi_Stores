@@ -1,5 +1,6 @@
 // Shared Next config for every app (controller, storefront, admin, business). Each app's next.config.js
 // calls baseConfig with its name and adds what only its routes need (tracing includes, redirects, headers).
+const os = require('os')
 const path = require('path')
 const { cacheHeaders } = require('./next.cache-headers')
 
@@ -111,6 +112,11 @@ const IMAGE_HOSTS = [
   ),
 ]
 
+// Turbopack dev only (builds use webpack). pg's ESM entry loads async, which makes every module above db.ts async, and Next
+// 15.5 leaves some of their importers sync: "resolveSession is not a function" (fixed in 16.1). Its CommonJS entry is
+// sync. The alias goes through a file of ours: one straight into pg's folder still ends at the ESM entry.
+const PG_CJS = '../packages/store-core/src/lib/shared/pg-cjs.js'
+
 /** @param {{ app: 'controller' | 'storefront' | 'admin' | 'business', headers?: object[] }} opts */
 function baseConfig({ app, headers = [] }) {
   return {
@@ -120,16 +126,24 @@ function baseConfig({ app, headers = [] }) {
     // The cert helpers write client-key.pem into a temp dir nft can't resolve, so it globbed the repo for it
     // (certs/, other apps' standalone output) and each local build nested deeper. Paths are app-relative.
     outputFileTracingExcludes: { '*': ['../**/client-key.pem', '../**/.next/standalone/**'] },
-    turbopack: { root: ROOT },
+    turbopack: { root: ROOT, resolveAlias: { pg: PG_CJS } },
     ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
     reactStrictMode: true,
     devIndicators: false,
+    // The test store's box builds in 14 GB, so lint and types are left to the pipeline there (deploy/test-store).
+    ...(process.env.NEXT_BUILD_CHECKS === 'off' ? { eslint: { ignoreDuringBuilds: true }, typescript: { ignoreBuildErrors: true } } : {}),
     experimental: {
       // Shared code is TS in packages/store-core, outside the app directory.
       externalDir: true,
       middlewareClientMaxBodySize: UPLOAD_BUFFER_BYTES,
       // Loading every admin page at start takes 950 MB, more than a store's admin pod has (compute/presets.ts).
       preloadEntriesOnStart: app !== 'admin',
+      // The admin's build passed 8 GB of heap. Each compiler gets a process of its own, as Next does by itself where no
+      // webpack() is set (ours keeps nothing between them), and equal strings are held once.
+      webpackBuildWorker: true,
+      webpackMemoryOptimizations: true,
+      // The step after it loads every page in a process per core, 300 MB each: 9 GB on the test store's box.
+      cpus: Math.min(8, Math.max(1, os.cpus().length - 1)),
     },
     env: { JEFFI_APP: app },
     // /_next/ is the storefront's on every host; the other apps load their build output under /_<app>, which
@@ -170,7 +184,10 @@ function baseConfig({ app, headers = [] }) {
         ...headers,
       ]
     },
-    webpack(config, { isServer }) {
+    webpack(config, { isServer, dev }) {
+      // webpack holds all it compiled until the end to write it to its cache: gigabytes on the admin, and an image build
+      // (deploy/next-app.Dockerfile) throws that cache away.
+      if (!dev && process.env.NEXT_BUILD_CACHE === 'off') config.cache = false
       if (!isServer) {
         const ioredisStub = path.join(__dirname, 'src/lib/shared/ioredis-stub.js')
         if (!config.resolve) config.resolve = {}

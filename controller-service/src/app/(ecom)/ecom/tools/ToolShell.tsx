@@ -9,7 +9,8 @@ import { FaqList } from '../pricing/PricingMotion'
 import { Eyebrow } from '../_ui'
 import { SHOWCASE_SIGNUP, ShowcaseOffer } from '../_ui/ShowcaseOffer'
 import { Reveal, Zari } from '../_ui/motion'
-import { TOOLS, type ToolKey } from './registry'
+import { INDIA_ONLY, TOOLS, isIndiaTool, type ToolKey } from './registry'
+import { IndiaBadge } from '../_visitor/Visitor'
 
 const FAQ_COUNT = 3
 
@@ -33,11 +34,12 @@ export default async function ToolShell({ toolKey, children }: { toolKey: ToolKe
     <div className="text-foreground">
       <JsonLd data={[software, faqLd(faqItems)]} />
       <section className="relative overflow-hidden">
-        <div aria-hidden className="ecom-float-slow absolute -top-28 -right-24 -z-10 h-[260px] w-[260px] rounded-full sm:-top-36 sm:h-[400px] sm:w-[400px]" style={{ background: 'radial-gradient(circle at 30% 30%, var(--org-gold-soft), var(--org-sand) 60%, transparent 72%)' }} />
+        <div aria-hidden className="ecom-float-slow absolute -top-28 -end-24 -z-10 h-[260px] w-[260px] rounded-full sm:-top-36 sm:h-[400px] sm:w-[400px]" style={{ background: 'radial-gradient(circle at 30% 30%, var(--org-gold-soft), var(--org-sand) 60%, transparent 72%)' }} />
         <div className="w-full px-4 sm:px-6 lg:px-12 pt-10 pb-6 sm:pt-16 sm:pb-8">
           <Reveal>
             <Eyebrow><Link href="/tools" className="hover:underline">{t('tools.eyebrow')}</Link></Eyebrow>
             <h1 className="mt-3 font-display font-black text-4xl sm:text-5xl lg:text-6xl tracking-tight break-words">{t(`tools.${toolKey}.title`)}</h1>
+            {isIndiaTool(toolKey) && <IndiaBadge className="mt-3" />}
             <p className="mt-4 text-lg text-foreground-secondary max-w-2xl">{t(`tools.${toolKey}.lead`)}</p>
             <p className="mt-3 text-xs text-foreground-muted">{t('tools.privacyNote')}</p>
           </Reveal>
@@ -63,8 +65,8 @@ export default async function ToolShell({ toolKey, children }: { toolKey: ToolKe
         <h2 className="font-display font-black text-xl">{t('tools.moreTitle')}</h2>
         <ul className="mt-3 flex flex-wrap gap-2">
           {others.map(o => (
-            <li key={o.slug}>
-              <Link href={`/tools/${o.slug}`} className="inline-flex min-h-11 items-center rounded-full org-sand org-sand-hover px-4 py-2 text-sm font-semibold ecom-focus">{t(`tools.${o.key}.name`)}</Link>
+            <li key={o.slug} className={isIndiaTool(o.key) ? INDIA_ONLY : undefined}>
+              <Link href={`/tools/${o.slug}`} className="inline-flex min-h-11 max-md:min-h-control items-center rounded-full org-sand org-sand-hover px-4 py-2 text-sm font-semibold ecom-focus">{t(`tools.${o.key}.name`)}</Link>
             </li>
           ))}
         </ul>

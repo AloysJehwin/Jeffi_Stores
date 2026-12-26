@@ -61,14 +61,13 @@ export async function getPriorPrice(key: PriorPriceKey): Promise<PriorPrice | nu
   return (await getPriorPrices([key]))[0]
 }
 
-/** Sets `prior_prices` (product and variant levels, keyed by priorKey()) on each row: one query for the batch. */
+/** Sets `prior_prices` (every recorded level, keyed by priorKey()) on each row: one query for the batch. */
 export async function attachPriorPrices<T extends { id: string }>(rows: T[]): Promise<(T & { prior_prices: Record<string, PriorPrice> })[]> {
   const ids = [...new Set(rows.map(r => r.id))]
   const found = ids.length
-    ? await rowsOf<{ product_id: string; variant_id: string | null; prior: unknown }>(
-        `SELECT k.product_id, k.variant_id, public.product_prior_price(k.product_id, k.variant_id, NULL) AS prior
-         FROM (SELECT DISTINCT product_id, variant_id FROM product_price_history
-               WHERE product_id = ANY($1::uuid[]) AND sub_variant_id IS NULL) k`,
+    ? await rowsOf<{ product_id: string; variant_id: string | null; sub_variant_id: string | null; prior: unknown }>(
+        `SELECT k.product_id, k.variant_id, k.sub_variant_id, public.product_prior_price(k.product_id, k.variant_id, k.sub_variant_id) AS prior
+         FROM (SELECT DISTINCT product_id, variant_id, sub_variant_id FROM product_price_history WHERE product_id = ANY($1::uuid[])) k`,
         [ids]
       )
     : []
@@ -77,7 +76,7 @@ export async function attachPriorPrices<T extends { id: string }>(rows: T[]): Pr
     const p = parsePriorPrice(r.prior)
     if (!p) continue
     const m = by.get(r.product_id) ?? {}
-    m[priorKey(r.variant_id)] = p
+    m[priorKey(r.variant_id, r.sub_variant_id)] = p
     by.set(r.product_id, m)
   }
   return rows.map(r => Object.assign(r, { prior_prices: by.get(r.id) ?? {} }))

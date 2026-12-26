@@ -13,6 +13,7 @@ import { Reveal } from '../_ui/motion'
 import FadeSwap from './domains/FadeSwap'
 import StatusRail from './domains/StatusRail'
 import { DANGER } from './domains/tones'
+import Ltr from '@/components/ui/Ltr'
 
 interface Domain {
   id: string
@@ -30,7 +31,7 @@ const STATUS_KEY: Record<string, string> = {
   failed: 'failed',
   expired: 'expired',
 }
-const rowBtn = `inline-flex h-9 max-sm:h-11 items-center rounded-xl border border-border-default px-3 text-xs text-foreground-secondary hover:bg-surface-secondary ${disabledBtn}`
+const rowBtn = `inline-flex h-9 max-md:h-control items-center rounded-xl border border-border-default px-3 text-xs text-foreground-secondary hover:bg-surface-secondary ${disabledBtn}`
 // Checks passed per status, on the rail ownership → pointing record → HTTPS → live.
 const RAIL_AT: Record<string, number> = { pending: 0, verifying: 0, 'dns-verified': 1, 'cert-pending': 2, verified: 4 }
 const STATUS_COLOR: Record<string, string> = {
@@ -200,16 +201,16 @@ export default function CustomDomains({
         <ul className="space-y-3">
           {domains.map((d, i) => (
             <Reveal as="li" key={d.id} delay={i * 0.07} y={12}>
-              <div className="ecom-lift rounded-2xl border border-border-default bg-surface p-4 text-sm">
+              <div data-list-card="" className="ecom-lift rounded-2xl border border-border-default bg-surface p-4 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     {d.status === 'verified' ? (
-                      <a href={`https://${d.domain}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1.5 font-mono text-base text-foreground underline-offset-2 hover:underline">
-                        <span className="min-w-0 break-all">{d.domain}</span>
+                      <a href={`https://${d.domain}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1.5 max-md:relative max-md:hit-44 font-mono text-base text-foreground underline-offset-2 hover:underline">
+                        <span className="min-w-0 break-all"><Ltr>{d.domain}</Ltr></span>
                         <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
                       </a>
                     ) : (
-                      <span className="min-w-0 break-all font-mono text-base text-foreground">{d.domain}</span>
+                      <span className="min-w-0 break-all font-mono text-base text-foreground"><Ltr>{d.domain}</Ltr></span>
                     )}
                     <FadeSwap id={d.status}>
                       <span className={`inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLOR[d.status] ?? ''}`}>
@@ -262,7 +263,7 @@ export default function CustomDomains({
               onChange={e => setNewDomain(e.target.value)}
               placeholder="shop.yourbrand.com"
               aria-label={t('domains.connect.inputAria')}
-              className="min-w-0 flex-1 rounded-xl border border-border-default bg-surface px-3 py-2 text-sm text-foreground ecom-field"
+              className="min-w-0 flex-1 rounded-xl border border-border-default bg-surface px-3 py-2 max-md:h-control text-sm text-foreground ecom-field"
             />
             <button onClick={addDomain} disabled={busy || !newDomain} className={`${primaryBtn} ${fieldRow} ecom-sheen shrink-0`}>
               {t('domains.connect.add')}
@@ -271,7 +272,7 @@ export default function CustomDomains({
           <p className="text-xs text-foreground-secondary">
             {t('domains.connect.afterAdding')}
           </p>
-          <ol className="text-xs text-foreground-secondary list-decimal pl-4 space-y-1">
+          <ol className="text-xs text-foreground-secondary list-decimal ps-4 space-y-1">
             <li>{t.rich('domains.connect.txtStep', { host: '_jeffi.<domain>', mono, wrap })}</li>
             <li>
               {aRecord

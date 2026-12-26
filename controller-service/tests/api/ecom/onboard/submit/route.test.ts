@@ -56,7 +56,9 @@ vi.mock('@controller/lib/kyb/store', () => ({
   setGstCertKey: vi.fn(),
 }))
 vi.mock('@controller/lib/kyb/analyze', () => ({ queueRecheck: vi.fn().mockResolvedValue({ count: 0, run: vi.fn() }) }))
-const r = vi.hoisted(() => ({ intl: vi.fn(), save: vi.fn() }))
+const r = vi.hoisted(() => ({ intl: vi.fn(), save: vi.fn(), addons: vi.fn(async () => {}), design: vi.fn(async () => {}) }))
+vi.mock('@controller/lib/site-studio/design-payment', () => ({ designSubmitted: r.design }))
+vi.mock('@/lib/billing/requested-addons', () => ({ setRequestedAddons: r.addons }))
 vi.mock('@controller/lib/region/intl-signups', () => ({ intlSignupsEnabled: r.intl }))
 vi.mock('@controller/lib/region/tenant-region', () => ({ saveSignupRegion: r.save }))
 
@@ -88,7 +90,7 @@ const BODY = {
   legalsAccepted: true,
   compliance: { answers: { restricted: false, import: false } },
 }
-// Outside India (lib/kyb/intl.ts, D10, D18): an ID, a proof of address and a VAT number; no PAN, GST or payout account.
+// Outside India (lib/kyb/intl.ts): an ID, a proof of address and a VAT number; no PAN, GST or payout account.
 const GERMANY = {
   planSlug: 'basic',
   displayName: 'Fischer',
@@ -272,6 +274,11 @@ describe('onboard submit — a store outside India', () => {
     expect(m.kybDoc).toHaveBeenCalledWith('t-1', 'o-1', expect.objectContaining({ docType: 'address_proof', s3Key: 'kyc/o-1/address_proof/bill.pdf' }))
   })
 
+  it('leaves SMS & WhatsApp for later: a store abroad needs a number of its own first', async () => {
+    expect((await POST(req({ ...GERMANY, addons: ['messaging', 'ad_free'] }))).status).toBe(200)
+    expect(r.addons).toHaveBeenCalledWith('t-1', ['ad_free'])
+  })
+
   it('opens a new store with its pickup address and no Indian accounts', async () => {
     m.tenants.mockResolvedValue([])
     m.create.mockResolvedValue({ ok: true, tenantId: 't-2', slug: 'fischer' })
@@ -280,10 +287,13 @@ describe('onboard submit — a store outside India', () => {
       expect.objectContaining({ status: 'pending_approval', ownDelhivery: false, ownShiprocket: false, ownRazorpay: false, warehouse: GERMANY.warehouse })
     )
     expect(m.link).toHaveBeenCalledWith('o-1', 't-2')
+    expect(r.design).toHaveBeenCalledWith('o-1', 't-2')
+    // The design's tax invoice names the buyer: only once their details are saved.
+    expect(r.design.mock.invocationCallOrder[0]).toBeGreaterThan(m.kybProfile.mock.invocationCallOrder[0])
     expect(r.save).toHaveBeenCalledWith('t-2', { country: 'DE', currency: 'EUR' })
   })
 
-  it('needs the VAT number of a business in the EU (D10)', async () => {
+  it('needs the VAT number of a business in the EU', async () => {
     const res = await POST(req({ ...GERMANY, taxId: '' }))
     expect(res.status).toBe(400)
     expect((await res.json()).error).toBe('Enter the business’s VAT number.')

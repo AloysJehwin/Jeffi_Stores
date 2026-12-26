@@ -2,13 +2,14 @@ import type { FilterScope } from '@jeffi/list-filters'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import type { Period } from '@/lib/overview/period'
 import type { AttentionItem } from '@/lib/overview/attention'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
 import { kpi, n, nn, periodSql, plural, snapshot, type OverviewKpi } from './ops-kpi'
 
 // Tasks strip over every issue in tasks. Open is pending or in progress (the legacy status the trigger keeps);
-// overdue is open with a due date before today in IST, as the tasks list defines it.
+// overdue is open with a due date before the store's today, as the tasks list defines it.
 
 const OPEN = `status IN ('pending', 'in_progress')`
-const TODAY = `(now() AT TIME ZONE 'Asia/Kolkata')::date`
+const TODAY = `(now() AT TIME ZONE ${STORE_TZ})::date`
 
 export interface TaskSnapshot {
   open: number

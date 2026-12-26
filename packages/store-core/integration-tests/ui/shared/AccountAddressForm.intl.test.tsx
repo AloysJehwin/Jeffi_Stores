@@ -84,6 +84,27 @@ describe('AccountAddressForm outside India', () => {
     )
   })
 
+  it("picks the number's country and keeps it as E.164, with no +91", () => {
+    const { setFormData } = setup(data())
+    expect(screen.queryByText('+91')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Country code')).toHaveValue('DE')
+    fireEvent.change(screen.getByLabelText('Phone Number *'), { target: { value: '+49 (151) 234-5678x' } })
+    expect(setFormData).toHaveBeenLastCalledWith(expect.objectContaining({ phone: '+491512345678' }))
+    fireEvent.change(screen.getByLabelText('Country code'), { target: { value: 'GB' } })
+    expect(setFormData).toHaveBeenLastCalledWith(expect.objectContaining({ phone: '+441512345678' }))
+  })
+
+  it('checks the phone by its digits, not by an Indian length', () => {
+    setup(data({ phone: '+49 1512345678' }))
+    expect(screen.queryByText('Enter a valid phone number')).not.toBeInTheDocument()
+    expect(screen.queryByText('Enter a valid 10-digit mobile number')).not.toBeInTheDocument()
+  })
+
+  it('flags a phone too short to dial', () => {
+    setup(data({ phone: '+49 15' }))
+    expect(screen.getByText('Enter a valid phone number')).toBeInTheDocument()
+  })
+
   it('keeps an Indian store on the Indian form, untouched', () => {
     store.country = 'IN'
     const { setFormData } = setup(data())

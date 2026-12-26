@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { ltrText } from '@jeffi/i18n'
 import { motion, useReducedMotion } from 'motion/react'
 import { Languages, Mail, Smartphone } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
@@ -9,6 +10,8 @@ import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
 import { Card } from '../_components/Card'
 import { fieldInput, primaryBtn, secondaryBtn, ghostBtn } from '../../onboard/ui'
 import { Reveal, Zari } from '../../_ui/motion'
+import { foreignNumber } from '@controller/lib/region/signup-countries'
+import Ltr from '@/components/ui/Ltr'
 
 async function post(url: string, body?: object): Promise<{ ok: boolean; data: any }> {
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) }).catch(() => null)
@@ -41,15 +44,15 @@ function Hero({ email, done }: { email: string; done: number }) {
   const t = useTranslations('controller.ecom')
   const reduce = useReducedMotion()
   return (
-    <Reveal className="org-band-burgundy relative overflow-hidden rounded-[2rem] p-5 sm:p-6">
-      <span aria-hidden className="ecom-float-slow pointer-events-none absolute -right-6 -top-8 h-28 w-28 rounded-full" style={{ background: 'rgb(201 162 78 / 0.22)' }} />
+    <Reveal className="org-band-burgundy relative overflow-hidden rounded-[2rem] p-5 max-md:p-4 sm:p-6">
+      <span aria-hidden className="ecom-float-slow pointer-events-none absolute -end-6 -top-8 h-28 w-28 rounded-full" style={{ background: 'rgb(201 162 78 / 0.22)' }} />
       <div className="relative flex items-center gap-4">
         <span aria-hidden className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-display text-2xl font-black" style={{ background: 'var(--org-gold)', color: 'var(--org-band)' }}>
           {email.slice(0, 1).toUpperCase()}
         </span>
         <div className="min-w-0">
           <div className="text-xs uppercase tracking-widest">{t('account.hero.signedInAs')}</div>
-          <div className="break-all font-display text-lg font-black">{email}</div>
+          <div className="break-all font-display text-lg font-black"><Ltr>{email}</Ltr></div>
         </div>
       </div>
       <Zari className="relative mt-4" />
@@ -58,7 +61,7 @@ function Hero({ email, done }: { email: string; done: number }) {
           {[0, 1].map(i => (
             <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ background: 'rgb(243 228 204 / 0.2)' }}>
               {i < done && (
-                <motion.span className="block h-full origin-left" style={{ background: 'var(--org-gold)' }} initial={reduce ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.7, delay: 0.3 + i * 0.2, ease: [0.2, 0.7, 0.2, 1] }} />
+                <motion.span className="block h-full origin-left rtl:origin-right" style={{ background: 'var(--org-gold)' }} initial={reduce ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.7, delay: 0.3 + i * 0.2, ease: [0.2, 0.7, 0.2, 1] }} />
               )}
             </span>
           ))}
@@ -69,8 +72,9 @@ function Hero({ email, done }: { email: string; done: number }) {
   )
 }
 
-export default function AccountClient(props: { email: string; emailVerified: boolean; phone: string | null; phoneVerified: boolean }) {
+export default function AccountClient(props: { email: string; emailVerified: boolean; phone: string | null; phoneVerified: boolean; abroad?: boolean }) {
   const t = useTranslations('controller.ecom')
+  const locale = useLocale()
   const tc = useTranslations('common')
   const { showToast } = useToast()
   const [phone, setPhone] = useState(props.phone)
@@ -89,6 +93,7 @@ export default function AccountClient(props: { email: string; emailVerified: boo
   const fail = (d: any) => showToast(d?.network ? t('account.networkError') : d?.error || t('account.somethingWrong'), 'error')
 
   const sendPhone = () => run(async () => {
+    if (foreignNumber(newPhone)) return void showToast(t('auth.indiaOnly'), 'error')
     const r = await post('/api/ecom/account/phone/send-otp', { phone: newPhone })
     if (r.ok) { setCode(''); setPhoneStep('code') } else fail(r.data)
   })
@@ -112,13 +117,14 @@ export default function AccountClient(props: { email: string; emailVerified: boo
   )
 
   return (
-    <div className="space-y-6 max-w-xl">
+    <div className="space-y-6 max-md:space-y-4 max-w-xl">
       <Hero email={props.email} done={Number(emailVerified) + Number(!!phone && phoneVerified)} />
 
       <Reveal delay={0.08}>
         <Card title={t('account.mobile')} action={<Smartphone className="org-gold-text h-4 w-4" aria-hidden />}>
           <div className="space-y-4">
             <Contact value={phone ?? t('account.noNumber')} status={phone ? <Status ok={phoneVerified} /> : null} />
+            {props.abroad && <p className="text-xs text-foreground-muted">{t('auth.indiaOnly')}</p>}
             {phoneStep === null && (
               <button type="button" className={secondaryBtn} onClick={() => { setNewPhone(''); setPhoneStep('number') }}>
                 {phone ? t('account.changeNumber') : t('account.addNumber')}
@@ -136,7 +142,7 @@ export default function AccountClient(props: { email: string; emailVerified: boo
             )}
             {phoneStep === 'code' && (
               <div className="space-y-3">
-                <p className="break-words text-sm text-foreground-secondary">{t('account.codeSent', { to: newPhone })}</p>
+                <p className="break-words text-sm text-foreground-secondary">{t('account.codeSent', { to: ltrText(newPhone, locale) })}</p>
                 {codeField}
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className={primaryBtn} disabled={busy || code.length !== 6} onClick={verifyPhone}>{busy ? t('account.checking') : t('account.verify')}</button>

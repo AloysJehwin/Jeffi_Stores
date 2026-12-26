@@ -32,7 +32,7 @@ export default function MappingEditor({ headers, mapping, onChange, disabled }: 
       {custom.length > 0 && (
         <p className="text-xs text-foreground-muted">
           {t('campaigns.mapping.custom')}{' '}
-          {custom.map(k => <code key={k} className="mr-1 rounded bg-surface-secondary px-1 py-0.5">{`{${k}}`}</code>)}
+          {custom.map(k => <code dir="ltr" key={k} className="me-1 rounded bg-surface-secondary px-1 py-0.5">{`{${k}}`}</code>)}
         </p>
       )}
     </div>

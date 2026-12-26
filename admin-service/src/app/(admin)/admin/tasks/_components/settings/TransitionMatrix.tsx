@@ -26,7 +26,7 @@ export default function TransitionMatrix({ statuses, transitions, nameOf, onAny,
           <caption className="sr-only">{t('settings.workflow.transitions.caption')}</caption>
           <thead>
             <tr className="border-b border-border-default bg-surface-secondary text-foreground-secondary">
-              <th scope="col" className="sticky left-0 bg-surface-secondary px-3 py-2 text-left font-medium">
+              <th scope="col" className="sticky start-0 bg-surface-secondary px-3 py-2 text-start font-medium">
                 {t('settings.workflow.transitions.from')}
               </th>
               <th scope="col" className="px-3 py-2 text-center font-medium">
@@ -45,7 +45,7 @@ export default function TransitionMatrix({ statuses, transitions, nameOf, onAny,
               const any = !list
               return (
                 <tr key={from.id}>
-                  <th scope="row" className="sticky left-0 max-w-[10rem] truncate bg-surface-elevated px-3 py-2 text-left font-medium text-foreground" title={nameOf(from)}>
+                  <th scope="row" className="sticky start-0 max-w-[10rem] truncate bg-surface-elevated px-3 py-2 text-start font-medium text-foreground" title={nameOf(from)}>
                     {nameOf(from)}
                   </th>
                   <td className="px-3 py-2 text-center">

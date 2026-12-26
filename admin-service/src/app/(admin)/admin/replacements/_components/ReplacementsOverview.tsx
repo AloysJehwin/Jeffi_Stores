@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Kpi, Banner, Section, count, pct } from '@/components/admin/channels/ui'
+import { Kpi, Banner, Section, pct } from '@/components/admin/channels/ui'
 import { PageInsights } from '@/components/admin/insights'
 import { useReplacementsInsights } from './replacements-insights'
 import { AttentionList, PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
@@ -12,6 +12,7 @@ import { BreakdownBars, fmtDays, withAp } from '../../orders/_components/overvie
 import type { ReturnsData } from '../../returns/_components/ReturnsOverview'
 import ReplacementsOverviewSkeleton from './ReplacementsOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 const REASON_KEYS: Record<string, string> = {
   defective: 'defective',
@@ -22,6 +23,7 @@ const REASON_KEYS: Record<string, string> = {
 }
 
 export default function ReplacementsOverview() {
+  const { count } = useStoreKpiFormats()
   const t = useTranslations('admin.commerce')
   const insights = useReplacementsInsights()
   const [period, setPeriod] = usePeriod()
@@ -66,7 +68,7 @@ export default function ReplacementsOverview() {
             <Kpi label={t('replacements.overview.closed')} value={count(c.completed)} delta={delta(c.completed, p.completed)} />
             <Kpi label={t('returns.overview.timeToClose')} value={fmtDays(c.closeDays, t)} delta={delta(c.closeDays, p.closeDays)} invert />
           </WidgetArea>
-          <WidgetArea area="replacements.overview.charts" kind="blocks" cols={2} className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <WidgetArea area="replacements.overview.charts" kind="blocks" cols={2} className="grid grid-cols-1 gap-3 max-md:gap-4 lg:grid-cols-2">
             <AttentionList items={withAp(data.attention)} title={t('returns.overview.needsAttention')} empty={t('returns.overview.nothingNeedsAttention')} />
             <Section title={t('returns.overview.byReason')}>
               {/* i18n-keys: admin.commerce.returns.reason.* */}

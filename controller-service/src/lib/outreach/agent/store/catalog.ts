@@ -23,12 +23,14 @@ export async function searchProducts(q: string, limit: number) {
     id: p.id,
     name: p.name,
     price: rupees(p.price as string),
+    priceFrom: p.price_from,
+    pricePer: p.price_per,
     inStock: inStock(p.stock_status),
     summary: typeof p.short_description === 'string' ? p.short_description.slice(0, 200) : undefined,
   }))
 }
 
-const KEEP = ['name', 'short_description', 'price', 'stock_status', 'brand', 'category', 'features', 'warranty_months', 'warranty_type', 'return_window_days', 'in_the_box', 'color', 'material', 'size'] as const
+const KEEP = ['name', 'short_description', 'price', 'price_from', 'price_per', 'stock_status', 'brand', 'category', 'features', 'warranty_months', 'warranty_type', 'return_window_days', 'in_the_box', 'color', 'material', 'size'] as const
 
 /** The facts the agent may quote about one product; long text is trimmed. */
 export async function getProduct(idOrSlug: string): Promise<Row | null> {
@@ -53,14 +55,14 @@ export async function productCard(idOrSlug: string): Promise<{ id: string; name:
 }
 
 export async function toProductRef(idOrSlug: string): Promise<ProductRef | null> {
-  const { VARIANT_MIN_PRICE_SQL } = await import('@/lib/queries')
-  const p = await queryOne<{ id: string; name: string; slug: string | null; price: string; stock_status: string | null }>(
-    `SELECT p.id::text, p.name, p.slug, COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price, p.stock_status
+  const { SOLD_PACK_SQL, SOLD_PRICE_SQL } = await import('@/lib/queries/shared')
+  const p = await queryOne<{ id: string; name: string; slug: string | null; price: string; pack: string | null; stock_status: string | null }>(
+    `SELECT p.id::text, p.name, p.slug, (${SOLD_PRICE_SQL})::numeric(12,2)::text AS price, ${SOLD_PACK_SQL} AS pack, p.stock_status
        FROM products p WHERE (p.id::text = $1 OR p.slug = $1) AND p.is_active = TRUE LIMIT 1`,
     [idOrSlug]
   )
   if (!p) return null
-  return { id: p.id, name: p.name, price: rupees(p.price), inStock: inStock(p.stock_status), slug: p.slug }
+  return { id: p.id, name: p.name, price: rupees(p.price) + (p.pack ? ` / ${p.pack}` : ''), inStock: inStock(p.stock_status), slug: p.slug }
 }
 
 export async function storeInfo() {

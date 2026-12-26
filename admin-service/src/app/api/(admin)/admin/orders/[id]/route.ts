@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isPortCode, orderAddressSql } from '@jeffi/gst'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -16,6 +17,8 @@ import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 import { buyerContactSql } from '@/lib/marketplace/buyer-contact'
 import { mailFor } from '@/lib/email/recipient'
 import { adminApi } from '@/lib/i18n/api-text'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { MANUAL_PROVIDER_ID } from '@/lib/shipping/providers/manual'
 import { localizeForStaff, STAFF_PRODUCT_LINE } from '@/lib/i18n/content/staff'
 
 export const dynamic = 'force-dynamic'
@@ -31,6 +34,10 @@ const patchSchema = z
       .optional(),
     // COD remittance: true = mark cash received from Delhivery now, false = clear it.
     cod_remitted: z.boolean().optional(),
+    // An export's shipping bill, known once customs has the parcel; '' clears a part.
+    export_shipping_bill_no: z.string().trim().max(20).optional(),
+    export_shipping_bill_date: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, 'Must be YYYY-MM-DD').optional(),
+    export_port_code: z.string().trim().toUpperCase().refine(c => !c || isPortCode(c), 'Must be the six characters of a port code').optional(),
   })
   .refine(d => Object.values(d).some(v => v !== undefined), {
     message: 'At least one field is required',
@@ -47,9 +54,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const order = await queryOne<any>(
       `
       SELECT o.*,
-        row_to_json(a) AS shipping_address
+        ${orderAddressSql('o')} AS shipping_address,
+        (SELECT json_build_object('id', a.id, 'invoice_number', a.invoice_number, 'invoice_date', a.invoice_date) FROM orders a WHERE a.id = o.draft_of_id) AS amends
       FROM orders o
-      LEFT JOIN addresses a ON a.id = o.shipping_address_id
       WHERE o.id = $1
     `,
       [id]
@@ -63,7 +70,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
              oi.sub_variant_id, oi.hsn_code, oi.gst_rate, oi.quantity, oi.unit_price, oi.mrp,
              oi.discount_pct, oi.discount_amount, oi.total_price,
              oi.taxable_amount, oi.cgst_amount, oi.sgst_amount, oi.igst_amount, oi.tax_amount,
-             oi.buy_mode, oi.buy_unit, oi.sold_unit_factor, oi.base_quantity, oi.is_digital,
+             oi.buy_mode, oi.buy_unit, oi.sold_unit, oi.sold_unit_factor, oi.base_quantity, oi.is_digital,
              CASE WHEN psv.id IS NOT NULL THEN json_build_object(
                'id', psv.id,
                'sub_variant_name', psv.sub_variant_name,
@@ -77,16 +84,24 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
                'inventory_quantity', pv.inventory_quantity
              ) ELSE NULL END AS variant,
              CASE WHEN psv.id IS NULL AND pv.id IS NULL AND p.id IS NOT NULL THEN p.inventory_quantity ELSE NULL END AS inventory_quantity,
+             -- Pieces of it the invoice (a correction draft: its invoice) took from the stock and still holds.
+             (SELECT COALESCE(-SUM(it.quantity_change), 0) FROM inventory_transactions it
+               WHERE it.reference_type = 'order' AND it.reference_id = $2 AND it.transaction_type IN ('sale', 'return')
+                 AND it.product_id = oi.product_id AND it.variant_id IS NOT DISTINCT FROM oi.variant_id
+                 AND it.sub_variant_id IS NOT DISTINCT FROM oi.sub_variant_id) AS held_quantity,
              p.fragile, p.hazardous, p.flammable
       FROM order_items oi
       LEFT JOIN product_sub_variants psv ON psv.id = oi.sub_variant_id
       LEFT JOIN product_variants pv ON pv.id = oi.variant_id
       LEFT JOIN products p ON p.id = oi.product_id
       WHERE oi.order_id = $1
+      ORDER BY oi.created_at, oi.id
     `,
-      [id]
+      [id, order.draft_of_id || id]
     )
 
+    // An editor saves the names it is given, so it asks for the ones on the invoice.
+    if (request.nextUrl.searchParams.get('names') === 'stored') return NextResponse.json({ order, items: items || [] })
     return NextResponse.json({ order, items: await localizeForStaff(items || [], STAFF_PRODUCT_LINE) })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Failed' }, { status: 500 })
@@ -163,7 +178,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       // Initialize the shipment tracking stage when an AWB is first attached, so the
       // tracking widget starts at "Shipment Created" (COALESCE never clobbers a
       // status the Delhivery sync already advanced).
-      if (d.awb_number) setClauses.push(`shipment_status = COALESCE(shipment_status, 'created')`)
+      if (d.awb_number) {
+        setClauses.push(`shipment_status = COALESCE(shipment_status, 'created')`)
+        // Outside India a typed number is the store's own carrier's; the column's default is Delhivery.
+        if (!(await getStoreRegion()).isIndia) {
+          setClauses.push(`shipping_provider = CASE WHEN shipping_provider = 'delhivery' THEN '${MANUAL_PROVIDER_ID}' ELSE shipping_provider END`)
+        }
+      }
     }
     if (d.notes !== undefined) {
       setClauses.push(`notes = $${values.length + 1}`)
@@ -177,6 +198,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       // true → stamp now; false → clear. No param needed (NOW()/NULL are literals).
       setClauses.push(d.cod_remitted ? `cod_remitted_at = NOW()` : `cod_remitted_at = NULL`)
     }
+    const bill = (['export_shipping_bill_no', 'export_shipping_bill_date', 'export_port_code'] as const).filter(key => d[key] !== undefined)
+    for (const key of bill) {
+      setClauses.push(`${key} = $${values.length + 1}`)
+      values.push(d[key] || null)
+    }
 
     values.push(id)
     const updated = await queryOne<{ gclid: string | null; gbraid: string | null; wbraid: string | null }>(
@@ -184,6 +210,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       values
     )
     if (d.status !== undefined && updated) await queueAdsConversion(id, updated)
+    // The stored PDF has the old shipping bill; the next download draws it anew.
+    if (bill.length) await queryOne(`UPDATE invoices SET pdf_url = NULL WHERE order_id = $1`, [id])
+    // A parcel of the store's own carrier is delivered with its order.
+    if (d.status === 'delivered' && updated) {
+      await (await import('@/lib/shipping/manual-tracking')).markManualDelivered(id, admin.adminId).catch(() => {})
+    }
 
     if (d.status === 'returned' || d.status === 'return_received') {
       // Only restore stock if the tenant's plan includes inventory management AND the
@@ -203,10 +235,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       if (order?.email) {
         const m = await mailFor('email', { kind: 'customer', email: order.email, preferred: order.preferred_locale ?? null })
         const dayMonth: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }
-        const readableDate =
-          m.locale === 'en'
-            ? new Date(d.estimated_delivery_date + 'T00:00:00').toLocaleDateString('en-IN', dayMonth)
-            : m.f.date(`${d.estimated_delivery_date}T12:00:00Z`, dayMonth)
+        const readableDate = m.f.date(d.estimated_delivery_date, dayMonth) // a calendar day: the same in every zone
         // The store's own sender and order page (business portal for a business customer).
         const from = await customerMailFromAsync()
         const orderLink = await m.url(await orderUrlById(id))

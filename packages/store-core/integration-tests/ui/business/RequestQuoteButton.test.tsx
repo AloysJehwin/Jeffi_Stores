@@ -71,7 +71,29 @@ describe('RequestQuoteButton', () => {
     expect(screen.getAllByText('Hex Bolt').length).toBeGreaterThan(0)
     expect(screen.queryByText(/BOLT-1/)).not.toBeInTheDocument()
     expect(screen.getByText(/Acme/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Submit Quote' })).toBeDisabled()
+    // Target price and note are optional: a quantity alone is a request.
+    expect(screen.getByRole('button', { name: 'Submit Quote' })).toBeEnabled()
+  })
+
+  it('sends a request with only the quantity, as the optional fields promise', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ rfq: { rfq_number: 'RFQ-0043' } })))
+    render(<RequestQuoteButton items={[item()]} />)
+    open()
+    fireEvent.change(screen.getByLabelText('quote-qty'), { target: { value: '5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Quote' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/business/quotes'))
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, any]
+    expect(JSON.parse(init.body).items[0]).toMatchObject({ quantity: 5, requested_price: null, notes: null })
+  })
+
+  it('opens as a dialog named by its title, with fields a screen reader can name', () => {
+    render(<RequestQuoteButton items={[item()]} />)
+    open()
+    expect(screen.getByRole('dialog', { name: 'Request a Quote' })).toHaveAttribute('aria-modal', 'true')
+    expect(screen.getByRole('group', { name: /Quantity/ })).toBeInTheDocument()
+    expect(screen.getByLabelText(/% discount/)).toHaveAttribute('type', 'number')
+    expect(screen.getByLabelText(/Item Notes/).tagName).toBe('INPUT')
+    expect(screen.getByLabelText(/Additional Notes/).tagName).toBe('TEXTAREA')
   })
 
   it('closes with Cancel', () => {
@@ -140,6 +162,27 @@ describe('RequestQuoteButton', () => {
       items: [{ productId: 'p1', variantId: undefined, subVariantId: undefined, description: 'Hex Bolt', quantity: 5, unit: 'Nos', requested_price: 90, notes: 'stainless' }],
     })
     expect(screen.queryByText('Request a Quote')).toBeNull()
+  })
+
+  it('takes a target price with a comma, and asks again for one it cannot read', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ rfq: { rfq_number: 'RFQ-0044' } })))
+    render(<RequestQuoteButton items={[item({ currentPrice: 1500 }), item({ productId: 'p2', description: 'Washer' })]} />)
+    open()
+    fireEvent.change(target(), { target: { value: '1.350,50' } })
+    expect(screen.getByText('10% off')).toBeInTheDocument()
+    // Three decimals are no price in an English portal: the dialog turns to the item and stays open.
+    fireEvent.click(screen.getByText('Next item →'))
+    fireEvent.change(target(), { target: { value: '9.555' } })
+    fireEvent.click(screen.getByText('← Previous item'))
+    fireEvent.click(screen.getByRole('button', { name: /^Submit Quote/ }))
+    expect(showToast).toHaveBeenLastCalledWith('Washer: enter the price as an amount, for example 1499.95, or leave it empty.', 'error')
+    expect(fetch).not.toHaveBeenCalled()
+    expect((target() as HTMLInputElement).value).toBe('9.555')
+    fireEvent.change(target(), { target: { value: '95,5' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Submit Quote/ }))
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, any]
+    expect(JSON.parse(init.body).items.map((i: any) => i.requested_price)).toEqual([1350.5, 95.5])
   })
 
   it('shows the server error and keeps the dialog open when submitting fails', async () => {
@@ -214,6 +257,20 @@ describe('RequestQuoteButton', () => {
     expect(JSON.parse((vi.mocked(fetch).mock.calls[0][1] as any).body).items).toHaveLength(2)
   })
 
+  it('stays when a line leaves the cart, and asks for the lines it was opened with', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ rfq: { rfq_number: 'RFQ-0050' } })))
+    const cart = [item(), item({ productId: 'p2', description: 'Washer' }), item({ productId: 'p3', description: 'Nut' })]
+    const view = render(<RequestQuoteButton items={cart} />)
+    view.rerender(<RequestQuoteButton items={cart.slice(1)} />)
+    open()
+    expect(screen.queryByText('Hex Bolt')).not.toBeInTheDocument()
+    view.rerender(<RequestQuoteButton items={cart.slice(2)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Quote (2 items)' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/business/quotes'))
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, any]
+    expect(JSON.parse(init.body).items.map((i: any) => i.productId)).toEqual(['p2', 'p3'])
+  })
+
   it('takes the unit chosen on the product page into the quote', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ rfq: { rfq_number: 'RFQ-1' } })))
     render(<RequestQuoteButton items={[item()]} unitMeta={{ key: 'Box', label: 'Box of 6', min: 2, max: 10, step: 2, factor: 6, dimension: 'count' }} />)
@@ -222,5 +279,16 @@ describe('RequestQuoteButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Submit Quote' }))
     await waitFor(() => expect(fetch).toHaveBeenCalled())
     expect(JSON.parse((vi.mocked(fetch).mock.calls[0][1] as any).body).items[0]).toMatchObject({ unit: 'Box', quantity: 2 })
+  })
+
+  it("keeps the product page's quantity in the same unit", async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ rfq: { rfq_number: 'RFQ-2' } })))
+    render(<RequestQuoteButton items={[item({ unit: 'Box', quantity: 6 })]} unitMeta={{ key: 'Box', label: 'Box of 6', min: 2, max: 10, step: 2, factor: 6, dimension: 'count' }} />)
+    open()
+    expect(screen.getByLabelText('quote-qty')).toHaveValue(6)
+    fireEvent.change(screen.getByPlaceholderText(/Grade 10\.9/), { target: { value: 'n' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Quote' }))
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    expect(JSON.parse((vi.mocked(fetch).mock.calls[0][1] as any).body).items[0]).toMatchObject({ unit: 'Box', quantity: 6 })
   })
 })

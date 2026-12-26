@@ -384,7 +384,7 @@ describe('getPayables', () => {
 
 describe('getPLReport', () => {
   it('computes gross_profit and gross_margin_pct per month', async () => {
-    // getPLReport uses Promise.all([revenueRows, refundRows, opexRows]) — 3 queries
+    // getPLReport: Promise.all([revenueRows, refundRows, opexRows, returned cost, GST the returns count])
     mockQueryMany
       .mockResolvedValueOnce([
         {
@@ -398,6 +398,8 @@ describe('getPLReport', () => {
       ])
       .mockResolvedValueOnce([]) // refundRows
       .mockResolvedValueOnce([]) // opexRows
+      .mockResolvedValueOnce([]) // returned cost
+      .mockResolvedValueOnce([{ month: '2026-01', tax: '18000' }]) // GST the returns count
 
     const result = await getPLReport('2026-01-01', '2026-01-31')
     expect(result.monthly).toHaveLength(1)

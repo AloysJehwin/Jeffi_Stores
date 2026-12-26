@@ -1,4 +1,5 @@
 // Shared types and helpers for the product view page.
+import { productUnits } from '@/lib/catalog/option-units'
 
 export type ShelfRow = {
   location_display_code: string
@@ -17,6 +18,15 @@ export function variantSubsShown(v: any): any[] {
   return v?.sub_variant_type_on || subs.some(sv => sv?.is_active !== false) ? subs : []
 }
 
+/** The variants the page lists. */
+export const shownVariants = (p: any): any[] => (p.has_variants && Array.isArray(p.product_variants) ? p.product_variants : [])
+
+/** The units every listed line sells in. */
+export const unitsOnPage = (p: any) => productUnits(p, shownVariants(p).map(v => ({ id: v.id, subs: variantSubsShown(v) })))
+
+/** What can be sold: a variant without sub-variants, or each of its sub-variants. */
+export const soldLines = (variants: any[]): any[] => variants.flatMap(v => (variantSubsShown(v).length ? variantSubsShown(v) : [v]))
+
 export function shelfFor(rows: ShelfRow[], variantId: string | null, subVariantId: string | null) {
   return rows.filter(
     r =>
@@ -26,9 +36,6 @@ export function shelfFor(rows: ShelfRow[], variantId: string | null, subVariantI
 }
 
 export const primaryImage = (images: any[]) => images.find((i: any) => i.is_primary) || images[0] || null
-
-export const inr2 = (v: number) =>
-  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(v)
 
 export const listOrNull = (v: unknown) => (Array.isArray(v) && v.length ? v.join(', ') : null)
 

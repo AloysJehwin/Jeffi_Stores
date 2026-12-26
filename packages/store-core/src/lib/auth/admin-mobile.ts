@@ -5,6 +5,7 @@ import { query, queryOne } from '@/lib/shared/db'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import { sendByTemplate } from '@/lib/shared/send-by-template'
 import { logMessage } from '@/lib/shared/message-log'
+import { VIA_MESSAGING_SERVICE } from '@/lib/shared/log-columns'
 import { normalizePhoneE164 } from '@/lib/google-ads/conversions/hash'
 
 // An admin's mobile number, verified by a code sent on WhatsApp (else SMS). Needed before a certificate
@@ -100,7 +101,7 @@ export async function deliverAdminCode(store: AdminStore, phone: string, code: s
   for (const [channel, variables] of attempts.filter(([c]) => channels.includes(c))) {
     const r = await sendByTemplate({ channel, slug: 'otp/verify', to: phone, variables, asPlatform: true, audience: 'admin', senderTenant: store })
     const ok = r.status !== 'failed' && r.status !== 'skipped'
-    logMessage({ channel, to: phone, from: 'messaging-service', body: r.body ?? '[otp/verify]', kind: 'otp', status: ok ? 'sent' : 'failed', error: r.error, providerSid: r.providerSid ?? null, provider: 'messaging-service', entityType: 'admin_mobile' })
+    logMessage({ channel, to: phone, from: 'messaging-service', body: r.body ?? '[otp/verify]', kind: 'otp', status: ok ? 'sent' : 'failed', error: r.error, providerSid: r.providerSid ?? null, provider: VIA_MESSAGING_SERVICE, entityType: 'admin_mobile' })
     if (ok) return channel
   }
   return null

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { HeadlineKpis, KpiCard } from '@controller/app/(controller)/controller/_components/overview/HeadlineKpis'
+import { HeadlineKpis } from '@controller/app/(controller)/controller/_components/overview/HeadlineKpis'
+import { KpiCard } from '@controller/app/(controller)/controller/_components/overview/KpiCard'
 import { revenue, stores, usage } from './fixtures'
 
 describe('KpiCard', () => {

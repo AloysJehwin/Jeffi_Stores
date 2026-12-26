@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { getTranslations } from 'next-intl/server'
 import { formatMoney } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
@@ -8,6 +8,7 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import {
   VARIANT_MIN_PRICE_INCL_GST_SQL,
   VARIANT_MIN_PRICE_EX_GST_SQL,
+  soldAsSql,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
   PRIOR_PRICE_SQL,
@@ -16,6 +17,7 @@ import { getFeatureFlags, getStoreIdentity } from '@/lib/catalog/site-controls'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { rowPrior } from '@/lib/catalog/prior-price-shared'
 import PriorPriceNote from '@/components/shared/PriorPrice'
+import PackNote, { CardPrice } from '@/components/visitor/PackNote'
 import type { Metadata } from 'next'
 import CompareChangeButton from '@/components/visitor/CompareChangeButton'
 import CompareAddButton from '@/components/visitor/CompareAddButton'
@@ -24,6 +26,7 @@ import { publicProducts } from '@/lib/catalog/public-product'
 import { renderUtilityPage } from '@/components/visitor/site/code/parts/utility/site-page'
 import { cardNodes, type CardNodes } from '@/components/visitor/site/code/parts/utility/cards'
 import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { localizeProductCards } from '@/lib/i18n/content/entities/catalog-read'
 
 export const dynamic = 'force-dynamic'
@@ -48,6 +51,7 @@ async function getProductsByIds(ids: string[], gstEnabled: boolean) {
         '[]'::json
       ) AS product_images,
       ${MIN_PRICE_SQL} AS variant_min_price,
+      ${soldAsSql(gstEnabled)} AS sold_as,
       ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price,
       ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total
     FROM products p
@@ -174,7 +178,7 @@ export default async function ComparePage({
     )
   }
 
-  const { gstEnabled } = await getFeatureFlags()
+  const [{ gstEnabled }, region] = await Promise.all([getFeatureFlags(), getStoreRegion()])
   const rawProducts = await localizeProductCards(await getProductsByIds(ids, gstEnabled), await contentLocaleForRequest())
   // Preserve order from URL
   const products = ids.map(id => rawProducts.find((p: any) => p.id === id)).filter(Boolean) as any[]
@@ -185,7 +189,7 @@ export default async function ComparePage({
 
   // An AI-designed compare page places the table itself (<CompareTable />), its products drawn as the site's product
   // cards; a Site Builder compare page holds it in its `compare_main` block; otherwise it is the page.
-  const view = { products, ids, gstEnabled }
+  const view = { products, ids, gstEnabled, currency: region.currency, india: region.isIndia }
   const site = await renderUtilityPage({ audience: 'store', page: 'compare' }, { preview, layout }, {
     part: 'CompareTable',
     core: <CompareCards {...view} />,
@@ -194,7 +198,7 @@ export default async function ComparePage({
   return site ?? <CompareView {...view} />
 }
 
-type CompareProps = { products: any[]; ids: string[]; gstEnabled: boolean }
+type CompareProps = { products: any[]; ids: string[]; gstEnabled: boolean; currency: string; india: boolean }
 
 /** The table with its products as the site's product cards (the store's ProductCard when it has none). */
 async function CompareCards(props: CompareProps) {
@@ -202,8 +206,10 @@ async function CompareCards(props: CompareProps) {
 }
 
 /** The comparison under its heading; with `cards` (an AI design, which writes the heading) the table alone. */
-function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { cards?: CardNodes }) {
+function CompareView({ products, ids, gstEnabled, currency, india, cards }: CompareProps & { cards?: CardNodes }) {
   const t = useTranslations('storefront')
+  const locale = useLocale()
+  const money = (amount: number) => formatMoney(amount, { currency, locale })
   return (
     <div className={cards ? 'bg-surface' : 'bg-surface min-h-screen'}>
       {/* Breadcrumb */}
@@ -241,13 +247,13 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
             <thead>
               <tr className="border-b border-border-default">
                 {/* Label column */}
-                <th className="sticky left-0 z-[1] w-28 sm:w-44 p-3 sm:p-4 text-left text-xs font-semibold text-foreground-muted uppercase tracking-wide bg-surface-secondary" />
+                <th className="sticky start-0 z-[1] w-28 sm:w-44 p-3 sm:p-4 text-start text-xs font-semibold text-foreground-muted uppercase tracking-wide bg-surface-secondary" />
                 {products.map((p: any, i: number) => {
                   const card = cards?.nodes[p.id]
                   if (card) {
                     const stocked = p.has_variants ? Number(p.variant_stock_total ?? 0) > 0 : p.stock_status !== 'Out of Stock'
                     return (
-                      <th key={p.id} className="min-w-[160px] sm:min-w-[190px] p-4 text-left align-top">
+                      <th key={p.id} className="min-w-[160px] sm:min-w-[190px] p-4 text-start align-top">
                         <div className="space-y-2">
                           {card}
                           <span
@@ -281,7 +287,7 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
                     : p.stock_status !== 'Out of Stock'
 
                   return (
-                    <th key={p.id} className="p-4 text-left align-top">
+                    <th key={p.id} className="p-4 text-start align-top">
                       <div className="space-y-2">
                         {/* Image */}
                         <div className="w-full aspect-square max-w-[120px] mx-auto rounded-lg border border-border-default bg-surface-secondary overflow-hidden">
@@ -319,13 +325,14 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
                         {/* Price */}
                         <div>
                           <span className="text-base font-bold text-primary-600 dark:text-primary-400">
-                            {p.has_variants ? t('search.fromPrice', { price: formatMoney(price) }) : formatMoney(price)}
+                            <CardPrice amount={price} hasVariants={p.has_variants} pack={p.pack} />
                           </span>
                           {mrp && mrp > price && (
-                            <span className="ml-1.5 text-xs text-foreground-muted line-through">
-                              {formatMoney(mrp)}
+                            <span className="ms-1.5 text-xs text-foreground-muted line-through">
+                              {money(mrp)}
                             </span>
                           )}
+                          <PackNote pack={p.pack} />
                           {mrp && mrp > price && <PriorPriceNote compact prior={rowPrior(p, gstEnabled, price)} className="mt-0.5 font-normal" />}
                         </div>
                         {/* Stock */}
@@ -344,7 +351,8 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
               </tr>
             </thead>
             <tbody>
-              {specRows(t).map(({ id, label, key }, rowIdx) => {
+              {/* GST rates and HSN codes are Indian, so stores abroad leave those rows out. */}
+              {specRows(t).filter(row => india || !['gst', 'hsnCode'].includes(row.id)).map(({ id, label, key }, rowIdx) => {
                 const values = products.map((p: any) => key(p))
                 if (values.every(v => v == null)) return null
                 const base = values[0]
@@ -355,7 +363,7 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
                     key={id}
                     className={`border-b border-border-default last:border-0 ${rowIdx % 2 === 0 ? 'bg-surface' : 'bg-surface-elevated'}`}
                   >
-                    <td className="sticky left-0 z-[1] p-3 sm:p-4 text-xs font-semibold text-foreground-muted uppercase tracking-wide bg-surface-secondary align-top max-sm:break-words sm:whitespace-nowrap">
+                    <td className="sticky start-0 z-[1] p-3 sm:p-4 text-xs font-semibold text-foreground-muted uppercase tracking-wide bg-surface-secondary align-top max-sm:break-words sm:whitespace-nowrap">
                       {label}
                     </td>
                     {products.map((p: any, colIdx: number) => {
@@ -366,7 +374,7 @@ function CompareView({ products, ids, gstEnabled, cards }: CompareProps & { card
                           key={p.id}
                           className={`p-4 text-sm text-foreground align-top ${isDiff ? 'bg-amber-50 dark:bg-amber-900/10' : ''}`}
                         >
-                          {val ?? <span className="text-foreground-muted">—</span>}
+                          {val != null ? <bdi>{val}</bdi> : <span className="text-foreground-muted">—</span>}
                         </td>
                       )
                     })}

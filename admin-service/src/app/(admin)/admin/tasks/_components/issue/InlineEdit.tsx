@@ -7,7 +7,8 @@ import { renderTextWithLinks } from '@/components/ui/Linkify'
 
 // Click-to-edit fields: the value shows as text, a click turns it into a field. Readers see the text only.
 
-const showCls = 'w-full rounded-md px-1.5 py-1 -mx-1.5 text-left hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500'
+// phone-controls: keep (also on the textarea's div; both add max-md:min-h-control)
+const showCls = 'w-full rounded-md px-1.5 py-1 -mx-1.5 text-start hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500'
 
 interface InlineTextProps {
   value: string
@@ -47,7 +48,7 @@ export function InlineText({ value, label, canEdit, onSave, display, placeholder
           closed.current = false
           setEditing(true)
         }}
-        className={`${showCls} ${className}`}
+        className={`${showCls} max-md:min-h-control ${className}`}
       >
         {shown}
       </button>
@@ -106,7 +107,7 @@ export function InlineTextArea({ value, label, canEdit, onSave, placeholder, max
           setDraft(value)
           setEditing(true)
         }}
-        className={`${showCls} min-h-[2.5rem] cursor-text`}
+        className={`${showCls} min-h-[2.5rem] max-md:min-h-control cursor-text`}
       >
         {text}
       </div>

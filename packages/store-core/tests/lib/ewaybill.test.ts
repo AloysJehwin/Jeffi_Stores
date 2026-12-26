@@ -179,6 +179,21 @@ describe('generateEWayBill', () => {
     expect(body.data.itemList[0].hsnCode).toBe('7318')
   })
 
+  it('is a regular supply, else bill to - ship to with the state the goods go to', async () => {
+    setEnvVars()
+    const mockFetch = vi.mocked(global.fetch)
+    const ok = (response: object) => ({ ok: true, json: async () => ({ response }) }) as Response
+    const made = { ewbNo: '111', ewbDt: 'd', ewbValidTill: 'v' }
+    mockFetch.mockResolvedValueOnce(ok({ authtoken: 'tok' })).mockResolvedValueOnce(ok(made))
+    await generateEWayBill(MOCK_PAYLOAD)
+    const regular = JSON.parse(mockFetch.mock.calls.at(-1)![1]!.body as string).data
+    expect(regular.transactionType).toBe(1)
+    expect(regular).not.toHaveProperty('actToStateCode')
+    mockFetch.mockResolvedValueOnce(ok(made))
+    await generateEWayBill({ ...MOCK_PAYLOAD, transactionType: 2, actToStateCode: 29 })
+    expect(JSON.parse(mockFetch.mock.calls.at(-1)![1]!.body as string).data).toMatchObject({ transactionType: 2, actToStateCode: 29, toStateCode: 27 })
+  })
+
   it('sets optional transporter fields to empty string when not provided', async () => {
     setEnvVars()
     const mockFetch = vi.mocked(global.fetch)

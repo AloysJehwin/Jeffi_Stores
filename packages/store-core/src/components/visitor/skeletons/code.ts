@@ -127,7 +127,7 @@ export const TABS: Record<string, { list: string; tab: string; on: string; off: 
 export const TAB_CENTER = 'justify-center'
 export const TAB_PANEL = 'pt-6'
 export const ACCORDION = 'divide-y divide-border-default border-y border-border-default'
-export const ACCORDION_ROW = 'flex min-h-[52px] w-full items-center justify-between gap-4 py-3 text-left font-medium'
+export const ACCORDION_ROW = 'flex min-h-[52px] w-full items-center justify-between gap-4 py-3 text-start font-medium'
 export const CHEVRON = `${ICON} h-5 w-5`
 
 // ── Parts ─────────────────────────────────────────────────────────────────────────────────────────
@@ -240,8 +240,8 @@ export const PARTS: Record<string, Part> = {
   QuantityPicker: (_p, cls) => h('div', cls, button('h-11 w-36')),
   ProductAddons: (p, cls) =>
     h('div', cls, h('div', 'space-y-2', line('h-3.5 w-28'), p.layout === 'chips' ? h('div', 'flex flex-wrap gap-2', repeat(2, button('h-11 w-36'))) : repeat(2, block('h-14 w-full rounded-lg')))),
-  AddToCart: (_p, cls) => h('div', cls, button('h-12 w-full')),
-  BuyNow: (_p, cls) => h('div', cls, button('h-12 w-full')),
+  AddToCart: (_p, cls) => h('div', cls, button('h-12 max-md:h-control w-full')),
+  BuyNow: (_p, cls) => h('div', cls, button('h-12 max-md:h-control w-full')),
   WishlistButton: (_p, cls) => h('div', cls, circle('h-10 w-10')),
   DeliveryCheck: (p, cls) =>
     h('div', cls, card(line('h-3 w-28'), h('div', 'flex gap-2', block('h-10 flex-1 rounded-lg'), button('h-10 w-20'))), p.policies === false ? null : h('div', 'mt-3 grid grid-cols-2 gap-3', repeat(4, block('h-14 w-full rounded-xl')))),

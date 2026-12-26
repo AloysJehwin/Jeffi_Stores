@@ -68,6 +68,7 @@ const valueRoots = (v: CodeValue | undefined, out: Set<string>): void => {
       return valueRoots(v.v, out)
     case 'eq':
     case 'cmp':
+    case 'sum':
       return valueRoots(v.a, out), valueRoots(v.b, out)
     case 'cond':
       return valueRoots(v.test, out), valueRoots(v.then, out), valueRoots(v.else, out)

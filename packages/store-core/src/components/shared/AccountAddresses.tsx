@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useLocalizedHref } from '@/components/i18n/LocaleRouting'
 import { useEffect, useState, useRef, useMemo } from 'react'
 import { bp } from '@/lib/shared/business-path'
@@ -12,7 +12,11 @@ import AccountMobileHeader from '@/components/visitor/AccountMobileHeader'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
 import FeaturedProducts from '@/components/visitor/FeaturedProducts'
 import AccountAddressForm from '@/components/shared/AccountAddressForm'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { AddressesSkeleton } from '@/components/visitor/skeletons/account'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
+import Ltr from '@/components/ui/Ltr'
+import { ltrText } from '@jeffi/i18n'
 
 interface Address {
   id: string
@@ -25,6 +29,7 @@ interface Address {
   state: string
   postal_code: string
   country: string
+  country_code?: string | null
   phone: string
   is_default: boolean
 }
@@ -50,7 +55,11 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
   const router = useRouter()
   const localize = useLocalizedHref()
   const t = useTranslations('ui.address')
+  const locale = useLocale()
   const tc = useTranslations('common')
+  const ta = useTranslations('account')
+  // Indian stores keep 10 digits under +91; a store abroad keeps the number as stored (E.164).
+  const intlPhone = useStoreConfig().region?.isIndia === false
   const [addresses, setAddresses] = useState<Address[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -133,8 +142,10 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (formData.phone.length !== 10) {
-      showToast(t('phoneInvalid'), 'error')
+    // The form's phoneLooksValid() rule: 10 digits in India, else 6 to 15 (E.164's most).
+    const digits = formData.phone.replace(/\D/g, '').length
+    if (intlPhone ? digits < 6 || digits > 15 : formData.phone.length !== 10) {
+      showToast(intlPhone ? ta('addressFormat.phoneInvalid') : t('phoneInvalid'), 'error')
       return
     }
     setIsSaving(true)
@@ -179,7 +190,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
       state: address.state,
       postal_code: address.postal_code,
       country: address.country,
-      phone: (address.phone || '').replace(/^\+91/, ''),
+      phone: intlPhone ? address.phone || '' : (address.phone || '').replace(/^\+91/, ''),
       is_default: address.is_default,
     })
     setPinLookupState('found')
@@ -233,7 +244,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                 <button
                   key={type}
                   onClick={() => setFilterType(type)}
-                  className={`ui-btn relative hit-44 px-3 py-1 rounded-full text-xs font-medium transition-colors capitalize ${
+                  className={`ui-btn relative hit-44 px-3 max-md:px-3.5 py-1 max-md:h-control rounded-full text-xs font-medium transition-colors capitalize ${
                     filterType === type
                       ? 'bg-accent-500 text-white'
                       : 'bg-surface-elevated border border-border-default text-foreground-secondary hover:bg-surface-secondary'
@@ -248,13 +259,13 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
               onClick={() => {
                 setEditingAddress(null)
                 const fullName = user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : ''
-                const phone = user?.phone ? user.phone.replace(/^\+91/, '') : ''
+                const phone = user?.phone ? (intlPhone ? user.phone : user.phone.replace(/^\+91/, '')) : ''
                 setFormData({ ...emptyForm, full_name: fullName, phone })
                 setPinLookupState('idle')
                 setLocalities([])
                 setShowForm(!showForm)
               }}
-              className="ui-btn min-h-11 sm:min-h-0 px-5 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold text-sm"
+              className="ui-btn min-h-control md:min-h-0 px-5 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold text-sm"
             >
               {showForm ? tc('actions.cancel') : t('addNewButton')}
             </button>
@@ -303,7 +314,7 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                   className="ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4 sm:p-6 relative"
                 >
                   {address.is_default && (
-                    <span className="ui-badge absolute top-4 right-4 px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs font-semibold rounded-full">
+                    <span className="ui-badge absolute top-4 end-4 px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs font-semibold rounded-full">
                       {t('defaultTag')}
                     </span>
                   )}
@@ -312,27 +323,35 @@ function AccountAddresses({ isBusiness }: { isBusiness: boolean }) {
                       {typeTag(address.address_type)}
                     </span>
                     <p className="text-foreground font-medium">{address.full_name}</p>
-                    <p className="text-foreground">{address.address_line1}</p>
-                    {address.address_line2 && <p className="text-foreground-secondary">{address.address_line2}</p>}
+                    <p className="text-foreground"><bdi>{address.address_line1}</bdi></p>
+                    {address.address_line2 && <p className="text-foreground-secondary"><bdi>{address.address_line2}</bdi></p>}
                     {address.landmark && <p className="text-foreground-secondary text-sm">{t('nearLine', { landmark: address.landmark })}</p>}
                     <p className="text-foreground-secondary">
-                      {address.city}, {address.state} {address.postal_code}
+                      <bdi>
+                        {addressCountry(address) === 'IN' ? (
+                          <>
+                            {address.city}, {address.state} <Ltr>{address.postal_code}</Ltr>
+                          </>
+                        ) : (
+                          localityLine(address)
+                        )}
+                      </bdi>
                     </p>
-                    <p className="text-foreground-secondary">{address.country}</p>
-                    {address.phone && <p className="text-foreground-secondary mt-2">{t('phoneLine', { phone: address.phone })}</p>}
+                    <p className="text-foreground-secondary">{addressCountry(address) === 'IN' ? address.country : countryLine(address, locale)}</p>
+                    {address.phone && <p className="text-foreground-secondary mt-2">{t('phoneLine', { phone: ltrText(address.phone, locale) })}</p>}
                   </div>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => handleEdit(address)}
-                      className="ui-btn flex-1 sm:flex-none min-h-11 sm:min-h-0 px-4 py-2 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors text-sm font-medium"
+                      className="ui-btn flex-1 sm:flex-none min-h-control md:min-h-0 px-4 py-2 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors text-sm font-medium"
                     >
                       {tc('actions.edit')}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(address.id)}
-                      className="ui-btn flex-1 sm:flex-none min-h-11 sm:min-h-0 px-4 py-2 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors text-sm font-medium"
+                      className="ui-btn flex-1 sm:flex-none min-h-control md:min-h-0 px-4 py-2 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors text-sm font-medium"
                     >
                       {tc('actions.delete')}
                     </button>

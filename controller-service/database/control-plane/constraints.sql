@@ -221,6 +221,8 @@ ALTER TABLE ONLY public.site_studio_sessions ADD CONSTRAINT site_studio_sessions
     CHECK (status IN ('brief','plan','direction','building','ready','failed'));
 ALTER TABLE ONLY public.site_studio_sessions ADD CONSTRAINT site_studio_sessions_tweaks_today_check
     CHECK (tweaks_today >= 0);
+ALTER TABLE ONLY public.site_studio_sessions ADD CONSTRAINT site_studio_sessions_design_kind_check
+    CHECK (design_kind IN ('ai','theme'));
 ALTER TABLE ONLY public.site_studio_corrections ADD CONSTRAINT site_studio_corrections_pkey PRIMARY KEY (owner_id, day);
 ALTER TABLE ONLY public.site_studio_corrections ADD CONSTRAINT site_studio_corrections_used_check
     CHECK (used >= 0);
@@ -367,3 +369,16 @@ ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registr
 ALTER TABLE ONLY public.tenant_ai_enrichment ADD CONSTRAINT tenant_ai_enrichment_pkey PRIMARY KEY (tenant_id);
 ALTER TABLE ONLY public.provider_registry_models ADD CONSTRAINT provider_registry_models_capabilities_check
     CHECK (capabilities <@ ARRAY['text','vision','image','video','stt','tts','embed']::text[] AND default_for <@ capabilities);
+
+ALTER TABLE ONLY public.platform_coupons ADD CONSTRAINT platform_coupons_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.platform_coupons ADD CONSTRAINT platform_coupons_code_key UNIQUE (code);
+ALTER TABLE ONLY public.platform_coupons ADD CONSTRAINT platform_coupons_status_check CHECK (status IN ('active','paused','ended'));
+ALTER TABLE ONLY public.platform_coupons ADD CONSTRAINT platform_coupons_audience_check CHECK (audience IN ('everyone','new'));
+ALTER TABLE ONLY public.platform_coupons ADD CONSTRAINT platform_coupons_region_check CHECK (region IN ('any','india','abroad'));
+ALTER TABLE ONLY public.platform_coupons ADD CONSTRAINT platform_coupons_limits_check
+    CHECK ((max_claims IS NULL OR max_claims > 0) AND (use_within_days IS NULL OR use_within_days > 0) AND jsonb_typeof(benefits) = 'array');
+ALTER TABLE ONLY public.platform_coupon_claims ADD CONSTRAINT platform_coupon_claims_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.platform_coupon_claims ADD CONSTRAINT platform_coupon_claims_coupon_owner_key UNIQUE (coupon_id, owner_id);
+ALTER TABLE ONLY public.platform_coupon_uses ADD CONSTRAINT platform_coupon_uses_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.platform_coupon_uses ADD CONSTRAINT platform_coupon_uses_kind_check CHECK (kind IN ('design','plan','addon','wallet_credit'));
+ALTER TABLE ONLY public.platform_coupon_uses ADD CONSTRAINT platform_coupon_uses_state_check CHECK (state IN ('held','used','released'));

@@ -1,6 +1,7 @@
 import { query, queryMany } from '@/lib/shared/db'
 import { readSetting, writeSettings } from '@/lib/google-ads/notify'
-import { ChannelJobBusyError, errorText, lastRuns, withChannelLock, type RunResult, type SyncLogRow } from '@/lib/channels/sync-run'
+import { unitListedSql } from '@/lib/channels/product-choice'
+import { ChannelJobBusyError, errorText, lastRuns, withChannelLock, type RunContext, type RunResult, type SyncLogRow } from '@/lib/channels/sync-run'
 import { IntegrationNotConnectedError, MARKETPLACE_PROVIDER, resolveMarketplaceCreds, type MarketplaceCreds } from '@/lib/integrations/resolve'
 import { getCurrentTenant, getCurrentTenantId, runWithTenantContext } from '@/lib/tenancy/tenant-context'
 import { AdapterUnavailableError, type InventoryResult, type MarketplaceAdapter } from './adapter'
@@ -11,7 +12,7 @@ import { MARKETPLACE_CHANNELS, type MarketplaceChannel } from './types'
 
 // Stock to Myntra, AJIO and Flipkart. Our catalogue is the source of truth: the marketplace gets the unit's
 // quantity minus units sold on a marketplace but not yet deducted (not accepted, or short), minus a safety buffer, never
-// below zero (0 for inactive or out-of-stock units). Only rows whose number changed (or whose last
+// below zero (0 for inactive or out-of-stock units, and for what the store doesn't list there). Only rows whose number changed (or whose last
 // push failed) are sent, in the endpoint config's batch size, paced to its rate limit. Runs from
 // the sync cron, "Push now", and after every order event that moved stock.
 
@@ -49,6 +50,8 @@ export interface MarketStockRow {
   /** Units in this marketplace's own open orders that it still counts as stock (Myntra, until ready to dispatch). */
   held?: string | number
   sellable: boolean
+  /** The store lists it there. */
+  listed?: boolean
   our_price: string | number | null
   listed_price: string | number | null
   pushed_qty: number | null
@@ -82,6 +85,7 @@ export async function marketStockRows(channel: MarketplaceChannel, warehouseId: 
             COALESCE(h.units, 0) AS held,
             (COALESCE(p.is_active, true) AND COALESCE(v.is_active, true) AND COALESCE(sv.is_active, true)
               AND COALESCE(CASE WHEN l.sub_variant_id IS NOT NULL THEN sv.stock_status WHEN l.variant_id IS NOT NULL THEN v.stock_status ELSE p.stock_status END, '') <> 'Out of Stock') AS sellable,
+            ${unitListedSql(channel, 'l.product_id', 'l.variant_id', 'l.sub_variant_id')} AS listed,
             COALESCE(sv.price, v.price, p.base_price) AS our_price, l.listed_price,
             s.pushed_qty, s.pushed_at, s.push_error
        FROM marketplace_listings l
@@ -107,7 +111,7 @@ export interface PlannedRow {
 export function planPush(rows: MarketStockRow[], buffer: number): PlannedRow[] {
   return rows.map(row => {
     const available = row.available == null ? null : Number(row.available) + (Number(row.held) || 0)
-    const qty = desiredQuantity(available, Number(row.reserved) || 0, buffer, row.sellable !== false)
+    const qty = desiredQuantity(available, Number(row.reserved) || 0, buffer, row.sellable !== false && row.listed !== false)
     return { row, qty, changed: row.pushed_qty !== qty || !!row.push_error }
   })
 }
@@ -212,9 +216,32 @@ export async function pushMarketplaceStock(channel: MarketplaceChannel, opts: Pu
         }
         return outcome.length - failed.length
       })
-      if (stop) break
+      if (stop) return
     }
+    if (adapter.deactivateListings) await deactivate(channel, plan.filter(p => p.row.listed === false).slice(0, MAX_PUSHES_PER_RUN), { adapter, size: ep.batch.listings, step, pause: () => wait(gapMs) })
   })
+}
+
+/** What the store doesn't list there any more goes off sale too, where the marketplace has a switch for it. */
+async function deactivate(
+  channel: MarketplaceChannel,
+  off: PlannedRow[],
+  run: { adapter: MarketplaceAdapter; size: number; step: RunContext['step']; pause: () => Promise<unknown> }
+): Promise<void> {
+  for (const batch of chunk(off, run.size)) {
+    await run.pause()
+    await run.step('deactivated', async () => {
+      const results = await run.adapter.deactivateListings!(batch.map(b => b.row.sku))
+      const done = new Set(results.filter(r => r.ok).map(r => r.sku))
+      await query(`UPDATE marketplace_listings SET status = 'inactive', updated_at = now() WHERE channel = $1 AND id = ANY($2::uuid[])`, [
+        channel,
+        batch.filter(b => done.has(b.row.sku)).map(b => b.row.listing_id),
+      ])
+      const refused = results.find(r => !r.ok)
+      if (refused) throw new Error(`${refused.sku}: ${refused.error}`)
+      return done.size
+    })
+  }
 }
 
 // After an order event: push every connected channel (stock is shared), one run at a time per

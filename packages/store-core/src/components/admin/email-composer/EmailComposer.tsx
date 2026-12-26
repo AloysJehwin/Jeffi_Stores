@@ -74,7 +74,7 @@ const BTN =
   'inline-flex items-center justify-center gap-1 rounded-lg text-foreground hover:bg-surface hover:text-accent-600 dark:hover:text-accent-400 transition-colors disabled:opacity-40 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500'
 const BTN_ON = 'bg-surface text-accent-500 ring-1 ring-inset ring-border-default'
 const INPUT =
-  'w-full px-2.5 py-1.5 border border-border-secondary rounded bg-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-accent-500'
+  'w-full px-2.5 py-1.5 max-md:h-control border border-border-secondary rounded bg-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-accent-500'
 
 const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+'
 
@@ -201,7 +201,7 @@ export default function EmailComposer({
           <button
             type="button"
             onClick={() => toVisual()}
-            className={`${BTN} control-sm ml-auto px-3 text-xs font-semibold`}
+            className={`${BTN} control-sm ms-auto px-3 text-xs font-semibold`}
           >
             <PencilLine className="w-4 h-4" />
             {t('composer.source.visual')}
@@ -288,7 +288,7 @@ function Group({ label, children, className = '' }: { label: string; children: R
     <div
       role="group"
       aria-label={label}
-      className={`flex items-center gap-0.5 px-1.5 border-l border-border-default ${className}`}
+      className={`flex items-center gap-0.5 px-1.5 border-s border-border-default ${className}`}
     >
       {children}
     </div>
@@ -340,7 +340,7 @@ function Toolbar({
   return (
     <div ref={rootRef} className={`relative ${BAR}`}>
       <div className="overflow-hidden">
-        <div role="toolbar" aria-label={t('composer.toolbar.formatting')} className="flex flex-wrap items-center gap-y-1.5 -ml-px">
+        <div role="toolbar" aria-label={t('composer.toolbar.formatting')} className="flex flex-wrap items-center gap-y-1.5 -ms-px">
           <Group label={t('composer.toolbar.history')}>
             <ToolBtn
               label={t('composer.tool.undo')}
@@ -494,7 +494,7 @@ function Toolbar({
               <RemoveFormatting className="w-4 h-4" />
             </ToolBtn>
           </Group>
-          <div role="group" aria-label={t('composer.toolbar.variablesSource')} className="flex items-center gap-0.5 px-1.5 ml-auto">
+          <div role="group" aria-label={t('composer.toolbar.variablesSource')} className="flex items-center gap-0.5 px-1.5 ms-auto">
             <button
               type="button"
               aria-haspopup="dialog"
@@ -527,7 +527,7 @@ function Toolbar({
                   chain().setColor(c).run()
                   setPopover(null)
                 }}
-                className={`w-8 h-8 rounded border ${ts.color === c ? 'ring-2 ring-accent-500' : 'border-border-default'}`}
+                className={`w-control h-control rounded border ${ts.color === c ? 'ring-2 ring-accent-500' : 'border-border-default'}`}
                 style={{ background: c }}
               />
             ))}
@@ -549,7 +549,7 @@ function Toolbar({
                 chain().unsetColor().run()
                 setPopover(null)
               }}
-              className="ml-auto text-xs text-foreground-muted hover:text-foreground"
+              className="ms-auto text-xs text-foreground-muted hover:text-foreground"
             >
               {t('composer.colour.reset')}
             </button>
@@ -631,9 +631,9 @@ function ButtonDialog({
             type="text"
             value={text}
             onChange={e => setText(e.target.value)}
-            className={`${INPUT} pr-9`}
+            className={`${INPUT} pe-9`}
           />
-          <AIEnrichButton placement="in-field" anchorClassName="absolute right-1.5 top-1/2 -translate-y-1/2" fieldLabel="Button text" value={text} onChange={setText} scope="mailer:write" format="label" maxLength={30} write context="Call-to-action button text inserted into an email." />
+          <AIEnrichButton placement="in-field" anchorClassName="absolute end-1.5 top-1/2 -translate-y-1/2" fieldLabel="Button text" value={text} onChange={setText} scope="mailer:write" format="label" maxLength={30} write context="Call-to-action button text inserted into an email." />
         </div>
         <label className="block text-[11px] text-foreground-muted mb-1" htmlFor="ec-btn-url">
           {t('composer.button.link')}
@@ -663,13 +663,13 @@ function ButtonDialog({
           <button
             type="button"
             onClick={onClose}
-            className="px-2.5 py-1 text-xs text-foreground-muted hover:text-foreground"
+            className="px-2.5 py-1 max-md:min-h-control text-xs text-foreground-muted hover:text-foreground"
           >
             {t('composer.cancel')}
           </button>
           <button
             type="submit"
-            className="px-3 py-1 text-xs bg-accent-500 hover:bg-accent-600 text-white rounded font-medium"
+            className="px-3 py-1 max-md:min-h-control text-xs bg-accent-500 hover:bg-accent-600 text-white rounded font-medium"
           >
             {t('composer.button.insert')}
           </button>
@@ -757,13 +757,13 @@ function LinkDialog({ editor, anchor, onClose }: { editor: Editor; anchor: Eleme
           <button
             type="button"
             onClick={onClose}
-            className="ml-auto px-2.5 py-1 text-xs text-foreground-muted hover:text-foreground"
+            className="ms-auto px-2.5 py-1 max-md:min-h-control text-xs text-foreground-muted hover:text-foreground"
           >
             {t('composer.cancel')}
           </button>
           <button
             type="submit"
-            className="px-3 py-1 text-xs bg-accent-500 hover:bg-accent-600 text-white rounded font-medium"
+            className="px-3 py-1 max-md:min-h-control text-xs bg-accent-500 hover:bg-accent-600 text-white rounded font-medium"
           >
             {initial.inLink ? t('composer.link.update') : t('composer.link.apply')}
           </button>
@@ -796,7 +796,7 @@ function VariablePicker({
   return (
     <Pop anchor={anchor} onClose={onClose} className="w-80 max-h-96 overflow-y-auto">
       <div className="relative mb-2">
-        <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-foreground-muted" />
+        <Search className="w-3.5 h-3.5 absolute start-2 top-1/2 -translate-y-1/2 text-foreground-muted" />
         <input
           autoFocus
           type="search"
@@ -804,7 +804,7 @@ function VariablePicker({
           value={q}
           onChange={e => setQ(e.target.value)}
           placeholder={t('composer.picker.search')}
-          className={`${INPUT} pl-7 text-xs`}
+          className={`${INPUT} ps-7 text-xs`}
         />
       </div>
       {sections.length === 0 && <p className="text-xs text-foreground-muted px-2 py-3">{t('composer.picker.empty')}</p>}
@@ -817,7 +817,7 @@ function VariablePicker({
               type="button"
               onMouseDown={e => e.preventDefault()}
               onClick={() => onPick(v.key)}
-              className="w-full text-left px-2 py-1.5 rounded hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none transition-colors"
+              className="w-full text-start px-2 py-1.5 max-md:min-h-control rounded hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none transition-colors"
             >
               <div className="flex items-center justify-between gap-2">
                 <code className="min-w-0 [overflow-wrap:anywhere] text-xs text-violet-600 dark:text-violet-400 font-mono">{`{${v.key}}`}</code>

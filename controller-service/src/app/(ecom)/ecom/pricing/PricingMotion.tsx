@@ -56,7 +56,7 @@ export function FaqList({ items }: { items: { q: string; a: string }[] }) {
                 aria-expanded={isOpen}
                 aria-controls={`faq-${i}`}
                 onClick={() => setOpen(isOpen ? null : i)}
-                className="flex min-h-[44px] w-full items-center justify-between gap-4 px-5 py-4 text-left font-display text-lg font-black text-foreground sm:px-8 sm:py-5"
+                className="flex min-h-[44px] w-full items-center justify-between gap-4 px-5 py-4 text-start font-display text-lg font-black text-foreground sm:px-8 sm:py-5"
               >
                 {q}
                 <Plus aria-hidden className={`h-5 w-5 shrink-0 text-foreground-muted transition-transform duration-300 ${isOpen ? 'rotate-45' : ''}`} />

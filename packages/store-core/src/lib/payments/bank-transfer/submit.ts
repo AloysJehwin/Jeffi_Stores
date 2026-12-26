@@ -1,10 +1,17 @@
 import 'server-only'
 import { randomUUID } from 'crypto'
 import { after } from 'next/server'
+import { getLocale } from 'next-intl/server'
+import { ownOrderSql } from '@jeffi/api-contracts'
+import { readTypedAmount } from '@jeffi/i18n'
 import { queryOne } from '@/lib/shared/db'
 import { deleteObjectKey, putObjectBuffer } from '@/lib/shared/s3'
 import { sendPaymentStatusUpdate } from '@/lib/email'
+import { sendRecordedPaymentNotification } from '@/lib/email/recorded-payment'
+import { moneyCurrency } from '@/lib/orders/store-money'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { resolveTenant, runWithTenantContext } from '@/lib/tenancy/tenant-context'
+import { orderStaffConfirm } from './access'
 import { cleanUtr, typedChecks } from './match'
 import { readProof } from './read'
 import { getBankDetails } from './settings'
@@ -47,11 +54,17 @@ async function inBackground(job: () => Promise<unknown>) {
 export interface ProofInput {
   orderId: string
   userId: string
+  /** Asked from the business portal (ownOrderSql). */
+  portal?: boolean
   utr: string
   amount: number
   paidOn: string
   files: { bytes: Buffer; name: string }[]
 }
+
+/** The amount as the page sends it, or as somebody typed it in the app. NaN, which no proof takes, when it can't be read. */
+export const paidAmount = async (text: string): Promise<number> =>
+  readTypedAmount(text, (await getStoreRegion()).currency, await getLocale()) ?? NaN
 
 export const submitBankProof = (input: ProofInput) => submitProof(input, 'bank_transfer')
 
@@ -76,13 +89,15 @@ async function submitProof(input: ProofInput, mode: 'bank_transfer' | typeof MAN
   const order = await queryOne<{
     order_number: string
     total_amount: string
+    currency: string | null
     payment_mode: string | null
     payment_status: string
     status: string
     customer_email: string | null
     customer_name: string | null
   }>(
-    `SELECT order_number, total_amount, payment_mode, payment_status, status, customer_email, customer_name FROM orders WHERE id = $1 AND user_id = $2`,
+    `SELECT order_number, total_amount, currency, payment_mode, payment_status, status, customer_email, customer_name FROM orders
+      WHERE id = $1 AND ${ownOrderSql('orders', '$2', input.portal === true)}`,
     [input.orderId, input.userId]
   )
   if (!order) throw new BankProofError('orderNotFound', 404)
@@ -114,6 +129,7 @@ async function submitProof(input: ProofInput, mode: 'bank_transfer' | typeof MAN
     typedAmount: input.amount,
     orderTotal: Number(order.total_amount),
     accountNumber: (manual ? method?.payee.account : bank?.accountNumber) ?? null,
+    currency: moneyCurrency(order.currency),
   }
   const proof = await insertProof({ id, orderId: input.orderId, utr, amount: input.amount, paidOn: input.paidOn, files: stored, checks: typedChecks(expected), method })
   if (!proof) {
@@ -124,8 +140,16 @@ async function submitProof(input: ProofInput, mode: 'bank_transfer' | typeof MAN
   if (files.length) await inBackground(() => readProof(proof.id, files, expected))
   if (order.customer_email) {
     const mail = [order.customer_email, order.customer_name || '', order.order_number, input.orderId, 'proof_received', Number(order.total_amount)] as const
-    const sent = method ? sendPaymentStatusUpdate(...mail, undefined, { method: method.name }) : sendPaymentStatusUpdate(...mail)
-    sent.catch(() => {})
+    // Not left running by itself: once after() work starts, it can't read the request and goes out as the platform's.
+    await inBackground(() => (method ? sendPaymentStatusUpdate(...mail, undefined, { method: method.name }) : sendPaymentStatusUpdate(...mail)))
+  }
+  // Abroad a manual method is the only way to be paid, and Payment confirmations may not be in the store's plan.
+  if (method && !(await getStoreRegion()).isIndia) {
+    const payment = {
+      orderId: input.orderId, orderNumber: order.order_number, method: method.name, total: Number(order.total_amount),
+      currency: moneyCurrency(order.currency), amount: input.amount, paidOn: input.paidOn, reference: utr,
+    }
+    await inBackground(async () => sendRecordedPaymentNotification(payment, (await orderStaffConfirm()) ? 'orders:read' : 'financial:read'))
   }
   return proof
 }

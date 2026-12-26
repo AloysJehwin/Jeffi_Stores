@@ -5,6 +5,7 @@ import { ExternalLink, Star } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { Badge, Empty, Section, api, btnGhost, btnPrimary, inputCls, when } from '@/components/admin/channels/ui'
 import { CardsLoading } from './loading-parts'
@@ -39,6 +40,7 @@ function Stars({ n }: { n: number }) {
 
 export default function Inbox({ reloadKey }: { reloadKey: number }) {
   const t = useTranslations('admin.marketing')
+  const region = useStoreConfig().region
   const tc = useTranslations('common')
   const canWrite = useCanWrite('social')
   const { showToast } = useToast()
@@ -71,7 +73,7 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
     <Section
       title={t('socialPosts.inbox.title')}
       action={
@@ -105,7 +107,7 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
                 <Badge>{t.has(`socialPosts.inbox.kind.${it.kind}`) ? t(`socialPosts.inbox.kind.${it.kind}`) : it.kind}</Badge>
                 <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{it.author ?? t('socialPosts.inbox.someone')}</span>
                 {it.kind === 'review' && it.rating != null && <Stars n={it.rating} />}
-                <span className="text-xs text-foreground-muted ml-auto">{when(it.created_at)}</span>
+                <span className="text-xs text-foreground-muted ms-auto">{when(it.created_at, region)}</span>
               </div>
               {it.text && <p className="text-sm whitespace-pre-line break-words">{it.text}</p>}
               {it.post_caption && (
@@ -126,12 +128,12 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
               {it.replied_at ? (
                 <p className="text-xs text-green-700 dark:text-green-400 break-words">
                   {it.reply_by && it.reply_text
-                    ? t('socialPosts.inbox.repliedByText', { time: when(it.replied_at), name: it.reply_by, text: it.reply_text })
+                    ? t('socialPosts.inbox.repliedByText', { time: when(it.replied_at, region), name: it.reply_by, text: it.reply_text })
                     : it.reply_by
-                      ? t('socialPosts.inbox.repliedBy', { time: when(it.replied_at), name: it.reply_by })
+                      ? t('socialPosts.inbox.repliedBy', { time: when(it.replied_at, region), name: it.reply_by })
                       : it.reply_text
-                        ? t('socialPosts.inbox.repliedText', { time: when(it.replied_at), text: it.reply_text })
-                        : t('socialPosts.inbox.replied', { time: when(it.replied_at) })}
+                        ? t('socialPosts.inbox.repliedText', { time: when(it.replied_at, region), text: it.reply_text })
+                        : t('socialPosts.inbox.replied', { time: when(it.replied_at, region) })}
                 </p>
               ) : canWrite && replying === it.id ? (
                 <div className="space-y-2">
@@ -146,7 +148,7 @@ export default function Inbox({ reloadKey }: { reloadKey: number }) {
                   >
                     <textarea
                       rows={2}
-                      className={`${inputCls} pr-8`}
+                      className={`${inputCls} pe-8`}
                       value={text}
                       onChange={e => setText(e.target.value)}
                       placeholder={t('socialPosts.inbox.writeReply')}

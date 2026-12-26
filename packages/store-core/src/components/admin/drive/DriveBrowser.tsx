@@ -39,6 +39,7 @@ import { Dialog, EmptyState, ErrorState, fieldInputCls, useActionToast } from '@
 import AdminSelect from '@/components/admin/AdminSelect'
 import { useConfirm, usePrompt } from '@/contexts/ConfirmContext'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ap } from '@/lib/shared/admin-path'
 import { DOC_FOLDERS, DRIVE_ACCEPT, GALLERY_FOLDER_ID, isDocFolder, type DocFolder, type DriveFile, type DriveFolder, type DriveKind, type DriveVisibility } from '@/lib/drive/types'
 import { driveApi, uploadDriveFile, type DriveListing, type ShareTarget } from './api'
@@ -96,7 +97,9 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
     'packing_slips:read': useHasScope('packing_slips:read'),
     'orders:read': useHasScope('orders:read'),
   }
-  const docPlaces = DOC_PLACES.filter(d => readable[DOC_FOLDERS[d.id].scope])
+  // Labels come from the Indian couriers' booking only.
+  const india = useStoreIsIndia()
+  const docPlaces = DOC_PLACES.filter(d => readable[DOC_FOLDERS[d.id].scope] && (india || d.id !== 'shipping-labels'))
 
   const [folder, setFolder] = useState(initialFolder || 'root')
   const [trash, setTrash] = useState(initialTrash)
@@ -404,7 +407,7 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
         </section>
       ) : (
       /* Desktop: the toolbars stay put and only the files below them scroll. */
-      <section className="relative min-w-0 rounded-xl border border-border-default bg-surface-elevated lg:flex lg:min-h-0 lg:flex-col" {...dragProps}>
+      <section data-card="" className="relative min-w-0 rounded-xl border border-border-default bg-surface-elevated lg:flex lg:min-h-0 lg:flex-col" {...dragProps}>
         <div className="flex flex-wrap items-center gap-2 border-b border-border-default px-4 py-3">
           {/* 12rem before the buttons wrap below, so a phone shows the path, not "M…". */}
           <div className="flex min-w-0 grow basis-48 items-center gap-1 text-sm">
@@ -425,9 +428,9 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
                 ))}
               </>
             )}
-            {inDocs && !trash && <span className="ml-1 hidden truncate text-xs text-foreground-muted md:inline">{t('drive.fromRecords')}</span>}
+            {inDocs && !trash && <span className="ms-1 hidden truncate text-xs text-foreground-muted md:inline">{t('drive.fromRecords')}</span>}
             {here && !trash && !inGallery && !inDocs && (
-              <span className="ml-1 hidden truncate text-xs text-foreground-muted md:inline" title={t(`drive.visibilityHint.${here.visibility}`)}>
+              <span className="ms-1 hidden truncate text-xs text-foreground-muted md:inline" title={t(`drive.visibilityHint.${here.visibility}`)}>
                 · {t(`drive.visibilityHint.${here.visibility}`)}
               </span>
             )}
@@ -471,12 +474,12 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
 
         <div data-tour="drive.search" className="flex flex-wrap items-center gap-2 border-b border-border-default px-4 py-2.5">
           <div className="relative min-w-[12rem] flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+            <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder={searchPlaceholder()}
-              className={`${fieldInputCls} w-full pl-8`}
+              className={`${fieldInputCls} w-full ps-8`}
             />
           </div>
           {!inDocs && (
@@ -484,7 +487,8 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
               <AdminSelect value={kind} onChange={v => setKind(v as DriveKind | '')} options={KIND_OPTIONS.map(o => ({ value: o.value, label: t(`drive.kinds.${o.value || 'all'}`) }))} />
             </div>
           )}
-          <div className="flex w-fit rounded-lg border border-border-default p-0.5" role="group" aria-label={t('drive.layout.label')}>
+          <div className="flex w-fit rounded-lg border border-border-default p-0.5 max-md:h-control" role="group" aria-label={t('drive.layout.label')}>
+            {/* phone-controls: keep (an option inside the bar) */}
             {(['grid', 'list'] as const).map(v => (
               <button
                 key={v}
@@ -499,7 +503,7 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
                     /* private mode */
                   }
                 }}
-                className={`flex h-7 w-7 items-center justify-center rounded-md ${view === v ? 'bg-surface-secondary text-foreground' : 'text-foreground-muted hover:text-foreground'}`}
+                className={`flex h-7 max-md:h-segment w-7 max-md:w-9 items-center justify-center rounded-md ${view === v ? 'bg-surface-secondary text-foreground' : 'text-foreground-muted hover:text-foreground'}`}
               >
                 {v === 'grid' ? <LayoutGrid className="h-4 w-4" /> : <List className="h-4 w-4" />}
               </button>
@@ -511,11 +515,11 @@ export default function DriveBrowser({ initialFolder, initialTrash, initialGoogl
 
         {selected.size > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-b border-border-default bg-accent-500/10 px-4 py-2 text-sm">
-            <button type="button" onClick={() => setSelected(new Set())} aria-label={t('drive.clearSelection')} className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-surface-secondary">
+            <button type="button" onClick={() => setSelected(new Set())} aria-label={t('drive.clearSelection')} className="flex h-7 max-md:h-control w-7 max-md:w-control items-center justify-center rounded-md hover:bg-surface-secondary">
               <X className="h-4 w-4" />
             </button>
             <span className="font-medium text-foreground">{t('drive.selected', { count: selected.size })}</span>
-            <span className="ml-auto flex flex-wrap gap-2">
+            <span className="ms-auto flex flex-wrap gap-2">
               {trash ? (
                 canWrite && editablePicked.length > 0 && (
                   <button type="button" onClick={() => restore(editablePicked.map(f => f.id))} className="control-sm inline-flex items-center gap-1.5 border border-border-default bg-surface-elevated hover:bg-surface-secondary">
@@ -698,7 +702,7 @@ function Place({ icon, active, onClick, children }: { icon: ReactNode; active: b
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm ${active ? 'bg-primary-500/10 font-semibold text-primary-600 dark:text-primary-400' : 'text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'}`}
+      className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 max-md:min-h-control text-sm ${active ? 'bg-primary-500/10 font-semibold text-primary-600 dark:text-primary-400' : 'text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'}`}
     >
       {icon}
       {children}
@@ -712,7 +716,7 @@ function Crumb({ children, onClick, active }: { children: ReactNode; onClick: ()
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`min-w-0 truncate rounded px-1.5 py-0.5 ${active ? 'font-semibold text-foreground' : 'text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'}`}
+      className={`min-w-0 truncate rounded px-1.5 py-0.5 max-md:min-h-control ${active ? 'font-semibold text-foreground' : 'text-foreground-secondary hover:bg-surface-secondary hover:text-foreground'}`}
     >
       {children}
     </button>

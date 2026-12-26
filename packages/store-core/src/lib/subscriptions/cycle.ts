@@ -1,10 +1,12 @@
 import 'server-only'
 import { queryOne, withTransaction } from '@/lib/shared/db'
-import { calculateGST, isInterState, round2 } from '@/lib/catalog/gst'
+import { calculateGST, round2 } from '@/lib/catalog/gst'
 import { getBusinessValues, getFeatureFlags } from '@/lib/catalog/site-controls'
 import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
 import { lineExtraDays, optionDelivery } from '@/lib/shipping/option-delivery'
+import { isInterStateOrder } from '@/lib/shipping/buyer-state'
 import { grantOrderEntitlements } from '@/lib/orders/entitlements'
+import { recordBuyerTaxId } from '@/lib/orders/business-buyer'
 import { afterOrderCommitted } from '@/lib/orders/after-commit'
 import { createDraftInvoice, generateOrderInvoice } from '@/lib/documents/invoice'
 import { notifyAccessGranted } from '@/lib/shared/notify'
@@ -16,6 +18,7 @@ import {
   sendSubscriptionCancelledEmail,
 } from '@/lib/email/subscription'
 import type { SubscriptionRow } from './types'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 export const ACCESS_GRACE_MS = 3 * 24 * 60 * 60 * 1000
 
@@ -156,11 +159,13 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
     const isDigital = sub.is_digital === true
     const qty = Math.max(1, Math.round(Number(sub.quantity ?? 1)))
     const unitPrice = round2(Number(sub.unit_price_paise ?? 0) / 100)
+    const pack = sub.buy_unit || null
+    const perPack = pack ? Number(sub.unit_factor) || 1 : null
     const itemTotal = round2(unitPrice * qty)
     const shipping = isDigital ? 0 : round2(Number(sub.shipping_paise ?? 0) / 100)
     const total = round2(itemTotal + shipping)
     const gstRate = Number(sub.gst_rate ?? 0)
-    const isIGST = flags.gstEnabled ? isInterState(String(address.state ?? ''), bv.businessStateCode) : false
+    const isIGST = flags.gstEnabled ? isInterStateOrder(address, bv.businessStateCode) : false
     const gst = flags.gstEnabled ? calculateGST(itemTotal, gstRate, isIGST) : null
 
     const productName = p.sub_variant_name
@@ -195,7 +200,7 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
     const customerName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Customer'
     const snapshot = JSON.stringify(address)
 
-    const orderRes = await client.query<{ id: string; order_number: string; total_amount: string; status: string }>(
+    const orderRes = await client.query<{ id: string; order_number: string; total_amount: string; status: string; currency: string }>(
       `INSERT INTO orders (
         order_number, user_id, customer_email, customer_phone, customer_name,
         status, payment_status, subtotal, discount_amount, business_discount_amount,
@@ -204,12 +209,12 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
         taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst,
         order_type, shipping_address_snapshot, billing_address_snapshot,
         estimated_delivery_date, cod_fee_amount, subscription_id, subscription_cycle,
-        confirmed_at, delivered_at, granted_at
+        confirmed_at, delivered_at, granted_at, currency
       )
       VALUES ($1, $2, $3, $4, $5, $6, 'paid', $7, 0, 0, $8, $9, $10, $11, $11, $12, $13, $14, $15, $16, $17,
         'direct', $18, $18, $19, 0, $20, $21,
-        CASE WHEN $22::boolean THEN NOW() END, CASE WHEN $22::boolean THEN NOW() END, CASE WHEN $22::boolean THEN NOW() END)
-      RETURNING id, order_number, total_amount, status`,
+        CASE WHEN $22::boolean THEN NOW() END, CASE WHEN $22::boolean THEN NOW() END, CASE WHEN $22::boolean THEN NOW() END, $23)
+      RETURNING id, order_number, total_amount, status, currency`,
       [
         orderNumber,
         sub.user_id,
@@ -233,6 +238,8 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
         sub.id,
         cycle,
         isGranted,
+        // A Razorpay subscription bills in rupees, whatever the store's setting is now.
+        INDIA_REGION.currency,
       ]
     )
     const order = orderRes.rows[0]
@@ -241,9 +248,9 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
       `INSERT INTO order_items (
         order_id, product_id, variant_id, sub_variant_id, product_name, product_sku, variant_name,
         quantity, unit_price, total_price, tax_amount, hsn_code, gst_rate,
-        taxable_amount, cgst_amount, sgst_amount, igst_amount, buy_mode, buy_unit, mrp,
-        is_digital, is_returnable
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, 'unit', NULL, $18, $19, $20)`,
+        taxable_amount, cgst_amount, sgst_amount, igst_amount, mrp,
+        is_digital, is_returnable, buy_mode, buy_unit, sold_unit, sold_unit_factor, base_quantity
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)`,
       [
         order.id,
         sub.product_id,
@@ -265,8 +272,17 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
         mrp,
         isDigital,
         !isDigital,
+        // Billed by the pack: every delivery hands out whole packs. By the piece, as those from before: no unit.
+        pack ?? 'unit',
+        pack,
+        pack,
+        perPack,
+        perPack && qty * perPack,
       ]
     )
+
+    // India's, as its currency above.
+    await recordBuyerTaxId(client, order.id, user, INDIA_REGION.country)
 
     await client.query(
       `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response)

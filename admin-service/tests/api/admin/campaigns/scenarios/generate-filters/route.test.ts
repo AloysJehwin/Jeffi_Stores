@@ -8,6 +8,7 @@ vi.mock('@/lib/shared/ai-client', () => ({
   aiChat: vi.fn(),
   AiClientError: class AiClientError extends Error {},
 }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 
 import { POST } from '@admin/app/api/(admin)/admin/campaigns/scenarios/generate-filters/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
@@ -16,6 +17,8 @@ import { query } from '@/lib/shared/db'
 import { aiChat, AiClientError } from '@/lib/shared/ai-client'
 import { compileScenarioSpec } from '@/lib/campaigns/scenario-builder'
 import { validateScenarioSql } from '@/lib/campaigns/sql-safety'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 const ADMIN = { adminId: 'admin-1', role: 'admin', scopes: ['campaigns:write'] }
 const req = (body: unknown) =>
@@ -44,6 +47,7 @@ describe('POST /api/admin/campaigns/scenarios/generate-filters', () => {
     vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
     vi.mocked(hasScope).mockReturnValue(true)
     vi.mocked(query).mockResolvedValue({ rows: [] } as any)
+    vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
     ai(AI)
   })
 
@@ -75,6 +79,25 @@ describe('POST /api/admin/campaigns/scenarios/generate-filters', () => {
     expect(validateScenarioSql(compiled.productSql!, 'products').ok).toBe(true)
     expect(compiled.sql).not.toMatch(/DROP|DELETE/)
     expect(vi.mocked(query).mock.calls[0][0]).toMatch(/'ai_filters'/)
+  })
+
+  it('tells the AI where the store is, and passes on what a store abroad has to leave out', async () => {
+    const instruction = () => (vi.mocked(aiChat).mock.calls.at(-1)![0] as any).messages[0].content as string
+    ai({ ...AI, note: 'x' })
+    expect(await (await POST(req({ prompt: 'x' }))).json()).not.toHaveProperty('note')
+    expect(instruction()).toMatch(/"pincodePrefix":"600"}  \(Indian state names in full\)/)
+    expect(instruction()).toMatch(/\(rupees\)/)
+
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') } as any)
+    ai({ ...AI, note: 'Bavaria was left out.', spec: { groups: [{ match: 'all', conditions: [
+      { field: 'total_spent', num: { op: 'gte', n: 200 } },
+      { field: 'location', city: 'Munich', postcodePrefix: '80 3' },
+    ] }] } })
+    const j = await (await POST(req({ prompt: 'Customers in Bavaria who spent over 200 euros' }))).json()
+    expect(instruction()).toMatch(/The store is in Germany and its amounts are in EUR/)
+    expect(instruction()).not.toMatch(/India|rupee|pincode|cod_/)
+    expect(j.note).toBe('Bavaria was left out.')
+    expect(j.summary).toContain('spent at least €200.00 and have an address in Munich, postcode 803')
   })
 
   it('answers 502 when the AI fails or sends no filters', async () => {

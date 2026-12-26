@@ -48,6 +48,7 @@ vi.mock('@/lib/orders/inventory-deduct', () => ({
 vi.mock('@/lib/orders/order-stock', () => ({
   restoreOrderStock: vi.fn().mockResolvedValue(undefined),
 }))
+vi.mock('@/lib/shared/notify', async importOriginal => ({ ...(await importOriginal<object>()), notifyOrderShipped: vi.fn(async () => {}) }))
 vi.mock('@/lib/shared/activity', () => ({
   logActivity: vi.fn().mockResolvedValue(undefined),
 }))
@@ -74,6 +75,8 @@ import { GET, PATCH, DELETE } from '@storefront/app/api/(public)/orders/[id]/rou
 import * as db from '@/lib/shared/db'
 import * as jwt from '@/lib/auth/jwt'
 import * as inventoryDeduct from '@/lib/orders/inventory-deduct'
+import { invalidateStoreRegionCache } from '@/lib/region/store-region-server'
+import { notifyOrderShipped } from '@/lib/shared/notify'
 
 const PARAMS = { params: Promise.resolve({ id: 'order-1' }) }
 const USER = { userId: 'user-1', isBusiness: false }
@@ -165,6 +168,38 @@ describe('GET /api/orders/[id]', () => {
     expect(body.order.items[0].returnAllowed).toBe(true)
   })
 
+  it('gives a shopper of a store in Europe 14 days to return, a business buyer the store’s own', async () => {
+    const line = { id: 'item-1', product_id: 'p1', product_name: 'P', quantity: '1', unit_price: '500', total_price: '500', products: { slug: 'p' } }
+    const daysFor = async (country: string, user: object) => {
+      invalidateStoreRegionCache()
+      vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(user as any)
+      if (user === BIZ_USER) vi.mocked(db.queryOne).mockResolvedValueOnce({ email: 'b@x.test', phone: null })
+      vi.mocked(db.queryOne).mockResolvedValueOnce(BASE_ORDER)
+      vi.mocked(db.queryMany).mockImplementation(async (sql: string) => (/FROM order_items oi/.test(sql) ? [line] : /site_settings/.test(sql) ? [{ key: 'store_country', value: country }] : []) as any)
+      const { order } = await (await GET(makeReq('GET') as any, PARAMS)).json()
+      invalidateStoreRegionCache()
+      vi.mocked(db.queryMany).mockReset()
+      return order.items[0].returnWindowDays
+    }
+    expect([await daysFor('DE', USER), await daysFor('DE', BIZ_USER), await daysFor('IN', USER)]).toEqual([14, 7, 7])
+  })
+
+  it("shows an order made from a quotation with its goods' GST in the subtotal, also one saved before the subtotal held it", async () => {
+    const line = { id: 'item-1', product_id: 'p1', product_name: 'P', quantity: '2', unit_price: '118', total_price: '236', products: { slug: 'p' } }
+    const subtotalOf = async (order: object) => {
+      vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
+      vi.mocked(db.queryOne).mockResolvedValueOnce({ ...BASE_ORDER, ...order })
+      vi.mocked(db.queryMany).mockResolvedValueOnce([line])
+      return (await (await GET(makeReq('GET') as any, PARAMS)).json()).order.subtotal
+    }
+    const quoted = { source: 'business', tax_amount: '36.00', total_amount: '236.00' }
+    expect(await subtotalOf({ ...quoted, subtotal: '200.00' })).toBe(236)
+    expect(await subtotalOf({ ...quoted, subtotal: '236.00' })).toBe(236)
+    // A delivery charge that happens to match the GST, and a sales tax abroad that comes on top, keep their subtotal.
+    expect(await subtotalOf({ source: 'online', subtotal: '200.00', tax_amount: '36.00', shipping_amount: '36.00', total_amount: '236.00' })).toBe(200)
+    expect(await subtotalOf({ ...quoted, subtotal: '200.00', tax_amount: '14.50', total_amount: '214.50', prices_include_tax: false, tax_lines: [{ rate: 7.25 }] })).toBe(200)
+  })
+
   it('exposes vault links and blocks returns for digital lines', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
     vi.mocked(db.queryOne).mockResolvedValueOnce({ ...BASE_ORDER, status: 'granted' })
@@ -216,6 +251,19 @@ describe('GET /api/orders/[id]', () => {
     vi.mocked(db.queryMany).mockResolvedValueOnce([])
     const res = await GET(makeReq('GET') as any, PARAMS)
     expect(res.status).toBe(200)
+  })
+
+  it('hands the card a change waiting on an order not paid yet as unpaid, with the total before it', async () => {
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
+    const change = { id: 'adj-1', status: 'pending_customer', settlement_type: 'none', net_diff: '-250', old_total: '500.00', new_total: '250.00', razorpay_order_id: null, lines: [] }
+    const open = async (order: any) => {
+      // The order, no variant change, the change.
+      vi.mocked(db.queryOne).mockResolvedValueOnce(order).mockResolvedValueOnce(null).mockResolvedValueOnce({ ...change })
+      vi.mocked(db.queryMany).mockResolvedValueOnce([])
+      return (await (await GET(makeReq('GET') as any, PARAMS)).json()).order.pendingAdjustment
+    }
+    expect(await open(BASE_ORDER)).toMatchObject({ old_total: '500.00', new_total: '250.00', unpaid: true })
+    expect((await open({ ...BASE_ORDER, payment_status: 'paid' })).unpaid).toBe(false)
   })
 
   it('handles Date object estimated_delivery_date', async () => {
@@ -311,6 +359,20 @@ describe('PATCH /api/orders/[id]', () => {
     expect(body.error).toMatch(/cannot be modified/i)
   })
 
+  it('lets an order whose return or cancellation was refused take its payment; a refused cancellation goes on to processing only', async () => {
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+    vi.mocked(db.query).mockResolvedValue({ rows: [], rowCount: 0 } as any)
+    for (const status of ['return_rejected', 'cancel_rejected']) {
+      vi.mocked(db.queryOne).mockResolvedValueOnce({ ...BASE_ORDER, status, payment_status: 'unpaid', users: { email: 'a@b.com', first_name: 'A', last_name: 'B' } })
+      const res = await PATCH(makeReq('PATCH', { status, payment_status: 'paid' }) as any, PARAMS)
+      expect(res.status).toBe(200)
+    }
+    vi.mocked(db.queryOne).mockResolvedValueOnce({ ...BASE_ORDER, status: 'cancel_rejected', users: { email: 'a@b.com', first_name: 'A', last_name: 'B' } })
+    const res = await PATCH(makeReq('PATCH', { status: 'shipped' }) as any, PARAMS)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe("Cannot transition order from 'cancel_rejected' to 'shipped'")
+  })
+
   it('rejects invalid status transition', async () => {
     vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
     vi.mocked(db.queryOne).mockResolvedValueOnce({
@@ -391,6 +453,23 @@ describe('PATCH /api/orders/[id]', () => {
     expect(res.status).toBe(200)
     const called = (vi.mocked(db.query).mock.calls[0]?.[0] || '') as string
     expect(called).toMatch(/shipped_at/i)
+  })
+
+  it('names Delhivery in the shipped notice in India only, when staff named no courier', async () => {
+    const courierIn = async (country: string) => {
+      invalidateStoreRegionCache()
+      vi.mocked(notifyOrderShipped).mockClear()
+      vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+      vi.mocked(db.queryOne).mockResolvedValueOnce({ ...BASE_ORDER, status: 'processing', users: { email: 'a@b.com', first_name: 'A', last_name: 'B' } })
+      vi.mocked(db.queryMany).mockImplementation(async (sql: string) => (/site_settings/.test(sql) ? [{ key: 'store_country', value: country }] : []) as any)
+      vi.mocked(db.query).mockResolvedValue({ rows: [], rowCount: 0 } as any)
+      await PATCH(makeReq('PATCH', { status: 'shipped' }) as any, PARAMS)
+      await vi.waitFor(() => expect(notifyOrderShipped).toHaveBeenCalled())
+      invalidateStoreRegionCache()
+      vi.mocked(db.queryMany).mockReset()
+      return vi.mocked(notifyOrderShipped).mock.calls[0][2]
+    }
+    expect([await courierIn('IN'), await courierIn('DE')]).toEqual(['Delhivery', null])
   })
 
   it('processes delivered status (sets delivered_at)', async () => {

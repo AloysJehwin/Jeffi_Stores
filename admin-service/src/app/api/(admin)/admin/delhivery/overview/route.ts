@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
@@ -122,10 +123,10 @@ export async function GET(request: NextRequest) {
         ),
         queryMany<Row>(
           `WITH ${BOUNDS}
-         SELECT COALESCE(NULLIF(TRIM(o.shipping_address_snapshot->>'postal_code'), ''), a.postal_code) AS pin,
+         SELECT NULLIF(TRIM(a.postal_code), '') AS pin,
                 EXTRACT(EPOCH FROM o.delivered_at - o.shipped_at) / 86400 AS transit_days
          FROM orders o CROSS JOIN b
-         LEFT JOIN addresses a ON a.id = o.shipping_address_id
+         ${orderAddressJoinSql('a', 'o')}
          WHERE ${inCur('o.delivered_at')} AND ${AWB} AND o.status = 'delivered' AND o.shipped_at IS NOT NULL
            AND o.delivered_at >= o.shipped_at`,
           args

@@ -40,7 +40,7 @@ async function loadOpsEmailCard() {
 export default async function DailyEmailPanel() {
   const opsEmail = await loadOpsEmailCard()
   return (
-    <div className="p-4 sm:p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-6 max-md:space-y-4">
       <OpsEmailCard
         initial={opsEmail.cfg}
         admins={opsEmail.admins}

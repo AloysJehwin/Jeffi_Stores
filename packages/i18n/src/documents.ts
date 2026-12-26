@@ -14,18 +14,21 @@ export interface DocText {
   /** Not English: Latin-only layout choices (tracking, fixed heights) do not apply. */
   local: boolean
   t: Translate
+  /** The shop's words for units (`ui.units`); null in English, whose papers print a unit as it is kept. */
+  units: Translate | null
   /** Statutory wording: the English the law names, with the translation after it. */
   both(key: string, values?: MessageValues): string
   /** `english` is the renderer's own English style; other languages use `options` (day, short month, year). */
   date(value: Date | string | number, english: () => string, options?: Intl.DateTimeFormatOptions): string
 }
 
-function build(locale: Locale, t: Translate, en: Translate): DocText {
+function build(locale: Locale, t: Translate, en: Translate, units: Translate | null = null): DocText {
   const local = locale !== DEFAULT_LOCALE
   return {
     locale,
     local,
     t,
+    units,
     both(key, values) {
       const source = en(key, values)
       const own = local ? t(key, values) : source
@@ -44,7 +47,8 @@ export const ENGLISH_TEXT: DocText = build(DEFAULT_LOCALE, inEnglish, inEnglish)
 export async function docText(locale?: string | null): Promise<DocText> {
   const target = matchLocale(locale) ?? DEFAULT_LOCALE
   if (target === DEFAULT_LOCALE) return ENGLISH_TEXT
-  return build(target, await getTranslator(target, 'documents'), inEnglish)
+  const [t, units] = await Promise.all([getTranslator(target, 'documents'), getTranslator(target, 'ui.units')])
+  return build(target, t, inEnglish, units)
 }
 
 /** What a row carries about its document's language, selected with the row itself (`localeColumns`). */

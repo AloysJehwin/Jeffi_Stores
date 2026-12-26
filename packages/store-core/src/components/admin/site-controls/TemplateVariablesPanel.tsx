@@ -7,6 +7,8 @@ import IconButton from '@/components/ui/IconButton'
 import { SectionCard } from '@/components/admin/site-controls/controls'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { phoneCountry } from '@/lib/shared/phone'
 import { BUILTIN_VARIABLE_KEYS, VARIABLE_KEY_RE, type TemplateVariableDef } from '@/lib/templates/variables-shared'
 
 interface CustomVar {
@@ -22,6 +24,7 @@ type Draft = Omit<CustomVar, 'id'>
 
 const EMPTY: Draft = { key: '', label: '', description: '', value: '', isEnabled: true }
 
+// phone-controls: keep (also on the textarea; admin inputs get the control height from globals.css)
 const INPUT =
   'w-full min-w-0 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-accent-500'
 const BTN_PRIMARY =
@@ -119,6 +122,10 @@ function VariableForm({
 export default function TemplateVariablesPanel() {
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
+  // A sample number of the store's country; India's is the variable's own.
+  const region = useStoreConfig().region
+  const example = region?.isIndia === false ? phoneCountry(region.country) : null
+  const phone = example ? `+${example.code} ${example.example ?? ''}`.trim() : null
   const [builtIns, setBuiltIns] = useState<TemplateVariableDef[]>([])
   const [custom, setCustom] = useState<CustomVar[]>([])
   const [editing, setEditing] = useState<string | null>(null)
@@ -175,7 +182,7 @@ export default function TemplateVariablesPanel() {
       title={t('siteControls.templateVariables.title')}
       description={t('siteControls.templateVariables.description')}
     >
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <div>
           <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-2">{t('siteControls.templateVariables.builtIn')}</p>
           <div className="divide-y divide-border-default border border-border-default rounded-lg">
@@ -187,7 +194,7 @@ export default function TemplateVariablesPanel() {
                   <KeyChip k={v.key} />
                   <span className="text-sm font-medium text-foreground">{known ? t(`siteControls.templateVariables.builtins.${v.key}.label`) : v.label}</span>
                   <span className="text-xs text-foreground-muted flex-1 min-w-[12rem]">{known ? t(`siteControls.templateVariables.builtins.${v.key}.description`) : v.description}</span>
-                  <span className="text-xs text-foreground-muted italic [overflow-wrap:anywhere]">{t('siteControls.eg', { value: v.sample })}</span>
+                  <span className="text-xs text-foreground-muted italic [overflow-wrap:anywhere]">{t('siteControls.eg', { value: (v.key === 'store_phone' && phone) || v.sample })}</span>
                 </div>
               )
             })}
@@ -242,8 +249,8 @@ export default function TemplateVariablesPanel() {
                     <span className="text-xs text-foreground-muted flex-1 min-w-[12rem] truncate" title={v.value}>
                       {v.value || <em>{t('siteControls.templateVariables.empty')}</em>}
                     </span>
-                    <div className="ml-auto flex shrink-0 items-center gap-1">
-                      <label className="mr-1 inline-flex items-center gap-1.5 text-xs text-foreground-muted max-md:min-h-11">
+                    <div className="ms-auto flex shrink-0 items-center gap-1">
+                      <label className="me-1 inline-flex items-center gap-1.5 text-xs text-foreground-muted max-md:min-h-11">
                         <input
                           type="checkbox"
                           checked={v.isEnabled}

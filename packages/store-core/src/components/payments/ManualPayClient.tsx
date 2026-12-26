@@ -3,14 +3,18 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Check, CheckCircle2, Clock, Copy, ExternalLink, Loader2, Paperclip, Wallet, X, XCircle } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { currencyDigits, ibanIn, readTypedAmount, shownAccount, typedAmount } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import LocaleLink from '@/components/i18n/LocaleLink'
-import { METHOD_FIELDS, type PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
+import { METHOD_FIELDS, methodNotes, payeeLabelKey, type PayeeField, type PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
+import { normalizeReference, REFERENCE_MAX, referenceOk } from '@/lib/payments/manual-methods/reference'
 import { BankTransferLoading } from './BankTransferClient'
 
 /** GET /api/orders/[id]/manual-payment. */
 export interface ManualPayView {
-  order: { id: string; number: string; total: number; status: string; paymentStatus: string }
+  order: { id: string; number: string; total: number; currency?: string; status: string; paymentStatus: string }
   /** Payee details are blank once the order is no longer waiting for the money. */
   method: PublicManualMethod | null
   proof: {
@@ -24,13 +28,25 @@ export interface ManualPayView {
   } | null
   canSubmit: boolean
   limits: { files: number; bytes: number }
+  /** A QR code of ours with the order's amount, when the owner put up none (SEPA, Pix, PromptPay, PayNow). */
+  qr?: PayCode
+  /** The order number as the method's format takes it, when that differs. */
+  reference?: string
+}
+
+export interface PayCode {
+  kind: string
+  /** A PNG data URL. */
+  image: string
+  /** Pix's code as text, to paste into a banking app. */
+  copy?: { label: string; text: string }
 }
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf'
-const btnPrimary = 'ui-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
-const btnGhost = 'ui-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary'
+const btnPrimary = 'ui-btn inline-flex h-11 max-md:h-control w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50'
+const btnGhost = 'ui-btn inline-flex h-11 max-md:h-control w-full items-center justify-center gap-2 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary'
 const frame = 'ui-card mx-auto w-full max-w-lg rounded-xl border border-border-default bg-surface-elevated'
-const field = 'h-11 w-full rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500'
+const field = 'h-11 max-md:h-control w-full rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground placeholder:text-foreground-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500'
 const label = 'mb-1 block text-sm font-medium text-foreground-secondary'
 
 // The shopper's own calendar day: they may pay from anywhere.
@@ -61,8 +77,10 @@ export function useManualPay(orderId: string, headers?: Record<string, string>) 
 }
 
 /** Where to send the money: the payee details the owner typed, a payment link, a QR code and instructions. */
-export function ManualMethodDetails({ method, amount, orderNumber }: { method: PublicManualMethod; amount?: { text: string; raw: string }; orderNumber?: string }) {
+export function ManualMethodDetails({ method, amount, orderNumber, code }: { method: PublicManualMethod; amount?: { text: string; raw: string }; orderNumber?: string; code?: PayCode }) {
   const t = useTranslations('checkout')
+  const prices = useShopperPrices()
+  const notes = useStoreIsIndia() ? [] : methodNotes(method.type)
   const [copied, setCopied] = useState<string | null>(null)
   const copy = async (key: string, value: string) => {
     try {
@@ -76,12 +94,12 @@ export function ManualMethodDetails({ method, amount, orderNumber }: { method: P
       <div key={key} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
         <dt className="shrink-0 text-sm text-foreground-muted">{name}</dt>
         <dd className="flex min-w-0 max-w-full items-center gap-2">
-          <span className="min-w-0 break-all text-right text-sm font-semibold text-foreground">{value}</span>
+          <span className="min-w-0 break-all text-end text-sm font-semibold text-foreground">{value}</span>
           <button
             type="button"
             onClick={() => copy(key, raw ?? value)}
             aria-label={copied === key ? t('bankTransfer.copied') : t('bankTransfer.copy', { label: name })}
-            className="ui-btn relative hit-44 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
+            className="ui-btn relative hit-44 inline-flex h-control w-control shrink-0 items-center justify-center rounded-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
           >
             {copied === key ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
           </button>
@@ -89,20 +107,30 @@ export function ManualMethodDetails({ method, amount, orderNumber }: { method: P
       </div>
     ) : null
   // i18n-keys: checkout.manualPay.fields.*
-  const fieldLabel = (f: string) => (f === 'account' ? t(`manualPay.fields.account.${method.type}`) : t(`manualPay.fields.${f}`))
-  const rows = METHOD_FIELDS[method.type].map(f => row(f, fieldLabel(f), method.payee[f]))
+  const fieldLabel = (f: PayeeField) => t(`manualPay.fields.${payeeLabelKey(method.type, f)}`)
+  // An IBAN in capitals in groups of four, copied without the spaces.
+  const rows = METHOD_FIELDS[method.type].map(f => {
+    const iban = f === 'account' ? ibanIn(method.payee[f]) : null
+    return iban ? row(f, fieldLabel(f), shownAccount(iban), iban) : row(f, fieldLabel(f), method.payee[f])
+  })
   if (amount) rows.push(row('amount', t('manualPay.amountLabel'), amount.text, amount.raw))
+  // Outside India the payer may hold several currencies: name the one to send.
+  if (amount && !prices.rupees) rows.push(row('currency', t('manualPay.currencyLabel'), prices.currency))
   if (orderNumber) rows.push(row('order', t('bankTransfer.remarkLabel'), orderNumber))
+  if (code?.copy) rows.push(row('pix', t('manualPay.pixCopy'), `${code.copy.text.slice(0, 24)}…`, code.copy.text))
+  // The owner's QR wins; ours carries the amount.
+  const qrSrc = method.qrUrl || code?.image
   return (
     <div className="space-y-3">
       {rows.some(Boolean) && <dl className="divide-y divide-border-default rounded-lg border border-border-default px-3">{rows}</dl>}
       {orderNumber && <p className="text-sm text-foreground-secondary">{t('manualPay.orderRef', { number: orderNumber })}</p>}
-      {(method.link || method.qrUrl) && (
+      {(method.link || qrSrc) && (
         <div className="flex flex-wrap items-center gap-4">
-          {method.qrUrl && (
+          {qrSrc && (
             // eslint-disable-next-line @next/next/no-img-element -- theme-exempt: a QR code needs a white ground to scan
-            <img src={method.qrUrl} alt={t('manualPay.qrAlt', { method: method.name })} width={176} height={176} className="ui-media h-44 w-44 shrink-0 rounded-lg border border-border-default bg-white object-contain p-2" />
+            <img src={qrSrc} alt={t('manualPay.qrAlt', { method: method.name })} width={176} height={176} className="ui-media h-44 w-44 shrink-0 rounded-lg border border-border-default bg-white object-contain p-2" />
           )}
+          {!method.qrUrl && code && <p className="min-w-0 flex-1 text-xs text-foreground-muted">{t('manualPay.codeHint')}</p>}
           {method.link && (
             <a href={method.link} target="_blank" rel="noopener noreferrer" className={`${btnGhost} sm:w-auto`}>
               <ExternalLink className="h-4 w-4" aria-hidden />
@@ -111,7 +139,11 @@ export function ManualMethodDetails({ method, amount, orderNumber }: { method: P
           )}
         </div>
       )}
-      {method.instructions && <p className="whitespace-pre-line break-words text-sm text-foreground-secondary">{method.instructions}</p>}
+      {method.instructions && <p dir="auto" className="whitespace-pre-line break-words text-sm text-foreground-secondary">{method.instructions}</p>}
+      {notes.map(n => (
+        // i18n-keys: checkout.manualPay.notes.*
+        <p key={n} className="text-sm text-foreground-secondary">{t(`manualPay.notes.${n}`)}</p>
+      ))}
     </div>
   )
 }
@@ -120,7 +152,10 @@ export function ManualMethodDetails({ method, amount, orderNumber }: { method: P
 export default function ManualPayClient({ orderId, orderHref, headers }: { orderId: string; orderHref: string; headers?: Record<string, string> }) {
   const t = useTranslations('checkout')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const locale = useLocale()
+  const f = useStoreFormatters()
+  const isIndia = useStoreIsIndia()
+  const prices = useShopperPrices()
   const { view, error, reload, url } = useManualPay(orderId, headers)
   const uid = useId()
   const [files, setFiles] = useState<File[]>([])
@@ -151,6 +186,9 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
 
   const { order, method, proof, limits } = view
   const total = f.money(order.total)
+  // Copied and filled in as the page writes money, in the order's currency's digits: none for yen.
+  const currency = order.currency ?? prices.currency
+  const plain = typedAmount(order.total, currency, locale)
 
   if (order.paymentStatus === 'paid' || proof?.status === 'approved') {
     return (
@@ -190,14 +228,17 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
     setFiles(next)
   }
 
-  const ref = reference.trim()
+  // Abroad one rule for a reference (reference.ts); an Indian store takes what it always took.
+  const ref = isIndia ? reference.trim() : normalizeReference(reference)
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (busy) return
     if (method.requireReference && !ref) return setFormError(t('manualPay.errors.reference'))
+    if (ref && !isIndia && !referenceOk(ref)) return setFormError(t('manualPay.errors.referenceFormat'))
     if (!ref && !files.length) return setFormError(t('manualPay.errors.referenceOrFile'))
     if (method.requireScreenshot && !files.length) return setFormError(t('bankTransfer.errors.files'))
-    if (!(Number(amount ?? order.total) > 0)) return setFormError(t('bankTransfer.errors.amount'))
+    const paid = amount === null ? order.total : readTypedAmount(amount, currency, locale)
+    if (!paid) return setFormError(t('bankTransfer.errors.amount'))
     if (!paidOn || paidOn > today()) return setFormError(t('bankTransfer.errors.date'))
     setBusy(true)
     setFormError(null)
@@ -205,7 +246,7 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
       const body = new FormData()
       for (const file of files) body.append('files', file)
       body.append('reference', ref)
-      body.append('amount', amount ?? order.total.toFixed(2))
+      body.append('amount', paid.toFixed(currencyDigits(currency)))
       body.append('paidOn', paidOn)
       const res = await fetch(url, { method: 'POST', credentials: 'include', headers, body })
       const data = await res.json().catch(() => ({}))
@@ -241,7 +282,7 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
           <p className="text-3xl font-bold tabular-nums text-foreground">{total}</p>
         </div>
 
-        <ManualMethodDetails method={method} amount={{ text: total, raw: order.total.toFixed(2) }} orderNumber={order.number} />
+        <ManualMethodDetails method={method} amount={{ text: total, raw: plain }} orderNumber={view.reference ?? order.number} code={view.qr} />
 
         <form onSubmit={submit} className="space-y-3" noValidate>
           <h2 className="ui-heading text-sm font-semibold text-foreground">{t('manualPay.recordTitle')}</h2>
@@ -250,7 +291,7 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
             <label htmlFor={`${uid}-ref`} className={label}>
               {method.requireReference ? t('manualPay.referenceLabel') : t('manualPay.referenceOptional')}
             </label>
-            <input id={`${uid}-ref`} value={reference} onChange={e => setReference(e.target.value)} maxLength={100} autoComplete="off" spellCheck={false} aria-describedby={`${uid}-ref-hint`} className={`ui-input ${field} font-mono`} />
+            <input id={`${uid}-ref`} value={reference} onChange={e => setReference(e.target.value)} maxLength={isIndia ? 100 : REFERENCE_MAX} autoComplete="off" spellCheck={false} aria-describedby={`${uid}-ref-hint`} className={`ui-input ${field} font-mono`} />
             <p id={`${uid}-ref-hint`} className="mt-1 text-xs text-foreground-muted">{t('manualPay.referenceHint', { method: method.name })}</p>
           </div>
           <div className="grid grid-cols-2 items-end gap-3">
@@ -258,7 +299,7 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
               <label htmlFor={`${uid}-amount`} className={label}>
                 {t('manualPay.amountField')}
               </label>
-              <input id={`${uid}-amount`} value={amount ?? order.total.toFixed(2)} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={`ui-input ${field} tabular-nums`} />
+              <input id={`${uid}-amount`} value={amount ?? plain} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={`ui-input ${field} tabular-nums`} />
             </div>
             <div>
               <label htmlFor={`${uid}-date`} className={label}>
@@ -298,7 +339,7 @@ export default function ManualPayClient({ orderId, orderHref, headers }: { order
                       type="button"
                       onClick={() => setFiles(files.filter((_, n) => n !== i))}
                       aria-label={t('bankTransfer.removeFile', { name: file.name })}
-                      className="relative hit-44 inline-flex h-8 w-8 shrink-0 items-center justify-center text-foreground-muted hover:text-foreground"
+                      className="relative hit-44 inline-flex h-control w-control shrink-0 items-center justify-center text-foreground-muted hover:text-foreground"
                     >
                       <X className="h-4 w-4" />
                     </button>

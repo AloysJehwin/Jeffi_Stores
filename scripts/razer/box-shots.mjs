@@ -7,7 +7,8 @@ import https from 'node:https'
 import net from 'node:net'
 import path from 'node:path'
 import { createRequire } from 'node:module'
-import { slot, ROOT, SECRET, TOOLS, EDGE, ROOT_DOMAIN, SLUG, HOSTS, CERT_HOSTS, MAILPIT, OWNER, RUNNER, PLAYWRIGHT, log, die, sleep, sh, ok, slugOf, readJson, writeJson, mins, checkBranch, lockOrSay, previewAlive, previewDied, tombOf, previewFile, touchPreview, previews } from './box-lib.mjs'
+import { slot, ROOT, SECRET, TOOLS, EDGE, ROOT_DOMAIN, SLUG, ABROAD, HOSTS, hostsOf, MAILPIT, OWNER, RUNNER, PLAYWRIGHT, log, die, sleep, sh, ok, slugOf, readJson, writeJson, mins, checkBranch, lockOrSay, previewAlive, previewDied, tombOf, previewFile, touchPreview, previews } from './box-lib.mjs'
+import { phoneFacts } from './box-audit.mjs'
 
 // ── the local edge: https for the test store's hosts on the box, as live's edge would, cert header included ─────────
 export function edgeTls() {
@@ -20,13 +21,13 @@ export function edgeTls() {
   return { key: fs.readFileSync(key), cert: fs.readFileSync(crt) }
 }
 
-// The owner's client certificate, public part only, as the headers live's edge passes on. Read on the box, kept on the
-// box (mode 600), never printed.
-export function ownerCertHeaders(refresh = false) {
-  const f = `${SECRET}/owner-cert.json`
+// A store's owner's client certificate, public part only, as the headers live's edge passes on. Read on the box, kept on
+// the box (mode 600), never printed.
+export function ownerCertHeaders({ refresh = false, abroad = false } = {}) {
+  const f = `${SECRET}/owner-cert${abroad ? '-abroad' : ''}.json`
   const cached = readJson(f)
   if (cached && !refresh && Date.now() - cached.at < 86400000) return cached.headers
-  const r = spawnSync('sudo', ['-n', '/usr/local/sbin/test-store', 'certificate'], { maxBuffer: 1 << 22 })
+  const r = spawnSync('sudo', ['-n', '/usr/local/sbin/test-store', 'certificate', ...(abroad ? ['abroad'] : [])], { maxBuffer: 1 << 22 })
   const pass = /password:\s*(\S+)/.exec(r.stderr.toString())?.[1]
   if (r.status !== 0 || !pass || !r.stdout.length) throw new Error('could not read the owner certificate (sudo test-store certificate)')
   let pem = ''
@@ -46,15 +47,18 @@ export function ownerCertHeaders(refresh = false) {
 }
 
 /** https://<test store host> → the box's edge (or a preview's port), with the forwarded headers live's edge adds. */
-export async function startEdge({ routes = {}, onUse, deployedApi = false } = {}) {
-  const certHeaders = ownerCertHeaders()
+export async function startEdge({ routes = {}, onUse, deployedApi = false, abroad = false } = {}) {
+  // The controller takes the Indian store's certificate; each admin its own store's.
+  const at = h => `${h}.${ROOT_DOMAIN}`
+  const home = ownerCertHeaders()
+  const certs = { [at(HOSTS.admin)]: home, [at(HOSTS.controller)]: home, ...(abroad && { [at(hostsOf(ABROAD).admin)]: ownerCertHeaders({ abroad }) }) }
   // --deployed-api: a preview serves its pages, the deployed store its /api/ (same host, same database).
   const target = (host, url = '') => (deployedApi && url.startsWith('/api/') ? EDGE : routes[host] ?? EDGE)
   const fwd = (req, host) => {
     const h = { ...req.headers }
     for (const k of Object.keys(h)) if (k.startsWith('x-forwarded-') || k === 'x-real-ip') delete h[k]
     Object.assign(h, { 'x-forwarded-proto': 'https', 'x-forwarded-port': '443', 'x-forwarded-host': host, 'x-forwarded-for': '127.0.0.1', 'x-real-ip': '127.0.0.1' })
-    if (CERT_HOSTS.has(host)) Object.assign(h, certHeaders)
+    if (certs[host]) Object.assign(h, certs[host])
     // A request that outlives its page (a keepalive fetch, a beacon) is sent by the browser itself: its launch user agent
     // covers the user agent but not these hints, which still name the box's Linux. Give it the device's, as its pages send.
     if (/Android/.test(h['user-agent'] || '')) Object.assign(h, { 'sec-ch-ua-platform': '"Android"', 'sec-ch-ua-mobile': /Mobile/.test(h['user-agent']) ? '?1' : '?0' })
@@ -68,8 +72,15 @@ export async function startEdge({ routes = {}, onUse, deployedApi = false } = {}
       for (const k of ['connection', 'keep-alive', 'transfer-encoding']) delete headers[k]
       res.writeHead(r.statusCode, headers)
       r.pipe(res)
+      r.on('close', () => { if (!r.complete) res.destroy() })
     })
-    up.on('error', e => { if (!res.headersSent) res.writeHead(502); res.end(`edge: ${e.message}`) })
+    up.on('error', e => {
+      if (res.headersSent || res.destroyed) return res.destroy()
+      res.writeHead(502).end(`edge: ${e.message}`)
+    })
+    // A page that is left closes its side; without this its open streams stay open at the store, which refuses the 501st
+    // (429 max connections reached). After a finished answer there is nothing left to close.
+    res.on('close', () => up.destroy())
     req.pipe(up)
   })
   server.on('upgrade', (req, socket, head) => {
@@ -234,15 +245,22 @@ export async function controllerSignIn(page, base, email) {
     await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } })
   }
   await page.goto(`${base}/login`, { waitUntil: 'domcontentloaded', timeout: 120000 })
-  await page.locator('#email').fill(email)
   const since = Date.now()
-  await page.locator('button[type=submit]').first().click()
-  await page.waitForSelector('input[placeholder="000000"]', { timeout: 60000 })
+  // Filled before React takes the page over, the field is emptied again: once more, while it stands empty.
+  for (let i = 0; ; i++) {
+    await page.locator('#email').fill(email)
+    await page.locator('button[type=submit]').first().click()
+    const asked = await page.waitForSelector('input[placeholder="000000"]', { timeout: i < 5 ? 10000 : 60000 }).catch(e => { if (i >= 5) throw e })
+    if (asked) break
+    if (await page.locator('#email').inputValue().catch(() => email)) { await page.waitForSelector('input[placeholder="000000"]', { timeout: 60000 }); break }
+  }
   await page.locator('input[placeholder="000000"]').first().fill(await mailCode(email, since))
   await page.locator('button[type=submit]').first().click()
   for (let round = 0; round < 12; round++) {
     await page.waitForLoadState('domcontentloaded')
     await sleep(1500)
+    // Still checking the last code: a preview compiles that route first.
+    await page.locator('button[type=submit]:disabled', { hasText: /verifying/i }).first().waitFor({ state: 'detached', timeout: 90000 }).catch(() => {})
     if (!/^\/(login|controller-login)/.test(new URL(page.url()).pathname)) return
     const text = (await page.locator('main, body').first().innerText().catch(() => '')).toLowerCase()
     const secretEl = page.locator('.font-mono').filter({ hasText: /^[A-Z2-7 ]{16,}$/ }).first()
@@ -326,6 +344,52 @@ const DETAIL = {
 const detailOf = app => (app === 'admin' ? DETAIL.admin : app === 'storefront' || app === 'business' ? DETAIL.shop : {})
 const LIST_API = new RegExp(`^/api/(?:admin/|business/)?(${ENTITIES})/?$`)
 // A path without the app's own prefix (/admin/orders → /orders); string work, so --app never becomes a pattern.
+// --css: a stylesheet laid over every page, to see and measure a change of style before anything is built.
+function dress(css) {
+  addEventListener('DOMContentLoaded', () => {
+    const s = document.createElement('style')
+    s.textContent = css
+    document.body.append(s)
+  })
+}
+
+// --mirrored: the page a second time with <html dir="rtl">, set before the first paint, and what did not mirror.
+function turnAround() {
+  const turn = () => { const h = document.documentElement; if (h && h.dir !== 'rtl') h.dir = 'rtl' }
+  turn()
+  new MutationObserver(turn).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['dir'] })
+}
+/** In the page: [place in the tree, left, right, name] of each visible box; drawings and left-to-right islands count as one. */
+function boxesOnPage() {
+  const list = []
+  const walk = (el, key) => {
+    const s = getComputedStyle(el), r = el.getBoundingClientRect()
+    if (s.display === 'none' || s.visibility === 'hidden') return
+    const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 5).join('.') : ''
+    if (r.width && r.height) list.push([key, Math.round(r.left), Math.round(r.right), `${el.tagName.toLowerCase()}${cls ? `.${cls}` : ''}`])
+    if (el.tagName === 'svg' || el.getAttribute('dir') === 'ltr') return
+    ;[...el.children].forEach((c, i) => walk(c, `${key}/${i}`))
+  }
+  walk(document.body, '')
+  return { vw: document.documentElement.clientWidth, list }
+}
+/** The outermost boxes that do not sit where the mirror image has them, 3px allowed. */
+function unmirrored(ltr, rtl) {
+  const now = new Map(rtl.list.map(([key, ...box]) => [key, box]))
+  const off = [], held = []
+  let compared = 0
+  for (const [key, left, right, name] of ltr?.list ?? []) {
+    const got = now.get(key)
+    if (!got || held.some(k => key.startsWith(`${k}/`))) continue
+    compared++
+    const want = [ltr.vw - right, ltr.vw - left]
+    if (Math.abs(got[0] - want[0]) <= 3 && Math.abs(got[1] - want[1]) <= 3) continue
+    held.push(key)
+    off.push(`${name} (${got[0]}→${got[1]}, not ${want[0]}→${want[1]})`)
+  }
+  return { compared, off: off.slice(0, 60) }
+}
+
 const unprefixed = (app, p) => (p.startsWith(`/${app}/`) ? p.slice(app.length + 1) : p)
 function linkDetail(app, href) {
   const p = unprefixed(app, href.replace(/[?#].*$/, ''))
@@ -346,18 +410,20 @@ export async function cmdShots(a) {
   const o = { widths: '375,360,412,768', dest: `x-${Date.now()}` }
   for (let i = 0; i < a.length; i++) {
     const k = a[i].replace(/^--/, '')
-    if (['full', 'no-full', 'fresh-login', 'guest', 'deployed-api', 'tour'].includes(k)) o[k] = true
+    if (['full', 'no-full', 'fresh-login', 'guest', 'deployed-api', 'tour', 'abroad', 'mirrored', 'audit', 'no-pictures'].includes(k)) o[k] = true
     else o[k] = a[++i]
   }
   const app = o.app
-  if (!HOSTS[app]) die(`--app is one of: ${Object.keys(HOSTS).join(', ')}`)
+  const hosts = o.abroad ? hostsOf(ABROAD) : HOSTS
+  if (!hosts[app]) die(`--app is one of: ${Object.keys(hosts).join(', ')}`)
+  if (o.abroad && o.base) die("--abroad shoots the deployed German store; a preview runs on the Indian one's settings")
   if (!o.paths) die('--paths /a,/b is needed')
   const widths = o.widths.split(',').map(Number)
   const paths = o.paths.split(',').map(p => (p.startsWith('/') ? p : `/${p}`))
   const email = (o.as || RUNNER).toLowerCase()
   // The storefront's pages are public: a shopper signs in only when --as names one.
   if (app === 'storefront' && !o.as) o.guest = true
-  let base = `https://${HOSTS[app]}.${ROOT_DOMAIN}`
+  let base = `https://${hosts[app]}.${ROOT_DOMAIN}`
   const routes = {}
   if (o.base?.startsWith('preview:')) {
     const pv = readJson(`${ROOT}/previews/${slugOf(checkBranch(o.base.slice(8)))}-${app}.json`)
@@ -368,12 +434,13 @@ export async function cmdShots(a) {
   } else if (o.base) base = o.base.replace(/\/$/, '')
   const dir = `${ROOT}/shots/${o.dest.replace(/[^A-Za-z0-9._-]/g, '')}`
   fs.mkdirSync(dir, { recursive: true })
-  const freeSlot = await slot(`${app} ${o.paths.slice(0, 60)}`, 'shots')
+  // Pictures of a preview start in less room: a console preview's own share leaves 1.8 GB, and a queue would outlast its idle time.
+  const freeSlot = await slot(`${app} ${o.paths.slice(0, 60)}`, 'shots', o.base?.startsWith('preview:') ? { gb: 1.5, why: '' } : undefined)
   if (o['deployed-api'] && !Object.keys(routes).length) die('--deployed-api goes with --base preview:<branch>')
   // The business app's own API is only /api/health and /ready: its sign-in and data calls are served by the store's
   // other services, which a preview doesn't run.
   if (app === 'business' && Object.keys(routes).length) o['deployed-api'] = true
-  const edge = await startEdge({ routes, deployedApi: !!o['deployed-api'], onUse: h => { const pv = routes[h] && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${app}.json`); if (pv) touchPreview(pv) } })
+  const edge = await startEdge({ routes, abroad: o.abroad, deployedApi: !!o['deployed-api'], onUse: h => { const pv = routes[h] && readJson(`${ROOT}/previews/${slugOf(o.base.slice(8))}-${app}.json`); if (pv) touchPreview(pv) } })
   const pw = await playwright()
   // One browser per device, launched with its user agent: the context's override doesn't reach requests that outlive a
   // page (the support chat's leaving beats), and the store revokes a session seen from two devices (23 Dec, /support).
@@ -414,7 +481,7 @@ export async function cmdShots(a) {
       // A preview's own login can fail (Turbopack's admin auth routes, webpack's memory), so sign in on the deployed
       // store, same host and database, and shoot the preview with that session. The controller's deployed login wants a
       // certificate a preview (development) does not, so it signs in on its preview.
-      const host = `${HOSTS[app]}.${ROOT_DOMAIN}`
+      const host = `${hosts[app]}.${ROOT_DOMAIN}`
       const pvPort = app === 'controller' ? undefined : routes[host]
       if (pvPort) delete routes[host]
       try { await SIGN_IN[app](page, base, email) } catch (e) {
@@ -433,23 +500,27 @@ export async function cmdShots(a) {
     }
     for (const w of widths) {
       const state = await signedIn(w)
-      const ctx = await (await browserFor(w)).newContext({ ...device(w), storageState: state })
+      const ctx = await (await browserFor(w)).newContext({ ...device(w), storageState: state, bypassCSP: !!o.css })
+      if (o.css) await ctx.addInitScript(dress, Buffer.from(o.css, 'base64').toString())
       // The admin's first-visit tour covers half a phone page: told not to start (in this browser only), unless --tour.
       if (!o.tour) await ctx.route(/\/api\/admin\/tours(\?|$)/, r => r.request().method() === 'GET'
         ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ progress: {}, autoStart: false }) }) : r.continue())
-      const page = await ctx.newPage()
-      watchJson(page)
+      const straight = await ctx.newPage()
+      const turned = o.mirrored ? await ctx.newPage() : null
+      await turned?.addInitScript(turnAround)
+      watchJson(straight)
       // The page's own console errors and uncaught errors, per shot: a dev overlay's "Issue" badge says only that one exists.
       let errors = []
-      page.on('console', async m => {
+      for (const page of [straight, turned].filter(Boolean)) page.on('console', async m => {
         const list = errors, at = m.location()?.url ? ` (${m.location().url.replace(base, '')})` : ''
         if (m.type() !== 'error' || list.length >= 20) return
         list.push(`${await consoleText(m)}${at}`.slice(0, 4000))
-      })
-      page.on('pageerror', e => { if (errors.length < 20) errors.push(`uncaught: ${String(e.stack || e.message || e)}`.slice(0, 4000)) })
-      for (const p of paths) {
+      }).on('pageerror', e => { if (errors.length < 20) errors.push(`uncaught: ${String(e.stack || e.message || e)}`.slice(0, 4000)) })
+      let asRead = null
+      for (const { p, rtl } of paths.flatMap(p => (turned ? [{ p }, { p, rtl: true }] : [{ p }]))) {
+        const page = rtl ? turned : straight
         errors = []
-        const name = `${app}${p === '/' ? '_home' : p.replace(/[^A-Za-z0-9]+/g, '_').replace(/_$/, '')}-${w}.png`
+        const name = `${app}${p === '/' ? '_home' : p.replace(/[^A-Za-z0-9]+/g, '_').replace(/_$/, '')}-${w}${rtl ? '-rtl' : ''}.png`
         const t = Date.now()
         let res = null
         try {
@@ -514,8 +585,17 @@ export async function cmdShots(a) {
             return { scrollWidth: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, vw, wide, unclipped, title: document.title, links: [...new Set(own)].slice(0, 400) }
           })
           await sleep(Number(o.wait || 400))
-          await page.screenshot({ path: `${dir}/${name}`, fullPage: !o['no-full'], timeout: 120000 })
-          const r = { file: name, path: p, width: w, status: res?.status() ?? null, url: page.url(), ms: Date.now() - t, overflowX: info.scrollWidth > info.vw ? `${info.scrollWidth} > ${info.vw}` : null, wide: info.wide, unclipped: info.unclipped, height: info.height, ...(errors.length ? { console: errors } : {}) }
+          const audit = o.audit && !rtl ? await page.evaluate(phoneFacts) : null
+          if (!o['no-pictures']) await page.screenshot({ path: `${dir}/${name}`, fullPage: !o['no-full'], timeout: 120000 })
+          const r = { file: name, path: p, width: w, status: res?.status() ?? null, url: page.url(), ms: Date.now() - t, overflowX: info.scrollWidth > info.vw ? `${info.scrollWidth} > ${info.vw}` : null, wide: info.wide, unclipped: info.unclipped, height: info.height, ...(audit ? { audit } : {}), ...(errors.length ? { console: errors } : {}) }
+          if (turned) {
+            const boxes = await page.evaluate(boxesOnPage)
+            if (!rtl) asRead = boxes
+            else {
+              Object.assign(r, { rtl: true, mirror: unmirrored(asRead, boxes) })
+              log(`     mirrored: ${r.mirror.compared - r.mirror.off.length} of ${r.mirror.compared}${r.mirror.off.length ? `; not: ${r.mirror.off.slice(0, 4).join(', ')}` : ''}`)
+            }
+          }
           results.push(r)
           for (const l of info.links) { (links[p] ??= new Set()).add(l); const d = linkDetail(app, l); if (d) addDetail(...d) }
           log(`${String(r.status).padEnd(4)} ${name.padEnd(46)} ${mins(r.ms).padStart(6)}${r.overflowX ? `  overflow-x ${r.overflowX}: ${info.wide.slice(0, 3).join(', ')}` : ''}${r.url !== base + p ? `  → ${r.url}` : ''}${errors.length ? `  ${errors.length} console error${errors.length > 1 ? 's' : ''}` : ''}`)

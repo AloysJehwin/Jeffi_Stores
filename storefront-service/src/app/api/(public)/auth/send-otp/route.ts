@@ -8,12 +8,9 @@ import { sendOTPWhatsApp } from '@/lib/shared/whatsapp'
 import { queryOne } from '@/lib/shared/db'
 import { POLICY_VERSION } from '@/lib/legals/policies'
 import { reviewLoginCode } from '@/lib/auth/review-login'
-
-function normalizeIndianPhone(raw: string): string | null {
-  const digits = raw.replace(/\D/g, '')
-  const cleaned = digits.startsWith('91') && digits.length === 12 ? digits.slice(2) : digits
-  return cleaned.length === 10 ? cleaned : null
-}
+import { storedPhone } from '@/lib/shared/phone'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { pageLocale } from '@/lib/i18n/page-locale'
 
 export async function POST(request: NextRequest) {
   const t = await getTranslations('auth')
@@ -22,13 +19,17 @@ export async function POST(request: NextRequest) {
     const { identifier, isSignup, userType, phone, channel } = body
     let { email } = body
 
-    const textChannel = channel === 'sms' || channel === 'whatsapp' ? channel : null
+    // A store outside India signs its shoppers in by email.
+    const textChannel = (channel === 'sms' || channel === 'whatsapp') && (await getStoreRegion()).isIndia ? channel : null
 
     // Login can identify an account by email OR verified mobile number. When the
     // supplied identifier is a phone (login-by-phone), resolve it to the account's
     // email so the rest of the flow (OTP store, verify, login) stays email-keyed.
     if (!isSignup && !email && identifier) {
-      const asPhone = normalizeIndianPhone(String(identifier))
+      // Abroad any 8 digits after a calling code read as a number, so an email never does.
+      const region = await getStoreRegion()
+      const id = String(identifier)
+      const asPhone = region.isIndia || !id.includes('@') ? storedPhone(id, region.country) : null
       if (asPhone) {
         const byPhone = await queryOne<any>(
           userType === 'business'
@@ -125,7 +126,7 @@ export async function POST(request: NextRequest) {
       const ok = await sendOTPWhatsApp({ phone: ownPhone, otp })
       sendResult = { success: ok }
     } else {
-      sendResult = await sendOTPEmail(email, otp)
+      sendResult = await sendOTPEmail(email, otp, undefined, await pageLocale(request, userType === 'business'))
     }
 
     if (!sendResult.success) {

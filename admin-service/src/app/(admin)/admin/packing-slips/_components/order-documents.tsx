@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Check, ClipboardList, Download, FileText, Tag, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 export type DocKey = 'invoice' | 'packing_slip' | 'label'
 export type LabelSize = '4x6' | 'a4'
@@ -18,6 +19,8 @@ export interface DocOrder {
   id: string
   order_number: string
   awb_number?: string | null
+  /** 'manual': sent with the store's own carrier, whose label we can't print. */
+  shipping_provider?: string | null
   invoice_number?: string | null
   /** The number is AJIO's: we hold no PDF of it. */
   ajio_invoice?: boolean
@@ -37,12 +40,13 @@ export const DOWNLOAD_ICON: LucideIcon = Download
 
 export function docAvailable(order: DocOrder, doc: DocKey): boolean {
   if (doc === 'invoice') return !!order.invoice_number && !order.ajio_invoice
-  if (doc === 'label') return !!order.awb_number
+  if (doc === 'label') return !!order.awb_number && order.shipping_provider !== 'manual'
   return !order.digital_only
 }
 
 /** Why a document can't be downloaded. */
 export function docMissing(order: DocOrder, doc: DocKey, t: Translator): string {
+  if (doc === 'label' && order.awb_number) return t('packingSlips.ownCarrier')
   // i18n-keys: admin.commerce.packingSlips.unavailable.*
   return doc === 'invoice' && order.ajio_invoice
     ? t('packingSlips.ajioInvoice', { number: String(order.invoice_number) })
@@ -52,9 +56,13 @@ export function docMissing(order: DocOrder, doc: DocKey, t: Translator): string 
 const STORAGE_KEY = 'admin.packingSlips.documentSet'
 const DEFAULT_SET: DocumentSet = { docs: ['packing_slip'], label: '4x6' }
 
-/** The admin's chosen documents, remembered on this device; invoice and label need `orders:read`. */
+/** The documents to choose from: invoice and label need `orders:read`, and the courier labels are India's. */
+const offered = (canOrders: boolean, india: boolean) => (d: DocKey) => d === 'packing_slip' || (canOrders && (india || d !== 'label'))
+
+/** The admin's chosen documents, remembered on this device. */
 export function useDocumentSet(canOrders: boolean): [DocumentSet, (next: DocumentSet) => void] {
   const [set, setSet] = useState<DocumentSet>(DEFAULT_SET)
+  const india = useStoreIsIndia()
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
@@ -71,7 +79,7 @@ export function useDocumentSet(canOrders: boolean): [DocumentSet, (next: Documen
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
     } catch {}
   }
-  const docs = set.docs.filter(d => canOrders || d === 'packing_slip')
+  const docs = set.docs.filter(offered(canOrders, india))
   return [{ ...set, docs: docs.length ? docs : ['packing_slip'] }, update]
 }
 
@@ -89,7 +97,8 @@ export function DocumentSetPicker({
   canOrders: boolean
 }) {
   const t = useTranslations('admin.commerce')
-  const choices = DOC_ORDER.filter(d => canOrders || d === 'packing_slip')
+  const india = useStoreIsIndia()
+  const choices = DOC_ORDER.filter(offered(canOrders, india))
   const toggle = (doc: DocKey) => {
     const on = value.docs.includes(doc)
     if (on && value.docs.length === 1) return
@@ -128,7 +137,7 @@ export function DocumentSetPicker({
               role="radio"
               aria-checked={value.label === size}
               onClick={() => onChange({ ...value, label: size })}
-              title={size === '4x6' ? t('packingSlips.picker.thermal') : t('packingSlips.picker.a4')}
+              title={size === '4x6' ? t('packingSlips.picker.thermal') : india ? t('packingSlips.picker.a4') : t('packingSlips.picker.abroad.a4')}
               className={`px-2.5 rounded-md text-xs font-medium transition-colors ${
                 value.label === size ? 'bg-secondary-500 text-white' : 'text-foreground-muted hover:text-foreground'
               }`}

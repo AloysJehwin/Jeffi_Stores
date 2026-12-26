@@ -1,6 +1,7 @@
 import { buildWhere, filterScope, sortClause, type FilterQuery, type SortDef } from '@jeffi/list-filters'
 import { queryCount, queryMany } from '@/lib/shared/db'
 import { RFQ_ENTITY, RFQ_ITEMS_SQL } from '@/lib/filters/entities/business-rfqs'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
 
 // The Business RFQs list, its status tiles and its 12-month trend, all over the list's filters.
 
@@ -66,9 +67,9 @@ export async function getRfqStatusCounts(q: FilterQuery): Promise<Record<string,
 export async function getRfqMonthly(q: FilterQuery) {
   const s = filterScope(RFQ_ENTITY, q, { omit: ['created'] }).and(1)
   return queryMany<{ month: string; count: string }>(
-    `SELECT to_char(date_trunc('month', r.created_at), 'YYYY-MM') AS month, COUNT(*)::text AS count
+    `SELECT to_char(r.created_at AT TIME ZONE ${STORE_TZ}, 'YYYY-MM') AS month, COUNT(*)::text AS count
      FROM business_rfqs r
-     WHERE r.created_at >= date_trunc('month', now()) - interval '11 months'${s.sql}
+     WHERE r.created_at >= (date_trunc('month', now() AT TIME ZONE ${STORE_TZ}) - interval '11 months') AT TIME ZONE ${STORE_TZ}${s.sql}
      GROUP BY 1
      ORDER BY 1`,
     s.params

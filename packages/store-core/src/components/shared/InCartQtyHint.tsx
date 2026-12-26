@@ -1,4 +1,5 @@
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { ownWayText } from '@jeffi/i18n'
 import { useUnitWord } from '@/components/shared/UnitLabel'
 import { remainingUnitQty, unitCapError, type PickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 
@@ -30,6 +31,7 @@ export default function InCartQtyHint({
   adding?: number
 }) {
   const t = useTranslations('ui.quantity')
+  const locale = useLocale()
   const word = useUnitWord()
   const maxQty = cap.max != null ? cap.max + cap.inCart : null
   // unitCapError decides; its English reason is rebuilt here from the catalog.
@@ -54,7 +56,7 @@ export default function InCartQtyHint({
   if (cap.inCart <= 0) return null
   return (
     <p role="status" className="text-xs text-foreground-muted">
-      {t('inCart', { qty: unitLabel ? `${fmt(cap.inCart)} ${word(unitLabel)}` : fmt(cap.inCart) })}
+      {t('inCart', { qty: unitLabel ? ownWayText(`${fmt(cap.inCart)} ${word(unitLabel)}`, locale) : fmt(cap.inCart) })}
     </p>
   )
 }

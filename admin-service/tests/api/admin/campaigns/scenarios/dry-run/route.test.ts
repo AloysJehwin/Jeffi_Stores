@@ -7,6 +7,7 @@ vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),
+  queryMany: vi.fn(),
   getClient: vi.fn(),
 }))
 vi.mock('@/lib/campaigns/sql-safety', () => ({
@@ -19,7 +20,7 @@ vi.mock('@/lib/campaigns/sql-safety', () => ({
 import { POST } from '@admin/app/api/(admin)/admin/campaigns/scenarios/dry-run/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { query, getClient } from '@/lib/shared/db'
+import { query, queryMany, getClient } from '@/lib/shared/db'
 import { validateScenarioSql } from '@/lib/campaigns/sql-safety'
 
 const mockAuth = vi.mocked(authenticateAdmin)
@@ -159,7 +160,13 @@ describe('POST /api/admin/campaigns/scenarios/dry-run', () => {
       .mockReturnValueOnce(validProductValidation as any)
 
     const audienceRows = [{ id: 'u1' }, { id: 'u2' }]
-    const productRows = [{ name: 'Widget', price: 100, image_url: '/img/w.jpg' }]
+    const mug = '00000000-0000-4000-8000-000000000001'
+    const productRows = [
+      { product_id: 'p1', name: 'Widget', price: 100, image_url: '/img/w.jpg' },
+      { product_id: mug, name: 'Mug', price: 0, image_url: null },
+    ]
+    // The mug's own price is 0: its options cost 90 and more.
+    vi.mocked(queryMany).mockResolvedValueOnce([{ id: mug, price: 90, price_varies: true, pack: null }])
     let callCount = 0
     const client = {
       query: vi.fn().mockImplementation((sql: string) => {
@@ -185,8 +192,11 @@ describe('POST /api/admin/campaigns/scenarios/dry-run', () => {
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.count).toBe(2)
-    expect(body.productCount).toBe(1)
-    expect(body.productSample[0].name).toBe('Widget')
+    expect(body.productCount).toBe(2)
+    expect(body.productSample).toEqual([
+      { name: 'Widget', price: 100, image_url: '/img/w.jpg' },
+      { name: 'Mug', price: 90, price_varies: true, pack: null, image_url: null },
+    ])
   })
 
   it('returns 400 and logs when dry-run query fails', async () => {

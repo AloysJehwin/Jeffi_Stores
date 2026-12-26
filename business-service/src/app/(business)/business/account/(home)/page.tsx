@@ -5,13 +5,20 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
 import { bp } from '@/lib/shared/business-path'
 import { BusinessAccountMobileTabBar } from '@/components/business/AccountMobileHeader'
 import PreferredLanguageField from '@/components/i18n/PreferredLanguageField'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { DefaultAddressSkeleton, RecentOrderRowSkeleton } from '@/components/visitor/skeletons/account'
 import { LogOut, X } from 'lucide-react'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreCurrency } from '@/components/business/store-money'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { indianMobileDigits, storedPhone, toE164 } from '@/lib/shared/phone'
+import PhoneInput from '@/components/shared/PhoneInput'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
+import Ltr from '@/components/ui/Ltr'
 // BusinessAccountNavBar is rendered by layout.tsx for all /business/account/* pages
 
 interface DashboardData {
@@ -32,6 +39,8 @@ interface DashboardData {
     city: string
     state: string
     postal_code: string
+    country?: string | null
+    country_code?: string | null
     phone: string
   } | null
 }
@@ -62,6 +71,7 @@ const PH = { 'X-Auth-Portal': 'business' }
 
 export default function AccountPage() {
   const t = useTranslations('business')
+  const tAuth = useTranslations('auth')
   const tc = useTranslations('common')
   const locale = useLocale()
   // i18n-keys: business.order.status.*
@@ -73,6 +83,10 @@ export default function AccountPage() {
         : s.charAt(0).toUpperCase() + s.slice(1)
   const { user, isLoading, logout } = useAuth()
   const router = useRouter()
+  const fmt = useStoreFormatters()
+  const { loose } = useStoreCurrency()
+  const isIndia = useStoreIsIndia()
+  const country = useStoreConfig().region?.country ?? 'IN'
   const [dashboard, setDashboard] = useState<DashboardData | null>(null)
   const [dashLoaded, setDashLoaded] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
@@ -108,7 +122,7 @@ export default function AccountPage() {
       setFormData({
         firstName: user.firstName,
         lastName: user.lastName || '',
-        phone: (user.phone || '').replace(/^\+91/, ''),
+        phone: isIndia ? (user.phone || '').replace(/^\+91/, '') : (storedPhone(user.phone, country) ?? user.phone ?? ''),
       })
       fetch('/api/user/dashboard', { credentials: 'include', headers: PH })
         .then(r => (r.ok ? r.json() : null))
@@ -118,12 +132,12 @@ export default function AccountPage() {
         .catch(() => {})
         .finally(() => setDashLoaded(true))
     }
-  }, [user, isLoading, router])
+  }, [user, isLoading, router, isIndia, country])
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (formData.phone && formData.phone.length !== 10) {
-      setMessage(t('account.home.invalidPhone'))
+    if (formData.phone && (isIndia ? formData.phone.length !== 10 : toE164(formData.phone, country) === null)) {
+      setMessage(isIndia ? t('account.home.invalidPhone') : t('abroad.invalidPhone'))
       return
     }
     setIsSaving(true)
@@ -133,7 +147,7 @@ export default function AccountPage() {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', ...PH },
         credentials: 'include',
-        body: JSON.stringify(formData),
+        body: JSON.stringify(isIndia ? formData : { ...formData, phone: storedPhone(formData.phone, country) ?? '' }),
       })
       if (!response.ok) throw new Error()
       setMessage(t('account.home.profileUpdated'))
@@ -325,12 +339,12 @@ export default function AccountPage() {
             <p className="text-lg font-bold text-white leading-tight truncate">
               {user.firstName} {user.lastName}
             </p>
-            <p className="text-sm text-white/70 truncate">{user.email}</p>
+            <p className="text-sm text-white/70 truncate"><Ltr>{user.email}</Ltr></p>
           </div>
           <button
             type="button"
             onClick={logout}
-            className="flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 transition-colors"
+            className="flex-shrink-0 w-11 max-md:w-control h-11 max-md:h-control flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 transition-colors"
             title={t('account.home.signOutTitle')}
             aria-label={t('account.home.signOutTitle')}
           >
@@ -348,7 +362,7 @@ export default function AccountPage() {
               {!dashLoaded
                 ? heroSk
                 : dashboard
-                ? `₹${Number(dashboard.stats?.total_spent ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+                ? fmt.money(Number(dashboard.stats?.total_spent ?? 0), { fractionDigits: 0 })
                 : '—'}
             </p>
             <p className="text-xs leading-tight text-white/70 mt-0.5">{t('account.home.totalSpent')}</p>
@@ -408,7 +422,7 @@ export default function AccountPage() {
                   {!dashLoaded
                     ? deskSk
                     : dashboard
-                    ? `₹${Number(dashboard.stats?.total_spent ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+                    ? fmt.money(Number(dashboard.stats?.total_spent ?? 0), { fractionDigits: 0 })
                     : '—'}
                 </p>
                 <p className="text-xs text-foreground-muted mt-0.5">{t('account.home.totalSpent')}</p>
@@ -451,7 +465,7 @@ export default function AccountPage() {
                     )
                     setSearchHistory([])
                   }}
-                  className="min-h-11 -mr-2 px-2 lg:min-h-0 text-xs text-foreground-muted hover:text-foreground transition-colors"
+                  className="min-h-11 -me-2 px-2 lg:min-h-0 text-xs text-foreground-muted hover:text-foreground transition-colors"
                 >
                   {t('account.home.clearAll')}
                 </button>
@@ -461,7 +475,7 @@ export default function AccountPage() {
                   <Link
                     key={q}
                     href={bp(`/business/products?search=${encodeURIComponent(q)}`)}
-                    className="ui-btn inline-flex items-center gap-1.5 max-w-full min-h-11 lg:min-h-0 px-3 py-1.5 rounded-full bg-surface border border-border-secondary text-xs text-foreground-secondary hover:text-accent-600 hover:border-accent-300 dark:hover:text-accent-400 dark:hover:border-accent-700 transition-colors"
+                    className="ui-btn inline-flex items-center gap-1.5 max-w-full min-h-11 max-md:min-h-control lg:min-h-0 px-3 py-1.5 rounded-full bg-surface border border-border-secondary text-xs text-foreground-secondary hover:text-accent-600 hover:border-accent-300 dark:hover:text-accent-400 dark:hover:border-accent-700 transition-colors"
                   >
                     <svg className="w-3 h-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path
@@ -486,7 +500,7 @@ export default function AccountPage() {
                 {!isEditing && (
                   <button
                     onClick={() => setIsEditing(true)}
-                    className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium inline-flex items-center min-h-11 px-3 lg:min-h-0 lg:px-2.5 lg:py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
+                    className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium inline-flex items-center min-h-11 max-md:min-h-control px-3 lg:min-h-0 lg:px-2.5 lg:py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                   >
                     {tc('actions.edit')}
                   </button>
@@ -507,7 +521,7 @@ export default function AccountPage() {
                     <button
                       onClick={() => fileInputRef.current?.click()}
                       disabled={avatarUploading}
-                      className="relative w-10 h-10 rounded-xl overflow-hidden flex-shrink-0 group"
+                      className="relative w-10 max-md:w-control h-10 max-md:h-control rounded-xl overflow-hidden flex-shrink-0 group"
                       aria-label={t('account.home.changePhoto')}
                     >
                       {avatarUrl ? (
@@ -542,20 +556,20 @@ export default function AccountPage() {
                       <p className="font-semibold text-foreground text-sm truncate">
                         {user.firstName} {user.lastName}
                       </p>
-                      <p className="text-xs text-foreground-muted truncate">{user.email}</p>
+                      <p className="text-xs text-foreground-muted truncate"><Ltr>{user.email}</Ltr></p>
                     </div>
                   </div>
                   <div className="pt-2 border-t border-border-default space-y-2">
                     <div className="flex justify-between gap-3">
                       <span className="text-xs text-foreground-muted">{t('account.home.phone')}</span>
                       <span className="text-xs font-medium text-foreground">
-                        {user.phone ? (user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : '—'}
+                        {user.phone ? <Ltr>{isIndia ? (user.phone.startsWith('+91') ? user.phone : `+91 ${user.phone}`) : user.phone}</Ltr> : '—'}
                       </span>
                     </div>
                     <div className="flex justify-between gap-3">
                       <span className="text-xs text-foreground-muted">{t('account.home.memberSince')}</span>
                       <span className="text-xs font-medium text-foreground">
-                        {formatDate(user.createdAt, locale, { month: 'short', year: 'numeric' })}
+                        {fmt.date(user.createdAt, { month: 'short', year: 'numeric' })}
                       </span>
                     </div>
                   </div>
@@ -570,7 +584,7 @@ export default function AccountPage() {
                         required
                         value={formData.firstName}
                         onChange={e => setFormData({ ...formData, firstName: e.target.value })}
-                        className="ui-input w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                        className="ui-input w-full px-3 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                       />
                     </div>
                     <div>
@@ -579,36 +593,39 @@ export default function AccountPage() {
                         type="text"
                         value={formData.lastName}
                         onChange={e => setFormData({ ...formData, lastName: e.target.value })}
-                        className="ui-input w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                        className="ui-input w-full px-3 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                       />
                     </div>
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-foreground-secondary mb-1">{t('account.home.phone')}</label>
+                    {isIndia ? (
                     <div className="flex">
-                      <span className="ui-addon inline-flex items-center px-2.5 py-2 border border-r-0 border-border-secondary rounded-l-lg bg-surface text-foreground-secondary text-xs font-medium">
-                        +91
-                      </span>
+                        <span className="ui-addon inline-flex items-center px-2.5 py-2 max-md:py-0 border border-e-0 border-border-secondary rounded-s-lg bg-surface text-foreground-secondary text-xs font-medium">
+                          +91
+                        </span>
                       <input
                         type="tel"
                         inputMode="numeric"
-                        maxLength={10}
                         value={formData.phone}
-                        onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
-                        className="ui-input w-full px-3 py-2 border border-border-secondary rounded-r-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                        onChange={e => setFormData({ ...formData, phone: indianMobileDigits(e.target.value) })}
+                        className="ui-input w-full px-3 py-2 max-md:h-control border border-border-secondary rounded-e-lg bg-surface text-foreground text-xs focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                         placeholder="00000 00000"
                       />
                     </div>
+                    ) : (
+                      <PhoneInput value={formData.phone} onChange={phone => setFormData({ ...formData, phone })} defaultCountry={country} showExample countryLabel={tAuth('phone.countryCode')} />
+                    )}
                   </div>
                   <div className="flex gap-2 pt-1">
                     <button
                       type="submit"
                       disabled={isSaving}
-                      className="ui-btn flex-1 min-h-11 lg:min-h-0 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-xs transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
+                      className="ui-btn flex-1 min-h-11 max-md:min-h-control lg:min-h-0 py-2 bg-accent-500 hover:bg-accent-600 text-white rounded-lg font-semibold text-xs transition-colors disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center justify-center"
                     >
                       {isSaving ? (
                         <>
-                          <div className="animate-spin w-3 h-3 border-2 border-white border-t-transparent rounded-full mr-1.5"></div>
+                          <div className="animate-spin w-3 h-3 border-2 border-white border-t-transparent rounded-full me-1.5"></div>
                           {tc('status.saving')}
                         </>
                       ) : (
@@ -623,10 +640,10 @@ export default function AccountPage() {
                         setFormData({
                           firstName: user.firstName,
                           lastName: user.lastName || '',
-                          phone: (user.phone || '').replace(/^\+91/, ''),
+                          phone: isIndia ? (user.phone || '').replace(/^\+91/, '') : (storedPhone(user.phone, country) ?? user.phone ?? ''),
                         })
                       }}
-                      className="flex-1 min-h-11 lg:min-h-0 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-semibold text-xs transition-colors disabled:opacity-50"
+                      className="flex-1 min-h-11 max-md:min-h-control lg:min-h-0 py-2 bg-surface-secondary hover:bg-border-default text-foreground-secondary rounded-lg font-semibold text-xs transition-colors disabled:opacity-50"
                     >
                       {tc('actions.cancel')}
                     </button>
@@ -643,7 +660,7 @@ export default function AccountPage() {
                 <h2 className="ui-heading text-sm font-semibold text-foreground">{t('account.home.defaultAddress')}</h2>
                 <Link
                   href={bp('/business/account/addresses')}
-                  className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium inline-flex items-center min-h-11 px-3 lg:min-h-0 lg:px-2.5 lg:py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
+                  className="ui-btn text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium inline-flex items-center min-h-11 max-md:min-h-control px-3 lg:min-h-0 lg:px-2.5 lg:py-1 rounded-lg border border-accent-200 dark:border-accent-800 transition-colors"
                 >
                   {t('account.home.manage')}
                 </Link>
@@ -653,18 +670,27 @@ export default function AccountPage() {
               ) : dashboard?.defaultAddress ? (
                 <div className="space-y-1 text-sm text-foreground-secondary [overflow-wrap:anywhere]">
                   <p className="font-semibold text-foreground text-sm">{dashboard.defaultAddress.full_name}</p>
-                  <p className="text-xs">{dashboard.defaultAddress.address_line1}</p>
+                  <p className="text-xs"><bdi>{dashboard.defaultAddress.address_line1}</bdi></p>
                   {dashboard.defaultAddress.address_line2 && (
-                    <p className="text-xs">{dashboard.defaultAddress.address_line2}</p>
+                    <p className="text-xs"><bdi>{dashboard.defaultAddress.address_line2}</bdi></p>
                   )}
                   {dashboard.defaultAddress.landmark && (
                     <p className="text-xs text-foreground-muted">{t('account.home.near', { landmark: dashboard.defaultAddress.landmark })}</p>
                   )}
                   <p className="text-xs">
-                    {dashboard.defaultAddress.city}, {dashboard.defaultAddress.state} —{' '}
-                    {dashboard.defaultAddress.postal_code}
+                    <bdi>
+                      {addressCountry(dashboard.defaultAddress) === 'IN' ? (
+                        <>
+                          {dashboard.defaultAddress.city}, {dashboard.defaultAddress.state} —{' '}
+                          {dashboard.defaultAddress.postal_code}
+                        </>
+                      ) : (
+                        localityLine(dashboard.defaultAddress)
+                      )}
+                    </bdi>
                   </p>
-                  <p className="text-xs text-foreground-muted pt-1">{dashboard.defaultAddress.phone}</p>
+                  {addressCountry(dashboard.defaultAddress) !== 'IN' && <p className="text-xs">{countryLine(dashboard.defaultAddress, locale)}</p>}
+                  <p className="text-xs text-foreground-muted pt-1"><Ltr>{dashboard.defaultAddress.phone}</Ltr></p>
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center h-24 text-center">
@@ -686,7 +712,7 @@ export default function AccountPage() {
               <h2 className="ui-heading text-sm font-semibold text-foreground">{t('account.home.recentOrders')}</h2>
               <Link
                 href={bp('/business/account/orders')}
-                className="inline-flex items-center min-h-11 -mr-2 px-2 lg:min-h-0 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium"
+                className="inline-flex items-center min-h-11 -me-2 px-2 lg:min-h-0 text-xs text-accent-600 hover:text-accent-700 dark:text-accent-400 font-medium"
               >
                 {tc('actions.viewAll')}
               </Link>
@@ -715,7 +741,7 @@ export default function AccountPage() {
                     href={bp(`/business/account/orders/${order.id}`)}
                     className="flex items-center gap-3 p-3 rounded-xl hover:bg-surface transition-colors group border border-transparent hover:border-border-default"
                   >
-                    <div className="flex -space-x-2 flex-shrink-0">
+                    <div className="flex -space-x-2 rtl:space-x-reverse flex-shrink-0">
                       {order.items.slice(0, 3).map((item, i) => (
                         <div
                           key={i}
@@ -742,7 +768,7 @@ export default function AccountPage() {
                       ))}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-mono text-foreground-muted">#{order.order_number}</p>
+                      <p className="text-xs font-mono text-foreground-muted"><Ltr>#{order.order_number}</Ltr></p>
                       <p className="text-sm font-medium text-foreground truncate">
                         {order.items[0]?.product_name}
                         {order.items.length > 1 && (
@@ -750,7 +776,7 @@ export default function AccountPage() {
                         )}
                       </p>
                       <p className="text-xs text-foreground-muted">
-                        {formatDate(order.created_at, locale, {
+                        {fmt.date(order.created_at, {
                           day: 'numeric',
                           month: 'short',
                           year: 'numeric',
@@ -759,7 +785,7 @@ export default function AccountPage() {
                     </div>
                     <div className="flex flex-col items-end gap-1 flex-shrink-0">
                       <span className="text-sm font-semibold text-foreground whitespace-nowrap">
-                        ₹{Number(order.total_amount).toLocaleString('en-IN')}
+                        {loose(Number(order.total_amount))}
                       </span>
                       <span
                         className={`ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${getStatusColor(order.status)}`}
@@ -777,7 +803,7 @@ export default function AccountPage() {
           <div className="lg:hidden">
             <button
               onClick={logout}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 text-sm font-medium transition-colors"
+              className="w-full flex items-center justify-center gap-2 py-3 max-md:h-control max-md:py-0 rounded-xl border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 text-sm font-medium transition-colors"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path
@@ -818,7 +844,7 @@ export default function AccountPage() {
               <button
                 onClick={handleCropConfirm}
                 disabled={avatarUploading}
-                className="ui-btn bg-accent-500 hover:bg-accent-600 disabled:opacity-50 text-white text-sm font-semibold min-h-11 px-4 rounded-lg transition-colors flex shrink-0 items-center gap-1.5"
+                className="ui-btn bg-accent-500 hover:bg-accent-600 disabled:opacity-50 text-white text-sm font-semibold min-h-11 max-md:min-h-control px-4 rounded-lg transition-colors flex shrink-0 items-center gap-1.5"
               >
                 {avatarUploading ? (
                   <>

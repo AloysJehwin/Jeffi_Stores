@@ -8,6 +8,16 @@ vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => true }))
 import DocumentAddonsManager from '@/components/admin/line-items/DocumentAddonsManager'
 import type { DocumentAddon } from '@/lib/documents/addons-shared'
 
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+beforeEach(() => {
+  region = undefined
+})
+
 const saved: DocumentAddon = {
   id: 'a1',
   name: 'Delivery',
@@ -97,5 +107,14 @@ describe('DocumentAddonsManager', () => {
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Add add-on' })).toBeNull()
+  })
+
+  it('abroad asks for a name and a price only, no tax fields', async () => {
+    region = GERMANY
+    stub([saved])
+    render(<DocumentAddonsManager />)
+    expect(await screen.findByDisplayValue('Delivery')).toBeTruthy()
+    expect(screen.queryByLabelText('SAC code')).toBeNull()
+    expect(screen.queryAllByText(/GST/)).toHaveLength(0)
   })
 })

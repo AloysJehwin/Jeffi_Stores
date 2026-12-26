@@ -52,7 +52,7 @@ export function callsTo(fn: ReturnType<typeof routeFetch>, match: string | RegEx
 
 /** DataTable renders only the layout that matches the viewport; make it the wide (table) one. */
 export function stubWide(wide = true) {
-  const mm = (q: string) => ({ matches: wide, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })
+  const mm = (q: string) => ({ matches: q.includes('max-width') ? !wide : wide, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })
   vi.stubGlobal('matchMedia', mm as any)
   ;(window as any).matchMedia = mm
 }

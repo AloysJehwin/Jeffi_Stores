@@ -5,14 +5,15 @@ import { useTranslations } from 'next-intl'
 import { Search } from 'lucide-react'
 import { fieldInput, fieldRow, primaryBtn } from '../onboard/ui'
 import { inr, type SearchResult } from './types'
+import Ltr from '@/components/ui/Ltr'
 
-const pickBtn = 'inline-flex items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors disabled:opacity-40'
+const pickBtn = 'inline-flex items-center rounded-full px-3.5 py-1.5 max-md:min-h-control text-sm font-semibold transition-colors disabled:opacity-40'
 
 // i18n-keys: controller.ecom.domains.availability.*
 const TAKEN: Record<string, string> = { TAKEN_HERE: 'taken', UNAVAILABLE_PREMIUM: 'premium', DONT_KNOW: 'unknown' }
 
 /** Type a name, see which domains are free and what each costs a year; pick one. */
-export default function DomainSearch({ onPick, picked, pickLabel }: { onPick: (r: SearchResult) => void; picked?: string | null; pickLabel?: string }) {
+export default function DomainSearch({ onPick, picked, pickLabel, abroad = false }: { onPick: (r: SearchResult) => void; picked?: string | null; pickLabel?: string; /** For a store outside India: no .in in the hint. */ abroad?: boolean }) {
   const t = useTranslations('controller.ecom')
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
@@ -44,7 +45,7 @@ export default function DomainSearch({ onPick, picked, pickLabel }: { onPick: (r
 
   const row = (r: SearchResult) => (
     <li key={r.domain} className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 ${picked === r.domain ? 'org-sand rounded-xl px-3 -mx-3' : ''}`}>
-      <span className={`min-w-0 flex-1 break-all font-mono text-sm ${r.available ? 'text-foreground' : 'text-foreground-muted line-through'}`}>{r.domain}</span>
+      <span className={`min-w-0 flex-1 break-all font-mono text-sm ${r.available ? 'text-foreground' : 'text-foreground-muted line-through'}`}><Ltr>{r.domain}</Ltr></span>
       {r.available ? (
         <>
           <span className="text-sm text-foreground tabular-nums">
@@ -64,7 +65,7 @@ export default function DomainSearch({ onPick, picked, pickLabel }: { onPick: (r
   return (
     <div className="space-y-3">
       <form noValidate onSubmit={search} className="flex gap-2">
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('domains.search.placeholder')} aria-label={t('domains.search.aria')} className={`${fieldInput} min-w-0 flex-1`} />
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder={abroad ? t('domains.search.placeholderAbroad') : t('domains.search.placeholder')} aria-label={t('domains.search.aria')} className={`${fieldInput} min-w-0 flex-1`} />
         <button type="submit" disabled={busy || q.trim().length < 2} className={`${primaryBtn} ${fieldRow}`}>
           <Search className="h-4 w-4" />
           {busy ? t('domains.search.searching') : t('domains.search.button')}

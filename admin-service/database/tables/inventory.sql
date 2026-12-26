@@ -45,5 +45,9 @@ CREATE TABLE public.product_suppliers (
     purchase_unit_factor numeric(14,6) DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    supplier_sku character varying(100)
+    supplier_sku character varying(100),
+    -- Who put the product on the supplier's list: 'manual' or 'price_list'; NULL = a purchase order, or not recorded.
+    source character varying(20),
+    -- Taken off the supplier's list by a person: later purchase orders alone don't bring it back.
+    removed_at timestamp with time zone
 );

@@ -1,12 +1,12 @@
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 import { PageLoading, LoadingTabs, LoadingSection } from '@/components/admin/kit/skeleton'
 import { CalendarGridLoading } from '@/components/admin/social/loading-parts'
 
-export default function Loading() {
-  const t = useTranslations('admin.marketing')
-  const locale = useLocale()
-  const month = formatDate(new Date(), locale, { month: 'long', year: 'numeric' })
+export default async function Loading() {
+  const t = await getTranslations('admin.marketing')
+  // This month on the store's clock, as the calendar below it counts.
+  const month = (await getStoreFormatters()).date(new Date(), { month: 'long', year: 'numeric' })
   const tabs = ['calendar', 'compose', 'recurring', 'approvals', 'inbox', 'insights', 'catalog', 'creators', 'accounts', 'library', 'alerts']
   return (
     <PageLoading

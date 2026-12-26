@@ -4,6 +4,7 @@ import { NextRequest } from 'next/server'
 vi.mock('@/lib/shared/ai-client', () => ({ aiChat: vi.fn() }))
 vi.mock('@/lib/auth/plan-gate', () => ({ currentTenantPlanGate: vi.fn() }))
 vi.mock('@/lib/catalog/brand', () => ({ storeDescriptorForPrompt: vi.fn(async () => 'Test Store, an online store') }))
+vi.mock('@/lib/region/store-region-server', async () => ({ getStoreRegion: async () => (await import('@/lib/region/store-region')).INDIA_REGION }))
 
 import { POST as recapPOST } from '@storefront/app/api/(public)/ai-recap/route'
 import { POST as cartPOST } from '@storefront/app/api/(public)/ai-cart-insight/route'

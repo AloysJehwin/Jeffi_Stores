@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatMoney } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import RecommendedProducts from '@/components/visitor/RecommendedProducts'
@@ -12,7 +12,12 @@ import OrderCelebration from './OrderCelebration'
 import ConfirmationSkeleton from './ConfirmationSkeleton'
 import { useOrderStatusLabel } from '../_lib/useOrderStatusLabel'
 import { trackPurchase } from '@/lib/client/analytics'
+import { consentAllows } from '@/lib/client/consent'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { isEuropeanStore } from '@/lib/legals/europe'
 import UnitLabel from '@/components/shared/UnitLabel'
+import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
+import { ltrText } from '@jeffi/i18n'
 
 interface OrderDetails {
   id: string
@@ -23,13 +28,16 @@ interface OrderDetails {
   couponCode?: string | null
   status: string
   createdAt: string
+  // The order's address snapshot as it is stored.
   shippingAddress: {
-    addressLine1: string
-    addressLine2?: string
+    address_line1: string
+    address_line2?: string | null
     city: string
     state: string
-    postalCode: string
+    postal_code: string
     phone: string
+    country?: string | null
+    country_code?: string | null
   }
   items: Array<{
     id: string
@@ -58,8 +66,12 @@ function OrderConfirmationPage() {
   const router = useLocaleRouter()
   const t = useTranslations('checkout')
   const locale = useLocale()
+  const f = useStoreFormatters()
   const statusLabel = useOrderStatusLabel()
   const orderId = searchParams.get('orderId')
+  // A store in Europe keeps the sent-order guard on the browser only with the visitor's consent.
+  const region = useStoreConfig().region
+  const consentFirst = isEuropeanStore(region?.country)
 
   const [order, setOrder] = useState<OrderDetails | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -83,6 +95,7 @@ function OrderConfirmationPage() {
         if (o && o.status !== 'cancelled') {
           trackPurchase({
             orderNumber: o.orderNumber,
+            currency: region?.currency,
             totalAmount: o.totalAmount,
             taxAmount: o.taxAmount,
             shippingAmount: o.shippingAmount,
@@ -94,7 +107,7 @@ function OrderConfirmationPage() {
               quantity: Number(i.quantity),
               variant: i.variantName,
             })),
-          })
+          }, !consentFirst || consentAllows('analytics') || consentAllows('ads'))
         }
       } catch (err: any) {
         setError(err.message)
@@ -104,7 +117,7 @@ function OrderConfirmationPage() {
     }
 
     fetchOrder()
-  }, [orderId, router, t])
+  }, [orderId, router, t, consentFirst])
 
   if (isLoading) return <ConfirmationSkeleton />
 
@@ -117,7 +130,7 @@ function OrderConfirmationPage() {
           <p className="text-foreground-secondary mb-6">{error || t('confirmation.loadFailed')}</p>
           <LocaleLink
             href="/account/orders"
-            className="ui-btn inline-block bg-accent-600 text-white px-6 py-2 rounded-lg hover:bg-accent-700 transition-colors"
+            className="ui-btn inline-flex items-center justify-center max-md:min-h-control bg-accent-600 text-white px-6 py-2 rounded-lg hover:bg-accent-700 transition-colors"
           >
             {t('confirmation.viewAllOrders')}
           </LocaleLink>
@@ -170,7 +183,7 @@ function OrderConfirmationPage() {
                           )}
                         </p>
                         <p className="text-sm text-foreground-secondary">
-                          {formatMoney(item.unitPrice)}
+                          {f.money(item.unitPrice)}
                           {unitLabel ? (
                             <>
                               {' '}
@@ -190,7 +203,7 @@ function OrderConfirmationPage() {
                           )}
                         </p>
                       </div>
-                      <p className="font-semibold text-foreground shrink-0">{formatMoney(item.unitPrice * item.quantity)}</p>
+                      <p className="font-semibold text-foreground shrink-0">{f.money(item.unitPrice * item.quantity)}</p>
                     </div>
                   )
                 })}
@@ -200,7 +213,7 @@ function OrderConfirmationPage() {
                 <div className="flex justify-between items-center">
                   <span className="text-lg font-bold text-foreground">{t('confirmation.total')}</span>
                   <span className="text-2xl font-bold text-accent-600 dark:text-accent-400">
-                    {formatMoney(order.totalAmount)}
+                    {f.money(order.totalAmount)}
                   </span>
                 </div>
               </div>
@@ -212,12 +225,21 @@ function OrderConfirmationPage() {
             <div className="ui-card bg-surface-elevated rounded-lg shadow-md p-4 sm:p-6">
               <h2 className="ui-heading text-xl font-bold text-foreground mb-4">{t('confirmation.shippingAddress')}</h2>
               <div className="text-foreground-secondary break-words">
-                <p>{order.shippingAddress.addressLine1}</p>
-                {order.shippingAddress.addressLine2 && <p>{order.shippingAddress.addressLine2}</p>}
+                <p><bdi>{order.shippingAddress.address_line1}</bdi></p>
+                {order.shippingAddress.address_line2 && <p><bdi>{order.shippingAddress.address_line2}</bdi></p>}
                 <p>
-                  {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postalCode}
+                  <bdi>
+                    {addressCountry(order.shippingAddress) === 'IN' ? (
+                      <>
+                        {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postal_code}
+                      </>
+                    ) : (
+                      localityLine(order.shippingAddress)
+                    )}
+                  </bdi>
                 </p>
-                {order.shippingAddress.phone && <p className="mt-2">{t('confirmation.phone', { phone: order.shippingAddress.phone })}</p>}
+                {addressCountry(order.shippingAddress) !== 'IN' && <p>{countryLine(order.shippingAddress, locale)}</p>}
+                {order.shippingAddress.phone && <p className="mt-2">{t('confirmation.phone', { phone: ltrText(order.shippingAddress.phone, locale) })}</p>}
               </div>
             </div>
 
@@ -244,7 +266,7 @@ function OrderConfirmationPage() {
                 </span>
                 <span className="text-foreground-secondary">
                   {t('confirmation.placedOn', {
-                    date: formatDate(order.createdAt, locale, {
+                    date: f.date(order.createdAt, {
                       year: 'numeric',
                       month: 'long',
                       day: 'numeric',
@@ -265,13 +287,13 @@ function OrderConfirmationPage() {
             <div className="flex flex-col gap-3">
               <LocaleLink
                 href="/account/orders"
-                className="ui-btn bg-accent-600 text-white px-6 py-3 rounded-lg hover:bg-accent-700 transition-colors text-center font-semibold"
+                className="ui-btn bg-accent-600 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 rounded-lg hover:bg-accent-700 transition-colors text-center font-semibold"
               >
                 {t('confirmation.viewAllOrders')}
               </LocaleLink>
               <LocaleLink
                 href="/"
-                className="ui-btn bg-surface-elevated text-foreground-secondary px-6 py-3 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
+                className="ui-btn bg-surface-elevated text-foreground-secondary px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1 rounded-lg border-2 border-border-secondary hover:bg-surface-secondary transition-colors text-center font-semibold"
               >
                 {t('confirmation.continueShopping')}
               </LocaleLink>

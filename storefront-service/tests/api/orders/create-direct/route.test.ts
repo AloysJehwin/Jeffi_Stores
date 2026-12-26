@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('@/lib/auth/jwt', () => ({
   authenticateAnyUser: vi.fn(),
@@ -13,7 +13,6 @@ vi.mock('@/lib/email', () => ({
   sendNewOrderNotification: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@/lib/catalog/gst', () => ({
-  isInterState: vi.fn().mockReturnValue(false),
   calculateGST: vi.fn().mockReturnValue({ totalTax: 45, taxableAmount: 455, cgst: 22.5, sgst: 22.5, igst: 0 }),
   round2: (n: number) => Math.round(n * 100) / 100,
 }))
@@ -81,12 +80,28 @@ vi.mock('@/lib/shipping/serviceability', () => ({
 vi.mock('@/lib/shipping/delhivery', () => ({
   checkPincodeServiceability: vi.fn().mockResolvedValue({ serviceable: true, cod: true, prepaid: true }),
 }))
+// India unless a test sets a store abroad; a plain function, so clearAllMocks leaves it alone.
+const store = vi.hoisted(() => ({ region: null as null | Record<string, unknown> }))
+// The reader's language: English unless a test sets another.
+const intl = vi.hoisted(() => ({ locale: 'en' }))
+vi.mock('next-intl/server', async () => ({
+  ...(await import('../../../../../packages/store-core/tests/helpers/next-intl')).server,
+  getLocale: async () => intl.locale,
+}))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: async () => store.region ?? INDIA_REGION }
+})
 
 import { POST } from '@storefront/app/api/(public)/orders/create-direct/route'
 import * as jwt from '@/lib/auth/jwt'
 import * as db from '@/lib/shared/db'
 import * as orderCommit from '@/lib/orders/order-commit'
 import * as checkoutIntent from '@/lib/orders/checkout-intent'
+import { checkoutServiceability } from '@/lib/shipping/serviceability'
+import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
+import { defaultsForCountry } from '@/lib/region/store-region'
+import { ShippingRefused } from '@/lib/shipping/zones'
 
 const USER = { userId: 'user-1' }
 
@@ -117,10 +132,10 @@ const VALID_BODY = {
   item: VALID_ITEM,
 }
 
-function makeRequest(body: unknown = VALID_BODY) {
+function makeRequest(body: unknown = VALID_BODY, headers: Record<string, string> = {}) {
   return new Request('http://localhost/api/orders/create-direct', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   })
 }
@@ -219,6 +234,22 @@ describe('POST /api/orders/create-direct', () => {
     expect(body.requiresPayment).toBe(true)
   })
 
+  it('saves the language of the page on an account with none before the first mail goes out', async () => {
+    const { sendOrderConfirmationEmail } = await import('@/lib/email')
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
+    vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_USER).mockResolvedValueOnce(null).mockResolvedValueOnce(MOCK_PRODUCT)
+    vi.mocked(orderCommit.resolveBuyNowItem).mockResolvedValue({
+      ok: true,
+      item: { productId: 'prod-1', variantId: null, subVariantId: null, qty: 2, price: 500 },
+    } as any)
+    const res = await POST(makeRequest(VALID_BODY, { 'x-jeffi-locale': 'hi' }) as any)
+    expect(res.status).toBe(200)
+    const saved = vi.mocked(db.query).mock.calls.findIndex(c => String(c[0]).includes('SET preferred_locale'))
+    expect(vi.mocked(db.query).mock.calls[saved]).toEqual([expect.stringContaining('AND preferred_locale IS NULL'), ['user-1', 'hi']])
+    await vi.waitFor(() => expect(sendOrderConfirmationEmail).toHaveBeenCalled())
+    expect(vi.mocked(db.query).mock.invocationCallOrder[saved]).toBeLessThan(vi.mocked(sendOrderConfirmationEmail).mock.invocationCallOrder[0])
+  })
+
   it('returns 500 on unexpected error', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
     vi.mocked(db.queryOne).mockRejectedValue(new Error('DB error'))
@@ -238,6 +269,26 @@ describe('POST /api/orders/create-direct', () => {
     expect(res.status).toBe(400)
     const body = await res.json()
     expect(body.error).toMatch(/minimum order/i)
+  })
+
+  it("writes the store's smallest order the reader's way", async () => {
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    intl.locale = 'de'
+    try {
+      vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
+      vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_USER).mockResolvedValueOnce(null)
+      vi.mocked(orderCommit.resolveBuyNowItem).mockResolvedValue({
+        ok: true,
+        item: { productId: 'prod-1', variantId: null, subVariantId: null, qty: 1, price: 21.8 },
+      } as any)
+      vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_PRODUCT).mockResolvedValueOnce({ value: '49.95' })
+      const res = await POST(makeRequest() as any)
+      expect(res.status).toBe(400)
+      expect((await res.json()).error).toMatch(/49,95\s€/)
+    } finally {
+      store.region = null
+      intl.locale = 'en'
+    }
   })
 
   it('applies coupon discount when validateCouponForUser returns ok:true', async () => {
@@ -411,7 +462,7 @@ describe('POST /api/orders/create-direct', () => {
     } as any)
     vi.mocked(orderCommit.resolveBuyNowItem).mockResolvedValue({
       ok: true,
-      item: { productId: 'prod-1', variantId: null, subVariantId: null, qty: 2, price: 500 },
+      item: { productId: 'prod-1', variantId: null, subVariantId: null, qty: 2, buyMode: 'unit', buyUnit: null, price: 500 },
     } as any)
     vi.mocked(db.queryOne)
       .mockResolvedValueOnce(MOCK_PRODUCT) // product
@@ -540,7 +591,7 @@ describe('POST /api/orders/create-direct — targeted fallback branches', () => 
     } as any)
     vi.mocked(orderCommit.resolveBuyNowItem).mockResolvedValue({
       ok: true,
-      item: { productId: 'prod-1', variantId: null, subVariantId: null, qty: 1, price: 500 },
+      item: { productId: 'prod-1', variantId: null, subVariantId: null, qty: 1, buyMode: 'box', buyUnit: 'box', price: 500 },
     } as any)
     vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_PRODUCT).mockResolvedValueOnce(null)
 
@@ -611,8 +662,9 @@ describe('POST /api/orders/create-direct — targeted fallback branches', () => 
 
   // Lines 183-185: isGSTEnabled=true, isIGST=true path (inter-state order)
   it('calculates IGST for inter-state order when GST enabled', async () => {
-    const { isInterState, calculateGST } = await import('@/lib/catalog/gst')
-    vi.mocked(isInterState).mockReturnValue(true)
+    const { getFeatureFlags } = await import('@/lib/catalog/site-controls')
+    vi.mocked(getFeatureFlags).mockResolvedValueOnce({ ...(await getFeatureFlags()), gstEnabled: true })
+    const { calculateGST } = await import('@/lib/catalog/gst')
     vi.mocked(calculateGST).mockReturnValue({
       totalTax: 90,
       taxableAmount: 500,
@@ -636,6 +688,7 @@ describe('POST /api/orders/create-direct — targeted fallback branches', () => 
       }) as any
     )
     expect(res.status).toBe(200)
+    expect(vi.mocked(calculateGST).mock.calls.map(c => c[2])).toEqual([true, true])
   })
 
   // Lines 213-214: shippingAddress present with addressLine2 and landmark
@@ -900,5 +953,143 @@ describe('POST /api/orders/create-direct — additional branch coverage', () => 
       }) as any
     )
     expect(res.status).toBe(200)
+  })
+})
+
+describe('POST /api/orders/create-direct — shipping zones abroad', () => {
+  const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+  let client: { query: ReturnType<typeof vi.fn> }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    client = { query: vi.fn().mockResolvedValue({ rows: [{ id: 'order-created', order_number: 'ORD-001', total_amount: '1000', status: 'pending' }] }) }
+    vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => fn(client))
+    vi.mocked(checkoutServiceability).mockResolvedValue({ serviceable: true, pickup: false, cod: true, prepaid: true })
+    vi.mocked(orderCommit.quoteShipping).mockResolvedValue({ shipping: 0, codFee: 0 })
+    vi.mocked(resolveCheckoutEdd).mockResolvedValue(null as never)
+  })
+  afterEach(() => {
+    store.region = null
+  })
+
+  function buy(shippingAddress?: Record<string, unknown>, user: Record<string, unknown> = MOCK_USER) {
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
+    vi.mocked(db.queryOne).mockResolvedValueOnce(user).mockResolvedValueOnce(null)
+    vi.mocked(orderCommit.resolveBuyNowItem).mockResolvedValue({
+      ok: true,
+      item: { productId: 'prod-1', variantId: null, subVariantId: null, qty: 1, price: 500 },
+    } as any)
+    vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_PRODUCT).mockResolvedValueOnce(null)
+    return POST(makeRequest({ ...VALID_BODY, shippingAmount: 50, shippingAddress }) as any)
+  }
+  // shipping_amount of the latest order insert (one client serves both stores in a test).
+  const shipping = () => client.query.mock.calls.filter((c: any[]) => String(c[0]).includes('INSERT INTO orders')).at(-1)?.[1]?.[12]
+  const storedDate = () => client.query.mock.calls.filter((c: any[]) => String(c[0]).includes('INSERT INTO orders')).at(-1)?.[1]?.[24]
+  // The saved-address lookup of the latest order.
+  const lookup = () => client.query.mock.calls.filter((c: any[]) => String(c[0]).includes('FROM addresses WHERE user_id')).at(-1)!
+
+  it('keeps a zone price of 0 abroad, where India falls back to the amount shown', async () => {
+    expect((await buy({ postalCode: '400001', state: 'MH' })).status).toBe(200)
+    expect(shipping()).toBe(50)
+
+    store.region = GERMANY
+    expect((await buy({ postalCode: '10117', country: 'DE', city: 'Berlin' })).status).toBe(200)
+    expect(shipping()).toBe(0)
+    expect(checkoutServiceability).toHaveBeenLastCalledWith('10117', expect.objectContaining({ country: 'DE' }))
+  })
+
+  it('refuses a country the zones do not list with a text that does not say pincode', async () => {
+    vi.mocked(checkoutServiceability).mockResolvedValue({ serviceable: false, pickup: false, cod: false, prepaid: false })
+    let res = await buy({ postalCode: '400001', state: 'MH' })
+    expect(res.status).toBe(422)
+    expect((await res.json()).error).toContain('pincode')
+
+    store.region = GERMANY
+    vi.mocked(checkoutServiceability).mockResolvedValue({ serviceable: false, pickup: false, cod: false, prepaid: false, miss: 'country' } as any)
+    res = await buy({ postalCode: '94105', country: 'US', city: 'San Francisco' })
+    expect(res.status).toBe(422)
+    const body = await res.json()
+    expect(body).toMatchObject({ unserviceable: true })
+    expect(body.error).not.toMatch(/pincode/i)
+    expect(shipping()).toBeUndefined()
+  })
+
+  it('checks an address without a postcode abroad, and refuses a parcel too heavy for its zone', async () => {
+    expect((await buy({ postalCode: '', state: 'MH' })).status).toBe(200)
+    expect(checkoutServiceability).not.toHaveBeenCalled()
+
+    store.region = GERMANY
+    vi.mocked(orderCommit.quoteShipping).mockRejectedValue(new ShippingRefused('weight'))
+    const res = await buy({ postalCode: '', country: 'HK', city: 'Hong Kong' })
+    expect(checkoutServiceability).toHaveBeenCalledWith('', expect.objectContaining({ country: 'HK' }))
+    expect(res.status).toBe(422)
+    expect((await res.json()).error).toMatch(/too heavy/)
+  })
+
+  it("stores France's date for a French address in a German store, and India's date as before", async () => {
+    vi.mocked(resolveCheckoutEdd).mockImplementation(async o => (o.country === 'FR' ? '2026-10-06' : '2026-09-30'))
+    expect((await buy({ postalCode: '400001', state: 'MH' })).status).toBe(200)
+    expect(resolveCheckoutEdd).toHaveBeenLastCalledWith(expect.objectContaining({ pin: '400001', country: 'IN' }))
+    expect(storedDate()).toBe('2026-09-30')
+
+    store.region = GERMANY
+    expect((await buy({ postalCode: '75001', country: 'FR', city: 'Paris' })).status).toBe(200)
+    expect(resolveCheckoutEdd).toHaveBeenLastCalledWith(expect.objectContaining({ pin: '75001', country: 'FR' }))
+    expect(storedDate()).toBe('2026-10-06')
+  })
+
+  it('looks up a saved address in its own country abroad, and by street, city and postcode in India', async () => {
+    expect((await buy({ addressLine1: '12 MG Road', city: 'Mumbai', postalCode: '400001', state: 'MH' })).status).toBe(200)
+    expect(String(lookup()[0])).not.toContain('country_code')
+    expect(lookup()[1]).toEqual(['user-1', '12 MG Road', 'Mumbai', '400001'])
+
+    store.region = GERMANY
+    expect((await buy({ addressLine1: 'Invalidenstraße 12', city: 'Berlin', postalCode: '10117', country: 'DE' })).status).toBe(200)
+    expect(String(lookup()[0])).toContain('AND country_code = $5')
+    expect(lookup()[1]).toEqual(['user-1', 'Invalidenstraße 12', 'Berlin', '10117', 'DE'])
+  })
+
+  it('keeps the address that was picked when two saved ones share the street, city and PIN', async () => {
+    const row = { address_line1: '12 MG Road', city: 'Mumbai', postal_code: '400001', state: 'Maharashtra', landmark: null }
+    const asha = { ...row, id: 'a3', full_name: 'Asha Rao', phone: '+919876543210', address_line2: 'Flat 3' }
+    const ravi = { ...row, id: 'a5', full_name: 'Ravi Menon', phone: '+919812345678', address_line2: 'Flat 5' }
+    const answer = client.query.getMockImplementation() as (...args: unknown[]) => any
+    client.query.mockImplementation(async (sql: string, args?: unknown[]) => (/FROM addresses WHERE user_id/.test(sql) ? { rows: [asha, ravi] } : answer(sql, args)))
+    const picked = { fullName: 'Ravi Menon', phone: '+919812345678', addressLine1: '12 MG Road', addressLine2: 'Flat 5', city: 'Mumbai', state: 'Maharashtra', postalCode: '400001' }
+    expect((await buy(picked)).status).toBe(200)
+    const insert = client.query.mock.calls.find((c: any[]) => String(c[0]).includes('INSERT INTO orders'))![1] as unknown[]
+    expect(insert.slice(14, 16)).toEqual(['a5', 'a5'])
+    expect(insert.filter(v => typeof v === 'string' && v.startsWith('{')).map(v => JSON.parse(v as string).address_line2)).toEqual(['Flat 5', 'Flat 5'])
+  })
+
+  it("puts a business buyer's tax ID on the order, in India only a GSTIN, and leaves a private buyer's alone", async () => {
+    const steps = () => client.query.mock.calls.filter((c: any[]) => String(c[0]).includes('SET buyer_gstin')).map((c: any[]) => c[1])
+    const business = { ...MOCK_USER, user_type: 'business' }
+    const mumbai = { postalCode: '400001', state: 'MH' }
+    const berlin = { postalCode: '10117', country: 'DE', city: 'Berlin' }
+    const typed = (gst_number: string) => client.query.mockResolvedValue({ rows: [{ id: 'order-created', order_number: 'ORD-001', total_amount: '1000', status: 'pending', gst_number }] })
+    typed('Applied for')
+    expect((await buy(mumbai, business)).status).toBe(200)
+    typed(' 33aaaps1234s1zh ')
+    expect((await buy(mumbai)).status).toBe(200)
+    expect(steps()).toEqual([])
+    expect((await buy(mumbai, business)).status).toBe(200)
+    expect(steps()).toEqual([['order-created', '33AAAPS1234S1ZH']])
+
+    store.region = GERMANY
+    expect((await buy(berlin)).status).toBe(200)
+    expect((await buy(berlin, business)).status).toBe(200)
+    expect(steps().slice(1)).toEqual([['order-created']])
+  })
+
+  it('refuses an order without an address abroad, where India places it at the amount shown', async () => {
+    expect((await buy()).status).toBe(200)
+    expect(shipping()).toBe(50)
+
+    store.region = GERMANY
+    const res = await buy()
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe('Please select a delivery address')
+    expect(client.query.mock.calls.filter((c: any[]) => String(c[0]).includes('INSERT INTO orders'))).toHaveLength(1)
   })
 })

@@ -26,7 +26,7 @@ export default function BlockedBar({ chatId, onUnblocked }: { chatId: string; on
       <Ban className="w-4 h-4 shrink-0 text-red-500" />
       <p className="flex-1 min-w-0 text-sm text-foreground-secondary">{t('waThread.blocked.text')}</p>
       {canWrite && (
-        <button type="button" onClick={unblock} disabled={busy} className="h-8 rounded-lg border border-border-default px-3 text-xs font-medium text-foreground hover:bg-surface-secondary disabled:opacity-50">
+        <button type="button" onClick={unblock} disabled={busy} className="h-control rounded-lg border border-border-default px-3 text-xs font-medium text-foreground hover:bg-surface-secondary disabled:opacity-50">
           {busy ? t('waThread.blocked.unblocking') : t('waThread.blocked.unblock')}
         </button>
       )}

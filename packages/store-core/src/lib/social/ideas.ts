@@ -2,7 +2,8 @@ import { aiChat } from '@/lib/shared/ai-client'
 import { AI_ADMIN_SCOPE } from '@/lib/auth/ai-scope'
 import { parseHashtags } from './hashtags'
 import { COPY_CRAFT } from '@/lib/ai/copy-craft'
-import { DEFAULT_LOCALE, LOCALE_INFO, type Locale } from '@jeffi/i18n'
+import { DEFAULT_LOCALE, LOCALE_INFO, countryInfo, type Locale } from '@jeffi/i18n'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 // AI post ideas (the composer's "Ideas", and each run of an AI recurring post), through the gateway.
 
@@ -14,11 +15,14 @@ export interface PostIdea {
 export const ECOM_SOCIAL_ABOUT =
   'Jeffi Stores (ecom.jeffistores.in), which sells online store software to sellers in India: store plans, apps and business services'
 
-/** Who is posting, for the prompt: ecom, or the current store. */
+/** Who is posting, for the prompt: ecom, or the current store in its own country. */
 export async function socialAbout(ecom: boolean): Promise<string> {
   if (ecom) return ECOM_SOCIAL_ABOUT
   const { storeDescriptorForPrompt } = await import('@/lib/catalog/brand')
-  return `${await storeDescriptorForPrompt()}, a store in India`
+  const { getStoreRegion } = await import('@/lib/region/store-region-server')
+  const { country } = await getStoreRegion().catch(() => INDIA_REGION)
+  const place = (countryInfo(country) ?? countryInfo(INDIA_REGION.country))?.english
+  return `${await storeDescriptorForPrompt()}, a store in ${place}`
 }
 
 export function parseIdeas(raw: string): PostIdea[] {

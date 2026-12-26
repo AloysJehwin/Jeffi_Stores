@@ -12,12 +12,17 @@ import { stockFollowsInventory } from '@/lib/orders/placement'
 import { enableStockSyncForAllProducts } from '@/lib/orders/inventory'
 import { isGoogleTagSettingKey, validateGoogleTagSetting } from '@/lib/analytics/google-tag'
 import { storeHasApp } from '@/lib/site/app-surface'
-import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { billingTenantId, resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { customerReach } from '@/lib/messaging/tenant-senders'
 import { OPS_EMAIL_KEY, parseOpsEmailInput } from '@/lib/shared/ops-email-config'
 import { STORE_SOCIAL_KEYS, STORE_SOCIAL_LABELS, STORE_SOCIAL_NETWORKS, STORE_WHATSAPP_KEY, socialUrl, whatsappDigits } from '@/lib/catalog/store-socials'
 import { bankSettingsRefusal, type BankSettingsRefusal } from '@/lib/payments/bank-transfer/settings'
 import { manualMethodsRefusal, type ManualMethodsRefusal } from '@/lib/payments/manual-methods/settings'
 import { MAX_MANUAL_METHODS } from '@/lib/payments/manual-methods/catalog'
+import { INDIA_ONLY_FLAGS } from '@/lib/region/country-policy'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { samplePhone } from '@/lib/shared/phone'
 
 // All keys editable via this endpoint. Grouped for readability.
 const EDITABLE_KEYS = [
@@ -47,6 +52,14 @@ const EDITABLE_KEYS = [
   'social_pinterest',
   // Invoice / legal / bank identity (previously DB-seeded, now editable)
   'business_gstin',
+  // The letter of undertaking an Indian store exports under, and the financial year it holds for.
+  'business_lut_number',
+  'business_lut_year',
+  // Outside India: what a European legal notice prints besides name and address (lib/legals/store-policies.ts)
+  'business_vat_id',
+  'business_representative',
+  'business_register',
+  'business_reg_number',
   'business_legal_name',
   'business_trade_name',
   'business_address',
@@ -220,6 +233,35 @@ async function lockedChannel(updates: Array<{ key: string; value: unknown }>): P
   return lock || null
 }
 
+// Outside India these switches read off whatever is saved (maskIndiaOnlyFlags), so turning one on there is refused.
+// Turning one off is always allowed. razorpayEnabled is saved as feature_razorpay_enabled.
+const INDIA_ONLY_KEYS: ReadonlySet<string> = new Set(INDIA_ONLY_FLAGS.map(f => `feature_${f.replace(/[A-Z]/g, c => `_${c.toLowerCase()}`)}`))
+const MESSAGING_KEYS = new Set(['feature_sms_enabled', 'feature_whatsapp_enabled', 'feature_agent_whatsapp_enabled'])
+const PAYMENT_KEYS = new Set(['feature_razorpay_enabled', 'feature_upi_enabled', 'feature_cod_enabled', 'feature_bank_transfer_enabled', 'feature_razorpay_bank_transfer_enabled', 'feature_gst_enabled'])
+
+const CHANNEL_OF: Record<string, 'sms' | 'whatsapp'> = { feature_sms_enabled: 'sms', feature_whatsapp_enabled: 'whatsapp' }
+
+// The India-only switch this request turns on in a store outside India, or null. The region is read only then. SMS and
+// WhatsApp may be turned on there once the store has a number of its own for them.
+async function indiaOnlyKey(updates: Array<{ key: string; value: unknown }>): Promise<string | null> {
+  const on = updates.filter(u => INDIA_ONLY_KEYS.has(u.key) && String(u.value) === 'true').map(u => u.key)
+  if (!on.length || (await getStoreRegion().catch(() => INDIA_REGION)).isIndia) return null
+  const reach = on.some(k => CHANNEL_OF[k]) ? await billingTenantId().then(customerReach).catch(() => null) : null
+  return on.find(k => !reach?.[CHANNEL_OF[k]]?.length) ?? null
+}
+
+async function indiaOnlyRefusal(key: string) {
+  const t = await getTranslations('admin.core')
+  const error = MESSAGING_KEYS.has(key)
+    ? t('siteControls.region.messaging')
+    : PAYMENT_KEYS.has(key)
+      ? t('siteControls.region.payments')
+      : key === 'feature_auto_awb_enabled'
+        ? t('siteControls.abroad.autoAwb')
+        : t('api.settings.notEditableHere')
+  return NextResponse.json({ error, code: 'india_only', key }, { status: 409 })
+}
+
 async function lockRefusal(lock: MessagingLock | PushLock) {
   const t = await getTranslations('admin.core')
   // i18n-keys: admin.core.api.settings.locks.*
@@ -299,10 +341,13 @@ function normaliseTagSettings(updates: Array<{ key: string; value: unknown }>): 
 // Normalises the WhatsApp number (digits with the country code) and social links (absolute https URLs) in place;
 // returns the first bad one (no network: the WhatsApp number). Empty clears the setting.
 const SOCIAL_BY_KEY = new Map(STORE_SOCIAL_NETWORKS.map(n => [STORE_SOCIAL_KEYS[n], n]))
-function normaliseStoreLinks(updates: Array<{ key: string; value: unknown }>): { network?: string } | null {
+// Only a WhatsApp number needs the store's country: one typed without its code is a number there.
+const linksCountry = async (updates: Array<{ key: string }>) =>
+  updates.some(u => u.key === STORE_WHATSAPP_KEY) ? (await getStoreRegion().catch(() => INDIA_REGION)).country : undefined
+function normaliseStoreLinks(updates: Array<{ key: string; value: unknown }>, country?: string): { network?: string } | null {
   for (const u of updates) {
     if (u.key === STORE_WHATSAPP_KEY) {
-      const d = whatsappDigits(u.value)
+      const d = whatsappDigits(u.value, country)
       if (d === null) return {}
       u.value = d
       continue
@@ -318,7 +363,8 @@ function normaliseStoreLinks(updates: Array<{ key: string; value: unknown }>): {
 
 async function linkRefusal({ network }: { network?: string }) {
   const t = await getTranslations('admin.core')
-  const error = network ? t('api.settings.profileLink', { network }) : t('api.settings.whatsappNumber')
+  const country = network ? undefined : (await getStoreRegion().catch(() => INDIA_REGION)).country
+  const error = network ? t('api.settings.profileLink', { network }) : t('api.settings.whatsappNumber', { example: samplePhone(country) })
   return NextResponse.json({ error }, { status: 400 })
 }
 
@@ -387,6 +433,8 @@ export async function PATCH(request: NextRequest) {
         const t = await getTranslations('admin.core')
         return NextResponse.json({ error: t('api.settings.notEditable', { key: bad.key }) }, { status: 400 })
       }
+      const abroad = await indiaOnlyKey(updates)
+      if (abroad) return indiaOnlyRefusal(abroad)
       if (badCartLimit(updates)) return cartLimitRefusal()
       if (enablesLockedProgram(updates, hasCampaigns)) return programRefusal()
       if (await referralNeedsLoyalty(updates)) return referralRefusal()
@@ -397,7 +445,7 @@ export async function PATCH(request: NextRequest) {
       if (batchLock) return lockRefusal(batchLock)
       const tagError = normaliseTagSettings(updates) ?? normaliseJsonSettings(updates, admin.adminId)
       if (tagError) return NextResponse.json({ error: tagError }, { status: 400 })
-      const badLink = normaliseStoreLinks(updates)
+      const badLink = normaliseStoreLinks(updates, await linksCountry(updates))
       if (badLink) return linkRefusal(badLink)
       const badStatus = updates.find(u => u.key === 'order_default_status' && !(DEFAULT_ORDER_STATUSES as string[]).includes(String(u.value)))
       if (badStatus) return orderStatusRefusal()
@@ -421,6 +469,8 @@ export async function PATCH(request: NextRequest) {
       const t = await getTranslations('admin.core')
       return NextResponse.json({ error: t('api.settings.notEditableHere') }, { status: 400 })
     }
+    const abroadOne = await indiaOnlyKey([{ key, value }])
+    if (abroadOne) return indiaOnlyRefusal(abroadOne)
     if (badCartLimit([{ key, value }])) return cartLimitRefusal()
     if (enablesLockedProgram([{ key, value }], hasCampaigns)) return programRefusal()
     if (await referralNeedsLoyalty([{ key, value }])) return referralRefusal()
@@ -446,7 +496,7 @@ export async function PATCH(request: NextRequest) {
     }
     if (key === STORE_WHATSAPP_KEY || SOCIAL_BY_KEY.has(key)) {
       const single = [{ key, value }]
-      const badLink = normaliseStoreLinks(single)
+      const badLink = normaliseStoreLinks(single, await linksCountry(single))
       if (badLink) return linkRefusal(badLink)
       value = single[0].value
     }

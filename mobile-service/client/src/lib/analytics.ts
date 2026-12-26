@@ -3,11 +3,10 @@
 // property and Ads joins items to the feed. No-ops on a build without the native Firebase module.
 
 import { TurboModuleRegistry } from 'react-native'
+import { currentRegion } from '../stores/regionStore'
 
 type FirebaseAnalytics = typeof import('@react-native-firebase/analytics')
 type Instance = ReturnType<FirebaseAnalytics['getAnalytics']>
-
-export const CURRENCY = 'INR'
 
 export interface AnalyticsItem {
   sku: string | null | undefined
@@ -76,7 +75,7 @@ function itemsValue(items: AnalyticsItem[]): number {
 
 function params(items: AnalyticsItem[]) {
   const gaItems = toGaItems(items)
-  return gaItems.length ? { currency: CURRENCY, value: itemsValue(items), items: gaItems } : null
+  return gaItems.length ? { currency: currentRegion().currency, value: itemsValue(items), items: gaItems } : null
 }
 
 export function trackViewItem(item: AnalyticsItem): void {
@@ -104,7 +103,7 @@ export function trackPurchase(order: PurchaseOrder): void {
     m.logEvent(a, 'purchase', {
       transaction_id: order.orderNumber,
       value: round2(Number(order.totalAmount) || 0),
-      currency: CURRENCY,
+      currency: currentRegion().currency,
       tax: round2(Number(order.taxAmount) || 0),
       shipping: round2(Number(order.shippingAmount) || 0),
       ...(order.couponCode ? { coupon: order.couponCode } : {}),

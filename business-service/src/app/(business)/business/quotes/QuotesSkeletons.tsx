@@ -29,15 +29,15 @@ export function QuoteCardsSkeleton({ count = 4 }: { count?: number }) {
               <Sk className="h-4 w-36" />
               <Sk className="h-5 w-24 rounded-full" />
             </div>
-            <div className="text-right flex-shrink-0 space-y-1">
-              <Sk className="h-3 w-20 ml-auto" />
-              <Sk className="h-5 w-16 ml-auto" />
+            <div className="text-end flex-shrink-0 space-y-1">
+              <Sk className="h-3 w-20 ms-auto" />
+              <Sk className="h-5 w-16 ms-auto" />
             </div>
           </div>
           <Sk className="h-4 w-40 mb-1.5" />
           <Sk className="h-3 w-48 mb-3" />
           <div className="flex flex-col sm:flex-row gap-2">
-            <span className="inline-flex items-center justify-center min-h-11 sm:min-h-0 px-3 py-2 rounded-lg border border-border-default text-foreground-secondary text-xs font-medium">
+            <span className="inline-flex items-center justify-center min-h-control md:min-h-0 px-3 py-2 rounded-lg border border-border-default text-foreground-secondary text-xs font-medium">
               {t('quotes.viewDetails')}
             </span>
           </div>
@@ -56,14 +56,14 @@ export function QuotesListSkeleton() {
         {['all', 'pending', 'reviewed', 'negotiating', 'converted', 'rejected'].map((s, i) => (
           <span
             key={s}
-            className={`shrink-0 whitespace-nowrap inline-flex items-center min-h-11 sm:min-h-0 px-3 py-1 rounded-full text-xs font-medium ${i === 0 ? 'bg-accent-500 text-white' : 'bg-surface-elevated border border-border-default text-foreground-secondary'}`}
+            className={`shrink-0 whitespace-nowrap inline-flex items-center min-h-control md:min-h-0 px-3 py-1 rounded-full text-xs font-medium ${i === 0 ? 'bg-accent-500 text-white' : 'bg-surface-elevated border border-border-default text-foreground-secondary'}`}
           >
             {/* i18n-keys: business.quotes.status.* */}
             {s === 'all' ? t('quotes.filterAll') : t(`quotes.status.${s}`)}
           </span>
         ))}
         </div>
-        <Sk className="shrink-0 h-11 w-11 sm:h-9 sm:w-24 rounded-lg" />
+        <Sk className="shrink-0 h-11 w-11 sm:w-24 md:h-9 rounded-lg" />
       </div>
       <QuoteCardsSkeleton />
     </Frame>
@@ -115,7 +115,7 @@ export function QuoteDetailSkeleton() {
             </div>
             <div className="p-4 space-y-3">
               <Sk className="h-14 w-3/4" />
-              <Sk className="h-14 w-2/3 ml-auto" />
+              <Sk className="h-14 w-2/3 ms-auto" />
             </div>
           </div>
         </div>
@@ -123,10 +123,10 @@ export function QuoteDetailSkeleton() {
         <div className="lg:col-span-1 space-y-4">
           <div className={`${CARD} p-5`}>
             <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-4">{t('quote.statusHeading')}</h2>
-            <ol className="relative border-l border-border-default space-y-4 ml-2">
+            <ol className="relative border-s border-border-default space-y-4 ms-2">
               {STATUS_STEPS.map(s => (
-                <li key={s} className="ml-4">
-                  <span className="absolute -left-1.5 w-3 h-3 rounded-full border-2 border-border-secondary bg-surface" />
+                <li key={s} className="ms-4">
+                  <span className="absolute -start-1.5 w-3 h-3 rounded-full border-2 border-border-secondary bg-surface" />
                   {/* i18n-keys: business.quote.status.* */}
                   <p className="text-xs font-medium text-foreground-muted">{t(`quote.status.${s}`)}</p>
                 </li>

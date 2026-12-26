@@ -1,3 +1,4 @@
+import { addZonedDays, zonedToday } from '@jeffi/i18n'
 import { remoteRegionFromPincode } from '@/lib/shipping/india-pincode-state'
 
 /**
@@ -190,6 +191,17 @@ function addDays(from: Date, days: number, skipSundays: boolean): Date {
   return d
 }
 
+// In the store's calendar: today is the store's date and a Sunday is the store's Sunday.
+function addStoreDays(from: Date, days: number, skipSundays: boolean, timeZone: string): string {
+  let ymd = zonedToday(timeZone, from)
+  if (!skipSundays) return addZonedDays(timeZone, ymd, days)
+  for (let added = 0; added < days; ) {
+    ymd = addZonedDays(timeZone, ymd, 1)
+    if (new Date(`${ymd}T00:00:00Z`).getUTCDay() !== 0) added++
+  }
+  return ymd
+}
+
 export interface EddBreakdown {
   zone: EddZone
   handlingDays: number
@@ -215,6 +227,8 @@ export function computeEddBreakdown(opts: {
   from?: Date
   /** Carrier-quoted transit days; replaces the zone figure. */
   transitOverride?: number | null
+  /** The store's time zone (stores outside India): days count in its calendar. Left out, the server's clock as before. */
+  timeZone?: string
 }): EddBreakdown {
   const s = opts.settings ?? (opts.store ? eddSettingsFromValues(opts.store) : EDD_DEFAULTS)
   const originPin = opts.originPin ?? opts.store?.delhiveryOriginPincode
@@ -223,9 +237,11 @@ export function computeEddBreakdown(opts: {
   const zone = eddZone(opts.pin, originPin, s)
   const transit = opts.transitOverride != null && opts.transitOverride >= 0 ? Math.round(opts.transitOverride) : zoneTransitDays(zone, s)
   const totalDays = handling + transit + extra
-  const edd = addDays(opts.from ?? new Date(), totalDays, s.skipSundays)
-    .toISOString()
-    .slice(0, 10)
+  const edd = opts.timeZone
+    ? addStoreDays(opts.from ?? new Date(), totalDays, s.skipSundays, opts.timeZone)
+    : addDays(opts.from ?? new Date(), totalDays, s.skipSundays)
+        .toISOString()
+        .slice(0, 10)
   return { zone, handlingDays: handling, transitDays: transit, extraDays: extra, totalDays, edd }
 }
 

@@ -1,21 +1,11 @@
 import 'server-only'
-import { after } from 'next/server'
-import { resolveTenant, runWithTenantContext } from '@/lib/tenancy/tenant-context'
+import { afterResponse } from '@/lib/shared/after-response'
 import type { SessionRow } from '../sessions'
 import type { SupportMessage } from '../types'
 import { runSupportTurn } from './run'
 import { decideAction, leadingYesNo, pendingActionForReply, yesNo } from './actions'
 
-/** Run work after the response is sent, in the request's store; inline when there is no request. */
-export async function afterResponse(job: () => Promise<unknown>): Promise<void> {
-  const tenant = await resolveTenant().catch(() => null)
-  const run = () => (tenant ? runWithTenantContext(tenant, job) : job()).catch(err => console.error('[support] background job failed', err))
-  try {
-    after(run)
-  } catch {
-    void run()
-  }
-}
+export { afterResponse }
 
 /** What a channel knows about where a reply belongs (see lib/replies/engine.ts). */
 export interface ReplyHints {

@@ -109,7 +109,7 @@ export default async function BusinessCategoriesPage() {
 
                   <div className="mt-4 flex items-center text-accent-500 group-hover:text-accent-600 font-semibold text-sm">
                     {t('browseProducts')}
-                    <ChevronRight className="w-4 h-4 ml-1 shrink-0 group-hover:translate-x-1 transition-transform" />
+                    <ChevronRight className="w-4 h-4 ms-1 shrink-0 group-hover:translate-x-1 rtl:group-hover:translate-x-1 transition-transform" />
                   </div>
                 </Link>
               </div>

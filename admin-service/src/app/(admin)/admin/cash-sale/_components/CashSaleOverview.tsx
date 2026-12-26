@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl'
 import { AttentionList, PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
 import { PageInsights } from '@/components/admin/insights'
 import { useCashSaleInsights } from './cash-sale-insights'
-import { Kpi, Section, Table, count, money, pct } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table, pct } from '@/components/admin/channels/ui'
 import { DonutSplit, TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { delta } from '@/lib/overview/period'
 import { ap } from '@/lib/shared/admin-path'
@@ -13,10 +13,13 @@ import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { CASH_SALE_ALIASES, CASH_SALE_FIELDS, CASH_SALE_SEARCH } from '@/lib/filters/fields/cash-sale'
 import CashSaleOverviewSkeleton from './CashSaleOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 const MODE_COLORS = ['rgb(16 185 129)', 'rgb(59 130 246)', 'rgb(168 85 247)', 'rgb(234 179 8)', 'rgb(236 72 153)']
 
 export default function CashSaleOverview() {
+  const india = useStoreIsIndia()
   const t = useTranslations('admin.commerce')
   const insights = useCashSaleInsights()
   const [period, setPeriod] = usePeriod()
@@ -27,7 +30,7 @@ export default function CashSaleOverview() {
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
       <ListFilters
         entity="cash_sale"
@@ -40,13 +43,15 @@ export default function CashSaleOverview() {
         exportable
       />
       {error && <p className="[overflow-wrap:anywhere] text-sm text-red-500">{error}</p>}
-      {!data ? loading && <CashSaleOverviewSkeleton /> : <Body d={data} />}
+      {!data ? loading && <CashSaleOverviewSkeleton india={india} /> : <Body d={data} />}
     </div>
   )
 }
 
 function Body({ d }: { d: Data }) {
+  const { money, count } = useStoreKpiFormats()
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
   const series: SeriesDef[] = [
     { key: 'sales', label: t('cashSale.overview.sales'), color: 'rgb(16 185 129)', kind: 'area', axis: 'money' },
     { key: 'bills', label: t('cashSale.overview.bills'), color: 'rgb(224 123 63)', kind: 'bar', axis: 'count' },
@@ -82,7 +87,7 @@ function Body({ d }: { d: Data }) {
           value={count(d.units.current.units)}
           delta={delta(d.units.current.units, d.units.previous.units)}
         />
-        <Kpi label={t('cashSale.overview.gstCollected')} value={money(c.gst)} delta={delta(c.gst, p.gst)} />
+        {(india || c.gst > 0 || p.gst > 0) && <Kpi label={india ? t('cashSale.overview.gstCollected') : t('invoices.abroad.taxCollected')} value={money(c.gst)} delta={delta(c.gst, p.gst)} />}
         <Kpi
           label={t('cashSale.overview.cancelled')}
           value={count(c.cancelled)}
@@ -92,7 +97,7 @@ function Body({ d }: { d: Data }) {
         />
       </WidgetArea>
 
-      <WidgetArea area="cash_sale.overview.mix" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="cash_sale.overview.mix" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <AttentionList items={d.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
         <Section title={t('cashSale.overview.byPaymentMode')}>
           {d.byMode.length ? (
@@ -117,8 +122,8 @@ function Body({ d }: { d: Data }) {
       </Section>
       </WidgetArea>
 
-      <WidgetArea area="cash_sale.overview.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Section title={t('cashSale.overview.byHour')}>
+      <WidgetArea area="cash_sale.overview.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
+        <Section title={india ? t('cashSale.overview.byHour') : t('cashSale.overview.abroad.byHour')}>
           <div className="flex items-end gap-0.5 h-32" role="img" aria-label={t('cashSale.overview.hourAria')}>
             {d.byHour.map(h => (
               <div

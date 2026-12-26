@@ -8,14 +8,14 @@ vi.mock('@/lib/integrations/resolve', () => ({ IntegrationNotConnectedError: cla
 vi.mock('@/lib/channels/alerts-engine', () => ({ runChannelAlerts: vi.fn() }))
 vi.mock('@/lib/amazon/client', () => ({ amazonConfigured: vi.fn() }))
 vi.mock('@/lib/amazon/alerts', () => ({ AMAZON_RULES: ['rule'] }))
-vi.mock('@/lib/amazon/stock', () => ({ pushAmazonStock: vi.fn(), stockSettings: vi.fn() }))
+vi.mock('@/lib/amazon/stock', () => ({ pushAmazonStock: vi.fn(), stockDue: vi.fn() }))
 
 import { GET } from '@admin/app/api/(internal)/cron/amazon-stock/route'
 import { IntegrationNotConnectedError } from '@/lib/integrations/resolve'
 import { ChannelJobBusyError } from '@/lib/channels/sync-run'
 import { runChannelAlerts } from '@/lib/channels/alerts-engine'
 import { amazonConfigured } from '@/lib/amazon/client'
-import { pushAmazonStock, stockSettings } from '@/lib/amazon/stock'
+import { pushAmazonStock, stockDue } from '@/lib/amazon/stock'
 
 
 const run = (auth?: string) => GET(new NextRequest('http://localhost/api/cron/amazon-stock', { headers: auth ? { authorization: auth } : {} }))
@@ -26,7 +26,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   process.env.CRON_SECRET = 'test-cron-secret'
   vi.mocked(amazonConfigured).mockResolvedValue(true)
-  vi.mocked(stockSettings).mockResolvedValue({ enabled: true } as any)
+  vi.mocked(stockDue).mockResolvedValue(true)
 })
 
 describe('GET /api/cron/amazon-stock', () => {
@@ -46,8 +46,8 @@ describe('GET /api/cron/amazon-stock', () => {
     expect(pushAmazonStock).not.toHaveBeenCalled()
   })
 
-  it('skips as disabled when stock sync is switched off', async () => {
-    vi.mocked(stockSettings).mockResolvedValue({ enabled: false } as any)
+  it('skips as disabled when stock sync is switched off and nothing taken off Amazon is left on sale', async () => {
+    vi.mocked(stockDue).mockResolvedValue(false)
     const res = await run(OK)
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ skipped: 'disabled' })

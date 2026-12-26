@@ -3,7 +3,7 @@ import { LEAVES, SOLD_LINES, margin, num } from './catalog'
 
 // Catalogue grouped by category or brand: products, stock value at cost (Inventory overview
 // definition), sales and margin in the period vs previous, and empty or unused groups.
-// Params: $1/$2 current IST days, $3/$4 previous.
+// Params: $1/$2 current days on the store clock, $3/$4 previous.
 
 export type GroupDim = 'category' | 'brand'
 
@@ -37,7 +37,7 @@ export function groupSql(dim: GroupDim, scope = '') {
   last_sale AS (
     SELECT p.${col} AS gid, MAX(COALESCE(o.invoice_date, o.created_at)) AS at
     FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN products p ON p.id = oi.product_id
-    WHERE o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')
+    WHERE o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft')
     GROUP BY 1
   )
   SELECT g.id::text AS id, g.name, g.is_active, ${extra}

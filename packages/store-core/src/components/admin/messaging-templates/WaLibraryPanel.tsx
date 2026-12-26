@@ -229,7 +229,7 @@ export default function WaLibraryPanel({ api, onChanged, onClose, note }: { api:
 
       <div className="sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border-default bg-surface-elevated px-4 py-3">
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('bar.languages')}>
-          <span className="mr-1 text-xs font-medium text-foreground-muted">{t('bar.languages')}</span>
+          <span className="me-1 text-xs font-medium text-foreground-muted">{t('bar.languages')}</span>
           {LANGS.map(l => (
             <button
               key={l}
@@ -247,7 +247,7 @@ export default function WaLibraryPanel({ api, onChanged, onClose, note }: { api:
           ))}
         </div>
         <span className="text-sm tabular-nums text-foreground-secondary">{t('bar.summary', { templates: selected.size, languages: langs.size })}</span>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="ms-auto flex flex-wrap items-center gap-2">
           {selected.size > 0 && (
             <button type="button" className={toggleCls(false)} onClick={() => setSelected(new Set())}>
               {t('bar.clear')}

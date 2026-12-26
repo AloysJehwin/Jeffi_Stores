@@ -128,8 +128,8 @@ const PROBES = new Set(['/healthz', '/api/health', '/api/ready'])
 export function servesRequest(app: AppName | null, req: { host: string; path: string; tenantSlug: string | null }): boolean {
   if (!app || PROBES.has(req.path)) return true
   const pinned = pinnedTenantSlug()
-  // Traefik sends a store's own-key Razorpay webhook on the platform host to that store's pods.
-  const ownWebhook = !!pinned && req.tenantSlug === null && req.path === `/api/webhooks/razorpay/${pinned}`
+  // Traefik sends a store's own-key Razorpay and PhonePe webhooks on the platform host to that store's pods.
+  const ownWebhook = !!pinned && req.tenantSlug === null && ['razorpay', 'upi'].some(p => req.path === `/api/webhooks/${p}/${pinned}`)
   if (pinned && req.tenantSlug !== pinned && !ownWebhook) return false
   return routeFor(req.host, req.path) === app
 }

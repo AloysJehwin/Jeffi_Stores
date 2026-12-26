@@ -11,7 +11,7 @@ export default function Loading() {
       <SurfacesLoading />
       <section className="space-y-3 min-w-0">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('storeStatus.timeline')}</h2>
-        <div className="space-y-5 min-w-0">
+        <div className="space-y-5 max-md:space-y-4 min-w-0">
           <PipelineToolbarLoading />
           <PipelineLoading />
         </div>

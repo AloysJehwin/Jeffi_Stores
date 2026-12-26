@@ -41,7 +41,7 @@ export function ConsoleHeaderLoading({ eyebrow, title, description, actions }: {
 /** A Card with its real title; placeholder lines unless you pass your own. */
 export function CardLoading({ title, className = '', children }: { title?: string; className?: string; children?: ReactNode }) {
   return (
-    <section className={`rounded-2xl border border-border-default bg-surface-elevated p-6 ${className}`}>
+    <section className={`rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4 ${className}`}>
       {title && <h2 className="text-xs font-semibold text-foreground-muted uppercase tracking-widest mb-4">{title}</h2>}
       {children ?? <LinesLoading />}
     </section>
@@ -87,7 +87,7 @@ function CardRowsLoading({ rows, className }: { rows: number; className: string 
   return (
     <ul className={`divide-y divide-border-default sm:hidden ${className}`} aria-busy="true">
       {Array.from({ length: rows }).map((_, r) => (
-        <li key={r} className="flex items-start justify-between gap-3 px-6 py-3">
+        <li key={r} className="flex items-start justify-between gap-3 px-6 max-md:px-4 py-3">
           <div className="min-w-0 flex-1 space-y-2">
             <Sk className={`h-3.5 ${widths[r % widths.length]}`} />
             <Sk className="h-3 w-24" />
@@ -100,21 +100,21 @@ function CardRowsLoading({ rows, className }: { rows: number; className: string 
 }
 
 /** A table inside a Card (sand heading row) with its real column names; `edge` undoes the card padding. Phones get card rows. */
-export function SandTableLoading({ columns, rows = 5, minWidth = 'min-w-[640px]', edge = '-mx-6 -mb-6' }: { columns: string[]; rows?: number; minWidth?: string; edge?: string }) {
+export function SandTableLoading({ columns, rows = 5, minWidth = 'min-w-[640px]', edge = '-mx-6 -mb-6 max-md:-mx-4 max-md:-mb-4' }: { columns: string[]; rows?: number; minWidth?: string; edge?: string }) {
   return (
     <>
     <CardRowsLoading rows={rows} className={edge} />
     <div className={`${edge} overflow-x-auto max-sm:hidden`} aria-busy="true">
       <table className={`w-full text-sm ${minWidth}`}>
         <thead className="org-sand text-foreground-secondary">
-          <tr>{columns.map((h, i) => <th key={h || i} className="px-6 py-2 text-left text-xs font-semibold">{h}</th>)}</tr>
+          <tr>{columns.map((h, i) => <th key={h || i} className="px-6 py-2 text-start text-xs font-semibold">{h}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-border-default">
           {Array.from({ length: rows }).map((_, r) => (
             <tr key={r}>
               {columns.map((h, c) => (
                 <td key={h || c} className="px-6 py-3">
-                  <Sk className={`h-3.5 ${c === 0 ? widths[r % widths.length] : h ? 'w-16' : 'ml-auto w-10'}`} />
+                  <Sk className={`h-3.5 ${c === 0 ? widths[r % widths.length] : h ? 'w-16' : 'ms-auto w-10'}`} />
                 </td>
               ))}
             </tr>
@@ -134,7 +134,7 @@ export function FinanceTableLoading({ columns, rows = 8, minWidth = 'min-w-[700p
     <div className="rounded-2xl border border-border-default bg-surface-elevated overflow-x-auto max-sm:hidden">
       <table className={`w-full text-sm ${minWidth}`}>
         <thead>
-          <tr className="bg-surface-secondary text-left">
+          <tr className="bg-surface-secondary text-start">
             {columns.map(h => <th key={h} className="px-4 py-3 text-xs font-semibold text-foreground-muted uppercase tracking-widest">{h}</th>)}
           </tr>
         </thead>

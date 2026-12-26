@@ -51,7 +51,7 @@ export function ServersTable({ servers }: { servers: TenantServer[] }) {
       empty={t('tenantDetail.fleet.noServers')}
       bare
       mobileCard={s => (
-        <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1.5 min-w-0">
+        <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1.5 min-w-0">
           <div className="flex items-start justify-between gap-2 min-w-0">
             <Id id={s.id} />
             <StatusBadge status={s.state} map={serverStates(t)} />
@@ -97,7 +97,7 @@ export function PodsTable({ pods }: { pods: Pod[] }) {
       empty={t('tenantDetail.fleet.noPods')}
       bare
       mobileCard={p => (
-        <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1 min-w-0">
+        <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1 min-w-0">
           <div className="flex items-start justify-between gap-2 min-w-0">
             <span className="min-w-0 font-mono text-xs text-foreground break-all">{p.name}</span>
             <span className="shrink-0 text-xs">

@@ -2,6 +2,7 @@
 // mobile app's API layer (which mirrors them).
 
 import type { AiInsight, SupportNote } from './inbox-types'
+import { LOCALE_INFO, isLocale } from '@jeffi/i18n'
 
 export type SupportSender = 'customer' | 'admin' | 'ai' | 'bot' | 'system'
 export type SupportChannel = 'web' | 'app' | 'whatsapp' | 'email'
@@ -92,6 +93,8 @@ export interface CartItem {
   name: string | null
   sku: string | null
   imageUrl: string | null
+  /** How many of the unit it is sold in one item stands for (CatalogMatch); 1 when not set. */
+  each?: number
 }
 
 /** A cart the customer sent from the store's WhatsApp catalog (order message). */
@@ -267,5 +270,6 @@ export const SUPPORT_LANGUAGES: Array<{ code: string; label: string; native: str
 export const isSupportLanguage = (code: unknown): code is string =>
   typeof code === 'string' && SUPPORT_LANGUAGES.some(l => l.code === code)
 
+// A shop language from abroad (German, Arabic...) is named from the language table; it is no support language to pick.
 export const languageLabel = (code: string | null | undefined) =>
-  SUPPORT_LANGUAGES.find(l => l.code === code)?.label ?? code ?? ''
+  SUPPORT_LANGUAGES.find(l => l.code === code)?.label ?? (isLocale(code) ? LOCALE_INFO[code].english : code) ?? ''

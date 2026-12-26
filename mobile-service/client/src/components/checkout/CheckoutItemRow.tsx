@@ -1,11 +1,12 @@
 import { View } from 'react-native'
 import { useTranslations } from 'use-intl'
+import { useStoreIsIndia } from '../../stores/regionStore'
 import { Text } from '../../ui'
 import type { BuyNowIntent, CartLine } from '../../api/cart'
 import LineThumb from '../cart/LineThumb'
 import WarningBadges from '../cart/WarningBadges'
 import { BrandChip, LineDeliveryNote, SkuText, VariantChips } from '../cart/Chips'
-import { exGstUnit, inclusiveUnit, lineSku, money, pickUnitPrice, primaryImage, qtyText, unitText } from '../cart/lines'
+import { exGstLinePrice, inclusiveUnit, lineSku, money, primaryImage, qtyText, unitText } from '../cart/lines'
 
 // The "Order Items" rows of the web's CheckoutReviewPage (components/shared/CheckoutReviewPage.tsx).
 
@@ -31,10 +32,11 @@ function PriceLine({ price, perUnit, qty, mrp }: { price: number; perUnit: strin
 
 export function CartReviewRow({ item, gstEnabled, last }: { item: CartLine; gstEnabled: boolean; last: boolean }) {
   const tr = useTranslations('mobile.checkout')
+  const isIndia = useStoreIsIndia()
   const img = primaryImage(item)
   const custom = !!item.buy_mode && item.buy_mode !== 'unit'
   const price = !gstEnabled
-    ? pickUnitPrice(inclusiveUnit(item), exGstUnit(item), false)
+    ? exGstLinePrice(item)
     : custom
       ? Number(item.price_at_addition)
       : inclusiveUnit(item)
@@ -69,7 +71,7 @@ export function CartReviewRow({ item, gstEnabled, last }: { item: CartLine; gstE
           <PriceLine price={price} perUnit={perUnit} qty={qtyLabel} mrp={mrp} />
           <Text className="mt-0.5 text-sm font-semibold text-foreground">{money(itemTotal)}</Text>
         </View>
-        {gstRate > 0 ? (
+        {gstRate > 0 && isIndia ? (
           <Text className="mt-0.5 text-[11px] text-foreground-muted">
             {tr('items.inclGst', { amount: money(itemGst), rate: gstRate })}
           </Text>
@@ -108,7 +110,7 @@ export function BuyNowReviewRow({ item, imageUrl, gstEnabled }: { item: BuyNowIn
         </View>
         {gst != null ? (
           <Text className="mt-0.5 text-[11px] text-foreground-muted">
-            {tr('items.inclGst', { amount: `₹${gst.toLocaleString('en-IN', { minimumFractionDigits: 3 })}`, rate: item.gstPercentage ?? 0 })}
+            {tr('items.inclGst', { amount: money(gst, 'milli'), rate: item.gstPercentage ?? 0 })}
           </Text>
         ) : null}
       </View>

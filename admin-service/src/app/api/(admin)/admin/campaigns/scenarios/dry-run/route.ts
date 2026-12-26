@@ -3,6 +3,7 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getClient, query } from '@/lib/shared/db'
 import { SCENARIO_READER_SQL, validateScenarioSql } from '@/lib/campaigns/sql-safety'
+import { withShopPrices } from '@/lib/campaigns/shop-prices'
 import { adminApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
@@ -48,7 +49,7 @@ export async function POST(req: NextRequest) {
   let count = 0
   let sample: string[] = []
   let productCount = 0
-  let productSample: Array<{ name: string; price: number | null; image_url: string | null }> = []
+  let products: Array<{ product_id: string; name: string; price: number | null; image_url: string | null }> = []
   let elapsedMs = 0
   const start = Date.now()
 
@@ -68,11 +69,11 @@ export async function POST(req: NextRequest) {
     sample = result.rows.slice(0, 5).map(r => r.id)
 
     if (productValidation && productValidation.ok) {
-      const pr = await client.query<{ name: string; price: number | null; image_url: string | null }>(
+      const pr = await client.query<{ product_id: string; name: string; price: number | null; image_url: string | null }>(
         productValidation.normalized
       )
       productCount = pr.rowCount || 0
-      productSample = pr.rows.slice(0, 5).map(r => ({ name: r.name, price: r.price, image_url: r.image_url }))
+      products = pr.rows.slice(0, 5)
     }
 
     await client.query('ROLLBACK')
@@ -97,6 +98,13 @@ export async function POST(req: NextRequest) {
     elapsedMs = Date.now() - start
     client.release()
   }
+  const productSample = (await withShopPrices(products)).map(r => ({
+    name: r.name,
+    price: r.price,
+    price_varies: r.price_varies,
+    pack: r.pack,
+    image_url: r.image_url,
+  }))
 
   await query(
     `INSERT INTO scenario_audit_log (admin_id, action, generated_sql, validation, result) VALUES ($1, 'dry_run', $2, $3::jsonb, $4::jsonb)`,

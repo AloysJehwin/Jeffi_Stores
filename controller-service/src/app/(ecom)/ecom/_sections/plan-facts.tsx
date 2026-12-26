@@ -1,4 +1,4 @@
-import { formatMoney } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { listPlans, planFeatureMatrix, type DomainPlan } from '@/lib/tenant-registry'
 import { platformBrandName } from '@/lib/catalog/brand'
 import { lowestPlanInr } from '@controller/lib/compute/floor-prices'
@@ -7,7 +7,7 @@ import { lowestPlanInr } from '@controller/lib/compute/floor-prices'
 type T = (key: any, values?: any) => string
 
 /** "₹2,235", paise only when the figure has them. */
-export const inrPrice = (inr: number) => formatMoney(inr, { fractionDigits: Number.isInteger(inr) ? 0 : 2 })
+export const inrPrice = (inr: number) => formatPlatformMoney(inr, { fractionDigits: Number.isInteger(inr) ? 0 : 2 })
 
 /** A plan price before GST, as the public pages show it: "₹2,235/mo + GST". */
 export const fromLabel = (t: T, inr: number) => t('site.planFacts.from', { price: inrPrice(inr) })

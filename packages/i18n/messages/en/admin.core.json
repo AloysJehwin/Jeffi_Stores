@@ -1,6 +1,20 @@
 {
   "api": {
     "integrations": {
+      "stripe": {
+        "ownerOnly": "Only the owner can change the Stripe account.",
+        "notConnected": "No Stripe account is connected.",
+        "testOk": "Stripe accepted the key.",
+        "keyRefused": "Stripe refused the key: {reason}",
+        "badWebhookSecret": "The webhook signing secret starts with whsec_.",
+        "webhookSecretRequired": "Paste the webhook signing secret from Stripe.",
+        "key": {
+          "off": "Card payments through Stripe are not available.",
+          "secret_key": "That is a secret key. Create a restricted key (rk_) with only the permissions listed.",
+          "not_restricted": "Paste a restricted key: it starts with rk_.",
+          "wrong_mode": "This key is for the other Stripe mode. Use a key of the mode shown on the card."
+        }
+      },
       "phonePeOwnerOnly": "Only the owner can change the PhonePe credentials.",
       "razorpayCentralKeys": "This store collects on the central account; its Razorpay keys are not set here.",
       "razorpayOwnerOnly": "Only the store owner can change the Razorpay keys.",
@@ -34,7 +48,16 @@
       "metaRejected": "Meta did not accept this app: {reason}",
       "unknownAppType": "Unknown app type",
       "pasteClientSecret": "Paste the client secret",
-      "pasteAppId": "Paste the app id (amzn1.sp.solution…) from Seller Central › Develop apps"
+      "pasteAppId": "Paste the app id (amzn1.sp.solution…) from Seller Central › Develop apps",
+      "paypal": {
+        "ownerOnly": "Only the owner can change the PayPal account.",
+        "notConnected": "No PayPal account is connected.",
+        "testOk": "PayPal accepted the keys.",
+        "keysRefused": "PayPal refused the keys: {reason}",
+        "secretRequired": "Paste the secret of the PayPal app.",
+        "webhookFailed": "PayPal accepted the keys but would not register the webhook: {reason}",
+        "wrongMode": "These keys were saved for the other PayPal mode. Save the keys of the mode shown on the card."
+      }
     },
     "media": {
       "invalidBody": "Invalid body",
@@ -119,7 +142,7 @@
         "app": "Add your store app's build ID above to turn this on."
       },
       "newOrderStatus": "The status of a new order must be pending, confirmed or processing.",
-      "whatsappNumber": "Enter the WhatsApp number with its country code, e.g. +91 98765 43210.",
+      "whatsappNumber": "Enter the WhatsApp number with its country code, e.g. {example}.",
       "profileLink": "Enter your {network} profile link or handle.",
       "updateFailed": "Failed to update setting",
       "numbers": {
@@ -625,6 +648,8 @@
       "reviews": "Reviews",
       "businessCustomers": "Business customers",
       "businessRfqs": "Business RFQs",
+      "enquiries": "Enquiries",
+      "enquirySites": "Enquiry sites",
       "support": "Support",
       "campaigns": "Campaigns",
       "programs": "Programs",
@@ -644,6 +669,8 @@
       "agentLogs": "Agent logs",
       "siteBuilder": "Site builder",
       "siteControls": "Site controls",
+      "shippingZones": "Shipping zones",
+      "taxes": "Taxes",
       "controls": "Controls",
       "settings": "Settings",
       "wallet": "Wallet",
@@ -653,7 +680,8 @@
       "glossary": "Glossary",
       "myDrafts": "My drafts",
       "analytics": "Analytics",
-      "home": "Home"
+      "home": "Home",
+      "addASalesChannel": "Add a sales channel"
     },
     "groups": {
       "overview": "Overview",
@@ -783,6 +811,7 @@
       "members": "Members",
       "stockLedger": "Stock ledger",
       "valuation": "Valuation",
+      "withdrawals": "Withdrawals",
       "email": "Email",
       "calendar": "Calendar",
       "compose": "Compose",
@@ -798,6 +827,7 @@
       "ads": "Ads",
       "audiencePlacement": "Audience & placement",
       "catalogueBrands": "Catalogue brands",
+      "catalogueProducts": "Catalogue products",
       "productsSync": "Products & sync",
       "issues": "Issues",
       "performance": "Performance",
@@ -875,7 +905,10 @@
       "products": "Products",
       "customers": "Customers",
       "invoices": "Invoices",
+      "cashSales": "Cash sales",
       "quotations": "Quotations",
+      "businessRfqs": "Business RFQs",
+      "enquiries": "Enquiries",
       "purchaseOrders": "Purchase orders",
       "suppliers": "Suppliers",
       "categories": "Categories",
@@ -887,7 +920,8 @@
       "products": "Search products for “{q}”",
       "customers": "Search customers for “{q}”",
       "invoices": "Search invoices for “{q}”",
-      "quotations": "Search quotations for “{q}”"
+      "quotations": "Search quotations for “{q}”",
+      "enquiries": "Search enquiries for “{q}”"
     }
   },
   "layout": {
@@ -1000,6 +1034,10 @@
       "businessRfqs": {
         "b1": "Receive and answer requests for quotation from business buyers"
       },
+      "enquiries": {
+        "b1": "Enquiries from IndiaMART, TradeIndia and JustDial come in by themselves",
+        "b2": "Turn one into a quotation or a reply with one press"
+      },
       "traffic": {
         "b1": "Storefront traffic and visitor analytics"
       }
@@ -1092,9 +1130,12 @@
       "order": "order",
       "product": "product",
       "customer": "customer",
+      "rfq": "RFQ",
+      "enquiry": "enquiry",
       "task": "task"
     },
     "onEntity": "On {kind} {id}",
+    "onThis": "On this {kind}",
     "onSection": "On {section}",
     "adminSection": "admin",
     "filters": "{count, plural, one {{count} filter} other {{count} filters}}",
@@ -1570,7 +1611,8 @@
     },
     "quiet": {
       "grossMargin": "Gross margin",
-      "ofRevenue": "{percent} of revenue",
+      "costedLines": "{percent} ex-GST, costed lines",
+      "costCoverage": "Cost price is set on {percent}% of units sold",
       "noRevenue": "No paid revenue yet",
       "paidOrders": "Paid orders",
       "prev": "Prev: {value}",
@@ -1836,6 +1878,7 @@
       "aiAgent": "AI Agent",
       "traffic": "Traffic",
       "rfqs": "RFQs",
+      "enquiries": "Enquiries",
       "delhivery": "Delhivery",
       "settings": "Settings"
     },
@@ -1861,6 +1904,7 @@
       "overdueTasks": "{count} overdue tasks",
       "churnHigh": "{count} high churn risk",
       "pendingRfqs": "{count} pending RFQs",
+      "waitingEnquiries": "{count, plural, one {{count} enquiry} other {{count} enquiries}} waiting longer than a day",
       "overdueBills": "{count} overdue bills"
     },
     "alertGroups": {
@@ -2040,6 +2084,8 @@
       "brand": "Brand",
       "brands": "Brands",
       "business_rfqs": "Business RFQs",
+      "channel_enquiries": "Enquiries",
+      "enquiry_source": "Enquiry source",
       "campaign": "Campaign",
       "campaigns": "Campaigns",
       "cash_sale": "Cash sale",
@@ -2111,6 +2157,7 @@
       "order_delivered": "Order delivered",
       "order_shipped": "Order shipped",
       "order_cancelled": "Order cancelled",
+      "edd_update": "Delivery date update",
       "inbound": "Inbound",
       "provisioning_alert": "Setup alert",
       "automation": "Automation",
@@ -2124,7 +2171,19 @@
       "address_change_approved": "Address change approved",
       "merchant_sync_report": "Merchant sync report",
       "amazon_alert": "Amazon alert",
-      "abandoned_cart": "Abandoned cart"
+      "abandoned_cart": "Abandoned cart",
+      "admin_otp": "Admin sign-in code",
+      "admin_cert_invite": "Admin certificate invite",
+      "admin_cert_downloaded": "Admin certificate downloaded",
+      "order_confirmation": "Order confirmation",
+      "order_status_update": "Order status update",
+      "order_adjustment_requested": "Order adjustment requested",
+      "payment_status": "Payment status",
+      "return_status": "Return status",
+      "invoice_finalized": "Invoice finalized",
+      "quotation_finalized": "Quotation finalized",
+      "new_order_admin": "New order (team)",
+      "restock": "Back in stock"
     },
     "summary": {
       "anotherAdmin": "another admin",
@@ -2151,6 +2210,7 @@
       "importQueued": "Queued bulk product import ({rows, plural, one {{rows} row} other {{rows} rows}})",
       "stockAdjusted": "Adjusted stock for \"{product}\" from {before} to {after}{entered, select, none {} other { (entered {entered})}}{scope, select, sub { (sub-variant)} variant { (variant)} other {}}",
       "invoiceCancelled": "Invoice {number} cancelled",
+      "orderChangeAgreed": "The customer agreed to the changes to order {number}",
       "paymentStatus": "{override, select, yes {Payment status override on {number}: {before} → {after}} other {Payment status on {number}: {before} → {after}}}",
       "vaultAccess": "{action, select, grant {Re-granted} other {Revoked}} vault access on {number} ({count, plural, one {{count} line} other {{count} lines}})",
       "deliveryCharge": "Delivery charge {kind, select, corrected {corrected} other {set}} to ₹{total} (quoted ₹{quoted}) — {basis, select, entered {entered} other {calculated at {kg} kg}}",
@@ -2571,6 +2631,10 @@
         "title": "Invoice prefix, seal and bank details",
         "why": "Printed on every invoice and quotation so customers can pay by bank transfer."
       },
+      "invoiceSetupAbroad": {
+        "title": "Invoice prefix and seal",
+        "why": "The prefix starts every invoice number, and the seal prints on every invoice and quotation."
+      },
       "customDomain": {
         "title": "Custom domain",
         "why": "Serve your store on your own domain instead of the default store address."
@@ -2591,6 +2655,10 @@
         "title": "KYC and payout bank account",
         "why": "Payouts for your sales go to this account once KYC is approved."
       },
+      "kycBankAbroad": {
+        "title": "How customers pay you",
+        "why": "PayPal, Wise or a bank transfer in your currency. Checkout offers no way to pay until one is on."
+      },
       "delhivery": {
         "title": "Delhivery and a pickup location",
         "why": "Books shipments, prints labels and tracks deliveries from the order page."
@@ -2602,6 +2670,10 @@
       "shippingRates": {
         "title": "Shipping charges",
         "why": "Free-delivery threshold and per-kg charges shown at checkout."
+      },
+      "shippingRatesAbroad": {
+        "title": "Shipping zones",
+        "why": "Where you deliver and what it costs. Checkout refuses an address that no zone takes."
       },
       "wallet": {
         "title": "Wallet balance",
@@ -2662,6 +2734,10 @@
       "flipkart": {
         "title": "Flipkart",
         "why": "Pulls Flipkart shipments in, prints labels, marks them ready to dispatch and keeps stock in sync."
+      },
+      "enquiries": {
+        "title": "IndiaMART, TradeIndia and JustDial",
+        "why": "Brings what buyers ask there into one list, where an enquiry becomes a reply or a quotation."
       },
       "googleAds": {
         "title": "Google Ads",
@@ -2726,6 +2802,14 @@
       "cli": {
         "title": "Command-line tool (CLI)",
         "why": "Manage products, orders and more from your terminal with `jeffi login`."
+      },
+      "wallet-abroad": {
+        "title": "Wallet balance",
+        "why": "AI and messages are paid from your wallet; a low balance pauses them."
+      },
+      "brands-abroad": {
+        "title": "At least one brand",
+        "why": "Brand pages and filters, and Google listings need a brand."
       }
     }
   },
@@ -2915,6 +2999,18 @@
     "flipkartOrdersWrite": {
       "label": "Flipkart Orders (Write)",
       "description": "Pack, dispatch and cancel Flipkart shipments, and handle Flipkart returns"
+    },
+    "jiomartRead": {
+      "label": "JioMart (Read)",
+      "description": "View JioMart orders, returns, listings, stock, payouts and alerts"
+    },
+    "jiomartWrite": {
+      "label": "JioMart (Write)",
+      "description": "Connect JioMart, map listings, push price and stock, and read its files"
+    },
+    "jiomartOrdersWrite": {
+      "label": "JioMart Orders (Write)",
+      "description": "Accept, pack, dispatch and cancel JioMart orders, and check returns"
     },
     "ordersRead": {
       "label": "Orders (Read)",
@@ -3220,6 +3316,14 @@
       "label": "Business RFQs (Write)",
       "description": "Respond to and manage business partner RFQ requests"
     },
+    "enquiriesRead": {
+      "label": "Enquiries (Read)",
+      "description": "View enquiries that buyers send on IndiaMART, TradeIndia and JustDial"
+    },
+    "enquiriesWrite": {
+      "label": "Enquiries (Write)",
+      "description": "Answer, assign and quote enquiries, and connect the sites they come from"
+    },
     "inflationRead": {
       "label": "Inflation / Pricing (Read)",
       "description": "View bulk price adjustment history and logs"
@@ -3313,7 +3417,9 @@
         "admin_sms": "Staff sign-in codes sent by SMS",
         "inbox_whatsapp": "Chats you answer under Conversations, WhatsApp. Nothing automatic goes out from it",
         "ecom_whatsapp": "Sign-in codes, support replies, campaigns and outreach messages",
-        "ecom_sms": "Sign-in codes and campaigns sent by SMS"
+        "ecom_sms": "Sign-in codes and campaigns sent by SMS",
+        "abroad_sms": "Order updates to customers in {countries} who choose SMS",
+        "abroad_whatsapp": "Order updates to customers who choose WhatsApp"
       },
       "source": {
         "own": "Own number",
@@ -3334,7 +3440,8 @@
         "phoneUse": "Invoices, quotations and packing slips only. Shoppers never see it on your website, app or emails.",
         "whatsapp": "WhatsApp chat link",
         "whatsappUse": "The WhatsApp link on your website, invoices and quotations",
-        "unlinked": "This number is not linked here, so chats to it do not show in this admin."
+        "unlinked": "This number is not linked here, so chats to it do not show in this admin.",
+        "phoneUseEu": "Invoices, quotations, packing slips and your legal pages. Shoppers see it nowhere else on your website, app or emails."
       },
       "change": "Change",
       "notSet": "Not set"
@@ -3894,6 +4001,36 @@
     }
   },
   "integrations": {
+    "stripe": {
+      "title": "Stripe (cards)",
+      "subtitle": "Shoppers pay by card on Stripe's page; the money goes to your own Stripe account.",
+      "testMode": "Test mode",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "key": "Key",
+      "keyWrongMode": "This key doesn't match the current Stripe mode, so checkout doesn't offer Stripe.",
+      "secretMissing": "The webhook signing secret is missing: paid orders can't be recorded.",
+      "permissionsTitle": "Create a restricted key in Stripe with these permissions and nothing else:",
+      "webhookTitle": "In Stripe, add a webhook endpoint with this address:",
+      "eventsTitle": "and send it these events:",
+      "copy": "Copy",
+      "keyLabel": "Restricted key",
+      "keyHintTest": "Starts with rk_test_. A secret key (sk_) is refused.",
+      "keyHintLive": "Starts with rk_live_. A secret key (sk_) is refused.",
+      "secretLabel": "Webhook signing secret",
+      "secretHint": "Starts with whsec_, shown on the webhook endpoint in Stripe.",
+      "secretKeep": "Leave empty to keep the saved secret.",
+      "ownerOnly": "Only the store's owner can connect Stripe.",
+      "save": "Save",
+      "saved": "Stripe is connected.",
+      "saveFailed": "Could not save. Try again.",
+      "test": "Test connection",
+      "testFailed": "The test failed.",
+      "replace": "Replace key",
+      "disconnect": "Disconnect",
+      "disconnectConfirm": "Disconnect Stripe? Checkout stops offering card payments at once.",
+      "disconnected": "Stripe is disconnected."
+    },
     "ownApp": {
       "labels": {
         "google": "Google OAuth client",
@@ -4208,6 +4345,36 @@
         "igIdHint": "Read from the Page when blank.",
         "saveAndVerify": "Save and verify"
       }
+    },
+    "paypal": {
+      "title": "PayPal",
+      "subtitle": "Shoppers pay on PayPal's page; the money goes to your own PayPal account.",
+      "sandbox": "Sandbox",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "currencyUnsupported": "PayPal doesn't take {currency}, your store's currency, so checkout doesn't offer it.",
+      "clientId": "Client ID",
+      "wrongMode": "These keys don't match the current PayPal mode, so checkout doesn't offer PayPal.",
+      "webhookMissing": "The webhook isn't registered: save the keys again.",
+      "howTo": "In PayPal's developer dashboard, create a REST app for your business account and copy its client ID and secret. Saving registers the webhook for you.",
+      "webhookTitle": "PayPal reports payments to this address:",
+      "clientIdLabel": "Client ID",
+      "clientIdHintSandbox": "From a sandbox app. Live keys are refused.",
+      "clientIdHintLive": "From a live app. Sandbox keys are refused.",
+      "secretLabel": "Secret",
+      "secretHint": "Shown under the client ID in PayPal.",
+      "secretKeep": "Leave empty to keep the saved secret of the same app.",
+      "ownerOnly": "Only the store's owner can connect PayPal.",
+      "save": "Save",
+      "saved": "PayPal is connected.",
+      "saveFailed": "Could not save. Try again.",
+      "test": "Test connection",
+      "testFailed": "The test failed.",
+      "replace": "Replace keys",
+      "disconnect": "Disconnect",
+      "disconnectConfirm": "Disconnect PayPal? Checkout stops offering it at once, and the manual PayPal method shows again.",
+      "disconnected": "PayPal is disconnected.",
+      "manualHidden": "Hidden at checkout while your PayPal account is connected"
     }
   },
   "controls": {
@@ -4514,6 +4681,16 @@
       "set_moq": "Minimum order quantity applies to business buyers only.",
       "set_return_window_days": "Blank uses the store's return window.",
       "set_gst_percentage": "Prices before GST stay the same; selling price and MRP are recalculated with the new rate."
+    },
+    "abroad": {
+      "indiaOnly": "GST rates, HSN codes and prices before GST are for stores in India.",
+      "description": "Filter products, select a subset, then apply a bulk operation. Every change is logged and can be undone from History. Price changes start from the list price; the selling price follows each product's discount.",
+      "priceOff": "{price} · {discount}% off",
+      "priceVariant": "{price} (variant)",
+      "priceVariants": "{min}–{max} (variants)",
+      "inflateHint": "Increases the list price by the given %, then recalculates the selling price with each product's existing discount %.",
+      "discountHint": "Sets the discount % and recalculates selling prices from the existing list price.",
+      "codIndiaOnly": "Cash on delivery is for stores in India."
     }
   },
   "siteControls": {
@@ -4567,6 +4744,13 @@
       "state": "State",
       "stateCode": "State code",
       "stateCodeHint": "GST state code (e.g. 22 = Chhattisgarh). Used for CGST/SGST vs IGST determination.",
+      "lutNumber": "Letter of undertaking (LUT)",
+      "lutNumberHint": "Its number (ARN) from the GST portal, form RFD-11. With it, exports carry no GST.",
+      "lutYear": "LUT valid for",
+      "lutYearHint": "The financial year, until 31 March.",
+      "lutNoYear": "Choose the year too. Until then exports are taxed with IGST.",
+      "lutRanOut": "This letter has run out. Exports are taxed with IGST until you enter the number and year of the new one.",
+      "lutNotYet": "This letter is not valid yet. Exports are taxed with IGST until its year begins on 1 April.",
       "invoicePrefix": "Invoice number prefix",
       "sealAlt": "Seal",
       "seal": "Seal / signature URL",
@@ -4815,7 +4999,8 @@
       "previewFailed": "Could not build the preview",
       "preview": "Preview",
       "previewSubject": "<muted>Subject:</muted> {subject}",
-      "previewFrame": "Daily email preview"
+      "previewFrame": "Daily email preview",
+      "sendAtZone": "Your store's time zone: {zone}"
     },
     "toast": {
       "saveFailed": "Failed to save"
@@ -5001,7 +5186,14 @@
       "pincode": "Destination pincode",
       "result": "<b>{zone}</b>{state} · {handling} handling + {transit} transit = {total} days · <b>{date}</b><muted> from {origin}</muted>",
       "saving": "Saving…",
-      "reset": "Reset to defaults"
+      "reset": "Reset to defaults",
+      "abroad": {
+        "description": "How the expected delivery date is worked out at checkout, on product pages and on each order: the handling days, then the shipping zone's transit days.",
+        "restDays": {
+          "label": "Other destinations",
+          "hint": "Transit days where no shipping zone sets its own."
+        }
+      }
     },
     "templateVariables": {
       "title": "Insert variables",
@@ -5124,7 +5316,29 @@
     },
     "region": {
       "payments": "Razorpay, UPI, cash on delivery, Indian bank transfers and GST are for stores in India. Take payments with the manual methods below, such as an international bank transfer.",
-      "messaging": "Platform SMS and WhatsApp reach Indian numbers only, so they are off for stores outside India. Customers still get email."
+      "messaging": "Platform SMS and WhatsApp reach Indian numbers only, so they are off for stores outside India. Customers still get email.",
+      "smsHint": "Order updates by SMS from your own number, to customers in {countries} who choose them on their account page. Each message is paid from your wallet.",
+      "whatsappHint": "Order updates by WhatsApp from your own number, to customers who choose them on their account page. Each message is paid from your wallet.",
+      "taxNote": "The tax on your orders and invoices comes from your tax settings.",
+      "taxLink": "Open Taxes"
+    },
+    "abroad": {
+      "autoAwb": "Delhivery AWBs are for stores in India. Outside India you ship with your own carrier and add the tracking number to each order.",
+      "taxId": "Tax ID",
+      "taxIdHint": "Optional. Your VAT number or other tax registration number. A store in Europe shows it in its legal notice.",
+      "registration": "Registration number",
+      "registrationHint": "Optional. The number your business has in that register. Your legal notice shows it.",
+      "phoneNeeded": "A store in the EU must show a phone number in its legal notice. Add one here; shoppers see it only on your legal pages.",
+      "emailNeeded": "Your legal notice needs an email address shoppers can write to. Until you add one, it shows a no-reply address.",
+      "orderPending": "Paid orders wait for you to confirm them.",
+      "orderConfirmed": "Orders are packed once you approve the payment; you move them to processing, which checks and deducts stock.",
+      "delivery": "Default weights for products that have none of their own.",
+      "warehouse": "Orders ship from the default warehouse, and returns go back to it.",
+      "bankOnPapers": "Optional. The bank account printed on your invoices and quotations. What customers see at checkout is set under Payments & tax.",
+      "representative": "Represented by",
+      "representativeHint": "Optional. Who may sign for your company, such as its managing directors. Your legal notice names them.",
+      "register": "Register",
+      "registerHint": "Optional. The court or office that keeps your registration, such as Amtsgericht München. Your legal notice shows it."
     }
   },
   "homepage": {
@@ -6119,7 +6333,20 @@
       "siteBuilder": "Site builder",
       "blockBuilder": "Block builder"
     },
-    "draftNoun": "homepage"
+    "draftNoun": "homepage",
+    "abroad": {
+      "savingHint": "Each card shows its saving against the list price.",
+      "playLimitHint": "Days roll over at midnight in the store's time zone, weeks on Monday.",
+      "amountOff": "Amount off",
+      "prizesHint": "Up to 12. Percent prizes need a value from 1 to 90, amount prizes a value above 0; a no-win segment needs only a label.",
+      "unused": "{count, plural, one {One prize is} other {{count} prizes are}} not used yet — each needs a label; percent prizes a value from 1 to 90, amount prizes a value above 0.",
+      "icons": {
+        "Receipt": "Receipt (invoice)",
+        "Banknote": "Banknote (cash)",
+        "MapPin": "Map pin (location)"
+      },
+      "bandsHint": "Amounts in {currency} with commas between them, such as 299, 499, 999. Up to {max}; clear it for the built-in ones."
+    }
   },
   "images": {
     "chooseFromGallery": "Choose from Gallery",
@@ -6817,6 +7044,7 @@
       "noCharge": "No charge: the whole hold went back to your AI wallet.",
       "charged": "Charged ₹{amount} to your AI wallet; the rest of the ₹{cap} hold went back.",
       "quote": "About ₹{low}–₹{high} from your AI wallet, at most ₹{cap}: what the AI uses, never more. The ₹{cap} is held while it works and what it doesn’t use goes back. Balance ₹{balance}. Prices exclude 18% GST, which you pay when you top up.",
+      "quoteAbroad": "About ₹{low}–₹{high} from your AI wallet, at most ₹{cap}: what the AI uses, never more. The ₹{cap} is held while it works and what it doesn’t use goes back. Balance ₹{balance}.",
       "short": "Add ₹{amount} to your AI wallet to start. <link>Top up</link>, then <again>check again</again>."
     },
     "editor": {
@@ -6937,6 +7165,7 @@
       "pack": {
         "title": "Apply \"{name}\" to the whole site?",
         "message": "Its theme and {count} page layouts (desktop and phone) replace those pages in this draft. Products, categories and brands fill from your catalogue; review the copy, add your pictures, then publish.",
+        "back": "{count, plural, one {{count} page goes} other {{count} pages go}} back to the standard look, because this style has no design for {count, plural, one {it} other {them}}; pages you built yourself stay as they are.",
         "confirm": "Apply style",
         "applying": "Applying {name}",
         "writing": "Writing {count} pages… this takes up to a minute",
@@ -7199,7 +7428,8 @@
   },
   "suggest": {
     "orders": "{count, plural, one {{count} order} other {{count} orders}}",
-    "couponOff": "{kind, select, percentage {{value}% off} other {₹{value} off}}"
+    "couponOff": "{kind, select, percentage {{value}% off} other {₹{value} off}}",
+    "couponAmountOff": "{amount} off"
   },
   "attention": {
     "orders": {
@@ -7252,6 +7482,10 @@
       },
       "drafts": {
         "title": "{count, plural, one {{count} draft PO} other {{count} draft POs}} not sent for over {days} days"
+      },
+      "abroad": {
+        "payables": "{amount} of supplier bills past due",
+        "payablesDue": "{amount} due to suppliers in the next {days} days"
       }
     },
     "agent": {
@@ -7427,11 +7661,14 @@
       "cancelled": {
         "title": "{count, plural, one {{count} cash sale cancelled in this period} other {{count} cash sales cancelled in this period}}",
         "sub": "₹{amount} reversed",
-        "subRate": "₹{amount} reversed, {rate}% of bills"
+        "subRate": "₹{amount} reversed, {rate}% of bills",
+        "subAbroad": "{amount} reversed",
+        "subRateAbroad": "{amount} reversed, {rate}% of bills"
       },
       "unlinked": {
         "title": "{count, plural, one {{count} line sold without a catalogue product} other {{count} lines sold without a catalogue product}}",
-        "sub": "₹{amount} not tracked against stock"
+        "sub": "₹{amount} not tracked against stock",
+        "subAbroad": "{amount} not tracked against stock"
       }
     },
     "tasks": {
@@ -7447,6 +7684,9 @@
       }
     },
     "returns": {
+      "withdrawals": {
+        "title": "{count, plural, one {{count} withdrawal waiting, oldest {oldest}} other {{count} withdrawals waiting, oldest {oldest}}}"
+      },
       "approvalStale": {
         "title": "{count, plural, one {{count} return waiting over 2 days for a decision} other {{count} returns waiting over 2 days for a decision}}"
       },
@@ -7531,7 +7771,8 @@
       },
       "overdue": {
         "title": "Rs {amount} owed by B2B buyers for over {days} days",
-        "sub": "{count, plural, one {{count} unpaid order} other {{count} unpaid orders}}"
+        "sub": "{count, plural, one {{count} unpaid order} other {{count} unpaid orders}}",
+        "titleAbroad": "{amount} owed by B2B buyers for over {days} days"
       },
       "dormant": {
         "title": "{count, plural, one {{count} approved account with no order yet} other {{count} approved accounts with no order yet}}"
@@ -7625,7 +7866,9 @@
       "overdue": {
         "title": "{count, plural, one {{count} unpaid invoice older than {days} days} other {{count} unpaid invoices older than {days} days}}",
         "sub": "₹{amount} outstanding",
-        "subOld": "₹{amount} outstanding, {old} over 60 days"
+        "subOld": "₹{amount} outstanding, {old} over 60 days",
+        "subAbroad": "{amount} outstanding",
+        "subOldAbroad": "{amount} outstanding, {old} over 60 days"
       },
       "drafts": {
         "title": "{count, plural, one {{count} draft invoice not finalized} other {{count} draft invoices not finalized}}",
@@ -7696,12 +7939,16 @@
       },
       "drafts": {
         "title": "{count, plural, one {{count} draft PO not sent for over {days} days} other {{count} draft POs not sent for over {days} days}}"
+      },
+      "abroad": {
+        "payables": "{amount} of supplier bills past due"
       }
     },
     "quotations": {
       "expiring": {
         "title": "{count, plural, one {{count} open quotation expiring this week} other {{count} open quotations expiring this week}}",
-        "sub": "₹{amount} to follow up before day {days}"
+        "sub": "₹{amount} to follow up before day {days}",
+        "subAbroad": "{amount} to follow up before day {days}"
       },
       "drafts": {
         "title": "{count, plural, one {{count} draft quotation older than {days} days} other {{count} draft quotations older than {days} days}}",
@@ -7709,7 +7956,8 @@
       },
       "lapsed": {
         "title": "{count, plural, one {{count} quotation past {days} days without an order} other {{count} quotations past {days} days without an order}}",
-        "sub": "₹{amount} quoted; re-quote or close"
+        "sub": "₹{amount} quoted; re-quote or close",
+        "subAbroad": "{amount} quoted; re-quote or close"
       }
     },
     "shelving": {
@@ -7739,7 +7987,8 @@
       },
       "due": {
         "title": "{count, plural, one {{count} renewal due in the next {days} days} other {{count} renewals due in the next {days} days}}",
-        "sub": "₹{amount} expected; check stock for physical items"
+        "sub": "₹{amount} expected; check stock for physical items",
+        "subAbroad": "{amount} expected; check stock for physical items"
       },
       "ending": {
         "title": "{count, plural, one {{count} active subscription set to cancel at cycle end} other {{count} active subscriptions set to cancel at cycle end}}"
@@ -7866,7 +8115,78 @@
       "name": "Give each method that is on the name customers will see.",
       "payee": "Add where to pay (the account, a payment link or a QR code) for each method that is on.",
       "link": "The payment link must start with https://.",
-      "qr": "The QR code must be an image link that starts with https://."
+      "qr": "The QR code must be an image link that starts with https://.",
+      "details": "Correct the details marked in each method that is on."
+    },
+    "check": {
+      "missing": "Required for this method.",
+      "iban": "This does not look like a valid IBAN. Check the country code, the length and the digits.",
+      "sepaIban": "This is not a valid IBAN of a SEPA country. Check the country code, the length and the digits.",
+      "bic": "A BIC has 8 or 11 letters and digits.",
+      "sortCode": "A sort code has 6 digits.",
+      "ukAccount": "A UK account number has 6 to 10 digits.",
+      "clabe": "This is not a valid CLABE. It has 18 digits, and the last one must match the others.",
+      "bsb": "A BSB has 6 digits.",
+      "aba": "This routing number does not add up. A US routing number has 9 digits, the last one a check digit.",
+      "pix": "This does not look like a PIX key: a CPF, a CNPJ, an email, a phone number starting with +55 or a random key.",
+      "promptpay": "Enter a Thai mobile number, a 13-digit national ID or tax ID, or a 15-digit e-wallet ID.",
+      "paynow": "Enter a Singapore mobile number or a UEN."
+    },
+    "notes": {
+      "paypal": "The pay page asks customers to pay in PayPal for goods and services, never with Friends and Family.",
+      "noProtection": "The pay page tells customers that a payment this way is not covered by a buyer protection of the payment service."
+    }
+  },
+  "ship24": {
+    "status": {
+      "title": "Automatic updates",
+      "on": "On: Ship24 adds this parcel's updates to the timeline.",
+      "pending": "Registering the number with Ship24…",
+      "off": "Off for this number. Save the tracking number again to turn them on.",
+      "notConnected": "Off: Ship24 is not connected.",
+      "keyRefused": "Off: Ship24 did not accept the store's key.",
+      "refused": "Off: Ship24 refused the number. Check it and save it again.",
+      "quota": "Off: the store's Ship24 plan has no shipments left for this period.",
+      "noPlan": "Off: the store's Ship24 account has no active plan.",
+      "failed": "Off: Ship24 could not be reached. Save the tracking number again to retry."
+    },
+    "card": {
+      "subtitle": "Automatic tracking updates for parcels you send with your own carrier, on your own Ship24 account.",
+      "plans": "Ship24 has a free plan; <link>its price page</link> tells what each plan covers.",
+      "webhookUrl": "Webhook address",
+      "webhookHint": "Paste it in Ship24 under Webhooks, then copy the webhook secret shown there into the field below.",
+      "copy": "Copy the address",
+      "apiKey": "Ship24 API key",
+      "apiKeyHint": "A key is saved. Type a new one only to replace it.",
+      "webhookSecret": "Webhook secret",
+      "secretHint": "Without it, Ship24's updates are refused.",
+      "secretKept": "A secret is saved. Leave empty to keep it.",
+      "connect": "Connect",
+      "update": "Save",
+      "saving": "Saving…",
+      "saved": "Ship24 is connected.",
+      "disconnect": "Disconnect",
+      "removing": "Disconnecting…",
+      "removed": "Ship24 is disconnected.",
+      "confirmRemove": "Parcels stop getting automatic updates. The updates already on orders stay.",
+      "testing": "Testing…",
+      "failed": "That did not work. Try again.",
+      "ownerOnly": "Only the owner can connect or change Ship24.",
+      "test": {
+        "button": "Test the connection",
+        "ok": "Ship24 accepts the store's key.",
+        "keyRefused": "Ship24 did not accept the key.",
+        "quota": "Ship24 accepts the key, but the plan has no shipments left for this period.",
+        "noPlan": "Ship24 accepts the key, but the account has no active plan.",
+        "unreachable": "Ship24 could not be reached. Try again shortly.",
+        "notConnected": "Ship24 is not connected."
+      }
+    },
+    "api": {
+      "ownerOnly": "Only the owner can change the Ship24 account.",
+      "abroadOnly": "Ship24 is for stores outside India.",
+      "keyRefused": "Ship24 did not accept this key.",
+      "unreachable": "Ship24 could not be reached. Try again shortly."
     }
   }
 }

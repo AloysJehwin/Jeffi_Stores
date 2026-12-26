@@ -4,6 +4,7 @@ import { contrast } from '../critique'
 import { askJson, clip, listOf, orNull, pick, rng, shuffle, studioBudgetLeft } from './ai'
 import type { BriefReference, DesignDirection, StudioBrief, StudioTheme, StyleTokens } from './types'
 import { UI_STYLES, uiStyle, type UiStyle } from './ui-styles'
+import { newStoreSite, placeOf } from './place'
 
 // Design directions: a palette, a font pair from FONT_CHOICES, shape and style tokens, and a layout feel. The model
 // proposes them for the brief; anything unusable is filled from seeded pools (a different seed, a different set), and
@@ -235,6 +236,12 @@ const briefLine = (b: StudioBrief) =>
  * `n` distinct directions for the brief. `opts.avoid` lists directions already shown (so new ones differ) and
  * `opts.ask` is the owner's free-text override ("more pink, a serif").
  */
+function artFor(b: StudioBrief): string {
+  const where = placeOf(b)
+  if (b.kind !== 'showcase') return newStoreSite(where)
+  return where.isIndia ? "a new Indian business's one-page website" : `the one-page website of a new business in ${where.country}`
+}
+
 export async function directions(b: StudioBrief, n = 3, opts: { avoid?: DesignDirection[]; ask?: string } = {}): Promise<DesignDirection[]> {
   const r = rng(b.seed ^ (opts.avoid?.length ?? 0) * 7919, `directions:${opts.ask ?? ''}`)
   const st = uiStyle(b.uiStyle)
@@ -245,7 +252,7 @@ export async function directions(b: StudioBrief, n = 3, opts: { avoid?: DesignDi
   const out =
     studioBudgetLeft() > 0
       ? await askJson(
-          `You are the art director for ${b.kind === 'showcase' ? "a new Indian business's one-page website" : "a new Indian online store's website"}. Propose ${want} clearly different visual directions: ${st ? `all in the owner's chosen ${st.name} style (${st.rules}); keep its shape and vary the colour palette and the font pair, choosing from ${st.fonts.map(p => `${p[0]} + ${p[1]}`).join('; ')}` : 'vary colour temperature, type (serif / sans / display) and layout feel between them'}. Colours must fit the store, never a generic default; keep white text readable on the primary.
+          `You are the art director for ${artFor(b)}. Propose ${want} clearly different visual directions: ${st ? `all in the owner's chosen ${st.name} style (${st.rules}); keep its shape and vary the colour palette and the font pair, choosing from ${st.fonts.map(p => `${p[0]} + ${p[1]}`).join('; ')}` : 'vary colour temperature, type (serif / sans / display) and layout feel between them'}. Colours must fit the store, never a generic default; keep white text readable on the primary.
 Return JSON {"directions": [${DIRECTION_SHAPE(b.language)}]}.`,
           `${briefLine(b)}
 ${opts.ask ? `The owner asks: ${opts.ask}\n` : ''}${opts.avoid?.length ? `Already shown (make these different): ${opts.avoid.map(a => `${a.name} (${a.theme.primary}, ${a.theme.fontDisplay}/${a.theme.fontBody}, ${a.layoutFeel})`).join('; ')}\n` : ''}Feels to consider: ${feels.slice(0, n + 2).map(f => `${f.id} (${f.text})`).join('; ')}.`,

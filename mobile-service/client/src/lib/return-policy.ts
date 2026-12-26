@@ -1,5 +1,6 @@
 // Mirrors packages/store-core/src/lib/catalog/return-policy-rules.ts (the app cannot import store-core).
 // Product window first; otherwise the stricter of brand and category (category already falls back to its parent).
+// `minReturnDays` (lib/europe) raises a shorter return window; goods marked as not returnable stay so.
 
 interface PolicyFields {
   return_allowed?: boolean | null
@@ -14,6 +15,7 @@ export function resolveReturnPolicy(input: {
   productReturnWindowDays?: number | string | null
   brand?: PolicyFields | null
   category?: PolicyFields | null
+  minReturnDays?: number
 }) {
   const { brand, category } = input
   const returnFlags = known(brand?.return_allowed, category?.return_allowed)
@@ -31,6 +33,7 @@ export function resolveReturnPolicy(input: {
     returnDays = Math.max(0, Number(own))
     returnAllowed = returnDays > 0
   }
+  if (returnAllowed) returnDays = Math.max(returnDays, input.minReturnDays ?? 0)
 
   return {
     returnAllowed,

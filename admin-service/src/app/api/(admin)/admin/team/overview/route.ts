@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { parsePeriod } from '@/lib/overview/period'
+import { storePeriod } from '@/lib/overview/store-period'
 import { getTeamOverview } from '@/lib/overviews/team'
 
 export const dynamic = 'force-dynamic'
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   }
   const sp = request.nextUrl.searchParams
   try {
-    return NextResponse.json(await getTeamOverview(parsePeriod(sp.get('from'), sp.get('to'))))
+    return NextResponse.json(await getTeamOverview(await storePeriod(sp.get('from'), sp.get('to'))))
   } catch (err) {
     console.error('[team overview]', err)
     const t = await getTranslations('admin.core')

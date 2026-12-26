@@ -1,6 +1,6 @@
+import { recordId } from '@/lib/admin/record-id'
 import { notFound } from 'next/navigation'
 import ShareMenu from '@/components/admin/share/ShareMenu'
-import { z } from 'zod'
 import { getTranslations } from 'next-intl/server'
 import { queryMany } from '@/lib/shared/db'
 import { ap } from '@/lib/shared/admin-path'
@@ -75,8 +75,7 @@ async function loadAssignOptions() {
 }
 
 export default async function OfferDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  if (!z.guid().safeParse(id).success) notFound()
+  const id = recordId((await params).id)
 
   const offer = await getOfferById(id)
   if (!offer) notFound()

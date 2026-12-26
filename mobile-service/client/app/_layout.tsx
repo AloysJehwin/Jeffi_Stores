@@ -13,6 +13,8 @@ import { useCartStore } from '../src/stores/cartStore'
 import { useThemeStore } from '../src/stores/themeStore'
 import { useHomeLayoutStore } from '../src/stores/homeLayoutStore'
 import { useSiteThemeStore } from '../src/stores/siteThemeStore'
+import { useRegionStore } from '../src/stores/regionStore'
+import { useStoreConfig } from '../src/hooks/useStoreConfig'
 import { getStoredToken, loadAuthPortal } from '../src/api/client'
 import { getMe } from '../src/api/auth'
 import { appConfigQuery } from '../src/api/appConfig'
@@ -31,6 +33,7 @@ import { MenuSheetHost } from '../src/components/layout/MenuSheet'
 import { useTokens } from '../src/theme'
 import { I18nProvider, useLocaleStore } from '../src/i18n'
 import { syncAccountLocale } from '../src/i18n/account'
+import { applyDirection } from '../src/i18n/direction'
 import { parseOffered } from '../src/i18n/store'
 import { renamePushChannels, syncPushDevice } from '../src/lib/push'
 
@@ -144,6 +147,10 @@ function LocaleSync() {
   useEffect(() => {
     if (hydrated && userId) void syncAccountLocale(userId)
   }, [hydrated, userId])
+  // A direction that arrives from the store, the phone or the account turns the layout at the next start.
+  useEffect(() => {
+    if (hydrated) void applyDirection(locale)
+  }, [hydrated, locale])
   const shown = useRef(locale)
   useEffect(() => {
     void renamePushChannels().catch(() => {})
@@ -161,7 +168,14 @@ function ThemeRehydrator() {
     useThemeStore.getState().hydrate()
     useHomeLayoutStore.getState().hydrate()
     useSiteThemeStore.getState().hydrate()
+    useRegionStore.getState().hydrate()
   }, [])
+  return null
+}
+
+// The store config at launch: its region sets the currency and time zone of every screen.
+function RegionSync() {
+  useStoreConfig()
   return null
 }
 
@@ -204,6 +218,7 @@ export default function RootLayout() {
           <ScreenTracker />
           <CartRehydrator />
           <ThemeRehydrator />
+          <RegionSync />
           <LocaleSync />
           <UpiResume />
           <PushBootstrap />
@@ -220,6 +235,7 @@ export default function RootLayout() {
             <Stack.Screen name="checkout/payment" />
             <Stack.Screen name="checkout/upi" />
             <Stack.Screen name="checkout/bank-transfer" />
+            <Stack.Screen name="checkout/manual-pay" />
             <Stack.Screen name="orders/index" />
             <Stack.Screen name="orders/[id]" />
             <Stack.Screen name="account/profile" />

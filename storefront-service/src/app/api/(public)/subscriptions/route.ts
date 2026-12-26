@@ -5,6 +5,7 @@ import { parseBody, zUuid } from '@/lib/shared/validate'
 import { createCustomerSubscription } from '@/lib/subscriptions/create'
 import { createAutopaySubscription } from '@/lib/subscriptions/autopay'
 import { SubscriptionError } from '@/lib/subscriptions/types'
+import { keepPageLocale } from '@/lib/i18n/page-locale'
 import { translateError } from '@storefront/lib/payment-messages'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
@@ -14,6 +15,8 @@ const CreateSchema = z.object({
   subVariantId: zUuid.nullish(),
   interval: z.string(),
   quantity: z.coerce.number().default(1),
+  /** The pack the page named beside its price. */
+  buyUnit: z.string().nullish(),
   addressId: zUuid,
   consent: z.literal(true, { message: 'Please accept the auto-debit terms' }),
   /** 'upi_autopay' = PhonePe Autopay mandate (stores whose UPI provider is PhonePe). */
@@ -39,6 +42,7 @@ async function handlePost(request: NextRequest) {
     const parsed = parseBody(CreateSchema, await request.json().catch(() => null))
     if (!parsed.ok) return parsed.response
     const b = parsed.data
+    await keepPageLocale(user.userId, request)
 
     if (b.method === 'upi_autopay') {
       const isBusiness = user.isBusiness === true || request.headers.get('x-auth-portal') === 'business'
@@ -50,6 +54,7 @@ async function handlePost(request: NextRequest) {
         subVariantId: b.subVariantId,
         interval: b.interval,
         quantity: b.quantity,
+        buyUnit: b.buyUnit,
         addressId: b.addressId,
         returnUrl: id => `${base}?sub=${id}`,
       })
@@ -63,6 +68,7 @@ async function handlePost(request: NextRequest) {
       subVariantId: b.subVariantId,
       interval: b.interval,
       quantity: b.quantity,
+      buyUnit: b.buyUnit,
       addressId: b.addressId,
     })
     return NextResponse.json(result)

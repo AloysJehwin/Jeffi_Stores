@@ -24,10 +24,13 @@ import {
   SectionCard,
   FullSpan,
   TextControl,
+  TextAreaControl,
   NumberControl,
   ToggleControl,
   SelectControl,
+  KeyboardShortcutControl,
 } from '@/components/admin/site-controls/controls'
+import AbroadChannels from '@/components/admin/site-controls/AbroadChannels'
 
 function okFetch(ok = true) {
   return vi.fn<(...a: any[]) => any>().mockResolvedValue({ ok, json: async () => ({}) })
@@ -207,5 +210,68 @@ describe('SelectControl', () => {
     expect(screen.getByText('Who sends SMS')).toBeInTheDocument()
     // AdminSelect shows the selected option's label on its trigger.
     expect(screen.getByText('Twilio')).toBeInTheDocument()
+  })
+
+  it('stands under its label where a form asks for it, and has the page read again what it saved', async () => {
+    refresh.mockReset()
+    const fetchMock = okFetch()
+    global.fetch = fetchMock as any
+    const options = ['2025-26', '2026-27', '2027-28'].map(y => ({ value: y, label: y }))
+    render(<SelectControl stacked refreshOnSave settingKey="business_lut_year" label="LUT valid for" hint="Until 31 March" initial="2025-26" options={options} />)
+    const list = screen.getByRole('combobox', { name: 'LUT valid for' })
+    expect(list.closest('[data-anchor="field"]')).toHaveTextContent('LUT valid forUntil 31 March2025-26')
+    expect(list.closest('[data-list-card]')).toBeNull()
+    fireEvent.click(list)
+    fireEvent.click(screen.getByRole('option', { name: '2026-27' }))
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1))
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ key: 'business_lut_year', value: '2026-27' })
+  })
+})
+
+describe('every field is named by its label', () => {
+  beforeEach(() => {
+    canWrite = true
+  })
+
+  it('a screen reader reads the label, and the hint as the field’s description', () => {
+    render(
+      <>
+        <TextControl settingKey="store_name" label="Store name" hint="Shown in header" initial="Acme" />
+        <TextAreaControl settingKey="business_hours" label="Opening hours" initial="" />
+        <NumberControl settingKey="min_order" label="Minimum" hint="Per order" initial={500} />
+        <ToggleControl settingKey="guest_checkout" label="Guest checkout" initial={false} />
+        <SelectControl settingKey="messaging_provider" label="Messaging provider" initial="twilio" options={[{ value: 'twilio', label: 'Twilio' }]} />
+        <KeyboardShortcutControl settingKey="shortcut_search" label="Search" initial="mod+k" />
+      </>
+    )
+    expect(screen.getByRole('textbox', { name: 'Store name' })).toHaveAccessibleDescription('Shown in header')
+    expect(screen.getByLabelText('Store name')).toHaveDisplayValue('Acme')
+    expect(screen.getByRole('textbox', { name: 'Opening hours' })).not.toHaveAttribute('aria-describedby')
+    expect(screen.getByLabelText('Minimum')).toHaveAccessibleDescription('Per order')
+    expect(screen.getByRole('switch', { name: 'Guest checkout' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Messaging provider' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Search' })).toBeInTheDocument()
+  })
+})
+
+describe('AbroadChannels', () => {
+  const off = { sms: false, whatsapp: false }
+
+  it('a store abroad without a number of its own reads why there is no switch', () => {
+    render(<AbroadChannels smsTo={null} whatsapp={false} on={off} locks={{}} />)
+    expect(screen.getByText(/reach Indian numbers only/)).toBeInTheDocument()
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+  })
+
+  it('shows a switch for each channel it has a number on, locked while the add-on is missing', async () => {
+    vi.stubGlobal('fetch', okFetch())
+    const { rerender } = render(<AbroadChannels smsTo="Germany and Austria" whatsapp={false} on={off} locks={{}} />)
+    expect(screen.getAllByRole('switch')).toHaveLength(1)
+    expect(screen.getByText(/customers in Germany and Austria who choose them/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('switch'))
+    await waitFor(() => expect(JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string)).toEqual({ key: 'feature_sms_enabled', value: 'true' }))
+    rerender(<AbroadChannels smsTo="Germany and Austria" whatsapp on={off} locks={{ whatsapp: 'addon' }} />)
+    expect(screen.getAllByRole('switch')[1]).toBeDisabled()
+    expect(screen.getByText(/Add SMS & WhatsApp in the ecom portal/)).toBeInTheDocument()
   })
 })

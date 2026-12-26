@@ -129,7 +129,7 @@ export default function PayoutsDemo() {
                 <p className="text-sm font-semibold">{p.date}</p>
                 <p className="truncate text-xs text-foreground-muted">{t('apps.demos.payouts.reference')}: {p.ref}</p>
               </div>
-              <div className="flex max-w-[55%] shrink-0 flex-col items-end text-right">
+              <div className="flex max-w-[55%] shrink-0 flex-col items-end text-end">
                 <p className="text-sm font-bold tabular-nums">{rs(p.amount)}</p>
                 <Chip tone={p.tone}>{p.tag}</Chip>
               </div>

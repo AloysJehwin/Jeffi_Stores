@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'use-intl'
 import { getReviewCoupon } from '../../api/cart'
 import { useAuthStore } from '../../stores/authStore'
+import { moneySign } from '../../lib/format'
 
 // Mirror of controller-service components/visitor/CouponHintBanner.tsx: the coupon earned for a review.
 export default function CouponHintBanner({ hidden, onApply }: { hidden: boolean; onApply: (code: string) => void }) {
@@ -20,7 +21,7 @@ export default function CouponHintBanner({ hidden, onApply }: { hidden: boolean;
   })
   if (!coupon || dismissed || hidden) return null
   const discount =
-    coupon.discount_type === 'percentage' ? tr('terms.percent', { percent: coupon.discount_value }) : tr('terms.amount', { amount: `₹${coupon.discount_value}` })
+    coupon.discount_type === 'percentage' ? tr('terms.percent', { percent: coupon.discount_value }) : tr('terms.amount', { amount: `${moneySign()}${coupon.discount_value}` })
 
   return (
     <View className={`mb-4 flex-row items-center justify-between gap-3 rounded-field py-2 pl-4 pr-1 ${TONES.warning.bg}`}>

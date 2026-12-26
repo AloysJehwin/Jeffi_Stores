@@ -5,10 +5,14 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { marketplaceRefusal } from '../../lib/marketplace-guard'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
+import { taxOrderRows } from '@jeffi/gst'
 import { deductOrderStock, InsufficientStockError } from '../../lib/inventory-deduct'
 import { getFeatureFlags } from '../../lib/site-controls'
+import { getStoreRegion } from '../../lib/store-region'
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
+import { mailOutcome } from '../../lib/mail-outcome'
 import { invoiceReply } from '../../lib/reply-context'
+import { enquiryWon } from '../../lib/enquiry'
 import { generateOrderInvoice, assignInvoiceNumber } from '../../lib/invoice'
 import { announceLock, assertHolder, closeLock, draftLockResponse, epochFrom } from '../../lib/draft-locks'
 import { assertCompleteLines, IncompleteLinesError } from '../../lib/invoice-line-items'
@@ -39,7 +43,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     } catch (_) {}
 
     const order = await queryOne<any>(
-      `SELECT id, status, source, customer_name, customer_email, total_amount, order_number, draft_of_id FROM orders WHERE id = $1`,
+      `SELECT id, status, source, customer_name, customer_email, total_amount, order_number, draft_of_id, payment_status FROM orders WHERE id = $1`,
       [id]
     )
     if (!order) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
@@ -64,6 +68,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // Basic-plan tenants have no inventory module — the flag is locked off for them.
     // When off, skip stock deduction entirely (nothing to deduct), same as order-create.
     const { inventoryValidationEnabled } = await getFeatureFlags()
+    // Read before the transaction: a read inside it takes a second pooled connection.
+    const region = await getStoreRegion()
 
     const result = await withTransaction(async client => {
       await client.query(`SELECT id FROM orders WHERE id = $1 FOR UPDATE`, [id])
@@ -80,6 +86,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           .sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))
           .map(i => ({ product_id: i.product_id, name: i.product_name, rate: i.unit_price }))
       )
+      // A staff draft is taxed at the rates of the day it is issued; an order from the shop keeps what it charged.
+      const total = (order.status === 'draft' ? await taxOrderRows(client, id, region) : null)?.total_amount ?? Number(order.total_amount)
 
       if (inventoryValidationEnabled && hasScope(admin.role, admin.scopes, 'inventory:read')) {
         // Store-product lines only (custom lines have no product_id). Online cart lines
@@ -99,7 +107,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       // Assign the invoice number (GST-gated, idempotent) via the shared helper,
       // then move the order to its target status. Same effect as the previous
       // inline block; reused by the processing-transition path.
-      const invoiceNumber = await assignInvoiceNumber(client, id)
+      const invoiceNumber = await assignInvoiceNumber(client, id, region)
       await client.query(
         `UPDATE orders SET status = $1, invoice_date = COALESCE(invoice_date, NOW()), updated_at = NOW() WHERE id = $2`,
         [targetStatus, id]
@@ -110,28 +118,31 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (order.status === 'draft') {
         lock = await assertHolder(client, admin, 'invoice', id, { epoch: epochFrom(request) })
         await closeLock(client, admin, 'invoice', id, 'finalized')
+        await enquiryWon(client, id)
       }
       if (qr) await recordQrPayment(client, id, qr)
-      if (dryRun) throw new DryRun({ totalAmount: Number(order.total_amount) })
-      return { invoiceNumber, orderId: id, lock }
+      if (dryRun) throw new DryRun({ totalAmount: total })
+      return { invoiceNumber, orderId: id, lock, total }
     })
     await announceLock(admin, 'invoice', id, result.lock)
 
-    if (result.invoiceNumber) {
-      if (order.customer_email) {
-        try {
-          await sendInvoiceFinalizedEmail(
-            order.customer_email,
-            order.customer_name,
-            result.invoiceNumber,
-            Number(order.total_amount),
-            order.order_number,
-            await invoiceUrlForOrder(id),
-            await invoiceReply(id)
+    // The invoice is final either way; the answer says whether its mail went.
+    const issued = result.invoiceNumber
+    const mail =
+      issued && order.customer_email
+        ? await mailOutcome(async () =>
+            sendInvoiceFinalizedEmail(
+              order.customer_email,
+              order.customer_name,
+              issued,
+              result.total,
+              order.order_number,
+              await invoiceUrlForOrder(id),
+              await invoiceReply(id),
+              { paid: order.payment_status === 'paid' || !!qr }
+            )
           )
-        } catch (_) {}
-      }
-    }
+        : null
 
     return NextResponse.json({
       success: true,
@@ -139,7 +150,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       invoiceUrl: result.invoiceNumber ? `/api/orders/${result.orderId}/invoice` : null,
       orderId: result.orderId,
       orderNumber: order.order_number,
-      totalAmount: Number(order.total_amount),
+      totalAmount: result.total,
+      ...mail,
     })
   } catch (err: any) {
     if (err instanceof DryRun) return NextResponse.json({ dryRun: true, ...err.result })

@@ -62,7 +62,7 @@ export function Film({ steps, beats, caption, children }: {
       </AppDemoShell>
       {!reduce && (
         <div className="mt-1 flex items-center justify-center gap-3">
-          <button type="button" onClick={toggle} className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-foreground-secondary">
+          <button type="button" onClick={toggle} className="inline-flex min-h-11 max-md:min-h-control min-w-0 max-w-full items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-foreground-secondary">
             {running ? <Pause className="h-3.5 w-3.5 shrink-0" aria-hidden /> : <Play className="h-3.5 w-3.5 shrink-0" aria-hidden />}
             <span className="truncate" title={running ? t('apps.demos.motionA.pause') : t('apps.demos.motionA.play')}>
               {running ? t('apps.demos.motionA.pause') : t('apps.demos.motionA.play')}
@@ -152,7 +152,7 @@ export function Thread({ to, axis = 'x', color = 'var(--org-burgundy)', delay = 
   return (
     <motion.span
       aria-hidden
-      className={clsx('block', axis === 'x' ? 'origin-left' : 'origin-top', className)}
+      className={clsx('block', axis === 'x' ? 'origin-left rtl:origin-right' : 'origin-top', className)}
       style={{ background: color }}
       initial={reduce ? false : scale(0)}
       animate={scale(to)}
@@ -352,7 +352,7 @@ export function Timeline({ items, done }: { items: { label: string; meta?: strin
       {items.map((it, i) => (
         <li key={it.label} className="relative flex gap-3 pb-2.5 last:pb-0">
           {i < items.length - 1 && (
-            <span aria-hidden className="absolute bottom-0 left-[11px] top-6 w-0.5 overflow-hidden org-sand">
+            <span aria-hidden className="absolute bottom-0 start-[11px] top-6 w-0.5 overflow-hidden org-sand">
               <Thread axis="y" to={i < done - 1 ? 1 : 0} className="h-full w-full" />
             </span>
           )}

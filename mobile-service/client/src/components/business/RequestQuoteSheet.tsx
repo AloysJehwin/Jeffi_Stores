@@ -8,7 +8,7 @@ import { createRfq } from '../../api/business'
 import { applyDiscount, useBusiness } from '../account/hooks'
 import { errMsg } from '../account/ui'
 import { fmtQty } from '../orders/shared'
-import { inr } from '../../lib/format'
+import { inr, money, moneySign } from '../../lib/format'
 import { Button, Caption, cn, FieldError, Label, ModalSheet, SelectField, Stepper, Text, TextField, TintedIcon, toast } from '../../ui'
 import { cleanDecimal, MAX_DISCOUNT_PCT, parseAmount, unitOptions } from './rfq'
 
@@ -44,10 +44,10 @@ function PriceBreakdown({ current, target, unit }: { current: number; target: nu
   return (
     <View className="overflow-hidden rounded-xl border border-accent-200 bg-accent-50/50 dark:border-accent-800 dark:bg-accent-900/20">
       <View className="flex-row py-2.5">
-        <Cell label={tr('sheet.current')} value={`₹${inr(current)}`} className="text-foreground" />
+        <Cell label={tr('sheet.current')} value={money(current)} className="text-foreground" />
         <Cell
           label={tr('yourTarget')}
-          value={target != null ? `₹${inr(target)}` : '—'}
+          value={target != null ? money(target) : '—'}
           className={over ? 'text-red-500' : target != null ? 'text-accent-600 dark:text-accent-400' : 'text-foreground-muted'}
         />
         <Cell
@@ -58,11 +58,11 @@ function PriceBreakdown({ current, target, unit }: { current: number; target: nu
       </View>
       {over ? (
         <Text className="border-t border-red-200 bg-red-50 px-3 py-1.5 text-center text-[11px] font-medium text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
-          {tr('maxDiscountError', { percent: MAX_DISCOUNT_PCT, price: inr(min) })}
+          {tr('maxDiscountError', { percent: MAX_DISCOUNT_PCT, price: money(min) })}
         </Text>
       ) : saving != null && saving > 0 ? (
         <Text className="border-t border-green-100 bg-green-50 px-3 py-1.5 text-center text-[11px] font-medium text-green-700 dark:border-green-900/40 dark:bg-green-900/20 dark:text-green-400">
-          {tr('sheet.saving', { amount: inr(saving), unit: unit || tr('unitFallback') })}
+          {tr('sheet.saving', { amount: money(saving), unit: unit || tr('unitFallback') })}
         </Text>
       ) : null}
       {target != null && target >= current && (
@@ -206,7 +206,7 @@ export function RequestQuoteSheet({ open, onClose, product }: { open: boolean; o
           <View>
             <Caption className="uppercase tracking-wide">{tr('sheet.currentPrice')}</Caption>
             <Text className="text-xl font-bold text-primary-600 dark:text-primary-400">
-              ₹{inr(product.price)}
+              {money(product.price)}
               {product.unitLabel ? <Text className="text-sm font-medium text-foreground-muted"> / {product.unitLabel}</Text> : null}
             </Text>
           </View>
@@ -246,7 +246,7 @@ export function RequestQuoteSheet({ open, onClose, product }: { open: boolean; o
           <View className="flex-row gap-3">
             <TextField
               containerClassName="flex-1"
-              label={tr('sheet.perUnit', { unit: unit || tr('unitFallback') })}
+              label={tr('sheet.perUnit', { unit: unit || tr('unitFallback'), currency: moneySign() })}
               value={price}
               onChangeText={raw => {
                 const v = cleanDecimal(raw)
@@ -254,7 +254,7 @@ export function RequestQuoteSheet({ open, onClose, product }: { open: boolean; o
                 if (v) setPct('')
               }}
               keyboardType="decimal-pad"
-              prefix="₹"
+              prefix={moneySign()}
               placeholder={tr('sheet.example', { value: current ? inr(current * 0.9) : '350.00' })}
             />
             <TextField

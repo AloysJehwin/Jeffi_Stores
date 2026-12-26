@@ -1,6 +1,8 @@
 #!/bin/bash
 # Rotate a flagship database login's password: a new one generated straight into Key Vault (never printed), then set
-# on the role (lib.sh role_password: not in argv, the environment or the server log).
+# on the role as a SCRAM verifier (lib.sh role_password: the password reaches neither argv, the environment nor the
+# server). Works on either flagship target (FLAGSHIP_DB, deploy/k8s/db/target.sh); the managed server's admin is
+# rotated through its template instead (deploy/azure/postgres/README.md).
 #   app_user   the migrator/owner (pg-app-password). Only the release scripts log in with it (az_pgpass reads the
 #              vault on every run), so nothing else changes.
 #   jeffi_app  the services' login (pg-jeffi-app-password). Then kv-sync.sh --azure-db rewrites the services' URLs,
@@ -19,7 +21,7 @@ source "$HERE/../k8s/db/lib.sh"
 NS=$AZ_PG_NAMESPACE
 
 tunnel
-say "$ROLE on $AZ_PG_SERVICE"
+say "$ROLE on the $FLAGSHIP_DB flagship ($AZ_PG_HOST)"
 psql_master postgres -Atc "select 'exists: ' || count(*) from pg_roles where rolname = '$ROLE'"
 psql_master postgres -At -F ' ' -c "select 'logged in now from', coalesce(host(client_addr), 'socket'), count(*) from pg_stat_activity where usename = '$ROLE' group by 2 order by 2"
 if ! $APPLY; then echo "Dry run: nothing changed (--apply)."; exit 0; fi

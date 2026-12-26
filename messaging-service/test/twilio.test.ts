@@ -27,6 +27,19 @@ describe('twilio helpers', () => {
     expect(normalizePhone('12345')).toBe('+12345')
   })
 
+  it("normalizePhone reads a bare number as its store country's, and only India's gets +91", () => {
+    expect(normalizePhone('9876543210', 'IN')).toBe('+919876543210')
+    expect(normalizePhone('9876543210', 'XX')).toBe('+919876543210')
+    expect(normalizePhone('9876543210', 'DE')).toBe('+499876543210')
+    expect(normalizePhone('01512 3456789', 'DE')).toBe('+4915123456789')
+    expect(normalizePhone('0049 1512 3456789', 'DE')).toBe('+4915123456789')
+    expect(normalizePhone('+4915123456789', 'DE')).toBe('+4915123456789')
+    expect(normalizePhone('07911 123456', 'gb')).toBe('+447911123456')
+    expect(normalizePhone('06 1234 5678', 'IT')).toBe('+390612345678')
+    expect(normalizePhone('06 20 123 4567', 'HU')).toBe('+36201234567')
+    expect(normalizePhone('1 (415) 555-0123', 'US')).toBe('+14155550123')
+  })
+
   it('priceUsd takes the absolute value, null for blank/non-numeric', () => {
     expect(priceUsd('-0.05')).toBe(0.05)
     expect(priceUsd(undefined)).toBeNull()

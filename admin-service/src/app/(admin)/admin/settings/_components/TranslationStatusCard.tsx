@@ -1,16 +1,17 @@
-import { getLocale, getTranslations } from 'next-intl/server'
-import { LOCALE_INFO, createFormatters } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { LOCALE_INFO } from '@jeffi/i18n'
 import { Card } from '@/components/admin/kit/layout'
 import { Badge } from '@/components/admin/kit/core'
 import { codeLabel } from '@/lib/i18n/code-label'
 import { translationOverview, type TranslationOverview } from '@/lib/i18n/content/settings'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 
 // i18n-keys: admin.core.languages.names.*
 /** Store-wide translation status: what is done, in progress or failed, per language and per kind of content. */
 export default async function TranslationStatusCard() {
   const t = await getTranslations('admin.core')
   const te = await getTranslations('admin.content.backfill')
-  const f = createFormatters(await getLocale())
+  const f = await getStoreFormatters()
   let overview: TranslationOverview | null = null
   try {
     overview = await translationOverview()
@@ -23,8 +24,8 @@ export default async function TranslationStatusCard() {
   if (!locales.length) return <Card title={t('languages.content.status.title')}><p className="text-sm text-foreground-muted">{t('languages.content.status.noTargets')}</p></Card>
 
   const n = (v: number) => f.number(v)
-  const th = 'px-2 py-1.5 text-right text-xs font-medium text-foreground-secondary'
-  const td = 'px-2 py-1.5 text-right text-sm tabular-nums text-foreground'
+  const th = 'px-2 py-1.5 text-end text-xs font-medium text-foreground-secondary'
+  const td = 'px-2 py-1.5 text-end text-sm tabular-nums text-foreground'
   return (
     <Card
       title={t('languages.content.status.title')}
@@ -53,7 +54,7 @@ export default async function TranslationStatusCard() {
           <table className="table-stack w-full md:min-w-[420px]">
             <thead>
               <tr className="border-b border-border-default">
-                <th className="px-2 py-1.5 text-left text-xs font-medium text-foreground-secondary">{t('languages.content.status.language')}</th>
+                <th className="px-2 py-1.5 text-start text-xs font-medium text-foreground-secondary">{t('languages.content.status.language')}</th>
                 <th className={th}>{t('languages.content.status.ready')}</th>
                 <th className={th}>{t('languages.content.status.pending')}</th>
                 <th className={th}>{t('languages.content.status.failed')}</th>
@@ -66,7 +67,7 @@ export default async function TranslationStatusCard() {
                 <tr key={l.locale} className="border-b border-border-default last:border-0">
                   <td className="px-2 py-1.5 text-sm font-medium text-foreground md:font-normal">
                     <span lang={l.locale} className="font-medium">{LOCALE_INFO[l.locale].label}</span>
-                    {t(`languages.names.${l.locale}`) !== LOCALE_INFO[l.locale].label && <span className="ml-2 text-xs text-foreground-muted">{t(`languages.names.${l.locale}`)}</span>}
+                    {t(`languages.names.${l.locale}`) !== LOCALE_INFO[l.locale].label && <span className="ms-2 text-xs text-foreground-muted">{t(`languages.names.${l.locale}`)}</span>}
                   </td>
                   <td data-label={t('languages.content.status.ready')} className={td}>{n(l.ready)}</td>
                   <td data-label={t('languages.content.status.pending')} className={td}>{n(l.pending)}</td>

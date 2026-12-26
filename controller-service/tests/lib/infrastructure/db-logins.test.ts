@@ -29,6 +29,13 @@ describe('isExpectedSession', () => {
   it('never takes another login', () => {
     expect(isExpectedSession(s('mallory', '127.0.0.1'))).toBe(false)
   })
+
+  it('on the managed server takes a release by its name from any address, nothing else unnamed', () => {
+    expect(isExpectedSession(s('jeffiadmin', '10.224.0.4', 'jeffi-release'), true)).toBe(true)
+    expect(isExpectedSession(s('app_user', '10.224.0.4', 'psql'), true)).toBe(false)
+    expect(isExpectedSession(s('app_user', '127.0.0.1', 'psql'), true)).toBe(false)
+    expect(isExpectedSession(s('azuresu', '10.224.0.4', null), true)).toBe(true)
+  })
 })
 
 describe('unexpectedDbLogins', () => {
@@ -39,7 +46,7 @@ describe('unexpectedDbLogins', () => {
     const r = await unexpectedDbLogins(360, at('2026-12-11T10:17:00Z'))
     expect(pool.query).toHaveBeenCalledTimes(1)
     expect(pool.query.mock.calls[0][1]).toEqual([360])
-    expect(r).toEqual({ sessions: [s('app_user', '10.42.0.9')], roles: [] })
+    expect(r).toEqual({ sessions: [s('app_user', '10.42.0.9')], roles: [], managed: false })
   })
 
   it('checks roles on the hour', async () => {
@@ -47,6 +54,13 @@ describe('unexpectedDbLogins', () => {
     const r = await unexpectedDbLogins(360, at('2026-12-11T10:03:00Z'))
     expect(pool.query.mock.calls[1][1]).toEqual([['jeffi_app', 'app_user', 'jeffiadmin'], ['jeffiadmin']])
     expect(r.roles).toEqual(['backdoor'])
+  })
+
+  it('on the managed server lists Microsoft roles as expected and azuresu as the only superuser', async () => {
+    pool.query.mockResolvedValueOnce({ rows: [s('replication', '10.224.0.9'), s('jeffiadmin', '10.224.0.4')] }).mockResolvedValueOnce({ rows: [] })
+    const r = await unexpectedDbLogins(360, at('2026-12-11T10:03:00Z'), true)
+    expect(pool.query.mock.calls[1][1]).toEqual([['jeffi_app', 'app_user', 'jeffiadmin', 'azuresu', 'replication'], ['azuresu']])
+    expect(r).toEqual({ sessions: [s('jeffiadmin', '10.224.0.4')], roles: [], managed: true })
   })
 })
 

@@ -33,4 +33,14 @@ describe('MultilingualCard', () => {
     render(<MultilingualCard siteId="s1" tenantSlug="ecom" initial={state({ lineStatus: 'awaiting_payment', checkoutUrl: 'https://rzp.io/x' })} />)
     expect(screen.getByRole('link', { name: 'Approve payment' }).getAttribute('href')).toBe('https://rzp.io/x')
   })
+
+  it('says what its coupon gives back while it is on the bill', () => {
+    render(<MultilingualCard siteId="s1" tenantSlug="ecom" initial={state({ lineStatus: 'active', active: true, coupon: { code: 'ML', freeUntil: null, monthsLeft: 2 } })} />)
+    expect(screen.getByText('Free with coupon ML for your next 2 charges')).toBeTruthy()
+  })
+
+  it('says nothing of a coupon without one', () => {
+    render(<MultilingualCard siteId="s1" tenantSlug="ecom" initial={state({ lineStatus: 'active', active: true })} />)
+    expect(screen.queryByText(/coupon/i)).toBeNull()
+  })
 })

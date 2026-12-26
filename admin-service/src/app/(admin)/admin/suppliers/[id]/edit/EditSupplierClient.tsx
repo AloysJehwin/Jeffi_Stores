@@ -1,18 +1,22 @@
 'use client'
 
 import { useState, useEffect, useRef, type ReactNode } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Check } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { PageBody, PageHeader } from '@/components/admin/kit/layout'
-import { Badge, DraftLockBanner, LockedFieldset } from '@/components/admin/kit'
+import { Badge, DraftLockBanner, LockedFieldset, TabLinks } from '@/components/admin/kit'
 import { FormButton, FormField, FormFooter, FormGrid, FormPage, FormSection, NumberInput, TextArea, TextInput } from '@/components/admin/kit/form'
 import { ErrorState } from '@/components/admin/kit/states'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { indianMobileDigits, storedPhone } from '@/lib/shared/phone'
+import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
 import { useActionToast } from '@/components/admin/kit/toast'
-import { RequireWrite } from '@/contexts/AdminScopesContext'
-import MobileEditBlock from '@/components/admin/MobileEditBlock'
+import { RequireWrite, useHasScope } from '@/contexts/AdminScopesContext'
+import DesktopOnlyNotice from '@/components/admin/DesktopOnlyNotice'
 import { useEditSession } from '@/hooks/useEditSession'
 import { useAutosaveDraft } from '@/hooks/useAutosaveDraft'
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
@@ -21,8 +25,8 @@ import { useDraftLock } from '@/hooks/useDraftLock'
 import { assertDraftResponse, lockHeaders, type DraftLockState } from '@/lib/client/draft-lock-client'
 import type { MergeConflict } from '@/lib/admin/draft-merge'
 import MergeDialog from '@/components/admin/drafts/MergeDialog'
+import SupplierProductsTab from '../_components/SupplierProductsTab'
 import EditLoading from './loading'
-
 
 const emptyForm = {
   name: '',
@@ -45,12 +49,13 @@ function normalizePhone(raw: string) {
   return (raw || '').replace(/^\+?91/, '').replace(/\D/g, '').slice(-10)
 }
 
-function liveToForm(s: any): SupplierForm {
+// Abroad a saved number stays whole, with its country code.
+function liveToForm(s: any, india = true, country = 'IN'): SupplierForm {
   return {
     name: s.name || '',
     gstin: s.gstin || '',
     contact_name: s.contact_name || '',
-    phone: normalizePhone(s.phone || ''),
+    phone: india ? normalizePhone(s.phone || '') : storedPhone(s.phone, country) ?? s.phone ?? '',
     email: s.email || '',
     address: s.address || '',
     payment_terms: String(s.payment_terms ?? '30'),
@@ -84,6 +89,7 @@ export default function EditSupplierClient({
   draftId,
   draftTitle,
   initialLock,
+  productCount,
   notice,
 }: {
   id: string
@@ -91,11 +97,21 @@ export default function EditSupplierClient({
   draftId: string
   draftTitle?: string | null
   initialLock?: DraftLockState | null
+  /** How many products the supplier has, for the tab. */
+  productCount?: number
   /** Server-rendered "live changed since you started" banner. */
   notice?: ReactNode
 }) {
   const t = useTranslations('admin.commerce')
   const router = useRouter()
+  // Both tabs share the draft's autosave and lock, so the form keeps what was typed while the products are open.
+  const tab = useSearchParams().get('tab') === 'products' ? 'products' : 'details'
+  const [products, setProducts] = useState(productCount)
+  useEffect(() => setProducts(productCount), [productCount])
+  const canWrite = useHasScope('inventory:write')
+  // Abroad: a tax ID in any form, a BIC without the IFSC lookup, and no UPI.
+  const india = useStoreIsIndia()
+  const country = useStoreConfig().region?.country ?? 'IN'
   const [form, setForm] = useState<SupplierForm>(emptyForm)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -156,7 +172,7 @@ export default function EditSupplierClient({
         setLoadError(t('suppliers.edit.notFound'))
         return
       }
-      const live = liveToForm(s)
+      const live = liveToForm(s, india, country)
       const df = draftJson.draft_fields
       if (df) {
         setHasDraft(true)
@@ -188,6 +204,7 @@ export default function EditSupplierClient({
   }, [form])
 
   async function lookupIfsc(code: string) {
+    if (!india) return
     const clean = code.trim().toUpperCase()
     if (clean.length !== 11) return
     setIfscLookup('loading')
@@ -287,7 +304,7 @@ export default function EditSupplierClient({
     router.push(viewHref)
   }
 
-  if (loading) return <EditLoading />
+  if (loading && tab === 'details') return <EditLoading />
 
   if (loadError)
     return (
@@ -303,24 +320,132 @@ export default function EditSupplierClient({
       </PageBody>
     )
 
+  const editHref = `/admin/suppliers/${id}/edit?draft=${draftId}`
+  const drafted = hasDraft || loading
+
   return (
-    <MobileEditBlock>
-      <form
-        onSubmit={e => {
-          e.preventDefault()
-          void saveDraft()
-        }}
-      >
-        <FormPage
-          header={
+    <>
+      <FormPage
+        header={
+          <>
             <PageHeader
               back={{ href: listHref, label: t('suppliers.page.title') }}
-              title={hasDraft ? (draftTitle ? t('suppliers.edit.editDraftNamed', { title: draftTitle }) : t('suppliers.edit.editDraft')) : t('suppliers.edit.title')}
-              description={hasDraft ? t('suppliers.form.draftDescription') : t('suppliers.edit.description')}
-              badges={hasDraft ? <Badge tone="amber">{t('suppliers.draftPending')}</Badge> : undefined}
+              title={drafted ? (draftTitle ? t('suppliers.edit.editDraftNamed', { title: draftTitle }) : t('suppliers.edit.editDraft')) : t('suppliers.edit.title')}
+              description={drafted ? t('suppliers.form.draftDescription') : t('suppliers.edit.description')}
+              badges={drafted ? <Badge tone="amber">{t('suppliers.draftPending')}</Badge> : undefined}
             />
-          }
-          footer={
+            <TabLinks
+              scroll={false}
+              value={tab}
+              tabs={[
+                { id: 'details', label: t('suppliers.edit.tabs.details'), href: ap(editHref) },
+                { id: 'products', label: t('suppliers.edit.tabs.products'), count: products, href: ap(`${editHref}&tab=products`) },
+              ]}
+            />
+            {tab === 'details' && <div className="md:hidden"><DesktopOnlyNotice /></div>}
+          </>
+        }
+      >
+        {tab === 'products' ? (
+          <SupplierProductsTab supplierId={id} canWrite={canWrite} onCount={n => setProducts(c => (c == null ? c : c + n))} />
+        ) : (
+          <form
+            className="space-y-5 max-md:hidden"
+            onSubmit={e => {
+              e.preventDefault()
+              void saveDraft()
+            }}
+          >
+            {notice}
+            <DraftLockBanner lock={lock} scope="inventory:write" />
+            <LockedFieldset readOnly={lock.readOnly} className="space-y-5 max-md:space-y-4">
+              <FormSection title={t('suppliers.form.basicInfo')}>
+                <FormGrid cols={3}>
+                  <FormField label={t('suppliers.form.name')} htmlFor="sup-name" required>
+                    <TextInput id="sup-name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder={t('suppliers.form.namePlaceholder')} />
+                  </FormField>
+                  <FormField label={india ? 'GSTIN' : t('suppliers.form.taxId')} htmlFor="sup-gstin">
+                    <TextInput
+                      id="sup-gstin"
+                      className="font-mono"
+                      value={form.gstin}
+                      onChange={e => setForm(f => ({ ...f, gstin: e.target.value.toUpperCase() }))}
+                      // i18n-ignore
+                      placeholder={india ? '00XXXXX0000X0Z0' : undefined}
+                      maxLength={india ? 15 : 20}
+                    />
+                  </FormField>
+                  <FormField label={t('suppliers.form.paymentTermsDays')} htmlFor="sup-terms">
+                    <NumberInput id="sup-terms" min="0" value={form.payment_terms} onChange={e => setForm(f => ({ ...f, payment_terms: e.target.value }))} placeholder="30" />
+                  </FormField>
+                  <FormField label={t('suppliers.form.contactName')} htmlFor="sup-contact">
+                    <TextInput id="sup-contact" value={form.contact_name} onChange={e => setForm(f => ({ ...f, contact_name: e.target.value }))} />
+                  </FormField>
+                  <FormField label={t('suppliers.form.phone')} htmlFor="sup-phone">
+                    {india ? (
+                    <div className="flex">
+                      <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-s-lg border border-e-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none">+91</span>
+                      <TextInput
+                        id="sup-phone"
+                        type="tel"
+                        inputMode="numeric"
+                        className="rounded-s-none"
+                        value={form.phone}
+                        onChange={e => setForm(f => ({ ...f, phone: indianMobileDigits(e.target.value) }))}
+                        // i18n-ignore
+                        placeholder="XXXXXXXXXX"
+                      />
+                    </div>
+                    ) : (
+                      <CountryPhoneInput id="sup-phone" value={form.phone} onChange={phone => setForm(f => ({ ...f, phone }))} country={country} />
+                    )}
+                  </FormField>
+                  <FormField label={t('suppliers.form.email')} htmlFor="sup-email">
+                    <TextInput id="sup-email" type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
+                  </FormField>
+                  <FormField label={t('suppliers.form.address')} htmlFor="sup-address" span={3}>
+                    <TextArea id="sup-address" rows={2} value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))} />
+                  </FormField>
+                  <FormField label={t('suppliers.form.notes')} htmlFor="sup-notes" span={3}>
+                    <TextArea id="sup-notes" rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
+                  </FormField>
+                </FormGrid>
+              </FormSection>
+
+              <FormSection title={t('suppliers.form.bankDetails')}>
+                <FormGrid cols={2}>
+                  <FormField label={india ? t('suppliers.form.ifscCode') : t('suppliers.form.bic')} htmlFor="sup-ifsc">
+                    <div className="relative">
+                      <TextInput
+                        id="sup-ifsc"
+                        value={form.ifsc}
+                        onChange={e => {
+                          setForm(f => ({ ...f, ifsc: e.target.value.toUpperCase() }))
+                          setIfscLookup('idle')
+                        }}
+                        onBlur={e => lookupIfsc(e.target.value)}
+                        placeholder={india ? t('suppliers.form.ifscPlaceholder') : undefined}
+                        maxLength={11}
+                      />
+                      {ifscLookup === 'loading' && <span className="absolute end-2 top-1/2 -translate-y-1/2 text-xs text-foreground-secondary">…</span>}
+                      {ifscLookup === 'ok' && <Check className="absolute end-2 top-1/2 -translate-y-1/2 w-4 h-4 text-green-600 dark:text-green-400" />}
+                      {ifscLookup === 'error' && <span className="absolute end-2 top-1/2 -translate-y-1/2 text-xs text-red-500">?</span>}
+                    </div>
+                  </FormField>
+                  <FormField label={t('suppliers.form.bankName')} htmlFor="sup-bank">
+                    <TextInput id="sup-bank" className="bg-surface-secondary/60" value={form.bank_name} onChange={e => setForm(f => ({ ...f, bank_name: e.target.value }))} placeholder={india ? t('suppliers.form.bankNamePlaceholder') : undefined} />
+                  </FormField>
+                  <FormField label={t('suppliers.form.accountNumber')} htmlFor="sup-account">
+                    <TextInput id="sup-account" value={form.account_number} onChange={e => setForm(f => ({ ...f, account_number: e.target.value }))} />
+                  </FormField>
+                  {india && (
+                    <FormField label={t('suppliers.form.upiId')} htmlFor="sup-upi">
+                      <TextInput id="sup-upi" value={form.upi_id} onChange={e => setForm(f => ({ ...f, upi_id: e.target.value }))} placeholder="supplier@upi" /* i18n-ignore */ />
+                    </FormField>
+                  )}
+                </FormGrid>
+              </FormSection>
+            </LockedFieldset>
             <FormFooter
               lock={lock}
               autosave={<AutosaveStatusPill status={autosave.status} />}
@@ -351,95 +476,9 @@ export default function EditSupplierClient({
                 </FormButton>
               </RequireWrite>
             </FormFooter>
-          }
-        >
-          {notice}
-          <DraftLockBanner lock={lock} scope="inventory:write" />
-          <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
-            <FormSection title={t('suppliers.form.basicInfo')}>
-              <FormGrid cols={3}>
-                <FormField label={t('suppliers.form.name')} htmlFor="sup-name" required>
-                  <TextInput id="sup-name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder={t('suppliers.form.namePlaceholder')} />
-                </FormField>
-                <FormField label="GSTIN" htmlFor="sup-gstin">
-                  <TextInput
-                    id="sup-gstin"
-                    className="font-mono"
-                    value={form.gstin}
-                    onChange={e => setForm(f => ({ ...f, gstin: e.target.value.toUpperCase() }))}
-                    // i18n-ignore
-                    placeholder="00XXXXX0000X0Z0"
-                    maxLength={15}
-                  />
-                </FormField>
-                <FormField label={t('suppliers.form.paymentTermsDays')} htmlFor="sup-terms">
-                  <NumberInput id="sup-terms" min="0" value={form.payment_terms} onChange={e => setForm(f => ({ ...f, payment_terms: e.target.value }))} placeholder="30" />
-                </FormField>
-                <FormField label={t('suppliers.form.contactName')} htmlFor="sup-contact">
-                  <TextInput id="sup-contact" value={form.contact_name} onChange={e => setForm(f => ({ ...f, contact_name: e.target.value }))} />
-                </FormField>
-                <FormField label={t('suppliers.form.phone')} htmlFor="sup-phone">
-                  <div className="flex">
-                    <span className="inline-flex h-control whitespace-nowrap items-center px-3 rounded-l-lg border border-r-0 border-border-secondary bg-surface-secondary text-foreground-secondary text-sm select-none">+91</span>
-                    <TextInput
-                      id="sup-phone"
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={10}
-                      className="rounded-l-none"
-                      value={form.phone}
-                      onChange={e => setForm(f => ({ ...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
-                      // i18n-ignore
-                      placeholder="XXXXXXXXXX"
-                    />
-                  </div>
-                </FormField>
-                <FormField label={t('suppliers.form.email')} htmlFor="sup-email">
-                  <TextInput id="sup-email" type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
-                </FormField>
-                <FormField label={t('suppliers.form.address')} htmlFor="sup-address" span={3}>
-                  <TextArea id="sup-address" rows={2} value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))} />
-                </FormField>
-                <FormField label={t('suppliers.form.notes')} htmlFor="sup-notes" span={3}>
-                  <TextArea id="sup-notes" rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
-                </FormField>
-              </FormGrid>
-            </FormSection>
-
-            <FormSection title={t('suppliers.form.bankDetails')}>
-              <FormGrid cols={2}>
-                <FormField label={t('suppliers.form.ifscCode')} htmlFor="sup-ifsc">
-                  <div className="relative">
-                    <TextInput
-                      id="sup-ifsc"
-                      value={form.ifsc}
-                      onChange={e => {
-                        setForm(f => ({ ...f, ifsc: e.target.value.toUpperCase() }))
-                        setIfscLookup('idle')
-                      }}
-                      onBlur={e => lookupIfsc(e.target.value)}
-                      placeholder={t('suppliers.form.ifscPlaceholder')}
-                      maxLength={11}
-                    />
-                    {ifscLookup === 'loading' && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-foreground-secondary">…</span>}
-                    {ifscLookup === 'ok' && <Check className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-green-600 dark:text-green-400" />}
-                    {ifscLookup === 'error' && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-red-500">?</span>}
-                  </div>
-                </FormField>
-                <FormField label={t('suppliers.form.bankName')} htmlFor="sup-bank">
-                  <TextInput id="sup-bank" className="bg-surface-secondary/60" value={form.bank_name} onChange={e => setForm(f => ({ ...f, bank_name: e.target.value }))} placeholder={t('suppliers.form.bankNamePlaceholder')} />
-                </FormField>
-                <FormField label={t('suppliers.form.accountNumber')} htmlFor="sup-account">
-                  <TextInput id="sup-account" value={form.account_number} onChange={e => setForm(f => ({ ...f, account_number: e.target.value }))} />
-                </FormField>
-                <FormField label={t('suppliers.form.upiId')} htmlFor="sup-upi">
-                  <TextInput id="sup-upi" value={form.upi_id} onChange={e => setForm(f => ({ ...f, upi_id: e.target.value }))} placeholder="supplier@upi" /* i18n-ignore */ />
-                </FormField>
-              </FormGrid>
-            </FormSection>
-          </LockedFieldset>
-        </FormPage>
-      </form>
+          </form>
+        )}
+      </FormPage>
       {conflicts && (
         <MergeDialog
           open
@@ -453,6 +492,6 @@ export default function EditSupplierClient({
           }}
         />
       )}
-    </MobileEditBlock>
+    </>
   )
 }

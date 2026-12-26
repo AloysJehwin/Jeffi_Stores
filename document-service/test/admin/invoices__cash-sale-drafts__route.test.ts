@@ -12,10 +12,15 @@ vi.mock('@jeffi/tenancy', () => ({
 vi.mock('../../src/lib/draft-locks.js', () => ({
   lockBadges: vi.fn(async () => ({})),
 }))
+vi.mock('../../src/lib/store-region.js', async importOriginal => ({ ...(await importOriginal<any>()), getStoreRegion: vi.fn() }))
 
 import { GET, POST } from '../../src/admin/invoices/cash-sale-drafts.js'
 import { queryMany, queryOne } from '@jeffi/tenancy'
 import { lockBadges } from '../../src/lib/draft-locks.js'
+import { getStoreRegion } from '../../src/lib/store-region.js'
+import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@jeffi/i18n'
+
+const DE: StoreRegion = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
 
 const mockQueryMany = vi.mocked(queryMany)
 const mockQueryOne = vi.mocked(queryOne)
@@ -36,6 +41,7 @@ function makeReq(method: string, body?: any, claims?: any) {
 beforeEach(() => {
   vi.clearAllMocks()
   mockLockBadges.mockResolvedValue({})
+  vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
 })
 
 describe('GET cash-sale-drafts', () => {
@@ -87,6 +93,13 @@ describe('POST cash-sale-drafts', () => {
     )
     expect(res.status).toBe(201)
     expect((await res.json()).id).toBe('new-1')
+  })
+  it("201 holds a German store's bill paid by card", async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue(DE)
+    mockQueryOne.mockResolvedValueOnce({ n: '0' } as any).mockResolvedValueOnce({ id: 'new-3' } as any)
+    const res = await POST(makeReq('POST', { payment_mode: 'card' }, adminClaims))
+    expect(res.status).toBe(201)
+    expect(mockQueryOne.mock.calls[1][1]).toContain('card')
   })
   it('201 with defaults when minimal body', async () => {
     mockQueryOne.mockResolvedValueOnce({ n: '0' } as any).mockResolvedValueOnce({ id: 'new-2' } as any)

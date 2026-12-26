@@ -24,8 +24,8 @@ export default function Loading() {
   return (
     <div className="relative grid min-h-[100dvh] grid-cols-1 bg-surface lg:grid-cols-2" role="status" aria-busy="true" aria-label={t('login.loading')}>
       <aside className={`relative hidden flex-col justify-between overflow-hidden p-12 lg:flex ${theme.panel}`}>
-        <div aria-hidden className="absolute -bottom-32 -right-32 h-[420px] w-[420px] rounded-full bg-white/10" />
-        <div aria-hidden className="absolute -left-16 top-24 h-40 w-40 rounded-full bg-white/10" />
+        <div aria-hidden className="absolute -bottom-32 -end-32 h-[420px] w-[420px] rounded-full bg-white/10" />
+        <div aria-hidden className="absolute -start-16 top-24 h-40 w-40 rounded-full bg-white/10" />
         <div className="relative flex items-center gap-3">
           {panelSk('h-9 w-9 rounded-full')}
           {panelSk('h-6 w-36')}
@@ -62,7 +62,7 @@ export default function Loading() {
             <div className="w-5 h-5 flex-shrink-0 border-2 border-foreground-muted border-t-transparent rounded-full animate-spin" />
             <span className="font-medium">{t('login.cert.checking')}</span>
           </div>
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             {GOOGLE && (
               <>
                 <div className="control-md w-full gap-3 border border-border-default bg-surface-elevated font-medium text-foreground opacity-60">{t('login.google')}</div>
@@ -73,7 +73,7 @@ export default function Loading() {
                 </div>
               </>
             )}
-            <div className="space-y-6">
+            <div className="space-y-6 max-md:space-y-4">
               <div>
                 <p className="block text-sm font-medium text-foreground mb-1.5">{t('login.email')}</p>
                 <Sk className="h-control rounded-lg" />
@@ -82,7 +82,7 @@ export default function Loading() {
             </div>
           </div>
         </div>
-        <div className="mx-auto mt-10 w-full max-w-sm rounded-2xl border border-border-default bg-surface-elevated p-5 lg:hidden">
+        <div className="mx-auto mt-10 w-full max-w-sm rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4 lg:hidden">
           <Sk className="h-5 w-3/4" />
           <ul className="mt-3 space-y-2.5">
             {points.map(p => (

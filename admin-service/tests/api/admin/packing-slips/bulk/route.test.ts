@@ -22,6 +22,7 @@ vi.mock('@/lib/documents/packing-slip-pdf', () => ({
 
 // ── Imports (after mocks) ─────────────────────────────────────────────────────
 
+import { orderAddressSql } from '@jeffi/gst'
 import { POST } from '@admin/app/api/(admin)/admin/packing-slips/bulk/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -125,6 +126,8 @@ describe('POST /api/admin/packing-slips/bulk', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('Content-Type')).toBe('application/pdf')
     expect(res.headers.get('Content-Disposition')).toContain('packing-slips-')
+    // Each slip shows the address its order was placed with, whatever the address book says by now.
+    expect(mockQueryMany.mock.calls[0][0]).toContain(`${orderAddressSql('o')} AS shipping_address`)
   })
 
   it('returns 500 when PDF generation throws', async () => {

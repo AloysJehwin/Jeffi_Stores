@@ -73,7 +73,7 @@ export default function PaymentsDemo() {
               <p className="text-sm font-semibold">#1043 · UPI</p>
               <p className="truncate text-xs text-foreground-muted">{t('apps.demos.payments.payment')} pay_Nx82…</p>
             </div>
-            <div className="flex max-w-[55%] shrink-0 flex-col items-end text-right">
+            <div className="flex max-w-[55%] shrink-0 flex-col items-end text-end">
               <p className="text-sm font-bold tabular-nums">{rs(2499)}</p>
               <Chip tone={b >= 2 ? 'ok' : 'warn'}>{b >= 2 ? t('apps.demos.payments.captured') : t('apps.words.pending')}</Chip>
             </div>
@@ -83,7 +83,7 @@ export default function PaymentsDemo() {
               <p className="text-sm font-semibold">#1042 · COD</p>
               <p className="truncate text-xs text-foreground-muted" title={t('apps.demos.payments.cashOnDelivery')}>{t('apps.demos.payments.cashOnDelivery')}</p>
             </div>
-            <div className="flex max-w-[55%] shrink-0 flex-col items-end text-right">
+            <div className="flex max-w-[55%] shrink-0 flex-col items-end text-end">
               <p className="text-sm font-bold tabular-nums">{rs(1198)}</p>
               <Chip tone="warn">{t('apps.demos.payments.onDelivery')}</Chip>
             </div>

@@ -4,6 +4,7 @@ import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { adminApi } from '@/lib/i18n/api-text'
 import { localizeListsForStaff, STAFF_PRODUCT_LINE } from '@/lib/i18n/content/staff'
+import { onListSql } from '@/lib/purchasing/supplier-catalogue'
 
 export const dynamic = 'force-dynamic'
 
@@ -76,7 +77,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
          JOIN products p ON p.id = ps.product_id
          LEFT JOIN product_sub_variants psv ON psv.id = ps.sub_variant_id
          LEFT JOIN product_variants pv ON pv.id = COALESCE(ps.variant_id, psv.variant_id)
-         WHERE ps.supplier_id = $1 AND ps.is_active = true
+         WHERE ps.supplier_id = $1 AND ps.is_active = true AND ${onListSql('ps')}
          ORDER BY ps.product_id, ps.variant_id, ps.sub_variant_id, ps.effective_date DESC, ps.created_at DESC`,
         [id]
       ),

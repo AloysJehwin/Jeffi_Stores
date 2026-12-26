@@ -17,11 +17,13 @@
     "code": "కోడ్",
     "stateName": "రాష్ట్రం",
     "phone": "ఫోన్",
+    "taxId": "పన్ను ఐడి",
     "placeOfSupply": "సరఫరా స్థలం",
     "contact": "సంప్రదింపు",
     "email": "ఈ-మెయిల్",
     "whatsapp": "WhatsAppలో చాట్ చేయండి",
     "invoiceNo": "ఇన్వాయిస్ నం.",
+    "quoteNo": "కొటేషన్ నం.",
     "dated": "తేదీ",
     "deliveryNote": "డెలివరీ నోట్",
     "paymentTerms": "చెల్లింపు విధానం/నిబంధనలు",
@@ -36,6 +38,12 @@
     "termsOfDelivery": "డెలివరీ నిబంధనలు",
     "expectedDelivery": "అంచనా డెలివరీ: {date}",
     "ewayBillNo": "ఈ-వే బిల్ నం.",
+    "export": {
+      "country": "గమ్యస్థాన దేశం",
+      "lutNo": "LUT నంబర్",
+      "shippingBill": "షిప్పింగ్ బిల్",
+      "foreignValue": "కొనుగోలుదారు కరెన్సీలో విలువ"
+    },
     "ewayBill": "ఈ-వే బిల్ నం.",
     "consignee": "సరుకు గ్రహీత (షిప్పింగ్)",
     "buyer": "కొనుగోలుదారు (బిల్ గ్రహీత)",
@@ -64,18 +72,28 @@
     "taxInWords": "పన్ను మొత్తం (అక్షరాలలో) :",
     "declaration": "ప్రకటన",
     "declarationText": "ఈ ఇన్వాయిస్ వివరించిన సరుకుల అసలు ధరను చూపుతుందని, అన్ని వివరాలు నిజమైనవి మరియు సరైనవని మేము ప్రకటిస్తున్నాము.",
+    "quoteDeclarationText": "ఈ కొటేషన్ వివరించిన సరుకుల అసలు ధరను చూపుతుందని, అన్ని వివరాలు నిజమైనవి మరియు సరైనవని మేము ప్రకటిస్తున్నాము.",
     "bankDetails": "కంపెనీ బ్యాంక్ వివరాలు",
     "accountHolder": "ఖాతాదారు పేరు",
     "bankName": "బ్యాంక్ పేరు",
     "accountNo": "ఖాతా నం.",
     "branchIfsc": "శాఖ & IFS కోడ్",
+    "branchBic": "శాఖ & BIC",
     "customerSeal": "కస్టమర్ ముద్ర మరియు సంతకం",
     "forName": "{name} తరఫున",
     "signatory": "అధీకృత సంతకందారు",
     "jurisdiction": "{place} న్యాయపరిధికి లోబడి",
     "computerInvoice": "ఇది కంప్యూటర్ రూపొందించిన ఇన్వాయిస్",
+    "computerQuote": "ఇది కంప్యూటర్ రూపొందించిన కొటేషన్",
     "scanVerify": "స్కాన్ చేసి చూడండి (NIC)",
-    "payNow": "ఇప్పుడే చెల్లించండి"
+    "payNow": "ఇప్పుడే చెల్లించండి",
+    "paymentMode": {
+      "cod": "క్యాష్ ఆన్ డెలివరీ",
+      "bankTransfer": "బ్యాంక్ బదిలీ",
+      "cheque": "చెక్",
+      "credit": "అరువు"
+    },
+    "codFee": "COD హ్యాండ్లింగ్ రుసుము"
   },
   "receipt": {
     "phone": "ఫోన్",
@@ -90,12 +108,20 @@
     "rate": "ధర",
     "amount": "మొత్తం",
     "mrpDiscount": "MRP {mrp}  తగ్గింపు {discount}",
+    "priceDiscount": "ధర {price}  తగ్గింపు {discount}",
     "taxableAmount": "పన్ను పడే మొత్తం",
     "total": "మొత్తం",
     "amountInWords": "అక్షరాలలో మొత్తం: {words}",
     "notes": "గమనికలు: {notes}",
     "thanks": "మీ కొనుగోలుకు ధన్యవాదాలు!",
-    "computerGenerated": "ఇది కంప్యూటర్ రూపొందించిన రసీదు."
+    "computerGenerated": "ఇది కంప్యూటర్ రూపొందించిన రసీదు.",
+    "mode": {
+      "card": "కార్డ్",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    },
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "ప్యాకింగ్ స్లిప్",
@@ -106,6 +132,8 @@
     "near": "సమీపంలో: {landmark}",
     "pin": "పిన్: {code}",
     "noAddress": "షిప్పింగ్ చిరునామా నమోదు కాలేదు",
+    "shipToReference": "రిఫ్: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "ఆర్డర్ వస్తువులు",
     "product": "ఉత్పత్తి",
     "qty": "సంఖ్య",
@@ -190,6 +218,7 @@
       "label": "ఈ షిప్పింగ్ లేబుల్‌ను ఆన్‌లైన్‌లో చూడటానికి స్కాన్ చేయండి లేదా తెరవండి",
       "purchase_order": "ఈ కొనుగోలు ఆర్డర్‌ను ఆన్‌లైన్‌లో చూడటానికి స్కాన్ చేయండి లేదా తెరవండి"
     },
+    "scanInvoice": "ఈ ఇన్వాయిస్‌ను ఆన్‌లైన్‌లో చూడటానికి స్కాన్ చేయండి లేదా తెరవండి",
     "order": "ఆర్డర్",
     "items": "వస్తువులు",
     "numberShort": "నం.",
@@ -227,7 +256,12 @@
       "paid": "చెల్లించబడింది",
       "pending": "పెండింగ్‌లో",
       "failed": "విఫలమైంది",
-      "refunded": "రీఫండ్ అయింది"
+      "refunded": "రీఫండ్ అయింది",
+      "unpaid": "చెల్లించలేదు",
+      "partial": "పాక్షికం",
+      "cancelled": "రద్దు",
+      "codPending": "COD పెండింగ్",
+      "codCollected": "COD వసూలైంది"
     },
     "cashReceiptTitle": "నగదు విక్రయ రసీదు",
     "taxInvoiceTitle": "పన్ను ఇన్వాయిస్",
@@ -238,6 +272,7 @@
     "download": "PDF డౌన్‌లోడ్ చేయండి",
     "from": "పంపినవారు",
     "phone": "ఫోన్: {phone}",
+    "taxId": "పన్ను ఐడి: {id}",
     "customer": "కస్టమర్",
     "billTo": "బిల్ గ్రహీత",
     "paymentDetails": "చెల్లింపు వివరాలు",
@@ -251,13 +286,13 @@
     "rate": "ధర",
     "discPctDot": "తగ్గిం.%",
     "amount": "మొత్తం",
-    "couponDiscount": "కూపన్ తగ్గింపు",
     "businessDiscount": "వ్యాపార తగ్గింపు",
     "taxableAmount": "పన్ను పడే మొత్తం",
     "shipping": "షిప్పింగ్",
     "total": "మొత్తం",
     "bankDetails": "బ్యాంక్ వివరాలు",
     "accountHolder": "ఖాతాదారు",
+    "holder": "ఖాతాదారు",
     "bank": "బ్యాంక్",
     "accountNo": "ఖాతా నం.",
     "branch": "శాఖ",
@@ -282,15 +317,15 @@
     "purchaseQty": "కొనుగోలు పరిమాణం",
     "sellingUnits": "అమ్మకపు యూనిట్లు",
     "unitCost": "యూనిట్ ధర",
-    "unit": "యూనిట్",
-    "units": "యూనిట్లు",
     "inclGst": "GSTతో",
-    "incl": "(కలిపి)",
     "subtotalExclGst": "ఉప మొత్తం (GST లేకుండా)",
+    "taxAt": "పన్ను @ {rate}%",
     "receiptHistory": "సరుకు స్వీకరణ చరిత్ర",
     "itemNumber": "వస్తువు #{number}",
     "footerPurchaseOrder": "ఇది కంప్యూటర్ రూపొందించిన కొనుగోలు ఆర్డర్. సందేహాలకు {contact}ను సంప్రదించండి.",
-    "supplierCode": "సరఫరాదారు కోడ్: {code}"
+    "supplierCode": "సరఫరాదారు కోడ్: {code}",
+    "codFee": "COD హ్యాండ్లింగ్ రుసుము",
+    "pieces": "ముక్కలు"
   },
   "mail": {
     "dear": "ప్రియమైన {name},",
@@ -307,6 +342,7 @@
     "qty": "సంఖ్య",
     "unitCost": "యూనిట్ ధర",
     "amountDue": "చెల్లించవలసిన మొత్తం:",
+    "amountPaid": "చెల్లించిన మొత్తం:",
     "grnNumber": "GRN నంబర్:",
     "status": "స్థితి:",
     "qtyReceived": "అందిన పరిమాణం",
@@ -344,16 +380,20 @@
       "thanks": "మీ సరఫరాకు ధన్యవాదాలు.",
       "subject": "సరుకు అందినట్లు నిర్ధారణ — PO {number} ({status})"
     },
-    "rfq": {
-      "kicker": "బిజినెస్ పోర్టల్",
-      "title": "కొటేషన్ {number} సిద్ధం",
-      "intro": "మీ RFQ {rfq} సమీక్షించబడింది, మీ కోసం కొటేషన్ సిద్ధం చేయబడింది.",
-      "review": "దయచేసి కొటేషన్‌ను పరిశీలించండి. ప్రశ్నలుంటే ఈ ఈమెయిల్‌కు జవాబివ్వండి.",
-      "subject": "కొటేషన్ {number} సిద్ధం — {brand}"
-    },
     "supplierCode": "సరఫరాదారు కోడ్: {code}"
   },
   "platform": {
-    "invoiceNote": "Razorpay ద్వారా ఆన్‌లైన్‌లో చెల్లించారు (చెల్లింపు {payment}). Jeffi Commerceను ఎంచుకున్నందుకు ధన్యవాదాలు."
+    "invoiceNote": "Razorpay ద్వారా ఆన్‌లైన్‌లో చెల్లించారు (చెల్లింపు {payment}). Jeffi Commerceను ఎంచుకున్నందుకు ధన్యవాదాలు.",
+    "placeOfSupply": "సరఫరా స్థలం: భారతదేశం వెలుపల. గమ్యస్థాన దేశం: {country}.",
+    "inDollars": "ఒక US డాలర్‌కు {rate} చొప్పున {amount} అంటే సుమారు {usd}."
+  },
+  "paperTax": {
+    "tax": "పన్ను",
+    "net": "నికర మొత్తం",
+    "amount": "పన్ను మొత్తం",
+    "including": "{tax} కలిపి"
+  },
+  "correction": {
+    "correctedOn": "{date}న సవరించబడింది"
   }
 }

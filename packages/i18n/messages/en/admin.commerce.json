@@ -505,7 +505,8 @@
       "fileFormatExample": "e.g. PDF, ZIP, EXE",
       "platforms": "Platform Compatibility <muted>(comma-separated)</muted>",
       "platformsExample": "e.g. Windows, macOS, Linux",
-      "saveFirst": "Save the product first, then upload files in the Digital Files panel. Buyers open them in the vault."
+      "saveFirst": "Save the product first, then upload files in the Digital Files panel. Buyers open them in the vault.",
+      "noOnlinePayment": "Your store can't take an online payment yet, so shoppers can't order digital products. <link>Set up an online payment</link> to sell them."
     },
     "subscription": {
       "intervalsOffered": "Billing intervals offered",
@@ -564,7 +565,10 @@
       "subVariantsEditedNamed": "Sub-variants ({type}) are edited in the Sub-variants tab.",
       "editSubVariants": "Edit sub-variants",
       "saveFirstForUnits": "Save the product first to configure selling units for this variant.",
-      "unitRoleNote": "Used by any sub-variant that has no unit of its own."
+      "unitRoleNote": "Used by any sub-variant that has no unit of its own.",
+      "sellsInProduct": "Sells in the product's units",
+      "sellsInVariant": "Sells in the variant's units",
+      "setOwnUnits": "Set its own units"
     },
     "subVariantList": {
       "perBaseUnit": "Prices are per base unit <b>{unit}</b>. Pricing, stock and shipping are set per sub-variant.",
@@ -583,7 +587,7 @@
     },
     "units": {
       "title": "Selling Units & Conversions",
-      "intro": "Configure alternate units (e.g. box of 100, sheet of 4'×8', tin of 5 L). The pricing engine multiplies the base price by the factor automatically. Stock always lives in the BASE unit. Units configured here apply to <b>every variant</b> by default — open a variant to override per-variant. For bulk discounts, attach a tiered_price rule to the unit instead of overriding the price."
+      "intro": "What customers buy in, e.g. a box of 100, a sheet of 4'×8' or a tin of 5 L. Prices are typed for one piece (or one metre, m², litre, kg): a unit that holds more costs that many times as much. Stock of boxes and packs is counted in pieces. These units apply to <b>every variant</b> that has none of its own."
     },
     "confirm": {
       "digitalTitle": "Convert to a digital product?",
@@ -670,7 +674,10 @@
       "mrp": "MRP",
       "empty": "No price recorded yet.",
       "loading": "Loading price history…",
-      "loadFailed": "Couldn't load the price history."
+      "loadFailed": "Couldn't load the price history.",
+      "abroad": {
+        "hint": "Shoppers see the lowest price of the last 30 days next to every discount. Every price change is recorded here."
+      }
     }
   },
   "subVariants": {
@@ -761,6 +768,11 @@
     "overviewTabs": {
       "overview": "Overview",
       "list": "List"
+    },
+    "offSale": {
+      "title": "Take {name} off sale?",
+      "message": "{count, plural, one {{count} product goes off sale with it.} other {{count} products go off sale with it.}}",
+      "confirm": "Take off sale"
     },
     "walletBadge": {
       "low": "Shipping wallet is below its minimum — top up",
@@ -920,8 +932,8 @@
       "headerBlock": "Header block",
       "sheets": {
         "preparing": "Preparing your Google Sheet…",
-        "created": "{count, plural, one {Created the Google Sheet ({shown} rows)} other {Created the Google Sheet ({shown} rows)}}",
-        "refreshed": "{count, plural, one {Refreshed the Google Sheet ({shown} rows)} other {Refreshed the Google Sheet ({shown} rows)}}",
+        "created": "{count, plural, one {Created the Google Sheet ({shown} row)} other {Created the Google Sheet ({shown} rows)}}",
+        "refreshed": "{count, plural, one {Refreshed the Google Sheet ({shown} row)} other {Refreshed the Google Sheet ({shown} rows)}}",
         "exportToSheets": "Export to Google Sheets",
         "refreshSheet": "Refresh sheet",
         "openSheet": "Open sheet",
@@ -929,6 +941,9 @@
         "permissionNote": "Google will ask to let this app create and manage only the files it makes.",
         "refreshNote": "Refresh rewrites “{title}” with the rows and columns chosen here (last {date}).",
         "createNote": "Creates a new sheet in your Google Drive with the rows and columns chosen here."
+      },
+      "abroad": {
+        "tablesNote": "Some reports add fixed tables (summaries) after the columns you pick."
       }
     }
   },
@@ -944,7 +959,7 @@
       "catalogueComplete": "Catalogue complete",
       "repriced": "Repriced",
       "paidOrders": "{count, plural, one {{shown} paid orders} other {{shown} paid orders}}",
-      "productsSold": "{count, plural, one {{shown} products sold} other {{shown} products sold}}",
+      "productsSold": "{count, plural, one {{shown} product sold} other {{shown} products sold}}",
       "viewsToOrders": "{rate} views to orders",
       "addCostPrices": "Add cost prices to measure",
       "costedLines": "ex-GST, costed lines",
@@ -954,7 +969,7 @@
       "catalogueHealth": "Catalogue health",
       "activeCount": "{shown} active",
       "inactiveCount": "{shown} inactive",
-      "draftCount": "{count, plural, one {{shown} drafts} other {{shown} drafts}}",
+      "draftCount": "{count, plural, one {{shown} draft} other {{shown} drafts}}",
       "ofActive": "{rate} of active",
       "topSellers": "Top sellers",
       "noSales": "No sales in this period",
@@ -1089,6 +1104,7 @@
       "printLabel": "Print label",
       "deleteProduct": "Delete product",
       "openProduct": "Open {name}",
+      "differentUnits": "The variants sell in different units",
       "actions": "Actions",
       "inv": "Inv",
       "listed": "Listed"
@@ -1295,8 +1311,8 @@
       "yes": "Yes",
       "no": "No",
       "qtyVariants": "{qty} (variants)",
-      "warrantyMonths": "{count, plural, one {{count} months} other {{count} months}}",
-      "warrantyMonthsTyped": "{count, plural, one {{count} months ({type})} other {{count} months ({type})}}",
+      "warrantyMonths": "{count, plural, one {{count} month} other {{count} months}}",
+      "warrantyMonthsTyped": "{count, plural, one {{count} month ({type})} other {{count} months ({type})}}",
       "noCompliance": "No physical or compliance data configured.",
       "hidden": "(hidden)",
       "badges": {
@@ -1362,6 +1378,10 @@
         "matchedVia": "matched via {source}",
         "seeSubVariants": "see sub-variants"
       },
+      "units": {
+        "same": "{count, plural, one {Applies to its one variant} other {Same for all {count} variants}}",
+        "different": "Sold in different units: see the variants below"
+      },
       "stockNotAssigned": "Product published, but existing stock was not assigned: {error} You can re-open the product edit form and assign the stock again.",
       "ai": {
         "status": {
@@ -1393,7 +1413,6 @@
     "analytics": {
       "description": "Product analytics",
       "loading": "Loading product analytics",
-      "daysShort": "{days}d",
       "views": "Views",
       "cartAdds": "Cart Adds",
       "orders": "Orders",
@@ -1401,7 +1420,7 @@
       "conversion": "Conversion",
       "unique": "{count} unique",
       "activeNow": "{count} active now",
-      "unitsSold": "{count, plural, one {{shown} units sold} other {{shown} units sold}}",
+      "unitsSold": "{count, plural, one {{shown} unit sold} other {{shown} units sold}}",
       "perView": "₹{amount}/view",
       "cartToOrder": "{rate}% cart→order",
       "brand": "Brand: {name}",
@@ -1415,9 +1434,9 @@
       "noReferrers": "No referrer data yet.",
       "noPaidOrders": "No paid orders in this range.",
       "noBuyers": "No buyers yet.",
-      "sourcesSummary": "{count, plural, one {{count} sources · last {days} days} other {{count} sources · last {days} days}}",
-      "variantsSummary": "{count, plural, one {{count} variants · last {days} days} other {{count} variants · last {days} days}}",
-      "ordersSummary": "{count, plural, one {{count} orders · last {days} days} other {{count} orders · last {days} days}}",
+      "sourcesSummary": "{count, plural, one {{count} source · last {days} days} other {{count} sources · last {days} days}}",
+      "variantsSummary": "{count, plural, one {{count} variant · last {days} days} other {{count} variants · last {days} days}}",
+      "ordersSummary": "{count, plural, one {{count} order · last {days} days} other {{count} orders · last {days} days}}",
       "noVariant": "No variant",
       "noActivity": "No activity in this range.",
       "hideZeroDays": "Hide zero days",
@@ -1437,10 +1456,17 @@
         "orders": "Orders"
       },
       "seriesCount": {
-        "views": "{count, plural, one {{count} views} other {{count} views}}",
+        "views": "{count, plural, one {{count} view} other {{count} views}}",
         "carts": "{count, plural, one {{count} cart adds} other {{count} cart adds}}",
-        "orders": "{count, plural, one {{count} orders} other {{count} orders}}"
+        "orders": "{count, plural, one {{count} order} other {{count} orders}}"
       }
+    },
+    "abroad": {
+      "fromPrice": "From {price}",
+      "perView": "{amount}/view",
+      "costedLines": "costed lines",
+      "price": "Price",
+      "listPrice": "List price"
     }
   },
   "categories": {
@@ -1489,7 +1515,7 @@
       "created": "Created",
       "details": "Category details",
       "displayOrder": "Display order",
-      "draftCount": "{count, plural, one {{count} drafts} other {{count} drafts}}",
+      "draftCount": "{count, plural, one {{count} draft} other {{count} drafts}}",
       "editMyDraft": "Edit my draft",
       "googleCategory": "Google Category",
       "icon": "Icon",
@@ -1777,6 +1803,10 @@
       "add": "Add question",
       "saving": "Saving…",
       "save": "Save FAQs"
+    },
+    "abroad": {
+      "tax": "The tax class new products start with.",
+      "fulfilment": "Handling and shipping defaults for new products."
     }
   },
   "brandForm": {
@@ -2036,7 +2066,8 @@
       "cash": "Cash",
       "upi": "UPI",
       "upiQr": "UPI (QR Scan)",
-      "credit": "Credit"
+      "credit": "Credit",
+      "card": "Card"
     },
     "source": {
       "online": "Online",
@@ -2085,7 +2116,9 @@
       "movedToDraft": "Invoice moved to draft — not enough stock",
       "updated": "Invoice updated",
       "saveFailed": "Failed to save",
-      "cannotFinalize": "Cannot finalize — not enough stock"
+      "cannotFinalize": "Cannot finalize — not enough stock",
+      "finalizedNotEmailed": "Invoice {number} finalized. The email to the customer was not sent: {reason}",
+      "updatedNotEmailed": "Invoice updated. The email to the customer was not sent: {reason}"
     },
     "validation": {
       "customerName": "Customer name is required",
@@ -2111,8 +2144,6 @@
       "searchCustomer": "Search existing customer…",
       "name": "Name",
       "namePlaceholder": "Full name or company",
-      "phoneEmail": "Phone & Email",
-      "emailPlaceholder": "email",
       "addressLine1": "Address Line 1",
       "addressLine1Placeholder": "Street address",
       "addressLine2": "Address Line 2",
@@ -2121,6 +2152,7 @@
       "state": "State",
       "statePlaceholder": "Tamil Nadu",
       "postalCode": "Postal Code",
+      "taxId": "Tax ID",
       "buyerHeading": "Buyer <muted>(Bill to)</muted>",
       "buyerTitle": "Buyer (Bill to)",
       "sameAsConsignee": "Same as consignee",
@@ -2236,7 +2268,10 @@
       "ewayBill": "E-Way Bill",
       "method": "Method",
       "tracking": "Tracking",
-      "shipped": "Shipped"
+      "shipped": "Shipped",
+      "registeredNote": "This invoice is registered for e-invoicing, so it can’t be changed. Raise a credit note for the difference instead.",
+      "draftTitle": "Draft {number}",
+      "amends": "This draft corrects invoice <b>{number}</b>."
     },
     "mobile": {
       "viewSale": "View sale",
@@ -2266,11 +2301,11 @@
         "voided": "Voided"
       },
       "sub": {
-        "customers": "{count, plural, one {{shown} customers} other {{shown} customers}}",
+        "customers": "{count, plural, one {{shown} customer} other {{shown} customers}}",
         "onTaxable": "on {amount} taxable",
-        "paid": "{count, plural, one {{shown} invoices, {pct} collected} other {{shown} invoices, {pct} collected}}",
-        "invoices": "{count, plural, one {{shown} invoices} other {{shown} invoices}}",
-        "outstanding": "{count, plural, one {{shown} invoices, {amount} over 30 days} other {{shown} invoices, {amount} over 30 days}}",
+        "paid": "{count, plural, one {{shown} invoice, {pct} collected} other {{shown} invoices, {pct} collected}}",
+        "invoices": "{count, plural, one {{shown} invoice} other {{shown} invoices}}",
+        "outstanding": "{count, plural, one {{shown} invoice, {amount} over 30 days} other {{shown} invoices, {amount} over 30 days}}",
         "coverage": "{count, plural, one {{withIrn} of {total} B2B invoices have an IRN} other {{withIrn} of {total} B2B invoices have an IRN}}",
         "noB2b": "No B2B invoices in period"
       },
@@ -2303,6 +2338,13 @@
       "business": "Business (GSTIN)",
       "consumers": "Consumers",
       "weekly": "Invoiced value · weekly"
+    },
+    "abroad": {
+      "insightsNoun": "invoiced ({currency})",
+      "business": "Business (tax ID)",
+      "taxCollected": "Tax collected",
+      "tax": "Tax",
+      "byTaxRate": "By tax rate"
     }
   },
   "quotations": {
@@ -2353,11 +2395,15 @@
       "itemsNeedingStock": "Items needing stock",
       "replenishNote": "Once stock is replenished, open the invoice and finalise it to make it visible and generate an invoice number.",
       "viewDraftInvoice": "View Draft Invoice →",
+      "waitingTitle": "Order Waiting for Stock",
+      "waitingNote": "The order is made and stays “Confirmed” until its stock is there. It gets its invoice number when it moves to “Processing”.",
+      "waitingReplenish": "Once the stock is in, open the order and set it to “Processing”, or ship it: its goods leave the stock then.",
+      "viewOrder": "View Order →",
       "batchProducts": "Batch Products",
       "noBatches": "No batches available for:",
-      "requiresUnits": "{count, plural, one {{name} — requires {shown} units} other {{name} — requires {shown} units}}",
+      "requiresUnits": "{count, plural, one {{name} — requires {shown} unit} other {{name} — requires {shown} units}}",
       "grnNote": "Receive stock via GRN before processing this order.",
-      "required": "{count, plural, one {Required: {shown} units} other {Required: {shown} units}}",
+      "required": "{count, plural, one {Required: {shown} unit} other {Required: {shown} units}}",
       "lot": "Lot",
       "expiry": "Expiry",
       "available": "Available",
@@ -2375,7 +2421,10 @@
       "delhiveryNote": "A Delhivery shipment can be created from the order view once enabled",
       "converting": "Converting…",
       "showQr": "Show payment QR",
-      "convertArrow": "Convert →"
+      "convertArrow": "Convert →",
+      "abroad": {
+        "trackingNote": "A tracking number can be added on the order once enabled"
+      }
     },
     "payment": {
       "cash": "Cash",
@@ -2390,6 +2439,7 @@
       "loadFailed": "Failed to load quotation",
       "conversionFailed": "Conversion failed",
       "savedDraftNoStock": "{count, plural, one {Saved as draft invoice — not enough stock for {shown} item(s)} other {Saved as draft invoice — not enough stock for {shown} item(s)}}",
+      "orderWaitsForStock": "{count, plural, one {Order made — it ships once the stock for {shown} item is there} other {Order made — it ships once the stock for {shown} items is there}}",
       "invoiceCreated": "Invoice {number} created",
       "invoiceCreatedPlain": "Invoice created",
       "convertFailed": "Failed to convert quotation",
@@ -2401,7 +2451,9 @@
       "downloadFailed": "Download failed",
       "deleteFailed": "Delete failed",
       "emailFailed": "Failed to send email",
-      "emailSent": "Quotation email sent"
+      "emailSent": "Quotation email sent",
+      "invoiceCreatedNotEmailed": "Invoice {number} created. The email to the customer was not sent: {reason}",
+      "finalNotEmailed": "Quotation finalized. The email to the customer was not sent: {reason}"
     },
     "validation": {
       "consigneeName": "Consignee name is required",
@@ -2525,12 +2577,12 @@
         "lapsed": "Lapsed"
       },
       "sub": {
-        "createdCustomers": "{count, plural, one {{created} created, {shown} customers} other {{created} created, {shown} customers}}",
+        "createdCustomers": "{count, plural, one {{created} created, {shown} customer} other {{created} created, {shown} customers}}",
         "ofThose": "{amount} of those quotes",
         "byValue": "{pct} by value",
-        "fromQuotes": "{count, plural, one {{shown} invoices from quotes} other {{shown} invoices from quotes}}",
+        "fromQuotes": "{count, plural, one {{shown} invoice from quotes} other {{shown} invoices from quotes}}",
         "createdToInvoice": "Quote created to invoice",
-        "openWithin": "{count, plural, one {{shown} quotes within {days} days} other {{shown} quotes within {days} days}}",
+        "openWithin": "{count, plural, one {{shown} quote within {days} days} other {{shown} quotes within {days} days}}",
         "past": "{amount} past {days} days"
       },
       "note": "Sent and conversion count finalized quotes dated in the period; accepted means converted to an invoice. Quotes carry no validity date, so open means finalized and unconverted within {days} days of the quote date.",
@@ -2563,10 +2615,10 @@
     "title": "Cash Sales",
     "description": "Walk-in sales — no customer details",
     "tabs": {
-      "newSale": "New sale",
       "held": "Held bills",
       "overview": "Overview"
     },
+    "tillNote": "Some countries require certified till software. This counter sale has none: ask your tax adviser before you take cash here.",
     "columns": {
       "receiptNo": "Receipt No",
       "date": "Date",
@@ -2622,7 +2674,10 @@
       "hourTitle": "{hour}:00 - {amount}, {bills} bills",
       "busiest": "Busiest hour: {hour}:00 with {amount} across {bills} bills",
       "noItems": "No items sold in this period",
-      "noCashier": "Cash sales do not record the cashier, so there is no per-cashier split."
+      "noCashier": "Cash sales do not record the cashier, so there is no per-cashier split.",
+      "abroad": {
+        "byHour": "By hour of day"
+      }
     },
     "insights": {
       "title": "Cash sales",
@@ -2664,12 +2719,14 @@
       "cash": "Cash",
       "upiQr": "UPI (QR Scan)",
       "upiQrShort": "UPI (QR)",
-      "credit": "Credit"
+      "credit": "Credit",
+      "card": "Card"
     },
     "receiptModes": {
       "cash": "cash",
-      "upi": "upi",
-      "upiQr": "upi qr"
+      "upi": "UPI",
+      "upiQr": "UPI QR",
+      "card": "card"
     },
     "paymentStatus": {
       "paid": "paid",
@@ -2772,14 +2829,6 @@
       "return": "Returned",
       "adjustment": "Adjustment"
     },
-    "presets": {
-      "d7": "7 days",
-      "d30": "30 days",
-      "thisMonth": "This month",
-      "lastMonth": "Last month",
-      "d90": "90 days",
-      "fy": "This FY"
-    },
     "charts": {
       "noData": "No data in this range.",
       "stockByCategory": "Stock value by category",
@@ -2841,7 +2890,6 @@
       "lot": "Lot {lot}",
       "expired": "Expired",
       "productsNoun": "Products",
-      "refresh": "Refresh",
       "estimatedNoCost": "{value} estimated (no cost price)",
       "skusInStock": "{count} SKUs in stock",
       "overCost": "{percent}% over cost",
@@ -2978,6 +3026,14 @@
       "noneInStock": "No products in stock",
       "priceExGst": "Price ex-GST",
       "stockValue": "Stock Value"
+    },
+    "abroad": {
+      "cost": "Cost",
+      "stockValue": "Stock value",
+      "valueAtPrice": "Stock value at price",
+      "valueAtPriceExclTax": "Stock value at price (excl. tax)",
+      "priceExclTax": "Price (excl. tax)",
+      "noCostDetail": "Valued at the selling price instead ({value} of stock value), which overstates value and hides margin. Set a cost price on the product."
     }
   },
   "batchPicker": {
@@ -3067,6 +3123,7 @@
     "increase": "Increase quantity",
     "pcsTotal": "{count} pcs total",
     "stockPcs": "stock: {count} pcs",
+    "stockPcsHeld": "stock: {count} pcs, {held} of them on this invoice",
     "unit": "Unit",
     "freeUnitTitle": "Free-text unit, up to {max} characters",
     "packSize": "({count} pcs)",
@@ -3430,7 +3487,11 @@
       "previewUnavailable": "Preview unavailable.",
       "sending": "Sending…",
       "sendToMany": "{count, plural, one {Send to {shown} order} other {Send to {shown} orders}}",
-      "sendEmail": "Send email"
+      "sendEmail": "Send email",
+      "abroad": {
+        "total": "The order total in {currency}",
+        "paymentUrl": "The order page, which shows the customer how to pay"
+      }
     },
     "refund": {
       "failed": "Failed to initiate refund",
@@ -3445,7 +3506,13 @@
       "confirm": "Confirm Refund",
       "initiate": "Initiate Refund {amount}",
       "anotherWay": "Refunded another way",
-      "markRefunded": "Mark as refunded {amount}"
+      "markRefunded": "Mark as refunded {amount}",
+      "abroad": {
+        "manualNote": "Refund the customer directly, the way they paid, and record it here."
+      },
+      "busy": "A refund of this order is being sent. Wait a moment, then reload the page to see what went back.",
+      "alreadyRefunded": "This order was refunded meanwhile. Reload the page to see what went back.",
+      "partSent": "{sent} went back to the customer and {owed} is still owed. Record the rest on this order once it has gone back another way."
     },
     "mailLogs": {
       "sent": "Sent",
@@ -3583,7 +3650,11 @@
       "notify": "Email the customer that the refund was made",
       "submit": "Mark as refunded",
       "linkNote": "For a Razorpay dispute or chargeback, a refund from the Razorpay dashboard, or money returned by bank transfer or cash. The order is marked refunded.",
-      "linkButton": "Record a refund made outside the app"
+      "linkButton": "Record a refund made outside the app",
+      "abroad": {
+        "linkNote": "For money you sent back outside the app, such as by bank transfer, PayPal or cash. The order is marked refunded.",
+        "hintBank": "Transaction reference"
+      }
     },
     "digitalAccess": {
       "failed": "Failed to update access",
@@ -3750,6 +3821,8 @@
       "onDelivery": "Collected on delivery",
       "waived": "Difference waived",
       "noDifference": "No difference",
+      "customerPays": "Customer pays",
+      "insteadOf": "{amount} instead of {before}",
       "sending": "Sending…",
       "send": "Send to customer",
       "variantChange": "variant change",
@@ -3759,8 +3832,16 @@
       "historyNoDifference": "no difference",
       "historyRefund": "refund {amount}",
       "historyExtra": "extra {amount}",
+      "historyPays": "pays {amount} instead of {before}",
       "removedItem": "Removed {name}",
-      "cancelRequest": "Cancel request"
+      "cancelRequest": "Cancel request",
+      "customerAgreed": "Customer agreed",
+      "agreeTitle": "Did the customer agree to these changes?",
+      "agreeMessage": "The changes apply now, as if the customer had confirmed them. {kind, select, refund {{amount} is then owed to them: refund it with “{heading}”.} delivery {They pay {amount} on delivery.} pays {They pay {amount} instead of {before}.} other {What they pay stays as it is.}} The order's history names you as the one who recorded it.",
+      "agreeConfirm": "Apply the changes",
+      "agreed": "Changes applied",
+      "agreeFailed": "Could not apply the changes",
+      "einvoiceMismatch": "This invoice is registered for e-invoicing, so it stays as it was. The order was changed on {date} and no longer matches it: raise a credit note for the difference."
     },
     "addressChange": {
       "status": {
@@ -3789,7 +3870,13 @@
       "approve": "Approve Address Change",
       "reject": "Reject (Keep Address)",
       "earlier": "Earlier requests",
-      "note": "Note: {note}"
+      "note": "Note: {note}",
+      "abroad": {
+        "paid": "Delivery paid on this order: {amount}",
+        "newCharge": "Delivery to the requested address would cost {amount}.",
+        "noZone": "None of your shipping zones delivers this parcel to the requested address.",
+        "kept": "The order keeps the delivery price it paid. On approval the delivery estimate follows the new zone's transit days."
+      }
     },
     "update": {
       "status": {
@@ -3818,7 +3905,7 @@
         "codPending": "COD Pending",
         "codCollected": "COD Collected"
       },
-      "autoReset": "Payment status reset to \"{payment}\" — not compatible with order status \"{order}\".",
+      "autoReset": "Payment status changed to \"{payment}\" to match the order status \"{order}\".",
       "crossField": "Payment status \"{payment}\" is not valid for an order in \"{order}\" status.",
       "reasonTooShort": "Give a reason of at least {min} characters — it is recorded in the audit log.",
       "batchLoadFailed": "Failed to load batch information",
@@ -3852,7 +3939,8 @@
         "wrongItem": "Wrong item sent",
         "notAsDescribed": "Not as described",
         "damaged": "Damaged in transit",
-        "other": "Other"
+        "other": "Other",
+        "withdrawal": "Withdrawal, no reason given"
       },
       "types": {
         "refund": "refund",
@@ -3899,6 +3987,7 @@
       "status": "Status",
       "itemsReturned": "Items being returned",
       "refundTotal": "{amount} refund",
+      "refundLessCharge": "Refund: {gross} less a return charge of {charge}: {net}",
       "qtyPrice": "Qty {qty} × {price}",
       "description": "Customer description",
       "adminNotes": "Admin notes",
@@ -3927,7 +4016,27 @@
       "issueRefund": "Issue a full refund via Razorpay.",
       "issueReplacement": "Create a replacement order (confirmed, paid).",
       "processRefund": "Process Refund",
-      "createReplacement": "Create Replacement Order"
+      "createReplacement": "Create Replacement Order",
+      "abroad": {
+        "refundNext": "Return closed. Now refund the customer directly, the way they paid, and record it on this order.",
+        "closeHint": "Close the return, then refund the customer directly, the way they paid, and record it on this order.",
+        "close": "Close the return"
+      },
+      "unpaidPart": "This order isn't paid yet. When the customer has paid, mark the order paid in Receivables and finish the return here, then record {amount} for what came back as refunded.",
+      "unpaidPartLinked": "This order isn't paid yet. When the customer has paid, mark the order paid in <link>Receivables</link> and finish the return here, then record {amount} for what came back as refunded.",
+      "next": {
+        "gateway": "Issue a refund of {amount} via Razorpay.",
+        "gatewayCharge": "Issue a refund of {net} via Razorpay: {gross} less the {charge} return charge.",
+        "byHand": "Close the return, then refund {amount} to the customer directly, the way they paid, and record it on this order.",
+        "byHandCharge": "Close the return, then refund {net} to the customer directly, the way they paid ({gross} less the {charge} return charge), and record it on this order.",
+        "chargeCovers": "Close the return without a refund: the {charge} return charge covers the {amount} returnable amount.",
+        "nothingPaid": "Close the return. Nothing was paid for this order, so nothing is owed.",
+        "recorded": "Close the return. Its refund is already recorded on this order."
+      },
+      "wholeWithdrawal": "The customer withdrew from the whole order, so everything they paid goes back, the {delivery} delivery costs included.",
+      "nothingPaid": "Return closed. Nothing was paid for this order, so nothing is owed.",
+      "partRefund": "Return closed. {sent} went back to the customer and {owed} is still owed. Record the rest on this order once it has gone back another way.",
+      "alreadyProcessed": "This return was processed meanwhile. Reload the page to see it."
     },
     "view": {
       "recordStatus": {
@@ -3949,6 +4058,8 @@
         "delayed": "Delayed"
       },
       "paymentStatus": "Payment: {status}",
+      "withdrawalOpen": "Withdrawal received",
+      "withdrawalHandled": "Withdrawal handled",
       "replacementFor": "Replacement for <link>#{number}</link>",
       "placed": "Placed",
       "sourceOrder": "{source} order",
@@ -4050,11 +4161,28 @@
         "handledByPlatform": "Handled by the platform"
       },
       "changeLog": "Change log",
-      "statusHistory": "Status history"
+      "statusHistory": "Status history",
+      "abroad": {
+        "quantityLine": "Quantity: {qty} × {price}",
+        "taxIncluded": "Tax (incl.)",
+        "codFee": "Cash on delivery fee",
+        "paymentFee": "Payment fee",
+        "noTaxRate": "No tax charged: none of your rates matches this address."
+      }
     },
     "bankProof": {
       "title": "Bank transfer",
       "waiting": "Waiting for the customer to send proof of the transfer."
+    },
+    "export": {
+      "title": "Export",
+      "billNo": "Shipping bill number",
+      "billHint": "From customs, once the parcel has left. GSTR-1 names it in table 6A.",
+      "billDate": "Shipping bill date",
+      "portCode": "Port code",
+      "portHint": "Six characters, for example INMAA4.",
+      "badPort": "A port code has six letters and digits.",
+      "saved": "Shipping bill saved"
     },
     "tracking": {
       "addTracking": "Add tracking",
@@ -4096,7 +4224,9 @@
       "deleteMessage": "“{status}” leaves the customer’s timeline. The order status stays as it is.",
       "updateDeleted": "Update deleted",
       "failed": "Could not save. Try again.",
-      "shippedWith": "Own carrier · {carrier} · {number}"
+      "shippedWith": "Own carrier · {carrier} · {number}",
+      "needsAttention": "Needs attention",
+      "needsAttentionHint": "Only your team sees this mark. Keep the status as it is; the note still shows to the customer."
     }
   },
   "subscriptionBadge": {
@@ -4158,6 +4288,7 @@
     },
     "order": "Order",
     "cashSale": "Cash Sale",
+    "correction": "Correction: the order's items changed",
     "expiry": "Exp: {date}",
     "retry": "Retry",
     "empty": "No stock movements recorded.",
@@ -4223,6 +4354,8 @@
       "bankName": "Bank Name",
       "accountNumber": "Account Number",
       "upiId": "UPI ID",
+      "taxId": "Tax ID",
+      "bic": "BIC / SWIFT",
       "namePlaceholder": "Supplier or company name",
       "ifscPlaceholder": "e.g. HDFC0001234",
       "bankNamePlaceholder": "Auto-filled from IFSC",
@@ -4268,6 +4401,7 @@
       "account": "Account",
       "noContact": "No contact",
       "noGstin": "No GSTIN",
+      "noTaxId": "No tax ID",
       "termsAndPos": "{days}d · {count, plural, one {{count} PO} other {{count} POs}}",
       "view": "View supplier",
       "deactivate": "Deactivate",
@@ -4350,6 +4484,7 @@
       "editMyDraft": "Edit my draft",
       "contact": "Contact",
       "gstPayment": "GST & Payment",
+      "taxPayment": "Tax & Payment",
       "summary": "Summary",
       "notes": "Notes",
       "phone": "Phone",
@@ -4392,7 +4527,11 @@
       "saveAsDraft": "Save as Draft",
       "saving": "Saving…",
       "publishing": "Publishing…",
-      "updatePublish": "Update & Publish"
+      "updatePublish": "Update & Publish",
+      "tabs": {
+        "details": "Details",
+        "products": "Products"
+      }
     },
     "catalogue": {
       "hint": "The products they supply, at their price and terms. A new price keeps the old one in the price history.",
@@ -4484,8 +4623,40 @@
           "ambiguous": "This SKU matches more than one product",
           "duplicate": "The same product is on an earlier line",
           "noCost": "A new product needs unit_cost"
+        },
+        "abroad": {
+          "columns": "Columns: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Each line needs sku or supplier_sku; new lines also need unit_cost."
         }
       }
+    },
+    "products": {
+      "hint": "What this supplier sells you. Products you buy from them come here by themselves, the others you add. Changes here are saved right away, not with the draft.",
+      "noun": "products",
+      "colLastBought": "Last bought",
+      "colOrigin": "How it got here",
+      "origin": {
+        "bought": "Bought before",
+        "ordered": "From an order",
+        "added": "Added",
+        "price_list": "Price list"
+      },
+      "notBought": "Not bought yet",
+      "noPrice": "No price yet",
+      "add": "Add products",
+      "addHint": "Search your products, tick those this supplier sells and add them together.",
+      "pickSearch": "Search by name, brand or SKU",
+      "onList": "On the list",
+      "tickPage": "Tick all on this page",
+      "addCount": "{count, plural, =0 {Add products} one {Add {count} product} other {Add {count} products}}",
+      "addedToast": "{count, plural, =0 {They were on the list already} one {{count} product added to the list} other {{count} products added to the list}}",
+      "addFailed": "Could not add the products",
+      "removeTitle": "Take this product off the list?",
+      "removeMessage": "{product} stays off this supplier's list, also when you buy it again, until somebody adds it back. Past purchase orders and the price history stay.",
+      "removed": "Taken off the list",
+      "empty": "No products yet",
+      "emptyHint": "Products you buy from this supplier appear here by themselves. You can also add them now.",
+      "noMatch": "No product of this supplier matches your search",
+      "pickNone": "No product matches your search"
     }
   },
   "purchaseOrders": {
@@ -4651,7 +4822,8 @@
       "emailed": "{number} is marked as sent and emailed to {email}.",
       "marked": "{number} is marked as sent.",
       "markedThis": "This purchase order is marked as sent.",
-      "confirm": "Send"
+      "confirm": "Send",
+      "notEmailed": "Marked as sent. The email to the supplier was not sent: {reason}"
     },
     "cancel": {
       "title": "Cancel purchase order?",
@@ -4701,10 +4873,13 @@
       "lockedNotSaved": "Someone else is receiving this PO — your entries were not saved",
       "saveFailed": "Could not save draft",
       "saved": "Draft saved — resume this receipt anytime from the PO list.",
+      "nothingReceived": "Enter the quantity received for at least one item",
+      "costRequired": "Unit cost required for: {names} (0 if it was free)",
       "expiryRequired": "Expiry date required for: {names}",
       "serialCount": "Serial numbers count must match received qty for: {names}",
       "failed": "Failed to receive goods",
-      "labelFailed": "Label print failed"
+      "labelFailed": "Label print failed",
+      "notEmailed": "Goods received. The notice to the supplier was not sent: {reason}"
     },
     "form": {
       "purchaseUnits": {
@@ -4733,6 +4908,7 @@
       "prefillFailed": "Could not prefill the PO",
       "replaceTitle": "Replace the PO in progress?",
       "replaceMessage": "Your open PO draft already has lines. Replace them with the prefilled ones?",
+      "otherSupplierMessage": "Your open PO draft has lines for {current}. Empty it and start an order to {supplier}?",
       "replace": "Replace",
       "keepDraft": "Keep draft",
       "noProduct": "No product found for \"{code}\"",
@@ -4786,7 +4962,10 @@
       "productVariant": "Product / Variant",
       "price": "Price",
       "supplierCode": "Supplier code: {code}",
-      "expectedFromLead": "From the supplier's lead time ({days, plural, one {{days} day} other {{days} days}})"
+      "expectedFromLead": "From the supplier's lead time ({days, plural, one {{days} day} other {{days} days}})",
+      "optionMissing": "{product} has variants. Pick the one you are ordering.",
+      "pickAgain": "Pick the product again",
+      "lineTotalRequired": "Enter the line total (0 if the goods are free)"
     },
     "supplierProducts": {
       "title": "Products from {supplier}",
@@ -4806,19 +4985,26 @@
       "pack": "{unit} of {qty} {base}",
       "onOrder": "+{qty} on order",
       "cover": "{days} days of stock left",
-      "added": "On PO",
+      "lastBought": "Last bought {date}",
+      "added": "In this order",
       "qtyFor": "Quantity of {product}",
       "addOne": "Add {product}",
       "add": "Add",
       "hide": "Hide products",
       "show": "Show products",
-      "addSelected": "Add to PO",
+      "addSelected": "Add selected ({count})",
       "addSuggested": "Add suggested ({count})",
       "empty": "No products in this supplier's catalogue yet",
       "emptyHint": "Add the products they supply, with price, MOQ and lead time, on the supplier's page.",
+      "noMatch": "No product in this supplier's catalogue matches your search",
       "openCatalogue": "Open catalogue",
       "loadFailed": "Could not load this supplier's products.",
       "addedToast": "{count, plural, one {{count} product added} other {{count} products added}}"
+    },
+    "abroad": {
+      "lineTotal": "Line total",
+      "perUnit": "Per {unit}",
+      "itemsApprox": "{count, plural, one {{shown} item} other {{shown} items}} · approx {value}"
     }
   },
   "coupons": {
@@ -4868,6 +5054,7 @@
     "form": {
       "percentageOption": "Percentage (%)",
       "fixedOption": "Fixed Amount (₹)",
+      "fixedOptionCurrency": "Fixed Amount ({currency})",
       "codeAndDiscount": "Code & Discount",
       "code": "Coupon Code",
       "codePlaceholder": "e.g. REVIEW10",
@@ -4875,9 +5062,11 @@
       "discountValue": "Discount Value",
       "valuePlaceholder": "e.g. 10",
       "maxDiscount": "Max Discount (₹)",
+      "maxDiscountCurrency": "Max Discount ({currency})",
       "optionalCap": "Optional cap",
       "limits": "Limits",
       "minPurchase": "Min Purchase (₹)",
+      "minPurchaseCurrency": "Min Purchase ({currency})",
       "optional": "Optional",
       "totalUsageLimit": "Total Usage Limit",
       "unlimited": "Unlimited",
@@ -4906,9 +5095,9 @@
     "overview": {
       "discountGiven": "Discount given",
       "redemptions": "Redemptions",
-      "customersSub": "{count, plural, one {{shown} customers} other {{shown} customers}}",
+      "customersSub": "{count, plural, one {{shown} customer} other {{shown} customers}}",
       "revenueWithCoupon": "Revenue with coupon",
-      "ordersSub": "{count, plural, one {{shown} orders} other {{shown} orders}}",
+      "ordersSub": "{count, plural, one {{shown} order} other {{shown} orders}}",
       "discountRate": "Discount rate",
       "discountRateSub": "of the price on coupon orders",
       "ordersWithCoupon": "Orders with coupon",
@@ -4928,7 +5117,7 @@
       "expiringSoon": "Expiring within 7 days",
       "nothingExpires": "Nothing expires this week.",
       "neverUsed": "Never used (14+ days)",
-      "allUsed": "Every active coupon has been used."
+      "allUsed": "No active coupon of 14 days or more is unused."
     },
     "insights": {
       "title": "Coupon redemptions",
@@ -4940,6 +5129,7 @@
     "table": {
       "percentOff": "{value}% off",
       "rupeesOff": "₹{value} off",
+      "amountOff": "{value} off",
       "deleteTitle": "Delete Coupon",
       "deleteMessage": "Delete coupon \"{code}\"? This action cannot be undone.",
       "deleteFailed": "Failed to delete coupon",
@@ -5021,8 +5211,8 @@
       "assignedTo": "Assigned To",
       "campaignRecipients": "Campaign Recipients",
       "personalHint": "This coupon is personal",
-      "campaignHint": "{count, plural, one {{count} users received this campaign} other {{count} users received this campaign}}",
-      "mailerHint": "{count, plural, one {{count} users granted via mailer} other {{count} users granted via mailer}}",
+      "campaignHint": "{count, plural, one {{count} user received this campaign} other {{count} users received this campaign}}",
+      "mailerHint": "{count, plural, one {{count} user granted via mailer} other {{count} users granted via mailer}}",
       "openHint": "All active users can redeem",
       "userCount": "{count, plural, one {{count} user} other {{count} users}}",
       "noUserAssigned": "No user assigned.",
@@ -5344,7 +5534,7 @@
       "outstandingByAging": "Outstanding by aging",
       "aging": "Aging",
       "topDebtors": "Top debtors",
-      "overdueInvoices": "Overdue invoices",
+      "overdueInvoices": "Unpaid invoices",
       "outflowByMethod": "Outflow by method",
       "openBills": "Open bills",
       "topSuppliers": "Top suppliers by outstanding",
@@ -5424,7 +5614,7 @@
       "markPaid": "Mark paid",
       "markedPaid": "Marked as paid.",
       "markPaidFailed": "Could not mark as paid.",
-      "noUnpaidCustomers": "No unpaid customers in this period.",
+      "noUnpaidCustomers": "No unpaid customers.",
       "nothingOverdue": "Nothing overdue in this period."
     },
     "txn": {
@@ -5460,7 +5650,6 @@
     "pl": {
       "reversed": "{amount} reversed",
       "marginSub": "{margin}% margin",
-      "outputOnPaid": "Output on paid invoices",
       "noPaidOrders": "No paid orders in this period.",
       "notInRange": "{month} - not in current range",
       "backToPl": "Back to P&L",
@@ -5471,7 +5660,9 @@
       "ordersIn": "Orders in {month}",
       "ordersInvoiced": "Orders invoiced in this month",
       "billsAndPayments": "Supplier bills and payments",
-      "allTransactions": "All finance transactions"
+      "allTransactions": "All finance transactions",
+      "onInvoices": "On every invoice, paid or not",
+      "onPaidSales": "On paid sales"
     },
     "filter": {
       "all": "All",
@@ -5562,10 +5753,10 @@
     },
     "marketplace": {
       "nothingSettled": "{count} delivered order(s) with nothing settled",
-      "periodSub": "Myntra, AJIO and Amazon in this period",
-      "receivableSub": "Delivered Myntra and AJIO orders with nothing settled",
+      "periodSub": "All marketplaces in this period",
+      "receivableSub": "Delivered marketplace orders with nothing settled",
       "overdueSub": "Unsettled 20+ days after delivery",
-      "note": "Myntra and AJIO payouts come from the settlement reports imported on their Settlements tabs. Amazon settlements are read by the Amazon reports job and shown here as they are.",
+      "note": "Payouts are read from the marketplace itself where it offers that, or come from the settlement report imported on its Settlements tab. Amazon settlements are read by the Amazon reports job and shown here as they are.",
       "noPayouts": "No marketplace payouts in this period."
     },
     "aiCosts": {
@@ -5573,7 +5764,8 @@
       "shortWallet": "Ran with a short wallet",
       "unpaidBanner": "{count} AI calls ran while the wallet could not cover them. Top up the wallet to keep AI features running.",
       "noUsage": "No AI usage in this period.",
-      "topReferences": "Top references"
+      "topReferences": "Top references",
+      "fixedPrice": "Fixed price"
     },
     "disputes": {
       "status": {
@@ -5823,8 +6015,6 @@
         "out": "Money out",
         "channel": "Channel",
         "anyChannel": "Any channel",
-        "from": "From",
-        "to": "To",
         "reset": "Reset",
         "apply": "Apply",
         "search": "Search lines",
@@ -6033,6 +6223,11 @@
         "done": "Imported {imported} lines: {linked} linked, {suggested} to review",
         "nothingNew": "Nothing new: every line was already imported."
       }
+    },
+    "abroad": {
+      "taxId": "Tax ID",
+      "confirmationsDescription": "Payments sent straight to you by bank transfer, PayPal or Wise. Check each against your account, then approve or reject.",
+      "insightsNoun": "revenue + refunds ({currency})"
     }
   },
   "gst": {
@@ -6045,11 +6240,8 @@
     "preset": {
       "thisMonth": "This Month",
       "lastMonth": "Last Month",
-      "thisQuarter": "This Quarter",
-      "custom": "Custom"
+      "thisQuarter": "This Quarter"
     },
-    "from": "From",
-    "to": "To",
     "fetching": "Fetching…",
     "fetch": "Fetch Report",
     "revenueSources": "Revenue sources",
@@ -6059,6 +6251,7 @@
     "kpi": {
       "invoices": "Invoices",
       "b2bB2c": "{b2b} B2B · {b2c} B2C",
+      "exports": "{count, plural, one {{count} export} other {{count} exports}}",
       "taxableValue": "Taxable Value",
       "totalTax": "Total Tax",
       "integratedTax": "Integrated Tax (IGST)",
@@ -6072,7 +6265,8 @@
       "fromReceivedPos": "From received POs",
       "totalTaxablePurchases": "Total Taxable Purchases",
       "totalItc": "Total ITC Claimable",
-      "verifySupplier": "Verify with supplier invoices"
+      "verifySupplier": "Verify with supplier invoices",
+      "noGstin": "Without GSTIN, not claimable"
     },
     "selectRange": "Select a date range and click Fetch Report.",
     "b2bInvoices": "B2B Invoices ({count})",
@@ -6081,11 +6275,18 @@
     "b2cInvoicesTitle": "B2C Invoices",
     "noB2b": "No B2B invoices in this period.",
     "noB2c": "No B2C invoices in this period.",
+    "exports": {
+      "title": "Exports, table 6A ({count})",
+      "withTax": "With IGST (WPAY)",
+      "withoutTax": "Under LUT, no tax (WOPAY)",
+      "billLater": "A shipping bill that comes after the return goes in as an amendment."
+    },
     "hsnSummary": "HSN Summary",
     "noHsn": "No HSN lines in this period.",
     "gstr3bSummary": "GSTR-3B Summary",
     "entity": "Entity",
     "outwardSupplies": "3.1 Details of Outward Supplies",
+    "zeroRated": "3.1(b) Zero-rated supplies (exports)",
     "byRate": "Tax Breakup by GST Rate",
     "noTaxLines": "No tax lines in this period.",
     "paymentOfTax": "6. Payment of Tax",
@@ -6104,6 +6305,7 @@
     "bySupplier": "By Supplier",
     "noSuppliers": "No suppliers in this period.",
     "lineDetail": "Line-level Detail",
+    "notClaimable": "Not claimable",
     "noReceivedPos": "No received purchase orders in this period.",
     "noteLabel": "Note:",
     "itcNote": "ITC is claimable only from suppliers with valid GSTIN. Verify all amounts against supplier tax invoices before filing GSTR-3B Table 4.",
@@ -6126,17 +6328,23 @@
       "status": "Status",
       "supplier": "Supplier",
       "noGstin": "No GSTIN",
+      "badGstin": "Not a valid GSTIN",
       "pos": "POs",
       "itcTax": "ITC (Tax)",
       "poNo": "PO No",
       "product": "Product",
       "qty": "Qty",
       "unitCost": "Unit Cost",
-      "gstPct": "GST %"
+      "gstPct": "GST %",
+      "refundedOn": "Refunded on",
+      "receivedOn": "Received on",
+      "shippingBill": "Shipping bill",
+      "invoiceValue": "Invoice value"
     },
     "supply": {
       "inter": "Inter-State",
-      "intra": "Intra-State"
+      "intra": "Intra-State",
+      "export": "Export"
     },
     "cred": {
       "title": "E-way bill and e-invoice API",
@@ -6165,6 +6373,15 @@
       "help": "Register for API access on the NIC portal (or through your GSP) for your GSTIN, and paste the credentials it issues. Secrets are stored encrypted and never shown again.",
       "replace": "Replace credentials",
       "test": "Test"
+    },
+    "unpaidNote": "{count, plural, one {{count} of these invoices is not paid yet. GST is due with the invoice, so it counts.} other {{count} of these invoices are not paid yet. GST is due with the invoice, so they count.}}",
+    "refunds": {
+      "title": "Refunded in this period ({count})",
+      "note": "Refunds are not taken off above. Your accountant enters a credit note for each.",
+      "full": "Refunded in full",
+      "allUnpaid": "All goods came back unpaid",
+      "partUnpaid": "Some goods came back unpaid",
+      "notInTotals": "The invoice is not in the totals"
     }
   },
   "wallet": {
@@ -6226,6 +6443,13 @@
       "feature": "Feature",
       "calls": "Calls",
       "spent": "Spent"
+    },
+    "abroad": {
+      "description": "Prepaid balance the platform debits for messaging and AI.",
+      "debitsSub": "AI, messages + charges",
+      "lowBanner": "Balance is below the minimum. AI and messages may stop until you top up.",
+      "title": "Wallet",
+      "topUp": "The store's owner adds balance in the <console>Jeffi console</console> or writes to us at <mail>{email}</mail>."
     }
   },
   "inflation": {
@@ -6240,6 +6464,8 @@
       "mrpInclGst": "MRP (incl. GST)",
       "sellingExGst": "Selling Price (Ex. GST)",
       "sellingInclGst": "Selling Price (incl. GST)",
+      "listPrice": "List price",
+      "sellingPrice": "Selling price",
       "category": "Category",
       "products": "Products",
       "appliedBy": "Applied by",
@@ -6303,7 +6529,11 @@
     "staleSub": "categories, 180 days",
     "recentRuns": "Recent runs",
     "noRuns": "No bulk price changes yet",
-    "appliedState": "Applied"
+    "appliedState": "Applied",
+    "abroad": {
+      "description": "Bulk-increase list prices by percentage. Selling and wholesale prices are recalculated from each product's discount %.",
+      "onList": "+{percentage}% on the list price"
+    }
   },
   "delhivery": {
     "ordersBack": "Orders",
@@ -6621,7 +6851,10 @@
       "publish": "Publish",
       "editMyDraft": "Edit my draft"
     },
-    "noun": "offer"
+    "noun": "offer",
+    "abroad": {
+      "description": "Your own product offers with their titles, dates, images, and assigned products."
+    }
   },
   "offersPicker": {
     "loadFailed": "Could not load offer products",
@@ -6735,7 +6968,7 @@
       "loadFailed": "Could not load the overview",
       "compare": "{count, plural, one {vs {from} to {to}. Store rating {rating} from {shown} published reviews.} other {vs {from} to {to}. Store rating {rating} from {shown} published reviews.}}",
       "verifiedCount": "{count, plural, one {{shown} verified purchases} other {{shown} verified purchases}}",
-      "reviewCount": "{count, plural, one {{shown} reviews} other {{shown} reviews}}",
+      "reviewCount": "{count, plural, one {{shown} review} other {{shown} reviews}}",
       "ofReviews": "{share} of reviews",
       "pendingSub": "oldest {days}d, {negative} are 1-2 star",
       "allCaughtUp": "All caught up",
@@ -6745,13 +6978,13 @@
       "campaigns": "Campaigns",
       "funnel": {
         "asked": "Orders asked",
-        "messages": "{count, plural, one {{shown} messages ({emails} email)} other {{shown} messages ({emails} email)}}",
+        "messages": "{count, plural, one {{shown} message ({emails} email)} other {{shown} messages ({emails} email)}}",
         "opened": "Opened",
         "clicked": "Clicked",
         "reviewed": "Reviewed"
       },
       "conversion": "Conversion {rate}. Opens and clicks are tracked for email only.",
-      "conversionPrevious": "{count, plural, one {Conversion {rate} (previous {previous} of {orders} orders). Opens and clicks are tracked for email only.} other {Conversion {rate} (previous {previous} of {orders} orders). Opens and clicks are tracked for email only.}}",
+      "conversionPrevious": "{count, plural, one {Conversion {rate} (previous {previous} of {orders} order). Opens and clicks are tracked for email only.} other {Conversion {rate} (previous {previous} of {orders} orders). Opens and clicks are tracked for email only.}}",
       "noRequests": "No review requests were sent in this period. Check that the Review Request campaign is enabled.",
       "submissions": "Google review submissions",
       "couponsIssued": "Review coupons issued",
@@ -6827,7 +7060,7 @@
       "byPlan": "By plan",
       "pausedSub": "{count, plural, one {{shown} paused} other {{shown} paused}}",
       "churnBase": "of {count} at period start",
-      "chargesSub": "{charges, plural, one {{chargesShown} charges} other {{chargesShown} charges}}, {renewals, plural, one {{renewalsShown} renewals} other {{renewalsShown} renewals}}",
+      "chargesSub": "{charges, plural, one {{chargesShown} charge} other {{chargesShown} charges}}, {renewals, plural, one {{renewalsShown} renewal} other {{renewalsShown} renewals}}",
       "haltedSub": "{halted} halted, {retrying} retrying",
       "note": "Active, MRR and failed renewals are as of now; MRR normalises weekly, quarterly and yearly plans to a month. Churn is cancellations in the period over subscriptions live at its start.",
       "noFailedRenewals": "No failed renewals",
@@ -6901,7 +7134,7 @@
       "unknownCustomer": "Unknown customer",
       "physical": "Physical",
       "untilCancelled": "{current} (until cancelled)",
-      "minimum": "{count, plural, one {Minimum {shown} charges (customer can't cancel or pause before)} other {Minimum {shown} charges (customer can't cancel or pause before)}}",
+      "minimum": "{count, plural, one {Minimum {shown} charge (customer can't cancel or pause before)} other {Minimum {shown} charges (customer can't cancel or pause before)}}",
       "none": "None",
       "storeAccount": "Store Razorpay account",
       "platformAccount": "Platform (Jeffi)"
@@ -6912,7 +7145,34 @@
     "description": "Return rate, reasons and refunds, and the active requests to review, track and valuate",
     "tabs": {
       "overview": "Overview",
-      "list": "Return requests"
+      "list": "Return requests",
+      "withdrawals": "Withdrawals"
+    },
+    "withdrawals": {
+      "intro": "Declarations of withdrawal from your store's withdrawal page. Check the order and whether each came in time, refund by hand, then mark it handled.",
+      "show": "Show",
+      "status": {
+        "open": "Open",
+        "handled": "Handled",
+        "all": "All"
+      },
+      "received": "Received {when}",
+      "order": "Order",
+      "noMatch": "No order matched this number and email",
+      "items": "Items",
+      "wholeOrder": "The whole order",
+      "email": "Email",
+      "handledBy": "Handled by {name} on {when}",
+      "handledOn": "Handled on {when}",
+      "markHandled": "Mark handled",
+      "handledToast": "Marked as handled",
+      "empty": {
+        "open": "No open withdrawals",
+        "handled": "No handled withdrawals yet",
+        "all": "No withdrawals yet"
+      },
+      "emptyBody": "Declarations sent through your store's withdrawal page show up here.",
+      "noun": "withdrawals"
     },
     "insights": {
       "title": "Return requests",
@@ -6941,7 +7201,7 @@
       "timeToClose": "Time to close",
       "openNow": "Open now",
       "ofDelivered": "Of {count} delivered",
-      "unitsSub": "{count, plural, one {{shown} units} other {{shown} units}}",
+      "unitsSub": "{count, plural, one {{shown} unit} other {{shown} units}}",
       "closedSub": "{count, plural, one {{shown} closed} other {{shown} closed}}",
       "rejectedSub": "{count, plural, one {{shown} rejected in period} other {{shown} rejected in period}}",
       "needsAttention": "Needs attention",
@@ -6982,7 +7242,8 @@
       "wrongItem": "Wrong item",
       "notAsDescribed": "Not as described",
       "damaged": "Damaged in transit",
-      "other": "Other"
+      "other": "Other",
+      "withdrawal": "Withdrawal, no reason given"
     },
     "conditionChart": {
       "good": "Good (restockable)",
@@ -7025,7 +7286,7 @@
       "photos": "Customer photos ({count})",
       "photoN": "Return photo {n}",
       "completeRestock": "Valuation complete — <b>{condition}</b> (will restock)",
-      "completeNoRestock": "Valuation complete — <b>{condition}</b> (no restock)",
+      "completeNoRestock": "Valuation complete — <b>{condition}</b> (not put back in stock)",
       "itemValuation": "Item Valuation",
       "notes": "Valuation notes (optional)",
       "notesPlaceholder": "e.g. screen cracked, packaging torn...",
@@ -7462,6 +7723,10 @@
       "serialInStock": "Serial units in stock",
       "serialSold": "Serial units sold",
       "serialReturned": "Serial units returned"
+    },
+    "abroad": {
+      "pricing": "Pricing",
+      "listPrice": "List price"
     }
   },
   "packingSlips": {
@@ -7577,8 +7842,12 @@
       "keepOne": "Keep at least one document",
       "labelSize": "Label size",
       "thermal": "4×6 in thermal label",
-      "a4": "Delhivery's A4 label"
-    }
+      "a4": "Delhivery's A4 label",
+      "abroad": {
+        "a4": "A4 label"
+      }
+    },
+    "ownCarrier": "Sent with your own carrier: print the label on its site"
   },
   "productMedia": {
     "uploadFailed": "Upload failed",
@@ -7823,7 +8092,7 @@
       "subVariantOwn": "Sub-variant-specific unit.",
       "variantInherited": "Click Override to set a variant-specific unit.",
       "variantOwn": "Variant-specific unit.",
-      "product": "The unit stock and base price are measured in."
+      "product": "The unit customers buy in."
     },
     "noUnit": "No unit set",
     "inheritsFrom": {
@@ -7861,6 +8130,40 @@
     "qtyStepLocked": "Qty step (locked to 1)",
     "saving": "Saving…",
     "update": "Update"
+  },
+  "unitWords": {
+    "of": "{name} of {content}",
+    "per": "Per {unit}",
+    "piece": "piece",
+    "metre": "metre",
+    "litre": "litre",
+    "counted": {
+      "pc": "{count, plural, one {{quantity} piece} other {{quantity} pieces}}",
+      "box": "{count, plural, one {{quantity} box} other {{quantity} boxes}}",
+      "pack": "{count, plural, one {{quantity} pack} other {{quantity} packs}}",
+      "set": "{count, plural, one {{quantity} set} other {{quantity} sets}}",
+      "pair": "{count, plural, one {{quantity} pair} other {{quantity} pairs}}",
+      "roll": "{count, plural, one {{quantity} roll} other {{quantity} rolls}}",
+      "sheet": "{count, plural, one {{quantity} sheet} other {{quantity} sheets}}",
+      "bundle": "{count, plural, one {{quantity} bundle} other {{quantity} bundles}}",
+      "case": "{count, plural, one {{quantity} case} other {{quantity} cases}}",
+      "kit": "{count, plural, one {{quantity} kit} other {{quantity} kits}}",
+      "dozen": "{count, plural, one {{quantity} dozen} other {{quantity} dozen}}",
+      "other": "{quantity} × {unit}"
+    },
+    "price": "{price} per {unit}",
+    "atLeast": "At least {amount}",
+    "atMost": "At most {amount}",
+    "steps": "In steps of {amount}",
+    "shopDefault": "Default in the shop",
+    "purchaseDefault": "Default on purchase orders",
+    "inStock": "In stock: {amount}",
+    "rest": "{packs} and {pieces}",
+    "lessThanOne": "less than 1 {unit}",
+    "tier": "From {amount}: {price}",
+    "tierExGst": "From {amount}: {price}, before GST",
+    "bonus": "Buy {buy}, get {extra} more free",
+    "rulesUnused": "Not used in orders yet"
   },
   "unitRules": {
     "minQtyPositive": "Min qty must be > 0",
@@ -7930,7 +8233,12 @@
     "heightPlaceholder": "e.g. 1",
     "preview": "1 {unit} = {factor} {measure}",
     "unitFallback": "unit",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "abroad": {
+      "price": "Price: <v>{price} / {unit}</v>",
+      "variantPriceTitle": "Variant selling price per BASE unit",
+      "productPriceTitle": "Product selling price per BASE unit"
+    }
   },
   "productValidation": {
     "scope": {
@@ -7946,7 +8254,11 @@
       "discountRange": "discount must be between 0 and 100%.",
       "priceRequired": "selling price is required to publish.",
       "aboveMrp": "selling price (₹{price}) cannot be higher than MRP (₹{mrp}).",
-      "exGstAboveMrp": "selling price ex. GST (₹{price}) cannot be higher than MRP ex. GST (₹{mrp})."
+      "exGstAboveMrp": "selling price ex. GST (₹{price}) cannot be higher than MRP ex. GST (₹{mrp}).",
+      "aboveListPrice": "selling price ({price}) cannot be higher than the list price ({mrp}).",
+      "notNumberListPrice": "list price must be a number.",
+      "negativeListPrice": "list price cannot be negative.",
+      "tooLargeListPrice": "list price is too large."
     },
     "gst": {
       "slab": "GST rate must be one of {rates}%."
@@ -8064,5 +8376,118 @@
     "cardTitle": "{method} payment",
     "cardTitleAny": "Payment details",
     "waiting": "Waiting for the customer to send the payment details."
+  },
+  "shippingZones": {
+    "title": "Shipping zones",
+    "description": "Where you deliver and what it costs. Checkout refuses an address that no zone takes.",
+    "emptyTitle": "No shipping zones yet",
+    "emptyBody": "Without a zone, checkout refuses every delivery address. Add a zone for each area you deliver to.",
+    "addZone": "Add zone",
+    "save": "Save zones",
+    "saved": "Shipping zones saved",
+    "zoneNumber": "Zone {number}",
+    "errorInZone": "Zone {number}: {message}",
+    "name": "Name",
+    "namePlaceholder": "European Union",
+    "active": "Active",
+    "countries": "Countries",
+    "countriesHint": "The first zone in the list that takes an address prices it. Every other country takes any address the zones above it leave.",
+    "addCountry": "Add a country",
+    "everyOtherCountry": "Every other country",
+    "addEu": "Add EU countries",
+    "removeCountry": "Remove {country}",
+    "postcodes": "Postcodes",
+    "postcodesHint": "Optional, one per line: a full postcode, a beginning such as BT*, or a range such as 10000...19999. Leave empty for the whole country.",
+    "pricing": "Price by",
+    "flat": "Flat price",
+    "byWeight": "Weight",
+    "price": "Price",
+    "bands": "Weight bands",
+    "bandsHint": "Each band takes parcels up to its weight. A parcel heavier than the last band can't be shipped to this zone.",
+    "upToKg": "Up to kg",
+    "addBand": "Add band",
+    "removeBand": "Remove band",
+    "freeThreshold": "Free from",
+    "freeThresholdHint": "Orders at or above this subtotal ship free. Leave empty for no free shipping.",
+    "transit": "Days in transit",
+    "transitHint": "Shown as the delivery estimate. Optional.",
+    "transitMin": "From",
+    "transitMax": "To",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "remove": "Delete zone",
+    "siteControlsNote": "Delivery prices and free delivery come from your shipping zones.",
+    "siteControlsLink": "Open shipping zones",
+    "errors": {
+      "invalid": "Check the zone's fields and try again.",
+      "nameRequired": "Give the zone a name.",
+      "nameTooLong": "The name is too long.",
+      "invalidCountry": "One of the countries isn't valid.",
+      "countriesRequired": "Add at least one country.",
+      "invalidPostcode": "One of the postcodes isn't a postcode, a beginning ending in * or a range.",
+      "invalidPrice": "Enter a price of 0 or more.",
+      "invalidWeight": "Enter a weight above 0.",
+      "invalidThreshold": "Enter an amount above 0, or leave it empty.",
+      "invalidDays": "Enter whole days, 0 or more.",
+      "daysOrder": "The longest transit can't be shorter than the shortest.",
+      "bandsRepeat": "Two bands have the same weight.",
+      "tooMany": "A store can have up to 100 zones.",
+      "saveFailed": "The zones couldn't be saved. Try again.",
+      "changed": "Someone else changed the zones. Reload the page and try again."
+    }
+  },
+  "warehouseAbroad": {
+    "phone": "Phone",
+    "countryCode": "Country code"
+  },
+  "taxes": {
+    "title": "Taxes",
+    "description": "The tax your store charges. Ask your tax adviser which rates apply to you.",
+    "save": "Save taxes",
+    "saved": "Taxes saved",
+    "charge": "Charge tax",
+    "chargeHint": "When this is off, orders and invoices show no tax.",
+    "prices": "Your prices",
+    "included": "Include the tax",
+    "notIncluded": "Leave the tax out",
+    "includedHint": "Shoppers pay the price they see. Checkout and the invoice show the tax inside it.",
+    "notIncludedHint": "Checkout adds the tax to the price.",
+    "taxId": "Your tax ID on invoices",
+    "noTaxId": "None saved",
+    "changeTaxId": "Change it in Site controls",
+    "rates": "Rates",
+    "ratesHint": "The rate follows the address an order goes to. A country without a rate here is charged no tax.",
+    "ratesHintEu": "EU countries without a rate of their own take the rate for {country}.",
+    "addRate": "Add rate",
+    "addUsual": "Add the usual rates for {country}",
+    "emptyTitle": "No tax rates yet",
+    "emptyBody": "Add the rate you charge in {country}, and one for every other place where you have to charge tax.",
+    "usualNote": "You can start with the usual rates. Check them before you save, because rates change.",
+    "rateNumber": "Rate {number}",
+    "errorInRate": "Rate {number}: {message}",
+    "name": "Name",
+    "namePlaceholder": "VAT",
+    "country": "Country",
+    "region": "State or province",
+    "wholeCountry": "Whole country",
+    "class": "For products taxed",
+    "standard": "Standard",
+    "reduced": "Reduced",
+    "rate": "Rate (%)",
+    "onShipping": "Also on delivery",
+    "onTop": "Charged besides the country's rate",
+    "remove": "Remove rate",
+    "errors": {
+      "invalid": "Check the rate's fields and try again.",
+      "nameRequired": "Give the tax a name, such as VAT.",
+      "nameTooLong": "The name is too long.",
+      "invalidCountry": "Choose a country.",
+      "invalidRegion": "Choose the state or province from the list.",
+      "invalidRate": "Enter a rate from 0 to 99.999.",
+      "ratesRequired": "Add at least one standard rate before you charge tax.",
+      "rateRepeats": "This rate is in the list twice.",
+      "saveFailed": "The taxes couldn't be saved. Try again.",
+      "changed": "Someone else changed the rates. Reload the page and try again."
+    }
   }
 }

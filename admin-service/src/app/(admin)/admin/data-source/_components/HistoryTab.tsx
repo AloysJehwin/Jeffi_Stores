@@ -8,6 +8,8 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import JobDetail from './JobDetail'
 import { JobBadge, duration, sheetUrl, sourceLabel, type ImportJob } from './shared'
 
@@ -20,6 +22,8 @@ const PAGE = 20
 export default function HistoryTab({ refreshKey }: { refreshKey: number }) {
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
+  const f = useStoreFormatters()
+  const region = useStoreConfig().region
   const [status, setStatus] = useState<StatusFilter>('all')
   const [source, setSource] = useState<SourceFilter>('all')
   const [open, setOpen] = useState<string | null>(null)
@@ -53,7 +57,7 @@ export default function HistoryTab({ refreshKey }: { refreshKey: number }) {
 
   return (
     <Section
-      title={t('dataSource.history.title', { count: total.toLocaleString('en-IN') })}
+      title={t('dataSource.history.title', { count: f.number(total) })}
       action={<ExportButton exportKey="data-source.jobs" filters={{ status: status === 'all' ? statusOptions.filter(o => o.id !== 'all').map(o => o.id) : [status], source: source === 'all' ? sourceOptions.filter(o => o.id !== 'all').map(o => o.id) : [source] }} />}
     >
       <div className="flex flex-wrap gap-2 mb-3">
@@ -89,16 +93,16 @@ export default function HistoryTab({ refreshKey }: { refreshKey: number }) {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-left text-xs text-foreground-muted">
+            <thead className="text-start text-xs text-foreground-muted">
               <tr className="border-b border-border-default">
                 <th className="px-2 py-2 font-medium w-8" />
                 <th className="px-2 py-2 font-medium">{t('dataSource.history.columns.when')}</th>
                 <th className="px-2 py-2 font-medium">{t('dataSource.history.columns.source')}</th>
                 <th className="px-2 py-2 font-medium">{t('dataSource.history.columns.status')}</th>
-                <th className="px-2 py-2 font-medium text-right">{t('dataSource.history.columns.rows')}</th>
-                <th className="px-2 py-2 font-medium text-right text-green-700 dark:text-green-400">{t('dataSource.history.columns.new')}</th>
-                <th className="px-2 py-2 font-medium text-right text-blue-700 dark:text-blue-400">{t('dataSource.history.columns.updated')}</th>
-                <th className="px-2 py-2 font-medium text-right text-red-500">{t('dataSource.history.columns.skipped')}</th>
+                <th className="px-2 py-2 font-medium text-end">{t('dataSource.history.columns.rows')}</th>
+                <th className="px-2 py-2 font-medium text-end text-green-700 dark:text-green-400">{t('dataSource.history.columns.new')}</th>
+                <th className="px-2 py-2 font-medium text-end text-blue-700 dark:text-blue-400">{t('dataSource.history.columns.updated')}</th>
+                <th className="px-2 py-2 font-medium text-end text-red-500">{t('dataSource.history.columns.skipped')}</th>
                 <th className="px-2 py-2 font-medium">{t('dataSource.history.columns.duration')}</th>
               </tr>
             </thead>
@@ -120,7 +124,7 @@ export default function HistoryTab({ refreshKey }: { refreshKey: number }) {
                           {expanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                         </button>
                       </td>
-                      <td className="px-2 py-2 whitespace-nowrap text-foreground-muted">{when(j.created_at)}</td>
+                      <td className="px-2 py-2 whitespace-nowrap text-foreground-muted">{when(j.created_at, region)}</td>
                       <td className="px-2 py-2">
                         <span className="inline-flex items-center gap-1">
                           {sourceLabel(j.source, t)}
@@ -141,12 +145,12 @@ export default function HistoryTab({ refreshKey }: { refreshKey: number }) {
                       <td className="px-2 py-2">
                         <JobBadge status={j.status} errors={j.error_count} />
                       </td>
-                      <td className="px-2 py-2 text-right tabular-nums">
+                      <td className="px-2 py-2 text-end tabular-nums">
                         {j.processed_rows}/{j.total_rows}
                       </td>
-                      <td className="px-2 py-2 text-right tabular-nums">{j.created_count}</td>
-                      <td className="px-2 py-2 text-right tabular-nums">{j.updated_count}</td>
-                      <td className="px-2 py-2 text-right tabular-nums">
+                      <td className="px-2 py-2 text-end tabular-nums">{j.created_count}</td>
+                      <td className="px-2 py-2 text-end tabular-nums">{j.updated_count}</td>
+                      <td className="px-2 py-2 text-end tabular-nums">
                         {j.error_count > 0 ? <Badge tone="red">{j.error_count}</Badge> : <span className="text-foreground-muted">0</span>}
                       </td>
                       <td className="px-2 py-2 whitespace-nowrap text-foreground-muted">{d ?? (j.status === 'running' ? t('dataSource.history.runningNow') : '-')}</td>
@@ -173,15 +177,16 @@ export default function HistoryTab({ refreshKey }: { refreshKey: number }) {
 
 function JobCard({ j, expanded, onToggle }: { j: ImportJob; expanded: boolean; onToggle: () => void }) {
   const t = useTranslations('admin.core')
+  const region = useStoreConfig().region
   const d = duration(j.created_at, j.finished_at, t)
   const Chevron = expanded ? ChevronDown : ChevronRight
   return (
     <div className="rounded-xl border border-border-default text-sm">
-      <button type="button" aria-expanded={expanded} onClick={onToggle} className="block w-full space-y-1.5 p-3 text-left">
+      <button type="button" aria-expanded={expanded} onClick={onToggle} className="block w-full space-y-1.5 p-3 text-start">
         <span className="flex items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
             <Chevron className="h-4 w-4 shrink-0 text-foreground-muted" />
-            {when(j.created_at)}
+            {when(j.created_at, region)}
           </span>
           <JobBadge status={j.status} errors={j.error_count} />
         </span>
@@ -217,7 +222,7 @@ function Filter<T extends string>({ options, value, onChange, label }: { options
             key={o.id}
             type="button"
             onClick={() => onChange(o.id)}
-            className={`px-2.5 py-1 text-xs font-medium rounded-md ${value === o.id ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
+            className={`px-2.5 py-1 max-md:min-h-control text-xs font-medium rounded-md ${value === o.id ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
           >
             {o.label}
           </button>

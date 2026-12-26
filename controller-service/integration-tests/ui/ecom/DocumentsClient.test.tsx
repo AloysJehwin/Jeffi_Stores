@@ -4,6 +4,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 vi.mock('@controller/app/(ecom)/ecom/dashboard/documents/DesignsPanel', () => ({ default: (p: any) => <div data-testid="designs">designs {p.seller?.name ?? 'no seller'}</div> }))
 vi.mock('@controller/app/(ecom)/ecom/dashboard/documents/BulkDocuments', () => ({ default: (p: any) => <div data-testid="bulk">bulk balance {p.balance}</div> }))
 
+import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 import DocumentsClient from '@controller/app/(ecom)/ecom/dashboard/documents/DocumentsClient'
 
 const doc = (over: Record<string, unknown> = {}) => ({
@@ -11,7 +12,8 @@ const doc = (over: Record<string, unknown> = {}) => ({
 })
 const mockDocs = (pages: Array<{ items: any[]; next_cursor?: string | null }>) => {
   let i = 0
-  const f = vi.fn<(...a: any[]) => any>(async () => ({ json: async () => pages[Math.min(i++, pages.length - 1)] }))
+  // Only the document list takes a page (the price card's area reads its layouts too).
+  const f = vi.fn<(...a: any[]) => any>(async (url: string) => ({ json: async () => (String(url).includes('/documents/documents') ? pages[Math.min(i++, pages.length - 1)] : {}) }))
   vi.stubGlobal('fetch', f)
   return f
 }
@@ -34,6 +36,17 @@ describe('DocumentsClient', () => {
     expect(screen.getByRole('link', { name: 'PDF' })).toHaveAttribute('href', 'https://cdn/x.pdf')
   })
 
+  it("reads a store abroad's totals in its currency and Jeffi's price in rupees", async () => {
+    mockDocs([{ items: [doc()] }])
+    render(
+      <StoreRegionProvider country="DE" currency="EUR">
+        <DocumentsClient seller={{ name: 'Acme' } as any} prices={{ invoice: 2 }} balance={500} />
+      </StoreRegionProvider>,
+    )
+    expect(await screen.findByText('€1,180.00')).toBeInTheDocument()
+    expect(screen.getByText('₹2.00')).toBeInTheDocument()
+  })
+
   it('shows the empty state with a link to create an API key', async () => {
     mockDocs([{ items: [] }])
     view()
@@ -47,7 +60,7 @@ describe('DocumentsClient', () => {
     await screen.findByText('INV-0001')
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
     expect(await screen.findByText('INV-0002')).toBeInTheDocument()
-    expect(f.mock.calls[1][0]).toContain('cursor=abc')
+    expect(f.mock.calls.filter(c => String(c[0]).includes('/documents/documents'))[1][0]).toContain('cursor=abc')
     expect(screen.getByText('Page 2')).toBeInTheDocument()
   })
 

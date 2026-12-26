@@ -74,7 +74,7 @@ export default function TrafficClient() {
 
   return (
     <TabActionsHost>
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <PageHeader title={t('traffic.title')} description={t('traffic.description')} />
 
       <div data-tour="traffic.tabs">

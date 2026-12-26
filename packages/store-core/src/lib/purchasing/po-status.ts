@@ -1,15 +1,13 @@
 // Pure PO helpers shared by the list, detail and overview.
 
+import { TIME_ZONE, zonedToday } from '@jeffi/i18n'
+
 const OPEN_FOR_DELIVERY = new Set(['sent', 'partial'])
 
-function todayIST(now = new Date()): string {
-  return new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10)
-}
-
-/** Days a sent/partial PO is past its expected date (0 when not late or not applicable). */
+/** Days a sent/partial PO is past its expected date (0 when not late or not applicable); `today` is the store's day. */
 export function poDaysLate(
   po: { status: string; expected_date: string | null | undefined },
-  today: string = todayIST()
+  today: string = zonedToday(TIME_ZONE)
 ): number {
   if (!po.expected_date || !OPEN_FOR_DELIVERY.has(po.status)) return 0
   const exp = String(po.expected_date).slice(0, 10)

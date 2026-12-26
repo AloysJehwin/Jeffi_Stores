@@ -93,7 +93,7 @@ export default function GoogleWorkspaceButton() {
           footer={
             <>
               {manage && status.connected && (
-                <button type="button" disabled={busy} onClick={disconnect} className="control-md mr-auto border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-900/20">
+                <button type="button" disabled={busy} onClick={disconnect} className="control-md me-auto border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-900/20">
                   {t('drive.google.disconnect')}
                 </button>
               )}

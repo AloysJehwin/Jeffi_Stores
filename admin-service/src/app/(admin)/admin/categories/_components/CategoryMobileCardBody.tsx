@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl'
 import CategoryIcon from '@/components/visitor/CategoryIcon'
 import { badgeCls } from '@/components/admin/kit'
+import Ltr from '@/components/ui/Ltr'
 
 interface CardCategory {
   name: string
@@ -51,8 +52,8 @@ export default function CategoryMobileCardBody({ category, isSubcat, subCount }:
         </span>
       </div>
       <div className="flex items-center justify-between text-xs text-foreground-muted">
-        <span className="truncate" title={category.slug}>{category.slug}</span>
-        <span className="flex-shrink-0 ml-2">{t('categories.mobile.order', { order: category.display_order })}</span>
+        <span className="truncate" title={category.slug}><Ltr>{category.slug}</Ltr></span>
+        <span className="flex-shrink-0 ms-2">{t('categories.mobile.order', { order: category.display_order })}</span>
       </div>
     </>
   )

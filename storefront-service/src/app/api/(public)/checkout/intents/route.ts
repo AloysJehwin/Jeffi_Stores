@@ -7,7 +7,8 @@ import { signIntent } from '@/lib/orders/checkout-intent'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { buyNowMoqProblem, cartMoqProblem } from '@/lib/orders/moq-check'
-import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { savePackLines } from '@/lib/orders/cart-prices'
+import { buyNowRefusal, shopperMessage } from '@storefront/lib/shopper-messages'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
 // Business buyers (business session or portal) must meet each product's MOQ; retail never does.
@@ -41,6 +42,8 @@ async function post(req: NextRequest) {
     if (!auth) return NextResponse.json({ error: t('errors.checkout.unauthorized') }, { status: 401 })
     const cart = await loadActiveCart(auth.userId)
     if (cart.length === 0) return NextResponse.json({ error: t('errors.checkout.cartEmpty') }, { status: 400 })
+    // As packs before the checkout page opens: an order that finds pieces is refused once.
+    await savePackLines(auth.userId)
     if (isBusinessBuyer(req, auth)) {
       const moq = await cartMoqProblem(auth.userId)
       if (moq) return NextResponse.json({ error: shopperMessage(moq, t), code: 'BELOW_MOQ' }, { status: 400 })
@@ -67,10 +70,11 @@ async function post(req: NextRequest) {
     buyMode: parsed.data.buyMode ?? undefined,
     buyUnit: parsed.data.buyUnit ?? null,
     checkStock: true,
+    checkQuantity: true,
     gstEnabled,
     addonIds: parsed.data.addonIds ?? [],
   })
-  if (!resolved.ok) return NextResponse.json({ error: shopperMessage(resolved.error, t) }, { status: 400 })
+  if (!resolved.ok) return NextResponse.json({ error: await buyNowRefusal(resolved.error, t) }, { status: 400 })
   if (isBusinessBuyer(req, await authenticateUser(req))) {
     const moq = await buyNowMoqProblem({
       productId: resolved.item.productId,

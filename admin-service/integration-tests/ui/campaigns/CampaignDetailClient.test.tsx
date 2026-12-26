@@ -5,6 +5,11 @@ import { asAdmin, asMember } from '../_support'
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push, replace: vi.fn() }) }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
+let region: any
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
 const confirm = vi.fn<(...a: any[]) => any>()
@@ -32,7 +37,9 @@ vi.mock('@/components/admin/kit', async orig => ({
   ),
 }))
 vi.mock('@/components/admin/email-composer/EmailComposer', () => ({
-  default: ({ value, onChange }: any) => <textarea aria-label="body" value={value} onChange={e => onChange(e.target.value)} />,
+  default: ({ value, onChange, extraVariables }: any) => (
+    <textarea aria-label="body" data-worth={extraVariables?.find((v: any) => v.key === 'pointsWorth')?.sample} value={value} onChange={e => onChange(e.target.value)} />
+  ),
 }))
 vi.mock('@/components/admin/email-composer/EmailBlockBuilder', () => ({ default: () => <div>block-builder</div> }))
 vi.mock('@/components/admin/campaigns/CampaignVariables', () => ({ default: () => null }))
@@ -54,6 +61,7 @@ vi.mock('@/components/admin/AdminSelect', () => ({
 }))
 
 import CampaignDetailClient from '@admin/app/(admin)/admin/campaigns/[kind]/CampaignDetailClient'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const campaign = (over: Record<string, unknown> = {}) => ({
   kind: 'abandoned_cart', name: 'Cart nudge', description: 'Reminds shoppers', enabled: true, delay_hours: 2, discount_percent: 10, coupon_id: null,
@@ -74,6 +82,7 @@ const patches = () => fetchMock.mock.calls.filter(c => String(c[0]).endsWith('/d
 
 describe('CampaignDetailClient', () => {
   beforeEach(() => {
+    region = undefined
     current = campaign()
     for (const m of [push, showToast, confirm, resnapshot, edit.save, edit.cancel, lock.markLocked]) m.mockReset()
     confirm.mockResolvedValue(true)
@@ -284,6 +293,24 @@ describe('CampaignDetailClient', () => {
     expect(screen.queryByText('Locked')).not.toBeInTheDocument()
     expect(screen.getByLabelText('sel:None — manual / no automated trigger')).toBeInTheDocument()
     expect(screen.queryByText('Subject line')).not.toBeInTheDocument()
+  })
+
+  it("previews the points mail in the store's own money abroad", async () => {
+    current = campaign({ kind: 'loyalty_points_reminder', scenario_kind: 'loyalty_points_reminder', body_template: '<p>worth up to ₹{pointsWorth} off</p>' })
+    const shown = async () => {
+      const { unmount } = draw(undefined, 'loyalty_points_reminder')
+      const mail = (await screen.findByTitle('Email preview')).getAttribute('srcdoc')
+      const sample = screen.getByLabelText('body').dataset.worth
+      unmount()
+      return { mail, sample }
+    }
+    const home = await shown()
+    expect(home.mail).toContain('worth up to ₹ off')
+    expect(home.sample).toBe('₹120')
+    region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const abroad = await shown()
+    expect(abroad.mail).toContain('worth up to €120.00 off')
+    expect(abroad.sample).toBe('€120.00')
   })
 
   it('hides editing controls without write access', async () => {

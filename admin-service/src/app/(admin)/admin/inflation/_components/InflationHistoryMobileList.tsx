@@ -1,8 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { moneyText } from '@/lib/orders/store-money'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
@@ -52,14 +55,14 @@ interface Props {
   onRollback: (log: InflationLog) => void | Promise<void>
 }
 
-function fmt(val: number | null): string {
-  if (val == null) return '-'
-  return `₹${val.toFixed(2)}`
-}
-
 export default function InflationHistoryMobileList({ logs, canWrite, rollingBack, onRollback }: Props) {
   const t = useTranslations('admin.commerce')
-  const formatters = createFormatters(useLocale())
+  const formatters = useStoreFormatters()
+  const currency = useStoreConfig().region?.currency
+  const fmt = (val: number | null): string => (val == null ? '-' : moneyText(val, currency, val.toFixed(2)))
+  // Abroad prices carry no GST: the list price stands in for the MRP before GST.
+  const india = useStoreIsIndia()
+  const priceKey: keyof PriceSnapshot = india ? 'mrp_ex_gst' : 'mrp'
   const dateOnly = (s: string) => formatters.date(s, { day: 'numeric', month: 'numeric', year: 'numeric' })
   const dateTime = (s: string) => `${dateOnly(s)} ${formatters.date(s, { hour: '2-digit', minute: '2-digit' })}`
   const [active, setActive] = useState<InflationLog | null>(null)
@@ -127,7 +130,7 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
             <button
               type="button"
               onClick={() => setActionsOpen(true)}
-              className="w-full bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
+              className="w-full bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold py-3 max-md:min-h-control rounded-lg transition-colors"
             >
               {t('inflation.actions')}
             </button>
@@ -139,7 +142,7 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
             <div className="space-y-2">
               <div className="flex justify-between gap-3">
                 <span className="shrink-0 text-foreground-secondary">{t('inflation.col.appliedBy')}</span>
-                <span className="min-w-0 text-right text-foreground [overflow-wrap:anywhere]">{active.applied_by}</span>
+                <span className="min-w-0 text-end text-foreground [overflow-wrap:anywhere]">{active.applied_by}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-foreground-secondary">{t('inflation.col.date')}</span>
@@ -166,17 +169,17 @@ export default function InflationHistoryMobileList({ logs, canWrite, rollingBack
                         <div key={v.id} className="flex items-center justify-between gap-2 text-xs">
                           <span className="text-foreground-secondary truncate" title={v.variant_name}>{v.variant_name}</span>
                           <span className="shrink-0 tabular-nums">
-                            <span className="text-foreground-muted line-through mr-1.5">{fmt(v.before.mrp_ex_gst)}</span>
-                            <span className="text-green-600 dark:text-green-400 font-medium">{fmt(v.after.mrp_ex_gst)}</span>
+                            <span className="text-foreground-muted line-through me-1.5">{fmt(v.before[priceKey])}</span>
+                            <span className="text-green-600 dark:text-green-400 font-medium">{fmt(v.after[priceKey])}</span>
                           </span>
                         </div>
                       ))
                     ) : (
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="text-foreground-secondary">{t('inflation.col.mrpExGst')}</span>
+                        <span className="text-foreground-secondary">{india ? t('inflation.col.mrpExGst') : t('inflation.col.listPrice')}</span>
                         <span className="shrink-0 tabular-nums">
-                          <span className="text-foreground-muted line-through mr-1.5">{fmt(p.before.mrp_ex_gst)}</span>
-                          <span className="text-green-600 dark:text-green-400 font-medium">{fmt(p.after.mrp_ex_gst)}</span>
+                          <span className="text-foreground-muted line-through me-1.5">{fmt(p.before[priceKey])}</span>
+                          <span className="text-green-600 dark:text-green-400 font-medium">{fmt(p.after[priceKey])}</span>
                         </span>
                       </div>
                     )}

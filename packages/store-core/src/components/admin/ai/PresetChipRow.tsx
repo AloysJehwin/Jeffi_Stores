@@ -48,7 +48,7 @@ export default function PresetChipRow({ kind, feature, subject, presets: fixed, 
   if (presets.length === 0) return null
 
   return (
-    <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 pb-1">
+    <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 pb-1 max-md:py-1.5">
       {presets.map(p => {
         // Platform presets have a translation; a store's own show their scenario name.
         const key = `ai.scenario.${p.scenario}`
@@ -62,7 +62,7 @@ export default function PresetChipRow({ kind, feature, subject, presets: fixed, 
               setActive(p.scenario)
               onPick(fillPresetPrompt(p.prompt, { subject }))
             }}
-            className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+            className={`max-md:relative max-md:min-h-8 max-md:hit-44 shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
               isActive
                 ? 'border-accent-500/60 bg-accent-500/10 text-accent-700 dark:text-accent-300'
                 : 'border-border-default bg-surface-elevated text-foreground-secondary hover:bg-surface-secondary'
@@ -80,7 +80,7 @@ export default function PresetChipRow({ kind, feature, subject, presets: fixed, 
             setActive(null)
             onPick('')
           }}
-          className="shrink-0 whitespace-nowrap rounded-full border border-border-default bg-surface-elevated px-3 py-1 text-xs text-foreground-muted hover:bg-surface-secondary"
+          className="max-md:relative max-md:min-h-8 max-md:hit-44 shrink-0 whitespace-nowrap rounded-full border border-border-default bg-surface-elevated px-3 py-1 text-xs text-foreground-muted hover:bg-surface-secondary"
           title={t('ai.presets.clear')}
         >
           {t('ai.presets.reset')}

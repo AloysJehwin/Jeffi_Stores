@@ -3,7 +3,8 @@
 import { useCallback, useState } from 'react'
 import { ArrowLeft, Bell, BellOff, ExternalLink, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { TIME_ZONE, addZonedDays, formatDate, fromZonedWallTime, zonedToday, type StoreRegion } from '@jeffi/i18n'
 import { useActionToast } from '@/components/admin/kit/toast'
 import DateTimePicker from '@/components/ui/DateTimePicker'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -28,20 +29,23 @@ import WaCustomerTools from './WaCustomerTools'
 import WaMediaTab from './WaMediaTab'
 import WaOrderTools from './WaOrderTools'
 import WaQuoteDraftPanel from './WaQuoteDraftPanel'
+import Ltr from '@/components/ui/Ltr'
 
-const IST_MS = 19_800_000
-const fmt = (iso: string, locale: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })
+const fmt = (iso: string, locale: string, region?: StoreRegion) =>
+  formatDate(iso, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, region?.timeZone, region?.country)
 
-/** Tomorrow 10:00 India time, as an ISO instant. */
-export function tomorrowTenIst(now = new Date()): string {
-  const ist = new Date(now.getTime() + IST_MS)
-  return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + 1, 10, 0, 0) - IST_MS).toISOString()
+/** Tomorrow 10:00 on `timeZone`, the store's clock (India's by default), as an ISO instant. */
+export function tomorrowTen(now = new Date(), timeZone = TIME_ZONE): string {
+  return fromZonedWallTime(timeZone, `${addZonedDays(timeZone, zonedToday(timeZone, now), 1)}T10:00`).toISOString()
 }
+/** Tomorrow 10:00 India time. */
+export const tomorrowTenIst = (now = new Date()) => tomorrowTen(now, TIME_ZONE)
 
 function ReminderControl({ chat, canWrite, onChatChange }: { chat: SupportSession; canWrite: boolean; onChatChange: (c: SupportSession) => void }) {
   const toast = useActionToast()
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const region = useStoreConfig().region
   const [custom, setCustom] = useState(false)
   const [when, setWhen] = useState('')
   const [note, setNote] = useState('')
@@ -62,7 +66,7 @@ function ReminderControl({ chat, canWrite, onChatChange }: { chat: SupportSessio
     } else toast.error(res.error ?? t('waApp.reminder.failed'))
   }
   const quick = (hours: number) => put(new Date(Date.now() + hours * 3_600_000).toISOString())
-  const opt = 'h-7 rounded-full border border-border-default px-2.5 text-xs text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50'
+  const opt = 'h-7 rounded-full border border-border-default px-2.5 text-xs text-foreground-secondary hover:bg-surface-secondary disabled:opacity-50 max-md:relative max-md:hit-44'
 
   return (
     <div className="space-y-2">
@@ -70,7 +74,7 @@ function ReminderControl({ chat, canWrite, onChatChange }: { chat: SupportSessio
         <p className={`flex items-start gap-1.5 text-xs ${due ? 'font-medium text-amber-600 dark:text-amber-400' : 'text-foreground-secondary'}`}>
           <Bell className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${due ? 'fill-amber-400' : ''}`} />
           <span className="min-w-0">
-            {due ? t('waApp.reminder.due', { when: fmt(r.at, locale) }) : fmt(r.at, locale)}
+            {due ? t('waApp.reminder.due', { when: fmt(r.at, locale, region) }) : fmt(r.at, locale, region)}
             {r.note ? ` · ${r.note}` : ''}
           </span>
         </p>
@@ -82,7 +86,7 @@ function ReminderControl({ chat, canWrite, onChatChange }: { chat: SupportSessio
           <div className="flex flex-wrap gap-1.5">
             <button type="button" className={opt} disabled={busy} onClick={() => quick(1)}>{t('waApp.reminder.in1')}</button>
             <button type="button" className={opt} disabled={busy} onClick={() => quick(3)}>{t('waApp.reminder.in3')}</button>
-            <button type="button" className={opt} disabled={busy} onClick={() => put(tomorrowTenIst())}>{t('waApp.reminder.tomorrow')}</button>
+            <button type="button" className={opt} disabled={busy} onClick={() => put(tomorrowTen(undefined, region?.timeZone))}>{t('waApp.reminder.tomorrow')}</button>
             <button type="button" className={opt} aria-expanded={custom} onClick={() => setCustom(v => !v)}>{t('waApp.reminder.custom')}</button>
             {r && (
               <button type="button" className={`${opt} inline-flex items-center gap-1`} disabled={busy} onClick={() => put(null)}>
@@ -93,8 +97,8 @@ function ReminderControl({ chat, canWrite, onChatChange }: { chat: SupportSessio
           {custom && (
             <div className="space-y-2 rounded-lg bg-surface-secondary p-2.5">
               <DateTimePicker size="xs" value={when} onChange={setWhen} placeholder={t('waApp.reminder.time')} className="block w-full" />
-              <input value={note} onChange={e => setNote(e.target.value)} maxLength={300} aria-label={t('waApp.reminder.note')} placeholder={t('waApp.reminder.notePlaceholder')} className="h-8 w-full rounded-lg border border-border-default bg-surface px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
-              <button type="button" disabled={busy || !when || Number.isNaN(new Date(when).getTime())} onClick={() => put(new Date(when).toISOString(), note)} className="h-8 rounded-lg bg-primary-500 px-3 text-xs font-medium text-white hover:bg-primary-600 disabled:opacity-50 whitespace-nowrap">
+              <input value={note} onChange={e => setNote(e.target.value)} maxLength={300} aria-label={t('waApp.reminder.note')} placeholder={t('waApp.reminder.notePlaceholder')} className="h-control w-full rounded-lg border border-border-default bg-surface px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
+              <button type="button" disabled={busy || !when || Number.isNaN(new Date(when).getTime())} onClick={() => put(new Date(when).toISOString(), note)} className="h-control rounded-lg bg-primary-500 px-3 text-xs font-medium text-white hover:bg-primary-600 disabled:opacity-50 whitespace-nowrap">
                 {t('waApp.reminder.set')}
               </button>
             </div>
@@ -134,7 +138,7 @@ export default function WaInfoPane({ chat, onClose, onChatChange }: { chat: Supp
     <OpsApiProvider value={WHATSAPP_API}>
       <div className="relative flex h-full min-h-0 flex-col bg-surface">
         <div className="flex items-center gap-2 border-b border-border-default bg-surface-secondary px-2 py-2.5">
-          <button type="button" onClick={onClose} aria-label={t('waApp.info.close')} className="flex h-9 w-9 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
+          <button type="button" onClick={onClose} aria-label={t('waApp.info.close')} className="flex h-9 max-md:h-control w-9 max-md:w-control items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-elevated">
             <ArrowLeft className="h-5 w-5 lg:hidden" />
             <X className="hidden h-5 w-5 lg:block" />
           </button>
@@ -151,7 +155,7 @@ export default function WaInfoPane({ chat, onClose, onChatChange }: { chat: Supp
           <div className="flex flex-col items-center gap-1 border-b border-border-default px-4 py-5 text-center">
             <WaAvatar name={title} colorKey={chat.customer.phone ?? chat.id} size="lg" />
             <p className="mt-2 max-w-full truncate text-lg font-semibold text-foreground">{title}</p>
-            {chat.customer.phone && chat.customer.name && <p className="text-sm text-foreground-muted">{chat.customer.phone}</p>}
+            {chat.customer.phone && chat.customer.name && <p className="text-sm text-foreground-muted"><Ltr>{chat.customer.phone}</Ltr></p>}
             {chat.customer.id && (
               <a href={ap(`/admin/customers/${chat.customer.id}`)} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary-600 hover:underline dark:text-primary-400">
                 {t('waApp.info.account')} <ExternalLink className="h-3 w-3" />

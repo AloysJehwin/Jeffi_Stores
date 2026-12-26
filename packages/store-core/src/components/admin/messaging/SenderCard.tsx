@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { formatDate } from '@jeffi/i18n'
 import { Pencil, Plus, Save, ShieldCheck, Trash2, X } from 'lucide-react'
 import { ActionButton, Badge, FormField, FormGrid, TextInput, useActionToast } from '@/components/admin/kit'
@@ -47,11 +48,12 @@ const FIELDS: Record<Provider, FieldDef[]> = {
     { key: 'sms_origination', only: 'sms' },
     { key: 'dlt_entity_id', only: 'sms' },
     { key: 'configuration_set', only: 'sms' },
+    { key: 'countries', only: 'sms', hint: true },
   ],
 }
 const fieldsFor = (provider: FormProvider, channel: Channel) => (provider === 'in_dlt' ? [] : FIELDS[provider].filter(f => !f.only || f.only === channel))
 
-export const day = (iso: string, locale = 'en') => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+export const day = (iso: string, locale = 'en', timeZone?: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' }, timeZone)
 
 function stored(meta: Record<string, unknown>, f: FieldDef): string | null {
   const v = meta[`${f.key}_last4`] ?? meta[f.key]
@@ -98,6 +100,7 @@ export default function SenderCard({
 }) {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const router = useRouter()
   const toast = useActionToast()
   const [sender, setSender] = useState(initial)
@@ -165,8 +168,9 @@ export default function SenderCard({
   const senderLabel = channel === 'sms' ? t('senders.dltHeaderOrId') : t('senders.waNumber')
   const b = badge(sender, data)
 
+  // Always inside a card (Numbers, a store's Numbers tab): a row on phones.
   return (
-    <div className="rounded-lg border border-border-default p-4 min-w-0 space-y-3">
+    <div data-list-card="" className="rounded-lg border border-border-default p-4 min-w-0 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <h3 className="text-sm font-semibold text-foreground">{CHANNEL_LABEL[channel]}</h3>
@@ -237,7 +241,7 @@ export default function SenderCard({
                 <p className="sm:col-span-2 text-xs text-foreground-muted">{INDIA_DLT_COST_HINT}</p>
               </>
             )}
-            <div className="min-w-0 sm:col-span-2 text-xs text-foreground-muted">{t('senders.updated', { date: day(sender.updatedAt, locale) })}</div>
+            <div className="min-w-0 sm:col-span-2 text-xs text-foreground-muted">{t('senders.updated', { date: day(sender.updatedAt, locale, timeZone) })}</div>
           </dl>
         ) : (
           <p className="text-sm text-foreground-muted">{empty}</p>

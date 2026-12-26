@@ -120,10 +120,10 @@ export function tourForPath(pathname: string): AdminTour | null {
   return TOURS.find(t => (typeof t.match === 'string' ? t.match === path : t.match.test(path))) ?? null
 }
 
-/** The steps that can be shown now: a target must be on the page, and mobile:false steps drop out on phones. */
-export function visibleSteps(steps: TourStep[], presentTargets: ReadonlySet<string> | readonly string[], isMobile: boolean): TourStep[] {
+/** The steps that can be shown now: a target must be on the page, mobile:false steps drop out on phones and indiaOnly ones abroad. */
+export function visibleSteps(steps: TourStep[], presentTargets: ReadonlySet<string> | readonly string[], isMobile: boolean, india = true): TourStep[] {
   const present = new Set(presentTargets)
-  return steps.filter(s => !(isMobile && s.mobile === false) && (!s.target || present.has(s.target)))
+  return steps.filter(s => !(isMobile && s.mobile === false) && (india || !s.indiaOnly) && (!s.target || present.has(s.target)))
 }
 
 export const TOUR_SCOPES = [...new Set(TOURS.flatMap(t => (t.scope ? [t.scope] : [])))]

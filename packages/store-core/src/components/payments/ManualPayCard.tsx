@@ -1,15 +1,15 @@
 'use client'
 
 import { Wallet } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useManualPay } from './ManualPayClient'
 
 /** The order page's way to the pay screen while a manual-method payment (PayPal, Wise…) is not yet confirmed. */
 export default function ManualPayCard({ orderId, href, headers }: { orderId: string; href: string; headers?: Record<string, string> }) {
   const t = useTranslations('checkout')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const { view } = useManualPay(orderId, headers)
   if (!view?.method) return null
   const { proof, order, method } = view
@@ -32,7 +32,7 @@ export default function ManualPayCard({ orderId, href, headers }: { orderId: str
       </div>
       <LocaleLink
         href={href}
-        className={`ui-btn inline-flex h-11 shrink-0 items-center justify-center rounded-lg px-4 text-sm font-semibold ${
+        className={`ui-btn inline-flex min-h-11 max-md:min-h-control max-md:py-1.5 max-md:leading-tight max-md:text-center shrink-0 items-center justify-center rounded-lg px-4 text-sm font-semibold ${
           review ? 'border border-border-default text-foreground hover:bg-surface-secondary' : 'bg-accent-500 text-white hover:bg-accent-600'
         }`}
       >

@@ -1,9 +1,12 @@
-// Client-safe display helpers for the Google Ads console.
+import { DEFAULT_CURRENCY, numberTagFor } from '@jeffi/i18n'
 
-export function money(v: number | null | undefined, currency = 'INR', digits = 0): string {
+// Client-safe display helpers for the Google Ads console. Rupee amounts and counts keep Indian grouping; pass another
+// currency (the account's) and they read the Western way.
+
+export function money(v: number | null | undefined, currency: string = DEFAULT_CURRENCY, digits = 0): string {
   if (v == null || !Number.isFinite(v)) return '-'
   try {
-    return new Intl.NumberFormat('en-IN', {
+    return new Intl.NumberFormat(numberTagFor(currency, 'en'), {
       style: 'currency',
       currency,
       maximumFractionDigits: digits,
@@ -14,11 +17,11 @@ export function money(v: number | null | undefined, currency = 'INR', digits = 0
   }
 }
 
-export const count = (v: number | null | undefined) =>
-  v == null || !Number.isFinite(v) ? '-' : Math.round(v).toLocaleString('en-IN')
+export const count = (v: number | null | undefined, currency: string = DEFAULT_CURRENCY) =>
+  v == null || !Number.isFinite(v) ? '-' : Math.round(v).toLocaleString(numberTagFor(currency, 'en'))
 
-export const decimal = (v: number | null | undefined, d = 1) =>
-  v == null || !Number.isFinite(v) ? '-' : v.toLocaleString('en-IN', { maximumFractionDigits: d })
+export const decimal = (v: number | null | undefined, d = 1, currency: string = DEFAULT_CURRENCY) =>
+  v == null || !Number.isFinite(v) ? '-' : v.toLocaleString(numberTagFor(currency, 'en'), { maximumFractionDigits: d })
 
 export const pct = (v: number | null | undefined, d = 2) =>
   v == null || !Number.isFinite(v) ? '-' : `${(v * 100).toFixed(d)}%`

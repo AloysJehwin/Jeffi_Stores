@@ -4,6 +4,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 const refresh = vi.fn<(...a: any[]) => any>()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 
+import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 import ServicesClient from '@controller/app/(ecom)/ecom/dashboard/services/ServicesClient'
 
 const prices = {
@@ -28,6 +29,17 @@ describe('ServicesClient', () => {
     expect(screen.getByRole('button', { name: 'Add Documents' })).toBeEnabled()
     expect(screen.getByText('Per send, charged from your wallet.')).toBeInTheDocument()
     expect(screen.getByText('Per document, charged from your wallet.')).toBeInTheDocument()
+  })
+
+  it('shows a store abroad invoices without GST, in its own currency', () => {
+    const { container } = render(
+      <StoreRegionProvider country="DE" currency="EUR">
+        <ServicesClient states={states()} prices={prices} kyb={ready} />
+      </StoreRegionProvider>,
+    )
+    expect(screen.getByText('Invoices and business documents as a PDF and a shareable link.')).toBeInTheDocument()
+    expect(screen.getByText('€190.00')).toBeInTheDocument()
+    expect(container.textContent).not.toMatch(/GST/)
   })
 
   it('adds a service and refreshes', async () => {

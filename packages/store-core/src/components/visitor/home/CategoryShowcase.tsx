@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import SectionCarousel from '@/components/visitor/SectionCarousel'
+import { CardPrice } from '@/components/visitor/PackNote'
 import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { responsiveImg } from '@/lib/shared/image-url'
 
@@ -42,7 +42,7 @@ export default function CategoryShowcase({
         </Link>
         <Link
           href={`/categories/${encodeURIComponent(cat.link_slug ?? cat.slug)}`}
-          className="hidden lg:flex min-h-11 min-w-11 -my-3 items-center justify-end text-[10px] text-accent-500 hover:text-accent-400 font-semibold whitespace-nowrap ml-2 flex-shrink-0"
+          className="hidden lg:flex min-h-11 min-w-11 -my-3 items-center justify-end text-[10px] text-accent-500 hover:text-accent-400 font-semibold whitespace-nowrap ms-2 flex-shrink-0"
         >
           {t('seeAll')}
         </Link>
@@ -82,7 +82,7 @@ export default function CategoryShowcase({
                 )}
               </div>
               <p className="text-[11px] font-medium text-foreground line-clamp-2 leading-tight">{p.name}</p>
-              <p className="text-[11px] font-bold text-accent-500">₹{formatNumber(price)}</p>
+              <p className="text-[11px] font-bold text-accent-500"><CardPrice amount={price} plain hasVariants={p.has_variants} pack={p.pack} /></p>
             </Link>
           )
         })}
@@ -105,7 +105,7 @@ export default function CategoryShowcase({
             className="hidden sm:flex min-h-11 -my-3 items-center gap-1 text-sm text-accent-500 hover:text-accent-400 font-semibold shrink-0 transition-colors"
           >
             {t('allCategoriesLink')}
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+            <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
           </Link>

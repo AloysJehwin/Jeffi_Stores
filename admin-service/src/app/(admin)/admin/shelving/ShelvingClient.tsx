@@ -413,7 +413,7 @@ export default function ShelvingClient() {
                       setShowWarehouseForm(!showWarehouseForm)
                       setShowLocationForm(false)
                     }}
-                    className="flex items-center gap-1 h-7 px-2.5 rounded-full border border-dashed border-border-default text-foreground-muted hover:border-accent-500 hover:text-accent-500 transition-colors text-xs"
+                    className="flex items-center gap-1 h-7 px-2.5 rounded-full border border-dashed border-border-default text-foreground-muted hover:border-accent-500 hover:text-accent-500 transition-colors text-xs max-md:relative max-md:hit-44"
                   >
                     <Plus aria-hidden className="w-3 h-3" />
                     {tc('actions.add')}
@@ -494,7 +494,7 @@ export default function ShelvingClient() {
                                 setShowLocationForm(!showLocationForm)
                                 setShowWarehouseForm(false)
                               }}
-                              className="flex items-center gap-1 h-7 px-2.5 rounded-full border border-dashed border-border-default text-foreground-muted hover:border-accent-500 hover:text-accent-500 transition-colors text-xs"
+                              className="flex items-center gap-1 h-7 px-2.5 rounded-full border border-dashed border-border-default text-foreground-muted hover:border-accent-500 hover:text-accent-500 transition-colors text-xs max-md:relative max-md:hit-44"
                             >
                               <Plus aria-hidden className="w-3 h-3" />
                               {tc('actions.add')}
@@ -534,7 +534,7 @@ export default function ShelvingClient() {
                               setShowLocationForm(true)
                               setShowWarehouseForm(false)
                             }}
-                            className="flex items-center gap-1 h-7 px-2.5 rounded-full border border-dashed border-border-default text-foreground-muted hover:border-accent-500 hover:text-accent-500 transition-colors text-xs"
+                            className="flex items-center gap-1 h-7 px-2.5 rounded-full border border-dashed border-border-default text-foreground-muted hover:border-accent-500 hover:text-accent-500 transition-colors text-xs max-md:relative max-md:hit-44"
                           >
                             <Plus aria-hidden className="w-3 h-3" />
                             {tc('actions.add')}
@@ -573,7 +573,7 @@ export default function ShelvingClient() {
                               setShowLocationForm(true)
                               setShowWarehouseForm(false)
                             }}
-                            className="flex items-center gap-1 h-7 px-2.5 rounded-full border border-dashed border-border-default text-foreground-muted hover:border-accent-500 hover:text-accent-500 transition-colors text-xs"
+                            className="flex items-center gap-1 h-7 px-2.5 rounded-full border border-dashed border-border-default text-foreground-muted hover:border-accent-500 hover:text-accent-500 transition-colors text-xs max-md:relative max-md:hit-44"
                           >
                             <Plus aria-hidden className="w-3 h-3" />
                             {tc('actions.add')}
@@ -665,6 +665,7 @@ export default function ShelvingClient() {
                             setShowWarehouseForm(false)
                           }}
                           title={t('shelving.stock.editLocation')}
+                          aria-label={t('shelving.stock.editLocation')}
                           className={btnSecondary + ' !px-2 !py-1'}
                         >
                           <SquarePen aria-hidden className="w-3.5 h-3.5" />
@@ -672,6 +673,7 @@ export default function ShelvingClient() {
                         <button
                           onClick={() => deleteLocation(selectedLocation)}
                           title={t('shelving.stock.deleteLocation')}
+                          aria-label={t('shelving.stock.deleteLocation')}
                           className="px-2 h-control-sm rounded-lg text-sm border border-border-default bg-surface hover:bg-red-500/10 text-foreground-muted hover:text-red-500 transition-colors"
                         >
                           <Trash2 aria-hidden className="w-3.5 h-3.5" />
@@ -782,7 +784,7 @@ function LevelChip({ label, selected, onSelect }: { label: string; selected: boo
   return (
     <button
       onClick={onSelect}
-      className={`relative hit-44 flex items-center h-7 max-md:h-9 whitespace-nowrap px-3 rounded-full text-xs font-mono font-semibold transition-colors ${
+      className={`relative hit-44 flex items-center h-7 max-md:h-control whitespace-nowrap px-3 rounded-full text-xs font-mono font-semibold transition-colors ${
         selected
           ? 'bg-accent-500 text-white'
           : 'bg-surface-secondary border border-border-default text-foreground hover:bg-accent-500/10 hover:border-accent-500/40'
@@ -813,7 +815,7 @@ function WarehouseChip({
     <div className="group relative inline-flex max-w-full items-center">
       <button
         onClick={onSelect}
-        className={`flex min-w-0 items-center gap-1.5 h-7 pl-2 pr-2.5 rounded-full text-xs font-medium transition-colors ${
+        className={`flex min-w-0 items-center gap-1.5 h-7 ps-2 pe-2.5 rounded-full text-xs font-medium transition-colors max-md:relative max-md:hit-44 ${
           selected
             ? 'bg-accent-500 text-white'
             : 'bg-surface-secondary border border-border-default text-foreground hover:bg-accent-500/10 hover:border-accent-500/40'
@@ -835,7 +837,7 @@ function WarehouseChip({
           </span>
         )}
       </button>
-      <div className="flex items-center gap-0.5 ml-0.5 md:hidden md:group-hover:flex">
+      <div className="flex items-center gap-0.5 ms-0.5 md:hidden md:group-hover:flex">
         {canWrite && (
           <button
             onClick={e => {
@@ -844,7 +846,7 @@ function WarehouseChip({
             }}
             title={t('shelving.chips.editWarehouse')}
             aria-label={t('shelving.chips.editWarehouse')}
-            className="flex items-center justify-center w-6 h-6 max-md:w-8 max-md:h-8 rounded hover:bg-surface-secondary text-foreground-muted hover:text-accent-500 transition-colors"
+            className="flex items-center justify-center w-6 h-6 max-md:w-control max-md:h-control rounded hover:bg-surface-secondary text-foreground-muted hover:text-accent-500 transition-colors"
           >
             <SquarePen aria-hidden className="w-3 h-3" />
           </button>
@@ -857,7 +859,7 @@ function WarehouseChip({
             }}
             title={t('shelving.chips.deleteWarehouse')}
             aria-label={t('shelving.chips.deleteWarehouse')}
-            className="flex items-center justify-center w-6 h-6 max-md:w-8 max-md:h-8 rounded hover:bg-red-500/10 text-foreground-muted hover:text-red-500 transition-colors"
+            className="flex items-center justify-center w-6 h-6 max-md:w-control max-md:h-control rounded hover:bg-red-500/10 text-foreground-muted hover:text-red-500 transition-colors"
           >
             <Trash2 aria-hidden className="w-3 h-3" />
           </button>
@@ -881,7 +883,7 @@ function LocationChip({
     <div className="inline-flex items-center">
       <button
         onClick={onSelect}
-        className={`flex items-center gap-1.5 h-7 pl-2.5 pr-2.5 rounded-full text-xs font-mono font-medium transition-colors ${
+        className={`flex items-center gap-1.5 h-7 ps-2.5 pe-2.5 rounded-full text-xs font-mono font-medium transition-colors max-md:relative max-md:hit-44 ${
           selected
             ? 'bg-accent-500 text-white'
             : 'bg-surface-secondary border border-border-default text-foreground hover:bg-accent-500/10 hover:border-accent-500/40'
@@ -967,7 +969,7 @@ function LabelsTab({
 
   return (
     <div className="flex-1 flex flex-col lg:flex-row lg:min-h-0 lg:overflow-hidden">
-      <div className="flex flex-col w-full lg:w-72 xl:w-80 lg:shrink-0 border-b lg:border-b-0 lg:border-r border-border-default bg-surface lg:overflow-hidden">
+      <div className="flex flex-col w-full lg:w-72 xl:w-80 lg:shrink-0 border-b lg:border-b-0 lg:border-e border-border-default bg-surface lg:overflow-hidden">
         <div className="px-4 py-3 border-b border-border-default shrink-0 flex items-center justify-between gap-3">
           <span className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide">
             {t('shelving.labels.filterLocations')}
@@ -1165,8 +1167,9 @@ function LabelsTab({
                 >
                   <button
                     onClick={() => toggleSelection(loc.id)}
-                    className="absolute top-1 right-1 md:opacity-0 md:group-hover/card:opacity-100 w-4 h-4 flex items-center justify-center rounded-full bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-all text-[10px] leading-none"
+                    className="absolute top-1 end-1 md:opacity-0 md:group-hover/card:opacity-100 w-4 h-4 max-md:size-control flex items-center justify-center rounded-full bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-all text-[10px] max-md:text-base leading-none"
                     title={tc('actions.remove')}
+                    aria-label={tc('actions.remove')}
                   >
                     ×
                   </button>

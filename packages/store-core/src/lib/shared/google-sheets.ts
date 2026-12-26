@@ -1,8 +1,11 @@
 import { catalogBaseUrl } from '@/lib/shared/customer-links'
 import { createSign } from 'crypto'
 import { queryMany } from '@/lib/shared/db'
+import { listedPart, loadProductGate } from '@/lib/channels/product-choice'
+import { linkSku } from '@/lib/catalog/sub-option-on-offer'
 import { loadGoogleServiceAccount } from '@/lib/shared/google-credentials'
 import { buildProductHighlights, buildProductDetails } from '@/lib/shared/google-merchant-helpers'
+import { atSmallestBuy } from '@/lib/merchant/feed-rows'
 import { resilientFetch } from '@jeffi/resilience'
 
 // Spreadsheet ID is environment-driven: local dev points GOOGLE_SHEET_ID at a test
@@ -154,7 +157,7 @@ function productToSheetRows(product: any, baseUrl: string): string[][] {
         availability, // 4  availability
         '', // 5  availability_date
         '', // 6  expiration_date
-        `${baseUrl}/products/${product.slug}?sku=${encodeURIComponent(variant.sku)}`, // 7 link
+        `${baseUrl}/products/${product.slug}?sku=${encodeURIComponent(linkSku(variant))}`, // 7 link
         '', // 8  mobile_link
         imageUrl, // 9  image_link
         `${Number(variantMrp || sellingPrice).toFixed(2)} INR`, // 10 price
@@ -309,12 +312,26 @@ async function fetchProduct(productId: string) {
   )
 }
 
+/** Row 1 is the header; the last row goes first, so the numbers of the others stay right. */
+async function deleteSheetRows(rowNumbers: number[], token: string): Promise<void> {
+  if (!rowNumbers.length) return
+  const requests = [...rowNumbers]
+    .sort((a, b) => b - a)
+    .map(n => ({ deleteDimension: { range: { sheetId: 455679373, dimension: 'ROWS', startIndex: n - 1, endIndex: n } } }))
+  await resilientFetch('google:sheets', `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}:batchUpdate`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requests }),
+  })
+}
+
 export async function syncAllProductsToSheet(
   testLimit?: number
 ): Promise<{ inserted: number; updated: number; skipped: number }> {
   const token = await getAccessToken()
   const baseUrl = await catalogBaseUrl()
-  const products = await fetchAllProducts(testLimit)
+  const products = await atSmallestBuy(await fetchAllProducts(testLimit))
+  const gate = await loadProductGate('gmc')
 
   const existingRes = await resilientFetch('google:sheets',
     `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${SHEET_NAME}!A:${LAST_COL}`,
@@ -335,10 +352,20 @@ export async function syncAllProductsToSheet(
 
   const updateBatch: Array<{ range: string; values: string[][] }> = []
   const toAppend: string[][] = []
+  const toDelete: number[] = []
   let skipped = 0
 
   for (const product of products) {
-    const newRows = productToSheetRows(product, baseUrl)
+    const listed = listedPart(product, gate)
+    const newRows = listed ? productToSheetRows(listed, baseUrl) : []
+    if (listed !== product) {
+      // What the store doesn't list on Google leaves the feed.
+      const kept = new Set(newRows.map(r => r[0]))
+      for (const [sku] of productToSheetRows(product, baseUrl)) {
+        const rowNum = kept.has(sku) ? undefined : skuToRowIndex.get(sku)
+        if (rowNum) toDelete.push(rowNum)
+      }
+    }
     for (const newRow of newRows) {
       const sku = newRow[0]
       if (!sku) continue
@@ -388,6 +415,8 @@ export async function syncAllProductsToSheet(
     )
   }
 
+  await deleteSheetRows(toDelete, token)
+
   return { inserted: toAppend.length, updated: updateBatch.length, skipped }
 }
 
@@ -403,7 +432,9 @@ export async function syncProductToSheet(productId: string): Promise<void> {
       return
     }
 
-    const newRows = productToSheetRows(product, baseUrl)
+    const [priced] = await atSmallestBuy([product])
+    const listed = listedPart(priced, await loadProductGate('gmc', [productId]))
+    const newRows = listed ? productToSheetRows(listed, baseUrl) : []
 
     const existingRes = await resilientFetch('google:sheets',
       `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${SHEET_NAME}!A:A`,
@@ -420,21 +451,9 @@ export async function syncProductToSheet(productId: string): Promise<void> {
 
     const rowsToDelete: number[] = []
     for (let i = 1; i < existingSkus.length; i++) {
-      if (productSkus.has(existingSkus[i])) rowsToDelete.push(i)
+      if (productSkus.has(existingSkus[i])) rowsToDelete.push(i + 1)
     }
-
-    if (rowsToDelete.length > 0) {
-      const requests = rowsToDelete.reverse().map(rowIdx => ({
-        deleteDimension: {
-          range: { sheetId: 455679373, dimension: 'ROWS', startIndex: rowIdx, endIndex: rowIdx + 1 },
-        },
-      }))
-      await resilientFetch('google:sheets', `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}:batchUpdate`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ requests }),
-      })
-    }
+    await deleteSheetRows(rowsToDelete, token)
 
     if (newRows.length > 0) {
       await resilientFetch('google:sheets',

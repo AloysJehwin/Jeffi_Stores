@@ -5,7 +5,7 @@ import { itcSummary, loadItcRows } from '@/lib/gst/returns'
 
 export const dynamic = 'force-dynamic'
 
-// Input tax credit from received purchase orders in the period. ?format=csv is the legacy download.
+// Input tax credit of the goods received in the period. ?format=csv is the legacy download.
 export async function GET(request: NextRequest) {
   try {
     const admin = await authenticateAdmin(request)
@@ -28,12 +28,12 @@ export async function GET(request: NextRequest) {
     const rows = await loadItcRows(from, to)
 
     if (format === 'csv') {
-      const lines = ['PO Number,Date,Supplier,Supplier GSTIN,Product,SKU,Qty,Unit Cost,GST Rate %,Taxable Amount,Tax Amount']
+      const lines = ['PO Number,Date,Supplier,Supplier GSTIN,Product,SKU,Qty,Unit Cost,GST Rate %,Taxable Amount,Tax Amount,Claimable']
       for (const r of rows) {
         lines.push(
           [
             r.po_number,
-            r.order_date ? new Date(r.order_date).toLocaleDateString('en-IN') : '',
+            r.received_date ? new Date(r.received_date).toLocaleDateString('en-IN', { timeZone: 'UTC' }) : '',
             `"${r.supplier_name}"`,
             r.supplier_gstin || '',
             `"${r.product_name}"`,
@@ -43,6 +43,7 @@ export async function GET(request: NextRequest) {
             r.tax_rate,
             r.taxable_amount,
             r.tax_amount,
+            r.claimable ? 'Yes' : 'No',
           ].join(',')
         )
       }

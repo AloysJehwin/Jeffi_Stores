@@ -1,5 +1,6 @@
 # The test store on the Razer box (README.md): one Enterprise store with its platform's controller, each on the
-# settings live's own renderer writes (settings.ts), beside the box's own Postgres. setup.sh installs this file as
+# settings live's own renderer writes (settings.ts), beside the box's own Postgres; and a German one on the same
+# platform, up only while it is tested (`test-store abroad up`). setup.sh installs this file as
 # root, so a release can change the code and settings inside these containers but never what they may reach.
 # Service names on the network are the cluster's, so nothing in the apps knows the difference.
 name: jeffi-test
@@ -65,7 +66,7 @@ services:
     volumes: [store-db:/var/lib/postgresql/data, /etc/jeffi/test-store/tls/pg:/tls:ro]
     networks: { default: { aliases: ["${SLUG:?}-postgres.tenant-${SLUG}.svc.cluster.local"] } }
 
-  redis:
+  redis: &redis
     image: redis:7-alpine
     restart: unless-stopped
     env_file: [{ path: "${OUT}/redis.env", format: raw }]
@@ -130,6 +131,63 @@ services:
     mem_limit: 512m
     healthcheck: { <<: *ready, test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:3102/readyz'] }
 
+  # The German store (stores.ts): its own database, Redis and services, on the platform and images above.
+  store-db-abroad:
+    <<: *postgres
+    profiles: [abroad]
+    env_file: [{ path: "${OUT}/abroad/store-db.env", format: raw, required: false }]
+    volumes: [store-db-abroad:/var/lib/postgresql/data, /etc/jeffi/test-store/tls/pg:/tls:ro]
+    networks: { default: { aliases: ["${SLUG}-de-postgres.tenant-${SLUG}-de.svc.cluster.local"] } }
+  redis-abroad:
+    <<: *redis
+    profiles: [abroad]
+  storefront-abroad:
+    <<: *next
+    profiles: [abroad]
+    depends_on: &abroad-needs
+      tokens: { condition: service_healthy }
+      platform-db: { condition: service_healthy }
+      store-db-abroad: { condition: service_healthy }
+      redis-abroad: { condition: service_started }
+    image: jeffi-test/storefront:${SHA}
+    env_file: [{ path: "${OUT}/abroad/storefront.env", format: raw, required: false }]
+    networks: { default: { aliases: ["${SLUG}-de-storefront-service", "${SLUG}-de-storefront-service.tenant-${SLUG}-de.svc.cluster.local"] } }
+    mem_limit: 900m
+  admin-abroad:
+    <<: *next
+    profiles: [abroad]
+    depends_on: *abroad-needs
+    image: jeffi-test/admin:${SHA}
+    env_file: [{ path: "${OUT}/abroad/admin.env", format: raw, required: false }]
+    networks: { default: { aliases: ["${SLUG}-de-admin-service", "${SLUG}-de-admin-service.tenant-${SLUG}-de.svc.cluster.local"] } }
+    mem_limit: 1024m
+  business-abroad:
+    <<: *next
+    profiles: [abroad]
+    depends_on: *abroad-needs
+    image: jeffi-test/business:${SHA}
+    env_file: [{ path: "${OUT}/abroad/business.env", format: raw, required: false }]
+    networks: { default: { aliases: ["${SLUG}-de-business-service", "${SLUG}-de-business-service.tenant-${SLUG}-de.svc.cluster.local"] } }
+    mem_limit: 512m
+  messaging-abroad:
+    <<: *app
+    profiles: [abroad]
+    depends_on: *abroad-needs
+    image: jeffi-test/messaging:${SHA}
+    env_file: [{ path: "${OUT}/abroad/messaging.env", format: raw, required: false }]
+    networks: { default: { aliases: ["${SLUG}-de-messaging-service", "${SLUG}-de-messaging-service.tenant-${SLUG}-de.svc.cluster.local"] } }
+    mem_limit: 384m
+    healthcheck: { <<: *ready, test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:3101/readyz'] }
+  documents-abroad:
+    <<: *app
+    profiles: [abroad]
+    depends_on: *abroad-needs
+    image: jeffi-test/documents:${SHA}
+    env_file: [{ path: "${OUT}/abroad/documents.env", format: raw, required: false }]
+    networks: { default: { aliases: ["${SLUG}-de-document-service", "${SLUG}-de-document-service.tenant-${SLUG}-de.svc.cluster.local"] } }
+    mem_limit: 512m
+    healthcheck: { <<: *ready, test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:3102/readyz'] }
+
   # The edge: live's Traefik with live's routes, limits and headers (settings.ts converts them).
   edge:
     image: traefik:v3.3.6
@@ -150,6 +208,7 @@ services:
     env_file: [/etc/jeffi/test-store/cloud.env]
     environment:
       SLUG: ${SLUG}
+      ABROAD_SLUG: ${SLUG}-de
       SHA: ${SHA}
       ROOT_DOMAIN: ${ROOT_DOMAIN:?}
       PLATFORM_ROOT_DOMAIN: ${ROOT_DOMAIN}
@@ -164,5 +223,5 @@ services:
     mem_limit: 3g
     depends_on: { tokens: { condition: service_healthy } }
 
-volumes: { tokens: {}, platform-db: {}, store-db: {}, mail: {} }
+volumes: { tokens: {}, platform-db: {}, store-db: {}, store-db-abroad: {}, mail: {} }
 networks: { default: { driver_opts: { com.docker.network.bridge.name: jts0 } } }

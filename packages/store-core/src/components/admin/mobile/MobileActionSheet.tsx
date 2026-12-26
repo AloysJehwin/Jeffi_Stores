@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { ownWay } from '@/components/ui/Ltr'
 
 export interface MobileAction {
   key: string
@@ -62,12 +63,12 @@ export default function MobileActionSheet({ open, onClose, title, actions }: Mob
             <div className="flex min-h-0 flex-col rounded-2xl bg-surface-elevated border border-border-default shadow-2xl overflow-hidden">
               {title && (
                 <div className="px-4 py-2.5 text-center text-xs font-medium text-foreground-muted border-b border-border-default [overflow-wrap:anywhere]">
-                  {title}
+                  {ownWay(title)}
                 </div>
               )}
               <div className="min-h-0 overflow-y-auto overscroll-contain divide-y divide-border-default">
                 {actions.map(action => {
-                  const cls = `w-full flex items-center gap-3 px-4 py-3.5 text-left text-sm font-medium transition-colors disabled:opacity-40 ${
+                  const cls = `w-full flex items-center gap-3 px-4 py-3.5 text-start text-sm font-medium transition-colors disabled:opacity-40 ${
                     action.danger
                       ? 'text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20'
                       : 'text-foreground hover:bg-surface-secondary'
@@ -104,7 +105,7 @@ export default function MobileActionSheet({ open, onClose, title, actions }: Mob
             <button
               type="button"
               onClick={onClose}
-              className="mt-2 w-full shrink-0 rounded-2xl bg-surface-elevated border border-border-default shadow-lg px-4 py-3.5 text-sm font-semibold text-foreground hover:bg-surface-secondary transition-colors"
+              className="mt-2 w-full shrink-0 rounded-2xl bg-surface-elevated border border-border-default shadow-lg px-4 py-3.5 max-md:min-h-control text-sm font-semibold text-foreground hover:bg-surface-secondary transition-colors"
             >
               {tc('actions.cancel')}
             </button>

@@ -48,3 +48,69 @@ describe('app import boundaries', () => {
     }, 30_000) // reads every file in the tree; slow under the full parallel suite
   }
 })
+
+// On the server a 'use client' module gives references, not values: calling one of its functions throws ("Attempted to
+// call x() from the server"), reading one of its constants finds nothing. Only its components may be used there. The
+// reader gets the error page or a gap, and neither types nor unit tests see it.
+describe('server rendering', () => {
+  const ALIAS: Record<string, string> = Object.fromEntries(APPS.map(a => [`@${a}/`, `${a}-service/src/`]))
+  const text = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1')
+
+  it('takes only components from browser files where a page renders on the server', () => {
+    const files = new Set(['packages/store-core/src', ...APPS.map(a => `${a}-service/src`)].flatMap(d => walk(join(ROOT, d))).map(f => relative(ROOT, f)))
+    const pick = (base: string) => ['', '.ts', '.tsx', '/index.ts', '/index.tsx'].map(e => base + e).find(f => files.has(f)) ?? null
+    const resolve = (from: string, spec: string) => {
+      if (spec.startsWith('.')) return pick(join(from, '..', spec))
+      if (spec.startsWith('@/')) return pick(`packages/store-core/src/${spec.slice(2)}`) ?? pick(`${from.split('/')[0]}/src/${spec.slice(2)}`)
+      const alias = Object.keys(ALIAS).find(a => spec.startsWith(a))
+      return alias ? pick(ALIAS[alias] + spec.slice(alias.length)) : null
+    }
+    type Info = { client: boolean; code: string; deps: { to: string; names: string[][]; passedOn: boolean }[] }
+    const seen = new Map<string, Info>()
+    const read = (f: string): Info => {
+      const known = seen.get(f)
+      if (known) return known
+      const raw = readFileSync(join(ROOT, f), 'utf8')
+      const code = text(raw)
+      const deps = [...code.matchAll(/(?:^|\n)\s*(import|export)\s+(type\s+)?([^'"]*?)\s*from\s*['"]([^'"]+)['"]/g)]
+        .filter(m => !m[2])
+        .flatMap(m => {
+          const to = resolve(f, m[4])
+          const names = (m[3].match(/\{([^}]*)\}/)?.[1] ?? '').split(',').map(n => n.trim()).filter(n => n && !n.startsWith('type ')).map(n => n.split(/\s+as\s+/))
+          return to ? [{ to, names, passedOn: m[1] === 'export' }] : []
+        })
+      const info = { client: /^['"]use client['"]/.test(code.trimStart()), code: code.replace(/(^|\n)\s*import\s[^'"]*['"][^'"]+['"]/g, ''), deps }
+      seen.set(f, info)
+      return info
+    }
+    // From every page, layout and loading screen, following imports until a 'use client' file takes over.
+    const queue = [...files].filter(f => /\/(page|layout|loading|not-found|template|default)\.tsx$/.test(f) && !read(f).client)
+    const server = new Set(queue)
+    for (const f of queue)
+      for (const { to } of read(f).deps)
+        if (!server.has(to) && !read(to).client) {
+          server.add(to)
+          queue.push(to)
+        }
+    expect(server.size).toBeGreaterThan(1000)
+    // The browser file a name comes from, also when a plain file passes it on.
+    const browserFile = (file: string, name: string): string | null => {
+      if (read(file).client) return file
+      for (const d of read(file).deps) {
+        const passed = d.passedOn && d.names.find(n => (n[1] ?? n[0]) === name)
+        if (passed) return browserFile(d.to, passed[0])
+      }
+      return null
+    }
+    const bad = queue.flatMap(f =>
+      read(f).deps.filter(d => !d.passedOn).flatMap(d =>
+        d.names.flatMap(([name, alias]) => {
+          const component = name === 'default' || (/^[A-Z]/.test(name) && /[a-z]/.test(name))
+          const from = component ? null : browserFile(d.to, name)
+          return from && new RegExp(`\\b${alias ?? name}\\b`).test(read(f).code) ? [`${f} uses ${name} of ${from}`] : []
+        })
+      )
+    )
+    expect(bad).toEqual([])
+  }, 60_000)
+})

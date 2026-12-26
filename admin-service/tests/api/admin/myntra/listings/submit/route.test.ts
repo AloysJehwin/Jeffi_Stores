@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
+import * as XLSX from 'xlsx'
 
 // The real route, submit logic and brand gate; only auth, the DB, credentials and the Myntra adapter are faked.
 const m = vi.hoisted(() => ({
@@ -7,6 +8,7 @@ const m = vi.hoisted(() => ({
   planGate: vi.fn(),
   resolve: vi.fn(),
   submitListings: vi.fn(),
+  submitSheet: vi.fn(),
   rows: [] as any[],
   approvals: [] as { brand_id: string; status: string }[],
   tasks: [] as any[],
@@ -17,7 +19,7 @@ vi.mock('@/lib/google-ads/assets', () => ({ fetchImage: vi.fn() }))
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: m.requireAdminScope }))
 vi.mock('@/lib/auth/plan-gate', () => ({ currentTenantPlanGate: m.planGate }))
 vi.mock('@/lib/integrations/resolve', () => ({ IntegrationNotConnectedError: class extends Error {}, resolveMarketplaceCreds: m.resolve }))
-vi.mock('@/lib/marketplace/registry', () => ({ getAdapter: () => ({ submitListings: m.submitListings }) }))
+vi.mock('@/lib/marketplace/registry', () => ({ getAdapter: () => ({ submitListings: m.submitListings, submitSheet: m.submitSheet }) }))
 vi.mock('@/lib/shared/db', () => {
   const rec = (sql: string, params: unknown[] = []) => m.sql.push({ sql, params })
   const queryMany = vi.fn(async (sql: string, params: unknown[] = []) => {
@@ -125,6 +127,31 @@ describe('myntra listings/submit route', () => {
     expect(body.skipped).toEqual([{ key: key(P2), reason: 'Brand not approved for Myntra' }])
     expect(m.submitListings).not.toHaveBeenCalled()
     expect(m.sql.some(s => s.sql.includes('INSERT INTO marketplace_listing_tasks'))).toBe(false)
+  })
+
+  it('never submits what the store does not list on Myntra', async () => {
+    m.rows[0].listed = false
+    const body = await (await post({ keys: [key(P1)] })).json()
+    expect(body).toMatchObject({ ok: true, submitted: 0, skipped: [{ key: key(P1), reason: 'Your store does not list it on Myntra' }] })
+    expect(m.submitListings).not.toHaveBeenCalled()
+  })
+
+  it('takes no sheet that carries a product the store does not list on Myntra', async () => {
+    const upload = async () => {
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['vendorArticleNumber', 'vendorSkuCode'], ['A1', 'SKU-1']]), 'Data')
+      const form = new FormData()
+      form.set('file', new File([new Uint8Array(XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }))], 'tees.xlsx'))
+      return POST(new NextRequest('https://acme.jeffistores.in/api/admin/myntra/listings/submit', { method: 'POST', body: form }))
+    }
+    m.submitSheet.mockResolvedValue({ taskId: 'sheet-1' })
+    m.rows[0].listed = false
+    const res = await upload()
+    expect([res.status, (await res.json()).error]).toEqual([400, 'Your store does not list sku-1 on Myntra: remove them, or switch them on under Products.'])
+    expect(m.submitSheet).not.toHaveBeenCalled()
+    m.rows[0].listed = true
+    expect((await upload()).status).toBe(200)
+    expect(m.submitSheet).toHaveBeenCalledTimes(1)
   })
 
   it('holds back a brand with no approval at all and a pending one', async () => {

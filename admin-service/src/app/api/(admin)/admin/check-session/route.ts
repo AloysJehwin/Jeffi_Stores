@@ -45,7 +45,9 @@ export async function GET(request: NextRequest) {
     })
     res.headers.set('x-cert-status', certStatus)
     return res
-  } catch {
-    return NextResponse.json({ authenticated: false, expiresAt: null, deadlineAt: null, serverNow: Date.now() })
+  } catch (err) {
+    console.error('[route]', err)
+    // Our fault, not a sign-out: the open page keeps its session and asks again.
+    return NextResponse.json({ authenticated: false, expiresAt: null, deadlineAt: null, serverNow: Date.now() }, { status: 500 })
   }
 }

@@ -5,6 +5,8 @@ import {
   isSubscriptionInterval,
   type SubscriptionInterval,
 } from './intervals'
+import { moneyText } from '@/lib/orders/store-money'
+import { RAZORPAY_CURRENCY } from '@/lib/payments/razorpay-currency'
 
 // Sellable rule: no variants → the product; variants → each variant, except a variant
 // with active sub-variants, which sells only its sub-variants.
@@ -181,7 +183,7 @@ export function subscriptionPriceError(x: unknown): string | null {
   if (x == null || (typeof x === 'string' && x.trim() === '')) return null
   const n = Number(typeof x === 'string' ? x.trim() : x)
   if (!Number.isFinite(n) || n < 0) return 'Enter a non-negative amount'
-  if (n > MAX_CYCLE_AMOUNT_INR) return `Max ₹${MAX_CYCLE_AMOUNT_INR.toLocaleString('en-IN')} per cycle`
+  if (n > MAX_CYCLE_AMOUNT_INR) return `Max ${moneyText(MAX_CYCLE_AMOUNT_INR, RAZORPAY_CURRENCY, {})} per cycle`
   return null
 }
 
@@ -192,10 +194,10 @@ const MONTHS_PER_CYCLE: Record<SubscriptionInterval, number | null> = {
   yearly: 12,
 }
 
-/** "₹1,333/mo" for quarterly/yearly cycles; null otherwise. */
+/** "1,333/mo" in rupees (Razorpay subscriptions) for quarterly/yearly cycles; null otherwise. */
 export function monthlyEquivalentLabel(interval: SubscriptionInterval, perCycle: unknown): string | null {
   const months = MONTHS_PER_CYCLE[interval]
   const n = normalizeSubscriptionPrice(perCycle)
   if (!months || n == null) return null
-  return `₹${Math.round(n / months).toLocaleString('en-IN')}/mo`
+  return `${moneyText(Math.round(n / months), RAZORPAY_CURRENCY, {})}/mo`
 }

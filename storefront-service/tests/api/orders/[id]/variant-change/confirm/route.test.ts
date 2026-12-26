@@ -19,6 +19,7 @@ vi.mock('@/lib/tenant-registry', () => ({
   controlPlanePool: () => ({ query: vi.fn().mockResolvedValue({ rows: [] }) }),
 }))
 vi.mock('@/lib/orders/variant-change', () => ({ applyVariantChange: vi.fn() }))
+vi.mock('@/lib/orders/order-owner', () => ({ canAnswerForOrder: vi.fn(async () => true) }))
 vi.mock('@/lib/shared/activity', () => ({ logActivity: vi.fn().mockResolvedValue(undefined) }))
 
 import { POST } from '@storefront/app/api/(public)/orders/[id]/variant-change/confirm/route'
@@ -27,6 +28,7 @@ import * as db from '@/lib/shared/db'
 import * as razorpayLib from '@/lib/payments/razorpay'
 import * as vc from '@/lib/orders/variant-change'
 import * as activity from '@/lib/shared/activity'
+import { canAnswerForOrder } from '@/lib/orders/order-owner'
 
 const USER = { userId: 'user-1' }
 const PARAMS = { params: Promise.resolve({ id: 'order-1' }) }
@@ -76,9 +78,14 @@ describe('POST variant-change confirm', () => {
     expect((await POST(makeReq(), PARAMS)).status).toBe(404)
   })
 
-  it('403 when order belongs to another user', async () => {
-    vi.mocked(db.queryOne).mockResolvedValueOnce({ ...BASE_VCR, user_id: 'other' } as any)
-    expect((await POST(makeReq(), PARAMS)).status).toBe(403)
+  it('403 for whoever cannot answer for the order, one without an account included', async () => {
+    for (const user_id of ['other', null]) {
+      vi.mocked(db.queryOne).mockResolvedValueOnce({ ...BASE_VCR, user_id } as any)
+      vi.mocked(canAnswerForOrder).mockResolvedValueOnce(false)
+      expect((await POST(makeReq(), PARAMS)).status).toBe(403)
+    }
+    expect(canAnswerForOrder).toHaveBeenLastCalledWith('order-1', 'user-1', false)
+    expect(vc.applyVariantChange).not.toHaveBeenCalled()
   })
 
   it('400 when order moved to fulfilment (status)', async () => {

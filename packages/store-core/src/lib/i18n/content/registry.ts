@@ -1,5 +1,6 @@
 // What store content is translated, field by field (docs/plans/DYNAMIC_CONTENT_I18N.md). A new entity is an entry here.
 // Never register numbers, prices, quantities, SKUs or other codes, emails, phone numbers or URLs.
+import type { PromptLocale } from '@/lib/ai/prompt-locale'
 import { CATALOG_ENTITIES } from './entities/catalog'
 import { SITE_ENTITIES } from './entities/site'
 import { COMMERCE_ENTITIES } from './entities/commerce'
@@ -40,7 +41,7 @@ export type ContentEntity = {
   /** Rows worth translating (SQL on the bare table). */
   liveWhere: string
   scopes: { read: string; write: string }
-  /** One line for the prompt: what the text is. */
+  /** One line for the prompt: what the text is, said of "an Indian online store" (contextFor words it for the others). */
   context: string
   fields: Record<string, ContentField>
   /** Each row is in its author's language (reviews): translated into every store language but its own. */
@@ -105,6 +106,12 @@ export function isContentEntity(value: unknown): value is ContentEntityName {
 
 export function contentEntity(name: ContentEntityName): ContentEntity {
   return CONTENT_ENTITIES[name]
+}
+
+/** The entity's line for the prompt: abroad it names the store's country, and the tax ID instead of the GSTIN. */
+export function contextFor(name: ContentEntityName, loc: Pick<PromptLocale, 'isIndia' | 'country'>): string {
+  const { context } = contentEntity(name)
+  return loc.isIndia ? context : context.replace('an Indian online store', `an online store in ${loc.country}`).replace('GSTIN', 'tax ID')
 }
 
 export function idColumnOf(name: ContentEntityName): string {

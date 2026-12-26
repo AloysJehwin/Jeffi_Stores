@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
-import { Kpi, Section, Table, count, money, pct } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table, pct } from '@/components/admin/channels/ui'
 import { delta } from '@/lib/overview/period'
 import type { AttentionItem } from '@/components/admin/overview/kit'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
@@ -11,6 +11,7 @@ import { BRAND_ALIASES, BRAND_FIELDS, BRAND_SEARCH } from '@/lib/filters/fields/
 import { CATEGORY_ALIASES, CATEGORY_FIELDS, CATEGORY_SEARCH } from '@/lib/filters/fields/categories'
 import { OverviewTab } from '../../products/_components/catalog-overview'
 import { LoadingOverviewBody, LoadingTableCard } from '../../products/_components/loading-parts'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 const LISTS = {
   category: { entity: 'categories', fields: CATEGORY_FIELDS, aliases: CATEGORY_ALIASES, search: CATEGORY_SEARCH },
@@ -47,6 +48,7 @@ interface GroupOverviewData {
 
 /** Overview tab for the categories and brands pages. */
 export default function GroupOverview({ dim }: { dim: 'category' | 'brand' }) {
+  const { money, count } = useStoreKpiFormats()
   const t = useTranslations('admin.commerce')
   const base = dim === 'category' ? '/admin/categories' : '/admin/brands'
   const plural = dim === 'category' ? t('categories.title') : t('brands.title')
@@ -85,24 +87,27 @@ export default function GroupOverview({ dim }: { dim: 'category' | 'brand' }) {
       kpis={d => (
         <>
           <Kpi
+            key="active_groups"
             label={activeLabel}
             value={count(d.totals.active)}
             sub={t('categories.overview.inTotal', { count: count(d.totals.groups) })}
           />
           <Kpi
+            key="active_products"
             label={t('categories.overview.activeProducts')}
             value={count(d.totals.products)}
             sub={d.totals.unassigned ? (dim === 'category' ? t('categories.overview.unassigned', { count: count(d.totals.unassigned) }) : t('brands.overview.unassigned', { count: count(d.totals.unassigned) })) : undefined}
           />
-          <Kpi label={t('categories.overview.stockValue')} value={money(d.totals.stockValue)} sub={t('categories.overview.atCost')} />
+          <Kpi key="stock_value" label={t('categories.overview.stockValue')} value={money(d.totals.stockValue)} sub={t('categories.overview.atCost')} />
           <Kpi
+            key="sales"
             label={t('categories.overview.sales')}
             value={money(d.totals.sales)}
             delta={delta(d.totals.sales, d.totals.prevSales)}
             highlight
           />
-          <Kpi label={t('categories.overview.empty')} value={count(d.totals.empty)} sub={t('categories.overview.noProducts')} />
-          <Kpi label={t('categories.overview.unused')} value={count(d.totals.unused)} sub={t('categories.overview.noSale')} />
+          <Kpi key="empty" label={t('categories.overview.empty')} value={count(d.totals.empty)} sub={t('categories.overview.noProducts')} />
+          <Kpi key="unused" label={t('categories.overview.unused')} value={count(d.totals.unused)} sub={t('categories.overview.noSale')} />
         </>
       )}
       extra={d => (

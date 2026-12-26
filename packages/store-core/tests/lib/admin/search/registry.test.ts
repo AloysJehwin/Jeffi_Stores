@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readdirSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { buildAdminSearchIndex, searchableHrefs, NOT_SEARCHABLE } from '@/lib/admin/search/registry'
+import { rankEntries } from '@/lib/admin/search/match'
 import type { KeyboardShortcuts } from '@/lib/catalog/site-controls'
 
 const root = process.cwd()
@@ -113,6 +114,41 @@ describe('buildAdminSearchIndex: region', () => {
     expect(ids(build('super_admin', scopes, { region: { isIndia: true } }))).toContain('page:/admin/delhivery')
     expect(ids(build('super_admin', scopes, { region: { isIndia: false } }))).not.toContain('page:/admin/delhivery')
     expect(ids(build('super_admin', ['orders:read'], { lockedScopes: ['delhivery:read'], region: { isIndia: false } }))).not.toContain('page:/admin/delhivery')
+  })
+
+  it('leaves the finance tabs of Indian payment rails out for a store elsewhere', () => {
+    const tabs = (region?: { isIndia: boolean }) => ids(build('super_admin', ['financial:read'], { region })).filter(id => id.startsWith('tab:/admin/financial:'))
+    const indian = ['cod_remittance', 'razorpay', 'marketplaces', 'disputes'].map(id => `tab:/admin/financial:${id}`)
+    expect(tabs()).toEqual(expect.arrayContaining(indian))
+    expect(tabs({ isIndia: true })).toEqual(tabs())
+    expect(tabs({ isIndia: false })).toEqual(tabs().filter(id => !indian.includes(id)))
+  })
+
+  it('leaves the bank offers and the SMS and WhatsApp templates out for a store elsewhere', () => {
+    const tabs = (region?: { isIndia: boolean }) =>
+      ids(build('super_admin', ['coupons:read', 'templates:read'], { region })).filter(id => /^tab:\/admin\/(?:offers|marketing\/messaging-templates):/.test(id))
+    const indian = ['offers:bank', 'marketing/messaging-templates:sms', 'marketing/messaging-templates:whatsapp'].map(id => `tab:/admin/${id}`)
+    expect(tabs()).toEqual(expect.arrayContaining(indian))
+    expect(tabs({ isIndia: true })).toEqual(tabs())
+    expect(tabs({ isIndia: false })).toEqual(tabs().filter(id => !indian.includes(id)))
+  })
+})
+
+describe('buildAdminSearchIndex: words of a store abroad', () => {
+  const found = (q: string, region?: { isIndia: boolean; country?: string }) =>
+    ids(rankEntries(q, build('super_admin', ['returns:read', 'settings:write'], { region })).map(r => r.entry))
+  const germany = { isIndia: false, country: 'DE' }
+
+  it('finds the withdrawals under the words customers and staff use, in Europe only', () => {
+    for (const q of ['withdraw', 'revoke', '14 days']) {
+      expect(found(q, germany), q).toContain('tab:/admin/returns:withdrawals')
+      for (const region of [undefined, { isIndia: true, country: 'IN' }, { isIndia: false, country: 'US' }, { isIndia: false }])
+        expect(found(q, region), q).not.toContain('tab:/admin/returns:withdrawals')
+    }
+  })
+
+  it('finds the taxes under the names of the tax', () => {
+    for (const q of ['vat', 'gst', 'sales tax', 'mwst', 'tva', 'iva']) expect(found(q, germany)[0], q).toBe('page:/admin/settings/taxes')
   })
 })
 

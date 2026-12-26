@@ -13,7 +13,7 @@ export default function ThemeToggle({ variant = 'header' }: { variant?: 'header'
   const variantClasses =
     variant === 'admin'
       // theme-exempt: the admin variant sits on the dark admin bar, outside the storefront theme
-      ? 'h-9 w-9 text-white/70 hover:bg-white/10 hover:text-white'
+      ? 'h-9 w-9 max-md:size-control text-white/70 hover:bg-white/10 hover:text-white'
       : 'p-2.5 min-w-[44px] min-h-[44px] text-foreground-secondary hover:bg-surface-secondary'
 
   return (

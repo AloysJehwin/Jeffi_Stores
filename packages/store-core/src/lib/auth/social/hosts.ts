@@ -9,7 +9,10 @@ export interface SignInHost {
   origin: string
 }
 
-/** The store's customer-facing hosts: sign-in can start on any of them, so each needs its redirect URI registered. */
+/**
+ * The store's customer-facing hosts: sign-in can start on any of them, so each needs its redirect URI registered.
+ * Campaign click links are followed to them unsigned, so list only hosts the store itself answers on.
+ */
 export async function signInHosts(): Promise<SignInHost[]> {
   const out: SignInHost[] = []
   const add = (label: string, url: string) => {

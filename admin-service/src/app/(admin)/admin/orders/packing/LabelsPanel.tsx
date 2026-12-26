@@ -14,7 +14,7 @@ const SIZES = LABEL_SIZES.filter(s => s.size !== 'shelf-card')
 type Prefs = { size: string; mode: ItemLabelMode; sheet: boolean }
 const DEFAULTS: Prefs = { size: '30x50', mode: 'line', sheet: false }
 
-const linkCls = 'inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors'
+const linkCls = 'inline-flex h-9 max-md:h-control flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors'
 
 /** Labels for the order's lines: one per line by default, or one per unit, at any label size. */
 export default function LabelsPanel({ bench }: { bench: BenchPayload }) {
@@ -72,7 +72,7 @@ export default function LabelsPanel({ bench }: { bench: BenchPayload }) {
             role="radio"
             aria-checked={prefs.mode === m}
             onClick={() => set({ mode: m })}
-            className={`h-8 rounded-md text-xs font-medium transition-colors ${prefs.mode === m ? 'bg-surface-elevated text-foreground shadow-sm' : 'text-foreground-muted hover:text-foreground'}`}
+            className={`h-control rounded-md text-xs font-medium transition-colors ${prefs.mode === m ? 'bg-surface-elevated text-foreground shadow-sm' : 'text-foreground-muted hover:text-foreground'}`}
           >
             {t(m === 'line' ? 'labels.perLine' : 'labels.perUnit')}
           </button>

@@ -39,14 +39,14 @@ export default function WarehousesDemo() {
           {step === 'assign' && (
             <>
               <Head title={t('apps.demos.warehouses.stockTitle')} />
-              <div className="mb-1 grid grid-cols-[1fr_3.5rem_3.5rem] gap-2 px-3 text-[11px] font-semibold text-foreground-muted"><span>{t('apps.words.product')}</span><span className="text-right">CHN</span><span className="text-right">BLR</span></div>
+              <div className="mb-1 grid grid-cols-[1fr_3.5rem_3.5rem] gap-2 px-3 text-[11px] font-semibold text-foreground-muted"><span>{t('apps.words.product')}</span><span className="text-end">CHN</span><span className="text-end">BLR</span></div>
               <div className="space-y-2">
                 {stock.map((r, i) => (
                   <Show key={r.item} when={beat > i} x={-16} y={0}>
                     <div className="grid grid-cols-[1fr_3.5rem_3.5rem] items-center gap-2 rounded-2xl bg-surface-elevated px-3 py-2 text-sm">
                       <span className="min-w-0 truncate font-semibold text-foreground">{item(r.item)}</span>
-                      <b className="text-right tabular-nums">{r.chn || '—'}</b>
-                      <b className="text-right tabular-nums">{r.blr || '—'}</b>
+                      <b className="text-end tabular-nums">{r.chn || '—'}</b>
+                      <b className="text-end tabular-nums">{r.blr || '—'}</b>
                     </div>
                   </Show>
                 ))}

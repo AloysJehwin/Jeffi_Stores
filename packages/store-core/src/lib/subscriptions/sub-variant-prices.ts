@@ -1,4 +1,6 @@
 import { query, queryMany, queryOne } from '@/lib/shared/db'
+import { round2 } from '@/lib/catalog/gst'
+import { toAmount } from '@/lib/catalog/product-validation'
 import { normalizeSubscriptionPrice, normalizeSubscriptionPrices } from './sellable'
 
 export interface SubVariantPriceEntry {
@@ -7,6 +9,9 @@ export interface SubVariantPriceEntry {
   subscription_price: unknown
   /** interval → price; omitted = leave stored per-interval prices alone. */
   subscription_prices?: unknown
+  /** Prices with GST after a new rate in the product form; omitted = leave them alone. */
+  price?: unknown
+  mrp?: unknown
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -30,6 +35,13 @@ const same = (a: unknown, b: number | null) => normalizeSubscriptionPrice(a) ===
 const pricesJson = (e: SubVariantPriceEntry) =>
   e.subscription_prices === undefined ? null : JSON.stringify(normalizeSubscriptionPrices(e.subscription_prices))
 const samePrices = (a: unknown, b: string | null) => b == null || JSON.stringify(normalizeSubscriptionPrices(a)) === b
+const amount = (v: unknown) => {
+  const n = toAmount(v as string)
+  return n == null || Number.isNaN(n) ? null : round2(n)
+}
+/** The prices with GST an entry brings along. */
+const withGst = (e: SubVariantPriceEntry) =>
+  Object.fromEntries((['price', 'mrp'] as const).map(k => [k, amount(e[k])]).filter(([, v]) => v != null)) as { price?: number; mrp?: number }
 
 /** Live edit (no draft): write straight to product_sub_variants. */
 export async function applyLiveSubVariantPrices(productId: string, entries: SubVariantPriceEntry[]) {
@@ -41,6 +53,13 @@ export async function applyLiveSubVariantPrices(productId: string, entries: SubV
         WHERE id = $2 AND product_id = $3
           AND (subscription_price IS DISTINCT FROM $1 OR subscription_prices IS DISTINCT FROM COALESCE($4::jsonb, subscription_prices))`,
       [normalizeSubscriptionPrice(e.subscription_price), e.id, productId, pricesJson(e)]
+    )
+    const { price, mrp } = withGst(e)
+    if (price == null && mrp == null) continue
+    await query(
+      `UPDATE product_sub_variants SET price = COALESCE($1::numeric, price), mrp = COALESCE($2::numeric, mrp), updated_at = NOW()
+        WHERE id = $3 AND product_id = $4`,
+      [price ?? null, mrp ?? null, e.id, productId]
     )
   }
 }
@@ -59,7 +78,9 @@ export async function applyDraftSubVariantPrices(draftId: string, entries: SubVa
   for (const e of entries) {
     const price = normalizeSubscriptionPrice(e.subscription_price)
     const prices = pricesJson(e)
-    const unchanged = (sv: any) => same(sv.subscription_price, price) && samePrices(sv.subscription_prices, prices)
+    const gst = withGst(e)
+    const unchanged = (sv: any) =>
+      same(sv.subscription_price, price) && samePrices(sv.subscription_prices, prices) && Object.entries(gst).every(([k, v]) => amount(sv[k]) === v)
     let idx = all.findIndex(sv => !sv._cleared && sv.id === e.id)
     if (idx < 0) {
       if (all.some(sv => sv.variant_id === e.variant_id) || !UUID_RE.test(e.id) || !UUID_RE.test(e.variant_id)) continue
@@ -78,6 +99,7 @@ export async function applyDraftSubVariantPrices(draftId: string, entries: SubVa
             ...sv,
             subscription_price: price,
             ...(prices != null ? { subscription_prices: JSON.parse(prices) } : {}),
+            ...gst,
             _edited: true,
           }
         : sv

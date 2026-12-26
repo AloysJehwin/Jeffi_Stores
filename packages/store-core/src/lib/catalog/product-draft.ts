@@ -1,6 +1,6 @@
 import { queryOne, queryMany, withTransaction, query } from '@/lib/shared/db'
 import { recomputeStockStatusForProduct } from '@/lib/orders/inventory'
-import { assertUnitChangeAllowed, changedUnitFields } from '@/lib/catalog/selling-unit'
+import { assertUnitChangeAllowed, changedUnitFields, isPackCalledUnit } from '@/lib/catalog/selling-unit'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { normalizeDigitalProduct } from '@/lib/catalog/digital-units'
 import { normalizeSubscriptionPrice, normalizeSubscriptionPrices } from '@/lib/subscriptions/sellable'
@@ -27,11 +27,21 @@ import { parseRibbon } from './ribbon'
 import { liveProductSnapshot, mergeProductDraft, type ProductSnapshot } from './product-draft-merge'
 import { applyDraftFileOpsTx, releaseFileObjects } from '@/lib/vault/files'
 import { optionDeliveryColumns } from '@/lib/shipping/option-delivery'
+import { adminApi } from '@/lib/i18n/api-text'
 
 const axisOrNull = (v: unknown) => (isAxisKind(v) ? v : null)
 const trimOrNull = (v: unknown) => String(v ?? '').trim() || null
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+/** A sub-variant added in the draft: no row of its own yet. */
+const isDraftSubId = (id: unknown) => String(id ?? '').startsWith('draft-sv-')
+
+/** Staged sub-variants under the ids their new options (temp-…) have once published; rows of one no longer in the draft go. */
+export function subVariantsUnderOwnIds(subVariants: any[], ownId: Map<string, string>): any[] {
+  return subVariants
+    .map(sv => (ownId.has(sv.variant_id) ? { ...sv, variant_id: ownId.get(sv.variant_id) } : sv))
+    .filter(sv => !String(sv.variant_id ?? '').startsWith('temp-'))
+}
 
 /**
  * Returns the order numbers of any OPEN orders (status pending/confirmed) that
@@ -67,7 +77,7 @@ export class OpenOrdersBlockError extends Error {
   }
 }
 
-/** Thrown by publishProductDraft when a selling-unit change is blocked by existing stock. */
+/** Thrown by publishProductDraft when a selling-unit change is blocked by existing stock, or by a pack's name. */
 export class UnitChangeBlockedError extends Error {
   constructor(reason: string) {
     super(reason)
@@ -84,6 +94,7 @@ export class UnitChangeBlockedError extends Error {
  * a re-save with identical numerics is not a change and passes.
  */
 async function assertStagedUnitChangesAllowed(productId: string, units: any[]): Promise<void> {
+  if (units.some(u => !u._cleared && isPackCalledUnit(u.unit, u.factor))) throw new UnitChangeBlockedError(await adminApi('packCalledUnit'))
   const baseOf = (rows: any[]) => rows.find(u => u.is_base) ?? null
 
   const productBase = baseOf(
@@ -140,7 +151,8 @@ async function assertStagedUnitChangesAllowed(productId: string, units: any[]): 
 
   await guard({ variantId: null, subVariantId: null }, productBase)
   for (const [vid, staged] of variantBases) await guard({ variantId: vid, subVariantId: null }, staged)
-  for (const [svid, staged] of subVariantBases) await guard({ variantId: null, subVariantId: svid }, staged)
+  // A new sub-variant has no stock yet.
+  for (const [svid, staged] of subVariantBases) if (!isDraftSubId(svid)) await guard({ variantId: null, subVariantId: svid }, staged)
 }
 
 /**
@@ -704,8 +716,8 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
          COALESCE(NULLIF(v->>'stock_decimal_precision','')::integer, 0), NULLIF(v->>'sell_unit_id','')::uuid,
          COALESCE(NULLIF(v->>'stock_status',''), 'In Stock'), NULLIF(v->>'subscription_price','')::numeric,
          COALESCE(v->'subscription_prices', '{}'::jsonb),
-         NULLIF(v->>'extra_delivery_days','')::integer, NULLIF(v->>'extra_delivery_charge','')::numeric, NOW(), NOW()
-       FROM jsonb_array_elements($2::jsonb) AS v
+         NULLIF(v->>'extra_delivery_days','')::integer, NULLIF(v->>'extra_delivery_charge','')::numeric, NOW() + n * interval '1 microsecond', NOW()
+       FROM jsonb_array_elements($2::jsonb) WITH ORDINALITY AS e(v, n)
        ON CONFLICT (sku) DO UPDATE SET
          variant_name = EXCLUDED.variant_name, price = EXCLUDED.price,
          attributes = EXCLUDED.attributes, is_active = EXCLUDED.is_active,
@@ -928,9 +940,17 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
     // with or without a _seeded tag — and are NOT a change: re-applying them used to
     // re-activate sub-variants the toggle-OFF step above had just retired. Variants
     // turned OFF are skipped entirely so staged adds for them are never inserted.
-    const isNewSubVariant = (sv: any) => !sv.id || String(sv.id).startsWith('draft-sv-')
+    const isNewSubVariant = (sv: any) => !sv.id || isDraftSubId(sv.id)
+    // A new option has its own id only now: its staged sub-variants still carry its draft id (temp-…).
+    const ownId = new Map<string, string>()
+    for (const v of validVariants) {
+      if (!String(v.id ?? '').startsWith('temp-')) continue
+      const r = await client.query<{ id: string }>(`SELECT id FROM product_variants WHERE product_id = $1 AND sku = $2`, [productId, v.sku])
+      if (r.rows[0]) ownId.set(String(v.id), r.rows[0].id)
+    }
+    const stagedSubs = subVariantsUnderOwnIds(subVariants as any[], ownId)
     const touchedVariantIds = new Set<string>()
-    for (const sv of subVariants as any[]) {
+    for (const sv of stagedSubs) {
       if (sv._cleared) {
         let vid: string | null = sv.variant_id || null
         if (!vid && UUID_RE.test(String(sv.original_id || ''))) {
@@ -947,13 +967,15 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
     }
     for (const vid of subsOffVariantIds) touchedVariantIds.delete(vid)
     if (variantsOff) touchedVariantIds.clear()
+    // Draft id (draft-sv-…) → the row written for it.
+    const ownSubId = new Map<string, string>()
     if (touchedVariantIds.size > 0) {
       const num = (x: any): number | null => {
         if (x == null || x === '') return null
         const n = Number(x)
         return Number.isFinite(n) ? n : null
       }
-      const staged = (subVariants as any[]).filter((sv: any) => !sv._cleared && sv.sub_variant_name && sv.variant_id)
+      const staged = stagedSubs.filter((sv: any) => !sv._cleared && sv.sub_variant_name && sv.variant_id)
 
       // id-preserving UPSERT per touched variant. A real UUID id → UPDATE in place
       // (keeps FKs from order_items intact, no churn); a draft-sv- id (or missing) →
@@ -966,7 +988,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
         const svsForVariant = staged.filter((sv: any) => sv.variant_id === vid)
         const keepIds = svsForVariant
           .map((sv: any) => sv.id)
-          .filter((id: any) => id && !String(id).startsWith('draft-sv-'))
+          .filter((id: any) => id && !isDraftSubId(id))
 
         // Soft-deactivate sub-variants of this variant that the draft dropped.
         await client.query(
@@ -975,7 +997,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
           [vid, keepIds]
         )
 
-        for (const sv of svsForVariant) {
+        for (const [at, sv] of svsForVariant.entries()) {
           let targetId: string | null = isNewSubVariant(sv) ? null : sv.id
           if (!targetId && sv.sku) {
             // A re-added name regenerates the SKU of its retired row: revive that row
@@ -992,13 +1014,15 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
               targetId = hit.id
             }
           }
+          if (targetId && sv.id && isNewSubVariant(sv)) ownSubId.set(String(sv.id), targetId)
           if (!targetId) {
-            await client.query(
+            const made = await client.query<{ id: string }>(
               `INSERT INTO product_sub_variants (variant_id, product_id, sku, sub_variant_name, price, mrp,
                  price_ex_gst, mrp_ex_gst, attributes, is_active, inventory_quantity, discount_pct, stock_status,
                  weight_grams, length_cm, breadth_cm, height_cm, package_type, subscription_price,
                  subscription_prices, gtin, mpn, gtin_source, gtin_updated_at, extra_delivery_days, extra_delivery_charge, created_at, updated_at)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::jsonb, $21, $22, $23, CASE WHEN $23::varchar IS NOT NULL THEN NOW() END, $24, $25, NOW(), NOW())`,
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::jsonb, $21, $22, $23, CASE WHEN $23::varchar IS NOT NULL THEN NOW() END, $24, $25, NOW() + $26::int * interval '1 microsecond', NOW())
+               RETURNING id`,
               [
                 vid,
                 productId,
@@ -1025,8 +1049,10 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
                 trimOrNull(sv.gtin) ? 'manual' : null,
                 optionDeliveryColumns(sv)?.days ?? null,
                 optionDeliveryColumns(sv)?.charge ?? null,
+                at,
               ]
             )
+            if (sv.id && made.rows[0]) ownSubId.set(String(sv.id), made.rows[0].id)
           } else {
             // UPDATE by id. Stock is out-of-band: an active row keeps its quantity, a
             // revived (inactive) row restarts at 0.
@@ -1631,13 +1657,17 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
 
     // UPSERT sub-variant-level units from draft (scope: sub_variant_id set). The draft may
     // carry variant_id null; the row gets its sub-variant's variant. Cleared ones are deleted first.
-    const clearedSubVariantUnitIds = (units as any[])
+    // Units of a sub-variant added in this draft go to its new row, those of one never written nowhere.
+    const ownUnits = (units as any[])
+      .map(u => (ownSubId.has(u.sub_variant_id) ? { ...u, sub_variant_id: ownSubId.get(u.sub_variant_id) } : u))
+      .filter(u => !isDraftSubId(u.sub_variant_id))
+    const clearedSubVariantUnitIds = ownUnits
       .filter((u: any) => u._cleared && u.sub_variant_id && u.sub_variant_id !== 'null')
       .map((u: any) => u.sub_variant_id)
     for (const svid of clearedSubVariantUnitIds) {
       await client.query(`DELETE FROM product_units WHERE product_id = $1 AND sub_variant_id = $2`, [productId, svid])
     }
-    const subVariantUnits = (units as any[]).filter(
+    const subVariantUnits = ownUnits.filter(
       (u: any) =>
         !u._cleared && u.sub_variant_id && u.sub_variant_id !== 'null' && !variantsOff && !purgedSubIds.has(u.sub_variant_id)
     )
@@ -1699,7 +1729,7 @@ async function publishProductDraftOnce(productId: string, opts: PublishProductOp
     // upserts so the inherit checks see the new units, and BEFORE any final stock
     // recompute. In-stock serials, batches and shelf are deleted; inventory set to 0
     // at the grain and every child that inherits it. Sold/reserved serials are kept.
-    for (const scope of scopesToWipe(units as any[])) {
+    for (const scope of scopesToWipe(ownUnits)) {
       await wipeStockForScope(client, productId, scope)
     }
 

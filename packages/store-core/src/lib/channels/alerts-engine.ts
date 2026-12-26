@@ -215,11 +215,13 @@ export interface AlertRunResult {
 /** Evaluate, store and notify. Never throws: alerts must not fail the job that ran them. */
 export async function runChannelAlerts<Cfg extends Record<string, { enabled: boolean }>, Snap>(
   rs: RuleSet<Cfg, Snap>,
-  now = new Date()
+  now = new Date(),
+  extra: Finding[] = []
 ): Promise<AlertRunResult | { error: string }> {
   try {
     const cfg = await getRuleConfig(rs)
-    const findings = rs.evaluate(await rs.loadSnapshot(cfg, now), cfg)
+    // A channel's own findings join the run: applyFindings resolves whatever a run doesn't see.
+    const findings = [...rs.evaluate(await rs.loadSnapshot(cfg, now), cfg), ...extra]
     const { created, resolved } = await applyFindings(rs.channel, findings)
     const toNotify = await alertsToNotify(rs.channel, created)
     await notifyChannelAlerts(rs.channel, toNotify)

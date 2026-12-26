@@ -1,8 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { moneyText } from '@/lib/orders/store-money'
 import {
   InfiniteFooter,
   ListBusy,
@@ -43,6 +46,7 @@ interface Order extends DocOrder {
   created_at: string
   status: string
   total_amount: number
+  currency?: string | null
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -69,7 +73,9 @@ function titleCase(s: string) {
 // header: the page title and tab bar, from the tabs wrapper.
 export default function PackingSlipsClient({ header }: { header?: React.ReactNode }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const storeCurrency = useStoreConfig().region?.currency
+  const india = useStoreIsIndia()
   const sortCols: SortCol[] = [
     { key: 'order', label: t('packingSlips.cols.order') },
     { key: 'customer', label: t('packingSlips.cols.customer') },
@@ -125,7 +131,9 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
   })
   const orders = list.rows
   useExportRows('packing_slips', orders.map(r => String(r.id)))
-  const windowed = !/(^|&)(from|to|search)=/.test(filters)
+  // A search looks at every order, not only at the last days.
+  const searching = /(^|&)search=/.test(filters)
+  const windowed = !searching && !/(^|&)(from|to)=/.test(filters)
   const error = orders.length ? '' : list.error || ''
 
   // Select-all covers the loaded rows only.
@@ -177,7 +185,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
     }
   }
 
-  const rowDocs = DOC_ORDER.filter(d => canOrders || d === 'packing_slip')
+  const rowDocs = DOC_ORDER.filter(d => d === 'packing_slip' || (canOrders && (india || d !== 'label')))
   // i18n-keys: admin.commerce.packingSlips.docNames.*
   const setLabel = docSet.docs.map(d => t(`packingSlips.docNames.${d}`)).join(' + ')
 
@@ -186,7 +194,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
       {header}
 
       <div className="mb-5 space-y-2" data-tour="packingSlips.filters">
-        <ListFilters entity="packing_slips" fields={PACKING_FIELDS} search={PACKING_SEARCH} noun={t('packingSlips.ordersNoun')} tab="slips" exportable />
+        <ListFilters entity="packing_slips" cards="packing_slips.list.kpis" fields={PACKING_FIELDS} search={PACKING_SEARCH} windowDays={searching ? undefined : PACKING_DEFAULT_DAYS} noun={t('packingSlips.ordersNoun')} tab="slips" exportable />
         {windowed && (
           <p className="text-xs text-foreground-muted">
             {t('packingSlips.window', { days: PACKING_DEFAULT_DAYS })}
@@ -200,11 +208,11 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
         </div>
       )}
 
-      <div className="bg-surface-elevated rounded-xl border border-border-default" data-tour="packingSlips.orders">
+      <div data-card="" className="bg-surface-elevated rounded-xl border border-border-default" data-tour="packingSlips.orders">
         <div className="px-4 py-4 sm:px-5 border-b border-border-default flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
             {t('packingSlips.ordersHeading')}
-            <span className="ml-2 font-normal tabular-nums text-foreground-muted">
+            <span className="ms-2 font-normal tabular-nums text-foreground-muted">
               {list.total != null && list.total > orders.length ? t('packingSlips.countOfTotal', { shown: orders.length, total: list.total }) : orders.length}
             </span>
           </h2>
@@ -251,7 +259,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border-default bg-surface">
-                    <th className="px-4 py-3 text-left w-10">
+                    <th className="px-4 py-3 text-start w-10">
                       <input
                         type="checkbox"
                         checked={allSelected}
@@ -266,7 +274,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                     <SortTh col={col('created_at')} className="px-4 py-3 font-semibold text-foreground-secondary" />
                     <SortTh col={col('status')} className="px-4 py-3 font-semibold text-foreground-secondary" />
                     <SortTh col={col('total')} align="right" className="px-4 py-3 font-semibold text-foreground-secondary" />
-                    <th className="px-4 py-3 text-right font-semibold text-foreground-secondary">{t('packingSlips.documents')}</th>
+                    <th className="px-4 py-3 text-end font-semibold text-foreground-secondary">{t('packingSlips.documents')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-default">
@@ -299,9 +307,8 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                           {statusLabel(order.status)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-foreground font-medium">
-                        ₹
-                        {f.number(Number(order.total_amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      <td className="px-4 py-3 text-end tabular-nums whitespace-nowrap text-foreground font-medium">
+                        {moneyText(Number(order.total_amount), order.currency || storeCurrency, f.number(Number(order.total_amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1.5">
@@ -317,7 +324,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                                 title={ok ? t(`packingSlips.download.${doc}`) : docMissing(order, doc, t)}
                                 // i18n-keys: admin.commerce.packingSlips.docFor.*
                                 aria-label={t(`packingSlips.docFor.${doc}`, { number: order.order_number })}
-                                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary hover:text-foreground transition-colors disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+                                className="inline-flex items-center justify-center w-control h-control rounded-lg border border-border-default text-foreground-secondary hover:bg-surface-secondary hover:text-foreground transition-colors disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed"
                               >
                                 <Icon d={DOC_META[doc].icon} />
                               </button>
@@ -329,7 +336,7 @@ export default function PackingSlipsClient({ header }: { header?: React.ReactNod
                             disabled={!docSet.docs.some(d => docAvailable(order, d)) || busy === `${order.id}:set`}
                             title={t('packingSlips.setTitle', { docs: setLabel })}
                             aria-label={t('packingSlips.chosenFor', { number: order.order_number })}
-                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="inline-flex items-center justify-center w-control h-control rounded-lg bg-secondary-500 hover:bg-secondary-600 text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <Icon d={DOWNLOAD_ICON} />
                           </button>

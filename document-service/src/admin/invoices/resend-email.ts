@@ -4,6 +4,7 @@ import { hasScope } from '../../lib/scopes'
 import { marketplaceRefusal } from '../../lib/marketplace-guard'
 import { queryOne } from '@jeffi/tenancy'
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
+import { mailFailure } from '../../lib/mail-outcome'
 import { invoiceReply } from '../../lib/reply-context'
 import { documentUrl } from '../../lib/customer-links'
 
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const order = await queryOne<any>(
-      `SELECT customer_email, customer_name, invoice_number, total_amount, order_number, view_token, source FROM orders WHERE id = $1`,
+      `SELECT customer_email, customer_name, invoice_number, total_amount, order_number, view_token, source, payment_status FROM orders WHERE id = $1`,
       [id]
     )
     if (!order) return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
@@ -28,15 +29,19 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const viewUrl = await documentUrl('invoice', order.view_token)
 
-    await sendInvoiceFinalizedEmail(
+    const sent = await sendInvoiceFinalizedEmail(
       order.customer_email,
       order.customer_name,
       order.invoice_number,
       Number(order.total_amount),
       order.order_number,
       viewUrl,
-      await invoiceReply(id)
+      await invoiceReply(id),
+      { paid: order.payment_status === 'paid' }
     )
+    // Not sent (an empty wallet is 402): say so, in the message service's words.
+    const failed = mailFailure(sent)
+    if (failed) return NextResponse.json({ error: failed.error }, { status: failed.status })
 
     return NextResponse.json({ success: true })
   } catch (err: any) {

@@ -67,7 +67,7 @@ export function segmentParams(segment: Segment, stored: unknown): Required<Segme
 
 export const isSegment = (v: unknown): v is Segment => typeof v === 'string' && (SEGMENTS as readonly string[]).includes(v)
 
-const PAID = `o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')`
+const PAID = `o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft')`
 
 /**
  * Every customer in the segment, with whether their latest order consented to ads. Values are
@@ -131,12 +131,13 @@ export interface AudienceMember {
   fingerprint: string
 }
 
-/** Consented customers with at least one usable identifier, hashed per Google's rules. */
-export function toMembers(rows: SegmentRow[]): AudienceMember[] {
+/** Consented customers with at least one usable identifier, hashed per Google's rules (phones without a calling code
+ *  read in `phoneCountry`, the store's). */
+export function toMembers(rows: SegmentRow[], phoneCountry?: string): AudienceMember[] {
   const out: AudienceMember[] = []
   for (const r of rows) {
     if (!r.consented) continue
-    const identifiers = dmUserIdentifiers(r.email, r.phone)
+    const identifiers = dmUserIdentifiers(r.email, r.phone, phoneCountry)
     if (!identifiers.length) continue
     out.push({ userId: r.user_id, identifiers, fingerprint: fingerprintOf(identifiers) })
   }

@@ -147,7 +147,7 @@ export default function BuilderPanel({ group, graph, options, disabled, collapse
               <div className="flex min-w-0 items-center gap-1.5">
                 <span className="min-w-0 truncate text-foreground" title={label}>{label}</span>
                 {field?.required && <Badge tone="blue">{tw('inspector.required')}</Badge>}
-                <button type="button" className={`ml-auto min-w-0 max-w-[45%] truncate rounded border border-border-default bg-surface px-1.5 py-0.5 text-[11px] hover:bg-surface-secondary ${FOCUS}`} title={nameOf(node)} onClick={() => onSelectNode(node.id)}>
+                <button type="button" className={`ms-auto min-w-0 max-w-[45%] truncate rounded border border-border-default bg-surface px-1.5 py-0.5 text-[11px] hover:bg-surface-secondary ${FOCUS}`} title={nameOf(node)} onClick={() => onSelectNode(node.id)}>
                   {nameOf(node)}
                 </button>
                 {!disabled && <IconButton icon={X} label={tw('inspector.builder.removeSetting', { name: label })} tooltipPosition="left" onClick={() => remove(entry)} />}
@@ -179,7 +179,7 @@ export default function BuilderPanel({ group, graph, options, disabled, collapse
               const Icon = spec ? iconFor(spec) : CATEGORY_ICON.logic
               return (
                 <li key={node.id} style={{ paddingLeft: depth * 16 }}>
-                  <button type="button" className={`flex h-control w-full items-center gap-2 rounded-lg border border-border-default bg-surface px-3 text-left text-sm text-foreground hover:bg-surface-secondary ${FOCUS}`} onClick={() => onSelectNode(node.id)}>
+                  <button type="button" className={`flex h-control w-full items-center gap-2 rounded-lg border border-border-default bg-surface px-3 text-start text-sm text-foreground hover:bg-surface-secondary ${FOCUS}`} onClick={() => onSelectNode(node.id)}>
                     <Icon size={14} className="shrink-0 text-foreground-muted" aria-hidden />
                     <span className="min-w-0 flex-1 truncate">{nameOf(node)}</span>
                     {invalid?.has(node.id) && <TriangleAlert size={13} className="shrink-0 text-red-600 dark:text-red-400" aria-hidden />}

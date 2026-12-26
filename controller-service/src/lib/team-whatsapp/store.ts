@@ -45,12 +45,12 @@ export async function hasTeamNumber(): Promise<boolean> {
   }
 }
 
-/** Why nothing may go out to this chat. A message from them counts as consent to answer. */
+/** Why nothing may go out to this chat. A message from them, or consent a member recorded (consent_at), counts as consent to answer. */
 export function blockOf(r: Row, hasNumber: boolean): TeamWaBlock {
   if (!hasNumber) return 'no_number'
   if (r.opted_out_at || r.contact_status === 'opted_out') return 'opted_out'
   if (r.suppressed || r.contact_status === 'suppressed') return 'suppressed'
-  if (r.contact_id && !r.consent_whatsapp_at && !r.last_inbound_at) return 'no_consent'
+  if (r.contact_id && !r.consent_whatsapp_at && !r.last_inbound_at && !r.consent_at) return 'no_consent'
   return null
 }
 
@@ -283,6 +283,16 @@ export async function messagesPage(conversationId: string, q: HistoryQuery): Pro
   return toHistoryPage(r.rows.map(toMessage), q.limit, m => m.id)
 }
 
+/** Messages by id, in no order (the Support person timeline orders them). */
+export async function messagesByIds(ids: string[]): Promise<TeamWaMessage[]> {
+  if (!ids.length) return []
+  const r = await pool().query(
+    `SELECT m.*, w.name AS workflow_name FROM team_wa_messages m LEFT JOIN workflows w ON w.id = m.workflow_id WHERE m.id = ANY($1::uuid[])`,
+    [ids]
+  )
+  return r.rows.map(toMessage)
+}
+
 export async function getMessageRow(conversationId: string, messageId: string): Promise<Row | null> {
   const r = await pool().query(`SELECT * FROM team_wa_messages WHERE id = $1 AND conversation_id = $2`, [messageId, conversationId])
   return r.rows[0] ?? null
@@ -417,6 +427,11 @@ export async function upsertConversation(i: OpenInput): Promise<Row> {
     [i.phone, contact?.id ?? null, name, inbound]
   )
   return (await getConversationRow(r.rows[0].id))!
+}
+
+/** A member confirmed the person agreed to be written to (Support → New conversation with a typed number): who and when. */
+export async function recordConsent(id: string, by: string): Promise<void> {
+  await pool().query(`UPDATE team_wa_conversations SET consent_at = COALESCE(consent_at, now()), consent_by = COALESCE(consent_by, $2::uuid), updated_at = now() WHERE id = $1`, [id, by])
 }
 
 export interface HandoffAssign {

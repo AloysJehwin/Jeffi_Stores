@@ -1,4 +1,4 @@
-import { vi, describe, it, expect, beforeEach } from 'vitest'
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 
 vi.mock('@/lib/shared/messaging/billing', () => ({
   messagingGateAllows: vi.fn(async () => true),
@@ -23,6 +23,7 @@ vi.mock('@/lib/shared/db', () => ({
 }))
 
 import * as db from '@/lib/shared/db'
+import { messagingGateAllows } from '@/lib/shared/messaging/billing'
 import { sendAuditedMail } from '@/lib/shared/mail-audit'
 
 const mockQueryOne = db.queryOne as ReturnType<typeof vi.fn>
@@ -228,5 +229,43 @@ describe('sendAuditedMail', () => {
     expect(mockSendMail.mock.calls[0][0].replyTo).toBe('visitor@example.com')
     expect(mockSendMail.mock.calls[0][0].html).not.toContain(REPLY_HINT)
     expect(mockSendMail.mock.calls[1][0].html).toContain(REPLY_HINT)
+  })
+
+  describe('a private mail (redactBody)', () => {
+    const mail = { to: 'user@example.com', subject: '482913 is your sign-in code', html: '<p>482913</p>', text: '482913', kind: 'otp', redactBody: true }
+    const logged = () => {
+      const [, args] = mockQueryOne.mock.calls.at(-1)!
+      return { subject: args[5], html: args[6], text: args[7], status: args[9] }
+    }
+    const kept = { subject: '•••••• is your sign-in code', html: null, text: null }
+
+    afterEach(() => {
+      vi.unstubAllEnvs()
+    })
+
+    it('goes out with its code, which the log never keeps, however the send ends', async () => {
+      await sendAuditedMail(mail)
+      expect(mockSendMail.mock.calls[0][0]).toMatchObject({ subject: mail.subject, html: mail.html, text: mail.text })
+      expect(logged()).toEqual({ ...kept, status: 'sent' })
+
+      mockSendMail.mockRejectedValueOnce(new Error('SMTP error'))
+      await expect(sendAuditedMail(mail)).rejects.toThrow('SMTP error')
+      expect(logged()).toEqual({ ...kept, status: 'failed' })
+
+      vi.mocked(messagingGateAllows).mockResolvedValueOnce(false)
+      await sendAuditedMail(mail)
+      expect(logged()).toEqual({ ...kept, status: 'skipped' })
+
+      vi.stubEnv('MAIL_DISABLED', 'true')
+      await sendAuditedMail(mail)
+      expect(logged()).toEqual({ ...kept, status: 'skipped' })
+      expect(mockQueryOne).toHaveBeenCalledTimes(4)
+    })
+
+    it('goes out directly when other mail runs through messaging-service, which stores what it sends', async () => {
+      vi.stubEnv('MESSAGING_INLINE', 'false')
+      await sendAuditedMail(mail)
+      expect(mockSendMail).toHaveBeenCalledOnce()
+    })
   })
 })

@@ -5,6 +5,7 @@ vi.mock('@jeffi/tenancy', () => ({
   queryMany: vi.fn(),
   queryOne: vi.fn(),
   getClient: vi.fn(),
+  withTransaction: vi.fn(),
 }))
 
 vi.mock('../../src/lib/inventory.js', () => ({
@@ -28,9 +29,10 @@ import {
   adjustStock,
   moveStock,
   decrementNonPerishableShelfStock,
+  restoreNonPerishableShelfStock,
   upsertShelfStock,
 } from '../../src/lib/shelf.js'
-import { query, queryMany, queryOne, getClient } from '@jeffi/tenancy'
+import { query, queryMany, queryOne, getClient, withTransaction } from '@jeffi/tenancy'
 
 const mockQuery = vi.mocked(query)
 const mockQueryMany = vi.mocked(queryMany)
@@ -247,29 +249,48 @@ describe('syncCentralInventory', () => {
 })
 
 // ── adjustStock ───────────────────────────────────────────────────────────
+// Postgres sends numeric quantities as text.
 describe('adjustStock', () => {
-  it('updates an existing row and commits', async () => {
+  it('adds to an existing row and commits', async () => {
     const client = fakeClient()
     client.query.mockImplementation(async (sql: string) => {
-      if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) return { rows: [{ id: 'ss1', quantity: 10 }] }
-      if (/SUM\(quantity\)/i.test(sql)) return { rows: [{ total: '15' }] }
+      if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) return { rows: [{ id: 'ss1', quantity: '10.000' }] }
       return { rows: [] }
     })
     mockGetClient.mockResolvedValue(client as any)
-    mockQueryOne.mockResolvedValue({ id: 'ss1', quantity: 15 } as any) // final SELECT * row
+    mockQueryOne.mockResolvedValue({ id: 'ss1', quantity: '15.000' } as any) // final SELECT * row
     const r = await adjustStock('loc1', 'p1', null, null, 5, 'manual count')
     // 10 + 5 = 15 → UPDATE
     expect(client.calls.some(c => /UPDATE shelf_stock SET quantity = \$1/i.test(c.sql) && c.params?.[0] === 15)).toBe(true)
+    const log = client.calls.find(c => /INSERT INTO shelf_stock_transactions/i.test(c.sql))
+    expect(log?.params?.slice(4, 6)).toEqual([5, 15])
     expect(client.calls.some(c => c.sql === 'COMMIT')).toBe(true)
     expect(client.release).toHaveBeenCalled()
-    expect(r.quantity).toBe(15)
+    expect(r.quantity).toBe('15.000')
+  })
+
+  it('takes units out of a row and leaves the stock as it is, locking the stock row before the bin', async () => {
+    const client = fakeClient()
+    client.query.mockImplementation(async (sql: string) => {
+      if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) return { rows: [{ id: 'ss1', quantity: '10.000' }] }
+      return { rows: [] }
+    })
+    mockGetClient.mockResolvedValue(client as any)
+    await adjustStock('loc1', 'p1', 'v1', null, -2.5, 'adjustment')
+    expect(client.calls.find(c => /UPDATE shelf_stock/i.test(c.sql))?.params).toEqual([7.5, 'ss1'])
+    // The log's columns are integers.
+    const log = client.calls.find(c => /INSERT INTO shelf_stock_transactions/i.test(c.sql))
+    expect(log?.sql).toContain('ROUND($5::numeric), ROUND($6::numeric)')
+    expect(client.calls.some(c => /inventory_quantity/i.test(c.sql))).toBe(false)
+    const locks = client.calls.filter(c => /FOR UPDATE/.test(c.sql))
+    expect(locks[0]).toEqual({ sql: 'SELECT id FROM product_variants WHERE id = $1 FOR UPDATE', params: ['v1'] })
+    expect(locks[1].sql).toContain('FROM shelf_stock')
   })
 
   it('deletes the row when the adjusted quantity reaches 0 and returns a zero stub', async () => {
     const client = fakeClient()
     client.query.mockImplementation(async (sql: string) => {
-      if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) return { rows: [{ id: 'ss1', quantity: 3 }] }
-      if (/SUM\(quantity\)/i.test(sql)) return { rows: [{ total: '0' }] }
+      if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) return { rows: [{ id: 'ss1', quantity: '3.000' }] }
       return { rows: [] }
     })
     mockGetClient.mockResolvedValue(client as any)
@@ -278,18 +299,18 @@ describe('adjustStock', () => {
     expect(r.quantity).toBe(0)
   })
 
-  it('inserts a new row when none exists', async () => {
+  it('inserts a new row when none exists, and shelving part of the stock leaves the stock as it is', async () => {
     const client = fakeClient()
     client.query.mockImplementation(async (sql: string) => {
       if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) return { rows: [] }
       if (/INSERT INTO shelf_stock .*RETURNING/is.test(sql)) return { rows: [{ id: 'new1' }] }
-      if (/SUM\(quantity\)/i.test(sql)) return { rows: [{ total: '7' }] }
       return { rows: [] }
     })
     mockGetClient.mockResolvedValue(client as any)
-    mockQueryOne.mockResolvedValue({ id: 'new1', quantity: 7 } as any) // final SELECT * row
+    mockQueryOne.mockResolvedValue({ id: 'new1', quantity: '7.000' } as any) // final SELECT * row
     const r = await adjustStock('loc1', 'p1', null, null, 7, 'receive')
     expect(client.calls.some(c => /INSERT INTO shelf_stock/i.test(c.sql))).toBe(true)
+    expect(client.calls.some(c => /inventory_quantity/i.test(c.sql))).toBe(false)
     expect(r.id).toBe('new1')
   })
 
@@ -323,7 +344,7 @@ describe('moveStock', () => {
       if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) {
         // first call = from (loc A, qty 5), second = to (none)
         fromSeen++
-        return fromSeen === 1 ? { rows: [{ id: 'f1', quantity: 5 }] } : { rows: [] }
+        return fromSeen === 1 ? { rows: [{ id: 'f1', quantity: '5.000' }] } : { rows: [] }
       }
       return { rows: [] }
     })
@@ -340,7 +361,7 @@ describe('moveStock', () => {
     const client = fakeClient()
     client.query.mockImplementation(async (sql: string) => {
       if (/SELECT perishable FROM products/i.test(sql)) return { rows: [{ perishable: false }] }
-      if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) return { rows: [{ id: 'f1', quantity: 2 }] }
+      if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) return { rows: [{ id: 'f1', quantity: '2.000' }] }
       return { rows: [] }
     })
     mockGetClient.mockResolvedValue(client as any)
@@ -355,42 +376,127 @@ describe('moveStock', () => {
       if (/SELECT perishable FROM products/i.test(sql)) return { rows: [{ perishable: false }] }
       if (/SELECT id, quantity FROM shelf_stock/i.test(sql)) {
         fromSeen++
-        return fromSeen === 1 ? { rows: [{ id: 'f1', quantity: 10 }] } : { rows: [{ id: 't1', quantity: 4 }] }
+        return fromSeen === 1 ? { rows: [{ id: 'f1', quantity: '10.000' }] } : { rows: [{ id: 't1', quantity: '4.500' }] }
       }
       return { rows: [] }
     })
     mockGetClient.mockResolvedValue(client as any)
     await moveStock('A', 'B', 'p1', null, null, 3)
-    // source 10-3=7 UPDATE, destination 4+3=7 UPDATE
+    // source 10-3=7 UPDATE, destination 4.5+3=7.5 UPDATE
     const updates = client.calls.filter(c => /UPDATE shelf_stock SET quantity = \$1/i.test(c.sql))
-    expect(updates.some(c => c.params?.[0] === 7)).toBe(true)
+    expect(updates.map(c => c.params)).toEqual([[7, 'f1'], [7.5, 't1']])
+    const logs = client.calls.filter(c => /INSERT INTO shelf_stock_transactions/i.test(c.sql))
+    expect(logs.map(c => c.params?.slice(4, 6))).toEqual([[-3, 7], [3, 7.5]])
+    expect(logs.every(c => c.sql.includes('ROUND($5::numeric), ROUND($6::numeric)'))).toBe(true)
+    // the stock row, then both bins
+    expect(client.calls.filter(c => /FOR UPDATE/.test(c.sql)).map(c => c.params?.[0])).toEqual(['p1', 'A', 'B'])
   })
 })
 
 // ── decrementNonPerishableShelfStock ──────────────────────────────────────
 describe('decrementNonPerishableShelfStock', () => {
+  // The bins in the order the query returns them; `writes` is what the sale leaves in each it touches.
+  function bins(...held: [id: string, quantity: string][]) {
+    const client = fakeClient()
+    client.query.mockImplementation(async (sql: string) => ({
+      rows: sql.includes('FOR UPDATE OF ss') ? held.map(([id, quantity]) => ({ id, location_id: `loc-${id}`, quantity })) : [],
+    }))
+    const writes = () => client.calls.filter(c => c.sql.startsWith('UPDATE shelf_stock')).map(c => c.params)
+    return { client, writes }
+  }
+
   it('no-op when qty <= 0', async () => {
     const client = fakeClient()
     await decrementNonPerishableShelfStock(client, 'p1', null, null, 0)
     expect(client.query).not.toHaveBeenCalled()
   })
-  it('runs the decrement on the passed client', async () => {
-    const client = fakeClient()
+  it('takes a sale from one bin on the passed client', async () => {
+    const { client, writes } = bins(['A', '10.000'])
     await decrementNonPerishableShelfStock(client, 'p1', 'v1', null, 4)
-    expect(client.query).toHaveBeenCalledWith(expect.stringContaining('GREATEST(0, quantity - $1)'), [
-      4,
-      'p1',
-      'v1',
-      null,
+    expect(client.calls[0].params).toEqual(['p1', 'v1', null, null])
+    expect(writes()).toEqual([[6, 'A']])
+  })
+  it('empties several bins one at a time and leaves the rest alone', async () => {
+    const { client, writes } = bins(['A', '5.000'], ['B', '4.000'], ['C', '1.000'])
+    await decrementNonPerishableShelfStock(client, 'p1', null, null, 7, 'wh-2')
+    expect(client.calls[0].sql).toContain('(sl.warehouse_id = $4) IS TRUE DESC, w.is_default DESC, ss.quantity DESC')
+    expect(client.calls[0].params).toEqual(['p1', null, null, 'wh-2'])
+    expect(writes()).toEqual([[0, 'A'], [2, 'B']])
+    expect(client.query).toHaveBeenLastCalledWith(expect.stringContaining('quantity <= 0'), ['p1', null, null])
+  })
+  it('takes what is there when more is sold than is shelved', async () => {
+    const { client, writes } = bins(['A', '2.000'], ['B', '1.000'])
+    await decrementNonPerishableShelfStock(client, 'p1', null, null, 10)
+    expect(writes()).toEqual([[0, 'A'], [0, 'B']])
+  })
+  it('logs each bin it takes from against the order or sale it is for', async () => {
+    const { client } = bins(['A', '2.000'], ['B', '4.000'])
+    await decrementNonPerishableShelfStock(client, 'p1', null, null, 3, null, 'sale-1')
+    const log = client.calls.filter(c => c.sql.startsWith('INSERT INTO shelf_stock_transactions')).map(c => c.params)
+    expect(log).toEqual([
+      ['loc-A', 'p1', null, null, -2, 0, 'sale-1'],
+      ['loc-B', 'p1', null, null, -1, 3, 'sale-1'],
     ])
   })
-  it('opens and releases its own connection when no client passed', async () => {
-    const client = fakeClient()
-    mockGetClient.mockResolvedValue(client as any)
+  it('opens its own transaction when no client passed', async () => {
+    const { client, writes } = bins(['A', '2.000'])
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
     await decrementNonPerishableShelfStock(null, 'p1', null, null, 2)
-    expect(client.query).toHaveBeenCalledTimes(2)
-    expect(client.query).toHaveBeenLastCalledWith(expect.stringContaining('quantity <= 0'), ['p1', null, null])
-    expect(client.release).toHaveBeenCalled()
+    expect(writes()).toEqual([[0, 'A']])
+  })
+})
+
+// ── restoreNonPerishableShelfStock ────────────────────────────────────────
+describe('restoreNonPerishableShelfStock', () => {
+  // Central stock (already back up), the bins of the grain, where the order's sale took from, the open shelf.
+  function shelves(o: { stock: string; bins?: [loc: string, quantity: string][]; sold?: string; open?: string }) {
+    const client = fakeClient()
+    client.query.mockImplementation(async (sql: string) => ({
+      rows: /SELECT inventory_quantity FROM/.test(sql)
+        ? [{ inventory_quantity: o.stock }]
+        : sql.includes('FOR UPDATE OF ss')
+          ? (o.bins ?? []).map(([location_id, quantity]) => ({ location_id, quantity }))
+          : sql.includes('FROM shelf_stock_transactions t')
+            ? (o.sold ? [{ location_id: o.sold }] : [])
+            : sql.includes("aisle_code = 'OPEN'")
+              ? (o.open ? [{ id: o.open }] : [])
+              : [],
+    }))
+    const added = () => client.calls.filter(c => c.sql.startsWith('INSERT INTO shelf_stock')).map(c => c.params)
+    return { client, added }
+  }
+
+  it('no-op when qty <= 0', async () => {
+    const client = fakeClient()
+    await restoreNonPerishableShelfStock(client, 'p1', null, null, 0)
+    expect(client.query).not.toHaveBeenCalled()
+  })
+  it('puts it back in the bin its order took from, up to what the shelves miss of the central stock', async () => {
+    const { client, added } = shelves({ stock: '20', bins: [['loc-A', '5']], sold: 'loc-S' })
+    await restoreNonPerishableShelfStock(client, 'p1', null, 's1', 30, 'wh-2', 'ord-1')
+    expect(client.calls[0].sql).toContain('FROM product_sub_variants')
+    expect(client.calls[1].params).toEqual(['p1', null, 's1', 'wh-2'])
+    expect(added()).toEqual([['loc-S', 'p1', null, 's1', 15]])
+  })
+  it('without a log of the sale, the bin touched last; nothing when the shelves already hold it all', async () => {
+    const touched = shelves({ stock: '12', bins: [['loc-A', '2'], ['loc-B', '1']] })
+    await restoreNonPerishableShelfStock(touched.client, 'p1', 'v1', null, 4)
+    expect(touched.client.calls[0].sql).toContain('FROM product_variants')
+    expect(touched.added()).toEqual([['loc-A', 'p1', 'v1', null, 4]])
+    const full = shelves({ stock: '5', bins: [['loc-A', '5']], sold: 'loc-S' })
+    await restoreNonPerishableShelfStock(full.client, 'p1', null, null, 3, null, 'ord-1')
+    expect(full.added()).toEqual([])
+  })
+  it('no bin at all: the open shelf only when these are the only units in stock', async () => {
+    const others = shelves({ stock: '9', open: 'loc-O' })
+    await restoreNonPerishableShelfStock(others.client, 'p1', null, null, 4)
+    expect(others.added()).toEqual([])
+    const only = shelves({ stock: '4', open: 'loc-O' })
+    await restoreNonPerishableShelfStock(only.client, 'p1', null, null, 4, 'wh-1')
+    expect(only.added()).toEqual([['loc-O', 'p1', null, null, 4]])
+    const none = shelves({ stock: '4' })
+    await restoreNonPerishableShelfStock(none.client, 'p1', null, null, 4)
+    expect(none.added()).toEqual([])
   })
 })
 

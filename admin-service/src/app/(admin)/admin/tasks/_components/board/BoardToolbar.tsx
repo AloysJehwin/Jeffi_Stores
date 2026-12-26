@@ -90,7 +90,7 @@ export default function BoardToolbar({ mode = 'board', q, onQ, cards, people, ch
           </>
         }
       >
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           {board && onSwimlane && (
             <FormField label={t('board.options.swimlanes')}>
               <SegmentedControl

@@ -89,7 +89,7 @@ export function DotCalendar({ days, className = '' }: DotCalendarProps) {
     </div>
   )
   return (
-    <div className={className}>
+    <div dir="ltr" className={className}>
       {month ? (
         <div className="w-full" style={{ maxWidth: GUTTER_PX + 7 * MONTH_CELL_W * MONTH_SCALE }}>
           <div className="mb-1 flex text-[10px] text-foreground-muted" style={{ paddingLeft: GUTTER_PX }} aria-hidden="true">
@@ -102,7 +102,7 @@ export function DotCalendar({ days, className = '' }: DotCalendarProps) {
           <div className="flex">
             <div className="relative shrink-0 text-[10px] text-foreground-muted" style={{ width: GUTTER_PX }} aria-hidden="true">
               {months.map(m => (
-                <span key={`${m.w}-${m.label}`} className="absolute left-0 -translate-y-1/2" style={{ top: `${((m.w + 0.5) / weeks) * 100}%` }}>
+                <span key={`${m.w}-${m.label}`} className="absolute start-0 -translate-y-1/2" style={{ top: `${((m.w + 0.5) / weeks) * 100}%` }}>
                   {m.label}
                 </span>
               ))}

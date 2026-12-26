@@ -45,6 +45,17 @@ describe('Conversions API', () => {
     expect(buildPurchaseEvent(order({ ads_consent: false }), '').event).toBeNull()
     expect(buildPurchaseEvent(order({ ads_consent: null, meta_click_ids: null }), '').event).toBeNull()
   })
+  it('a store abroad sends the order currency, the country it ships to and numbers read in its own country', () => {
+    const de = buildPurchaseEvent(order({ currency: 'EUR', customer_phone: '0151 23456789', shipping_address: { country: 'Austria' } }), 'https://shop.de', 'DE')
+    expect((de.event as any).custom_data.currency).toBe('EUR')
+    expect((de.event as any).user_data.ph).toEqual([sha256('4915123456789')])
+    expect((de.event as any).user_data.country).toEqual([sha256('at')])
+    expect((buildPurchaseEvent(order({ currency: 'EUR' }), '', 'DE').event as any).user_data.country).toEqual([sha256('de')])
+    expect(normPhone('+1 212 555 0123', 'DE')).toBe('12125550123')
+    expect(normPhone('12', 'DE')).toBeNull()
+    // An Indian store sends India, whatever the address says.
+    expect((buildPurchaseEvent(order({ shipping_address: { country: 'Austria' } }), '').event as any).user_data.country).toEqual([sha256('in')])
+  })
   it('reads _fbp/_fbc and rebuilds fbc from a stored fbclid', () => {
     expect(metaClickIds('_fbp=fb.1.9.9; other=1; _fbc=fb.1.5.x', null)).toEqual({ fbp: 'fb.1.9.9', fbc: 'fb.1.5.x' })
     expect(metaClickIds('', { landing_path: '/', ts: 1700, fbclid: 'abc' })).toEqual({ fbc: 'fb.1.1700.abc' })

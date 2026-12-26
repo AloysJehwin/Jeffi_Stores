@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useDialogA11y } from '@/lib/a11y/use-dialog'
@@ -99,7 +99,7 @@ function StarRow({
           onMouseEnter={() => interactive && onHover?.(star)}
           className={
             interactive
-              ? 'inline-flex items-center justify-center min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 cursor-pointer hover:scale-110 transition-transform'
+              ? 'inline-flex items-center justify-center min-w-11 min-h-11 md:min-w-0 md:min-h-0 cursor-pointer hover:scale-110 transition-transform'
               : 'cursor-default pointer-events-none'
           }
           tabIndex={interactive ? 0 : -1}
@@ -164,11 +164,11 @@ function RatingBar({
     <button
       type="button"
       onClick={onClick}
-      className={`ui-btn w-full flex items-center gap-2 text-xs px-1 py-0.5 min-h-9 sm:min-h-0 rounded transition-colors ${isActive ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'} ${count === 0 ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+      className={`ui-btn w-full flex items-center gap-2 text-xs px-1 py-0.5 min-h-control md:min-h-0 rounded transition-colors ${isActive ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'} ${count === 0 ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
       disabled={count === 0}
     >
       <span
-        className={`w-3 text-right ${isActive ? 'text-accent-600 dark:text-accent-400 font-semibold' : 'text-foreground-muted'}`}
+        className={`w-3 text-end ${isActive ? 'text-accent-600 dark:text-accent-400 font-semibold' : 'text-foreground-muted'}`}
       >
         {star}
       </span>
@@ -187,8 +187,10 @@ export default function ProductReviews({ productId, productName }: ProductReview
   const t = useTranslations('storefront.reviews')
   const tCommon = useTranslations('common.actions')
   const tProduct = useTranslations('storefront.product.reviews')
+  const tGallery = useTranslations('storefront.product.gallery')
   const locale = useLocale()
-  const { user, isLoading: authLoading } = useAuth()
+  const fmt = useStoreFormatters()
+  const { user, isLoading: authLoading, unsure } = useAuth()
   const { showToast } = useToast()
   const router = useLocaleRouter()
   const editLinkHandled = useRef(false)
@@ -420,7 +422,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!user) {
+    if (!user && !unsure) {
       showToast(t('toast.loginSubmit'), 'warning')
       router.push(`/login?redirect=/products/${productName.toLowerCase().replace(/\s+/g, '-')}`)
       return
@@ -581,7 +583,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                 return (
                   <button
                     onClick={() => openEdit(ownReview)}
-                    className="ui-btn inline-flex min-h-11 items-center gap-2 bg-surface-elevated hover:bg-surface-secondary border border-border-secondary text-foreground px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
+                    className="ui-btn inline-flex min-h-11 max-md:min-h-control items-center gap-2 bg-surface-elevated hover:bg-surface-secondary border border-border-secondary text-foreground px-4 py-2 max-md:py-1.5 rounded-lg text-sm font-semibold transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                       <path
@@ -598,14 +600,14 @@ export default function ProductReviews({ productId, productName }: ProductReview
               return (
                 <button
                   onClick={() => {
-                    if (!user) {
+                    if (!user && !unsure) {
                       showToast(t('toast.loginWrite'), 'warning')
                       router.push(`/login?redirect=/products/${productName.toLowerCase().replace(/\s+/g, '-')}`)
                       return
                     }
                     setShowForm(true)
                   }}
-                  className="ui-btn inline-flex min-h-11 items-center gap-2 bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
+                  className="ui-btn inline-flex min-h-11 max-md:min-h-control items-center gap-2 bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path
@@ -625,7 +627,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
 
       {/* Two-column layout: left = rating summary (sticky), right = sort/write + review list */}
       {!isLoading && reviews.length === 0 ? (
-        <div className="ui-card bg-surface-elevated border border-border-default rounded-xl p-8 sm:p-12 flex flex-col items-center gap-4 text-center">
+        <div className="ui-card bg-surface-elevated border border-border-default rounded-xl p-8 max-md:px-4 sm:p-12 flex flex-col items-center gap-4 text-center">
           <div className="w-16 h-16 rounded-full bg-surface-secondary flex items-center justify-center">
             <svg
               className="w-8 h-8 text-foreground-muted"
@@ -659,7 +661,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
           {/* Left column — rating summary only (sticky) */}
           <div className="w-full lg:w-64 lg:shrink-0 lg:sticky lg:top-[160px] lg:self-start space-y-4">
             {isLoading ? (
-              <div className="ui-card bg-surface-elevated border border-border-default rounded-xl p-5 shadow-sm animate-pulse">
+              <div className="ui-card bg-surface-elevated border border-border-default rounded-xl p-5 max-md:p-4 shadow-sm animate-pulse">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-12 h-12 bg-surface-secondary rounded" />
                   <div className="flex-1">
@@ -713,7 +715,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                 )}
               </div>
             ) : (
-              <div className="ui-card bg-surface-elevated border border-border-default rounded-xl p-5 shadow-sm flex flex-col items-center gap-3 text-center">
+              <div className="ui-card bg-surface-elevated border border-border-default rounded-xl p-5 max-md:p-4 shadow-sm flex flex-col items-center gap-3 text-center">
                 <div className="w-12 h-12 rounded-full bg-surface-secondary flex items-center justify-center">
                   <svg
                     className="w-6 h-6 text-foreground-muted"
@@ -833,8 +835,8 @@ export default function ProductReviews({ productId, productName }: ProductReview
                                 {t('verified')}
                               </span>
                             )}
-                            <span className="text-xs text-foreground-muted ml-auto shrink-0">
-                              {formatDate(review.created_at, locale, {
+                            <span className="text-xs text-foreground-muted ms-auto shrink-0">
+                              {fmt.date(review.created_at, {
                                 day: 'numeric',
                                 month: 'short',
                                 year: 'numeric',
@@ -865,6 +867,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                         </div>
                       </div>
 
+                      {!review.is_approved && <p className="text-xs text-foreground-muted mb-2">{t('waiting')}</p>}
                       {textOf(review).title && <p className="font-semibold text-sm text-foreground mb-1">{textOf(review).title}</p>}
                       <div className="flex items-center gap-3">
                         <div className="flex-1 min-w-0">
@@ -889,6 +892,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                                 key={idx}
                                 type="button"
                                 onClick={() => setLightboxUrl(url)}
+                                aria-label={tGallery('showImage', { number: idx + 1 })}
                                 className="ui-media w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden border border-border-secondary hover:border-accent-500 transition-colors"
                               >
                                 <ImgWithSkeleton
@@ -923,7 +927,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                   <button
                     type="button"
                     onClick={() => setVisibleCount(c => c + 5)}
-                    className="ui-btn w-full py-3 rounded-xl border border-border-secondary text-sm font-semibold text-foreground hover:bg-surface-secondary transition-colors"
+                    className="ui-btn w-full py-3 max-md:min-h-control rounded-xl border border-border-secondary text-sm font-semibold text-foreground hover:bg-surface-secondary transition-colors"
                   >
                     {t('showMore', { count: sortedReviews.length - visibleCount })}
                   </button>
@@ -1010,7 +1014,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                   onChange={e => (editingReview ? setEditTitle(e.target.value) : setTitle(e.target.value))}
                   placeholder={t('form.titlePlaceholder')}
                   maxLength={255}
-                  className="ui-input w-full px-3 py-2.5 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
+                  className="ui-input w-full px-3 py-2.5 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent text-sm"
                 />
               </div>
 
@@ -1025,7 +1029,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                         key={tag}
                         type="button"
                         onClick={() => toggleTag(tag)}
-                        className={`ui-btn px-3 py-1.5 min-h-11 sm:min-h-0 rounded-full text-xs font-medium border transition-all ${
+                        className={`ui-btn px-3 py-1.5 min-h-control md:min-h-0 rounded-full text-xs font-medium border transition-all ${
                           selectedTags.includes(tag)
                             ? 'bg-accent-500 text-white border-accent-500'
                             : 'bg-surface text-foreground-secondary border-border-secondary hover:border-accent-400 hover:text-accent-600 dark:hover:text-accent-400'
@@ -1039,7 +1043,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                     type="button"
                     onClick={handleGenerateReview}
                     disabled={isGenerating}
-                    className="ui-btn inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border border-accent-400 text-accent-600 dark:text-accent-400 hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="ui-btn inline-flex items-center gap-2 px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-lg text-sm font-semibold border border-accent-400 text-accent-600 dark:text-accent-400 hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isGenerating ? (
                       <>
@@ -1108,10 +1112,11 @@ export default function ProductReviews({ productId, productName }: ProductReview
                             alt=""
                             className="w-full h-full object-cover"
                           />
+                          {/* phone-controls: keep (a × on the picture keeps its face; on phones its 44 px area hangs inward from the corner, inside the clip) */}
                           <button
                             type="button"
                             onClick={() => removeEditExistingImage(idx)}
-                            className="ui-btn hit-44 absolute top-0.5 right-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
+                            className="ui-btn hit-44 absolute top-0.5 end-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80 max-md:before:top-0 max-md:before:start-auto max-md:before:end-0"
                             aria-label={tCommon('remove')}
                           >
                             ×
@@ -1124,10 +1129,11 @@ export default function ProductReviews({ productId, productName }: ProductReview
                           className="ui-media relative w-20 h-20 rounded-lg overflow-hidden border border-border-secondary"
                         >
                           <img src={src} alt="" className="w-full h-full object-cover" />
+                          {/* phone-controls: keep (a × on the picture keeps its face; on phones its 44 px area hangs inward from the corner, inside the clip) */}
                           <button
                             type="button"
                             onClick={() => removeEditNewImage(idx)}
-                            className="ui-btn hit-44 absolute top-0.5 right-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
+                            className="ui-btn hit-44 absolute top-0.5 end-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80 max-md:before:top-0 max-md:before:start-auto max-md:before:end-0"
                             aria-label={tCommon('remove')}
                           >
                             ×
@@ -1186,10 +1192,11 @@ export default function ProductReviews({ productId, productName }: ProductReview
                           className="ui-media relative w-20 h-20 rounded-lg overflow-hidden border border-border-secondary"
                         >
                           <img src={src} alt="" className="w-full h-full object-cover" />
+                          {/* phone-controls: keep (a × on the picture keeps its face; on phones its 44 px area hangs inward from the corner, inside the clip) */}
                           <button
                             type="button"
                             onClick={() => removeImage(idx)}
-                            className="ui-btn hit-44 absolute top-0.5 right-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80"
+                            className="ui-btn hit-44 absolute top-0.5 end-0.5 w-7 h-7 sm:w-5 sm:h-5 bg-black/60 text-white rounded-full flex items-center justify-center text-xs leading-none hover:bg-black/80 max-md:before:top-0 max-md:before:start-auto max-md:before:end-0"
                             aria-label={tCommon('remove')}
                           >
                             ×
@@ -1205,7 +1212,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                 <button
                   type="submit"
                   disabled={editingReview ? isEditSubmitting : isSubmitting}
-                  className="ui-btn bg-accent-500 hover:bg-accent-600 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                  className="ui-btn bg-accent-500 hover:bg-accent-600 text-white px-5 py-2.5 max-md:py-2 max-md:min-h-control rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
                   {(editingReview ? isEditSubmitting : isSubmitting) && (
                     <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -1225,7 +1232,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                     setEditingReview(null)
                     setSelectedTags([])
                   }}
-                  className="ui-btn px-5 py-2.5 rounded-lg text-sm font-semibold text-foreground-secondary bg-surface-secondary hover:bg-border-default transition-colors"
+                  className="ui-btn px-5 py-2.5 max-md:py-2 max-md:min-h-control rounded-lg text-sm font-semibold text-foreground-secondary bg-surface-secondary hover:bg-border-default transition-colors"
                 >
                   {tCommon('cancel')}
                 </button>
@@ -1265,7 +1272,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
               <button
                 type="button"
                 onClick={() => setExpandedReview(null)}
-                className="ui-btn relative hit-44 p-1 text-foreground-muted hover:text-foreground rounded-lg transition-colors shrink-0 ml-3"
+                className="ui-btn relative hit-44 p-1 text-foreground-muted hover:text-foreground rounded-lg transition-colors shrink-0 ms-3"
                 aria-label={tCommon('close')}
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -1293,6 +1300,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                         setExpandedReview(null)
                         setLightboxUrl(url)
                       }}
+                      aria-label={tGallery('showImage', { number: idx + 1 })}
                       className="ui-media w-20 h-20 rounded-lg overflow-hidden border border-border-secondary hover:border-accent-500 transition-colors"
                     >
                       <ImgWithSkeleton
@@ -1305,7 +1313,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
                 </div>
               )}
               <p className="text-xs text-foreground-muted">
-                {formatDate(expandedReview.created_at, locale, {
+                {fmt.date(expandedReview.created_at, {
                   day: 'numeric',
                   month: 'long',
                   year: 'numeric',
@@ -1330,7 +1338,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
           <button
             type="button"
             onClick={() => setLightboxUrl(null)}
-            className="ui-btn hit-44 absolute top-4 right-4 w-9 h-9 flex items-center justify-center bg-black/60 text-white rounded-full hover:bg-black/80 text-xl leading-none"
+            className="ui-btn hit-44 absolute top-4 end-4 w-9 h-9 max-md:size-control flex items-center justify-center bg-black/60 text-white rounded-full hover:bg-black/80 text-xl leading-none"
             aria-label={tCommon('close')}
           >
             ×

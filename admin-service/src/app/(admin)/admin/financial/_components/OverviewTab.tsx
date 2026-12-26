@@ -7,15 +7,21 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { PageInsights } from '@/components/admin/insights'
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { financeInsights } from './financial-insights'
-import { payoutStatusLabel, type T } from './shared'
+import { payWay, payoutStatusLabel, type T } from './shared'
 import Link from 'next/link'
-import { Badge, Banner, Kpi, Section, count, money, pct, type Tone } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, Section, pct, type Tone } from '@/components/admin/channels/ui'
 import { MixDonutCard } from '@/components/admin/kit/charts'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { OverviewTabSkeleton } from './FinanceSkeletons'
 import { delta } from '@/lib/overview/period'
 import { ap } from '@/lib/shared/admin-path'
+import { salesChannel } from '@/lib/marketplace/channels'
 import { MARKETPLACE_LABELS, MARKETPLACE_SOURCES, type MarketplaceSource } from '@/lib/marketplace/sources'
 import {
   CashflowTrendCard,
@@ -33,6 +39,7 @@ import {
 } from './finance'
 import { SplitRow } from '@/components/admin/kit'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 type Totals = {
   revenue: number; orders: number; refunds: number; net_sales: number; cogs: number
@@ -65,16 +72,7 @@ interface Overview extends FinanceOverviewContract<Totals, MixRow> {
   ai?: { amount: number; previous: number; calls: number }
 }
 
-const methodMeta = (t: T): Record<string, { label: string; color: string }> => ({
-  online: { label: t('financial.method.online'), color: 'rgb(59 130 246)' },
-  cod: { label: t('financial.method.cod'), color: 'rgb(234 179 8)' },
-  marketplace: { label: t('financial.col.marketplace'), color: 'rgb(249 115 22)' },
-  upi: { label: t('financial.method.upiQr'), color: 'rgb(16 185 129)' },
-  credit: { label: t('financial.method.credit'), color: 'rgb(168 85 247)' },
-  cash: { label: t('financial.payMethod.cash'), color: 'rgb(100 116 139)' },
-  card: { label: t('financial.method.card'), color: 'rgb(236 72 153)' },
-})
-const MARKETPLACE_COLOR: Record<MarketplaceSource, string> = {
+const MARKETPLACE_COLOR: Partial<Record<MarketplaceSource, string>> = {
   amazon: 'rgb(249 115 22)',
   myntra: 'rgb(219 39 119)',
   ajio: 'rgb(202 138 4)',
@@ -82,7 +80,7 @@ const MARKETPLACE_COLOR: Record<MarketplaceSource, string> = {
 }
 const channelMeta = (t: T): Record<string, { label: string; color: string }> => ({
   website: { label: t('financial.method.website'), color: 'rgb(59 130 246)' },
-  ...Object.fromEntries(MARKETPLACE_SOURCES.map(s => [s, { label: MARKETPLACE_LABELS[s], color: MARKETPLACE_COLOR[s] }])),
+  ...Object.fromEntries(MARKETPLACE_SOURCES.map(s => [s, { label: MARKETPLACE_LABELS[s], color: MARKETPLACE_COLOR[s] ?? salesChannel(s)?.mark.color ?? FALLBACK }])),
   store: { label: t('financial.method.storePos'), color: 'rgb(16 185 129)' },
   b2b: { label: 'B2B', color: 'rgb(168 85 247)' },
 })
@@ -97,21 +95,27 @@ const FALLBACK = 'rgb(148 163 184)'
 const orderHref = (id: string) => `/admin/orders/${id}/view`
 const payableHref = (id: string) => `/admin/financial/payables/${id}`
 const customer = (r: AttRow) => (r.customer_name ? ` · ${r.customer_name}` : '')
-const toSegments = (mix: MixRow[], labels: Record<string, { label: string; color: string }>): OutflowSegment[] =>
-  mix.filter(m => m.amount > 0).map(m => ({ label: labels[m.key]?.label ?? m.key, value: m.amount, color: labels[m.key]?.color ?? FALLBACK }))
+const toSegments = (mix: MixRow[], named: (key: string) => { label: string; color: string }): OutflowSegment[] =>
+  mix.filter(m => m.amount > 0).map(m => ({ ...named(m.key), value: m.amount }))
 const toAgingRows = (aging: AgingBucketRow[]) =>
   aging.filter(b => b.amount > 0).map(b => ({ label: b.label, value: b.amount, color: AGING_ROW[b.key] }))
 
 export function OverviewTab() {
   const t = useTranslations('admin.commerce')
-  const insights = useMemo(() => financeInsights(t), [t])
+  const india = useStoreIsIndia()
+  const formatters = useStoreFormatters()
+  const currency = useStoreConfig().region?.currency || DEFAULT_CURRENCY
+  const insights = useMemo(
+    () => financeInsights(t, currency, india ? undefined : n => formatters.money(n, { fractionDigits: 0 })),
+    [t, currency, india, formatters]
+  )
   const { range } = useFinancePeriod('30d')
   const { data, error, loading, reload } = useOverviewData<Overview>(
     `/api/admin/financial/overview?from=${range.from}&to=${range.to}`
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <FinancePeriodBar onRefresh={reload} busy={loading} actions={<><PageInsights config={insights} /><ExportButton exportKey="financial.overview" range={range} /></>} />
       {error && <Banner ok={false}>{error}</Banner>}
       {loading && !data ? <OverviewTabSkeleton /> : data && <Body d={data} />}
@@ -121,6 +125,8 @@ export function OverviewTab() {
 
 function Body({ d }: { d: Overview }) {
   const t = useTranslations('admin.commerce')
+  const { money, count } = useStoreKpiFormats()
+  const india = useStoreIsIndia()
   const c = d.current
   const p = d.previous
   const bucket = d.bucket as FinanceBucket
@@ -130,10 +136,11 @@ function Body({ d }: { d: Overview }) {
     { label: t('financial.col.refunds'), value: c.refunds_out, color: 'rgb(234 179 8)' },
   ].filter(s => s.value > 0)
   const trend = d.series ?? []
-  const hasTrend = trend.some(s => Number(s.revenue) || Number(s.cash_out) || Number(s.cogs))
+  const hasTrend = trend.some(s => Number(s.revenue) || Number(s.cash_in) || Number(s.cash_out) || Number(s.cogs))
+  const channels = channelMeta(t)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="financial.overview.kpis">
         <Kpi label={t('financial.kpi.netSales')} value={money(c.net_sales)} delta={delta(c.net_sales, p.net_sales)} sub={t('financial.overview.salesReversed', { orders: count(c.orders), amount: money(c.refunds) })} highlight />
         <Kpi label={t('financial.kpi.grossMargin')} value={c.gross_margin == null ? '-' : pct(c.gross_margin)} delta={c.gross_margin == null ? null : delta(c.gross_profit, p.gross_profit)} sub={c.gross_margin == null ? t('financial.overview.noCostPrices') : t('financial.overview.grossProfitAmount', { amount: money(c.gross_profit) })} />
@@ -141,18 +148,20 @@ function Body({ d }: { d: Overview }) {
         <Kpi label={t('financial.kpi.outflow')} value={money(c.outflow)} delta={delta(c.outflow, p.outflow)} invert sub={t('financial.overview.supplierAndRefunds')} />
         <Kpi label={t('financial.kpi.netCash')} value={money(c.net_cash)} delta={delta(c.net_cash, p.net_cash)} sub={c.net_cash < 0 ? t('financial.overview.moreWentOut') : undefined} />
         <Kpi label={t('financial.kpi.refundsIssued')} value={money(c.refunds_issued)} delta={delta(c.refunds_issued, p.refunds_issued)} invert sub={t('financial.overview.refundedCount', { count: count(c.refunds_issued_count) })} />
-        {c.gst_payable != null && (
+        {india && c.gst_payable != null && (
           <Kpi label={t('financial.kpi.gstPayable')} value={money(c.gst_payable)} delta={delta(c.gst_payable, p.gst_payable ?? 0)} invert sub={t('financial.overview.outputLessItc', { output: money(c.gst_output), itc: money(c.gst_itc) })} />
         )}
         {d.ai && (
-          <Kpi label={t('financial.kpi.aiSpend')} value={money(d.ai.amount)} delta={delta(d.ai.amount, d.ai.previous)} invert sub={t('financial.overview.callCount', { count: count(d.ai.calls) })} />
+          <Kpi label={t('financial.kpi.aiSpend')} value={india ? money(d.ai.amount) : formatPlatformMoney(d.ai.amount, { fractionDigits: 0 })} delta={delta(d.ai.amount, d.ai.previous)} invert sub={t('financial.overview.callCount', { count: count(d.ai.calls) })} />
         )}
         <Kpi label={t('financial.tabs.receivables')} value={money(d.receivables.total)} sub={t('financial.overview.unpaidOver30', { count: count(d.receivables.count), amount: money(over30) })} href={ap('/admin/financial?tab=receivables')} />
         <Kpi label={t('financial.kpi.payablesDue7')} value={money(d.payables.due_7d)} sub={d.payables.overdue > 0 ? t('financial.overview.amountOverdue', { amount: money(d.payables.overdue) }) : t('financial.overview.amountOpen', { amount: money(d.payables.total) })} href={ap('/admin/financial?tab=payables')} />
-        <Kpi label={t('financial.kpi.codAwaiting')} value={money(d.cod.awaiting_remittance)} sub={t('financial.overview.deliveredCount', { count: count(d.cod.awaiting_remittance_count) })} href={ap('/admin/financial?tab=cod_remittance')} />
+        {india && <Kpi label={t('financial.kpi.codAwaiting')} value={money(d.cod.awaiting_remittance)} sub={t('financial.overview.deliveredCount', { count: count(d.cod.awaiting_remittance_count) })} href={ap('/admin/financial?tab=cod_remittance')} />}
       </WidgetArea>
 
+      <WidgetArea area="financial.overview.attention" kind="blocks" cols={1}>
       <NeedsAttention d={d} />
+      </WidgetArea>
 
       <WidgetArea area="financial.overview.trend" kind="blocks" cols={1}>
       <SplitRow
@@ -182,13 +191,15 @@ function Body({ d }: { d: Overview }) {
       </WidgetArea>
 
       <WidgetArea area="financial.overview.charts" kind="blocks" cols={3} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        <MixDonutCard title={t('financial.section.salesByMethod')} segments={toSegments(d.by_method, methodMeta(t))} total={money(c.revenue)} totalLabel={t('financial.overview.paidSales')} />
-        <MixDonutCard title={t('financial.section.salesByChannel')} segments={toSegments(d.by_channel, channelMeta(t))} total={money(c.revenue)} totalLabel={t('financial.overview.paidSales')} />
+        <MixDonutCard title={t('financial.section.salesByMethod')} segments={toSegments(d.by_method, k => payWay(t, k))} total={money(c.inflow)} totalLabel={t('financial.kpi.inflow')} />
+        <MixDonutCard title={t('financial.section.salesByChannel')} segments={toSegments(d.by_channel, k => channels[k] ?? { label: k, color: FALLBACK })} total={money(c.revenue)} totalLabel={t('financial.overview.paidSales')} />
         <RevenueExpenseCard data={trend} granularity={bucket} />
       </WidgetArea>
 
       {d.payables.top_suppliers.length > 0 && (
+        <WidgetArea area="financial.overview.top_payables" kind="blocks" cols={1}>
         <TopPayablesCard items={d.payables.top_suppliers.map(s => ({ name: s.name || t('financial.overview.unknownSupplier'), value: s.amount, sub: money(s.amount) }))} />
+        </WidgetArea>
       )}
     </div>
   )
@@ -199,6 +210,7 @@ type AttGroup = { key: string; title: string; tone: Tone; href: string; action: 
 
 function NeedsAttention({ d }: { d: Overview }) {
   const t = useTranslations('admin.commerce')
+  const { money } = useStoreKpiFormats()
   const a = d.attention
   const red: Tone = 'red'
   const amber: Tone = 'amber'
@@ -235,7 +247,7 @@ function NeedsAttention({ d }: { d: Overview }) {
             <ul className="divide-y divide-border-default/60">
               {g.items.map(it => (
                 <li key={it.key}>
-                  <Link href={ap(it.href)} className="flex items-center gap-3 py-2 hover:bg-surface-secondary rounded px-1 -mx-1">
+                  <Link href={ap(it.href)} className="flex items-center gap-3 py-2 max-md:min-h-control hover:bg-surface-secondary rounded px-1 -mx-1">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm text-foreground truncate" title={it.primary}>{it.primary}</p>
                       <p className="text-xs text-foreground-muted">{it.secondary}</p>

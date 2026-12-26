@@ -17,6 +17,12 @@ describe('document text', () => {
     expect(hi.both('receipt.total')).toBe('TOTAL / कुल')
   })
 
+  it("brings the shop's words for units in another language, none in English", async () => {
+    expect((await docText('en')).units).toBeNull()
+    const de = await docText('de')
+    expect([de.units?.('pc'), de.units?.('set')]).toEqual(['Stk.', 'Set'])
+  })
+
   it('selects the recipient through users and the store default', () => {
     expect(localeColumns('users.id = o.user_id')).toContain('WHERE users.id = o.user_id AND preferred_locale IS NOT NULL')
     expect(localeColumns()).not.toContain('recipient_locale')

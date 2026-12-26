@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import {
   FEED_AUTO_LOADS_MAX,
   FEED_LOADINGS,
@@ -37,6 +38,7 @@ function Group({ title, hint, children }: { title: string; hint?: string; childr
 /** The endless homepage feed: which rows it shows and in what order, how they rotate and how they load. */
 export default function HomeFeedEditor(props: EditorProps) {
   const t = useTranslations('admin.core')
+  const region = useStoreConfig().region
   const { section, canWrite } = props
   const b = useSectionBinding(props)
   const c = homeFeedConfig(section)
@@ -81,7 +83,7 @@ export default function HomeFeedEditor(props: EditorProps) {
             // i18n-keys: admin.core.homepage.editors.homeFeed.kinds.*
             const name = t(`homepage.editors.homeFeed.kinds.${kind}`)
             return (
-              <li key={kind} className="flex items-center gap-2 rounded-lg border border-border-default px-2.5 py-1.5 max-md:min-h-11">
+              <li key={kind} className="flex items-center gap-2 rounded-lg border border-border-default px-2.5 py-1.5 max-md:min-h-control">
                 <span className={`min-w-0 flex-1 text-sm ${on ? 'text-foreground' : 'text-foreground-muted'}`}>{name}</span>
                 <IconButton icon={ChevronUp} label={t('homepage.editors.homeFeed.moveUp', { name })} size="sm" disabled={off || i === 0} onClick={() => move(i, -1)} />
                 <IconButton icon={ChevronDown} label={t('homepage.editors.homeFeed.moveDown', { name })} size="sm" disabled={off || i === rows.length - 1} onClick={() => move(i, 1)} />
@@ -103,7 +105,7 @@ export default function HomeFeedEditor(props: EditorProps) {
                 return (
                   <label
                     key={cat.value}
-                    className="flex items-center gap-2 rounded-lg border border-border-default px-2.5 py-1.5 max-md:min-h-11 text-sm text-foreground cursor-pointer"
+                    className="flex items-center gap-2 rounded-lg border border-border-default px-2.5 py-1.5 max-md:min-h-control text-sm text-foreground cursor-pointer"
                   >
                     <input
                       type="checkbox"
@@ -126,7 +128,7 @@ export default function HomeFeedEditor(props: EditorProps) {
             value={c.bands.join(', ')}
             disabled={off}
             ai={false}
-            hint={t('homepage.editors.homeFeed.bandsHint', { max: FEED_MAX_BANDS })}
+            hint={region && !region.isIndia ? t('homepage.abroad.bandsHint', { currency: region.currency, max: FEED_MAX_BANDS }) : t('homepage.editors.homeFeed.bandsHint', { max: FEED_MAX_BANDS })}
             onCommit={v => b.saveConfig({ bands: feedBands(v) })}
           />
         )}

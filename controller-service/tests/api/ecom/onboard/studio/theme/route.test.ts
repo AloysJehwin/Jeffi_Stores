@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-const m = vi.hoisted(() => ({ owner: vi.fn(), avail: vi.fn(), open: vi.fn(), apply: vi.fn() }))
+const m = vi.hoisted(() => ({ owner: vi.fn(), avail: vi.fn(), open: vi.fn(), apply: vi.fn(), allowed: vi.fn() }))
 
 vi.mock('@controller/lib/site-studio/http', async () => (await import('../http-mock')).httpMock(m))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'sid' }) }) }))
@@ -9,7 +9,8 @@ vi.mock('@/lib/auth/owner-session', () => ({ OWNER_COOKIE: 'owner_sid', resolveO
 vi.mock('@/lib/auth/session-signals-request', () => ({ extractSessionSignals: () => ({}) }))
 vi.mock('@/lib/site/ai-status', () => ({ AI_UNAVAILABLE_CODE: 'ai_unavailable', AI_UNAVAILABLE_MESSAGE: 'AI is down.', siteAiAvailable: vi.fn() }))
 vi.mock('@controller/lib/site-studio/sessions', () => ({ getStudioSession: vi.fn() }))
-vi.mock('@controller/lib/site-studio/allowance', () => ({ allowanceOf: () => ({ free: 'available' }) }))
+vi.mock('@controller/lib/site-studio/allowance', () => ({ allowanceOf: () => ({ free: 'available' }), PAY_FIRST: 'Pay first.' }))
+vi.mock('@controller/lib/site-studio/design-payment', () => ({ themeAllowed: m.allowed }))
 vi.mock('@/lib/site/themes/pages', () => ({ themeAvailability: m.avail }))
 vi.mock('@controller/lib/site-studio/themes', () => ({ openThemeStudio: m.open, applyTheme: m.apply }))
 
@@ -25,6 +26,7 @@ beforeEach(() => {
   m.avail.mockReturnValue({ minimalist: 3 })
   m.open.mockResolvedValue({ ok: true, session: SESSION })
   m.apply.mockResolvedValue({ ok: true, session: SESSION })
+  m.allowed.mockResolvedValue(true)
 })
 
 describe('GET /api/ecom/onboard/studio/theme', () => {
@@ -73,5 +75,14 @@ describe('POST /api/ecom/onboard/studio/theme', () => {
     expect(m.apply).toHaveBeenLastCalledWith(SESSION, 'minimalist.ocean', { replace: false })
     expect(res.status).toBe(409)
     expect(await res.json()).toEqual({ error: 'Site exists', code: 'has_site' })
+  })
+
+  it('a store’s theme waits for its payment: 402 pay_first, nothing applied', async () => {
+    m.allowed.mockResolvedValue(false)
+    const res = await post({ action: 'apply', theme: 'minimalist.ocean' })
+    expect(res.status).toBe(402)
+    expect(await res.json()).toMatchObject({ code: 'pay_first' })
+    expect(m.allowed).toHaveBeenCalledWith('o-1', SESSION)
+    expect(m.apply).not.toHaveBeenCalled()
   })
 })

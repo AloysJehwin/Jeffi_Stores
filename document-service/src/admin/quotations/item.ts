@@ -3,9 +3,12 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { query, queryMany, queryOne, withTransaction } from '@jeffi/tenancy'
+import { isInterStateSupply, quotationParties, taxPaperRows } from '@jeffi/gst'
 import { sendQuotationFinalizedEmail } from '../../lib/mail'
+import { mailOutcome } from '../../lib/mail-outcome'
 import { quotationReply } from '../../lib/reply-context'
-import { getFeatureFlags } from '../../lib/site-controls'
+import { enquiryQuoted } from '../../lib/enquiry'
+import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
 import { z } from 'zod'
 import { parseBody } from '../../lib/validate'
 import {
@@ -17,8 +20,11 @@ import {
 } from '../../lib/invoice-line-items'
 import { lineUnitJoinSql } from '../../lib/selling-unit'
 import { announceLock, assertHolder, canDiscard, closeAfter, closeLock, draftLockResponse, epochFrom } from '../../lib/draft-locks'
+import { getStoreRegion } from '../../lib/store-region'
 
 const zText = z.string().nullish()
+// What quotationParties reads.
+const PARTY_FIELDS = ['consignee_state', 'consignee_gstin', 'buyer_same', 'buyer_name', 'buyer_addr1', 'buyer_city', 'buyer_state', 'buyer_gstin']
 const patchQuotationSchema = z
   .object({
     quote_date: z.string().nullish(),
@@ -97,7 +103,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const existing = await queryOne<any>(
-      `SELECT id, status, subtotal, cgst_amount, sgst_amount, total_amount, converted_order_id
+      `SELECT id, status, subtotal, cgst_amount, sgst_amount, igst_amount, total_amount, converted_order_id, currency,
+              consignee_state, consignee_gstin, buyer_same, buyer_name, buyer_addr1, buyer_city, buyer_state, buyer_gstin
          FROM quotations WHERE id = $1`,
       [id]
     )
@@ -126,21 +133,26 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       subtotal: existing.subtotal,
       cgst_amount: existing.cgst_amount,
       sgst_amount: existing.sgst_amount,
+      igst_amount: existing.igst_amount,
       total_amount: existing.total_amount,
     }
 
+    const { gstEnabled } = await getFeatureFlags()
+    const region = await getStoreRegion()
+    // Indian GST by supplyStateCode, for the parties the quotation now names; another party re-splits the tax.
+    const parties = quotationParties({ ...existing, ...fields })
+    const inter = region.isIndia && gstEnabled && isInterStateSupply({ ...parties, store: (await getBusinessValues()).businessStateCode })
     let rows: ReturnType<typeof quotationLineRow>[] | null = null
     if (Array.isArray(items)) {
-      const { gstEnabled } = await getFeatureFlags()
-      rows = items.map(item => quotationLineRow(item, gstEnabled))
-      totals = quotationTotals(rows)
-    } else if (Number(existing.total_amount) === 0) {
-      // Stored totals are zero (e.g. legacy RFQ-converted quotation) — recompute from existing items
+      rows = items.map(item => quotationLineRow(item, gstEnabled, existing.currency))
+      totals = quotationTotals(rows, existing.currency, inter)
+    } else if (Number(existing.total_amount) === 0 || PARTY_FIELDS.some(f => f in fields)) {
+      // Stored totals are zero (e.g. legacy RFQ-converted quotation), or the parties changed — recompute from existing items
       const existingItems = await queryMany<any>(
         `SELECT amount, gst_rate FROM quotation_items WHERE quotation_id = $1`,
         [id]
       )
-      if (existingItems?.length) totals = quotationTotals(existingItems)
+      if (existingItems?.length) totals = quotationTotals(existingItems, existing.currency, inter)
     }
 
     const setClauses: string[] = ['updated_at = NOW()']
@@ -182,9 +194,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       `subtotal = $${pi++}`,
       `cgst_amount = $${pi++}`,
       `sgst_amount = $${pi++}`,
+      `igst_amount = $${pi++}`,
       `total_amount = $${pi++}`
     )
-    updateParams.push(totals.subtotal, totals.cgst_amount, totals.sgst_amount, totals.total_amount)
+    updateParams.push(totals.subtotal, totals.cgst_amount, totals.sgst_amount, totals.igst_amount, totals.total_amount)
     updateParams.push(id)
 
     // Header + line replace in one transaction so a failed insert never leaves an empty quote.
@@ -198,10 +211,16 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         updateParams
       )
       const qt = r.rows[0]
+      // New lines, or another state to send them to: the tax follows. Anything else keeps what was quoted.
+      const tax = rows || 'consignee_state' in fields ? await taxPaperRows(client, 'quotations', id, region) : null
+      if (tax) Object.assign(qt, { total_amount: tax.total_amount, tax_lines: tax.tax_lines, prices_include_tax: tax.prices_include_tax })
       // A draft is edited only by its lock holder; finalising ends the lock.
       let lock = null
       if (existing.status === 'draft' || qt?.status === 'draft') lock = await assertHolder(client, admin, 'quotation', id, { epoch: epochFrom(request) })
-      if (existing.status === 'draft' && qt && qt.status !== 'draft') await closeLock(client, admin, 'quotation', id, 'finalized')
+      if (existing.status === 'draft' && qt && qt.status !== 'draft') {
+        await closeLock(client, admin, 'quotation', id, 'finalized')
+        await enquiryQuoted(client, id)
+      }
       return { qt, lock }
     })
     await announceLock(admin, 'quotation', id, lock)
@@ -224,23 +243,23 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       [id]
     )
 
-    if (fields.status === 'final' && qt?.consignee_email) {
-      try {
-        const viewUrl = await documentUrl('quotation', qt.view_token)
-        await sendQuotationFinalizedEmail(
-          qt.consignee_email,
-          qt.consignee_name || 'Customer',
-          qt.quote_number,
-          Number(qt.total_amount),
-          viewUrl,
-          await quotationReply(qt)
-        )
-      } catch (emailErr) {
-        console.error(`[admin/quotations/${id}] finalised email failed`, emailErr)
-      }
-    }
+    // Final stands either way; the answer says whether the customer's mail went.
+    const mail =
+      fields.status === 'final' && qt?.consignee_email
+        ? await mailOutcome(async () =>
+            sendQuotationFinalizedEmail(
+              qt.consignee_email,
+              qt.consignee_name || 'Customer',
+              qt.quote_number,
+              Number(qt.total_amount),
+              await documentUrl('quotation', qt.view_token),
+              await quotationReply(qt)
+            )
+          )
+        : null
+    if (mail && !mail.emailed) console.error(`[admin/quotations/${id}] finalised email failed`, mail.emailError)
 
-    return NextResponse.json({ quotation: qt, items: savedItems })
+    return NextResponse.json({ quotation: qt, items: savedItems, ...mail })
   } catch (e: any) {
     const locked = draftLockResponse(e)
     if (locked) return locked

@@ -1,5 +1,8 @@
 import { humanizeLabel } from '@/lib/shared/format'
 import { specValues } from '@/lib/catalog/product-specs'
+import { resolveReturnPolicy } from '@/lib/catalog/return-policy-rules'
+import { asSmallestBuy } from '@/lib/catalog/smallest-buy'
+import { linkSku, withSubOptionOnOffer } from '@/lib/catalog/sub-option-on-offer'
 
 // schema.org Product fields from the catalogue columns, shared by the storefront and business PDPs.
 
@@ -11,6 +14,36 @@ const CONDITION: Record<string, string> = {
 }
 
 export const itemConditionLd = (p: any) => CONDITION[p?.condition] ?? CONDITION.new
+
+const availabilityLd = (stockStatus: unknown) => (stockStatus !== 'Out of Stock' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock')
+
+/** What the page at `url` offers: each option, else the product itself, at the price of the smallest amount that can be bought. */
+export function offersLd(product: any, o: { url: string; currency: string; returns?: Record<string, unknown> }): Record<string, unknown> {
+  const p = asSmallestBuy(withSubOptionOnOffer(product))
+  const terms = { itemCondition: itemConditionLd(p), ...(o.returns && { hasMerchantReturnPolicy: o.returns }) }
+  if (!p.has_variants || !p.product_variants?.length) {
+    return { '@type': 'Offer', sku: p.sku, price: Number(p.base_price), priceCurrency: o.currency, availability: availabilityLd(p.stock_status), ...terms, url: o.url }
+  }
+  const offers = p.product_variants.map((v: any) => ({
+    '@type': 'Offer',
+    name: v.variant_name,
+    sku: v.sku,
+    ...(v.mpn && { mpn: v.mpn }),
+    ...(v.gtin && { gtin: v.gtin }),
+    price: v.price != null ? Number(v.price) : undefined,
+    priceCurrency: o.currency,
+    availability: availabilityLd(v.stock_status),
+    ...terms,
+    url: `${o.url}?sku=${encodeURIComponent(linkSku(v))}`,
+  }))
+  const prices: number[] = offers.map((x: any) => x.price).filter((n: number) => n > 0)
+  return {
+    '@type': 'AggregateOffer',
+    offerCount: offers.length,
+    ...(prices.length && { lowPrice: Math.min(...prices), highPrice: Math.max(...prices), priceCurrency: o.currency }),
+    offers,
+  }
+}
 
 const prop = (name: string, value: unknown) => {
   const v = value == null ? '' : String(value).trim()
@@ -40,15 +73,19 @@ export function productExtrasLd(p: any): Record<string, unknown> {
   }
 }
 
-/** The offer's return policy: the product's own window, else its brand's, else its category's. */
-export function returnPolicyLd(p: any): Record<string, unknown> | undefined {
-  const allowed = p?.categories?.return_allowed !== false && p?.brands?.return_allowed !== false
-  if (!allowed) return { '@type': 'MerchantReturnPolicy', applicableCountry: 'IN', returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted' }
-  const days = [p?.return_window_days, p?.brands?.return_window_days, p?.categories?.return_window_days].map(Number).find(n => n > 0)
+/**
+ * The offer's return policy: the product's own window, else its brand's, else its category's. `country`: the store's
+ * (ISO 3166-1 alpha-2). With `minDays` (minReturnDays, for shoppers) it is the page's own rule, with that many days at least.
+ */
+export function returnPolicyLd(p: any, country = 'IN', minDays = 0): Record<string, unknown> | undefined {
+  const page = minDays > 0 ? resolveReturnPolicy({ productReturnWindowDays: p?.return_window_days, brand: p?.brands, category: p?.categories, minReturnDays: minDays }) : null
+  const allowed = page ? page.return_allowed : p?.categories?.return_allowed !== false && p?.brands?.return_allowed !== false
+  if (!allowed) return { '@type': 'MerchantReturnPolicy', applicableCountry: country, returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted' }
+  const days = page ? page.return_window_days : [p?.return_window_days, p?.brands?.return_window_days, p?.categories?.return_window_days].map(Number).find(n => n > 0)
   if (!days) return undefined
   return {
     '@type': 'MerchantReturnPolicy',
-    applicableCountry: 'IN',
+    applicableCountry: country,
     returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
     merchantReturnDays: days,
   }

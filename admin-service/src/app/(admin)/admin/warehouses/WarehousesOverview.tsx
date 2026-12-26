@@ -6,7 +6,8 @@ import { PageInsights } from '@/components/admin/insights'
 import { warehousesInsights } from './warehouses-insights'
 import { usePeriod, PeriodBar, useOverviewData, AttentionList, type AttentionItem } from '@/components/admin/overview/kit'
 import { Kpi } from '@/components/admin/channels/ui'
-import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import type { OverviewKpi } from '@/lib/overviews/ops-kpi'
 import { ap } from '@/lib/shared/admin-path'
 import WarehousesOverviewSkeleton from './WarehousesOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
@@ -14,6 +15,7 @@ import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 // Warehouses overview: routing volume, unassigned orders, provider sync health and pickups.
 export default function WarehousesOverview() {
   const t = useTranslations('admin.warehouses')
+  const { formatKpi } = useStoreKpiFormats()
   const insights = useMemo(() => warehousesInsights(t), [t])
   const [period, setPeriod] = usePeriod()
   const { data, error, loading, reload } = useOverviewData<{ kpis: OverviewKpi[]; attention: AttentionItem[] }>(
@@ -31,7 +33,9 @@ export default function WarehousesOverview() {
               <Kpi key={k.key} label={k.label} value={formatKpi(k.value, k.format)} delta={k.delta} invert={k.invert} sub={k.sub} />
             ))}
           </WidgetArea>
+          <WidgetArea area="warehouses.overview.attention" kind="blocks" cols={1}>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          </WidgetArea>
         </>
       )}
     </div>

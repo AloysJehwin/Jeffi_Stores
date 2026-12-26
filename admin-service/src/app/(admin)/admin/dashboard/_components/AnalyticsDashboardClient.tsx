@@ -10,7 +10,7 @@ import { ExportButton } from '@/components/admin/export/ExportButton'
 import { ap } from '@/lib/shared/admin-path'
 import type { DashboardAnalytics, DashboardPeriodCards, AnalyticsRange } from '@/lib/queries'
 import { CurrentPageIcon } from '@/components/admin/kit/page-icon'
-import { DonutSplit, RankedBars, FunnelBar, LinkedLegend, MiniStat, ListRows, GroupLabel, StatusBadge, ORDER_STATUS, rs, rsCompact, pctStr, numStr, hoursStr, delta, formatBucket } from '@/components/admin/kit'
+import { DonutSplit, RankedBars, FunnelBar, LinkedLegend, MiniStat, ListRows, GroupLabel, StatusBadge, ORDER_STATUS, pctStr, hoursStr, delta, formatBucket } from '@/components/admin/kit'
 import { DashCard, SegmentedPills, DeltaChip, Sparkline, CompareArea, FlowStream, WeekdayBars, DotCalendar, MetricList, ActivityDrawer } from '@/components/admin/dashboard'
 import type { ActivityChannel, DashboardActivity } from '@/lib/dashboard/activity-types'
 import OpsInsights from './OpsInsights'
@@ -18,6 +18,11 @@ import ProductInsights from './ProductInsights'
 import GrowthInsights from './GrowthInsights'
 import { SectionLink } from './SectionLink'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { LabelRow, figureFit, figureStep, sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
+import { TIME_ZONE, zonedToday } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useDashMoney } from './dash-money'
 
 
 // Live counts (all-time open orders); the period-bound lists come from `DashboardPeriodCards`.
@@ -37,9 +42,6 @@ const WEEK_CHANNELS = ['all', 'online', 'cod', 'business']
 
 const RANGE_NAMES: Record<AnalyticsRange, string> = { today: 'today', '7d': 'week', '30d': 'month', '90d': 'quarter', month: 'thisMonth', year: 'year' }
 
-// The store's day (IST, as the activity queries count it), so the server render and the browser agree.
-const localDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
-
 async function fetchActivity(query: string): Promise<DashboardActivity | null> {
   try {
     const res = await fetch(`/api/admin/dashboard/activity?${query}`, { credentials: 'include' })
@@ -54,22 +56,55 @@ async function fetchActivity(query: string): Promise<DashboardActivity | null> {
 // Snapshot cards show the state right now, whatever period is picked.
 function NowTag() {
   const t = useTranslations('admin.core')
-  return <span className="ml-1.5 rounded-full border border-border-default px-1.5 py-px align-middle text-[10px] font-normal text-foreground-muted">{t('dashboard.now')}</span>
+  return <span className="ms-1.5 rounded-full border border-border-default px-1.5 py-px align-middle text-[10px] font-normal text-foreground-muted">{t('dashboard.now')}</span>
 }
+
+// A tile's sum in the look's size (S, M, L), on phones then from sm up; a long sum a step or two smaller.
+const KPI_SIZES = [
+  [['[--kpi:18px]', '[--kpi:22px]', '[--kpi:28px]'], ['sm:[--kpi:22px]', 'sm:[--kpi:28px]', 'sm:[--kpi:32px]']],
+  [['[--kpi:16px]', '[--kpi:18px]', '[--kpi:22px]'], ['sm:[--kpi:18px]', 'sm:[--kpi:22px]', 'sm:[--kpi:28px]']],
+  [['[--kpi:14px]', '[--kpi:16px]', '[--kpi:18px]'], ['sm:[--kpi:16px]', 'sm:[--kpi:18px]', 'sm:[--kpi:22px]']],
+] as const
 
 function KpiCard({ label, value, pct, spark, vsLabel, href }: { label: string; value: string; pct?: number | null; spark?: number[]; vsLabel: string; href?: string }) {
   const t = useTranslations('admin.core')
+  // The DashCard takes the slot; the rest of the look is drawn here.
+  const { look, valueStyle, note, icon } = useOwnCard()
+  href = look?.href ?? href
+  const delta = pct !== undefined && !look?.hideDelta
+  const vs = !look?.hideDelta && !look?.hideSub
+  // The sum never breaks and never outgrows the tile (its type gives way to the tile's width); the curve beside it
+  // shrinks, then goes under it.
+  const [phone, wide] = KPI_SIZES[figureStep(value)]
   const body = (
-    <div className="flex items-end justify-between gap-2">
-      <div className="min-w-0">
-        <p className="text-xs font-medium text-foreground-muted">{label}</p>
-        <p className="mt-1 text-[22px] font-semibold leading-8 tracking-tight tabular-nums text-foreground sm:text-[28px] [overflow-wrap:anywhere]">{value}</p>
-        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-foreground-muted">
-          {pct !== undefined && <DeltaChip value={pct} />}
-          <span>{vsLabel}</span>
+    <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-1 [container-type:inline-size]">
+      <div>
+        <LabelRow icon={icon}>
+          <p className="text-xs font-medium text-foreground-muted">
+            {label}
+            {note}
+          </p>
+        </LabelRow>
+        <p
+          data-kpi-value=""
+          className={`mt-1 whitespace-nowrap ${sizeOf(look, phone)} ${sizeOf(look, wide)} font-semibold leading-8 tracking-tight tabular-nums text-foreground`}
+          style={{ ...figureFit(value), ...valueStyle }}
+        >
+          {value}
         </p>
+        {(delta || vs) && (
+          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-foreground-muted">
+            {delta && <DeltaChip value={pct} />}
+            {vs && <span>{vsLabel}</span>}
+          </p>
+        )}
+        {look?.after}
       </div>
-      {spark && spark.length > 1 && <Sparkline values={spark} width={96} height={32} ariaLabel={t('dashboard.trend', { label })} className="hidden shrink-0 sm:block" />}
+      {spark && spark.length > 1 && (
+        <div data-kpi-curve="" className="ms-auto hidden min-w-[3.5rem] max-w-[6rem] flex-[1_1_6rem] sm:block">
+          <Sparkline values={spark} width={96} height={32} ariaLabel={t('dashboard.trend', { label })} className="block h-8 w-full" />
+        </div>
+      )}
     </div>
   )
   return href ? (
@@ -82,18 +117,31 @@ function KpiCard({ label, value, pct, spark, vsLabel, href }: { label: string; v
 }
 
 function QuietStat({ label, value, sub, href }: { label: string; value: string; sub?: string; href?: string }) {
+  const { look, attrs, valueStyle, note, titleIcon } = useOwnCard()
+  href = look?.href ?? href
+  if (look?.hideSub) sub = undefined
   const inner = (
     <>
-      <span className="text-foreground-muted">{label}</span> <span className="font-semibold tabular-nums text-foreground">{value}</span>
+      <span className="text-foreground-muted">
+        {titleIcon}
+        {label}
+        {note}
+      </span>{' '}
+      <span className={`font-semibold tabular-nums text-foreground${sizeOf(look, [' text-[11px]', '', ' text-sm'])}`} style={valueStyle}>
+        {value}
+      </span>
       {sub && <span className="text-foreground-muted"> · {sub}</span>}
+      {look?.after}
     </>
   )
   return href ? (
-    <Link href={href} className="text-xs hover:underline">
+    <Link {...attrs} href={href} className="text-xs hover:underline max-md:inline-block max-md:py-3.5">
       {inner}
     </Link>
   ) : (
-    <span className="text-xs">{inner}</span>
+    <span {...attrs} className="text-xs">
+      {inner}
+    </span>
   )
 }
 
@@ -129,6 +177,10 @@ export default function AnalyticsDashboardClient({
 }) {
   const t = useTranslations('admin.core')
   const locale = useLocale()
+  const { rs, rsCompact, numStr } = useDashMoney()
+  const india = useStoreIsIndia()
+  // The store's day, as the activity queries count it, so the server render and the browser agree.
+  const storeTz = useStoreConfig().region?.timeZone || TIME_ZONE
   const canFinancial = useHasScope('financial:read')
   const canInventory = useHasScope('inventory:read')
   const canReturns = useHasScope('returns:read')
@@ -144,7 +196,7 @@ export default function AnalyticsDashboardClient({
   const rangeSeq = useRef(0)
   const weekSeq = useRef(0)
   const shippedCard = useRef<HTMLDivElement>(null)
-  const today = useMemo(localDay, [])
+  const today = useMemo(() => zonedToday(storeTz), [storeTz])
 
   const loadDrawer = useCallback(({ weeks, channel }: { weeks: number; channel: ActivityChannel }) => fetchActivity(`weeks=${weeks}&channel=${channel}`), [])
 
@@ -207,7 +259,7 @@ export default function AnalyticsDashboardClient({
   // i18n-keys: admin.core.dashboard.rangeNames.*
   const rangeName = RANGE_NAMES[data.range] ? t(`dashboard.rangeNames.${RANGE_NAMES[data.range]}`) : data.rangeLabel
   // i18n-keys: admin.core.dashboard.channels.*
-  const weekChannels = WEEK_CHANNELS.map(value => ({ value, label: t(`dashboard.channels.${value}`) }))
+  const weekChannels = WEEK_CHANNELS.filter(value => india || value !== 'cod').map(value => ({ value, label: t(`dashboard.channels.${value}`) }))
   const bucketWords = { locale, weekOf: (day: string) => t('dashboard.weekOf', { day }) }
   // Phones: the header is a grid (title, share, export / the chips below); md up it is the row it always was.
   const rangeBar = (
@@ -215,28 +267,30 @@ export default function AnalyticsDashboardClient({
       <div className="col-span-3 row-start-2 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <SegmentedPills ariaLabel={t('dashboard.dateRange')} options={rangeOptions} value={range} onChange={changeRange} />
       </div>
-      <div className="col-start-3 row-start-1 md:contents">
+      <div className="col-start-3 row-start-1 max-md:self-end md:contents">
         <ExportButton exportKey="dashboard.analytics" query={`range=${data.range}`} />
       </div>
     </div>
   )
   const f = data.insights.fulfilment
+  const covered = money.costCoveragePct != null && money.costCoveragePct < 100 ? t('dashboard.quiet.costCoverage', { percent: money.costCoveragePct }) : null
   const wd = weekData
   const cal = calData
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       <header className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-1.5 gap-y-3 md:flex md:flex-wrap md:items-end md:justify-between md:gap-3">
-        <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-3 max-md:mr-1.5">
+        <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-3 max-md:me-1.5">
           <CurrentPageIcon />
-          <div className="min-w-0">
+          {/* Phones: 4px under the title, as in the kit header, so Share and Export (bottom-aligned) centre on its line. */}
+          <div className="min-w-0 max-md:pb-1">
             <p className="text-xs text-foreground-muted">{t('dashboard.welcome', { name: username })}</p>
             <h1 className="mt-0.5 break-words text-[28px] font-semibold leading-9 tracking-[-0.02em] text-foreground max-md:text-xl max-md:leading-7">{t('dashboard.title')}</h1>
             <p className="mt-1 text-sm text-foreground-muted max-md:hidden">{t('dashboard.subtitle', { range: rangeName.toLowerCase() })}</p>
           </div>
         </div>
         <div className="contents md:flex md:flex-wrap md:items-center md:gap-2">
-          <div className="col-start-2 row-start-1 md:contents">
+          <div className="col-start-2 row-start-1 max-md:self-end md:contents">
             <ShareMenu title={t('dashboard.title')} />
           </div>
           {rangeBar}
@@ -245,7 +299,7 @@ export default function AnalyticsDashboardClient({
 
       {ops}
 
-      <div className={`space-y-6 transition-opacity ${loading ? 'opacity-60' : ''}`}>
+      <div className={`space-y-6 max-md:space-y-4 transition-opacity ${loading ? 'opacity-60' : ''}`}>
         <div className="space-y-3">
           <WidgetArea area="dashboard.kpis" tour="dashboard.kpis" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <KpiCard label={t('dashboard.kpi.orders')} value={numStr(k.orders)} pct={k.ordersPct} spark={data.spark.orders} vsLabel={vsLabel} href={ap('/admin/orders', host)} />
@@ -253,12 +307,12 @@ export default function AnalyticsDashboardClient({
             <KpiCard label={t('dashboard.kpi.customers')} value={numStr(k.customers)} pct={k.customersPct} spark={data.spark.customers} vsLabel={vsLabel} href={ap('/admin/customers', host)} />
             <KpiCard label={t('dashboard.kpi.conversion')} value={pctStr(conversion.rate, 2)} pct={conversion.ratePct} spark={data.spark.conversion} vsLabel={vsLabel} href={canTraffic ? ap('/admin/traffic', host) : undefined} />
           </WidgetArea>
-          <WidgetArea area="dashboard.quiet.kpis" className="flex flex-wrap items-center gap-x-6 gap-y-1.5 px-1">
+          <WidgetArea area="dashboard.quiet.kpis" className="flex flex-wrap items-center gap-x-6 gap-y-1.5 max-md:gap-y-0 px-1">
             {canFinancial ? (
               <QuietStat
                 label={t('dashboard.quiet.grossMargin')}
-                value={rsCompact(money.gross)}
-                sub={money.marginPct != null ? t('dashboard.quiet.ofRevenue', { percent: pctStr(money.marginPct) }) : t('dashboard.quiet.noRevenue')}
+                value={money.marginPct == null && covered ? pctStr(null) : rsCompact(money.gross)}
+                sub={[money.marginPct != null && t('dashboard.quiet.costedLines', { percent: pctStr(money.marginPct) }), covered].filter(Boolean).join(' · ') || t('dashboard.quiet.noRevenue')}
                 href={ap('/admin/financial', host)}
               />
             ) : (
@@ -273,7 +327,7 @@ export default function AnalyticsDashboardClient({
           <h2 className="text-sm font-semibold text-foreground">
             {t('dashboard.revenue.title')} <span className="text-[11px] font-normal text-foreground-muted">{data.range === 'today' ? t('dashboard.revenue.comparedYesterday') : t('dashboard.revenue.comparedPeriod')}</span>
           </h2>
-          <WidgetArea area="dashboard.revenue" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 xl:grid-cols-3">
+          <WidgetArea area="dashboard.revenue" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 max-md:gap-4 xl:grid-cols-3">
             <DashCard className="xl:col-span-2" title={t('dashboard.revenue.title')} action={<SectionLink href={canFinancial ? ap('/admin/financial', host) : undefined} label={t('dashboard.links.ledger')} />}>
               <p className="text-[32px] font-semibold leading-10 tracking-tight tabular-nums text-foreground sm:text-[40px] sm:leading-[48px]">{rs(k.revenue)}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-foreground-muted">
@@ -298,7 +352,7 @@ export default function AnalyticsDashboardClient({
             {t('dashboard.fulfilment.title')} <span className="text-[11px] font-normal text-foreground-muted">{t('dashboard.fulfilment.openOrders', { count: numStr(metrics.funnel.pending + metrics.funnel.processing) })}</span>
             <NowTag />
           </h2>
-          <WidgetArea area="dashboard.fulfilment" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <WidgetArea area="dashboard.fulfilment" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 max-md:gap-4 lg:grid-cols-3">
             <DashCard title={t('dashboard.fulfilment.week')} hint={t('dashboard.fulfilment.weekHint')}>
               {wd ? (
                 <WeekdayBars
@@ -340,7 +394,8 @@ export default function AnalyticsDashboardClient({
                 metrics={[
                   { label: t('dashboard.fulfilment.timeToShip'), value: hoursStr(f.avgHoursToShip), delta: delta(f.avgHoursToShip, f.avgHoursToShipPrev), invertDelta: true },
                   { label: t('dashboard.fulfilment.onTime'), value: pctStr(f.onTimePct, 0) },
-                  { label: t('dashboard.fulfilment.rtoOrders'), value: numStr(data.returns.rtoInTransit + data.returns.rtoDelivered), hint: t('dashboard.fulfilment.inTransit', { count: numStr(data.returns.rtoInTransit) }) },
+                  // Only the Indian courier integration reports a parcel's way back.
+                  ...(india ? [{ label: t('dashboard.fulfilment.rtoOrders'), value: numStr(data.returns.rtoInTransit + data.returns.rtoDelivered), hint: t('dashboard.fulfilment.inTransit', { count: numStr(data.returns.rtoInTransit) }) }] : []),
                   { label: t('dashboard.fulfilment.returnRate'), value: pctStr(f.returnRate) },
                 ]}
               />
@@ -348,7 +403,7 @@ export default function AnalyticsDashboardClient({
           </WidgetArea>
         </section>
 
-        <WidgetArea area="dashboard.funnel" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 xl:grid-cols-3">
+        <WidgetArea area="dashboard.funnel" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 max-md:gap-4 xl:grid-cols-3">
           <div className="xl:col-span-2 [&>section]:h-full">
           <DashCard title={t('dashboard.funnel')} action={<SectionLink href={ap('/admin/orders', host)} label={t('dashboard.links.allOrders')} />}>
           <FunnelBar
@@ -371,14 +426,15 @@ export default function AnalyticsDashboardClient({
               centerLabel={t('dashboard.payment.collected')}
               segments={[
                 { label: t('dashboard.payment.online'), value: data.payment.online, color: 'rgb(59 130 246)' },
-                { label: t('dashboard.payment.cod'), value: data.payment.cod, color: 'rgb(245 158 11)' },
+                // Cash on delivery is for stores in India.
+                ...(india ? [{ label: t('dashboard.payment.cod'), value: data.payment.cod, color: 'rgb(245 158 11)' }] : []),
                 ...(data.payment.other > 0 ? [{ label: t('dashboard.payment.other'), value: data.payment.other, color: 'rgb(148 163 184)' }] : []),
               ]}
             />
             <LinkedLegend
               items={[
                 { label: t('dashboard.payment.online'), value: rs(data.payment.online), color: 'rgb(59 130 246)', href: ap('/admin/orders', host) },
-                { label: t('dashboard.payment.cod'), value: rs(data.payment.cod), color: 'rgb(245 158 11)', href: ap('/admin/orders', host) },
+                ...(india ? [{ label: t('dashboard.payment.cod'), value: rs(data.payment.cod), color: 'rgb(245 158 11)', href: ap('/admin/orders', host) }] : []),
               ]}
             />
             {data.payment.codOutstanding > 0 && (
@@ -420,7 +476,7 @@ export default function AnalyticsDashboardClient({
         <GroupLabel title={t('dashboard.groups.product.title')} hint={t('dashboard.groups.product.hint')} />
         <ProductInsights data={data} host={host} />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <WidgetArea area="dashboard.lists" kind="blocks" cols={2} className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <DashCard title={t('dashboard.top.products')} action={<SectionLink href={ap('/admin/products', host)} label={t('dashboard.links.allProducts')} />}>
             <ListRows
               rows={period.topProducts.map((p, i) => ({
@@ -443,7 +499,7 @@ export default function AnalyticsDashboardClient({
               }))}
             />
           </DashCard>
-        </div>
+        </WidgetArea>
 
         <GroupLabel title={t('dashboard.groups.growth.title')} hint={t('dashboard.groups.growth.hint')} />
         <GrowthInsights data={data} host={host} />
@@ -471,11 +527,11 @@ export default function AnalyticsDashboardClient({
             />
           </DashCard>
           {canReturns && (
-            <DashCard title={t('dashboard.returns.title')} action={<SectionLink href={ap('/admin/returns', host)} label={t('dashboard.links.returns')} />}>
+            <DashCard title={india ? t('dashboard.returns.title') : t('dashboard.links.returns')} action={<SectionLink href={ap('/admin/returns', host)} label={t('dashboard.links.returns')} />}>
               <div className="space-y-0.5">
                 <MiniStat label={t('dashboard.returns.requests')} value={String(data.returns.total)} href={ap('/admin/returns', host)} />
-                <MiniStat label={t('dashboard.returns.inTransit')} value={String(data.returns.rtoInTransit)} tone="text-amber-600 dark:text-amber-400" href={ap('/admin/returns', host)} />
-                <MiniStat label={t('dashboard.returns.deliveredBack')} value={String(data.returns.rtoDelivered)} tone="text-red-500" href={ap('/admin/returns', host)} />
+                {india && <MiniStat label={t('dashboard.returns.inTransit')} value={String(data.returns.rtoInTransit)} tone="text-amber-600 dark:text-amber-400" href={ap('/admin/returns', host)} />}
+                {india && <MiniStat label={t('dashboard.returns.deliveredBack')} value={String(data.returns.rtoDelivered)} tone="text-red-500" href={ap('/admin/returns', host)} />}
               </div>
             </DashCard>
           )}

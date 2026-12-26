@@ -148,7 +148,7 @@ export default function AssistantPanel({ workflowId, graph, selected, disabled, 
               {d.updatedNodes.map(n => (
                 <li key={`u${n.id}`}>
                   {tw('assistant.nodeUpdated', { name: n.label })}
-                  <ul className="ml-3 mt-0.5 space-y-0.5 text-foreground-muted">
+                  <ul className="ms-3 mt-0.5 space-y-0.5 text-foreground-muted">
                     {n.fields.map(f => <li key={f.field} className="break-words">{tw('assistant.fieldChange', { field: f.field, before: show(f.before, empty), after: show(f.after, empty) })}</li>)}
                   </ul>
                 </li>

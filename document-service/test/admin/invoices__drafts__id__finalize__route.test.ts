@@ -29,6 +29,10 @@ vi.mock('@/lib/documents/invoice', () => ({
   generateOrderInvoice: vi.fn(),
   assignInvoiceNumber: vi.fn().mockResolvedValue('JS/2024-25/0001'),
 }))
+vi.mock('../../src/lib/store-region', async importOriginal => {
+  const { INDIA_REGION } = await import('@jeffi/i18n')
+  return { ...(await importOriginal<typeof import('../../src/lib/store-region')>()), getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
 
 // ── Imports (after mocks) ─────────────────────────────────────────────────────
 
@@ -37,7 +41,9 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, withTransaction } from '@/lib/shared/db'
 import { sendInvoiceFinalizedEmail, sendOrderStatusUpdate } from '@/lib/email'
-import { generateOrderInvoice } from '@/lib/documents/invoice'
+import { assignInvoiceNumber, generateOrderInvoice } from '@/lib/documents/invoice'
+import { getStoreRegion } from '../../src/lib/store-region'
+import { TAXED_US, taxReads, taxedTotal } from './_taxed'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -462,7 +468,8 @@ describe('POST /api/admin/invoices/drafts/[id]/finalize', () => {
       1200,
       'ORD-001',
       'https://invoice-acme.jeffistores.in/TOKEN',
-      null
+      null,
+      { paid: false }
     )
   })
 
@@ -488,6 +495,28 @@ describe('POST /api/admin/invoices/drafts/[id]/finalize', () => {
     const res = await POST(makeRequest(), { params: Promise.resolve({ id: 'order-123' }) })
     expect(res.status).toBe(200)
     expect((await res.json()).success).toBe(true)
+  })
+
+  it('finalises all the same and says its mail did not go, in the message service words', async () => {
+    process.env.ENABLE_GST = 'true'
+    mockAuth.mockResolvedValue(ADMIN as any)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValueOnce(draftOrder)
+    setupTx(makeTxClient({ itemsRows: [{ product_id: 'p1', variant_id: null, sub_variant_id: null, quantity: '1', product_name: 'Item A' }], stockQty: 50 }))
+    mockSendEmail.mockResolvedValueOnce({ success: false, error: 'Wallet balance is below the amount needed. Top up the wallet.', status: 402 })
+    const res = await POST(makeRequest(), { params: Promise.resolve({ id: 'order-123' }) })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({
+      success: true,
+      invoiceNumber: 'JS/2024-25/0001',
+      emailed: false,
+      emailError: 'Wallet balance is below the amount needed. Top up the wallet.',
+    })
+
+    mockQueryOne.mockResolvedValueOnce(draftOrder)
+    setupTx(makeTxClient({ itemsRows: [{ product_id: 'p1', variant_id: null, sub_variant_id: null, quantity: '1', product_name: 'Item A' }], stockQty: 50 }))
+    mockSendEmail.mockResolvedValueOnce({ success: true, messageId: 'm-1' })
+    expect(await (await POST(makeRequest(), { params: Promise.resolve({ id: 'order-123' }) })).json()).toMatchObject({ emailed: true })
   })
 
   // ── GST enabled: confirmed (online) order ─────────────────────────────────
@@ -588,6 +617,36 @@ describe('POST /api/admin/invoices/drafts/[id]/finalize', () => {
     const res = await POST(makeRequest(), { params: Promise.resolve({ id: 'order-123' }) })
     expect(res.status).toBe(200)
     expect((await res.json()).invoiceNumber).toBe('JS/2024-25/0001')
+  })
+
+  it('reads the store region before the transaction and numbers the invoice with it', async () => {
+    const de = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+    vi.mocked(getStoreRegion).mockResolvedValueOnce(de as any)
+    mockAuth.mockResolvedValue(ADMIN as any)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValueOnce({ ...draftOrder, customer_email: null })
+    setupTx(makeTxClient({ itemsRows: [{ product_id: 'p1', variant_id: null, sub_variant_id: null, quantity: '1', product_name: 'Item A' }] }))
+    const res = await POST(makeRequest(), { params: Promise.resolve({ id: 'order-123' }) })
+    expect(res.status).toBe(200)
+    expect(assignInvoiceNumber).toHaveBeenCalledWith(expect.anything(), 'order-123', de)
+    // A read inside the transaction would hold a second pooled connection.
+    expect(vi.mocked(getStoreRegion).mock.invocationCallOrder[0]).toBeLessThan(mockWithTransaction.mock.invocationCallOrder[0])
+  })
+
+  it("issues a staff draft with the day's tax; an order from the shop keeps what it charged", async () => {
+    mockAuth.mockResolvedValue(ADMIN as any)
+    mockHasScope.mockReturnValue(true)
+    const issue = async (order: any) => {
+      vi.mocked(getStoreRegion).mockResolvedValueOnce(TAXED_US)
+      mockQueryOne.mockResolvedValueOnce(order)
+      const client = makeTxClient({ itemsRows: [{ product_id: 'p1', variant_id: null, sub_variant_id: null, quantity: '1', product_name: 'Item A' }] })
+      const query = taxReads(client.query)
+      setupTx({ query } as any)
+      const { totalAmount } = await (await POST(makeRequest(), { params: Promise.resolve({ id: 'order-123' }) })).json()
+      return [totalAmount, taxedTotal(query, 'orders')?.total, mockSendEmail.mock.calls.at(-1)![3]]
+    }
+    expect(await issue({ ...draftOrder, total_amount: '100.00' })).toEqual([107.25, 107.25, 107.25])
+    expect(await issue({ ...confirmedOrder, total_amount: '107.25' })).toEqual([107.25, undefined, 107.25])
   })
 })
 

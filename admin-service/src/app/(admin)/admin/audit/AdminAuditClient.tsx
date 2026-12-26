@@ -2,9 +2,8 @@
 
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { codeLabel } from '@/lib/i18n/code-label'
-import { formatDate } from '@jeffi/i18n'
 import {
   ShieldCheck,
   Boxes,
@@ -20,6 +19,7 @@ import {
   Receipt,
   Wallet,
   MapPin,
+  Percent,
   Settings,
   Warehouse,
   TrendingUp,
@@ -60,11 +60,16 @@ import {
   EMAIL_LOG_FIELDS,
   EMAIL_LOG_SEARCH,
   LOG_COUNT_CAP,
+  LOG_DEFAULT_DAYS,
   MESSAGE_LOG_ALIASES,
   MESSAGE_LOG_FIELDS,
   MESSAGE_LOG_SEARCH,
 } from '@/lib/filters/fields/audit'
 import { auditSummaryText } from '@/lib/admin/audit-summary'
+import type { Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import Ltr from '@/components/ui/Ltr'
 
 interface AuditEvent {
   id: string
@@ -110,6 +115,7 @@ const ENTITY_META: Record<string, { Icon: any; color: string }> = {
   cash_sales: { Icon: Receipt, color: 'bg-emerald-600' },
   cash_sale_items: { Icon: Receipt, color: 'bg-emerald-500' },
   business_rfqs: { Icon: ClipboardList, color: 'bg-sky-600' },
+  channel_enquiries: { Icon: ClipboardList, color: 'bg-sky-600' },
   subscriptions: { Icon: TrendingUp, color: 'bg-violet-400' },
   product_offers: { Icon: Ticket, color: 'bg-pink-400' },
   users: { Icon: ShieldCheck, color: 'bg-zinc-500' },
@@ -126,6 +132,7 @@ const ENTITY_META: Record<string, { Icon: any; color: string }> = {
   shelf_locations: { Icon: MapPin, color: 'bg-cyan-500' },
   shelf_stock: { Icon: Boxes, color: 'bg-cyan-400' },
   shipping_zones: { Icon: MapPin, color: 'bg-teal-500' },
+  tax_rates: { Icon: Percent, color: 'bg-teal-600' },
   site_settings: { Icon: Settings, color: 'bg-zinc-600' },
   gallery_images: { Icon: ImageIcon, color: 'bg-blue-300' },
   warehouses: { Icon: Warehouse, color: 'bg-cyan-600' },
@@ -139,13 +146,13 @@ const ENTITY_META: Record<string, { Icon: any; color: string }> = {
 /** `t` is admin.core. */
 type Translator = ReturnType<typeof useTranslations>
 
-function relTime(iso: string, t: Translator, locale: string) {
+function relTime(iso: string, t: Translator, sf: Formatters) {
   const sec = Math.round((Date.now() - new Date(iso).getTime()) / 1000)
   if (sec < 60) return t('audit.time.justNow')
   if (sec < 3600) return t('audit.time.minutes', { count: Math.round(sec / 60) })
   if (sec < 86400) return t('audit.time.hours', { count: Math.round(sec / 3600) })
   if (sec < 86400 * 30) return t('audit.time.days', { count: Math.round(sec / 86400) })
-  return formatDate(iso, locale, { day: '2-digit', month: 'short', year: 'numeric' })
+  return sf.date(iso, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 /** What page 1 of a log reports: the default date window it used, and whether the count stopped at the cap. */
@@ -155,11 +162,13 @@ const metaOf = (json: any): LogMeta => ({ window: json?.window ?? null, capped: 
 
 function LogWindowNote({ meta, kind }: { meta: LogMeta; kind: 'emails' | 'messages' | 'events' }) {
   const t = useTranslations('admin.core')
+  const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
   if (!meta?.window && !meta?.capped) return null
   return (
     <p className="text-xs text-foreground-muted mb-3">
       {meta.window ? t('audit.window.showing', { days: meta.window.days, kind }) : ''}
-      {meta.capped ? ` ${t('audit.window.capped', { limit: LOG_COUNT_CAP.toLocaleString('en-IN'), kind })}` : ''}
+      {meta.capped ? ` ${t('audit.window.capped', { limit: india ? LOG_COUNT_CAP.toLocaleString('en-IN') : sf.number(LOG_COUNT_CAP), kind })}` : ''}
     </p>
   )
 }
@@ -204,7 +213,8 @@ type PageTab = 'audit' | 'mail_log' | 'sms_log' | 'whatsapp_log' | 'cron'
 
 export default function AdminAuditClient() {
   const t = useTranslations('admin.core')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
   const toast = useActionToast()
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -681,16 +691,17 @@ export default function AdminAuditClient() {
       </div>
 
       {pageTab === 'mail_log' && (
-        <div>
+        <div className="max-md:flex max-md:flex-col">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
             <p className="text-sm text-foreground-muted">
               {t('audit.mail.intro')}
             </p>
           </div>
 
-          <div className="mb-4">
+          <div className="mb-4 max-md:order-first">
             <ListFilters
-              entity="logs.email"
+              entity="logs.email" cards="audit.email.kpis"
+              windowDays={LOG_DEFAULT_DAYS}
               fields={EMAIL_LOG_FIELDS}
               aliases={EMAIL_LOG_ALIASES}
               search={EMAIL_LOG_SEARCH}
@@ -718,7 +729,7 @@ export default function AdminAuditClient() {
                     <button
                       type="button"
                       onClick={() => toggleMailExpand(row.id)}
-                      className="w-full text-left p-3 sm:p-4 flex items-center gap-3 sm:gap-4 hover:bg-surface-secondary/40 transition-colors"
+                      className="w-full text-start p-3 sm:p-4 flex items-center gap-3 sm:gap-4 hover:bg-surface-secondary/40 transition-colors"
                     >
                       <div
                         className={`w-9 h-9 rounded-full flex items-center justify-center text-white shrink-0 ${row.status === 'sent' ? 'bg-emerald-500' : 'bg-red-500'}`}
@@ -741,11 +752,11 @@ export default function AdminAuditClient() {
                           className="text-xs text-foreground-muted mt-0.5 truncate"
                         >
                           {t('audit.fields.toLine', { value: row.email })}
-                          {row.from_email ? <span className="ml-2">{t('audit.fields.fromLine', { value: row.from_email })}</span> : null}
+                          {row.from_email ? <span className="ms-2">{t('audit.fields.fromLine', { value: row.from_email })}</span> : null}
                         </p>
                         <div className="flex items-center gap-3 mt-0.5 flex-wrap">
                           <span className="text-[11px] text-foreground-muted">
-                            {formatDate(row.sent_at, locale, {
+                            {sf.date(row.sent_at, {
                               day: '2-digit',
                               month: 'short',
                               year: 'numeric',
@@ -787,7 +798,7 @@ export default function AdminAuditClient() {
                             </div>
                             <div>
                               <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.to')}</dt>
-                              <dd className="text-foreground break-all">{row.email}</dd>
+                              <dd className="text-foreground break-all"><Ltr>{row.email}</Ltr></dd>
                             </div>
                             {row.cc && (
                               <div>
@@ -829,7 +840,7 @@ export default function AdminAuditClient() {
                                 className="w-full h-96 rounded border border-border-default bg-white"
                               />
                             ) : body?.text ? (
-                              <pre className="text-xs whitespace-pre-wrap text-foreground bg-surface-secondary/50 p-3 rounded border border-border-default max-h-96 overflow-auto">
+                              <pre dir="ltr" className="text-xs whitespace-pre-wrap text-foreground bg-surface-secondary/50 p-3 rounded border border-border-default max-h-96 overflow-auto">
                                 {body.text}
                               </pre>
                             ) : (
@@ -851,14 +862,15 @@ export default function AdminAuditClient() {
       )}
 
       {pageTab === 'sms_log' && (
-        <div>
+        <div className="max-md:flex max-md:flex-col">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
             <p className="text-sm text-foreground-muted">{t('audit.message.smsIntro')}</p>
           </div>
 
-          <div className="mb-4">
+          <div className="mb-4 max-md:order-first">
             <ListFilters
-              entity="logs.sms"
+              entity="logs.sms" cards="audit.sms.kpis"
+              windowDays={LOG_DEFAULT_DAYS}
               fields={MESSAGE_LOG_FIELDS}
               aliases={MESSAGE_LOG_ALIASES}
               search={MESSAGE_LOG_SEARCH}
@@ -885,7 +897,7 @@ export default function AdminAuditClient() {
                     <button
                       type="button"
                       onClick={() => setExpandedSmsId(isExpanded ? null : row.id)}
-                      className="w-full text-left p-3 sm:p-4 flex items-center gap-3 sm:gap-4 hover:bg-surface-secondary/40 transition-colors"
+                      className="w-full text-start p-3 sm:p-4 flex items-center gap-3 sm:gap-4 hover:bg-surface-secondary/40 transition-colors"
                     >
                       <div
                         className={`w-9 h-9 rounded-full flex items-center justify-center text-white shrink-0 ${row.status === 'received' ? 'bg-blue-500' : row.status === 'sent' ? 'bg-emerald-500' : 'bg-red-500'}`}
@@ -912,7 +924,7 @@ export default function AdminAuditClient() {
                         {row.body && <p title={row.body} className="text-xs text-foreground-muted mt-0.5 truncate">{row.body}</p>}
                         <div className="flex items-center gap-3 mt-0.5 flex-wrap">
                           <span className="text-[11px] text-foreground-muted">
-                            {formatDate(row.sent_at, locale, {
+                            {sf.date(row.sent_at, {
                               day: '2-digit',
                               month: 'short',
                               year: 'numeric',
@@ -945,7 +957,7 @@ export default function AdminAuditClient() {
                           <dl className="px-4 py-3 space-y-1.5 bg-surface-secondary/40 md:bg-transparent">
                             <div>
                               <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.to')}</dt>
-                              <dd className="text-foreground break-all">{row.to_number}</dd>
+                              <dd className="text-foreground break-all"><Ltr>{row.to_number}</Ltr></dd>
                             </div>
                             <div>
                               <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.from')}</dt>
@@ -968,7 +980,7 @@ export default function AdminAuditClient() {
                           </dl>
                           <div className="p-3 sm:p-4">
                             {row.body ? (
-                              <pre className="text-xs whitespace-pre-wrap text-foreground bg-surface-secondary/50 p-3 rounded border border-border-default max-h-96 overflow-auto">
+                              <pre dir="ltr" className="text-xs whitespace-pre-wrap text-foreground bg-surface-secondary/50 p-3 rounded border border-border-default max-h-96 overflow-auto">
                                 {row.body}
                               </pre>
                             ) : (
@@ -990,14 +1002,15 @@ export default function AdminAuditClient() {
       )}
 
       {pageTab === 'whatsapp_log' && (
-        <div>
+        <div className="max-md:flex max-md:flex-col">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
             <p className="text-sm text-foreground-muted">{t('audit.message.whatsappIntro')}</p>
           </div>
 
-          <div className="mb-4">
+          <div className="mb-4 max-md:order-first">
             <ListFilters
-              entity="logs.whatsapp"
+              entity="logs.whatsapp" cards="audit.whatsapp.kpis"
+              windowDays={LOG_DEFAULT_DAYS}
               fields={MESSAGE_LOG_FIELDS}
               aliases={MESSAGE_LOG_ALIASES}
               search={MESSAGE_LOG_SEARCH}
@@ -1024,7 +1037,7 @@ export default function AdminAuditClient() {
                     <button
                       type="button"
                       onClick={() => setExpandedWaId(isExpanded ? null : row.id)}
-                      className="w-full text-left p-3 sm:p-4 flex items-center gap-3 sm:gap-4 hover:bg-surface-secondary/40 transition-colors"
+                      className="w-full text-start p-3 sm:p-4 flex items-center gap-3 sm:gap-4 hover:bg-surface-secondary/40 transition-colors"
                     >
                       <div
                         className={`w-9 h-9 rounded-full flex items-center justify-center text-white shrink-0 ${row.status === 'received' ? 'bg-blue-500' : row.status === 'sent' ? 'bg-emerald-500' : 'bg-red-500'}`}
@@ -1051,7 +1064,7 @@ export default function AdminAuditClient() {
                         {row.body && <p title={row.body} className="text-xs text-foreground-muted mt-0.5 truncate">{row.body}</p>}
                         <div className="flex items-center gap-3 mt-0.5 flex-wrap">
                           <span className="text-[11px] text-foreground-muted">
-                            {formatDate(row.sent_at, locale, {
+                            {sf.date(row.sent_at, {
                               day: '2-digit',
                               month: 'short',
                               year: 'numeric',
@@ -1084,7 +1097,7 @@ export default function AdminAuditClient() {
                           <dl className="px-4 py-3 space-y-1.5 bg-surface-secondary/40 md:bg-transparent">
                             <div>
                               <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.to')}</dt>
-                              <dd className="text-foreground break-all">{row.to_number}</dd>
+                              <dd className="text-foreground break-all"><Ltr>{row.to_number}</Ltr></dd>
                             </div>
                             <div>
                               <dt className="text-foreground-muted text-[10px] uppercase tracking-wide">{t('audit.fields.from')}</dt>
@@ -1107,7 +1120,7 @@ export default function AdminAuditClient() {
                           </dl>
                           <div className="p-3 sm:p-4">
                             {row.body ? (
-                              <pre className="text-xs whitespace-pre-wrap text-foreground bg-surface-secondary/50 p-3 rounded border border-border-default max-h-96 overflow-auto">
+                              <pre dir="ltr" className="text-xs whitespace-pre-wrap text-foreground bg-surface-secondary/50 p-3 rounded border border-border-default max-h-96 overflow-auto">
                                 {row.body}
                               </pre>
                             ) : (
@@ -1174,7 +1187,7 @@ export default function AdminAuditClient() {
                         <p className="text-[11px] text-foreground-muted mt-0.5 font-mono break-all">{job.path}</p>
                         {job.inPlan && job.lastRun && (
                           <p className="[overflow-wrap:anywhere] text-[11px] text-foreground-muted mt-0.5">
-                            {t('audit.cron.lastRun', { date: new Date(job.lastRun).toLocaleString('en-IN') })}
+                            {t('audit.cron.lastRun', { date: india ? new Date(job.lastRun).toLocaleString('en-IN') : sf.dateTime(job.lastRun) })}
                             {job.lastError ? ` — ${job.lastError}` : ''}
                           </p>
                         )}
@@ -1234,12 +1247,12 @@ export default function AdminAuditClient() {
                               <XCircle className="w-3.5 h-3.5 text-red-500 shrink-0 mt-px" />
                             )}
                             <div className="flex-1 min-w-0">
-                              <span className="text-foreground-muted">{new Date(entry.t).toLocaleString('en-IN')}</span>
+                              <span className="text-foreground-muted">{india ? new Date(entry.t).toLocaleString('en-IN') : sf.dateTime(entry.t)}</span>
                               {!entry.ok && entry.err && (
-                                <span className="ml-2 text-red-500 font-mono break-words">{entry.err}</span>
+                                <span className="ms-2 text-red-500 font-mono break-words">{entry.err}</span>
                               )}
                               {entry.detail !== undefined && (
-                                <pre className="mt-1 text-[10px] font-mono bg-surface-secondary rounded p-1.5 overflow-x-auto whitespace-pre-wrap break-all text-foreground-muted leading-relaxed">
+                                <pre dir="ltr" className="mt-1 text-[10px] font-mono bg-surface-secondary rounded p-1.5 overflow-x-auto whitespace-pre-wrap break-all text-foreground-muted leading-relaxed">
                                   {typeof entry.detail === 'string'
                                     ? entry.detail
                                     : JSON.stringify(entry.detail, null, 2)}
@@ -1262,7 +1275,8 @@ export default function AdminAuditClient() {
         <>
           <div className="mb-4">
             <ListFilters
-              entity="audit"
+              entity="audit" cards="audit.list.kpis"
+              windowDays={LOG_DEFAULT_DAYS}
               fields={AUDIT_FIELDS}
               search={AUDIT_SEARCH}
               noun={t('audit.nouns.eventsTitle')}
@@ -1340,7 +1354,7 @@ export default function AdminAuditClient() {
                               <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
                                 product_images.{r.operation}
                               </span>
-                              <span className="text-[10px] text-foreground-muted">{relTime(repr.created_at, t, locale)}</span>
+                              <span className="text-[10px] text-foreground-muted">{relTime(repr.created_at, t, sf)}</span>
                               {sideEffects > 0 && (
                                 <button
                                   type="button"
@@ -1394,7 +1408,7 @@ export default function AdminAuditClient() {
                         </div>
                       </div>
                       {isExpanded && (
-                        <div className="mt-3 ml-11 border-l-2 border-border-default pl-3 space-y-2">
+                        <div className="mt-3 ms-11 border-s-2 border-border-default ps-3 space-y-2">
                           {r.children.map(child => {
                             const childRender = (raw: unknown, label: string | undefined) => {
                               if (label) return <>&quot;{label}&quot;</>
@@ -1411,14 +1425,14 @@ export default function AdminAuditClient() {
                                   <span className="font-mono uppercase text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded break-all">
                                     {codeLabel(t, 'audit.entity', child.entity_type)} · {codeLabel(t, 'audit.action', child.action)}
                                   </span>
-                                  <span className="text-foreground-muted">{relTime(child.created_at, t, locale)}</span>
+                                  <span className="text-foreground-muted">{relTime(child.created_at, t, sf)}</span>
                                 </div>
                                 <div className="mt-0.5 font-mono text-foreground-muted break-all">
                                   {child.diff &&
                                     Object.entries(child.diff).map(([k, v]) => {
                                       const vAny = v as any
                                       return (
-                                        <span key={k} className="mr-3">
+                                        <span key={k} className="me-3">
                                           <span className="text-foreground-muted">{k}:</span>{' '}
                                           <span className="text-red-500 line-through">
                                             {childRender(vAny.from, vAny.fromLabel)}
@@ -1486,7 +1500,7 @@ export default function AdminAuditClient() {
                               <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
                                 {reprActionTag}
                               </span>
-                              <span className="text-[10px] text-foreground-muted">{relTime(repr.created_at, t, locale)}</span>
+                              <span className="text-[10px] text-foreground-muted">{relTime(repr.created_at, t, sf)}</span>
                               {sideEffects > 0 && (
                                 <button
                                   type="button"
@@ -1541,7 +1555,7 @@ export default function AdminAuditClient() {
                         </div>
                       </div>
                       {isExpanded && (
-                        <div className="mt-3 ml-11 border-l-2 border-border-default pl-3 space-y-2">
+                        <div className="mt-3 ms-11 border-s-2 border-border-default ps-3 space-y-2">
                           {r.children
                             .filter(c => c.id !== repr.id)
                             .map(child => (
@@ -1550,7 +1564,7 @@ export default function AdminAuditClient() {
                                   <span className="font-mono uppercase text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded break-all">
                                     {codeLabel(t, 'audit.entity', child.entity_type)} · {codeLabel(t, 'audit.action', child.action)}
                                   </span>
-                                  <span className="text-foreground-muted">{relTime(child.created_at, t, locale)}</span>
+                                  <span className="text-foreground-muted">{relTime(child.created_at, t, sf)}</span>
                                 </div>
                                 <p className="text-sm text-foreground mt-0.5">{auditSummaryText(t, child)}</p>
                                 {child.diff && (
@@ -1558,7 +1572,7 @@ export default function AdminAuditClient() {
                                     {Object.entries(child.diff).map(([k, v]) => {
                                       const vAny = v as any
                                       return (
-                                        <span key={k} className="mr-3">
+                                        <span key={k} className="me-3">
                                           <span className="text-foreground-muted">{k}:</span>{' '}
                                           <span className="text-red-500 line-through">
                                             {childRender(vAny.from, vAny.fromLabel)}
@@ -1610,7 +1624,7 @@ export default function AdminAuditClient() {
                             <span className="text-[10px] font-mono uppercase tracking-wide text-foreground-muted bg-surface-secondary px-1.5 py-0.5 rounded">
                               {codeLabel(t, 'audit.entity', e.entity_type)} · {codeLabel(t, 'audit.action', e.action)}
                             </span>
-                            <span className="text-[10px] text-foreground-muted">{relTime(e.created_at, t, locale)}</span>
+                            <span className="text-[10px] text-foreground-muted">{relTime(e.created_at, t, sf)}</span>
                           </div>
                           <p className="text-sm text-foreground mt-1 break-words">{auditSummaryText(t, e)}</p>
                           <p className="text-[11px] text-foreground-muted mt-0.5 flex items-center gap-1.5 flex-wrap">
@@ -1628,7 +1642,7 @@ export default function AdminAuditClient() {
                                   href={e.metadata.image_url || e.metadata.thumbnail_url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="float-right ml-2 mb-1 block w-12 h-12 rounded overflow-hidden border border-border-default bg-surface"
+                                  className="float-end ms-2 mb-1 block w-12 h-12 rounded overflow-hidden border border-border-default bg-surface"
                                   title={e.metadata.file_name || t('audit.image.viewFull')}
                                 >
                                   {/* eslint-disable-next-line @next/next/no-img-element */}

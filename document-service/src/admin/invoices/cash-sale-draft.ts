@@ -4,7 +4,7 @@ import { hasScope } from '../../lib/scopes'
 import { queryOne, withTransaction } from '@jeffi/tenancy'
 import { parseBody } from '../../lib/validate'
 import { canDiscard, closeLock, draftLockResponse, epochFrom, withDraftWrite } from '../../lib/draft-locks'
-import { heldBillSchema } from './cash-sale-drafts'
+import { heldBillSchema, heldModeRefused } from './cash-sale-drafts'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -27,6 +27,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
   const parsed = parseBody(heldBillSchema, await request.json(), `PATCH /api/admin/invoices/cash-sale/drafts/${id}`)
   if (!parsed.ok) return parsed.response
+  const refused = await heldModeRefused(parsed.data.payment_mode)
+  if (refused) return refused
 
   const sets: string[] = []
   const vals: unknown[] = []

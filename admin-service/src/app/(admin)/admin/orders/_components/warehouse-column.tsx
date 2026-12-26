@@ -31,7 +31,7 @@ export function useWarehouseColumn(): DataCol<any>[] {
             {suggested && (differs || !assigned) && (
               <span className="text-xs text-foreground-muted" title={t('orders.suggestedTitle', { code: suggested })}>
                 {suggested} {o.suggested_warehouse_lines ?? 0}/{o.routable_lines ?? 0}
-                {differs && assigned ? <span className="ml-1 text-amber-600" aria-label={t('orders.differs')}>*</span> : null}
+                {differs && assigned ? <span className="ms-1 text-amber-600" aria-label={t('orders.differs')}>*</span> : null}
               </span>
             )}
           </div>

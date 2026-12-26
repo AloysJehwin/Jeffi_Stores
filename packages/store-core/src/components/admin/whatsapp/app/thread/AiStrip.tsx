@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, FileText, Loader2, RefreshCw, Send, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
-import { inr } from '@/components/admin/support/ops-api'
+import { useAskedText, useMoneyText } from '@/components/admin/support/ops-api'
 import { Btn, Pill } from '@/components/admin/support/ops-ui'
 import { INBOX_INTENT_LABEL, type AiInsight, type CatalogMatch } from '@/lib/support/inbox-types'
 import { chatPath, isWindowClosed, wa } from './api'
@@ -24,6 +24,8 @@ interface Props {
 
 /** The AI's reading of the newest customer message, above the composer: suggested reply, product matches, quote, summary, payment. Sends only on a click. */
 export default function AiStrip({ chatId, insights, summary, canWrite, canFinancial = false, onUse, onQuote, onInsight, onSummary }: Props) {
+  const money = useMoneyText()
+  const asked = useAskedText()
   const t = useTranslations('admin.customers')
   const toast = useActionToast()
   const [open, setOpen] = useState(true)
@@ -116,12 +118,12 @@ export default function AiStrip({ chatId, insights, summary, canWrite, canFinanc
             {t('waThread.ai.summarize')}
           </Btn>
         )}
-        <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-label={open ? t('waThread.ai.collapse') : t('waThread.ai.expand')} className="h-6 w-6 rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
+        <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-label={open ? t('waThread.ai.collapse') : t('waThread.ai.expand')} className="h-6 max-md:h-control w-6 max-md:w-control rounded-full flex items-center justify-center text-foreground-muted hover:bg-surface-secondary">
           <ChevronDown className={`w-4 h-4 transition-transform ${open ? '' : '-rotate-90'}`} />
         </button>
       </div>
       {open && (
-        <div className="pb-1.5 space-y-2 max-h-[40vh] overflow-y-auto">
+        <div className="pb-1.5 max-md:pb-2.5 space-y-2 max-h-[40vh] overflow-y-auto">
           {(showSummary || !insight) && summary && (
             <p className="rounded-lg bg-surface px-2.5 py-2 text-xs text-foreground-secondary whitespace-pre-wrap">
               {t.rich('waThread.ai.summary', { b: c => <span className="font-medium text-foreground">{c}</span>, text: summary.text })}
@@ -161,9 +163,9 @@ export default function AiStrip({ chatId, insights, summary, canWrite, canFinanc
               {matches.length > 0 && (
                 <div className="flex flex-wrap gap-1.5" aria-label={t('waThread.ai.matches')}>
                   {matches.map(m => (
-                    <button key={`${m.productId}:${m.variantId}`} type="button" disabled={!canWrite || busy === `card:${m.productId}`} onClick={() => sendProduct(m)} title={t('waThread.ai.sendCard')} className="inline-flex items-center gap-1.5 max-w-full rounded-full border border-border-default bg-surface px-2.5 py-1 text-[11px] text-foreground hover:bg-surface-secondary disabled:opacity-60">
+                    <button key={`${m.productId}:${m.variantId}`} type="button" disabled={!canWrite || busy === `card:${m.productId}`} onClick={() => sendProduct(m)} title={t('waThread.ai.sendCard')} className="inline-flex items-center gap-1.5 max-w-full rounded-full border border-border-default bg-surface px-2.5 py-1 text-[11px] text-foreground hover:bg-surface-secondary disabled:opacity-60 max-md:relative max-md:hit-44">
                       <span className="truncate max-w-[12rem]">{m.name}</span>
-                      <span className="tabular-nums text-foreground-secondary">{inr(m.price)}</span>
+                      <span className="tabular-nums text-foreground-secondary">{asked(m)}</span>
                     </button>
                   ))}
                 </div>
@@ -172,7 +174,7 @@ export default function AiStrip({ chatId, insights, summary, canWrite, canFinanc
                 <div className="rounded-lg bg-surface px-2.5 py-2 text-xs space-y-1.5">
                   <p className="text-foreground">
                     {pay.utr ? t('waThread.ai.utr', { utr: pay.utr }) : t('waThread.ai.screenshot')}
-                    {pay.amount != null && `, ${inr(pay.amount)}`}
+                    {pay.amount != null && `, ${money(pay.amount)}`}
                     {pay.intent ? <span className="text-emerald-700 dark:text-emerald-400">{t('waThread.ai.orderRef', { number: pay.intent.orderNumber ?? pay.intent.orderId ?? '' })}</span> : <span className="text-foreground-muted">{t('waThread.ai.noPayment')}</span>}
                   </p>
                   {pay.intent && (

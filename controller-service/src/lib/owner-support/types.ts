@@ -12,7 +12,8 @@ export type SupportView = (typeof SUPPORT_VIEWS)[number]
 
 export type MessageSender = 'owner' | 'admin' | 'system'
 export type MessageKind = 'message' | 'note'
-export type MessageStatus = 'received' | 'sending' | 'sent' | 'failed' | 'internal'
+/** captured: stored as sent with provider 'capture' outside production; nothing left (the status column has no such value). */
+export type MessageStatus = 'received' | 'sending' | 'sent' | 'failed' | 'internal' | 'captured'
 
 export const CHANNEL_LABEL: Record<SupportChannel, string> = { whatsapp: 'WhatsApp', email: 'Email', chat: 'Help chat' }
 export const STATUS_LABEL: Record<SupportStatus, string> = { open: 'Open', pending: 'Pending', resolved: 'Resolved' }
@@ -69,6 +70,8 @@ export interface OwnerMessage {
   status: MessageStatus
   error: string | null
   aiDrafted: boolean
+  /** Went out as an approved WhatsApp template (outside the 24-hour window, or one picked from Templates). */
+  viaTemplate: boolean
   attachments: SupportAttachment[]
   createdAt: string
 }

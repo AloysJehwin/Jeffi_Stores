@@ -8,7 +8,7 @@ import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, Star } from 'lucide-react'
-import { Kpi, Section, Badge, Banner, Empty, api, count, pct, change } from '@/components/admin/channels/ui'
+import { Kpi, Section, Badge, Banner, Empty, api, pct, change } from '@/components/admin/channels/ui'
 import { TrendChart, type ChartPoint, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { ap } from '@/lib/shared/admin-path'
 import { PeriodBar } from '@/components/admin/kit/period'
@@ -18,6 +18,8 @@ import { istToday, parsePeriod, runningAverage, type Period } from '@/lib/review
 import ReviewsOverviewSkeleton from './ReviewsOverviewSkeleton'
 import { SplitRow } from '@/components/admin/kit'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 interface Stats {
   reviews: number
@@ -123,6 +125,7 @@ const BAR_TONE: Record<number, string> = {
 }
 
 function Distribution({ rows, total }: { rows: { rating: number; count: number }[]; total: number }) {
+  const { count } = useStoreKpiFormats()
   return (
     <div className="space-y-2.5">
       {[...rows].reverse().map(r => {
@@ -139,7 +142,7 @@ function Distribution({ rows, total }: { rows: { rating: number; count: number }
                 style={{ width: `${share ? Math.max(2, share * 100) : 0}%` }}
               />
             </div>
-            <span className="w-20 text-right shrink-0 tabular-nums text-foreground">
+            <span className="w-20 text-end shrink-0 tabular-nums text-foreground">
               {count(r.count)} <span className="text-foreground-muted">({pct(share, 0)})</span>
             </span>
           </div>
@@ -175,6 +178,7 @@ function ProductList({
 
 function FunnelStep({ label, value, base, sub }: { label: string; value: number; base: number; sub?: string }) {
   const t = useTranslations('admin.commerce')
+  const { count } = useStoreKpiFormats()
   const share = ratio(value, base)
   return (
     <div className="flex-1 min-w-[8rem] rounded-lg border border-border-default bg-surface p-3">
@@ -197,7 +201,7 @@ interface Attention {
   action: string
 }
 
-function buildAttention(d: ReviewsOverviewData, t: Translate): Attention[] {
+function buildAttention(d: ReviewsOverviewData, t: Translate, count: (n: number) => string): Attention[] {
   const items: Attention[] = []
   if (d.pending.count) {
     const age = ageDays(d.pending.oldest)
@@ -253,12 +257,14 @@ function buildAttention(d: ReviewsOverviewData, t: Translate): Attention[] {
 
 export default function ReviewsOverview() {
   const t = useTranslations('admin.commerce')
+  const { count } = useStoreKpiFormats()
   const insights = useReviewsInsights()
   const router = useRouter()
   const searchParams = useSearchParams()
+  const storeTz = useStoreConfig().region?.timeZone
   const period = useMemo(
-    () => parsePeriod(searchParams.get('from'), searchParams.get('to'), istToday()),
-    [searchParams]
+    () => parsePeriod(searchParams.get('from'), searchParams.get('to'), istToday(new Date(), storeTz)),
+    [searchParams, storeTz]
   )
   const [data, setData] = useState<ReviewsOverviewData | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -344,11 +350,11 @@ export default function ReviewsOverview() {
   const f = data.funnel.current
   const fp = data.funnel.previous
   const conv = ratio(f.reviewed, f.orders)
-  const attention = buildAttention(data, t)
+  const attention = buildAttention(data, t, count)
 
   return (
-    <div className={`space-y-5 ${loading ? 'opacity-70 transition-opacity' : ''}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3 [&>*]:min-w-0 [&>*]:max-w-full">
+    <div className={`space-y-5 max-md:space-y-4 ${loading ? 'opacity-70 transition-opacity' : ''}`}>
+      <div className="flex flex-wrap items-center justify-between gap-3 [&>*]:min-w-0 [&>*]:max-w-full max-md:[&>*]:w-full">
         {header}
         <p className="text-xs text-foreground-muted">
           {t('reviews.overview.compare', {
@@ -404,6 +410,7 @@ export default function ReviewsOverview() {
         />
       </WidgetArea>
 
+      <WidgetArea area="reviews.overview.attention" kind="blocks" cols={1}>
       <Section
         title={t('reviews.overview.needsAttention')}
         action={attention.length ? <Badge tone="amber">{attention.length}</Badge> : undefined}
@@ -421,7 +428,7 @@ export default function ReviewsOverview() {
                 </div>
                 <Link
                   href={a.href}
-                  className="shrink-0 text-xs font-medium text-accent-500 hover:underline whitespace-nowrap"
+                  className="shrink-0 text-xs font-medium text-accent-500 hover:underline whitespace-nowrap max-md:relative max-md:hit-44"
                 >
                   {a.action}
                 </Link>
@@ -435,6 +442,7 @@ export default function ReviewsOverview() {
           {t('reviews.overview.repliesNote')}
         </p>
       </Section>
+      </WidgetArea>
 
       <WidgetArea area="reviews.overview.charts" kind="blocks" cols={1}>
       <SplitRow
@@ -471,6 +479,7 @@ export default function ReviewsOverview() {
       </Section>
       </WidgetArea>
 
+      <WidgetArea area="reviews.overview.requests" kind="blocks" cols={1}>
       <Section
         title={t('reviews.overview.requests')}
         action={
@@ -502,7 +511,7 @@ export default function ReviewsOverview() {
           <Empty msg={t('reviews.overview.noRequests')} />
         )}
         {data.forms && (
-          <div className="mt-4 pt-4 border-t border-border-default grid gap-3 grid-cols-1 sm:grid-cols-3">
+          <WidgetArea area="reviews.overview.requests.kpis" className="mt-4 pt-4 border-t border-border-default grid gap-3 grid-cols-1 sm:grid-cols-3">
             <Kpi
               label={t('reviews.overview.submissions')}
               value={count(data.forms.current.submissions)}
@@ -514,11 +523,12 @@ export default function ReviewsOverview() {
               delta={change(data.forms.current.coupons, data.forms.previous.coupons)}
             />
             <Kpi label={t('reviews.overview.waiting')} value={count(data.forms.current.pending)} sub={t('reviews.overview.submittedPeriod')} />
-          </div>
+          </WidgetArea>
         )}
       </Section>
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <WidgetArea area="reviews.overview.products" kind="blocks" cols={3} className="grid grid-cols-1 gap-5 max-md:gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Section title={t('reviews.overview.topRated')}>
           <ProductList
             rows={data.products.top}
@@ -540,7 +550,7 @@ export default function ReviewsOverview() {
             metric={r => t('reviews.overview.negativeOfNew', { negative: count(r.negative ?? 0), total: count(r.reviews) })}
           />
         </Section>
-      </div>
+      </WidgetArea>
       <p className="text-[11px] text-foreground-muted">
         {t('reviews.overview.footnote', { date: data.period.to, min: data.products.minReviews })}
       </p>

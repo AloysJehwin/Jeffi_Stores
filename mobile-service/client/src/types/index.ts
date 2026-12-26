@@ -144,6 +144,8 @@ export interface Address {
   state: string
   postal_code: string
   country: string
+  /** ISO code; older rows and older servers have none (India). */
+  country_code?: string | null
   address_type: 'shipping' | 'billing' | 'both'
   is_default: boolean
 }
@@ -204,6 +206,9 @@ export interface Order {
   payment_method?: 'razorpay' | 'manual'
   subtotal: number
   taxAmount: number
+  /** The tax a store abroad charged, line by line; null for an Indian order. */
+  taxLines?: { name: string; rate: number; amount: number }[] | null
+  pricesIncludeTax?: boolean
   totalAmount: number
   shippingAmount?: number
   couponCode?: string | null

@@ -85,6 +85,13 @@ describe('KycTab', () => {
     render(<KycTab tenant={tenant()} kyc={kyc({ status: 'rejected', reviewed_by: 'ops', reviewer_note: 'PAN does not match' })} kyb={kybView} />)
     expect(screen.getByText('KYC rejected')).toBeInTheDocument()
     expect(screen.getByText('Rejected by ops: PAN does not match')).toBeInTheDocument()
+    expect(screen.queryByTestId('kyc-actions')).toBeNull()
+  })
+
+  it('can still approve a rejected store application, once its corrections are in', () => {
+    render(<KycTab tenant={tenant({ status: 'rejected' })} kyc={kyc({ status: 'rejected', reviewed_by: 'ops', reviewer_note: 'The ID is cut off' })} kyb={kybView} />)
+    expect(screen.getByText('KYC rejected')).toBeInTheDocument()
+    expect(screen.getByTestId('kyc-actions')).toHaveTextContent('pending|store=true')
   })
 
   it('lists submitted licences with standing, expiry and the action-needed badge', () => {

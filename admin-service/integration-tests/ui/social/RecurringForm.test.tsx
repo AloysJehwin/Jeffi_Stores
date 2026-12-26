@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, renderHook, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const toastResult = vi.fn()
 vi.mock('@/components/admin/kit', () => ({
@@ -48,7 +48,7 @@ vi.mock('@/components/admin/AdminTypeahead', () => ({ default: () => <div /> }))
 vi.mock('@/components/admin/AIEnrichButton', () => ({ default: ({ children }: any) => <div>{children}</div> }))
 vi.mock('@/components/admin/ImageUrlInput', () => ({ default: () => <div /> }))
 
-import RecurringForm from '@/components/admin/social/RecurringForm'
+import RecurringForm, { useFmt } from '@/components/admin/social/RecurringForm'
 import { AdminScopesProvider } from '@/contexts/AdminScopesContext'
 
 const networks: any[] = [{ network: 'facebook', status: 'connected' }]
@@ -87,5 +87,14 @@ describe('RecurringForm', () => {
   it('renders nothing without social:write', () => {
     const { container } = render(<RecurringForm initial={null} networks={networks} templates={[]} canApprove={false} goAccounts={vi.fn()} onDone={vi.fn()} />)
     expect(container).toBeEmptyDOMElement()
+  })
+})
+
+describe('next run times', () => {
+  it('are written day before month, like the other dates of the admin, in the time zone of the rule', () => {
+    const { result } = renderHook(() => useFmt('UTC'))
+    const out = result.current('2026-12-26T10:00:00Z')
+    expect(out).toMatch(/26 Dec/)
+    expect(out).not.toMatch(/Dec 26/)
   })
 })

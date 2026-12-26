@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { formatMoney } from '@jeffi/i18n'
 import { z } from 'zod'
 import { query, queryOne, withTransaction } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { sendOrderConfirmationEmail, sendNewOrderNotification } from '@/lib/email'
-import { isInterState, calculateGST, round2 } from '@/lib/catalog/gst'
+import { calculateGST, round2 } from '@/lib/catalog/gst'
 import { recordImplicitSignal } from '@/lib/shared/ai-feedback'
 import { resolveBuyNowItem, quoteShipping, validateCouponForUser, loadAddress } from '@/lib/orders/order-commit'
 import { getFeatureFlags, getBusinessValues } from '@/lib/catalog/site-controls'
@@ -16,15 +16,24 @@ import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { verifyIntent } from '@/lib/orders/checkout-intent'
 import { checkoutServiceability } from '@/lib/shipping/serviceability'
+import { isInterStateOrder } from '@/lib/shipping/buyer-state'
 import { attributionFromRequest, attachOrderAttribution, attachMetaClickIds, metaClicksFromRequest, adsConsentFromRequest } from '@/lib/orders/attribution'
 import { afterOrderPlaced, placedOrderStatus } from '@/lib/orders/placement'
-import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { buyNowRefusal } from '@storefront/lib/shopper-messages'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { recordBankPayment } from '@/lib/payments/bank-transfer/placed'
 import { recordManualPayment } from '@/lib/payments/manual-methods/placed'
 import { getPublicManualMethods } from '@/lib/payments/manual-methods/settings'
 import { insertOrderAddons, resolveLineAddons } from '@/lib/catalog/product-addons'
 import { recordDeliverySpeed, sameDayForOrder } from '@/lib/shipping/same-day'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { keepPageLocale } from '@/lib/i18n/page-locale'
+import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
+import { taxOrder } from '@/lib/tax/order-tax'
+import { recordBuyerTaxId } from '@/lib/orders/business-buyer'
+import { placedAddress } from '@/lib/orders/placed-address'
+import { addressCountryCode, countryNameFor } from '@/lib/shared/address-formats'
+import { ShippingRefused, type ShippingRefusal } from '@/lib/shipping/zones'
 
 const DirectItemSchema = z.object({
   productId: zUuid,
@@ -165,9 +174,14 @@ async function post(request: NextRequest) {
       buyUnit: item.buyUnit ?? null,
       addonIds: item.addonIds ?? null,
       checkStock: true,
+      checkQuantity: true,
       gstEnabled: isGSTEnabled,
     })
-    if (!resolved.ok) return NextResponse.json({ error: shopperMessage(resolved.error, t) }, { status: 400 })
+    if (!resolved.ok) return NextResponse.json({ error: await buyNowRefusal(resolved.error, t) }, { status: 400 })
+    // The page showed the price of another unit (a piece, of what is sold by the box now): it starts again.
+    if (item.buyMode && item.buyMode !== resolved.item.buyMode) {
+      return NextResponse.json({ error: t('errors.payment.cartChanged'), code: 'CART_CHANGED' }, { status: 409 })
+    }
 
     const product = await queryOne<any>(`SELECT p.*, p.gst_percentage, p.hsn_code FROM products p WHERE p.id = $1`, [
       resolved.item.productId,
@@ -194,16 +208,29 @@ async function post(request: NextRequest) {
     const variant = resolved.item.variantId
       ? await queryOne<any>('SELECT * FROM product_variants WHERE id = $1', [resolved.item.variantId])
       : null
+    const subVariant = resolved.item.subVariantId
+      ? await queryOne<any>('SELECT sub_variant_name, sku, mrp FROM product_sub_variants WHERE id = $1', [resolved.item.subVariantId])
+      : null
+    // The line is named as in an order from the cart: option and size.
+    const chosen = [variant?.variant_name, subVariant?.sub_variant_name].filter(Boolean)
+    const lineName = [product.name, ...chosen].join(' - ')
+    const lineSku = subVariant?.sku || variant?.sku || product.sku
 
     const unitPrice = resolved.item.price
     const qty = resolved.item.qty
-    const itemTotal = round2(unitPrice * qty)
-    const subtotal = itemTotal
 
+    // The order is placed and priced in the store's currency.
+    const region = await getStoreRegion()
+    const itemTotal = roundStoreMoney(unitPrice * qty, region.currency)
+    const subtotal = itemTotal
     const minOrderSetting = await queryOne(`SELECT value FROM site_settings WHERE key = 'min_order_amount'`, [])
     const minOrderAmount = minOrderSetting ? parseFloat(minOrderSetting.value) || 0 : 0
     if (minOrderAmount > 0 && subtotal < minOrderAmount) {
-      const amount = formatMoney(minOrderAmount, { fractionDigits: Number.isInteger(minOrderAmount) ? 0 : 2 })
+      const amount = formatMoney(minOrderAmount, {
+        currency: region.currency,
+        fractionDigits: Number.isInteger(minOrderAmount) ? 0 : 2,
+        locale: await getLocale().catch(() => undefined),
+      })
       return NextResponse.json({ error: t('errors.order.minOrder', { amount }) }, { status: 400 })
     }
 
@@ -218,19 +245,29 @@ async function post(request: NextRequest) {
     if (product.category_id && Object.keys(bizDiscountMap).length > 0) {
       const pct = bizDiscountMap[product.category_id] ?? 0
       if (pct > 0) {
-        businessDiscountAmount = round2((subtotal * pct) / 100)
+        businessDiscountAmount = roundStoreMoney((subtotal * pct) / 100, region.currency)
       }
     }
 
     const destinationPin = String(shippingAddress?.postalCode || shippingAddress?.postal_code || '')
+    const destinationCountry = addressCountryCode(shippingAddress, region.country)
+    // Every order here ships (digital lines are refused above), abroad at its address's zone price: one without an
+    // address would skip the zones and take the browser's figure.
+    if (!region.isIndia && !shippingAddress) {
+      return NextResponse.json({ error: t('checkoutScreen.problem.selectAddress') }, { status: 400 })
+    }
+    // Outside India the store's zones decide every delivery address, one without a postcode too (Hong Kong has none).
+    const delivers = destinationPin !== '' || (!region.isIndia && !!shippingAddress)
+    const refusalText = (reason: ShippingRefusal) =>
+      reason === 'weight' ? t('zones.tooHeavy') : reason === 'area' ? t('zones.areaNotServed') : t('zones.countryNotServed')
     // Serviceability gate: the buyer's pincode must be one the store's carrier actually delivers to.
     // The rate endpoint quotes a charge even for unserviceable pins, so this is checked
     // explicitly and authoritatively here — never trust the client's shown quote.
-    if (destinationPin) {
-      const service = await checkoutServiceability(destinationPin, { cod: !!isCod })
+    if (delivers) {
+      const service = await checkoutServiceability(destinationPin, { cod: !!isCod, country: destinationCountry })
       if (!service.serviceable) {
         return NextResponse.json(
-          { error: t('errors.order.pinNotServiceable'), unserviceable: true },
+          { error: region.isIndia ? t('errors.order.pinNotServiceable') : refusalText(service.miss ?? 'country'), unserviceable: true },
           { status: 422 }
         )
       }
@@ -245,22 +282,32 @@ async function post(request: NextRequest) {
     // is unavailable (Delhivery timeout/error → 0) but the client displayed a
     // shipping amount, fall back to that so the charged total matches the shown
     // total instead of silently dropping shipping to 0.
-    const quoted = destinationPin
-      ? await quoteShipping({
+    let quoted = { shipping: 0, codFee: 0 }
+    if (delivers) {
+      try {
+        quoted = await quoteShipping({
           destinationPin,
+          country: destinationCountry,
           items: [
             {
               productId: resolved.item.productId,
               variantId: resolved.item.variantId,
               subVariantId: resolved.item.subVariantId,
               quantity: resolved.item.qty,
+              buyUnit: resolved.item.buyUnit,
             },
           ],
           subtotal,
           isCod,
         })
-      : { shipping: 0, codFee: 0 }
-    const quoteResolved = quoted.shipping > 0
+      } catch (err) {
+        // Only a store outside India gets here (India answers 0): a parcel its zone can't take is refused, anything else fails.
+        if (err instanceof ShippingRefused) return NextResponse.json({ error: refusalText(err.reason), unserviceable: true }, { status: 422 })
+        throw err
+      }
+    }
+    // Outside India the zone's price is final, 0 included.
+    const quoteResolved = quoted.shipping > 0 || (!region.isIndia && delivers)
     // Same-day is re-checked now (cut-off, stock, lane) and its price replaces the standard charge.
     const sameDay = await sameDayForOrder(
       parsed.data.deliverySpeed,
@@ -276,9 +323,9 @@ async function post(request: NextRequest) {
       : quoteResolved
         ? quoted.shipping
         : clientShipping != null
-          ? round2(clientShipping)
+          ? roundStoreMoney(clientShipping, region.currency)
           : 0
-    const appliedCodFee = !isCod ? 0 : quoteResolved ? quoted.codFee : clientCodFee != null ? round2(clientCodFee) : 0
+    const appliedCodFee = !isCod ? 0 : quoteResolved ? quoted.codFee : clientCodFee != null ? roundStoreMoney(clientCodFee, region.currency) : 0
 
     const gstRate = parseFloat(product.gst_percentage || '0')
 
@@ -291,8 +338,7 @@ async function post(request: NextRequest) {
 
     if (isGSTEnabled) {
       const sellerStateCode = (await getBusinessValues()).businessStateCode
-      const buyerState = shippingAddress?.state || ''
-      isIGST = isInterState(buyerState, sellerStateCode)
+      isIGST = isInterStateOrder({ state: shippingAddress?.state, postal_code: destinationPin }, sellerStateCode)
       const gst = calculateGST(itemTotal, gstRate, isIGST)
       taxAmount = gst.totalTax
       orderTaxableAmount = round2(gst.taxableAmount)
@@ -304,7 +350,11 @@ async function post(request: NextRequest) {
       taxAmount = 0
     }
 
-    const total = Math.max(0, subtotal - appliedDiscount - businessDiscountAmount + appliedShipping + appliedCodFee)
+    // INR keeps the plain sum; other currencies add amounts at their minor unit (whole yen).
+    const money = (n: number) => roundStoreLine(n, region.currency)
+    const total = money(
+      Math.max(0, subtotal - money(appliedDiscount) - money(businessDiscountAmount) + money(appliedShipping) + money(appliedCodFee))
+    )
     const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
 
     const _eddPin = String(destinationPin || '')
@@ -314,6 +364,7 @@ async function post(request: NextRequest) {
       store: await getBusinessValues(),
       handlingDays: Number(product.handling_days ?? 0),
       extraDays: lineExtraDays(product.extra_delivery_days, _option),
+      country: destinationCountry,
     })
 
     const attribution = attributionFromRequest(request)
@@ -332,19 +383,23 @@ async function post(request: NextRequest) {
           shippingAddress.fullName || `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Customer'
         const phone = shippingAddress.phone || user.phone || '0000000000'
 
+        // Abroad the same street, city and postcode can be in another country.
         const existingAddress = await client.query(
-          `SELECT * FROM addresses WHERE user_id = $1 AND address_line1 = $2 AND city = $3 AND postal_code = $4 LIMIT 1`,
-          [userId, shippingAddress.addressLine1, shippingAddress.city, shippingAddress.postalCode]
+          `SELECT * FROM addresses WHERE user_id = $1 AND address_line1 = $2 AND city = $3 AND postal_code = $4${region.isIndia ? '' : ' AND country_code = $5'} ORDER BY is_default DESC, created_at DESC`,
+          region.isIndia
+            ? [userId, shippingAddress.addressLine1, shippingAddress.city, shippingAddress.postalCode]
+            : [userId, shippingAddress.addressLine1, shippingAddress.city, shippingAddress.postalCode, destinationCountry]
         )
 
-        if (existingAddress.rows[0]) {
-          shippingAddressId = existingAddress.rows[0].id
-          billingAddressId = existingAddress.rows[0].id
-          shippingAddressSnapshot = existingAddress.rows[0]
+        const placed = placedAddress(existingAddress.rows, shippingAddress)
+        if (placed) {
+          shippingAddressId = placed.id
+          billingAddressId = placed.id
+          shippingAddressSnapshot = placed.copy
         } else {
           const addressResult = await client.query(
-            `INSERT INTO addresses (user_id, address_type, full_name, phone, address_line1, address_line2, landmark, city, state, postal_code, country, is_default)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
+            `INSERT INTO addresses (user_id, address_type, full_name, phone, address_line1, address_line2, landmark, city, state, postal_code, country, is_default, country_code)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *`,
             [
               userId,
               'both',
@@ -356,8 +411,9 @@ async function post(request: NextRequest) {
               shippingAddress.city,
               shippingAddress.state,
               shippingAddress.postalCode,
-              shippingAddress.country || 'India',
+              shippingAddress.country || countryNameFor(region.country),
               false,
+              destinationCountry,
             ]
           )
           if (addressResult.rows[0]) {
@@ -371,15 +427,15 @@ async function post(request: NextRequest) {
       let addrSnapshot: object | null = null
       if (shippingAddressId) {
         const addrRow = await client.query(
-          'SELECT full_name, phone, address_line1, address_line2, landmark, city, state, postal_code, country FROM addresses WHERE id = $1',
+          'SELECT full_name, phone, address_line1, address_line2, landmark, city, state, postal_code, country, country_code FROM addresses WHERE id = $1',
           [shippingAddressId]
         )
         addrSnapshot = addrRow.rows[0] || null
       }
 
       const orderResult = await client.query(
-        `INSERT INTO orders (order_number, user_id, customer_email, customer_phone, customer_name, status, payment_status, payment_mode, subtotal, discount_amount, business_discount_amount, tax_amount, shipping_amount, total_amount, shipping_address_id, billing_address_id, notes, taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst, order_type, shipping_address_snapshot, billing_address_snapshot, estimated_delivery_date, cod_fee_amount)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, 'direct', $23, $24, $25, $26)
+        `INSERT INTO orders (order_number, user_id, customer_email, customer_phone, customer_name, status, payment_status, payment_mode, subtotal, discount_amount, business_discount_amount, tax_amount, shipping_amount, total_amount, shipping_address_id, billing_address_id, notes, taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst, order_type, shipping_address_snapshot, billing_address_snapshot, estimated_delivery_date, cod_fee_amount, currency)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, 'direct', $23, $24, $25, $26, $27)
          RETURNING *`,
         [
           orderNumber,
@@ -391,10 +447,10 @@ async function post(request: NextRequest) {
           isCod ? 'cod_pending' : isBank || isManualMethod ? 'pending' : 'unpaid',
           isCod ? 'cod' : isManual ? 'manual' : isBank ? 'bank_transfer' : isManualMethod ? 'manual_method' : 'razorpay',
           subtotal,
-          round2(appliedDiscount),
-          round2(businessDiscountAmount),
+          roundStoreMoney(appliedDiscount, region.currency),
+          roundStoreMoney(businessDiscountAmount, region.currency),
           round2(taxAmount),
-          appliedShipping,
+          money(appliedShipping),
           total,
           shippingAddressId,
           billingAddressId,
@@ -415,7 +471,8 @@ async function post(request: NextRequest) {
               ? JSON.stringify(addrSnapshot)
               : null,
           _edd,
-          round2(appliedCodFee),
+          roundStoreMoney(appliedCodFee, region.currency),
+          region.currency,
         ]
       )
 
@@ -431,22 +488,23 @@ async function post(request: NextRequest) {
       // Product-level discount: discount_pct is on the product, shared across all variants
       const productDiscPct = Number(product.discount_pct ?? 0)
       const mrpUnitPrice = productDiscPct > 0 ? unitPrice / (1 - productDiscPct / 100) : unitPrice
-      const itemProductDiscount = productDiscPct > 0 ? round2((mrpUnitPrice - unitPrice) * qty) : 0
-      const totalItemDiscount = round2(businessDiscountAmount + itemProductDiscount)
+      const itemProductDiscount = productDiscPct > 0 ? roundStoreMoney((mrpUnitPrice - unitPrice) * qty, region.currency) : 0
+      const totalItemDiscount = roundStoreMoney(businessDiscountAmount + itemProductDiscount, region.currency)
 
-      const itemMrp = variant?.mrp != null ? Number(variant.mrp) : product.mrp != null ? Number(product.mrp) : null
+      const mrp = subVariant?.mrp ?? variant?.mrp ?? product.mrp
+      const itemMrp = mrp != null ? Number(mrp) : null
 
       const inserted = await client.query(
-        `INSERT INTO order_items (order_id, product_id, variant_id, product_name, product_sku, variant_name, quantity, unit_price, total_price, discount_amount, tax_amount, hsn_code, gst_rate, taxable_amount, cgst_amount, sgst_amount, igst_amount, buy_mode, buy_unit, mrp, is_digital, is_returnable)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
+        `INSERT INTO order_items (order_id, product_id, variant_id, product_name, product_sku, variant_name, quantity, unit_price, total_price, discount_amount, tax_amount, hsn_code, gst_rate, taxable_amount, cgst_amount, sgst_amount, igst_amount, buy_mode, buy_unit, mrp, is_digital, is_returnable, sub_variant_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
          RETURNING id`,
         [
           createdOrder.id,
           item.productId,
-          item.variantId || null,
-          variant ? `${product.name} - ${variant.variant_name}` : product.name,
-          variant?.sku || product.sku,
-          variant?.variant_name || null,
+          resolved.item.variantId,
+          lineName,
+          lineSku,
+          chosen.join(' / ') || null,
           qty,
           unitPrice,
           itemTotal,
@@ -458,25 +516,29 @@ async function post(request: NextRequest) {
           isGSTEnabled && gstForItem ? gstForItem.cgst : 0,
           isGSTEnabled && gstForItem ? gstForItem.sgst : 0,
           isGSTEnabled && gstForItem ? gstForItem.igst : 0,
-          item.buyMode || 'unit',
-          item.buyUnit || null,
+          resolved.item.buyMode,
+          resolved.item.buyUnit,
           itemMrp,
           product.is_digital === true,
           product.is_digital !== true,
+          resolved.item.subVariantId,
         ]
       )
       const added = await insertOrderAddons(client, {
         orderId: createdOrder.id, orderItemIds: [inserted.rows[0]?.id], lines: lineAddons, gstEnabled: isGSTEnabled, isIgst: isIGST,
       })
       if (added.amount > 0) {
-        createdOrder.total_amount = String(round2(Number(createdOrder.total_amount) + added.amount))
+        createdOrder.total_amount = String(roundStoreMoney(Number(createdOrder.total_amount) + added.amount, region.currency))
         createdOrder.addons_amount = String(added.amount)
       }
+      const taxed = await taxOrder(client, createdOrder.id)
+      if (taxed) Object.assign(createdOrder, taxed, { total_amount: String(taxed.total_amount) })
+      await recordBuyerTaxId(client, createdOrder.id, user, region.country)
 
       if (couponId && appliedDiscount > 0) {
         await client.query(
           `INSERT INTO coupon_usage (coupon_id, user_id, order_id, discount_amount) VALUES ($1, $2, $3, $4)`,
-          [couponId, userId, createdOrder.id, round2(appliedDiscount)]
+          [couponId, userId, createdOrder.id, roundStoreMoney(appliedDiscount, region.currency)]
         )
         await client.query(`UPDATE coupons SET times_used = times_used + 1 WHERE id = $1`, [couponId])
       }
@@ -494,16 +556,17 @@ async function post(request: NextRequest) {
       {
         order_id: order.id,
         product_id: item.productId,
-        product_name: variant ? `${product.name} - ${variant.variant_name}` : product.name,
-        product_sku: variant?.sku || product.sku,
+        product_name: lineName,
+        product_sku: lineSku,
         quantity: qty,
         unit_price: unitPrice,
         total_price: itemTotal,
-        buy_mode: item.buyMode || 'unit',
-        buy_unit: item.buyUnit || null,
+        buy_mode: resolved.item.buyMode,
+        buy_unit: resolved.item.buyUnit,
       },
     ]
 
+    await keepPageLocale(userId, request)
     if (isCod || isBank || isManualMethod) {
       // COD and bank transfer confirm on placement (payment comes later).
       // Mirrors the cart path (orders/create). Razorpay confirms only after HMAC verify.

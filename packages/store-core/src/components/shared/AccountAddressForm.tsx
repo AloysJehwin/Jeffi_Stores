@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import CustomSelect from '@/components/visitor/CustomSelect'
+import PhoneInput from '@/components/shared/PhoneInput'
 import { useLocale, useTranslations } from 'next-intl'
 import { COUNTRIES } from '@jeffi/i18n'
-import { useStoreConfig, type StoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { indianMobileDigits } from '@/lib/shared/phone'
 import {
   addressFormat,
   countryCodeFor,
@@ -34,8 +36,15 @@ export interface AddressFormData {
 
 /** The store's country from its region settings; IN until a store has one. */
 export function useStoreCountry(): string {
-  const config = useStoreConfig() as StoreConfig & { region?: { country?: string } | null }
-  return countryCodeFor(config.region?.country) ?? 'IN'
+  return countryCodeFor(useStoreConfig().region?.country) ?? 'IN'
+}
+
+/** The form's own phone check; the server's storedPhone() decides. India: today's 10 digits. Elsewhere 6 to 15 digits
+ * (E.164's most), written nationally or with a calling code. */
+export function phoneLooksValid(phone: string, storeCountry: string): boolean {
+  if (storeCountry === 'IN') return phone.length === 10
+  const digits = phone.replace(/\D/g, '').length
+  return digits >= 6 && digits <= 15
 }
 
 /** Country fields for form data; none for India in an Indian store. */
@@ -44,7 +53,7 @@ export function formCountryFields(code: string, storeCountry: string, currentNam
 }
 
 const fieldClass =
-  'w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
+  'w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
 const labelClass = 'block text-sm font-medium text-foreground-secondary mb-2'
 
 /** Every country, named in the page's language. */
@@ -250,12 +259,15 @@ export default function AccountAddressForm({
   const t = useTranslations('ui.address')
   const tc = useTranslations('common')
   const ta = useTranslations('account')
+  const tauth = useTranslations('auth')
   const pinLookupDone = pinLookupState === 'found'
   // New addresses start in the store's country; an edited one keeps its own.
   const storeCountry = useStoreCountry()
   const country = countryCodeFor(formData.country_code) ?? (editing ? countryCodeFor(formData.country) : null) ?? storeCountry
   const isIndia = country === 'IN'
   const showCountry = storeCountry !== 'IN' || !isIndia
+  // A store abroad picks the number's country and keeps it as E.164; India keeps its +91 field.
+  const intlPhone = storeCountry !== 'IN'
   const format = addressFormat(country)
 
   // Outside India-in-an-Indian-store the form data carries the code, so the API checks that country's rules.
@@ -305,7 +317,7 @@ export default function AccountAddressForm({
               type="text"
               value={formData.full_name}
               onChange={e => setFormData({ ...formData, full_name: e.target.value })}
-              className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+              className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
               required
             />
           </div>
@@ -315,25 +327,36 @@ export default function AccountAddressForm({
           <label htmlFor="phone" className="block text-sm font-medium text-foreground-secondary mb-2">
             {t('form.phone')}
           </label>
-          <div className="flex">
-            <span className="ui-addon inline-flex items-center px-4 py-2 border border-r-0 border-border-secondary rounded-l-lg bg-surface text-foreground-secondary text-sm font-medium">
-              +91
-            </span>
-            <input
-              autoComplete="tel-national"
+          {intlPhone ? (
+            <PhoneInput
               id="phone"
-              type="tel"
-              inputMode="numeric"
-              maxLength={10}
               value={formData.phone}
-              onChange={e => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
-              className="ui-input w-full px-4 py-2 border border-border-secondary rounded-r-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
-              placeholder="00000 00000"
+              onChange={phone => setFormData({ ...formData, phone })}
+              defaultCountry={country}
               required
+              countryLabel={tauth('phone.countryCode')}
+              inputClassName="min-w-0 flex-1 px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
             />
-          </div>
-          {formData.phone && formData.phone.length > 0 && formData.phone.length !== 10 && (
-            <p className="mt-1 text-xs text-red-500">{t('phoneInvalid')}</p>
+          ) : (
+            <div className="flex">
+              <span className="ui-addon inline-flex items-center px-4 py-2 max-md:py-0 border border-e-0 border-border-secondary rounded-s-lg bg-surface text-foreground-secondary text-sm font-medium">
+                +91
+              </span>
+              <input
+                autoComplete="tel-national"
+                id="phone"
+                type="tel"
+                inputMode="numeric"
+                value={formData.phone}
+                onChange={e => setFormData({ ...formData, phone: indianMobileDigits(e.target.value) })}
+                className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-e-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+                placeholder="00000 00000"
+                required
+              />
+            </div>
+          )}
+          {formData.phone && formData.phone.length > 0 && !phoneLooksValid(formData.phone, storeCountry) && (
+            <p className="mt-1 text-xs text-red-500">{intlPhone ? ta('addressFormat.phoneInvalid') : t('phoneInvalid')}</p>
           )}
         </div>
 
@@ -349,7 +372,7 @@ export default function AccountAddressForm({
             type="text"
             value={formData.address_line1}
             onChange={e => setFormData({ ...formData, address_line1: e.target.value })}
-            className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+            className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
             placeholder={isIndia ? t('form.line1Placeholder') : ta('addressFormat.line1Placeholder')}
             required
           />
@@ -369,11 +392,11 @@ export default function AccountAddressForm({
               maxLength={6}
               value={formData.postal_code}
               onChange={e => onPincodeChange(e.target.value)}
-              className="ui-input w-full px-4 py-2 pr-10 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+              className="ui-input w-full px-4 py-2 max-md:h-control pe-10 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
               placeholder={t('form.pinPlaceholder')}
               required
             />
-            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+            <div className="absolute end-3 top-1/2 -translate-y-1/2">
               {pinLookupState === 'loading' && (
                 <div className="animate-spin w-4 h-4 border-2 border-accent-500 border-t-transparent rounded-full" />
               )}
@@ -414,7 +437,7 @@ export default function AccountAddressForm({
               value={formData.city}
               readOnly={pinLookupDone}
               onChange={e => !pinLookupDone && setFormData({ ...formData, city: e.target.value })}
-              className={`ui-input w-full px-4 py-2 border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
+              className={`ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
                 pinLookupDone ? 'bg-surface-secondary cursor-not-allowed' : 'bg-surface'
               }`}
               placeholder={t('form.autoFilled')}
@@ -432,7 +455,7 @@ export default function AccountAddressForm({
               value={formData.state}
               readOnly={pinLookupDone}
               onChange={e => !pinLookupDone && setFormData({ ...formData, state: e.target.value })}
-              className={`ui-input w-full px-4 py-2 border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
+              className={`ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 ${
                 pinLookupDone ? 'bg-surface-secondary cursor-not-allowed' : 'bg-surface'
               }`}
               placeholder={t('form.autoFilled')}
@@ -461,7 +484,7 @@ export default function AccountAddressForm({
               type="text"
               value={formData.address_line2}
               onChange={e => setFormData({ ...formData, address_line2: e.target.value })}
-              className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+              className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
               placeholder={t('form.localityPlaceholder')}
             />
           </div>
@@ -476,7 +499,7 @@ export default function AccountAddressForm({
             type="text"
             value={formData.landmark}
             onChange={e => setFormData({ ...formData, landmark: e.target.value })}
-            className="ui-input w-full px-4 py-2 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
+            className="ui-input w-full px-4 py-2 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500"
             placeholder={t('form.landmarkPlaceholder')}
           />
         </div>
@@ -501,11 +524,11 @@ export default function AccountAddressForm({
           <button
             type="submit"
             disabled={isSaving}
-            className="ui-btn flex-1 sm:flex-none justify-center px-6 py-3 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
+            className="ui-btn flex-1 sm:flex-none justify-center px-6 py-3 max-md:min-h-control max-md:py-1.5 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors font-semibold disabled:bg-accent-300 disabled:cursor-not-allowed flex items-center"
           >
             {isSaving ? (
               <>
-                <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full mr-2"></div>
+                <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full me-2"></div>
                 {tc('status.saving')}
               </>
             ) : editing ? (
@@ -518,7 +541,7 @@ export default function AccountAddressForm({
             type="button"
             disabled={isSaving}
             onClick={onCancel}
-            className="ui-btn flex-1 sm:flex-none px-6 py-3 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors font-semibold disabled:opacity-50"
+            className="ui-btn flex-1 sm:flex-none px-6 py-3 max-md:min-h-control max-md:py-1.5 bg-surface-secondary text-foreground-secondary rounded-lg hover:bg-border-default transition-colors font-semibold disabled:opacity-50"
           >
             {tc('actions.cancel')}
           </button>

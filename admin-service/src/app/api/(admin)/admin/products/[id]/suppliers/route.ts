@@ -47,12 +47,12 @@ export async function GET(request: NextRequest, { params }: Params) {
   )
   suppliers.sort((a, b) => Number(a.unit_cost) - Number(b.unit_cost))
 
-  // Cheapest supplier per leaf.
+  // Cheapest supplier per leaf; one added by hand has no price (0) yet.
   const bestByLeaf: Record<string, string> = {}
   const leafKey = (r: any) => `${r.variant_id || NIL}:${r.sub_variant_id || NIL}`
   for (const r of suppliers) {
     const k = leafKey(r)
-    if (!(k in bestByLeaf)) bestByLeaf[k] = r.supplier_id // suppliers already price-sorted asc
+    if (Number(r.unit_cost) > 0 && !(k in bestByLeaf)) bestByLeaf[k] = r.supplier_id // suppliers already price-sorted asc
   }
 
   return NextResponse.json({ suppliers, bestByLeaf })
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest, { params }: Params) {
   }
 
   const isPreferred = !!body.is_preferred
-  const currency = body.currency ? String(body.currency).slice(0, 3) : 'INR'
+  const currency = body.currency ? String(body.currency).slice(0, 3) : null
   const gstInclusive = !!body.gst_inclusive
   const moq = body.moq != null && Number.isFinite(Number(body.moq)) ? Number(body.moq) : null
   const leadTime =
@@ -113,7 +113,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       const res = await client.query(
         `INSERT INTO product_suppliers
            (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days, is_preferred, notes, supplier_sku)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         VALUES ($1, $2, $3, $4, $5, COALESCE($6, public.store_currency()), $7, $8, $9, $10, $11, $12)
          RETURNING id`,
         [id, variantId, subVariantId, supplierId, unitCost, currency, gstInclusive, moq, leadTime, isPreferred, notes, supplierSku]
       )

@@ -26,6 +26,7 @@ vi.mock('@/lib/integrations/resolve', () => {
 })
 vi.mock('@/lib/shared/google-sheets', () => ({ createSheetFromWorkbook: vi.fn() }))
 vi.mock('@/lib/import/template', () => ({ buildTemplateWorkbook: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn() }))
 vi.mock('@/lib/import/google-sync', () => ({ describeGoogleFailure: vi.fn() }))
 
 import { POST } from '@admin/app/api/(admin)/admin/data-source/google/create/route'
@@ -35,6 +36,8 @@ import { resolveImportTenantId, withImportLock, setSheetsNeedsReconnect, setShee
 import { resolveGoogleSheetsCreds, IntegrationNotConnectedError } from '@/lib/integrations/resolve'
 import { createSheetFromWorkbook } from '@/lib/shared/google-sheets'
 import { buildTemplateWorkbook } from '@/lib/import/template'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 import { describeGoogleFailure } from '@/lib/import/google-sync'
 
 const req = () => new NextRequest('http://localhost/api/admin/data-source/google/create', { method: 'POST' })
@@ -48,6 +51,7 @@ beforeEach(() => {
   vi.mocked(withImportLock).mockImplementation((async (_t: any, _k: any, fn: any) => fn()) as any)
   vi.mocked(resolveGoogleSheetsCreds).mockResolvedValue({ accessToken: 'tok' } as any)
   vi.mocked(buildTemplateWorkbook).mockResolvedValue(Buffer.from('x') as any)
+  vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
   vi.mocked(createSheetFromWorkbook).mockResolvedValue('sheet1' as any)
   vi.mocked(setSheetsNeedsReconnect).mockResolvedValue(undefined as any)
 })
@@ -69,6 +73,14 @@ describe('POST /api/admin/data-source/google/create', () => {
     expect(createSheetFromWorkbook).toHaveBeenCalledWith('Product import', expect.anything(), 'tok')
     expect(setSheetsSpreadsheet).toHaveBeenCalledWith('t1', 'sheet1')
     expect(logAdminAudit).toHaveBeenCalledWith(expect.objectContaining({ adminId: 'a1', metadata: { spreadsheetId: 'sheet1' } }))
+  })
+
+  it('words the sheet for the store\'s country', async () => {
+    await POST(req())
+    expect(buildTemplateWorkbook).toHaveBeenLastCalledWith(true)
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    await POST(req())
+    expect(buildTemplateWorkbook).toHaveBeenLastCalledWith(false)
   })
 
   it('returns 409 when no Google account is connected', async () => {

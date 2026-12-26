@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { getTranslations } from 'next-intl/server'
 import { schemes } from '@jeffi/design-tokens'
 import { getStoreIdentity, getStorefrontContent } from '@/lib/catalog/site-controls'
 
@@ -6,13 +7,14 @@ import { getStoreIdentity, getStorefrontContent } from '@/lib/catalog/site-contr
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const identity = await getStoreIdentity()
   const content = await getStorefrontContent()
+  const t = await getTranslations('storefront.chrome')
   const name = identity.name?.trim() || 'Store'
   const logo = identity.faviconUrl?.trim() || identity.logoUrl?.trim()
 
   return {
     name,
     short_name: name.length > 12 ? name.split(/\s+/)[0].slice(0, 12) : name,
-    description: content.metaDescription?.trim() || content.metaTagline?.trim() || `Shop online at ${name}.`,
+    description: content.metaDescription?.trim() || content.metaTagline?.trim() || t('meta.description', { name }),
     start_url: '/',
     scope: '/',
     display: 'standalone',

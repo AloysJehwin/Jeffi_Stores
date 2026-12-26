@@ -170,9 +170,11 @@ export async function sendWhatsApp(o: {
   variables?: Record<string, string>
   messageId: string
   header?: { url: string; mime?: string; filename?: string }
+  /** The store's country, for a number without its calling code. */
+  country?: string
 }, ov?: SenderOverride): Promise<string> {
   creds(ov)
-  const to = normalizePhone(o.to)
+  const to = normalizePhone(o.to, o.country)
   if (!o.contentSid) return sendCloud(cloudText(to, o.body ?? ''), ov)
   if (!isMetaTemplateRef(o.contentSid)) throw new Error(`This WhatsApp template is not approved on your Meta number yet (${o.contentSid})`)
   const ref = parseMetaTemplateRef(o.contentSid)
@@ -229,9 +231,9 @@ export async function toJpeg(bytes: Buffer): Promise<Buffer> {
 const CAPTIONED = new Set<MetaMediaKind>(['image', 'video', 'document'])
 
 /** One media message: bytes (or a URL fetched here) → Meta upload → the right Cloud API kind. Several attachments are several calls, text first. */
-export async function sendMedia(o: { to: string; bytes?: Buffer; url?: string; mime?: string; filename?: string; caption?: string; sticker?: boolean }, ov?: SenderOverride): Promise<string> {
+export async function sendMedia(o: { to: string; bytes?: Buffer; url?: string; mime?: string; filename?: string; caption?: string; sticker?: boolean; country?: string }, ov?: SenderOverride): Promise<string> {
   creds(ov)
-  const to = normalizePhone(o.to)
+  const to = normalizePhone(o.to, o.country)
   let bytes = o.bytes
   let mime = o.mime || ''
   if (!bytes) {

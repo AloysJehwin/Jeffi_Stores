@@ -1,4 +1,6 @@
 import { hasScope } from '@/lib/auth/scopes'
+import { sourceName } from '@/lib/enquiries/sources'
+import { EFFECTIVE_PRICE_SQL, PRICE_VARIES_SQL } from '@/lib/queries/shared'
 import { ADMIN_TEAM_SCOPE, type TeamScope } from './scope'
 import { KIND_SCOPE } from './kinds'
 import { TeamHubError, type RecordCard, type RecordHit, type RecordKind, type RecordRef, type TeamViewer } from './types'
@@ -27,6 +29,7 @@ const LABELS: Record<RecordKind, string> = {
   task: 'task',
   pickup: 'pickup',
   rfq: 'request for quote',
+  enquiry: 'enquiry',
   coupon: 'coupon',
   review: 'review',
   subscription: 'subscription',
@@ -100,11 +103,11 @@ const SOURCES: Record<RecordKind, Source> = {
     map: r => ({ title: `Cash sale ${r.sale_number ?? r.invoice_number ?? '(draft)'}`, subtitle: r.customer_name ?? null, amount: num(r.total_amount), status: r.payment_status ?? r.status ?? null, date: iso(r.created_at), href: `/admin/cash-sale/${r.id}/view` }),
   },
   product: {
-    select: `SELECT p.id, p.name, p.sku, (SELECT COALESCE(pi.thumbnail_url, pi.image_url) FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC, pi.display_order NULLS LAST LIMIT 1) AS image_url, p.base_price, p.inventory_quantity, p.is_active FROM products p`,
+    select: `SELECT p.id, p.name, p.sku, (SELECT COALESCE(pi.thumbnail_url, pi.image_url) FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC, pi.display_order NULLS LAST LIMIT 1) AS image_url, ${EFFECTIVE_PRICE_SQL} AS price, ${PRICE_VARIES_SQL} AS varies, p.inventory_quantity, p.is_active FROM products p`,
     idCol: 'p.id',
     match: `(p.name ILIKE $1 OR p.sku ILIKE $1)`,
     order: 'p.name',
-    map: r => ({ title: r.name, subtitle: r.sku ?? null, image: r.image_url ?? null, price: num(r.base_price), stock: num(r.inventory_quantity), status: r.is_active === false ? 'inactive' : null, href: `/admin/products/${r.id}/view` }),
+    map: r => ({ title: r.name, subtitle: r.sku ?? null, image: r.image_url ?? null, price: num(r.price), from: r.varies === true, stock: num(r.inventory_quantity), status: r.is_active === false ? 'inactive' : null, href: `/admin/products/${r.id}/view` }),
   },
   variant: {
     select: `SELECT v.id, v.product_id, v.variant_name, v.sku, v.price, v.inventory_quantity, p.name AS product_name, (SELECT COALESCE(pi.thumbnail_url, pi.image_url) FROM product_images pi WHERE pi.product_id = v.product_id ORDER BY pi.is_primary DESC, pi.display_order NULLS LAST LIMIT 1) AS image_url FROM product_variants v JOIN products p ON p.id = v.product_id`,
@@ -165,6 +168,13 @@ const SOURCES: Record<RecordKind, Source> = {
     match: `(r.rfq_number ILIKE $1 OR u.email ILIKE $1 OR (COALESCE(u.first_name, '') || ' ' || COALESCE(u.last_name, '')) ILIKE $1 OR EXISTS (SELECT 1 FROM business_profiles bp WHERE bp.user_id = r.user_id AND bp.company_name ILIKE $1))`,
     order: 'r.created_at DESC',
     map: r => ({ title: `RFQ ${r.rfq_number ?? ''}`.trim(), subtitle: r.party ?? null, status: r.status ?? null, date: iso(r.created_at), href: `/admin/business/rfqs/${r.id}/view` }),
+  },
+  enquiry: {
+    select: `SELECT e.id, e.source, e.status, e.received_at, COALESCE(e.product_name, e.category_name) AS product, COALESCE(e.buyer_company, e.buyer_name) AS buyer FROM channel_enquiries e`,
+    idCol: 'e.id',
+    match: `(e.buyer_name ILIKE $1 OR e.buyer_company ILIKE $1 OR e.buyer_email ILIKE $1 OR e.product_name ILIKE $1)`,
+    order: 'e.received_at DESC',
+    map: r => ({ title: `${sourceName(r.source)} enquiry${r.product ? `: ${r.product}` : ''}`, subtitle: r.buyer ?? null, status: r.status ?? null, date: iso(r.received_at), href: `/admin/enquiries/${r.id}/view` }),
   },
   coupon: {
     select: `SELECT c.id, c.code, c.description, c.discount_type, c.discount_value, c.created_at,
@@ -270,6 +280,7 @@ const KIND_WORDS: Record<string, RecordKind> = {
   task: 'task',
   pickup: 'pickup', pickups: 'pickup',
   rfq: 'rfq', rfqs: 'rfq',
+  enquiry: 'enquiry', enquiries: 'enquiry', lead: 'enquiry', leads: 'enquiry',
   coupon: 'coupon', coupons: 'coupon',
   review: 'review', reviews: 'review',
   subscription: 'subscription', sub: 'subscription',

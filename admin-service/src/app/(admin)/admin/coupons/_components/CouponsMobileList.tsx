@@ -1,18 +1,22 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { Eye, Trash2 } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useToast } from '@/contexts/ToastContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { moneyText } from '@/lib/orders/store-money'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { StatusBadge, ACTIVE_STATUS, badgeCls } from '@/components/admin/kit'
+import Ltr from '@/components/ui/Ltr'
 
 interface CouponRow {
   id: string
@@ -37,9 +41,16 @@ export default function CouponsMobileList({ coupons, backUrl }: Props) {
   const router = useRouter()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const currency = useStoreConfig().region?.currency
+  const money = (n: number | string) => moneyText(n, currency, String(n))
   const discountLabel = (c: CouponRow) =>
-    c.discount_type === 'percentage' ? t('coupons.mobile.percentOff', { value: c.discount_value }) : t('coupons.mobile.rupeesOff', { value: c.discount_value })
+    c.discount_type === 'percentage'
+      ? t('coupons.mobile.percentOff', { value: c.discount_value })
+      : india
+        ? t('coupons.mobile.rupeesOff', { value: c.discount_value })
+        : t('coupons.table.amountOff', { value: money(c.discount_value) })
   const shortDate = (d: string) => f.date(d, { day: 'numeric', month: 'numeric', year: 'numeric' })
   const { showToast } = useToast()
   const confirm = useConfirm()
@@ -102,7 +113,7 @@ export default function CouponsMobileList({ coupons, backUrl }: Props) {
           <MobileListCard ariaLabel={t('coupons.mobile.open', { code: c.code })} onTap={() => setSelected(c)}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
-                <div className="font-mono font-bold text-accent-500 truncate" title={c.code}>{c.code}</div>
+                <div className="font-mono font-bold text-accent-500 truncate" title={c.code}><Ltr>{c.code}</Ltr></div>
                 {c.generated_for_campaign && (
                   <span className={`${badgeCls('blue')} mt-1 w-fit`}>{c.generated_for_campaign}</span>
                 )}
@@ -150,7 +161,9 @@ export default function CouponsMobileList({ coupons, backUrl }: Props) {
               <div>
                 <p className="text-xs text-foreground-muted">{t('coupons.mobile.minPurchase')}</p>
                 <p className="text-sm text-foreground font-medium">
-                  {selected.min_purchase_amount ? t('coupons.mobile.rupees', { amount: selected.min_purchase_amount }) : '—'}
+                  {selected.min_purchase_amount
+                    ? india ? t('coupons.mobile.rupees', { amount: selected.min_purchase_amount }) : money(selected.min_purchase_amount)
+                    : '—'}
                 </p>
               </div>
               <div>

@@ -1,8 +1,8 @@
-# Controller Support: owner inbox, Help chat and Tenant 360
+# Controller Support: the inbox, Help chat and Tenant 360
 
-Status: built 2026-11-29 (Track F of `docs/plans/CONTROLLER_PANEL_PLAN.md`). Local only; not released.
+Status: built 2026-11-29 (Track F of `docs/plans/CONTROLLER_PANEL_PLAN.md`); one inbox for owners and Team WhatsApp since 2026-12-25.
 
-The platform team answers store owners from **controller.&lt;root&gt;/support**, and looks at any store as a whole from **/support/tenants/&lt;id&gt;** (Tenant 360). Owners write from the ecom WhatsApp number, by email, or from a **Help** button in the ecom dashboard.
+The platform team answers store owners from **controller.&lt;root&gt;/support**, and looks at any store as a whole from **/support/tenants/&lt;id&gt;** (Tenant 360). Owners write from the ecom WhatsApp number, by email, or from a **Help** button in the ecom dashboard; leads write to the Team WhatsApp number.
 
 ## Where owner messages come from
 
@@ -18,20 +18,21 @@ The platform team answers store owners from **controller.&lt;root&gt;/support**,
 - WhatsApp media isn't copied; the thread lists what was sent.
 - An owner writing again within 7 days of a resolved conversation reopens it. After that, a new conversation starts.
 
-## Owner inbox (/support)
+## The inbox (/support)
 
-- **Views:** Unassigned, Mine, Open, Pending, Resolved, All, each with counts. Search covers the owner, contact, store, subject and message text. Filter by channel. The list pages by cursor (no `?page`).
-- **Status:** an owner message sets **Open**, and a reply that went out sets **Pending** (waiting on the owner). **Resolved** is set by hand.
-- **Assignment:** assignees and authors are **controller users** (`controller_users.id`, from the controller's own identity system), never `admins` ids. None exist until that branch merges, so every conversation shows **Unassigned**, "Assign to me" and the Mine view stay hidden, and team messages carry only the author's name. `PLATFORM_MEMBERS` in `OwnerConversation.tsx` is where controller users get listed.
-- **Internal notes:** never sent, and never shown in the owner's Help chat.
-- **Canned replies:** managed on the Canned replies tab. They are inserted from an inline dropdown in the composer.
-- **AI draft:** `POST .../draft` goes through the AI gateway (`aiChat`, feature `owner_support_draft`, namespace `platform`, store pricing). It fills the composer, and nothing is sent until the agent sends it. A message that started from a draft is marked "AI draft".
-- **Replies** go out over the channel the owner last used (`lib/owner-support/deliver.ts`):
-  - **WhatsApp:** free text from the ecom number inside the 24-hour window (`sendWhatsAppDirect`, audience `ecom`). Outside the window, the approved support template (`sendSupportReplyWhatsApp`).
-  - **Email:** `sendAuditedMail` with Reply-To `help+<token>@`, threaded with In-Reply-To.
-  - **Help chat:** stored only. The owner sees it on their next poll.
-  - These helpers apply the **Site Controls** switches and the wallet gate. They route through messaging-service when `MESSAGING_INLINE=false`.
-- **Failed sends:** a refused or failed send keeps the message with status `failed` and the reason, shown as **Couldn't send** with Retry. Locally, messaging-service doesn't run and `MAIL_DISABLED` skips mail, so replies show that state; the tests mock delivery.
+One list for everybody who writes to us: store owners (website chat, email, the ecom WhatsApp number) and people who write to the Team WhatsApp number. There is no second tab for WhatsApp.
+
+- **A person appears once.** `lib/owner-support/inbox.ts` reads `owner_support_conversations` and `team_wa_conversations` in one query and joins them by owner, then by the last ten digits of the phone, then by email. Unread first, then newest; paged by cursor (no `?page`).
+- **Views:** Mine, Unassigned, Open, Pending, Automated (a workflow still runs the chat, so it stays out of Open and Unassigned), Resolved, All, each with counts. Channel chips: Website, WhatsApp, Email. Search covers name, store, phone and email.
+- **Channel switch.** A person with more than one channel gets `All | Website | WhatsApp | Email` above the thread. Picking one filters the messages, and the reply goes there. In All, the reply goes to the channel of their last message; the composer says which, with Change. The two WhatsApp numbers are one channel here, and the composer names the number the reply leaves from.
+- **WhatsApp templates.** The Templates button is always in the WhatsApp composer. Outside the 24-hour window the composer is the template form: "Support reply" is preselected, or staff pick another approved template and fill its fields. Marketing templates need the person's marketing consent and are never offered for owners; templates with a file header can't be sent from here.
+- **New conversation** (icon in the list header, `support:write`): an owner, a lead, or a phone number typed by hand. For a typed number the member confirms that the person agreed to be written to; `team_wa_conversations.consent_at` and `consent_by` keep that. WhatsApp starts with a template, email with a subject and text.
+- **Status and assignment** belong to the person: a change goes to each of their open conversations and the latest of each kind. An owner message sets **Open**, a reply that went out sets **Pending**, **Resolved** is set by hand.
+- **Internal notes** are never sent, and never shown in the owner's Help chat. **Canned replies** are managed on their own tab and inserted from the composer.
+- **AI draft** goes through the AI gateway (`aiChat`, feature `owner_support_draft`, namespace `platform`, store pricing). It fills the composer; nothing is sent until the member sends it.
+- **Sending** (`reply.ts`, `deliver.ts`, `templates.ts`): the server checks that the channel can reach the person and refuses with a code (`window_closed`, `no_consent`, `opted_out`, `template_unavailable`…). Email goes through `sendAuditedMail` with Reply-To `help+<token>@`; Help chat messages are stored and shown on the owner's next poll. The **Site Controls** switches and the wallet gate apply, and messages route through messaging-service when `MESSAGING_INLINE=false`.
+- **Failed sends** stay in the thread as **Couldn't send**, with the reason and Retry. Locally, messaging-service doesn't run and `MAIL_DISABLED` skips mail, so replies show that state; the tests mock delivery.
+- **Old links** still open the right person: `?c=<id>`, `?tab=team&c=<id>`; `?tab=canned` opens the canned replies.
 
 ## Help chat (ecom dashboard)
 
@@ -62,13 +63,12 @@ You can open it from a conversation ("Tenant 360") or from the Stores list (row 
 
 - Pages: the controller host's middleware and `ControllerLayout` (`controllerRefusal`) gate them, as for every controller page.
 - One helper decides access for pages and APIs: `lib/owner-support/access.ts`.
-  - `supportGate(request, action)` for routes: `controllerApiVerdict`, then `controllerSessionVerdict`, so a controller session and, for any write, a fresh step-up are required on any host (the routes also answer under `/api/admin/ecom` on the admin host). StepUpGuard prompts and retries.
-  - `supportPageGate(action)` for pages: `controllerRefusal`, 404 otherwise (middleware and `ControllerLayout` refuse first).
-  - Both return a `SupportPrincipal` (`adminId`, `controllerUserId`, `name`). When the controller identity branch merges, this file switches to the controller principal and fills `controllerUserId`.
-  - **Hook for `support:*`:** `SUPPORT_SCOPES` maps actions (read, reply, manage, tenant_write) to `support:read`, `support:write` and `support:tenants`. `supportScopeRefusal` is the one function to fill in.
-- Audit goes through one function, `auditSupport` (`lib/owner-support/audit.ts`), which writes `admin_audit_log` today (metadata `source: 'support'`) and moves to the controller audit table later. It records:
+  - `supportGate(request, action)` for routes: a controller session (`requireController`) with the scope the action needs in `SUPPORT_SCOPES` (`support:read` or `support:write`), and a fresh step-up for any write. StepUpGuard prompts and retries.
+  - `supportPageGate(action)` for pages: 404 otherwise (middleware and `ControllerLayout` refuse first).
+  - Both return a `SupportPrincipal` (`controllerUserId`, `name`, `email`, `role`): the controller member who acts.
+- Audit goes through one function, `auditSupport` (`lib/owner-support/audit.ts`), which writes `controller_audit_log` (metadata `source: 'support'`). It records:
   - conversation changes (status, assignee, store) with a diff;
-  - every reply and retry, with channel and outcome;
+  - every reply, template, new conversation and retry, with channel and outcome;
   - canned reply changes;
   - every Tenant 360 action, refused ones included, with `entityType: 'tenant'`.
 
@@ -80,16 +80,17 @@ The control-plane tables are in `controller-service/database/control-plane/table
 |---|---|
 | `owner_support_conversations` | owner, store, channel, contact, status, `assignee_controller_user_id`, reply token, WhatsApp window, unread count |
 | `owner_support_messages` | owner, team and system messages and notes; `author_controller_user_id`; delivery status and error; dedupe on (provider, provider message id) for owner messages |
+| `team_wa_conversations`, `team_wa_messages` | the Team WhatsApp chats; `consent_at` and `consent_by` for a number a member typed in |
 | `owner_support_canned_replies` | the team's canned replies; `created_by_controller_user_id` |
 
-The `*_controller_user_id` columns are nullable uuids with no FK yet: a TODO in `control-plane/foreign-keys.sql` adds the FKs to `controller_users` when the branches merge.
-
-Applied to the local `jeffi_production_ready` and `jeffi_test`. Production gets them from `release-db.sh` like any new table.
+Assignees and authors are `controller_users`. The Team WhatsApp tables are in `controller-service/database/platform-only/tables/team-whatsapp.sql`. Production gets new columns from `release-db.sh`.
 
 ## Code map
 
 - `controller-service/src/lib/owner-support/`:
   - `types.ts` (shared shapes)
+  - `inbox.ts` (the one list and a person's thread), `person-patch.ts` (status, assignee, store)
+  - `reply.ts`, `templates.ts`, `start.ts` (new conversations)
   - `store.ts` (SQL)
   - `inbound.ts`
   - `deliver.ts`, `service.ts` (send/retry)
@@ -99,7 +100,7 @@ Applied to the local `jeffi_production_ready` and `jeffi_test`. Production gets 
   - `access.ts` (the gate), `audit.ts` (the audit writer)
   - `address.ts`
 - API:
-  - `api/(admin)/admin/ecom/support/{conversations,canned,tenants}/…`
+  - `api/(admin)/admin/ecom/support/{people,templates,start}/…` (the inbox), `…/{conversations,team-whatsapp,canned,tenants}/…`
   - `api/(ecom)/ecom/support`
 - UI:
   - `components/controller/support/*`
@@ -115,5 +116,4 @@ Applied to the local `jeffi_production_ready` and `jeffi_test`. Production gets 
 - **Owner-facing copy:** the ecom dashboard banners still say "write to support@jeffistores.in". That mailbox isn't SES; pointing owners at the Help chat or `help@reply.<domain>` is a copy change for later.
 - **Old ecom conversations:** they stay in the customer inbox. Moving them would need a data migration.
 - **WhatsApp media:** attachments aren't stored in the Drive yet, so the team sees file names only.
-- **Controller users:** the assignee list, "Mine", author ids and the FKs arrive when the controller identity branch merges (TODOs marked `TODO(controller_users)`).
 - **View as owner:** the read-only owner-portal view in Track F of the plan is not built.

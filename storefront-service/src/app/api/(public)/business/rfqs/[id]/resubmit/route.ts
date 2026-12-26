@@ -2,16 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateBusiness } from '@/lib/auth/jwt'
 import { queryMany, query, queryOne } from '@/lib/shared/db'
 import { sendRfqSubmittedEmail } from '@/lib/shared/email-business'
+import { rfqSeries } from '@/lib/business/rfq-number'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { withApiErrors } from '@storefront/lib/api-messages'
-
-function buildRfqNumber(now: Date, seq: number): string {
-  const month = now.getMonth()
-  const year = now.getFullYear()
-  const fyStart = month >= 3 ? year : year - 1
-  const fy = `${String(fyStart).slice(-2)}-${String(fyStart + 1).slice(-2)}`
-  const mon = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][month]
-  return `RFQ/${fy}/${mon}/${seq}`
-}
 
 async function post(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -48,20 +41,14 @@ async function post(request: NextRequest, { params }: { params: Promise<{ id: st
       ? `${baseNote}\n\n${source.notes}`
       : baseNote
 
-  const now = new Date()
-  const month = now.getMonth()
-  const year = now.getFullYear()
-  const fyStart = month >= 3 ? year : year - 1
-  const fy = `${String(fyStart).slice(-2)}-${String(fyStart + 1).slice(-2)}`
-  const mon = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][month]
-  const prefix = `RFQ/${fy}/${mon}/`
+  const prefix = rfqSeries(new Date(), await getStoreRegion())
 
   const maxRow = await queryOne<{ max_seq: string | null }>(
     `SELECT MAX(CAST(split_part(rfq_number, '/', 4) AS INTEGER)) AS max_seq FROM business_rfqs WHERE rfq_number LIKE $1`,
     [prefix + '%']
   )
   const seq = (parseInt(maxRow?.max_seq || '0') || 0) + 1
-  const rfqNumber = buildRfqNumber(now, seq)
+  const rfqNumber = `${prefix}${seq}`
 
   const newRfq = await queryOne<any>(
     `INSERT INTO business_rfqs (rfq_number, user_id, notes) VALUES ($1,$2,$3) RETURNING *`,

@@ -1,11 +1,12 @@
+import { TIME_ZONE } from '@jeffi/i18n'
 import type { Alert } from './attention'
 
 // The pure parts of Home: the greeting, the day line, the prompt cards and the alert order.
 
 export type DayPeriod = 'morning' | 'afternoon' | 'evening'
 
-/** Morning until noon, afternoon until 5 pm, evening after; by the clock in `timeZone`. */
-export function dayPeriod(now: Date, timeZone = 'Asia/Kolkata'): DayPeriod {
+/** Morning until noon, afternoon until 5 pm, evening after; by the clock in `timeZone` (the store's; India's when not given). */
+export function dayPeriod(now: Date, timeZone: string = TIME_ZONE): DayPeriod {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(now)) % 24
   return hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'
 }

@@ -5,7 +5,7 @@ vi.mock('@/lib/tenant-registry', () => ({ enqueueSocialPost: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn() }))
 vi.mock('@/lib/social/accounts', () => ({ authFor: vi.fn(), listAccounts: vi.fn() }))
 
-const { triggersFor, fillTemplate } = await import('@/lib/social/jobs')
+const { triggersFor, fillTemplate, postPrice } = await import('@/lib/social/jobs')
 const { evaluateSocial, SOCIAL_DEFAULTS } = await import('@/lib/social/alerts')
 
 const now = new Date('2026-10-16T10:00:00Z').getTime()
@@ -31,6 +31,20 @@ describe('fillTemplate', () => {
     expect(fillTemplate('{name} now {price} (was {old_price}) {url}', { name: 'Drill', price: 1999, oldPrice: 2499, url: 'https://s/p' })).toBe(
       'Drill now Rs 1,999 (was Rs 2,499) https://s/p'
     )
+  })
+  it('writes prices abroad in the store currency, whole', () => {
+    expect(fillTemplate('{price} (was {old_price})', { name: 'Drill', price: 19.6, oldPrice: 24.4, url: '' }, 'EUR')).toBe('€20 (was €24)')
+    expect(postPrice(123456, 'USD')).toBe('$123,456')
+    expect(postPrice(123456)).toBe('Rs 1,23,456')
+  })
+  it('says "from" where the options cost differently, as its place in the text needs it, and the pack a price is for', () => {
+    const mug = { name: 'Mug', price: 80, oldPrice: 100, varies: true, url: '' }
+    expect(fillTemplate('{name}, now {price} (was {old_price})', mug)).toBe('Mug, now from Rs 80 (was Rs 100)')
+    expect(fillTemplate('{name} {price}! Price: {price}\n{price}', mug)).toBe('Mug from Rs 80! Price: From Rs 80\nFrom Rs 80')
+    // In the store's own words; where the amount comes first nothing is made small.
+    expect(fillTemplate('{name}, jetzt {price}', { ...mug, price: 19.6 }, 'EUR', 'Ab {price}')).toBe('Mug, jetzt ab €20')
+    expect(fillTemplate('{name} अब {price}', mug, 'INR', '{price} से')).toBe('Mug अब Rs 80 से')
+    expect(fillTemplate('{name} {price}, was {old_price}', { name: 'Nails', price: 200, oldPrice: 236, pack: 'box', url: '' })).toBe('Nails Rs 200 / box, was Rs 236')
   })
 })
 

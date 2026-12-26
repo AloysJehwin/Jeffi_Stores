@@ -14,6 +14,7 @@ import { Card, Row } from '../../_components/Card'
 import HostText from '../../_components/HostText'
 import { SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
 import { hostingText, showcaseDay, showcasePrice } from '../hosting-text'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import StatusChip from '../StatusChip'
 import Truncate from '../Truncate'
 import { Reveal } from '../../../_ui/motion'
@@ -22,10 +23,11 @@ import MultilingualCard from './MultilingualCard'
 import RevisionCard from './RevisionCard'
 import type { RevisionView } from '@controller/lib/showcase-builder/revisions'
 import SiteHero from './SiteHero'
+import { LineCouponNote } from '../../../_ui/CouponBill'
 
 type Action = 'publish' | 'pause' | 'resume' | 'autopay' | 'renew_off'
 
-const btn = 'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border px-5 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 max-sm:min-h-11'
+const btn = 'inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border px-5 py-2 max-md:py-1.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-control'
 const primary = `${btn} border-transparent ecom-accent-bg ecom-sheen text-white`
 const secondary = `${btn} border-border-default text-foreground hover:bg-surface-secondary`
 
@@ -146,6 +148,7 @@ function HostingAction({
 export default function ShowcaseClient({ initial, tenantSlug, plans, multilingual = null, revision = null }: { initial: ShowcaseConsoleState; tenantSlug: string; plans: StorePlanOffer[] | null; multilingual?: MultilingualState | null; revision?: RevisionView | null }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const zone = useStoreZone()
   const { showToast } = useToast()
   const confirm = useConfirm()
   const [s, setS] = useState(initial)
@@ -238,7 +241,7 @@ export default function ShowcaseClient({ initial, tenantSlug, plans, multilingua
         }
       />
 
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         {keep && <KeepOnline site={s} plans={plans} tenantSlug={tenantSlug} busy={busy === 'resume' || busy === 'autopay'} onKeep={() => act(s.status === 'paused' ? 'resume' : 'autopay', t('showcase.site.onSubscription'))} />}
 
         {revision && (
@@ -253,7 +256,7 @@ export default function ShowcaseClient({ initial, tenantSlug, plans, multilingua
           <Card title={t('showcase.yourSite')}>
             <div className="flex flex-wrap items-center gap-3">
               <HostText host={s.host} className="min-w-0 font-mono text-sm text-foreground" />
-              <div className="ml-auto flex min-w-0 max-w-full flex-wrap gap-2">
+              <div className="ms-auto flex min-w-0 max-w-full flex-wrap gap-2">
                 <CopyButton text={`https://${s.host}`} />
                 <a href={s.previewUrl} target="_blank" rel="noopener noreferrer" className={secondary}>
                   <Truncate>{t('showcase.actions.open')}</Truncate> <ExternalLink className="h-3.5 w-3.5 shrink-0" />
@@ -286,7 +289,7 @@ export default function ShowcaseClient({ initial, tenantSlug, plans, multilingua
               {s.status === 'live' && (
                 <div className="flex flex-wrap items-center gap-4">
                   <p className="min-w-[min(100%,16rem)] flex-1 text-sm text-foreground-secondary">
-                    {s.publishedAt ? t('showcase.site.onlineSince', { date: showcaseDay(s.publishedAt, locale) }) : t('showcase.site.online')}
+                    {s.publishedAt ? t('showcase.site.onlineSince', { date: showcaseDay(s.publishedAt, locale, zone) }) : t('showcase.site.online')}
                   </p>
                   <button type="button" onClick={() => act('pause', t('showcase.site.nowPaused'))} disabled={!!busy} className={secondary}>
                     {spin('pause')} <Truncate>{t('showcase.site.pause')}</Truncate>
@@ -309,7 +312,7 @@ export default function ShowcaseClient({ initial, tenantSlug, plans, multilingua
           </Card>
         </Reveal>
 
-        <div className={s.status === 'draft' ? '' : 'grid grid-cols-1 items-start gap-6 lg:grid-cols-2'}>
+        <div className={s.status === 'draft' ? '' : 'grid grid-cols-1 items-start gap-6 max-md:gap-4 lg:grid-cols-2'}>
           {s.status !== 'draft' && (
             <Reveal className="min-w-0">
               <Card title={t('showcase.actions.hosting')}>
@@ -318,12 +321,13 @@ export default function ShowcaseClient({ initial, tenantSlug, plans, multilingua
                   <Row label={t('showcase.site.price')} value={t('showcase.site.priceText', { price: showcasePrice(s.priceInr) })} />
                   {hosting.kind !== 'unbilled' && <Row label={t('showcase.site.autopay')} value={autopayLabel} />}
                 </div>
+                <LineCouponNote coupon={s.coupon} className="mt-3 text-sm text-foreground-secondary" />
                 <HostingAction s={s} kind={hosting.kind} busy={busy} spin={spin} query={query} onAutopay={() => act('autopay', t('showcase.site.autopaySet'))} onAutopayOff={autopayOff} />
               </Card>
             </Reveal>
           )}
 
-          <div className="min-w-0 space-y-6">
+          <div className="min-w-0 space-y-6 max-md:space-y-4">
             {multilingual && (
               <Reveal delay={0.05}>
                 <MultilingualCard siteId={s.id} tenantSlug={tenantSlug} initial={multilingual} />

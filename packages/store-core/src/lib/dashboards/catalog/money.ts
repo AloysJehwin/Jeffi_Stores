@@ -1,3 +1,4 @@
+import { MARKETPLACE_SOURCES, payoutStoreFactor } from '@/lib/marketplace/sources'
 import type { Cube, Measure } from './types'
 
 // Payments, refunds, disputes, settlements, expenses, cash sales and AI spend.
@@ -99,15 +100,18 @@ export const channelPayoutsCube: Cube = {
   scope: 'financial:read',
   from: 'marketplace_settlements ms',
   time: { settled: { sql: 'COALESCE(ms.settled_on, ms.period_end)', type: 'date' } },
-  dims: { channel: { sql: 'ms.channel', kind: 'enum', label: 'channel', values: ['amazon', 'myntra', 'ajio', 'flipkart'] } },
+  dims: { channel: { sql: 'ms.channel', kind: 'enum', label: 'channel', values: [...MARKETPLACE_SOURCES] } },
 }
 
+// In the store's currency; a payout in another one without its value there adds nothing.
+const F = payoutStoreFactor('ms')
+
 export const channelPayoutMeasures: Measure[] = [
-  m('channel_payouts', 'gross', 'settlements', 'COALESCE(SUM(ms.gross), 0)', 'money', 'settled'),
-  m('channel_payouts', 'commission', 'settlements', 'COALESCE(SUM(ms.commission), 0)', 'money', 'settled', { better: 'down' }),
-  m('channel_payouts', 'fees', 'settlements', 'COALESCE(SUM(ms.fees), 0)', 'money', 'settled', { better: 'down' }),
-  m('channel_payouts', 'refunds', 'settlements', 'COALESCE(SUM(ms.refunds), 0)', 'money', 'settled', { better: 'down' }),
-  m('channel_payouts', 'net', 'settlements', 'COALESCE(SUM(ms.net_amount), 0)', 'money', 'settled'),
+  m('channel_payouts', 'gross', 'settlements', `COALESCE(SUM(ms.gross * ${F}), 0)`, 'money', 'settled'),
+  m('channel_payouts', 'commission', 'settlements', `COALESCE(SUM(ms.commission * ${F}), 0)`, 'money', 'settled', { better: 'down' }),
+  m('channel_payouts', 'fees', 'settlements', `COALESCE(SUM(ms.fees * ${F}), 0)`, 'money', 'settled', { better: 'down' }),
+  m('channel_payouts', 'refunds', 'settlements', `COALESCE(SUM(ms.refunds * ${F}), 0)`, 'money', 'settled', { better: 'down' }),
+  m('channel_payouts', 'net', 'settlements', `COALESCE(SUM(ms.net_amount * ${F}), 0)`, 'money', 'settled'),
 ]
 
 export const expensesCube: Cube = {
@@ -161,6 +165,6 @@ export const aiCube: Cube = {
 
 export const aiMeasures: Measure[] = [
   m('ai', 'calls', 'ai', 'COUNT(*)', 'count', 'created'),
-  m('ai', 'spend', 'ai', 'COALESCE(SUM(au.price_inr), 0)', 'money', 'created', { better: 'down' }),
+  m('ai', 'spend', 'ai', 'COALESCE(SUM(au.price_inr), 0)', 'charge', 'created', { better: 'down' }),
   m('ai', 'latency', 'ai', 'AVG(au.latency_ms)', 'number', 'created', { better: 'down' }),
 ]

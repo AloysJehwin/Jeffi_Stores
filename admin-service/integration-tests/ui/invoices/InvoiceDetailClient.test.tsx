@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { readerLocale } from '../../../../packages/store-core/tests/helpers/next-intl'
 import { asAdmin, asMember } from '../_support'
 
 const push = vi.fn()
@@ -14,7 +15,9 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a hre
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
-vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ identity: { name: 'Jeffi' } }) }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ identity: { name: 'Jeffi' }, region }) }))
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 vi.mock('@/lib/client/agent-events', () => ({ useAgentChanges: () => {} }))
 vi.mock('@/components/admin/change-log', () => ({ ChangeLog: () => <div>changelog</div> }))
 vi.mock('@/components/admin/replies/RecordReplies', () => ({ default: ({ canWrite }: any) => <div>replies:{String(canWrite)}</div> }))
@@ -43,9 +46,12 @@ function setup(over: Partial<typeof order> = {}) {
   detail = { order: { ...order, ...over }, items }
 }
 
+afterEach(() => readerLocale())
+
 describe('InvoiceDetailClient', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    region = undefined
     setup()
     amendment = { draft: null }
     fetchMock.mockReset()
@@ -79,12 +85,79 @@ describe('InvoiceDetailClient', () => {
     expect(screen.getByRole('link', { name: /View Order/ })).toHaveAttribute('href', expect.stringContaining('/admin/orders/o1/view'))
   })
 
+  it('names the delivery fee of a cash order and its paid services among the totals', async () => {
+    setup({ cod_fee_amount: '30', addons_amount: '236' })
+    render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect((await screen.findByText('COD handling fee')).nextSibling).toHaveTextContent('₹30.00')
+    expect(screen.getByText('Services').nextSibling).toHaveTextContent('₹236.00')
+  })
+
+  it("a line's price less its discount is its total, though the discount is kept without the GST", async () => {
+    detail = { order, items: [{ ...items[0], quantity: '2.000', unit_price: '500', mrp: '500', discount_pct: '10', discount_amount: '84.75', total_price: '900' }] }
+    render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect(await screen.findByText('−₹100.00')).toBeInTheDocument()
+    expect(screen.getByText('Qty 2 × ₹500.00 −₹100.00')).toBeInTheDocument()
+  })
+
+  it("names a line's option once, whether the saved name holds it or not", async () => {
+    const line = (product_name: string, variant_name: string) => ({ ...items[0], product_name, variant_name })
+    detail = { order, items: [line('Coffee - 250 g', '250 g'), line('Tape - Red - 10 mm', 'Red / 10 mm'), line('Tea', '100 g')] }
+    render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect((await screen.findAllByText('Coffee - 250 g')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('250 g')).not.toBeInTheDocument()
+    expect(screen.queryByText('Red / 10 mm')).not.toBeInTheDocument()
+    expect(screen.getAllByText('100 g').length).toBeGreaterThan(0)
+  })
+
+  it("an amendment's draft is headed as one and leads to the invoice it corrects, dated as that one", async () => {
+    setup({ status: 'draft', invoice_number: null, invoice_date: null, order_number: 'AMD-9', created_at: '2026-03-09', amends: { id: 'o7', invoice_number: 'INV-77', invoice_date: '2026-02-01' } })
+    render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect(await screen.findByText('Draft AMD-9')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'INV-77' })).toHaveAttribute('href', expect.stringContaining('/admin/invoices/o7/view'))
+    expect(screen.getAllByText(/Feb 2026/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/Mar 2026/)).not.toBeInTheDocument()
+  })
+
   it('shows IGST instead of CGST/SGST for an inter-state invoice, and the IRN stub', async () => {
     setup({ is_igst: true, igst_amount: '180', irn_status: 'pending' })
     render(asAdmin(<InvoiceDetailClient id="i1" />))
     expect(await screen.findByText('IGST')).toBeInTheDocument()
     expect(screen.queryByText('CGST')).not.toBeInTheDocument()
     expect(screen.getByText('Stub')).toBeInTheDocument()
+  })
+
+  it('a German store shows no HSN, GST rate, taxable or tax column', async () => {
+    region = GERMANY
+    render(asAdmin(<InvoiceDetailClient id="i1" />, ['invoices:write']))
+    expect(await screen.findByText('Invoice #INV-100')).toBeInTheDocument()
+    expect(screen.getAllByText('Drill').length).toBeGreaterThan(0)
+    expect(screen.queryByText('HSN')).not.toBeInTheDocument()
+    expect(screen.queryByText('GST%')).not.toBeInTheDocument()
+    expect(screen.queryByText('8467')).not.toBeInTheDocument()
+    expect(screen.queryByText(/^GST \d/)).not.toBeInTheDocument()
+  })
+
+  it('names the tax of a store abroad: under the total where the prices hold it, above it where it came on top', async () => {
+    region = GERMANY
+    setup({ tax_lines: [{ name: 'VAT', rate: 19, taxable: 1000, amount: 190 }], prices_include_tax: true })
+    const { unmount } = render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect((await screen.findByText('Including VAT 19%')).nextSibling).toHaveTextContent('€190.00')
+    unmount()
+    setup({ tax_lines: [{ name: 'Sales tax', rate: 7.25, taxable: 1000, amount: 72.5 }], prices_include_tax: false })
+    render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect((await screen.findByText('Sales tax 7.25%')).nextSibling).toHaveTextContent('€72.50')
+  })
+
+  it("ends an address in another country with its name in the reader's language", async () => {
+    region = { ...GERMANY, country: 'AT' }
+    setup({ address_line1: 'Torstraße 1', city: 'Berlin', state: '', postal_code: '10115', country: 'Germany', country_code: 'DE' })
+    const { unmount } = render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect(await screen.findByText('Torstraße 1, 10115 Berlin, Germany')).toBeInTheDocument()
+    unmount()
+    readerLocale('hi')
+    render(asAdmin(<InvoiceDetailClient id="i1" />))
+    const line = await screen.findByText('Torstraße 1, 10115 Berlin, जर्मनी')
+    expect(line).toBeInTheDocument()
   })
 
   it('shows the not-found state when there is no order', async () => {
@@ -100,6 +173,7 @@ describe('InvoiceDetailClient', () => {
   })
 
   it('offers Amend Invoice for a finalized offline invoice and opens the new draft', async () => {
+    setup({ irn: null })
     fetchMock.mockImplementation(async (url: string, init?: any) => {
       if (url === '/api/admin/invoices/i1/detail') return json(true, detail)
       if (init?.method === 'POST') return json(true, { draftId: 'd9' })
@@ -112,6 +186,7 @@ describe('InvoiceDetailClient', () => {
   })
 
   it('reuses an existing amendment draft on 409 and toasts info for a 423 lock', async () => {
+    setup({ irn: 'IRN1', irn_status: 'cancelled' })
     fetchMock.mockImplementation(async (url: string, init?: any) => {
       if (url === '/api/admin/invoices/i1/detail') return json(true, detail)
       if (init?.method === 'POST') return json(false, { draftId: 'd7', error: 'Held by Priya' }, 423)
@@ -124,6 +199,7 @@ describe('InvoiceDetailClient', () => {
   })
 
   it('toasts when creating the amendment draft fails', async () => {
+    setup({ irn: null })
     fetchMock.mockImplementation(async (url: string, init?: any) => {
       if (url === '/api/admin/invoices/i1/detail') return json(true, detail)
       if (init?.method === 'POST') return json(false, { error: 'Not allowed' }, 400)
@@ -135,7 +211,14 @@ describe('InvoiceDetailClient', () => {
     expect(push).not.toHaveBeenCalled()
   })
 
+  it('an invoice registered for e-invoicing asks for a credit note and offers no Amend', async () => {
+    render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect(await screen.findByText(/registered for e-invoicing, so it can’t be changed/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Amend Invoice' })).not.toBeInTheDocument()
+  })
+
   it('shows a pending amendment draft notice and hides Amend Invoice', async () => {
+    setup({ irn: null })
     amendment = { draft: { id: 'd5', order_number: 'ORD-9-A' } }
     render(asAdmin(<InvoiceDetailClient id="i1" />))
     expect(await screen.findByText('An amendment draft is pending for this invoice.')).toBeInTheDocument()
@@ -156,6 +239,12 @@ describe('InvoiceDetailClient', () => {
     render(asAdmin(<InvoiceDetailClient id="i1" />))
     expect(await screen.findByText('cancelled')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Amend Invoice' })).not.toBeInTheDocument()
+  })
+
+  it("the correction of a business order's invoice can be edited", async () => {
+    setup({ status: 'draft', source: 'business', draft_of_id: 'o1', id: 'd9' })
+    render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect(await screen.findByRole('link', { name: /Edit/ })).toHaveAttribute('href', expect.stringContaining('view=edit&edit=d9'))
   })
 
   it('a draft invoice offers Edit and Finalize, and finalizing reloads', async () => {

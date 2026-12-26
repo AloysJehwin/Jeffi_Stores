@@ -1,13 +1,15 @@
+import { recordId } from '@/lib/admin/record-id'
 import { notFound } from 'next/navigation'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import Link from 'next/link'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { createFormatters } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { queryOne, queryMany } from '@/lib/shared/db'
+import { VARIANT_MIN_PRICE_SQL } from '@/lib/queries/shared'
 import { Card, DetailHeader, EntityPage, Field, Fields, Kpi, StatusBadge, ACTIVE_STATUS, EmptyState, Badge } from '@/components/admin/kit'
 import { ChangeLog } from '@/components/admin/change-log'
 import { getAdminSession } from '@/lib/auth/admin-auth'
@@ -41,6 +43,8 @@ interface ProductRow {
   sku: string
   is_active: boolean
   base_price: number
+  has_variants: boolean
+  variant_min_price: number | null
 }
 
 export default async function BrandViewPageDetail({
@@ -50,7 +54,7 @@ export default async function BrandViewPageDetail({
   params: Promise<{ id: string }>
   searchParams: Promise<{ back?: string }>
 }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const { back } = await searchParams
   const host = await getHost()
   const backUrl = back && back.startsWith('/admin/brands') ? back : '/admin/brands'
@@ -63,7 +67,8 @@ export default async function BrandViewPageDetail({
   const [drafts, products, counts] = await Promise.all([
     draftsForView(brandDrafts, id, me),
     queryMany<ProductRow>(
-      'SELECT id, name, sku, is_active, base_price FROM products WHERE brand_id = $1 ORDER BY name LIMIT 20',
+      `SELECT p.id, p.name, p.sku, p.is_active, p.base_price, p.has_variants, ${VARIANT_MIN_PRICE_SQL} AS variant_min_price
+       FROM products p WHERE p.brand_id = $1 ORDER BY p.name LIMIT 20`,
       [id]
     ),
     queryOne<{ total: string; active: string }>(
@@ -79,7 +84,9 @@ export default async function BrandViewPageDetail({
   const activeProducts = parseInt(counts?.active || '0', 10)
   const t = await getTranslations('admin.commerce')
   const tc = await getTranslations('common')
-  const f = createFormatters(await getLocale())
+  const f = await getStoreFormatters()
+  // A product with options keeps its prices on them: the lowest, as the products list shows it.
+  const rowPrice = (p: ProductRow) => (p.has_variants ? t('products.abroad.fromPrice', { price: f.money(Number(p.variant_min_price)) }) : f.money(Number(p.base_price)))
   const created = f.date(new Date(brand.created_at), { day: 'numeric', month: 'short', year: 'numeric' })
 
   return (
@@ -152,7 +159,7 @@ export default async function BrandViewPageDetail({
                       </div>
                     </div>
                     <div className="shrink-0 flex flex-col items-end gap-1">
-                      <span className="font-semibold tabular-nums text-foreground text-sm">₹{f.number(Number(p.base_price))}</span>
+                      <span className="font-semibold tabular-nums text-foreground text-sm">{rowPrice(p)}</span>
                       <StatusBadge status={String(p.is_active)} map={ACTIVE_STATUS} />
                     </div>
                   </li>
@@ -162,11 +169,11 @@ export default async function BrandViewPageDetail({
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-y border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                      <th className="px-5 py-2.5 text-left font-medium">{t('categories.view.product')}</th>
+                      <th className="px-5 py-2.5 text-start font-medium">{t('categories.view.product')}</th>
                       {/* i18n-ignore */}
-                      <th className="px-3 py-2.5 text-left font-medium">SKU</th>
-                      <th className="px-3 py-2.5 text-right font-medium">{t('categories.view.price')}</th>
-                      <th className="px-5 py-2.5 text-left font-medium">{t('brands.labels.status')}</th>
+                      <th className="px-3 py-2.5 text-start font-medium">SKU</th>
+                      <th className="px-3 py-2.5 text-end font-medium">{t('categories.view.price')}</th>
+                      <th className="px-5 py-2.5 text-start font-medium">{t('brands.labels.status')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -183,7 +190,7 @@ export default async function BrandViewPageDetail({
                             {p.sku && <CopySku sku={p.sku} />}
                           </span>
                         </td>
-                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-foreground">₹{f.number(Number(p.base_price))}</td>
+                        <td className="px-3 py-2.5 text-end font-semibold tabular-nums text-foreground">{rowPrice(p)}</td>
                         <td className="px-5 py-2.5">
                           <StatusBadge status={String(p.is_active)} map={ACTIVE_STATUS} />
                         </td>

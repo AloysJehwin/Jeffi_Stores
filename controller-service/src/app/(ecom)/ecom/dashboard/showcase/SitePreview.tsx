@@ -60,7 +60,7 @@ export function LiveFrame({ url, name, status }: { url: string; name: string; st
           loading="lazy"
           sandbox="allow-scripts allow-same-origin"
           onLoad={() => setPainted(true)}
-          className={`pointer-events-none absolute left-0 top-0 origin-top-left border-0 bg-white transition-opacity duration-700 ${painted ? 'opacity-100' : 'opacity-0'}`}
+          className={`pointer-events-none absolute start-0 top-0 origin-top-left rtl:origin-top-right border-0 bg-white transition-opacity duration-700 ${painted ? 'opacity-100' : 'opacity-0'}`}
           style={{ width: WIDTH, height: HEIGHT, transform: `scale(${scale})` }}
         />
       )}

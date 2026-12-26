@@ -1,22 +1,11 @@
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { ensureWithResolvers } from '@/lib/shared/with-resolvers'
 import { MAX_PDF_PAGES, StatementError } from './cells'
 import type { Line, Word } from './positioned'
 
 // A statement PDF's text layer as lines of positioned words. Same pdfjs build as lib/admin-agent/pdf.ts:
 // two copies in one process break each other's fake worker. Nothing here logs the file or the password.
-
-// pdfjs 6 calls Promise.withResolvers, which Node 20 lacks.
-function ensureWithResolvers() {
-  const P = Promise as PromiseConstructor & { withResolvers?: unknown }
-  if (typeof P.withResolvers === 'function') return
-  P.withResolvers = function <T>() {
-    let resolve!: (value: T | PromiseLike<T>) => void
-    let reject!: (reason?: unknown) => void
-    const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej })
-    return { promise, resolve, reject }
-  }
-}
 
 interface Item { str: string; x: number; y: number; w: number; h: number }
 

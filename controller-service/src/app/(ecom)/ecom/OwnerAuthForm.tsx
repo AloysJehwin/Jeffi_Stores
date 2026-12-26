@@ -3,12 +3,15 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import Ltr from '@/components/ui/Ltr'
 import { useToast } from '@/contexts/ToastContext'
 import type { GoogleOAuthResult } from '@/lib/client/google-oauth-popup'
 import { trackOwnerAuth } from '@controller/lib/client/ecom-analytics'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import { useEcomHref } from './EcomLink'
 import { SHOWCASE_TRIAL_DAYS } from '@/lib/showcase/types'
+import { foreignNumber } from '@controller/lib/region/signup-countries'
+import { useVisitorAbroad } from './_visitor/Visitor'
 
 // OTP + Google auth form for ecom owners. mode 'signup' collects a name; 'signin'
 // doesn't. Both hit the same ecom auth endpoints (findOrCreateOwner upserts).
@@ -29,8 +32,10 @@ export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = nu
   const [errors, setErrors] = useState<{ name?: string; email?: string; otp?: string }>({})
   const { leaving, go } = useLeaveTo()
   const showcase = onboardQuery === 'service=showcase'
+  // Codes reach Indian numbers only for now: a visitor whose clock is elsewhere isn't offered the phone.
+  const abroad = useVisitorAbroad()
 
-  const field = 'w-full rounded-xl bg-surface-elevated px-4 py-3 text-foreground ecom-field border-transparent'
+  const field = 'w-full rounded-xl bg-surface-elevated px-4 py-3 max-md:h-control text-foreground ecom-field border-transparent'
   const input = `${field} text-[16px] sm:text-sm`
 
   async function sendOtp(e: React.FormEvent) {
@@ -92,10 +97,10 @@ export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = nu
   return (
     <div className="w-full max-w-sm mx-auto">
       <div>
-        <h1 className="font-display font-black text-3xl sm:text-4xl text-foreground text-center sm:text-left">
+        <h1 className="font-display font-black text-3xl sm:text-4xl text-foreground text-center sm:text-start">
           {mode === 'signin' ? t('auth.welcomeBack') : showcase ? t('auth.showcaseTitle') : t('auth.createTitle')}
         </h1>
-        <p className="text-sm text-foreground-muted mt-2 text-center sm:text-left">
+        <p className="text-sm text-foreground-muted mt-2 text-center sm:text-start">
           {mode === 'signin' ? t('auth.signinSubtitle') : showcase ? t('auth.showcaseSubtitle', { days: SHOWCASE_TRIAL_DAYS }) : t('auth.signupSubtitle')}
         </p>
 
@@ -148,7 +153,7 @@ export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = nu
             </div>
             <button
               disabled={busy}
-              className="ecom-accent-bg w-full rounded-full disabled:opacity-50 text-white font-display font-bold py-3 transition-colors"
+              className="ecom-accent-bg w-full rounded-full disabled:opacity-50 text-white font-display font-bold py-3 transition-colors max-md:min-h-control max-md:py-1.5"
             >
               {busy ? t('auth.sending') : t('auth.continueEmail')}
             </button>
@@ -177,7 +182,7 @@ export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = nu
             </div>
             <button
               disabled={busy || leaving}
-              className="ecom-accent-bg w-full inline-flex items-center justify-center gap-2 rounded-full disabled:opacity-50 text-white font-display font-bold py-3 transition-colors"
+              className="ecom-accent-bg w-full inline-flex items-center justify-center gap-2 rounded-full disabled:opacity-50 text-white font-display font-bold py-3 transition-colors max-md:min-h-control max-md:py-1.5"
             >
               {(busy || leaving) && <Spinner />}
               {busy || leaving ? t('auth.signingYouIn') : mode === 'signup' ? t('auth.createAccount') : t('auth.signIn')}
@@ -188,7 +193,7 @@ export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = nu
                 setErrors({})
                 setStep('email')
               }}
-              className="w-full min-h-11 sm:min-h-0 text-sm text-foreground-muted hover:text-foreground"
+              className="w-full min-h-11 md:min-h-0 text-sm text-foreground-muted hover:text-foreground"
             >
               {t('auth.differentEmail')}
             </button>
@@ -200,11 +205,11 @@ export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = nu
         </div>
 
         <GoogleButton mode={mode} onboardQuery={onboardQuery} returnTo={returnTo} onError={m => showToast(m, 'error')} />
-        {!viaPhone && (
+        {!viaPhone && !abroad && (
           <button
             type="button"
             onClick={() => setViaPhone(true)}
-            className="org-sand org-sand-hover mt-3 w-full inline-flex items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold text-foreground transition-colors"
+            className="org-sand org-sand-hover mt-3 w-full inline-flex items-center justify-center gap-2 rounded-full py-3 max-md:min-h-control max-md:py-1.5 text-sm font-semibold text-foreground transition-colors"
           >
             {t('auth.continuePhone')}
           </button>
@@ -214,14 +219,14 @@ export default function OwnerAuthForm({ mode, onboardQuery = null, returnTo = nu
           {mode === 'signup' ? (
             <>
               {t('auth.haveAccount')}{' '}
-              <a href={localize(authHref('/signin', onboardQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-flex min-h-11 items-center sm:inline sm:min-h-0">
+              <a href={localize(authHref('/signin', onboardQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-flex min-h-11 items-center sm:inline md:min-h-0">
                 {t('auth.signIn')}
               </a>
             </>
           ) : (
             <>
               {t('auth.newHere')}{' '}
-              <a href={localize(authHref('/signup', onboardQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-flex min-h-11 items-center sm:inline sm:min-h-0">
+              <a href={localize(authHref('/signup', onboardQuery, returnTo))} className="org-burgundy-text font-semibold hover:underline inline-flex min-h-11 items-center sm:inline md:min-h-0">
                 {t('auth.getStarted')}
               </a>
             </>
@@ -300,7 +305,7 @@ function GoogleButton({
       <button
         onClick={() => start()}
         disabled={busy || leaving}
-        className="org-sand org-sand-hover w-full inline-flex items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold text-foreground transition-colors disabled:opacity-50"
+        className="org-sand org-sand-hover w-full inline-flex items-center justify-center gap-2 rounded-full py-3 max-md:min-h-control max-md:py-1.5 text-sm font-semibold text-foreground transition-colors disabled:opacity-50"
       >
         {busy || leaving ? (
           <Spinner />
@@ -365,6 +370,7 @@ function PhoneFlow({ mode, field, input, onDone, onBack }: { mode: 'signup' | 's
 
   async function sendPhone(e: React.FormEvent) {
     e.preventDefault()
+    if (foreignNumber(phone)) return setError(t('auth.indiaOnly'))
     if (!/^(\+?91)?[6-9]\d{9}$/.test(phone.replace(/[\s-]/g, ''))) return setError(t('auth.invalidMobile'))
     setError(undefined)
     if (await call('/api/ecom/auth/phone/send-otp', { phone })) setStep('code')
@@ -413,13 +419,13 @@ function PhoneFlow({ mode, field, input, onDone, onBack }: { mode: 'signup' | 's
     </div>
   )
   const submit = (label: string, busyLabel: string) => (
-    <button disabled={busy} className="ecom-accent-bg w-full inline-flex items-center justify-center gap-2 rounded-full disabled:opacity-50 text-white font-display font-bold py-3 transition-colors">
+    <button disabled={busy} className="ecom-accent-bg w-full inline-flex items-center justify-center gap-2 rounded-full disabled:opacity-50 text-white font-display font-bold py-3 transition-colors max-md:min-h-control max-md:py-1.5">
       {busy && <Spinner />}
       {busy ? busyLabel : label}
     </button>
   )
   const back = (label: string, to: () => void) => (
-    <button type="button" onClick={() => { setError(undefined); to() }} className="w-full min-h-11 sm:min-h-0 text-sm text-foreground-muted hover:text-foreground">
+    <button type="button" onClick={() => { setError(undefined); to() }} className="w-full min-h-11 md:min-h-0 text-sm text-foreground-muted hover:text-foreground">
       {label}
     </button>
   )
@@ -450,7 +456,7 @@ function PhoneFlow({ mode, field, input, onDone, onBack }: { mode: 'signup' | 's
   if (step === 'code')
     return (
       <form noValidate onSubmit={verifyPhone} className="mt-6 space-y-4">
-        <p className="text-sm text-foreground-secondary break-words">{t.rich('auth.codeSentTo', { to: phone, b: chunks => <span className="font-medium">{chunks}</span> })}</p>
+        <p className="text-sm text-foreground-secondary break-words">{t.rich('auth.codeSentTo', { to: phone, b: chunks => <Ltr className="font-medium">{chunks}</Ltr> })}</p>
         {codeInput(code, setCode)}
         {submit(mode === 'signup' ? t('auth.continue') : t('auth.signIn'), t('auth.checking'))}
         {back(t('auth.differentNumber'), () => setStep('phone'))}

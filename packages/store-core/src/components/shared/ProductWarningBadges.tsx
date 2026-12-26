@@ -54,7 +54,7 @@ export default function ProductWarningBadges({
 
   const cls =
     size === 'xs'
-      ? 'ui-badge px-1 py-0.5 text-[8px] font-bold rounded gap-0.5'
+      ? 'ui-badge px-1 py-0.5 text-[8px] max-md:text-[11px] font-bold rounded gap-0.5'
       : 'ui-badge px-1.5 py-0.5 text-[10px] font-bold rounded gap-1'
 
   return (

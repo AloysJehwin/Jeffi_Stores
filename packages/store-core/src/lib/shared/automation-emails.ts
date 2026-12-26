@@ -1,4 +1,5 @@
 import type { Translate } from '@jeffi/i18n'
+import { unitSymbol } from '@jeffi/api-contracts/src/unit-symbol'
 import { getPriorPrice } from '@/lib/catalog/prior-price'
 import { mailFor, type Mail } from '@/lib/email/recipient'
 import {
@@ -26,6 +27,7 @@ import { cooldownMinutes } from '@/lib/campaigns/duration'
 import { bridgeVars } from '@/lib/templates/var-bridge'
 import { withLibraryContent } from '@/lib/campaigns/library-content'
 import { DEFAULT_COUPON_DISCOUNT } from '@/lib/campaigns/default-templates'
+import { templateAbroad } from '@/lib/campaigns/kind-variables'
 import { queryOne } from '@/lib/shared/db'
 import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { apiBaseUrl } from '@/lib/shared/customer-links'
@@ -95,17 +97,56 @@ export function renderCampaignTemplate(
   return renderTemplate(stripDoubleBraceTokens(pre), scenarioVars)
 }
 
+// Prices are rendered before the recipient is known too: each carries its amount, and wordPrices words it for the
+// recipient. India's mails keep the whole rupees as rendered; a store abroad shows its own currency with cents.
+const MONEY_MARK = /<!--m:(-?\d+(?:\.\d+)?)-->[\s\S]*?<!--\/m-->/g
+const priceMark = (n: number, india: string) => `<!--m:${n}-->${india}<!--/m-->`
+const rupees = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+// "From …" of a product whose options cost differently: English here, in the recipient's language by localizeVars.
+const FROM_PRICE = /<!--from-->From ([\s\S]*?)<!--\/from-->/g
+const itemPrice = (n: number, { from, pack }: { from?: boolean; pack?: string | null }) => {
+  const price = priceMark(n, rupees(n)) + (pack ? ` / ${unitSymbol(pack)}` : '')
+  return from ? `<!--from-->From ${price}<!--/from-->` : price
+}
+
+const abroad = (m: Pick<Mail, 'region'>) => !!m.region && 'isIndia' in m.region && m.region.isIndia === false
+
+/** Words the marked prices of rendered mail HTML for its recipient's store. */
+export function wordPrices(html: string, m: Pick<Mail, 'region' | 'f'>): string {
+  const out = abroad(m)
+  return html.replace(MONEY_MARK, (whole: string, n: string) => (out ? m.f.money(Number(n)) : whole.replace(/<!--m:[^>]*-->|<!--\/m-->/g, '')))
+}
+
+// India's loyalty mail reads ₹{pointsWorth} with a bare number; a store abroad drops that sign from the template and
+// gets the worth in its own currency.
+export function storeTemplate(template: string, m: Pick<Mail, 'region'>): string {
+  return abroad(m) ? templateAbroad(template) : template
+}
+export function storeWorth<T extends Record<string, string | number>>(vars: T, m: Pick<Mail, 'region' | 'f'>): T {
+  const n = Number(vars.pointsWorth)
+  return abroad(m) && vars.pointsWorth !== undefined && vars.pointsWorth !== '' && Number.isFinite(n) ? ({ ...vars, pointsWorth: m.f.money(n) } as T) : vars
+}
+
 // Item rows are built before the recipient is known: their "Qty:" label is put in the recipient's language here.
 const QTY_CELL = /(<div style="color:#777;font-size:13px;margin-top:4px;">)Qty: ([^<]*)/g
 // Likewise the hero card's prior price (rule 4(13)).
 const PRIOR_CELL = /(<div data-prior-price style="color:#777;font-size:13px;margin-top:6px;">)Prior: ([^<]*)/g
 
+// i18n-keys: ui.productCard.fromPrice
+async function fromPriceIn(vars: Record<string, string | number>, locale: string): Promise<(price: string) => string> {
+  const used = Object.values(vars).some(v => typeof v === 'string' && v.includes('<!--from-->'))
+  const t = used ? await getTranslator(locale, 'ui.productCard').catch(() => null) : null
+  return price => (t ? t('fromPrice', { price }) : `From ${price}`)
+}
+
 async function localizeVars(vars: Record<string, string | number>, m: Mail): Promise<Record<string, string | number>> {
+  const fromPrice = await fromPriceIn(vars, m.locale)
   const out = Object.fromEntries(
     Object.entries(vars).map(([key, value]) => [
       key,
       typeof value === 'string'
-        ? value
+        ? wordPrices(value, m)
+            .replace(FROM_PRICE, (_, price: string) => fromPrice(price))
             .replace(QTY_CELL, (_, open: string, qty: string) => open + m.t('qty', { qty }))
             .replace(PRIOR_CELL, (_, open: string, price: string) => open + m.t('priorPrice', { price }))
         : value,
@@ -117,7 +158,7 @@ async function localizeVars(vars: Record<string, string | number>, m: Mail): Pro
     const t = await getTranslator(m.locale, 'messaging').catch(() => null)
     if (t) out.firstName = t('fallback.name')
   }
-  return out
+  return storeWorth(out, m)
 }
 
 // The store's own subject and body in the recipient's language when translated. A library template has
@@ -159,7 +200,7 @@ export async function sendCampaignEmail(params: {
   const m = await mailFor('email.marketing', { kind: 'customer', userId: user.id, email: user.email, preferred: user.preferred_locale })
   const vars = await localizeVars(params.vars, m)
   const campaign = await ownCopyIn(libraryOrOwn, m.locale)
-  const subject = renderCampaignTemplate(campaign.subject_template, vars, registered, false)
+  const subject = renderCampaignTemplate(storeTemplate(campaign.subject_template, m), vars, registered, false)
   // Body source by template_mode: 'blocks' renders the block document, else the rich-text body_template.
   // Both still carry variable tokens that renderCampaignTemplate/renderVars fill below.
   let bodySource = campaign.body_template
@@ -168,7 +209,7 @@ export async function sendCampaignEmail(params: {
     const rendered = renderBlocks(campaign.blocks)
     if (rendered) bodySource = rendered
   }
-  const renderedBody = renderCampaignTemplate(bodySource, vars, registered, true)
+  const renderedBody = renderCampaignTemplate(storeTemplate(bodySource, m), vars, registered, true)
   const { campaignMailFromAsync } = await import('@/lib/catalog/brand')
   const [fromAddr, apiBase] = await Promise.all([campaignMailFromAsync(), apiBaseUrl()])
   const storeName = registered.store_name
@@ -313,13 +354,17 @@ export interface EmailItem {
   quantity?: number
   unitLabel?: string
   price?: number
+  /** Its options cost differently: the price reads "From …". */
+  from?: boolean
+  /** The pack the price is for: "… / box". */
+  pack?: string | null
   imageUrl?: string | null
   productUrl?: string | null
   /** Lowest price of the last 30 days, for a row that announces a cut (rule 4(13)). */
   priorPrice?: number | null
 }
 
-const priorLine = (price: number) => `<div data-prior-price style="color:#777;font-size:13px;margin-top:6px;">Prior: ₹${Math.round(price).toLocaleString('en-IN')}</div>`
+const priorLine = (price: number) => `<div data-prior-price style="color:#777;font-size:13px;margin-top:6px;">Prior: ${priceMark(price, rupees(price))}</div>`
 
 /** `t` is the recipient's email.marketing translator; left out, English. i18n-keys: email.marketing.qty, email.marketing.priorPrice */
 export function renderItemRows(items: EmailItem[], t?: Translate): string {
@@ -327,10 +372,10 @@ export function renderItemRows(items: EmailItem[], t?: Translate): string {
   const rows = items
     .map(i => {
       const img = i.imageUrl || PLACEHOLDER_IMAGE
-      const qty = i.quantity != null ? `${i.quantity}${i.unitLabel ? ` ${i.unitLabel}` : ''}` : ''
+      const qty = i.quantity != null ? `${i.quantity}${i.unitLabel ? ` ${unitSymbol(i.unitLabel)}` : ''}` : ''
       const priceCell =
         i.price != null
-          ? `<td align="right" valign="top" style="padding:12px 0 12px 12px;color:#1a3a4a;font-weight:600;font-size:14px;white-space:nowrap;">₹${Math.round(i.price).toLocaleString('en-IN')}</td>`
+          ? `<td align="right" valign="top" style="padding:12px 0 12px 12px;color:#1a3a4a;font-weight:600;font-size:14px;white-space:nowrap;">${itemPrice(i.price, i)}</td>`
           : ''
       const nameCell = i.productUrl
         ? `<a href="${i.productUrl}" style="color:#1a3a4a;text-decoration:none;font-weight:600;font-size:15px;">${i.name}</a>`
@@ -357,6 +402,10 @@ export function renderHeroProduct(item: {
   productUrl?: string | null
   oldPrice?: number
   newPrice?: number
+  /** Its options cost differently: the new price reads "From …". */
+  from?: boolean
+  /** The pack the prices are for: "… / box". */
+  pack?: string | null
   /** Lowest price of the last 30 days, shown with a struck old price (rule 4(13)). */
   priorPrice?: number | null
 }): string {
@@ -364,7 +413,7 @@ export function renderHeroProduct(item: {
   const struck = item.oldPrice != null && item.oldPrice !== item.newPrice
   const priceBlock =
     item.newPrice != null
-      ? `<div style="margin:12px 0 0;">${struck ? `<span style="color:#999;text-decoration:line-through;font-size:14px;">₹${Math.round(item.oldPrice!).toLocaleString('en-IN')}</span>&nbsp;&nbsp;` : ''}<strong style="color:#e07b3f;font-size:22px;">₹${Math.round(item.newPrice).toLocaleString('en-IN')}</strong></div>` +
+      ? `<div style="margin:12px 0 0;">${struck ? `<span style="color:#999;text-decoration:line-through;font-size:14px;">${priceMark(item.oldPrice!, rupees(item.oldPrice!))}</span>&nbsp;&nbsp;` : ''}<strong style="color:#e07b3f;font-size:22px;">${itemPrice(item.newPrice, item)}</strong></div>` +
         (struck ? priorLine(item.priorPrice ?? item.newPrice) : '')
       : ''
   const nameWrap = item.productUrl
@@ -430,7 +479,7 @@ export async function sendAbandonedCartEmail(
 
   const itemsHtml = cartItems
     .slice(0, 5)
-    .map(i => `<li>${i.quantity} × ${i.name} (₹${Math.round(i.price)})</li>`)
+    .map(i => `<li>${i.quantity} × ${i.name} (${priceMark(i.price, `₹${Math.round(i.price)}`)})</li>`)
     .join('')
 
   const { couponCode, discountPercent } = await resolveCoupon(campaign, userId)
@@ -623,16 +672,16 @@ export async function sendTestCampaignEmail(kind: CampaignKind, toEmail: string)
   const sampleVars: Record<string, string | number> = {
     firstName: 'Sample',
     itemCount: sampleItems.length,
-    cartItems: renderItemRows(sampleItems, m.t),
-    itemsHtml: renderItemRows(sampleItems, m.t),
-    productCard: renderHeroProduct({
+    cartItems: wordPrices(renderItemRows(sampleItems, m.t), m),
+    itemsHtml: wordPrices(renderItemRows(sampleItems, m.t), m),
+    productCard: wordPrices(renderHeroProduct({
       name: 'Sample Product',
       imageUrl: 'https://placehold.co/280x280/e07b3f/ffffff?text=Product',
       productUrl: '#',
       oldPrice: 999,
       newPrice: 799,
       priorPrice: 849,
-    }).replace(PRIOR_CELL, (_, open: string, price: string) => open + m.t('priorPrice', { price })),
+    }), m).replace(PRIOR_CELL, (_, open: string, price: string) => open + m.t('priorPrice', { price })),
     priorPrice: '849',
     orderNumber: 'TEST-12345',
     total: '2200.00',
@@ -660,7 +709,7 @@ export async function sendTestCampaignEmail(kind: CampaignKind, toEmail: string)
     recipient: { email: toEmail, first_name: 'Sample', last_name: 'Customer' },
     store: web ? { web } : undefined,
   })
-  const subject = `[TEST] ${renderCampaignTemplate(campaign.subject_template, sampleVars, registered, false)}`
+  const subject = `[TEST] ${renderCampaignTemplate(storeTemplate(campaign.subject_template, m), storeWorth(sampleVars, m), registered, false)}`
   // Match the real send: block-builder mode renders the blocks, else the rich-text body; wrap in the
   // campaign's chosen layout (not always Classic). Keeps the test true to what recipients get.
   let bodySource = campaign.body_template
@@ -669,7 +718,7 @@ export async function sendTestCampaignEmail(kind: CampaignKind, toEmail: string)
     const rendered = renderBlocks((campaign as any).blocks)
     if (rendered) bodySource = rendered
   }
-  const body = renderCampaignTemplate(bodySource, sampleVars, registered, true)
+  const body = renderCampaignTemplate(storeTemplate(bodySource, m), storeWorth(sampleVars, m), registered, true)
   const html = renderVars(
     baseLayout(
       subject,

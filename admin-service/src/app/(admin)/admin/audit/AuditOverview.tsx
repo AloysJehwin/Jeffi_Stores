@@ -12,8 +12,9 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, Section, count } from '@/components/admin/channels/ui'
-import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
+import { Kpi, Section } from '@/components/admin/channels/ui'
+import type { OverviewKpi } from '@/lib/overviews/ops-kpi'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { ap } from '@/lib/shared/admin-path'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -31,6 +32,7 @@ interface Data {
 
 // Audit overview: actions by member and type, risky actions, failed sign-ins.
 export default function AuditOverview() {
+  const { formatKpi, count } = useStoreKpiFormats()
   const t = useTranslations('admin.core')
   const insights = useMemo(() => auditInsights(t), [t])
   const [period, setPeriod] = usePeriod()
@@ -72,7 +74,7 @@ export default function AuditOverview() {
               />
             ))}
           </WidgetArea>
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <WidgetArea area="audit.overview.attention" kind="blocks" cols={3} className="grid grid-cols-1 gap-3 max-md:gap-4 lg:grid-cols-3">
             <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && href(a.href) }))} />
             <Section title={t('audit.overview.byMember')}>
               <ul className="space-y-1.5 text-sm">
@@ -99,7 +101,7 @@ export default function AuditOverview() {
                 {data.by_action.length === 0 && <li className="text-foreground-muted">{t('audit.overview.noActions')}</li>}
               </ul>
             </Section>
-          </div>
+          </WidgetArea>
         </>
       )}
     </div>

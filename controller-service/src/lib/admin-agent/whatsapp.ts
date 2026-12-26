@@ -18,7 +18,7 @@ import { runTurn } from '@/lib/admin-agent/turn'
 import { AGENT_USER_AGENT, loadAdminActor, withInternalAdminSession, type AdminActor } from '@controller/lib/admin-agent/internal-session'
 import { approveAgentAction, rejectAgentAction } from '@/lib/admin-agent/actions/approve'
 import { storeTarget, withApproveTarget } from '@/lib/admin-agent/actions/shared'
-import { whatsappAdminGate } from '@controller/lib/admin-agent/whatsapp-auth'
+import { isSignInCode, whatsappAdminGate } from '@controller/lib/admin-agent/whatsapp-auth'
 import { getTenantSender, PLATFORM_TENANT_ID } from '@/lib/messaging/tenant-senders'
 import { getTranslator } from '@jeffi/i18n/load'
 import { recipientLocale } from '@/lib/messaging/recipient-locale'
@@ -148,12 +148,12 @@ async function eligibleStore(tenantId: string | null, adminId: string, phone: st
 
 async function handle(m: AdminWhatsAppMessage, phone: string, stores: Store[]) {
   if (m.providerSid) void markWhatsAppRead(m.providerSid, m.receivedOn === 'admin' ? 'admin' : 'customer')
-  logMessage({ channel: 'whatsapp', direction: 'inbound', to: m.to.replace(/^whatsapp:/i, ''), from: phone, body: m.text || '[attachment]', kind: 'admin_agent', status: 'received', providerSid: m.providerSid })
+  const text = m.text.trim()
+  logMessage({ channel: 'whatsapp', direction: 'inbound', to: m.to.replace(/^whatsapp:/i, ''), from: phone, body: isSignInCode(text) ? '••••••' : m.text || '[attachment]', kind: 'admin_agent', status: 'received', providerSid: m.providerSid })
   const send = async (texts: string[]) => {
     for (const text of texts) await sendWhatsAppDirect({ phone, text, kind: 'admin_agent', audience: 'admin' })
   }
 
-  const text = m.text.trim()
   const picked = await pickStore(phone, text, stores)
   if ('reply' in picked) return send([picked.reply])
   const { store } = picked

@@ -69,7 +69,7 @@ function OwnCredentialsGuide({ g }: { g: ResolvedOwnCredentials }) {
           <ul className="space-y-1 text-sm">
             {g.permissions.map(p => (
               <li key={p.name} className="text-foreground-secondary">
-                <code className="break-all text-xs text-foreground">{p.name}</code>: {p.why}
+                <code dir="ltr" className="break-all text-xs text-foreground">{p.name}</code>: {p.why}
               </li>
             ))}
           </ul>
@@ -163,7 +163,7 @@ function StepRow({ step, canWrite, busy, onSave }: { step: ResolvedStep; canWrit
   const tc = useTranslations('common')
   const manualWords = useManualWords()
   // i18n-keys: admin.core.setup.steps.*
-  const at = `setup.steps.${stepKey(step.id)}`
+  const at = `setup.steps.${stepKey(step.textId ?? step.id)}`
   const title = t.has(`${at}.title`) ? t(`${at}.title`) : step.title
   const why = t.has(`${at}.why`) ? t(`${at}.why`) : step.why
   const [guide, setGuide] = useState<'how' | 'own' | null>(null)
@@ -244,7 +244,7 @@ function StoreGuide({ data, reload }: { data: GuidePayload; reload: () => Promis
             type="button"
             aria-pressed={filter === f.id}
             onClick={() => setFilter(f.id)}
-            className={`relative hit-44 rounded-full border px-3 py-1 text-xs font-medium transition-colors max-md:py-2 ${
+            className={`relative hit-44 rounded-full border px-3 py-1 text-xs font-medium transition-colors max-md:min-h-control max-md:py-2 ${
               filter === f.id ? 'border-accent-500 bg-accent-500/10 text-accent-700 dark:text-accent-300' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
             }`}
           >

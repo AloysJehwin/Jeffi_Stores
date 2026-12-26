@@ -82,6 +82,8 @@ describe('GET /api/admin/customers/search', () => {
     const body = await res.json()
     expect(body.results).toHaveLength(2)
     expect(body.results[0].full_name).toBe('Alice Smith')
+    // A new invoice takes the address over with its country.
+    expect(mockQueryMany.mock.calls[0][0]).toContain('a.postal_code, a.country, a.country_code')
   })
 
   it('returns empty array when queryMany returns null', async () => {

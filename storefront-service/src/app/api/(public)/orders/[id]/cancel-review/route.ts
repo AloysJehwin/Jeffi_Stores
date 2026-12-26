@@ -3,6 +3,7 @@ import { queryOne, query } from '@/lib/shared/db'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { sendOrderStatusUpdate } from '@/lib/email'
 import { cancelOrderAwb } from '@/lib/shipping/cancel-awb'
+import { orderCustomer } from '@/lib/orders/order-customer'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { logActivity } from '@/lib/shared/activity'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
@@ -94,11 +95,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       newStatus = 'cancel_rejected'
     }
 
-    const user = order.users
-    const userEmail = user?.email || order.customer_email
-    const userName = user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : order.customer_name
+    const { email: userEmail, name: userName } = orderCustomer(order)
 
-    if (userEmail && userName) {
+    if (userEmail) {
       sendOrderStatusUpdate(
         userEmail,
         userName,

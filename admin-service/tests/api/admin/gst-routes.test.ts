@@ -297,5 +297,7 @@ describe('GET /api/admin/gst/gstr3b — table 3.2 inter-state filter', () => {
     expect(csv).toContain('GSTR-3B Summary')
     expect(csv).toContain('Inter-State')
     expect(csv).toContain('18%')
+    expect(csv).toContain('Tax Head,Tax\nIGST,900\nCGST,0\nSGST,0\nNote (Table 4 - ITC),Input Tax Credit values are shown in the ITC Ledger tab')
+    expect(csv).not.toContain('Cash')
   })
 })

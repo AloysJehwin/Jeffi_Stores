@@ -12,19 +12,23 @@ import { MODE_LABELS, type ProductPurchase } from './useProductPurchase'
 import { unitText } from './pdp'
 import { listAddresses } from '../../api/addresses'
 import { getEddForPin } from '../../api/pdp'
+import { addressCountry, townLine } from '../../lib/addressLines'
+import { currentRegion, useStoreIsIndia } from '../../stores/regionStore'
 import { resolveEdd } from '../../lib/edd'
 import { optionDelivery } from '../../lib/option-delivery'
-import { fmtDate, inr, shortDate } from '../../lib/format'
+import { fmtDate, inr, money, shortDate } from '../../lib/format'
 import { SITE_URL } from '../../lib/links'
 import { useAuthStore } from '../../stores/authStore'
 import { status, useTokens } from '../../theme'
 import type { Address } from '../../types'
+import TaxNote from '../TaxNote'
 
 // Mirror of controller-service components/visitor/ProductActions.tsx at the mobile breakpoint.
 
 export default function ProductActions({
   p,
   digital,
+  delivered,
   alreadyOwned,
   vaultUrl,
   isCodAllowed,
@@ -38,6 +42,8 @@ export default function ProductActions({
 }: {
   p: ProductPurchase
   digital: boolean
+  /** False for a digital product, also where the app sells none (`digital` follows the store's switch). */
+  delivered: boolean
   alreadyOwned: boolean
   vaultUrl: string | null
   isCodAllowed: boolean
@@ -55,6 +61,8 @@ export default function ProductActions({
   const tr = useTranslations('mobile.product')
   const trDelivery = useTranslations('mobile.delivery')
   const user = useAuthStore(s => s.user)
+  // An imported product can carry the flag abroad, where nobody pays the courier in cash.
+  const cod = useStoreIsIndia() && isCodAllowed
   const [showAllVariants, setShowAllVariants] = useState(false)
   const [showAllSubs, setShowAllSubs] = useState(false)
   const [edd, setEdd] = useState<string | null>(null)
@@ -94,7 +102,10 @@ export default function ProductActions({
   const pickAddress = (pin: string) => {
     setSelectedPin(pin)
     setShowAddressPicker(false)
-    getEddForPin(pin, handlingDays, eddDays).then(v => {
+    // Abroad the picked address's country finds the zone that dates it.
+    const region = currentRegion()
+    const picked = region.isIndia ? null : addresses.find(a => a.postal_code === pin)
+    getEddForPin(pin, handlingDays, eddDays, picked ? addressCountry(picked, region.country) : null).then(v => {
       if (v) setEdd(v)
     })
   }
@@ -172,18 +183,18 @@ export default function ProductActions({
       {/* Price block: big price per base unit, selling-unit line, total, savings, tax note. */}
       <View className="rounded-field bg-surface p-5">
         <View className="mb-1 flex-row flex-wrap items-baseline gap-2">
-          <Text className="text-4xl font-bold text-primary-600 dark:text-primary-400">₹{inr(p.effectivePrice)}</Text>
+          <Text className="text-4xl font-bold text-primary-600 dark:text-primary-400">{money(p.effectivePrice)}</Text>
           {p.showPerUnit ? <Text className="text-sm text-foreground-secondary">/ {unitText(p.perUnitLabel)}</Text> : null}
           {p.effectiveMrp && p.effectiveMrp > p.effectivePrice ? (
-            <Text className="text-xl text-foreground-muted line-through">₹{inr(p.effectiveMrp)}</Text>
+            <Text className="text-xl text-foreground-muted line-through">{money(p.effectiveMrp)}</Text>
           ) : null}
         </View>
         {announcesReduction(p.effectivePrice, p.effectiveMrp, p.discountPct) ? <PriorPriceText prior={p.priorPrice} className="mb-2" /> : null}
         {p.showPerBasePrice ? (
           <Text className="mb-1 text-base font-semibold text-foreground">
-            ₹{inr(p.effectivePrice * p.unitFactor)} / {unitText(unitLabel)}
+            {money(p.effectivePrice * p.unitFactor)} / {unitText(unitLabel)}
             <Text className="text-xs font-normal text-foreground-muted">
-              {'  '}(1 {unitText(unitLabel)} = {p.unitFactor} {unitText(p.baseUnitLabel ?? unitLabel)} × ₹{inr(p.effectivePrice)})
+              {'  '}(1 {unitText(unitLabel)} = {p.unitFactor} {unitText(p.baseUnitLabel ?? unitLabel)} × {money(p.effectivePrice)})
             </Text>
           </Text>
         ) : null}
@@ -191,14 +202,14 @@ export default function ProductActions({
           <Text className="text-sm text-foreground-secondary">
             {tr('price.total', { quantity: p.quantity, unit: unitText(unitLabel) })}
           </Text>
-          <Text className="text-base font-semibold text-foreground">₹{inr(p.effectivePrice * p.unitFactor * p.quantity)}</Text>
+          <Text className="text-base font-semibold text-foreground">{money(p.effectivePrice * p.unitFactor * p.quantity)}</Text>
         </View>
         {p.mrpDiscount > 0 ? (
           <View className="mb-2 flex-row flex-wrap items-center gap-2">
             {p.businessPct > 0 ? <Badge label={tr('price.businessOff', { percent: p.businessPct })} tone="brand" /> : null}
             <Badge label={tr('price.off', { percent: p.mrpDiscount })} tone="accent" />
             <Text className="text-sm text-foreground-secondary">
-              {tr('price.youSave', { amount: inr((p.effectiveMrp! - p.effectivePrice) * p.unitFactor * p.quantity) })}
+              {tr('price.youSave', { amount: money((p.effectiveMrp! - p.effectivePrice) * p.unitFactor * p.quantity) })}
             </Text>
           </View>
         ) : null}
@@ -207,6 +218,7 @@ export default function ProductActions({
             {p.gstPercentage ? tr('price.inclTaxesGst', { rate: p.gstPercentage }) : tr('price.inclTaxes')}
           </Text>
         ) : null}
+        <TaxNote onTop digital={!delivered} className="text-xs text-foreground-muted" />
       </View>
 
       <View>
@@ -221,7 +233,7 @@ export default function ProductActions({
                   <CircleCheck size={20} color={status.success} />
                   <Text className="font-semibold text-green-700 dark:text-green-400">{tr('stock.in')}</Text>
                 </View>
-                {isCodAllowed ? <Badge label="COD" tone="warning" size="sm" /> : null}
+                {cod ? <Badge label="COD" tone="warning" size="sm" /> : null}
               </View>
             ) : (
               <View className="flex-row items-center justify-end gap-2">
@@ -263,7 +275,7 @@ export default function ProductActions({
               <ListRow
                 key={a.id ?? i}
                 title={a.full_name}
-                subtitle={`${a.city}, ${a.state} – ${a.postal_code}`}
+                subtitle={addressCountry(a, currentRegion().country) === 'IN' ? `${a.city}, ${a.state} – ${a.postal_code}` : townLine(a, currentRegion().country)}
                 trailing={a.postal_code === selectedPin ? <Check size={18} strokeWidth={2.5} color={t.accent500} /> : null}
                 chevron={false}
                 onPress={() => pickAddress(a.postal_code)}

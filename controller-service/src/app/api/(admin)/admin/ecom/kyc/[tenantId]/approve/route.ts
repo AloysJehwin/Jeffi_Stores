@@ -25,7 +25,9 @@ import {
   normalizeIndianPhone,
   isValidCompanyPan,
 } from '@/lib/payments/razorpay-route'
-import { sendKycApprovedEmail, sendServicesReviewedEmail } from '@/lib/shared/ecom-emails'
+import { sendKycApprovedEmail, sendServicesReviewedEmail, type AddonBackWords, type FirstPaymentWords } from '@/lib/shared/ecom-emails'
+import { ADDON_INFO } from '@/lib/billing/addons'
+import { checkoutAddonBacks } from '@controller/lib/billing/coupon-preview'
 import { hasService, reviewServiceApproval, controlPlanePool } from '@/lib/tenant-registry'
 import { stateFromPincode } from '@/lib/shipping/india-pincode-state'
 import { tenantCapacityError } from '@controller/lib/k8s/capacity'
@@ -33,11 +35,15 @@ import { startStore } from '@controller/lib/provisioning/start-store'
 import { approveComplianceDocuments } from '@controller/lib/catalog/compliance-docs'
 import { listServiceApprovals } from '@/lib/tenant-registry'
 import { kybGate } from '@controller/lib/kyb/gate'
+import { intlBillingEnabled } from '@controller/lib/region/intl-billing'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { isIndiaStore } from '@/lib/region/country-policy'
 import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
+
+// Where an application can be approved: in review, or again when its payment link failed.
+const WAITING = ['pending_approval', 'awaiting_payment']
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ tenantId: string }> }) {
   const refused = await controllerHostRefusal(request)
@@ -76,11 +82,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ ok: true, services: approved })
   }
 
+  // Approved from a page opened before the store moved on, a live store would go back to setup. A rejected one can
+  // still be approved once corrected.
+  const waiting = tenant.store_request ? WAITING.includes(tenant.store_request) : [...WAITING, 'rejected'].includes(tenant.status)
+  if (!waiting) return NextResponse.json({ error: "This store isn't waiting for approval any more. Refresh the page." }, { status: 409 })
+
   // Outside India (lib/kyb/intl.ts): no Razorpay Route account, payouts there being manual, and payment Optional unless
-  // the administrator chose Mandatory (D5, until international cards come with W28).
+  // the administrator chose Mandatory, which needs cards from abroad to be on.
   const region = await readTenantRegion(tenantId).catch(() => null)
   const abroad = !!region && !isIndiaStore(region)
   const paymentRequired = body?.paymentRequired === undefined ? !abroad : body.paymentRequired !== false
+  if (abroad && paymentRequired && !(await intlBillingEnabled())) return NextResponse.json({ error: await controllerApi('mandatoryAbroad') }, { status: 409 })
 
   // A store needs its KYB complete; `force` approves an application sent before the wizard asked for all of it.
   const storeGate = await kybGate(tenant, kyc.owner_id, ['store'])
@@ -283,12 +295,19 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // The workspace's subscription (lib/billing): the plan plus the add-ons picked at signup, one checkout.
     const r = await startStoreSubscription(tenantId, { email: owner.email, name: owner.name }, priceInrMonth)
     // Approved again with the checkout still open: the same link.
-    const shortUrl = r.status === 'checkout' ? r.checkoutUrl : (await currentSubscription(tenantId))?.checkoutUrl ?? null
+    const current = await currentSubscription(tenantId).catch(() => null)
+    const shortUrl = r.status === 'checkout' ? r.checkoutUrl : current?.checkoutUrl ?? null
     if (!shortUrl) throw new Error(`nothing to subscribe to (${r.status})`)
+    // A plan coupon's months paid at once: the mail says what the first payment covers, and which add-ons come back.
+    const first = current?.coupon?.first
+    const firstWords: FirstPaymentWords | null = current && first ? { code: first.code, months: first.months, firstPaise: first.paise, thenPaise: current.amountPaise, yearly: current.interval === 'yearly', startsAt: current.startAt } : null
+    const backs: AddonBackWords[] = (current ? await checkoutAddonBacks(tenantId).catch(() => []) : []).map(b => ({ addon: ADDON_INFO[b.id].name, code: b.code, months: b.months, backPaise: b.backPaise, yearly: b.yearly }))
+    const coupon: [(FirstPaymentWords | null)?, AddonBackWords[]?] = backs.length ? [firstWords, backs] : firstWords ? [firstWords] : []
     sendKycApprovedEmail(
       { email: owner.email, name: owner.name },
       { display_name: tenant.display_name, slug: tenant.slug },
-      shortUrl
+      shortUrl,
+      ...coupon
     ).catch(() => {})
     return NextResponse.json({ ok: true, paymentRequired, checkoutUrl: shortUrl, linkedAccountId })
   } catch (err: any) {

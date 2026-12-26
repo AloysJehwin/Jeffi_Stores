@@ -24,6 +24,7 @@ import {
   extendSession,
   revokeSession,
   revokeAllForPrincipal,
+  endCustomerSessions,
   listActiveSessions,
   type StoredBinding,
 } from '@/lib/auth/auth-sessions'
@@ -464,6 +465,22 @@ describe('resolveSession — extra edge paths', () => {
     expect(await resolveSession('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee')).toBeNull()
   })
 
+  it('counts a customer whose account is not active as signed out, in the shop, the business portal and the vault', async () => {
+    for (const principal_type of ['customer', 'business', 'vault']) {
+      mockQueryOne.mockResolvedValue({ ...liveBase(), principal_type, user_active: false })
+      expect(await resolveSession('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee')).toBeNull()
+      mockQueryOne.mockResolvedValue({ ...liveBase(), principal_type, user_active: true })
+      expect(await resolveSession('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee')).not.toBeNull()
+    }
+  })
+
+  it("leaves staff and store owners to their own account's state", async () => {
+    for (const principal_type of ['admin', 'owner']) {
+      mockQueryOne.mockResolvedValue({ ...liveBase(), principal_type, user_active: false })
+      expect(await resolveSession('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee')).not.toBeNull()
+    }
+  })
+
   it('fires last_seen_at touch UPDATE when beyond touch window', async () => {
     mockQueryOne.mockResolvedValue({ ...liveBase(), last_seen_at: new Date(Date.now() - 10 * 60 * 1000).toISOString() })
     const s = await resolveSession('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee')
@@ -592,6 +609,20 @@ describe('revokeAllForPrincipal', () => {
   it('returns 0 when rowCount is null', async () => {
     mockQuery.mockResolvedValue({ rowCount: null })
     expect(await revokeAllForPrincipal('business', 'b1')).toBe(0)
+  })
+})
+
+describe('endCustomerSessions', () => {
+  it('ends what the person holds in the shop, the business portal and the vault', async () => {
+    vi.clearAllMocks()
+    mockQuery.mockResolvedValue({ rowCount: 0 })
+    await endCustomerSessions('u1')
+    expect(mockQuery.mock.calls.map(c => c[1])).toEqual([
+      ['customer', 'u1'],
+      ['customer', 'u1'],
+      ['business', 'u1'],
+      ['business', 'u1'],
+    ])
   })
 })
 

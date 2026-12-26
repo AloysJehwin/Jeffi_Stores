@@ -18,8 +18,8 @@ const TIPS = [
 function SketchPage() {
   return (
     <div aria-hidden className="relative min-w-0">
-      <span className="ecom-float org-gold-soft absolute -left-3 -top-3 h-16 w-16 rounded-full" />
-      <span className="ecom-float-slow org-rose absolute -bottom-4 right-4 h-24 w-24 rounded-full" />
+      <span className="ecom-float org-gold-soft absolute -start-3 -top-3 h-16 w-16 rounded-full" />
+      <span className="ecom-float-slow org-rose absolute -bottom-4 end-4 h-24 w-24 rounded-full" />
       <div className="org-chrome relative overflow-hidden rounded-2xl border border-border-secondary shadow-xl shadow-black/10">
         <div className="flex h-8 items-center gap-1.5 px-3">
           <span className="h-2 w-2 rounded-full" style={{ background: 'var(--org-burgundy)' }} />
@@ -66,7 +66,7 @@ export function EmptyStudio({ points, href }: { points: string[]; href: string }
   return (
     <div className="space-y-10">
       <Reveal>
-        <section className="grid grid-cols-1 gap-8 overflow-hidden rounded-[2rem] border border-border-default bg-surface-elevated p-5 sm:p-8 lg:grid-cols-2 lg:items-center">
+        <section className="grid grid-cols-1 gap-8 overflow-hidden rounded-[2rem] border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-8 lg:grid-cols-2 lg:items-center">
           <div className="min-w-0">
             <ul className="space-y-3 text-sm text-foreground-secondary">
               {points.map(p => (
@@ -78,7 +78,7 @@ export function EmptyStudio({ points, href }: { points: string[]; href: string }
                 </li>
               ))}
             </ul>
-            <Link href={href} className="ecom-accent-bg ecom-sheen mt-7 inline-flex min-h-11 max-w-full items-center rounded-full px-6 py-2.5 text-sm font-semibold text-white">
+            <Link href={href} className="ecom-accent-bg ecom-sheen mt-7 inline-flex min-h-11 max-md:min-h-control max-w-full items-center rounded-full px-6 py-2.5 max-md:py-2 text-sm font-semibold text-white">
               <Truncate>{t('showcase.list.create')}</Truncate>
             </Link>
           </div>
@@ -90,7 +90,7 @@ export function EmptyStudio({ points, href }: { points: string[]; href: string }
         <Eyebrow className="mb-3">{t('showcase.home.holds')}</Eyebrow>
         <Marquee seconds={36}>
           {parts.map(p => (
-            <span key={p} className="org-sand mr-3 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold text-foreground">{p}</span>
+            <span key={p} className="org-sand me-3 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold text-foreground">{p}</span>
           ))}
         </Marquee>
       </Reveal>
@@ -105,7 +105,7 @@ export function EmptyStudio({ points, href }: { points: string[]; href: string }
         <Stagger className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
           {STEPS.map((id, i) => (
             <StaggerItem key={id} className="min-w-0">
-              <div className="ecom-lift h-full break-words rounded-[2rem] border border-border-default bg-surface-elevated p-6">
+              <div className="ecom-lift h-full break-words rounded-[2rem] border border-border-default bg-surface-elevated p-6 max-md:p-4">
                 <NumberBadge n={i + 1} className="!h-11 !w-11 !text-base" />
                 <h3 className="mt-4 font-display text-lg font-black text-foreground">{t(`showcase.home.steps.${id}.title`)}</h3>
                 <p className="mt-1.5 text-sm text-foreground-secondary">{t(`showcase.home.steps.${id}.body`)}</p>
@@ -132,7 +132,7 @@ export function StudioTips() {
       <Stagger className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         {TIPS.map(({ id, icon: Icon }) => (
           <StaggerItem key={id} className="min-w-0">
-            <div className="ecom-lift h-full break-words rounded-[2rem] border border-border-default bg-surface-elevated p-6">
+            <div className="ecom-lift h-full break-words rounded-[2rem] border border-border-default bg-surface-elevated p-6 max-md:p-4">
               <span aria-hidden className="org-rose org-burgundy-text inline-flex h-11 w-11 items-center justify-center rounded-full">
                 <Icon className="h-5 w-5" />
               </span>

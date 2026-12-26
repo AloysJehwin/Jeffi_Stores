@@ -2,7 +2,9 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
+import { useCardPrice } from '@/components/visitor/PackNote'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import Popover from '@/components/ui/Popover'
 
@@ -15,7 +17,10 @@ interface SearchResult {
   id: string
   name: string
   slug: string
-  price: number
+  has_variants?: boolean
+  /** What a shopper pays: the lowest option's, a pack's where only packs are sold. */
+  shown_price: number
+  pack?: SoldPack
   mrp: number | null
   image_url: string | null
   thumbnail_url: string | null
@@ -25,6 +30,8 @@ interface SearchResult {
 
 export default function CompareAddButton({ currentIds, categoryId }: CompareAddButtonProps) {
   const t = useTranslations('storefront.compare')
+  const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchResult[]>([])
@@ -78,7 +85,7 @@ export default function CompareAddButton({ currentIds, categoryId }: CompareAddB
     <div ref={containerRef} className="relative">
       <button
         onClick={() => setOpen(v => !v)}
-        className="ui-btn inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 px-3 py-1.5 rounded-lg border border-border-default bg-surface hover:border-accent-400 hover:text-accent-500 text-sm font-medium text-foreground-muted transition-colors"
+        className="ui-btn inline-flex items-center gap-1.5 min-h-control md:min-h-0 px-3 py-1.5 rounded-lg border border-border-default bg-surface hover:border-accent-400 hover:text-accent-500 text-sm font-medium text-foreground-muted transition-colors"
       >
         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
@@ -123,7 +130,7 @@ export default function CompareAddButton({ currentIds, categoryId }: CompareAddB
                 <button
                   key={r.id}
                   onMouseDown={() => handleSelect(r)}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-surface-secondary transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-3 py-2.5 max-md:min-h-control hover:bg-surface-secondary transition-colors text-start"
                 >
                   <div className="w-9 h-9 rounded border border-border-default bg-surface-secondary flex-shrink-0 overflow-hidden">
                     {r.thumbnail_url || r.image_url ? (
@@ -152,8 +159,8 @@ export default function CompareAddButton({ currentIds, categoryId }: CompareAddB
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-foreground line-clamp-1">{r.name}</p>
                     <p className="text-xs text-foreground-muted">
-                      {r.brand_name && <span>{r.brand_name} · </span>}
-                      {formatMoney(Number(r.price))}
+                      {r.brand_name && <span><bdi>{r.brand_name}</bdi> · </span>}
+                      {cardPrice(prices.money(Number(r.shown_price)), { hasVariants: r.has_variants, pack: r.pack })}
                     </p>
                   </div>
                   {r.category_id === categoryId && (

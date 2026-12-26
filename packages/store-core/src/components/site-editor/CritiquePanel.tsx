@@ -40,7 +40,7 @@ export default function CritiquePanel({
 }) {
   const t = useTranslations('ui.siteEditor')
   const names = (list: string[]) => list.map(s => (Object.hasOwn(SCREENS, s) ? t(`breakpoints.${SCREENS[s]}`) : s)).join(', ')
-  const btn = 'inline-flex items-center gap-1 rounded-md border border-border-default px-2 h-7 text-xs text-foreground-secondary hover:text-foreground disabled:opacity-40'
+  const btn = 'inline-flex items-center gap-1 rounded-md border border-border-default px-2 h-7 max-md:h-control text-xs text-foreground-secondary hover:text-foreground disabled:opacity-40'
   const ok = (text: string) => (
     <p className="flex items-center gap-2 text-sm text-foreground-secondary">
       <CheckCircle2 className="h-4 w-4 shrink-0 text-green-600" /> {text}

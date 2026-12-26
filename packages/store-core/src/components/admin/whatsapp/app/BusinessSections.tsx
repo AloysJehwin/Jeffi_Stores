@@ -178,7 +178,7 @@ export function BusinessProfileBlock({ owner: isOwner }: { owner: boolean }) {
         <div className="mt-4 space-y-4">
           <Field id="wa-about" label={t('waApp.profile.about', { n: about.length })}>
             <AIEnrichButton fieldLabel={t('waApp.profile.about', { n: about.length })} value={draft.about ?? ''} onChange={v => set('about', v)} scope="customers:write" format="plain" write maxLength={139} context={`The About line of the store's WhatsApp Business profile, shown under its name. One short line. Business description: ${draft.description ?? ''}`}>
-              <input id="wa-about" className={`${inputCls} pr-9`} maxLength={139} value={draft.about ?? ''} disabled={disabled} onChange={e => set('about', e.target.value)} />
+              <input id="wa-about" className={`${inputCls} pe-9`} maxLength={139} value={draft.about ?? ''} disabled={disabled} onChange={e => set('about', e.target.value)} />
             </AIEnrichButton>
           </Field>
           <Field id="wa-desc" label={t('waApp.profile.description', { n: (draft.description ?? '').length })}>

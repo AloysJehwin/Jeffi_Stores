@@ -53,7 +53,7 @@ export default function ContextMenu({ x, y, items, label, onClose }: { x: number
             onClose()
             i.onSelect()
           }}
-          className={`flex h-8 w-full items-center gap-2 rounded px-2 text-left text-sm hover:bg-surface-secondary focus-visible:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 disabled:opacity-50 ${i.danger ? 'text-red-600 dark:text-red-400' : 'text-foreground'}`}
+          className={`flex h-8 w-full items-center gap-2 rounded px-2 text-start text-sm hover:bg-surface-secondary focus-visible:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 disabled:opacity-50 ${i.danger ? 'text-red-600 dark:text-red-400' : 'text-foreground'}`}
         >
           <span className="flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden>{i.icon}</span>
           <span className="min-w-0 flex-1 truncate" title={i.label}>{i.label}</span>

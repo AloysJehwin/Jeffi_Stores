@@ -16,20 +16,18 @@ export function ChannelChips({
   options,
   value,
   onChange,
-  isDisabled,
 }: {
   label: string
   options: readonly OtpChannel[]
   value: OtpChannel
   onChange: (c: OtpChannel) => void
-  isDisabled?: (c: OtpChannel) => boolean
 }) {
   const tr = useTranslations('mobile.accountShared')
   return (
     <ChipGroup className="mt-3 items-center">
       <BodySmall className="mr-1">{label}</BodySmall>
       {options.map(id => (
-        <Chip key={id} label={CHANNEL[id].label ?? tr('email')} icon={CHANNEL[id].icon} selected={id === value} disabled={!!isDisabled?.(id)} onPress={() => onChange(id)} />
+        <Chip key={id} label={CHANNEL[id].label ?? tr('email')} icon={CHANNEL[id].icon} selected={id === value} onPress={() => onChange(id)} />
       ))}
     </ChipGroup>
   )

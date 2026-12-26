@@ -48,6 +48,10 @@ describe.skipIf(!API_DB_ENABLED)('admin orders mutation API (real DB)', () => {
   })
 
   afterAll(async () => {
+    const typed = (await db.query(`SELECT id FROM orders WHERE customer_name = $1`, [`Typed ${sfx}`])).rows.map(r => r.id)
+    for (const table of ['invoices', 'order_items', 'order_status_history']) await db.query(`DELETE FROM ${table} WHERE order_id = ANY($1::uuid[])`, [typed]).catch(() => {})
+    await db.query(`DELETE FROM orders WHERE id = ANY($1::uuid[])`, [typed])
+    await db.query(`DELETE FROM addresses WHERE full_name = $1`, [`Typed ${sfx}`]).catch(() => {})
     await db.query(`DELETE FROM orders WHERE id = $1`, [orderId]).catch(() => {})
     await db.query(`DELETE FROM auth_sessions WHERE principal_id = $1 AND principal_type='admin'`, [FIXTURES.adminId]).catch(() => {})
     await endPool()
@@ -108,6 +112,35 @@ describe.skipIf(!API_DB_ENABLED)('admin orders mutation API (real DB)', () => {
       expect(body.success).toBe(true)
       const row = await db.queryOne<{ payment_status: string }>(`SELECT payment_status FROM orders WHERE id = $1`, [orderId])
       expect(row!.payment_status).toBe('paid')
+    })
+
+    // Two typed invoices of 2 May 2018, a month no other test sells in.
+    it('counts the money of a credit invoice on the day and by the way it was paid', async () => {
+      const { createOfflineInvoice } = await import('@/lib/orders/offline-invoice')
+      const { getTransactionsOverview } = await import('@/lib/finance/transactions')
+      const typed = async (paymentMode: string) => {
+        const items = [{ product_name: 'Service visit', unit: 'NOS', unit_price: 590, quantity: 1, gst_rate: 18 }]
+        const { orderId: id } = await createOfflineInvoice({ customerName: `Typed ${sfx}`, paymentMode, items } as any, { batchAssignments: [], serialAssignments: [] })
+        await db.query(`UPDATE orders SET invoice_date = '2018-05-02T10:00:00Z' WHERE id = $1`, [id])
+        return { id, total: Number((await db.queryOne<{ total: string }>(`SELECT total_amount AS total FROM orders WHERE id = $1`, [id]))!.total) }
+      }
+      const cameIn = async () => {
+        const t = await getTransactionsOverview('2018-05-01', '2018-05-31')
+        return { ways: Object.fromEntries(t.by_method.map(m => [m.method, m.inflow])), days: Object.fromEntries(t.series.filter(d => d.inflow).map(d => [d.label, d.inflow])) }
+      }
+      const pay = async (id: string, body: object) =>
+        (await paymentStatusPATCH(await apiRequest('PATCH', `http://localhost/api/admin/orders/${id}/payment-status`, { sid: fullSid, body: { payment_status: 'paid', ...body } }) as any, ctx(id))).status
+
+      const card = await typed('card')
+      const credit = await typed('credit')
+      expect(await cameIn()).toEqual({ ways: { card: card.total }, days: { '2018-05-02': card.total } })
+
+      expect(await pay(credit.id, { payment_mode: 'bank_transfer', paid_on: '2099-01-01' })).toBe(400)
+      expect(await pay(credit.id, { payment_mode: 'bank_transfer', paid_on: '2018-05-14' })).toBe(200)
+      expect(await cameIn()).toEqual({
+        ways: { card: card.total, bank_transfer: credit.total },
+        days: { '2018-05-02': card.total, '2018-05-14': credit.total },
+      })
     })
   })
 

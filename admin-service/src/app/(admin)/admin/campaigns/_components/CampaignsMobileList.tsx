@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { Power, Play, Eye } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -13,6 +13,10 @@ import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { type CampaignRow, getChannels, ChannelChip, rate } from './campaign-presentation'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { LabelRow, sizeOf, useOwnCard } from '@/components/admin/kit/own-card'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 const num = (n: number | string) => formatNumber(Number(n))
 
@@ -27,13 +31,31 @@ function StatTile({
   sub?: string
   accent?: 'green' | 'red'
 }) {
+  const { look, attrs, valueStyle, note, icon } = useOwnCard()
+  if (look?.hideSub) sub = undefined
   const valueColor =
     accent === 'green' ? 'text-green-600 dark:text-green-400' : accent === 'red' ? 'text-red-500' : 'text-foreground'
-  return (
-    <div className="rounded-lg border border-border-default bg-surface p-3">
-      <p className="text-[10px] uppercase tracking-wide text-foreground-muted">{label}</p>
-      <p className={`text-lg font-bold tabular-nums ${valueColor}`}>{value}</p>
+  const cls = 'rounded-lg border border-border-default bg-surface p-3'
+  const body = (
+    <>
+      <LabelRow icon={icon}>
+        <p className="text-[10px] uppercase tracking-wide text-foreground-muted">
+          {label}
+          {note}
+        </p>
+      </LabelRow>
+      <p className={`${sizeOf(look, ['text-base', 'text-lg', 'text-xl'])} font-bold tabular-nums ${valueColor}`} style={valueStyle}>{value}</p>
       {sub && <p className="text-[10px] text-foreground-muted">{sub}</p>}
+      {look?.after}
+    </>
+  )
+  return look?.href ? (
+    <Link {...attrs} href={look.href} className={`block ${cls}`}>
+      {body}
+    </Link>
+  ) : (
+    <div {...attrs} className={cls}>
+      {body}
     </div>
   )
 }
@@ -47,9 +69,10 @@ interface Props {
 
 export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNow }: Props) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
   const lastRun = (at: string | null) =>
-    at ? formatDate(at, locale, { dateStyle: 'medium', timeStyle: 'short' }) : t('campaigns.never')
+    at ? sf.date(at, { dateStyle: 'medium', timeStyle: 'short' }) : t('campaigns.never')
   const canWrite = useHasScope('campaigns:write')
   const msg = useMessagingChannels()
   const [selected, setSelected] = useState<CampaignRow | null>(null)
@@ -110,7 +133,7 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
                   </span>
                 )}
               </div>
-              {c.description && <p className="text-xs text-foreground-muted line-clamp-1" title={c.description}>{c.description}</p>}
+              {c.description && <p className="text-xs text-foreground-muted line-clamp-2" title={c.description}>{c.description}</p>}
             </div>
           </MobileListCard>
         ))}
@@ -162,7 +185,7 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
               {t('campaigns.delayAndLastRun', { hours: selected.delay_hours, when: lastRun(selected.last_run_at) })}
             </p>
 
-            <div className="grid grid-cols-2 gap-3">
+            <WidgetArea area="campaigns.mobile.stats" className="grid grid-cols-2 gap-3">
               <StatTile label={t('campaigns.stats.sent')} value={num(selected.total_sent)} />
               <StatTile
                 label={t('campaigns.stats.opened')}
@@ -182,7 +205,7 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
               />
               <StatTile
                 label={t('campaigns.stats.revenue')}
-                value={`₹${formatNumber(Math.round(Number(selected.revenue_attributed)))}`}
+                value={india ? `₹${formatNumber(Math.round(Number(selected.revenue_attributed)))}` : sf.money(Math.round(Number(selected.revenue_attributed)), { fractionDigits: 0 })}
               />
               <StatTile
                 label={t('campaigns.stats.unsub')}
@@ -190,7 +213,7 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
                 sub={rate(Number(selected.total_unsubscribed), Number(selected.total_sent))}
                 accent="red"
               />
-            </div>
+            </WidgetArea>
           </div>
         )}
       </MobileDetailSheet>

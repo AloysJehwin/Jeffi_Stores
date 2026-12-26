@@ -7,6 +7,7 @@ import { platformAppAllowed } from '@/lib/integrations/own-apps'
 import { controlPlanePool, getIntegrationCredential, saveIntegrationCredential, deleteIntegrationCredential } from '../tenant-registry'
 import { decryptToken, encryptToken } from '../crypto/token-cipher'
 import { CHANNEL_LABEL, type MarketplaceChannel, type MarketplaceMode } from '@/lib/marketplace/types'
+import { marketplaceSpecs } from '@/lib/marketplace/channels'
 import { loadGoogleServiceAccount } from '@/lib/shared/google-credentials'
 import { PRODUCTION_SP_API_HOST } from '@/lib/amazon/sp-api-hosts'
 import { resilientFetch } from '@jeffi/resilience'
@@ -56,7 +57,7 @@ export interface AmazonCreds {
 }
 
 /** Decrypt + parse a stored credential blob for a provider under a specific tenant, or null. */
-async function tenantConfigFor(tenantId: string, provider: string): Promise<Record<string, any> | null> {
+export async function tenantConfigFor(tenantId: string, provider: string): Promise<Record<string, any> | null> {
   const row = await getIntegrationCredential(tenantId, provider)
   if (!row || row.status !== 'connected') return null
   try {
@@ -409,6 +410,34 @@ export async function storedPhonePeCreds(tenantId: string): Promise<PhonePeCreds
   }
 }
 
+/** A store's own Stripe account (tenant_integration_credentials 'stripe'): a restricted key and the webhook signing
+ * secret. There is no platform key to fall back to. Whether the key may be used now is lib/payments/stripe's call. */
+export interface StripeCreds {
+  restricted_key: string
+  webhook_secret?: string
+}
+
+export async function storedStripeCreds(tenantId: string): Promise<StripeCreds | null> {
+  const cfg = await tenantConfigFor(tenantId, 'stripe')
+  if (!cfg?.restricted_key) return null
+  return { restricted_key: String(cfg.restricted_key), webhook_secret: cfg.webhook_secret ? String(cfg.webhook_secret) : undefined }
+}
+
+export interface PaypalCreds {
+  client_id: string
+  secret: string
+  /** The webhook saving registered on the store's PayPal app. */
+  webhook_id?: string
+  /** The switch's mode the keys were saved and tested under. */
+  mode?: string
+}
+
+export async function storedPaypalCreds(tenantId: string): Promise<PaypalCreds | null> {
+  const cfg = await tenantConfigFor(tenantId, 'paypal')
+  if (!cfg?.client_id || !cfg?.secret) return null
+  return { client_id: String(cfg.client_id), secret: String(cfg.secret), webhook_id: cfg.webhook_id ? String(cfg.webhook_id) : undefined, mode: cfg.mode ? String(cfg.mode) : undefined }
+}
+
 const OWN_RZP_TTL_MS = 30_000
 const ownRzp = new Map<string, { own: boolean; at: number }>()
 
@@ -457,7 +486,7 @@ export interface MarketplaceCreds {
   session?: Record<string, string>
 }
 
-export const MARKETPLACE_PROVIDER: Record<MarketplaceChannel, string> = { myntra: 'myntra_seller', ajio: 'ajio_seller', flipkart: 'flipkart_seller' }
+export const MARKETPLACE_PROVIDER = Object.fromEntries(marketplaceSpecs().map(c => [c.id, c.provider])) as Record<MarketplaceChannel, string>
 const MARKETPLACE_MODES: MarketplaceMode[] = ['live', 'sandbox', 'mock']
 
 const strRecord = (v: unknown): Record<string, string> => {

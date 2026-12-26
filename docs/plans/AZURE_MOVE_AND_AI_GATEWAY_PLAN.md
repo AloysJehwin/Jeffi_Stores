@@ -11,9 +11,11 @@ Status: plan, 2026-11-25. Phase B/C infrastructure written 2026-11-26, nothing c
   - First boot gave k3s an empty `--node-external-ip`, because IMDS has no public IP for a Standard-SKU address. It was fixed on the VM, and `core.sh` now gets the IP from Bicep.
   - VM customData can't be changed in place, so `apply.sh --core` after a `core.sh` edit needs a rebuilt VM. Ordinary runs leave `--core` off.
 - **Secrets:** `kv-sync.sh --apply` copied the 10 production secrets into Key Vault. The `*/local` developer secrets are skipped.
-- **Postgres: self-hosted on the core** (founder, 2026-11-27). Flexible Server B2s returned `SkuNotAvailable` in every zone, and Microsoft declined zonal access in Central India (request 2611260030001583, left open with "update when fulfilled").
+- **Postgres: self-hosted on the core** (founder, 2026-11-27). Flexible Server B2s returned `SkuNotAvailable` in every zone, and Microsoft declined zonal access in Central India (request 2611260030001583, declined 2026-11-27, closed 2026-12-03).
   - Applied 2026-11-27: data disk `jeffi-prod-pg-data` (P6 64 GB) attached at LUN 0 and mounted at `/var/lib/jeffi-pg` by the `jeffi-pg-volume` agent; storage account `jeffiprodpgbackup` (container `pg-backups`, 30-day lifecycle, 7-day soft delete); identity `jeffi-prod-pg-backup` (client id in `azure.env`).
   - Started 2026-11-27: namespace `jeffi` (only what Postgres needs; no platform release has reached Azure yet), the `flagship-postgres` pod (PostgreSQL 16.16), `pg-init.sh --apply` (app_user, the four extensions, the six Key Vault service secrets pointed at `flagship-postgres.jeffi.svc.cluster.local`), and a manual backup run uploaded to `flagship/2026/11/27/`.
+  - **Prepared 2026-12-25, not applied: the move to a managed server** (founder's request), Azure Database for PostgreSQL flexible server `jeffi-prod-pg`, General Purpose `Standard_D2ds_v5` by default. The server has its own template (`deploy/azure/postgres/`, no longer in `foundation.bicep`); every client picks the database by one switch (`FLAGSHIP_DB`, else Key Vault `flagship-db-target`, else `pod`); `deploy/azure/pg-managed/` rehearses the move, switches by dump and restore (about 15 minutes without shops) and goes back. Waiting on the founder's yes on price (about $192 a month with storage, against about $72 planned for B2s in November) and window, and on Microsoft's answer to region access request 2612250030000624 (filed 2026-12-25, in review). Runbook: [`deploy/azure/postgres/README.md`](../../deploy/azure/postgres/README.md).
+    - **2026-12-25, 11:38:** a real create of `Standard_B2s` (Burstable, PostgreSQL 16, 64 GB, private subnet and zone) was refused with `SkuNotAvailable`; Azure removed it, nothing is left. Validate, what-if and the capability list (all eight Burstable sizes, no restriction) had passed it; Microsoft's region table lists no Burstable for Central India, only Intel v3 to v6 and AMD v5/v6. So the plan is General Purpose `Standard_D2ds_v5` (never tried yet), with tier, size and storage as parameters, no zone and no high availability. Region access request 2612250030000624 (Central India) went to Microsoft at 12:08; at 13:23 an engineer wrote that it is in review with their internal team. November's 2611260030001583 asked for zonal access, was declined on 27 Nov and closed on 3 Dec. Nothing is created until the founder says yes to the price.
 - **Phase D rehearsal, 2026-11-27: passed** (safe mode on, `--skip-store`, tag `local-8f114ce0`; report `~/Documents/db-backups/rehearsal-2026-11-27.log`).
   - **Database:** prod `jeffi_stores` dumped in **31 s** (165 MB, 376 tables with data) from a pod on the AWS tenant edge, which sits in the VPC next to RDS, and restored into `flagship-postgres` in **322 s** (`pg_restore` exit 0, no errors; 863 MB). The scripted route, `restore-dump.sh` over the SSM port-forward, stalled twice (at 57 MB and 10 MB), so Phase E needs the in-cluster copy (see `deploy/azure/rehearsal/README.md`, If the SSM tunnel stalls). Then `release-db.sh --cloud=azure` in **104 s** (diff applied, control-plane seed, no pending migrations).
   - **Safe mode:** the scrub skipped 6 queued WhatsApp messages and revoked 4 integration credentials and 3 social accounts: 0 violations, re-checked before the platform. Vault `jeffi-reh-kv` holds only allowlisted keys (provider credentials dropped from all 7 secrets). All 64 CronJobs are suspended, and all 17 running app pods carry the switches (flagship-postgres exempt). No denied credential is in the vault or any Secret.
@@ -63,7 +65,7 @@ Status: plan, 2026-11-25. Phase B/C infrastructure written 2026-11-26, nothing c
   - **Kubeconfig:** `~/.kube/jeffi-azure.yaml` was fetched with `fetch-kubeconfig.sh --apply --github`, through the `az vm run-command` fallback. Tailscale SSH is a `check` rule, so a script can't use it. From the Mac over the tailnet, `kubectl get nodes` shows `core` and `tenant-edge` Ready.
   - **GitHub:** the secrets `KUBECONFIG_AZURE_B64`, `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` are set, and the variable `AZURE_INGRESS_IP` is 52.172.147.62. `AZURE_TARGET` stays unset until the cutover.
   - **Tailscale:** the OAuth client "GitHub Actions Jeffi Stores Azure deploy" (Auth Keys write, `tag:ci`) was created, and `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET` are set, so the Azure CI jobs can join the tailnet.
-  - **Postgres:** declined 2026-11-27; replaced by the self-hosted pod above. Request 2611260030001583 stays open for a later move to Flexible Server.
+  - **Postgres:** declined 2026-11-27; replaced by the self-hosted pod above. Request 2611260030001583 (zonal access) was declined on 27 Nov and closed on 3 Dec; region access request 2612250030000624 followed on 2026-12-25 after B2s was refused again, and the move to Flexible Server is prepared since that day (above).
   - **Credential audit (evening):**
     - **Live probes from the core:** pods with the real service accounts assumed `jeffi-irsa-app` and `jeffi-irsa-controller` (S3, SMS, EC2 and RDS reads work) and read every Key Vault secret through both Entra identities.
     - **Key Vault:** `kv-sync.sh` dry run: all 10 production secrets equal Secrets Manager. The live IRSA inline policies equal the repo.
@@ -93,7 +95,7 @@ Status: plan, 2026-11-25. Phase B/C infrastructure written 2026-11-26, nothing c
 - **Landing zone** (`deploy/azure/*.bicep`, `apply.sh`):
   - resource group `jeffi-prod-cin`, VNet and NSG (80/443 public; the k3s API, SSH and Postgres only over Tailscale), static IP;
   - the E4ps_v6 core with cloud-init (Tailscale subnet router, k3s server with flannel on `tailscale0`, issuer `https://oidc.jeffistores.in`);
-  - self-hosted Postgres 16 on the core: a 64 GB data disk, a backup storage account and identity (a managed Flexible Server only with `DEPLOY_PG=true`);
+  - self-hosted Postgres 16 on the core: a 64 GB data disk, a backup storage account and identity (the managed Flexible Server has its own template since 2026-12-25, `deploy/azure/postgres/`);
   - Key Vault (RBAC) and the identities: GitHub deploy, plus cluster apps and controller through the k3s issuer.
 - **Self-hosted IRSA:**
   - issuer site `deploy/aws/oidc-issuer.yaml` (S3 behind CloudFront; validated by CloudFormation);
@@ -105,7 +107,7 @@ Status: plan, 2026-11-25. Phase B/C infrastructure written 2026-11-26, nothing c
 - **AWS tenant edge** (`deploy/aws/edge`, `deploy/k8s/edge`): a Traefik DaemonSet on `jeffi.io/edge=true`, the launch and Elastic IP script, and a Route 53 plan with a saved rollback.
 - **CI:**
   - `db-azure`, `deploy-prep-azure` and `release-azure` reach Azure over Tailscale;
-  - `release-db.sh --cloud=azure` talks to Postgres through a `kubectl port-forward` (k8s API only), with the password from Key Vault in a temporary PGPASSFILE;
+  - `release-db.sh --cloud=azure` talks to Postgres through a `kubectl port-forward` (k8s API only), with the password from Key Vault in a temporary PGPASSFILE; with `FLAGSHIP_DB=managed` it connects to the managed server straight over the tailnet;
   - the AWS lane releases until `FLAGSHIP_CLOUD=azure`; before that, Azure renders on standby (`overlays/azure-standby`).
 
 **Founder steps.**
@@ -124,7 +126,7 @@ Status: plan, 2026-11-25. Phase B/C infrastructure written 2026-11-26, nothing c
    - CloudFront's origin moves to `origin.jeffistores.in`.
 
 **Phase C follow-ups, done (2026-11-26).** All gated by configuration: the AWS deployment renders and behaves as before.
-- **Database TLS for Flexible Server.** The overlay sets `DB_SSL=require` next to `DB_IAM_AUTH=false` on the platform services and the controller.
+- **Database TLS for Flexible Server.** The overlay sets `DB_SSL=require` next to `DB_IAM_AUTH=false` on the platform services and the controller. Since 2026-12-25 it is `DB_SSL=verify`, with `DB_SSL_CA` holding the cluster's database CA and Azure's roots, one value for the pod and the managed server.
 - **Store pods** (`tenant-workload.ts`, `tenant-compute.ts` `tenantPlatformLink()`). Store pods can't each get a Key Vault identity (Entra federated credentials need an exact subject, at most 20 per identity), so with the controller on `SECRETS_BACKEND=keyvault`:
   - the controller copies each secret the store's pods use (`jeffi/store` with its `jeffi/production` fallback, messaging, documents) from Key Vault into the namespace as `env-<name>` Secrets on every apply, and drops the ones no pod uses;
   - pods take them through `envFrom`, with `SECRETS_BACKEND=env`, so the boot loader fetches nothing; env set on the container still wins;
@@ -273,7 +275,7 @@ Runs now on the current AWS cluster and doesn't wait for the move.
 
 **k3s core VM:** E4ps_v6 (Arm, so our arm64-only images run unchanged), Ubuntu 24.04 arm64, P10 disk, static IP. It joins Tailscale.
 
-**Flagship database:** Postgres 16 self-hosted on the core (`flagship-postgres` pod, `pgvector/pgvector:pg16`) on a 64 GB Premium SSD data disk; `jeffiadmin` creates `pg_trgm`, `uuid-ossp`, `unaccent` and `vector`.
+**Flagship database:** Postgres 16 self-hosted on the core (`flagship-postgres` pod, `pgvector/pgvector:pg16`) on a 64 GB Premium SSD data disk; `jeffiadmin` creates `pg_trgm`, `uuid-ossp`, `unaccent` and `vector`. The move to a managed flexible server is prepared, not applied ([runbook](../../deploy/azure/postgres/README.md)).
 - TLS on (self-signed; clients use `sslmode=require`), reachable in-cluster only.
 - `pg_dump -Fc` every 4 hours to `jeffiprodpgbackup`, kept 30 days (+7 days soft delete).
 

@@ -1,6 +1,7 @@
 import 'server-only'
 import { query, queryMany, queryOne } from '@/lib/shared/db'
-import { PRODUCT_IN_STOCK_SQL } from '@/lib/queries/shared'
+import { askedSql, PRODUCT_IN_STOCK_SQL } from '@/lib/queries/shared'
+import type { AskedPrice } from '@/lib/catalog/asked-price'
 import { storeBaseUrlAsync, currentBrandNameAsync } from '@/lib/catalog/brand'
 import { phone10 } from '@/lib/orders/by-phone'
 import { normalizeWhatsAppPhone, sendBackInStockWhatsApp } from '@/lib/shared/whatsapp'
@@ -25,6 +26,8 @@ export interface StockVariant {
   name: string
   sku: string | null
   price: number
+  /** What the shop asks for it, where it has a price. */
+  asked?: AskedPrice
   inStock: boolean
 }
 export type StockedMatch = CatalogMatch & { inStock: boolean; variants: StockVariant[] }
@@ -46,9 +49,10 @@ export async function withStock(matches: CatalogMatch[]): Promise<StockedMatch[]
   if (!ids.length) return []
   const [prods, vars] = await Promise.all([
     queryMany<{ id: string; in_stock: boolean }>(`SELECT p.id::text, ${PRODUCT_IN_STOCK_SQL} AS in_stock FROM products p WHERE p.id = ANY($1::uuid[])`, [ids]),
-    queryMany<{ id: string; product_id: string; variant_name: string; sku: string | null; price: number | null; in_stock: boolean }>(
-      `SELECT pv.id::text, pv.product_id::text, pv.variant_name, pv.sku, pv.price::float AS price, ${VARIANT_IN_STOCK_SQL('pv')} AS in_stock
-         FROM product_variants pv WHERE pv.product_id = ANY($1::uuid[]) AND pv.is_active = true ORDER BY pv.variant_name`,
+    queryMany<{ id: string; product_id: string; variant_name: string; sku: string | null; price: number | null; asked: AskedPrice | null; in_stock: boolean }>(
+      `SELECT pv.id::text, pv.product_id::text, pv.variant_name, pv.sku, pv.price::float AS price, ${askedSql('pv.id')} AS asked, ${VARIANT_IN_STOCK_SQL('pv')} AS in_stock
+         FROM product_variants pv JOIN products p ON p.id = pv.product_id AND p.has_variants
+        WHERE pv.product_id = ANY($1::uuid[]) AND pv.is_active = true ORDER BY pv.variant_name`,
       [ids]
     ),
   ])
@@ -56,7 +60,7 @@ export async function withStock(matches: CatalogMatch[]): Promise<StockedMatch[]
   const byProduct = new Map<string, StockVariant[]>()
   for (const v of vars) {
     const list = byProduct.get(v.product_id) ?? []
-    if (list.length < VARIANTS_SHOWN) list.push({ variantId: v.id, name: v.variant_name, sku: v.sku, price: Number(v.price ?? 0), inStock: !!v.in_stock })
+    if (list.length < VARIANTS_SHOWN) list.push({ variantId: v.id, name: v.variant_name, sku: v.sku, price: Number(v.price ?? 0), asked: v.asked ?? undefined, inStock: !!v.in_stock })
     byProduct.set(v.product_id, list)
   }
   return matches.map(m => ({ ...m, inStock: inStock.get(m.productId) ?? !/out/i.test(m.stockStatus ?? ''), variants: byProduct.get(m.productId) ?? [] }))

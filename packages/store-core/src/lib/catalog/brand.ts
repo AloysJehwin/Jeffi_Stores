@@ -11,6 +11,8 @@
  * everywhere else, without callers having to know which they are in.
  */
 
+import { INDIA_REGION } from '@jeffi/i18n'
+import { promptLocale, type PromptLocale } from '@/lib/ai/prompt-locale'
 import { getCurrentTenant } from '@/lib/tenancy/tenant-context'
 
 const PLATFORM_DOMAIN = process.env.PLATFORM_DOMAIN || 'jeffistores.in'
@@ -239,6 +241,17 @@ export async function storeAddressLine(): Promise<string> {
   }
 }
 
+/** The store's own GSTIN (site_settings business_gstin); empty when none is saved, never another store's. */
+export async function storeGstin(): Promise<string> {
+  try {
+    const { queryMany } = await import('@/lib/shared/db')
+    const rows = await queryMany<{ value: string }>(`SELECT value FROM site_settings WHERE key = 'business_gstin'`)
+    return rows[0]?.value?.trim() || ''
+  } catch {
+    return ''
+  }
+}
+
 /**
  * The current store's own city/state (site_settings business_city/business_state), for
  * consignee/return-address DEFAULTS that previously fell back to the flagship's Raipur/Chhattisgarh.
@@ -282,6 +295,18 @@ export async function storeDescriptorForPrompt(): Promise<string> {
     // fall through to the neutral descriptor
   }
   return `${brand}, an online store`
+}
+
+export { countryLocale, promptLocale, type PromptLocale } from '@/lib/ai/prompt-locale'
+
+/** The store's prompt locale; India's when the region can't be read (no tenant in scope). */
+export async function storeLocaleForPrompt(): Promise<PromptLocale> {
+  try {
+    const { getStoreRegion } = await import('@/lib/region/store-region-server')
+    return promptLocale(await getStoreRegion())
+  } catch {
+    return promptLocale(INDIA_REGION)
+  }
 }
 
 /** `From` for operator-facing mail (admin alerts). Always the platform, never a tenant. */

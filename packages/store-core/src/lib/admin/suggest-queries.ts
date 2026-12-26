@@ -1,4 +1,7 @@
+import { DEFAULT_LOCALE, currencyDigits, currencySymbol, numberTagFor } from '@jeffi/i18n'
 import { productLabel } from '@/lib/catalog/product-label'
+import { poSuggestionId } from '@/lib/purchasing/prefill'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { queryMany } from '@/lib/shared/db'
 import {
   buildProductSearchClause,
@@ -8,8 +11,11 @@ import {
   type SearchField,
 } from '@/lib/catalog/search'
 import { buildAttributeFilterClauses, type FilterParams } from '@/lib/catalog/product-attribute-filters'
+import { sourceName } from '@/lib/enquiries/sources'
+import { ENQUIRIES_ENTITY, ENQUIRY_PRODUCT } from '@/lib/filters/entities/enquiries'
 import { productQuickClauses } from '@/lib/filters/entities/products'
 import { hasScope } from '@/lib/auth/scopes'
+import { cleanTrackingNumber } from '@/lib/shipping/manual-carriers'
 import { getTranslations } from 'next-intl/server'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
@@ -73,6 +79,22 @@ function lineSearch(q: string, o: SuggestOpts) {
   return { product: `${sc.clause}${where}`, variant: `${variant}${where}`, sub: `${sub}${where}`, rank: rk.rank, params }
 }
 
+/** The store's currency sign for picker sublabels (one ending in a letter gets a space), and an amount with it. The
+ *  amount has the currency's decimals ("€940.20"); whole rupees go without, as in the admin's lists. */
+async function storeMoney(): Promise<{ sign: string; isIndia: boolean; amount: (v: unknown) => string }> {
+  const { currency, isIndia } = await getStoreRegion()
+  const symbol = currencySymbol(currency)
+  const sign = /\p{L}$/u.test(symbol) ? `${symbol} ` : symbol
+  const tag = numberTagFor(currency, DEFAULT_LOCALE)
+  const digits = currencyDigits(currency)
+  const amount = (v: unknown) => {
+    const n = Number(v)
+    const least = isIndia && Number.isInteger(n) ? 0 : digits
+    return sign + n.toLocaleString(tag, { minimumFractionDigits: least, maximumFractionDigits: digits })
+  }
+  return { sign, isIndia, amount }
+}
+
 export async function suggestLineItems(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const ls = lineSearch(q, o)
 
@@ -90,14 +112,15 @@ export async function suggestLineItems(q: string, o: SuggestOpts = DEFAULT_OPTS)
     hsn_code: string | null
     inventory_quantity: number | null
     discount_pct: number | null
+    serialized: boolean | null
   }>(
-    `SELECT product_id, variant_id, sub_variant_id, name, variant_name, sub_variant_name, sku, base_price, mrp, gst_percentage, hsn_code, inventory_quantity, discount_pct FROM (
+    `SELECT product_id, variant_id, sub_variant_id, name, variant_name, sub_variant_name, sku, base_price, mrp, gst_percentage, hsn_code, inventory_quantity, discount_pct, serialized FROM (
        SELECT p.id AS product_id, NULL::uuid AS variant_id, NULL::uuid AS sub_variant_id,
               p.name, NULL AS variant_name, NULL AS sub_variant_name,
               p.sku, p.base_price, p.mrp, COALESCE(p.gst_percentage,0)::numeric AS gst_percentage, p.hsn_code,
               COALESCE(p.inventory_quantity,0)::numeric AS inventory_quantity,
               COALESCE(p.discount_pct,0)::numeric AS discount_pct,
-              p.search_vector
+              p.serialized, p.search_vector
        FROM products p
        WHERE p.is_active = true AND p.has_variants = false AND ${ls.product}
        UNION ALL
@@ -108,7 +131,7 @@ export async function suggestLineItems(q: string, o: SuggestOpts = DEFAULT_OPTS)
               COALESCE(p.gst_percentage,0)::numeric AS gst_percentage, p.hsn_code,
               COALESCE(pv.inventory_quantity,0)::numeric AS inventory_quantity,
               COALESCE(pv.discount_pct, p.discount_pct, 0)::numeric AS discount_pct,
-              p.search_vector
+              p.serialized, p.search_vector
        FROM product_variants pv
        JOIN products p ON p.id = pv.product_id
        WHERE pv.is_active = true AND p.is_active = true AND ${ls.variant}
@@ -121,7 +144,7 @@ export async function suggestLineItems(q: string, o: SuggestOpts = DEFAULT_OPTS)
               COALESCE(p.gst_percentage,0)::numeric AS gst_percentage, p.hsn_code,
               COALESCE(ps.inventory_quantity,0)::numeric AS inventory_quantity,
               COALESCE(ps.discount_pct, pv.discount_pct, p.discount_pct, 0)::numeric AS discount_pct,
-              p.search_vector
+              p.serialized, p.search_vector
        FROM product_sub_variants ps
        JOIN product_variants pv ON pv.id = ps.variant_id
        JOIN products p ON p.id = pv.product_id
@@ -131,6 +154,7 @@ export async function suggestLineItems(q: string, o: SuggestOpts = DEFAULT_OPTS)
      ${page(o)}`,
     ls.params
   )
+  const { sign } = await storeMoney()
   return (rows || []).map(r => {
     const displayName = productLabel(
       { product_name: r.name, variant_name: r.variant_name, sub_variant_name: r.sub_variant_name },
@@ -148,8 +172,9 @@ export async function suggestLineItems(q: string, o: SuggestOpts = DEFAULT_OPTS)
       r.discount_pct != null ? String(r.discount_pct) : '0',
       r.variant_name ?? '',
       r.sub_variant_name ?? '',
+      r.serialized ? '1' : '',
     ].join('|')
-    const priceStr = r.base_price != null ? ` · ₹${r.base_price}` : ''
+    const priceStr = r.base_price != null ? ` · ${sign}${r.base_price}` : ''
     return { id: encoded, label: displayName, sublabel: `${r.sku}${priceStr}` }
   })
 }
@@ -160,6 +185,7 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
   const rows = await queryMany<{
     product_id: string
     variant_id: string | null
+    sub_variant_id: string | null
     name: string
     variant_name: string | null
     sub_variant_name: string | null
@@ -171,8 +197,8 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
     sell_unit_label: string | null
     sell_unit_dimension: string | null
   }>(
-    `SELECT product_id, variant_id, name, variant_name, sub_variant_name, sku, base_price, mrp, gst_percentage, hsn_code, sell_unit_label, sell_unit_dimension FROM (
-       SELECT p.id AS product_id, NULL::uuid AS variant_id, p.name, NULL AS variant_name, NULL AS sub_variant_name,
+    `SELECT product_id, variant_id, sub_variant_id, name, variant_name, sub_variant_name, sku, base_price, mrp, gst_percentage, hsn_code, sell_unit_label, sell_unit_dimension FROM (
+       SELECT p.id AS product_id, NULL::uuid AS variant_id, NULL::uuid AS sub_variant_id, p.name, NULL AS variant_name, NULL AS sub_variant_name,
               p.sku, p.base_price, p.mrp, COALESCE(p.gst_percentage,0)::numeric AS gst_percentage, p.hsn_code,
               p.search_vector,
               COALESCE(pu.display_label, pu.unit) AS sell_unit_label,
@@ -181,7 +207,7 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
        ${sellUnitJoin('NULL', 'NULL')}
        WHERE p.has_variants = false AND ${ls.product}
        UNION ALL
-       SELECT p.id AS product_id, pv.id AS variant_id, p.name, pv.variant_name, NULL AS sub_variant_name,
+       SELECT p.id AS product_id, pv.id AS variant_id, NULL::uuid AS sub_variant_id, p.name, pv.variant_name, NULL AS sub_variant_name,
               pv.sku, COALESCE(pv.price, p.base_price) AS base_price,
               COALESCE(pv.mrp, p.mrp) AS mrp,
               COALESCE(p.gst_percentage,0)::numeric AS gst_percentage, p.hsn_code,
@@ -194,7 +220,7 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
        WHERE ${ls.variant}
          AND NOT EXISTS (SELECT 1 FROM product_sub_variants WHERE variant_id = pv.id AND is_active = true)
        UNION ALL
-       SELECT p.id AS product_id, ps.id AS variant_id,
+       SELECT p.id AS product_id, pv.id AS variant_id, ps.id AS sub_variant_id,
               p.name, pv.variant_name, ps.sub_variant_name,
               ps.sku, COALESCE(ps.price, 0) AS base_price,
               COALESCE(ps.mrp, pv.mrp, p.mrp) AS mrp,
@@ -212,23 +238,14 @@ export async function suggestPoLineItems(q: string, o: SuggestOpts = DEFAULT_OPT
      ${page(o)}`,
     ls.params
   )
+  const { sign } = await storeMoney()
   return (rows || []).map(r => {
     const displayName = productLabel(
       { product_name: r.name, variant_name: r.variant_name, sub_variant_name: r.sub_variant_name },
       ' — '
     )
-    const encoded = [
-      r.product_id,
-      r.variant_id ?? '',
-      r.base_price != null ? String(r.base_price) : '',
-      String(r.gst_percentage),
-      r.hsn_code ?? '',
-      r.mrp != null ? String(r.mrp) : '',
-      r.sell_unit_label ?? '',
-      r.sell_unit_dimension ?? '',
-    ].join('|')
-    const priceStr = r.base_price != null ? ` · ₹${r.base_price}` : ''
-    return { id: encoded, label: displayName, sublabel: `${r.sku}${priceStr}` }
+    const priceStr = r.base_price != null ? ` · ${sign}${r.base_price}` : ''
+    return { id: poSuggestionId(r), label: displayName, sublabel: `${r.sku}${priceStr}` }
   })
 }
 
@@ -249,12 +266,27 @@ export async function suggestProducts(q: string, o: SuggestOpts = DEFAULT_OPTS):
   }))
 }
 
+// A parcel's number, whole or its beginning, from 6 characters: the order's own and those of its boxes. Typed with
+// blanks between the digits it also matches the number saved without them. Null: what was typed is no such number.
+function parcelClause(q: string, startIdx: number): { clause: string; params: string[] } | null {
+  const typed = cleanTrackingNumber(q)
+  const bare = typed.replace(/\s/g, '')
+  if (bare.length < 6 || !/\d/.test(bare)) return null
+  const params = [...new Set([typed, bare])].map(n => `${escapeLike(n)}%`)
+  const startsLike = (col: string) => params.map((_, i) => `${col} ILIKE $${startIdx + i}`).join(' OR ')
+  return {
+    clause: `${startsLike('o.awb_number')} OR o.id = ANY(ARRAY(SELECT op.order_id FROM order_packages op WHERE ${startsLike('op.awb_number')}))`,
+    params,
+  }
+}
+
 export async function suggestOrders(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const sc = buildVectorSearchClause(q, 'o.search_vector', ['o.customer_name'], ['o.order_number'], 1, 'simple')
+  const parcel = parcelClause(q, sc.nextIdx)
   const rows = await queryMany<{ id: string; order_number: string; customer_name: string }>(
     `SELECT o.id, o.order_number, o.customer_name FROM orders o
-     WHERE ${sc.clause} ORDER BY o.created_at DESC ${page(o)}`,
-    sc.params
+     WHERE ${parcel ? `(${sc.clause} OR ${parcel.clause})` : sc.clause} ORDER BY o.created_at DESC ${page(o)}`,
+    [...sc.params, ...(parcel?.params ?? [])]
   )
   return (rows || []).map(r => ({
     id: r.id,
@@ -330,6 +362,39 @@ export async function suggestInvoices(q: string, o: SuggestOpts = DEFAULT_OPTS):
   return (rows || []).map(r => ({ id: r.id, label: r.invoice_number || r.order_number, sublabel: r.customer_name }))
 }
 
+// Counter sales, by receipt number, CS number or customer.
+export async function suggestCashSales(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
+  const sc = buildVectorSearchClause(q, 'cs.search_vector', ['cs.customer_name'], ['cs.invoice_number', 'cs.sale_number'], 1, 'simple')
+  const rows = await queryMany<{ id: string; invoice_number: string | null; sale_number: string; customer_name: string }>(
+    `SELECT cs.id, cs.invoice_number, cs.sale_number, cs.customer_name FROM cash_sales cs
+     WHERE ${sc.clause} ORDER BY cs.created_at DESC ${page(o)}`,
+    sc.params
+  )
+  return (rows || []).map(r => ({ id: r.id, label: r.invoice_number || r.sale_number, sublabel: r.customer_name }))
+}
+
+export async function suggestBusinessRfqs(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
+  const rows = await queryMany<{ id: string; rfq_number: string; buyer: string | null }>(
+    `SELECT r.id, r.rfq_number,
+            COALESCE(NULLIF(bp.company_name, ''), NULLIF(btrim(concat_ws(' ', u.first_name, u.last_name)), ''), u.email) AS buyer
+     FROM business_rfqs r JOIN users u ON u.id = r.user_id LEFT JOIN business_profiles bp ON bp.user_id = r.user_id
+     WHERE r.rfq_number ILIKE $1 ORDER BY r.created_at DESC ${page(o)}`,
+    [`%${escapeLike(q.trim())}%`]
+  )
+  return (rows || []).map(r => ({ id: r.id, label: r.rfq_number, sublabel: r.buyer || undefined }))
+}
+
+/** Enquiries of the outside sites by the buyer (name, company, mail, phone) or what he asked for. */
+export async function suggestEnquiries(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
+  const sc = ENQUIRIES_ENTITY.search!.build(q, 1)
+  const rows = await queryMany<{ id: string; source: string; what: string | null; buyer: string | null }>(
+    `SELECT e.id, e.source, ${ENQUIRY_PRODUCT} AS what, COALESCE(e.buyer_company, e.buyer_name) AS buyer
+     FROM channel_enquiries e WHERE ${sc.clause} ORDER BY e.received_at DESC ${page(o)}`,
+    sc.params
+  )
+  return (rows || []).map(r => ({ id: r.id, label: r.what || sourceName(r.source), sublabel: [r.buyer, sourceName(r.source)].filter(Boolean).join(' · ') }))
+}
+
 export async function suggestQuotations(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const sc = buildVectorSearchClause(q, 'q.search_vector', ['q.consignee_name'], ['q.quote_number'], 1, 'simple')
   const rows = await queryMany<{ id: string; quote_number: string; consignee_name: string }>(
@@ -356,10 +421,15 @@ export async function suggestCoupons(q: string, o: SuggestOpts = DEFAULT_OPTS): 
     sc.params
   )
   const t = await getTranslations('admin.core')
+  const { sign, isIndia } = await storeMoney()
+  // An Indian store keeps the message every language already has; abroad the amount carries the store's sign.
   return (rows || []).map(r => ({
     id: r.id,
     label: r.code,
-    sublabel: t('suggest.couponOff', { kind: r.discount_type === 'percentage' ? 'percentage' : 'amount', value: r.discount_value }),
+    sublabel:
+      r.discount_type === 'percentage' || isIndia
+        ? t('suggest.couponOff', { kind: r.discount_type === 'percentage' ? 'percentage' : 'amount', value: r.discount_value })
+        : t('suggest.couponAmountOff', { amount: `${sign}${r.discount_value}` }),
   }))
 }
 
@@ -396,10 +466,11 @@ export async function suggestFinancialReceivables(q: string, o: SuggestOpts = DE
      ORDER BY o.created_at DESC ${page(o)}`,
     sc.params
   )
+  const { amount } = await storeMoney()
   return (rows || []).map(r => ({
     id: r.id,
     label: r.customer_name,
-    sublabel: `${r.order_number} · ₹${Number(r.total_amount).toLocaleString('en-IN')}`,
+    sublabel: `${r.order_number} · ${amount(r.total_amount)}`,
   }))
 }
 
@@ -412,10 +483,11 @@ export async function suggestPurchaseOrders(q: string, o: SuggestOpts = DEFAULT_
      ORDER BY po.order_date DESC ${page(o)}`,
     sc.params
   )
+  const { amount } = await storeMoney()
   return (rows || []).map(r => ({
     id: r.id,
     label: r.po_number,
-    sublabel: `${r.supplier_name} · ₹${Number(r.total_amount).toLocaleString('en-IN')}`,
+    sublabel: `${r.supplier_name} · ${amount(r.total_amount)}`,
   }))
 }
 
@@ -613,10 +685,11 @@ export async function suggestPayables(q: string, o: SuggestOpts = DEFAULT_OPTS):
      WHERE e.status != 'paid' AND ${sc.clause} ORDER BY e.expense_date DESC ${page(o)}`,
     sc.params
   )
+  const { amount } = await storeMoney()
   return (rows || []).map(r => ({
     id: r.id,
     label: r.supplier_name,
-    sublabel: `${r.expense_number} · ₹${Number(r.total_amount).toLocaleString('en-IN')}`,
+    sublabel: `${r.expense_number} · ${amount(r.total_amount)}`,
   }))
 }
 

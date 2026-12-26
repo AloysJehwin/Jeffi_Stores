@@ -70,7 +70,7 @@ export default function AssignMenu({ session, me, canWrite, onAssigned }: { sess
         aria-haspopup="listbox"
         aria-expanded={open}
         title={t('support.assign.title')}
-        className="h-8 px-2.5 rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60 inline-flex items-center gap-1.5 max-w-[11rem]"
+        className="h-control px-2.5 rounded-lg border border-border-default text-xs font-medium text-foreground-secondary hover:bg-surface-secondary disabled:opacity-60 inline-flex items-center gap-1.5 max-w-[11rem]"
       >
         {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserRound className="w-3.5 h-3.5 shrink-0" />}
         <span className="truncate">{label}</span>
@@ -85,7 +85,7 @@ export default function AssignMenu({ session, me, canWrite, onAssigned }: { sess
           )}
           {rows.map(r => (
             <li key={r.id ?? 'none'} role="option" aria-selected={r.id === current}>
-              <button type="button" onClick={() => assign(r.id)} className="w-full text-left px-3 py-1.5 max-md:min-h-11 text-xs text-foreground hover:bg-surface-secondary flex items-center gap-2">
+              <button type="button" onClick={() => assign(r.id)} className="w-full text-start px-3 py-1.5 max-md:min-h-11 text-xs text-foreground hover:bg-surface-secondary flex items-center gap-2">
                 <span className="flex-1 truncate">{r.name}</span>
                 {r.id === current && <Check className="w-3.5 h-3.5 text-primary-500" />}
               </button>

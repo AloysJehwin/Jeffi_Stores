@@ -1,7 +1,8 @@
 'use client'
 
 import { MessageCircle, QrCode, ShieldCheck, Smartphone } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { ltrText } from '@jeffi/i18n'
 import { Banner, btnPrimary, inputCls } from '@/components/admin/kit'
 import type { WhatsAppConnection } from '@/lib/support/inbox-types'
 import type { WaMe } from './context'
@@ -17,6 +18,7 @@ const STEPS = [
 /** The page's first screen when no number is linked: explains the one-minute flow and starts Meta's Embedded Signup. */
 export default function LinkPanel({ connection, me, onLinked }: { connection: WhatsAppConnection; me: WaMe; onLinked: (c: WhatsAppConnection) => void }) {
   const t = useTranslations('admin.customers')
+  const locale = useLocale()
   const manage = me.isOwner && me.canWrite && connection.canManage
   const { mode, setMode, pin, setPin, busy, notice, start, cancel } = useEmbeddedSignup(connection, onLinked)
 
@@ -26,7 +28,7 @@ export default function LinkPanel({ connection, me, onLinked }: { connection: Wh
       onClick={() => setMode(m)}
       disabled={!manage || !!busy}
       aria-pressed={mode === m}
-      className={`min-w-0 rounded-xl border px-4 py-3 text-left text-sm transition-colors disabled:opacity-60 ${mode === m ? 'border-primary-500 bg-primary-500/5 ring-1 ring-primary-500/40' : 'border-border-default hover:bg-surface-secondary'}`}
+      className={`min-w-0 rounded-xl border px-4 py-3 text-start text-sm transition-colors disabled:opacity-60 ${mode === m ? 'border-primary-500 bg-primary-500/5 ring-1 ring-primary-500/40' : 'border-border-default hover:bg-surface-secondary'}`}
     >
       <span className="block font-medium text-foreground">{title}</span>
       <span className="mt-0.5 block text-xs text-foreground-muted">{text}</span>
@@ -35,7 +37,7 @@ export default function LinkPanel({ connection, me, onLinked }: { connection: Wh
 
   return (
     <div className="h-full overflow-y-auto bg-surface-secondary p-4 sm:p-8">
-      <div className="mx-auto w-full max-w-2xl rounded-2xl border border-border-default bg-surface-elevated p-5 shadow-sm sm:p-8">
+      <div data-card="" className="mx-auto w-full max-w-2xl rounded-2xl border border-border-default bg-surface-elevated p-5 shadow-sm sm:p-8 max-md:p-4 max-md:rounded-xl">
         <div className="flex items-center gap-3">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-500/10 text-primary-600 dark:text-primary-400">
             <MessageCircle className="h-6 w-6" />
@@ -60,7 +62,7 @@ export default function LinkPanel({ connection, me, onLinked }: { connection: Wh
         </ol>
 
         {!connection.configured ? (
-          <div className="mt-6 rounded-xl border border-border-default p-4">
+          <div data-card="" className="mt-6 rounded-xl border border-border-default p-4">
             <p className="text-sm text-foreground">{t('waApp.link.notSetUp')}</p>
             <p className="mt-1 text-xs text-foreground-muted">{t('waApp.link.notSetUpHint')}</p>
             {me.isOwner && connection.missing.length > 0 && (
@@ -69,7 +71,7 @@ export default function LinkPanel({ connection, me, onLinked }: { connection: Wh
                 <ul className="mt-1 flex min-w-0 flex-wrap gap-1.5">
                   {connection.missing.map(k => (
                     <li key={k} className="min-w-0 max-w-full">
-                      <code className="block rounded bg-surface-secondary px-1 py-0.5 font-mono [overflow-wrap:anywhere]">{k}</code>
+                      <code dir="ltr" className="block rounded bg-surface-secondary px-1 py-0.5 font-mono [overflow-wrap:anywhere]">{k}</code>
                     </li>
                   ))}
                 </ul>
@@ -81,7 +83,7 @@ export default function LinkPanel({ connection, me, onLinked }: { connection: Wh
             {connection.otherProvider && (
               <div className="mb-4">
                 <Banner ok>
-                  {t('waApp.link.otherProvider', { number: connection.otherProvider.number })}
+                  {t('waApp.link.otherProvider', { number: ltrText(connection.otherProvider.number, locale) })}
                 </Banner>
               </div>
             )}

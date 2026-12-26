@@ -17,6 +17,8 @@ const mockFetch = (ok: boolean, body: any) => {
   vi.stubGlobal('fetch', f)
   return f
 }
+// The first card area in a file reads the saved layouts once: leave that call out.
+const sent = (f: any) => f.mock.calls.filter((c: any[]) => !String(c[0]).includes('/layouts'))
 
 describe('LeadsClient', () => {
   it('lists enquiries with contact links, marking open and handled ones', () => {
@@ -37,8 +39,8 @@ describe('LeadsClient', () => {
     view()
     fireEvent.click(screen.getByRole('button', { name: 'Mark handled' }))
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Open (0)' })).toBeInTheDocument())
-    expect(f.mock.calls[0][0]).toBe('/api/ecom/showcase/s1/leads?tenant=acme%20ws')
-    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ action: 'read', ids: ['l1'] })
+    expect(sent(f)[0][0]).toBe('/api/ecom/showcase/s1/leads?tenant=acme%20ws')
+    expect(JSON.parse(sent(f)[0][1].body)).toEqual({ action: 'read', ids: ['l1'] })
     expect(screen.queryByRole('button', { name: 'Mark all handled' })).toBeNull()
     expect(screen.getAllByRole('button', { name: 'Reopen' })).toHaveLength(2)
   })
@@ -48,7 +50,7 @@ describe('LeadsClient', () => {
     view(page({ leads: [lead({ readAt: '2026-11-21T10:00:00Z' })], unread: 0, total: 1 }))
     fireEvent.click(screen.getByRole('button', { name: 'Reopen' }))
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Open (1)' })).toBeInTheDocument())
-    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ action: 'unread', ids: ['l1'] })
+    expect(JSON.parse(sent(f)[0][1].body)).toEqual({ action: 'unread', ids: ['l1'] })
   })
 
   it('marks everything handled in one request', async () => {
@@ -56,7 +58,7 @@ describe('LeadsClient', () => {
     view()
     fireEvent.click(screen.getByRole('button', { name: 'Mark all handled' }))
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Open (0)' })).toBeInTheDocument())
-    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ action: 'read', ids: 'all' })
+    expect(JSON.parse(sent(f)[0][1].body)).toEqual({ action: 'read', ids: 'all' })
   })
 
   it('toasts when updating fails', async () => {
@@ -72,7 +74,7 @@ describe('LeadsClient', () => {
     view()
     fireEvent.click(screen.getByRole('button', { name: 'Open (1)' }))
     expect(await screen.findByText('No open enquiries. Everything is handled.')).toBeInTheDocument()
-    expect(f.mock.calls[0][0]).toBe('/api/ecom/showcase/s1/leads?tenant=acme%20ws&offset=0&unread=1')
+    expect(sent(f)[0][0]).toBe('/api/ecom/showcase/s1/leads?tenant=acme%20ws&offset=0&unread=1')
   })
 
   it('shows the no-enquiries-yet empty state', () => {
@@ -86,7 +88,7 @@ describe('LeadsClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show 1 more' }))
     expect(await screen.findByText('Third')).toBeInTheDocument()
     expect(screen.getByText('Priya Sharma')).toBeInTheDocument()
-    expect(f.mock.calls[0][0]).toContain('&offset=2')
+    expect(sent(f)[0][0]).toContain('&offset=2')
   })
 
   it('toasts a load failure', async () => {

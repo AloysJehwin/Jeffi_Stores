@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   buildAttention,
+  inRupees,
   monthlyValue,
   mrrChurnRate,
   mrrMovement,
@@ -118,5 +119,12 @@ describe('page helpers', () => {
     expect(probeState(200, 2500)).toBe('slow')
     expect(probeState(503, 100)).toBe('down')
     expect(probeState(0, 5000)).toBe('down')
+  })
+})
+
+describe('inRupees', () => {
+  it('keeps a total to rupee rows, with or without a table alias', () => {
+    expect(inRupees()).toBe(`currency = 'INR'`)
+    expect(inRupees('x')).toBe(`x.currency = 'INR'`)
   })
 })

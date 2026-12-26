@@ -17,11 +17,13 @@
     "code": "കോഡ്",
     "stateName": "സംസ്ഥാനം",
     "phone": "ഫോൺ",
+    "taxId": "ടാക്സ് ഐഡി",
     "placeOfSupply": "വിതരണ സ്ഥലം",
     "contact": "ബന്ധപ്പെടാൻ",
     "email": "ഇമെയിൽ",
     "whatsapp": "WhatsApp-ൽ ചാറ്റ് ചെയ്യൂ",
     "invoiceNo": "ഇൻവോയ്സ് നമ്പർ",
+    "quoteNo": "ക്വട്ടേഷൻ നമ്പർ",
     "dated": "തീയതി",
     "deliveryNote": "ഡെലിവറി നോട്ട്",
     "paymentTerms": "പേയ്‌മെന്റ് രീതി/വ്യവസ്ഥ",
@@ -36,6 +38,12 @@
     "termsOfDelivery": "ഡെലിവറി വ്യവസ്ഥകൾ",
     "expectedDelivery": "പ്രതീക്ഷിക്കുന്ന ഡെലിവറി: {date}",
     "ewayBillNo": "ഇ-വേ ബിൽ നമ്പർ",
+    "export": {
+      "country": "ലക്ഷ്യസ്ഥാന രാജ്യം",
+      "lutNo": "LUT നമ്പർ",
+      "shippingBill": "ഷിപ്പിംഗ് ബിൽ",
+      "foreignValue": "വാങ്ങുന്നയാളുടെ കറൻസിയിലെ മൂല്യം"
+    },
     "ewayBill": "ഇ-വേ ബിൽ നമ്പർ",
     "consignee": "ചരക്ക് സ്വീകർത്താവ് (അയയ്ക്കുന്നത്)",
     "buyer": "വാങ്ങുന്നയാൾ (ബിൽ വിലാസം)",
@@ -64,18 +72,28 @@
     "taxInWords": "നികുതി തുക (അക്ഷരത്തിൽ) :",
     "declaration": "പ്രഖ്യാപനം",
     "declarationText": "ഈ ഇൻവോയ്സ് വിവരിച്ച ചരക്കുകളുടെ യഥാർത്ഥ വില കാണിക്കുന്നുവെന്നും എല്ലാ വിവരങ്ങളും സത്യവും ശരിയുമാണെന്നും ഞങ്ങൾ പ്രഖ്യാപിക്കുന്നു.",
+    "quoteDeclarationText": "ഈ ക്വട്ടേഷൻ വിവരിച്ച ചരക്കുകളുടെ യഥാർത്ഥ വില കാണിക്കുന്നുവെന്നും എല്ലാ വിവരങ്ങളും സത്യവും ശരിയുമാണെന്നും ഞങ്ങൾ പ്രഖ്യാപിക്കുന്നു.",
     "bankDetails": "കമ്പനിയുടെ ബാങ്ക് വിവരങ്ങൾ",
     "accountHolder": "അക്കൗണ്ട് ഉടമയുടെ പേര്",
     "bankName": "ബാങ്കിന്റെ പേര്",
     "accountNo": "അക്കൗണ്ട് നമ്പർ",
     "branchIfsc": "ശാഖയും IFS കോഡും",
+    "branchBic": "ശാഖയും BIC-യും",
     "customerSeal": "ഉപഭോക്താവിന്റെ മുദ്രയും ഒപ്പും",
     "forName": "{name}-നു വേണ്ടി",
     "signatory": "അംഗീകൃത ഒപ്പുകാരൻ",
     "jurisdiction": "{place} അധികാരപരിധിക്ക് വിധേയം",
     "computerInvoice": "ഇത് കമ്പ്യൂട്ടർ തയ്യാറാക്കിയ ഇൻവോയ്സ് ആണ്",
+    "computerQuote": "ഇത് കമ്പ്യൂട്ടർ തയ്യാറാക്കിയ ക്വട്ടേഷൻ ആണ്",
     "scanVerify": "സ്കാൻ ചെയ്ത് പരിശോധിക്കൂ (NIC)",
-    "payNow": "ഇപ്പോൾ അടയ്ക്കൂ"
+    "payNow": "ഇപ്പോൾ അടയ്ക്കൂ",
+    "paymentMode": {
+      "cod": "ക്യാഷ് ഓൺ ഡെലിവറി",
+      "bankTransfer": "ബാങ്ക് ട്രാൻസ്ഫർ",
+      "cheque": "ചെക്ക്",
+      "credit": "കടം"
+    },
+    "codFee": "COD ഹാൻഡ്‌ലിംഗ് ഫീസ്"
   },
   "receipt": {
     "phone": "ഫോൺ",
@@ -90,12 +108,20 @@
     "rate": "നിരക്ക്",
     "amount": "തുക",
     "mrpDiscount": "MRP {mrp}  കിഴിവ് {discount}",
+    "priceDiscount": "വില {price}  കിഴിവ് {discount}",
     "taxableAmount": "നികുതി വിധേയ തുക",
     "total": "ആകെ",
     "amountInWords": "അക്ഷരത്തിൽ തുക: {words}",
     "notes": "കുറിപ്പുകൾ: {notes}",
     "thanks": "നിങ്ങളുടെ വാങ്ങലിന് നന്ദി!",
-    "computerGenerated": "ഇത് കമ്പ്യൂട്ടർ തയ്യാറാക്കിയ രസീതാണ്."
+    "computerGenerated": "ഇത് കമ്പ്യൂട്ടർ തയ്യാറാക്കിയ രസീതാണ്.",
+    "mode": {
+      "card": "കാർഡ്",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    },
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "പാക്കിംഗ് സ്ലിപ്പ്",
@@ -106,6 +132,8 @@
     "near": "സമീപം: {landmark}",
     "pin": "പിൻ: {code}",
     "noAddress": "അയയ്ക്കേണ്ട വിലാസം രേഖപ്പെടുത്തിയിട്ടില്ല",
+    "shipToReference": "റഫ്: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "ഓർഡർ ഇനങ്ങൾ",
     "product": "ഉൽപ്പന്നം",
     "qty": "അളവ്",
@@ -190,6 +218,7 @@
       "label": "ഈ ഷിപ്പിംഗ് ലേബൽ ഓൺലൈനിൽ കാണാൻ സ്കാൻ ചെയ്യുക അല്ലെങ്കിൽ തുറക്കുക",
       "purchase_order": "ഈ പർച്ചേസ് ഓർഡർ ഓൺലൈനിൽ കാണാൻ സ്കാൻ ചെയ്യുക അല്ലെങ്കിൽ തുറക്കുക"
     },
+    "scanInvoice": "ഈ ഇൻവോയ്സ് ഓൺലൈനിൽ കാണാൻ സ്കാൻ ചെയ്യുക അല്ലെങ്കിൽ തുറക്കുക",
     "order": "ഓർഡർ",
     "items": "ഇനങ്ങൾ",
     "numberShort": "നം.",
@@ -227,7 +256,12 @@
       "paid": "അടച്ചു",
       "pending": "ശേഷിക്കുന്നു",
       "failed": "പരാജയപ്പെട്ടു",
-      "refunded": "റീഫണ്ട് ചെയ്തു"
+      "refunded": "റീഫണ്ട് ചെയ്തു",
+      "unpaid": "അടച്ചിട്ടില്ല",
+      "partial": "ഭാഗികം",
+      "cancelled": "റദ്ദാക്കി",
+      "codPending": "COD ബാക്കി",
+      "codCollected": "COD ലഭിച്ചു"
     },
     "cashReceiptTitle": "ക്യാഷ് വിൽപ്പന രസീത്",
     "taxInvoiceTitle": "നികുതി ഇൻവോയ്സ്",
@@ -238,6 +272,7 @@
     "download": "PDF ഡൗൺലോഡ് ചെയ്യുക",
     "from": "അയക്കുന്നയാൾ",
     "phone": "ഫോൺ: {phone}",
+    "taxId": "ടാക്സ് ഐഡി: {id}",
     "customer": "ഉപഭോക്താവ്",
     "billTo": "ബിൽ വിലാസം",
     "paymentDetails": "പേയ്‌മെന്റ് വിവരങ്ങൾ",
@@ -251,13 +286,13 @@
     "rate": "നിരക്ക്",
     "discPctDot": "കിഴിവ്%",
     "amount": "തുക",
-    "couponDiscount": "കൂപ്പൺ കിഴിവ്",
     "businessDiscount": "ബിസിനസ് കിഴിവ്",
     "taxableAmount": "നികുതി വിധേയ തുക",
     "shipping": "ഷിപ്പിംഗ്",
     "total": "ആകെ",
     "bankDetails": "ബാങ്ക് വിവരങ്ങൾ",
     "accountHolder": "അക്കൗണ്ട് ഉടമ",
+    "holder": "അക്കൗണ്ട് ഉടമ",
     "bank": "ബാങ്ക്",
     "accountNo": "അക്കൗണ്ട് നമ്പർ",
     "branch": "ശാഖ",
@@ -282,15 +317,15 @@
     "purchaseQty": "വാങ്ങൽ അളവ്",
     "sellingUnits": "വിൽപ്പന യൂണിറ്റുകൾ",
     "unitCost": "യൂണിറ്റ് വില",
-    "unit": "യൂണിറ്റ്",
-    "units": "യൂണിറ്റുകൾ",
     "inclGst": "GST ഉൾപ്പെടെ",
-    "incl": "(ഉൾപ്പെടെ)",
     "subtotalExclGst": "ഉപമൊത്തം (GST കൂടാതെ)",
+    "taxAt": "നികുതി @ {rate}%",
     "receiptHistory": "ചരക്ക് സ്വീകരണ ചരിത്രം",
     "itemNumber": "ഇനം #{number}",
     "footerPurchaseOrder": "ഇത് കമ്പ്യൂട്ടർ തയ്യാറാക്കിയ പർച്ചേസ് ഓർഡറാണ്. സംശയങ്ങൾക്ക് {contact}-ൽ ബന്ധപ്പെടുക.",
-    "supplierCode": "വിതരണക്കാരന്റെ കോഡ്: {code}"
+    "supplierCode": "വിതരണക്കാരന്റെ കോഡ്: {code}",
+    "codFee": "COD ഹാൻഡ്‌ലിംഗ് ഫീസ്",
+    "pieces": "എണ്ണം"
   },
   "mail": {
     "dear": "പ്രിയ {name},",
@@ -307,6 +342,7 @@
     "qty": "അളവ്",
     "unitCost": "യൂണിറ്റ് വില",
     "amountDue": "അടയ്ക്കേണ്ട തുക:",
+    "amountPaid": "അടച്ച തുക:",
     "grnNumber": "GRN നമ്പർ:",
     "status": "നില:",
     "qtyReceived": "ലഭിച്ച അളവ്",
@@ -344,16 +380,20 @@
       "thanks": "നിങ്ങളുടെ വിതരണത്തിന് നന്ദി.",
       "subject": "ചരക്ക് ലഭിച്ചതിന്റെ സ്ഥിരീകരണം — PO {number} ({status})"
     },
-    "rfq": {
-      "kicker": "ബിസിനസ് പോർട്ടൽ",
-      "title": "ക്വട്ടേഷൻ {number} തയ്യാർ",
-      "intro": "നിങ്ങളുടെ RFQ {rfq} പരിശോധിച്ചു, നിങ്ങൾക്കായി ക്വട്ടേഷൻ തയ്യാറാക്കിയിട്ടുണ്ട്.",
-      "review": "ദയവായി ക്വട്ടേഷൻ പരിശോധിക്കുക. ചോദ്യങ്ങളുണ്ടെങ്കിൽ ഈ ഇമെയിലിന് മറുപടി നൽകുക.",
-      "subject": "ക്വട്ടേഷൻ {number} തയ്യാർ — {brand}"
-    },
     "supplierCode": "വിതരണക്കാരന്റെ കോഡ്: {code}"
   },
   "platform": {
-    "invoiceNote": "Razorpay വഴി ഓൺലൈനായി അടച്ചു (പേയ്‌മെന്റ് {payment}). Jeffi Commerce തിരഞ്ഞെടുത്തതിന് നന്ദി."
+    "invoiceNote": "Razorpay വഴി ഓൺലൈനായി അടച്ചു (പേയ്‌മെന്റ് {payment}). Jeffi Commerce തിരഞ്ഞെടുത്തതിന് നന്ദി.",
+    "placeOfSupply": "വിതരണ സ്ഥലം: ഇന്ത്യയ്ക്ക് പുറത്ത്. ലക്ഷ്യ രാജ്യം: {country}.",
+    "inDollars": "ഒരു യുഎസ് ഡോളറിന് {rate} എന്ന നിരക്കിൽ {amount} ഏകദേശം {usd} ആണ്."
+  },
+  "paperTax": {
+    "tax": "നികുതി",
+    "net": "അറ്റ തുക",
+    "amount": "നികുതി തുക",
+    "including": "{tax} ഉൾപ്പെടെ"
+  },
+  "correction": {
+    "correctedOn": "{date}-ന് തിരുത്തി"
   }
 }

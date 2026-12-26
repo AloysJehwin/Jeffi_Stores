@@ -17,9 +17,9 @@ export default function Loading() {
             <h1 className="text-2xl font-bold text-foreground">{signIn.heading}</h1>
             <p className="mt-2 text-sm text-foreground-secondary">{signIn.description}</p>
             <div className="mt-8 space-y-4">
-              <Sk className="h-11 w-full rounded-xl" />
-              <Sk className="h-11 w-full rounded-xl" />
-              <Sk className="h-11 w-full rounded-xl" />
+              <Sk className="h-11 max-md:h-control w-full rounded-xl" />
+              <Sk className="h-11 max-md:h-control w-full rounded-xl" />
+              <Sk className="h-11 max-md:h-control w-full rounded-xl" />
             </div>
             {signIn.footnote && <p className="mt-6 text-xs text-foreground-muted">{signIn.footnote}</p>}
           </div>

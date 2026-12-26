@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ExternalLink, FilePlus2, Loader2, RefreshCw, Search, Sparkles, StickyNote } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { formatDate, formatNumber, type StoreRegion } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -11,8 +12,9 @@ import Popover from '@/components/ui/Popover'
 import type { AiInsight, CatalogMatch, OpsContext, OpsOrder, OpsQuotation, SupportNote } from '@/lib/support/inbox-types'
 import type { SupportEvent, SupportSession } from '@/lib/support/types'
 import { AcceptedQuotations, InsightCard } from './AiInsightCards'
-import { inr, useOpsApi, type SendBody } from './ops-api'
+import { useAskedText, useMoneyText, useOpsApi, type SendBody } from './ops-api'
 import { Btn, Pill, Section, statusWord } from './ops-ui'
+import Ltr from '@/components/ui/Ltr'
 
 type Listener = (e: SupportEvent) => void
 
@@ -24,8 +26,10 @@ interface Props {
   className?: string
 }
 
-const dateOf = (iso: string | null | undefined, locale: string) => (iso ? formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' }) : '')
-const timeOf = (iso: string, locale: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })
+const dateOf = (iso: string | null | undefined, locale: string, timeZone?: string) =>
+  iso ? formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' }, timeZone) : ''
+const timeOf = (iso: string, locale: string, region?: StoreRegion) =>
+  formatDate(iso, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, region?.timeZone, region?.country)
 const orderTone = (s: string) => (/cancel|return|fail/i.test(s) ? 'red' : /deliver|complete|paid/i.test(s) ? 'green' : /pending|placed|process/i.test(s) ? 'amber' : 'muted')
 
 function upsertInsight(list: AiInsight[], i: AiInsight) {
@@ -36,6 +40,8 @@ function upsertInsight(list: AiInsight[], i: AiInsight) {
 function CustomerBlock({ sessionId, ctx, canWrite, onContext }: { sessionId: string; ctx: OpsContext; canWrite: boolean; onContext: (c: OpsContext) => void }) {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const region = useStoreConfig().region
+  const timeZone = region?.timeZone
   const { api } = useOpsApi()
   const toast = useActionToast()
   const [name, setName] = useState('')
@@ -55,10 +61,10 @@ function CustomerBlock({ sessionId, ctx, canWrite, onContext }: { sessionId: str
             c.name
           )}
         </dd>
-        {c.phone && (<><dt className="text-foreground-muted">{t('support.ops.phone')}</dt><dd className="text-foreground">{c.phone}</dd></>)}
-        {c.email && (<><dt className="text-foreground-muted">{t('support.ops.email')}</dt><dd title={c.email} className="text-foreground min-w-0 truncate">{c.email}</dd></>)}
-        {(c.business || c.gstin) && (<><dt className="text-foreground-muted">{t('support.ops.business')}</dt><dd className="text-foreground">{c.gstin ? `GSTIN ${c.gstin}` : t('support.ops.businessAccount')}</dd></>)}
-        {c.since && (<><dt className="text-foreground-muted">{t('support.ops.since')}</dt><dd className="text-foreground">{dateOf(c.since, locale)}</dd></>)}
+        {c.phone && (<><dt className="text-foreground-muted">{t('support.ops.phone')}</dt><dd className="text-foreground"><Ltr>{c.phone}</Ltr></dd></>)}
+        {c.email && (<><dt className="text-foreground-muted">{t('support.ops.email')}</dt><dd title={c.email} className="text-foreground min-w-0 truncate"><Ltr>{c.email}</Ltr></dd></>)}
+        {(c.business || c.gstin) && (<><dt className="text-foreground-muted">{t('support.ops.business')}</dt><dd className="text-foreground">{c.gstin ? `${region?.isIndia === false ? t('business.abroad.taxId') : 'GSTIN'} ${c.gstin}` : t('support.ops.businessAccount')}</dd></>)}
+        {c.since && (<><dt className="text-foreground-muted">{t('support.ops.since')}</dt><dd className="text-foreground">{dateOf(c.since, locale, timeZone)}</dd></>)}
       </dl>
     )
   }
@@ -76,8 +82,8 @@ function CustomerBlock({ sessionId, ctx, canWrite, onContext }: { sessionId: str
       <p className="text-xs text-foreground-muted">{t('support.ops.unmatched')}</p>
       {canWrite ? (
         <>
-          <input value={name} onChange={e => setName(e.target.value)} placeholder={t('support.ops.namePlaceholder')} aria-label={t('support.ops.customerName')} className="w-full h-8 px-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
-          <input value={email} onChange={e => setEmail(e.target.value)} placeholder={t('support.ops.emailPlaceholder')} aria-label={t('support.ops.customerEmail')} type="email" className="w-full h-8 px-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
+          <input value={name} onChange={e => setName(e.target.value)} placeholder={t('support.ops.namePlaceholder')} aria-label={t('support.ops.customerName')} className="w-full h-control px-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
+          <input value={email} onChange={e => setEmail(e.target.value)} placeholder={t('support.ops.emailPlaceholder')} aria-label={t('support.ops.customerEmail')} type="email" className="w-full h-control px-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400" />
           <Btn primary busy={busy} disabled={!name.trim()} onClick={save}>
             {t('support.ops.save')}
           </Btn>
@@ -88,8 +94,10 @@ function CustomerBlock({ sessionId, ctx, canWrite, onContext }: { sessionId: str
 }
 
 function OrdersBlock({ sessionId, ctx, canWrite, windowGate, onSent }: { sessionId: string; ctx: OpsContext; canWrite: boolean; windowGate: { closed: Set<string>; mark: (k: string) => void }; onSent: () => void }) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const { sendToChat } = useOpsApi()
   const toast = useActionToast()
   const [busy, setBusy] = useState<string | null>(null)
@@ -145,11 +153,11 @@ function OrdersBlock({ sessionId, ctx, canWrite, windowGate, onSent }: { session
               #{o.number}
             </a>
             <Pill tone={orderTone(o.status) as any}>{statusWord(o.status, t)}</Pill>
-            <span className="ml-auto text-xs tabular-nums text-foreground">{inr(o.total)}</span>
+            <span className="ms-auto text-xs tabular-nums text-foreground">{money(o.total)}</span>
           </div>
           <p className="text-[11px] text-foreground-muted mt-0.5">
-            {dateOf(o.placedAt, locale)}
-            {o.due > 0 ? <span className="text-amber-700 dark:text-amber-400"> · {t('support.ops.due', { amount: inr(o.due) })}</span> : ` · ${t('support.ops.paid')}`}
+            {dateOf(o.placedAt, locale, timeZone)}
+            {o.due > 0 ? <span className="text-amber-700 dark:text-amber-400"> · {t('support.ops.due', { amount: money(o.due) })}</span> : ` · ${t('support.ops.paid')}`}
           </p>
           {o.items && <p className="text-[11px] text-foreground-muted truncate">{o.items}</p>}
           {orderBtns(o)}
@@ -160,8 +168,10 @@ function OrdersBlock({ sessionId, ctx, canWrite, windowGate, onSent }: { session
 }
 
 function QuotationsBlock({ sessionId, ctx, canChat, canQuote, windowGate, onChanged }: { sessionId: string; ctx: OpsContext; canChat: boolean; canQuote: boolean; windowGate: { closed: Set<string>; mark: (k: string) => void }; onChanged: () => void }) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const { api, sendToChat } = useOpsApi()
   const toast = useActionToast()
   const [busy, setBusy] = useState<string | null>(null)
@@ -191,12 +201,12 @@ function QuotationsBlock({ sessionId, ctx, canChat, canQuote, windowGate, onChan
       {ctx.quotations.slice(0, 6).map(q => (
         <li key={q.id} className="rounded-lg border border-border-default p-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-semibold text-foreground">{q.number}</span>
+            <span className="text-xs font-semibold text-foreground"><Ltr>{q.number}</Ltr></span>
             <Pill>{statusWord(q.status, t)}</Pill>
             {q.customerResponse && <Pill tone={q.customerResponse === 'accepted' ? 'green' : 'red'}>{q.customerResponse === 'accepted' ? t('support.ops.accepted') : t('support.ops.declined')}</Pill>}
-            <span className="ml-auto text-xs tabular-nums text-foreground">{inr(q.total)}</span>
+            <span className="ms-auto text-xs tabular-nums text-foreground">{money(q.total)}</span>
           </div>
-          <p className="text-[11px] text-foreground-muted mt-0.5">{dateOf(q.date, locale)}</p>
+          <p className="text-[11px] text-foreground-muted mt-0.5">{dateOf(q.date, locale, timeZone)}</p>
           <div className="flex flex-wrap gap-1 mt-1.5">
             <Btn busy={busy === `s${q.id}`} disabled={!canChat || docOff} title={docOff ? t('support.ops.windowNeeded') : t('support.ops.quotationPdfTitle')} onClick={() => sendPdf(q)}>
               {t('support.ops.sendPdf')}
@@ -217,6 +227,7 @@ function QuotationsBlock({ sessionId, ctx, canChat, canQuote, windowGate, onChan
 }
 
 function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canChat: boolean; onSent: () => void }) {
+  const asked = useAskedText()
   const t = useTranslations('admin.customers')
   const { api, sendToChat } = useOpsApi()
   const toast = useActionToast()
@@ -258,7 +269,7 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
   return (
     <div className="relative space-y-1.5">
       <div ref={box} className="relative">
-        <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
+        <Search className="w-3.5 h-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
         <input
           value={q}
           disabled={!canChat}
@@ -270,9 +281,9 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
           }}
           placeholder={t('support.ops.productPlaceholder')}
           aria-label={t('support.ops.productSearch')}
-          className="w-full h-8 pl-8 pr-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400 disabled:opacity-60"
+          className="w-full h-control ps-8 pe-2.5 rounded-lg border border-border-default bg-surface text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-400 disabled:opacity-60"
         />
-        {loading && <Loader2 className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
+        {loading && <Loader2 className="w-3.5 h-3.5 absolute end-2.5 top-1/2 -translate-y-1/2 animate-spin text-foreground-muted" />}
       </div>
       {open && q.trim().length >= 2 && !chosen && (
         <Popover as="ul" open anchor={box} placement="bottom-start" sameWidth onDismiss={() => setOpen(false)} className="max-h-56 overflow-y-auto rounded-xl border border-border-default bg-surface-elevated shadow-xl divide-y divide-border-default">
@@ -285,10 +296,10 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
                   setChosen(p)
                   setOpen(false)
                 }}
-                className="w-full text-left px-3 py-2 hover:bg-surface-secondary"
+                className="w-full text-start px-3 py-2 max-md:min-h-control hover:bg-surface-secondary"
               >
                 <span className="block text-xs font-medium text-foreground truncate">{p.name}</span>
-                <span className="text-[11px] text-foreground-muted [overflow-wrap:anywhere]">{inr(p.price)}{p.sku ? ` · ${p.sku}` : ''}</span>
+                <span className="text-[11px] text-foreground-muted [overflow-wrap:anywhere]">{asked(p)}{p.sku ? ` · ${p.sku}` : ''}</span>
               </button>
             </li>
           ))}
@@ -296,7 +307,7 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
       )}
       {chosen && (
         <div className="flex items-center gap-2 rounded-lg border border-primary-300 dark:border-primary-800 bg-primary-50/50 dark:bg-primary-900/10 px-2.5 py-1.5">
-          <p className="min-w-0 flex-1 text-xs text-foreground [overflow-wrap:anywhere]">{t('support.ops.confirmSend', { name: chosen.name, price: inr(chosen.price) })}</p>
+          <p className="min-w-0 flex-1 text-xs text-foreground [overflow-wrap:anywhere]">{t('support.ops.confirmSend', { name: chosen.name, price: asked(chosen) })}</p>
           <Btn primary busy={sending} onClick={send}>{t('support.ops.send')}</Btn>
           <Btn onClick={() => setChosen(null)}>{t('support.ops.cancel')}</Btn>
         </div>
@@ -307,8 +318,11 @@ function ProductSender({ sessionId, canChat, onSent }: { sessionId: string; canC
 
 /** The operations panel beside a conversation: who the customer is, what the AI read, their orders and quotes, quick sends and notes. */
 export default function SupportOpsPanel({ sessionId, session, subscribe, className = '' }: Props) {
+  const money = useMoneyText()
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const region = useStoreConfig().region
+  const timeZone = region?.timeZone
   const { api } = useOpsApi()
   const toast = useActionToast()
   const canChat = useCanWrite('customers')
@@ -421,7 +435,7 @@ export default function SupportOpsPanel({ sessionId, session, subscribe, classNa
             <CustomerBlock sessionId={sessionId} ctx={ctx} canWrite={canChat} onContext={setCtx} />
             {ctx.dues.total > 0 && (
               <p className="text-xs text-amber-700 dark:text-amber-400 font-medium">
-                {t('support.ops.dueAcross', { amount: inr(ctx.dues.total), count: ctx.dues.orders, n: formatNumber(ctx.dues.orders) })}
+                {t('support.ops.dueAcross', { amount: money(ctx.dues.total), count: ctx.dues.orders, n: formatNumber(ctx.dues.orders) })}
               </p>
             )}
           </Section>
@@ -439,7 +453,7 @@ export default function SupportOpsPanel({ sessionId, session, subscribe, classNa
               <div className="flex items-center gap-1.5">
                 <Sparkles className="w-3 h-3 text-violet-500" />
                 <span className="text-[11px] font-semibold text-foreground-secondary">{t('support.ops.summary')}</span>
-                {shownSummary && <span className="text-[10px] text-foreground-muted">{timeOf(shownSummary.at, locale)}</span>}
+                {shownSummary && <span className="text-[10px] text-foreground-muted">{timeOf(shownSummary.at, locale, region)}</span>}
               </div>
               {shownSummary ? <p className="text-xs text-foreground whitespace-pre-wrap [overflow-wrap:anywhere]">{shownSummary.text}</p> : <p className="text-xs text-foreground-muted">{t('support.ops.noSummary')}</p>}
               <Btn busy={busy === 'summary'} disabled={!canChat} onClick={summarise}>
@@ -461,17 +475,17 @@ export default function SupportOpsPanel({ sessionId, session, subscribe, classNa
                 {ctx.payments.slice(0, 8).map(p => (
                   <li key={p.id} className="flex items-center gap-2 text-xs">
                     <span className="min-w-0 flex-1 truncate text-foreground">
-                      {p.orderNumber ? `#${p.orderNumber}` : t('support.ops.payment')} <span className="text-foreground-muted">{statusWord(p.method, t)} · {dateOf(p.at, locale)}</span>
+                      {p.orderNumber ? <Ltr>#{p.orderNumber}</Ltr> : t('support.ops.payment')} <span className="text-foreground-muted">{statusWord(p.method, t)} · {dateOf(p.at, locale, timeZone)}</span>
                     </span>
                     <Pill tone={/paid|captured|success/i.test(p.status) ? 'green' : /fail/i.test(p.status) ? 'red' : 'amber'}>{statusWord(p.status, t)}</Pill>
-                    <span className="tabular-nums text-foreground">{inr(p.amount)}</span>
+                    <span className="tabular-nums text-foreground">{money(p.amount)}</span>
                   </li>
                 ))}
               </ul>
             )}
             <p className="text-xs text-foreground-secondary border-t border-border-default pt-1.5">
               {t.rich(ctx.dues.orders > 0 ? 'support.ops.duesAcross' : 'support.ops.dues', {
-                amount: inr(ctx.dues.total),
+                amount: money(ctx.dues.total),
                 count: ctx.dues.orders,
                 n: formatNumber(ctx.dues.orders),
                 b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
@@ -504,7 +518,7 @@ export default function SupportOpsPanel({ sessionId, session, subscribe, classNa
             {notes.map(n => (
               <li key={n.id} className="rounded-lg border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-900/15 px-2.5 py-1.5">
                 <p className="text-xs text-foreground whitespace-pre-wrap break-words">{n.body}</p>
-                <p className="text-[10px] text-foreground-muted mt-0.5">{n.adminName ?? t('support.ops.team')} · {timeOf(n.createdAt, locale)}</p>
+                <p className="text-[10px] text-foreground-muted mt-0.5">{n.adminName ?? t('support.ops.team')} · {timeOf(n.createdAt, locale, region)}</p>
               </li>
             ))}
           </ul>

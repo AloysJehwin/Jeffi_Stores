@@ -2,11 +2,13 @@
 
 import { useState, useCallback, useRef } from 'react'
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signed } from '@/components/admin/kit/format'
 import { Package, CheckCircle, XCircle, HelpCircle, ChevronLeft, ChevronRight, Search, AlertTriangle } from 'lucide-react'
 import AdminSelect from '../AdminSelect'
 import CopySku from '@/components/ui/CopySku'
 import { normUnit, validatePurchaseQuantity } from '@/lib/catalog/selling-unit'
-import { fmtINR, fmtQty } from './format'
+import { fmtQty, parseNumber } from './format'
 import type { QuotationResolverBlock, ResolverCandidate, ResolverLine, SellUnitOption } from '@/lib/admin-agent/a2ui/quotation-resolver-types'
 
 // Line-by-line review of a quotation request: pick the product, variant, selling unit and
@@ -165,7 +167,7 @@ function ProductSearchPicker({ onPick }: { onPick: (p: ManualPickResult) => void
   return (
     <div className="mt-2">
       <div className="relative">
-        <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-foreground-muted pointer-events-none" />
+        <Search className="absolute start-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-foreground-muted pointer-events-none" />
         <input
           type="text"
           value={query}
@@ -174,7 +176,7 @@ function ProductSearchPicker({ onPick }: { onPick: (p: ManualPickResult) => void
             setQuery(e.target.value)
             search(e.target.value)
           }}
-          className="w-full rounded-md border border-border-default bg-surface pl-7 pr-2 h-control-sm text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-1 focus:ring-accent-500"
+          className="w-full rounded-md border border-border-default bg-surface ps-7 pe-2 h-control-sm text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-1 focus:ring-accent-500"
         />
       </div>
       {loading && <p className="text-[10px] text-foreground-muted mt-1">{t('agent.quotation.searching')}</p>}
@@ -189,7 +191,7 @@ function ProductSearchPicker({ onPick }: { onPick: (p: ManualPickResult) => void
                 setQuery('')
                 setResults([])
               }}
-              className="w-full flex items-center gap-2 px-2 py-1.5 hover:bg-surface-secondary text-left"
+              className="w-full flex items-center gap-2 px-2 py-1.5 max-md:min-h-control hover:bg-surface-secondary text-start"
             >
               <Thumb src={p.imageUrl} size="w-8 h-8" icon="w-3.5 h-3.5" />
               <div className="min-w-0 flex-1">
@@ -235,6 +237,11 @@ export default function QuotationResolver({
   block: QuotationResolverBlock
   onSendMessage?: (msg: string) => void
 }) {
+  const currency = useStoreConfig().region?.currency
+  const priceText = (v: unknown) => {
+    const n = parseNumber(v)
+    return n == null ? '—' : signed(n, currency, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  }
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const lines = Array.isArray(block.lines) ? block.lines : []
@@ -436,7 +443,7 @@ export default function QuotationResolver({
         <p className="min-w-0 font-semibold text-foreground text-xs">
           {t('agent.quotation.summary', { matched: counts.matched, review: needsReviewCount, unmatched: counts.unmatched })}
           {needsReviewCount > 0 && (
-            <span className="ml-2 text-foreground-muted font-normal">
+            <span className="ms-2 text-foreground-muted font-normal">
               {t('agent.quotation.resolved', { done: resolvedCount, total: needsReviewCount })}
             </span>
           )}
@@ -469,6 +476,8 @@ export default function QuotationResolver({
             type="button"
             onClick={() => setCardIndex(i)}
             title={`${i + 1}. ${l.requestedText}`}
+            aria-label={`${i + 1}. ${l.requestedText}`}
+            aria-current={i === cardIndex ? 'true' : undefined}
             className={`relative w-2 h-2 rounded-full shrink-0 transition-all max-md:before:absolute max-md:before:-inset-2 max-md:before:content-[''] ${lineDot(l, i)} ${
               i === cardIndex ? 'ring-2 ring-offset-1 ring-foreground-muted scale-125' : 'opacity-60 hover:opacity-100'
             }`}
@@ -531,7 +540,7 @@ export default function QuotationResolver({
                     {confirmed.sku || '—'}
                     {confirmed.sku && <CopySku sku={confirmed.sku} />}
                   </span>{' '}
-                  · {fmtINR(confirmed.price)}
+                  · {priceText(confirmed.price)}
                 </p>
                 <p className="mt-0.5 text-[11px] font-medium text-foreground tabular-nums">{qtyLabel(confirmed.qty, confirmed.unit, t)}</p>
               </div>
@@ -618,7 +627,7 @@ export default function QuotationResolver({
                       )}
                     </div>
                     <p className="text-[10px] font-mono text-foreground-muted mt-0.5 [overflow-wrap:anywhere]">
-                      {cur.sku || '—'} · {fmtINR(cur.price)}
+                      {cur.sku || '—'} · {priceText(cur.price)}
                     </p>
                   </div>
                 </div>
@@ -632,7 +641,7 @@ export default function QuotationResolver({
                       value={cur.variant?.id ?? ''}
                       options={variants.map(v => ({
                         value: v.id,
-                        label: `${v.name}${v.sku ? ` (${v.sku})` : ''} — ${fmtINR(v.price)}`,
+                        label: `${v.name}${v.sku ? ` (${v.sku})` : ''} — ${priceText(v.price)}`,
                       }))}
                       onChange={val => {
                         setVariantSel(prev => ({ ...prev, [vKey]: val }))
@@ -655,7 +664,7 @@ export default function QuotationResolver({
                       value={cur.subVariant?.id ?? ''}
                       options={subVariants.map(sv => ({
                         value: sv.id,
-                        label: `${sv.name}${sv.sku ? ` (${sv.sku})` : ''} — ${fmtINR(sv.price)}`,
+                        label: `${sv.name}${sv.sku ? ` (${sv.sku})` : ''} — ${priceText(sv.price)}`,
                       }))}
                       onChange={val => setSubVariantSel(prev => ({ ...prev, [vKey]: val }))}
                     />
@@ -671,7 +680,7 @@ export default function QuotationResolver({
                       type="button"
                       onClick={useCurrentCandidate}
                       disabled={!!cur.error}
-                      className="flex-1 h-control-sm max-md:h-11 rounded-md bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:hover:bg-accent-500 text-white font-semibold text-xs"
+                      className="flex-1 h-control-sm max-md:h-control rounded-md bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:hover:bg-accent-500 text-white font-semibold text-xs"
                     >
                       {t('agent.quotation.useThis')}
                     </button>
@@ -683,7 +692,7 @@ export default function QuotationResolver({
                         if (next >= 0) setCardIndex(next)
                         else if (cardIndex + 1 < lines.length) setCardIndex(cardIndex + 1)
                       }}
-                      className="px-3 h-control-sm max-md:h-11 rounded-md border border-border-secondary text-foreground-muted hover:text-foreground hover:border-border-default text-xs font-medium"
+                      className="px-3 h-control-sm max-md:h-control rounded-md border border-border-secondary text-foreground-muted hover:text-foreground hover:border-border-default text-xs font-medium"
                     >
                       {t('agent.quotation.skip')}
                     </button>

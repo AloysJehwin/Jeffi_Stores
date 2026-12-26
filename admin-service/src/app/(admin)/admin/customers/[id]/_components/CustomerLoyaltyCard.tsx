@@ -1,11 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import Ltr from '@/components/ui/Ltr'
 
 interface LedgerEntry {
   id: string
@@ -25,7 +27,7 @@ interface LoyaltyView {
 }
 
 const inputClass =
-  'w-full px-3 py-1.5 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
+  'w-full px-3 py-1.5 max-md:h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500'
 
 type T = ReturnType<typeof useTranslations<'admin.customers'>>
 
@@ -52,7 +54,7 @@ function entryLabel(entry: LedgerEntry, t: T): string {
 
 export default function CustomerLoyaltyCard({ customerId }: { customerId: string }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const canWrite = useCanWrite('customers')
   const { showToast } = useToast()
   const [view, setView] = useState<LoyaltyView | null>(null)
@@ -110,7 +112,7 @@ export default function CustomerLoyaltyCard({ customerId }: { customerId: string
       <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-4">{t('customers.loyalty.title')}</h2>
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-2xl font-bold text-foreground">{formatNumber(view.account.points)}</p>
-        <span className="min-w-0 text-right text-sm font-medium text-foreground-secondary [overflow-wrap:anywhere]">{view.account.tierName}</span>
+        <span className="min-w-0 text-end text-sm font-medium text-foreground-secondary [overflow-wrap:anywhere]">{view.account.tierName}</span>
       </div>
       <p className="text-xs text-foreground-muted">
         {t('customers.loyalty.everEarned', { n: formatNumber(view.account.lifetimePoints) })}
@@ -123,12 +125,14 @@ export default function CustomerLoyaltyCard({ customerId }: { customerId: string
               <span className="min-w-0 text-foreground-secondary [overflow-wrap:anywhere]">
                 {entryLabel(entry, t)}
                 <span className="block text-foreground-muted">
-                  {formatDate(entry.createdAt, locale, { day: 'numeric', month: 'short' })}
+                  {sf.date(entry.createdAt, { day: 'numeric', month: 'short' })}
                 </span>
               </span>
               <span className={`shrink-0 tabular-nums ${entry.delta > 0 ? 'font-semibold text-green-600 dark:text-green-400' : 'font-semibold'}`}>
-                {entry.delta > 0 ? '+' : ''}
-                {formatNumber(entry.delta)}
+                <Ltr>
+                  {entry.delta > 0 ? '+' : ''}
+                  {formatNumber(entry.delta)}
+                </Ltr>
               </span>
             </li>
           ))}

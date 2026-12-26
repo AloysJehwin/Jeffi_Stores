@@ -3,10 +3,12 @@
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
+import { filterOn } from '@jeffi/api-contracts/src/product-sort'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { humanizeLabel } from '@/lib/shared/format'
 import { countryName } from '@/components/visitor/pdp/spec-groups'
+import { bandAmount, openBand, priceCuts } from './prices'
+import { useShopperPrices } from './useShopperPrices'
 
 // `label` is the value in the shopper's language; filters and URLs use `value`.
 type FacetValue = { value: string; count: number; label?: string }
@@ -42,13 +44,19 @@ interface FilterSidebarProps {
 // brand is now a filter param, not just a preserved param
 const PRESERVED_PARAMS = ['search', 'sort', 'dir', 'order', 'category'] as const
 
-// A null label reads "Under {max}", translated at render.
-const PRICE_PRESETS: { label: string | null; min: number | null; max: number | null }[] = [
-  { label: null, min: null, max: 500 },
-  { label: '₹500 – ₹2,000', min: 500, max: 2000 },
-  { label: '₹2,000 – ₹10,000', min: 2000, max: 10000 },
-  { label: '₹10,000+', min: 10000, max: null },
-]
+type PricePreset = { label: string | null; min: number | null; max: number | null }
+
+// One band below the first cut, one between each pair and one above the last; a null label reads "Under {max}",
+// translated at render.
+function pricePresets(cuts: number[], amount: (n: number) => string, above: (bound: string) => string): PricePreset[] {
+  if (!cuts.length) return []
+  const last = cuts[cuts.length - 1]
+  return [
+    { label: null, min: null, max: cuts[0] },
+    ...cuts.slice(1).map((max, i) => ({ label: `${amount(cuts[i])} – ${amount(max)}`, min: cuts[i], max })),
+    { label: above(amount(last)), min: last, max: null },
+  ]
+}
 
 const CheckIcon = () => (
   <svg className="w-4 h-4 text-accent-500 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
@@ -73,7 +81,7 @@ function Section({
 }) {
   return (
     <div className="border-b border-border-default pb-4 mb-4 last:border-0 last:mb-0 last:pb-0">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="w-full flex items-center justify-between mb-3 text-left">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="w-full flex items-center justify-between mb-3 text-start">
         <span className="ui-heading font-semibold text-foreground text-sm">{title}</span>
         <svg
           className={`w-4 h-4 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`}
@@ -101,7 +109,7 @@ function CheckboxRow({
   onToggle: () => void
 }) {
   return (
-    <button type="button" aria-pressed={active} onClick={onToggle} className="w-full flex items-center gap-2 py-1.5 text-left group">
+    <button type="button" aria-pressed={active} onClick={onToggle} className="w-full flex items-center gap-2 py-1.5 max-md:min-h-control text-start group">
       <span
         className={`shrink-0 w-4 h-4 rounded border flex items-center justify-center transition-colors ${
           active ? 'bg-accent-500 border-accent-500' : 'border-border-secondary group-hover:border-accent-300'
@@ -136,7 +144,14 @@ export default function FilterSidebar({
   const router = useLocaleRouter()
   const searchParams = useSearchParams()
   const t = useTranslations('storefront.listing')
+  const ts = useTranslations('storefront.search')
   const locale = useLocale()
+  const prices = useShopperPrices()
+  const presets = pricePresets(
+    priceCuts(facets.priceMin, facets.priceMax, prices.currency),
+    n => bandAmount(n, prices.currency, locale),
+    bound => openBand(bound, prices.currency, price => ts('fromPrice', { price })),
+  )
 
   // Price inputs
   const currentMinPrice = searchParams.get('minPrice') || ''
@@ -224,8 +239,8 @@ export default function FilterSidebar({
   }
 
   // ---- Current state reads ----
-  const inStockOnly = searchParams.get('inStock') === '1'
-  const onSaleActive = searchParams.get('onSale') === '1'
+  const inStockOnly = filterOn(searchParams.get('inStock'))
+  const onSaleActive = filterOn(searchParams.get('onSale'))
   const currentOffer = searchParams.get('offer') || ''
   const currentRating = searchParams.get('minRating') || ''
   const currentVariantType = searchParams.get('variantType') || ''
@@ -333,7 +348,7 @@ export default function FilterSidebar({
                   type="button"
                   onClick={() => apply({ category: null })}
                   aria-pressed={activeCats.length === 0}
-                  className={`ui-btn w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm transition-colors ${activeCats.length === 0 ? 'text-accent-700 dark:text-accent-400 font-medium bg-accent-50 dark:bg-accent-900/20' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
+                  className={`ui-btn w-full flex items-center gap-2 px-2 py-1.5 max-md:min-h-control rounded-lg text-sm transition-colors ${activeCats.length === 0 ? 'text-accent-700 dark:text-accent-400 font-medium bg-accent-50 dark:bg-accent-900/20' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
                 >
                   {t('allCategories')}
                 </button>
@@ -352,7 +367,7 @@ export default function FilterSidebar({
                             : [...activeCats.filter(v => v !== cat.id && v !== cat.slug), cat.id]
                           apply({ category: next.length ? next.join(',') : null })
                         }}
-                        className={`ui-btn w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm font-medium transition-colors ${isActive || hasActiveChild ? 'text-accent-700 dark:text-accent-400 bg-accent-50 dark:bg-accent-900/20' : 'text-foreground hover:bg-surface-secondary'}`}
+                        className={`ui-btn w-full flex items-center gap-2 px-2 py-1.5 max-md:min-h-control rounded-lg text-sm font-medium transition-colors ${isActive || hasActiveChild ? 'text-accent-700 dark:text-accent-400 bg-accent-50 dark:bg-accent-900/20' : 'text-foreground hover:bg-surface-secondary'}`}
                       >
                         {(isActive || hasActiveChild) && <CheckIcon />}
                         {cat.name}
@@ -372,7 +387,7 @@ export default function FilterSidebar({
                                   : [...activeCats.filter(v => v !== sub.id && v !== sub.slug), sub.id]
                                 apply({ category: next.length ? next.join(',') : null })
                               }}
-                              className={`ui-btn w-full flex items-center gap-2 pl-5 pr-2 py-1.5 rounded-lg text-sm transition-colors ${isSubActive ? 'text-accent-700 dark:text-accent-400 font-medium bg-accent-50 dark:bg-accent-900/20' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
+                              className={`ui-btn w-full flex items-center gap-2 ps-5 pe-2 py-1.5 max-md:min-h-control rounded-lg text-sm transition-colors ${isSubActive ? 'text-accent-700 dark:text-accent-400 font-medium bg-accent-50 dark:bg-accent-900/20' : 'text-foreground-secondary hover:bg-surface-secondary'}`}
                             >
                               {isSubActive && <CheckIcon />}
                               {sub.name}
@@ -390,7 +405,7 @@ export default function FilterSidebar({
       {/* 1. Price Range */}
       <Section title={t('sections.priceRange')} open={sectionOpen('Price Range')} onToggle={() => toggleSection('Price Range')}>
         <p className="text-sm text-foreground-secondary mb-3">
-          ₹{formatNumber(facets.priceMin)} – ₹{formatNumber(facets.priceMax)}
+          {prices.plain(facets.priceMin)} – {prices.plain(facets.priceMax)}
         </p>
         <div className="flex flex-wrap items-center gap-2 mb-3">
           <input
@@ -403,7 +418,7 @@ export default function FilterSidebar({
             onKeyDown={e => {
               if (e.key === 'Enter') applyPriceInputs()
             }}
-            className="ui-input min-w-[3.5rem] flex-1 px-2 py-1.5 text-sm rounded-lg border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-accent-500"
+            className="ui-input min-w-[3.5rem] flex-1 px-2 py-1.5 max-md:h-control text-sm rounded-lg border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-accent-500"
           />
           <span className="shrink-0 text-foreground-muted text-sm">–</span>
           <input
@@ -416,18 +431,18 @@ export default function FilterSidebar({
             onKeyDown={e => {
               if (e.key === 'Enter') applyPriceInputs()
             }}
-            className="ui-input min-w-[3.5rem] flex-1 px-2 py-1.5 text-sm rounded-lg border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-accent-500"
+            className="ui-input min-w-[3.5rem] flex-1 px-2 py-1.5 max-md:h-control text-sm rounded-lg border border-border-secondary bg-surface text-foreground focus:outline-none focus:ring-1 focus:ring-accent-500"
           />
           <button
             type="button"
             onClick={applyPriceInputs}
-            className="ui-btn shrink-0 px-3 py-1.5 text-sm font-medium bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors"
+            className="ui-btn shrink-0 px-3 py-1.5 max-md:min-h-control text-sm font-medium bg-accent-500 hover:bg-accent-600 text-white rounded-lg transition-colors"
           >
             {t('go')}
           </button>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {PRICE_PRESETS.map(preset => {
+        <div className="flex flex-wrap gap-2 max-md:gap-y-2.5">
+          {presets.map(preset => {
             const active =
               (preset.min === null ? !currentMinPrice : currentMinPrice === String(preset.min)) &&
               (preset.max === null ? !currentMaxPrice : currentMaxPrice === String(preset.max))
@@ -444,13 +459,13 @@ export default function FilterSidebar({
                     maxPrice: preset.max === null ? null : String(preset.max),
                   })
                 }}
-                className={`ui-btn px-2.5 py-1 text-xs rounded-full border transition-colors ${
+                className={`ui-btn px-2.5 py-1 max-md:relative max-md:hit-44 text-xs rounded-full border transition-colors ${
                   active
                     ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 font-medium'
                     : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
                 }`}
               >
-                {preset.label ?? t('priceUnder', { price: `₹${formatNumber(preset.max!)}` })}
+                {preset.label ?? t('priceUnder', { price: bandAmount(preset.max!, prices.currency, locale) })}
               </button>
             )
           })}
@@ -477,7 +492,7 @@ export default function FilterSidebar({
         <button
           type="button"
           onClick={() => apply({ onSale: onSaleActive ? null : '1' })}
-          className={`ui-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-full border transition-colors ${
+          className={`ui-btn inline-flex items-center gap-1.5 px-3 py-1.5 max-md:min-h-control text-sm rounded-full border transition-colors ${
             onSaleActive
               ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 font-medium'
               : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
@@ -526,7 +541,7 @@ export default function FilterSidebar({
                     const next = active ? selected.filter(v => v !== b.id) : [...selected, b.id]
                     apply({ brand: next.length ? next.join(',') : null })
                   }}
-                  className="ui-btn w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-sm transition-colors hover:bg-surface-secondary text-left"
+                  className="ui-btn w-full flex items-center gap-2.5 px-2 py-1.5 max-md:min-h-control rounded-lg text-sm transition-colors hover:bg-surface-secondary text-start"
                 >
                   <div
                     className={`shrink-0 w-4 h-4 rounded border-2 flex items-center justify-center transition-colors ${active ? 'border-accent-500 bg-accent-500' : 'border-border-strong'}`}
@@ -567,7 +582,7 @@ export default function FilterSidebar({
       {/* 5. Color */}
       {facets.colors.length > 0 && (
         <Section title={t('sections.color')} open={sectionOpen('Color')} onToggle={() => toggleSection('Color')}>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 max-md:gap-y-2.5">
             {facets.colors.map(c => {
               const selectedColors = selectedList('color')
               const active = selectedColors.includes(c.value)
@@ -580,7 +595,7 @@ export default function FilterSidebar({
                     apply({ color: next.length ? next.join(',') : null })
                   }}
                   title={`${c.label ?? c.value} (${c.count})`}
-                  className={`ui-btn flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition-all ${active ? 'border-accent-500 ring-2 ring-accent-300 dark:ring-accent-700 font-medium text-accent-700 dark:text-accent-400' : 'border-border-default text-foreground-secondary hover:border-border-strong'}`}
+                  className={`ui-btn flex items-center gap-1.5 px-2.5 py-1 max-md:relative max-md:hit-44 rounded-full text-xs border transition-all ${active ? 'border-accent-500 ring-2 ring-accent-300 dark:ring-accent-700 font-medium text-accent-700 dark:text-accent-400' : 'border-border-default text-foreground-secondary hover:border-border-strong'}`}
                 >
                   {c.hex && (
                     <span
@@ -613,7 +628,7 @@ export default function FilterSidebar({
           open={sectionOpen('Variant Dimensions')}
           onToggle={() => toggleSection('Variant Dimensions')}
         >
-          <div className="flex flex-wrap gap-2 mb-3">
+          <div className="flex flex-wrap gap-2 max-md:gap-y-2.5 mb-3">
             {facets.variantTypes.map(vt => {
               const active = currentVariantType === vt.value
               return (
@@ -627,20 +642,20 @@ export default function FilterSidebar({
                       variantValue: null,
                     })
                   }
-                  className={`ui-btn px-2.5 py-1 text-xs rounded-full border transition-colors ${
+                  className={`ui-btn px-2.5 py-1 max-md:relative max-md:hit-44 text-xs rounded-full border transition-colors ${
                     active
                       ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 font-medium'
                       : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
                   }`}
                 >
                   {vt.label ?? humanizeLabel(vt.value)}
-                  {typeof vt.count === 'number' && <span className="ml-1 text-foreground-muted">{vt.count}</span>}
+                  {typeof vt.count === 'number' && <span className="ms-1 text-foreground-muted">{vt.count}</span>}
                 </button>
               )
             })}
           </div>
           {currentVariantType && facets.variantValues.length > 0 && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 max-md:gap-y-2.5">
               {facets.variantValues.map(vv => {
                 const active = currentVariantValue === vv.value
                 return (
@@ -648,14 +663,14 @@ export default function FilterSidebar({
                     key={vv.value}
                     type="button"
                     onClick={() => apply({ variantValue: active ? null : vv.value })}
-                    className={`ui-btn px-2.5 py-1 text-xs rounded-full border transition-colors ${
+                    className={`ui-btn px-2.5 py-1 max-md:relative max-md:hit-44 text-xs rounded-full border transition-colors ${
                       active
                         ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 font-medium'
                         : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
                     }`}
                   >
                     {vv.label ?? humanizeLabel(vv.value)}
-                    {typeof vv.count === 'number' && <span className="ml-1 text-foreground-muted">{vv.count}</span>}
+                    {typeof vv.count === 'number' && <span className="ms-1 text-foreground-muted">{vv.count}</span>}
                   </button>
                 )
               })}
@@ -676,7 +691,7 @@ export default function FilterSidebar({
                 open={sectionOpen(spec.key)}
                 onToggle={() => toggleSection(spec.key)}
               >
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 max-md:gap-y-2.5">
                   {spec.values.map(sv => {
                     const isActive = active && currentSpecValue === sv.value
                     return (
@@ -689,14 +704,14 @@ export default function FilterSidebar({
                             specValue: isActive ? null : sv.value,
                           })
                         }
-                        className={`ui-btn px-2.5 py-1 text-xs rounded-full border transition-colors ${
+                        className={`ui-btn px-2.5 py-1 max-md:relative max-md:hit-44 text-xs rounded-full border transition-colors ${
                           isActive
                             ? 'border-accent-500 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 font-medium'
                             : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'
                         }`}
                       >
                         {sv.label ?? humanizeLabel(sv.value)}
-                        {typeof sv.count === 'number' && <span className="ml-1 text-foreground-muted">{sv.count}</span>}
+                        {typeof sv.count === 'number' && <span className="ms-1 text-foreground-muted">{sv.count}</span>}
                       </button>
                     )
                   })}

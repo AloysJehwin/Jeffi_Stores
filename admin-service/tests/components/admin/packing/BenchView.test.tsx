@@ -1,7 +1,13 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-library/react'
 const scopes = vi.hoisted(() => ({ canWrite: true }))
-vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.canWrite, useHasScope: () => scopes.canWrite }))
+vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.canWrite, useHasScope: () => scopes.canWrite, RequireWrite: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 vi.mock('@admin/app/(admin)/admin/orders/packing/LabelsPanel', () => ({ default: () => null }))
 import { ToastProvider } from '@/contexts/ToastContext'
@@ -27,7 +33,8 @@ function benchPayload(over: Record<string, any> = {}) {
   }
 }
 
-type Handler = (url: string, init?: RequestInit) => { status?: number; body: unknown } | undefined
+type Answer = { status?: number; body: unknown } | undefined
+type Handler = (url: string, init?: RequestInit) => Answer | Promise<Answer>
 let calls: { url: string; method: string; body?: any }[] = []
 let queue: any[] = []
 let benchOver: Record<string, any> = {}
@@ -41,7 +48,7 @@ function install() {
       let body: any
       try { body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined } catch { body = undefined }
       calls.push({ url, method, body })
-      const r = extra(url, init) ??
+      const r = (await extra(url, init)) ??
         (url.includes('/queue') ? { body: { queue } }
         : url.includes('/pick-list') ? { body: { bins: [] } }
         : url.endsWith('/packing/sessions') ? { body: { session: { id: 's1' } } }
@@ -69,6 +76,7 @@ describe('BenchView', () => {
   afterEach(() => {
     cleanup()
     vi.unstubAllGlobals()
+    region = undefined
   })
 
   it('lists the queue and opens an order on the bench', async () => {
@@ -109,6 +117,24 @@ describe('BenchView', () => {
     expect(await screen.findByText('Travel pouch')).toBeTruthy()
   })
 
+  it('says it opened a scanned order only when it did', async () => {
+    let refused = true
+    extra = url =>
+      url.endsWith('/packing/lookup')
+        ? { body: { orderId: 'o1', orderNumber: 'ORD-1', sessionId: null } }
+        : refused && url.endsWith('/packing/sessions')
+          ? { status: 409, body: { error: 'This order is still waiting for its payment.' } }
+          : undefined
+    mount()
+    await screen.findByRole('button', { name: /ORD-1/ })
+    await act(async () => { await scan!('ORD-1') })
+    expect(await screen.findByText('This order is still waiting for its payment.')).toBeTruthy()
+    expect(screen.queryByText('Opened ORD-1')).toBeNull()
+    refused = false
+    await act(async () => { await scan!('ORD-1') })
+    expect(await screen.findByText('Opened ORD-1')).toBeTruthy()
+  })
+
   it('highlights the items in a scanned bin', async () => {
     extra = url => (url.endsWith('/scan/resolve') ? { body: { kind: 'location', location: { display_code: 'A-01' } } } : undefined)
     mount()
@@ -131,6 +157,50 @@ describe('BenchView', () => {
     expect(calls.filter(c => /\/packing\/sessions$/.test(c.url)).at(-1)!.body.orderId).toBe('o2')
   })
 
+  const autoBook = () => {
+    extra = (url, init) =>
+      url.includes('/packing/sessions/s1') && (init?.method ?? 'GET') === 'GET'
+        ? { body: { ...benchPayload({ packed: 2, orderStatus: 'processing' }), settings: { ...benchPayload().settings, autoBookOnSeal: true } } }
+        : undefined
+  }
+
+  it('books on seal when the setting is on', async () => {
+    autoBook()
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Seal & next/ }))
+    await waitFor(() => expect(sent(/\/book$/)).toBeTruthy())
+  })
+
+  it('books nothing on seal abroad, the setting on or not', async () => {
+    region = GERMANY
+    autoBook()
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Seal & next/ }))
+    await waitFor(() => expect(sent(/\/seal$/)).toBeTruthy())
+    await waitFor(() => expect(calls.filter(c => /\/packing\/sessions$/.test(c.url) && c.method === 'POST')).toHaveLength(2))
+    expect(sent(/\/book$/)).toBeUndefined()
+  })
+
+  it("links the courier's label in India only", async () => {
+    extra = (url, init) =>
+      url.includes('/packing/sessions/s1') && (init?.method ?? 'GET') === 'GET'
+        ? { body: { ...benchPayload(), order: { ...benchPayload().order, awbNumber: '111' } } }
+        : undefined
+    const openBench = async () => {
+      mount()
+      fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+      expect(await screen.findByRole('link', { name: 'Invoice' })).toBeTruthy()
+    }
+    await openBench()
+    expect(screen.getByRole('link', { name: 'Label' })).toBeTruthy()
+    cleanup()
+    region = GERMANY
+    await openBench()
+    expect(screen.queryByRole('link', { name: 'Label' })).toBeNull()
+  })
+
   it('skips the status PATCH for an order already processing', async () => {
     benchOver = { packed: 2, orderStatus: 'processing' }
     mount()
@@ -148,6 +218,45 @@ describe('BenchView', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Seal & next/ }))
     expect(await screen.findByText('Enter the weight')).toBeTruthy()
     expect(calls.filter(c => /\/packing\/sessions$/.test(c.url))).toHaveLength(1)
+  })
+
+  it('leaves the order where it is when the parcel is not ready', async () => {
+    extra = (url, init) => (url.endsWith('/seal') && init?.method === 'POST' ? { status: 422, body: { error: 'The box is not ready to seal', problems: ['incomplete'] } } : undefined)
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Seal & next/ }))
+    expect(await screen.findByText('Some items are not packed')).toBeTruthy()
+    expect(sent(/\/api\/orders\/o1$/, 'PATCH')).toBeUndefined()
+    expect(calls.filter(c => /\/packing\/sessions$/.test(c.url))).toHaveLength(1)
+  })
+
+  it.each([
+    ['the field was just left', true],
+    ['the cursor is still in the field', false],
+  ])('takes along the weight typed before Seal when %s', async (_, left) => {
+    let weight: number | null = null
+    extra = async (url, init) => {
+      const method = init?.method ?? 'GET'
+      if (method === 'PUT' && url.endsWith('/packages')) {
+        await new Promise(r => setTimeout(r, 30))
+        weight = JSON.parse(String(init!.body)).packages[0].weightGrams
+        return { body: {} }
+      }
+      if (url.endsWith('/seal')) return weight ? { body: {} } : { status: 422, body: { error: 'The box is not ready to seal', problems: ['noWeight'] } }
+      if (!url.includes('/packing/sessions/s1') || method !== 'GET') return undefined
+      const p = benchPayload({ packed: 2 })
+      return { body: { ...p, packages: [{ id: 'pk1', packageNo: 1, boxId: null, weightGrams: weight, awbNumber: null, items: [] }], settings: { ...p.settings, requireWeight: true } } }
+    }
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /ORD-1/ }))
+    const field = await screen.findByLabelText('Weight')
+    field.focus()
+    fireEvent.change(field, { target: { value: '0.85' } })
+    if (left) fireEvent.blur(field)
+    fireEvent.click(screen.getByRole('button', { name: /Seal & next/ }))
+    await waitFor(() => expect(calls.filter(c => /\/packing\/sessions$/.test(c.url)).at(-1)!.body.orderId).toBe('o2'))
+    expect(weight).toBe(850)
+    expect(screen.queryByText('Enter the weight')).toBeNull()
   })
 
   it('does not move the order when the status PATCH fails', async () => {
@@ -169,6 +278,21 @@ describe('BenchView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Put on hold' }))
     await waitFor(() => expect(sent(/\/hold$/)).toBeTruthy())
     expect(sent(/\/hold$/)!.body).toEqual({ reason: 'damaged', note: '' })
+  })
+
+  it('marks an order that goes out unpaid, in the queue and on the bench', async () => {
+    queue = [{ ...queueRow, isCod: false, unpaid: true }]
+    extra = (url, init) =>
+      url.includes('/packing/sessions/s1') && (init?.method ?? 'GET') === 'GET'
+        ? { body: { ...benchPayload(), order: { ...benchPayload().order, isCod: false, codAmount: 0, unpaid: true } } }
+        : undefined
+    mount()
+    const row = await screen.findByRole('button', { name: /ORD-1/ })
+    expect(row.textContent).toContain('Unpaid')
+    expect(row.textContent).not.toContain('COD')
+    fireEvent.click(row)
+    await screen.findByText('Travel pouch')
+    expect(screen.getAllByText('Unpaid')).toHaveLength(2)
   })
 
   it('shows an empty state when nothing is waiting', async () => {

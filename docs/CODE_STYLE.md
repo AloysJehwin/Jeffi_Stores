@@ -38,11 +38,14 @@ Enforced by ESLint and `app-import-boundaries.test.ts`, and `npm run check:ai-ro
 - Each table belongs to one service. Its DDL is in that service's `database/` folder: `tables/<topic>.sql`, `constraints.sql`, `foreign-keys.sql`, `indexes.sql`, `functions.sql`, `triggers.sql`, `seeds/`, `migrations/`.
 - A table that only the platform database needs goes under `database/platform-only/` (same shape). `database/README.md` has the rule.
 - New tables, columns and indexes edit the schema files. Don't write a migration for them.
+- A new foreign key, function or trigger edits the schema files too, and goes into `deploy/k8s/db/manual.sql` or a migration: the release adds only tables, columns, indexes and checks to the main database by itself. A changed function needs a migration with `CREATE OR REPLACE`.
 - Migrations are only for destructive or data changes: `YYYY-MM-DD_what.sql`, a name no other service uses, safe to run twice.
 - The root `database/` folder holds `extensions.sql` and a README, nothing else.
 - Apply schema only to a local database. Production changes go through the release scripts.
 
-Enforced by `[db-root]`, `[db-layout]`, `[db-migration]` and the `db-files` tests.
+- A parameter used twice in one statement gets its type where it is compared: `SET status = $2, … CASE WHEN $2::varchar = 'done'`. Without it Postgres refuses the statement, and a mocked test doesn't notice.
+
+Enforced by `[db-root]`, `[db-layout]`, `[db-migration]`, `[db-release]`, the `db-files` tests and `npm run check:sql` (every statement in the code, parsed against the schema; needs `jeffi_test`, runs in CI "API tests (real DB)").
 
 ## Admin routes and tenant data
 
@@ -93,9 +96,27 @@ Enforced by `[unit-symbol]` (error).
 
 ## Store money and dates
 
-Store code shows money in the store's currency and times in its time zone: `getStoreFormatters()` on the server, `useStoreFormatters()` in the browser. What Jeffi Stores charges a store (wallet, plans, AI credits, messaging) stays in rupees through `formatPlatformMoney()` / `usePlatformMoney()`. No new rupee sign, `'INR'`, `'en-IN'`, `formatINR`, `Rs.`, `Asia/Kolkata` or bare `IST` in store code.
+Store code shows money in the store's currency and times in its time zone: `getStoreFormatters()` on the server, `useStoreFormatters()` in the browser. What Jeffi Stores charges a store (wallet, plans, AI credits, messaging) stays in rupees through `formatPlatformMoney()` / `usePlatformMoney()`. No new rupee sign, `'INR'`, `'en-IN'`, `formatINR`, `Rs.`, `Asia/Kolkata` or bare `IST` in store code. `formatDate`, `formatMoney` and `createFormatters` from `@jeffi/i18n` fall back to India, so a call names its time zone or currency. A calendar day goes to `formatDate` as `'2026-12-28'` and prints as that day in every zone.
 
 Enforced by `npm run check:store-money` and `npm run check:store-time` (`[store-money]`, `[store-time]`; shrink-only allowlists in `scripts/store-locale-allowlist/`, CI "Test ratchets"). India-only code is listed in `india-only.txt` with its reason; `--prune` drops lines whose file no longer offends.
+
+## Reading direction
+
+Pages also read right to left. Use the classes that follow the text (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `text-end`, `rounded-s-`, `border-e`), or put an `rtl:` class beside one that names a side. Code that scrolls, swipes or reads arrow keys goes through `lib/shared/reading-direction.ts`; a style can multiply by `var(--forward, 1)`. Order numbers, postcodes, phone numbers and hand-built charts sit in `<Ltr>`.
+
+Enforced by `npm run check:rtl` (`[rtl]`, a shrink-only count per file in `scripts/rtl-allowlist/`; `--prune` lowers the counts of files that have fewer).
+
+## Phones
+
+Below 768 px every button, field, select, tab and pager button is 32 px, as on a computer, small marks get a 44 px tap area (`hit-44`), and pages follow one order. From 768 px up nothing changes. A control takes its height from the shared classes (`control-*`, `field-*`, `h-control`); one that sizes itself gets the phone size beside it (`h-9 max-md:h-control`). The rules, the page order and the why are in `docs/MOBILE_UI.md`.
+
+Enforced by `[control-size]` (error: a shrink-only count per file in `scripts/phone-controls-allowlist.json`; `node scripts/phone-controls.mjs` lists and fixes, `--prune` lowers the counts). Pictures are checked with `node scripts/mobile-audit.mjs`.
+
+## Adjustable cards
+
+Every KPI card and chart of the store admin, the staff console and the owner portal stands in a `<WidgetArea>` (`components/admin/widgets/`), so its owner can change, hide or add to it. An area's name (`orders.overview.kpis`) and its cards' React keys name saved layouts: never rename or reuse them. A page's own card reads its settings with `useOwnCard()` (`kit/own-card`); the kit's cards already do. A list gets its cards through `ListFilters cards="orders.list.kpis"`.
+
+Enforced by `npm run check:adjustable-cards` (`[cards]`, CI "Test ratchets"; `scripts/adjustable-cards-allowlist.txt` names the exceptions with their reason and only shrinks).
 
 ## Secrets
 

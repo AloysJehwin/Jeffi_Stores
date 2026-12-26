@@ -1,5 +1,6 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
+vi.mock('@/lib/region/store-region-server', async () => ({ getStoreRegion: async () => (await import('@/lib/region/store-region')).INDIA_REGION }))
 vi.mock('@/lib/auth/jwt', () => ({
   authenticateUser: vi.fn(),
   authenticateAdmin: vi.fn(),
@@ -130,7 +131,11 @@ describe('POST /api/customer-agent/chat', () => {
 
     const mockTool = {
       handler: vi.fn().mockResolvedValueOnce({
-        products: [{ id: 'p1', name: 'Hex Bolt M10', slug: 'hex-bolt-m10', price: '85.00' }],
+        products: [
+          { id: 'p1', name: 'Hex Bolt M10', slug: 'hex-bolt-m10', price: '85.00' },
+          { id: 'p2', name: 'Nails', slug: 'nails', price: '236.00', price_per: 'box' },
+          { id: 'p3', name: 'Mug', slug: 'mug', price: '100.00', price_from: true },
+        ],
       }),
     }
     mockGetTool.mockReturnValueOnce(mockTool as any)
@@ -138,6 +143,7 @@ describe('POST /api/customer-agent/chat', () => {
     const res = await POST(makeRequest({ message: 'Find hex bolts' }) as any)
     expect(res.status).toBe(200)
     const json = await res.json()
+    expect(json.message).toContain('[[product:nails|Nails|236.00 / box]]\n[[product:mug|Mug|from 100.00]]')
     // search_products is in SELF_FORMATTING_TOOLS — response is formatted server-side
     expect(json.message).toContain('hex-bolt-m10')
     expect(json.toolCalls).toHaveLength(1)

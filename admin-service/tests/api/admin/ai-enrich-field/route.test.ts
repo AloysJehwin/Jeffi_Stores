@@ -7,14 +7,15 @@ vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/ai/enrich-client', () => ({ aiEnrich: vi.fn() }))
 const gate = vi.hoisted(() => vi.fn(async (): Promise<Response | null> => null))
 vi.mock('@/lib/ai/enrichment-gate', () => ({ refuseWhenEnrichmentOff: gate, enrichmentStatus: vi.fn(async () => Response.json({ enabled: false })) }))
-vi.mock('@/lib/catalog/brand', () => ({ storeDescriptorForPrompt: vi.fn() }))
+vi.mock('@/lib/catalog/brand', () => ({ storeDescriptorForPrompt: vi.fn(), storeLocaleForPrompt: vi.fn() }))
 
 // ── Imports ────────────────────────────────────────────────────────────────
 
 import { GET, POST } from '@admin/app/api/(admin)/admin/ai-enrich-field/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { aiEnrich } from '@/lib/ai/enrich-client'
-import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
+import { countryLocale } from '@/lib/ai/prompt-locale'
+import { storeDescriptorForPrompt, storeLocaleForPrompt } from '@/lib/catalog/brand'
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -173,6 +174,19 @@ describe('POST /api/admin/ai-enrich-field', () => {
     const res = await POST(makeReq({ value: 'some product' }))
     expect(res.status).toBe(200)
     expect((await res.json()).result).toBe('Improved name')
+  })
+
+  it("briefs a picture for an ad in the store's own country", async () => {
+    aiReply(JSON.stringify({ result: 'A steel drill on a workbench' }))
+    const brief = async (country?: string) => {
+      vi.mocked(storeLocaleForPrompt).mockResolvedValue(countryLocale(country))
+      await POST(makeReq({ value: 'a drill', format: 'image_prompt' }))
+      return mockAiChat.mock.calls.at(-1)![0].messages.find(m => m.role === 'system')!.content
+    }
+    expect(await brief()).toContain('would run as a paid ad in India.')
+    const german = await brief('DE')
+    expect(german).toContain('would run as a paid ad in Germany.')
+    expect(german).not.toContain('India')
   })
 
   it('works without fieldLabel or context', async () => {

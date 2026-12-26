@@ -12,9 +12,10 @@ vi.mock('@/lib/catalog/search', () => ({
   buildVectorSearchClause: vi.fn((_q: string, _v: string, _a: string[], _b: string[], i: number) => ({ clause: `vsearch_${i}`, params: ['q'], nextIdx: i + 1 })),
 }))
 vi.mock('@/lib/catalog/gst', () => ({ round2: (n: number) => Math.round(n * 100) / 100 }))
-vi.mock('@/lib/marketplace/sources', () => ({ isMarketplaceSource: (s: string) => s === 'amazon' || s === 'flipkart' }))
+vi.mock('@/lib/marketplace/sources', async orig => ({ ...(await orig<object>()), isMarketplaceSource: (s: string) => s === 'amazon' || s === 'flipkart' }))
 
 import { getReceivablesAging, getPayables, getPLReport, getCashflow, getCustomerCreditStatus } from '@/lib/payments/financial'
+import { getReceivablesOverview } from '@/lib/finance/receivables'
 import { buildSearchClause, buildVectorSearchClause } from '@/lib/catalog/search'
 
 beforeEach(() => vi.clearAllMocks())
@@ -186,6 +187,38 @@ describe('getCashflow', () => {
     queryMany.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce(null)
     const { monthly } = await getCashflow('2026-01-01', '2026-01-31')
     expect(monthly).toEqual([])
+  })
+})
+
+describe("the clock a report cuts its days by: the store's own, in its zone, in India and abroad", () => {
+  const YEAR = { from: '2026-01-01', to: '2026-12-31' }
+  const sqlOf = async (read: () => Promise<unknown>) => {
+    queryMany.mockImplementation(async () => [])
+    queryOne.mockImplementation(async () => null)
+    await read()
+    const sql = [...queryMany.mock.calls, ...queryOne.mock.calls].map(c => String(c[0])).join('\n')
+    queryMany.mockReset()
+    queryOne.mockReset()
+    return sql
+  }
+
+  it('for the months of the P&L and the cashflow', async () => {
+    const pl = await sqlOf(() => getPLReport(YEAR.from, YEAR.to))
+    expect(pl).toContain("TO_CHAR((COALESCE(o.invoice_date, o.created_at) AT TIME ZONE (SELECT public.store_tz()))::date, 'YYYY-MM')")
+    expect(pl).toContain('cs.created_at >= ($1::date::timestamp AT TIME ZONE (SELECT public.store_tz()))')
+    expect(pl).not.toContain('paid_at')
+    // Money in goes by the day it came in.
+    const cash = await sqlOf(() => getCashflow(YEAR.from, YEAR.to))
+    expect(cash).toContain("TO_CHAR((m.at AT TIME ZONE (SELECT public.store_tz()))::date, 'YYYY-MM')")
+    expect(cash).toContain('COALESCE(o.paid_at, o.invoice_date, o.created_at) AS at')
+    expect(cash).toContain('m.at >= ($1::date::timestamp AT TIME ZONE (SELECT public.store_tz()))')
+    for (const sql of [pl, cash]) expect(sql).not.toContain("DATE_TRUNC('month', COALESCE(o.invoice_date, o.created_at))")
+  })
+
+  it("for an invoice's day and age in the receivables", async () => {
+    const sql = await sqlOf(() => getReceivablesOverview(YEAR))
+    expect(sql).toContain('(COALESCE(o.invoice_date, o.created_at) AT TIME ZONE (SELECT public.store_tz()))::date::text AS invoice_date')
+    expect(sql).not.toContain('created_at)::date')
   })
 })
 

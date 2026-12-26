@@ -1,12 +1,16 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
 import { BadgeCheck, ExternalLink } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useToast } from '@/contexts/ToastContext'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { LookIcon, LookNote, useOwnCard, valueSize, valueStyle } from '@controller/components/controller/own-card'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { ChoiceChips } from '../../_ui'
 import { CountUp, Reveal, Stagger, StaggerItem } from '../../_ui/motion'
 import { DANGER, ERROR_TEXT } from '../domains/tones'
@@ -29,6 +33,7 @@ import {
   type ComplianceUpload,
   type DocStatus,
 } from '@controller/lib/catalog/compliance'
+import Ltr from '@/components/ui/Ltr'
 
 // The console's Licences & certificates: the store's documents on file with their review, a renewed or corrected copy
 // sent for one (uploaded the onboarding way, checked the same), and the documents a category it starts selling asks for.
@@ -52,7 +57,8 @@ const STATUS_TONE: Record<DocStatus, Tone> = { pending: 'peach', approved: 'sage
 const SOON = EXPIRY_REMINDER_DAYS[0]
 const errCls = `text-xs break-words ${ERROR_TEXT}`
 const dateOf = (ymd: string, locale: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-const dayOf = (ts: string, locale: string) => new Date(ts).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
+/** A moment's day on the store's clock. */
+const dayOf = (ts: string, locale: string, timeZone: string) => new Date(ts).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone })
 const nameOf = (type: string) => DOCS[type]?.name ?? type
 
 type Save = (docType: string, category: string, u: ComplianceUpload) => Promise<boolean>
@@ -76,7 +82,7 @@ function DocForm({ docType, today, number, onSave, onCancel }: { docType: string
   const problem = docProblem(doc, u, today)
   const id = `lic-${docType}`
   return (
-    <div className="mt-3 space-y-3 rounded-xl border border-border-default bg-surface p-4">
+    <div data-card="" className="mt-3 space-y-3 rounded-xl border border-border-default bg-surface p-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <FileField
           id={`${id}-file`}
@@ -137,18 +143,19 @@ function DocForm({ docType, today, number, onSave, onCancel }: { docType: string
 function OnFileRow({ d, today, index, open, onOpen, onClose, onSave }: { d: LicenceDoc; today: string; index: number; open: boolean; onOpen: () => void; onClose: () => void; onSave: Save }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const zone = useStoreZone()
   const doc = DOCS[d.docType]
   const { status, left, soon } = standing(d, today)
   const urgent = status === 'rejected' || status === 'expired' || soon
   const action = status === 'rejected' ? t('licences.uploadNewCopy') : status === 'expired' || soon ? t('licences.uploadRenewed') : t('licences.replace')
   const decided =
     d.reviewedAt && (status === 'approved' || status === 'rejected')
-      ? ` · ${t(status === 'rejected' ? 'licences.decidedRejected' : 'licences.decidedApproved', { date: dayOf(d.reviewedAt, locale) })}`
+      ? ` · ${t(status === 'rejected' ? 'licences.decidedRejected' : 'licences.decidedApproved', { date: dayOf(d.reviewedAt, locale, zone) })}`
       : ''
   const edge = status === 'rejected' || status === 'expired' ? 'border-[color:var(--org-burgundy)]' : soon ? 'border-[color:var(--org-gold)]' : 'border-border-default'
   return (
     <Reveal as="li" delay={Math.min(index, 5) * 0.07} y={12}>
-      <div className={`ecom-lift rounded-2xl border bg-surface p-4 ${edge}`}>
+      <div data-list-card="" className={`ecom-lift rounded-2xl border bg-surface p-4 ${edge}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 grow basis-60 items-start gap-3">
             <span className="org-gold-soft org-gold-text hidden h-10 w-10 shrink-0 items-center justify-center rounded-full sm:inline-flex">
@@ -165,7 +172,7 @@ function OnFileRow({ d, today, index, open, onOpen, onClose, onSave }: { d: Lice
                 {d.number && (
                   <>
                     {' · '}
-                    {doc?.numberLabel ?? t('licences.number')} <span className="break-all font-mono text-foreground-secondary">{d.number}</span>
+                    {doc?.numberLabel ?? t('licences.number')} <span className="break-all font-mono text-foreground-secondary"><Ltr>{d.number}</Ltr></span>
                   </>
                 )}
                 {d.expiresOn && (
@@ -177,7 +184,7 @@ function OnFileRow({ d, today, index, open, onOpen, onClose, onSave }: { d: Lice
               </p>
               {d.sentAt && (
                 <p className="mt-0.5 text-xs text-foreground-muted">
-                  {t('licences.sentOn', { date: dayOf(d.sentAt, locale) })}
+                  {t('licences.sentOn', { date: dayOf(d.sentAt, locale, zone) })}
                   {decided}
                 </p>
               )}
@@ -222,24 +229,53 @@ function Summary({ documents, today }: { documents: LicenceDoc[]; today: string 
   const t = useTranslations('controller.ecom')
   const ranks = documents.map(d => standing(d, today).rank)
   const tiles = [
-    { id: 'cleared', n: ranks.filter(r => r === 4).length, fill: 'org-sage' },
-    { id: 'waiting', n: ranks.filter(r => r === 3).length, fill: 'org-gold-soft' },
-    { id: 'needsYou', n: ranks.filter(r => r < 3).length, fill: 'org-rose' },
+    { id: 'cleared', key: 'cleared', n: ranks.filter(r => r === 4).length, fill: 'org-sage' },
+    { id: 'waiting', key: 'waiting', n: ranks.filter(r => r === 3).length, fill: 'org-gold-soft' },
+    { id: 'needsYou', key: 'needs_you', n: ranks.filter(r => r < 3).length, fill: 'org-rose' },
   ]
   return (
     <div>
-      <Stagger as="ul" className="grid grid-cols-3 gap-2 sm:gap-3">
-        {tiles.map(tile => (
-          <StaggerItem as="li" key={tile.id} className="flex min-w-0">
-            <div className={`ecom-lift w-full min-w-0 rounded-2xl p-3 sm:p-4 ${tile.fill}`}>
-              <CountUp value={tile.n} className="block font-display text-2xl font-black text-foreground sm:text-3xl" />
-              <div className="mt-0.5 break-words text-xs text-foreground-secondary">{t(`licences.summary.${tile.id}`)}</div>
-            </div>
-          </StaggerItem>
-        ))}
+      <Stagger>
+        <WidgetArea area="portal.licences.kpis" className="grid grid-cols-3 gap-2 sm:gap-3">
+          {tiles.map(tile => (
+            <SummaryTile key={tile.key} label={t(`licences.summary.${tile.id}`)} n={tile.n} fill={tile.fill} />
+          ))}
+        </WidgetArea>
       </Stagger>
       <p className="mt-2 text-xs text-foreground-muted">{t('licences.reminders', { far: String(EXPIRY_REMINDER_DAYS[0]), near: String(EXPIRY_REMINDER_DAYS[1]) })}</p>
     </div>
+  )
+}
+
+/** One count of the summary; `label` names it in its area. */
+function SummaryTile({ label, n, fill, sub }: { label: string; n: number; fill: string; sub?: ReactNode }) {
+  const { look, attrs } = useOwnCard()
+  const count = <CountUp value={n} className={`block font-display ${valueSize(look, 'text-2xl', 'text-xl', 'text-3xl')} font-black ${look?.color ? '' : 'text-foreground'} ${valueSize(look, 'sm:text-3xl', 'sm:text-2xl', 'sm:text-4xl')}`} />
+  const cls = `ecom-lift w-full min-w-0 rounded-2xl p-3 sm:p-4 ${fill}`
+  const inner = (
+    <>
+      {look?.color ? <div style={valueStyle(look)}>{count}</div> : count}
+      <div className="mt-0.5 break-words text-xs text-foreground-secondary">
+        <LookIcon look={look} />
+        {label}
+        <LookNote look={look} />
+      </div>
+      {sub && !look?.hideSub && <div className="mt-0.5 break-words text-xs text-foreground-muted">{sub}</div>}
+      {look?.after}
+    </>
+  )
+  return (
+    <StaggerItem className="flex min-w-0">
+      {look?.href ? (
+        <Link href={look.href} {...attrs} className={`block ${cls}`}>
+          {inner}
+        </Link>
+      ) : (
+        <div {...attrs} className={cls}>
+          {inner}
+        </div>
+      )}
+    </StaggerItem>
   )
 }
 
@@ -258,7 +294,7 @@ function AddLicence({ selling, onFile, today, onSave }: { selling: string[]; onF
       </p>
       <ChoiceChips
         ariaLabel={t('licences.categoryAria')}
-        className="mt-4 [&>button]:max-w-full [&>button]:whitespace-normal [&>button]:text-left"
+        className="mt-4 [&>button]:max-w-full [&>button]:whitespace-normal [&>button]:text-start"
         value={category}
         onChange={c => {
           setCategory(c)
@@ -362,7 +398,7 @@ export default function LicencesClient({ tenantId, today, selling, documents }: 
 
   const sorted = [...documents].sort((a, b) => standing(a, today).rank - standing(b, today).rank || nameOf(a.docType).localeCompare(nameOf(b.docType)))
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       {sorted.length > 0 && <Summary documents={documents} today={today} />}
       <Card title={t('licences.onFile')}>
         {sorted.length === 0 ? (

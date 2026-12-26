@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import Toggle from '@/components/ui/Toggle'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Banner, Card, FormButton, FormField, SegmentedControl, when } from '@/components/admin/kit'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { normalizePolicy, SECOND_FACTORS, STEP_UP_GROUPS, STRONG_FACTORS, type AuthPolicy, type SecondFactor } from '@/lib/auth/factors'
 
 // The admin sign-in policy every store's admin panel follows. Edited in the controller (Team & access › Sign-in
@@ -47,6 +48,7 @@ export default function AuthPolicyCard({
   onSaved?: (policy: AuthPolicy) => void
 }) {
   const t = useTranslations('admin.kit')
+  const region = useStoreConfig().region
   const [saved, setSaved] = useState<AuthPolicy>(policy)
   const [draft, setDraft] = useState<AuthPolicy>(policy)
   const [changedAt, setChangedAt] = useState<string | null>(updatedAt)
@@ -100,16 +102,16 @@ export default function AuthPolicyCard({
   return (
     <Card
       title={t('authPolicy.title')}
-      hint={`${t('authPolicy.hint')} ${changedAt ? t('authPolicy.lastChanged', { date: when(changedAt) }) : t('authPolicy.defaults')}`}
+      hint={`${t('authPolicy.hint')} ${changedAt ? t('authPolicy.lastChanged', { date: when(changedAt, region) }) : t('authPolicy.defaults')}`}
     >
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         {error && (
           <div role="alert">
             <Banner ok={false}>{error}</Banner>
           </div>
         )}
 
-        <fieldset disabled={!canWrite} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-5 min-w-0">
+        <fieldset disabled={!canWrite} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-5 max-md:gap-y-4 min-w-0">
           <fieldset className="space-y-2 min-w-0">
             <legend className={`${legend} mb-2`}>{t('authPolicy.allowed')}</legend>
             {SECOND_FACTORS.map(m => {
@@ -118,7 +120,7 @@ export default function AuthPolicyCard({
               return (
                 <div key={m}>
                   <Toggle size="sm" label={t(`authPolicy.factors.${FACTOR_KEY[m]}`)} checked={on} disabled={!canWrite || locked} onChange={() => patch({ allowedMethods: toggle(draft.allowedMethods, m) })} />
-                  {on && needed[m] && <p className={`${note} pl-11`}>{t(`authPolicy.needed.${needed[m]}`)}</p>}
+                  {on && needed[m] && <p className={`${note} ps-11`}>{t(`authPolicy.needed.${needed[m]}`)}</p>}
                 </div>
               )
             })}

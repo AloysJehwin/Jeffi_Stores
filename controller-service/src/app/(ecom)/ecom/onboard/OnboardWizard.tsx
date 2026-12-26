@@ -3,12 +3,17 @@
 import { useState, useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { countryInfo, formatDate, formatMoney } from '@jeffi/i18n'
+import { countryInfo, formatDate } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { HOME_COUNTRY, SIGNUP_ALLOWLIST, draftRegion, signupAccess, signupCountryCodes, signupCurrency, signupTimeZone } from '@controller/lib/region/signup-countries'
 import { CheckMark } from '@controller/app/(ecom)/ecom/Shapes'
+import { usdText } from '@controller/lib/ecom/usd'
 import { Segmented } from '../_ui'
 import { CountUp, Reveal, Zari } from '../_ui/motion'
+import CouponField from '../_ui/CouponField'
+import { AddonCouponNote, PlanCouponLine } from '../_ui/CouponBill'
+import type { QuoteCoupon } from '@controller/lib/billing/coupon-preview'
 import { useToast } from '@/contexts/ToastContext'
 import { PhoneInput } from '../_ui/phone'
 import { trackStoreApplication } from '@controller/lib/client/ecom-analytics'
@@ -16,19 +21,22 @@ import { ComputeConfigurator, type ComputeChoice } from '../_compute/ComputeConf
 import PageHeader from '../dashboard/_components/PageHeader'
 import { Card, Row } from '../dashboard/_components/Card'
 import OnboardShell from './OnboardShell'
-import { WIZARD_STEPS, localizeSteps, resumeStep, stepIndex, type WizardStepKey } from './steps'
+import { INTL_STEPS, WIZARD_STEPS, localizeSteps, resumeStep, stepIndex, type WizardStepKey } from './steps'
 import { PopCheck, StepSlide } from './fx'
 import { errorCls, fieldInput, fieldLabel, ghostBtn, noteCls, primaryBtn } from './ui'
 import { ADDON_INFO, cleanAddonIds, type AddonId, type AddonPrice } from '@/lib/billing/addons'
+import { merchantAgreementSlug } from '@/lib/legals/merchant-agreement'
 import ContactFields from '../_domains/ContactFields'
 import ReviewSitePreview from './_studio/ReviewSitePreview'
-import SiteStudio, { type SiteMode, type StudioSummary } from './_studio/SiteStudio'
+import SiteStudio, { summaryAfter, type SiteMode, type StudioSummary } from './_studio/SiteStudio'
+import SiteBuildBanner, { buildBannerHidden } from './_studio/SiteBuildBanner'
+import type { StudioView } from './_studio/api'
 import GiftCard, { FreeChip } from './_studio/GiftCard'
 import StoreStep, { type DomainPick } from './StoreStep'
 import { BusinessStep, GstStep } from './BusinessSteps'
 import IntlBusinessStep from './IntlBusinessStep'
 import PayoutsStep from './PayoutsStep'
-import { IntlAddressFields, IntlPhoneInput } from './IntlFields'
+import { IntlAddressFields, IntlPhoneInput, PhoneHint } from './IntlFields'
 import { EMPTY_ADDRESS, INTL_DOC_ORDER, intlBusinessIssue, intlKybPayload, intlPickupDone, prefillIntl, withPickupAddress } from './kyb-intl'
 import KybDocField from './KybDocField'
 import { categoryLabel, complianceText, uploadKyc } from './CompliancePanel'
@@ -51,11 +59,12 @@ import {
   type KybUpload,
 } from './kyb'
 import { DOCS, RESTRICTED_QUESTION, complianceProblem, compliancePlan, planQuestions, requiredDocs, type ComplianceState } from '@controller/lib/catalog/compliance'
-import { intlComplianceProblem, isE164, normalizeTaxId, oneLineAddress } from '@controller/lib/kyb/intl'
+import { addressLineOf, intlComplianceProblem, isE164, normalizeTaxId, oneLineAddress, taxIdRequired } from '@controller/lib/kyb/intl'
 import { ENTITY_TYPES, kycBusinessType } from '@controller/lib/kyb/ids'
 import { GST_EXEMPT_REASONS } from '@controller/lib/kyb/requirements'
-import { contactProblem, EMPTY_CONTACT, type DomainContact } from '../_domains/types'
+import { contactText, EMPTY_CONTACT, type DomainContact } from '../_domains/types'
 import { defaultContact } from '@controller/lib/domains/contact'
+import Ltr from '@/components/ui/Ltr'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface Plan {
@@ -88,8 +97,6 @@ const lbl = fieldLabel
 // Same shape check as the bank endpoint (lib/payments/bank-verify.ts).
 const UPI_ID_RE = /^[\w.\-]{2,}@[a-zA-Z]{2,}$/
 const IN_MOBILE = /^\+91[6-9]\d{9}$/
-/** The steps that read differently outside India (onboard.intl.steps, onboard.intl.head). */
-const INTL_STEPS: string[] = ['business', 'gst', 'warehouse', 'bank']
 const NUMERIC_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'numeric', year: 'numeric' }
 
 // The Review step shows these partly hidden: AB•••••34F, ••••6741, 94••••99@ybl.
@@ -136,6 +143,7 @@ export default function OnboardWizard({
   extraServices = [],
   upgrade,
   computeEnabled = false,
+  usdRate = null,
 }: {
   /** Shown in the rail with the sign-out button. */
   owner: { email: string; name: string | null }
@@ -153,6 +161,8 @@ export default function OnboardWizard({
   initialDraft?: { current_step: number; data: Record<string, any> } | null
   /** Opening a second store: the owner's own details were carried over, the previous store's were not. */
   reusingPreviousDetails?: boolean
+  /** Rupees to the dollar: outside India the plan's price also reads in dollars, as a guide. */
+  usdRate?: number | null
 }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
@@ -175,6 +185,9 @@ export default function OnboardWizard({
     plans.some(p => p.slug === init.planSlug) ? init.planSlug : (plans.find(p => p.slug === 'basic') ?? plans[0])?.slug ?? 'basic'
   )
   const [interval, setInterval] = useState<Interval>(init.interval ?? 'monthly')
+  // The owner's coupons on this price, as the server prices them; a code taken asks again.
+  const [coupon, setCoupon] = useState<QuoteCoupon | null>(null)
+  const [couponVersion, setCouponVersion] = useState(0)
   const [compute, setCompute] = useState<ComputeChoice | null>(null)
   // Add-ons: nothing is charged here; they are bought from the store wallet once the store is live.
   const [addonIds, setAddonIds] = useState<AddonId[]>(() => cleanAddonIds(init.addons).filter(id => addons.some(a => a.id === id)))
@@ -229,7 +242,10 @@ export default function OnboardWizard({
       ...rest.filter(o => o.group === other).sort(byName),
     ]
   }, [countryName, intlOpen, locale, t])
-  const addonsMonth = addons.filter(a => addonIds.includes(a.id)).reduce((sum, a) => sum + a.priceInr, 0)
+  // Abroad SMS and WhatsApp need a number of the store's own, which staff bind later: Billing offers the add-on then.
+  const offered = useMemo(() => (abroad ? addons.filter(a => a.id !== 'messaging') : addons), [abroad, addons])
+  const pickedIds = useMemo(() => addonIds.filter(id => offered.some(a => a.id === id)), [addonIds, offered])
+  const addonsMonth = offered.filter(a => pickedIds.includes(a.id)).reduce((sum, a) => sum + a.priceInr, 0)
 
   // Store: what the site shows, what it sells and the licences that needs (StoreStep).
   const [displayName, setDisplayName] = useState(init.displayName ?? '')
@@ -379,14 +395,19 @@ export default function OnboardWizard({
   // The configurator only runs on the Plan step; a draft resumed past it keeps what was chosen there.
   const chosenSpec = compute?.spec ?? init.computeSpec ?? null
   const totalMonth: number | null = compute?.total?.total ?? (typeof init.priceInrMonth === 'number' ? init.priceInrMonth : null)
-  const inr = (n: number) => formatMoney(Math.round(n), { fractionDigits: 0 })
+  const inr = (n: number) => formatPlatformMoney(Math.round(n), { fractionDigits: 0 })
   // Yearly is charged once a year at 10× the month (2 months free).
   const priceLabel =
     totalMonth == null
       ? null
       : interval === 'yearly'
-        ? t('onboard.wizard.priceYearly', { year: inr(totalMonth * 10), month: inr((totalMonth * 10) / 12) })
-        : t('onboard.wizard.priceMonthly', { price: inr(totalMonth) })
+        ? abroad
+          ? t('onboard.intl.plan.priceYearly', { year: inr(totalMonth * 10), month: inr((totalMonth * 10) / 12) })
+          : t('onboard.wizard.priceYearly', { year: inr(totalMonth * 10), month: inr((totalMonth * 10) / 12) })
+        : abroad
+          ? t('compute.perMonth', { price: inr(totalMonth) })
+          : t('onboard.wizard.priceMonthly', { price: inr(totalMonth) })
+  const usd = abroad && usdRate && totalMonth != null ? t('pricing.usd.approx', { amount: usdText(interval === 'yearly' ? totalMonth * 10 : totalMonth, usdRate, locale) }) : null
 
   // ── Auto-save draft ──────────────────────────────────────────────────────────
   const autosave = useCallback(
@@ -400,7 +421,7 @@ export default function OnboardWizard({
         interval,
         computeSpec: chosenSpec,
         priceInrMonth: totalMonth,
-        addons: addonIds,
+        addons: pickedIds,
         displayName,
         slug: effectiveSlug,
         productCats,
@@ -459,7 +480,7 @@ export default function OnboardWizard({
       interval,
       chosenSpec,
       totalMonth,
-      addonIds,
+      pickedIds,
       displayName,
       effectiveSlug,
       productCats,
@@ -493,6 +514,8 @@ export default function OnboardWizard({
   )
 
   const onStudioSummary = useCallback((x: StudioSummary) => setStudio(x), [])
+  // Read again on the other steps and at Review while the site builds in the background.
+  const onStudioView = useCallback((v: StudioView) => setStudio(s => summaryAfter(s, v)), [])
   const onGiftSeen = useCallback(() => setGiftSeen(true), [])
 
   // A country that can't sign up yet is saved as soon as it shows (the draft route marks it waitlisted), and a new
@@ -669,14 +692,14 @@ export default function OnboardWizard({
     if (!productCats.length) return t('onboard.wizard.issue.sell')
     // Outside India only the restricted-goods question is asked: the licence catalogue is India's.
     const licence = abroad ? intlComplianceProblem(compliance.answers) : complianceProblem(productCats, compliance)
-    return licence ? complianceText(licence, t) : storeDetailsProblem(details, t)
-  }, [abroad, storeCurrency, storeZone, displayName, effectiveSlug, logoS3Key, productCats, compliance, details, t])
+    return licence ? complianceText(licence, t) : storeDetailsProblem(details, t, country)
+  }, [abroad, country, storeCurrency, storeZone, displayName, effectiveSlug, logoS3Key, productCats, compliance, details, t])
 
   // ── Final submit ─────────────────────────────────────────────────────────────
   async function submit() {
-    const domainIssue = domainPick ? contactProblem(domainContact) : null
+    const domainIssue = domainPick ? contactText(domainContact, t, country) : null
     if (domainIssue) {
-      showToast(t('onboard.wizard.domainContactProblem', { problem: t(domainIssue) }), 'error')
+      showToast(t('onboard.wizard.domainContactProblem', { problem: domainIssue }), 'error')
       return
     }
     setBusy(true)
@@ -689,11 +712,11 @@ export default function OnboardWizard({
           billingInterval: interval,
           ...(computeEnabled && chosenSpec ? { compute: chosenSpec } : {}),
           extraServices,
-          addons: addonIds,
+          addons: pickedIds,
           displayName,
           slug: effectiveSlug,
           productCategories: productCats.join(', '),
-          ...storeDetailsPayload(details),
+          ...storeDetailsPayload(details, country),
           compliance: compliancePayload,
           ...(abroad ? intlKybPayload(kyb, country) : kybPayload(kyb)),
           dailyPayout,
@@ -756,11 +779,22 @@ export default function OnboardWizard({
   // Prefill the domain's registrant contact from what the wizard collected, once.
   useEffect(() => {
     if (step !== REVIEW || !domainPick || domainContact.email) return
+    // Abroad: the store's country, and the pickup address (else the business's) in parts.
+    const place = abroad ? (wh.address ?? kyb.intlKyb ?? null) : null
     setDomainContact({
       ...EMPTY_CONTACT,
-      ...defaultContact({ ownerName: ownerFullName, email: owner.email, mobile, businessName: kyb.bizName, businessType: bizType, businessAddress: bizAddress, warehouse: wh }),
+      ...defaultContact({
+        ownerName: ownerFullName,
+        email: owner.email,
+        mobile,
+        businessName: kyb.bizName,
+        businessType: bizType,
+        businessAddress: bizAddress,
+        warehouse: wh,
+        ...(abroad ? { country, address: place && { line: addressLineOf(place), city: place.city, region: place.region, postcode: place.postcode } } : {}),
+      }),
     } as DomainContact)
-  }, [step, domainPick, domainContact.email, ownerFullName, owner.email, mobile, kyb.bizName, bizType, bizAddress, wh])
+  }, [step, domainPick, domainContact.email, ownerFullName, owner.email, mobile, kyb.bizName, bizType, bizAddress, wh, abroad, country, kyb.intlKyb])
 
   // The phone is typed once (Store step): an empty seller phone and owner's mobile start from it on entering their step.
   // Likewise the store's name, address and the owner's name start the Business step's trade name, address and signatory.
@@ -777,7 +811,7 @@ export default function OnboardWizard({
     if (key === 'branding' && (storeMobile || sellerMobile)) setMobile((m: string) => m || storeMobile || sellerMobile)
     if (key === 'business')
       setKyb(k => {
-        const next = prefillBusiness(k, { storeName: displayName, ownerName: ownerFullName, address: details.contact })
+        const next = prefillBusiness(k, { storeName: displayName, ownerName: ownerFullName, address: abroad ? null : details.contact })
         return abroad ? prefillIntl(next, details.contact) : next
       })
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps -- on entering a step only: a cleared field stays clear
@@ -858,10 +892,7 @@ export default function OnboardWizard({
   // At Review: earlier steps still missing something (a draft from before the Store step asked for licences, say).
   const unfinished = isLast ? WIZARD_STEPS.filter(s => s.id < REVIEW && !stepDone(s.key)) : []
 
-  // i18n-keys: controller.ecom.onboard.intl.steps.*
-  const steps = localizeSteps(STEPS, t).map(s =>
-    abroad && INTL_STEPS.includes(s.icon) ? { ...s, label: t(`onboard.intl.steps.${s.icon}.label`), desc: t(`onboard.intl.steps.${s.icon}.desc`) } : s
-  )
+  const steps = localizeSteps(STEPS, t, abroad).map(s => (s.icon === 'site' && studio.building ? { ...s, busy: true } : s))
   useEffect(() => {
     if (abroad && step === S.gst) setStep(S.gst + 1)
   }, [abroad, step])
@@ -875,8 +906,13 @@ export default function OnboardWizard({
       </a>
     )
   }
+  const legals = {
+    agreement: legalLink(`/legal/${merchantAgreementSlug(country)}`),
+    terms: legalLink('/legal/terms-and-conditions'),
+    privacy: legalLink('/legal/privacy-policy'),
+  }
 
-  const headKey = abroad && INTL_STEPS.includes(key) ? `onboard.intl.head.${key}` : `onboard.wizard.head.${key}`
+  const headKey = abroad && (INTL_STEPS.includes(key) || key === 'review') ? `onboard.intl.head.${key}` : `onboard.wizard.head.${key}`
 
   return (
     <OnboardShell
@@ -891,13 +927,15 @@ export default function OnboardWizard({
     >
       <div className="w-full min-w-0">
         <GiftCard seen={giftSeen} onSeen={onGiftSeen} />
+        {/* Your site and Review show the build themselves. */}
+        <SiteBuildBanner hidden={buildBannerHidden(siteMode, key)} onOpen={() => void goTo(stepIndex('site'))} onView={onStudioView} />
         <StepSlide index={step}>
         <PageHeader
           eyebrow={t('onboard.wizard.stepOf', { step: step + 1, total: STEPS.length })}
           // i18n-keys: controller.ecom.onboard.wizard.head.*, controller.ecom.onboard.intl.head.*
           title={t(`${headKey}.title`)}
-          description={t(`${headKey}.description`, { amount: formatMoney(1, { fractionDigits: 0 }) })}
-          actions={key === 'site' && siteMode === 'ai' ? <FreeChip free={studio.free} /> : undefined}
+          description={t(`${headKey}.description`, { amount: formatPlatformMoney(1, { fractionDigits: 0 }) })}
+          actions={key === 'site' && siteMode === 'ai' ? <FreeChip free={studio.free} pay={studio.pay} /> : undefined}
         />
 
           {/* ── Restore banner (returning owner with a prior backup) ── */}
@@ -967,7 +1005,7 @@ export default function OnboardWizard({
               ) : (
               <>
               {reusingPreviousDetails && (
-                <div className="mb-6 rounded-2xl border border-border-default bg-surface-elevated px-5 py-3">
+                <div className="mb-6 rounded-2xl border border-border-default bg-surface-elevated px-5 max-md:px-4 py-3">
                   <p className="text-sm text-foreground">
                     {t('onboard.wizard.plan.carriedTitle')}
                   </p>
@@ -986,36 +1024,42 @@ export default function OnboardWizard({
                 onPlanChange={setPlanSlug}
                 value={compute?.spec ?? init.computeSpec ?? null}
                 onChange={setCompute}
+                india={!abroad}
+                coupon={{ interval, addons: pickedIds, version: couponVersion, onCoupon: setCoupon }}
               />
               </div>
               </Card>
-              {(totalMonth != null || addonIds.length > 0) && (
-                <Reveal className="relative mt-4 overflow-hidden rounded-[2rem] org-burgundy-bg p-6 sm:p-7">
+              {(totalMonth != null || pickedIds.length > 0) && (
+                <Reveal className="relative mt-4 overflow-hidden rounded-[2rem] org-burgundy-bg p-6 max-md:px-4 sm:p-7">
                   <Zari className="absolute inset-x-0 top-0" />
                   <div className="text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--org-gold-soft)' }}>{t('compute.row.plan')}</div>
                   {selectedPlan && <div className="mt-1 font-display text-2xl font-black break-words">{selectedPlan.name}</div>}
                   {totalMonth != null && (
                     <div className="mt-2">
                       <CountUp value={interval === 'yearly' ? totalMonth * 10 : totalMonth} format="inr" duration={0.6} className="font-display text-4xl font-black" />
-                      <p className="mt-1 text-sm" style={SOFT_WHITE}>{priceLabel}</p>
+                      <p className="mt-1 text-sm" style={SOFT_WHITE}>{[priceLabel, usd].filter(Boolean).join(' · ')}</p>
                     </div>
                   )}
                   {interval === 'yearly' && totalMonth != null && (
                     <p className="mt-3 text-sm" style={SOFT_WHITE}>
-                      {t.rich('onboard.wizard.plan.billedYearly', { price: inr(totalMonth * 10), b: chunks => <span className="font-semibold text-white">{chunks}</span> })}
+                      {abroad
+                        ? t.rich('onboard.intl.plan.billedYearly', { price: inr(totalMonth * 10), b: chunks => <span className="font-semibold text-white">{chunks}</span> })
+                        : t.rich('onboard.wizard.plan.billedYearly', { price: inr(totalMonth * 10), b: chunks => <span className="font-semibold text-white">{chunks}</span> })}
                     </p>
                   )}
-                  {addonIds.length > 0 && (
+                  {pickedIds.length > 0 && (
                     <p className="mt-2 text-sm" style={SOFT_WHITE}>
                       {t.rich('onboard.wizard.plan.addonsFromWallet', { price: inr(addonsMonth), b: chunks => <span className="font-semibold text-white">{chunks}</span> })}
                     </p>
                   )}
+                  {totalMonth != null && <div style={SOFT_WHITE}><PlanCouponLine coupon={coupon} className="mt-3" /></div>}
                 </Reveal>
               )}
-              {addons.length > 0 && (
+              <CouponField from="plan" kinds={['plan', 'addon', 'wallet_credit']} onChange={() => setCouponVersion(v => v + 1)} className="mt-4" />
+              {offered.length > 0 && (
                 <Card title={t('onboard.wizard.plan.addons')} className="mt-4">
                   <div role="group" aria-label={t('onboard.wizard.plan.addons')} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {addons.map(a => {
+                    {offered.map(a => {
                       const on = addonIds.includes(a.id)
                       return (
                         <button
@@ -1023,22 +1067,23 @@ export default function OnboardWizard({
                           type="button"
                           aria-pressed={on}
                           onClick={() => setAddonIds(on ? addonIds.filter(x => x !== a.id) : [...addonIds, a.id])}
-                          className={`ecom-lift ecom-focus relative flex min-w-0 flex-col justify-start rounded-[1.5rem] p-5 text-left ${on ? 'org-burgundy-bg' : 'org-sand'}`}
+                          className={`ecom-lift ecom-focus relative flex min-w-0 flex-col justify-start rounded-[1.5rem] p-5 text-start ${on ? 'org-burgundy-bg' : 'org-sand'}`}
                         >
-                          <span className={`block pr-8 text-sm font-semibold break-words ${on ? 'text-white' : 'text-foreground'}`}>{ADDON_INFO[a.id].name}</span>
+                          <span className={`block pe-8 text-sm font-semibold break-words ${on ? 'text-white' : 'text-foreground'}`}>{ADDON_INFO[a.id].name}</span>
                           {/* i18n-keys: controller.ecom.onboard.wizard.addon.* */}
                           <span className={`mt-1 block text-xs ${on ? '' : 'text-foreground-secondary'}`} style={on ? SOFT_WHITE : undefined}>{t(`onboard.wizard.addon.${camel(a.id)}.benefit`)}</span>
                           <span className={`mt-3 block text-sm font-semibold ${on ? 'text-white' : 'text-foreground'}`}>
                             {inr(a.priceInr)}<span className={`font-normal ${on ? '' : 'text-foreground-muted'}`} style={on ? SOFT_WHITE : undefined}>{t('onboard.wizard.plan.perMonth')}</span>
                           </span>
-                          {on && <PopCheck className="absolute right-4 top-4 h-6 w-6 bg-[var(--org-gold)] text-[var(--org-band)]" iconClassName="h-3.5 w-3.5" />}
+                          {on && <span className="mt-2 block" style={SOFT_WHITE}><AddonCouponNote coupon={coupon?.addons.find(c => c.id === a.id)} /></span>}
+                          {on && <PopCheck className="absolute end-4 top-4 h-6 w-6 bg-[var(--org-gold)] text-[var(--org-band)]" iconClassName="h-3.5 w-3.5" />}
                         </button>
                       )
                     })}
                   </div>
                   <p className="mt-4 text-xs text-foreground-muted">
                     {t('onboard.wizard.plan.addonsNote')}
-                    {addonIds.includes('messaging') && ` ${t('onboard.wizard.plan.messagingNote')}`}
+                    {pickedIds.includes('messaging') && ` ${t('onboard.wizard.plan.messagingNote')}`}
                   </p>
                 </Card>
               )}
@@ -1091,7 +1136,7 @@ export default function OnboardWizard({
                   <div>
                     <label htmlFor="wh-seller-phone" className={lbl}>{t('onboard.wizard.warehouse.sellerPhone')}</label>
                     <IntlPhoneInput id="wh-seller-phone" country={country} value={wh.sellerPhone} onChange={v => setWh({ ...wh, sellerPhone: v })} />
-                    <p className="mt-1 text-xs text-foreground-muted">{t('onboard.intl.phoneHint')}</p>
+                    <p className="mt-1 text-xs text-foreground-muted"><PhoneHint country={country} /></p>
                   </div>
                 </div>
                 <IntlAddressFields id="wh-addr" country={country} value={wh.address ?? EMPTY_ADDRESS} onChange={a => setWh(withPickupAddress(wh, country, a))} />
@@ -1272,7 +1317,7 @@ export default function OnboardWizard({
                         setBankMsg(null)
                         setBank({ accountNumber: '', ifsc: '', holderName: '', upiId: '' })
                       }}
-                      className="mt-3 min-h-11 sm:min-h-0 text-xs font-semibold text-foreground-secondary hover:text-foreground underline"
+                      className="mt-3 min-h-11 md:min-h-0 text-xs font-semibold text-foreground-secondary hover:text-foreground underline"
                     >
                       {t('onboard.wizard.bank.useDifferent')}
                     </button>
@@ -1364,7 +1409,7 @@ export default function OnboardWizard({
                         setBankNameConfirmed(false)
                         setBankMsg(null)
                       }}
-                      className="ml-2 min-h-11 px-2 sm:min-h-0 sm:px-0 text-xs text-foreground-muted hover:text-foreground font-normal"
+                      className="ms-2 min-h-11 px-2 md:min-h-0 sm:px-0 text-xs text-foreground-muted hover:text-foreground font-normal"
                     >
                       {t('onboard.wizard.bank.change')}
                     </button>
@@ -1510,11 +1555,7 @@ export default function OnboardWizard({
                   onChange={e => setLegalsAccepted(e.target.checked)}
                 />
                 <span className="min-w-0 text-sm text-foreground-secondary">
-                  {t.rich('onboard.wizard.branding.agree', {
-                    agreement: legalLink('/legal/merchant-agreement'),
-                    terms: legalLink('/legal/terms-and-conditions'),
-                    privacy: legalLink('/legal/privacy-policy'),
-                  })}
+                  {abroad ? t.rich('onboard.intl.agree', legals) : t.rich('onboard.wizard.branding.agree', legals)}
                 </span>
               </label>
             </Card>
@@ -1539,7 +1580,7 @@ export default function OnboardWizard({
                   <div className="font-semibold text-foreground">{t('onboard.wizard.review.unfinished')}</div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {unfinished.map(s => (
-                      <button key={s.key} type="button" onClick={() => goTo(s.id)} title={steps[s.id].label} className="inline-flex min-h-11 max-w-full items-center rounded-full org-sand org-sand-hover px-3 py-1.5 text-xs font-semibold text-foreground sm:min-h-0">
+                      <button key={s.key} type="button" onClick={() => goTo(s.id)} title={steps[s.id].label} className="inline-flex min-h-control max-w-full items-center rounded-full org-sand org-sand-hover px-3 py-1.5 text-xs font-semibold text-foreground md:min-h-0">
                         <span className="truncate">{steps[s.id].label}</span>
                       </button>
                     ))}
@@ -1554,20 +1595,20 @@ export default function OnboardWizard({
                   })}
                 </div>
               )}
-              {siteMode !== 'self' && <ReviewSitePreview onEdit={() => goTo(stepIndex('site'))} themeMode={siteMode === 'theme'} />}
+              {siteMode !== 'self' && <ReviewSitePreview onEdit={() => goTo(stepIndex('site'))} onView={onStudioView} themeMode={siteMode === 'theme'} />}
               <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] lg:items-start gap-4 [&>*]:min-w-0">
               <Card title={t('onboard.wizard.review.application')}>
               <div className="space-y-2.5">
                 {[
                   [
                     t('onboard.wizard.review.subscription'),
-                    [selectedPlan?.name, interval === 'yearly' ? t('onboard.wizard.value.yearly') : t('onboard.wizard.value.monthly'), priceLabel].filter(Boolean).join(' · '),
+                    [selectedPlan?.name, interval === 'yearly' ? t('onboard.wizard.value.yearly') : t('onboard.wizard.value.monthly'), priceLabel, usd].filter(Boolean).join(' · '),
                   ],
-                  ...(addonIds.length
+                  ...(pickedIds.length
                     ? [
                         [
                           t('onboard.wizard.plan.addons'),
-                          t('onboard.wizard.value.addons', { names: addonIds.map(id => ADDON_INFO[id].name).join(', '), price: inr(addonsMonth) }),
+                          t('onboard.wizard.value.addons', { names: pickedIds.map(id => ADDON_INFO[id].name).join(', '), price: inr(addonsMonth) }),
                         ] as [string, string],
                       ]
                     : []),
@@ -1576,7 +1617,7 @@ export default function OnboardWizard({
                     ? [
                         [
                           t('onboard.wizard.review.domain'),
-                          t('onboard.wizard.value.domain', { name: domainPick.name, price: formatMoney(domainPick.priceInr, { fractionDigits: 0 }) }),
+                          t('onboard.wizard.value.domain', { name: domainPick.name, price: formatPlatformMoney(domainPick.priceInr, { fractionDigits: 0 }) }),
                         ] as [string, string],
                       ]
                     : []),
@@ -1588,7 +1629,7 @@ export default function OnboardWizard({
                   [t('onboard.wizard.review.signatory'), [kyb.signatoryName.trim(), kyb.signatoryDesignation.trim()].filter(Boolean).join(', ') || '—'],
                   ...(abroad
                     ? ([
-                        [t('onboard.intl.review.taxId'), normalizeTaxId(country, kyb.intlKyb?.taxId ?? '') || '—'],
+                        [taxIdRequired(country) ? t('onboard.intl.business.vatNumber') : t('onboard.intl.review.taxId'), normalizeTaxId(country, kyb.intlKyb?.taxId ?? '') || '—'],
                         [
                           t('onboard.wizard.review.businessDocs'),
                           INTL_DOC_ORDER.filter(d => !!kyb.kybDocs[d]?.s3Key)
@@ -1628,7 +1669,8 @@ export default function OnboardWizard({
                   [t('onboard.wizard.review.legal'), legalsAccepted ? t('onboard.wizard.value.accepted') : t('onboard.wizard.value.notAccepted')],
                   [
                     t('onboard.wizard.review.site'),
-                    siteMode === 'self'
+                    // Without a design paid for in Your site the owner designs it in Site Builder (a paid theme: the default one).
+                    siteMode === 'self' || (!studio.ready && studio.pay === 'here')
                       ? t('onboard.wizard.value.siteSelf')
                       : studio.ready
                         ? studio.themed
@@ -1636,9 +1678,11 @@ export default function OnboardWizard({
                             ? t('onboard.wizard.value.siteThemed', { style: studio.style, count: studio.pages })
                             : t('onboard.wizard.value.siteReadyMade', { count: studio.pages })
                           : `${t('onboard.wizard.value.siteStudio', { count: studio.pages })}${studio.style ? ` · ${studio.style}` : ''}`
-                        : siteMode === 'theme'
+                        : siteMode === 'theme' || studio.pay === 'theme'
                           ? t('onboard.wizard.value.siteDefault')
-                          : `${t('onboard.wizard.value.siteAi')}${studio.saved && studio.style ? ` · ${studio.style}` : ''}`,
+                          : studio.pay === 'paid'
+                            ? `${t('onboard.wizard.value.siteAiPaid')}${studio.style ? ` · ${studio.style}` : ''}`
+                            : `${t('onboard.wizard.value.siteAi')}${studio.saved && studio.style ? ` · ${studio.style}` : ''}`,
                   ],
                   ...(restoreBackup
                     ? [
@@ -1658,6 +1702,10 @@ export default function OnboardWizard({
                   <Row key={k} label={k} value={v} />
                 ))}
               </div>
+              <PlanCouponLine coupon={coupon} className="mt-3 text-foreground-secondary" />
+              {coupon?.addons.filter(c => pickedIds.includes(c.id)).map(c => (
+                <p key={c.id} className="mt-1 text-sm text-foreground-secondary break-words">{ADDON_INFO[c.id].name}: <AddonCouponNote coupon={c} className="inline-flex" /></p>
+              ))}
               </Card>
 
               {/* Subdomains preview */}
@@ -1697,7 +1745,7 @@ export default function OnboardWizard({
                       />
                       {/* i18n-keys: controller.ecom.onboard.wizard.subdomain.* */}
                       <span className="w-20 flex-shrink-0 break-words not-italic text-[10px] text-foreground-muted">{t(`onboard.wizard.subdomain.${s.id}`)}</span>
-                      <span className="min-w-0 break-all">{s.url}</span>
+                      <span className="min-w-0 break-all"><Ltr>{s.url}</Ltr></span>
                     </div>
                   ))}
                 </div>
@@ -1707,17 +1755,17 @@ export default function OnboardWizard({
                 <Card title={t('onboard.wizard.review.domainTitle', { name: domainPick.name })}>
                   <p className="text-sm text-foreground-secondary mb-4">
                     {t('onboard.wizard.review.domainBody', {
-                      price: formatMoney(domainPick.priceInr, { fractionDigits: 0 }),
-                      renewal: formatMoney(domainPick.renewalPriceInr, { fractionDigits: 0 }),
+                      price: formatPlatformMoney(domainPick.priceInr, { fractionDigits: 0 }),
+                      renewal: formatPlatformMoney(domainPick.renewalPriceInr, { fractionDigits: 0 }),
                     })}
                   </p>
-                  <ContactFields value={domainContact} onChange={setDomainContact} />
+                  <ContactFields value={domainContact} onChange={setDomainContact} abroad={abroad} />
                   <p className="mt-2 text-xs text-foreground-muted">{t('onboard.wizard.review.registry')}</p>
                 </Card>
               )}
               <div className={`${noteCls} org-peach`}>
                 {/* Assumes payment: the administrator picks Mandatory or Optional at approval. */}
-                {t('onboard.wizard.review.afterSubmit', { time: t('shared.reviewTime') })}
+                {abroad ? t('onboard.intl.review.afterSubmit', { time: t('shared.reviewTime') }) : t('onboard.wizard.review.afterSubmit', { time: t('shared.reviewTime') })}
               </div>
             </div>
           )}
@@ -1726,7 +1774,7 @@ export default function OnboardWizard({
 
           {/* ── Navigation ── */}
           {stepIssue && (
-            <p className="mt-6 text-right text-xs text-foreground-muted" aria-live="polite">
+            <p className="mt-6 text-end text-xs text-foreground-muted" aria-live="polite">
               {t('onboard.wizard.nav.toContinue', { issue: stepIssue })}
             </p>
           )}

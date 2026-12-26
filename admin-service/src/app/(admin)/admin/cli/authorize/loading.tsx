@@ -14,8 +14,8 @@ export default function Loading() {
       title={t('cli.title')}
       description={t('cli.description')}
     >
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <div className="min-w-0 space-y-5 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:grid-cols-3">
+        <div className="min-w-0 space-y-5 max-md:space-y-4 lg:col-span-2">
           <Card title={t('cli.code.title')}>
             <p className="text-sm text-foreground-muted">{t('cli.code.label')}</p>
             <Sk className="mt-1 h-control max-w-xs rounded-lg" />
@@ -41,15 +41,15 @@ export default function Loading() {
             <Sk className="h-control w-20 rounded-lg" />
           </div>
         </div>
-        <div className="min-w-0 space-y-5">
+        <div className="min-w-0 space-y-5 max-md:space-y-4">
           <Card title={t('cli.request')}>
             <LoadingFacts labels={[t('cli.details.client'), t('cli.details.from'), t('cli.details.agent'), t('cli.details.requested'), t('cli.details.expires')]} />
           </Card>
           <Card title={t('cli.after.title')}>
-            <ul className="list-disc space-y-1.5 pl-4 text-sm text-foreground-muted">
+            <ul className="list-disc space-y-1.5 ps-4 text-sm text-foreground-muted">
               <li>{t('cli.after.signsIn')}</li>
               <li>
-                {t.rich('cli.after.check', { command: 'jeffi whoami', code: chunks => <code className="font-mono text-foreground">{chunks}</code> })}
+                {t.rich('cli.after.check', { command: 'jeffi whoami', code: chunks => <code dir="ltr" className="font-mono text-foreground">{chunks}</code> })}
               </li>
               <li>{t('cli.after.revoke')}</li>
             </ul>

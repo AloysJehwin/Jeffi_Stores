@@ -9,7 +9,7 @@ export default function Loading() {
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-bold text-foreground">{t('title')}</h1>
         </div>
-        <div className="bg-surface-elevated border border-border-default rounded-xl p-8 text-center">
+        <div className="bg-surface-elevated border border-border-default rounded-xl p-8 max-md:px-4 text-center">
           <p className="text-foreground-muted">{t('comingSoon')}</p>
         </div>
       </div>

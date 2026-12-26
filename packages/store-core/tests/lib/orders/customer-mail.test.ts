@@ -11,6 +11,8 @@ vi.mock('@/lib/templates/variables-shared', () => ({
 }))
 const lib = vi.hoisted(() => ({ listPageTemplates: vi.fn(async () => []) }))
 vi.mock('@/lib/messaging/library', () => lib)
+const controls = vi.hoisted(() => ({ getBusinessValues: vi.fn(async () => ({ returnStandardCharge: 100 })) }))
+vi.mock('@/lib/catalog/site-controls', () => controls)
 // Controlled placement fakes to drive scenario/fits/rank branches.
 const scn = vi.hoisted(() => ({
   SCN_A: { id: 'a', label: 'A', reply: null, pickItem: false },
@@ -59,7 +61,9 @@ const orderRow = (over: Record<string, any> = {}) => ({
   address: { full_name: 'Cara', address_line1: 'L1', city: 'Pune', state: 'MH', postal_code: '411001' },
   payment_link_url: 'https://pay/1',
   payment_link_status: 'created',
-  refund: '100',
+  return_status: null,
+  return_asked: null,
+  back: '100',
   ...over,
 })
 
@@ -143,6 +147,13 @@ describe('orderMailVars', () => {
     expect(extra.delivery_address).toBe('Cara, L1, Pune, MH, 411001')
   })
 
+  it('names the item with its option once, as the shop saves the name with it', async () => {
+    vi.mocked(queryOne).mockResolvedValueOnce(orderRow())
+    vi.mocked(queryMany).mockResolvedValueOnce([{ id: 'i1', product_name: 'Widget - Red', variant_name: 'Red', quantity: 2 }])
+    await orderMailVars('o1', { itemId: 'i1', usesPaymentLink: false })
+    expect(vi.mocked(resolveTemplateVariables).mock.lastCall![0].extra!.item_name).toBe('Widget - Red')
+  })
+
   it('creates a payment link when asked and none is cached', async () => {
     vi.mocked(queryOne).mockResolvedValueOnce(orderRow({ payment_link_status: null, payment_link_url: null }))
     vi.mocked(queryMany).mockResolvedValueOnce([])
@@ -159,6 +170,17 @@ describe('orderMailVars', () => {
     await orderMailVars('o1', { usesPaymentLink: true, createPaymentLink: false })
     const extra = vi.mocked(resolveTemplateVariables).mock.calls[0][0].extra!
     expect(extra.payment_url).toBe('(a payment link is created when you send)')
+  })
+
+  it('names the courier the order was shipped with, and links Delhivery parcels, saved without a link', async () => {
+    const shipped = async (row: object) => {
+      vi.mocked(queryOne).mockResolvedValueOnce(orderRow({ tracking_url: null, ...row }))
+      vi.mocked(queryMany).mockResolvedValueOnce([])
+      await orderMailVars('o1')
+      return vi.mocked(resolveTemplateVariables).mock.calls.at(-1)![0].extra
+    }
+    expect(await shipped({ awb_number: '88', courier_name: 'Xpressbees', shipping_provider: 'shiprocket' })).toMatchObject({ courier: 'Xpressbees', awb: '88', tracking_url: '' })
+    expect(await shipped({ awb_number: '77', shipping_provider: 'delhivery' })).toMatchObject({ courier: 'Delhivery', tracking_url: 'https://www.delhivery.com/track/package/77' })
   })
 
   it('leaves courier/awb empty when there is no shipment', async () => {
@@ -188,11 +210,43 @@ describe('orderMailVars', () => {
   })
 
   it('falls back to total_amount when there is no refund total', async () => {
-    vi.mocked(queryOne).mockResolvedValueOnce(orderRow({ refund: null }))
+    vi.mocked(queryOne).mockResolvedValueOnce(orderRow({ back: null }))
     vi.mocked(queryMany).mockResolvedValueOnce([])
     await orderMailVars('o1')
     const extra = vi.mocked(resolveTemplateVariables).mock.calls[0][0].extra!
     expect(extra.refund_amount).toBe('1,234.50')
+  })
+})
+
+describe('orderMailVars — the refund it names', () => {
+  const named = async (over: Record<string, any>) => {
+    vi.mocked(queryOne).mockResolvedValueOnce(orderRow(over))
+    vi.mocked(queryMany).mockResolvedValueOnce([])
+    await orderMailVars('o1')
+    return vi.mocked(resolveTemplateVariables).mock.calls.at(-1)![0].extra!.refund_amount
+  }
+
+  it("names an open return's refund after the return charge", async () => {
+    // Lines asking 1,200 back, charge 100.
+    expect(await named({ back: null, return_status: 'received', return_asked: '1200' })).toBe('1,100.00')
+    // Never more than the order cost, never below nothing.
+    expect(await named({ back: null, return_status: 'approved', return_asked: '5000' })).toBe('1,134.50')
+    expect(await named({ back: null, return_status: 'pending_approval', return_asked: '60' })).toBe('0.00')
+    // An earlier refund does not stand in for the open return's.
+    expect(await named({ back: '450', return_status: 'received', return_asked: '500' })).toBe('400.00')
+  })
+
+  it('names what went back for a finished return, and nothing when nothing went back', async () => {
+    expect(await named({ back: '200', return_status: 'completed', return_asked: '1200' })).toBe('200.00')
+    expect(await named({ back: null, return_status: 'completed', return_asked: '1200' })).toBe('0.00')
+    expect(controls.getBusinessValues).not.toHaveBeenCalled()
+  })
+
+  it('reads the last refund request, rejected ones left out, and what went back since it', async () => {
+    await named({})
+    const sql = String(vi.mocked(queryOne).mock.calls.at(-1)![0])
+    expect(sql).toMatch(/rr\.type = 'refund' AND rr\.status <> 'rejected'\s+ORDER BY rr\.created_at DESC LIMIT 1/)
+    expect(sql).toMatch(/mb\.at >= COALESCE\(ret\.created_at/)
   })
 })
 

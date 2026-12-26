@@ -1,9 +1,13 @@
 import { createHash } from 'crypto'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { readSetting, writeSettings } from '@/lib/google-ads/notify'
 import type { MarketplaceAdapter, SettlementRow } from './adapter'
 import { cellText, parseAmount, parseDate, suggestColumns, type SheetData } from './sheet'
-import { CHANNEL_LABEL, type MarketplaceChannel, type OrderChannel } from './types'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { marketplaceSpecs } from './channels'
+import { payoutStoreFactor } from './sources'
+import type { MarketplaceChannel, OrderChannel } from './types'
 
 // Settlement reports (uploaded, or pulled where the marketplace has an API): a saved column mapping
 // turns each report row into a settlement line, lines are grouped into payouts by settlement reference
@@ -53,7 +57,7 @@ const COMMON: Record<SettlementField, string[]> = {
   net: ['net payable', 'net settlement amount', 'seller payout', 'payout amount', 'settled amount', 'amount settled', 'net amount', 'final payable', 'net receivable', 'bank settlement value'],
 }
 
-export const SETTLEMENT_SYNONYMS: Record<MarketplaceChannel, Record<SettlementField, string[]>> = {
+export const SETTLEMENT_SYNONYMS: Partial<Record<MarketplaceChannel, Record<SettlementField, string[]>>> = {
   myntra: { ...COMMON, order_id: ['order release id', 'store order id', ...COMMON.order_id], line_id: ['order line id', 'packet id', ...COMMON.line_id] },
   ajio: { ...COMMON, order_id: ['cust order no', 'customer order number', 'customer order no', ...COMMON.order_id], line_id: ['shipment id', ...COMMON.line_id] },
   // The "(Rs.)" names come first so "Commission Rate (%)" is not taken for the commission.
@@ -66,9 +70,18 @@ export const SETTLEMENT_SYNONYMS: Record<MarketplaceChannel, Record<SettlementFi
     tax_withheld: ['tcs (rs.)', ...COMMON.tax_withheld],
   },
 }
+// JioMart's payout ("disbursement") file reads like Flipkart's, with its own words first (jiomart/payout-file.ts).
+const FLIPKART = SETTLEMENT_SYNONYMS.flipkart!
+SETTLEMENT_SYNONYMS.jiomart = {
+  ...FLIPKART,
+  settlement_ref: ['disbursement id', 'disbursement reference', 'disbursement ref', ...FLIPKART.settlement_ref],
+  settled_on: ['disbursement date', 'disbursed on', ...FLIPKART.settled_on],
+  tax_withheld: ['total tcs deducted', 'tcs amount', 'tds 194o amount', ...FLIPKART.tax_withheld],
+  net: ['disbursement amount', 'amount disbursed', 'net disbursement', ...FLIPKART.net],
+}
 
 export function suggestSettlementColumns(channel: MarketplaceChannel, headers: string[]): SettlementMapping {
-  return suggestColumns(headers, SETTLEMENT_SYNONYMS[channel])
+  return suggestColumns(headers, SETTLEMENT_SYNONYMS[channel] ?? COMMON)
 }
 
 const cols = (v: string | string[] | undefined): string[] => (Array.isArray(v) ? v : v ? [v] : [])
@@ -178,12 +191,14 @@ export interface PayoutTotals {
   net: number
   periodStart: string | null
   periodEnd: string | null
+  /** Net in the store's currency for a payout in another one; null when a line lacks it. */
+  storeNet?: number | null
 }
 
 export function groupPayouts(lines: SettlementRow[]): PayoutTotals[] {
   const by = new Map<string, PayoutTotals>()
   for (const l of lines) {
-    const p = by.get(l.settlementRef) ?? { ref: l.settlementRef, lines: 0, gross: 0, commission: 0, fees: 0, taxWithheld: 0, refunds: 0, adjustments: 0, net: 0, periodStart: null, periodEnd: null }
+    const p = by.get(l.settlementRef) ?? { ref: l.settlementRef, lines: 0, gross: 0, commission: 0, fees: 0, taxWithheld: 0, refunds: 0, adjustments: 0, net: 0, storeNet: undefined, periodStart: null, periodEnd: null }
     p.lines++
     if (l.lineType === 'refund') p.refunds += Math.abs(l.gross || l.net)
     else if (l.lineType === 'adjustment' || l.lineType === 'other') p.adjustments += l.net
@@ -192,6 +207,9 @@ export function groupPayouts(lines: SettlementRow[]): PayoutTotals[] {
     p.fees += l.fees
     p.taxWithheld += l.taxWithheld
     p.net += l.net
+    // In the store's currency only when every line has its value there.
+    if (l.storeNet != null && p.storeNet !== null) p.storeNet = (p.storeNet ?? 0) + l.storeNet
+    else if (l.currency) p.storeNet = null
     if (l.postedOn) {
       if (!p.periodStart || l.postedOn < p.periodStart) p.periodStart = l.postedOn
       if (!p.periodEnd || l.postedOn > p.periodEnd) p.periodEnd = l.postedOn
@@ -207,6 +225,7 @@ export function groupPayouts(lines: SettlementRow[]): PayoutTotals[] {
     refunds: r2(p.refunds),
     adjustments: r2(p.adjustments),
     net: r2(p.net),
+    storeNet: p.storeNet == null ? p.storeNet : r2(p.storeNet),
   }))
 }
 
@@ -261,9 +280,11 @@ export async function importSettlementLines(
            tax_withheld = EXCLUDED.tax_withheld, refunds = EXCLUDED.refunds, adjustments = EXCLUDED.adjustments, net_amount = EXCLUDED.net_amount,
            source = EXCLUDED.source, file_name = EXCLUDED.file_name, breakdown = EXCLUDED.breakdown, imported_at = now()
          RETURNING id`,
-        [channel, p.ref, p.periodStart, p.periodEnd, p.gross, p.commission, p.fees, p.taxWithheld, p.refunds, p.adjustments, p.net, meta.source, meta.fileName?.slice(0, 200) ?? null, JSON.stringify({ lines: p.lines })]
+        [channel, p.ref, p.periodStart, p.periodEnd, p.gross, p.commission, p.fees, p.taxWithheld, p.refunds, p.adjustments, p.net, meta.source, meta.fileName?.slice(0, 200) ?? null, JSON.stringify({ lines: p.lines, ...(p.storeNet != null ? { store_net: p.storeNet } : {}) })]
       )
       const id = s.rows[0].id
+      const currency = lines.find(l => l.settlementRef === p.ref && l.currency)?.currency
+      if (currency) await db.query(`UPDATE marketplace_settlements SET currency = $2 WHERE id = $1`, [id, currency.slice(0, 3).toUpperCase()])
       await db.query(`DELETE FROM marketplace_settlement_lines WHERE settlement_id = $1`, [id])
       const mine = lines.filter(l => l.settlementRef === p.ref)
       const res = await db.query<{ matched: string }>(
@@ -493,6 +514,8 @@ export interface ChannelSummary {
   net: number
   lastSettledOn: string | null
   receivable: Receivable | null
+  /** Payouts in another currency without their value in the store's: left out of the sums. */
+  unconverted?: number
 }
 
 export interface RecentSettlement {
@@ -511,14 +534,22 @@ export interface MarketplaceSettlementsOverview {
   totals: { net: number; charges: number; receivable: number; overdue: number }
 }
 
+// A payout in another currency counts by its value in the store's currency (breakdown.store_net, written by the
+// channel that knows the rate); one without it is left out of the sums and counted.
+const FACTOR = payoutStoreFactor('marketplace_settlements', '$3')
+
 export async function loadMarketplaceSettlementsOverview(range: { from: string; to: string }): Promise<MarketplaceSettlementsOverview> {
-  const [ours, amazon, recentOurs, recentAmazon, myntraRec, ajioRec, flipkartRec] = await Promise.all([
+  const specs = marketplaceSpecs()
+  const ids = specs.map(c => c.id)
+  const currency = (await getStoreRegion().catch(() => null))?.currency ?? DEFAULT_CURRENCY
+  const [ours, amazon, recentOurs, recentAmazon, receivables] = await Promise.all([
     queryMany<any>(
-      `SELECT channel, count(*) AS count, SUM(gross) AS gross, SUM(commission + fees) AS charges, SUM(tax_withheld) AS tax, SUM(refunds) AS refunds,
-              SUM(net_amount) AS net, MAX(settled_on) AS last
-         FROM marketplace_settlements WHERE channel IN ('myntra', 'ajio', 'flipkart') AND COALESCE(settled_on, imported_at::date) BETWEEN $1::date AND $2::date
+      `SELECT channel, count(*) FILTER (WHERE f IS NOT NULL) AS count, SUM(gross * f) AS gross, SUM((commission + fees) * f) AS charges, SUM(tax_withheld * f) AS tax,
+              SUM(refunds * f) AS refunds, SUM(net_amount * f) AS net, MAX(settled_on) AS last, count(*) FILTER (WHERE f IS NULL) AS unconverted
+         FROM (SELECT *, ${FACTOR} AS f FROM marketplace_settlements) s
+        WHERE channel = ANY($4::text[]) AND COALESCE(settled_on, imported_at::date) BETWEEN $1::date AND $2::date
         GROUP BY channel`,
-      [range.from, range.to]
+      [range.from, range.to, currency, ids]
     ).catch(() => []),
     queryOne<any>(
       `SELECT count(*) AS count, SUM(product_sales) AS gross, SUM(ABS(fees)) AS charges, SUM(ABS(tax_withheld)) AS tax, SUM(ABS(refunds)) AS refunds,
@@ -527,10 +558,11 @@ export async function loadMarketplaceSettlementsOverview(range: { from: string; 
       [range.from, range.to]
     ).catch(() => null),
     queryMany<any>(
-      `SELECT channel, settlement_ref AS ref, settled_on, gross, commission + fees AS charges, net_amount AS net FROM marketplace_settlements
-        WHERE channel IN ('myntra', 'ajio', 'flipkart') AND COALESCE(settled_on, imported_at::date) BETWEEN $1::date AND $2::date
+      `SELECT channel, settlement_ref AS ref, settled_on, gross * f AS gross, (commission + fees) * f AS charges, net_amount * f AS net
+         FROM (SELECT *, ${FACTOR} AS f FROM marketplace_settlements) s
+        WHERE f IS NOT NULL AND channel = ANY($4::text[]) AND COALESCE(settled_on, imported_at::date) BETWEEN $1::date AND $2::date
         ORDER BY settled_on DESC NULLS LAST LIMIT 30`,
-      [range.from, range.to]
+      [range.from, range.to, currency, ids]
     ).catch(() => []),
     queryMany<any>(
       `SELECT 'amazon' AS channel, settlement_id AS ref, COALESCE(deposit_date, end_date)::date AS settled_on, product_sales AS gross, ABS(fees) AS charges,
@@ -538,9 +570,7 @@ export async function loadMarketplaceSettlementsOverview(range: { from: string; 
         ORDER BY COALESCE(deposit_date, end_date) DESC LIMIT 30`,
       [range.from, range.to]
     ).catch(() => []),
-    receivableFor('myntra'),
-    receivableFor('ajio'),
-    receivableFor('flipkart'),
+    Promise.all(ids.map(id => receivableFor(id as MarketplaceChannel))),
   ])
   const day = (v: unknown) => (v ? String(v instanceof Date ? v.toISOString() : v).slice(0, 10) : null)
   const summary = (channel: SettlementChannel, label: string, r: any, receivable: Receivable | null): ChannelSummary => ({
@@ -554,11 +584,11 @@ export async function loadMarketplaceSettlementsOverview(range: { from: string; 
     net: n(r?.net),
     lastSettledOn: day(r?.last),
     receivable,
+    ...(n(r?.unconverted) ? { unconverted: n(r?.unconverted) } : {}),
   })
   const channels = [
-    summary('myntra', CHANNEL_LABEL.myntra, ours.find((r: any) => r.channel === 'myntra'), myntraRec),
-    summary('ajio', CHANNEL_LABEL.ajio, ours.find((r: any) => r.channel === 'ajio'), ajioRec),
-    summary('flipkart', CHANNEL_LABEL.flipkart, ours.find((r: any) => r.channel === 'flipkart'), flipkartRec),
+    // A channel on the shared routes shows once it has a payout or something to receive.
+    ...specs.map((c, k) => summary(c.id as SettlementChannel, c.name, ours.find((r: any) => r.channel === c.id), receivables[k])).filter((s, k) => specs[k].own || s.count || s.unconverted || s.receivable?.unsettledOrders),
     summary('amazon', 'Amazon', amazon, null),
   ]
   const recent = [...recentOurs, ...recentAmazon]
@@ -572,8 +602,8 @@ export async function loadMarketplaceSettlementsOverview(range: { from: string; 
     totals: {
       net: channels.reduce((s, c) => s + c.net, 0),
       charges: channels.reduce((s, c) => s + c.charges, 0),
-      receivable: myntraRec.unsettledValue + ajioRec.unsettledValue + flipkartRec.unsettledValue,
-      overdue: myntraRec.overdueOrders + ajioRec.overdueOrders + flipkartRec.overdueOrders,
+      receivable: receivables.reduce((s, r) => s + r.unsettledValue, 0),
+      overdue: receivables.reduce((s, r) => s + r.overdueOrders, 0),
     },
   }
 }

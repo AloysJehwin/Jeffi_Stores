@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import Link from 'next/link'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { notFound } from 'next/navigation'
@@ -10,9 +11,11 @@ import { headers } from 'next/headers'
 import { ChangeLog } from '@/components/admin/change-log'
 import RecordReplies from '@/components/admin/replies/RecordReplies'
 import { hasScope } from '@/lib/auth/scopes'
-import { formatters, intervalText, statusMap } from '../../_status'
+import { unitWords } from '@/lib/catalog/unit-words'
+import { countText, formatters, intervalText, statusMap } from '../../_status'
 import SubscriptionActions from '../SubscriptionActions'
 import SubscriptionCycles from '../SubscriptionCycles'
+import Ltr from '@/components/ui/Ltr'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -21,7 +24,7 @@ type Sub = Record<string, unknown>
 const str = (v: unknown) => (v == null ? null : String(v))
 
 export default async function SubscriptionDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const [detail, host] = await Promise.all([getAdminSubscriptionDetail(id), getHost()])
   if (!detail) notFound()
   const h = await headers()
@@ -30,7 +33,9 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
   const sub = s as Sub & typeof s
   const status = String(sub.status)
   const t = await getTranslations('admin.commerce')
-  const { inr, fmtDate } = formatters(await getLocale())
+  const locale = await getLocale()
+  const { inr, fmtDate } = formatters(locale)
+  const unitWord = unitWords(await getTranslations('ui.units'), locale)
   const statuses = statusMap(t)
   const snap = (sub.address_snapshot ?? null) as Record<string, string | undefined> | null
   const address = snap
@@ -44,7 +49,7 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
     : null
 
   const fields: [string, React.ReactNode][] = [
-    [t('subscriptions.cols.plan'), `${intervalText(t, sub.interval, String(sub.intervalLabel))}${Number(sub.quantity) > 1 ? ` × ${Number(sub.quantity)}` : ''}`],
+    [t('subscriptions.cols.plan'), `${intervalText(t, sub.interval, String(sub.intervalLabel))}${countText(sub.quantity, sub.buy_unit, unitWord)}`],
     [t('subscriptions.cols.perCycle'), inr(sub.amount)],
     [t('subscriptions.detail.shippingPerCycle'), inr(Number(sub.shipping_paise || 0) / 100)],
     [t('subscriptions.detail.type'), sub.is_digital ? t('subscriptions.table.digital') : t('subscriptions.detail.physical')],
@@ -112,8 +117,8 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
                 <Link href={ap(`/admin/customers/${customer.id}`, host)} className="font-medium text-accent-500 hover:underline">
                   {customer.name}
                 </Link>
-                {customer.email && <p className="text-foreground-secondary break-words">{customer.email}</p>}
-                {customer.phone && <p className="text-foreground-secondary">{customer.phone}</p>}
+                {customer.email && <p className="text-foreground-secondary break-words"><Ltr>{customer.email}</Ltr></p>}
+                {customer.phone && <p className="text-foreground-secondary"><Ltr>{customer.phone}</Ltr></p>}
               </div>
             ) : (
               <p className="text-sm text-foreground-muted">{t('subscriptions.detail.unknownCustomer')}</p>
@@ -122,7 +127,7 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
           {address && (
             <Card title={t('subscriptions.detail.deliveryAddress')}>
               <p className="text-sm text-foreground">{address.name}</p>
-              <p className="text-sm text-foreground-secondary">{[address.line1, address.city, address.state, address.pincode].filter(Boolean).join(', ')}</p>
+              <p className="text-sm text-foreground-secondary"><bdi>{[address.line1, address.city, address.state, address.pincode].filter(Boolean).join(', ')}</bdi></p>
             </Card>
           )}
           <RecordReplies entityType="subscriptions" entityId={id} canWrite={canWrite} />

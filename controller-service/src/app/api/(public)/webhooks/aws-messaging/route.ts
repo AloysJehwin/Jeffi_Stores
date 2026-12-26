@@ -11,6 +11,8 @@ import { routeAdminWhatsApp } from '@controller/lib/admin-agent/whatsapp'
 import { resolveInbound } from '@controller/lib/messaging/inbound-number'
 import { routeOutreachWhatsApp, routeOwnerOutreachReply } from '@controller/lib/outreach/inbound'
 import type { TenantContext } from '@/lib/tenancy/tenant-context'
+import { callService } from '@/lib/ecom/service-client'
+import { PLATFORM_TENANT_ID } from '@/lib/messaging/audiences'
 import { inWebhookInbox } from '@/lib/reliability/route-inbox'
 
 export const dynamic = 'force-dynamic'
@@ -63,6 +65,24 @@ export async function POST(request: NextRequest) {
   }, { duplicate: done, inFlight: retry })
 }
 
+const amount = (v: unknown) => (typeof v === 'number' && v >= 0 ? v : null)
+
+/** An SMS to another country costs the store what Amazon charged: messaging-service has the message and its wallet debit. */
+async function priceSmsAbroad(event: any): Promise<void> {
+  const { status } = await callService('messaging', { id: PLATFORM_TENANT_ID, slug: 'platform' }, '/messages/sms-event', {
+    method: 'POST',
+    internal: true,
+    body: {
+      message_id: event.messageId,
+      status: SMS_STATUS[event.eventType],
+      price: amount(event.totalMessagePrice),
+      carrier_fee: amount(event.totalCarrierFee),
+      reason: typeof event.messageStatusDescription === 'string' ? event.messageStatusDescription.slice(0, 500) : null,
+    },
+  })
+  if (status >= 400) throw new Error(`messaging-service answered ${status} to an SMS event`)
+}
+
 const inCtx = <T>(ctx: TenantContext | null, fn: () => Promise<T>) => (ctx ? runWithTenantContext(ctx, fn) : fn())
 
 /** Statuses run in the `?t=` store's context; each inbound message in the context of the store that owns the number
@@ -77,6 +97,7 @@ async function handle(raw: string, hintCtx: TenantContext | null, hint: string |
 
   if (event?.eventType && SMS_STATUS[event.eventType] && event.messageId) {
     await inCtx(hintCtx, () => applyDeliveryStatus({ providerSid: event.messageId, status: SMS_STATUS[event.eventType], provider: 'aws', error: event.messageStatusDescription ?? null }))
+    if (typeof event.isoCountryCode === 'string' && event.isoCountryCode !== 'IN') await priceSmsAbroad(event)
     return
   }
   if (!event?.whatsAppWebhookEntry) return

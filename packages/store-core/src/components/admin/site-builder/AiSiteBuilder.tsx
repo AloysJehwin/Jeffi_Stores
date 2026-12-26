@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Check, CloudOff, Loader2, Minus, RotateCcw, Sparkles, X } from 'lucide-react'
 import { api } from '@/components/admin/kit/core'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ap } from '@/lib/shared/admin-path'
 import { UI_STYLES } from '@/lib/site/studio/ui-styles'
 
@@ -151,7 +152,7 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
   const built = pages.filter(p => p.status === 'done').length
   const left = pages.filter(p => p.status !== 'done')
   const finished = !!build && !running && !!draft
-  const input = 'w-full rounded-lg border border-border-secondary bg-surface px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
+  const input = 'w-full rounded-lg border border-border-secondary bg-surface px-3 py-2 max-md:h-control text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
   const primary = 'inline-flex items-center gap-1.5 px-3 h-control text-sm font-medium rounded-lg bg-accent-500 text-white disabled:opacity-50'
   const secondary = 'inline-flex items-center gap-1.5 px-3 h-control text-sm font-medium rounded-lg border border-border-secondary text-foreground disabled:opacity-50'
 
@@ -245,7 +246,7 @@ export default function AiSiteBuilder({ onOpen }: { onOpen: (draftId: string) =>
                   <span className="flex h-7 w-full items-center gap-1.5 rounded-md border border-border-default px-2" style={{ background: s.sample.bg }}>
                     <span className="h-2.5 w-7 rounded-sm" style={{ background: s.sample.primary }} />
                     <span className="h-2.5 w-2.5 rounded-full" style={{ background: s.sample.accent }} />
-                    <span className="ml-auto h-1.5 w-8 rounded-full" style={{ background: s.sample.ink }} />
+                    <span className="ms-auto h-1.5 w-8 rounded-full" style={{ background: s.sample.ink }} />
                   </span>
                 </Choice>
               ))}
@@ -286,12 +287,12 @@ function Choice({ on, onClick, title, blurb, inline, children }: { on: boolean; 
       role="radio"
       aria-checked={on}
       onClick={onClick}
-      className={`relative rounded-lg border text-left ${on ? 'border-accent-500 bg-surface' : 'border-border-default hover:border-accent-500/60'} ${inline ? 'inline-flex items-center gap-2 px-3 h-control' : 'flex flex-col items-start gap-1.5 p-2.5'}`}
+      className={`relative rounded-lg border text-start ${on ? 'border-accent-500 bg-surface' : 'border-border-default hover:border-accent-500/60'} ${inline ? 'inline-flex items-center gap-2 px-3 h-control' : 'flex flex-col items-start gap-1.5 p-2.5'}`}
     >
       {children}
       <span className="text-xs font-semibold text-foreground">{title}</span>
       {blurb && <span className="text-[11px] leading-snug text-foreground-muted">{blurb}</span>}
-      {on && <Check className={`w-3.5 h-3.5 text-accent-600 ${inline ? '' : 'absolute right-2 top-2'}`} aria-hidden />}
+      {on && <Check className={`w-3.5 h-3.5 text-accent-600 ${inline ? '' : 'absolute end-2 top-2'}`} aria-hidden />}
     </button>
   )
 }
@@ -300,7 +301,7 @@ function Swatches({ colours }: { colours: string[] }) {
   return (
     <span className="flex" aria-hidden>
       {colours.map((c, i) => (
-        <span key={i} className="-ml-1 h-4 w-4 rounded-full border-2 border-surface-elevated first:ml-0" style={{ background: c }} />
+        <span key={i} className="-ms-1 h-4 w-4 rounded-full border-2 border-surface-elevated first:ms-0" style={{ background: c }} />
       ))}
     </span>
   )
@@ -353,12 +354,15 @@ function chargeNote(t: ReturnType<typeof useTranslations>, c: Charge): string {
 /** Before a build: free, or about what it costs from the AI wallet, with a top-up link when the wallet can't hold the cap. */
 function GenerationCost({ quote, onRecheck }: { quote: Quote; onRecheck: () => void }) {
   const t = useTranslations('admin.core')
+  const india = useStoreIsIndia()
   if (quote.free) return <p className="text-xs text-foreground-secondary">{t('siteBuilder.redesign.free')}</p>
   const r = quote.range
+  const cost = { low: r.lowInr, high: r.highInr, cap: quote.capInr, balance: quote.balanceInr.toFixed(2) }
   return (
     <div className="space-y-2">
       <p className="text-xs text-foreground-secondary">
-        {t('siteBuilder.redesign.quote', { low: r.lowInr, high: r.highInr, cap: quote.capInr, balance: quote.balanceInr.toFixed(2) })}
+        {/* A top-up from abroad carries no GST. */}
+        {india ? t('siteBuilder.redesign.quote', cost) : t('siteBuilder.redesign.quoteAbroad', cost)}
       </p>
       {quote.shortInr > 0 && (
         <div className="rounded-lg border border-amber-500/50 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">

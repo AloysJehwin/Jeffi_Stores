@@ -2,15 +2,16 @@
 
 import { useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, Loader2, Plus, Sparkles, Trash2 } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { RequireAi } from '@/contexts/AdminScopesContext'
 import AIEnrichButton from '../AIEnrichButton'
 import AdminSelect from '../AdminSelect'
 import {
   EXTRA_FIELDS,
-  EXTRA_GROUP_LABEL,
   extraFieldInput,
+  extraGroupLabel,
   type ExtraField,
   type ExtraGroup,
 } from '@/lib/catalog/product-extra-fields'
@@ -42,7 +43,7 @@ function AiTextarea({ f, initial, context }: { f: ExtraField; initial: string; c
         rows={f.key === 'short_description' ? 2 : 3}
         maxLength={f.max}
         onInput={e => setValue(e.currentTarget.value)}
-        className={`${inputCls} resize-y pr-8`}
+        className={`${inputCls} resize-y pe-8`}
       />
     </AIEnrichButton>
   )
@@ -163,12 +164,13 @@ export function ExtraFieldsGroup({
   /** What the AI sparkle is told about the product (name, brand, category). */
   aiContext?: string
 }) {
+  const india = useStoreIsIndia()
   const fields = EXTRA_FIELDS.filter(f => f.group === group && !omit.includes(f.key))
   if (fields.length === 0) return null
   return (
     <div>
       <div className="flex items-center px-4 h-10 bg-surface-secondary/30 text-sm font-medium text-foreground">
-        <span>{EXTRA_GROUP_LABEL[group]}</span>
+        <span>{extraGroupLabel(group, india)}</span>
       </div>
       <div className="p-4 space-y-3">
         {note && <p className="text-xs text-foreground-muted">{note}</p>}
@@ -203,7 +205,7 @@ const AI_ROWS: [string, string][] = [
 /** Read-only view of the AI enrichment columns (written by the enrichment job, not the form). */
 export function AiInsightsPanel({ product }: { product: Record<string, any> | null | undefined }) {
   const t = useTranslations('admin.commerce')
-  const fmt = createFormatters(useLocale())
+  const fmt = useStoreFormatters()
   const rows = AI_ROWS.filter(([k]) => {
     const v = product?.[k]
     return Array.isArray(v) ? v.length > 0 : !!v
@@ -333,19 +335,20 @@ export function FaqEditor({
                 className={inputCls}
               />
               <div className="flex h-control shrink-0 items-center gap-0.5">
-                <button type="button" title={t('productExtras.moveUp')} disabled={disabled || i === 0} onClick={() => move(i, -1)} className="p-1.5 text-foreground-muted hover:text-foreground disabled:opacity-30">
+                <button type="button" title={t('productExtras.moveUp')} aria-label={t('productExtras.moveUp')} disabled={disabled || i === 0} onClick={() => move(i, -1)} className="p-1.5 text-foreground-muted hover:text-foreground disabled:opacity-30">
                   <ChevronUp className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
                   title={t('productExtras.moveDown')}
+                  aria-label={t('productExtras.moveDown')}
                   disabled={disabled || i === rows.length - 1}
                   onClick={() => move(i, 1)}
                   className="p-1.5 text-foreground-muted hover:text-foreground disabled:opacity-30"
                 >
                   <ChevronDown className="h-4 w-4" />
                 </button>
-                <button type="button" title={tc('actions.remove')} disabled={disabled} onClick={() => update(rs => rs.filter((_, j) => j !== i))} className="p-1.5 text-foreground-muted hover:text-red-500">
+                <button type="button" title={tc('actions.remove')} aria-label={tc('actions.remove')} disabled={disabled} onClick={() => update(rs => rs.filter((_, j) => j !== i))} className="p-1.5 text-foreground-muted hover:text-red-500">
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -367,7 +370,7 @@ export function FaqEditor({
                 maxLength={2000}
                 onChange={e => update(rs => rs.map((x, j) => (j === i ? { ...x, answer: e.target.value } : x)))}
                 placeholder={t('productExtras.answer')}
-                className={`${inputCls} resize-y pr-8`}
+                className={`${inputCls} resize-y pe-8`}
               />
             </AIEnrichButton>
             <label className="flex items-center gap-2 text-xs text-foreground-secondary">
@@ -394,7 +397,7 @@ export function FaqEditor({
             type="button"
             disabled={disabled || generating || !aiContext}
             onClick={generate}
-            className="ml-4 inline-flex items-center gap-1 text-xs font-medium text-violet-600 hover:text-violet-700 disabled:opacity-40 dark:text-violet-400"
+            className="ms-4 inline-flex items-center gap-1 text-xs font-medium text-violet-600 hover:text-violet-700 disabled:opacity-40 dark:text-violet-400"
           >
             {generating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
             {generating ? t('productExtras.writing') : rows.length ? t('productExtras.suggestMore') : t('productExtras.generate')}

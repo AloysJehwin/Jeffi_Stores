@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { quoteSpec, monthlyTotal, chargeFor, marginFor, pausedInrHour } from '@controller/lib/compute/pricing'
+import { quoteSpec, monthlyTotal, linesInclGst, chargeFor, marginFor, pausedInrHour, planMonth } from '@controller/lib/compute/pricing'
 import { PRESETS, presetOf, presetSpec, withDedicatedDb, withHighAvailability } from '@/lib/compute/presets'
 import { validateSpec, smallestFittingNode, planCompatibilityError, fitOf, fittingServers } from '@/lib/compute/validate'
 import type { Catalog, PlanCompute, PriceRow } from '@/lib/compute/spec'
@@ -54,6 +54,16 @@ const pro: PlanCompute = { slug: 'pro', defaultPreset: 'medium', minPlacement: '
 const presetsOnly: PlanCompute = { ...pro, advanced: false }
 const growth: PlanCompute = { slug: 'growth', defaultPreset: 'small', minPlacement: 'dedicated', advanced: true }
 
+describe('planMonth', () => {
+  it('is the plan with the servers it comes with, GST on them included', () => {
+    const month = (p: PlanCompute, monthlyPriceInr: number) => planMonth({ ...p, monthlyPriceInr, infraMargin: 0.2 }, catalog).total
+    // 88 × 1.2 × AWS's price of the large preset × 1.18, and the plan's 2,000.
+    expect(month({ slug: 'enterprise', defaultPreset: 'large', minPreset: 'large', minPlacement: 'dedicated', advanced: true }, 2000)).toBeCloseTo(9495.9, 0)
+    expect(month(growth, 500)).toBe(monthlyTotal(quoteSpec(presetSpec('small'), catalog, { infraMargin: 0.2 }), 500, 0.18).total)
+    expect(month(starter, 999)).toBe(monthlyTotal(quoteSpec(presetSpec('shared'), catalog, { infraMargin: 0.2 }), 999, 0.18).total)
+  })
+})
+
 describe('quoteSpec', () => {
   it('prices each preset as AWS cost × rate × (1 + margin)', () => {
     const month = (k: keyof typeof PRESETS) => Math.round(quoteSpec(presetSpec(k), catalog).inrMonth)
@@ -75,6 +85,20 @@ describe('quoteSpec', () => {
     const q = quoteSpec(presetSpec('small'), catalog)
     expect(monthlyTotal(q, 2999, 0.18)).toEqual({ planFee: 2999, infra: q.inrMonth, gstOnInfra: Math.round(q.inrMonth * 18) / 100, total: Math.round((2999 + q.inrMonth * 1.18) * 100) / 100 })
     expect(chargeFor(q.inrHour, 10)).toBeCloseTo((q.inrMonth / 730) * 10, 1)
+  })
+
+  it('folds the GST into the server rows for a store abroad, which still add up to the same total', () => {
+    for (const k of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
+      const q = quoteSpec(presetSpec(k), catalog)
+      const sum = monthlyTotal(q, 2999, 0.18)
+      const lines = linesInclGst(q, sum)
+      expect(lines.map(l => l.key)).toEqual(q.lines.map(l => l.key))
+      expect(lines.reduce((n, l) => n + l.inrMonth, sum.planFee), k).toBe(Math.round(sum.total))
+      // Rounding never moves a row by more than a few rupees.
+      lines.forEach((l, i) => expect(Math.abs(l.inrMonth - q.lines[i].inrMonth * 1.18)).toBeLessThan(4))
+    }
+    const none = { ...quoteSpec(presetSpec('small'), catalog), inrMonth: 0, lines: [] }
+    expect(linesInclGst(none, monthlyTotal(none, 2999, 0.18))).toEqual([])
   })
 
   it("prices with the plan's RDS margin when the database is on RDS, else its server margin", () => {

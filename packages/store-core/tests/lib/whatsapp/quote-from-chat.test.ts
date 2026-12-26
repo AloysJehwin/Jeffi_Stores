@@ -227,6 +227,12 @@ describe('draftQuoteFromMessages with a cart', () => {
     expect(out.lines[1]).toMatchObject({ status: 'unmatched', pick: null, matches: [], name: 'GONE' })
   })
 
+  it('quotes as many as the price in the catalog was for', async () => {
+    m.getMessage.mockResolvedValue(msg('c1', { text: 'Cart: 2 item(s)', payloads: [cart] }))
+    m.byRetailer.mockResolvedValue(new Map([['SKU-1', { ...known, each: 5 }]]))
+    expect((await draftQuoteFromMessages(session, ['c1'])).lines[0].qty).toBe(15)
+  })
+
   it('runs the AI on the other text and appends the cart lines', async () => {
     m.getMessage.mockImplementation(async (id: string) => (id === 'c1' ? msg('c1', { text: 'Cart: 2 item(s)', payloads: [cart] }) : msg('m2')))
     m.byRetailer.mockResolvedValue(new Map([['SKU-1', known]]))

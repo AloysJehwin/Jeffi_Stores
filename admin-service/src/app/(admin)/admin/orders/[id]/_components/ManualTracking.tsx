@@ -2,18 +2,21 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { ListPlus, Pencil, Trash2, Truck } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import DateTimePicker from '@/components/ui/DateTimePicker'
-import { Dialog, FormButton, FormField, TextArea, TextInput } from '@/components/admin/kit'
+import { Badge, Dialog, FormButton, FormField, TextArea, TextInput } from '@/components/admin/kit'
 import { phoneIcon, phonePair } from '@/components/admin/kit/phone-icon'
 import { useActionToast } from '@/components/admin/kit/toast'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { fromZonedWall, zonedWall } from '@admin/app/(admin)/admin/coupons/_lib/store-clock'
 import {
-  MANUAL_CARRIERS, MAX_CARRIER_NAME, MAX_LOCATION, MAX_NOTE, MAX_TRACKING_NUMBER, carrierById, carrierByName, isTrackingUrl, trackingLink,
+  MAX_CARRIER_NAME, MAX_LOCATION, MAX_NOTE, MAX_TRACKING_NUMBER, carrierById, carrierByName, carriersFor, isAutoTrackingLink, isTrackingUrl, trackingLink,
 } from '@/lib/shipping/manual-carriers'
 import { SHIPMENT_STATUSES, SHIPMENT_STATUS_LABELS, type ShipmentStatus } from '@/lib/shipping/shipment-status'
 
@@ -33,6 +36,7 @@ export interface ManualUpdateRow {
   note: string | null
   happenedAt: string
   source: 'merchant' | 'aggregator'
+  needsAttention?: boolean
 }
 
 const OTHER = 'other'
@@ -44,6 +48,16 @@ const rowIcon = 'control-sm control-icon relative hit-44 text-foreground-muted h
 function localDT(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+// The picker's clock: the store's abroad, the browser's in India as before.
+function usePickerClock() {
+  const region = useStoreConfig().region
+  const zone = region?.isIndia === false ? region.timeZone : null
+  return {
+    wall: (at: Date | string) => (zone ? zonedWall(zone, at) : localDT(new Date(at))),
+    moment: (typed: string) => (zone ? fromZonedWall(zone, typed) : new Date(typed).toISOString()),
+  }
 }
 
 function useWrite() {
@@ -80,7 +94,8 @@ function useStatusLabel() {
   return (s: ShipmentStatus) => tc(`tracking.status.${SHIPMENT_STATUS_LABELS[s].key}`)
 }
 
-function TrackingDialog({ orderId, shipment, onClose }: { orderId: string; shipment: ManualShipment | null; onClose: () => void }) {
+/** Adds or edits the own-carrier tracking; the packing station opens it too, onSaved reloading its lists. */
+export function TrackingDialog({ orderId, shipment, onClose, onSaved }: { orderId: string; shipment: ManualShipment | null; onClose: () => void; onSaved?: () => void }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const confirm = useConfirm()
@@ -91,16 +106,20 @@ function TrackingDialog({ orderId, shipment, onClose }: { orderId: string; shipm
   const [number, setNumber] = useState(shipment?.number ?? '')
   // The link follows the carrier and number until it is typed over.
   const [url, setUrl] = useState(shipment?.url ?? '')
-  const [ownUrl, setOwnUrl] = useState(!!shipment && (shipment.url ?? '') !== (trackingLink(known, shipment.number) ?? ''))
-  const [shippedAt, setShippedAt] = useState(() => localDT(new Date()))
+  const [ownUrl, setOwnUrl] = useState(!!shipment && !isAutoTrackingLink(known, shipment.number, shipment.url))
+  const clock = usePickerClock()
+  const [shippedAt, setShippedAt] = useState(() => clock.wall(new Date()))
 
   const carrier = carrierById(carrierId)
-  const link = ownUrl ? url : (trackingLink(carrier, number) ?? '')
+  const country = useStoreConfig().region?.country
+  const link = ownUrl ? url : (trackingLink(carrier, number, country) ?? '')
   const carrierName = carrierId === OTHER ? name.trim() : (carrier?.name ?? '')
   const badLink = !!link.trim() && !isTrackingUrl(link.trim())
   const ready = !!carrierName && !!number.trim() && !badLink && (!!shipment || !!shippedAt)
 
-  const options = [...MANUAL_CARRIERS.map(c => ({ value: c.id, label: c.name })), { value: OTHER, label: t('orders.tracking.otherCarrier') }]
+  // The store's home carriers first. Those without a link are India's own.
+  const india = useStoreIsIndia()
+  const options = [...carriersFor(country).filter(c => india || c.url || c === known).map(c => ({ value: c.id, label: c.name })), { value: OTHER, label: t('orders.tracking.otherCarrier') }]
 
   function save(e: React.FormEvent) {
     e.preventDefault()
@@ -109,9 +128,12 @@ function TrackingDialog({ orderId, shipment, onClose }: { orderId: string; shipm
       carrier: carrierName,
       trackingNumber: number.trim(),
       trackingUrl: link.trim() || null,
-      ...(shipment ? {} : { shippedAt: new Date(shippedAt).toISOString() }),
+      ...(shipment ? {} : { shippedAt: clock.moment(shippedAt) }),
     }
-    send(`/api/admin/orders/${orderId}/manual-tracking`, 'PUT', body, t('orders.tracking.saved'), onClose)
+    send(`/api/admin/orders/${orderId}/manual-tracking`, 'PUT', body, t('orders.tracking.saved'), () => {
+      onClose()
+      onSaved?.()
+    })
   }
 
   async function remove() {
@@ -133,7 +155,7 @@ function TrackingDialog({ orderId, shipment, onClose }: { orderId: string; shipm
       footer={
         <>
           {shipment && (
-            <button type="button" onClick={remove} disabled={busy} className="control-md mr-auto font-medium text-red-600 hover:text-red-700 disabled:opacity-50">
+            <button type="button" onClick={remove} disabled={busy} className="control-md me-auto font-medium text-red-600 hover:text-red-700 disabled:opacity-50">
               {t('orders.tracking.remove')}
             </button>
           )}
@@ -188,7 +210,7 @@ function TrackingDialog({ orderId, shipment, onClose }: { orderId: string; shipm
         </FormField>
         {!shipment && (
           <FormField label={t('orders.tracking.shippedAt')} hint={t('orders.tracking.shippedAtHint')} required>
-            <DateTimePicker value={shippedAt} onChange={setShippedAt} max={localDT(new Date())} className="w-full" />
+            <DateTimePicker value={shippedAt} onChange={setShippedAt} max={clock.wall(new Date())} className="w-full" />
           </FormField>
         )}
       </form>
@@ -201,11 +223,15 @@ function UpdateDialog({ orderId, update, onClose }: { orderId: string; update: M
   const tc = useTranslations('common')
   const statusLabel = useStatusLabel()
   const { send, busy } = useWrite()
-  const [initialAt] = useState(() => localDT(update ? new Date(update.happenedAt) : new Date()))
+  const clock = usePickerClock()
+  const [initialAt] = useState(() => clock.wall(update ? update.happenedAt : new Date()))
   const [status, setStatus] = useState<string>(update?.status ?? '')
   const [at, setAt] = useState(initialAt)
   const [location, setLocation] = useState(update?.location ?? '')
   const [note, setNote] = useState(update?.note ?? '')
+  // Abroad an exception (a customs hold, a refused parcel) keeps the status and is marked for staff.
+  const abroad = !useStoreIsIndia()
+  const [attention, setAttention] = useState(!!update?.needsAttention)
   const ready = !!status && !!at
 
   function save(e: React.FormEvent) {
@@ -214,9 +240,10 @@ function UpdateDialog({ orderId, update, onClose }: { orderId: string; update: M
     const body = {
       status,
       // An untouched time keeps its seconds.
-      ...(update && at === initialAt ? {} : { happenedAt: new Date(at).toISOString() }),
+      ...(update && at === initialAt ? {} : { happenedAt: clock.moment(at) }),
       location: location.trim() || null,
       note: note.trim() || null,
+      ...(abroad ? { needsAttention: attention } : {}),
     }
     if (update) send(`/api/admin/orders/${orderId}/tracking-updates/${update.id}`, 'PATCH', body, t('orders.tracking.updateSaved'), onClose)
     else send(`/api/admin/orders/${orderId}/tracking-updates`, 'POST', body, t('orders.tracking.updateAdded'), onClose)
@@ -251,7 +278,7 @@ function UpdateDialog({ orderId, update, onClose }: { orderId: string; update: M
           />
         </FormField>
         <FormField label={t('orders.tracking.happenedAt')} required>
-          <DateTimePicker value={at} onChange={setAt} max={localDT(new Date())} className="w-full" />
+          <DateTimePicker value={at} onChange={setAt} max={clock.wall(new Date())} className="w-full" />
         </FormField>
         <FormField label={t('orders.tracking.location')} htmlFor="tracking-update-location">
           <TextInput id="tracking-update-location" value={location} onChange={e => setLocation(e.target.value)} maxLength={MAX_LOCATION} placeholder={t('orders.tracking.locationPlaceholder')} />
@@ -259,6 +286,15 @@ function UpdateDialog({ orderId, update, onClose }: { orderId: string; update: M
         <FormField label={t('orders.tracking.note')} htmlFor="tracking-update-note" hint={t('orders.tracking.noteHint')}>
           <TextArea id="tracking-update-note" value={note} onChange={e => setNote(e.target.value)} maxLength={MAX_NOTE} rows={3} />
         </FormField>
+        {abroad && (
+          <div>
+            <label className="flex items-center gap-2 text-sm text-foreground">
+              <input type="checkbox" checked={attention} onChange={e => setAttention(e.target.checked)} className="h-4 w-4 shrink-0 accent-accent-500" />
+              {t('orders.tracking.needsAttention')}
+            </label>
+            <p className="mt-1 ps-6 text-xs text-foreground-muted">{t('orders.tracking.needsAttentionHint')}</p>
+          </div>
+        )}
       </form>
     </Dialog>
   )
@@ -294,7 +330,7 @@ export function ManualTrackingActions({ orderId, shipment, canAdd }: { orderId: 
 /** The updates of an own-carrier shipment, newest first, each with fix and delete. */
 export function ManualTrackingUpdates({ orderId, updates, canWrite }: { orderId: string; updates: ManualUpdateRow[]; canWrite: boolean }) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const statusLabel = useStatusLabel()
   const confirm = useConfirm()
   const { send, busy } = useWrite()
@@ -318,9 +354,12 @@ export function ManualTrackingUpdates({ orderId, updates, canWrite }: { orderId:
       ) : (
         <ol className="space-y-2">
           {updates.map(u => (
-            <li key={u.id} className="flex items-start justify-between gap-2 rounded-lg border border-border-default p-3">
+            <li key={u.id} data-list-card="" className="flex items-start justify-between gap-2 rounded-lg border border-border-default p-3">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-foreground">{statusLabel(u.status)}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-sm font-medium text-foreground">{statusLabel(u.status)}</p>
+                  {u.needsAttention && <Badge tone="red">{t('orders.tracking.needsAttention')}</Badge>}
+                </div>
                 <p className="text-xs text-foreground-muted [overflow-wrap:anywhere]">
                   {[f.date(u.happenedAt, { dateStyle: 'medium', timeStyle: 'short' }), u.location, u.source === 'aggregator' ? t('orders.tracking.fromService') : null].filter(Boolean).join(' · ')}
                 </p>

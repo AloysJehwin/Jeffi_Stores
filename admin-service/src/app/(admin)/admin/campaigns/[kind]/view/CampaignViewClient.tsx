@@ -3,8 +3,7 @@
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { Pencil } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { badgeCls } from '@/components/admin/kit/tones'
@@ -15,6 +14,7 @@ import { renderTemplate as renderVars, sampleVariableMap } from '@/lib/templates
 import { renderLayoutPreview, EMAIL_LAYOUT_OPTIONS } from '@/lib/templates/email-layouts'
 import { renderBlocks, type EmailBlock } from '@/lib/templates/blocks'
 import { campaignSupportsWhatsApp } from '@/lib/campaigns/whatsapp-kinds'
+import { templateAbroad } from '@/lib/campaigns/kind-variables'
 import { WhatsAppPreview } from '@/components/admin/campaigns/WhatsAppTemplateEditor'
 import { PushPreview } from '@/components/admin/campaigns/PushEditor'
 import { campaignSupportsPush, scenarioPushCopy } from '@/lib/campaigns/push-kinds'
@@ -38,6 +38,9 @@ import {
 } from '@admin/app/(admin)/admin/campaigns/[kind]/_components/CampaignOpsPanels'
 import { startCampaignDraft } from './actions'
 import { ChangeLog } from '@/components/admin/change-log'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 // Same sample values the editor preview uses, so the view mirrors what a recipient sees.
 const SAMPLE_VARS: Record<string, string | number> = {
@@ -74,7 +77,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 py-2 border-b border-border-default last:border-0">
       <span className="text-xs font-medium text-foreground-muted shrink-0">{label}</span>
-      <span className="text-sm text-foreground text-right break-words min-w-0">{value}</span>
+      <span className="text-sm text-foreground text-end break-words min-w-0">{value}</span>
     </div>
   )
 }
@@ -90,7 +93,9 @@ export default function CampaignViewClient({
   heldDraft?: { ownerName: string; href: string } | null
 }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const country = useStoreConfig().region?.country
   const canWrite = useHasScope('campaigns:write')
   const msg = useMessagingChannels()
   const [c, setC] = useState<ViewCampaign | null>(null)
@@ -147,10 +152,11 @@ export default function CampaignViewClient({
   if (loading) return <CampaignViewLoading />
   if (error || !c) return <div className="[overflow-wrap:anywhere] p-6 text-sm text-red-600">{error || t('campaigns.view.notFound')}</div>
 
-  const vars = { ...sampleVariableMap(), ...SAMPLE_VARS }
+  const vars = { ...sampleVariableMap(undefined, country), ...SAMPLE_VARS }
+  const own = (template: string) => (india ? template : templateAbroad(template))
   const bodySource = c.template_mode === 'blocks' && c.blocks?.length ? renderBlocks(c.blocks) : c.body_template
-  const previewSubject = renderVars(c.subject_template, vars)
-  const previewDoc = renderVars(renderLayoutPreview(c.template_layout, renderVars(bodySource, vars)), vars)
+  const previewSubject = renderVars(own(c.subject_template), vars)
+  const previewDoc = renderVars(renderLayoutPreview(c.template_layout, renderVars(own(bodySource), vars)), vars)
   // SMS preview: linked library template wins, else the inline template.
   const smsSource = c.sms_template?.trim() || smsLibraryBody || ''
   const smsEnabled = msg.sms && (!!c.parameters?.smsEnabled || !!c.sms_template?.trim())
@@ -164,11 +170,11 @@ export default function CampaignViewClient({
   const pushHistory = ['push_sent', 'push_waiting', 'push_skipped', 'push_failed'].some(k => Number((c as any)[k] ?? 0) > 0)
 
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+    <div className="space-y-5 max-md:space-y-4">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 max-md:gap-4">
         {/* Left: summary */}
-        <div className="min-w-0 space-y-5">
-          <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+        <div className="min-w-0 space-y-5 max-md:space-y-4">
+          <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -221,12 +227,12 @@ export default function CampaignViewClient({
               <Row label={t('campaigns.view.bodyMode')} value={c.template_mode === 'blocks' ? t('campaigns.form.blockBuilder') : t('campaigns.form.richText')} />
               <Row
                 label={t('campaigns.view.lastRun')}
-                value={c.last_run_at ? formatDate(c.last_run_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }) : t('campaigns.never')}
+                value={c.last_run_at ? sf.date(c.last_run_at, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }) : t('campaigns.never')}
               />
             </div>
           </div>
 
-          <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+          <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
             <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.view.performance')}</h3>
             <CampaignStatsGrid c={c} onOpen={(metric, label) => setOpenMetric({ metric, label })} />
             {(pushEnabled || pushHistory) && (
@@ -251,10 +257,10 @@ export default function CampaignViewClient({
         </div>
 
         {/* Right: previews; stays in view beside the summary once the columns sit side by side (xl). */}
-        <div className="min-w-0 space-y-5 xl:self-start admin-sticky-pane max-xl:!static max-xl:!max-h-none max-xl:!overflow-visible">
-          <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+        <div className="min-w-0 space-y-5 max-md:space-y-4 xl:self-start admin-sticky-pane max-xl:!static max-xl:!max-h-none max-xl:!overflow-visible">
+          <div data-card="" className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
             <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.channel.email')}</h3>
-            <div className="border border-border-default rounded-lg overflow-hidden">
+            <div data-card="" className="border border-border-default rounded-lg overflow-hidden">
               <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs break-words">
                 <span className="text-foreground-muted">{t('campaigns.form.subject')}</span>{' '}
                 <span className="font-semibold text-foreground">{previewSubject}</span>
@@ -270,7 +276,7 @@ export default function CampaignViewClient({
           </div>
 
           {smsPreview && (
-            <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+            <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
               {/* i18n-ignore */}
               <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">SMS</h3>
               <div className="rounded-lg bg-surface-secondary p-3 text-sm text-foreground whitespace-pre-line break-words">
@@ -280,7 +286,7 @@ export default function CampaignViewClient({
           )}
 
           {waEnabled && (
-            <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+            <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
               {/* i18n-ignore */}
               <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">WhatsApp</h3>
               <WhatsAppPreview
@@ -291,13 +297,13 @@ export default function CampaignViewClient({
           )}
 
           {pushEnabled && (
-            <div className="bg-surface-elevated rounded-xl border border-border-default p-5">
+            <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4">
               <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.channel.push')}</h3>
               <PushPreview
                 title={pushCopy.title}
                 body={pushCopy.body}
                 image={pushKind === 'birthday' ? null : String(SAMPLE_VARS.productImageUrl)}
-                vars={{ ...vars, items: 'Sample Product and 1 more', headline: 'Sample Product is now ₹799' }}
+                vars={{ ...vars, items: 'Sample Product and 1 more', headline: india ? 'Sample Product is now ₹799' : `Sample Product is now ${sf.money(799)}` }}
               />
             </div>
           )}

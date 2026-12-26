@@ -13,7 +13,7 @@ import { Reveal, Stagger, StaggerItem, Zari } from '@controller/app/(ecom)/ecom/
 import { loadPlanFacts, plansLine } from '@controller/app/(ecom)/ecom/_sections/plan-facts'
 import HowSteps from './HowSteps'
 import RelatedApps from './RelatedApps'
-import { toolsForApp } from '@controller/app/(ecom)/ecom/tools/registry'
+import { INDIA_ONLY, isIndiaTool, toolsForApp } from '@controller/app/(ecom)/ecom/tools/registry'
 
 export const dynamic = 'force-dynamic'
 
@@ -71,13 +71,13 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
   return (
     <div className="bg-surface text-foreground">
       <section className="relative overflow-hidden">
-        <div aria-hidden className="org-gold-soft ecom-float-slow absolute -top-32 -left-32 h-80 w-80 rounded-full" />
-        <div aria-hidden className="org-rose ecom-float absolute -bottom-40 -right-32 h-96 w-96 rounded-full" />
+        <div aria-hidden className="org-gold-soft ecom-float-slow absolute -top-32 -start-32 h-80 w-80 rounded-full" />
+        <div aria-hidden className="org-rose ecom-float absolute -bottom-40 -end-32 h-96 w-96 rounded-full" />
         <div className="relative w-full px-4 sm:px-6 lg:px-12 pt-6 pb-12 sm:pt-10 sm:pb-16">
           <nav className="mb-6 sm:mb-8 text-sm text-foreground-muted">
-            <Link href="/apps" className="inline-block py-3 -my-3 hover:text-foreground">{t('apps.title')}</Link>
+            <Link href="/apps" className="inline-block py-3 -my-3 hover:text-foreground max-md:min-w-control">{t('apps.title')}</Link>
             <span className="mx-2">/</span>
-            <Link href={`/apps#${app.group}`} className="inline-block py-3 -my-3 text-foreground-secondary hover:text-foreground">{group}</Link>
+            <Link href={`/apps#${app.group}`} className="inline-block py-3 -my-3 text-foreground-secondary hover:text-foreground max-md:min-w-control">{group}</Link>
           </nav>
 
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.6fr] items-start gap-10">
@@ -154,18 +154,18 @@ export default async function AppDetailPage({ params }: { params: Promise<{ slug
             ))}
           </Stagger>
           <div className="mt-8 text-center">
-            <Pill href="/pricing" tone="ghost" className="min-h-11 text-base">{t('apps.comparePlans')}</Pill>
+            <Pill href="/pricing" tone="ghost" className="min-h-11 max-md:min-h-control text-base">{t('apps.comparePlans')}</Pill>
           </div>
         </section>
       )}
 
       {tools.length > 0 && (
-        <section className="w-full px-4 sm:px-6 lg:px-12 pb-10 sm:pb-14 text-center">
+        <section className={clsx('w-full px-4 sm:px-6 lg:px-12 pb-10 sm:pb-14 text-center', tools.every(x => isIndiaTool(x.key)) && INDIA_ONLY)}>
           <h2 className="font-display font-black text-xl">{t('apps.detail.relatedTools')}</h2>
           <ul className="mt-3 flex flex-wrap justify-center gap-2">
             {tools.map(x => (
-              <li key={x.slug}>
-                <Link href={`/tools/${x.slug}`} className="inline-flex min-h-11 items-center rounded-full org-sand org-sand-hover px-4 py-2 text-sm font-semibold ecom-focus">{t(`tools.${x.key}.name`)}</Link>
+              <li key={x.slug} className={isIndiaTool(x.key) ? INDIA_ONLY : undefined}>
+                <Link href={`/tools/${x.slug}`} className="inline-flex min-h-11 max-md:min-h-control items-center rounded-full org-sand org-sand-hover px-4 py-2 text-sm font-semibold ecom-focus">{t(`tools.${x.key}.name`)}</Link>
               </li>
             ))}
           </ul>

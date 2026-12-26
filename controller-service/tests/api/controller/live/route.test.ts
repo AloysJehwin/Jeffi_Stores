@@ -24,7 +24,8 @@ describe('GET /api/controller/live', () => {
     expect(subscribeLiveChanges).not.toHaveBeenCalled()
   })
 
-  it('streams every store\'s changes, marking its own and the control plane\'s', async () => {
+  it('names its release, then streams every store\'s changes, marking its own and the control plane\'s', async () => {
+    vi.stubEnv('NEXT_PUBLIC_GIT_SHA', 'abc123')
     let push: (f: any) => void = () => {}
     const off = vi.fn()
     vi.mocked(subscribeLiveChanges).mockImplementation((_t, fn) => {
@@ -36,6 +37,7 @@ describe('GET /api/controller/live', () => {
     expect(subscribeLiveChanges).toHaveBeenCalledWith('all', expect.any(Function))
     const reader = res.body!.getReader()
     const next = async () => JSON.parse(new TextDecoder().decode((await reader.read()).value).replace(/^data: /, ''))
+    expect(await next()).toEqual({ kind: 'hello', release: 'abc123' })
     push({ kind: 'live', tenantId: 'flagship', tables: ['tenants'], at: 1 })
     expect(await next()).toEqual({ kind: 'live', tables: ['tenants'], at: 1, own: true })
     push({ kind: 'live', tenantId: 'control-plane', tables: ['wallets'], at: 2 })
@@ -44,5 +46,6 @@ describe('GET /api/controller/live', () => {
     expect((await next()).own).toBe(false)
     await reader.cancel()
     expect(off).toHaveBeenCalled()
+    vi.unstubAllEnvs()
   })
 })

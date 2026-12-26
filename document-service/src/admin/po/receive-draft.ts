@@ -26,7 +26,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 const patchSchema = z
   .object({
     line_items: z.array(z.record(z.string(), z.unknown())).optional(),
-    serials: z.array(z.record(z.string(), z.unknown())).optional(),
+    // The numbers as typed; each line holds its own as well.
+    serials: z.array(z.unknown()).optional(),
   })
   .partial()
 

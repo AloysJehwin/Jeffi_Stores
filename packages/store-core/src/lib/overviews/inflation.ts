@@ -3,7 +3,7 @@ import { inIst, num, numOrNull } from './catalog'
 
 // Bulk price runs (price_inflation_log). A run is a row with is_rollback = false; a rollback adds
 // a row with is_rollback = true and stamps rolled_back_at on the run. "Live" runs are those not
-// rolled back. Params: $1/$2 current IST days, $3/$4 previous.
+// rolled back. Params: $1/$2 current days on the store clock, $3/$4 previous.
 
 export const STALE_RUN_DAYS = 180
 

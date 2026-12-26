@@ -2,6 +2,12 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
 const scopes = vi.hoisted(() => ({ canWrite: true }))
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => scopes.canWrite, useHasScope: () => scopes.canWrite }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import HoldsView from '@admin/app/(admin)/admin/orders/packing/HoldsView'
 import SettingsView from '@admin/app/(admin)/admin/orders/packing/SettingsView'
@@ -93,5 +99,20 @@ describe('SettingsView', () => {
     render(<SettingsView />)
     fireEvent.click(await screen.findByRole('checkbox', { name: /Require a proof photo/ }))
     await waitFor(() => expect(calls.find(c => c.method === 'PUT')?.body).toEqual({ ...settings, requireSealedPhoto: true }))
+  })
+
+  it('offers booking on seal and the label after it in India', async () => {
+    render(<SettingsView />)
+    expect(await screen.findByRole('checkbox', { name: /Book the shipment on seal/ })).toBeTruthy()
+    expect(screen.getByText('Opens the shipping label after a successful booking.')).toBeTruthy()
+  })
+
+  it('shows neither abroad, where nothing is booked', async () => {
+    region = GERMANY
+    render(<SettingsView />)
+    expect(await screen.findByRole('checkbox', { name: /Require a proof photo/ })).toBeTruthy()
+    expect(screen.queryByRole('checkbox', { name: /Book the shipment on seal/ })).toBeNull()
+    expect(screen.queryByText('Opens the shipping label after a successful booking.')).toBeNull()
+    region = undefined
   })
 })

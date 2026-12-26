@@ -17,11 +17,13 @@
     "code": "कोड",
     "stateName": "राज्य",
     "phone": "फोन",
+    "taxId": "टॅक्स आयडी",
     "placeOfSupply": "पुरवठ्याचे ठिकाण",
     "contact": "संपर्क",
     "email": "ई-मेल",
     "whatsapp": "WhatsApp वर चॅट करा",
     "invoiceNo": "बीजक क्र.",
+    "quoteNo": "दरपत्रक क्र.",
     "dated": "दिनांक",
     "deliveryNote": "डिलिव्हरी नोट",
     "paymentTerms": "भरणा पद्धत/अटी",
@@ -36,6 +38,12 @@
     "termsOfDelivery": "डिलिव्हरीच्या अटी",
     "expectedDelivery": "अपेक्षित डिलिव्हरी: {date}",
     "ewayBillNo": "ई-वे बिल क्र.",
+    "export": {
+      "country": "गंतव्य देश",
+      "lutNo": "LUT क्रमांक",
+      "shippingBill": "शिपिंग बिल",
+      "foreignValue": "खरेदीदाराच्या चलनात मूल्य"
+    },
     "ewayBill": "ई-वे बिल क्र.",
     "consignee": "मालप्राप्तकर्ता (पाठवायचा पत्ता)",
     "buyer": "खरेदीदार (बिल पत्ता)",
@@ -64,18 +72,28 @@
     "taxInWords": "कर रक्कम (अक्षरी) :",
     "declaration": "घोषणा",
     "declarationText": "या बीजकात वर्णन केलेल्या मालाची खरी किंमत दर्शवली आहे आणि सर्व तपशील सत्य व बरोबर आहेत असे आम्ही घोषित करतो.",
+    "quoteDeclarationText": "या दरपत्रकात वर्णन केलेल्या मालाची खरी किंमत दर्शवली आहे आणि सर्व तपशील सत्य व बरोबर आहेत असे आम्ही घोषित करतो.",
     "bankDetails": "कंपनीचा बँक तपशील",
     "accountHolder": "खातेदाराचे नाव",
     "bankName": "बँकेचे नाव",
     "accountNo": "खाते क्र.",
     "branchIfsc": "शाखा व IFS कोड",
+    "branchBic": "शाखा व BIC",
     "customerSeal": "ग्राहकाचा शिक्का व स्वाक्षरी",
     "forName": "{name} करिता",
     "signatory": "अधिकृत स्वाक्षरीकर्ता",
     "jurisdiction": "{place} न्यायक्षेत्राच्या अधीन",
     "computerInvoice": "हे संगणकाने तयार केलेले बीजक आहे",
+    "computerQuote": "हे संगणकाने तयार केलेले दरपत्रक आहे",
     "scanVerify": "स्कॅन करून पडताळा (NIC)",
-    "payNow": "आता पैसे भरा"
+    "payNow": "आता पैसे भरा",
+    "paymentMode": {
+      "cod": "कॅश ऑन डिलिव्हरी",
+      "bankTransfer": "बँक ट्रान्सफर",
+      "cheque": "चेक",
+      "credit": "उधारी"
+    },
+    "codFee": "COD हाताळणी शुल्क"
   },
   "receipt": {
     "phone": "फोन",
@@ -90,12 +108,20 @@
     "rate": "दर",
     "amount": "रक्कम",
     "mrpDiscount": "MRP {mrp}  सूट {discount}",
+    "priceDiscount": "किंमत {price}  सूट {discount}",
     "taxableAmount": "करपात्र रक्कम",
     "total": "एकूण",
     "amountInWords": "अक्षरी रक्कम: {words}",
     "notes": "टीप: {notes}",
     "thanks": "खरेदीबद्दल धन्यवाद!",
-    "computerGenerated": "ही संगणकाने तयार केलेली पावती आहे."
+    "computerGenerated": "ही संगणकाने तयार केलेली पावती आहे.",
+    "mode": {
+      "card": "कार्ड",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    },
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "पॅकिंग स्लिप",
@@ -106,6 +132,8 @@
     "near": "जवळ: {landmark}",
     "pin": "पिन: {code}",
     "noAddress": "पाठवायचा पत्ता नोंदलेला नाही",
+    "shipToReference": "संदर्भ: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "ऑर्डरमधील वस्तू",
     "product": "उत्पादन",
     "qty": "नग",
@@ -190,6 +218,7 @@
       "label": "हे शिपिंग लेबल ऑनलाइन पाहण्यासाठी स्कॅन करा किंवा उघडा",
       "purchase_order": "हा खरेदी आदेश ऑनलाइन पाहण्यासाठी स्कॅन करा किंवा उघडा"
     },
+    "scanInvoice": "हे बीजक ऑनलाइन पाहण्यासाठी स्कॅन करा किंवा उघडा",
     "order": "ऑर्डर",
     "items": "वस्तू",
     "numberShort": "क्र.",
@@ -227,7 +256,12 @@
       "paid": "भरणा झाला",
       "pending": "प्रलंबित",
       "failed": "अयशस्वी",
-      "refunded": "परतावा दिला"
+      "refunded": "परतावा दिला",
+      "unpaid": "भरलेले नाही",
+      "partial": "अंशतः",
+      "cancelled": "रद्द",
+      "codPending": "COD बाकी",
+      "codCollected": "COD मिळाले"
     },
     "cashReceiptTitle": "रोख विक्री पावती",
     "taxInvoiceTitle": "कर बीजक",
@@ -238,6 +272,7 @@
     "download": "PDF डाउनलोड करा",
     "from": "प्रेषक",
     "phone": "फोन: {phone}",
+    "taxId": "टॅक्स आयडी: {id}",
     "customer": "ग्राहक",
     "billTo": "बिल पत्ता",
     "paymentDetails": "भरणा तपशील",
@@ -251,13 +286,13 @@
     "rate": "दर",
     "discPctDot": "सूट%",
     "amount": "रक्कम",
-    "couponDiscount": "कूपन सूट",
     "businessDiscount": "व्यवसाय सूट",
     "taxableAmount": "करपात्र रक्कम",
     "shipping": "शिपिंग",
     "total": "एकूण",
     "bankDetails": "बँक तपशील",
     "accountHolder": "खातेदार",
+    "holder": "खातेदार",
     "bank": "बँक",
     "accountNo": "खाते क्र.",
     "branch": "शाखा",
@@ -282,15 +317,15 @@
     "purchaseQty": "खरेदी नग",
     "sellingUnits": "विक्री एकके",
     "unitCost": "एकक दर",
-    "unit": "एकक",
-    "units": "एकके",
     "inclGst": "GST सह",
-    "incl": "(समाविष्ट)",
     "subtotalExclGst": "उपएकूण (GST वगळून)",
+    "taxAt": "कर @ {rate}%",
     "receiptHistory": "माल प्राप्ती इतिहास",
     "itemNumber": "वस्तू #{number}",
     "footerPurchaseOrder": "हा संगणकाने तयार केलेला खरेदी आदेश आहे. शंकांसाठी {contact} वर संपर्क साधा.",
-    "supplierCode": "पुरवठादार कोड: {code}"
+    "supplierCode": "पुरवठादार कोड: {code}",
+    "codFee": "COD हाताळणी शुल्क",
+    "pieces": "नग"
   },
   "mail": {
     "dear": "प्रिय {name},",
@@ -307,6 +342,7 @@
     "qty": "नग",
     "unitCost": "एकक दर",
     "amountDue": "देय रक्कम:",
+    "amountPaid": "भरलेली रक्कम:",
     "grnNumber": "GRN क्रमांक:",
     "status": "स्थिती:",
     "qtyReceived": "प्राप्त नग",
@@ -344,16 +380,20 @@
       "thanks": "पुरवठ्याबद्दल धन्यवाद.",
       "subject": "माल प्राप्तीची पुष्टी — PO {number} ({status})"
     },
-    "rfq": {
-      "kicker": "बिझनेस पोर्टल",
-      "title": "दरपत्रक {number} तयार आहे",
-      "intro": "तुमच्या RFQ {rfq} चे पुनरावलोकन झाले असून तुमच्यासाठी दरपत्रक तयार केले आहे.",
-      "review": "कृपया दरपत्रक तपासा. काही प्रश्न असल्यास या ईमेलला उत्तर द्या.",
-      "subject": "दरपत्रक {number} तयार — {brand}"
-    },
     "supplierCode": "पुरवठादार कोड: {code}"
   },
   "platform": {
-    "invoiceNote": "Razorpay द्वारे ऑनलाइन भरणा केला (भरणा {payment}). Jeffi Commerce निवडल्याबद्दल धन्यवाद."
+    "invoiceNote": "Razorpay द्वारे ऑनलाइन भरणा केला (भरणा {payment}). Jeffi Commerce निवडल्याबद्दल धन्यवाद.",
+    "placeOfSupply": "पुरवठ्याचे ठिकाण: भारताबाहेर. गंतव्य देश: {country}.",
+    "inDollars": "{rate} प्रति अमेरिकन डॉलर या दराने {amount} म्हणजे सुमारे {usd}."
+  },
+  "paperTax": {
+    "tax": "कर",
+    "net": "निव्वळ रक्कम",
+    "amount": "कराची रक्कम",
+    "including": "{tax} समाविष्ट"
+  },
+  "correction": {
+    "correctedOn": "{date} रोजी दुरुस्त केले"
   }
 }

@@ -56,7 +56,7 @@ export default function EmojiPicker({ onPick, className = '' }: { onPick: (emoji
             aria-label={t(`waThread.emoji.category.${c.id}`)}
             title={t(`waThread.emoji.category.${c.id}`)}
             onClick={() => setCat(c.id)}
-            className={`flex-1 h-9 text-base ${cat === c.id ? 'bg-surface-secondary border-b-2 border-primary-500' : 'hover:bg-surface-secondary'}`}
+            className={`flex-1 h-9 max-md:h-control text-base ${cat === c.id ? 'bg-surface-secondary border-b-2 border-primary-500' : 'hover:bg-surface-secondary'}`}
           >
             {c.icon}
           </button>
@@ -64,7 +64,7 @@ export default function EmojiPicker({ onPick, className = '' }: { onPick: (emoji
       </div>
       <div role="tabpanel" className="grid grid-cols-8 gap-0.5 p-2 h-44 overflow-y-auto content-start">
         {current.emojis.map(e => (
-          <button key={e} type="button" onClick={() => onPick(e)} aria-label={e} className="h-8 w-8 rounded-md text-xl leading-none flex items-center justify-center hover:bg-surface-secondary">
+          <button key={e} type="button" onClick={() => onPick(e)} aria-label={e} className="h-control w-control rounded-md text-xl leading-none flex items-center justify-center hover:bg-surface-secondary">
             {e}
           </button>
         ))}

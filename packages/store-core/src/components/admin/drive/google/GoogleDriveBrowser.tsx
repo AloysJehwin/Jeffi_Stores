@@ -12,6 +12,7 @@ import MoveDialog from '../MoveDialog'
 import { DriveItemsLoading } from '../DriveLoading'
 import { connectGoogle, GoogleCallError, googleApi } from './api'
 import type { GoogleCrumb } from './GoogleFolderPicker'
+import Ltr from '@/components/ui/Ltr'
 
 const PREVIEW_MAX = 25 * 1024 * 1024
 const PREVIEWABLE = /^(image\/(png|jpeg|gif|webp)|video\/(mp4|webm|quicktime)|audio\/(mpeg|mp4|ogg|wav|x-wav|aac)|application\/pdf)$/
@@ -171,23 +172,23 @@ export default function GoogleDriveBrowser({ status, onImported }: { status: Wor
             ))
           )}
         </div>
-        {status.email && <span className="hidden truncate text-xs text-foreground-muted md:inline">{status.email}</span>}
+        {status.email && <span className="hidden truncate text-xs text-foreground-muted md:inline"><Ltr>{status.email}</Ltr></span>}
       </div>
 
       <div className="border-b border-border-default px-4 py-2.5">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('drive.google.searchPlaceholder')} className={`${fieldInputCls} w-full pl-8`} />
+          <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('drive.google.searchPlaceholder')} className={`${fieldInputCls} w-full ps-8`} />
         </div>
       </div>
 
       {selected.size > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-b border-border-default bg-surface-secondary px-4 py-2 text-sm">
-          <button type="button" onClick={() => setSelected(new Map())} aria-label={t('drive.clearSelection')} className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-surface-elevated">
+          <button type="button" onClick={() => setSelected(new Map())} aria-label={t('drive.clearSelection')} className="flex h-7 max-md:h-control w-7 max-md:w-control items-center justify-center rounded-md hover:bg-surface-elevated">
             <X className="h-4 w-4" />
           </button>
           <span className="font-medium text-foreground">{t('drive.selected', { count: selected.size })}</span>
-          <button type="button" onClick={() => setImporting(true)} className="control-sm ml-auto inline-flex items-center gap-1.5 bg-accent-500 font-semibold text-white hover:bg-accent-600">
+          <button type="button" onClick={() => setImporting(true)} className="control-sm ms-auto inline-flex items-center gap-1.5 bg-accent-500 font-semibold text-white hover:bg-accent-600">
             <Download className="h-4 w-4" /> {t('drive.google.import')}
           </button>
         </div>
@@ -224,7 +225,7 @@ export default function GoogleDriveBrowser({ status, onImported }: { status: Wor
                 return (
                   <li key={i.id} className={row}>
                     <input type="checkbox" checked={selected.has(i.id)} onChange={() => toggle(i)} aria-label={t('drive.select', { name: i.name })} className="h-4 w-4 shrink-0" />
-                    <button type="button" onClick={() => view(i)} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+                    <button type="button" onClick={() => view(i)} className="flex min-w-0 flex-1 items-center gap-2.5 text-start">
                       <Icon className="h-5 w-5 shrink-0 text-foreground-muted" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm text-foreground">{i.name}</span>
@@ -232,7 +233,7 @@ export default function GoogleDriveBrowser({ status, onImported }: { status: Wor
                       </span>
                     </button>
                     {i.webViewLink && (
-                      <a href={i.webViewLink} target="_blank" rel="noopener noreferrer" aria-label={t('drive.google.openNamed', { name: i.name })} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
+                      <a href={i.webViewLink} target="_blank" rel="noopener noreferrer" aria-label={t('drive.google.openNamed', { name: i.name })} className="flex h-control w-control shrink-0 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-secondary hover:text-foreground">
                         <ExternalLink className="h-4 w-4" />
                       </a>
                     )}
@@ -253,7 +254,7 @@ export default function GoogleDriveBrowser({ status, onImported }: { status: Wor
                 <ul>
                   {drives.map(s => (
                     <li key={s.id} className={row}>
-                      <button type="button" onClick={() => open([{ id: s.id, name: s.name, driveId: s.id }])} className="flex min-w-0 flex-1 items-center gap-2.5 text-left text-sm text-foreground">
+                      <button type="button" onClick={() => open([{ id: s.id, name: s.name, driveId: s.id }])} className="flex min-w-0 flex-1 items-center gap-2.5 text-start text-sm text-foreground">
                         <Users className="h-5 w-5 shrink-0 text-foreground-muted" />
                         <span className="truncate">{s.name}</span>
                       </button>

@@ -3,6 +3,7 @@ import '../styles/console-theme.css'
 import ConditionalLayout from '@/components/ConditionalLayout'
 import SessionGuard from '@/components/security/SessionGuard'
 import Script from 'next/script'
+import { getTranslations } from 'next-intl/server'
 import { getHost } from '@/lib/tenancy/get-host'
 import { getStoreIdentity, getSiteControls } from '@/lib/catalog/site-controls'
 import { storeBaseUrlAsync } from '@/lib/catalog/brand'
@@ -22,10 +23,13 @@ import { storefrontAiAllowed } from '@/lib/shared/storefront-ai'
 import { appFromHost } from '@/lib/tenant-registry'
 import { isControllerHost } from '@/lib/tenancy/admin-host'
 import type { StoreConfig } from '@/contexts/StoreConfigContext'
-import { publicManualMethod, usableManualMethods } from '@/lib/payments/manual-methods/catalog'
-import { resolveGoogleTag, resolveTagManagerId, gtagBootstrapScript, ECOM_GTM_ID } from '@/lib/analytics/google-tag'
+import { publicManualMethod, shopperManualMethods } from '@/lib/payments/manual-methods/catalog'
+import { resolveGoogleTag, resolveTagManagerId, gtagBootstrapScript, ECOM_CONSENT_REGIONS, ECOM_GTM_ID } from '@/lib/analytics/google-tag'
 import { adsenseClient, adsenseInitScript, adsenseScriptSrc } from '@/lib/analytics/adsense'
 import AdSense from '@/components/visitor/AdSense'
+import ConsentScript from '@/components/visitor/ConsentScript'
+import { isEuropeanStore } from '@/lib/legals/europe'
+import { selfHostedFontsHref } from '@/lib/site/self-hosted-fonts'
 import NavigationProgress from '@/components/visitor/NavigationProgress'
 import { storeIsAdFree } from '@/lib/billing/ad-free'
 import { resolveRequestTenantId } from '@/lib/tenancy/request-tenant'
@@ -33,7 +37,8 @@ import { schemes } from '@jeffi/design-tokens'
 import IntlProvider from '@/components/i18n/IntlProvider'
 import { requestLocale } from '@/lib/i18n/server'
 import { getAppRegion } from '@/lib/i18n/store-formatters'
-import { storeAlternates } from '@/lib/i18n/alternates'
+import { deliveryIsExtra } from '@/lib/shipping/zones-load'
+import { storeAlternates, storeRobots } from '@/lib/i18n/alternates'
 import { scriptFontCss } from './script-fonts'
 import { currentPoweredByVisible } from '@/lib/branding/powered-by-server'
 import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
@@ -43,6 +48,7 @@ import { brandContrastCss } from '@/lib/a11y/brand-css'
 export async function generateMetadata() {
   const identity = await getStoreIdentity()
   const content = await shopperStorefrontContent()
+  const t = await getTranslations('storefront.chrome')
 
   // Tagline and description described the flagship's trade ("Industrial Hardware & Tools"),
   // so every tenant store — whatever it sells — inherited a hardware shop's title and meta
@@ -58,12 +64,14 @@ export async function generateMetadata() {
 
   // hreflang for storefront pages, only when the store offers more than one language.
   const path = (await headers()).get(PATH_HEADER)
-  const alternates = path ? await storeAlternates(path) : null
+  const [alternates, robots] = path ? await Promise.all([storeAlternates(path), storeRobots()]) : [null, undefined]
 
   return {
     ...(alternates?.languages ? { alternates } : {}),
+    // A beta language's pages are not indexed yet; child pages that set no robots keep this.
+    ...(robots ? { robots } : {}),
     title: tagline ? `${identity.name} - ${tagline}` : identity.name,
-    description: description || `Shop online at ${identity.name}.`,
+    description: description || t('meta.description', { name: identity.name }),
     icons: {
       icon,
       apple: logo || '/apple-icon.png',
@@ -99,20 +107,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Read the browser-safe store config on the server so the very first render
   // (SSR + hydration) already has the true DB-backed values — no client fetch
   // flash on price/GST. Mirrors the /api/store-config payload shape. The region: the store's, India's on the platform.
-  const [c, region] = await Promise.all([getSiteControls(), getAppRegion()])
+  const [c, appRegion] = await Promise.all([getSiteControls(), getAppRegion()])
+  // The admin's lists offer the statuses of a parcel on its way back when Ship24 reports them.
+  const region =
+    process.env.JEFFI_APP === 'admin' && !appRegion.isIndia ? await import('@/lib/shipping/aggregators/ship24-account').then(m => m.withReturnLegs(appRegion)).catch(() => appRegion) : appRegion
   const aiStorefrontEnabled = await storefrontAiAllowed().catch(() => false)
   const { resolveTenant } = await import('@/lib/tenancy/tenant-context')
   const tenant = await resolveTenant().catch(() => null)
   const storeSlug = tenant?.slug ?? null
-  // Each store loads the tag in its own settings, the flagship too; none set loads nothing. ecom loads only its container.
-  const googleTag = isVaultSubdomain || isEcomSubdomain
-    ? null
-    : resolveGoogleTag({
-        tagId: c.marketing.googleTagId,
-        conversionId: c.marketing.googleAdsConversionId,
-        conversionLabel: c.marketing.googleAdsConversionLabel,
-      })
-  const hasGoogleTag = !!googleTag && googleTag.tagIds.length > 0
   // Consent Mode + banner on the storefront host only; staff/marketing hosts keep plain measurement.
   const isStorefrontHost =
     !isFormsSubdomain &&
@@ -123,6 +125,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     !isCertPortalSubdomain &&
     !isVaultSubdomain &&
     !isControllerSubdomain
+  // A store in Europe asks before anything reaches Google: its Google scripts load only after the visitor's choice,
+  // and only on the storefront host, where the banner can ask; its other hosts load no Google tag.
+  const consentFirst = isEuropeanStore(region.country)
+  // Each store loads the tag in its own settings, the flagship too; none set loads nothing. ecom loads only its container.
+  const googleTag = isVaultSubdomain || isEcomSubdomain || (consentFirst && !isStorefrontHost)
+    ? null
+    : resolveGoogleTag({
+        tagId: c.marketing.googleTagId,
+        conversionId: c.marketing.googleAdsConversionId,
+        conversionLabel: c.marketing.googleAdsConversionLabel,
+      })
+  const hasGoogleTag = !!googleTag && googleTag.tagIds.length > 0
   // Platform AdSense on every store unless its tenant paid to remove ads (lib/billing/ad-free.ts). The tenant comes
   // from middleware's x-tenant-id: resolveTenant() is null when its lookup fails, which would read as the flagship.
   const adClient = isStorefrontHost ? adsenseClient() : null
@@ -131,6 +145,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // ecom's container, else the store's own (its storefront only).
   const gtmId = isEcomSubdomain ? ECOM_GTM_ID : isStorefrontHost ? resolveTagManagerId(c.marketing.googleTagManagerId) : null
   const cookieConsent = (hasGoogleTag || showAds || !!gtmId) && isStorefrontHost
+  // ecom denies by default only where the law asks for a choice first; its banner is the ecom layout's.
+  const ecomConsent = isEcomSubdomain && !!gtmId
   // A Site Builder theme recolours and re-fonts the store and business pages, decided by the app first (JEFFI_APP,
   // so /admin on any host is never themed) and the host second; the admin app takes it only when the store opts in.
   // Set on the body, twice-classed, so it wins over the base :root / .dark variables.
@@ -237,8 +253,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       metaTagline: (await localizeStorefrontContent(c.storefront, await contentLocaleForRequest())).metaTagline,
     },
     chrome: siteChrome,
-    manualMethods: c.flags.manualPaymentsEnabled ? usableManualMethods(c.manualMethods ?? []).map(publicManualMethod) : [],
+    manualMethods: c.flags.manualPaymentsEnabled ? shopperManualMethods(c).map(publicManualMethod) : [],
     region,
+    deliveryExtra: await deliveryIsExtra(region),
   }
   const { locale, dir } = await requestLocale()
   const fontCss = scriptFontCss(locale)
@@ -260,12 +277,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {consentBootstrap && (
           <script
             id="gtag-init"
-            dangerouslySetInnerHTML={{ __html: gtagBootstrapScript(consentBootstrap, cookieConsent) }}
+            dangerouslySetInnerHTML={{
+              __html: gtagBootstrapScript(consentBootstrap, cookieConsent || ecomConsent, ecomConsent ? ECOM_CONSENT_REGIONS : undefined),
+            }}
           />
         )}
         {showAds && <meta name="google-adsense-account" content={adClient!} />}
-        {showAds && <script id="adsense-init" dangerouslySetInnerHTML={{ __html: adsenseInitScript() }} />}
-        {siteTheme && <link rel="stylesheet" href={googleFontsHref(siteTheme)} />}
+        {showAds && <script id="adsense-init" dangerouslySetInnerHTML={{ __html: adsenseInitScript(consentFirst) }} />}
+        {siteTheme && <link rel="stylesheet" href={consentFirst ? selfHostedFontsHref(siteTheme) : googleFontsHref(siteTheme)} />}
         {siteThemeCss && <style id="site-theme" dangerouslySetInnerHTML={{ __html: siteThemeCss }} />}
         {fontCss && <style id="script-font" dangerouslySetInnerHTML={{ __html: fontCss }} />}
         {siteCardStyles}
@@ -275,24 +294,39 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       >
         <SessionGuard />
         {/* No third-party analytics on the vault (strict CSP, buyer privacy). */}
-        {hasGoogleTag && (
-          <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(googleTag!.tagIds[0])}`}
-            strategy="afterInteractive"
-          />
-        )}
-        {gtmId && <Script id="gtm" src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`} strategy="afterInteractive" />}
+        {hasGoogleTag &&
+          (consentFirst ? (
+            <ConsentScript
+              id="gtag-js"
+              src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(googleTag!.tagIds[0])}`}
+              purpose="measure"
+            />
+          ) : (
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(googleTag!.tagIds[0])}`}
+              strategy="afterInteractive"
+            />
+          ))}
+        {gtmId &&
+          (consentFirst ? (
+            <ConsentScript id="gtm" src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`} purpose="measure" />
+          ) : (
+            <Script id="gtm" src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`} strategy="afterInteractive" />
+          ))}
         {/* After hydration: loaded from <head> it inserts its own script there first, React's head no longer
             matches the server's, and every page was thrown away and redrawn blank on the client. The
             google-adsense-account meta tag above is what site verification reads. */}
-        {showAds && (
-          <Script
-            id="adsbygoogle"
-            src={adsenseScriptSrc(adClient!)}
-            strategy="afterInteractive"
-            crossOrigin="anonymous"
-          />
-        )}
+        {showAds &&
+          (consentFirst ? (
+            <ConsentScript id="adsbygoogle" src={adsenseScriptSrc(adClient!)} purpose="ads" crossOrigin />
+          ) : (
+            <Script
+              id="adsbygoogle"
+              src={adsenseScriptSrc(adClient!)}
+              strategy="afterInteractive"
+              crossOrigin="anonymous"
+            />
+          ))}
         {showAds && <AdSense />}
         {themedStore && <NavigationProgress />}
         <IntlProvider>

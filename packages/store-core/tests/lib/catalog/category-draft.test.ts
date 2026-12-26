@@ -18,7 +18,7 @@ import { mergeAndPublish } from '@/lib/admin/draft-branches'
 function fakeDb(subcatRows: any[] = []) {
   const query = vi.fn(async (...args: any[]) => {
     const sql = args[0] as string
-    if (/SELECT id FROM categories WHERE parent_category_id/.test(sql)) return { rows: subcatRows }
+    if (/UPDATE categories SET is_active = true.*RETURNING id/.test(sql)) return { rows: subcatRows }
     return { rows: [] as any[] }
   })
   return { query }
@@ -87,15 +87,15 @@ describe('applyCategoryContent', () => {
   })
 
   it('cascades is_active to products and subcategories (and their products) when changed', async () => {
-    const db = fakeDb([{ id: 'sub1' }])
-    await applyCategoryContent(db as any, 'cat1', { is_active: false }, true)
-    const sqls = db.query.mock.calls.map(c => String(c[0]))
-    // products of this category, then subcats query, then sub's category + sub's products
-    expect(sqls.some(s => /UPDATE products SET is_active = \$1 WHERE category_id = \$2/.test(s))).toBe(true)
-    expect(sqls.some(s => /SELECT id FROM categories WHERE parent_category_id/.test(s))).toBe(true)
-    expect(sqls.some(s => /UPDATE categories SET is_active = \$1, updated_at = NOW\(\) WHERE id = \$2/.test(s))).toBe(true)
-    const subProdCall = db.query.mock.calls.find(c => /UPDATE products SET is_active/.test(String(c[0])) && (c[1] as any[])[1] === 'sub1')
-    expect(subProdCall).toBeTruthy()
+    const off = fakeDb()
+    await applyCategoryContent(off as any, 'cat1', { is_active: false }, true)
+    const marked = off.query.mock.calls.filter(c => /is_active = false, off_with = /.test(String(c[0])))
+    expect(marked.map(c => [String(c[0]).split(' ')[1], c[1]])).toEqual([['categories', ['cat1']], ['products', ['cat1']]])
+
+    // On again: what it and the sub-categories that come back with it had taken off.
+    const on = fakeDb([{ id: 'sub1' }])
+    await applyCategoryContent(on as any, 'cat1', { is_active: true }, false)
+    expect(on.query.mock.calls.at(-1)).toEqual([expect.stringContaining('p.off_with = ANY($1::uuid[])'), [['cat1', 'sub1']]])
   })
 })
 

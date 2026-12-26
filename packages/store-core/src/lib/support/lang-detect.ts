@@ -36,23 +36,47 @@ const WORDS: Record<string, string> = {
 const MARKERS = new Map<string, string[]>()
 for (const [lang, words] of Object.entries(WORDS)) for (const w of new Set(words.split(' '))) MARKERS.set(w, [...(MARKERS.get(w) ?? []), lang])
 
+// Words of the shop languages written in Latin letters that English rarely uses. Read only for a store whose own language
+// is one of them (`source`): their script can't tell them from English.
+const LATIN_WORDS: Record<string, string> = {
+  de: 'und ist nicht ich sie wir bitte danke hallo guten tag meine meiner mein ihre ihr wann wo wie warum noch schon bestellung lieferung paket rechnung zahlung rücksendung gibt habe haben kann können möchte würde leider sehr gerne heute morgen keine kein auch aber oder',
+  fr: 'bonjour merci je vous nous est sont pas mon ma mes votre vos quand comment pourquoi où commande livraison colis facture paiement remboursement retour avec pour dans sur aujourd demain encore déjà bien très oui non mais être avoir',
+  es: 'hola gracias yo usted nosotros es está están no mi mis su sus cuándo cómo dónde por qué pedido entrega envío paquete factura pago reembolso devolución con para pero también hoy mañana todavía ya muy sí quiero puedo tengo',
+  pt: 'olá obrigado obrigada eu você vocês nós é está estão não meu minha meus sua seu quando como onde porque pedido entrega envio pacote fatura pagamento reembolso devolução com para mas também hoje amanhã ainda já muito sim quero posso tenho',
+  id: 'halo terima kasih saya anda kami tidak belum sudah apa kapan bagaimana mana kenapa pesanan pengiriman paket faktur pembayaran pengembalian dengan untuk tetapi juga hari ini besok masih sangat ya bisa mau ada',
+}
+const LATIN_MARKERS = Object.fromEntries(Object.entries(LATIN_WORDS).map(([lang, words]) => [lang, new Set(words.split(' '))]))
+
 const ENGLISH = new Set(
   'the is are was were to of and a an in on for i you my me we our your please thanks thank order orders when will can could how what where why do does did have has not with it this that hello hi ok okay yes no delivery price deliver payment paid pay refund return product item size colour color cod cash details address number need want send sent get got there here today tomorrow again also but or if so just very much good great'.split(' ')
 )
 
 const tokens = (text: string) => text.toLowerCase().match(/[a-z]+/g) ?? []
 
-/** Pure: native script wins; Latin text tips into romanised Indic on marker words, and into mixed when English-heavy. */
-export function classifyText(raw: string): TextClass {
+/**
+ * Pure: native script wins; Latin text tips into romanised Indic on marker words, and into mixed when English-heavy.
+ * `source`, the store's own language: in a store that writes in Latin letters (German, French...) Latin text reads as
+ * that language unless English words outweigh its own; in an Arabic store Arabic letters read as Arabic, not Urdu.
+ * Without it, as always.
+ */
+export function classifyText(raw: string, source?: string | null): TextClass {
   const text = raw.replace(/https?:\/\/\S+/g, ' ').replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, ' ')
   const native = SCRIPTS.map(([re, lang]) => [lang, text.match(re)?.length ?? 0] as const).sort((a, b) => b[1] - a[1])[0]
   const words = tokens(text)
   if (native[1] > 0) {
     const latin = words.join('').length
+    const lang = native[0] === 'ur' && source === 'ar' ? 'ar' : native[0]
     // Native text with English words in it: a customer who mixes the two.
-    return { kind: words.length >= 2 && latin >= native[1] * 0.3 ? 'mixed' : 'native', lang: native[0] }
+    return { kind: words.length >= 2 && latin >= native[1] * 0.3 ? 'mixed' : 'native', lang }
   }
   if (!words.length) return { kind: 'empty', lang: null }
+  const own = source ? LATIN_MARKERS[source] : undefined
+  if (own) {
+    const all = text.toLowerCase().match(/\p{L}+/gu) ?? []
+    const mine = all.filter(w => own.has(w)).length
+    const english = all.filter(w => ENGLISH.has(w) && !own.has(w)).length
+    return english > mine ? { kind: 'english', lang: 'en' } : { kind: 'native', lang: source! }
+  }
   const score = new Map<string, number>()
   let english = 0
   for (const w of words) {
@@ -78,11 +102,11 @@ export function needsTranslation(text: string, viewer: string, cls: TextClass = 
  * The language to write back in: the one the customer's recent messages mostly use, newest counting most. English only
  * when nothing else shows; `fallback` (the chat's saved language) when there are no messages.
  */
-export function customerLanguage(texts: readonly string[], fallback: string | null | undefined): string {
+export function customerLanguage(texts: readonly string[], fallback: string | null | undefined, source?: string | null): string {
   const score = new Map<string, number>()
   let english = false
   texts.forEach((t, i) => {
-    const c = classifyText(t)
+    const c = classifyText(t, source)
     if (c.kind === 'english') english = true
     if (c.kind === 'empty' || c.kind === 'english' || !c.lang) return
     score.set(c.lang, (score.get(c.lang) ?? 0) + 1 + i / Math.max(1, texts.length))

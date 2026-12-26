@@ -17,8 +17,10 @@ import { GENERIC_SAMPLE, generatedSample } from '@/lib/site/themes/sample'
 import { checkSection, compileSection } from '@/lib/site/code/compile'
 import { deadClasses } from '@/lib/site/code/css'
 import { checkGrid, gridTrouble } from '@/lib/site/code/grid'
+import { at } from '@/lib/site/code/screens'
 import { heroPicture } from '@/lib/site/code/parts/common'
 import { LINT, studioLint } from '@/lib/site/studio/lint'
+import CodeSection from '@/components/visitor/site/code/CodeSection'
 import { makeEnv, renderNode, Resolve } from '@/components/visitor/site/code/interpret'
 import { mosaicItemClass } from '@/components/visitor/site/code/common/tiles'
 import { dbSiteData, sampleSiteData, type SampleCatalog } from '@/lib/site/data'
@@ -121,6 +123,22 @@ describe('ready-made themes: home pages', () => {
   }
 })
 
+describe('ready-made themes: long category names', () => {
+  // German joins words: "HANDWERKZEUGE" was cut on a phone, where a tile is 170 px wide.
+  it('the minimalist tile gives a name two lines and no letter spacing on phones, and stays as it was from 768 px', async () => {
+    const tiles = (STORE_TEMPLATES as Record<string, Template>).minimalist.pages['store:home'].sections.find(s => /<Categories\b/.test(s.source))!
+    const name = /<span className="([^"]+)">\s*\{c\.name\}/.exec(tiles.source)![1].split(/\s+/)
+    const says = (width: number, util: RegExp) => at(name, width, u => (util.test(u) ? u : undefined))
+    expect(says(375, /^(truncate|line-clamp-)/)).toBe('line-clamp-2')
+    expect(says(375, /^(truncate|whitespace-)/)).toBe('whitespace-normal')
+    expect(says(375, /^tracking-/)).toBe('tracking-normal')
+    for (const width of [768, 1280]) {
+      expect(says(width, /^(truncate|line-clamp-|whitespace-)/)).toBe('truncate')
+      expect(says(width, /^tracking-/)).toBe('tracking-[0.14em]')
+    }
+  })
+})
+
 describe('ready-made themes: every page', () => {
   const files: [string, Template][] = [...TEMPLATES, ...Object.entries(SHOWCASE_TEMPLATES as Record<string, Template>).map(([s, f]) => [`showcase-${s}`, f] as [string, Template])]
   for (const [style, file] of files)
@@ -136,6 +154,40 @@ describe('ready-made themes: every page', () => {
         }
       }
     }, 120_000)
+})
+
+describe('ready-made themes: promises', () => {
+  // A theme is applied by any store: what it says about delivery, returns and help has to hold for all of them.
+  const PROMISE = /\bships? free|\bfree (?:delivery|shipping|returns)|\bsame[- ]day|\bnext[- ]day|24\s?[×x/]\s?7|round the clock|\bguarantee|\b\d+[- ]days?\b[^.]{0,20}\breturn|money[- ]back/i
+  it.each(TEMPLATES)('%s promises nothing the store has not set', (_style, file) => {
+    const said = Object.entries(file.pages).flatMap(([key, p]) => p.sections.flatMap(s => (PROMISE.test(s.source) ? [`${key} ${s.label}: ${PROMISE.exec(s.source)![0]}`] : [])))
+    expect(said).toEqual([])
+  })
+})
+
+describe('ready-made themes: said once', () => {
+  it.each(TEMPLATES)('%s writes no label beside the sort menu and no breadcrumb on the product page, which have their own', (_style, file) => {
+    const twice = Object.entries(file.pages).flatMap(([key, p]) =>
+      p.sections.flatMap(s => (/Sort by[^{}]{0,60}<SortMenu/.test(s.source) || (key === 'store:product' && /<nav\b[\s\S]*?href="\/"/.test(s.source)) ? [`${key} ${s.label}`] : []))
+    )
+    expect(twice).toEqual([])
+  })
+
+  it('a design applied before that loses its breadcrumb on the product page, and only there', async () => {
+    const source = `export default function Section() {
+  return (
+    <section><Store>{s => <div><nav aria-label="Breadcrumb"><Link href="/">Home</Link></nav><nav><Link href="/products">More</Link></nav><p>{s.name}</p></div>}</Store></section>
+  )
+}
+`
+    for (const page of ['product', 'about'] as const) {
+      const r = await compileSection(source, { page })
+      if (!r.ok) throw new Error(JSON.stringify(r.issues))
+      const html = renderToStaticMarkup(createElement('div', null, await resolve(await CodeSection({ section: r.section, page, data: sampleSiteData(BARE) }))))
+      expect(html.includes('>Home<'), page).toBe(page === 'about')
+      expect(html, page).toContain('>More<')
+    }
+  })
 })
 
 describe('the mosaic layout', () => {

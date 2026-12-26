@@ -107,7 +107,7 @@ export async function applyUpiPayment(intent: UpiIntent, txn: UpiTxn, opts: { st
   switch (intent.purpose) {
     case 'order_draft': {
       // A UTR awaiting approval committed its (unpaid) order at confirm time; approval pays that order.
-      if (refs.orderId) return payOrder(refs.orderId, txn, store, gw)
+      if (refs.orderId) return payOrder(refs.orderId, txn, store, gw, intent.confirmed_at)
       const r = await commitDraftFromCapture(intent.merchant_order_id, { id: txn.transactionId, amount: intent.amount_paise }, store, { via: 'UPI', gw })
       if (r.status === 'committed') return { orderId: r.order.id, orderNumber: r.order.order_number }
       if (r.status === 'needs_action') return { needsAction: r.reason }
@@ -116,7 +116,7 @@ export async function applyUpiPayment(intent: UpiIntent, txn: UpiTxn, opts: { st
     }
     case 'order':
       if (!refs.orderId) return {}
-      return payOrder(refs.orderId, txn, store, gw)
+      return payOrder(refs.orderId, txn, store, gw, intent.confirmed_at)
     case 'order_adjustment': {
       const { settleAdjustmentPayment } = await import('@/lib/orders/adjustments')
       const tenant = store && !isFlagship(store) ? { tenantId: store.tenantId, slug: store.slug } : null
@@ -149,7 +149,8 @@ export async function applyUpiPayment(intent: UpiIntent, txn: UpiTxn, opts: { st
   }
 }
 
-async function payOrder(orderId: string, txn: UpiTxn, store: Store, gw: CaptureGateway): Promise<UpiResult> {
+/** `seenAt`: when the payer's UTR or the bank's alert came, days before staff approve it perhaps. */
+async function payOrder(orderId: string, txn: UpiTxn, store: Store, gw: CaptureGateway, seenAt: string | null): Promise<UpiResult> {
   const record = await queryOne<PaidOrderRecord & { payment_status: string }>(
     `SELECT id AS order_id, id, payment_status, order_number, total_amount, shipping_amount, customer_email, customer_name, user_id, gclid, gbraid, wbraid
        FROM orders WHERE id = $1`,
@@ -157,7 +158,7 @@ async function payOrder(orderId: string, txn: UpiTxn, store: Store, gw: CaptureG
   )
   if (!record) return {}
   if (record.payment_status !== 'paid') {
-    await markOrderPaid({ record, paymentId: txn.transactionId, gatewayResponse: gw.gatewayResponse!, store, gw, insertIfMissing: true })
+    await markOrderPaid({ record, paymentId: txn.transactionId, gatewayResponse: gw.gatewayResponse!, store, gw, insertIfMissing: true, paidAt: seenAt ? new Date(seenAt) : null })
   }
   return { orderId: record.order_id, orderNumber: record.order_number }
 }

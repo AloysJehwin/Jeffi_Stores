@@ -23,6 +23,10 @@ const scaleDefaults = Object.fromEntries(
   Object.entries(SCALES).flatMap(([name, shades]) => Object.entries(shades).map(([shade, hex]) => [`--c-${name}-${shade}`, channelsOf(hex)]))
 )
 
+const CONTROL = 'var(--control-h, 32px)'
+// An option inside a segmented bar of that height with a 3px frame.
+const SEGMENT = 'calc(var(--control-h, 32px) - 6px)'
+
 // Shared Tailwind theme; each app's tailwind.config.ts adds its own content globs.
 const preset: Partial<Config> = {
   darkMode: 'class',
@@ -44,11 +48,12 @@ const preset: Partial<Config> = {
       // Preflight's default border colour (a bare `border`, or a colour class that didn't resolve)
       // follows the theme instead of gray-200.
       borderColor: { DEFAULT: 'var(--color-border)' },
-      // Admin control heights — the vertical standard for buttons, inputs and select triggers.
-      height: {
-        control: '32px',
-        'control-sm': '32px',
-      },
+      // The one control size (docs/MOBILE_UI.md), on phones and computers alike: --control-h, set below.
+      height: { control: CONTROL, 'control-sm': CONTROL, segment: SEGMENT },
+      width: { control: CONTROL },
+      minHeight: { control: CONTROL, segment: SEGMENT },
+      minWidth: { control: CONTROL },
+      size: { control: CONTROL },
       fontFamily: {
         bebas: ['"Bebas Neue"', 'cursive'],
         inter: ['"Inter"', 'sans-serif'],
@@ -116,7 +121,11 @@ const preset: Partial<Config> = {
   },
   plugins: [
     plugin(({ addBase }) =>
-      addBase({ ':root': { ...scaleDefaults, ...tokens.cssVars('light') }, '.dark': tokens.cssVars('dark'), '.light-scope': tokens.cssVars('light') })
+      addBase({
+        ':root': { ...scaleDefaults, ...tokens.cssVars('light'), '--control-h': '32px' },
+        '.dark': tokens.cssVars('dark'),
+        '.light-scope': tokens.cssVars('light'),
+      })
     ),
   ],
 }

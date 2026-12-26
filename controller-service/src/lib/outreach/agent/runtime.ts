@@ -259,7 +259,7 @@ export async function runAgentTurn(input: { contact: OutreachContact; channel: '
   const wa = channel === 'whatsapp'
   const actor = wa ? WA_ACTOR : AGENT_ACTOR
   const { run, skill, job } = await ensureRun(contact, now)
-  const lang = input.language ?? resolveRecipientLocale({ preferred: contact.language, storeDefault: jobLanguage(job) })
+  const lang = input.language ?? asLanguage(resolveRecipientLocale({ preferred: contact.language, storeDefault: jobLanguage(job) }))
 
   if (run.status === 'handed_off' || contact.handoff_at) {
     await recordEvent(contact.id, 'agent_paused', { actor, data: { runId: run.id, channel, reason: contact.handoff_reason ?? 'handed_off' } })

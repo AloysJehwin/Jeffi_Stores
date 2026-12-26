@@ -42,8 +42,8 @@ export default function Toggle({ checked, onChange, disabled, label, ariaLabel, 
             width: thumbStyle.width,
             height: thumbStyle.height,
             top: thumbStyle.top,
-            left: thumbStyle.left,
-            transform: checked ? `translateX(${translateOn}px)` : 'translateX(0)',
+            insetInlineStart: thumbStyle.left,
+            transform: checked ? `translateX(calc(var(--forward, 1) * ${translateOn}px))` : 'translateX(0)',
           }}
           className="absolute rounded-full bg-white shadow-sm transition-transform duration-200"
         />

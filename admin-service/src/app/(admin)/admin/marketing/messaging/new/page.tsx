@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, formatDate, zonedWallTime } from '@jeffi/i18n'
 import { Bell, Mail, MessageSquare, MessageCircle, Sparkles, Loader2, Pencil, Paperclip, Send, X, Save } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Popover from '@/components/ui/Popover'
@@ -32,12 +32,19 @@ import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import { useToast } from '@/contexts/ToastContext'
 import MobileEditBlock from '@/components/admin/MobileEditBlock'
 import { useEditSession } from '@/hooks/useEditSession'
+import { useSendMessage } from '@/hooks/useSendMessage'
 import { useMessagingChannels } from '@/hooks/useStoreFlags'
 import { useDraftLock } from '@/hooks/useDraftLock'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { isEuropeanStore } from '@/lib/legals/europe'
 import type { AutosaveStatus } from '@/hooks/useAutosaveDraft'
 import { BackLink, DraftLockBanner, FormButton, FormFooter, LockedFieldset, fieldInputCls, stickyAboveFooter } from '@/components/admin/kit'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { assertDraftResponse, isDraftLockedError, lockHeaders } from '@/lib/client/draft-lock-client'
+import Ltr from '@/components/ui/Ltr'
 
 type Channel = 'email' | 'sms' | 'whatsapp'
 // Push has no library template: its copy is written here and stored as channels.push.
@@ -116,6 +123,20 @@ export default function NewMessagePage() {
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
   const locale = useLocale()
+  // Counts in the store's grouping; a schedule time is the store's wall clock, as the mailer routes read it.
+  const { number: formatNumber, money: formatMoney } = useStoreFormatters()
+  const storeRegion = useStoreConfig().region
+  const india = useStoreIsIndia()
+  const zone = storeRegion?.timeZone || INDIA_REGION.timeZone
+  const clockNow = zonedWallTime(zone, new Date())
+  // VIP and loyal are cut at 50,000 and 25,000 of the store's own money (filters/entities/customers.ts); abroad the label says so in its currency.
+  const shortMoney = (n: number) => formatNumber(n, { style: 'currency', currency: storeRegion?.currency || DEFAULT_CURRENCY, notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 })
+  const segmentLabel = (v: string) =>
+    india || (v !== 'vip' && v !== 'loyal')
+      ? t(`messaging.new.segmentOption.${v}`)
+      : v === 'vip'
+        ? t('messaging.abroad.vip', { amount: shortMoney(50000) })
+        : t('messaging.abroad.loyal', { amount: shortMoney(25000) })
   const router = useRouter()
   const { showToast, showConfirm } = useToast()
   const [step, setStep] = useState(1)
@@ -318,8 +339,11 @@ export default function NewMessagePage() {
     [channels.whatsapp, loaded.whatsapp]
   )
 
+  // Opening the page leaves no draft behind: the first one is made once something is entered.
+  const untouched = !title && !subject && !Object.keys(payloadChannels).length && audienceType === 'all' && !couponId && !scheduledAt
+
   const triggerAutoSave = useCallback(() => {
-    if (lockRef.current.readOnly || restoringRef.current) return
+    if (lockRef.current.readOnly || restoringRef.current || (untouched && !draftIdRef.current)) return
     if (autoSaveRef.current) clearTimeout(autoSaveRef.current)
     setSaveState('saving')
     autoSaveRef.current = setTimeout(async () => {
@@ -360,7 +384,7 @@ export default function NewMessagePage() {
         setSaveState('error')
       }
     }, 1500)
-  }, [step, title, subject, payloadChannels, audienceType, buildAudienceFilter, scheduledAt, restoreDone])
+  }, [step, title, subject, payloadChannels, audienceType, buildAudienceFilter, scheduledAt, restoreDone, untouched])
 
   useEffect(() => {
     triggerAutoSave()
@@ -419,14 +443,8 @@ export default function NewMessagePage() {
       if (campaign.audience_filter?.segment) setSegment(campaign.audience_filter.segment)
       if (Array.isArray(campaign.audience_filter?.tags)) setSelectedTags(campaign.audience_filter.tags)
       if (campaign.audience_filter?.userId)
-        setSpecificUser({ id: campaign.audience_filter.userId, label: t('messaging.new.audience.selectedCustomer') })
-      if (campaign.scheduled_at) {
-        const d = new Date(campaign.scheduled_at)
-        const pad = (n: number) => String(n).padStart(2, '0')
-        setScheduledAt(
-          `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-        )
-      }
+        setSpecificUser({ id: campaign.audience_filter.userId, label: '' })
+      if (campaign.scheduled_at) setScheduledAt(zonedWallTime(zone, new Date(campaign.scheduled_at)))
       const savedStep = Number(campaign.wizard_step)
       setStep(Number.isFinite(savedStep) ? Math.min(3, Math.max(1, savedStep)) : 2)
     } catch {
@@ -517,6 +535,10 @@ export default function NewMessagePage() {
   })
   const audienceRecipients = audience.rows
   const audienceLoading = audience.loading
+  // A reopened draft knows its customer's id only; the name comes with the recipients.
+  const [first] = audienceType === 'specific_user' ? audienceRecipients : []
+  const specificName =
+    specificUser?.label || (first ? [first.first_name, first.email].filter(Boolean).join(' · ') : '') || t('messaging.new.audience.selectedCustomer')
   const loadAudience = useCallback(() => setAudienceKey(audienceQuery()), [audienceQuery])
 
   useEffect(() => {
@@ -675,13 +697,16 @@ export default function NewMessagePage() {
     }
   }
 
+  const sending = useSendMessage()
+  const emailSubject = subject || (customEmail ? '' : loaded.email?.subject) || title || 'Message'
+  const timeOver = !!scheduledAt && scheduledAt <= clockNow
+
   // draftOnly: save and leave without scheduling (Save as Draft before the last step).
   async function handleSubmit(sendNow: boolean, draftOnly = false) {
     setSubmitting(true)
     setError('')
     try {
       const audienceFilter = buildAudienceFilter()
-      const emailSubject = subject || (customEmail ? '' : loaded.email?.subject) || title || 'Message'
       const fields = {
         title: title || emailSubject,
         template_key: 'library',
@@ -737,7 +762,7 @@ export default function NewMessagePage() {
       : channels.whatsapp && slots.some(n => !waVars[n]?.trim())
         ? t('messaging.new.waFillSlots')
         : null
-  const previewVars = { firstName: 'Priya', ...vars }
+  const previewVars = { firstName: india ? 'Priya' : 'Alex', ...vars }
   const statusBadge: Record<NonNullable<Recipient['status']>, { label: string; title: string }> = {
     cooldown: { label: t('messaging.new.badge.cooldownLabel'), title: t('messaging.new.badge.cooldownTitle') },
     opted_out: { label: t('messaging.new.badge.optedOutLabel'), title: t('messaging.new.badge.optedOutTitle') },
@@ -806,10 +831,10 @@ export default function NewMessagePage() {
                     </div>
                   </label>
                   {on && c.key === 'push' && (
-                    <p className="mt-2 pl-7 text-[11px] text-foreground-muted">{t('messaging.new.pushNextStep')}</p>
+                    <p className="mt-2 ps-7 text-[11px] text-foreground-muted">{t('messaging.new.pushNextStep')}</p>
                   )}
                   {on && c.key === 'email' && (
-                    <div className="mt-3 pl-7 flex flex-wrap gap-2" role="radiogroup" aria-label={t('messaging.new.emailContentAria')}>
+                    <div className="mt-3 ps-7 flex flex-wrap gap-2" role="radiogroup" aria-label={t('messaging.new.emailContentAria')}>
                       {(
                         [
                           ['template', t('messaging.new.useTemplate'), t('messaging.new.useTemplateHint')],
@@ -822,7 +847,7 @@ export default function NewMessagePage() {
                           role="radio"
                           aria-checked={emailMode === m}
                           onClick={() => setEmailMode(m)}
-                          className={`flex-1 min-w-[220px] rounded-lg border px-3 py-2 text-left transition-colors ${emailMode === m ? 'border-accent-500 bg-surface-elevated' : 'border-border-default hover:bg-surface-secondary'}`}
+                          className={`flex-1 min-w-[220px] rounded-lg border px-3 py-2 max-md:min-h-control text-start transition-colors ${emailMode === m ? 'border-accent-500 bg-surface-elevated' : 'border-border-default hover:bg-surface-secondary'}`}
                         >
                           <span className="block text-sm font-medium text-foreground">{label}</span>
                           <span className="block text-[11px] text-foreground-muted">{hint}</span>
@@ -831,7 +856,7 @@ export default function NewMessagePage() {
                     </div>
                   )}
                   {on && c.key !== 'push' && !(c.key === 'email' && customEmail) && (
-                    <div className="mt-3 pl-7">
+                    <div className="mt-3 ps-7">
                       <LibraryTemplatePicker
                         channel={c.key}
                         kind="messaging"
@@ -842,7 +867,7 @@ export default function NewMessagePage() {
                     </div>
                   )}
                   {on && c.key === 'email' && customEmail && (
-                    <p className="mt-2 pl-7 text-[11px] text-foreground-muted">
+                    <p className="mt-2 ps-7 text-[11px] text-foreground-muted">
                       {t(canUseAi ? 'messaging.new.writeNextStepAi' : 'messaging.new.writeNextStep')}
                     </p>
                   )}
@@ -855,8 +880,8 @@ export default function NewMessagePage() {
 
         {/* ── Step 2: fill the templates' variables, edit them, preview ── */}
         {step === 2 && (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 xl:gap-8 items-start">
-            <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 max-md:gap-4 xl:gap-8 items-start">
+            <LockedFieldset readOnly={lock.readOnly} className="space-y-5 max-md:space-y-4">
               {canUseAi && channels.email && customEmail && (
                 <div className="bg-violet-500/5 border border-violet-500/40 rounded-lg p-4 space-y-3">
                   <div className="flex items-center gap-2">
@@ -962,7 +987,7 @@ export default function NewMessagePage() {
                       value={preheader}
                       onChange={e => setPreheader(e.target.value)}
                       maxLength={200}
-                      className={`${inputClass} pr-9`}
+                      className={`${inputClass} pe-9`}
                       placeholder={t('messaging.new.previewTextPlaceholder')}
                     />
                   </AIEnrichButton>
@@ -1015,7 +1040,7 @@ export default function NewMessagePage() {
                       <EmailComposer value={emailBody} onChange={setEmailBody} extraVariables={MESSAGING_VARIABLES} minHeight={280} />
                       <AIEnrichButton
                         placement="in-field"
-                        anchorClassName="absolute right-3 bottom-3 z-10"
+                        anchorClassName="absolute end-3 bottom-3 z-10"
                         fieldLabel="Email body (HTML)"
                         value={emailBody}
                         onChange={setEmailBody}
@@ -1077,10 +1102,13 @@ export default function NewMessagePage() {
                       { value: '', label: t('messaging.new.coupon.none') },
                       ...coupons.map(c => ({
                         value: c.id,
-                        label: t(c.discount_type === 'percentage' ? 'messaging.new.coupon.percentOff' : 'messaging.new.coupon.amountOff', {
-                          code: c.code,
-                          value: Number(c.discount_value),
-                        }),
+                        label:
+                          india || c.discount_type === 'percentage'
+                            ? t(c.discount_type === 'percentage' ? 'messaging.new.coupon.percentOff' : 'messaging.new.coupon.amountOff', {
+                                code: c.code,
+                                value: Number(c.discount_value),
+                              })
+                            : t('messaging.abroad.amountOff', { code: c.code, amount: formatMoney(Number(c.discount_value)) }),
                       })),
                     ]}
                   />
@@ -1329,8 +1357,8 @@ export default function NewMessagePage() {
 
         {/* ── Step 3: audience + schedule ── */}
         {step === 3 && (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 xl:gap-8 items-start">
-            <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 max-md:gap-4 xl:gap-8 items-start">
+            <LockedFieldset readOnly={lock.readOnly} className="space-y-5 max-md:space-y-4">
               <AdminSelect
                 label={t('messaging.columns.audience')}
                 options={AUDIENCE_VALUES.filter(v => pushOn || !APP_AUDIENCES.has(v) || v === audienceType).map(v => ({
@@ -1357,7 +1385,7 @@ export default function NewMessagePage() {
               {audienceType === 'segment' && (
                 <AdminSelect
                   label={t('messaging.new.audience.segment')}
-                  options={SEGMENT_VALUES.map(v => ({ value: v, label: t(`messaging.new.segmentOption.${v}`) }))}
+                  options={SEGMENT_VALUES.map(v => ({ value: v, label: segmentLabel(v) }))}
                   value={segment}
                   onChange={setSegment}
                 />
@@ -1402,7 +1430,7 @@ export default function NewMessagePage() {
                   {specificUser ? (
                     <div className="flex items-center gap-2">
                       <span className="px-3 h-control min-w-0 inline-flex items-center rounded-lg border border-border-default bg-surface-secondary text-sm">
-                        <span className="truncate" title={specificUser.label}>{specificUser.label}</span>
+                        <span className="truncate" title={specificName}>{specificName}</span>
                       </span>
                       <button
                         type="button"
@@ -1432,10 +1460,10 @@ export default function NewMessagePage() {
                                 setSpecificUser({ id: c.id, label: `${c.full_name || c.email} · ${c.email}` })
                                 setCustomerResults([])
                               }}
-                              className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-surface-secondary"
+                              className="flex w-full flex-col items-start px-3 py-2 max-md:min-h-control text-start hover:bg-surface-secondary"
                             >
                               <span className="max-w-full truncate text-sm text-foreground">{c.full_name || c.email}</span>
-                              <span className="max-w-full truncate text-xs text-foreground-muted">{c.email}</span>
+                              <span className="max-w-full truncate text-xs text-foreground-muted"><Ltr>{c.email}</Ltr></span>
                             </button>
                           ))}
                       </Popover>
@@ -1448,11 +1476,15 @@ export default function NewMessagePage() {
                 <DateTimePicker
                   value={scheduledAt}
                   onChange={setScheduledAt}
+                  min={clockNow}
+                  defaultTime="10:00"
                   className="w-full"
                   placeholder={t('messaging.new.schedule.placeholder')}
                 />
+                {timeOver && <p role="alert" className="mt-1 text-xs text-amber-700 dark:text-amber-400">{t('messaging.new.schedule.over')}</p>}
               </div>
               <p className="text-xs text-foreground-muted">{t('messaging.new.optOutNote')}</p>
+              {isEuropeanStore(storeRegion?.country) && <p className="text-xs text-foreground-muted">{t('messaging.abroad.europeOptIn')}</p>}
               {push && (
                 <p className="text-xs text-foreground-muted">
                   {t('messaging.new.pushNote')}
@@ -1468,11 +1500,11 @@ export default function NewMessagePage() {
                   })}
                 </p>
               )}
-              {scheduledAt && (
+              {scheduledAt && !timeOver && (
                 <p className="text-xs text-foreground-muted">
                   {/* the picker's value is a wall-clock time: shown as typed */}
                   {t('messaging.new.schedule.sendingAt', {
-                    date: formatDate(`${scheduledAt}+05:30`, locale, { dateStyle: 'medium', timeStyle: 'short' }),
+                    date: formatDate(`${scheduledAt}Z`, locale, { dateStyle: 'medium', timeStyle: 'short' }, 'UTC', storeRegion?.country),
                   })}
                 </p>
               )}
@@ -1482,7 +1514,7 @@ export default function NewMessagePage() {
               <div className="flex items-center justify-between gap-3 mb-2">
                 <p className="shrink-0 text-xs font-medium text-foreground-muted uppercase tracking-wide">{t('messaging.columns.recipients')}</p>
                 {audienceCount !== null && !audienceLoading && (
-                  <span className="min-w-0 text-right text-xs font-semibold text-accent-500">
+                  <span className="min-w-0 text-end text-xs font-semibold text-accent-500">
                     {[
                       channels.email && t('messaging.new.reach.email', { shown: formatNumber(withEmail) }),
                       (channels.sms || channels.whatsapp) && t('messaging.new.reach.phone', { shown: formatNumber(withPhone) }),
@@ -1616,10 +1648,16 @@ export default function NewMessagePage() {
               </>
             ) : (
               <>
-                <FormButton type="button" variant="secondary" onClick={() => handleSubmit(false)} disabled={submitting}>
+                <FormButton type="button" variant="secondary" onClick={() => handleSubmit(false)} disabled={submitting || (!!scheduledAt && (!ready || timeOver))}>
                   {submitting ? '…' : scheduledAt ? t('messaging.new.footer.schedule') : t('messaging.new.footer.saveDraft')}
                 </FormButton>
-                <FormButton type="button" onClick={() => handleSubmit(true)} disabled={submitting || !!scheduledAt || !ready}>
+                <FormButton
+                  type="button"
+                  onClick={async () => {
+                    if (await sending.ask(title || emailSubject, JSON.parse(audienceQuery()))) await handleSubmit(true)
+                  }}
+                  disabled={submitting || sending.busy || !!scheduledAt || !ready}
+                >
                   {submitting ? t('messaging.new.footer.queuing') : t('messaging.new.footer.sendNow')}
                 </FormButton>
               </>

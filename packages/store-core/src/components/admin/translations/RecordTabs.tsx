@@ -38,7 +38,7 @@ export default function RecordTabs({
   if (nested) {
     return (
       <NestedTabCtx.Provider value={ctx}>
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           {children}
           {active && translations}
         </div>
@@ -46,7 +46,7 @@ export default function RecordTabs({
     )
   }
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Tabs
         tabs={[
           { id: 'details', label: t('details') },
@@ -55,7 +55,7 @@ export default function RecordTabs({
         value={tab}
         onChange={setTab}
       />
-      <div hidden={tab !== 'details'} className="space-y-5">
+      <div hidden={tab !== 'details'} className="space-y-5 max-md:space-y-4">
         {children}
       </div>
       {tab === 'translations' && translations}

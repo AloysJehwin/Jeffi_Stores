@@ -126,7 +126,7 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
         data-tour="dataSource.template"
         aria-label={t('dataSource.toolbar.downloadTemplate')}
         title={t('dataSource.toolbar.downloadTemplate')}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-border-default h-control px-2 sm:px-3 text-sm text-foreground hover:bg-surface-secondary whitespace-nowrap"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-border-default h-control px-2 max-sm:w-control max-sm:justify-center sm:px-3 text-sm text-foreground hover:bg-surface-secondary whitespace-nowrap"
       >
         <Download className="w-4 h-4" />
         <span className="hidden sm:inline">{t('dataSource.toolbar.template')}</span>
@@ -138,7 +138,7 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
           data-tour="dataSource.upload"
           aria-label={t('dataSource.toolbar.uploadSpreadsheet')}
           title={t('dataSource.toolbar.uploadSpreadsheet')}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 h-control px-2 sm:px-3 text-sm font-medium text-white hover:bg-accent-600 whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 h-control px-2 max-sm:w-control max-sm:justify-center sm:px-3 text-sm font-medium text-white hover:bg-accent-600 whitespace-nowrap"
         >
           <UploadCloud className="w-4 h-4" />
           <span className="hidden sm:inline">{t('dataSource.toolbar.upload')}</span>
@@ -151,7 +151,7 @@ export default function DataSourceClient({ initialGsheet }: { initialGsheet?: Gs
           disabled={syncing || sheetActive}
           aria-label={t('dataSource.toolbar.syncSheet')}
           title={t('dataSource.toolbar.syncSheet')}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border-default h-control px-2 sm:px-3 text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50 whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border-default h-control px-2 max-sm:w-control max-sm:justify-center sm:px-3 text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50 whitespace-nowrap"
         >
           <RefreshCw className={`w-4 h-4 ${syncing || sheetActive ? 'animate-spin' : ''}`} />
           <span className="hidden sm:inline">{syncing || sheetActive ? t('dataSource.toolbar.syncing') : t('dataSource.toolbar.sync')}</span>

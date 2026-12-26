@@ -6,12 +6,8 @@ import { queryOne } from '@/lib/shared/db'
 import { logActivity } from '@/lib/shared/activity'
 import { authMessage } from '@storefront/lib/auth-messages'
 import { withApiErrors } from '@storefront/lib/api-messages'
-
-function normalizeIndianPhone(raw: string): string | null {
-  const digits = raw.replace(/\D/g, '')
-  const cleaned = digits.startsWith('91') && digits.length === 12 ? digits.slice(2) : digits
-  return cleaned.length === 10 ? cleaned : null
-}
+import { storedPhone } from '@/lib/shared/phone'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 async function post(request: NextRequest) {
   const t = await getTranslations('auth')
@@ -22,7 +18,7 @@ async function post(request: NextRequest) {
     }
 
     const { phone, otp } = await request.json()
-    const cleaned = normalizeIndianPhone(String(phone || ''))
+    const cleaned = storedPhone(String(phone || ''), (await getStoreRegion()).country)
     if (!cleaned || !otp) {
       return NextResponse.json({ error: t('errors.mobileOtpRequired') }, { status: 400 })
     }

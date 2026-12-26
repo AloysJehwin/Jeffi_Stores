@@ -69,7 +69,7 @@ export function LimitedInput({
   const over = adTextLength(value) > max
   const input = (
     <input
-      className={`${inputCls} min-w-0 ${ai ? 'pr-9' : ''} ${over ? 'border-red-500 focus:ring-red-500/40' : ''}`}
+      className={`${inputCls} min-w-0 ${ai ? 'pe-9' : ''} ${over ? 'border-red-500 focus:ring-red-500/40' : ''}`}
       value={value}
       placeholder={placeholder}
       aria-label={ariaLabel}

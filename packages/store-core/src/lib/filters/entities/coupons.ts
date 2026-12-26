@@ -1,10 +1,10 @@
 import { escapeLike, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { COUPON_ALIASES, COUPON_FIELDS } from '../fields/coupons'
+import { localTime } from './shared'
 
 type CouponKey = FieldKeys<typeof COUPON_FIELDS>
 
 const EXHAUSTED = 'c.usage_limit IS NOT NULL AND COALESCE(c.times_used, 0) >= c.usage_limit'
-const ist = (e: string) => `to_char(${e} AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI')`
 
 const SQL: Record<CouponKey, FieldSql> = {
   is_active: { kind: 'bool', expr: 'COALESCE(c.is_active, false)' },
@@ -75,12 +75,12 @@ export const COUPONS_ENTITY: FilterEntity<CouponKey> = {
       { key: 'usage_limit', label: 'Usage limit', sql: 'c.usage_limit' },
       { key: 'per_user_limit', label: 'Per-customer limit', sql: 'c.usage_limit_per_user' },
       { key: 'times_used', label: 'Times used', sql: 'COALESCE(c.times_used, 0)' },
-      { key: 'valid_from', label: 'Valid from (IST)', sql: ist('c.valid_from') },
-      { key: 'valid_until', label: 'Valid until (IST)', sql: ist('c.valid_until') },
+      { key: 'valid_from', label: 'Valid from (IST)', sql: localTime('c.valid_from') },
+      { key: 'valid_until', label: 'Valid until (IST)', sql: localTime('c.valid_until') },
       { key: 'active', label: 'Active', sql: 'COALESCE(c.is_active, false)' },
       { key: 'auto_generated', label: 'Auto-generated', sql: 'c.auto_generated' },
       { key: 'campaign', label: 'Campaign', sql: 'c.generated_for_campaign' },
-      { key: 'created', label: 'Created (IST)', sql: ist('c.created_at') },
+      { key: 'created', label: 'Created (IST)', sql: localTime('c.created_at') },
     ],
     keyset: ["COALESCE(c.created_at, '-infinity'::timestamptz)", 'c.id'],
   },

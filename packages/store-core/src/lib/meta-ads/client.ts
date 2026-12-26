@@ -5,6 +5,8 @@ import { resolveTenantId } from '@/lib/tenancy/tenant-context'
 import { PLATFORM_TENANT_ID } from '@/lib/import/jobs'
 import { fetchWithRetry } from '@/lib/channels/ratelimit'
 import { META_ADS_SCOPES, META_GRAPH, findMetaConfig } from '@/lib/catalog/meta'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 // Meta Marketing API (ad accounts, campaigns, insights) and the Conversions API. The same Meta app
 // as social posting (the store's own, else META_APP_ID / META_APP_SECRET) with ads scopes, stored in its own credential
@@ -84,7 +86,8 @@ export async function disconnectMetaAds(tenantKey: string): Promise<void> {
 
 export const actOf = (id: string) => (id.startsWith('act_') ? id : `act_${id}`)
 
-/** Meta budgets and spend caps are in the currency's minor unit (paise for INR). */
+/** Meta budgets and spend caps are in the currency's minor unit (paise for INR). Meta counts JPY, KRW and its other
+ *  "offset 1" currencies in whole units, which these do not handle yet. */
 export const toMinor = (v: number) => Math.round(v * 100)
 export const fromMinor = (v: unknown) => (v == null || v === '' ? null : Number(v) / 100)
 
@@ -152,10 +155,12 @@ export interface AdAccount {
 
 export async function listAdAccounts(token: string): Promise<AdAccount[]> {
   const rows = await new MetaGraph(token).all<any>('me/adaccounts', { fields: 'id,name,currency,account_status' })
+  // Meta names every account's currency; the store's stands in should one come back without it.
+  const fallback = rows.some(a => a.currency == null) ? (await getStoreRegion().catch(() => INDIA_REGION)).currency : ''
   return rows.map(a => ({
     id: String(a.id),
     name: String(a.name ?? a.id),
-    currency: String(a.currency ?? 'INR'),
+    currency: String(a.currency ?? fallback),
     status: Number(a.account_status ?? 0),
   }))
 }

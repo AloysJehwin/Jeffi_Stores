@@ -1,5 +1,5 @@
 import 'server-only'
-import { sendAuditedMail, mailShell, storeName, adminMailFrom, currentAdminBaseUrl } from './shared'
+import { sendAuditedMail, mailShell, storeName, adminMailFrom, currentAdminBaseUrl, storeAddressLine, storeContactLine } from './shared'
 import { mailFor } from './recipient'
 
 // Admin certs are delivered ONLY via the certificate portal (#487): the .p12/password are never
@@ -71,10 +71,12 @@ export async function sendCertInviteEmail(
     `,
     footerLines: tenant
       ? []
-      : [
-          'SANJAY GANTHI CHOWK, STATION ROAD<br>RAIPUR, CHHATTISGARH-490092',
-          t('certificate.footerContact', { email: process.env.ADMIN_EMAIL || `admin@${platformDomain}` }),
-        ],
+      : controller
+        ? [
+            'SANJAY GANTHI CHOWK, STATION ROAD<br>RAIPUR, CHHATTISGARH-490092',
+            t('certificate.footerContact', { email: process.env.ADMIN_EMAIL || `admin@${platformDomain}` }),
+          ]
+        : [await storeAddressLine(), await storeContactLine()],
   })
   try {
     const info = await sendAuditedMail({

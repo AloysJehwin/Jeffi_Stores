@@ -47,7 +47,7 @@ export function PipelineSummary({
       </div>
 
       {lastError && (
-        <pre className="mt-3.5 max-h-48 overflow-y-auto whitespace-pre-wrap break-all rounded-lg bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-400">
+        <pre dir="ltr" className="mt-3.5 max-h-48 overflow-y-auto whitespace-pre-wrap break-all rounded-lg bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-400">
           {lastError}
         </pre>
       )}

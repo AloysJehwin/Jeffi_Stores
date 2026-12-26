@@ -12,6 +12,8 @@ import { getAdminSession } from '@/lib/auth/admin-auth'
 import { findOpenSession, resnapshotSession } from '@/lib/admin/editor-sessions'
 import { closeAfter, guardDraftAction } from '@/lib/admin/draft-locks'
 import { requireActionScope } from '@/lib/auth/action-scope'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { storeClockTime } from '../../_lib/store-clock'
 
 // Keep the admin's open editor session's snapshot in step with the draft just saved.
 // After a Save-as-Draft, Cancel should revert to the just-saved draft (A2), not the
@@ -48,8 +50,9 @@ export async function updateCoupon(id: string, draftId: string | null, formData:
   const usage_limit_per_user = formData.get('usage_limit_per_user')
     ? parseInt(formData.get('usage_limit_per_user') as string, 10)
     : null
-  const valid_from = formData.get('valid_from') || null
-  const valid_until = formData.get('valid_until') || null
+  const region = await getStoreRegion()
+  const valid_from = storeClockTime(formData.get('valid_from') || null, region)
+  const valid_until = storeClockTime(formData.get('valid_until') || null, region)
   const is_active = formData.get('is_active') === 'true'
   const intent = formData.get('intent') as string | null
   const host = await getHost()
@@ -86,9 +89,7 @@ export async function updateCoupon(id: string, draftId: string | null, formData:
       redirect(ap(`/admin/coupons/${id}/view`, host))
     }
 
-    // Publishing activates the coupon — a create-draft (is_draft=true) moves out of the Drafts
-    // section onto the live list. The admin can deactivate afterwards from the live list.
-    if (intent === 'publish') draftFields.is_active = true
+    // A first publish takes the coupon live active (applyCouponContent); after that the Active switch decides.
     await saveDraftContent(couponDrafts, poolDb, lockId, draftFields)
 
     if (intent === 'publish') {

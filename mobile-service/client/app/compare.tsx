@@ -10,7 +10,11 @@ import CompareBar from '../src/components/catalog/CompareBar'
 import { CompareAddButton, CompareChangeButton } from '../src/components/catalog/CompareSearch'
 import { useStoreConfig } from '../src/hooks/useStoreConfig'
 import { absUrl } from '../src/lib/links'
-import { inr } from '../src/lib/format'
+import { money } from '../src/lib/format'
+import { cardPrice } from '../src/lib/pack'
+import { asSold } from '../../../packages/api-contracts/src/sold-as'
+import PackNote from '../src/components/product/PackNote'
+import { currentRegion } from '../src/stores/regionStore'
 import { useCompareStore } from '../src/stores/compareStore'
 import { ImageOff } from 'lucide-react-native'
 import { useTokens } from '../src/theme'
@@ -65,8 +69,9 @@ const SPEC_ROWS: { id: string; label?: string; key: (p: any) => string | null }[
       return [p.fragile && tr('hazards.fragile'), p.hazardous && tr('hazards.hazardous'), p.flammable && tr('hazards.flammable')].filter(Boolean).join(', ') || null
     },
   },
-  { id: 'hsnCode', key: p => p.hsn_code ?? null },
-  { id: 'gst', label: 'GST', key: p => (p.gst_percentage != null ? `${parseFloat(String(p.gst_percentage))}%` : null) },
+  // Indian codes: other stores show neither row.
+  { id: 'hsnCode', key: p => (currentRegion().isIndia ? (p.hsn_code ?? null) : null) },
+  { id: 'gst', label: 'GST', key: p => (currentRegion().isIndia && p.gst_percentage != null ? `${parseFloat(String(p.gst_percentage))}%` : null) },
   { id: 'mpn', label: 'MPN', key: p => p.mpn ?? null },
   { id: 'gtin', label: 'GTIN / EAN', key: p => p.gtin ?? null },
   { id: 'sku', label: 'SKU', key: p => p.sku ?? null },
@@ -129,7 +134,8 @@ async function resolveIds(ids: string[], known: Map<string, string>, qc: QueryCl
   return ids.filter(id => found.has(id)).map(id => ({ id, slug: found.get(id)! }))
 }
 
-function ProductHead({ p, gstEnabled, ids, onChange }: { p: ProductRow; gstEnabled: boolean; ids: string[]; onChange: (e: Entry) => void }) {
+function ProductHead({ p: row, gstEnabled, ids, onChange }: { p: ProductRow; gstEnabled: boolean; ids: string[]; onChange: (e: Entry) => void }) {
+  const p = asSold(row)
   const router = useRouter()
   const t = useTokens()
   const pc = useTranslations('mobile.productCard')
@@ -164,10 +170,11 @@ function ProductHead({ p, gstEnabled, ids, onChange }: { p: ProductRow; gstEnabl
       </Pressable>
       <Text>
         <Text className="text-base font-bold text-primary-600 dark:text-primary-400">
-          {p.has_variants ? pc('fromPrice', { price: `₹${inr(price)}` }) : `₹${inr(price)}`}
+          {cardPrice(price, { hasVariants: p.has_variants, pack: p.pack }, price => pc('fromPrice', { price }))}
         </Text>
-        {mrp && mrp > price ? <Text className="text-xs text-foreground-muted line-through">{`  ₹${inr(mrp)}`}</Text> : null}
+        {mrp && mrp > price ? <Text className="text-xs text-foreground-muted line-through">{`  ${money(mrp)}`}</Text> : null}
       </Text>
+      <PackNote pack={p.pack} />
       <Badge size="sm" tone={inStock ? 'success' : 'danger'} label={inStock ? pc('inStock') : pc('outOfStock')} />
       <CompareChangeButton productId={p.id} currentIds={ids} categoryId={p.category_id ?? null} onChange={r => onChange({ id: r.id, slug: r.slug })} />
     </View>

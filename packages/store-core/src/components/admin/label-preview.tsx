@@ -2,9 +2,12 @@
 
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY, currencyDigits } from '@jeffi/i18n'
+import { signOf } from '@/components/admin/kit/format'
 import { MM, SHEET_STOCK, findLabelSpec, type LabelSpec } from '@/lib/documents/label-sizes'
 import { DOT_MM, DOT_PT, layoutLabel, type LabelCodes, type LabelContent, type LabelNote } from '@/lib/documents/label-layout'
 import { batchContent, productContent, scanQuery, serialContent } from '@/lib/documents/label-content'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 // On-screen label previews, drawn from the same layout as the PDF.
 
@@ -22,8 +25,10 @@ export interface PreviewProduct {
   flammable?: boolean | null
 }
 
-export function fmtPrice(p: number | null | undefined): string {
+/** A label's price: "Rs. 1300" as Indian labels have always printed; another currency gets its sign and decimals. */
+export function fmtPrice(p: number | null | undefined, currency?: string): string {
   if (!p || p === 0) return ''
+  if (currency && currency !== DEFAULT_CURRENCY) return `${signOf(currency)}${Number(p).toFixed(currencyDigits(currency))}`
   return `Rs. ${Number(p).toFixed(0)}`
 }
 
@@ -149,6 +154,8 @@ export function LabelPreview({
   qrUrl?: string
   sheet?: boolean
 }) {
+  // A store abroad prints its own currency (the label routes pass it too); India's labels read rupees.
+  const region = useStoreConfig().region
   if (!findLabelSpec(size.size)) return null
   const content = productContent({
     name: product?.name || 'Product Name',
@@ -159,6 +166,7 @@ export function LabelPreview({
     price_ex_gst: product?.price_ex_gst,
     base_price: product?.base_price,
     gst_percentage: product?.gst_percentage,
+    currency: region && !region.isIndia ? region.currency : undefined,
     fragile: product?.fragile,
     hazardous: product?.hazardous,
     flammable: product?.flammable,

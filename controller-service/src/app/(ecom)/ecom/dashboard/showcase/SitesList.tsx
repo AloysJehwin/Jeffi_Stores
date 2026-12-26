@@ -11,7 +11,7 @@ import { LiveFrame, Tilt } from './SitePreview'
 import StatusChip from './StatusChip'
 import Truncate from './Truncate'
 
-const link = 'inline-flex max-w-full items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors max-sm:min-h-11'
+const link = 'inline-flex max-w-full items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors max-md:min-h-control'
 const primary = `${link} border-transparent ecom-accent-bg ecom-sheen text-white`
 const secondary = `${link} border-border-default text-foreground hover:bg-surface-secondary`
 
@@ -46,7 +46,7 @@ export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites
   const query = `?tenant=${encodeURIComponent(tenantSlug)}`
   const solo = sites.length === 1
   return (
-    <ul className={solo ? '' : 'grid grid-cols-1 gap-6 xl:grid-cols-2'}>
+    <ul className={solo ? '' : 'grid grid-cols-1 gap-6 max-md:gap-4 xl:grid-cols-2'}>
       {sites.map((s, i) => {
         const base = `/dashboard/showcase/${s.id}`
         const hosting = hostingView(s)
@@ -74,7 +74,7 @@ export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites
 
               <div className="flex min-w-0 flex-1 flex-col">
                 <Zari />
-                <div className="flex flex-1 flex-col p-5 sm:p-6">
+                <div className="flex flex-1 flex-col p-5 max-md:p-4 sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h2 className="break-words font-display text-2xl font-black text-foreground">
@@ -97,7 +97,7 @@ export default function SitesList({ sites, tenantSlug, revisions = {} }: { sites
                         </p>
                       )}
                       {rev && (
-                        <Link href={`${base}${query}`} className="mt-1.5 inline-flex max-w-full items-center gap-1.5 text-sm font-semibold ecom-accent-text hover:underline">
+                        <Link href={`${base}${query}`} className="mt-1.5 inline-flex max-w-full items-center gap-1.5 max-md:relative max-md:hit-44 text-sm font-semibold ecom-accent-text hover:underline">
                           <Sparkles className="h-4 w-4 shrink-0" /> <Truncate>{t(REVISION[rev.status])}</Truncate>
                         </Link>
                       )}

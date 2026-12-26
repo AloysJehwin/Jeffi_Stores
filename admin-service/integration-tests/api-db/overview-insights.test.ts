@@ -1,9 +1,9 @@
 // @vitest-environment node
 //
 // DB-backed API test (jeffi_test tier): every Overview's insights series route runs its SQL against the real
-// schema, for each filter, and returns a Monday-aligned grid with one value per series.
+// schema, for each filter, and returns a Monday-aligned grid with one value per series. Also the dashboard's buyer mix.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, requireTestDb, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix, FIXTURES } from '../../../packages/store-core/integration-tests/db/harness'
 import { makeAdminSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
 
 const PAGES: { page: string; scope: string; filters: string[]; series: number }[] = [
@@ -69,4 +69,26 @@ describe.skipIf(!API_DB_ENABLED)('overview insights API (real DB)', () => {
       })
     }
   }
+
+  it('counts a business account as a business buyer, though its order carries no tax ID and no discount', async () => {
+    const { getDashboardAnalytics } = await import('@/lib/queries')
+    const { getDashboardActivity } = await import('@/lib/queries/dashboard-activity')
+    const sfx = uniqueSuffix()
+    const mix = async () => (await getDashboardAnalytics('today')).buyerSplit
+    const placed = async (channel: 'business' | 'online') => (await getDashboardActivity({ weeks: 1, channel })).thisWeek.reduce((n, d) => n + d.placed, 0)
+    let userId = ''
+    try {
+      const [before, business, online] = [await mix(), await placed('business'), await placed('online')]
+      userId = (await db.queryOne<{ id: string }>(`INSERT INTO users (email, user_type) VALUES ($1, 'business') RETURNING id`, [`buyer-${sfx}@jeffi.test`]))!.id
+      await db.query(
+        `INSERT INTO orders (order_number, user_id, status, payment_status, subtotal, total_amount) VALUES ($1, $2, 'confirmed', 'paid', 100, 100)`,
+        [`MIX-${sfx}`, userId]
+      )
+      expect(await mix()).toEqual({ ...before, business: before.business + 1, businessRevenue: before.businessRevenue + 100 })
+      expect([await placed('business'), await placed('online')]).toEqual([business + 1, online])
+    } finally {
+      await db.query(`DELETE FROM orders WHERE order_number = $1`, [`MIX-${sfx}`])
+      if (userId) await db.query(`DELETE FROM users WHERE id = $1`, [userId])
+    }
+  }, 30_000)
 })

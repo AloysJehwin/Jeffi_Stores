@@ -4,6 +4,10 @@ import { NextRequest, NextResponse } from 'next/server'
 vi.mock('@/lib/auth/jwt', () => ({ requireAdminScope: vi.fn() }))
 vi.mock('@/lib/overviews/subscriptions', () => ({ loadSubscriptionOverview: vi.fn() }))
 vi.mock('@/lib/queries/subscriptions', () => ({ getAdminSubscriptionStats: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
 
 import { GET } from '@admin/app/api/(admin)/admin/subscriptions/overview/route'
 import { requireAdminScope } from '@/lib/auth/jwt'

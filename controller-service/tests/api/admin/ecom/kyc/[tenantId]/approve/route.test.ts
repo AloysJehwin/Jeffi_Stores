@@ -34,11 +34,13 @@ vi.mock('@/lib/tenant-registry', () => ({
 
 vi.mock('@controller/lib/kyb/gate', () => ({ kybGate: vi.fn().mockResolvedValue({ ok: true }) }))
 vi.mock('@controller/lib/region/tenant-region', () => ({ readTenantRegion: vi.fn() }))
+vi.mock('@controller/lib/region/intl-billing', () => ({ intlBillingEnabled: vi.fn() }))
 
 vi.mock('@controller/lib/billing/subscription', () => ({
   startStoreSubscription: vi.fn(),
   currentSubscription: vi.fn(),
 }))
+vi.mock('@controller/lib/billing/coupon-preview', () => ({ checkoutAddonBacks: vi.fn().mockResolvedValue([]) }))
 
 vi.mock('@/lib/payments/razorpay-route', () => ({
   createLinkedAccount: vi.fn(),
@@ -110,6 +112,7 @@ import {
 import { sendKycApprovedEmail } from '@/lib/shared/ecom-emails'
 import { startStore } from '@controller/lib/provisioning/start-store'
 import { kybGate } from '@controller/lib/kyb/gate'
+import { intlBillingEnabled } from '@controller/lib/region/intl-billing'
 import { readTenantRegion } from '@controller/lib/region/tenant-region'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
@@ -136,6 +139,7 @@ const TENANT = {
   id: TENANT_ID,
   slug: 'acme',
   display_name: 'Acme Store',
+  status: 'pending_approval',
   plan: 'basic',
   billing_interval: 'monthly',
   razorpay_linked_account_id: null,
@@ -539,6 +543,35 @@ describe('POST /api/admin/ecom/kyc/[tenantId]/approve', () => {
     expect((await res.json()).checkoutUrl).toBe('https://rzp.io/i/open')
   })
 
+  it('names a plan coupon’s first payment and what follows it in the approval mail', async () => {
+    vi.mocked(currentSubscription).mockResolvedValue({
+      checkoutUrl: 'https://rzp.io/i/checkout', amountPaise: 223500, interval: 'monthly', startAt: '2027-04-01T06:00:00.000Z',
+      coupon: { codes: ['HALF3'], first: { code: 'HALF3', months: 3, paise: 335300, periodMonths: 3 } },
+    } as any)
+    const res = await POST(postReq(), params)
+    expect(res.status).toBe(200)
+    expect(sendKycApprovedEmail).toHaveBeenCalledWith(
+      { email: OWNER.email, name: OWNER.name },
+      { display_name: TENANT.display_name, slug: TENANT.slug },
+      'https://rzp.io/i/checkout',
+      { code: 'HALF3', months: 3, firstPaise: 335300, thenPaise: 223500, yearly: false, startsAt: '2027-04-01T06:00:00.000Z' }
+    )
+  })
+
+  it('names add-ons that come back in the approval mail, with or without a first payment', async () => {
+    const { checkoutAddonBacks } = await import('@controller/lib/billing/coupon-preview')
+    vi.mocked(currentSubscription).mockResolvedValue({ checkoutUrl: 'https://rzp.io/i/checkout', amountPaise: 273500, interval: 'monthly', startAt: null, coupon: { codes: ['ADS'], first: null } } as any)
+    vi.mocked(checkoutAddonBacks).mockResolvedValueOnce([{ id: 'ad_free', code: 'ADS', months: 2, backPaise: 50000, yearly: false }])
+    expect((await POST(postReq(), params)).status).toBe(200)
+    expect(sendKycApprovedEmail).toHaveBeenLastCalledWith(
+      { email: OWNER.email, name: OWNER.name },
+      { display_name: TENANT.display_name, slug: TENANT.slug },
+      'https://rzp.io/i/checkout',
+      null,
+      [{ addon: 'Ad-free store', code: 'ADS', months: 2, backPaise: 50000, yearly: false }]
+    )
+  })
+
   it('fails when there is nothing to check out', async () => {
     vi.mocked(startStoreSubscription).mockResolvedValue({ status: 'unchanged', quote: {} } as any)
     const res = await POST(postReq(), params)
@@ -560,6 +593,7 @@ describe('POST /api/admin/ecom/kyc/[tenantId]/approve', () => {
   it('takes the store path for a services workspace applying for a store', async () => {
     vi.mocked(getTenant).mockResolvedValue({
       ...TENANT,
+      status: 'active',
       service_types: ['messaging'],
       store_request: 'pending_approval',
     } as any)
@@ -571,9 +605,35 @@ describe('POST /api/admin/ecom/kyc/[tenantId]/approve', () => {
     expect(createLinkedAccount).toHaveBeenCalled()
     expect(reviewServiceApproval).not.toHaveBeenCalled()
   })
+
+  // --- Only a store that is waiting ---
+
+  it.each([
+    { status: 'awaiting_payment' },
+    { status: 'rejected' },
+    { status: 'active', service_types: ['messaging'], store_request: 'awaiting_payment' },
+  ])('approves again after a failed payment link or a rejection: %j', async tenant => {
+    vi.mocked(getTenant).mockResolvedValue({ ...TENANT, ...tenant } as any)
+    expect((await POST(postReq({ paymentRequired: false }), params)).status).toBe(200)
+    expect(startStore).toHaveBeenCalledWith({ id: TENANT_ID, store_request: tenant.store_request ? 'awaiting_payment' : null })
+  })
+
+  it.each([
+    { status: 'active' },
+    { status: 'provisioning' },
+    { status: 'suspended' },
+    { status: 'terminated' },
+    { status: 'active', service_types: ['messaging', 'store'], store_request: 'provisioning' },
+  ])('leaves a store that moved on alone, even with force: %j', async tenant => {
+    vi.mocked(getTenant).mockResolvedValue({ ...TENANT, ...tenant } as any)
+    const res = await POST(postReq({ paymentRequired: false, force: true }), params)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: "This store isn't waiting for approval any more. Refresh the page." })
+    for (const write of [approveKyc, setPaymentRequired, createLinkedAccount, startStore, startStoreSubscription, sendKycApprovedEmail]) expect(write).not.toHaveBeenCalled()
+  })
 })
 
-// Outside India: payouts are manual, so no Razorpay Route account, and payment starts Optional until W28 (D5).
+// Outside India: payouts are manual, so no Razorpay Route account, and payment starts Optional.
 describe('POST /api/admin/ecom/kyc/[tenantId]/approve — a store outside India', () => {
   const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
 
@@ -596,7 +656,18 @@ describe('POST /api/admin/ecom/kyc/[tenantId]/approve — a store outside India'
     expect(startStoreSubscription).not.toHaveBeenCalled()
   })
 
-  it('still bills when the administrator chooses Mandatory, without a Route account', async () => {
+  it('refuses Mandatory while cards from abroad are off, before anything is written', async () => {
+    vi.mocked(intlBillingEnabled).mockResolvedValue(false)
+    const res = await POST(postReq({ paymentRequired: true }), params)
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toContain('Approve it with payment optional')
+    expect(approveKyc).not.toHaveBeenCalled()
+    expect(setPaymentRequired).not.toHaveBeenCalled()
+    expect(startStoreSubscription).not.toHaveBeenCalled()
+  })
+
+  it('bills by card when the administrator chooses Mandatory and cards from abroad are on, without a Route account', async () => {
+    vi.mocked(intlBillingEnabled).mockResolvedValue(true)
     const res = await POST(postReq({ paymentRequired: true }), params)
     expect(res.status).toBe(200)
     expect(setPaymentRequired).toHaveBeenCalledWith(TENANT_ID, true)

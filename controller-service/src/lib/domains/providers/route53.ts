@@ -42,8 +42,9 @@ function awsContact(c: DomainContact) {
     AddressLine1: c.addressLine1,
     ...(c.addressLine2 ? { AddressLine2: c.addressLine2 } : {}),
     City: c.city,
-    State: c.state,
-    ZipCode: c.zipCode,
+    // Left out where the country's addresses have none (lib/domains/contact.ts).
+    ...(c.state ? { State: c.state } : {}),
+    ...(c.zipCode ? { ZipCode: c.zipCode } : {}),
     CountryCode: c.countryCode,
   }
 }

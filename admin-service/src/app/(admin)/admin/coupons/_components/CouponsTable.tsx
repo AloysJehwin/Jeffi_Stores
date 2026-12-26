@@ -1,12 +1,16 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import HoverCard from '@/components/ui/HoverCard'
+import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
 import { useToast } from '@/contexts/ToastContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { moneyText } from '@/lib/orders/store-money'
 import { ap } from '@/lib/shared/admin-path'
 import {
   DataTable,
@@ -19,6 +23,7 @@ import {
   type DataCol, type LoadPage,
 } from '@/components/admin/kit'
 import CouponsMobileList from './CouponsMobileList'
+import Ltr from '@/components/ui/Ltr'
 
 export interface CouponRow {
   id: string
@@ -59,14 +64,22 @@ export default function CouponsTable({
   const router = useRouter()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const currency = useStoreConfig().region?.currency
+  const money = (n: number | string) => moneyText(n, currency, String(n))
   const off = (c: CouponRow) =>
-    c.discount_type === 'percentage' ? t('coupons.table.percentOff', { value: c.discount_value }) : t('coupons.table.rupeesOff', { value: c.discount_value })
+    c.discount_type === 'percentage'
+      ? t('coupons.table.percentOff', { value: c.discount_value })
+      : india
+        ? t('coupons.table.rupeesOff', { value: c.discount_value })
+        : t('coupons.table.amountOff', { value: money(c.discount_value) })
   const typeLabel = (type: string) =>
     type === 'percentage' ? t('coupons.types.percentage') : type === 'fixed' ? t('coupons.types.fixed') : type
   const shortDate = (d: string) => f.date(d, { day: 'numeric', month: 'numeric', year: 'numeric' })
   const { showToast } = useToast()
   const [open, setOpen] = useState<CouponRow | null>(null)
+  const [editing, setEditing] = useState<CouponRow | null>(null)
   const viewHref = (c: CouponRow) => ap(`/admin/coupons/${c.id}?back=${encodeURIComponent(backUrl)}`)
 
   // Clone every param so advancing page keeps tab/filters/sort; otherwise the parent Suspense re-keys.
@@ -113,7 +126,7 @@ export default function CouponsTable({
             width="270px"
           >
             <div className="space-y-2 p-3">
-              <p className="break-all font-mono text-sm font-bold text-accent-500">{c.code}</p>
+              <p className="break-all font-mono text-sm font-bold text-accent-500"><Ltr>{c.code}</Ltr></p>
               {c.description && <p className="text-xs text-foreground-secondary [overflow-wrap:anywhere]">{c.description}</p>}
               <div className="space-y-1 text-xs text-foreground-secondary">
                 <div className="flex justify-between gap-4">
@@ -123,7 +136,7 @@ export default function CouponsTable({
                 {c.min_purchase_amount && (
                   <div className="flex justify-between gap-4">
                     <span>{t('coupons.table.minPurchase')}</span>
-                    <span className="text-foreground">₹{c.min_purchase_amount}</span>
+                    <span className="text-foreground">{money(c.min_purchase_amount)}</span>
                   </div>
                 )}
                 <div className="flex justify-between gap-4">
@@ -162,7 +175,7 @@ export default function CouponsTable({
       num: true,
       render: c => (
         <span className="font-medium">
-          {c.discount_type === 'percentage' ? `${c.discount_value}%` : `₹${c.discount_value}`}
+          {c.discount_type === 'percentage' ? `${c.discount_value}%` : money(c.discount_value)}
         </span>
       ),
     },
@@ -173,7 +186,7 @@ export default function CouponsTable({
       num: true,
       hideBelow: 'lg',
       render: c => (
-        <span className="text-foreground-secondary">{c.min_purchase_amount ? `₹${c.min_purchase_amount}` : '—'}</span>
+        <span className="text-foreground-secondary">{c.min_purchase_amount ? money(c.min_purchase_amount) : '—'}</span>
       ),
     },
     {
@@ -228,7 +241,7 @@ export default function CouponsTable({
             key: 'edit',
             kind: 'edit',
             label: t('coupons.table.edit'),
-            href: ap(`/admin/coupons/${c.id}/edit?back=${encodeURIComponent(backUrl)}`),
+            onSelect: () => setEditing(c),
             scope: 'coupons:write',
           },
           {
@@ -247,10 +260,22 @@ export default function CouponsTable({
         ]}
       />
 
+      {editing && (
+        <DraftConfirmModal
+          entity="coupons"
+          productId={editing.id}
+          productName={editing.code}
+          productSku={null}
+          existingDraftId={null}
+          backUrl={backUrl}
+          onClose={() => setEditing(null)}
+        />
+      )}
+
       <Dialog
         open={!!open}
         onClose={() => setOpen(null)}
-        title={open && <span className="font-mono">{open.code}</span>}
+        title={open && <span className="font-mono"><Ltr>{open.code}</Ltr></span>}
         description={open?.description}
         zIndex="z-[300]"
         footer={
@@ -277,7 +302,7 @@ export default function CouponsTable({
             <Fields>
               <Field label={t('coupons.columns.discount')} value={off(open)} />
               <Field label={t('coupons.columns.type')} value={<span className="capitalize">{typeLabel(open.discount_type)}</span>} />
-              {open.min_purchase_amount && <Field label={t('coupons.columns.minPurchase')} value={`₹${open.min_purchase_amount}`} />}
+              {open.min_purchase_amount && <Field label={t('coupons.columns.minPurchase')} value={money(open.min_purchase_amount)} />}
               <Field label={t('coupons.columns.usage')} value={t('coupons.table.usesCount', { uses: uses(open) })} />
               {open.valid_until && (
                 <Field

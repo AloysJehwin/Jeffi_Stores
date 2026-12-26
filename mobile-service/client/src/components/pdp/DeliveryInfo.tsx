@@ -5,9 +5,14 @@ import { ArrowLeftRight, Check, CircleCheck, CircleX, ExternalLink, Lock, Refres
 import { useTranslations } from 'use-intl'
 import { Badge, Button, ModalSheet, Overline, Text, TextField, TONES, type IconComponent } from '../../ui'
 import { checkDelivery } from '../../api/pdp'
+import { perkTiles, type PerkTile } from '../../lib/europe'
+import { money } from '../../lib/format'
 import { openHref } from '../../lib/links'
 import { useUpdateChannelsLabel } from '../account/hooks'
+import { useStoreConfig } from '../../hooks/useStoreConfig'
+import { useIsEuropeanStore, useStoreIsIndia } from '../../stores/regionStore'
 import { primary, status, useTokens } from '../../theme'
+import { ltr } from '../../i18n/bidi'
 
 // Mirror of the DeliveryInfo perks grid + policy popup and the PincodeChecker in ProductDetailClient.tsx.
 // i18n-keys: mobile.delivery.pincode.*
@@ -34,6 +39,8 @@ const TONE_BG: Record<Tone, string> = {
 interface Policy {
   icon: IconComponent
   label: string
+  /** The label is a sentence, so it wraps by itself. */
+  sentence?: boolean
   sub: string
   detail: string
   bullets: string[]
@@ -53,8 +60,6 @@ function PerkIcon({ item }: { item: Policy }) {
   )
 }
 
-const inrWhole = (n: number) => n.toLocaleString('en-IN')
-
 export function DeliveryInfo({
   returnAllowed,
   returnDays,
@@ -67,53 +72,66 @@ export function DeliveryInfo({
   const t = useTokens()
   const tr = useTranslations('mobile.delivery')
   const updatesVia = useUpdateChannelsLabel()
+  // UPI, net banking, wallets, cash on delivery and courier pickups are India's; in Europe goods go back without their
+  // packaging, and a fault may be reported after 48 hours too. The contact line names the store's own address, or is left out.
+  const abroad = !useStoreIsIndia()
+  const europe = useIsEuropeanStore()
+  const storeEmail = useStoreConfig().identity?.email
+  const cod = !!isCodAllowed && !abroad
   const [active, setActive] = useState<Policy | null>(null)
   // The last policy stays in the sheet while it slides away.
   const [shown, setShown] = useState<Policy | null>(null)
   if (active && active !== shown) setShown(active)
 
-  const amount = inrWhole(freeShippingThreshold)
-  const items: Policy[] = [
-    {
+  const amount = money(freeShippingThreshold, 'loose')
+  const contact = storeEmail ? [tr('noReplacement.contact', { email: ltr(storeEmail) })] : []
+  const items: Record<PerkTile | 'payment', Policy> = {
+    free: {
       icon: Truck,
       label: tr('free.label'),
       sub: tr('free.sub', { amount }),
       detail: tr('free.detail', { amount }),
-      bullets: [tr('free.days'), tr('free.sameDay'), tr('free.tracking', { channels: updatesVia }), tr('free.coverage')],
+      bullets: [tr('free.days'), tr('free.sameDay'), tr('free.tracking', { channels: updatesVia }), ...(abroad ? [] : [tr('free.coverage')])],
       tone: 'blue',
       href: '/legal/shipping-policy',
       hrefLabel: tr('free.link'),
     },
-    {
+    returns: {
       icon: RefreshCw,
       label: returnAllowed ? tr('returns.label') : tr('noReturns.label'),
       sub: returnAllowed ? tr('returns.sub', { days: returnDays }) : tr('noReturns.sub'),
       detail: returnAllowed ? tr('returns.detail', { days: returnDays }) : tr('noReturns.detail'),
       bullets: returnAllowed
-        ? [tr('returns.raise', { days: returnDays }), tr('returns.unused'), tr('returns.refund'), tr('returns.pickup')]
-        : [tr('noReturns.review'), tr('noReturns.damaged'), tr('noReturns.wrong'), tr('noReturns.team')],
+        ? [tr('returns.raise', { days: returnDays }), ...(europe ? [] : [tr('returns.unused')]), ...(abroad ? [] : [tr('returns.refund'), tr('returns.pickup')])]
+        : [tr('noReturns.review'), ...(europe ? [] : [tr('noReturns.damaged')]), tr('noReturns.wrong'), tr('noReturns.team')],
       tone: returnAllowed ? 'green' : 'red',
       href: '/legal/return-refund-policy',
       hrefLabel: tr('returns.link'),
     },
-    {
+    replacement: {
       icon: ArrowLeftRight,
       label: replacementAllowed ? tr('replacement.label') : tr('noReplacement.label'),
       sub: replacementAllowed ? tr('replacement.sub', { days: replacementDays }) : tr('noReplacement.sub'),
       detail: replacementAllowed ? tr('replacement.detail', { days: replacementDays }) : tr('noReplacement.detail'),
       bullets: replacementAllowed
         ? [tr('replacement.request', { days: replacementDays }), tr('replacement.applicable'), tr('replacement.photos'), tr('replacement.dispatched')]
-        : [
-            tr('noReplacement.damaged'),
-            tr('noReplacement.incorrect'),
-            tr('noReplacement.warranty'),
-            tr('noReplacement.contact', { email: 'support@jeffistores.in' }),
-          ],
+        : [tr('noReplacement.damaged'), tr('noReplacement.incorrect'), tr('noReplacement.warranty'), ...contact],
       tone: replacementAllowed ? 'orange' : 'red',
       href: '/legal/return-refund-policy',
       hrefLabel: tr('returns.link'),
     },
-    {
+    faulty: {
+      icon: ArrowLeftRight,
+      label: tr('faulty.label'),
+      sentence: true,
+      sub: tr('faulty.sub'),
+      detail: tr('faulty.detail'),
+      bullets: contact,
+      tone: 'orange',
+      href: '/legal/return-refund-policy',
+      hrefLabel: tr('returns.link'),
+    },
+    genuine: {
       icon: ShieldCheck,
       label: tr('genuine.label'),
       sub: tr('genuine.sub'),
@@ -123,33 +141,37 @@ export function DeliveryInfo({
       href: '/legal/warranty-policy',
       hrefLabel: tr('genuine.link'),
     },
-    {
+    payment: {
       icon: Lock,
       label: tr('payment.label'),
       sub: tr('payment.sub'),
       detail: tr('payment.detail'),
       bullets: [
         tr('payment.ssl'),
-        tr('payment.accepted'),
-        isCodAllowed ? tr('payment.codAvailable') : tr('payment.prepaidOnly'),
+        ...(abroad ? [] : [tr('payment.accepted')]),
+        cod ? tr('payment.codAvailable') : tr('payment.prepaidOnly'),
         tr('payment.confirmation'),
       ],
       tone: 'green',
-      href: '/legal/terms',
+      href: '/legal/terms-and-conditions',
       hrefLabel: tr('payment.link'),
     },
-  ]
-  const methods = [
+  }
+  const methods = abroad
+    ? []
+    : [
     { id: 'upi', label: 'UPI' },
     { id: 'cards', label: tr('payment.cards') },
     { id: 'netBanking', label: tr('payment.netBanking') },
     { id: 'wallets', label: tr('payment.wallets') },
   ]
+  // An odd last tile takes the row.
+  const grid = perkTiles({ abroad, europe, freeAbove: freeShippingThreshold }).map(k => items[k])
 
   return (
     <View className="gap-3">
       <View className="flex-row flex-wrap gap-3">
-        {items.slice(0, 4).map((item, i) => (
+        {grid.map((item, i) => (
           <Pressable
             key={i}
             onPress={() => setActive(item)}
@@ -163,8 +185,8 @@ export function DeliveryInfo({
             </View>
             <View className="min-w-0 flex-1">
               {/* A line per word, each shrinking to fit, so a long word ("Replacement") never splits at large font sizes. */}
-              {item.label.split(' ').map((w, j) => (
-                <Text key={j} className="text-sm font-semibold leading-tight text-foreground" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+              {(item.sentence ? [item.label] : item.label.split(' ')).map((w, j) => (
+                <Text key={j} className="text-sm font-semibold leading-tight text-foreground" numberOfLines={item.sentence ? 3 : 1} adjustsFontSizeToFit minimumFontScale={0.6}>
                   {w}
                 </Text>
               ))}
@@ -175,12 +197,12 @@ export function DeliveryInfo({
       </View>
 
       <Pressable
-        onPress={() => setActive(items[4])}
+        onPress={() => setActive(items.payment)}
         accessibilityRole="button"
         accessibilityLabel={tr('payment.label')}
         className="w-full flex-row items-center gap-2.5 rounded-field border border-border-default bg-surface px-3 py-2.5 active:bg-surface-secondary"
       >
-        <PerkIcon item={items[4]} />
+        <PerkIcon item={items.payment} />
         <Text className="w-16 shrink-0 text-[11px] font-medium leading-tight text-foreground-muted" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
           {tr('payment.short')}
         </Text>
@@ -188,7 +210,7 @@ export function DeliveryInfo({
           {methods.map(m => (
             <Badge key={m.id} label={m.label} size="sm" />
           ))}
-          {isCodAllowed ? <Badge label={tr('payment.cod')} tone="warning" size="sm" /> : null}
+          {cod ? <Badge label={tr('payment.cod')} tone="warning" size="sm" /> : null}
         </View>
       </Pressable>
 
@@ -234,6 +256,8 @@ export function DeliveryInfo({
 
 export function PincodeChecker() {
   const tr = useTranslations('mobile.delivery')
+  // The check asks the courier about an Indian PIN code; stores abroad show none.
+  const abroad = !useStoreIsIndia()
   const [pincode, setPincode] = useState('')
   // `message` is the server's; `error` is ours, worded at render.
   const [result, setResult] = useState<{ ok: boolean; message?: string; error?: 'invalid' | 'failed' } | null>(null)
@@ -257,6 +281,7 @@ export function PincodeChecker() {
     }
   }
 
+  if (abroad) return null
   return (
     <View className="mt-3 rounded-field border border-border-default bg-surface-elevated p-3">
       <Overline className="mb-2 text-foreground-secondary">{tr('pincode.title')}</Overline>

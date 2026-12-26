@@ -1,7 +1,7 @@
 // A catalogue CSV for one supplier, line by line: matched to a leaf by the supplier's code, then by our SKU,
 // it becomes a new link, an edit of the live one, or nothing. The preview and the import run the same plan.
 import type { PoolClient } from 'pg'
-import { addLink, changedFields, DEFAULT_LINK, saveLink, type Leaf, type LinkFields, type LinkRow } from './supplier-catalogue'
+import { addLink, changedFields, DEFAULT_LINK, onListSql, saveLink, type Leaf, type LinkFields, type LinkRow } from './supplier-catalogue'
 import type { ImportLine } from './catalogue-csv'
 
 export type ImportStatus = 'new' | 'update' | 'same' | 'error'
@@ -34,7 +34,7 @@ FROM product_suppliers ps
 JOIN products p ON p.id = ps.product_id
 LEFT JOIN product_sub_variants sv ON sv.id = ps.sub_variant_id
 LEFT JOIN product_variants pv ON pv.id = COALESCE(ps.variant_id, sv.variant_id)
-WHERE ps.supplier_id = $1 AND ps.is_active = TRUE
+WHERE ps.supplier_id = $1 AND ps.is_active = TRUE AND ${onListSql('ps')}
 ORDER BY ps.product_id, ps.variant_id, ps.sub_variant_id, ps.effective_date DESC, ps.created_at DESC`
 
 // Sellable leaves by SKU (case ignored). A sub-variant leaf's link has no variant_id.
@@ -122,7 +122,7 @@ export async function applyImport(client: PoolClient, supplierId: string, action
   let updated = 0
   for (const a of actions) {
     if (a.kind === 'new') {
-      await addLink(client, supplierId, a.leaf, a.fields)
+      await addLink(client, supplierId, a.leaf, a.fields, 'price_list')
       added++
     } else {
       await saveLink(client, a.link, a.patch)

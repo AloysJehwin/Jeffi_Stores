@@ -1,5 +1,7 @@
 import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { addressFormat } from '@/lib/shared/address-formats'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import type { Period } from '@/lib/overview/period'
 import type { AttentionItem } from '@/lib/overview/attention'
 import { kpi, n, periodSql, plural, snapshot, type OverviewKpi } from '@/lib/overviews/ops-kpi'
@@ -15,7 +17,7 @@ export interface WarehouseSnapshot {
   unrouted_products: number
 }
 
-export function warehouseAttention(s: WarehouseSnapshot): AttentionItem[] {
+export function warehouseAttention(s: WarehouseSnapshot, isIndia = true): AttentionItem[] {
   const out: AttentionItem[] = []
   const href = (view: string) => `/admin/warehouses?view=${view}`
   if (s.warehouses === 0)
@@ -24,7 +26,14 @@ export function warehouseAttention(s: WarehouseSnapshot): AttentionItem[] {
   if (s.failed_syncs)
     out.push({ key: 'sync', severity: 'critical', title: `${plural(s.failed_syncs, 'warehouse location')} failed to sync with a delivery provider`, sub: 'Re-sync from the Warehouses tab', href: href('warehouses'), count: s.failed_syncs })
   if (s.incomplete)
-    out.push({ key: 'incomplete', severity: 'warning', title: `${plural(s.incomplete, 'warehouse')} missing a pincode or phone`, sub: 'Providers need both to register a pickup location', href: href('warehouses'), count: s.incomplete })
+    out.push({
+      key: 'incomplete',
+      severity: 'warning',
+      title: `${plural(s.incomplete, 'warehouse')} missing a ${isIndia ? 'pincode or phone' : 'postcode'}`,
+      sub: isIndia ? 'Providers need both to register a pickup location' : 'The nearest warehouse for an order is found by its postcode',
+      href: href('warehouses'),
+      count: s.incomplete,
+    })
   if (s.unassigned_open)
     out.push({ key: 'unassigned', severity: 'warning', title: `${plural(s.unassigned_open, 'open order')} with no warehouse`, sub: 'Assign them from the Orders list or the Routing tab', href: href('routing'), count: s.unassigned_open })
   if (s.differs)
@@ -34,12 +43,16 @@ export function warehouseAttention(s: WarehouseSnapshot): AttentionItem[] {
 
 export async function getWarehousesOverview(period: Period) {
   const ps = periodSql(period)
+  const { country, isIndia } = await getStoreRegion()
+  // Abroad no courier needs the phone, and some countries have no postcode.
+  const noPostcode = addressFormat(country).required.includes('postcode') ? `COALESCE(pincode, '') = ''` : 'FALSE'
+  const incomplete = isIndia ? `(COALESCE(pincode, '') = '' OR COALESCE(phone, '') = '')` : noPostcode
   const [snap, routed, pickups, per] = await Promise.all([
     queryOne<Record<string, unknown>>(
       `SELECT (SELECT COUNT(*) FROM warehouses WHERE is_active) AS warehouses,
               EXISTS (SELECT 1 FROM warehouses WHERE is_active AND is_default) AS has_default,
               (SELECT COUNT(*) FROM warehouse_provider_locations p JOIN warehouses w ON w.id = p.warehouse_id WHERE w.is_active AND p.status = 'failed') AS failed_syncs,
-              (SELECT COUNT(*) FROM warehouses WHERE is_active AND (COALESCE(pincode, '') = '' OR COALESCE(phone, '') = '')) AS incomplete,
+              (SELECT COUNT(*) FROM warehouses WHERE is_active AND ${incomplete}) AS incomplete,
               (SELECT COUNT(*) FROM orders o WHERE o.warehouse_id IS NULL AND ${OPEN_ORDER_SQL}) AS unassigned_open,
               (SELECT COUNT(*) FROM orders o WHERE o.suggested_warehouse_id IS NOT NULL AND o.warehouse_id IS NOT NULL
                   AND o.suggested_warehouse_id <> o.warehouse_id AND ${OPEN_ORDER_SQL}) AS differs,
@@ -78,5 +91,5 @@ export async function getWarehousesOverview(period: Period) {
     snapshot('unrouted', 'Products in no warehouse', s.unrouted_products, 'count', { invert: true }),
     kpi('pickups', 'Pickups scheduled', n(pickups?.cur), n(pickups?.prev), 'count'),
   ]
-  return { range: period, previous_range: ps.previous, kpis, snapshot: s, attention: warehouseAttention(s) }
+  return { range: period, previous_range: ps.previous, kpis, snapshot: s, attention: warehouseAttention(s, isIndia) }
 }

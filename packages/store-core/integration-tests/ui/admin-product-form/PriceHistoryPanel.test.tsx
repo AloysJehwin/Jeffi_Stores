@@ -1,6 +1,16 @@
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, waitFor, cleanup } from '@testing-library/react'
 import PriceHistoryPanel from '@/components/admin/product-form/PriceHistoryPanel'
+
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+beforeEach(() => {
+  region = undefined
+})
 
 afterEach(() => {
   cleanup()
@@ -37,5 +47,14 @@ describe('PriceHistoryPanel', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 500 })))
     render(<PriceHistoryPanel productId="p1" active />)
     await waitFor(() => expect(screen.getByText("Couldn't load the price history.")).toBeInTheDocument())
+  })
+
+  it('abroad speaks of the list price and shows the store\'s currency', async () => {
+    region = GERMANY
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(history))))
+    const { container } = render(<PriceHistoryPanel productId="p1" active />)
+    await waitFor(() => expect(screen.getAllByText('€749.00').length).toBeGreaterThan(0))
+    expect(screen.getAllByText('List price').length).toBeGreaterThan(0)
+    expect(container.textContent).not.toMatch(/MRP|₹/)
   })
 })

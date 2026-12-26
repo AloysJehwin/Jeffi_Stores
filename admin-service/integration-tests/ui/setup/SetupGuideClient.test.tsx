@@ -56,6 +56,15 @@ describe('SetupGuideClient', () => {
     expect(screen.getByText(/You applied on/)).toHaveTextContent('· Ref 12')
   })
 
+  it('names a step from its own text: shipping zones abroad, shipping charges in India', () => {
+    const { unmount } = render(asAdmin(<SetupGuideClient initial={payload({ steps: [step({ id: 'shipping-rates', textId: 'shipping-rates-abroad' })] })} />))
+    expect(screen.getByText('Shipping zones')).toBeInTheDocument()
+    expect(screen.getByText(/Checkout refuses an address that no zone takes/)).toBeInTheDocument()
+    unmount()
+    render(asAdmin(<SetupGuideClient initial={payload({ steps: [step({ id: 'shipping-rates' })] })} />))
+    expect(screen.getByText('Shipping charges')).toBeInTheDocument()
+  })
+
   it('open steps get Open/Connect links; a step that is done offers Edit', () => {
     render(asAdmin(<SetupGuideClient initial={payload()} />, ['setup_guide:write']))
     expect(screen.getByRole('link', { name: 'Connect' })).toHaveAttribute('href', expect.stringContaining('/admin/integrations/razorpay'))

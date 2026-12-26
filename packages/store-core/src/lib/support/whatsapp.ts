@@ -1,12 +1,14 @@
 import 'server-only'
 import { query, queryOne } from '@/lib/shared/db'
 import { storeBaseUrlAsync } from '@/lib/catalog/brand'
+import { amountText } from '@/lib/replies/money'
 import { sendSupportReplyWhatsApp, sendWhatsAppDirect } from '@/lib/shared/whatsapp'
 import { cloudMediaKind } from '@jeffi/api-contracts'
 import { getFileRow, signFile, s3Location } from '@/lib/drive/files'
 import { getWhatsAppProvider } from '@/lib/shared/messaging'
 import { chatAudience } from '@/lib/whatsapp/scope'
 import type { SenderAudience } from '@/lib/messaging/audiences'
+import { inIndia, parcelWord } from './inbox/common'
 import { setMessageStatus } from './messages'
 import type { SessionRow } from './sessions'
 import type { SupportMessage, SupportPayload } from './types'
@@ -18,13 +20,14 @@ import type { SupportMessage, SupportPayload } from './types'
 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
 
-/** Rich chat cards as plain WhatsApp text. */
+/** Rich chat cards as plain text, for WhatsApp and email. */
 export async function payloadText(payloads: SupportPayload[]): Promise<string> {
-  const base = await storeBaseUrlAsync().catch(() => '')
+  if (!payloads.length) return ''
+  const [base, money, india] = await Promise.all([storeBaseUrlAsync().catch(() => ''), amountText(inr), inIndia()])
   const parts: string[] = []
   for (const p of payloads) {
     if (p.type === 'orders') {
-      parts.push(p.orders.map(o => `• #${o.number}: ${o.status.replace(/_/g, ' ')} · ${inr(o.total)}${o.tracking ? ` · AWB ${o.tracking}` : ''}`).join('\n'))
+      parts.push(p.orders.map(o => `• #${o.number}: ${o.status.replace(/_/g, ' ')} · ${money(o.total)}${o.tracking ? ` · ${parcelWord(india)} ${o.tracking}` : ''}`).join('\n'))
     } else if (p.type === 'confirm' && p.status === 'pending') {
       parts.push(`*${p.title}*${p.detail ? `\n${p.detail}` : ''}\n\nReply *YES* to confirm or *NO* to cancel.`)
     } else if (p.type === 'chips' && p.chips.length) {

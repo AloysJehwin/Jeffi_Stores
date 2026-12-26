@@ -61,4 +61,17 @@ describe('POST /api/ecom/auth/phone/send-otp', () => {
     m.sendPhoneCode.mockRejectedValue(new Error('redis'))
     expect((await POST(req({ phone: '9876543210' }))).status).toBe(500)
   })
+
+  it('a German number gets the India-only sentence, not "invalid number", and nothing is sent', async () => {
+    const res = await POST(req({ phone: '+49 151 12345678' }))
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'Codes reach Indian numbers only for now. Use your email.' })
+    expect(m.sendPhoneCode).not.toHaveBeenCalled()
+    expect(m.query).not.toHaveBeenCalled()
+  })
+
+  it('an Indian number written with its country code still goes through', async () => {
+    expect((await POST(req({ phone: '+91 98765 43210' }))).status).toBe(200)
+    expect(m.sendPhoneCode).toHaveBeenCalledWith(expect.anything(), '+91 98765 43210', expect.anything())
+  })
 })

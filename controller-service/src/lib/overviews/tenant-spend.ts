@@ -1,6 +1,7 @@
 import type { Pool } from 'pg'
 import { bucketFor, delta, previousPeriod, type Bucket, type Period } from '@/lib/overview/period'
 import { aiFeatureLabel } from '@/lib/ai/feature-labels'
+import { VIA_MESSAGING_SERVICE } from '@/lib/shared/log-columns'
 import { USD_INR_RATE } from '@jeffi/pricing'
 import { PLATFORM_TENANT_ID, bucketSeries, inIst, istBucket, num, periodParams, planMarginSql, round2 } from './ecom-platform'
 import { CHANNEL_LABEL, DEFAULT_MESSAGING, SELF_HOSTED, billerLabel, providerLabel, type Basis, type SpendOptions } from './profitability'
@@ -78,6 +79,7 @@ export async function loadTenantSpend(pool: Pool, cur: Period, opts: TenantSpend
       params
     ),
     // Sends in the flagship database that no wallet paid for: Jeffi Stores' own, before it was billed like a store.
+    // messaging-service's sends are its wallet's pub:<id> debits, counted above.
     pool.query(
       `WITH paid AS (SELECT wl.external_ref FROM wallet_ledger wl WHERE wl.external_ref LIKE 'msg:%' OR wl.external_ref LIKE 'mail:%')
        SELECT ml.channel, ${curBucket('ml.sent_at', bucket)}, count(*)::int AS sends,
@@ -88,12 +90,14 @@ export async function loadTenantSpend(pool: Pool, cur: Period, opts: TenantSpend
        FROM message_logs ml
        WHERE (ml.direction IS NULL OR ml.direction = 'outbound') AND ml.channel IN ('sms', 'whatsapp') AND ${either('ml.sent_at')}
          AND NOT EXISTS (SELECT 1 FROM paid WHERE paid.external_ref = 'msg:' || ml.provider_sid)
+         AND ml.provider IS DISTINCT FROM '${VIA_MESSAGING_SERVICE}'
        GROUP BY 1, 2, 3
        UNION ALL
        SELECT 'email', ${curBucket('e.sent_at', bucket)}, count(*)::int, 0, (count(*) * $7::numeric)::numeric
        FROM email_logs e
        WHERE e.status = 'sent' AND ${either('e.sent_at')}
          AND NOT EXISTS (SELECT 1 FROM paid WHERE paid.external_ref = 'mail:' || e.message_id)
+         AND (e.metadata->>'via') IS DISTINCT FROM 'messaging-service'
        GROUP BY 1, 2, 3`,
       [...params, msg.sms, msg.whatsapp, msg.email, msgFactor]
     ),

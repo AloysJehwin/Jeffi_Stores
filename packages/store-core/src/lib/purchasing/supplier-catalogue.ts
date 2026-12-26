@@ -1,6 +1,9 @@
 // A supplier's catalogue: its latest live product_suppliers row per leaf, with stock, stock on order and
 // recent sales for the PO form, and the writes that keep one live row per leaf (a new price is a new row).
 import type { PoolClient } from 'pg'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { num, reorderAdvice } from './reorder'
 
@@ -8,35 +11,45 @@ export const CATALOGUE_DAYS = 30
 const OPEN = `('draft', 'sent', 'partial')`
 const NIL = '00000000-0000-0000-0000-000000000000'
 
-// PO lines and stock movements keep the parent variant on a sub-variant line; a supplier link is held at
-// the leaf alone (variant_id NULL under a sub-variant).
-const sameLeaf = (x: string) => `${x}.product_id = c.product_id
-    AND ${x}.sub_variant_id IS NOT DISTINCT FROM c.sub_variant_id
-    AND (c.sub_variant_id IS NOT NULL OR ${x}.variant_id IS NOT DISTINCT FROM c.variant_id)`
+/** The same leaf in two sets keyed as a link is: by the leaf alone, variant_id NULL under a sub-variant. PO lines and
+ *  stock movements keep the parent variant there, so their sets drop it. */
+export const sameLeafSql = (a: string, b: string) => `${a}.product_id = ${b}.product_id
+      AND ${a}.variant_id IS NOT DISTINCT FROM ${b}.variant_id AND ${a}.sub_variant_id IS NOT DISTINCT FROM ${b}.sub_variant_id`
 
-/** $1 supplier, $2 ILIKE pattern or null, $3 one link id or null. */
-export const CATALOGUE_SQL = `
-WITH c AS (
-  SELECT DISTINCT ON (ps.product_id, ps.variant_id, ps.sub_variant_id) ps.*
-  FROM product_suppliers ps
-  WHERE ps.supplier_id = $1 AND ps.is_active = TRUE
-  ORDER BY ps.product_id, ps.variant_id, ps.sub_variant_id, ps.effective_date DESC, ps.created_at DESC
-),
+/** The note a purchase order writes on a link it made or priced (document-service, po/list.ts). */
+export const ORDER_NOTE = 'Auto-synced from PO '
+const byOrder = (x: string) => `(${x}.source IS NULL AND NOT ${x}.is_preferred AND COALESCE(${x}.notes, '') LIKE '${ORDER_NOTE}%')`
+
+/** The link `ps` is on its supplier's list. One a person took off stays off, also when a purchase order writes it
+ *  again, until a person adds it. */
+export const onListSql = (ps: string) => `NOT EXISTS (
+    SELECT 1 FROM product_suppliers gone
+    WHERE gone.supplier_id = ${ps}.supplier_id AND ${sameLeafSql('gone', ps)} AND gone.removed_at IS NOT NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM product_suppliers back
+        WHERE back.supplier_id = gone.supplier_id AND ${sameLeafSql('back', 'gone')}
+          AND back.created_at > gone.removed_at AND NOT ${byOrder('back')}))`
+
+/** Recent sales and stock on order of the links in the CTE `c`. */
+export const CATALOGUE_CTES = `
 sales AS (
-  SELECT it.product_id, it.variant_id, it.sub_variant_id, SUM(-it.quantity_change) AS qty
+  SELECT it.product_id, CASE WHEN it.sub_variant_id IS NULL THEN it.variant_id END AS variant_id, it.sub_variant_id,
+         SUM(-it.quantity_change) AS qty
   FROM inventory_transactions it
   WHERE it.transaction_type IN ('sale', 'return') AND it.created_at >= NOW() - INTERVAL '${CATALOGUE_DAYS} days'
     AND it.product_id IN (SELECT product_id FROM c)
   GROUP BY 1, 2, 3
 ),
 inbound AS (
-  SELECT poi.product_id, poi.variant_id, poi.sub_variant_id,
+  SELECT poi.product_id, CASE WHEN poi.sub_variant_id IS NULL THEN poi.variant_id END AS variant_id, poi.sub_variant_id,
          SUM(GREATEST(poi.quantity - COALESCE(poi.quantity_received, 0), 0)) AS due
   FROM purchase_order_items poi JOIN purchase_orders po ON po.id = poi.po_id
   WHERE po.status IN ${OPEN} AND poi.product_id IN (SELECT product_id FROM c)
   GROUP BY 1, 2, 3
-)
-SELECT c.id, c.product_id, c.variant_id, c.sub_variant_id, COALESCE(c.variant_id, sv.variant_id) AS line_variant_id,
+)`
+
+/** The columns catalogueRow() reads, and the joins they need. */
+export const CATALOGUE_FIELDS = `c.id, c.product_id, c.variant_id, c.sub_variant_id, COALESCE(c.variant_id, sv.variant_id) AS line_variant_id,
        p.name AS product_name, pv.variant_name, sv.sub_variant_name,
        COALESCE(sv.sku, pv.sku, p.sku) AS sku, c.supplier_sku,
        c.unit_cost, c.currency, c.gst_inclusive, c.moq, c.lead_time_days, c.is_preferred,
@@ -47,17 +60,28 @@ SELECT c.id, c.product_id, c.variant_id, c.sub_variant_id, COALESCE(c.variant_id
             WHEN c.variant_id IS NOT NULL THEN COALESCE(pv.inventory_quantity, 0)
             ELSE COALESCE(p.inventory_quantity, 0) END AS stock,
        COALESCE(i.due, 0) AS inbound, COALESCE(s.qty, 0) AS sold,
-       (p.is_active AND COALESCE(pv.is_active, TRUE) AND COALESCE(sv.is_active, TRUE)) AS live
-FROM c
+       (p.is_active AND COALESCE(pv.is_active, TRUE) AND COALESCE(sv.is_active, TRUE)) AS live`
+export const CATALOGUE_FROM = `FROM c
 JOIN products p ON p.id = c.product_id
 LEFT JOIN product_sub_variants sv ON sv.id = c.sub_variant_id
 LEFT JOIN product_variants pv ON pv.id = COALESCE(c.variant_id, sv.variant_id)
-LEFT JOIN sales s ON ${sameLeaf('s')}
-LEFT JOIN inbound i ON ${sameLeaf('i')}
+LEFT JOIN sales s ON ${sameLeafSql('s', 'c')}
+LEFT JOIN inbound i ON ${sameLeafSql('i', 'c')}
 LEFT JOIN LATERAL (
   SELECT pu.unit, pu.display_label, pu.dimension FROM product_units pu
    WHERE ${unitScopeSql('pu', 'c.product_id', 'COALESCE(c.variant_id, sv.variant_id)', 'c.sub_variant_id')}
-   ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1) su ON TRUE
+   ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1) su ON TRUE`
+
+/** $1 supplier, $2 ILIKE pattern or null, $3 one link id or null. */
+export const CATALOGUE_SQL = `
+WITH c AS (
+  SELECT DISTINCT ON (ps.product_id, ps.variant_id, ps.sub_variant_id) ps.*
+  FROM product_suppliers ps
+  WHERE ps.supplier_id = $1 AND ps.is_active = TRUE AND ${onListSql('ps')}
+  ORDER BY ps.product_id, ps.variant_id, ps.sub_variant_id, ps.effective_date DESC, ps.created_at DESC
+),${CATALOGUE_CTES}
+SELECT ${CATALOGUE_FIELDS}
+${CATALOGUE_FROM}
 WHERE ($2::text IS NULL OR p.name ILIKE $2 OR pv.variant_name ILIKE $2 OR sv.sub_variant_name ILIKE $2
        OR COALESCE(sv.sku, pv.sku, p.sku) ILIKE $2 OR c.supplier_sku ILIKE $2)
   AND ($3::uuid IS NULL OR c.id = $3::uuid)
@@ -125,7 +149,7 @@ export function catalogueRow(r: Record<string, unknown>): CatalogueRow {
     sku: str(r.sku),
     supplier_sku: str(r.supplier_sku),
     unit_cost: num(r.unit_cost),
-    currency: String(r.currency || 'INR'),
+    currency: String(r.currency || DEFAULT_CURRENCY),
     gst_inclusive: r.gst_inclusive === true,
     moq: optNum(r.moq),
     lead_time_days: optNum(r.lead_time_days),
@@ -217,12 +241,12 @@ export function linkPatch(body: Record<string, unknown>): { patch: Partial<LinkF
   return { patch }
 }
 
-/** The supplier's live link at a leaf, if any. */
+/** The supplier's live link at a leaf, if it is on the list. */
 export async function liveLink(client: PoolClient, supplierId: string, leaf: Leaf): Promise<LinkRow | null> {
   const r = await client.query(
-    `SELECT ${LINK_COLUMNS} FROM product_suppliers
+    `SELECT ${LINK_COLUMNS} FROM product_suppliers ps
      WHERE product_id = $1 AND variant_id IS NOT DISTINCT FROM $2::uuid AND sub_variant_id IS NOT DISTINCT FROM $3::uuid
-       AND supplier_id = $4 AND is_active = TRUE
+       AND supplier_id = $4 AND is_active = TRUE AND ${onListSql('ps')}
      ORDER BY effective_date DESC, created_at DESC LIMIT 1`,
     [leaf.product_id, leaf.variant_id, leaf.sub_variant_id, supplierId]
   )
@@ -254,18 +278,30 @@ async function cacheLeafSupplier(client: PoolClient, leaf: Leaf, supplierId: str
     ])
 }
 
-/** A new link at a leaf with no live one for this supplier. */
-export async function addLink(client: PoolClient, supplierId: string, leaf: Leaf, f: LinkFields): Promise<string> {
+/** How a link came about; one a purchase order made has none. */
+export type LinkSource = 'manual' | 'price_list'
+
+/** A new link at a leaf this supplier has none of on its list. */
+export async function addLink(client: PoolClient, supplierId: string, leaf: Leaf, f: LinkFields, source: LinkSource = 'manual'): Promise<string> {
   if (f.is_preferred) await clearPreferred(client, leaf, NIL)
+  // One taken off the list may be live again through a purchase order: the new link takes its place.
+  await client.query(
+    `UPDATE product_suppliers SET is_active = false, is_preferred = false, updated_at = NOW()
+     WHERE supplier_id = $1 AND product_id = $2 AND variant_id IS NOT DISTINCT FROM $3::uuid
+       AND sub_variant_id IS NOT DISTINCT FROM $4::uuid AND is_active = TRUE`,
+    [supplierId, leaf.product_id, leaf.variant_id, leaf.sub_variant_id]
+  )
+  // A new link is priced in the store's currency.
+  const { currency } = await getStoreRegion().catch(() => INDIA_REGION)
   const r = await client.query(
     `INSERT INTO product_suppliers
        (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days,
-        is_preferred, notes, purchase_unit, purchase_unit_factor, supplier_sku)
-     VALUES ($1, $2, $3, $4, $5, 'INR', $6, $7, $8, $9, $10, $11, $12, $13)
+        is_preferred, notes, purchase_unit, purchase_unit_factor, supplier_sku, source)
+     VALUES ($1, $2, $3, $4, $5, $14, $6, $7, $8, $9, $10, $11, $12, $13, $15)
      RETURNING id`,
     [
       leaf.product_id, leaf.variant_id, leaf.sub_variant_id, supplierId, f.unit_cost, f.gst_inclusive, f.moq,
-      f.lead_time_days, f.is_preferred, f.notes, f.purchase_unit, f.purchase_unit_factor, f.supplier_sku,
+      f.lead_time_days, f.is_preferred, f.notes, f.purchase_unit, f.purchase_unit_factor, f.supplier_sku, currency, source,
     ]
   )
   if (f.is_preferred) await cacheLeafSupplier(client, leaf, supplierId, true)
@@ -293,8 +329,8 @@ export async function saveLink(client: PoolClient, cur: LinkRow, patch: Partial<
     const r = await client.query(
       `INSERT INTO product_suppliers
          (product_id, variant_id, sub_variant_id, supplier_id, unit_cost, currency, gst_inclusive, moq, lead_time_days,
-          is_preferred, notes, purchase_unit, purchase_unit_factor, supplier_sku)
-       SELECT product_id, variant_id, sub_variant_id, supplier_id, $2, currency, $3, $4, $5, $6, $7, $8, $9, $10
+          is_preferred, notes, purchase_unit, purchase_unit_factor, supplier_sku, source)
+       SELECT product_id, variant_id, sub_variant_id, supplier_id, $2, currency, $3, $4, $5, $6, $7, $8, $9, $10, source
        FROM product_suppliers WHERE id = $1
        RETURNING id`,
       [
@@ -319,8 +355,13 @@ export async function saveLink(client: PoolClient, cur: LinkRow, patch: Partial<
   return { id, newRow: priceChanged }
 }
 
-/** Takes a link off the catalogue; its rows stay as the price history. */
-export async function removeLink(client: PoolClient, cur: LinkRow) {
-  await client.query(`UPDATE product_suppliers SET is_active = false, is_preferred = false, updated_at = NOW() WHERE id = $1`, [cur.id])
+/** Takes a product off the supplier's list; its rows stay as the price history. */
+export async function removeLink(client: PoolClient, cur: Leaf & Pick<LinkRow, 'supplier_id' | 'is_preferred'>) {
+  await client.query(
+    `UPDATE product_suppliers SET is_active = false, is_preferred = false, removed_at = NOW(), updated_at = NOW()
+     WHERE supplier_id = $1 AND product_id = $2 AND variant_id IS NOT DISTINCT FROM $3::uuid
+       AND sub_variant_id IS NOT DISTINCT FROM $4::uuid AND is_active = TRUE`,
+    [cur.supplier_id, cur.product_id, cur.variant_id, cur.sub_variant_id]
+  )
   if (cur.is_preferred) await cacheLeafSupplier(client, cur, cur.supplier_id, false)
 }

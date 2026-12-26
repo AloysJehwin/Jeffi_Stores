@@ -3,8 +3,9 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { ToastProvider } from '@/contexts/ToastContext'
 
 const refresh = vi.fn<(...a: any[]) => any>()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }), useSearchParams: () => new URLSearchParams() }))
 
+import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 import BillingClient from '@controller/app/(ecom)/ecom/dashboard/billing/BillingClient'
 
 const original = window.location
@@ -40,6 +41,8 @@ const mockFetch = (ok: boolean, body: any) => {
   vi.stubGlobal('fetch', f)
   return f
 }
+// The first card area in a file reads the saved layouts once: leave that call out.
+const sent = (f: any) => f.mock.calls.filter((c: any[]) => !String(c[0]).includes('/layouts'))
 
 describe('BillingClient', () => {
   it('shows the plan, status, next charge, payment method and the line total incl. GST', () => {
@@ -58,6 +61,24 @@ describe('BillingClient', () => {
   it('breaks the plan price down as plan + servers incl. GST when there is no store line', () => {
     view({ overview: overview({ lines: [] }), priceInrMonth: 1500 })
     expect(screen.getByText(/Plan ₹999 \+ servers ₹501 \(incl\. GST\)/)).toHaveTextContent('₹1,500/mo')
+  })
+
+  it('shows a store abroad the same amounts without a word on GST', () => {
+    const abroad = (over: Record<string, unknown> = {}, priceInrMonth?: number) => (
+      <StoreRegionProvider country="DE" currency="EUR">
+        <ToastProvider>
+          <BillingClient tenant={tenant()} plans={plans} overview={overview({ current: { ...overview().current, paymentMethod: 'card' }, ...over })} isStore priceInrMonth={priceInrMonth} />
+        </ToastProvider>
+      </StoreRegionProvider>
+    )
+    const { container, unmount } = render(abroad())
+    expect(screen.getByText('Monthly total')).toBeInTheDocument()
+    expect(screen.getAllByText('₹1,178.82/mo').length).toBeGreaterThan(0)
+    expect(container.textContent).not.toMatch(/GST/)
+    unmount()
+    const { container: noLines } = render(abroad({ lines: [] }, 1500))
+    expect(screen.getByText(/Plan ₹999 \+ servers ₹501 =/)).toHaveTextContent('₹1,500/mo')
+    expect(noLines.textContent).not.toMatch(/GST/)
   })
 
   it('shows yearly totals and the yearly price for yearly billing', () => {
@@ -98,8 +119,8 @@ describe('BillingClient', () => {
     expect(screen.getByText(/switch off on 10 Dec 2026/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Pay now' }))
     expect(await screen.findByText('Opening Razorpay to complete the payment…')).toBeInTheDocument()
-    expect(f.mock.calls[0][0]).toBe('/api/ecom/billing/subscription?tenant=acme')
-    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ action: 'pay_now' })
+    expect(sent(f)[0][0]).toBe('/api/ecom/billing/subscription?tenant=acme')
+    expect(JSON.parse(sent(f)[0][1].body)).toEqual({ action: 'pay_now' })
     expect(loc.href).toBe('https://rzp.io/pay')
   })
 
@@ -130,9 +151,46 @@ describe('BillingClient', () => {
     expect(screen.getByText(/closes your store at cycle end/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Yes, cancel' }))
     expect(await screen.findByText(/your store stays live until the end of the current billing cycle/)).toBeInTheDocument()
-    expect(f.mock.calls[0][0]).toBe('/api/ecom/provisioning')
-    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ action: 'deprovision', tenantId: 't1' })
+    expect(sent(f)[0][0]).toBe('/api/ecom/provisioning')
+    expect(JSON.parse(sent(f)[0][1].body)).toEqual({ action: 'deprovision', tenantId: 't1' })
     expect(refresh).toHaveBeenCalled()
+  })
+
+  describe('an Optional store', () => {
+    const optional = (over: Record<string, unknown> = {}) => ({
+      tenant: tenant({ kind: 'store', status: 'active', payment_required: false, razorpay_subscription_id: null, subscription_status: 'none', ...over }),
+      overview: overview({ current: null, lines: [] }),
+    })
+
+    it('can be closed: it says how long it stays, then names the day', async () => {
+      const f = mockFetch(true, { status: 'closing_scheduled', endsAt: Date.parse('2027-01-01T06:00:00Z') / 1000, checkoutUrl: null })
+      view(optional())
+      expect(screen.getByText(/stays live for at least 7 more days/)).toBeInTheDocument()
+      expect(screen.queryByText('Cancel subscription')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Close store' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Yes, close it' }))
+      expect(await screen.findByText(/Your store closes on 1 Jan 2027\. You can keep it/)).toBeInTheDocument()
+      expect(JSON.parse(sent(f)[0][1].body)).toEqual({ action: 'deprovision', tenantId: 't1' })
+      expect(refresh).toHaveBeenCalled()
+    })
+
+    it('shows its closing day, and keeps the store when the owner changes their mind', async () => {
+      const f = mockFetch(true, { status: 'kept' })
+      view(optional({ closes_at: '2027-01-01T06:00:00Z' }))
+      expect(screen.getByText(/stays live until then/)).toHaveTextContent('Your store closes on 1 Jan 2027')
+      expect(screen.queryByRole('button', { name: 'Close store' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Keep my store' }))
+      expect(await screen.findByText('Your store stays open.')).toBeInTheDocument()
+      expect(JSON.parse(sent(f)[0][1].body)).toEqual({ action: 'keep', tenantId: 't1' })
+    })
+
+    it('offers it neither to our own shop nor to a store that is not built yet', () => {
+      const { unmount } = view(optional({ kind: 'flagship' }))
+      expect(screen.queryByRole('button', { name: 'Close store' })).toBeNull()
+      unmount()
+      view(optional({ status: 'provisioning' }))
+      expect(screen.queryByRole('button', { name: 'Close store' })).toBeNull()
+    })
   })
 
   it('"Keep subscription" backs out of the cancellation', () => {
@@ -150,7 +208,7 @@ describe('BillingClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel subscription' }))
     fireEvent.click(screen.getByRole('button', { name: 'Yes, cancel' }))
     expect(await screen.findByText(/Your sites stay online until the end of this billing cycle/)).toBeInTheDocument()
-    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ action: 'cancel' })
+    expect(JSON.parse(sent(f)[0][1].body)).toEqual({ action: 'cancel' })
   })
 
   it('hides the cancel section for an already ended subscription', () => {
@@ -171,5 +229,22 @@ describe('BillingClient', () => {
     expect(screen.getByText('Free until 1 Dec 2026')).toBeInTheDocument()
     expect(screen.getByText('Ends on 20 Dec 2026')).toBeInTheDocument()
     expect(screen.getByText('Included in your store plan')).toBeInTheDocument()
+  })
+
+  it('with coupons says what comes back of the next charge, the prepaid months and each line’s coupon', () => {
+    view({
+      overview: overview({
+        current: { ...overview().current, prepaid: { code: 'PRE', until: '2027-03-01T06:00:00Z' } },
+        nextCoupon: { paise: 50000, codes: ['HALF'] },
+        lines: [
+          line({ coupon: { code: 'HALF', freeUntil: null, monthsLeft: 2, offPaise: 50000 } }),
+          line({ id: 'l2', kind: 'ad_free', label: 'Ad-free', status: 'trial', amountPaise: 29900, coupon: { code: 'ADS', freeUntil: '2027-02-01T06:00:00Z', monthsLeft: 0, offPaise: 29900 } }),
+        ],
+      }),
+    })
+    expect(screen.getByText('₹500 of it comes back with coupon HALF')).toBeInTheDocument()
+    expect(screen.getByText('Paid with coupon PRE until 1 Mar 2027')).toBeInTheDocument()
+    expect(screen.getByText('Coupon HALF: ₹500 back after each of your next 2 charges')).toBeInTheDocument()
+    expect(screen.getByText(/^Free with coupon ADS until .*2027$/)).toBeInTheDocument()
   })
 })

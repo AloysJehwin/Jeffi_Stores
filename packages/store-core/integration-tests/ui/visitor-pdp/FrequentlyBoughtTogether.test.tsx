@@ -79,6 +79,16 @@ describe('FrequentlyBoughtTogether (render + branches)', () => {
     expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent('₹150.00')
   })
 
+  it('counts a pack at its price, as many as go in at least', async () => {
+    const pack = { unit: 'pack', display_label: null, dimension: 'count', factor: 4, min_qty: 5, qty_step: 5 }
+    mockFetch([{ ...addon, displayPrice: 94.4, pack }])
+    const { container } = render(<FrequentlyBoughtTogether current={current} />)
+    await screen.findByText('Addon One')
+    expect(screen.getByText('₹94.40 / pack')).toBeInTheDocument()
+    expect(screen.getByText('1 pack = 4 pc · Min: 5')).toBeInTheDocument()
+    expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent('₹572.00') // 100 + 5 × 94.40
+  })
+
   it('unchecking an item updates the total and count', async () => {
     mockFetch([addon])
     const { container } = render(<FrequentlyBoughtTogether current={current} />)
@@ -98,6 +108,18 @@ describe('FrequentlyBoughtTogether (render + branches)', () => {
     expect(addToCart).toHaveBeenCalledWith('cur', 1)
     expect(addToCart).toHaveBeenCalledWith('add1', 1)
     await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith('2 items added to cart!', 'success'))
+  })
+
+  it('says which product went in by the pack, and how many', async () => {
+    mockFetch([addon])
+    addToCart.mockImplementation(async (id: string) => (id === 'add1' ? { quantity: 5, unit: { unit: 'pack', display_label: 'Pack of 4', dimension: 'count' } } : { quantity: 1, unit: null }))
+    render(<FrequentlyBoughtTogether current={current} />)
+    await screen.findByText('Addon One')
+    fireEvent.click(screen.getByRole('button', { name: 'Add selected to cart' }))
+    await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith('2 items added to cart! Addon One: 5 Pack of 4', 'success'))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Include Main Widget' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add selected to cart' }))
+    await vi.waitFor(() => expect(showToast).toHaveBeenLastCalledWith('5 Pack of 4 added to cart!', 'success'))
   })
 
   it('links a variant addon to its options instead of a checkbox', async () => {

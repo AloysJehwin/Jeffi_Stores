@@ -3,8 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import Tooltip from '@/components/ui/Tooltip'
 import HoverCard from '@/components/ui/HoverCard'
 import { useAp } from '@/contexts/AdminHostContext'
@@ -12,10 +11,14 @@ import { DataTable, Dialog, Field, Fields, badgeCls, type DataCol, type LoadPage
 import CustomersMobileList from './CustomersMobileList'
 import { useCustomerBulk } from './CustomerBulk'
 import { businessLabel, businessTone, customerStatus, fullName, healthTone, inr } from './status-maps'
+import type { Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import Ltr from '@/components/ui/Ltr'
 
 // i18n-keys: admin.customers.customers.churn.*
-const joined = (d: string, locale: string, long = false) =>
-  formatDate(d, locale, long ? { day: '2-digit', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'numeric', year: 'numeric' })
+const joined = (d: string, sf: Formatters, long = false) =>
+  sf.date(d, long ? { day: '2-digit', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'numeric', year: 'numeric' })
 
 function TagChips({ tags, max }: { tags: string[]; max: number }) {
   return (
@@ -105,7 +108,9 @@ export default function CustomersTable({
 }) {
   const ap = useAp()
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const ltv = (v: unknown) => (india ? inr(v) : sf.money(Number(v || 0), { fractionDigits: 0 }))
   const [open, setOpen] = useState<any>(null)
   const bulk = useCustomerBulk()
   // Clone every param so advancing page keeps tab/filters/sort; otherwise the parent Suspense re-keys.
@@ -148,19 +153,19 @@ export default function CustomersTable({
                 {c.email && (
                   <>
                     <span className="text-foreground-muted">{t('customers.field.email')}</span>
-                    <span className="truncate text-foreground" title={c.email}>{c.email}</span>
+                    <span className="truncate text-foreground" title={c.email}><Ltr>{c.email}</Ltr></span>
                   </>
                 )}
                 {c.phone && (
                   <>
                     <span className="text-foreground-muted">{t('customers.field.phone')}</span>
-                    <span className="text-foreground">{c.phone}</span>
+                    <span className="text-foreground"><Ltr>{c.phone}</Ltr></span>
                   </>
                 )}
                 <span className="text-foreground-muted">{t('customers.field.orders')}</span>
                 <span className="font-medium text-foreground">{Number(c.order_count)}</span>
                 <span className="text-foreground-muted">{t('customers.field.lifetime')}</span>
-                <span className="font-semibold text-foreground">{inr(c.lifetime_value)}</span>
+                <span className="font-semibold text-foreground">{ltv(c.lifetime_value)}</span>
                 <span className="text-foreground-muted">{t('customers.field.status')}</span>
                 <span>
                   <span className={badgeCls(customerStatus(c, t).tone)}>{customerStatus(c, t).label}</span>
@@ -174,7 +179,7 @@ export default function CustomersTable({
                   </>
                 )}
                 <span className="text-foreground-muted">{t('customers.field.joined')}</span>
-                <span className="text-foreground">{joined(c.created_at, locale, true)}</span>
+                <span className="text-foreground">{joined(c.created_at, sf, true)}</span>
               </div>
               {c.tags?.length > 0 && (
                 <div className="border-t border-border-default pt-2">
@@ -192,7 +197,7 @@ export default function CustomersTable({
       key: 'email',
       label: t('customers.field.email'),
       sortParam: 'email',
-      render: c => <span className="block max-w-[240px] truncate text-foreground" title={c.email || undefined}>{c.email}</span>,
+      render: c => <span className="block max-w-[240px] truncate text-foreground" title={c.email || undefined}><Ltr>{c.email}</Ltr></span>,
     },
     {
       key: 'phone',
@@ -209,14 +214,14 @@ export default function CustomersTable({
       hideBelow: 'lg',
       render: c => (
         <Tooltip
-          content={formatDate(c.created_at, locale, {
+          content={sf.date(c.created_at, {
             weekday: 'long',
             year: 'numeric',
             month: 'long',
             day: 'numeric',
           })}
         >
-          <span className="cursor-default whitespace-nowrap text-foreground">{joined(c.created_at, locale)}</span>
+          <span className="cursor-default whitespace-nowrap text-foreground">{joined(c.created_at, sf)}</span>
         </Tooltip>
       ),
     },
@@ -247,8 +252,8 @@ export default function CustomersTable({
           >
             <span className={`${badgeCls(healthTone(c.health_score))} cursor-default font-bold tabular-nums`}>
               {c.health_score}
-              {c.trend_delta_30d > 5 && <span className="ml-1 text-green-600">▲</span>}
-              {c.trend_delta_30d < -5 && <span className="ml-1 text-red-500">▼</span>}
+              {c.trend_delta_30d > 5 && <span className="ms-1 text-green-600">▲</span>}
+              {c.trend_delta_30d < -5 && <span className="ms-1 text-red-500">▼</span>}
             </span>
           </Tooltip>
         ),
@@ -306,12 +311,12 @@ export default function CustomersTable({
               </div>
               <div>
                 <p className="text-xs text-foreground-muted">{t('customers.field.lifetimeSpend')}</p>
-                <p className="text-sm font-bold text-foreground">{inr(open.lifetime_value)}</p>
+                <p className="text-sm font-bold text-foreground">{ltv(open.lifetime_value)}</p>
               </div>
             </div>
             <Fields>
               <Field label={t('customers.field.phone')} value={open.phone} />
-              <Field label={t('customers.field.joined')} value={joined(open.created_at, locale, true)} />
+              <Field label={t('customers.field.joined')} value={joined(open.created_at, sf, true)} />
               <Field label={t('customers.field.health')} value={open.health_score == null ? null : open.health_score} />
               {open.bp_company_name && <Field label={t('customers.field.company')} value={open.bp_company_name} />}
             </Fields>

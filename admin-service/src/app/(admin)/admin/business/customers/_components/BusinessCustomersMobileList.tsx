@@ -2,13 +2,16 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { StatusBadge } from '@/components/admin/kit/status'
 import { EmptyState } from '@/components/admin/kit/states'
 import { approvalStatus, fmtDay } from '../../_status'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import Ltr from '@/components/ui/Ltr'
 
 interface BusinessCustomerItem {
   user_id: string
@@ -27,14 +30,15 @@ function Field({ label, value, mono }: { label: string; value: React.ReactNode; 
   return (
     <div className="flex items-baseline justify-between gap-3 py-2 border-b border-border-default last:border-b-0">
       <span className="text-xs text-foreground-muted flex-shrink-0">{label}</span>
-      <span className={`text-sm text-foreground text-right break-all ${mono ? 'font-mono text-xs' : ''}`}>{value}</span>
+      <span className={`text-sm text-foreground text-end break-all ${mono ? 'font-mono text-xs' : ''}`}>{value}</span>
     </div>
   )
 }
 
 export default function BusinessCustomersMobileList({ customers }: { customers: BusinessCustomerItem[] }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  const india = useStoreIsIndia()
+  const sf = useStoreFormatters()
   const router = useRouter()
   const [selected, setSelected] = useState<BusinessCustomerItem | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
@@ -60,7 +64,7 @@ export default function BusinessCustomersMobileList({ customers }: { customers: 
             </div>
             <StatusBadge status={c.approval_status} map={approvalStatus(t)} />
           </div>
-          <div className="mt-2 text-xs text-foreground-secondary truncate">{c.email}</div>
+          <div className="mt-2 text-xs text-foreground-secondary truncate"><Ltr>{c.email}</Ltr></div>
         </MobileListCard>
       ))}
 
@@ -82,10 +86,10 @@ export default function BusinessCustomersMobileList({ customers }: { customers: 
         {selected && (
           <div className="px-5 py-3">
             <Field label={t('business.col.email')} value={selected.email} />
-            <Field label={t('business.col.gst')} mono value={selected.gst_number} />
+            <Field label={india ? t('business.col.gst') : t('business.abroad.taxId')} mono value={selected.gst_number} />
             <Field label={t('business.col.industry')} value={selected.industry} />
             <Field label={t('business.col.status')} value={<StatusBadge status={selected.approval_status} map={approvalStatus(t)} />} />
-            <Field label={t('business.col.joined')} value={fmtDay(selected.created_at, locale)} />
+            <Field label={t('business.col.joined')} value={fmtDay(selected.created_at, sf)} />
           </div>
         )}
       </MobileDetailSheet>

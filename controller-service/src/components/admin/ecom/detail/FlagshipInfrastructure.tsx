@@ -105,7 +105,7 @@ export default function FlagshipInfrastructure({ d, infra }: { d: TenantDetailDa
   const f = infra.flagship
   const t = useTranslations('controller.console')
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
       {!f ? (
         <Section title={t('tenantDetail.flagship.infrastructure')}>
           <Unknown />
@@ -114,7 +114,7 @@ export default function FlagshipInfrastructure({ d, infra }: { d: TenantDetailDa
         <>
           <Clouds f={f} />
           <Workloads f={f} />
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 max-md:gap-4">
             <Database f={f} />
             <Section title={t('tenantDetail.flagship.secretsStore')}>
               <FieldGrid>

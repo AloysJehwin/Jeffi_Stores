@@ -149,7 +149,7 @@ export default function AiPanel({
               type="button"
               disabled={!canWrite || redo?.status === 'running'}
               onClick={onRedo}
-              className="inline-flex shrink-0 items-center gap-1 rounded-md bg-accent-500 px-2 py-1 text-xs font-medium text-white disabled:opacity-50"
+              className="inline-flex shrink-0 items-center gap-1 rounded-md bg-accent-500 px-2 py-1 max-md:min-h-control text-xs font-medium text-white disabled:opacity-50"
             >
               {redoHere?.status === 'running' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
               {redoHere?.status === 'running' ? t('siteBuilder.ai.redo.designing') : t('siteBuilder.ai.redo.button')}
@@ -173,11 +173,11 @@ export default function AiPanel({
           <p className="text-xs font-medium text-foreground">{t('siteBuilder.ai.check.title')}</p>
           <div className="flex gap-1.5">
             {fixable > 0 && canWrite && (
-              <button type="button" disabled={checking} onClick={() => critique(true)} className="inline-flex items-center gap-1 rounded-md border border-transparent bg-accent-500 px-2 py-1 text-xs font-medium text-white disabled:opacity-50">
+              <button type="button" disabled={checking} onClick={() => critique(true)} className="inline-flex items-center gap-1 rounded-md border border-transparent bg-accent-500 px-2 py-1 max-md:min-h-control text-xs font-medium text-white disabled:opacity-50">
                 {t('siteBuilder.ai.check.fix', { count: fixable })}
               </button>
             )}
-            <button type="button" disabled={checking} onClick={() => critique(false)} className="inline-flex items-center gap-1 rounded-md border border-border-default px-2 py-1 text-xs text-foreground-secondary disabled:opacity-50">
+            <button type="button" disabled={checking} onClick={() => critique(false)} className="inline-flex items-center gap-1 rounded-md border border-border-default px-2 py-1 max-md:min-h-control text-xs text-foreground-secondary disabled:opacity-50">
               <ClipboardCheck className="w-3.5 h-3.5" /> {checking ? t('siteBuilder.ai.check.checking') : check ? t('siteBuilder.ai.check.again') : t('siteBuilder.ai.check.run')}
             </button>
           </div>
@@ -200,7 +200,7 @@ export default function AiPanel({
           <button
             type="button"
             onClick={onPickMode}
-            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs ${picking ? 'border border-transparent bg-accent-500 text-white' : 'border border-border-default text-foreground-secondary'}`}
+            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 max-md:min-h-control text-xs ${picking ? 'border border-transparent bg-accent-500 text-white' : 'border border-border-default text-foreground-secondary'}`}
             title={t('siteBuilder.ai.arrowTitle')}
           >
             <MousePointer2 className="w-3.5 h-3.5" /> {picking ? t('siteBuilder.ai.arrowOn') : t('siteBuilder.ai.arrowOff')}
@@ -219,7 +219,7 @@ export default function AiPanel({
       <div className="flex flex-wrap gap-1.5">
         {/* i18n-keys: admin.core.siteBuilder.ai.ideas.* */}
         {(block ? BLOCK_IDEAS : canCompose ? [...PAGE_IDEAS.slice(0, 1), ...NEW_BLOCK_IDEAS] : PAGE_IDEAS).map(id => t(`siteBuilder.ai.ideas.${id}`)).map(i => (
-          <button key={i} type="button" onClick={() => setPrompt(i)} className="rounded-full border border-border-default px-2.5 py-1 text-[11px] text-foreground-secondary hover:border-accent-500">
+          <button key={i} type="button" onClick={() => setPrompt(i)} className="rounded-full border border-border-default px-2.5 py-1 text-[11px] text-foreground-secondary hover:border-accent-500 max-md:relative max-md:hit-44">
             {i}
           </button>
         ))}

@@ -32,6 +32,9 @@ vi.mock('@/lib/social/providers', async () => {
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn().mockResolvedValue({ name: 'Drill', slug: 'drill', description: null }) }))
 vi.mock('@/lib/catalog/brand', () => ({ resolveCurrentTenant: vi.fn().mockResolvedValue({ slug: 'acme' }), storeBaseUrlAsync: vi.fn().mockResolvedValue('https://acme.example') }))
 vi.mock('@/lib/social/caption', () => ({ generateSocialCaption: vi.fn().mockResolvedValue('AI caption') }))
+const store = { country: 'IN' }
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn(async () => ({ country: store.country })) }))
+vi.mock('@/lib/i18n/store-locales', () => ({ getStoreLocales: vi.fn(async () => ({ defaultLocale: 'en', enabled: ['en'] })) }))
 
 const { publishScheduledPost, withUtm, composeCaption, retryDelayMs, MAX_ATTEMPTS } = await import('@/lib/social/publisher')
 
@@ -90,6 +93,17 @@ describe('publishScheduledPost', () => {
     expect(new URL(input.link).searchParams.get('utm_campaign')).toBe('social_g1')
     expect(input.imageUrls).toEqual(['https://cdn/x.png'])
     expect(reg.updateSocialPost).toHaveBeenCalledWith('post-1', expect.objectContaining({ status: 'posted', postedId: 'ext-1', permalink: 'https://net/ext-1' }))
+  })
+
+  it('tells Google Business Profile the post language with the store country', async () => {
+    store.country = 'DE'
+    await publishScheduledPost(post({ platform: 'gbp' }))
+    expect(publish.mock.calls.at(-1)![1].languageCode).toBe('en-DE')
+    store.country = 'IN'
+    await publishScheduledPost(post({ platform: 'gbp' }))
+    expect(publish.mock.calls.at(-1)![1].languageCode).toBe('en-IN')
+    await publishScheduledPost(post())
+    expect(publish.mock.calls.at(-1)![1]).not.toHaveProperty('languageCode')
   })
 
   it('fails without calling the network when the store is not connected', async () => {

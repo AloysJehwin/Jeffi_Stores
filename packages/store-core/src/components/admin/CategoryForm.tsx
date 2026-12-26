@@ -12,11 +12,14 @@ import GoogleTaxonomyPicker from './GoogleTaxonomyPicker'
 import EntityProfileFields from './EntityProfileFields'
 import CategoryFaqEditor from './CategoryFaqEditor'
 import { CATEGORY_PROFILE_FIELDS } from '@/lib/catalog/category-fields'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { RequireWrite, RequireAi } from '@/contexts/AdminScopesContext'
 import { useEditSession } from '@/hooks/useEditSession'
 import { DraftLockBanner, FormButton, FormFooter, FormSection, LockedFieldset, fieldInputCls, useActionToast } from '@/components/admin/kit'
 import { useDraftLock } from '@/hooks/useDraftLock'
+import { useOffSaleConfirm } from '@/hooks/useOffSaleConfirm'
 import type { DraftLockState } from '@/lib/client/draft-lock-client'
+import { submittedData } from '@/lib/client/submitted-data'
 
 const ICON_OPTIONS = [
   'Anchor',
@@ -104,6 +107,8 @@ interface CategoryFormProps {
   initialLock?: DraftLockState | null
   /** The draft being edited (its lock id); the category id for a create-draft. */
   lockId?: string | null
+  /** Products on sale that go off with the category. */
+  onSale?: number
 }
 
 function IconPreview({ name, className }: { name: string; className?: string }) {
@@ -219,6 +224,9 @@ const NAME_MAP: Record<string, string> = {
   components: 'Boxes',
 }
 
+// Abroad: no HSN, GST or cash-on-delivery defaults; the tax class stays.
+const INDIA_FIELDS = new Set(['default_hsn_code', 'hsn_prefixes', 'default_gst_rate', 'default_uqc', 'cod_allowed'])
+
 // `id` is the section name in the field specs; `key` picks the displayed words.
 const CATEGORY_SECTIONS = [
   { id: 'Display', key: 'display' },
@@ -276,8 +284,11 @@ export default function CategoryForm({
   discardAction,
   initialLock,
   lockId,
+  onSale = 0,
 }: CategoryFormProps) {
   const t = useTranslations('admin.commerce')
+  const india = useStoreIsIndia()
+  const profileFields = india ? CATEGORY_PROFILE_FIELDS : CATEGORY_PROFILE_FIELDS.filter(f => !INDIA_FIELDS.has(f.key))
   const tc = useTranslations('common')
   const isSubcat = !!category?.parent_category_id
   const isCurrentlyInherited = isSubcat && category?.return_allowed == null
@@ -312,6 +323,7 @@ export default function CategoryForm({
     category?.replacement_window_days ?? parentCat?.replacement_window_days ?? 7
   )
   const nameRef = useRef<HTMLInputElement>(null)
+  const confirmOffSale = useOffSaleConfirm()
   const lockKey = lockId ?? category?.id ?? null
   const lock = useDraftLock({ resourceType: 'category', resourceId: lockKey, initial: initialLock })
   const edit = useEditSession({ resourceType: 'category', resourceId: lockKey, lock })
@@ -342,10 +354,11 @@ export default function CategoryForm({
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    const data = submittedData(e)
+    if (!isActive && data.get('intent') !== 'draft' && !(await confirmOffSale(categoryName, onSale))) return
     setIsSubmitting(true)
     try {
-      const formData = new FormData(e.currentTarget)
-      await action(formData)
+      await action(data)
     } catch (err: any) {
       if (err?.digest?.startsWith('NEXT_REDIRECT')) throw err
       toast.error(t('categoryForm.errors.saveFailed'))
@@ -368,10 +381,10 @@ export default function CategoryForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-5 max-md:space-y-4">
       {backUrl && <input type="hidden" name="_back" value={backUrl} />}
       <DraftLockBanner lock={lock} scope="categories:write" />
-      <LockedFieldset readOnly={lock.readOnly} className="space-y-5">
+      <LockedFieldset readOnly={lock.readOnly} className="space-y-5 max-md:space-y-4">
         <FormSection title={t('categoryForm.sections.category.title')} description={t('categoryForm.sections.category.description')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
@@ -450,6 +463,7 @@ export default function CategoryForm({
                         key={name}
                         type="button"
                         title={name}
+                        aria-label={name}
                         onClick={() => {
                           setSelectedIcon(name)
                           setShowPicker(false)
@@ -590,7 +604,7 @@ export default function CategoryForm({
                   rows={3}
                   value={description}
                   onChange={e => setDescription(e.target.value)}
-                  className={`${fieldInputCls} py-2 pr-8`}
+                  className={`${fieldInputCls} py-2 pe-8`}
                   placeholder={t('categoryForm.placeholders.description')}
                 />
               </AIEnrichButton>
@@ -696,7 +710,7 @@ export default function CategoryForm({
                   {t('categoryForm.policy.reset')}
                 </button>
               )}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-md:gap-4">
                 <div className="space-y-3">
                   <div className="flex items-center gap-3">
                     <input type="hidden" name="return_allowed" value={returnAllowed ? 'true' : 'false'} />
@@ -766,8 +780,13 @@ export default function CategoryForm({
 
         {CATEGORY_SECTIONS.map(s => (
           // i18n-keys: admin.commerce.categoryForm.profile.*
-          <FormSection key={s.id} title={t(`categoryForm.profile.${s.key}.title`)} description={t(`categoryForm.profile.${s.key}.description`)} collapsible>
-            <EntityProfileFields specs={CATEGORY_PROFILE_FIELDS} section={s.id} values={category} />
+          <FormSection
+            key={s.id}
+            title={t(`categoryForm.profile.${s.key}.title`)}
+            description={india ? t(`categoryForm.profile.${s.key}.description`) : s.key === 'tax' ? t('categoryForm.abroad.tax') : s.key === 'fulfilment' ? t('categoryForm.abroad.fulfilment') : t(`categoryForm.profile.${s.key}.description`)}
+            collapsible
+          >
+            <EntityProfileFields specs={profileFields} section={s.id} values={category} />
           </FormSection>
         ))}
 

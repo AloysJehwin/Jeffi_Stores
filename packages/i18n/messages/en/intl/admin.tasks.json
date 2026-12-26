@@ -1,0 +1,7 @@
+{
+  "settings": {
+    "notifications": {
+      "digestHour": "Send the digest at (your store's time)"
+    }
+  }
+}

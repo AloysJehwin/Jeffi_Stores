@@ -8,8 +8,8 @@ afterEach(cleanup)
 
 describe('matchLanguages', () => {
   it('finds a language by code, own name or English name, word starts first', () => {
-    expect(matchLanguages(LOCALES, 'ma')).toEqual(['ml', 'mr'])
-    expect(matchLanguages(LOCALES, 'gu')).toEqual(['gu', 'te'])
+    expect(matchLanguages(LOCALES, 'ma')).toEqual(['ml', 'mr', 'de'])
+    expect(matchLanguages(LOCALES, 'gu')).toEqual(['gu', 'te', 'pt'])
     expect(matchLanguages(LOCALES, 'தமி')).toEqual(['ta'])
     expect(matchLanguages(LOCALES, '  ')).toEqual([...LOCALES])
   })

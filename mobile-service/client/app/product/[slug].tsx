@@ -49,6 +49,9 @@ import FeaturedForYou from '../../src/components/pdp/FeaturedForYou'
 import { RequestQuoteSheet } from '../../src/components/business/RequestQuoteSheet'
 import { useBusiness } from '../../src/components/account/hooks'
 import { resolveReturnPolicy } from '../../src/lib/return-policy'
+import { minReturnDays } from '../../src/lib/europe'
+import { useStoreRegion } from '../../src/stores/regionStore'
+import { asSold } from '../../../../packages/api-contracts/src/sold-as'
 import { ownerRibbon } from '../../src/lib/ribbon'
 import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
 
@@ -117,8 +120,9 @@ function PdpLoading() {
   )
 }
 
-/** The page's displayPrice / GST-rebased MRP, shared by the recently-viewed entry and the compare section. */
-function cardPrice(p: PdpProduct, gstEnabled: boolean) {
+/** The page's displayPrice / GST-rebased MRP and pack, shared by the recently-viewed entry and the compare section. */
+function cardPrice(row: PdpProduct, gstEnabled: boolean) {
+  const p = asSold(row)
   const price =
     p.has_variants && p.variant_min_price
       ? Number(p.variant_min_price)
@@ -126,7 +130,7 @@ function cardPrice(p: PdpProduct, gstEnabled: boolean) {
   const rawMrp = p.mrp ? Number(p.mrp) : p.variant_min_mrp ? Number(p.variant_min_mrp) : null
   const gstRate = Number(p.gst_percentage ?? 0)
   const mrp = !gstEnabled && rawMrp != null && gstRate > 0 ? round2(rawMrp / (1 + gstRate / 100)) : rawMrp
-  return { price, mrp }
+  return { price, mrp, hasVariants: !!p.has_variants, pack: p.pack }
 }
 
 function primaryOf(p: PdpProduct) {
@@ -135,14 +139,12 @@ function primaryOf(p: PdpProduct) {
 
 function compareItem(p: PdpProduct, gstEnabled: boolean): CompareItem {
   const img = primaryOf(p)
-  const { price, mrp } = cardPrice(p, gstEnabled)
   return {
     ...p,
     id: p.id,
     name: p.name,
     slug: p.slug,
-    price,
-    mrp,
+    ...cardPrice(p, gstEnabled),
     image: img?.thumbnail_url || img?.image_url || null,
     brandName: p.brands?.name || null,
     categoryId: p.category_id || null,
@@ -208,6 +210,7 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
   const { data: reviews } = useReviews(product.id)
   const summary = reviewSummary(reviews)
   const { data: freeThreshold } = useQuery({ queryKey: ['pdp-free-threshold'], queryFn: getFreeDeliveryThreshold, staleTime: 300_000 })
+  const region = useStoreRegion()
   const categorySlug = product.categories?.slug ?? null
   const { data: categoryRows = [] } = useQuery({
     queryKey: ['pdp-related', product.id, categorySlug],
@@ -231,15 +234,14 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
   // Same entry the web's TrackRecentlyViewed records, feeding the "Recently viewed" sections.
   useEffect(() => {
     const img = primaryOf(product)
-    const { price, mrp } = cardPrice(product, gstEnabled)
     pushRecentlyViewed({
       id: product.id,
       name: product.name,
       slug: product.slug,
-      price,
-      mrp,
+      ...cardPrice(product, gstEnabled),
       brand: product.brands?.name ?? null,
       inStock: product.has_variants ? Number(product.variant_stock_total ?? 0) > 0 : product.stock_status !== 'Out of Stock',
+      digital: !!product.is_digital,
       image: img?.thumbnail_url || img?.image_url || null,
       categoryId: product.category_id ?? null,
     })
@@ -281,6 +283,7 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
     productReturnWindowDays: product.return_window_days,
     brand: product.brands,
     category: product.categories,
+    minReturnDays: minReturnDays(region.country),
   })
 
   const primaryImage = primaryOf(product)
@@ -363,6 +366,7 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
                   <ProductActions
                     p={purchase}
                     digital={digital}
+                    delivered={!product.is_digital}
                     alreadyOwned={vaultOwned}
                     vaultUrl={vault?.url ?? null}
                     isCodAllowed={!!product.is_cod_allowed}
@@ -385,7 +389,7 @@ function ProductDetail({ product, initialSku }: { product: PdpProduct; initialSk
                     replacementAllowed={replacementAllowed}
                     replacementDays={replacementDays}
                     isCodAllowed={!!product.is_cod_allowed}
-                    freeShippingThreshold={freeThreshold && freeThreshold > 0 ? freeThreshold : 500}
+                    freeShippingThreshold={freeThreshold && freeThreshold > 0 ? freeThreshold : region.isIndia ? 500 : 0}
                   />
                   <PincodeChecker />
                 </View>

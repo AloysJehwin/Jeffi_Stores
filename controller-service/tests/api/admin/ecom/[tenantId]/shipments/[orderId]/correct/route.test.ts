@@ -90,6 +90,14 @@ describe('POST /api/admin/ecom/[tenantId]/shipments/[orderId]/correct', () => {
     expect(audit.logAdminAudit).toHaveBeenCalledWith(expect.objectContaining({ entityId: 'o-1', metadata: expect.objectContaining({ correction: false, awb: 'AWB1' }) }))
   })
 
+  it('audits the carrier charge in rupees and the quote in the order currency', async () => {
+    await call(good)
+    expect(audit.logAdminAudit.mock.calls[0][0].summary).toBe('Delivery charge set to ₹90 (quoted ₹80) for tenant acme')
+    db.queryOne.mockResolvedValue(order({ currency: 'EUR' }))
+    await call(good)
+    expect(audit.logAdminAudit.mock.calls[1][0].summary).toBe('Delivery charge set to ₹90 (quoted €80.00) for tenant acme')
+  })
+
   it('a re-price posts a net wallet correction', async () => {
     db.queryOne.mockResolvedValue(order({ delhivery_billed_at: '2026-01-01' }))
     await call({ chargedAmount: 70, proofNote: 'weight dispute' })

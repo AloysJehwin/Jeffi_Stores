@@ -1,0 +1,7 @@
+{
+  "templates": {
+    "fulfilment": {
+      "description": "Orders to ship, dispatch time and delivery."
+    }
+  }
+}

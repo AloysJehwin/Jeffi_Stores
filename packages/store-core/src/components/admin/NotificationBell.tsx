@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { Bell } from 'lucide-react'
 import { formatDate } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
@@ -33,7 +34,7 @@ const SEVERITY_DOT: Record<string, string> = {
   critical: 'bg-red-500',
 }
 
-function relativeTime(iso: string, t: (key: string, values?: Record<string, number>) => string, locale: string): string {
+function relativeTime(iso: string, t: (key: string, values?: Record<string, number>) => string, locale: string, timeZone?: string): string {
   const then = new Date(iso).getTime()
   const diff = Date.now() - then
   const m = Math.round(diff / 60000)
@@ -43,13 +44,14 @@ function relativeTime(iso: string, t: (key: string, values?: Record<string, numb
   if (h < 24) return t('notifications.hoursAgo', { count: h })
   const d = Math.round(h / 24)
   if (d < 7) return t('notifications.daysAgo', { count: d })
-  return formatDate(iso, locale, { day: 'numeric', month: 'short' })
+  return formatDate(iso, locale, { day: 'numeric', month: 'short' }, timeZone)
 }
 
 export default function NotificationBell() {
   const t = useTranslations('admin.core')
   const tk = useTranslations('admin.kit')
   const locale = useLocale()
+  const timeZone = useStoreConfig().region?.timeZone
   const [items, setItems] = useState<Notification[]>([])
   const [unread, setUnread] = useState(0)
   const [open, setOpen] = useState(false)
@@ -203,11 +205,11 @@ export default function NotificationBell() {
         ref={btnRef}
         onClick={toggle}
         aria-label={t('notifications.label')}
-        className="relative hit-44 w-9 h-9 flex shrink-0 items-center justify-center rounded-lg hover:bg-white/10 transition-colors"
+        className="relative hit-44 w-9 max-md:w-control h-9 max-md:h-control flex shrink-0 items-center justify-center rounded-lg hover:bg-white/10 transition-colors"
       >
         <Bell className="w-5 h-5 text-white" aria-hidden />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+          <span className="absolute -top-0.5 -end-0.5 min-w-[16px] h-4 px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
@@ -252,7 +254,7 @@ export default function NotificationBell() {
                           {n.title}
                         </p>
                         {n.message && <p title={n.message} className="text-xs text-foreground-muted line-clamp-2 [overflow-wrap:anywhere]">{n.message}</p>}
-                        <p className="text-[11px] text-foreground-muted mt-0.5">{relativeTime(n.created_at, t, locale)}</p>
+                        <p className="text-[11px] text-foreground-muted mt-0.5">{relativeTime(n.created_at, t, locale, timeZone)}</p>
                       </div>
                       {!n.is_read && <span className="mt-1.5 w-2 h-2 rounded-full bg-blue-500 shrink-0" />}
                     </>
@@ -269,7 +271,7 @@ export default function NotificationBell() {
                         <a href={n.link ? ap(n.link) : undefined} onClick={() => setOpen(false)} className="flex w-full items-start gap-3">
                           {inner}
                         </a>
-                        <div className="flex w-full items-center justify-end gap-2 pl-5 text-xs">
+                        <div className="flex w-full items-center justify-end gap-2 ps-5 text-xs">
                           {done ? (
                             <span className={`min-w-0 [overflow-wrap:anywhere] ${done.ok ? 'text-foreground-muted' : 'text-red-600 dark:text-red-400'}`}>{done.text}</span>
                           ) : (
@@ -294,7 +296,7 @@ export default function NotificationBell() {
                       {inner}
                     </a>
                   ) : (
-                    <button key={n.id} onClick={() => onRowClick(n)} className={`${cls} w-full text-left`}>
+                    <button key={n.id} onClick={() => onRowClick(n)} className={`${cls} w-full text-start`}>
                       {inner}
                     </button>
                   )
@@ -304,7 +306,7 @@ export default function NotificationBell() {
             <a
               href={ap('/admin/drafts')}
               onClick={() => setOpen(false)}
-              className="block border-t border-border-default px-4 py-2.5 text-center text-xs font-medium text-blue-600 hover:bg-surface-secondary dark:text-blue-400"
+              className="block border-t border-border-default px-4 py-2.5 text-center text-xs font-medium text-blue-600 hover:bg-surface-secondary dark:text-blue-400 max-md:flex max-md:items-center max-md:justify-center max-md:min-h-control"
             >
               {t('notifications.myDrafts')}
             </a>

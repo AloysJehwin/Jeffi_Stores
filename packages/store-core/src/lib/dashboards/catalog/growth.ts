@@ -153,7 +153,7 @@ export const textsCube: Cube = {
 export const textMeasures: Measure[] = [
   m('texts', 'sent', 'messages', 'COUNT(*)', 'count', 'sent'),
   m('texts', 'failed', 'messages', `COUNT(*) FILTER (WHERE ml.status IN ('failed', 'undelivered', 'error'))`, 'count', 'sent', { better: 'down' }),
-  m('texts', 'cost', 'messages', 'COALESCE(SUM(ml.price), 0)', 'money', 'sent', { better: 'down' }),
+  m('texts', 'cost', 'messages', 'COALESCE(SUM(ml.price), 0)', 'charge', 'sent', { better: 'down' }),
 ]
 
 export const loyaltyCube: Cube = {

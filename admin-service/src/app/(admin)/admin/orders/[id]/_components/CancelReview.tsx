@@ -72,7 +72,7 @@ export default function CancelReview({ orderId }: { orderId: string }) {
                 onChange={e => setRejectNote(e.target.value)}
                 rows={3}
                 placeholder={t('orders.cancelReview.placeholder')}
-                className="resize-none pr-8"
+                className="resize-none pe-8"
                 disabled={isProcessing}
               />
             </AIEnrichButton>

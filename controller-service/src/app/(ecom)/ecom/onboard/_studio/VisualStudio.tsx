@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ImagePlus } from 'lucide-react'
-import { formatMoney } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import type { Block, CodeNode, PageDoc } from '@jeffi/site-blocks'
 import SiteEditor from '@/components/site-editor/SiteEditor'
 import type { SaveResult, SiteEditorHost } from '@/components/site-editor/host'
@@ -25,7 +25,7 @@ type Allowance = StudioView['allowance']
 // i18n-keys: controller.ecom.studio.visual.*
 /** What an AI change costs now: the day's free ones, then the correction price from the AI wallet. */
 export const aiNoteOf = (a: Allowance, t: (key: any, values?: any) => string) => {
-  const price = formatMoney(a.correctionPriceInr, { fractionDigits: Number.isInteger(a.correctionPriceInr) ? 0 : 2 })
+  const price = formatPlatformMoney(a.correctionPriceInr, { fractionDigits: Number.isInteger(a.correctionPriceInr) ? 0 : 2 })
   return a.correctionsLeft > 0 ? t('studio.visual.freeChanges', { count: a.correctionsLeft }) : t('studio.visual.paidChange', { price })
 }
 
@@ -111,7 +111,7 @@ export default function VisualStudio({ session, allowance: initial, pictures, on
           <div className="flex flex-wrap items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {at.image && <img src={at.image} alt="" className="h-16 w-20 rounded-lg border border-border-default object-cover" />}
-            <button type="button" onClick={() => setSpot({ id, ratio: 0 })} className={`${secondaryBtn} px-4 py-2`}>
+            <button type="button" onClick={() => setSpot({ id, ratio: 0 })} className={`${secondaryBtn} px-4 py-2 max-md:min-h-control`}>
               <ImagePlus className="h-4 w-4" /> {at.image ? t('showcase.picture.change') : t('showcase.picture.add')}
             </button>
           </div>

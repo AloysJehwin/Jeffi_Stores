@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { z } from 'zod'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { queryOne, queryMany, query, withTransaction, resolveRequestTenant } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { sendOrderConfirmationEmail, sendNewOrderNotification, sendPaymentStatusUpdate } from '@/lib/email'
@@ -443,24 +444,10 @@ async function markLegacyOrderPaid(args: {
   razorpay_payment_id: string
   razorpay_signature: string
 }) {
-  let order: any
-  if (args.isBusiness) {
-    const bizUser = await queryOne<{ email: string; phone: string | null }>(
-      'SELECT email, phone FROM users WHERE id = $1',
-      [args.userId]
-    )
-    const email = bizUser?.email || ''
-    const phone = bizUser?.phone || null
-    order = await queryOne<any>(
-      `SELECT * FROM orders WHERE id = $1 AND (
-        user_id = $2 OR
-        (source = 'business' AND (customer_email = $3 OR ($4::text IS NOT NULL AND customer_phone = $4)))
-      )`,
-      [args.orderId, args.userId, email, phone]
-    )
-  } else {
-    order = await queryOne<any>('SELECT * FROM orders WHERE id = $1 AND user_id = $2', [args.orderId, args.userId])
-  }
+  const order = await queryOne<any>(`SELECT * FROM orders WHERE id = $1 AND ${ownOrderSql('orders', '$2', args.isBusiness === true)}`, [
+    args.orderId,
+    args.userId,
+  ])
   if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
   if (order.payment_status === 'paid') {
     return NextResponse.json({

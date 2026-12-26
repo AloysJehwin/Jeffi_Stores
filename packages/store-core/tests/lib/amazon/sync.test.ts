@@ -344,6 +344,80 @@ describe('amazon/sync', () => {
     })
   })
 
+  describe('the products the store lists on Amazon', () => {
+    const choose = (...rows: [product: string, listed: boolean, option?: string, sub?: string][]) =>
+      vi.mocked(db.queryMany).mockImplementation((async (sql: string) =>
+        sql.includes('FROM channel_products')
+          ? rows.map(([product_id, listed, variant_id = null, sub_variant_id = null]) => ({ product_id, variant_id, sub_variant_id, listed }))
+          : []) as any)
+    const sizes = product({
+      id: 'p2', sku: 'FAM', gtin: '8901234567890', has_variants: true,
+      product_variants: [
+        variant({ id: 'v1', sku: 'S-10', gtin: null, asin: 'B01', asin_match: 'listed' }),
+        variant({ id: 'v2', sku: 'S-12', variant_name: '12 mm', gtin: null, asin: 'B02', asin_match: 'listed' }),
+      ],
+    })
+
+    it('sends nothing of a product that is off, and holds nothing back in its name', async () => {
+      choose(['p1', false])
+      mockFetchAll.mockResolvedValueOnce([product({ hsn_code: null }), sizes])
+      const result = await syncAllProductsToAmazon()
+      expect(putSkus().sort()).toEqual(['S-10', 'S-12'])
+      expect(result).toMatchObject({ synced: 2, skipped: 0, heldBack: [] })
+    })
+
+    it('sends a chosen option of a product that is off alone', async () => {
+      choose(['p2', false], ['p2', true, 'v2'])
+      mockFetchAll.mockResolvedValueOnce([sizes])
+      expect(await syncAllProductsToAmazon()).toMatchObject({ synced: 1, heldBack: [] })
+      expect(putSkus()).toEqual(['S-12'])
+    })
+
+    it('goes down to a sub-option', async () => {
+      const sub = (id: string, name: string) => ({ id, sku: id.toUpperCase(), sub_variant_name: name, price: 10, mrp: 12, asin: `B0${id}`, asin_match: 'listed' })
+      choose(['p1', false], ['p1', true, 'v1', 's2'])
+      mockFetchAll.mockResolvedValueOnce([
+        product({ has_variants: true, product_variants: [variant({ sub_variant_type: 'Colour', sub_variants: [sub('s1', 'Red'), sub('s2', 'Blue')] })] }),
+      ])
+      await syncAllProductsToAmazon()
+      expect(putSkus()).toEqual(['S2'])
+    })
+
+    it('never gives the barcode of the whole product to the one option that is left', async () => {
+      choose(['p2', false], ['p2', true, 'v2'])
+      mockFetchAll.mockResolvedValueOnce([
+        { ...sizes, product_variants: sizes.product_variants.map((v: any) => ({ ...v, asin: null, asin_match: null })) },
+      ])
+      const result = await syncAllProductsToAmazon()
+      expect(mockPut).not.toHaveBeenCalled()
+      expect(result.heldBack!.map(h => h.sku)).toEqual(['S-12'])
+      expect(result.heldBack![0].error).toMatch(/barcode|GTIN|EAN/i)
+    })
+
+    it('saving a product that is off sends nothing', async () => {
+      choose(['p1', false])
+      mockFetchProduct.mockResolvedValueOnce(product())
+      await syncProductToAmazon('p1')
+      expect(mockPut).not.toHaveBeenCalled()
+    })
+
+    it('a dry run spends its limit on what the store lists', async () => {
+      choose(['p1', false])
+      mockFetchAll.mockResolvedValueOnce([product(), product({ id: 'p3', sku: 'SKU-3' })])
+      mockValidate.mockResolvedValue({ status: 'VALID', issues: [] } as any)
+      const rep = await dryRunAmazonSync(1)
+      expect(rep.rows.map(r => r.sku)).toEqual(['SKU-3'])
+      expect(rep.truncated).toBe(false)
+    })
+
+    it('the check of one product says what it lacks, chosen or not', async () => {
+      choose(['p1', false])
+      mockFetchProduct.mockResolvedValueOnce(product())
+      mockValidate.mockResolvedValueOnce({ status: 'VALID', issues: [] } as any)
+      expect((await validateProductForAmazon('p1')).some(r => r.sku === 'SKU-1' && r.status === 'VALID')).toBe(true)
+    })
+  })
+
   describe('syncProductToAmazon', () => {
     it('returns early when product not found', async () => {
       mockFetchProduct.mockResolvedValueOnce(null as any)

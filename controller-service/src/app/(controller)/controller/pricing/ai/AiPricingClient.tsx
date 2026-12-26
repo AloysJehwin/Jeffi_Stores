@@ -141,12 +141,12 @@ export default function AiPricingClient() {
           <table className="w-full text-sm">
             <thead className="bg-surface-secondary text-foreground-muted">
               <tr>
-                <th className="text-left px-4 py-3 font-medium">{t('pricing.ai.capability')}</th>
-                <th className="text-left px-4 py-3 font-medium">{t('pricing.ai.providerModel')}</th>
-                <th className="text-left px-4 py-3 font-medium">{t('pricing.ai.unit')}</th>
-                <th className="text-right px-4 py-3 font-medium">{t('pricing.ai.cost')}</th>
-                <th className="text-right px-4 py-3 font-medium">{t('pricing.ai.storePrice')}</th>
-                <th className="text-right px-4 py-3 font-medium">{t('pricing.ai.margin')}</th>
+                <th className="text-start px-4 py-3 font-medium">{t('pricing.ai.capability')}</th>
+                <th className="text-start px-4 py-3 font-medium">{t('pricing.ai.providerModel')}</th>
+                <th className="text-start px-4 py-3 font-medium">{t('pricing.ai.unit')}</th>
+                <th className="text-end px-4 py-3 font-medium">{t('pricing.ai.cost')}</th>
+                <th className="text-end px-4 py-3 font-medium">{t('pricing.ai.storePrice')}</th>
+                <th className="text-end px-4 py-3 font-medium">{t('pricing.ai.margin')}</th>
                 <th className="text-center px-4 py-3 font-medium">{t('pricing.ai.active')}</th>
               </tr>
             </thead>
@@ -161,13 +161,13 @@ export default function AiPricingClient() {
                       <span className="block text-xs text-foreground-muted font-mono">{r.model === '*' ? t('pricing.ai.default') : r.model}</span>
                     </td>
                     <td className="px-4 py-2.5 text-foreground-secondary">{unitLabel(r.unit_type)}</td>
-                    <td className="px-4 py-2.5 text-right">
+                    <td className="px-4 py-2.5 text-end">
                       <MoneyCell value={r.cost_inr} editable={canWrite} onSave={v => patch(r.id, { cost_inr: v })} />
                     </td>
-                    <td className="px-4 py-2.5 text-right">
+                    <td className="px-4 py-2.5 text-end">
                       <span className="tabular-nums text-foreground">{fmt(price)}</span>
                     </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">
+                    <td className="px-4 py-2.5 text-end tabular-nums">
                       {aiPct == null ? '' : <Badge tone="green">{`${aiPct}%`}</Badge>}
                     </td>
                     <td className="px-4 py-2.5 text-center">
@@ -215,7 +215,7 @@ function MoneyCell({ value, editable, onSave }: { value: number; editable: boole
       min="0"
       step="0.0001"
       aria-label={t('pricing.ai.amountInr')}
-      className={`${inputCls} !w-28 h-control !py-0 text-right tabular-nums ml-auto`}
+      className={`${inputCls} !w-28 h-control !py-0 text-end tabular-nums ms-auto`}
       value={v}
       onChange={e => setV(e.target.value)}
       onBlur={commit}

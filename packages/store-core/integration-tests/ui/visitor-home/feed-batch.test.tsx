@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 
 const loadFeedPage = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/catalog/home-feed', async importOriginal => ({ ...(await importOriginal<object>()), loadFeedPage }))
+vi.mock('@/lib/region/store-region-server', async () => ({ getStoreRegion: async () => (await import('@/lib/region/store-region')).INDIA_REGION }))
 vi.mock('@/components/visitor/home/feed/FeedRow', () => ({ default: ({ row, index }: any) => <div data-testid="row" data-index={index}>{row.key}</div> }))
 const client = vi.hoisted(() => vi.fn())
 vi.mock('@/components/visitor/home/feed/HomeFeedClient', () => ({ default: (p: any) => (client(p), null) }))

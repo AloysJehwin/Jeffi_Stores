@@ -64,7 +64,7 @@ export default function WorkflowEditor({ project, onSaved }: { project: TaskProj
 
   if (!canWrite) return null
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       <section className="space-y-2">
         <div>
           <h3 className="text-sm font-semibold text-foreground">{t('settings.workflow.statuses')}</h3>
@@ -108,7 +108,7 @@ export default function WorkflowEditor({ project, onSaved }: { project: TaskProj
       )}
 
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {dirty && <span className="mr-auto text-xs text-foreground-muted">{t('settings.workflow.unsaved')}</span>}
+        {dirty && <span className="me-auto text-xs text-foreground-muted">{t('settings.workflow.unsaved')}</span>}
         <FormButton type="button" variant="secondary" disabled={!dirty || busy} onClick={() => setDraft(initial)}>
           {t('settings.workflow.discard')}
         </FormButton>

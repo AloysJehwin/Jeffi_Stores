@@ -88,6 +88,8 @@ CREATE TABLE public.orders (
     signed_qr text,
     irn_status character varying(20) DEFAULT 'pending'::character varying,
     irn_cancelled_at timestamp with time zone,
+    -- When staff last corrected the numbered invoice (edited it, or published an amendment); the paper says so.
+    invoice_corrected_at timestamp with time zone,
     eway_bill_no character varying(20),
     eway_bill_date timestamp with time zone,
     eway_bill_valid_upto timestamp with time zone,
@@ -140,8 +142,32 @@ CREATE TABLE public.orders (
     -- Delivery speed chosen at checkout; same_day and next_day carry the time promised to the customer.
     delivery_speed text DEFAULT 'standard'::text NOT NULL,
     delivery_promise_at timestamp with time zone,
+    -- A marketplace order paid in another currency (eBay abroad): that currency and its total as the buyer paid it;
+    -- the order's own amounts are in the store's currency at exchange_rate (store currency for one unit of it).
+    foreign_currency character(3),
+    foreign_total numeric(12,2),
+    exchange_rate numeric(18,8),
     -- ISO 4217 code the order's amounts are in; India when the store set none.
     currency character(3) DEFAULT 'INR'::bpchar NOT NULL,
+    -- The tax of a store outside India (lib/tax): [{name, rate, taxable, amount}]; NULL when none was worked out.
+    tax_lines jsonb,
+    -- Whether that tax is inside the prices or was added to the total.
+    prices_include_tax boolean,
+    -- A refund of this order is being sent since then: another waits (let go at its end, stale after five minutes).
+    refund_started_at timestamp with time zone,
+    -- When the money came in, set by order_paid_day(); NULL = on the invoice's day (a typed invoice, a marketplace order).
+    paid_at timestamp with time zone,
+    -- How it was paid, where that differs from the order's terms (payment_mode); NULL = its payment says, or the terms.
+    paid_via character varying(50),
+    -- A sale abroad of an Indian store (packages/gst export.ts): 'lut' = without tax under a letter of undertaking,
+    -- 'igst' = with IGST; NULL = no export.
+    export_type text,
+    -- The number of that letter, so the invoice of an earlier year keeps it.
+    export_lut_no character varying(40),
+    -- Its shipping bill, once customs gave one.
+    export_port_code character varying(10),
+    export_shipping_bill_no character varying(20),
+    export_shipping_bill_date date,
     CONSTRAINT orders_shipment_status_check CHECK (((shipment_status IS NULL) OR (shipment_status = ANY (ARRAY['created'::text, 'picked_up'::text, 'in_transit'::text, 'out_for_delivery'::text, 'delivery_attempted'::text, 'delivered'::text, 'rto_initiated'::text, 'rto_in_transit'::text, 'rto_out_for_return'::text, 'rto_delivered'::text]))))
 );
 

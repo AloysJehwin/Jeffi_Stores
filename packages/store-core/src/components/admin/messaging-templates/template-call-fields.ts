@@ -18,7 +18,7 @@ export const curlFor = (path: string, body: unknown, idem = true) => [
   `  -d '${JSON.stringify(body, null, 2).replace(/'/g, "'\\''")}'`,
 ].join('\n')
 
-export function templateCallFields(value: Pick<EditorTemplate, 'channel' | 'subject' | 'body' | 'blocks'>): {
+export function templateCallFields(value: Pick<EditorTemplate, 'channel' | 'subject' | 'body' | 'blocks'>, country?: string | null): {
   variables?: Record<string, string>; mediaSlot: boolean; buttonSlot: boolean
 } {
   const blocks = (value.blocks && typeof value.blocks === 'object' ? value.blocks : {}) as any
@@ -32,7 +32,7 @@ export function templateCallFields(value: Pick<EditorTemplate, 'channel' | 'subj
       buttonSlot: (blocks.buttons ?? []).some((b: any) => b.type === 'url' && /\{\{\s*\d+\s*\}\}/.test(b.value ?? '')),
     }
   }
-  const samples = sampleVariableMap()
+  const samples = sampleVariableMap(undefined, country)
   const names = [...new Set([...`${value.subject ?? ''} ${value.body ?? ''}`.matchAll(TOKEN)].map(m => m[1]))].filter(k => !AUTO_VARIABLES.has(k) && !/^\d+$/.test(k))
   if (names.length) variables = Object.fromEntries(names.map(k => [k, samples[k] ?? `<${k}>`]))
   return { variables, mediaSlot: false, buttonSlot: false }

@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { z } from 'zod'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { queryOne } from '@/lib/shared/db'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { ORDER_ADDRESS_SELECT, submitAddressChange } from '@/lib/orders/address-change-request'
+import { fromPortal } from '@/lib/orders/order-owner'
 import { getTranslations } from 'next-intl/server'
 import { orderErrorText } from '../../_lib/order-error-text'
 import { withApiErrors } from '@storefront/lib/api-messages'
@@ -11,25 +13,6 @@ import { withApiErrors } from '@storefront/lib/api-messages'
 export const dynamic = 'force-dynamic'
 
 const bodySchema = z.object({ addressId: zUuid })
-
-// Ownership mirrors GET /api/orders/[id]: whoever can open the order can ask to change it.
-async function loadOwnedOrder(request: NextRequest, orderId: string, userId: string, isBusinessUser: boolean) {
-  const select = ORDER_ADDRESS_SELECT
-  const isBusiness = isBusinessUser || request.headers.get('x-auth-portal') === 'business'
-  if (!isBusiness) {
-    return queryOne<any>(`${select} WHERE o.id = $1 AND o.status != 'draft' AND o.user_id = $2`, [orderId, userId])
-  }
-  const biz = await queryOne<{ email: string; phone: string | null }>('SELECT email, phone FROM users WHERE id = $1', [
-    userId,
-  ])
-  return queryOne<any>(
-    `${select} WHERE o.id = $1 AND o.status != 'draft' AND (
-       o.user_id = $2 OR
-       (o.source = 'business' AND (o.customer_email = $3 OR ($4::text IS NOT NULL AND o.customer_phone = $4)))
-     )`,
-    [orderId, userId, biz?.email || '', biz?.phone || null]
-  )
-}
 
 // POST /api/orders/[id]/address-change — customer asks to deliver a confirmed order elsewhere.
 async function post(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -43,7 +26,11 @@ async function post(request: NextRequest, { params }: { params: Promise<{ id: st
     if (!parsed.ok) return parsed.response
     const { addressId } = parsed.data
 
-    const order = await loadOwnedOrder(request, orderId, authUser.userId, authUser.isBusiness === true)
+    // Whoever can open the order can ask to change it.
+    const order = await queryOne<any>(
+      `${ORDER_ADDRESS_SELECT} WHERE o.id = $1 AND ${ownOrderSql('o', '$2', fromPortal(authUser, request))}`,
+      [orderId, authUser.userId]
+    )
     if (!order) return NextResponse.json({ error: t('errors.orders.notFound') }, { status: 404 })
 
     const r = await submitAddressChange(order, addressId, authUser.userId)

@@ -85,7 +85,7 @@ export default async function AdminAssistantPanel() {
   const t = await getTranslations('admin.core')
 
   return (
-    <div className="p-4 sm:p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-6 max-md:space-y-4">
       <div>
         <SectionCard title={t('siteControls.assistant.title')} description={t('siteControls.assistant.description')} columns>
           <FullSpan>

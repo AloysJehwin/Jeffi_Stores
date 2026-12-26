@@ -69,6 +69,15 @@ describe('sendTemplate path', () => {
     expect(messagesCreate).not.toHaveBeenCalled()
   })
 
+  // message_logs.provider is varchar(16): a longer value loses the row.
+  it('logs a messaging-service send with a provider that fits its column', async () => {
+    const wa = await loadWa()
+    await wa.sendOrderConfirmedWhatsApp({ phone: '9876543210', orderNumber: 'A1', total: 10 })
+    const provider = mockLog.mock.calls[0][0].provider!
+    expect(provider).toBe('messaging')
+    expect(provider.length).toBeLessThanOrEqual(16)
+  })
+
   it('sendOTPWhatsApp sends from the audience it is given', async () => {
     const wa = await loadWa()
     await wa.sendOTPWhatsApp({ phone: '9876543210', otp: '123456', audience: 'ecom' })
@@ -157,6 +166,12 @@ describe('sendFreeTextWhatsApp', () => {
     expect(mockLog).toHaveBeenCalledWith(
       expect.objectContaining({ channel: 'whatsapp', status: 'sent', providerSid: 'WA1', provider: 'twilio' })
     )
+  })
+
+  it("sends a number with its own code as it is, never with India's", async () => {
+    const wa = await loadWa()
+    expect(await wa.sendFreeTextWhatsApp({ phone: '+4915123456789', body: 'x' })).toBe(true)
+    expect(messagesCreate.mock.calls[0][0].to).toBe('whatsapp:+4915123456789')
   })
 
   it('returns false for invalid phone', async () => {

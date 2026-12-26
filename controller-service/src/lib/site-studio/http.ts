@@ -42,7 +42,7 @@ export async function readJson(request: NextRequest): Promise<Record<string, unk
 /** What the wizard sees of a session: the pages as their section lists (the preview renders them), no catalogue. */
 export function studioView(s: StudioSession | null) {
   if (!s) return { session: null, allowance: allowanceOf(null) }
-  const { catalog, owner_id: _o, pages, ...rest } = s
+  const { catalog, owner_id: _o, pages, design_payments: _p, ...rest } = s
   const outline = Object.fromEntries(
     Object.entries(pages ?? {}).map(([key, doc]) => [
       key,

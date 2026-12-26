@@ -25,6 +25,7 @@ function toCardProps(p: RecCard, gstEnabled: boolean) {
     slug: p.slug,
     hasVariants,
     displayPrice,
+    ...(p.pack ? { pack: p.pack } : {}),
     mrp,
     mrpDiscount,
     // variant_min_price follows the GST flag; base_price is GST-inclusive

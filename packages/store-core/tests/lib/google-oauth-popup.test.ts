@@ -142,6 +142,21 @@ describe('openGoogleOAuthPopup — postMessage with accessToken', () => {
   })
 })
 
+describe('openGoogleOAuthPopup — the address Google returns to', () => {
+  it('is the callback page on the store domain itself, with the full page address in the state', async () => {
+    const origOpen = window.open
+    const open = vi.fn().mockReturnValue(null)
+    window.open = open
+    await openGoogleOAuthPopup({ clientId: 'client-id' })
+    window.open = origOpen
+    const sent = new URL(open.mock.calls[0][0]).searchParams
+    expect(sent.get('redirect_uri')).toBe('https://shop.example.com/auth/google/callback')
+    const [nonce, page] = sent.get('state')!.split('|')
+    expect(nonce).toMatch(/^p\./)
+    expect(decodeURIComponent(page)).toBe('https://shop.example.com/admin/login')
+  })
+})
+
 describe('googleRedirectOrigin', () => {
   it('collapses every app and store subdomain to a registered redirect origin', async () => {
     const { googleRedirectOrigin } = await import('@/lib/client/google-oauth-popup')

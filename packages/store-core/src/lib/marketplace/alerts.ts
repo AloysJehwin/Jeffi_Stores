@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import type { Finding, RuleSet } from '@/lib/channels/alerts-engine'
 import { UNSETTLED_AFTER_DAYS } from './settlements'
+import { salesChannel } from './channels'
 import { CHANNEL_LABEL, type MarketplaceChannel } from './types'
 
 // Myntra and AJIO alert rules on the channels alert engine, run by the sync cron.
@@ -116,8 +117,8 @@ export function evaluateMarketplace(channel: MarketplaceChannel, s: MarketplaceA
       message: `${sample(s.rejected.map(r => r.title || r.sku))}. Open Listings for the reasons.`,
     })
   }
-  // AJIO has no stock API (stock goes as a file the owner uploads), so there is no push to miss.
-  if (cfg.no_push.enabled && s.mappedListings && channel !== 'ajio') {
+  // A file-only channel (AJIO) has no stock API (stock goes as a file the owner uploads), so there is no push to miss.
+  if (cfg.no_push.enabled && s.mappedListings && salesChannel(channel)?.connection !== 'file') {
     const since = s.lastPushAt ?? s.firstMappedAt
     const hours = since ? (now.getTime() - new Date(since).getTime()) / 3_600_000 : 0
     if (since && hours >= cfg.no_push.hours) {
@@ -230,4 +231,12 @@ function rulesFor(channel: MarketplaceChannel): RuleSet<MarketplaceAlertConfig, 
 export const MYNTRA_RULES = rulesFor('myntra')
 export const AJIO_RULES = rulesFor('ajio')
 export const FLIPKART_RULES = rulesFor('flipkart')
-export const marketplaceRules = (channel: MarketplaceChannel) => (channel === 'myntra' ? MYNTRA_RULES : channel === 'flipkart' ? FLIPKART_RULES : AJIO_RULES)
+const RULES = new Map<string, ReturnType<typeof rulesFor>>([
+  ['myntra', MYNTRA_RULES],
+  ['ajio', AJIO_RULES],
+  ['flipkart', FLIPKART_RULES],
+])
+export const marketplaceRules = (channel: MarketplaceChannel) => {
+  if (!RULES.has(channel)) RULES.set(channel, rulesFor(channel))
+  return RULES.get(channel)!
+}

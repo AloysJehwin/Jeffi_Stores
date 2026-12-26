@@ -1,12 +1,14 @@
 import 'server-only'
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { ensureWithResolvers } from '@/lib/shared/with-resolvers'
 
 // A PDF's text layer and its pages as images, both from the app's one pdfjs (with @napi-rs/canvas).
 // Two pdfjs versions in one process share a global fake worker and then fail with "API version does
 // not match Worker version", so nothing here pulls in a second copy.
 
 async function open(buf: Buffer) {
+  ensureWithResolvers()
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
   const root = path.dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json'))
   return pdfjs.getDocument({

@@ -29,8 +29,12 @@ vi.mock('@/lib/support/inbox/files', () => ({ attachmentOf: vi.fn(), storeChatFi
 vi.mock('@/lib/support/inbox/context', () => ({ inboxCapabilities: m.inboxCapabilities }))
 vi.mock('@/lib/support/inbox/documents', () => ({ loadDocument: m.loadDocument }))
 vi.mock('@/lib/support/inbox/catalog', () => ({ loadMatch: m.loadMatch }))
+const region = vi.hoisted(() => ({ getStoreRegion: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => region)
 
 import { sendToChat, inWindow, recordScopes } from '@/lib/support/inbox/send'
+import { queryOne } from '@/lib/shared/db'
+import { defaultsForCountry, INDIA_REGION } from '@jeffi/i18n'
 
 const future = () => new Date(Date.now() + 3600_000).toISOString()
 const past = () => new Date(Date.now() - 3600_000).toISOString()
@@ -42,6 +46,7 @@ beforeEach(() => {
   Object.values(m).forEach(f => f.mockReset())
   m.loadMatch.mockResolvedValue(product)
   m.postMessage.mockResolvedValue({ id: 'm1' })
+  region.getStoreRegion.mockResolvedValue(INDIA_REGION)
 })
 
 describe('the 24-hour window rule', () => {
@@ -66,6 +71,12 @@ describe('the 24-hour window rule', () => {
     expect(m.joinChat).not.toHaveBeenCalled()
   })
 
+  it("says a whole pack's price for a product sold only in packs", async () => {
+    m.loadMatch.mockResolvedValue({ ...product, asked: { price: 1200, varies: false, pack: 'box' } })
+    await sendToChat(ctx(session()), { kind: 'product', productId: 'p1' })
+    expect(m.postMessage.mock.calls[0][0].text).toBe('Drill bit — ₹1,200 / box\nhttps://shop.example/products/drill')
+  })
+
   it('takes the chat first when the assistant still had it', async () => {
     m.joinChat.mockResolvedValue(session())
     m.getSessionRow.mockResolvedValue(session())
@@ -86,5 +97,34 @@ describe('recordScopes', () => {
     expect(recordScopes({ kind: 'document', doc: 'invoice', id: 'x' })).toEqual(['invoices:read'])
     expect(recordScopes({ kind: 'payment_link', orderId: 'o' })).toEqual(['orders:read'])
     expect(recordScopes({ kind: 'upi_qr', orderId: 'o' })).toEqual(['orders:read', 'financial:read'])
+  })
+})
+
+describe('amounts abroad', () => {
+  it("prices a product in the store's own currency", async () => {
+    region.getStoreRegion.mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    await sendToChat(ctx(session({ channel: 'web', wa_window_expires_at: null })), { kind: 'product', productId: 'p1' })
+    expect(m.postMessage).toHaveBeenCalledWith(expect.objectContaining({ text: 'Drill bit — €120.00\nhttps://shop.example/products/drill' }))
+  })
+})
+
+describe('the order status sent into a chat', () => {
+  const shipped = {
+    id: '11111111-1111-4111-8111-111111111111', order_number: '1042', total: 45, currency: 'EUR', status: 'shipped', payment_status: 'paid', user_id: 'u1',
+    name: 'Erika', awb_number: '00340434', courier_name: 'DHL Paket', shipping_method: null, tracking_url: 'https://dhl.example/00340434', source: 'web',
+  }
+  const send = async (row: Record<string, unknown>) => {
+    vi.mocked(queryOne).mockResolvedValueOnce(row as any)
+    await sendToChat(ctx(session({ channel: 'web', wa_window_expires_at: null })), { kind: 'order_status', orderId: shipped.id })
+    return m.postMessage.mock.calls[0][0].text
+  }
+
+  it("names the carrier and its tracking number abroad", async () => {
+    region.getStoreRegion.mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    expect(await send(shipped)).toBe('Order #1042: Shipped\nPayment: Paid (€45.00)\nShipped with DHL Paket · Tracking number 00340434\nTrack it: https://dhl.example/00340434')
+  })
+
+  it("keeps India's shipping method and AWB", async () => {
+    expect(await send({ ...shipped, currency: 'INR', courier_name: 'Delhivery', shipping_method: 'Express' })).toContain('Payment: Paid (₹45)\nShipped via Express · AWB 00340434')
   })
 })

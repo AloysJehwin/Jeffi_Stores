@@ -9,6 +9,7 @@ vi.mock('@/lib/documents/packing-slip-pdf', () => ({
   loadStoreSettings: vi.fn(),
 }))
 
+import { orderAddressSql } from '@jeffi/gst'
 import { GET } from '@admin/app/api/(admin)/admin/packing-slips/[id]/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -87,6 +88,25 @@ describe('GET /api/admin/packing-slips/[id]', () => {
     expect(res.headers.get('Content-Type')).toBe('application/pdf')
     expect(res.headers.get('Content-Disposition')).toMatch(/attachment/)
     expect(res.headers.get('Content-Disposition')).toMatch(/ORD-001/)
+  })
+
+  const kept = { full_name: 'Alice', address_line1: '12 Old Road', city: 'Kochi', state: 'Kerala', postal_code: '682001' }
+  it.each([
+    ['edited', { ...kept, address_line1: '9 New Road', city: 'Pune', state: 'Maharashtra', postal_code: '411001' }],
+    ['deleted', null],
+  ])('prints the address the order was placed with after the shopper %s it in the address book', async (_what, row) => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    // The database's answer: the shared SQL gives the order's kept address, SQL of its own would give the row.
+    mockQueryOne.mockImplementation(async (sql: string) => ({
+      ...sampleOrder,
+      shipping_address: sql.includes(`${orderAddressSql('o')} AS shipping_address`) ? kept : row,
+    }))
+    mockLoadStore.mockResolvedValue(storeSettings as any)
+    mockGeneratePDF.mockResolvedValue(Buffer.from('fake-pdf') as any)
+
+    expect((await GET(makeRequest(), { params })).status).toBe(200)
+    expect(mockGeneratePDF.mock.calls[0][0].shipping_address).toEqual(kept)
   })
 
   it('returns PDF as inline when inline=1', async () => {

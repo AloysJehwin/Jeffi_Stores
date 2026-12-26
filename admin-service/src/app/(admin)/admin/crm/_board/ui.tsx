@@ -1,12 +1,16 @@
 'use client'
 
 import Link from 'next/link'
-import type { ComponentProps, ReactNode } from 'react'
+import { useMemo, type ComponentProps, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { DashCard } from '@/components/admin/dashboard'
 import { count, money } from '@/components/admin/kit/core'
 import { ap } from '@/lib/shared/admin-path'
 import { useAdminHost } from '@/contexts/AdminHostContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 // Shared pieces of the CRM board: card shell, section headings, colours and number formats.
 
@@ -39,9 +43,27 @@ export const accent = (shade = 600, alpha?: number) => (alpha == null ? `rgb(var
 export const healthColor = (score: number) => (score < 40 ? SERIES.bad : score < 60 ? SERIES.warn : SERIES.returning)
 
 export const inr = (v: number | null | undefined) => money(v)
-const compactInr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 })
+const compactInr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 })
 export const inrShort = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '-' : Math.abs(v) < 1000 ? money(v) : compactInr.format(v))
 export const num = (v: number | null | undefined) => count(v)
+
+type Fmt = (v: number | null | undefined) => string
+/** The board's amounts and counts: India's helpers above as they are; abroad, the store's currency and grouping. */
+export function useBoardFormats(): { inr: Fmt; inrShort: Fmt; num: Fmt } {
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
+  const currency = useStoreConfig().region?.currency || DEFAULT_CURRENCY
+  return useMemo(() => {
+    if (india) return { inr, inrShort, num }
+    const ok = (v: number | null | undefined): v is number => v != null && Number.isFinite(v)
+    const whole = (v: number) => f.money(v, { fractionDigits: 0 })
+    return {
+      inr: v => (ok(v) ? whole(v) : '-'),
+      inrShort: v => (!ok(v) ? '-' : Math.abs(v) < 1000 ? whole(v) : f.number(v, { style: 'currency', currency, notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 })),
+      num: v => (ok(v) ? f.number(Math.round(v)) : '-'),
+    }
+  }, [india, f, currency])
+}
 /** 0..1 ratio as a whole percent. */
 export const pctOf = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '-' : `${Math.round(v * 100)}%`)
 /** Percent change for DeltaChip; null when there is nothing to compare with. */
@@ -56,7 +78,7 @@ export function BoardSection({ title, hint, now, action, children }: { title: st
       <div className="flex flex-wrap items-end justify-between gap-2">
         <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">
           {title}
-          {hint && <span className="ml-2 text-[11px] font-normal text-foreground-muted">{hint}</span>}
+          {hint && <span className="ms-2 text-[11px] font-normal text-foreground-muted">{hint}</span>}
           {now && <NowTag />}
         </h2>
         {action}
@@ -68,7 +90,7 @@ export function BoardSection({ title, hint, now, action, children }: { title: st
 
 export function NowTag() {
   const t = useTranslations('admin.customers')
-  return <span className="ml-1.5 rounded-full border border-border-default px-1.5 py-px align-middle text-[10px] font-normal text-foreground-muted">{t('crmBoard.now')}</span>
+  return <span className="ms-1.5 rounded-full border border-border-default px-1.5 py-px align-middle text-[10px] font-normal text-foreground-muted">{t('crmBoard.now')}</span>
 }
 
 /** The board's card: the dashboard's elevated shell with a title, hint and action. */
@@ -157,7 +179,7 @@ export function PersonRow({ id, name, detail, right }: { id: string; name: strin
         <span title={name} className="block truncate text-[13px] font-medium text-foreground">{name}</span>
         {detail && <span className="block truncate text-[11px] text-foreground-muted">{detail}</span>}
       </span>
-      {right && <span className="shrink-0 text-right text-xs tabular-nums">{right}</span>}
+      {right && <span className="shrink-0 text-end text-xs tabular-nums">{right}</span>}
     </AdminLink>
   )
 }
@@ -190,7 +212,7 @@ export function SplitBar({ parts, className = 'h-2' }: { parts: { value: number;
   return (
     <div className={`flex gap-[2px] overflow-hidden rounded-full bg-surface-secondary ${className}`}>
       {total > 0 &&
-        parts.filter(p => p.value > 0).map((p, i) => <div key={i} title={p.label} className="h-full first:rounded-l-full last:rounded-r-full" style={{ flex: `${p.value} 1 0px`, background: p.color }} />)}
+        parts.filter(p => p.value > 0).map((p, i) => <div key={i} title={p.label} className="h-full first:rounded-s-full last:rounded-e-full" style={{ flex: `${p.value} 1 0px`, background: p.color }} />)}
     </div>
   )
 }
@@ -200,14 +222,15 @@ export function LegendRow({ color, label, value, sub, onClick }: { color: string
   const inner = (
     <>
       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} />
-      <span title={label} className="min-w-0 flex-1 truncate text-left text-foreground-secondary">{label}</span>
+      <span title={label} className="min-w-0 flex-1 truncate text-start text-foreground-secondary">{label}</span>
       <span className="font-semibold tabular-nums text-foreground">{value}</span>
-      {sub && <span className="w-10 text-right tabular-nums text-foreground-muted">{sub}</span>}
+      {sub && <span className="w-10 text-end tabular-nums text-foreground-muted">{sub}</span>}
     </>
   )
+  // phone-controls: keep (also on the div; the button adds max-md:min-h-control)
   const cls = 'flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-xs'
   return onClick ? (
-    <button type="button" onClick={onClick} className={`${cls} hover:bg-surface-secondary transition-colors`}>
+    <button type="button" onClick={onClick} className={`${cls} hover:bg-surface-secondary transition-colors max-md:min-h-control`}>
       {inner}
     </button>
   ) : (

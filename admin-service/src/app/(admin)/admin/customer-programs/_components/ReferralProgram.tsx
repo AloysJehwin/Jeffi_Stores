@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { useTranslations } from 'next-intl'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { formatDate, formatNumber } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { formatNumber, type Formatters } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ServerPagedItems, type PagedNode } from '@/components/admin/kit/infinite'
 import { requireListAccess } from '@/lib/admin/list-access'
@@ -13,7 +13,11 @@ import { ap } from '@/lib/shared/admin-path'
 import { queryOne } from '@/lib/shared/db'
 import ReferralSettingsForm from './ReferralSettingsForm'
 import { ExportButton } from '@/components/admin/export/ExportButton'
-import ProgramSection, { PROGRAMS_PATH, Stat, filterButtonClass, filterInputClass } from './ProgramSection'
+import ProgramSection, { PROGRAMS_PATH, filterButtonClass, filterInputClass } from './ProgramSection'
+import { Stat } from './ProgramStat'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
+import Ltr from '@/components/ui/Ltr'
 
 const PAGE_SIZE = 25
 const NO_STATS: ReferralStats = {
@@ -38,8 +42,7 @@ const STATUS: Record<ReferralStatus, { className: string }> = {
 const rejectReason = (t: T, reason: string) =>
   t.has(`programs.rejectReason.${reason}`) ? t(`programs.rejectReason.${reason}`) : reason
 
-const day = (value: Parameters<typeof formatDate>[0], locale: string) =>
-  formatDate(value, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+const day = (value: Parameters<Formatters['date']>[0], sf: Formatters) => sf.date(value, { day: 'numeric', month: 'short', year: 'numeric' })
 
 export interface ReferralQuery {
   page: number
@@ -59,7 +62,7 @@ const sortCols = (t: T): SortCol[] => [
 
 const number = (value: number) => formatNumber(value)
 
-const referralCard = (row: AdminReferralRow, host: string, t: T, locale: string): PagedNode => ({
+const referralCard = (row: AdminReferralRow, host: string, t: T, sf: Formatters): PagedNode => ({
   key: String(row.id),
   node: (
     <div
@@ -73,7 +76,7 @@ const referralCard = (row: AdminReferralRow, host: string, t: T, locale: string)
           {t(`programs.status.${row.status}`)}
         </span>
         <span className="text-xs text-foreground-muted whitespace-nowrap">
-          {day(row.signedUpAt, locale)}
+          {day(row.signedUpAt, sf)}
         </span>
       </div>
       <div className="mt-3 space-y-2">
@@ -90,7 +93,7 @@ const referralCard = (row: AdminReferralRow, host: string, t: T, locale: string)
             >
               {person.name}
             </Link>
-            <p className="text-xs text-foreground-muted truncate" title={person.email}>{person.email}</p>
+            <p className="text-xs text-foreground-muted truncate" title={person.email}><Ltr>{person.email}</Ltr></p>
           </div>
         ))}
       </div>
@@ -114,7 +117,7 @@ const referralCard = (row: AdminReferralRow, host: string, t: T, locale: string)
   ),
 })
 
-const referralRow = (row: AdminReferralRow, host: string, t: T, locale: string): PagedNode => ({
+const referralRow = (row: AdminReferralRow, host: string, t: T, sf: Formatters): PagedNode => ({
   key: String(row.id),
   node: (
   <tr key={row.id} className="border-t border-border-default">
@@ -126,7 +129,7 @@ const referralRow = (row: AdminReferralRow, host: string, t: T, locale: string):
         >
           {person.name}
         </Link>
-        <p className="max-w-[240px] truncate text-xs text-foreground-muted" title={person.email}>{person.email}</p>
+        <p className="max-w-[240px] truncate text-xs text-foreground-muted" title={person.email}><Ltr>{person.email}</Ltr></p>
       </td>
     ))}
     <td className="px-4 py-3">
@@ -141,11 +144,11 @@ const referralRow = (row: AdminReferralRow, host: string, t: T, locale: string):
         </p>
       )}
     </td>
-    <td className="px-4 py-3 text-right tabular-nums font-medium text-foreground">
+    <td className="px-4 py-3 text-end tabular-nums font-medium text-foreground">
       {row.points != null ? number(row.points) : '—'}
     </td>
     <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap">
-      {day(row.signedUpAt, locale)}
+      {day(row.signedUpAt, sf)}
     </td>
   </tr>
   ),
@@ -154,14 +157,14 @@ const referralRow = (row: AdminReferralRow, host: string, t: T, locale: string):
 async function referralPage(page: number, q: { status: string; search: string; sort?: string; dir?: string }, host: string, as: 'card' | 'row') {
   await requireListAccess(PROGRAMS_PATH)
   const t = await getTranslations('admin.customers')
-  const locale = await getLocale()
+  const sf = await getStoreFormatters()
   const list = await listReferralSignups({ page, pageSize: PAGE_SIZE, status: q.status, search: q.search, sort: new URLSearchParams({ sort: q.sort ?? '', dir: q.dir ?? '' }) })
-  return { rows: list.rows.map(r => (as === 'card' ? referralCard : referralRow)(r, host, t, locale)), total: list.total }
+  return { rows: list.rows.map(r => (as === 'card' ? referralCard : referralRow)(r, host, t, sf)), total: list.total }
 }
 
 export default async function ReferralProgram({ host, query }: { host: string; query: ReferralQuery }) {
   const t = await getTranslations('admin.customers')
-  const locale = await getLocale()
+  const sf = await getStoreFormatters()
   const cols = sortCols(t)
   const { page, status, search, sort, dir } = query
   const [settings, loyalty, stats, list, campaign] = await Promise.all([
@@ -195,7 +198,7 @@ export default async function ReferralProgram({ host, query }: { host: string; q
       }
       siteControlsHref={ap('/admin/settings/site-controls', host)}
     >
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <WidgetArea area="customer_programs.referrals.kpis" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat
           label={t('programs.referrals.friendsJoined')}
           value={number(stats.signups - stats.byStatus.rejected)}
@@ -204,7 +207,7 @@ export default async function ReferralProgram({ host, query }: { host: string; q
         <Stat label={t('programs.rewarded')} value={number(stats.byStatus.rewarded)} />
         <Stat label={t('programs.referrals.pointsPaid')} value={number(stats.pointsPaid)} hint={t('programs.referrals.pointsPaidHint')} />
         <Stat label={t('programs.referrals.rejected')} value={number(stats.byStatus.rejected)} hint={t('programs.referrals.rejectedHint')} />
-      </div>
+      </WidgetArea>
 
       <p className="text-sm text-foreground-secondary">
         {t.rich('programs.referrals.inviteState', {
@@ -268,7 +271,7 @@ export default async function ReferralProgram({ host, query }: { host: string; q
                 page={page}
                 total={list.total}
                 noun={t('programs.referrals.noun')}
-                items={list.rows.map(r => referralCard(r, host, t, locale))}
+                items={list.rows.map(r => referralCard(r, host, t, sf))}
                 loadPage={loadCards}
               />
             </div>
@@ -276,7 +279,7 @@ export default async function ReferralProgram({ host, query }: { host: string; q
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs uppercase tracking-wide text-foreground-muted">
+                  <tr className="text-start text-xs uppercase tracking-wide text-foreground-muted">
                     {cols.map(c => (
                       <SortTh key={c.key} col={c} align={c.type === 'number' ? 'right' : 'left'} className="px-4 py-3 font-medium" />
                     ))}
@@ -287,7 +290,7 @@ export default async function ReferralProgram({ host, query }: { host: string; q
                   page={page}
                   total={list.total}
                   noun={t('programs.referrals.noun')}
-                  items={list.rows.map(r => referralRow(r, host, t, locale))}
+                  items={list.rows.map(r => referralRow(r, host, t, sf))}
                   loadPage={loadRows}
                 />
               </table>

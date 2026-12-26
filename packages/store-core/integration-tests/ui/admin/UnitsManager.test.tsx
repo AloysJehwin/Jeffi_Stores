@@ -52,12 +52,12 @@ beforeEach(() => {
 })
 
 describe('UnitsManager', () => {
-  it('loads units for the product and reports the base unit to the parent', async () => {
-    const onUnitLoaded = vi.fn<(...a: any[]) => any>()
-    render(<UnitsManager productId="p1" onUnitLoaded={onUnitLoaded} />)
+  it('loads units for the product and reports them to the parent', async () => {
+    const onLoaded = vi.fn<(...a: any[]) => any>()
+    render(<UnitsManager productId="p1" onLoaded={onLoaded} />)
     expect(await screen.findByText('Selling Unit')).toBeInTheDocument()
     expect(fetchMock.mock.calls[0][0]).toBe('/api/admin/products/p1/units')
-    expect(onUnitLoaded).toHaveBeenCalledWith({ unitKey: 'pc', displayLabel: null, dimension: 'count', inherited: false })
+    expect(onLoaded).toHaveBeenCalledWith({ from: 'own', units: [base, extra] })
     expect(screen.getByText('base-pc')).toBeInTheDocument()
     expect(screen.getByText('rules-for-u1')).toBeInTheDocument()
     expect(screen.getByText('box')).toBeInTheDocument()
@@ -84,17 +84,29 @@ describe('UnitsManager', () => {
 
   it('shows a read-only summary without inventory write access', async () => {
     canWrite = false
-    render(<UnitsManager productId="p1" />)
-    expect(await screen.findByText('Base')).toBeInTheDocument()
-    expect(screen.getByText('(count)')).toBeInTheDocument()
-    expect(screen.getByText('× 100')).toBeInTheDocument()
+    const tier = { id: 'r1', product_unit_id: 'u2', rule_type: 'tiered_price', config: { tiers: [{ min_qty: 5, price: 900 }] }, is_active: true, priority: 0 }
+    serve([base, extra], { rules: [tier] })
+    const { container } = render(<UnitsManager productId="p1" basePrice="10" />)
+    expect(await screen.findByText('Piece')).toBeInTheDocument()
+    expect([...container.querySelectorAll('li')].map(li => li.textContent)).toEqual([
+      'PieceDefault in the shop₹10.00 per piece',
+      'Box of 100At least 2 boxes · At most 20 boxesFrom 5 boxes: ₹900.00 per box, before GST₹1,000.00 per box',
+    ])
     expect(screen.queryByText('Edit base')).not.toBeInTheDocument()
     expect(screen.queryByText('Add unit')).not.toBeInTheDocument()
   })
 
+  it("read-only, a variant's inherited set says where it comes from", async () => {
+    canWrite = false
+    serve([base], { inherited: true, inherited_from: 'product' })
+    render(<UnitsManager productId="p1" variantId="v1" />)
+    expect(await screen.findByText('inherited from product')).toBeInTheDocument()
+  })
+
   it('says no unit is configured in read-only mode with nothing loaded', async () => {
+    canWrite = false
     serve([])
-    render(<UnitsManager productId="p1" readOnly />)
+    render(<UnitsManager productId="p1" />)
     expect(await screen.findByText('No selling unit configured.')).toBeInTheDocument()
   })
 
@@ -251,6 +263,24 @@ describe('UnitsManager', () => {
     await waitFor(() => expect(calls('PATCH')).toHaveLength(1))
     expect(calls('PATCH')[0][0]).toBe('/api/admin/products/p1/units/u2')
     expect(JSON.parse(calls('PATCH')[0][1].body)).toMatchObject({ unit: 'box', display_label: 'Big box' })
+  })
+
+  it('tells the parent whose units a variant or sub-variant sells in, the default one first', async () => {
+    const reported = async (el: (onLoaded: any) => any) => {
+      const onLoaded = vi.fn<(...a: any[]) => any>()
+      const { unmount } = render(el(onLoaded))
+      await waitFor(() => expect(onLoaded).toHaveBeenCalled())
+      unmount()
+      return onLoaded.mock.calls[0][0]
+    }
+    // A draft lists them as they were added.
+    serve([extra, base])
+    expect(await reported(fn => <UnitsManager productId="p1" variantId="v1" isDraft onLoaded={fn} />)).toEqual({ from: 'own', units: [base, extra] })
+    serve([base], { inherited: true, inherited_from: 'product' })
+    expect((await reported(fn => <UnitsManager productId="p1" variantId="v1" onLoaded={fn} />)).from).toBe('product')
+    expect((await reported(fn => <UnitsManager productId="p1" variantId="v1" subVariantId="s1" onLoaded={fn} />)).from).toBe('product')
+    serve([base], { inherited: true, inherited_from: 'variant' })
+    expect((await reported(fn => <UnitsManager productId="p1" variantId="v1" subVariantId="s1" onLoaded={fn} />)).from).toBe('variant')
   })
 
   it('lists an inherited set read-only, without rules, for an inheriting variant', async () => {

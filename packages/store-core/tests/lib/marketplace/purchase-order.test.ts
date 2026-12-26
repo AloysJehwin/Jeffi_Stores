@@ -77,6 +77,13 @@ describe('flagAjioCreditNote', () => {
     expect(s.notes).toContain('AJIO cancelled this order after invoice AJ/26/0007')
   })
 
+  it('asks for the same credit note when an invoiced JioMart order is returned', async () => {
+    s.invoice = 'JS/26-27/0042'
+    await flagAjioCreditNote({ channel: 'jiomart', lines: [] }, { ...outcome, status: 'returned' })
+    expect(notify).toHaveBeenCalledTimes(1)
+    expect(s.notes).toContain('JioMart (Reliance) reported a return on this order after invoice JS/26-27/0042')
+  })
+
   it('says nothing for an order without an invoice', async () => {
     await flagAjioCreditNote({ channel: 'ajio', lines: [] }, outcome)
     expect(notify).not.toHaveBeenCalled()

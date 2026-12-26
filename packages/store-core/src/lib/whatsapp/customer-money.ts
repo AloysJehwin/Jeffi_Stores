@@ -26,7 +26,7 @@ import type { SupportMessage } from '@/lib/support/types'
 const IST = `'Asia/Kolkata'`
 const INV = `COALESCE(o.invoice_date, o.created_at)`
 // Same as lib/finance/receivables.ts: a live order that is unpaid or partial; age in IST days from the invoice (else order) date.
-const OPEN = `o.payment_status IN ('unpaid','partial') AND o.status NOT IN ('draft','cancelled','cancel_rejected','returned')`
+const OPEN = `o.payment_status IN ('unpaid','partial') AND o.status NOT IN ('draft','cancelled','returned')`
 const DAYS = `((NOW() AT TIME ZONE ${IST})::date - (${INV} AT TIME ZONE ${IST})::date)`
 const OVERDUE_DAYS = 60
 const MAX_STATEMENT_ORDERS = 10

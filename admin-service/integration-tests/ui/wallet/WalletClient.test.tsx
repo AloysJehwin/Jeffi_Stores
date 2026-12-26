@@ -24,6 +24,12 @@ vi.mock('@/components/payments', () => ({
   useUpiPayment: () => ({ start: upiStart, busy: false, manual: null, error: null, confirmUtr: vi.fn(), dismissManual: vi.fn() }),
 }))
 
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region, ecomOrigin: 'https://ecom.test' }) }
+})
+
 import WalletClient from '@admin/app/(admin)/admin/wallet/WalletClient'
 
 const ledger = [
@@ -38,6 +44,7 @@ const wallet = { balance: 1500, minBalance: 500, currency: 'INR' }
 
 describe('WalletClient', () => {
   beforeEach(() => {
+    region = undefined
     vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
     fetchMock.mockReset()
     fetchMock.mockImplementation(async (url: string) => {
@@ -88,6 +95,15 @@ describe('WalletClient', () => {
     expect(screen.getByText('below minimum ₹500.00')).toBeInTheDocument()
   })
 
+  it('puts the minus before the rupee sign, and none on a balance that rounds to zero', () => {
+    const { unmount } = render(asAdmin(<WalletClient ledger={ledgerPage} initial={{ ...wallet, balance: -6 }} />))
+    expect(screen.getByText('-₹6.00')).toBeInTheDocument()
+    unmount()
+    render(asAdmin(<WalletClient ledger={ledgerPage} initial={{ ...wallet, balance: -0.001 }} />))
+    expect(screen.getByText('₹0.00')).toBeInTheDocument()
+    expect(screen.queryByText(/-₹0/)).toBeNull()
+  })
+
   it('shows the AI spend table with unpaid and platform-paid rows', () => {
     render(asAdmin(<WalletClient ledger={ledgerPage} initial={wallet} aiSpend={[{ feature: 'product_copy', calls: 12, spent: 30, unpaid: 2 }, { feature: 'alt_text', calls: 3, spent: 0, unpaid: 0, paidBy: 'Jeffi' }]} aiSpendDays={14} />))
     expect(screen.getByText('AI spend, last 14 days')).toBeInTheDocument()
@@ -105,6 +121,15 @@ describe('WalletClient', () => {
     render(asAdmin(<WalletClient ledger={ledgerPage} initial={wallet} />))
     fireEvent.click(screen.getByRole('button', { name: 'Top up' }))
     expect(showToast).toHaveBeenCalledWith('Enter an amount greater than zero.', 'error')
+  })
+
+  it('abroad says that the owner adds balance in the Jeffi console or writes to us', () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+    render(asAdmin(<WalletClient ledger={ledgerPage} initial={wallet} upiEnabled />))
+    expect(screen.getByRole('link', { name: 'Jeffi console' })).toHaveAttribute('href', 'https://ecom.test/dashboard/wallet')
+    expect(screen.getByRole('link', { name: 'support@jeffistores.in' })).toHaveAttribute('href', 'mailto:support@jeffistores.in')
+    expect(screen.queryByRole('button', { name: 'Top up' })).toBeNull()
+    expect(screen.queryByText(/^method:/)).toBeNull()
   })
 
   it('hides the top-up card without delhivery write', () => {

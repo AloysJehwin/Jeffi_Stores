@@ -1577,17 +1577,9 @@
       "tabs.warehouses",
       "title"
     ],
-    "checkout": [
-      "addons.coverMonths",
-      "addons.coverYears",
-      "addons.lineTotal",
-      "addons.summary",
-      "addons.title"
-    ],
     "controller.console": [
       "areas.marketing",
       "billing.detail.own",
-      "billing.lineKinds.showcase_multilingual",
       "messageTemplates.libraryAction",
       "messageTemplates.libraryNote",
       "nav.marketingCampaigns",
@@ -2952,24 +2944,6 @@
       "executions.detail.delete",
       "executions.detail.deleteFailed",
       "executions.detail.deleted"
-    ],
-    "email": [
-      "core.addonsTotal",
-      "core.guaranteeMonths",
-      "core.warrantyMonths"
-    ],
-    "storefront": [
-      "product.addons.addedTotal",
-      "product.addons.coverMonths",
-      "product.addons.coverYears",
-      "product.addons.guaranteeFor",
-      "product.addons.perOrderLine",
-      "product.addons.perUnit",
-      "product.addons.services",
-      "product.addons.warranty",
-      "product.addons.warrantyFor",
-      "siteProduct.preview.addonService",
-      "siteProduct.preview.addonWarranty"
     ]
   }
 }

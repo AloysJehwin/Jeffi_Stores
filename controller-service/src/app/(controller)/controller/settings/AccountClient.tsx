@@ -12,6 +12,7 @@ import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { AREA_LABELS, CONTROLLER_AREAS, ROLE_LABELS, type ControllerRole } from '@/lib/controller-auth/roles'
 import { clientError } from '@controller/components/controller/client-errors'
+import Ltr from '@/components/ui/Ltr'
 
 interface Passkey { id: string; name: string; created_at: string; last_used_at: string | null; backed_up: boolean; usableHere: boolean }
 interface Session { id: string; created_at: string; last_seen_at: string | null; expires_at: string; user_agent: string | null; ip_address: string | null; methods: string[]; current: boolean }
@@ -24,7 +25,7 @@ interface Profile {
   passkeysHere: boolean
 }
 
-const DANGER = 'inline-flex h-control max-md:h-11 items-center justify-center rounded-lg px-3 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50 whitespace-nowrap'
+const DANGER = 'inline-flex h-control items-center justify-center rounded-lg px-3 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50 whitespace-nowrap'
 const LINKBTN = 'text-xs font-medium text-foreground-secondary hover:text-foreground disabled:opacity-50 max-md:min-h-11 max-md:px-2'
 
 // Writes that need a fresh confirmation get a 403 step_up_required; the layout's StepUpGuard intercepts fetch, asks and
@@ -235,7 +236,7 @@ export default function AccountClient({ section }: { section?: AccountSection })
   const show = (x: AccountSection) => !section || section === x
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {error && (
         <div role="alert" className="break-words rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-600 dark:text-red-400">
           {shown(error)}
@@ -283,7 +284,7 @@ export default function AccountClient({ section }: { section?: AccountSection })
           </div>
           <div className="min-w-0">
             <dt className="text-xs text-foreground-muted">{t('account.profile.email')}</dt>
-            <dd className="mt-1 font-medium text-foreground break-all">{user.email}</dd>
+            <dd className="mt-1 font-medium text-foreground break-all"><Ltr>{user.email}</Ltr></dd>
             <dd className="mt-0.5 text-xs text-foreground-muted">{t('account.profile.emailHint')}</dd>
           </div>
           <div className="min-w-0">

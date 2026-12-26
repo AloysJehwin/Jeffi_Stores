@@ -6,7 +6,11 @@ import { hasScope } from '@/lib/auth/scopes'
 import { restoreSnapshot } from '@/lib/catalog/controls-log'
 import { FORCED_STOCK_SYNC } from '@/lib/catalog/stock-controls'
 import { stockFollowsInventory } from '@/lib/orders/placement'
+import { isPackCalledUnit } from '@/lib/catalog/selling-unit'
 import { BULK_OPS } from '../bulk-ops'
+
+// A pack from before may have been called "unit", which is a single piece.
+const unitName = (b: any) => (isPackCalledUnit(b.unit, b.factor) ? 'pack' : b.unit)
 
 export async function GET(request: NextRequest) {
   const admin = await authenticateAdmin(request)
@@ -179,7 +183,7 @@ export async function POST(request: NextRequest) {
                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true, false)
                ON CONFLICT (product_id) WHERE is_base = true AND variant_id IS NULL
                DO UPDATE SET unit=$2, factor=$3, dimension=$4, display_label=$5, min_qty=$6, max_qty=$7, qty_step=$8, updated_at=NOW()`,
-              [row.id, b.unit, b.factor, b.dimension, b.display_label, b.min_qty, b.max_qty, b.qty_step]
+              [row.id, unitName(b), b.factor, b.dimension, b.display_label, b.min_qty, b.max_qty, b.qty_step]
             )
           }
           restored++
@@ -210,7 +214,7 @@ export async function POST(request: NextRequest) {
               [
                 vu.product_id,
                 vu.variant_id,
-                ub.unit,
+                unitName(ub),
                 ub.factor,
                 ub.dimension,
                 ub.display_label,

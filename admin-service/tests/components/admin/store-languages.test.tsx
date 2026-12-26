@@ -16,9 +16,20 @@ vi.mock('@admin/app/(admin)/admin/settings/_components/languages-actions', () =>
   saveStoreLanguages: (input: unknown) => save(input),
   saveContentLocale: (input: unknown) => saveContent(input),
 }))
-vi.mock('@/lib/i18n/store-locales', () => ({ getStoreLocales: async () => ({ defaultLocale: 'en', enabled: ['en', 'ta'] }) }))
+const locales = vi.hoisted(() => ({ value: { defaultLocale: 'en', enabled: ['en', 'ta'] } }))
+vi.mock('@/lib/i18n/store-locales', () => ({ getStoreLocales: async () => locales.value }))
 vi.mock('@/lib/i18n/content/settings', () => ({ getContentLocaleSetting: async () => 'ta' }))
-vi.mock('@/components/admin/translations/ContentBackfill', () => ({ default: () => <div data-testid="backfill" /> }))
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: async () => ({ country: 'IN', currency: 'INR', timeZone: 'Asia/Kolkata', taxRegime: 'in_gst', fyStartMonth: 4, isIndia: true }) }))
+const backfill = vi.hoisted(() => ({ mounts: 0 }))
+vi.mock('@/components/admin/translations/ContentBackfill', async () => {
+  const { useState } = await import('react')
+  return {
+    default: function Backfill() {
+      useState(() => backfill.mounts++)
+      return <div data-testid="backfill" />
+    },
+  }
+})
 vi.mock('@admin/app/(admin)/admin/settings/_components/TranslationStatusCard', () => ({ default: () => <div data-testid="status" /> }))
 
 import { ToastProvider } from '@/contexts/ToastContext'
@@ -33,6 +44,8 @@ describe('store languages', () => {
     save.mockReset().mockResolvedValue({ ok: true, defaultLocale: 'en', enabled: ['en', 'hi'] })
     saveContent.mockReset().mockResolvedValue({ ok: true, contentLocale: 'ta' })
     refresh.mockReset()
+    locales.value = { defaultLocale: 'en', enabled: ['en', 'ta'] }
+    backfill.mounts = 0
   })
   afterEach(cleanup)
 
@@ -53,6 +66,40 @@ describe('store languages', () => {
     expect(screen.getByText('Writing in Tamil')).toBeTruthy()
     expect(screen.getByTestId('status')).toBeTruthy()
     expect(screen.getByTestId('backfill')).toBeTruthy()
+  })
+
+  it('works out what is left to translate again once a save changes the languages, not on every refresh', async () => {
+    const { rerender } = render(await LanguagesPanel({ canWrite: true, canTranslate: true }))
+    rerender(await LanguagesPanel({ canWrite: true, canTranslate: true }))
+    expect(backfill.mounts).toBe(1)
+    locales.value = { defaultLocale: 'en', enabled: ['en', 'ta', 'hi'] }
+    rerender(await LanguagesPanel({ canWrite: true, canTranslate: true }))
+    expect(backfill.mounts).toBe(2)
+  })
+
+  it('offers an Indian store India\'s languages and none of the beta ones from abroad', () => {
+    render(<ToastProvider><StoreLanguagesClient defaultLocale="en" enabled={['en']} canWrite /></ToastProvider>)
+    expect(box('Hindi')).toBeTruthy()
+    for (const name of ['Deutsch', 'Español', 'Français', 'Indonesia', 'Português', 'العربية']) expect(screen.queryByRole('checkbox', { name: new RegExp(name) })).toBeNull()
+    expect(screen.queryByText('Beta')).toBeNull()
+  })
+
+  it('offers a German store English, German first, then the other languages from abroad, each labelled Beta', () => {
+    render(<ToastProvider><StoreLanguagesClient defaultLocale="en" enabled={['en']} canWrite country="DE" /></ToastProvider>)
+    const names = screen.getAllByRole('checkbox').map(b => b.closest('label')?.textContent ?? '')
+    expect(names[0]).toMatch(/English/)
+    expect(names[1]).toMatch(/Deutsch/)
+    expect(names.slice(2).join()).toMatch(/Español.*Português.*Français.*Indonesia.*العربية/)
+    expect(screen.queryByRole('checkbox', { name: /Hindi/ })).toBeNull()
+    expect(box('Deutsch').checked).toBe(false)
+    expect(screen.getAllByText('Beta').length).toBeGreaterThanOrEqual(6)
+  })
+
+  it('keeps a language a store abroad already offers, so it can be switched off', () => {
+    render(<ToastProvider><StoreLanguagesClient defaultLocale="en" enabled={['en', 'hi']} canWrite country="FR" /></ToastProvider>)
+    expect(box('Hindi').checked).toBe(true)
+    const names = screen.getAllByRole('checkbox').map(b => b.closest('label')?.textContent ?? '')
+    expect(names[1]).toMatch(/Français/)
   })
 
   it('saves the chosen languages', async () => {

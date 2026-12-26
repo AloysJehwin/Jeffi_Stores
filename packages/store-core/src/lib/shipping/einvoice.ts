@@ -10,6 +10,7 @@ export interface EInvoiceItem {
   unit: string
   unitPrice: number
   totalAmount: number
+  discount?: number
   assAmt: number
   gstRate: number
   igstAmt: number
@@ -21,7 +22,8 @@ export interface EInvoiceItem {
 export interface EInvoicePayload {
   invoiceNumber: string
   invoiceDate: string
-  supplyType: 'B2B' | 'B2C'
+  /** EXPWP: an export with payment of IGST; EXPWOP: one without. */
+  supplyType: 'B2B' | 'EXPWP' | 'EXPWOP'
   sellerGstin: string
   sellerLegalName: string
   sellerAddress1: string
@@ -35,11 +37,19 @@ export interface EInvoicePayload {
   buyerStateCode: string
   buyerPincode: number
   buyerPos: string
+  /** Where the goods go when the buyer is billed apart (ShipDtls). */
+  consignee?: { legalName: string; address1: string; city: string; pincode: number; stateCode: string }
+  /** An export's (ExpDtls): the country's code, which the portal asks for, and what is known of the rest. Date dd/mm/yyyy. */
+  exported?: { country: string; shippingBillNo?: string | null; shippingBillDate?: string | null; portCode?: string | null; currency?: string | null }
   items: EInvoiceItem[]
   assVal: number
   cgstVal: number
   sgstVal: number
   igstVal: number
+  /** Beside the lines, tax in them: delivery and the cash fee, a discount on the order, and the paise that remain. */
+  othChrg?: number
+  discount?: number
+  rndOffAmt?: number
   totalInvVal: number
 }
 
@@ -126,6 +136,18 @@ function buildIRPPayload(p: EInvoicePayload): object {
       Pin: p.buyerPincode,
       Stcd: p.buyerStateCode,
     },
+    ...(p.consignee
+      ? {
+          ShipDtls: {
+            LglNm: p.consignee.legalName,
+            TrdNm: p.consignee.legalName,
+            Addr1: p.consignee.address1,
+            Loc: p.consignee.city,
+            Pin: p.consignee.pincode,
+            Stcd: p.consignee.stateCode,
+          },
+        }
+      : {}),
     ItemList: p.items.map(item => ({
       SlNo: item.slNo,
       PrdDesc: item.productDesc,
@@ -135,7 +157,7 @@ function buildIRPPayload(p: EInvoicePayload): object {
       Unit: item.unit,
       UnitPrice: item.unitPrice,
       TotAmt: item.totalAmount,
-      Discount: 0,
+      Discount: item.discount ?? 0,
       AssAmt: item.assAmt,
       GstRt: item.gstRate,
       IgstAmt: item.igstAmt,
@@ -157,11 +179,22 @@ function buildIRPPayload(p: EInvoicePayload): object {
       IgstVal: p.igstVal,
       CesVal: 0,
       StCesVal: 0,
-      Discount: 0,
-      OthChrg: 0,
-      RndOffAmt: 0,
+      Discount: p.discount ?? 0,
+      OthChrg: p.othChrg ?? 0,
+      RndOffAmt: p.rndOffAmt ?? 0,
       TotInvVal: p.totalInvVal,
     },
+    ...(p.exported
+      ? {
+          ExpDtls: {
+            CntCode: p.exported.country,
+            ...(p.exported.shippingBillNo && { ShipBNo: p.exported.shippingBillNo }),
+            ...(p.exported.shippingBillDate && { ShipBDt: p.exported.shippingBillDate }),
+            ...(p.exported.portCode && { Port: p.exported.portCode }),
+            ...(p.exported.currency && { ForCur: p.exported.currency }),
+          },
+        }
+      : {}),
   }
 }
 

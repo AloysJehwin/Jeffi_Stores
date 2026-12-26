@@ -29,16 +29,19 @@ export const ORDER_STATUS_TRANSITIONS: Record<string, string[]> = {
   // Digital fulfilment: set by the payment paths, never by hand; nothing follows it.
   granted: [],
   cancel_requested: ['cancelled', 'cancel_rejected'],
-  cancel_rejected: [],
+  // A refused cancellation goes on with the order; processing takes no stock twice and books no second shipment.
+  cancel_rejected: ['processing'],
   cancelled: [],
   return_requested: ['return_approved', 'return_rejected'],
   return_approved: ['return_received'],
   return_received: ['returned'],
-  return_rejected: [],
+  // A refused return leaves the goods with the customer: they may ask again within the days to return.
+  return_rejected: ['return_requested'],
   returned: [],
 }
 
-export const TERMINAL_ORDER_STATUSES = ['cancelled', 'cancel_rejected', 'return_rejected', 'returned']
+// A refused cancellation or return is no end: the order goes on and its payment can still come in.
+export const TERMINAL_ORDER_STATUSES = ['cancelled', 'returned']
 
 export const PAYMENT_STATUSES = ['pending', 'unpaid', 'paid', 'failed', 'refunded', 'cod_pending', 'cod_collected']
 
@@ -54,20 +57,22 @@ export const PAYMENT_STATUS_TRANSITIONS: Record<string, string[]> = {
   cod_collected: ['paid', 'refunded'],
 }
 
-// Payment statuses that fit each order status.
+// Payment statuses that fit each order status. A partly paid order moves on as an unpaid one does.
 export const PAYMENT_ALLOWED_FOR_STATUS: Record<string, string[]> = {
   // paid: a paid order waits here when Site Controls' status of a new order is Pending.
-  pending: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
-  confirmed: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
+  pending: ['pending', 'unpaid', 'partial', 'cod_pending', 'paid', 'failed'],
+  confirmed: ['pending', 'unpaid', 'partial', 'cod_pending', 'paid', 'failed'],
   // pending: a bank transfer order can be worked on while its proof is checked.
-  processing: ['paid', 'pending', 'unpaid', 'cod_pending'],
-  shipped: ['paid', 'cod_pending', 'cod_collected'],
-  out_for_delivery: ['paid', 'cod_pending', 'cod_collected'],
-  delivered: ['paid', 'cod_collected'],
+  processing: ['paid', 'pending', 'unpaid', 'partial', 'cod_pending'],
+  // unpaid: an order on credit is shipped and delivered before it is paid.
+  shipped: ['paid', 'cod_pending', 'cod_collected', 'unpaid', 'partial'],
+  out_for_delivery: ['paid', 'cod_pending', 'cod_collected', 'unpaid', 'partial'],
+  delivered: ['paid', 'cod_collected', 'unpaid', 'partial'],
+  return_rejected: ['paid', 'cod_collected', 'unpaid', 'partial'],
   granted: ['paid', 'refunded'],
-  cancel_requested: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
-  cancel_rejected: ['pending', 'unpaid', 'cod_pending', 'paid', 'failed'],
-  cancelled: ['paid', 'pending', 'unpaid', 'failed', 'refunded'],
+  cancel_requested: ['pending', 'unpaid', 'partial', 'cod_pending', 'paid', 'failed'],
+  cancel_rejected: ['pending', 'unpaid', 'partial', 'cod_pending', 'paid', 'failed'],
+  cancelled: ['paid', 'pending', 'unpaid', 'partial', 'failed', 'refunded'],
 }
 
 /** A terminal order can only change through an override. */

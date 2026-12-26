@@ -12,7 +12,7 @@ export async function loadSalesVelocity(windowDays = VELOCITY_WINDOW_DAYS): Prom
          JOIN orders o ON o.id = oi.order_id
          JOIN products p ON p.id = oi.product_id
          LEFT JOIN product_variants v ON v.id = oi.variant_id
-         WHERE o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')
+         WHERE o.payment_status = 'paid' AND o.status NOT IN ('cancelled', 'returned', 'draft')
            AND o.created_at >= now() - make_interval(days => $1::int)
          GROUP BY 1`,
         [windowDays]

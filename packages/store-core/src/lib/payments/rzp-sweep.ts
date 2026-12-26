@@ -45,7 +45,7 @@ async function sweepPayments(instance: any, account: RazorpayAccount): Promise<n
   for (let skip = 0; skip < 2000; skip += 100) {
     const page = await instance.payments.all({ from: now - WINDOW_SEC, to: now - SETTLE_SEC, count: 100, skip })
     const items: any[] = Array.isArray(page?.items) ? page.items : []
-    const elsewhere = account.kind === 'central' ? await recordedForStores(items.map(p => p.id)) : new Set<string>()
+    const elsewhere = account.kind === 'central' ? await recordedOnPlatform(items) : new Set<string>()
     for (const id of await intentPaymentIds(items.map(p => p.id))) elsewhere.add(id)
     for (const p of items) {
       if (p.status === 'authorized') {
@@ -67,13 +67,26 @@ async function sweepPayments(instance: any, account: RazorpayAccount): Promise<n
   return recovered
 }
 
-/** Payments the control plane already booked for a store (the flagship's account collects for Route stores). */
-async function recordedForStores(ids: string[]): Promise<Set<string>> {
-  if (!ids.length) return new Set()
-  const r = await controlPlanePool()
-    .query<{ payment_id: string }>(`SELECT payment_id FROM tenant_transactions WHERE payment_id = ANY($1)`, [ids])
-    .catch(() => null)
-  return new Set((r?.rows ?? []).map(x => x.payment_id))
+/**
+ * Payments the control plane knows: booked for a store (the flagship's account collects for Route stores), or for a
+ * store's site design, whose order is in its owner's studio (the controller settles those).
+ */
+async function recordedOnPlatform(items: { id: string; order_id?: string | null }[]): Promise<Set<string>> {
+  if (!items.length) return new Set()
+  const [stores, designs] = await Promise.all([
+    controlPlanePool()
+      .query<{ payment_id: string }>(`SELECT payment_id FROM tenant_transactions WHERE payment_id = ANY($1)`, [items.map(p => p.id)])
+      .catch(() => null),
+    controlPlanePool()
+      .query<{ order_id: string }>(
+        `SELECT p.e->>'order' AS order_id FROM site_studio_sessions s CROSS JOIN LATERAL jsonb_array_elements(s.design_payments) AS p(e)
+          WHERE s.design_payments <> '[]'::jsonb AND p.e->>'order' = ANY($1)`,
+        [items.map(p => p.order_id).filter(Boolean)]
+      )
+      .catch(() => null),
+  ])
+  const orders = new Set((designs?.rows ?? []).map(x => x.order_id))
+  return new Set([...(stores?.rows ?? []).map(x => x.payment_id), ...items.filter(p => p.order_id && orders.has(p.order_id)).map(p => p.id)])
 }
 
 const rs = (paise: unknown) => (Number(paise) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })
@@ -142,23 +155,26 @@ export async function razorpayPaidBeforeCancel(order: {
     const store = t ? { tenantId: t.tenantId, slug: t.slug } : null
     const { instance } = await getRazorpayInstanceFor(t?.tenantId)
     const captured = (list: any) => (Array.isArray(list?.items) ? list.items : []).find((p: any) => p.status === 'captured')
+    // It may have been paid a day or two ago.
+    const paidAt = (p: any) => (Number(p?.created_at) ? new Date(Number(p.created_at) * 1000) : null)
 
     if (order.rzp_order_id) {
       const p = captured(await instance.orders.fetchPayments(order.rzp_order_id))
-      if (p) return (await applyCapturedPayment(p, store)) === 'unmatched' ? 'unknown' : 'paid'
+      if (p) return (await applyCapturedPayment(p, store, paidAt(p))) === 'unmatched' ? 'unknown' : 'paid'
     }
     if (order.payment_link_id) {
       const link: any = await instance.paymentLink.fetch(order.payment_link_id)
       const paid = (link?.payments ?? []).find((x: any) => x.status === 'captured')
       if (link?.status === 'paid' && paid?.payment_id) {
-        await applyLinkPayment(link, await instance.payments.fetch(paid.payment_id), store)
+        const p = await instance.payments.fetch(paid.payment_id)
+        await applyLinkPayment(link, p, store, paidAt(p))
         return 'paid'
       }
     }
     if (order.razorpay_qr_id) {
       const p = captured(await instance.qrCode.fetchAllPayments(order.razorpay_qr_id))
       if (p) {
-        await applyQrPayment(await instance.qrCode.fetch(order.razorpay_qr_id), p, store)
+        await applyQrPayment(await instance.qrCode.fetch(order.razorpay_qr_id), p, store, paidAt(p))
         return 'paid'
       }
     }

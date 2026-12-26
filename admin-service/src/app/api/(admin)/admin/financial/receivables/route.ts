@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { MAX_SPAN_DAYS, isDate, parsePeriod, spanDays } from '@/lib/overview/period'
+import { MAX_SPAN_DAYS, isDate, spanDays } from '@/lib/overview/period'
+import { storePeriod } from '@/lib/overview/store-period'
 import { getReceivablesOverview } from './summary'
 
 export const dynamic = 'force-dynamic'
@@ -18,7 +19,8 @@ export async function GET(request: NextRequest) {
       { status: 400 }
     )
   try {
-    return NextResponse.json(await getReceivablesOverview(parsePeriod(from, to)))
+    // An invoice's days are the store's own, in its zone.
+    return NextResponse.json(await getReceivablesOverview(await storePeriod(from, to)))
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Internal server error'
     return NextResponse.json({ error: msg }, { status: 500 })

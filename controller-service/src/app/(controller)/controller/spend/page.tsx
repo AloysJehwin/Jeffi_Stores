@@ -20,7 +20,7 @@ export default async function SpendPage({ searchParams }: { searchParams: Promis
   const period = parsePeriod(one(sp.from), one(sp.to))
   const filters = { status: one(sp.status), category: one(sp.category), q: one(sp.q) }
   return (
-    <div className="p-4 sm:p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4">
       <PageHeader title={t('nav.spend')} description={t('spend.description')} />
       <Suspense fallback={null}>
         <OverviewPeriodBar />

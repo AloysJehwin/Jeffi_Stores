@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { Sk } from '@/components/admin/kit/skeleton'
+import { IndiaOnly } from '@/components/visitor/ByRegion'
 
 const CARD = 'ui-card bg-surface-elevated rounded-lg shadow-sm border border-border-default'
 
@@ -43,6 +44,7 @@ export function ProductDetailSkeleton({ portal = 'store' }: { portal?: 'store' |
                     </div>
                   ))}
                 </div>
+                <IndiaOnly>
                 <div className="ui-card p-3 rounded-xl border border-border-default bg-surface-elevated">
                   <p className="text-xs font-semibold text-foreground-secondary mb-2 uppercase tracking-wide">{t('product.delivery.checkTitle')}</p>
                   <div className="flex gap-2">
@@ -54,6 +56,7 @@ export function ProductDetailSkeleton({ portal = 'store' }: { portal?: 'store' |
                     </span>
                   </div>
                 </div>
+                </IndiaOnly>
               </div>
             </div>
             <div>
@@ -74,7 +77,7 @@ export function ProductDetailSkeleton({ portal = 'store' }: { portal?: 'store' |
                 <span className="text-sm font-medium text-foreground-secondary">{t('product.quantity.label')}</span>
                 <Sk className="h-4 w-20" />
               </div>
-              <Sk className="h-11 w-36 rounded-lg mb-6" />
+              <Sk className="h-11 max-md:h-control w-36 rounded-lg mb-6" />
               <div className="space-y-3">
                 <Sk className="h-14 w-full rounded-lg" />
                 <Sk className="h-14 w-full rounded-lg" />
@@ -82,7 +85,7 @@ export function ProductDetailSkeleton({ portal = 'store' }: { portal?: 'store' |
             </div>
           </div>
         </div>
-        <div className={`${CARD} p-6 sm:p-8 mb-8`}>
+        <div className={`${CARD} p-6 max-md:p-4 sm:p-8 mb-8 max-md:mb-4`}>
           <h2 className="ui-heading text-2xl font-bold text-foreground mb-4">{t('product.description.title')}</h2>
           <div className="space-y-2.5">
             {['w-full', 'w-11/12', 'w-full', 'w-4/5', 'w-2/3'].map((w, i) => (

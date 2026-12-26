@@ -10,7 +10,7 @@ import { poweredByHref } from '@/lib/branding/powered-by'
  */
 export default function PoweredByLine({
   className = 'bg-surface px-4 pb-3 pt-1 text-center text-[11px] sm:text-xs text-foreground-muted',
-  linkClassName = 'inline-flex min-h-[24px] items-center opacity-80 hover:opacity-100 hover:underline',
+  linkClassName = 'inline-flex min-h-[24px] max-md:relative max-md:hit-44 items-center opacity-80 hover:opacity-100 hover:underline',
 }: {
   className?: string
   linkClassName?: string

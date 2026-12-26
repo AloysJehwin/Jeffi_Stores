@@ -103,10 +103,10 @@ async function recentMessages(tenantId: string): Promise<Tenant360['recentMessag
   if (!ctx) return null
   const rows = await within(
     runWithTenantContext(ctx, () =>
-      queryMany<Record<string, any>>(`SELECT channel, direction, to_number, kind, status, created_at FROM message_logs ORDER BY created_at DESC LIMIT 10`)
+      queryMany<Record<string, any>>(`SELECT channel, direction, to_number, kind, status, sent_at FROM message_logs ORDER BY sent_at DESC NULLS LAST LIMIT 10`)
     )
   )
-  return rows ? rows.map(r => ({ channel: r.channel, direction: r.direction, to: r.to_number ?? null, kind: r.kind ?? null, status: r.status ?? null, at: iso(r.created_at)! })) : null
+  return rows ? rows.map(r => ({ channel: r.channel, direction: r.direction, to: r.to_number ?? null, kind: r.kind ?? null, status: r.status ?? null, at: iso(r.sent_at) ?? '' })) : null
 }
 
 export async function loadTenant360(id: string): Promise<Tenant360 | null> {

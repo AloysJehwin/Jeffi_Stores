@@ -57,7 +57,7 @@ export default function EcomFilters({
 
   return (
     <div
-      className={`bg-surface-elevated rounded-xl border border-border-default p-3 sm:p-4 grid grid-cols-2 gap-3 items-end ${
+      className={`bg-surface-elevated rounded-xl border border-border-default p-3 sm:p-4 max-md:p-4 grid grid-cols-2 gap-3 items-end ${
         showPlan ? 'sm:grid-cols-[minmax(0,200px)_minmax(0,200px)_1fr]' : 'sm:grid-cols-[minmax(0,200px)_1fr]'
       }`}
     >

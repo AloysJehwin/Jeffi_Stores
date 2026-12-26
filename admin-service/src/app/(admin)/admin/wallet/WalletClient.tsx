@@ -2,9 +2,15 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { topupAmounts } from '@/lib/billing/topup-amounts'
+import { JEFFI_SUPPORT_EMAIL } from '@/lib/billing/platform-pay'
+import { ecomOrigin } from '@/lib/google-ads/ecom-presets'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { aiFeatureText } from '@/lib/ai/feature-labels'
 import { walletChannelText, walletEntryLabel, walletStatusText, walletUnitsText } from '@/lib/admin/wallet-entry-text'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -14,6 +20,7 @@ import type { WalletEntryDetail } from '@/lib/admin/wallet-entry-detail'
 import { ap } from '@/lib/shared/admin-path'
 import { PaymentSections, UpiManualDialog, razorpayDisplayConfig, useUpiPayment, type PaymentChoice } from '@/components/payments'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 export type LedgerEntry = {
   id: string
@@ -34,7 +41,11 @@ export type WalletTab = 'overview' | 'list'
 /** paidBy: the platform's name on calls it paid for (spent is then 0 to the store). */
 export type AiSpendRow = { feature: string; calls: number; spent: number; unpaid: number; paidBy?: string }
 
-const inr = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+// The wallet holds Jeffi's charges, in rupees for every store. The minus goes before the sign; an amount that rounds to
+// zero has none.
+const inr = (n: number) => formatPlatformMoney(Math.abs(n) < 0.005 ? 0 : n, { fractionDigits: 2 })
+// Rupee amounts inside the wallet's texts, grouped the Indian way.
+const rupees = (n: number) => formatNumber(n)
 
 type T = (key: string, values?: Record<string, string | number>) => string
 const categoryLabels = (t: T): Record<string, string> => ({
@@ -93,7 +104,10 @@ export default function WalletClient({
   loadPage?: LoadPage<LedgerEntry>
 }) {
   const t = useTranslations('admin.commerce')
-  const formatters = createFormatters(useLocale())
+  const formatters = useStoreFormatters()
+  // Delhivery ships only in India, so abroad the platform debits the wallet for messaging and AI alone.
+  const india = useStoreIsIndia()
+  const jeffiConsole = useStoreConfig().ecomOrigin ?? ecomOrigin()
   const categories = categoryLabels(t)
   const catLabel = (c: string) => categories[c] || c
   const canWrite = useCanWrite('delhivery:write')
@@ -162,7 +176,7 @@ export default function WalletClient({
           if (!vres.ok) {
             setToast({ ok: false, text: t('wallet.creditFailed', { id: response.razorpay_payment_id }) })
           } else {
-            setToast({ ok: true, text: t('wallet.added', { amount: amountInr.toLocaleString('en-IN') }) })
+            setToast({ ok: true, text: t('wallet.added', { amount: rupees(amountInr) }) })
             setAmount('')
             refresh()
           }
@@ -194,8 +208,8 @@ export default function WalletClient({
       hideBelow: 'md',
       render: e => (
         <span className="text-foreground-secondary">
-          {e.order_ref && <span className="mr-2">{e.order_ref}</span>}
-          {e.awb && <span className="text-foreground-muted">{e.awb}</span>}
+          {e.order_ref && <span className="me-2">{e.order_ref}</span>}
+          {e.awb && <span className="text-foreground-muted"><Ltr>{e.awb}</Ltr></span>}
           {!e.order_ref && !e.awb && <span className="text-foreground-muted">-</span>}
         </span>
       ),
@@ -220,11 +234,11 @@ export default function WalletClient({
   return (
     <PageBody>
       <PageHeader
-        title={t('wallet.title')}
-        description={t('wallet.description')}
+        title={india ? t('wallet.title') : t('wallet.abroad.title')}
+        description={india ? t('wallet.description') : t('wallet.abroad.description')}
       />
 
-      <TabActionsHost>
+      <TabActionsHost keepLine={tab === 'list'}>
         <TabLinks
           value={tab}
           tabs={[
@@ -241,10 +255,10 @@ export default function WalletClient({
             highlight
           />
           <Kpi label={filters ? t('wallet.creditsFiltered') : t('wallet.credits')} value={inr(ledger.credit)} sub={t('wallet.creditsSub')} />
-          <Kpi label={filters ? t('wallet.debitsFiltered') : t('wallet.debits')} value={inr(ledger.debit)} sub={t('wallet.debitsSub')} />
+          <Kpi label={filters ? t('wallet.debitsFiltered') : t('wallet.debits')} value={inr(ledger.debit)} sub={india ? t('wallet.debitsSub') : t('wallet.abroad.debitsSub')} />
         </WidgetArea>
 
-        {low && <Banner ok={false}>{t('wallet.lowBanner')}</Banner>}
+        {low && <Banner ok={false}>{india ? t('wallet.lowBanner') : t('wallet.abroad.lowBanner')}</Banner>}
 
         {tab === 'list' ? (
           <Card title={t('wallet.ledger')} flush>
@@ -283,7 +297,18 @@ export default function WalletClient({
           </Card>
         ) : (
           <>
-            {canWrite && !unlimited && (
+            {!india && !unlimited && (
+              <Card title={t('wallet.topUp')}>
+                <p className="text-sm text-foreground-secondary">
+                  {t.rich('wallet.abroad.topUp', {
+                    email: JEFFI_SUPPORT_EMAIL,
+                    console: chunks => <a href={`${jeffiConsole}/dashboard/wallet`} target="_blank" rel="noopener noreferrer" className="font-medium text-foreground underline">{chunks}</a>,
+                    mail: chunks => <a href={`mailto:${JEFFI_SUPPORT_EMAIL}`} className="font-medium text-foreground underline">{chunks}</a>,
+                  })}
+                </p>
+              </Card>
+            )}
+            {india && canWrite && !unlimited && (
               <Card title={t('wallet.topUp')}>
                 <div className="flex flex-wrap items-end gap-3">
                   <div className="w-40">
@@ -297,9 +322,9 @@ export default function WalletClient({
                   {Number(amount) > 0 && (
                     <span className="pb-1.5 text-xs tabular-nums text-foreground-muted">
                       {t('wallet.preview', {
-                        amount: Number(amount).toLocaleString('en-IN'),
-                        gst: topupAmounts(Number(amount)).gst.toLocaleString('en-IN'),
-                        total: topupAmounts(Number(amount)).total.toLocaleString('en-IN'),
+                        amount: rupees(Number(amount)),
+                        gst: rupees(topupAmounts(Number(amount)).gst),
+                        total: rupees(topupAmounts(Number(amount)).total),
                       })}
                     </span>
                   )}
@@ -332,7 +357,7 @@ function EntryWhat({ e }: { e: LedgerEntry }) {
   return (
     <span className="block min-w-0 max-w-[360px] whitespace-normal break-words">
       <span className="text-foreground">{label}</span>
-      {status && <span className={`ml-2 ${badgeCls(STATUS_TONE[status.toLowerCase()] ?? 'muted')}`}>{walletStatusText(t, status)}</span>}
+      {status && <span className={`ms-2 ${badgeCls(STATUS_TONE[status.toLowerCase()] ?? 'muted')}`}>{walletStatusText(t, status)}</span>}
       {meta && <span className="block text-xs text-foreground-muted">{meta}</span>}
       {(e.order_ref || e.awb) && <span className="block text-xs text-foreground-muted md:hidden">{[e.order_ref, e.awb].filter(Boolean).join(' · ')}</span>}
     </span>
@@ -342,11 +367,12 @@ function EntryWhat({ e }: { e: LedgerEntry }) {
 function AiSpendSection({ rows, days }: { rows: AiSpendRow[]; days: number }) {
   const t = useTranslations('admin.commerce')
   const core = useTranslations('admin.core')
+  const formatters = useStoreFormatters()
   const total = rows.reduce((a, r) => a + r.spent, 0)
   const unpaid = rows.reduce((a, r) => a + r.unpaid, 0)
   const cols: DataCol<AiSpendRow>[] = [
-    { key: 'feature', label: t('wallet.col.feature'), sort: r => aiFeatureText(core, r.feature).toLowerCase(), render: r => <span className="text-foreground">{aiFeatureText(core, r.feature)}{r.paidBy && <span className={`ml-2 ${badgeCls('green')}`}>{t('wallet.freePaidBy', { name: r.paidBy })}</span>}</span> },
-    { key: 'calls', label: t('wallet.col.calls'), num: true, sort: r => r.calls, render: r => <span className="text-foreground-secondary">{r.calls.toLocaleString('en-IN')}</span> },
+    { key: 'feature', label: t('wallet.col.feature'), sort: r => aiFeatureText(core, r.feature).toLowerCase(), render: r => <span className="text-foreground">{aiFeatureText(core, r.feature)}{r.paidBy && <span className={`ms-2 ${badgeCls('green')}`}>{t('wallet.freePaidBy', { name: r.paidBy })}</span>}</span> },
+    { key: 'calls', label: t('wallet.col.calls'), num: true, sort: r => r.calls, render: r => <span className="text-foreground-secondary">{formatters.number(r.calls)}</span> },
     { key: 'spent', label: t('wallet.col.spent'), num: true, sort: r => r.spent, render: r => <span className="font-semibold text-foreground">{inr(r.spent)}</span> },
   ]
   return (
@@ -356,7 +382,7 @@ function AiSpendSection({ rows, days }: { rows: AiSpendRow[]; days: number }) {
       action={
         <p className="text-sm tabular-nums text-foreground-secondary">
           {inr(total)}
-          {unpaid > 0 && <span className="ml-2 text-amber-600 dark:text-amber-400">{t('wallet.unpaidCalls', { count: unpaid })}</span>}
+          {unpaid > 0 && <span className="ms-2 text-amber-600 dark:text-amber-400">{t('wallet.unpaidCalls', { count: unpaid })}</span>}
         </p>
       }
     >

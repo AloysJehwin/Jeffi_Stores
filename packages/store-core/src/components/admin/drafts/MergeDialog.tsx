@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { formatDate, type StoreRegion } from '@jeffi/i18n'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { FormButton } from '@/components/admin/kit/form'
 import type { MergeConflict } from '@/lib/admin/draft-merge'
@@ -26,7 +27,19 @@ function show(v: unknown, t: (key: string) => string): string {
   return s.length > 240 ? `${s.slice(0, 237)}…` : s
 }
 
-const when = (at: string | null | undefined, locale: string) => (at ? formatDate(at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : null)
+/** The server names the fields as an Indian store does. */
+const ABROAD_LABELS: Record<string, string> = {
+  MRP: 'List price',
+  'MRP (ex GST)': 'List price',
+  'Price (ex GST)': 'Price',
+  'GST %': 'Tax %',
+  'HSN code': 'Customs code',
+  GSTIN: 'Tax ID',
+  IFSC: 'BIC / SWIFT',
+}
+
+const when = (at: string | null | undefined, locale: string, region?: StoreRegion) =>
+  at ? formatDate(at, locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, region?.timeZone, region?.country) : null
 
 /** POSTs { resolutions } to the publish URL; a 409 DRAFT_CONFLICT reply lands here. */
 export async function publishWithResolutions(
@@ -65,6 +78,8 @@ export default function MergeDialog({
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const region = useStoreConfig().region
+  const abroad = region?.isIndia === false
   const [conflicts, setConflicts] = useState(initial)
   const [picks, setPicks] = useState<Record<string, Pick>>({})
   const [busy, setBusy] = useState(false)
@@ -123,7 +138,7 @@ export default function MergeDialog({
       <div className="space-y-3 max-h-[60vh] overflow-y-auto">
         {conflicts.map(c => (
           <div key={c.path} className="rounded-lg border border-border-secondary p-3">
-            <p className="text-sm font-semibold text-foreground">{c.label}</p>
+            <p className="text-sm font-semibold text-foreground">{(abroad && ABROAD_LABELS[c.label]) || c.label}</p>
             <p className="text-xs text-foreground-muted mb-2">{t('drafts.merge.was', { value: show(c.base, t) })}</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {(['theirs', 'mine'] as const).map(side => (
@@ -135,7 +150,7 @@ export default function MergeDialog({
                 >
                   <span className="flex items-center gap-2 text-xs font-medium text-foreground-secondary">
                     <input type="radio" name={c.path} checked={picks[c.path] === side} onChange={() => setPicks(p => ({ ...p, [c.path]: side }))} />
-                    {side === 'mine' ? t('drafts.merge.yours') : `${c.theirsBy ?? t('drafts.merge.live')}${when(c.theirsAt, locale) ? ` · ${when(c.theirsAt, locale)}` : ''}`}
+                    {side === 'mine' ? t('drafts.merge.yours') : `${c.theirsBy ?? t('drafts.merge.live')}${when(c.theirsAt, locale, region) ? ` · ${when(c.theirsAt, locale, region)}` : ''}`}
                   </span>
                   <span className="mt-1 block break-words text-foreground">{show(side === 'mine' ? c.mine : c.theirs, t)}</span>
                 </label>

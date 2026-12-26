@@ -66,6 +66,8 @@ describe('MobileListCard (render + tap)', () => {
     expect(screen.getByRole('link', { name: 'Open order #42' })).toHaveAttribute('href', '/admin/orders/42/view')
     const more = screen.getByRole('button', { name: 'More actions: Order #42' })
     expect(more).toHaveAttribute('aria-haspopup', 'dialog')
+    // globals.css moves it to the edge when the card stands in another card.
+    expect(more).toHaveAttribute('data-list-more')
     fireEvent.click(more)
     expect(onTap).toHaveBeenCalledTimes(1)
   })

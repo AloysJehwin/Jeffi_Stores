@@ -9,6 +9,9 @@ import {
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useToast } from '@/contexts/ToastContext'
 import EmailComposer from '@/components/admin/email-composer/EmailComposer'
 import { CAMPAIGN_VARIABLES } from '@/components/admin/email-composer/campaign-variables'
@@ -50,8 +53,8 @@ const SAMPLE_VARS: Record<string, string | number> = {
 }
 
 // Same pipeline as the send: scenario vars, then registered variables (samples), then unset vars collapse.
-function renderTemplate(template: string, vars: Record<string, string | number>): string {
-  const samples = sampleVariableMap()
+function renderTemplate(template: string, vars: Record<string, string | number>, country?: string | null): string {
+  const samples = sampleVariableMap(undefined, country)
   const filled = renderVars(renderVars(renderConditionals(template || '', { ...samples, ...vars }), vars), samples)
   return stripDoubleBraceTokens(filled).replace(/\{(\w+)\}/g, (_m, k) => (vars[k] != null ? String(vars[k]) : ''))
 }
@@ -72,6 +75,11 @@ const EMPTY = {
 
 export default function NewCampaignClient() {
   const t = useTranslations('admin.customers')
+  // Coupon amounts and the sample cart read in the store's currency abroad; India's as before.
+  const india = useStoreIsIndia()
+  const country = useStoreConfig().region?.country
+  const sf = useStoreFormatters()
+  const sampleVars = india ? SAMPLE_VARS : { ...SAMPLE_VARS, cartItems: `<ul><li>2 × Widget (${sf.money(500)})</li><li>1 × Gadget (${sf.money(1200)})</li></ul>` }
   const router = useRouter()
   const searchParams = useSearchParams()
   const { showToast } = useToast()
@@ -186,28 +194,31 @@ export default function NewCampaignClient() {
       const off =
         c.discount_type === 'percentage'
           ? t('campaigns.percentOff', { percent: String(c.discount_value) })
-          : t('campaigns.editor.amountOff', { amount: String(c.discount_value) })
+          : india
+            ? t('campaigns.editor.amountOff', { amount: String(c.discount_value) })
+            : t('campaigns.abroad.amountOff', { amount: sf.money(Number(c.discount_value)) })
       return { value: c.id, label: `${c.code} — ${off}${c.description ? ` (${c.description})` : ''}` }
     }),
   ]
   const previewVars = selectedCoupon
     ? {
-        ...SAMPLE_VARS,
+        ...sampleVars,
         couponCode: selectedCoupon.code,
         discountPercent: selectedCoupon.discount_type === 'percentage' ? selectedCoupon.discount_value : 0,
       }
-    : SAMPLE_VARS
-  const previewSubject = renderTemplate(form.subject_template || t('campaigns.new.subjectPreview'), previewVars)
+    : sampleVars
+  const previewSubject = renderTemplate(form.subject_template || t('campaigns.new.subjectPreview'), previewVars, country)
   const previewBody = renderTemplate(
     form.body_template || `<p style="color:#888;font-family:sans-serif">${t('campaigns.new.bodyPreview')}</p>`,
-    previewVars
+    previewVars,
+    country
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <RequireWrite scope="campaigns:write">
         <RequireAi scope="mailer:write">
-          <div className="bg-surface-elevated rounded-xl border border-border-default p-5 space-y-3">
+          <div className="bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 space-y-3">
             <p className="text-sm font-semibold text-foreground uppercase tracking-wide">
               {t('campaigns.form.generateAi')}
             </p>
@@ -237,8 +248,8 @@ export default function NewCampaignClient() {
         </RequireAi>
       </RequireWrite>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
+        <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-foreground-muted uppercase tracking-wide mb-1">
@@ -286,7 +297,7 @@ export default function NewCampaignClient() {
                 type="text"
                 value={form.description}
                 onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-                className="w-full px-3 pr-9 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
+                className="w-full px-3 pe-9 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
               />
             </AIEnrichButton>
           </div>
@@ -375,7 +386,7 @@ export default function NewCampaignClient() {
                 type="text"
                 value={form.subject_template}
                 onChange={e => setForm(f => ({ ...f, subject_template: e.target.value }))}
-                className="w-full px-3 pr-8 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
+                className="w-full px-3 pe-8 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
               />
             </AIEnrichButton>
           </div>
@@ -394,7 +405,7 @@ export default function NewCampaignClient() {
               />
               <AIEnrichButton
                 placement="in-field"
-                anchorClassName="absolute right-3 bottom-3 z-10"
+                anchorClassName="absolute end-3 bottom-3 z-10"
                 fieldLabel="Email body (HTML)"
                 value={form.body_template}
                 onChange={v => setForm(f => ({ ...f, body_template: v }))}
@@ -406,18 +417,18 @@ export default function NewCampaignClient() {
               />
             </div>
             <p className="text-[10px] text-foreground-muted mt-1">
-              {t('campaigns.new.variables')} <code className="px-1 bg-surface-secondary rounded">{'{firstName}'}</code>{' '}
-              <code className="px-1 bg-surface-secondary rounded">{'{orderNumber}'}</code>{' '}
-              <code className="px-1 bg-surface-secondary rounded">{'{couponCode}'}</code>{' '}
-              <code className="px-1 bg-surface-secondary rounded">{'{discountPercent}'}</code>{' '}
-              <code className="px-1 bg-surface-secondary rounded">{'{productName}'}</code>{' '}
-              <code className="px-1 bg-surface-secondary rounded">{'{productImageUrl}'}</code>{' '}
-              <code className="px-1 bg-surface-secondary rounded">{'{ctaUrl}'}</code>
+              {t('campaigns.new.variables')} <code dir="ltr" className="px-1 bg-surface-secondary rounded">{'{firstName}'}</code>{' '}
+              <code dir="ltr" className="px-1 bg-surface-secondary rounded">{'{orderNumber}'}</code>{' '}
+              <code dir="ltr" className="px-1 bg-surface-secondary rounded">{'{couponCode}'}</code>{' '}
+              <code dir="ltr" className="px-1 bg-surface-secondary rounded">{'{discountPercent}'}</code>{' '}
+              <code dir="ltr" className="px-1 bg-surface-secondary rounded">{'{productName}'}</code>{' '}
+              <code dir="ltr" className="px-1 bg-surface-secondary rounded">{'{productImageUrl}'}</code>{' '}
+              <code dir="ltr" className="px-1 bg-surface-secondary rounded">{'{ctaUrl}'}</code>
             </p>
           </div>
         </div>
 
-        <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 lg:self-start admin-sticky-pane" style={stickyAboveFooter}>
+        <div className="min-w-0 bg-surface-elevated rounded-xl border border-border-default p-5 max-md:p-4 lg:self-start admin-sticky-pane" style={stickyAboveFooter}>
           <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-3">{t('campaigns.form.preview')}</h3>
           <div className="border border-border-default rounded-lg overflow-hidden">
             <div className="px-4 py-2 bg-surface-secondary border-b border-border-default text-xs break-words">

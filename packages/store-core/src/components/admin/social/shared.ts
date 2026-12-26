@@ -1,5 +1,7 @@
 import type { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
+import { calendarWeek, formatNumber } from '@jeffi/i18n'
+import { rs } from '@/components/admin/kit/format'
+import { fillPrices, type PostPrice } from '@/lib/social/post-price'
 import type { Tone } from '@/components/admin/channels/ui'
 
 type T = ReturnType<typeof useTranslations>
@@ -40,6 +42,15 @@ export const PLATFORM_REQUIRES: Partial<Record<Platform, { image?: boolean; vide
 export const TITLE_PLATFORMS: Platform[] = ['youtube', 'pinterest']
 
 export const label = (p: string) => PLATFORM_LABEL[p as Platform] ?? p
+
+/** The text keys of the calendar's weekdays, by getDay(). */
+export const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
+
+const MONDAY_FIRST: readonly number[] = [1, 2, 3, 4, 5, 6, 0]
+
+/** The posts calendar's week: an Indian store's starts on Monday here, any other's as its country's calendars do. */
+export const postsWeek = (region?: { country: string; isIndia: boolean }): readonly number[] =>
+  region && !region.isIndia ? calendarWeek(region.country) : MONDAY_FIRST
 
 export const NETWORK_LABEL: Record<string, string> = {
   facebook: 'Facebook',
@@ -168,14 +179,10 @@ export const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : nu
 export const hashtagCount = (s: string) => (s.match(/#[^\s#]+/g) ?? []).length
 
 /** Fills the template placeholders the autopost job also uses. */
-export function fillTemplate(tpl: string, p: { name: string; price: number | null; url: string; oldPrice?: number | null } | null): string {
+export function fillTemplate(tpl: string, p: (PostPrice & { name: string; url: string }) | null, currency?: string, from?: string): string {
   if (!p) return tpl
-  const rs = (v: number | null | undefined) => (v ? `Rs ${Math.round(v).toLocaleString('en-IN')}` : '')
-  return tpl
-    .replace(/\{name\}/g, p.name)
-    .replace(/\{price\}/g, rs(p.price))
-    .replace(/\{old_price\}/g, rs(p.oldPrice))
-    .replace(/\{url\}/g, p.url)
+  // "Rs 1,234" in India, as the autopost job writes it; the store's sign abroad.
+  return fillPrices(tpl.replace(/\{name\}/g, p.name), p, v => rs(v, currency), from).replace(/\{url\}/g, p.url)
 }
 
 export function metricsLine(p: Post, t: T): string {

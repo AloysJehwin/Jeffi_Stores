@@ -3,14 +3,16 @@
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { RotateCcw } from 'lucide-react'
+import type { AbroadRate } from '@jeffi/pricing'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { api, btnGhost, btnPrimary, inputCls } from '@/components/admin/kit/core'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { badgeCls } from '@/components/admin/kit/tones'
+import AbroadPrices from './AbroadPrices'
 import LiveUsdInr, { type FxRate } from './LiveUsdInr'
 
 type Rate = { costInr: number; feeInr: number; exact: boolean }
-type Sheet = { marginPct: number; mediaInr: number; rates: Record<string, Rate> }
+type Sheet = { marginPct: number; mediaInr: number; rates: Record<string, Rate>; abroad: Record<string, AbroadRate> }
 type Row = { key: string; provider: string; channel: 'sms' | 'whatsapp' | 'email'; label: string }
 type View = { sheet: Sheet; fx: FxRate; defaults: Sheet; rows: Row[]; active: Record<'sms' | 'whatsapp' | 'email', string> }
 
@@ -53,7 +55,7 @@ export default function MessagePricingClient() {
   const num = (v: string) => (v === '' ? 0 : Number(v))
 
   return (
-    <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-5 min-w-0">
+    <div className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5 space-y-5 max-md:space-y-4 min-w-0">
       <div>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('pricing.message.title')}</h2>
         <p className="mt-1 text-xs text-foreground-muted">
@@ -76,12 +78,12 @@ export default function MessagePricingClient() {
       <div className="overflow-x-auto -mx-4 sm:mx-0">
         <table className="w-full min-w-[720px] text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wide text-foreground-muted border-b border-border-default">
-              <th className="py-2 pl-4 sm:pl-0 pr-3 font-medium">{t('pricing.message.providerChannel')}</th>
-              <th className="py-2 pr-3 font-medium text-right">{t('pricing.message.cost')}</th>
-              <th className="py-2 pr-3 font-medium text-right">{t('pricing.message.processingFee')}</th>
-              <th className="py-2 pr-3 font-medium">{t('pricing.message.charge')}</th>
-              <th className="py-2 pr-4 sm:pr-0 font-medium text-right">{t('pricing.message.storePays')}</th>
+            <tr className="text-start text-xs uppercase tracking-wide text-foreground-muted border-b border-border-default">
+              <th className="py-2 ps-4 sm:ps-0 pe-3 font-medium">{t('pricing.message.providerChannel')}</th>
+              <th className="py-2 pe-3 font-medium text-end">{t('pricing.message.cost')}</th>
+              <th className="py-2 pe-3 font-medium text-end">{t('pricing.message.processingFee')}</th>
+              <th className="py-2 pe-3 font-medium">{t('pricing.message.charge')}</th>
+              <th className="py-2 pe-4 sm:pe-0 font-medium text-end">{t('pricing.message.storePays')}</th>
             </tr>
           </thead>
           <tbody>
@@ -90,23 +92,23 @@ export default function MessagePricingClient() {
               const live = view.active[r.channel] === r.provider
               return (
                 <tr key={r.key} className="border-b border-border-default last:border-0">
-                  <td className="py-2.5 pl-4 sm:pl-0 pr-3 whitespace-nowrap">
+                  <td className="py-2.5 ps-4 sm:ps-0 pe-3 whitespace-nowrap">
                     <span className="font-medium text-foreground">{r.label}</span>
-                    {live && <span className={`${badgeCls('green')} ml-2`}>{t('pricing.message.inUse')}</span>}
+                    {live && <span className={`${badgeCls('green')} ms-2`}>{t('pricing.message.inUse')}</span>}
                   </td>
-                  <td className="py-2.5 pr-3 text-right">
-                    <input className={`${inputCls} max-w-[7rem] text-right tabular-nums`} type="number" min={0} step="0.01" value={rate.costInr} disabled={!canWrite} onChange={e => setRate(r.key, { costInr: num(e.target.value) })} />
+                  <td className="py-2.5 pe-3 text-end">
+                    <input className={`${inputCls} max-w-[7rem] text-end tabular-nums`} type="number" min={0} step="0.01" value={rate.costInr} disabled={!canWrite} onChange={e => setRate(r.key, { costInr: num(e.target.value) })} />
                   </td>
-                  <td className="py-2.5 pr-3 text-right">
-                    <input className={`${inputCls} max-w-[7rem] text-right tabular-nums`} type="number" min={0} step="0.01" value={rate.feeInr} disabled={!canWrite} onChange={e => setRate(r.key, { feeInr: num(e.target.value) })} />
+                  <td className="py-2.5 pe-3 text-end">
+                    <input className={`${inputCls} max-w-[7rem] text-end tabular-nums`} type="number" min={0} step="0.01" value={rate.feeInr} disabled={!canWrite} onChange={e => setRate(r.key, { feeInr: num(e.target.value) })} />
                   </td>
-                  <td className="py-2.5 pr-3">
+                  <td className="py-2.5 pe-3">
                     <label className={`inline-flex items-center gap-2 text-xs ${r.provider === 'twilio' ? '' : 'opacity-50'}`} title={r.provider === 'twilio' ? '' : t('pricing.message.onlyTwilio')}>
                       <input type="checkbox" checked={rate.exact} disabled={!canWrite || r.provider !== 'twilio'} onChange={e => setRate(r.key, { exact: e.target.checked })} />
                       {t('pricing.message.providerPrice')}
                     </label>
                   </td>
-                  <td className="py-2.5 pr-4 sm:pr-0 text-right font-medium text-foreground tabular-nums whitespace-nowrap">
+                  <td className="py-2.5 pe-4 sm:pe-0 text-end font-medium text-foreground tabular-nums whitespace-nowrap">
                     {inr(storePays(rate.costInr))}
                     {rate.exact && r.provider === 'twilio' && <span className="block text-[11px] font-normal text-foreground-muted">{t('pricing.message.estimate')}</span>}
                   </td>
@@ -116,6 +118,13 @@ export default function MessagePricingClient() {
           </tbody>
         </table>
       </div>
+
+      <AbroadPrices
+        rates={sheet.abroad}
+        pays={usd => inr(storePays(usd * view.fx.rate))}
+        canWrite={canWrite}
+        onChange={(country, patch) => setSheet(s => (s ? { ...s, abroad: { ...s.abroad, [country]: { ...s.abroad[country], ...patch } } } : s))}
+      />
 
       {canWrite && (
         <div className="flex flex-wrap items-center gap-2">

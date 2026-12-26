@@ -3,6 +3,7 @@ import type { Resolution } from '@/lib/admin/draft-merge'
 import type { DraftActor, DraftDb } from '@/lib/admin/draft-locks'
 import { BRAND_PROFILE_FIELDS } from './brand-fields'
 import { contentOfSpecs, specLabels, specUpdate } from './entity-fields'
+import { switchOnSale } from './on-sale-switch'
 
 /** Writes the profile columns (brand-fields.ts) present in `f`; older drafts without them keep live values. */
 export async function applyBrandProfile(db: DraftDb, brandId: string, f: Record<string, unknown>) {
@@ -52,9 +53,7 @@ export async function applyBrandContent(db: DraftDb, brandId: string, f: Record<
     ]
   )
   await applyBrandProfile(db, brandId, f)
-  if (f.is_active != null && f.is_active !== prevIsActive) {
-    await db.query(`UPDATE products SET is_active = $1 WHERE brand_id = $2`, [f.is_active, brandId])
-  }
+  if (f.is_active != null && f.is_active !== prevIsActive) await switchOnSale(db, 'brand', brandId, String(f.is_active) === 'true')
 }
 
 const BASE_COLS = [

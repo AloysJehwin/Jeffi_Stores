@@ -1,3 +1,4 @@
+import type { PromptLocale } from '@/lib/ai/prompt-locale'
 import type { AgentActor } from '@/lib/admin-agent/permissions'
 
 // What runTurn needs from an assistant: its tools, who may use them, its prompt and where chats are kept.
@@ -9,6 +10,8 @@ export interface KitTool {
   inputSchema: { type: 'object'; properties: Record<string, any>; required?: string[] }
   mutating: boolean
   handler: (input: Record<string, unknown>, actor?: AgentActor) => Promise<unknown>
+  /** Outside India: the tool's words for that store (its currency and zone), or null when only an Indian store has it. */
+  abroad?: ((loc: PromptLocale, tool: KitTool) => Partial<Pick<KitTool, 'description' | 'inputSchema'>>) | null
 }
 
 export interface HistoryRow {
@@ -35,8 +38,8 @@ export interface AgentKit {
   tools: KitTool[]
   getTool(name: string): KitTool | null
   toolAllowed(name: string, actor: AgentActor): boolean
-  /** Markdown for the system prompt: what this actor may see and do. */
-  describeCapabilities(actor: AgentActor): string
+  /** Markdown for the system prompt: what this actor may see and do. A store abroad (`loc`) has no India-only areas. */
+  describeCapabilities(actor: AgentActor, loc?: PromptLocale): string
   /** Tools every turn offers on the keyword-gated (Ollama) path. */
   coreTools: ReadonlySet<string>
   /** Extra tools offered when the message matches. */

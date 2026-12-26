@@ -53,7 +53,7 @@ describe('NewCampaignClient', () => {
     await screen.findByRole('option', { name: /SAVE10/ })
     fireEvent.change(screen.getByPlaceholderText('e.g. summer_sale'), { target: { value: 'Summer Sale!' } })
     expect(screen.getByPlaceholderText('e.g. summer_sale')).toHaveValue('summer_sale_')
-    const subject = document.querySelector('input.pr-8, input[class*="pr-8"]') as HTMLInputElement
+    const subject = document.querySelector('input.pe-8, input[class*="pe-8"]') as HTMLInputElement
     fireEvent.change(subject, { target: { value: 'Use {couponCode}' } })
     expect(screen.getByText('Use BACK-AB12CD')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('coupon'), { target: { value: 'c1' } })

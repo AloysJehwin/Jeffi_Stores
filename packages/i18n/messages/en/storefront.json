@@ -38,13 +38,14 @@
       "heading": "Sort By",
       "label": "Sort by:",
       "featured": "Featured",
+      "bestSellers": "Best sellers",
       "newest": "Newest first",
       "priceAsc": "Price: low to high",
       "priceDesc": "Price: high to low",
       "nameAsc": "Name: A to Z"
     },
-    "minRupee": "Min ₹",
-    "maxRupee": "Max ₹",
+    "minPrice": "Min {currency}",
+    "maxPrice": "Max {currency}",
     "inStockOnly": "In Stock only",
     "ratingAndAbove": "{stars} & above",
     "expandCategory": "Expand {name}",
@@ -68,6 +69,7 @@
     "groupByCategory": "Group by Category",
     "gridView": "Grid view",
     "tableView": "Table view",
+    "viewAs": "Show products as",
     "otherGroup": "Other",
     "groupCount": "{count} products",
     "pagination": {
@@ -163,6 +165,7 @@
       "off": "{percent}% off",
       "total": "Total ({quantity} <unit></unit>):",
       "youSave": "You save Rs. {amount}",
+      "youSaveAmount": "You save {amount}",
       "inclTaxes": "Inclusive of all taxes",
       "inclTaxesRate": "Inclusive of all taxes ({rate}% GST)"
     },
@@ -194,6 +197,8 @@
         "label": "Free Delivery",
         "sub": "On orders above ₹{amount}",
         "detail": "Free delivery on all orders above ₹{amount}. Standard shipping charges apply below this threshold.",
+        "subAbove": "On orders above {amount}",
+        "detailAbove": "Free delivery on all orders above {amount}. Standard shipping charges apply below this threshold.",
         "time": "Delivered within 3–7 business days",
         "sameDay": "Same-day dispatch on orders placed before 2 PM",
         "tracking": "Tracking link sent via {channels} after dispatch",
@@ -232,6 +237,11 @@
         "incorrect": "Incorrect item received will be replaced at no cost",
         "warranty": "Manufacturing defects covered under brand warranty",
         "contact": "Contact us at {email} for assistance"
+      },
+      "faulty": {
+        "label": "If something is faulty",
+        "sub": "Repair or replacement",
+        "detail": "Arrived damaged or faulty? The store repairs or replaces it. Your legal rights for faulty goods apply."
       },
       "genuine": {
         "label": "100% Genuine",
@@ -357,6 +367,7 @@
       "itemsAdded": "{count, plural, one {{count} item added to cart!} other {{count} items added to cart!}}",
       "partlyAdded": "Added {added} of {total} items. {failure}",
       "itemFailure": "{name}: {reason}",
+      "itemAmount": "{name}: {amount}",
       "notAdded": "could not be added"
     },
     "features": {
@@ -486,6 +497,7 @@
       "preview": "This is a preview: the cart works once your store is live.",
       "added": "Added to cart!",
       "addedCount": "{count, plural, one {{count} added to cart!} other {{count} added to cart!}}",
+      "addedAmount": "{amount} added to cart!",
       "addFailed": "Could not add to cart",
       "chooseOptionsFor": "Choose options for {name}",
       "buyName": "Buy {name}",
@@ -522,7 +534,7 @@
       "title": "Featured For You"
     },
     "exploreMore": "Explore more",
-    "subcategories": "{count, plural, one {{count} subcategories} other {{count} subcategories}}"
+    "subcategories": "{count, plural, one {{count} subcategory} other {{count} subcategories}}"
   },
   "siteContent": {
     "ratingOutOf": "{rating} out of 5",
@@ -712,6 +724,7 @@
     "clearFilter": "Clear filter",
     "showing": "Showing {count, plural, one {{count} review} other {{count} reviews}} with {stars, plural, one {{stars} star} other {{stars} stars}}",
     "verified": "Verified",
+    "waiting": "Only you see this until the store has looked at it.",
     "readMore": "Read more",
     "translatedFrom": "Translated from {language}",
     "showOriginal": "Show original",
@@ -1013,7 +1026,7 @@
       "eyebrow": "Trusted Names",
       "title": "Shop by Brand",
       "all": "All brands",
-      "itemCount": "{count, plural, one {{count} items} other {{count} items}}"
+      "itemCount": "{count, plural, one {{count} item} other {{count} items}}"
     },
     "deal": {
       "eyebrow": "Limited Time",
@@ -1041,7 +1054,10 @@
       "teamAlt": "{storeName} team",
       "years": "Years in Business",
       "customers": "Happy Customers",
-      "story": "{storeName} brings you a curated range of quality products, delivered across India."
+      "story": "{storeName} brings you a curated range of quality products, delivered across India.",
+      "abroad": {
+        "story": "{storeName} brings you a curated range of quality products, delivered to your door."
+      }
     },
     "businessCta": {
       "eyebrow": "For Business",
@@ -1049,10 +1065,12 @@
       "title": "Buying for a business?",
       "subtitle": "Bulk discounts, GSTIN invoicing, and a dedicated account manager. Trusted by 500+ businesses across India.",
       "tenantSubtitle": "Business prices, GST invoices and quotes for bulk orders.",
+      "tenantSubtitleAbroad": "Business prices, tax invoices and quotes for bulk orders.",
       "cta": "Register Now",
       "tenantCta": "Register now",
       "tieredPricing": "Tiered bulk pricing",
       "gstInvoices": "GST-compliant invoices",
+      "taxInvoices": "Tax invoices",
       "rfq": "24h RFQ turnaround",
       "quotes": "Quotes on request"
     },
@@ -1198,6 +1216,7 @@
         "viewQuotes": "View quotes",
         "company": "Your business",
         "gstin": "GSTIN {number}",
+        "taxId": "Tax ID {number}",
         "contact": "Your sales contact"
       }
     },
@@ -1411,12 +1430,14 @@
       "signupDivider": "or sign up with email",
       "identifierLabel": "Email or Mobile Number",
       "identifierPlaceholder": "your@email.com or 10-digit number",
+      "identifierPlaceholderIntl": "your@email.com or phone number",
       "sendVia": "Send OTP via",
       "firstName": "First Name *",
       "firstNameExample": "John",
       "lastName": "Last Name",
       "lastNameExample": "Doe",
       "email": "Email Address *",
+      "emailExample": "your@email.com",
       "mobile": "Mobile Number *",
       "dob": "Date of Birth *",
       "dobPlaceholder": "dd/mm/yyyy",

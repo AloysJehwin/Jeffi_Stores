@@ -5,21 +5,23 @@ vi.mock('@/lib/auth/jwt', () => ({
 }))
 vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
+  queryMany: vi.fn(),
 }))
+vi.mock('@/lib/messaging/abroad', () => ({ orderUpdates: vi.fn() }))
 vi.mock('@/lib/shared/activity', () => ({
   logActivity: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('@/lib/shared/validate', () => ({
+vi.mock('@/lib/shared/validate', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/shared/validate')>()),
   parseBody: vi.fn(),
-  zNonEmpty: { optional: () => ({}) },
-  zPhone: { optional: () => ({}) },
-  zDob: { optional: () => ({}) },
 }))
 
 import { PATCH } from '@storefront/app/api/(public)/user/update/route'
 import * as jwt from '@/lib/auth/jwt'
 import * as db from '@/lib/shared/db'
 import * as validate from '@/lib/shared/validate'
+import { invalidateStoreRegionCache } from '@/lib/region/store-region-server'
+import { orderUpdates } from '@/lib/messaging/abroad'
 
 const AUTH_USER = { userId: 'user-1' }
 const EXISTING_USER = { first_name: 'Jane', last_name: 'Doe', phone: '9876543210' }
@@ -42,6 +44,7 @@ function makePatch(body: object) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  invalidateStoreRegionCache()
 })
 
 describe('PATCH /api/user/update', () => {
@@ -135,6 +138,20 @@ describe('PATCH /api/user/update', () => {
     expect(db.queryOne).toHaveBeenLastCalledWith(expect.any(String), expect.arrayContaining(['9876543210']))
   })
 
+  it('saves a German store\'s number in its international form', async () => {
+    const { parseBody } = await vi.importActual<typeof import('@/lib/shared/validate')>('@/lib/shared/validate')
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
+    vi.mocked(validate.parseBody).mockImplementationOnce(parseBody as any)
+    vi.mocked(db.queryMany).mockResolvedValueOnce([{ key: 'store_country', value: 'DE' }] as any)
+    vi.mocked(db.queryOne)
+      .mockResolvedValueOnce(EXISTING_USER as any)
+      .mockResolvedValueOnce(UPDATED_USER as any)
+
+    const res = await PATCH(makePatch({ phone: '030 1234567' }) as any)
+    expect(res.status).toBe(200)
+    expect(db.queryOne).toHaveBeenLastCalledWith(expect.any(String), expect.arrayContaining(['+49301234567']))
+  })
+
   it('returns 400 for invalid phone length', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
     vi.mocked(validate.parseBody).mockReturnValue({
@@ -225,5 +242,32 @@ describe('PATCH /api/user/update', () => {
 
     const res = await PATCH(makePatch({ firstName: 'Jane' }) as any)
     expect(res.status).toBe(500)
+  })
+
+  describe('order updates by SMS or WhatsApp in a store abroad', () => {
+    const choose = async (notificationChannel: string, reachable: string[]) => {
+      vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
+      vi.mocked(db.queryMany).mockResolvedValue([{ key: 'store_country', value: 'DE' }] as any)
+      vi.mocked(validate.parseBody).mockReturnValue({ ok: true, data: { notificationChannel } } as any)
+      vi.mocked(db.queryOne).mockResolvedValueOnce({ ...EXISTING_USER, phone: '+4915112345678', phone_verified: true } as any).mockResolvedValueOnce({ ...UPDATED_USER, notification_channel: notificationChannel } as any)
+      vi.mocked(orderUpdates).mockResolvedValue({ channel: 'email', offered: ['sms'], reachable } as any)
+      return PATCH(makePatch({ notificationChannel }) as any)
+    }
+
+    it('are saved when they reach the verified phone, and refused when they do not', async () => {
+      expect((await (await choose('sms', ['sms'])).json()).user.notificationChannel).toBe('sms')
+      expect(orderUpdates).toHaveBeenCalledWith({ phone: '+4915112345678', phone_verified: true })
+      vi.mocked(db.queryOne).mockReset()
+      const refused = await choose('whatsapp', ['sms'])
+      expect(refused.status).toBe(400)
+      expect((await refused.json()).error).toMatch(/WhatsApp/)
+      expect(db.queryOne).toHaveBeenCalledTimes(1)
+    })
+
+    it('going back to email needs no phone', async () => {
+      vi.mocked(db.queryOne).mockReset()
+      expect((await choose('email', [])).status).toBe(200)
+      expect(orderUpdates).not.toHaveBeenCalled()
+    })
   })
 })

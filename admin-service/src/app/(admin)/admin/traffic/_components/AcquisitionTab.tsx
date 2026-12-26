@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Badge, Empty, Kpi, Section, Tabs, change, count, money, pct, type Col } from '@/components/admin/channels/ui'
+import { Badge, Empty, Kpi, Section, Tabs, change, pct, type Col } from '@/components/admin/channels/ui'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { AcquisitionData, ChannelRow, DrillRow } from '@/lib/traffic/types'
 import { BarSeries } from '@/components/admin/traffic/charts'
@@ -13,6 +14,7 @@ type Drill = 'source' | 'campaign' | 'referrer'
 
 export default function AcquisitionTab({ data }: { data: AcquisitionData }) {
   const t = useTranslations('admin.marketing')
+  const { count, money } = useStoreKpiFormats()
   const bucketLabel = useBucketLabel()
   const channelLabel = useChannelLabel()
   const [drill, setDrill] = useState<Drill>('source')
@@ -77,7 +79,7 @@ export default function AcquisitionTab({ data }: { data: AcquisitionData }) {
   const rows = drill === 'source' ? data.sourceMedium : drill === 'campaign' ? data.campaigns : data.referrers
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="traffic.acquisition.kpis">
         <Kpi label={t('traffic.columns.sessions')} value={count(totals.sessions)} />
         <Kpi label={t('traffic.kpi.onlineOrders')} value={count(totals.orders)} sub={money(totals.revenue)} />

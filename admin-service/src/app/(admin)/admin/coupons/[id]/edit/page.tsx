@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
@@ -6,16 +7,21 @@ import { queryOne, queryMany, queryCount } from '@/lib/shared/db'
 import CouponForm from '../../CouponForm'
 import CouponEligibleUsersClient from './CouponEligibleUsersClient'
 import MobileEditBlock from '@/components/admin/MobileEditBlock'
+import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
 import { Badge, Card, FormPage, PageHeader } from '@/components/admin/kit'
 import { updateCoupon } from './actions'
 import { initialDraftLock } from '@/lib/admin/draft-locks'
 import { getAdminSession } from '@/lib/auth/admin-auth'
+import { hasScope } from '@/lib/auth/scopes'
 import { draftBehind, draftsOf, getDraftRow } from '@/lib/admin/draft-branches'
 import { couponDrafts } from '@/lib/catalog/coupon-draft'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { isWallTime, zonedWall } from '../../_lib/store-clock'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
 import MergeOnLoad from '@/components/admin/drafts/MergeOnLoad'
 import RecordTabs from '@/components/admin/translations/RecordTabs'
 import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
+import Ltr from '@/components/ui/Ltr'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,16 +38,16 @@ interface Coupon {
   valid_from: string | null
   valid_until: string | null
   is_active: boolean
+  is_draft: boolean
   auto_generated: boolean
   generated_for_user_id: string | null
   generated_for_campaign: string | null
 }
 
-function toDatetimeLocal(val: string | null) {
+function toDatetimeLocal(val: string | null, timeZone: string) {
   if (!val) return ''
-  // Drafts already hold the form's value; re-parsing it would read it in the server's zone.
-  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(val)) return val
-  return new Date(val).toISOString().slice(0, 16)
+  // The form shows the store's clock. A draft's bare time is UTC, as couponContentOf writes it.
+  return zonedWall(timeZone, isWallTime(val) ? `${val}Z` : val)
 }
 
 export default async function EditCouponPage({
@@ -51,7 +57,7 @@ export default async function EditCouponPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ [key: string]: string | undefined }>
 }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const resolvedSearchParams = await searchParams
   const coupon = await queryOne<Coupon>('SELECT * FROM coupons WHERE id = $1', [id])
   if (!coupon) notFound()
@@ -153,18 +159,21 @@ export default async function EditCouponPage({
             ),
           ])
 
-  // Editing ALWAYS goes through a draft (?draft=<id>). Without one, open the admin's own draft;
-  // otherwise the detail page lists the open drafts and starts a new one.
+  // Editing ALWAYS goes through a draft (?draft=<id>). Without one, open the admin's own draft; otherwise ask whether
+  // to start one, as the lists do. Who may not write sees the coupon's page.
   let draftRow = resolvedSearchParams.draft ? await getDraftRow(couponDrafts, resolvedSearchParams.draft) : null
   if (draftRow && draftRow.coupon_id !== coupon.id) draftRow = null
   const isDraft = !!draftRow
   if (!isDraft) {
     const session = await getAdminSession()
     const mine = session ? (await draftsOf(couponDrafts, id)).find(d => d.authorId === session.adminId) : null
-    const qs = new URLSearchParams({ ...(back ? { back } : {}), ...(mine ? { draft: mine.id } : {}) }).toString()
-    redirect(ap(mine ? `/admin/coupons/${id}/edit?${qs}` : `/admin/coupons/${id}/view${back ? `?back=${encodeURIComponent(backUrl)}` : ''}`, host))
+    if (mine) redirect(ap(`/admin/coupons/${id}/edit?${new URLSearchParams({ ...(back ? { back } : {}), draft: mine.id })}`, host))
+    if (!session || !hasScope(session.role, session.scopes, 'coupons:write'))
+      redirect(ap(`/admin/coupons/${id}/view${back ? `?back=${encodeURIComponent(backUrl)}` : ''}`, host))
+    return <DraftConfirmModal entity="coupons" productId={id} productName={coupon.code} productSku={null} existingDraftId={null} backUrl={backUrl} />
   }
   const df = (draftRow?.fields || {}) as any
+  const zone = (await getStoreRegion()).timeZone
   const lockId = draftRow!.id as string
   const [behind, siblings] = await Promise.all([draftBehind(couponDrafts, lockId), draftsOf(couponDrafts, id).then(d => d.length - 1)])
 
@@ -179,7 +188,7 @@ export default async function EditCouponPage({
           <PageHeader
             back={{ href: ap(backUrl, host), label: t('coupons.title') }}
             title={isDraft ? (draftRow!.title ? t('coupons.edit.draftNamed', { title: draftRow!.title }) : t('coupons.edit.draft')) : t('coupons.edit.title')}
-            description={<span className="font-mono">{coupon.code}</span>}
+            description={<span className="font-mono"><Ltr>{coupon.code}</Ltr></span>}
             badges={isDraft && <Badge tone="amber">{t('coupons.form.draftPending')}</Badge>}
           />
         }
@@ -198,6 +207,7 @@ export default async function EditCouponPage({
             lockId={lockId}
             action={updateCoupon.bind(null, id, lockId)}
             couponId={id}
+            published={!coupon.is_draft}
             submitLabel={isDraft ? undefined : t('coupons.form.saveChanges')}
             isDraft={isDraft}
             backUrl={backUrl}
@@ -210,8 +220,8 @@ export default async function EditCouponPage({
               max_discount_amount: df.max_discount_amount ?? coupon.max_discount_amount,
               usage_limit: df.usage_limit ?? coupon.usage_limit,
               usage_limit_per_user: df.usage_limit_per_user ?? coupon.usage_limit_per_user,
-              valid_from: toDatetimeLocal(df.valid_from ?? coupon.valid_from),
-              valid_until: toDatetimeLocal(df.valid_until ?? coupon.valid_until),
+              valid_from: toDatetimeLocal(df.valid_from ?? coupon.valid_from, zone),
+              valid_until: toDatetimeLocal(df.valid_until ?? coupon.valid_until, zone),
               description: df.description ?? coupon.description,
               is_active: df.is_active ?? coupon.is_active,
             }}

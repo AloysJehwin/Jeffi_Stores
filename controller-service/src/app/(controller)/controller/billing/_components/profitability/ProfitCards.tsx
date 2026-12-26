@@ -3,7 +3,8 @@ import { DashCard, MetricList } from '@/components/admin/dashboard'
 import { DonutSplit, TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
 import { rsCompact } from '@/components/admin/kit/format'
 import { SPEND_GROUPS, flowSeries, netProfit, type Income, type Spend, type SpendGroup } from '@controller/lib/overviews/profitability'
-import { KpiCard } from '../../../_components/overview/HeadlineKpis'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { KpiCard } from '../../../_components/overview/KpiCard'
 import { asPct } from '../../../_components/overview/palette'
 import { spendGroupText } from './groups'
 import { FLOW_COLOR, SPEND_COLOR, inr, pctOf } from './palette'
@@ -24,15 +25,18 @@ export function ProfitKpis({ income, spend, storeName, overhead }: { income: Inc
   const note = (s: Spend, group: SpendGroup, otherwise: string) => basisNote(s, group, otherwise, { all: t('profitability.profit.fromBills'), partly: t('profitability.profit.partlyFromBills') })
   const flow = income && spend ? flowSeries(income, spend) : null
   const profit = income && spend ? netProfit(income.total, spend.total) : null
+  // A figure that could not be read keeps its place, as a dash.
+  const off = (key: string, kpi: string) => <KpiCard key={key} label={t(`profitability.kpi.${kpi}`)} value="–" sub={NA} />
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+    <WidgetArea area="console.profitability.kpis" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       {income ? (
-        <KpiCard label={storeName ? t('profitability.profit.incomeOf', { store: storeName }) : t('profitability.kpi.income')} value={inr(income.total.cur)} delta={income.total.delta} spark={flow?.map(p => p.income)} />
+        <KpiCard key="income" label={storeName ? t('profitability.profit.incomeOf', { store: storeName }) : t('profitability.kpi.income')} value={inr(income.total.cur)} delta={income.total.delta} spark={flow?.map(p => p.income)} />
       ) : (
-        <KpiCard label={t('profitability.kpi.income')} value="–" sub={NA} />
+        off('income', 'income')
       )}
       {spend ? (
         <KpiCard
+          key="spend"
           label={storeName ? t('profitability.profit.spendOf', { store: storeName }) : t('profitability.kpi.spend')}
           value={inr(spend.total.cur)}
           delta={spend.total.delta}
@@ -41,42 +45,40 @@ export function ProfitKpis({ income, spend, storeName, overhead }: { income: Inc
           sub={spend.credits.total.cur ? t('profitability.profit.creditsPaid', { credits: inr(-spend.credits.total.cur), paid: inr(spend.cash_out.cur) }) : undefined}
         />
       ) : (
-        <KpiCard label={t('profitability.kpi.spend')} value="–" sub={NA} />
+        off('spend', 'spend')
       )}
       {profit ? (
-        <>
-          <KpiCard
-            label={t('profitability.kpi.profit')}
-            value={inr(profit.cur)}
-            delta={profit.delta}
-            spark={flow?.map(p => p.profit)}
-            sub={overhead ? t('profitability.profit.afterOverhead', { amount: inr(profit.cur - overhead), overhead: inr(overhead) }) : t('profitability.profit.was', { amount: inr(profit.prev) })}
-          />
-          <KpiCard label={t('profitability.kpi.margin')} value={pctOf(profit.margin)} sub={profit.margin_prev == null ? t('profitability.profit.ofIncome') : t('profitability.profit.ofIncomeWas', { pct: pctOf(profit.margin_prev) })} />
-        </>
+        <KpiCard
+          key="profit"
+          label={t('profitability.kpi.profit')}
+          value={inr(profit.cur)}
+          delta={profit.delta}
+          spark={flow?.map(p => p.profit)}
+          sub={overhead ? t('profitability.profit.afterOverhead', { amount: inr(profit.cur - overhead), overhead: inr(overhead) }) : t('profitability.profit.was', { amount: inr(profit.prev) })}
+        />
       ) : (
-        ['profit', 'margin'].map(k => <KpiCard key={k} label={t(`profitability.kpi.${k}`)} value="–" sub={NA} />)
+        off('profit', 'profit')
       )}
-      {spend ? (
-        <>
-          <KpiCard label={t('profitability.kpi.aiProviders')} value={inr(spend.groups.ai.cur)} delta={spend.groups.ai.delta} invert sub={note(spend, 'ai', t('profitability.profit.perCallCost'))} />
-          <KpiCard label={t('profitability.kpi.cloud')} value={inr(spend.groups.cloud.cur)} delta={spend.groups.cloud.delta} invert sub={note(spend, 'cloud', t('profitability.profit.estimatedAws'))} />
-          <KpiCard label={t('profitability.kpi.messaging')} value={inr(spend.groups.messaging.cur)} delta={spend.groups.messaging.delta} invert sub={note(spend, 'messaging', t('profitability.profit.estimated'))} />
-        </>
+      {profit ? (
+        <KpiCard key="margin" label={t('profitability.kpi.margin')} value={pctOf(profit.margin)} sub={profit.margin_prev == null ? t('profitability.profit.ofIncome') : t('profitability.profit.ofIncomeWas', { pct: pctOf(profit.margin_prev) })} />
       ) : (
-        ['aiProviders', 'cloud', 'messaging'].map(k => <KpiCard key={k} label={t(`profitability.kpi.${k}`)} value="–" sub={NA} />)
+        off('margin', 'margin')
       )}
+      {spend ? <KpiCard key="ai_providers" label={t('profitability.kpi.aiProviders')} value={inr(spend.groups.ai.cur)} delta={spend.groups.ai.delta} invert sub={note(spend, 'ai', t('profitability.profit.perCallCost'))} /> : off('ai_providers', 'aiProviders')}
+      {spend ? <KpiCard key="cloud" label={t('profitability.kpi.cloud')} value={inr(spend.groups.cloud.cur)} delta={spend.groups.cloud.delta} invert sub={note(spend, 'cloud', t('profitability.profit.estimatedAws'))} /> : off('cloud', 'cloud')}
+      {spend ? <KpiCard key="messaging" label={t('profitability.kpi.messaging')} value={inr(spend.groups.messaging.cur)} delta={spend.groups.messaging.delta} invert sub={note(spend, 'messaging', t('profitability.profit.estimated'))} /> : off('messaging', 'messaging')}
       {income ? (
         <KpiCard
+          key="wallet_topups"
           label={t('profitability.kpi.walletTopups')}
           value={inr(income.topups.cur)}
           delta={income.topups.delta}
           sub={t('profitability.profit.topupsHeld', { count: income.topup_count, formatted: income.topup_count.toLocaleString('en-IN'), held: inr(income.wallet_balance) })}
         />
       ) : (
-        <KpiCard label={t('profitability.kpi.walletTopups')} value="–" sub={NA} />
+        off('wallet_topups', 'walletTopups')
       )}
-    </div>
+    </WidgetArea>
   )
 }
 

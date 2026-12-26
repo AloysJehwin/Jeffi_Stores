@@ -5,11 +5,12 @@ import { hasScope } from '@/lib/auth/scopes'
 import { channelAdmin } from '@/lib/channels/route'
 import { dismissChannelAlert } from '@/lib/channels/alerts-engine'
 import { parseChannel } from '@/lib/channels/registry'
+import { channelScopes, sharedRouteSpecs } from '@/lib/marketplace/channels'
 
 export const dynamic = 'force-dynamic'
 
 // Literal write scopes (the scope audit reads them from this file).
-const WRITE_SCOPE: Record<Channel, string> = {
+const WRITE_SCOPE = {
   gmc: 'merchant_sync:write',
   amazon: 'amazon:write',
   amazon_ads: 'amazon_ads:write',
@@ -22,7 +23,8 @@ const WRITE_SCOPE: Record<Channel, string> = {
   myntra_ads: 'myntra_ads:write',
   ajio_ads: 'ajio_ads:write',
   flipkart_ads: 'flipkart_ads:write',
-}
+  ...Object.fromEntries(sharedRouteSpecs().map(c => [c.id, channelScopes(c.id).write])),
+} as Record<Channel, string>
 
 /** Dismiss an open alert; it stays dismissed until the condition clears and comes back. */
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ channel: string; id: string }> }) {

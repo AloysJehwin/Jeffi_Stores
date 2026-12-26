@@ -38,6 +38,7 @@ import {
   sendOrderStatusUpdate,
   sendPaymentStatusUpdate,
   sendAdminCertificateEmail,
+  sendCertInviteEmail,
   sendNewReviewNotification,
   sendPaymentFailedAdminNotification,
   sendAdminContactEmail,
@@ -174,7 +175,19 @@ describe('email.ts', () => {
       expect(result).toEqual({ success: true, messageId: 'msg-ok' })
     })
 
-    it('shows GSTIN when taxable_amount > 0', async () => {
+    it('says the payment came in only once the order is paid', async () => {
+      await sendOrderConfirmationEmail('cust@example.com', { ...mockOrder, payment_mode: 'cod', payment_status: 'unpaid' }, mockOrderItems)
+      const cod = mockSendAuditedMail.mock.calls[0][0].html
+      expect(cod).toContain("We've received it and will keep you updated on dispatch.")
+      expect(cod).toContain("We're now preparing your order for dispatch.")
+      expect(cod).not.toMatch(/order and payment|payment has been received/)
+      await sendOrderConfirmationEmail('cust@example.com', mockOrder, mockOrderItems)
+      const paid = mockSendAuditedMail.mock.calls[1][0].html
+      expect(paid).toContain("We've received your order and payment")
+      expect(paid).toContain('Your payment has been received.')
+    })
+
+    it("shows the store's own GSTIN when taxable_amount > 0, and none when the store has none", async () => {
       const order = {
         ...mockOrder,
         taxable_amount: 1000,
@@ -184,9 +197,12 @@ describe('email.ts', () => {
         sgst_amount: 90,
         created_at: new Date().toISOString(),
       }
+      mockQueryMany.mockImplementation(async (sql: string) => (sql.includes("'business_gstin'") ? [{ value: '27AAPFU0939F1ZV' }] : []))
       await sendOrderConfirmationEmail('cust@example.com', order, mockOrderItems)
-      const { html } = mockSendAuditedMail.mock.calls[0][0]
-      expect(html).toContain('GSTIN')
+      expect(mockSendAuditedMail.mock.calls[0][0].html).toContain('<strong>GSTIN:</strong> 27AAPFU0939F1ZV')
+      mockQueryMany.mockReset().mockResolvedValue([])
+      await sendOrderConfirmationEmail('cust@example.com', order, mockOrderItems)
+      expect(mockSendAuditedMail.mock.calls[1][0].html).not.toContain('GSTIN')
     })
 
     it('shows IGST line when is_igst is true', async () => {
@@ -279,12 +295,10 @@ describe('email.ts', () => {
       expect(opts.to).toContain('db-admin@example.com')
     })
 
-    it('joins multiple DB admin emails with comma', async () => {
+    it('sends each staff address from the DB a mail of its own', async () => {
       mockQueryMany.mockResolvedValue([{ email: 'a@example.com' }, { email: 'b@example.com' }])
       await sendNewOrderNotification(mockOrder, mockOrderItems, {})
-      const opts = mockSendAuditedMail.mock.calls[0][0]
-      expect(opts.to).toContain('a@example.com')
-      expect(opts.to).toContain('b@example.com')
+      expect(mockSendAuditedMail.mock.calls.map(([opts]) => opts.to)).toEqual(['a@example.com', 'b@example.com'])
     })
 
     it('falls back to env ADMIN_EMAIL when DB returns empty', async () => {
@@ -365,6 +379,29 @@ describe('email.ts', () => {
       expect(html).toContain('Track Your Order')
     })
 
+    it('names the courier and the number of a parcel on its way, with the page it is tracked on', async () => {
+      const parcel = async (row: object | null, status = 'shipped') => {
+        vi.mocked(db.queryOne).mockImplementation(async (sql: string) => (sql.includes('awb_number') ? row : null) as any)
+        await sendOrderStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', status)
+        return mockSendAuditedMail.mock.calls.at(-1)![0].html as string
+      }
+      const own = await parcel({ awb_number: '0123', tracking_url: 'https://my.dpd.de/?action=1&pno=0123', courier_name: 'DPD <x>', shipping_provider: 'manual' })
+      expect(own).toContain('<strong>Courier:</strong> DPD &lt;x&gt;')
+      expect(own).toContain('<strong>Tracking number:</strong> <a href="https://my.dpd.de/?action=1&amp;pno=0123">0123</a>')
+      expect(await parcel({ awb_number: '77', shipping_provider: 'delhivery' }, 'out_for_delivery')).toMatch(/Delhivery<\/p>[\s\S]*delhivery\.com\/track\/package\/77">77</)
+      expect(await parcel({ awb_number: '88', courier_name: 'Xpressbees', shipping_provider: 'shiprocket' })).toMatch(/Xpressbees<\/p>[\s\S]*Tracking number:<\/strong> 88<\/p>/)
+      for (const none of [await parcel(null), await parcel({ shipping_provider: 'delhivery' }), await parcel({ awb_number: '0123' }, 'delivered')]) {
+        expect(none).not.toMatch(/Courier:|Tracking number:/)
+      }
+      vi.mocked(db.queryOne).mockReset()
+    })
+
+    it("leaves the database's own number out", async () => {
+      await sendOrderStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'row-id-1', 'confirmed')
+      await sendPaymentStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'row-id-1', 'paid', 1180)
+      for (const [mail] of mockSendAuditedMail.mock.calls) expect(mail.html).not.toMatch(/Order ID|>[^<]*row-id-1/)
+    })
+
     it('sends status update for delivered status', async () => {
       await sendOrderStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'delivered')
       expect(mockSendAuditedMail).toHaveBeenCalledOnce()
@@ -417,7 +454,15 @@ describe('email.ts', () => {
     it('shows previousStatus when provided', async () => {
       await sendOrderStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'confirmed', 'pending')
       const { html } = mockSendAuditedMail.mock.calls[0][0]
-      expect(html).toContain('pending')
+      expect(html).toContain('Pending')
+    })
+
+    it('names the status in words, in the badge and the previous status (a plain-text reading too)', async () => {
+      await sendOrderStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'out_for_delivery', 'processing')
+      const { html } = mockSendAuditedMail.mock.calls[0][0]
+      expect(html).toContain('<div class="status-badge">Out for delivery</div>')
+      expect(html).toContain('</strong> Processing</p>')
+      expect(html).not.toMatch(/out_for_delivery|> processing</)
     })
 
     it('omits previousStatus line when not provided', async () => {
@@ -481,6 +526,12 @@ describe('email.ts', () => {
       expect(html).toBeTruthy()
     })
 
+    it('names the payment status in words', async () => {
+      await sendPaymentStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'paid', 1180)
+      const { html } = mockSendAuditedMail.mock.calls[0][0]
+      expect(html).toContain('</strong> Paid</p>')
+    })
+
     it('includes Payment Confirmed block for paid status', async () => {
       await sendPaymentStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'paid', 1180)
       const { html } = mockSendAuditedMail.mock.calls[0][0]
@@ -497,6 +548,25 @@ describe('email.ts', () => {
       await sendPaymentStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'refunded', 1180)
       const { html } = mockSendAuditedMail.mock.calls[0][0]
       expect(html).toContain('Refund Processed')
+    })
+
+    it('names the sum of a refund mail as the amount refunded, not the order amount', async () => {
+      await sendPaymentStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'refunded', 300)
+      expect(mockSendAuditedMail.mock.calls[0][0].html).toContain('Amount refunded')
+      expect(mockSendAuditedMail.mock.calls[0][0].html).not.toContain('Order Amount')
+      mockSendAuditedMail.mockClear()
+      await sendPaymentStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'paid', 1180)
+      expect(mockSendAuditedMail.mock.calls[0][0].html).toContain('Order Amount')
+    })
+
+    it('says a part of the payment went back, and how much, for a change refunded in part', async () => {
+      await sendPaymentStatusUpdate('cust@example.com', 'Alice', 'ORD-001', 'id-1', 'refunded', 40.1, undefined, { partial: true })
+      const { html, subject } = mockSendAuditedMail.mock.calls[0][0]
+      expect(subject).toContain('Part of your payment refunded')
+      expect(html).toContain('We have refunded part of your payment for the changes to your order.')
+      expect(html).toContain('Amount refunded')
+      expect(html).not.toContain('Order Amount')
+      expect(html).not.toContain('Your payment has been refunded.')
     })
 
     it('sends payment failed update', async () => {
@@ -566,6 +636,16 @@ describe('email.ts', () => {
       } finally {
         delete process.env.CERT_PORTAL_DELIVERY
       }
+    })
+
+    it("carries the store's own address; only the controller's carries the platform's", async () => {
+      mockQueryMany.mockImplementation(async (sql: string) => (/'business_address'/.test(sql) ? [{ value: 'Invalidenstr. 1, 10115 Berlin' }] : []))
+      await call()
+      await sendCertInviteEmail('staff@example.com', 'Staff', 'admin', undefined, { controller: true })
+      const [store, controller] = mockSendAuditedMail.mock.calls.map(c => c[0].html)
+      expect(store).toContain('Invalidenstr. 1, 10115 Berlin')
+      expect(store).not.toContain('RAIPUR')
+      expect(controller).toContain('RAIPUR')
     })
 
     it('returns success result', async () => {
@@ -845,6 +925,20 @@ describe('email.ts', () => {
       expect(html).toContain('Defective item')
     })
 
+    it('names the type and the reason in words for the staff', async () => {
+      await sendReturnStatusEmail('admin@example.com', 'Admin', 'ORD-010', 'id-10', 'requested_admin', { returnType: 'refund', reason: 'wrong_item' })
+      const { html } = mockSendAuditedMail.mock.calls[0][0]
+      expect(html).toContain('</strong> Refund</p>')
+      expect(html).toContain('</strong> Wrong item sent</p>')
+      expect(html).not.toContain('wrong_item')
+    })
+
+    it('names a withdrawal asked on the order page in words for the staff', async () => {
+      await sendReturnStatusEmail('admin@example.com', 'Admin', 'ORD-010', 'id-10', 'requested_admin', { returnType: 'refund', reason: 'withdrawal' })
+      const { html } = mockSendAuditedMail.mock.calls[0][0]
+      expect(html).toContain('</strong> Withdrawal, no reason given</p>')
+    })
+
     it('omits Hi greeting for requested_admin event', async () => {
       await sendReturnStatusEmail('admin@example.com', 'Admin', 'ORD-010', 'id-10', 'requested_admin')
       const { html } = mockSendAuditedMail.mock.calls[0][0]
@@ -897,6 +991,13 @@ describe('email.ts', () => {
       })
       const { html } = mockSendAuditedMail.mock.calls[0][0]
       expect(html).toContain('ORD-099')
+    })
+
+    it('closes a return on an order nothing was paid for saying nothing is owed', async () => {
+      await sendReturnStatusEmail('cust@example.com', 'Alice', 'ORD-010', 'id-10', 'closed_unpaid')
+      const { html, subject } = mockSendAuditedMail.mock.calls[0][0]
+      expect(subject).toBe('Your Return Is Complete — Order #ORD-010')
+      expect(html).toContain('Nothing was paid for this order, so nothing is owed.')
     })
 
     it('omits replacement order number paragraph when absent', async () => {
@@ -1410,6 +1511,20 @@ describe('email.ts', () => {
         products,
       })
       expect(mockSendAuditedMail.mock.calls[0][0].html).toContain('New Widget')
+    })
+
+    it('says "From …" where options cost differently and names the pack a price is for', async () => {
+      const [one] = products
+      await sendProductAnnouncementEmail({
+        toEmail: 'cust@example.com',
+        subject: 'New Arrivals',
+        intro: 'New stuff',
+        products: [{ ...one, price: '100.00', price_varies: true }, { ...one, price: '236.00', pack: 'box' }, { ...one, price: '25.00', price_varies: false, pack: null }],
+      })
+      const { html, text } = mockSendAuditedMail.mock.calls[0][0]
+      const prices = ['From ₹100.00', '₹236.00 / box', '₹25.00']
+      expect([...html.matchAll(/color:#0f172a;font-size:14px;">([^<]+)</g)].map((m: string[]) => m[1])).toEqual(prices)
+      for (const price of prices) expect(text).toContain(`New Widget — ${price}\n`)
     })
 
     it('strips markdown from intro', async () => {

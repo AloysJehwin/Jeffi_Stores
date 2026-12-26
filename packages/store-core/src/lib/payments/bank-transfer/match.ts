@@ -1,5 +1,7 @@
 /** What a transfer receipt says (as OCR read it) compared with what the customer typed and what the store expects. */
 
+import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
+
 export type CheckResult = 'match' | 'mismatch' | 'not_found'
 
 export interface OcrFields {
@@ -28,6 +30,8 @@ export interface Expected {
   typedAmount: number
   orderTotal: number
   accountNumber: string | null
+  /** The order's currency: abroad a receipt prints its own sign and may use a decimal comma. */
+  currency?: string
 }
 
 export const sameAmount = (a: number, b: number) => Math.abs(a - b) < 0.005
@@ -49,13 +53,35 @@ function findUtr(text: string, typed: string): { value: string | null; check: Ch
 
 const toAmount = (v: string) => Number(v.replace(/,/g, ''))
 
-function findAmount(text: string, total: number): { value: number | null; check: CheckResult } {
+// Abroad a receipt prints the store's sign or code before or after the figure, and may group with dots, spaces or
+// apostrophes and use a decimal comma ("1.234,56 €", "EUR 1,234.56", "1 234,56").
+const NUMBER = String.raw`[0-9]{1,3}(?:[.,\s'\u00a0\u202f][0-9]{3})+(?:[.,][0-9]{1,2})?|[0-9]+(?:[.,][0-9]{1,2})?`
+const LABELS = 'AMOUNT|TOTAL|BETRAG|MONTANT|IMPORTE|IMPORTO|BEDRAG'
+const escapeRe = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** A figure in either number style: the last separator is the decimal one when one or two digits follow it. */
+export function toLocalAmount(raw: string): number {
+  const s = raw.replace(/[\s'\u00a0\u202f]/g, '')
+  const sep = Math.max(s.lastIndexOf('.'), s.lastIndexOf(','))
+  return sep >= 0 && s.length - sep - 1 <= 2 ? Number(`${s.slice(0, sep).replace(/[.,]/g, '')}.${s.slice(sep + 1)}`) : Number(s.replace(/[.,]/g, ''))
+}
+
+function amountsAbroad(text: string, currency: string): { marked: number[]; all: number[] } {
+  const signs = [...new Set([currency, currencySymbol(currency)])].map(escapeRe).join('|')
+  const read = (re: RegExp) => [...text.matchAll(re)].map(m => toLocalAmount(m[1]))
+  const before = read(new RegExp(`(?:${signs}|\\b(?:${LABELS})\\b\\s*[:\\-]?)\\s*(${NUMBER})`, 'gi'))
+  const after = read(new RegExp(`(?<![0-9.,])(${NUMBER})\\s*(?:${signs})`, 'gi'))
+  return { marked: [...before, ...after], all: read(new RegExp(`(?<![0-9.,])(${NUMBER})(?![0-9])`, 'g')) }
+}
+
+function findAmount(text: string, total: number, currency?: string): { value: number | null; check: CheckResult } {
   const marked = [...text.matchAll(/(?:₹|\bRS\.?|\bINR|\bAMOUNT(?:\s+PAID)?\s*[:\-]?)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/gi)].map(m => toAmount(m[1]))
   const decimals = [...text.matchAll(/(?<![0-9.,])([0-9][0-9,]*\.[0-9]{2})(?![0-9.])/g)].map(m => toAmount(m[1]))
   // OCR often reads ₹ as a digit-less symbol or drops it: any figure equal to the total counts.
   const plain = [...text.matchAll(/(?<![0-9A-Z.\-/])([0-9]{1,3}(?:,[0-9]{2,3})+|[0-9]{1,9})(?![0-9A-Z\-/])/gi)].map(m => toAmount(m[1]))
-  if ([...marked, ...decimals, ...plain].some(n => sameAmount(n, total))) return { value: total, check: 'match' }
-  const other = marked.find(n => n > 0) ?? decimals.find(n => n > 0)
+  const abroad = currency && currency !== DEFAULT_CURRENCY ? amountsAbroad(text, currency) : { marked: [], all: [] }
+  if ([...marked, ...decimals, ...plain, ...abroad.all].some(n => sameAmount(n, total))) return { value: total, check: 'match' }
+  const other = abroad.marked.find(n => n > 0) ?? marked.find(n => n > 0) ?? decimals.find(n => n > 0)
   return other === undefined ? { value: null, check: 'not_found' } : { value: other, check: 'mismatch' }
 }
 
@@ -113,7 +139,7 @@ export function typedChecks(e: Pick<Expected, 'typedAmount' | 'orderTotal'>): Pr
 
 export function compareReceipt(text: string, e: Expected): { fields: OcrFields; checks: ProofChecks } {
   const utr = findUtr(text, cleanUtr(e.utr))
-  const amount = findAmount(text, e.orderTotal)
+  const amount = findAmount(text, e.orderTotal, e.currency)
   const date = findDate(text, e.paidOn)
   const account = findAccount(text, e.accountNumber)
   return {

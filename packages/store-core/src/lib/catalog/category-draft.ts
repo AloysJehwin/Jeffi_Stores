@@ -3,6 +3,7 @@ import type { Resolution } from '@/lib/admin/draft-merge'
 import type { DraftActor, DraftDb } from '@/lib/admin/draft-locks'
 import { CATEGORY_PROFILE_FIELDS } from './category-fields'
 import { contentOfSpecs, specLabels, specUpdate } from './entity-fields'
+import { switchOnSale } from './on-sale-switch'
 
 /** Writes the profile columns (category-fields.ts) present in `f`; older drafts without them keep live values. */
 export async function applyCategoryProfile(db: DraftDb, categoryId: string, f: Record<string, unknown>) {
@@ -69,14 +70,7 @@ export async function applyCategoryContent(db: DraftDb, categoryId: string, f: R
   )
 
   await applyCategoryProfile(db, categoryId, f)
-  if (f.is_active != null && f.is_active !== prevIsActive) {
-    await db.query(`UPDATE products SET is_active = $1 WHERE category_id = $2`, [f.is_active, categoryId])
-    const subcats = await db.query<{ id: string }>(`SELECT id FROM categories WHERE parent_category_id = $1`, [categoryId])
-    for (const sub of subcats.rows) {
-      await db.query(`UPDATE categories SET is_active = $1, updated_at = NOW() WHERE id = $2`, [f.is_active, sub.id])
-      await db.query(`UPDATE products SET is_active = $1 WHERE category_id = $2`, [f.is_active, sub.id])
-    }
-  }
+  if (f.is_active != null && f.is_active !== prevIsActive) await switchOnSale(db, 'category', categoryId, String(f.is_active) === 'true')
 }
 
 const BASE_COLS = [

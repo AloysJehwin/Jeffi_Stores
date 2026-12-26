@@ -3,14 +3,17 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
-import { computeVariantChangePreview, loadVariantPriceRow } from '@/lib/orders/variant-change'
+import { computeVariantChangePreview, loadVariantPriceRow, optionFactorSql, optionUnitPrice } from '@/lib/orders/variant-change'
 import { notifyVariantChangeRequested } from '@/lib/shared/notify'
 import { sendVariantChangeRequestedEmail } from '@/lib/email'
 import { logActivity } from '@/lib/shared/activity'
+import { moneyText } from '@/lib/orders/store-money'
+import { CANNOT_COLLECT } from '@/lib/orders/adjustments'
+import { soldUnitPrice } from '@/lib/orders/unit-price'
+import { isRazorpayCurrency } from '@/lib/payments/razorpay-currency'
 import { z } from 'zod'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { queryMany } from '@/lib/shared/db'
-import { pickUnitPrice } from '@/lib/catalog/pricing'
 import { orderUrlById } from '@/lib/shared/customer-links'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
 import { adminApi } from '@/lib/i18n/api-text'
@@ -19,6 +22,7 @@ export const dynamic = 'force-dynamic'
 
 // GET /api/admin/orders/[id]/variant-change?productId=... — list swap candidates
 // (active variants + sub-variants of the same product, with dimensions + price).
+// &orderItemId=... — priced for that line: by the box when it was bought by the box, without the options not sold so.
 // ?history=1 — return this order's variant-change request history with status.
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -45,28 +49,37 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const productId = request.nextUrl.searchParams.get('productId')
     if (!productId) return NextResponse.json({ error: 'productId required' }, { status: 400 })
     const { gstEnabled } = await getFeatureFlags()
+    const orderItemId = request.nextUrl.searchParams.get('orderItemId')
+    const line = orderItemId
+      ? await queryOne<{ buy_mode: string | null; currency: string | null }>(
+          `SELECT oi.buy_mode, o.currency FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE oi.id::text = $1 AND o.id = $2`,
+          [orderItemId, orderId]
+        )
+      : null
 
     const variants = await queryMany<any>(
       `SELECT pv.id, pv.variant_name AS name, pv.sku, pv.price, pv.price_ex_gst, pv.mrp, pv.stock_status,
-              pv.length_cm, pv.breadth_cm, pv.height_cm, pv.weight_grams
+              pv.length_cm, pv.breadth_cm, pv.height_cm, pv.weight_grams,
+              ${optionFactorSql('pv.product_id', 'pv.id', 'NULL', '$2')} AS unit_factor
        FROM product_variants pv WHERE pv.product_id = $1 AND pv.is_active = true ORDER BY pv.variant_name`,
-      [productId]
+      [productId, line?.buy_mode ?? null]
     )
     const subVariants = await queryMany<any>(
       `SELECT psv.id, psv.sub_variant_name AS name, psv.sku, psv.price, psv.price_ex_gst, psv.mrp, psv.stock_status,
               psv.variant_id, pv.variant_name AS parent_variant_name,
-              pv.length_cm, pv.breadth_cm, pv.height_cm, pv.weight_grams
+              pv.length_cm, pv.breadth_cm, pv.height_cm, pv.weight_grams,
+              ${optionFactorSql('psv.product_id', 'psv.variant_id', 'psv.id', '$2')} AS unit_factor
        FROM product_sub_variants psv JOIN product_variants pv ON pv.id = psv.variant_id
        WHERE psv.product_id = $1 AND psv.is_active = true ORDER BY pv.variant_name, psv.sub_variant_name`,
-      [productId]
+      [productId, line?.buy_mode ?? null]
     )
-    const withPrice = (r: any) => ({
-      ...r,
-      effectivePrice: pickUnitPrice({ inclusive: r.price, exGst: r.price_ex_gst }, gstEnabled),
-    })
+    const priced = (rows: any[]) =>
+      rows
+        .filter(r => r.unit_factor !== null)
+        .map(r => ({ ...r, effectivePrice: optionUnitPrice(r, gstEnabled, line?.currency) }))
     return NextResponse.json({
-      variants: variants.map(withPrice),
-      subVariants: subVariants.map(withPrice),
+      variants: priced(variants),
+      subVariants: priced(subVariants),
       gstEnabled,
     })
   } catch (err: any) {
@@ -101,7 +114,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const settlePayment = parsed.data.settlePayment !== false
 
     const order = await queryOne<any>(
-      `SELECT o.id, o.order_number, o.status, o.payment_status, o.payment_mode, o.awb_number, o.user_id,
+      `SELECT o.id, o.order_number, o.status, o.payment_status, o.payment_mode, o.awb_number, o.user_id, o.currency, o.prices_include_tax, o.total_amount,
               o.customer_email, o.customer_name,
               u.email AS user_email, u.first_name, u.last_name
        FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = $1`,
@@ -125,21 +138,26 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'A variant change request is already pending on this order.' }, { status: 409 })
 
     const item = await queryOne<any>(
-      `SELECT id, product_id, variant_id, sub_variant_id, quantity, unit_price, variant_name FROM order_items WHERE id = $1 AND order_id = $2`,
+      `SELECT id, product_id, variant_id, sub_variant_id, quantity, unit_price, total_price, variant_name, buy_mode, buy_unit, gst_rate
+         FROM order_items WHERE id = $1 AND order_id = $2`,
       [orderItemId, orderId]
     )
     if (!item) return NextResponse.json({ error: 'Order item not found' }, { status: 404 })
 
     const { gstEnabled } = await getFeatureFlags()
-    const newV = await loadVariantPriceRow(newVariantId ?? null, newSubVariantId ?? null, item.product_id)
+    const newV = await loadVariantPriceRow(newVariantId ?? null, newSubVariantId ?? null, item.product_id, item.buy_mode)
     if (!newV) return NextResponse.json({ error: 'Replacement variant not found or inactive' }, { status: 404 })
+    if (newV.unit_factor === null)
+      return NextResponse.json({ error: await adminApi('variantNotSoldByUnit', { unit: item.buy_unit || item.buy_mode }) }, { status: 400 })
 
     const qty = Number(item.quantity) || 1
     const listPreview = computeVariantChangePreview({
-      oldUnitPrice: Number(item.unit_price),
+      oldUnitPrice: soldUnitPrice(item),
       qty,
       newV,
       gstEnabled,
+      currency: order.currency,
+      taxOnTop: order.prices_include_tax === false ? Number(item.gst_rate) : null,
     })
     // Admin chose not to settle: the swap is quoted at the current line price, so no refund or
     // payment request is raised and the order total does not move.
@@ -151,6 +169,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // Settlement type: COD orders adjust the total on delivery; online orders refund/collect.
     const isCod = order.payment_mode === 'cod' || order.payment_status?.startsWith('cod')
     const settlementType = preview.settlementType === 'none' ? 'none' : isCod ? 'cod_adjust' : preview.settlementType
+    if (settlementType === 'collect' && !isRazorpayCurrency(order.currency)) return NextResponse.json({ error: CANNOT_COLLECT }, { status: 400 })
 
     const vcr = await queryOne<{ id: string }>(
       `INSERT INTO variant_change_requests
@@ -196,12 +215,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         newVariantName: newV.name,
         priceDiff: preview.priceDiff,
         settlementType,
-        newTotal: 0,
+        newTotal: Number(order.total_amount) + preview.priceDiff,
       }).catch(() => {})
     }
     notifyVariantChangeRequested(order.user_id, order.order_number, orderUrl).catch(() => {})
 
     if (order.user_id) {
+      const shown = (n: number) => moneyText(Math.abs(n), order.currency, Math.abs(n).toFixed(2))
       logActivity({
         userId: order.user_id,
         actorId: admin.adminId,
@@ -210,8 +230,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         referenceType: 'orders',
         summary:
           waivedDiff !== 0
-            ? `Variant change requested on #${order.order_number} (no payment — ₹${Math.abs(waivedDiff).toFixed(2)} difference waived)`
-            : `Variant change requested on #${order.order_number} (${settlementType}, ₹${Math.abs(preview.priceDiff).toFixed(2)})`,
+            ? `Variant change requested on #${order.order_number} (no payment — ${shown(waivedDiff)} difference waived)`
+            : `Variant change requested on #${order.order_number} (${settlementType}, ${shown(preview.priceDiff)})`,
         metadata: { vcrId: vcr?.id, settlement: settlementType, priceDiff: preview.priceDiff, waivedDiff },
       }).catch(() => {})
     }

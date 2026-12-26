@@ -46,14 +46,14 @@ const SIZE_CLS = {
 } as const
 
 function defaultTriggerCls(open: boolean, disabled: boolean | undefined, size: 'sm' | 'md') {
-  return `w-full flex items-center justify-between text-left transition-colors ${SIZE_CLS[size]} rounded-lg border bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 dark:focus:ring-accent-400 ${
+  return `w-full flex items-center justify-between text-start transition-colors ${SIZE_CLS[size]} rounded-lg border bg-surface focus:outline-none focus:ring-2 focus:ring-accent-500 dark:focus:ring-accent-400 ${
     open ? 'border-accent-500 ring-2 ring-accent-500 dark:ring-accent-400' : 'border-border-secondary hover:border-border-default'
   } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`
 }
 
 function Chevron({ open, tone = 'text-foreground-muted' }: { open: boolean; tone?: string }) {
   return (
-    <ChevronDown aria-hidden className={`w-4 h-4 ${tone} shrink-0 ml-2 transition-transform ${open ? 'rotate-180' : ''}`} />
+    <ChevronDown aria-hidden className={`w-4 h-4 ${tone} shrink-0 ms-2 transition-transform ${open ? 'rotate-180' : ''}`} />
   )
 }
 

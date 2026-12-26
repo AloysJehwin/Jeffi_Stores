@@ -81,14 +81,15 @@ export async function deleteCustomerAccount(
     id: string
     email: string
     phone: string | null
+    phone_verified: boolean | null
     user_type: string
     avatar_s3_key: string | null
     deleted_at: string | null
-  }>(`SELECT id, email, phone, user_type, avatar_s3_key, deleted_at FROM users WHERE id = $1`, [userId])
+  }>(`SELECT id, email, phone, phone_verified, user_type, avatar_s3_key, deleted_at FROM users WHERE id = $1`, [userId])
   if (!user) return { ok: false, error: 'Account not found', status: 404 }
   if (user.deleted_at) return { ok: true, alreadyDeleted: true, summary: {} }
   if (user.user_type === 'business') {
-    return { ok: false, error: 'Business accounts are closed through support. Email support@jeffistores.in.', status: 400 }
+    return { ok: false, error: 'Business accounts are closed through support. Please contact us.', status: 400 }
   }
 
   const blockers = await blockersFor(countFor(userId))
@@ -154,7 +155,14 @@ export async function deleteCustomerAccount(
     ]) {
       await run(t, `DELETE FROM ${t} WHERE user_id = $1`)
     }
-    if (phones.length) await run('message_logs', `DELETE FROM message_logs WHERE to_number = ANY($1)`, [phones])
+    // By number only when it is confirmed and no other account holds it: a typed number may be someone else's.
+    if (phones.length && user.phone_verified) {
+      const shared = await client.query(
+        `SELECT 1 FROM users WHERE id <> $1 AND deleted_at IS NULL AND regexp_replace(phone, '\\D', '', 'g') = ANY($2::text[]) LIMIT 1`,
+        [userId, [...new Set(phones.map(p => p.replace(/\D/g, '')))]]
+      )
+      if (!shared.rowCount) await run('message_logs', `DELETE FROM message_logs WHERE to_number = ANY($1)`, [phones])
+    }
     await run('coupons', `DELETE FROM coupons c WHERE c.generated_for_user_id = $1
       AND NOT EXISTS (SELECT 1 FROM coupon_usage u WHERE u.coupon_id = c.id)`)
     await run('referrals', `DELETE FROM referral_signups WHERE referrer_user_id = $1 OR referred_user_id = $1`)
@@ -168,6 +176,8 @@ export async function deleteCustomerAccount(
     await run('sessions', `DELETE FROM auth_sessions WHERE principal_id = $1 AND principal_type IN ('customer', 'vault')`)
     await run('orders_anonymised', `UPDATE orders SET customer_email = NULL, customer_phone = NULL,
       gclid = NULL, gbraid = NULL, wbraid = NULL, meta_click_ids = NULL WHERE user_id = $1`)
+    // A withdrawal declaration stays a record like the order it is about; its email goes like the order's.
+    await run('withdrawals_anonymised', `UPDATE withdrawal_requests SET email = NULL WHERE user_id = $1 OR lower(email) = $2`, [userId, email])
 
     await client.query(
       `UPDATE users SET email = 'deleted-' || id || '@deleted.invalid', phone = NULL, first_name = 'Deleted',

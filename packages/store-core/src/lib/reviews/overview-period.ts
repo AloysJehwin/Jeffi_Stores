@@ -1,4 +1,6 @@
-// Period maths for the reviews overview. Dates are IST business days as YYYY-MM-DD.
+// Period maths for the reviews overview. Dates are the store's business days as YYYY-MM-DD.
+
+import { TIME_ZONE, zonedToday } from '@jeffi/i18n'
 
 export type PeriodPreset = '7d' | '30d' | 'month' | 'last_month' | '90d' | 'fy'
 export interface Period {
@@ -71,8 +73,8 @@ export function parsePeriod(from: string | null | undefined, to: string | null |
   return spanDays(p) > MAX_SPAN_DAYS ? { from: addDays(end, -(MAX_SPAN_DAYS - 1)), to: end } : p
 }
 
-/** Today as an IST YYYY-MM-DD. */
-export const istToday = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now)
+/** Today as a YYYY-MM-DD on the store's clock (India's when none is named). */
+export const istToday = (now = new Date(), timeZone: string = TIME_ZONE) => zonedToday(timeZone, now)
 
 /** Running average rating across the period; days before the first review take the first value. */
 export function runningAverage(days: { reviews: number; avgRating: number | null }[]): (number | null)[] {

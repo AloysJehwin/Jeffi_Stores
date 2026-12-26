@@ -2,16 +2,18 @@ import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { queryOne, resolveRequestTenant } from '@/lib/shared/db'
 import { readForm } from '@/lib/shared/form-file'
 import { parseBody } from '@/lib/shared/validate'
 import { presignObjectGet } from '@/lib/shared/s3'
+import { orderStaffConfirm } from './access'
 import { decideBankProof } from './decide'
 import { BankProofError, latestProof, listProofs, PROOF_STATUSES, type ProofStatus } from './proofs'
 import { placeRazorpayBankOrder } from './razorpay'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { getBankDetails } from './settings'
-import { MAX_PROOF_BYTES, MAX_PROOF_FILES, submitBankProof } from './submit'
+import { MAX_PROOF_BYTES, MAX_PROOF_FILES, paidAmount, submitBankProof } from './submit'
 
 /** HTTP handlers for bank transfer proofs. Each service's route authenticates and passes who is asking. */
 
@@ -28,11 +30,11 @@ const customerRefusal = (e: unknown) => refused('checkout', 'bankTransfer.errors
 const adminRefusal = (e: unknown) => refused('admin.commerce', 'financial.bankProofs.errors', e)
 
 /** GET: what the customer needs to transfer, and where their proof stands. */
-export async function handleBankTransferGet(orderId: string, userId: string): Promise<NextResponse> {
+export async function handleBankTransferGet(orderId: string, userId: string, portal = false): Promise<NextResponse> {
   try {
     if (!isUuid(orderId)) throw new BankProofError('orderNotFound', 404)
     const order = await queryOne<{ order_number: string; total_amount: string; payment_mode: string | null; payment_status: string; status: string }>(
-      `SELECT order_number, total_amount, payment_mode, payment_status, status FROM orders WHERE id = $1 AND user_id = $2`,
+      `SELECT order_number, total_amount, payment_mode, payment_status, status FROM orders WHERE id = $1 AND ${ownOrderSql('orders', '$2', portal)}`,
       [orderId, userId]
     )
     if (!order) throw new BankProofError('orderNotFound', 404)
@@ -70,7 +72,7 @@ export async function handleBankTransferGet(orderId: string, userId: string): Pr
 }
 
 /** POST multipart: files (one or more), utr, amount, paidOn. */
-export async function handleBankTransferPost(request: NextRequest, orderId: string, userId: string): Promise<NextResponse> {
+export async function handleBankTransferPost(request: NextRequest, orderId: string, userId: string, portal = false): Promise<NextResponse> {
   try {
     if (!isUuid(orderId)) throw new BankProofError('orderNotFound', 404)
     if (Number(request.headers.get('content-length')) > MAX_PROOF_BYTES + 64 * 1024) throw new BankProofError('fileSize', 413)
@@ -88,8 +90,9 @@ export async function handleBankTransferPost(request: NextRequest, orderId: stri
     const proof = await submitBankProof({
       orderId,
       userId,
+      portal,
       utr: text('utr'),
-      amount: Number(text('amount').replace(/,/g, '')),
+      amount: await paidAmount(text('amount')),
       paidOn: text('paidOn'),
       files,
     })
@@ -119,7 +122,7 @@ export async function handleRazorpayBankPost(request: NextRequest, buyer: { user
   }
 }
 
-/** Admin queue: ?status=pending|approved|rejected&orderId=&limit=&offset= with short-lived file links. */
+/** Admin queue: ?status=pending|approved|rejected&orderId=&limit=&offset= with short-lived file links, and the scope that decides. */
 export async function handleBankProofList(request: NextRequest): Promise<NextResponse> {
   try {
     const sp = request.nextUrl.searchParams
@@ -129,12 +132,14 @@ export async function handleBankProofList(request: NextRequest): Promise<NextRes
     if (orderId && !isUuid(orderId)) throw new BankProofError('orderNotFound', 404)
     const limit = Math.min(100, Math.max(1, parseInt(sp.get('limit') || '20', 10) || 20))
     const offset = Math.max(0, parseInt(sp.get('offset') || '0', 10) || 0)
-    const [{ items, total }, bank] = await Promise.all([
+    const [{ items, total }, bank, byOrderStaff] = await Promise.all([
       listProofs({ status: (status as ProofStatus) || null, orderId, limit, offset }),
       getBankDetails(),
+      orderStaffConfirm(),
     ])
     return NextResponse.json({
       total,
+      decideScope: byOrderStaff ? 'orders:write' : 'financial:write',
       bank: bank ? { holder: bank.holder, accountNumber: bank.accountNumber, ifsc: bank.ifsc } : null,
       items: await Promise.all(
         items.map(async p => ({

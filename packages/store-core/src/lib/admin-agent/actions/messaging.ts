@@ -1,7 +1,7 @@
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { sendTestCampaignEmail } from '@/lib/shared/automation-emails'
 import { sendOrderDelayNotification, sendProductAnnouncementEmail } from '@/lib/email'
-import { VARIANT_MIN_PRICE_SQL } from '@/lib/queries'
+import { PRICE_VARIES_SQL, SOLD_PACK_SQL, SOLD_PRICE_SQL } from '@/lib/queries/shared'
 import type { CampaignKind } from '@/lib/shared/marketing'
 import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { mailShell } from '@/lib/shared/mail-template'
@@ -64,11 +64,13 @@ export async function sendProductAnnouncement(action: AgentAction): Promise<Acti
     name: string
     slug: string
     price: string
+    price_varies: boolean
+    pack: string | null
     short_description: string | null
     primary_image_url: string | null
   }>(
     `SELECT p.id::text, p.name, p.slug,
-            COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price,
+            ${SOLD_PRICE_SQL}::numeric(12,2)::text AS price, ${PRICE_VARIES_SQL} AS price_varies, ${SOLD_PACK_SQL} AS pack,
             p.short_description,
             (SELECT image_url FROM product_images WHERE product_id = p.id ORDER BY display_order ASC LIMIT 1) AS primary_image_url
        FROM products p WHERE p.id = ANY($1::uuid[]) AND p.is_active = TRUE`,

@@ -1,0 +1,791 @@
+{
+  "title": "Analysen",
+  "description": "Ihre eigenen Dashboards, erstellt aus allen Kennzahlen, die im Admin-Bereich erfasst werden.",
+  "customizeDashboard": "Dashboard anpassen",
+  "moveUp": "Nach oben verschieben",
+  "edit": "Bearbeiten",
+  "remove": "Entfernen",
+  "back": "Zurück",
+  "vsCompare": "Im Vergleich zu {value}",
+  "fromValue": "ab {value}",
+  "ofTarget": "{pct} % von {target}",
+  "noTarget": "Legen Sie ein Ziel fest, um den Fortschritt zu verfolgen.",
+  "noData": "Keine Daten für diesen Zeitraum.",
+  "previousOf": "{name} (Vergleich)",
+  "byDim": "{measure} nach {dim}",
+  "pickMetric": "Wählen Sie eine Kennzahl aus.",
+  "period": "Zeitraum",
+  "metric": "Kennzahl",
+  "searchMetrics": "Kennzahlen suchen",
+  "noMetrics": "Keine passende Kennzahl gefunden.",
+  "now": "Jetzt",
+  "yes": "Ja",
+  "no": "Nein",
+  "choose": "Auswählen",
+  "valuesHint": "Kommagetrennte Werte",
+  "filterField": "Feld",
+  "filterOp": "Bedingung",
+  "filterValue": "Wert",
+  "removeFilter": "Filter entfernen",
+  "addFilter": "Filter hinzufügen",
+  "ops": {
+    "is": "ist",
+    "is_not": "ist nicht",
+    "gt": "mehr als",
+    "gte": "mindestens",
+    "lt": "weniger als",
+    "lte": "höchstens",
+    "contains": "enthält"
+  },
+  "weekdays": {
+    "1": "Montag",
+    "2": "Dienstag",
+    "3": "Mittwoch",
+    "4": "Donnerstag",
+    "5": "Freitag",
+    "6": "Samstag",
+    "7": "Sonntag"
+  },
+  "types": {
+    "tile": "KPI-Karte",
+    "number": "Große Zahl",
+    "line": "Liniendiagramm",
+    "area": "Flächendiagramm",
+    "bar": "Balkendiagramm",
+    "hbar": "Rangliste (Balken)",
+    "pie": "Kreisdiagramm",
+    "donut": "Ringdiagramm",
+    "funnel": "Funnel",
+    "table": "Tabelle",
+    "progress": "Fortschritt zum Ziel"
+  },
+  "grains": {
+    "auto": "Automatisch",
+    "hour": "Stunde",
+    "day": "Tag",
+    "week": "Woche",
+    "month": "Monat",
+    "quarter": "Viertel",
+    "year": "Jahr",
+    "weekday": "Wochentag",
+    "hour_of_day": "Tageszeit (Stunde)"
+  },
+  "presets": {
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "7d": "Letzte 7 Tage",
+    "30d": "Letzte 30 Tage",
+    "month": "Dieser Monat",
+    "last_month": "Letzter Monat",
+    "90d": "Letzte 90 Tage",
+    "quarter": "Dieses Quartal",
+    "fy": "Dieses Geschäftsjahr",
+    "12m": "Letzte 12 Monate"
+  },
+  "range": {
+    "page": "Wie auf der Seite",
+    "dashboard": "Wie im Dashboard",
+    "custom": "Benutzerdefinierter Zeitraum"
+  },
+  "compare": {
+    "default": "Standard",
+    "none": "Keine",
+    "previous": "Vorheriger Zeitraum",
+    "year": "Letztes Jahr"
+  },
+  "form": {
+    "type": "Widget-Typ",
+    "metric": "Kennzahl",
+    "metrics": "Kennzahlen",
+    "removeMetric": "Kennzahl entfernen",
+    "addMetric": "Weitere Kennzahl hinzufügen",
+    "splitBy": "Aufteilen nach",
+    "groupBy": "Gruppieren nach",
+    "none": "Keine",
+    "grain": "Zeitintervall",
+    "totalsOnly": "Nur Summen",
+    "dates": "Zeitraum",
+    "from": "Von",
+    "to": "Bis",
+    "compare": "Vergleichen mit",
+    "filters": "Filter",
+    "target": "Ziel",
+    "limit": "Anzahl der angezeigten Einträge",
+    "color": "Farbe"
+  },
+  "adjust": {
+    "similar": "Ähnlich wie diese Karte",
+    "shownName": "Name auf der Karte",
+    "shownAs": "Angezeigt als „{name}“",
+    "only": "Nur bestimmte Datensätze zählen",
+    "pageValue": "Wert der Seite",
+    "ownValues": "Eigene Werte",
+    "pageNote": "Die Karte zeigt weiterhin den auf dieser Seite berechneten Wert an.",
+    "further": "Weitere Werte auf dieser Karte",
+    "changeAs": "Änderung anzeigen als",
+    "changes": {
+      "pct": "Prozent",
+      "abs": "Differenz",
+      "value": "Vorheriger Wert"
+    },
+    "noFields": "Diese Werte können nicht gefiltert werden.",
+    "filtersHint": "Nur übereinstimmende Datensätze werden gezählt.",
+    "goalHint": "Die Karte zeigt, wie viel davon erreicht ist.",
+    "rules": "Wert einfärben",
+    "rulesHint": "Die erste zutreffende Regel gilt.",
+    "addRule": "Regel hinzufügen",
+    "removeRule": "Diese Regel entfernen",
+    "groups": "Wertegruppen",
+    "numbers": "Zahlen",
+    "numbersAs": {
+      "full": "Vollständig",
+      "short": "Abgekürzt"
+    },
+    "decimals": "Dezimalstellen"
+  },
+  "dashboard": "Dashboard",
+  "sharedBy": "{name} · geteilt von {owner}",
+  "teamMember": "Teammitglied",
+  "rename": "Umbenennen",
+  "share": "Teilen",
+  "duplicate": "Duplizieren",
+  "delete": "Löschen",
+  "newDashboard": "Neues Dashboard",
+  "copyName": "{name} (Kopie)",
+  "deleteTitle": "Dashboard löschen",
+  "deleteConfirm": "„{name}“ löschen? Personen, mit denen es geteilt wurde, verlieren ebenfalls den Zugriff.",
+  "noDashboards": "Noch keine Dashboards",
+  "noDashboardsHint": "Beginnen Sie mit einer Vorlage oder einer leeren Seite und fügen Sie dann die Kennzahlen hinzu, die Sie beobachten.",
+  "emptyDashboard": "Dieses Dashboard ist leer. Fügen Sie über „Dashboard anpassen“ Widgets hinzu.",
+  "emptyShared": "Dieses Dashboard enthält noch keine Widgets.",
+  "filtersHint": "Filter gelten für alle Widgets, deren Daten dieses Feld enthalten.",
+  "clearFilters": "Zurücksetzen",
+  "apply": "Anwenden",
+  "create": "Erstellen",
+  "name": "Name",
+  "startFrom": "Beginnen mit",
+  "save": "Speichern",
+  "dashDescription": "Beschreibung",
+  "shareTitle": "„{name}“ teilen",
+  "teamAccess": "Gesamtes Team",
+  "teamAccessHint": "Alle mit Zugriff auf Dashboards. Die unten genannten Personen können weitere Rechte erhalten.",
+  "people": "Personen",
+  "addPerson": "Teammitglied hinzufügen",
+  "accessFor": "Zugriff für {name}",
+  "access": {
+    "none": "Kein Zugriff",
+    "view": "Kann ansehen",
+    "edit": "Kann bearbeiten"
+  },
+  "api": {
+    "badRequest": "Diese Anfrage ist ungültig.",
+    "forbidden": "Sie haben keinen Zugriff auf eine dieser Kennzahlen.",
+    "tooSlow": "Das hat zu lange gedauert. Wählen Sie einen kürzeren Zeitraum oder weniger Kennzahlen.",
+    "queryFailed": "Dieses Widget konnte nicht geladen werden.",
+    "loadFailed": "Laden fehlgeschlagen. Bitte versuchen Sie es erneut.",
+    "saveFailed": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.",
+    "noPublish": "Nur Inhaber können ein Layout für das Team veröffentlichen.",
+    "nameLength": "Geben Sie einen Namen mit bis zu 80 Zeichen ein.",
+    "limit": "Sie können bis zu {count} Dashboards haben.",
+    "notFound": "Dashboard nicht gefunden.",
+    "noShare": "Sie können keine Dashboards teilen."
+  },
+  "retry": "Erneut versuchen",
+  "m": {
+    "orders": {
+      "placed": "Aufgegebene Bestellungen",
+      "live": "Offene Bestellungen",
+      "value": "Bestellwert",
+      "paid_value": "Bezahlter Bestellwert",
+      "aov": "Durchschnittlicher Bestellwert",
+      "subtotal": "Zwischensumme",
+      "discounts": "Rabatte",
+      "shipping_fees": "Berechnete Versandkosten",
+      "tax": "Steuer auf Bestellungen",
+      "cancelled": "Stornierte Bestellungen",
+      "cancel_rate": "Stornoquote",
+      "cancelled_value": "Stornierter Wert",
+      "cod": "Nachnahme-Bestellungen",
+      "prepaid": "Vorausbezahlte Bestellungen",
+      "cod_share": "Nachnahme-Anteil",
+      "cod_value": "Nachnahme-Wert",
+      "cod_remitted": "Überwiesene Nachnahmebeträge",
+      "cod_outstanding": "Ausstehende Nachnahmebeträge",
+      "shipped": "Versandte Bestellungen",
+      "dispatch_hours": "Stunden bis zum Versand",
+      "rto": "RTO-Bestellungen",
+      "rto_rate": "RTO-Quote",
+      "delivered": "Zugestellte Bestellungen",
+      "transit_days": "Tage im Transit",
+      "order_to_door_days": "Tage von Bestellung bis Zustellung",
+      "on_time_rate": "Quote pünktlicher Lieferungen",
+      "to_confirm": "Zu bestätigende Bestellungen",
+      "to_ship": "Zu versendende Bestellungen",
+      "in_transit": "Bestellungen im Transit",
+      "courier_cost": "Paketdienstkosten",
+      "buyers": "Käufer",
+      "new_buyers": "Neue Käufer",
+      "returning_buyers": "Wiederkehrende Käufer",
+      "repeat_rate": "Wiederkaufrate",
+      "orders_per_buyer": "Bestellungen pro Käufer",
+      "invoices": "Erstellte Rechnungen",
+      "invoiced_value": "Rechnungswert",
+      "taxable": "Steuerpflichtiger Wert",
+      "cgst": "CGST",
+      "sgst": "SGST",
+      "igst": "IGST",
+      "gst_total": "GST gesamt"
+    },
+    "lines": {
+      "units": "Verkaufte Einheiten",
+      "revenue": "Produktumsatz",
+      "orders": "Bestellungen mit dem Produkt",
+      "avg_price": "Durchschnittlicher Verkaufspreis",
+      "line_discounts": "Positionsrabatte",
+      "line_tax": "Positionssteuer",
+      "cost": "Warenkosten",
+      "gross_profit": "Bruttogewinn",
+      "margin": "Bruttomarge"
+    },
+    "marketplace": {
+      "orders": "Marktplatz-Bestellungen",
+      "value": "Marktplatz-Bestellwert",
+      "cancelled": "Marktplatz-Stornierungen",
+      "returned": "Marktplatz-Rücksendungen",
+      "to_dispatch": "Zu versendende Marktplatz-Bestellungen",
+      "late_dispatch": "Verspätete Marktplatz-Versendungen"
+    },
+    "products": {
+      "total": "Produkte",
+      "active": "Aktive Produkte",
+      "added": "Hinzugefügte Produkte",
+      "out_of_stock": "Ausverkauft",
+      "low_stock": "Geringer Bestand",
+      "stock_units": "Einheiten auf Lager",
+      "stock_value_cost": "Bestandswert zum Einkaufspreis",
+      "stock_value_price": "Bestandswert zum Verkaufspreis",
+      "avg_price": "Durchschnittlicher Listenpreis",
+      "sales_count": "Verkaufte Produkte"
+    },
+    "views": {
+      "views": "Produktaufrufe",
+      "viewers": "Produktbetrachter",
+      "products_viewed": "Angesehene Produkte"
+    },
+    "carts": {
+      "adds": "In den Warenkorb gelegt",
+      "open_carts": "Offene Warenkörbe",
+      "open_value": "Wert offener Warenkörbe"
+    },
+    "wishlist": {
+      "adds": "Zur Wunschliste hinzugefügt",
+      "saved": "Für später gespeichert"
+    },
+    "moves": {
+      "stock_in": "Lagerzugang",
+      "stock_out": "Lagerabgang",
+      "net": "Netto-Bestandsänderung",
+      "count": "Bestandsbewegungen"
+    },
+    "purchases": {
+      "count": "Einkaufsbestellungen",
+      "value": "Einkaufswert",
+      "tax": "Vorsteuer auf Einkäufe",
+      "avg_value": "Durchschnittlicher Einkauf",
+      "due": "Fällige Einkaufsbestellungen"
+    },
+    "receipts": {
+      "count": "Wareneingänge"
+    },
+    "suppliers": {
+      "active": "Aktive Lieferanten",
+      "added": "Hinzugefügte Lieferanten"
+    },
+    "returns": {
+      "requests": "Rücksendeanfragen",
+      "resolved": "Abgeschlossene Rücksendungen",
+      "approved": "Genehmigte Rücksendungen",
+      "resolution_days": "Tage bis zum Abschluss einer Rücksendung",
+      "open": "Offene Rücksendungen"
+    },
+    "replacements": {
+      "requests": "Ersatzanfragen",
+      "resolved": "Abgeschlossene Ersatzlieferungen",
+      "approved": "Genehmigte Ersatzlieferungen",
+      "resolution_days": "Tage bis zum Abschluss einer Ersatzlieferung",
+      "open": "Offene Ersatzlieferungen"
+    },
+    "payments": {
+      "count": "Zahlungen",
+      "collected": "Eingegangene Zahlungen",
+      "failed": "Fehlgeschlagene Zahlungen",
+      "success_rate": "Erfolgsquote der Zahlungen",
+      "fees": "Gateway-Gebühren",
+      "fee_tax": "Steuer auf Gateway-Gebühren"
+    },
+    "refunds": {
+      "count": "Rückerstattungen",
+      "amount": "Erstatteter Betrag",
+      "pending": "Ausstehende Rückerstattungen",
+      "failed": "Fehlgeschlagene Rückerstattungen"
+    },
+    "disputes": {
+      "count": "Zahlungsanfechtungen",
+      "amount": "Angefochtener Betrag",
+      "deducted": "Für Zahlungsanfechtungen abgezogen",
+      "open": "Offene Zahlungsanfechtungen"
+    },
+    "settlements": {
+      "count": "Auszahlungsabrechnungen",
+      "amount": "Ausgezahlter Betrag",
+      "fees": "Gebühren laut Auszahlungsabrechnung",
+      "tax": "Steuer auf Gebühren laut Auszahlungsabrechnung"
+    },
+    "channel_payouts": {
+      "gross": "Bruttoumsatz auf Marktplätzen",
+      "commission": "Marktplatz-Provision",
+      "fees": "Marktplatz-Gebühren",
+      "refunds": "Marktplatz-Rückerstattungen",
+      "net": "Netto-Auszahlung des Marktplatzes"
+    },
+    "expenses": {
+      "count": "Ausgaben",
+      "amount": "Ausgabenbetrag",
+      "tax": "Steuer auf Ausgaben",
+      "due": "Fällige Ausgaben"
+    },
+    "cash_sales": {
+      "count": "Barverkäufe",
+      "value": "Wert der Barverkäufe",
+      "tax": "Steuer auf Barverkäufe",
+      "avg_value": "Durchschnittlicher Barverkauf"
+    },
+    "ai": {
+      "calls": "KI-Aufrufe",
+      "spend": "KI-Ausgaben",
+      "latency": "KI-Antwortzeit (ms)"
+    },
+    "customers": {
+      "new": "Neue Kunden",
+      "total": "Kunden",
+      "signed_in": "Angemeldete Kunden",
+      "reachable": "Erreichbare Kunden",
+      "health": "Kundenzufriedenheitswert",
+      "at_risk": "Gefährdete Kunden"
+    },
+    "traffic": {
+      "pageviews": "Seitenaufrufe",
+      "sessions": "Sitzungen",
+      "visitors": "Besucher",
+      "pages_per_session": "Seiten pro Sitzung",
+      "product_sessions": "Sitzungen mit Produktaufruf",
+      "cart_sessions": "Sitzungen mit Hinzufügen zum Warenkorb",
+      "checkout_sessions": "Sitzungen, die die Kasse erreicht haben",
+      "order_sessions": "Sitzungen mit Bestellung",
+      "conversion": "Conversion-Rate"
+    },
+    "search": {
+      "searches": "Suchanfragen",
+      "searchers": "Suchende Personen",
+      "no_results": "Suchanfragen ohne Ergebnisse",
+      "no_result_rate": "Anteil ohne Ergebnisse"
+    },
+    "coupons": {
+      "redemptions": "Gutscheineinlösungen",
+      "discount": "Gutscheinrabatt",
+      "users": "Gutscheinnutzer",
+      "avg_discount": "Durchschnittlicher Gutscheinrabatt"
+    },
+    "emails": {
+      "sent": "Gesendete E-Mails",
+      "failed": "Fehlgeschlagene E-Mails",
+      "recipients": "E-Mail-Empfänger"
+    },
+    "texts": {
+      "sent": "Gesendete SMS und WhatsApp-Nachrichten",
+      "failed": "Fehlgeschlagene SMS und WhatsApp-Nachrichten",
+      "cost": "Nachrichtenkosten"
+    },
+    "loyalty": {
+      "earned": "Gesammelte Punkte",
+      "redeemed": "Eingelöste Punkte",
+      "members": "Mitglieder des Treueprogramms"
+    },
+    "referrals": {
+      "invites": "Empfehlungseinladungen",
+      "converted": "Erfolgreiche Empfehlungen"
+    },
+    "reviews": {
+      "count": "Bewertungen",
+      "rating": "Durchschnittliche Bewertung",
+      "five_star_share": "Anteil Fünf-Sterne-Bewertungen",
+      "low_rated": "Schlecht bewertete Bewertungen",
+      "awaiting": "Bewertungen zur Freigabe"
+    },
+    "subscriptions": {
+      "new": "Neue Abonnements",
+      "active": "Aktive Abonnements",
+      "cancelled": "Stornierte Abonnements",
+      "active_value": "Wert aktiver Abonnements"
+    },
+    "support": {
+      "chats": "Support-Chats",
+      "closed": "Geschlossene Chats",
+      "handoffs": "An Mitarbeiter übergebene Chats",
+      "handoff_rate": "Übergaberate",
+      "resolution_hours": "Stunden bis zur Lösung eines Chats",
+      "open": "Offene Chats"
+    },
+    "tasks": {
+      "created": "Erstellte Aufgaben",
+      "completed": "Erledigte Aufgaben",
+      "open": "Offene Aufgaben",
+      "overdue": "Überfällige Aufgaben",
+      "cycle_days": "Tage bis zur Erledigung einer Aufgabe",
+      "hours_logged": "Erfasste Stunden"
+    },
+    "quotations": {
+      "count": "Angebote",
+      "value": "Angebotswert",
+      "avg_value": "Durchschnittliches Angebot",
+      "converted": "Angenommene Angebote",
+      "win_rate": "Annahmequote der Angebote",
+      "converted_value": "Wert angenommener Angebote"
+    },
+    "rfqs": {
+      "count": "Geschäftliche Angebotsanfragen",
+      "quoted": "Beantwortete Angebotsanfragen",
+      "review_hours": "Stunden bis zur Prüfung einer Angebotsanfrage",
+      "waiting": "Offene Angebotsanfragen"
+    },
+    "google_ads": {
+      "impressions": "Google Ads-Impressionen",
+      "clicks": "Google Ads-Klicks",
+      "spend": "Google Ads-Ausgaben",
+      "conversions": "Google Ads-Conversions",
+      "conversion_value": "Google Ads-Conversion-Wert",
+      "ctr": "Google Ads Klickrate",
+      "cpc": "Google Ads Kosten pro Klick",
+      "roas": "Google Ads ROAS"
+    },
+    "meta_ads": {
+      "impressions": "Meta Ads Impressionen",
+      "clicks": "Meta Ads Klicks",
+      "spend": "Meta Ads Ausgaben",
+      "conversions": "Meta Ads Conversions",
+      "conversion_value": "Meta Ads Conversion-Wert",
+      "ctr": "Meta Ads Klickrate",
+      "cpc": "Meta Ads Kosten pro Klick",
+      "roas": "Meta Ads ROAS",
+      "reach": "Meta Ads Reichweite",
+      "link_clicks": "Meta Ads Link-Klicks"
+    },
+    "amazon_ads": {
+      "impressions": "Amazon Ads Impressionen",
+      "clicks": "Amazon Ads Klicks",
+      "spend": "Amazon Ads Ausgaben",
+      "conversions": "Amazon Ads Conversions",
+      "conversion_value": "Amazon Ads Conversion-Wert",
+      "ctr": "Amazon Ads Klickrate",
+      "cpc": "Amazon Ads Kosten pro Klick",
+      "roas": "Amazon Ads ROAS",
+      "acos": "Amazon Ads ACoS",
+      "units": "Amazon Ads verkaufte Einheiten"
+    },
+    "myntra_ads": {
+      "impressions": "Myntra Ads Impressionen",
+      "clicks": "Myntra Ads Klicks",
+      "spend": "Myntra Ads Ausgaben",
+      "conversions": "Myntra Ads Conversions",
+      "conversion_value": "Myntra Ads Conversion-Wert",
+      "ctr": "Myntra Ads Klickrate",
+      "cpc": "Myntra Ads Kosten pro Klick",
+      "roas": "Myntra Ads ROAS",
+      "acos": "Myntra Ads ACoS"
+    },
+    "ajio_ads": {
+      "impressions": "AJIO Ads Impressionen",
+      "clicks": "AJIO Ads Klicks",
+      "spend": "AJIO Ads Ausgaben",
+      "conversions": "AJIO Ads Conversions",
+      "conversion_value": "AJIO Ads Conversion-Wert",
+      "ctr": "AJIO Ads Klickrate",
+      "cpc": "AJIO Ads Kosten pro Klick",
+      "roas": "AJIO Ads ROAS",
+      "acos": "AJIO Ads ACoS"
+    },
+    "flipkart_ads": {
+      "impressions": "Flipkart Ads Impressionen",
+      "clicks": "Flipkart Ads Klicks",
+      "spend": "Flipkart Ads Ausgaben",
+      "conversions": "Flipkart Ads Conversions",
+      "conversion_value": "Flipkart Ads Conversion-Wert",
+      "ctr": "Flipkart Ads Klickrate",
+      "cpc": "Flipkart Ads Kosten pro Klick",
+      "roas": "Flipkart Ads ROAS",
+      "acos": "Flipkart Ads ACoS"
+    }
+  },
+  "groups": {
+    "orders": "Bestellungen",
+    "revenue": "Umsatz",
+    "buyers": "Käufer",
+    "fulfilment": "Auftragsabwicklung",
+    "cod": "Nachnahme",
+    "profit": "Gewinn",
+    "products": "Produkte",
+    "stock": "Bestand",
+    "purchasing": "Einkauf",
+    "returns": "Rücksendungen",
+    "payments": "Zahlungen",
+    "refunds": "Rückerstattungen",
+    "settlements": "Auszahlungsabrechnungen",
+    "expenses": "Ausgaben",
+    "invoices": "Rechnungen",
+    "gst": "GST",
+    "marketplaces": "Marktplätze",
+    "customers": "Kunden",
+    "traffic": "Traffic",
+    "funnel": "Funnel",
+    "coupons": "Gutscheine",
+    "programs": "Treueprogramm und Empfehlungen",
+    "messages": "Nachrichten",
+    "reviews": "Bewertungen",
+    "subscriptions": "Abonnements",
+    "ads": "Werbung",
+    "support": "Support",
+    "tasks": "Aufgaben",
+    "quotes": "Angebote und Angebotsanfragen",
+    "ai": "KI"
+  },
+  "dims": {
+    "account": "Konto",
+    "active": "Aktiv",
+    "adClick": "Über eine Anzeige gekommen",
+    "adGroup": "Anzeigengruppe",
+    "adSet": "Anzeigengruppe",
+    "approved": "Genehmigt",
+    "assignee": "Zuständige Person",
+    "automatic": "Automatisch",
+    "bank": "Bank",
+    "brand": "Marke",
+    "buyerType": "Käufertyp",
+    "callStatus": "Anrufstatus",
+    "campaign": "Kampagne",
+    "capability": "Funktion",
+    "cardNetwork": "Kartennetzwerk",
+    "category": "Kategorie",
+    "channel": "Kanal",
+    "chatStatus": "Chat-Status",
+    "churnRisk": "Abwanderungsrisiko",
+    "city": "Stadt",
+    "cohort": "Monat der ersten Bestellung",
+    "condition": "Bedingung",
+    "converted": "Konvertiert",
+    "coupon": "Gutschein",
+    "courier": "Paketdienst",
+    "customer": "Kunde",
+    "customerResponse": "Kundenantwort",
+    "customerType": "Kundentyp",
+    "dataSource": "Datenquelle",
+    "deliverySpeed": "Liefergeschwindigkeit",
+    "deliveryStatus": "Lieferstatus",
+    "device": "Gerät",
+    "digital": "Digital",
+    "direction": "Richtung",
+    "discountType": "Rabattart",
+    "disputeStatus": "Status der Streitigkeit",
+    "expenseStatus": "Ausgabenstatus",
+    "feature": "Funktion",
+    "gateway": "Zahlungsanbieter",
+    "gstRate": "GST-Satz",
+    "hadResults": "Mit Ergebnissen",
+    "handedOff": "An Mitarbeiter übergeben",
+    "handler": "Bearbeitet von",
+    "hasVariants": "Hat Varianten",
+    "interstate": "Zwischenstaatlich",
+    "interval": "Abrechnungszeitraum",
+    "language": "Sprache",
+    "marketplaceStatus": "Marktplatz-Status",
+    "messageChannel": "Nachrichtenkanal",
+    "messageKind": "Nachrichtenart",
+    "movementType": "Bewegungsart",
+    "network": "Netzwerk",
+    "optedOut": "Abgemeldet",
+    "orderStatus": "Bestellstatus",
+    "pageType": "Seitentyp",
+    "path": "Seite",
+    "paymentMethod": "Zahlungsart",
+    "paymentMode": "Zahlungsmodus",
+    "paymentResult": "Zahlungsergebnis",
+    "paymentStatus": "Zahlungsstatus",
+    "phase": "Phase",
+    "phoneVerified": "Telefonnummer bestätigt",
+    "poStatus": "Status der Einkaufsbestellung",
+    "priority": "Priorität",
+    "product": "Produkt",
+    "purpose": "Zweck",
+    "quoteStatus": "Angebotsstatus",
+    "rating": "Bewertung",
+    "reason": "Grund",
+    "reference": "Referenz",
+    "referralStatus": "Empfehlungsstatus",
+    "referrer": "Werber",
+    "refundStatus": "Status der Rückerstattung",
+    "returnStatus": "Status der Rücksendung",
+    "rfqStatus": "Status der Angebotsanfrage",
+    "savedForLater": "Für später gespeichert",
+    "searchTerm": "Suchbegriff",
+    "settlementStatus": "Status der Auszahlungsabrechnung",
+    "shipmentStatus": "Sendungsstatus",
+    "signInMethod": "Anmeldemethode",
+    "signedIn": "Angemeldet",
+    "source": "Quelle",
+    "speed": "Geschwindigkeit",
+    "state": "Bundesland",
+    "stockStatus": "Bestandsstatus",
+    "subscriptionStatus": "Abonnementstatus",
+    "supplier": "Lieferant",
+    "taskStatus": "Aufgabenstatus",
+    "taskType": "Aufgabentyp",
+    "template": "Vorlage",
+    "utmCampaign": "UTM-Kampagne",
+    "utmMedium": "UTM-Medium",
+    "utmSource": "UTM-Quelle",
+    "valueBand": "Bestellwertbereich",
+    "variant": "Variante",
+    "verifiedPurchase": "Verifizierter Kauf",
+    "wallet": "Guthaben",
+    "warehouse": "Lager",
+    "withDiscount": "Mit Rabatt",
+    "withGstin": "Mit GSTIN"
+  },
+  "values": {
+    "orderStatus": {
+      "cancel_rejected": "Stornierung abgelehnt",
+      "cancel_requested": "Stornierung angefragt",
+      "cancelled": "Storniert",
+      "confirmed": "Bestätigt",
+      "delivered": "Zugestellt",
+      "granted": "Freigeschaltet",
+      "out_for_delivery": "In Zustellung",
+      "pending": "Ausstehend",
+      "processing": "In Bearbeitung",
+      "return_approved": "Rücksendung genehmigt",
+      "return_received": "Rücksendung erhalten",
+      "return_rejected": "Rücksendung abgelehnt",
+      "return_requested": "Rücksendung angefragt",
+      "returned": "Zurückgesendet",
+      "shipped": "Versandt"
+    },
+    "paymentStatus": {
+      "cod_collected": "Nachnahme kassiert",
+      "cod_pending": "Nachnahme ausstehend",
+      "failed": "Fehlgeschlagen",
+      "paid": "Bezahlt",
+      "pending": "Ausstehend",
+      "refunded": "Erstattet",
+      "unpaid": "Unbezahlt"
+    },
+    "source": {
+      "ajio": "AJIO",
+      "amazon": "Amazon",
+      "business": "Geschäftskunden",
+      "cash_sale": "Barverkauf",
+      "flipkart": "Flipkart",
+      "myntra": "Myntra",
+      "offline": "Offline",
+      "online": "Online-Shop"
+    },
+    "deliverySpeed": {
+      "next_day": "Am nächsten Tag",
+      "same_day": "Am selben Tag",
+      "standard": "Standard"
+    },
+    "buyerType": {
+      "new": "Neukunden",
+      "returning": "Wiederkehrend"
+    },
+    "valueBand": {
+      "a": "Unter ₹500",
+      "b": "₹500 bis ₹999",
+      "c": "₹1,000 bis ₹2,499",
+      "d": "₹2,500 bis ₹4,999",
+      "e": "₹5,000 bis ₹9,999",
+      "f": "₹10,000 und mehr"
+    },
+    "channel": {
+      "ajio": "AJIO",
+      "amazon": "Amazon",
+      "flipkart": "Flipkart",
+      "myntra": "Myntra"
+    },
+    "marketplaceStatus": {
+      "accepted": "Angenommen",
+      "cancelled": "Storniert",
+      "created": "Erstellt",
+      "delivered": "Zugestellt",
+      "packed": "Verpackt",
+      "ready_to_dispatch": "Versandbereit",
+      "rejected": "Abgelehnt",
+      "returned": "Rücksendung",
+      "shipped": "Versandt"
+    },
+    "refundStatus": {
+      "failed": "Fehlgeschlagen",
+      "pending": "Ausstehend",
+      "processed": "Bearbeitet"
+    },
+    "device": {
+      "desktop": "Desktop",
+      "mobile": "Mobil",
+      "tablet": "Tablet"
+    },
+    "rating": {
+      "1": "1 Stern",
+      "2": "2 Sterne",
+      "3": "3 Sterne",
+      "4": "4 Sterne",
+      "5": "5 Sterne"
+    }
+  },
+  "templates": {
+    "blank": {
+      "name": "Leeres Dashboard",
+      "description": "Beginnen Sie leer und fügen Sie Ihre eigenen Widgets hinzu."
+    },
+    "sales": {
+      "name": "Verkäufe",
+      "description": "Bestellungen, Umsatz, durchschnittlicher Bestellwert und Bestseller."
+    },
+    "fulfilment": {
+      "name": "Auftragsabwicklung",
+      "description": "Zu versendende Bestellungen, Versanddauer und Lieferung.",
+      "abroad": "Zu versendende Bestellungen, Versanddauer und Lieferung."
+    },
+    "customers": {
+      "name": "Kunden",
+      "description": "Neue und wiederkehrende Käufer, Wiederkaufrate und Kundenzustand."
+    },
+    "traffic": {
+      "name": "Traffic",
+      "description": "Besucher, Sitzungen, der Kauftrichter und woher die Besucher kommen."
+    },
+    "marketing": {
+      "name": "Marketing",
+      "description": "Werbeausgaben und Rendite, Gutscheine und Nachrichten."
+    },
+    "finance": {
+      "name": "Finanzen",
+      "description": "Zahlungen, Rückerstattungen, Auszahlungsabrechnungen, Ausgaben und GST.",
+      "abroad": "Zahlungen, Rückerstattungen und Ausgaben."
+    },
+    "inventory": {
+      "name": "Lagerbestand",
+      "description": "Bestandsmengen, Bestandswert und Bestandsbewegungen."
+    }
+  },
+  "abroad": {
+    "awaitingPayment": "{amount} warten auf Zahlung"
+  }
+}

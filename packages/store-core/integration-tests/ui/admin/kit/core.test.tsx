@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { act, render, screen, fireEvent, within } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import {
   Section, Empty, Kpi, KpiGrid, Badge, Banner, Tabs, TabLinks, TabAction, TabActionsHost, TabActionsPortal,
   Table, when, api, lastDays, RangePresets, money, count, pct, change, type Col,
@@ -73,6 +74,30 @@ describe('Kpi', () => {
     expect(screen.getByText(/10\.0%/)).toBeInTheDocument()
   })
 
+  it('keeps an amount whole on one line, a long one a size or two smaller, and lets words wrap', () => {
+    render(
+      <>
+        <Kpi label="Orders" value="1,234" />
+        <Kpi label="Sales" value="₹12,34,567" />
+        <Kpi label="Taxable value" value="₹3,00,140.71" />
+        <Kpi label="Owed" value="CHF 1,234,567.80" />
+        <Kpi label="Catalogue" value="Spring 2026 for garden and home" />
+        <Kpi label="Period" value="2026-12-01 to 2026-12-26" />
+      </>
+    )
+    const cls = (value: string) => screen.getByText(value).className.split(/\s+/)
+    expect(cls('1,234')).toEqual(expect.arrayContaining(['whitespace-nowrap', 'text-lg']))
+    expect(cls('₹12,34,567')).toEqual(expect.arrayContaining(['whitespace-nowrap', 'text-base']))
+    for (const long of ['₹3,00,140.71', 'CHF 1,234,567.80']) {
+      expect(cls(long)).toEqual(expect.arrayContaining(['whitespace-nowrap', 'text-sm']))
+      expect(screen.getByText(long).parentElement!.className).toContain('[container-type:inline-size]')
+    }
+    for (const words of ['Spring 2026 for garden and home', '2026-12-01 to 2026-12-26']) {
+      expect(cls(words)).toEqual(expect.arrayContaining(['[overflow-wrap:anywhere]', 'text-lg']))
+      expect(cls(words)).not.toContain('whitespace-nowrap')
+    }
+  })
+
   it('KpiGrid wraps its cards', () => {
     const { container } = render(
       <KpiGrid fill>
@@ -125,6 +150,69 @@ describe('Tabs / TabLinks / TabAction', () => {
     )
     expect(screen.getByText('hosted')).toBeInTheDocument()
     expect(screen.getByRole('tablist').parentElement?.parentElement).toContainElement(screen.getByText('hosted'))
+  })
+
+  it('on phones the period stands where it is drawn, or on the line a host keeps free under its tabs', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} }))
+    const page = (keepLine: boolean) => (
+      <TabActionsHost keepLine={keepLine}>
+        <Tabs tabs={[{ id: 'a', label: 'A' }] as const} value="a" onChange={() => {}} />
+        <p>numbers</p>
+        <TabActionsPortal>
+          <span>7 days</span>
+        </TabActionsPortal>
+        <Tabs tabs={[{ id: 'b', label: 'B' }] as const} value="b" onChange={() => {}} />
+      </TabActionsHost>
+    )
+    const { container, rerender } = render(page(false))
+    expect(screen.getByText('7 days').parentElement).toHaveAttribute('data-tab-tools-inline')
+    rerender(page(true))
+    const [line, inner] = container.querySelectorAll<HTMLElement>('[data-tab-tools]')
+    expect(line).toContainElement(screen.getByText('7 days'))
+    expect(line).toHaveClass('max-md:!flex')
+    expect(inner).not.toHaveClass('max-md:!flex')
+    // From the server the line is there, still empty, and nothing in place that would move to it.
+    const html = renderToString(page(true))
+    expect(html).toContain('max-md:!flex')
+    expect(html).not.toContain('7 days')
+    expect(renderToString(page(false))).toContain('7 days')
+  })
+
+  it('from md up the tabs never shrink beside the actions, at most they are as wide as the page', () => {
+    render(<Tabs tabs={[{ id: 'a', label: 'A' }] as const} value="a" onChange={() => {}} actions={<span>act</span>} />)
+    expect(screen.getByRole('tablist').parentElement).toHaveClass('md:flex-[1_0_auto]', 'max-w-full', 'flex-1', 'max-md:basis-full')
+  })
+
+  it('a line that gets narrower shows the open tab again, without moving the page', () => {
+    let resized = () => {}
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) {
+        resized = cb
+      }
+      observe() {}
+      disconnect() {}
+    })
+    render(<Tabs tabs={[{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] as const} value="b" onChange={() => {}} />)
+    const line = screen.getByRole('tablist')
+    const tab = screen.getByRole('tab', { name: 'B' })
+    const moved = (tab.scrollIntoView = vi.fn())
+    const width = (px: number) => {
+      Object.defineProperty(line, 'clientWidth', { value: px, configurable: true })
+      line.getBoundingClientRect = () => ({ left: 0, right: px }) as DOMRect
+      tab.getBoundingClientRect = () => ({ left: 150 - line.scrollLeft, right: 190 - line.scrollLeft }) as DOMRect
+      act(resized)
+    }
+    width(300)
+    expect(line.scrollLeft).toBe(0)
+    width(100)
+    expect(line.scrollLeft).toBe(90)
+    // Scrolled past it by hand: it stays there until the width changes again.
+    line.scrollLeft = 200
+    act(resized)
+    expect(line.scrollLeft).toBe(200)
+    width(120)
+    expect(line.scrollLeft).toBe(150)
+    expect(moved).not.toHaveBeenCalled()
   })
 })
 
@@ -198,6 +286,11 @@ describe('helpers', () => {
   it('when formats an ISO date in IST or a dash', () => {
     expect(when(null)).toBe('-')
     expect(when('2026-01-02T00:00:00Z')).toMatch(/2 Jan 2026/)
+  })
+
+  it("when follows the store's clock and its country's English abroad", () => {
+    expect(when('2026-01-02T18:00:00Z', { timeZone: 'Europe/Berlin', country: 'DE' })).toBe('2 Jan 2026, 19:00')
+    expect(when('2026-01-02T18:00:00Z', { timeZone: 'America/New_York', country: 'US' }).replace(/\s/g, ' ')).toBe('Jan 2, 2026, 1:00 PM')
   })
 
   it('lastDays spans n days ending today with an offset', () => {

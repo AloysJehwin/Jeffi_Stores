@@ -1,8 +1,8 @@
 'use client'
 
+import { recordId } from '@/lib/admin/record-id'
 import { use, useState, useEffect, useRef } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import Image from 'next/image'
 import { Check, Star, X } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
@@ -15,6 +15,8 @@ import { badgeCls } from '@/components/admin/kit/tones'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { SubmissionCardsLoading } from './SubmissionsLoading'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import Ltr from '@/components/ui/Ltr'
 
 interface CustomField {
   id: string
@@ -53,8 +55,8 @@ function StarDisplay({ value }: { value: number }) {
 
 export default function SubmissionsPage({ params }: { params: Promise<{ id: string }> }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
-  const { id } = use(params)
+  const sf = useStoreFormatters()
+  const id = recordId(use(params).id)
   const [submissions, setSubmissions] = useState<Submission[]>([])
   const [formMeta, setFormMeta] = useState<FormMeta | null>(null)
   const [total, setTotal] = useState(0)
@@ -159,7 +161,7 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
               </a>
               <div className="p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="min-w-0 font-medium text-sm truncate" title={s.email}>{s.email}</span>
+                  <span className="min-w-0 font-medium text-sm truncate" title={s.email}><Ltr>{s.email}</Ltr></span>
                   <div className="flex shrink-0 items-center gap-1">
                     <span className={badgeCls(statusTone(s.status))}>
                       {/* i18n-keys: admin.customers.reviewForms.review.statusInline.* */}
@@ -217,7 +219,7 @@ export default function SubmissionsPage({ params }: { params: Promise<{ id: stri
                   )}
 
                 <p className="text-xs text-foreground-muted">
-                  {formatDate(s.submitted_at, locale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })}
+                  {sf.date(s.submitted_at, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })}
                 </p>
               </div>
             </div>

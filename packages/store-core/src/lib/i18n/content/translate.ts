@@ -85,7 +85,7 @@ export function acceptTranslation(
   source: string,
   kind: FieldKind,
   value: unknown,
-  target?: { locale: Locale; keep?: readonly string[] }
+  target?: { locale: Locale; keep?: readonly string[]; from?: Locale | null }
 ): value is string {
   if (typeof value !== 'string') return false
   const out = value.trim()
@@ -99,7 +99,7 @@ export function acceptTranslation(
   }
   if (kind === 'html' && tagList(out) !== tagList(source)) return false
   if (kind === 'lines' && lineCount(out) !== lineCount(source)) return false
-  return !target || !scriptProblem(source, out, target.locale, target.keep)
+  return !target || !scriptProblem(source, out, target.locale, target.keep, target.from)
 }
 
 export function parseReply(content: string): Record<string, unknown> {
@@ -134,6 +134,8 @@ type BatchInput = {
   cacheNamespace: string
   /** A retry: a cached reply would be the one just rejected. */
   noCache?: boolean
+  /** The source's language: a translation that repeats a source in Latin letters into another such language is refused. */
+  from?: Locale | null
 }
 
 export async function translateBatch(input: BatchInput, splits = MAX_SPLITS): Promise<BatchResult> {
@@ -175,7 +177,7 @@ export async function translateBatch(input: BatchInput, splits = MAX_SPLITS): Pr
   const rejected: string[] = []
   for (const item of input.items) {
     const value = reply[item.key]
-    if (acceptTranslation(item.text, item.kind, value, { locale: input.locale, keep: input.glossary })) values[item.key] = value.trim()
+    if (acceptTranslation(item.text, item.kind, value, { locale: input.locale, keep: input.glossary, from: input.policy === 'translate' ? input.from : null })) values[item.key] = value.trim()
     else rejected.push(item.key)
   }
   return { values, rejected, model, chargedInr }

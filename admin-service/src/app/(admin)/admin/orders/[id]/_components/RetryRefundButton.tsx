@@ -7,18 +7,22 @@ import { RotateCcw } from 'lucide-react'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useConfirm } from '@/contexts/ConfirmContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 export default function RetryRefundButton({ orderId, refundId, amount }: { orderId: string; refundId: string; amount: number }) {
   const t = useTranslations('admin.commerce')
   const toast = useActionToast()
   const router = useRouter()
   const confirm = useConfirm()
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
   const [busy, setBusy] = useState(false)
 
   async function retry() {
     const ok = await confirm({
       title: t('orders.retryRefund.confirmTitle'),
-      message: t('orders.retryRefund.confirmMessage', { amount: amount.toFixed(2) }),
+      message: t('orders.retryRefund.confirmMessage', { amount: india ? amount.toFixed(2) : f.money(amount) }),
       confirmLabel: t('orders.retryRefund.retry'),
     })
     if (!ok) return

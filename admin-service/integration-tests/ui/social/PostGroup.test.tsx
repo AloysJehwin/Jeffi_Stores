@@ -99,6 +99,40 @@ describe('PostGroup delete from Instagram', () => {
   })
 })
 
+describe('PostGroup, what the message says', () => {
+  const press = async (label: string, before: any, after: any) => {
+    apiMock.mockResolvedValue({ ok: true, data: { ok: true, post: after && post(after) } })
+    const { unmount } = render(<PostGroup posts={[post(before)]} onChange={vi.fn()} />)
+    fireEvent.click(screen.getByText(label))
+    if (label === 'Edit') fireEvent.click(screen.getByText('Save'))
+    await waitFor(() => expect(showToast).toHaveBeenCalled())
+    unmount()
+    const said = showToast.mock.lastCall
+    showToast.mockClear()
+    return said
+  }
+  const AHEAD = '2099-01-01T10:00:00Z'
+
+  it('says that a changed post waits for approval, else that it is saved', async () => {
+    const before = { status: 'pending', approval_status: 'approved' }
+    expect(await press('Edit', before, { ...before, approval_status: 'pending' })).toEqual(['Saved. It waits for approval before it publishes.', 'success'])
+    expect(await press('Edit', before, before)).toEqual(['Saved', 'success'])
+  })
+
+  it('says whether a post that is put back waits for approval, for its time or goes out now', async () => {
+    const before = { status: 'cancelled', approval_status: 'rejected' }
+    expect(await press('Retry', before, { status: 'pending', approval_status: 'pending', scheduled_at: AHEAD })).toEqual(['It waits for approval before it publishes.', 'success'])
+    expect(await press('Retry', before, { status: 'pending', approval_status: 'approved', scheduled_at: AHEAD })).toEqual([`Queued again for ${AHEAD}`, 'success'])
+    expect(await press('Retry', before, { status: 'pending', approval_status: 'none', scheduled_at: '2026-01-01T10:00:00Z' })).toEqual(['Queued again', 'success'])
+  })
+
+  it('says that a scheduled draft still waits for approval', async () => {
+    const draft = { status: 'draft', approval_status: 'pending' }
+    expect(await press('Schedule', draft, { ...draft, status: 'pending' })).toEqual(['It waits for approval before it publishes.', 'success'])
+    expect(await press('Schedule', { status: 'draft' }, { status: 'pending' })).toEqual(['Scheduled', 'success'])
+  })
+})
+
 describe('PostGroup promote', () => {
   it('offers Promote on published Facebook and Instagram posts for writers with Meta Ads access', () => {
     const { rerender } = render(<PostGroup posts={[post()]} onChange={vi.fn()} />)

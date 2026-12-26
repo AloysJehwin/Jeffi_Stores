@@ -7,9 +7,10 @@ export type OnDemandKind = (typeof ON_DEMAND_KINDS)[number]
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** Whether the text already reads in this language: the same script (Hindi and Marathi share Devanagari), or no letters. */
-export function readsIn(text: string, locale: Locale): boolean {
-  const script = detectScriptLocale(text)
+/** Whether the text already reads in this language: the same script (Hindi and Marathi share Devanagari), or no letters.
+ *  `source`: the store's language, what Latin letters are taken to be when it writes in them (else English). */
+export function readsIn(text: string, locale: Locale, source?: Locale | null): boolean {
+  const script = detectScriptLocale(text, [], source)
   if (!script) return true
   if (script === 'hi') return locale === 'hi' || locale === 'mr'
   return script === locale

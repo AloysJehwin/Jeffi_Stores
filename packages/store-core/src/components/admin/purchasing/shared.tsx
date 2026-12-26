@@ -1,4 +1,4 @@
-import { formatINR as formatINRBase } from '@/lib/shared/format'
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE, formatMoney, numberTagFor } from '@jeffi/i18n'
 import { Kpi } from '@/components/admin/kit/core'
 import { TONE_CLS } from '@/components/admin/kit/tones'
 import type { DraftLockChip } from '@/lib/client/draft-lock-client'
@@ -18,10 +18,11 @@ export const PAGE_SIZE = 20
 export const STOCK_PAGE_SIZE = 50
 export const VALUATION_PAGE_SIZE = 50
 
-export const formatINR = (n: number) => formatINRBase(n, 0)
+// Rupees unless the page passes the store's currency.
+export const formatINR = (n: number, currency: string = DEFAULT_CURRENCY) => formatMoney(n, { currency, fractionDigits: 0 })
 
-export function fmtINR2(n: number) {
-  return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+export function fmtINR2(n: number, currency: string = DEFAULT_CURRENCY) {
+  return n.toLocaleString(numberTagFor(currency, DEFAULT_LOCALE), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 /** Same look as the kit `Kpi`; `accent` is its `highlight`. */

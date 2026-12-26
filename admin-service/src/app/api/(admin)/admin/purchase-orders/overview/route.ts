@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { PO_FIELDS, PURCHASE_ORDERS_ENTITY, canonicalQuery, filterScope, normalizeQuery } from '@jeffi/list-filters'
 import { requireAdminScope } from '@/lib/auth/jwt'
-import { parsePeriod } from '@/lib/overview/period'
+import { storePeriod } from '@/lib/overview/store-period'
 import { getPurchaseOrderOverview } from '@/lib/overviews/purchase-orders'
 import { adminApi } from '@/lib/i18n/api-text'
 
@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
   try {
     return NextResponse.json(
       await getPurchaseOrderOverview(
-        parsePeriod(sp.get('from'), sp.get('to')),
+        await storePeriod(sp.get('from'), sp.get('to')),
         scope,
         canonicalQuery(q, PO_FIELDS, { omit: ['from', 'to'] })
       )

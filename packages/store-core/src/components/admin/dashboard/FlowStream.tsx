@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { DashboardSeries } from '../../../lib/dashboard/activity-types'
 import { acc, nf, usePrefersReducedMotion, useMounted } from './viz'
 
@@ -16,6 +17,7 @@ const MAXH = 96
 
 /** Placed → Paid → Shipped → Delivered bands sized by count, with cancelled/returned shown as leaks. */
 export function FlowStream({ flow, className = '' }: FlowStreamProps) {
+  const currency = useStoreConfig().region?.currency
   const t = useTranslations('admin.kit')
   const reduced = usePrefersReducedMotion()
   const mounted = useMounted(reduced)
@@ -31,7 +33,7 @@ export function FlowStream({ flow, className = '' }: FlowStreamProps) {
   const hs = stages.map(s => (s.n > 0 ? Math.max(5, (s.n / flow.placed) * MAXH) : 0))
   const cy = H / 2
   return (
-    <div className={className}>
+    <div dir="ltr" className={className}>
       <div className="relative">
         <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" aria-hidden="true">
           <g style={{ transformOrigin: '0 50%', transformBox: 'fill-box', transform: mounted ? 'scaleX(1)' : 'scaleX(0)', transition: reduced ? undefined : 'transform 600ms cubic-bezier(0.23,1,0.32,1)' }}>
@@ -50,26 +52,22 @@ export function FlowStream({ flow, className = '' }: FlowStreamProps) {
         </svg>
         {stages.map((s, i) => (
           <span key={s.key} className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-surface-elevated px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground shadow-[0_0_0_1px_rgba(0,0,0,.08),0_1px_3px_rgba(0,0,0,.08)] dark:shadow-[0_0_0_1px_rgba(255,255,255,.14)]" style={{ left: `${(xs[i] / W) * 100}%`, top: '50%' }}>
-            {nf(s.n)}
+            {nf(s.n, currency)}
           </span>
         ))}
       </div>
-      <div className="relative mt-2 h-4 text-[11px] text-foreground-muted">
+      <div data-flow-labels="" className="mt-2 grid grid-cols-4 gap-x-2 text-[11px] text-foreground-muted">
         {stages.map((s, i) => (
-          // The end labels hug the edges so they stay inside the card.
-          <span
-            key={s.key}
-            className={`absolute whitespace-nowrap ${i === 0 ? '' : i === stages.length - 1 ? '-translate-x-full' : '-translate-x-1/2'}`}
-            style={{ left: `${(xs[i] / W) * 100}%` }}
-          >
+          // A column each at every width, the share under the name; the end labels hug the card's edges.
+          <span key={s.key} className={`min-w-0 break-words ${i === 0 ? 'text-start' : i === stages.length - 1 ? 'text-end' : 'text-center'}`}>
             {s.label}
-            <span className="ml-1 tabular-nums opacity-70">{Math.round((s.n / flow.placed) * 100)}%</span>
+            <span className="block tabular-nums opacity-70">{Math.round((s.n / flow.placed) * 100)}%</span>
           </span>
         ))}
       </div>
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-foreground-muted">
-        <span>{t.rich('dashboard.flow.cancelled', { b: count, count: nf(flow.cancelled) })}</span>
-        <span>{t.rich('dashboard.flow.returned', { b: count, count: nf(flow.returned) })}</span>
+        <span>{t.rich('dashboard.flow.cancelled', { b: count, count: nf(flow.cancelled, currency) })}</span>
+        <span>{t.rich('dashboard.flow.returned', { b: count, count: nf(flow.returned, currency) })}</span>
       </p>
     </div>
   )

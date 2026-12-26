@@ -28,7 +28,7 @@ export function StackedCard<T>({
   const fields = rest.filter(c => c.label)
   const untitled = rest.filter(c => !c.label)
   return (
-    <div onClick={onClick} className={`rounded-xl border border-border-default bg-surface-elevated p-3 text-sm ${onClick ? 'cursor-pointer' : ''}`}>
+    <div onClick={onClick} data-list-card="" className={`rounded-xl border border-border-default bg-surface-elevated p-3 text-sm max-md:p-4 ${onClick ? 'cursor-pointer' : ''}`}>
       {title && <div className="min-w-0 font-medium text-foreground [overflow-wrap:anywhere]">{title.render(r)}</div>}
       {fields.length > 0 && (
         <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">

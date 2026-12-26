@@ -45,7 +45,7 @@ describe('GET /api/admin/reviews/overview', () => {
     expect(m.queryMany).not.toHaveBeenCalled()
   })
 
-  it('gates on reviews:read and passes IST period bounds', async () => {
+  it('gates on reviews:read and passes period bounds on the store clock', async () => {
     const res = await GET(req('?from=2026-09-01&to=2026-09-30'))
     expect(res.status).toBe(200)
     expect(m.requireAdminScope).toHaveBeenCalledWith(expect.anything(), 'reviews:read')
@@ -54,7 +54,7 @@ describe('GET /api/admin/reviews/overview', () => {
     expect(body.previous).toEqual({ from: '2026-08-02', to: '2026-08-31' })
     const kpiCall = m.queryMany.mock.calls.find(([sql]) => sql.includes('AS with_photos'))!
     expect(kpiCall[1]).toEqual(['2026-08-02', '2026-09-01', '2026-09-30'])
-    expect(kpiCall[0]).toContain("AT TIME ZONE 'Asia/Kolkata'")
+    expect(kpiCall[0]).toContain('AT TIME ZONE (SELECT public.store_tz())')
   })
 
   it('shapes KPIs, lists and the request funnel', async () => {

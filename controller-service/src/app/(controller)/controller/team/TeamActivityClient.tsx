@@ -2,17 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { RefreshCw } from 'lucide-react'
 import { createFormatters } from '@jeffi/i18n'
-import IconButton from '@/components/ui/IconButton'
 import AdminSelect from '@/components/admin/AdminSelect'
-import DatePicker from '@/components/ui/DatePicker'
 import { StatusBadge, type StatusMap } from '@/components/admin/kit/status'
 import { EmptyState, ErrorState } from '@/components/admin/kit/states'
 import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { btnGhost } from '@/components/admin/kit/core'
 import { ListBusy } from '@/components/admin/kit/list-busy'
+import { PeriodBar } from '@/components/admin/kit/period'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { presetRange } from '@/lib/overview/period'
 
 type System = 'github' | 'azure' | 'aws' | 'devcreds'
 interface ActivityRow {
@@ -41,8 +40,6 @@ interface Member {
   name: string | null
 }
 
-const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const daysAgo = (n: number) => ymd(new Date(Date.now() - n * 86400000))
 const TIME: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' }
 const DAY: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }
 const STAMP: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
@@ -54,8 +51,7 @@ export default function TeamActivityClient({ members, initialMember }: { members
   const f = createFormatters(locale)
   const [system, setSystem] = useState<'all' | System>('all')
   const [member, setMember] = useState(initialMember && members.some(m => m.id === initialMember) ? initialMember : '')
-  const [from, setFrom] = useState(daysAgo(30))
-  const [to, setTo] = useState(ymd(new Date()))
+  const [{ from, to }, setPeriod] = useState(() => presetRange('30d'))
   const [rows, setRows] = useState<ActivityRow[]>([])
   const [next, setNext] = useState<string | null>(null)
   const [sources, setSources] = useState<SourceRow[]>([])
@@ -72,8 +68,9 @@ export default function TeamActivityClient({ members, initialMember }: { members
       const q = new URLSearchParams()
       if (system !== 'all') q.set('system', system)
       if (member) q.set('userId', member)
-      if (from) q.set('from', new Date(`${from}T00:00:00`).toISOString())
-      if (to) q.set('to', new Date(`${to}T23:59:59.999`).toISOString())
+      // The console's days are India's, as in the headings below.
+      q.set('from', new Date(`${from}T00:00:00+05:30`).toISOString())
+      q.set('to', new Date(`${to}T23:59:59.999+05:30`).toISOString())
       if (cursor) q.set('cursor', cursor)
       return `/api/controller/team/activity?${q.toString()}`
     },
@@ -188,6 +185,7 @@ export default function TeamActivityClient({ members, initialMember }: { members
 
   return (
     <div className="space-y-4">
+      <PeriodBar value={{ from, to }} onChange={setPeriod} compare={false} onRefresh={() => load(null)} busy={loading && fresh} />
       <p className="text-sm text-foreground-muted">{t('team.activity.intro')}</p>
       <div className="flex flex-wrap items-center gap-3">
         <SegmentedControl
@@ -203,9 +201,6 @@ export default function TeamActivityClient({ members, initialMember }: { members
           ]}
         />
         <AdminSelect value={member} onChange={setMember} options={[{ value: '', label: t('team.activity.allMembers') }, ...members.map(m => ({ value: m.id, label: m.name || m.email }))]} ariaLabel={t('team.memberColumn')} className="min-w-0 max-w-full" />
-        <DatePicker value={from} onChange={setFrom} max={to || undefined} aria-label={t('team.activity.fromDate')} />
-        <DatePicker value={to} onChange={setTo} min={from || undefined} aria-label={t('team.activity.toDate')} />
-        <IconButton icon={RefreshCw} label={t('team.refresh')} onClick={() => load(null)} />
       </div>
 
       {bySystem.length > 0 && (
@@ -213,7 +208,7 @@ export default function TeamActivityClient({ members, initialMember }: { members
           {bySystem.map(([sys, s]) => (
             <li key={sys} title={s.errors.join('\n') || undefined} className="min-w-0 [overflow-wrap:anywhere]">
               {s.run ? t('team.activity.refreshed', { system: SYSTEM[sys].label, time: f.date(s.run, STAMP) }) : t('team.activity.neverRefreshed', { system: SYSTEM[sys].label })}
-              {s.errors.length > 0 && <span className="ml-1 text-red-600 dark:text-red-400">{s.errors.length === 1 ? s.errors[0] : t('team.activity.sourcesFailed', { count: s.errors.length })}</span>}
+              {s.errors.length > 0 && <span className="ms-1 text-red-600 dark:text-red-400">{s.errors.length === 1 ? s.errors[0] : t('team.activity.sourcesFailed', { count: s.errors.length })}</span>}
             </li>
           ))}
         </ul>

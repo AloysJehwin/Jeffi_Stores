@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
-import { PanResponder, type GestureResponderHandlers } from 'react-native'
+import { I18nManager, PanResponder, type GestureResponderHandlers } from 'react-native'
 import { useMotion, useScreenReader } from './motion'
+import { swipeStep } from '../lib/rtl'
 
 /**
- * A horizontal swipe on a surface that doesn't scroll (the crossfade heroes): `onSwipe(1)` for a swipe left
- * (next), `-1` for right. Spread the handlers on the surface; pass a stable callback.
+ * A horizontal swipe on a surface that doesn't scroll (the crossfade heroes): `onSwipe(1)` for the next item (a
+ * swipe left, or right in a right-to-left layout), `-1` for the previous. Spread the handlers on the surface; pass a
+ * stable callback.
  */
 export function useSwipe(onSwipe: (dir: 1 | -1) => void, threshold = 50): GestureResponderHandlers {
   return useMemo(
@@ -13,7 +15,7 @@ export function useSwipe(onSwipe: (dir: 1 | -1) => void, threshold = 50): Gestur
         onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy),
         onPanResponderTerminationRequest: () => false,
         onPanResponderRelease: (_, g) => {
-          if (Math.abs(g.dx) > threshold) onSwipe(g.dx < 0 ? 1 : -1)
+          if (Math.abs(g.dx) > threshold) onSwipe(swipeStep(g.dx, I18nManager.isRTL))
         },
       }).panHandlers,
     [onSwipe, threshold]

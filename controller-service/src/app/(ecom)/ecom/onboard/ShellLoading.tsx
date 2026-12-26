@@ -5,12 +5,12 @@ import { Sk } from '@/components/admin/kit/skeleton'
 import { ConsoleBrand } from '../dashboard/_components/ConsoleFrame'
 import { WIZARD_STEPS } from './steps'
 
-/** OnboardShell's frame while the page loads: real step labels when known (`done` of them ticked), else shimmering ones. */
+/** OnboardShell's frame while the page loads: real step labels when known (`done` of them ticked), else shimmering ones, as for a step with an empty label. */
 export default function ShellLoading({ heading, steps, done = 0, groupTitle, children }: { heading?: string; steps?: readonly { label: string }[]; done?: number; groupTitle?: string; children: ReactNode }) {
   const t = useTranslations('controller.ecom')
   return (
     <div className="ecom-console min-h-screen lg:grid lg:grid-cols-[264px_1fr]" aria-busy="true" aria-label={t('onboard.shell.loading')}>
-      <aside className="hidden lg:block sticky top-0 h-screen border-r border-border-default bg-surface p-5">
+      <aside className="hidden lg:block sticky top-0 h-screen border-e border-border-default bg-surface p-5">
         <div className="flex flex-col h-full">
           <ConsoleBrand />
           <div className="mb-6 flex items-center gap-3 rounded-xl border border-border-default bg-surface-elevated px-3 py-2.5">
@@ -26,11 +26,11 @@ export default function ShellLoading({ heading, steps, done = 0, groupTitle, chi
           <ol className="space-y-0.5">
             {steps
               ? steps.map((s, i) => (
-                  <li key={s.label} className={`flex min-h-10 items-center gap-3 px-3 py-1.5 rounded-xl text-sm ${i < done ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>
+                  <li key={i} className={`flex min-h-10 items-center gap-3 px-3 py-1.5 rounded-xl text-sm ${i < done ? 'text-foreground-secondary' : 'text-foreground-muted'}`}>
                     {i < done
                       ? <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full org-burgundy-bg"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
                       : <span className="h-7 w-7 shrink-0 rounded-full border border-[var(--org-sand-deep)] bg-surface" />}
-                    <span className="min-w-0 flex-1 truncate">{s.label}</span>
+                    {s.label ? <span className="min-w-0 flex-1 truncate">{s.label}</span> : <Sk className="h-3.5 w-24" />}
                   </li>
                 ))
               : Array.from({ length: WIZARD_STEPS.length }).map((_, i) => (
@@ -47,7 +47,7 @@ export default function ShellLoading({ heading, steps, done = 0, groupTitle, chi
         <Sk className="h-4 w-32" />
         <span className="w-9" />
       </div>
-      <main className="min-w-0 px-5 sm:px-8 lg:px-12 py-8 lg:py-10">{children}</main>
+      <main className="min-w-0 px-5 max-md:px-4 sm:px-8 lg:px-12 py-8 lg:py-10">{children}</main>
     </div>
   )
 }

@@ -1,8 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { Paperclip } from 'lucide-react'
 import { api, FileButton, useActionToast } from '@/components/admin/kit'
 import type { Attachment } from '@/lib/tasks/types'
@@ -11,6 +10,7 @@ import { fileSize } from './issue-logic'
 import { Muted, RemoveButton, Section } from './parts'
 import type { IssueControl } from './use-issue'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // Files on the issue: upload (multipart, 25 MB), open through the signed redirect, delete.
 
@@ -18,7 +18,7 @@ const MAX_BYTES = 25 * 1024 * 1024
 
 export default function AttachmentsSection({ ctl }: { ctl: IssueControl }) {
   const t = useTranslations('admin.tasks')
-  const locale = useLocale()
+  const sf = useStoreFormatters()
   const toast = useActionToast()
   const { issue } = ctl
   const canWrite = useCanWrite('tasks')
@@ -90,7 +90,7 @@ export default function AttachmentsSection({ ctl }: { ctl: IssueControl }) {
                 {a.name}
               </a>
               <span className="hidden shrink-0 text-xs text-foreground-muted sm:inline">
-                {[fileSize(a.sizeBytes), a.uploadedBy?.name, formatDate(a.createdAt, locale, { dateStyle: 'medium' })].filter(Boolean).join(' · ')}
+                {[fileSize(a.sizeBytes), a.uploadedBy?.name, sf.date(a.createdAt, { dateStyle: 'medium' })].filter(Boolean).join(' · ')}
               </span>
               {canWrite && (asking?.id === a.id ? (
                 <span className="flex shrink-0 items-center gap-1 text-xs">

@@ -9,7 +9,18 @@ const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
 const confirm = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
-vi.mock('@admin/app/(admin)/admin/products/_components/ProductsAdvancedFilters', () => ({ default: () => <div>advanced-filters</div> }))
+const cfg = vi.hoisted(() => ({ region: undefined as undefined | Record<string, unknown> }))
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region: cfg.region }) }
+})
+const panel = vi.hoisted(() => ({ fields: [] as any[] }))
+vi.mock('@admin/app/(admin)/admin/products/_components/ProductsAdvancedFilters', () => ({
+  default: ({ fields }: any) => {
+    panel.fields = fields
+    return <div>advanced-filters</div>
+  },
+}))
 vi.mock('@admin/app/(admin)/admin/controls/_components/ControlsLoadingParts', () => ({
   HistoryRowsSkeleton: () => <div>history-skeleton</div>,
   ProductRowsSkeleton: () => <div>products-skeleton</div>,
@@ -30,6 +41,8 @@ vi.mock('@/components/admin/AdminSelect', () => ({
 }))
 
 import ControlsClient from '@admin/app/(admin)/admin/controls/ControlsClient'
+import { defaultsForCountry } from '@/lib/region/store-region'
+import { regionFields } from '@/lib/filters/region'
 
 const product = (over: Record<string, unknown> = {}) => ({
   id: 'p1', name: 'Hammer Drill', sku: 'HD-1', has_variants: false, mrp_ex_gst: '1000', mrp: '1180', price_ex_gst: '900', base_price: '1062',
@@ -55,6 +68,7 @@ async function chooseOp(key: string) {
 describe('ControlsClient', () => {
   beforeEach(() => {
     sp = new URLSearchParams('category_id=c1')
+    cfg.region = undefined
     for (const m of [push, showToast, confirm]) m.mockReset()
     confirm.mockResolvedValue(true)
     fetchMock.mockReset()
@@ -84,6 +98,24 @@ describe('ControlsClient', () => {
     expect(screen.getByText('₹1000.00 ex-GST · 10% off')).toBeInTheDocument()
     expect(screen.getByText('₹100.00–₹300.00 ex-GST (variants)')).toBeInTheDocument()
     expect(screen.getByText('Grade: 8.8')).toBeInTheDocument()
+  })
+
+  it('outside India offers no GST rate, HSN code, ex-GST MRP or COD change and shows no rupee sign', async () => {
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    draw()
+    await screen.findByText('Hammer Drill')
+    const ops = Array.from((screen.getByLabelText('Choose operation…') as HTMLSelectElement).options).map(o => o.value)
+    expect(ops).toContain('inflate_price')
+    for (const key of ['set_gst_percentage', 'set_hsn_code', 'set_mrp_ex_gst', 'set_cod_allowed']) expect(ops).not.toContain(key)
+    expect(screen.queryByText(/₹/)).toBeNull()
+  })
+
+  it("hands the filter panel prices in the store's own money", async () => {
+    draw()
+    await screen.findByText('Hammer Drill')
+    const units = (region?: any) => regionFields(panel.fields, region).filter(f => /(price|MRP) range/i.test(f.label)).map(f => f.unit)
+    expect(units()).toEqual(['₹', '₹'])
+    expect(units({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })).toEqual(['€', '€'])
   })
 
   it('shows the load error and the no-match empty state', async () => {
@@ -214,7 +246,7 @@ describe('ControlsClient', () => {
     expect(screen.getByText('— box (×12)')).toBeInTheDocument()
     expect(screen.getByText(/\(\+ 1 variant\)/)).toBeInTheDocument()
     expect(screen.getByText(/Rolled back/)).toBeInTheDocument()
-    fireEvent.click(screen.getAllByRole('button', { expanded: false })[0])
+    fireEvent.click(screen.getByText('— 10').closest('[aria-expanded]')!)
     expect(screen.getByText('mrp_ex_gst:')).toBeInTheDocument()
     expect(screen.getByText('Rollback also restores 1 variant.')).toBeInTheDocument()
   })

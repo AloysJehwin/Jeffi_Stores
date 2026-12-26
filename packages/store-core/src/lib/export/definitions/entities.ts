@@ -1,4 +1,6 @@
 import 'server-only'
+import { PRODUCT_CHANNELS, productChannel } from '@/lib/channels/product-channels'
+import { channelProductsKey } from '@/lib/filters/fields/channel-products'
 import type { EntityExportOverrides } from '../entity'
 
 // Per-list export tweaks for filter-registry lists: column types and identifying columns, default
@@ -8,10 +10,26 @@ const DT = { type: 'datetime' } as const
 const DAY = { type: 'date' } as const
 const MONEY = { type: 'money', total: 'sum' } as const
 const MONEY_SNAP = { type: 'money', total: null } as const
+const CHARGE = { type: 'charge', total: 'sum' } as const
 const QTY = { type: 'number', total: 'sum' } as const
 const INT = { type: 'int', total: 'sum' } as const
 const INT_SNAP = { type: 'int', total: null } as const
 const BOOL = { type: 'bool' } as const
+
+const PRODUCT_COLUMNS: EntityExportOverrides['columns'] = {
+  name: { id: true, width: 2.2 },
+  sku: { id: true },
+  active: BOOL,
+  featured: { ...BOOL, optional: true },
+  variants: { ...BOOL, optional: true },
+  price: MONEY_SNAP,
+  mrp: MONEY_SNAP,
+  cost: MONEY_SNAP,
+  gst: { type: 'percent', total: null },
+  hsn: { optional: true },
+  stock: QTY,
+  created: DT,
+}
 
 export const ENTITY_OVERRIDES: Record<string, EntityExportOverrides> = {
   orders: {
@@ -90,6 +108,26 @@ export const ENTITY_OVERRIDES: Record<string, EntityExportOverrides> = {
     include: ['status'],
     includeLabels: { status: 'RFQ statuses' },
   },
+  enquiries: {
+    title: 'Enquiries',
+    columns: {
+      received: { ...DT, id: true },
+      source: { id: true },
+      external_id: { optional: true },
+      buyer: { id: true, width: 1.4 },
+      company: { width: 1.4 },
+      product: { width: 1.8 },
+      message: { optional: true, width: 2.4 },
+      pincode: { optional: true },
+      country: { optional: true },
+      category: { optional: true },
+      matched: { optional: true, width: 1.6 },
+      replied: DT,
+      note: { optional: true, width: 1.8 },
+    },
+    include: ['source', 'status', 'kind'],
+    includeLabels: { source: 'Sources', status: 'Enquiry statuses', kind: 'Types' },
+  },
   business_customers: {
     title: 'Business customers',
     columns: {
@@ -139,7 +177,7 @@ export const ENTITY_OVERRIDES: Record<string, EntityExportOverrides> = {
       occurred_at: { ...DT, id: true },
       category: { id: true },
       direction: { type: 'text' },
-      amount: MONEY,
+      amount: CHARGE,
       note: { width: 2.2 },
     },
     include: ['direction'],
@@ -229,23 +267,17 @@ export const ENTITY_OVERRIDES: Record<string, EntityExportOverrides> = {
     include: ['status', 'user_type', 'health'],
     includeLabels: { status: 'Statuses', user_type: 'Account types', health: 'Health bands' },
   },
-  products: {
-    title: 'Products',
-    columns: {
-      name: { id: true, width: 2.2 },
-      sku: { id: true },
-      active: BOOL,
-      featured: { ...BOOL, optional: true },
-      variants: { ...BOOL, optional: true },
-      price: MONEY_SNAP,
-      mrp: MONEY_SNAP,
-      cost: MONEY_SNAP,
-      gst: { type: 'percent', total: null },
-      hsn: { optional: true },
-      stock: QTY,
-      created: DT,
-    },
-  },
+  products: { title: 'Products', columns: PRODUCT_COLUMNS },
+  ...Object.fromEntries(
+    PRODUCT_CHANNELS.map((c): [string, EntityExportOverrides] => [
+      channelProductsKey(c),
+      {
+        title: `Products on ${productChannel(c).name}`,
+        columns: { ...PRODUCT_COLUMNS, listed: BOOL, units: INT_SNAP, units_listed: INT_SNAP, state: { width: 1.2 }, problem: { width: 2.5 } },
+        order: ['name', 'sku', 'listed', 'state', 'problem', 'units_listed', 'units'],
+      },
+    ])
+  ),
   coupons: {
     title: 'Coupons',
     columns: {
@@ -469,7 +501,7 @@ export const ENTITY_OVERRIDES: Record<string, EntityExportOverrides> = {
       sent: { ...DT, id: true },
       to: { id: true },
       from: { optional: true },
-      price: { type: 'money', total: 'sum' },
+      price: CHARGE,
       currency: { optional: true },
       error: { width: 2 },
       body: { width: 2.5 },
@@ -487,7 +519,7 @@ export const ENTITY_OVERRIDES: Record<string, EntityExportOverrides> = {
       sent: { ...DT, id: true },
       to: { id: true },
       from: { optional: true },
-      price: { type: 'money', total: 'sum' },
+      price: CHARGE,
       currency: { optional: true },
       error: { width: 2 },
       body: { width: 2.5 },

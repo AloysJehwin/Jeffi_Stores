@@ -13,9 +13,11 @@ import type { InventoryRow, InventoryView } from '@/lib/marketplace/stock'
 import AjioStockFile from './AjioStockFile'
 import { InventoryLoading } from './skeletons'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { CHANNEL_LABEL, type MarketplaceChannel } from '@/lib/marketplace/types'
+import { consoleApiBase } from '@/lib/marketplace/channels'
 
-type Channel = 'myntra' | 'ajio' | 'flipkart'
-const LABEL: Record<Channel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
+type Channel = MarketplaceChannel
+const LABEL: Record<Channel, string> = CHANNEL_LABEL
 
 const drifted = (r: InventoryRow) => r.ourPrice != null && r.listedPrice != null && Math.abs(r.ourPrice - r.listedPrice) >= 0.01
 
@@ -51,7 +53,7 @@ const columns = (t: T): Col<InventoryRow>[] => [
         count(r.desired)
       ) : (
         <span>
-          {r.pushedQty == null ? '-' : count(r.pushedQty)} → <span className="font-medium text-amber-600">{count(r.desired)}</span>
+          {r.pushedQty == null ? '-' : count(r.pushedQty)} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span> <span className="font-medium text-amber-600">{count(r.desired)}</span>
         </span>
       ),
     sort: r => r.desired - (r.pushedQty ?? 0),
@@ -97,7 +99,7 @@ const fileColumns = (t: T) => columns(t).filter(c => c.key !== 'at').map(c => (c
  * `byFile`: the channel takes it as an uploaded file, not a push. */
 export default function InventoryPanel({ channel, byFile = false }: { channel: Channel; byFile?: boolean }) {
   const name = LABEL[channel]
-  const base = `/api/admin/${channel}/stock`
+  const base = `${consoleApiBase(channel)}/stock`
   const canWrite = useCanWrite(channel)
   const t = useTranslations('admin.marketing')
   const toast = useActionToast()
@@ -149,7 +151,7 @@ export default function InventoryPanel({ channel, byFile = false }: { channel: C
   const run = data.lastRun
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {error && <Banner ok={false}>{error}</Banner>}
       <WidgetArea area={`marketplace.${channel}.inventory.kpis`}>
         <Kpi

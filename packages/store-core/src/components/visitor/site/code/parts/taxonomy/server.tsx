@@ -214,8 +214,10 @@ export async function renderBreadcrumbs(ctx: RenderCtx, props: Record<string, un
   const t = await getTranslations('storefront.categories')
   if (ctx.renderItem) {
     const render = ctx.renderItem
+    // Without a class of its own and alone in its element, the nav adds no box, so that element's row spaces the
+    // crumbs; beside other children it stays one box, as before.
     return (
-      <nav aria-label={t('breadcrumbNav')} className={className}>
+      <nav aria-label={t('breadcrumbNav')} className={className ?? 'only:contents'}>
         {crumbs.map((c, i) => render(c, i))}
       </nav>
     )

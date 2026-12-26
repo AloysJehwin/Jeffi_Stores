@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, ReactNode, useEffect } from 'react'
+import { useState, ReactNode, useEffect, useId } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/contexts/ToastContext'
@@ -48,7 +48,7 @@ export function SectionCard({
   columns?: boolean
 }) {
   return (
-    <section data-anchor="section" className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
+    <section data-anchor="section" data-card="" className="bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
       <div className="group/anchor mb-4">
         <h2 className="text-sm font-semibold text-foreground uppercase tracking-wide">
           {title}
@@ -56,7 +56,7 @@ export function SectionCard({
         </h2>
         {description && <p className="text-xs text-foreground-muted mt-1">{description}</p>}
       </div>
-      <div className={columns ? 'grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5' : 'space-y-5'}>{children}</div>
+      <div className={columns ? 'grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5 max-md:gap-y-4' : 'space-y-5 max-md:space-y-4'}>{children}</div>
     </section>
   )
 }
@@ -95,6 +95,7 @@ export function TextControl({
   const [value, setValue] = useState(initial)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
+  const id = useId()
 
   async function persist(next: string) {
     setSaving(true)
@@ -112,6 +113,9 @@ export function TextControl({
 
   const field = (
     <input
+      id={id}
+      aria-labelledby={`${id}-label`}
+      aria-describedby={hint ? `${id}-hint` : undefined}
       type={type}
       value={value}
       placeholder={placeholder}
@@ -121,15 +125,15 @@ export function TextControl({
       }}
       onBlur={save}
       disabled={saving || !canWrite}
-      className={`w-full px-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60${ai ? ' pr-8' : ''}`}
+      className={`w-full px-3 h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60${ai ? ' pe-8' : ''}`}
     />
   )
 
   return (
     <div data-anchor="field">
-      <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 mb-1 min-w-0">
-        <span className="text-sm font-medium text-foreground shrink-0">{label}</span>
-        {hint && <span title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal [@media(hover:none)]:whitespace-normal">{hint}</span>}
+      <label htmlFor={id} className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 mb-1 min-w-0">
+        <span id={`${id}-label`} className="text-sm font-medium text-foreground shrink-0">{label}</span>
+        {hint && <span id={`${id}-hint`} title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal [@media(hover:none)]:whitespace-normal">{hint}</span>}
       </label>
       {ai ? (
         <AIEnrichButton
@@ -176,6 +180,7 @@ export function TextAreaControl({
   const [value, setValue] = useState(initial)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
+  const id = useId()
 
   async function persist(next: string) {
     setSaving(true)
@@ -191,6 +196,9 @@ export function TextAreaControl({
 
   const field = (
     <textarea
+      id={id}
+      aria-labelledby={`${id}-label`}
+      aria-describedby={hint ? `${id}-hint` : undefined}
       value={value}
       rows={rows}
       onChange={e => {
@@ -199,15 +207,15 @@ export function TextAreaControl({
       }}
       onBlur={save}
       disabled={saving || !canWrite}
-      className={`w-full px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60 resize-y${ai ? ' pr-8' : ''}`}
+      className={`w-full px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60 resize-y${ai ? ' pe-8' : ''}`}
     />
   )
 
   return (
     <div data-anchor="field">
-      <label className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 mb-1 min-w-0">
-        <span className="text-sm font-medium text-foreground shrink-0">{label}</span>
-        {hint && <span title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal [@media(hover:none)]:whitespace-normal">{hint}</span>}
+      <label htmlFor={id} className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 mb-1 min-w-0">
+        <span id={`${id}-label`} className="text-sm font-medium text-foreground shrink-0">{label}</span>
+        {hint && <span id={`${id}-hint`} title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal [@media(hover:none)]:whitespace-normal">{hint}</span>}
       </label>
       {ai ? (
         <AIEnrichButton
@@ -266,6 +274,7 @@ export function NumberControl({
   const [saved, setSaved] = useState<string>(String(initial ?? ''))
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
+  const id = useId()
 
   async function save() {
     const blank = value.trim() === ''
@@ -296,13 +305,13 @@ export function NumberControl({
 
   return (
     <div data-anchor="field">
-      <label className={`flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 ${allowEmpty ? 'flex-wrap gap-y-0' : ''} mb-1 min-w-0`}>
+      <label htmlFor={id} className={`flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 ${allowEmpty ? 'flex-wrap gap-y-0' : ''} mb-1 min-w-0`}>
         <span className="text-sm font-medium text-foreground shrink-0">{label}</span>
-        {hint && <span title={hint} className={`text-xs text-foreground-muted max-md:whitespace-normal [@media(hover:none)]:whitespace-normal ${allowEmpty ? '' : 'truncate'}`}>{hint}</span>}
+        {hint && <span id={`${id}-hint`} title={hint} className={`text-xs text-foreground-muted max-md:whitespace-normal [@media(hover:none)]:whitespace-normal ${allowEmpty ? '' : 'truncate'}`}>{hint}</span>}
       </label>
       <div className="relative max-w-xs">
         {prefix && (
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-secondary text-sm">{prefix}</span>
+          <span className="absolute start-3 top-1/2 -translate-y-1/2 text-foreground-secondary text-sm">{prefix}</span>
         )}
         <input
           type="number"
@@ -310,17 +319,19 @@ export function NumberControl({
           max={max}
           step={step}
           value={value}
+          id={id}
           aria-label={label}
+          aria-describedby={hint ? `${id}-hint` : undefined}
           onChange={e => {
             setValue(e.target.value)
             setDirty(true)
           }}
           onBlur={save}
           disabled={saving || !canWrite}
-          className={`w-full ${prefix ? 'pl-7' : 'pl-3'} ${suffix ? 'pr-12' : 'pr-3'} h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60`}
+          className={`w-full ${prefix ? 'ps-7' : 'ps-3'} ${suffix ? 'pe-12' : 'pe-3'} h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 disabled:opacity-60`}
         />
         {suffix && (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-secondary text-sm">{suffix}</span>
+          <span className="absolute end-3 top-1/2 -translate-y-1/2 text-foreground-secondary text-sm">{suffix}</span>
         )}
       </div>
     </div>
@@ -379,7 +390,7 @@ export function ToggleControl({
   )
   if (stacked)
     return (
-      <div className={`p-4 bg-surface-secondary rounded-lg border border-border-default ${locked || !canWrite ? 'opacity-60' : ''}`}>
+      <div data-list-card="" className={`p-4 bg-surface-secondary rounded-lg border border-border-default ${locked || !canWrite ? 'opacity-60' : ''}`}>
         <span className="block text-sm font-semibold text-foreground">{label}</span>
         {note}
         <div className="mt-3">
@@ -390,13 +401,14 @@ export function ToggleControl({
   return (
     <div
       data-anchor="field"
+      data-list-card=""
       className={`flex items-center justify-between gap-3 p-4 bg-surface-secondary rounded-lg border border-border-default ${locked || !canWrite ? 'opacity-60' : ''}`}
     >
       <div className="min-w-0">
         <p className="text-sm font-semibold text-foreground">{label}</p>
         {note}
       </div>
-      <Toggle checked={checked} onChange={onChange} disabled={saving || !!locked || !canWrite} />
+      <Toggle checked={checked} onChange={onChange} ariaLabel={label} disabled={saving || !!locked || !canWrite} />
     </div>
   )
 }
@@ -409,13 +421,19 @@ export function SelectControl({
   hint,
   initial,
   options,
+  stacked,
+  refreshOnSave,
 }: {
   settingKey: string
   label: string
   hint?: string
   initial: string
   options: { value: string; label: string }[]
+  /** The label on the line above, as a text field beside it has it. */
+  stacked?: boolean
+  refreshOnSave?: boolean
 }) {
+  const router = useRouter()
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
   const t = useTranslations('admin.core')
@@ -434,19 +452,32 @@ export function SelectControl({
       showToast(t('siteControls.toast.saveFailed'), 'error')
     } else {
       showToast(tc('status.saved'), 'success')
+      if (refreshOnSave) router.refresh()
     }
   }
+
+  if (stacked)
+    return (
+      <div data-anchor="field">
+        <div className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 mb-1 min-w-0">
+          <span className="text-sm font-medium text-foreground shrink-0">{label}</span>
+          {hint && <span title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal [@media(hover:none)]:whitespace-normal">{hint}</span>}
+        </div>
+        <AdminSelect className="w-full" value={value} options={options} onChange={onChange} ariaLabel={label} disabled={saving || !canWrite} sm />
+      </div>
+    )
 
   return (
     <div
       data-anchor="field"
+      data-list-card=""
       className={`flex items-center justify-between gap-3 p-4 bg-surface-secondary rounded-lg border border-border-default ${!canWrite ? 'opacity-60' : ''}`}
     >
       <div className="min-w-0">
         <p className="text-sm font-semibold text-foreground">{label}</p>
         {hint && <p className="text-xs text-foreground-muted mt-0.5">{hint}</p>}
       </div>
-      <AdminSelect className="shrink-0" value={value} options={options} onChange={onChange} disabled={saving || !canWrite} sm />
+      <AdminSelect className="shrink-0" value={value} options={options} onChange={onChange} ariaLabel={label} disabled={saving || !canWrite} sm />
     </div>
   )
 }
@@ -521,6 +552,7 @@ export function KeyboardShortcutControl({
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const [isMac, setIsMac] = useState(false)
+  const id = useId()
   const [saving, setSaving] = useState(false)
 
   function parse(raw: string): { modifier: string; key: string } {
@@ -629,8 +661,8 @@ export function KeyboardShortcutControl({
   }))
 
   return (
-    <div data-anchor="field" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 px-3 rounded-lg border border-border-default bg-surface-secondary sm:flex">
-      <span title={label} className="min-w-0 sm:w-24 sm:shrink-0 text-sm font-medium text-foreground truncate">{label}</span>
+    <div data-anchor="field" role="group" aria-labelledby={`${id}-label`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 px-3 rounded-lg border border-border-default bg-surface-secondary sm:flex">
+      <span id={`${id}-label`} title={label} className="min-w-0 sm:w-24 sm:shrink-0 text-sm font-medium text-foreground truncate">{label}</span>
       <kbd className="w-20 h-control-sm shrink-0 inline-flex items-center justify-center px-2 rounded-lg border border-border-secondary bg-surface text-xs font-mono text-foreground-secondary select-none">
         {comboPreview || '—'}
       </kbd>

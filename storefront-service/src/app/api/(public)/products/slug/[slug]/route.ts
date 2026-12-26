@@ -3,7 +3,14 @@ import { getTranslations } from 'next-intl/server'
 import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
 import { localizeProductPage } from '@/lib/i18n/content/entities/catalog-read'
 import { queryOne } from '@/lib/shared/db'
-import { VARIANT_MIN_PRICE_INCL_GST_SQL, VARIANT_MIN_PRICE_EX_GST_SQL, VARIANT_STOCK_TOTAL_SQL } from '@/lib/queries'
+import {
+  VARIANT_MIN_PRICE_INCL_GST_SQL,
+  VARIANT_MIN_PRICE_EX_GST_SQL,
+  VARIANT_STOCK_TOTAL_SQL,
+  soldAsSql,
+  OPTION_ORDER_SQL,
+  SUB_OPTION_ORDER_SQL,
+} from '@/lib/queries'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { publicProduct } from '@/lib/catalog/public-product'
 import { BRAND_DEFAULTS_SQL, withBrandDefaults } from '@/lib/catalog/catalog-defaults'
@@ -51,17 +58,18 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
                  '[]'::json
                ),
                'sub_variants', COALESCE(
-                 (SELECT json_agg(sv ORDER BY sv.created_at ASC)
+                 (SELECT json_agg(sv ORDER BY ${SUB_OPTION_ORDER_SQL})
                   FROM product_sub_variants sv WHERE sv.variant_id = pv.id AND sv.is_active = true),
                  '[]'::json
                )
-             ) ORDER BY pv.variant_name
+             ) ORDER BY ${OPTION_ORDER_SQL}
            )
            FROM product_variants pv WHERE pv.product_id = p.id AND pv.is_active = true),
           '[]'::json
         ) AS product_variants,
         ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total,
         ${MIN_PRICE_SQL} AS variant_min_price,
+        ${soldAsSql(gstEnabled)} AS sold_as,
         COALESCE(
           (SELECT json_agg(
              json_build_object(

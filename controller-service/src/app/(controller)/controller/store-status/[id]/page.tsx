@@ -7,6 +7,7 @@ import { ApiOverview, Surfaces } from '@controller/components/admin/ecom/tabs/Ov
 import HealthSummary from '@controller/components/admin/ecom/detail/HealthSummary'
 import RunningNow from '@controller/components/admin/ecom/detail/RunningNow'
 import ProvisioningLogsClient from '@controller/components/admin/ecom/ProvisioningLogsClient'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,14 +19,16 @@ export default async function StoreStatusDetailPage({ params }: { params: Promis
   const t = await getTranslations('controller.console')
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 w-full max-w-full min-w-0 overflow-x-clip">
+    <div className="p-4 sm:p-6 space-y-5 max-md:space-y-4 w-full max-w-full min-w-0 overflow-x-clip">
       <TenantObjectHeader d={d} back={{ href: '/store-status', label: t('storeStatus.title') }} section="status" />
 
       {d.isStore ? (
         <>
-          <HealthSummary d={d} />
-          <RunningNow d={d} />
-          <Surfaces t={d.t} />
+          <WidgetArea area="console.store_status.store" kind="blocks" cols={1} outside className="space-y-5 max-md:space-y-4">
+            <HealthSummary key="health" d={d} />
+            <RunningNow key="running" d={d} />
+            <Surfaces key="surfaces" t={d.t} />
+          </WidgetArea>
           <section className="space-y-3 min-w-0">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('storeStatus.timeline')}</h2>
             <ProvisioningLogsClient tenantId={d.t.id} />

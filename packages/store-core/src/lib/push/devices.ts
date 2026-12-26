@@ -31,7 +31,7 @@ export interface DeviceRow {
 export async function registerDevice(d: DeviceInput, userId: string | null): Promise<DeviceRow | null> {
   return queryOne<DeviceRow>(
     `INSERT INTO push_devices (user_id, token, platform, app_version, os_version, locale, timezone, offers_opt_in, offers_opt_in_at)
-     VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, 'Asia/Kolkata'), COALESCE($8::boolean, false), CASE WHEN $8::boolean IS NOT NULL THEN now() END)
+     VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, (SELECT public.store_tz())), COALESCE($8::boolean, false), CASE WHEN $8::boolean IS NOT NULL THEN now() END)
      ON CONFLICT (token) DO UPDATE SET
        user_id = COALESCE(EXCLUDED.user_id, push_devices.user_id),
        platform = EXCLUDED.platform,

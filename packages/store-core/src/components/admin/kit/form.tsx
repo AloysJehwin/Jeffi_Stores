@@ -5,17 +5,19 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, Loader2, RotateCcw, Trash2, Upload, X, type LucideIcon } from 'lucide-react'
 import { btnGhost } from './core'
+import { signOf } from './format'
 import { phoneIcon } from './phone-icon'
 import { fitLabel } from './fit-label'
 import AutosaveStatusPill from '@/components/admin/AutosaveStatusPill'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { AutosaveStatus } from '@/hooks/useAutosaveDraft'
 import { lockSummary, type UseDraftLockResult } from '@/hooks/useDraftLock'
 
 // Form layout. Markup only: field names, hidden inputs, server actions and submit buttons stay
 // with the caller, so wrapping an existing form in these never changes what it posts.
 
-/** 32px input, the one class every kit input uses. Textareas grow (globals.css unpins them). */
+/** Control-size input (44px on phones, 32px from md), the one class every kit input uses. Textareas grow (globals.css unpins them). */
 export const fieldInputCls =
   'field-md w-full border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted transition-colors hover:border-border-default focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent disabled:opacity-60'
 
@@ -49,7 +51,7 @@ export function FormPage({ header, children, footer, onDirtyChange, guardUnload 
   const mark = () => setDirty(true)
   return (
     <div
-      className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5"
+      className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5 max-md:space-y-4"
       onInput={mark}
       onChange={mark}
       onSubmit={() => setDirty(false)}
@@ -129,7 +131,7 @@ export function FormField({ label, htmlFor, hint, error, required, span, childre
     <div data-anchor="field" className={`min-w-0 ${spanCls}`}>
       <label htmlFor={htmlFor} className="mb-1.5 block text-xs font-medium text-foreground-secondary">
         {label}
-        {required && <span className="ml-0.5 text-red-500">*</span>}
+        {required && <span className="ms-0.5 text-red-500">*</span>}
       </label>
       {children}
       {hint && <p className="mt-1 break-words text-xs text-foreground-muted">{hint}</p>}
@@ -148,12 +150,14 @@ export const NumberInput = forwardRef<HTMLInputElement, InputProps>(function Num
   return <input ref={ref} type="number" inputMode="decimal" {...rest} className={`${fieldInputCls} tabular-nums ${className}`} />
 })
 
-/** Rupee amount; the value stays whatever the caller posts (rupees as typed), only the prefix is added. */
+/** Amount in the store's currency; the value stays whatever the caller posts (as typed), only the prefix is added. */
 export const MoneyInput = forwardRef<HTMLInputElement, InputProps>(function MoneyInput({ className = '', ...rest }, ref) {
+  const region = useStoreConfig().region
+  const abroad = region && !region.isIndia ? signOf(region.currency).trim() : ''
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-foreground-muted">Rs</span>
-      <input ref={ref} type="number" inputMode="decimal" step="0.01" {...rest} className={`${fieldInputCls} pl-9 tabular-nums ${className}`} />
+      <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-sm text-foreground-muted">{abroad || <>Rs</>}</span>
+      <input ref={ref} type="number" inputMode="decimal" step="0.01" {...rest} className={`${fieldInputCls} ${abroad.length > 2 ? 'ps-12' : 'ps-9'} tabular-nums ${className}`} />
     </div>
   )
 })
@@ -177,7 +181,7 @@ export interface FormButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   icon?: LucideIcon
 }
 
-/** 32px form button. Defaults to type="submit" so it posts the enclosing form (name/value pass through). */
+/** Control-size form button. Defaults to type="submit" so it posts the enclosing form (name/value pass through). */
 export function FormButton({ variant = 'primary', pending, pendingLabel, children, className = '', type = 'submit', disabled, icon, ...rest }: FormButtonProps) {
   const v = variant === 'primary' ? 'bg-accent-500 text-white hover:bg-accent-600 font-semibold' : 'border border-border-secondary bg-surface text-foreground hover:bg-surface-secondary font-medium'
   const content = pending && pendingLabel ? pendingLabel : children
@@ -341,7 +345,7 @@ export function FormFooter({
   const discardCls = `${ghostCls} ${phoneIcon} max-md:border-red-500/40 max-md:text-red-600`
   const cancelProps = { 'aria-label': cancelLabel, title: cancelLabel, className: `${ghostCls} ${phoneIcon}` }
 
-  const shell = `${sticky ? 'sticky bottom-0 z-10 !mt-3 mr-[var(--dock-offset,0px)]' : ''} col-span-full flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-default bg-surface-elevated/95 px-4 py-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur supports-[backdrop-filter]:bg-surface-elevated/80`
+  const shell = `${sticky ? 'sticky bottom-0 z-10 !mt-3 me-[var(--dock-offset,0px)]' : ''} col-span-full flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-default bg-surface-elevated/95 px-4 py-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur supports-[backdrop-filter]:bg-surface-elevated/80`
 
   if (readOnly && lock) {
     return (
@@ -393,7 +397,7 @@ export function FormFooter({
         {cancel ? (
           confirmingCancel ? (
             // The question stays in words on every screen.
-            <button type="button" onClick={handleCancel} className="control-md inline-flex items-center border border-red-500/40 bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors max-md:h-11">
+            <button type="button" onClick={handleCancel} className="control-md inline-flex items-center border border-red-500/40 bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors max-md:h-control">
               {t('drafts.discardChanges')}
             </button>
           ) : (

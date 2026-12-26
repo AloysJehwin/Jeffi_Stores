@@ -12,7 +12,8 @@ import {
   type AttentionItem,
 } from '@/components/admin/overview/kit'
 import { Kpi } from '@/components/admin/channels/ui'
-import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import type { OverviewKpi } from '@/lib/overviews/ops-kpi'
 import { ap } from '@/lib/shared/admin-path'
 import ShelvingOverviewSkeleton from './ShelvingOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
@@ -20,6 +21,7 @@ import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 // Shelving overview: locations, utilisation and unshelved stock.
 export default function ShelvingOverview() {
   const t = useTranslations('admin.commerce')
+  const { formatKpi } = useStoreKpiFormats()
   const insights = useMemo(() => shelvingInsights(t), [t])
   const [period, setPeriod] = usePeriod()
   const { data, error, loading, reload } = useOverviewData<{ kpis: OverviewKpi[]; attention: AttentionItem[] }>(
@@ -44,7 +46,9 @@ export default function ShelvingOverview() {
               />
             ))}
           </WidgetArea>
+          <WidgetArea area="shelving.overview.attention" kind="blocks" cols={1}>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          </WidgetArea>
         </>
       )}
     </div>

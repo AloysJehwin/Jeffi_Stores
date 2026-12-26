@@ -1,0 +1,2 @@
+packages/store-core/src/components/ui/Tooltip.tsx 8 # the arrow sits on the physical side the popover chose (anchor.ts already swaps left and right in rtl)
+packages/store-core/src/contexts/FlyToCartContext.tsx 1 # centres the flying dot on a point measured from the left (getBoundingClientRect)

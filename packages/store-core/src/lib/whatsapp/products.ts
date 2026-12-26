@@ -4,15 +4,16 @@ import { storeBaseUrlAsync } from '@/lib/catalog/brand'
 import { getSessionRow, type SessionRow } from '@/lib/support/sessions'
 import { postMessage, type AttachmentInput } from '@/lib/support/messages'
 import { joinChat, type AgentRef } from '@/lib/support/admin'
+import { askedText } from '@/lib/support/inbox/asked'
 import { loadMatch } from '@/lib/support/inbox/catalog'
 import { attachmentOf, storeChatFile } from '@/lib/support/inbox/files'
-import { inr, isWhatsAppChat, windowOf } from '@/lib/support/inbox/common'
+import { isWhatsAppChat, windowOf } from '@/lib/support/inbox/common'
 import { InboxError, windowClosed } from '@/lib/support/inbox/errors'
 import type { CatalogMatch } from '@/lib/support/inbox-types'
 import type { SupportMessage } from '@/lib/support/types'
 
-// The composer's "Products": each picked product goes as one message, its image with "<name> — ₹<price>" and the
-// storefront link (on the store's own domain, tagged for the inbox) as the caption. Name and price are the catalog's.
+// The composer's "Products": each picked product goes as one message, its image with "<name> — <what the shop asks>" and
+// the storefront link (on the store's own domain, tagged for the inbox) as the caption. Name and price are the catalog's.
 
 export interface ProductPick {
   productId: string
@@ -30,7 +31,7 @@ export function productLink(url: string): string {
   return u.toString()
 }
 
-export const productCaption = (name: string, price: number, url: string | null) => `${name} — ${inr(price)}${url ? `\n${productLink(url)}` : ''}`
+export const productCaption = (name: string, price: string, url: string | null) => `${name} — ${price}${url ? `\n${productLink(url)}` : ''}`
 
 async function fetchImage(url: string): Promise<{ bytes: Buffer; mime: string } | null> {
   try {
@@ -76,7 +77,7 @@ export async function sendProductsToChat(session: SessionRow, items: ProductPick
       if (f) attachments.push(attachmentOf(f))
     }
     // No image: the text alone, so WhatsApp shows the link's own preview.
-    sent.push(await postMessage({ session: chat, sender: 'admin', adminId: agent.adminId, text: productCaption(m.name, m.price, m.url), attachments, entityType: 'product', entityId: m.productId }))
+    sent.push(await postMessage({ session: chat, sender: 'admin', adminId: agent.adminId, text: productCaption(m.name, await askedText(m, chat.customer_lang), m.url), attachments, entityType: 'product', entityId: m.productId }))
   }
   return sent
 }

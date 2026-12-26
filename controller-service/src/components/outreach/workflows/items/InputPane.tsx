@@ -33,7 +33,7 @@ export default function InputPane({ view, input, isTrigger, running, onView, onP
       <header className="flex flex-wrap items-center gap-2 border-b border-border-default px-3 py-2">
         <h3 className="text-sm font-semibold text-foreground">{IT.input}</h3>
         {input.hasData && <Badge>{IT.items(items.length)}</Badge>}
-        <div className="ml-auto">{input.hasData && <ViewTabs view={view} onView={onView} />}</div>
+        <div className="ms-auto">{input.hasData && <ViewTabs view={view} onView={onView} />}</div>
       </header>
       {(parents.length > 1 || input.runCount > 1) && (
         <div className="flex flex-wrap items-center gap-2 border-b border-border-default px-3 py-2">

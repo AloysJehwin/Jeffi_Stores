@@ -1,0 +1,24 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+import { Card } from '@/components/admin/kit'
+import { ProductSellingUnits } from '@/components/admin/SellingUnits'
+import type { OptionUnits } from '@/lib/catalog/option-units'
+import { shownVariants, soldLines } from './product-view'
+
+/** The units the product sells in: said here once when every variant has the same, else on each variant's line in the table. */
+export function SellingUnitsCard({ p, units }: { p: any; units: OptionUnits }) {
+  const t = useTranslations('admin.commerce')
+  if (!units.shared)
+    return (
+      <Card>
+        <p className="text-sm text-foreground-secondary">{t('products.view.units.different')}</p>
+      </Card>
+    )
+  const variants = shownVariants(p)
+  return (
+    <Card title={t('products.view.sections.sellingUnits')} hint={variants.length ? t('products.view.units.same', { count: variants.length }) : undefined}>
+      <ProductSellingUnits product={p} units={units} lines={soldLines(variants)} />
+    </Card>
+  )
+}

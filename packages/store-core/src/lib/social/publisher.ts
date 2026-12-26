@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE } from '@jeffi/i18n'
 import { updateSocialPost, type ScheduledSocialPost } from '../tenant-registry'
 import { queryOne } from '@/lib/shared/db'
 import { resolveCurrentTenant, storeBaseUrlAsync } from '@/lib/catalog/brand'
@@ -8,6 +9,10 @@ import { isReviewPost, isReviewRequest } from '@/lib/auth/review-request'
 import { networkOf, providerFor } from './providers'
 import { toIgTags } from './product-tag-map'
 import { fitHashtags, fitText, type Network } from './providers/types'
+import { getStoreLocales } from '@/lib/i18n/store-locales'
+import { isIndiaStore } from '@/lib/region/country-policy'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 // Publisher: one claimed scheduled_social_posts row to a live post through the network's provider.
 // The row is already 'publishing' (claimDueSocialPosts). Links carry UTM tags (source = network,
@@ -60,6 +65,14 @@ async function getProductForCaption(productId: string): Promise<{ name: string; 
   )
 }
 
+/** A post's language tagged with the store's country: India's tag as always for an Indian store, elsewhere its own ('en-DE'). */
+async function postLanguage(): Promise<string> {
+  const region = await getStoreRegion().catch(() => INDIA_REGION)
+  if (isIndiaStore(region)) return `${DEFAULT_LOCALE}-${INDIA_REGION.country}`
+  const { defaultLocale } = await getStoreLocales().catch(() => ({ defaultLocale: DEFAULT_LOCALE }))
+  return `${defaultLocale}-${region.country}`
+}
+
 async function tenantStoreBase(): Promise<string | undefined> {
   const tenant = await resolveCurrentTenant()
   return tenant?.slug ? storeBaseUrlAsync() : undefined
@@ -92,6 +105,7 @@ export async function publishScheduledPost(post: ScheduledSocialPost): Promise<{
       imageUrls: images,
       videoUrl: post.platform === 'fb' || post.platform === 'ig' ? null : post.video_url,
       productTags: network === 'instagram' ? toIgTags(post.product_tags, post.platform) : undefined,
+      ...(network === 'gbp' ? { languageCode: await postLanguage() } : {}),
     })
     await updateSocialPost(post.id, { status: 'posted', postedId: r.externalId, permalink: r.url ?? null, lastError: null, nextAttemptAt: null })
     return { ok: true, postedId: r.externalId }

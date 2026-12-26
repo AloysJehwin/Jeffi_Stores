@@ -6,12 +6,20 @@ import { useTranslations } from 'use-intl'
 import { getTranslations } from '../../i18n'
 import { Button, Caption, Checkbox, cn, DateField, FieldError, FieldFrame, formatDate, Label, Spinner, Text, TextButton } from '../../ui'
 import { useTokens } from '../../theme'
+import { birthDateOptional } from '../../lib/europe'
+import { currentRegion, useStoreRegion } from '../../stores/regionStore'
 import type { InfiniteList } from './hooks'
 
 // Shared bits of the account and auth screens.
 
 export const MIN_AGE_YEARS = 3
 export const MAX_AGE_YEARS = 120
+
+/** A valid birth date, or none where the store may not insist on one (Europe). */
+export const dobAccepted = (value: string): boolean => (value ? isValidDob(value) : birthDateOptional(currentRegion().country))
+
+/** The store may ask for a birth date but not insist on it. */
+export const useDobOptional = (): boolean => birthDateOptional(useStoreRegion().country)
 
 /** lib/shared/format normalizeDob: YYYY-MM-DD, a real past date, age 3–120. */
 export function isValidDob(value: string): boolean {

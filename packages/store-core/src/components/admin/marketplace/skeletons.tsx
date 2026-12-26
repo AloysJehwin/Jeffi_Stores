@@ -1,20 +1,24 @@
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingLines, LoadingSection, LoadingTable, LoadingToolbar, LoadingTabs, PageLoading, Sk } from '@/components/admin/kit/skeleton'
-import { ChannelPanelLoading, RangeLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
+import { ChannelPanelLoading, ChannelProductsLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
+import { sharedRouteSpecs } from '@/lib/marketplace/channels'
+import type { MarketplaceChannel } from '@/lib/marketplace/types'
 
 // Loading shapes for the Myntra / AJIO consoles and their ads consoles. Server-safe (no client
 // imports), so the routes' loading.tsx and the client panels share them.
 
-type Channel = 'myntra' | 'ajio' | 'flipkart'
+type Channel = MarketplaceChannel
 type AdsChannel = 'myntra_ads' | 'ajio_ads' | 'flipkart_ads'
 
-export const MARKETPLACE_INFO: Record<Channel, { title: string; description: string }> = {
+export const MARKETPLACE_INFO = {
   myntra: { title: 'Myntra', description: 'Orders pushed by Myntra, listings, stock, returns and settlements' },
   ajio: { title: 'AJIO', description: 'Orders and returns from AJIO reports, the stock file, listings and settlements' },
   flipkart: { title: 'Flipkart', description: 'Flipkart shipments, labels and dispatch, listings, stock, returns and settlements' },
-}
+  ...Object.fromEntries(sharedRouteSpecs().map(c => [c.id, { title: c.name, description: '' }])),
+} as Record<Channel, { title: string; description: string }>
 export const MARKETPLACE_TABS = [
   { id: 'overview', label: 'Overview' },
+  { id: 'products', label: 'Products' },
   { id: 'orders', label: 'Orders' },
   { id: 'returns', label: 'Returns' },
   { id: 'listings', label: 'Listings' },
@@ -40,7 +44,7 @@ export function MarketplaceOverviewLoading() {
   const t = useTranslations('admin.marketing')
   const kpis = ['ordersToday', 'orders7d', 'awaitingAccept', 'breachingSla', 'rtdPending', 'returnsOpen'] as const
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {/* i18n-keys: admin.marketing.marketplace.overview.* */}
       <LoadingKpis labels={kpis.map(k => t(`marketplace.overview.${k}`))} />
       <LoadingSection title={t('marketplace.overview.recentPushes')}>
@@ -77,7 +81,7 @@ export function InventoryLoading() {
   // i18n-keys: admin.marketing.marketplace.inventory.cols.*
   const columns = (['listing', 'ourStock', 'reserved', 'pushed', 'lastPush', 'price'] as const).map(k => t(`marketplace.inventory.cols.${k}`))
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <LoadingKpis labels={kpis} />
       <TableSectionLoading title={t('marketplace.inventory.title')} columns={columns} />
       <LoadingSection title={t('marketplace.inventory.bufferTitle')} lines={2} />
@@ -90,8 +94,7 @@ export function SettlementsLoading() {
   // i18n-keys: admin.marketing.marketplace.settlements.cols.*
   const col = (k: string) => t(`marketplace.settlements.cols.${k}`)
   return (
-    <div className="space-y-5">
-      <RangeLoading presets={[30, 90, 180, 365]} active={90} />
+    <div className="space-y-5 max-md:space-y-4">
       <LoadingKpis labels={[t('marketplace.settlements.kpi.toBank'), col('charges'), col('tax'), t('marketplace.settlements.kpi.receivable')]} />
       <TableSectionLoading title={t('marketplace.settlements.payouts')} columns={['settled', 'reference', 'sales', 'charges', 'tax', 'refunds', 'matched'].map(col)} />
       <TableSectionLoading title={t('marketplace.settlements.unsettled')} columns={[t('marketplace.columns.order'), col('marketplaceOrder'), col('value'), col('delivered')]} rows={4} />
@@ -130,6 +133,8 @@ export function MarketplaceTabLoading({ tab, channel }: { tab: string; channel?:
   const order = t('marketplace.columns.order')
   const status = t('marketplace.columns.status')
   switch (tab) {
+    case 'products':
+      return <ChannelProductsLoading channel={channel ?? 'flipkart'} />
     case 'import':
       return <LoadingSection title={t('marketplace.ajioReports.title')} lines={3} />
     case 'orders':
@@ -167,7 +172,7 @@ export function MarketplaceTabLoading({ tab, channel }: { tab: string; channel?:
       return <ChannelPanelLoading tab={tab} />
     default:
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <MarketplaceOverviewLoading />
           <ConnectionLoading channel={channel} />
         </div>
@@ -179,11 +184,11 @@ export function MarketplaceTabLoading({ tab, channel }: { tab: string; channel?:
 export function MarketplaceBodyLoading({ tab = 'overview', channel }: { tab?: string; channel?: Channel }) {
   const t = useTranslations('admin.marketing')
   const ids = MARKETPLACE_TABS.map(x => x.id)
-  if (channel === 'ajio') ids.splice(1, 0, 'import')
+  if (channel === 'ajio') ids.splice(2, 0, 'import')
   return (
     <>
       {/* i18n-keys: admin.marketing.marketplace.tabs.* */}
-      <LoadingTabs tabs={ids.map(id => t(`marketplace.tabs.${id}`))} active={Math.max(0, ids.indexOf(tab))} />
+      <LoadingTabs tabs={ids.map(id => t(`marketplace.tabs.${id}`))} active={Math.max(0, ids.indexOf(tab))} period={tab === 'settlements' && 'short'} />
       <MarketplaceTabLoading tab={tab} channel={channel} />
     </>
   )
@@ -213,7 +218,7 @@ export function MarketplaceAdsTabLoading({ tab }: { tab: string }) {
       return <TableSectionLoading title={t('marketplace.adsConsole.advertised')} columns={[col('product'), col('stock'), ...kpiCols, col('profit')]} />
     default:
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingKpis labels={[col('spend'), col('adSales'), 'ACoS', 'ROAS', 'CTR', 'CPC', col('orders')]} />
           <LoadingChart title={t('marketplace.adsConsole.byDay')} />
           <LoadingLines lines={1} />
@@ -227,7 +232,7 @@ export function MarketplaceAdsLoadingPage({ channel }: { channel: AdsChannel }) 
   return (
     <PageLoading title={ADS_TITLE[channel]} description={t('marketplace.adsConsole.description')} actions={1}>
       {/* i18n-keys: admin.marketing.marketplace.adsConsole.tabs.* */}
-      <LoadingTabs tabs={ADS_TABS.map(label => t(`marketplace.adsConsole.tabs.${label.toLowerCase()}`))} />
+      <LoadingTabs tabs={ADS_TABS.map(label => t(`marketplace.adsConsole.tabs.${label.toLowerCase()}`))} period="short" />
       <MarketplaceAdsTabLoading tab="overview" />
     </PageLoading>
   )

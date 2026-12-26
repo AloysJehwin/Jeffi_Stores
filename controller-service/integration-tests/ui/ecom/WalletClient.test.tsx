@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 
 const refresh = vi.fn<(...a: any[]) => any>()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }), useSearchParams: () => new URLSearchParams() }))
 const upiStart = vi.fn<(...a: any[]) => any>()
 vi.mock('@/components/payments', () => ({
   PaymentSections: ({ value, onChange }: any) => (
@@ -17,6 +17,7 @@ vi.mock('@/components/payments', () => ({
   ),
   UpiManualDialog: () => null,
   razorpayDisplayConfig: () => ({}),
+  cardDisplayConfig: () => ({ display: 'card only' }),
   useUpiPayment: () => ({ start: upiStart, busy: false, error: null, manual: null, confirmUtr: vi.fn<(...a: any[]) => any>(), dismissManual: vi.fn<(...a: any[]) => any>() }),
 }))
 
@@ -24,6 +25,7 @@ vi.mock('@/components/payments', () => ({
 vi.mock('motion/react', async importOriginal => ({ ...(await importOriginal<typeof import('motion/react')>()), useReducedMotion: () => true }))
 
 import WalletClient from '@controller/app/(ecom)/ecom/dashboard/wallet/WalletClient'
+import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 
 const today = new Date().toISOString()
 const ledger = [
@@ -32,8 +34,11 @@ const ledger = [
 ]
 const view = (props: Partial<React.ComponentProps<typeof WalletClient>> = {}) =>
   render(<WalletClient initial={{ balance: 1250.5, ledger }} keyId="rzp_test_x" tenantName="Acme" {...props} />)
+// The first card area in a file reads the saved layouts once: leave that call out.
+const sent = (f: any) => f.mock.calls.filter((c: any[]) => !String(c[0]).includes('/layouts'))
 
 afterEach(() => {
+  vi.useRealTimers()
   delete (window as any).Razorpay
 })
 
@@ -44,6 +49,23 @@ describe('WalletClient', () => {
     expect(screen.getByText('₹12.50')).toBeInTheDocument()
     expect(screen.getAllByText('₹1,000').length).toBeGreaterThan(0)
     expect(screen.getAllByText(/1 Nov 2026/).length).toBeGreaterThan(0)
+  })
+
+  it("counts today and prints times on the store's clock", () => {
+    // Half past midnight on the 26th in India, eight in the evening of the 25th in Berlin.
+    vi.useFakeTimers({ now: new Date('2026-12-25T19:00:00Z'), toFake: ['Date'] })
+    const initial = { balance: -3.43, ledger: [{ ...ledger[0], occurred_at: '2026-12-25T13:11:00Z' }] }
+    const { unmount } = view({ initial })
+    expect(screen.getAllByText(/06:41 pm/).length).toBeGreaterThan(0)
+    expect(screen.getByText('Spent today').nextSibling).toHaveTextContent('₹0.00')
+    unmount()
+    render(
+      <StoreRegionProvider country="DE" zone="Europe/Berlin" currency="EUR">
+        <WalletClient initial={initial} keyId="" tenantName="Acme" pay="ask" />
+      </StoreRegionProvider>
+    )
+    expect(screen.getAllByText(/02:11 pm/).length).toBeGreaterThan(0)
+    expect(screen.getByText('Spent today').nextSibling).toHaveTextContent('₹12.50')
   })
 
   it('shows the amount plus 18% GST and what the owner pays, on the Pay button', () => {
@@ -108,9 +130,9 @@ describe('WalletClient', () => {
     view()
     fireEvent.click(screen.getByRole('button', { name: 'Pay ₹1,180' }))
     expect(await screen.findByText(/Added ₹1,000 to your wallet/)).toBeInTheDocument()
-    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ amountInr: 1000 })
+    expect(JSON.parse(sent(f)[0][1].body)).toEqual({ amountInr: 1000 })
     expect(opened[0]).toMatchObject({ key: 'rzp_test_y', amount: 118000, order_id: 'order_1', description: 'Wallet top-up · Acme' })
-    expect(f.mock.calls[1][0]).toBe('/api/ecom/wallet/topup/verify')
+    expect(sent(f)[1][0]).toBe('/api/ecom/wallet/topup/verify')
     expect(refresh).toHaveBeenCalled()
   })
 
@@ -137,6 +159,26 @@ describe('WalletClient', () => {
     expect(await screen.findByText('Payment cancelled')).toBeInTheDocument()
   })
 
+  it('tells the owner of a store abroad to write to us while cards from abroad are off', () => {
+    view({ pay: 'ask' })
+    expect(screen.getByRole('link', { name: 'support@jeffistores.in' })).toHaveAttribute('href', 'mailto:support@jeffistores.in')
+    expect(screen.getByText(/not open for stores outside India yet/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Pay/ })).toBeNull()
+    expect(screen.queryByText(/GST|shipping/)).toBeNull()
+  })
+
+  it('takes a card from abroad without GST, with the dollar figure beside it', async () => {
+    const opened: any[] = []
+    ;(window as any).Razorpay = class { constructor(public o: any) { opened.push(o) } open() {} }
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ orderId: 'order_1', amount: 100000, currency: 'INR', keyId: 'rzp_test_x' }) })))
+    view({ pay: 'card', usdRate: 88 })
+    expect(screen.getByText(/charged in Indian rupees/)).toHaveTextContent('You pay ₹1,000 (about $11), charged in Indian rupees.')
+    expect(screen.queryByText(/GST/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Pay ₹1,000' }))
+    await vi.waitFor(() => expect(opened).toHaveLength(1))
+    expect(opened[0].config).toEqual({ display: 'card only' })
+  })
+
   it('pays by UPI when UPI is enabled, without creating a Razorpay order', () => {
     const f = vi.fn<(...a: any[]) => any>()
     vi.stubGlobal('fetch', f)
@@ -144,6 +186,6 @@ describe('WalletClient', () => {
     expect(screen.getByRole('button', { name: /UPI \(selected\)/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /^Pay ₹/ }))
     expect(upiStart).toHaveBeenCalledWith({ purpose: 'ecom_wallet_topup', amountInr: 1000 })
-    expect(f).not.toHaveBeenCalled()
+    expect(sent(f)).toHaveLength(0)
   })
 })

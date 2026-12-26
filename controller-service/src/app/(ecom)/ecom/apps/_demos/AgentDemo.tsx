@@ -27,7 +27,7 @@ export default function AgentDemo() {
     <Film film={film} caption={t('apps.demos.agent.caption')}>
       {film.step === 'ask' && (
         <div className="flex max-w-lg flex-col gap-3">
-          <Rise show={b >= 1} x={24} y={0} className={clsx(BUBBLE, 'ml-8 org-rose sm:ml-16')}>{t('apps.demos.agent.request')}</Rise>
+          <Rise show={b >= 1} x={24} y={0} className={clsx(BUBBLE, 'ms-8 org-rose sm:ms-16')}>{t('apps.demos.agent.request')}</Rise>
           {b === 2 && (
             <div aria-hidden className={clsx(BUBBLE, 'flex gap-1.5 self-start bg-surface-elevated')}>
               {[0, 1, 2].map(i => (
@@ -35,8 +35,8 @@ export default function AgentDemo() {
               ))}
             </div>
           )}
-          {b >= 3 && <Rise className={clsx(BUBBLE, 'mr-8 bg-surface-elevated sm:mr-16')}><Typed text={t('apps.demos.agent.answer')} on /></Rise>}
-          {b >= 4 && <Rise className={clsx(BUBBLE, 'mr-8 bg-surface-elevated sm:mr-16')}><Typed text={t('apps.demos.agent.runCopy')} on /></Rise>}
+          {b >= 3 && <Rise className={clsx(BUBBLE, 'me-8 bg-surface-elevated sm:me-16')}><Typed text={t('apps.demos.agent.answer')} on /></Rise>}
+          {b >= 4 && <Rise className={clsx(BUBBLE, 'me-8 bg-surface-elevated sm:me-16')}><Typed text={t('apps.demos.agent.runCopy')} on /></Rise>}
         </div>
       )}
 

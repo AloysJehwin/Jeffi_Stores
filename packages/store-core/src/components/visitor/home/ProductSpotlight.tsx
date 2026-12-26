@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
+import PackNote, { useCardPrice } from '@/components/visitor/PackNote'
 import Link from '@/components/i18n/LocaleLink'
 import { ArrowRight, Check, Package } from 'lucide-react'
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react'
@@ -28,6 +29,8 @@ interface ProductSpotlightProps {
 
 export default function ProductSpotlight({ product, headline, callouts, eyebrow, ctaLabel }: ProductSpotlightProps) {
   const t = useTranslations('storefront')
+  const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
   const ref = useRef<HTMLElement>(null)
   const reduced = !!useReducedMotion()
   // Phones get a plain stacked card: a sticky viewport is unreadable on a short screen.
@@ -51,7 +54,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
   const inStock = product.isDigital || product.effectiveStock > 0
   const mrp = product.mrp != null && product.mrp > product.displayPrice ? product.mrp : null
   const label = ctaLabel ?? t('home.shopNow')
-  const price = formatMoney(product.displayPrice)
+  const price = cardPrice(prices.money(product.displayPrice), product)
   const off = t('product.price.off', { percent: product.mrpDiscount })
   const ctaAt = CALLOUT_START + callouts.length * CALLOUT_STEP
 
@@ -80,13 +83,13 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                 )}
                 {product.ribbon !== undefined ? (
                   product.ribbon && (
-                    <span className={`${ribbonPillCls(product.ribbon)} absolute left-4 top-4 rounded-full px-3 py-1 text-sm font-bold`}>
+                    <span className={`${ribbonPillCls(product.ribbon)} absolute start-4 top-4 rounded-full px-3 py-1 text-sm font-bold`}>
                       {product.ribbon.text}
                     </span>
                   )
                 ) : (
                   product.mrpDiscount > 0 && (
-                    <span className="ui-badge absolute left-4 top-4 rounded-full bg-accent-500 px-3 py-1 text-sm font-bold text-white dark:bg-accent-600">
+                    <span className="ui-badge absolute start-4 top-4 rounded-full bg-accent-500 px-3 py-1 text-sm font-bold text-white dark:bg-accent-600">
                       {off}
                     </span>
                   )
@@ -109,17 +112,18 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
               )}
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="text-3xl font-black text-primary-600 dark:text-primary-400 md:text-4xl">
-                  {product.hasVariants ? t('product.bundle.from', { price }) : price}
+                  {price}
                 </span>
                 {mrp != null && (
                   <>
-                    <span className="text-base text-foreground-muted line-through">{formatMoney(mrp)}</span>
+                    <span className="text-base text-foreground-muted line-through">{prices.money(mrp)}</span>
                     <span className="ui-badge rounded-full bg-accent-500/15 px-2 py-0.5 text-xs font-bold text-accent-600 dark:text-accent-400">
                       {off}
                     </span>
                   </>
                 )}
               </div>
+              <PackNote pack={product.pack} />
               {mrp != null && <PriorPriceNote prior={product.priorPrice} />}
 
               {callouts.length > 0 && (
@@ -152,7 +156,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                 reduced={reduced}
                 className="mt-2 flex flex-wrap items-center gap-3"
               >
-                <div className="ui-btn inline-flex items-center gap-2 rounded-full border border-border-default bg-surface-elevated py-1.5 pl-1.5 pr-4 shadow-sm">
+                <div className="ui-btn inline-flex items-center gap-2 rounded-full border border-border-default bg-surface-elevated py-1.5 ps-1.5 pe-4 shadow-sm">
                   <QuickAddButton
                     productId={product.id}
                     productName={product.name}
@@ -163,6 +167,7 @@ export default function ProductSpotlight({ product, headline, callouts, eyebrow,
                     brandName={product.brandName}
                     categoryName={product.categoryName}
                     displayPrice={product.displayPrice}
+                    pack={product.pack}
                     mrp={product.mrp}
                     discountPct={product.discountPct > 0 ? product.discountPct : product.mrpDiscount}
                     priorPrice={product.priorPrice}

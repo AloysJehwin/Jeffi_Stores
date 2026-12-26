@@ -21,8 +21,8 @@ export default function ReplacementsTabs() {
     legacy: sp => (sp.get('bucket') || isListUrl(Object.fromEntries(sp), REPLACEMENT_FIELDS) ? 'list' : null),
   })
   return (
-    <TabActionsHost>
-      <div className="space-y-5">
+    <TabActionsHost keepLine={tab === 'list'}>
+      <div className="space-y-5 max-md:space-y-4">
         <div data-tour="replacements.tabs">
           <Tabs tabs={tabs} value={tab} onChange={setTab} />
         </div>

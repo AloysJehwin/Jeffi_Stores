@@ -41,6 +41,7 @@ export default function FileCard({ name, size, type = '', url, className = '' }:
       </span>
     </>
   )
+  // phone-controls: keep (a file card, taller than 44)
   const cls = `flex w-64 max-w-full min-w-0 items-center gap-2 rounded-xl bg-surface-secondary/80 px-2 py-1.5 ${className}`
   return url ? (
     <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${name}`} className={`${cls} hover:bg-surface-secondary`}>

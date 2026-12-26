@@ -7,12 +7,13 @@ import type { TaskProject } from '@/lib/tasks/types'
 import { Avatar, IssueKey, PriorityIcon, StatusPill, TypeIcon } from '../ui'
 import { dueTone } from '../board/board-logic'
 import { findStatus, type ListRow } from './list-logic'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // The issue list: key, type, title, status, priority, assignee, due, sprint, labels, updated.
 // A row click opens the side panel; writers get a checkbox per row for the bulk bar.
 
 const DUE_TONE = { overdue: 'font-semibold text-red-600 dark:text-red-400', soon: 'text-amber-600 dark:text-amber-400' }
-const th = 'px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-foreground-muted whitespace-nowrap'
+const th = 'px-3 py-2 text-start text-[11px] font-semibold uppercase tracking-wide text-foreground-muted whitespace-nowrap'
 const td = 'px-3 py-2 align-middle'
 const box = 'h-4 w-4 cursor-pointer rounded border-border-default accent-accent-500'
 
@@ -32,6 +33,7 @@ export interface IssueTableProps {
 export default function IssueTable({ rows, projects, sprintName, onOpen, selection }: IssueTableProps) {
   const t = useTranslations('admin.tasks')
   const locale = useLocale()
+  const sf = useStoreFormatters()
   const day = (d: string) => formatDate(`${d}T00:00:00Z`, locale, { day: 'numeric', month: 'short' }, 'UTC')
   const allOn = !!selection && rows.length > 0 && rows.every(r => selection.selected.has(r.id))
   const someOn = !!selection && rows.some(r => selection.selected.has(r.id))
@@ -145,7 +147,7 @@ export default function IssueTable({ rows, projects, sprintName, onOpen, selecti
                   </td>
                   <td className={`${td} hidden whitespace-nowrap text-xs text-foreground-muted lg:table-cell`}>
                     {r.updatedAt && (
-                      <time dateTime={r.updatedAt} title={formatDate(r.updatedAt, locale, { dateStyle: 'medium', timeStyle: 'short' })}>
+                      <time dateTime={r.updatedAt} title={sf.date(r.updatedAt, { dateStyle: 'medium', timeStyle: 'short' })}>
                         {formatRelativeTime(r.updatedAt, locale)}
                       </time>
                     )}
@@ -165,7 +167,7 @@ export default function IssueTable({ rows, projects, sprintName, onOpen, selecti
               <div className="flex items-center gap-2" onClick={stop}>
                 <TypeIcon type={r.type} />
                 <IssueKey issueKey={r.key} done={r.category === 'done'} onOpen={() => onOpen(r.key)} />
-                <span className="ml-auto">
+                <span className="ms-auto">
                   <StatusPill status={findStatus(projects, r.statusId)} category={r.category} />
                 </span>
               </div>

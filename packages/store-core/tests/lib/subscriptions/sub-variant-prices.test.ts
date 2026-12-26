@@ -75,6 +75,27 @@ describe('sub-variant subscription prices', () => {
     expect(written[1]._edited).toBeUndefined()
   })
 
+  it('a new GST rate brings the prices with GST along, live and in the draft', async () => {
+    const entry = { variant_id: V1, id: SV1, subscription_price: '20', mrp: '52.50', price: '47.25' }
+    await applyLiveSubVariantPrices('p1', [entry, { variant_id: V1, id: SV2, subscription_price: '', mrp: '', price: null }])
+    const priced = vi.mocked(query).mock.calls.filter(c => /SET price = COALESCE/.test(String(c[0])))
+    expect(priced.map(c => c[1])).toEqual([[47.25, 52.5, SV1, 'p1']])
+
+    vi.mocked(query).mockClear()
+    vi.mocked(queryOne).mockResolvedValue({
+      sub_variants: [{ id: SV1, variant_id: V1, subscription_price: 20, mrp: '59.00', mrp_ex_gst: '50.00', price: '53.10', price_ex_gst: '45.00' }],
+    })
+    await applyDraftSubVariantPrices('d1', [entry])
+    const [written] = JSON.parse(vi.mocked(query).mock.calls[0][1]![1] as string)
+    expect(written).toMatchObject({ mrp: 52.5, price: 47.25, mrp_ex_gst: '50.00', price_ex_gst: '45.00', _edited: true })
+
+    // The same prices again write nothing.
+    vi.mocked(query).mockClear()
+    vi.mocked(queryOne).mockResolvedValue({ sub_variants: [written] })
+    await applyDraftSubVariantPrices('d1', [entry])
+    expect(query).not.toHaveBeenCalled()
+  })
+
   it('draft edit: no write when nothing changed', async () => {
     vi.mocked(queryOne).mockResolvedValue({ sub_variants: [{ id: SV1, variant_id: V1, subscription_price: 20 }] })
     await applyDraftSubVariantPrices('p1', [{ variant_id: V1, id: SV1, subscription_price: '20' }])

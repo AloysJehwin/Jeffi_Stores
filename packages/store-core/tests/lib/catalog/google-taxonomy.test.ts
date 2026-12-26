@@ -3,6 +3,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('@/lib/ai/enrich-client', () => ({ aiEnrich: vi.fn() }))
 vi.mock('@/lib/auth/ai-scope', () => ({ parseAiJson: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn() }))
+let region: StoreRegion = INDIA_REGION
+vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: async () => region }))
 
 import {
   GOOGLE_TAXONOMY_VERSION,
@@ -15,7 +17,9 @@ import {
 import { aiEnrich } from '@/lib/ai/enrich-client'
 import { parseAiJson } from '@/lib/auth/ai-scope'
 import { queryOne } from '@/lib/shared/db'
+import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@/lib/region/store-region'
 
+const GERMANY: StoreRegion = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
 const mockAiChat = vi.mocked(aiEnrich)
 const mockParse = vi.mocked(parseAiJson)
 const mockQueryOne = vi.mocked(queryOne)
@@ -26,6 +30,7 @@ const PETS_PATH = 'Animals & Pet Supplies'
 const PET_SUPPLIES_PATH = 'Animals & Pet Supplies > Pet Supplies'
 
 beforeEach(() => {
+  region = INDIA_REGION
   mockAiChat.mockReset()
   mockParse.mockReset()
   mockQueryOne.mockReset()
@@ -118,6 +123,53 @@ describe('suggestGoogleCategory', () => {
     mockParse.mockReturnValueOnce({ terms: ['pet'] } as any)
     const out = await suggestGoogleCategory({ name: 'Pet Supplies', ai: true })
     expect(out).not.toBeNull()
+  })
+})
+
+describe('suggestGoogleCategory without an answer of the assistant', () => {
+  const GOLF_TEES = 'Sporting Goods > Outdoor Recreation > Golf > Golf Tees'
+  const COFFEE = 'Food, Beverages & Tobacco > Beverages > Coffee'
+  const match = async (name: string, more: object = {}) => (await suggestGoogleCategory({ name, ...more }))?.path ?? null
+
+  it.each(['Kaffee & Tee', 'Tee', 'Kaffee- und Teeboxen', 'Boots & Yachten', 'V Belts'])('one shared word is no match abroad: %s', async name => {
+    region = GERMANY
+    expect(await match(name, { description: 'Tee, Food, Shoes', parentName: 'Golf' })).toBeNull()
+  })
+
+  it.each([
+    ['Coffee', COFFEE],
+    ['Shoes', 'Apparel & Accessories > Shoes'],
+    ['Shoe Accessories', 'Apparel & Accessories > Shoe Accessories'],
+    ['Dairy', 'Food, Beverages & Tobacco > Food Items > Dairy Products'],
+    ['Pepper', 'Food, Beverages & Tobacco > Food Items > Seasonings & Spices > Pepper'],
+  ])('a name that says the same as an entry gets it abroad: %s', async (name, path) => {
+    region = GERMANY
+    expect(await match(name)).toBe(path)
+  })
+
+  it('nor does a shared word count when the assistant gave terms but no pick', async () => {
+    region = GERMANY
+    mockAiChat.mockResolvedValueOnce({ content: '{}' } as any).mockRejectedValueOnce(new Error('gateway down'))
+    mockParse.mockReturnValueOnce({ terms: ['coffee', 'tea'] } as any)
+    expect(await match('Kaffee & Tee', { ai: true })).toBeNull()
+  })
+
+  it("the assistant's pick is taken in any language", async () => {
+    region = GERMANY
+    mockAiChat.mockResolvedValue({ content: '{}' } as any)
+    mockParse.mockReturnValueOnce({ terms: ['coffee', 'tea'] } as any).mockReturnValueOnce({ id: findGoogleCategory(COFFEE)!.id } as any)
+    expect(await match('Kaffee & Tee', { ai: true })).toBe(COFFEE)
+  })
+
+  it('an Indian store keeps the match by words for an English name only', async () => {
+    expect(await match('Hand Tools')).toBe('Hardware > Tools > Tool Sets > Hand Tool Sets')
+    expect(await match('கைக் கருவிகள்', { description: 'Hand tools' })).toBeNull()
+  })
+
+  it('what the merchant picked stays', async () => {
+    region = GERMANY
+    expect(await resolveGoogleCategory(GOLF_TEES, { name: 'Kaffee & Tee' })).toBe(GOLF_TEES)
+    expect(await resolveGoogleCategory('', { name: 'Kaffee & Tee' })).toBeNull()
   })
 })
 

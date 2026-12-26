@@ -87,7 +87,7 @@ async function BrandsIndex() {
                   <div className="flex items-center text-accent-500 group-hover:text-accent-600 font-semibold text-sm">
                     {tl('browseProducts')}
                     <svg
-                      className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform"
+                      className="w-4 h-4 ms-1 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform rtl:-scale-x-100"
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -120,7 +120,7 @@ async function BrandsIndex() {
             <p className="text-foreground-secondary mb-6">{t('checkBack')}</p>
             <Link
               href="/products"
-              className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
+              className="inline-block bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors"
             >
               {tl('browseAllProducts')}
             </Link>

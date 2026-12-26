@@ -1,5 +1,6 @@
 import { Children, Fragment, cloneElement, isValidElement, type ReactNode } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { ownWayText } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import { ShoppingBag, Star } from 'lucide-react'
 import ProductCard from '@/components/visitor/ProductCard'
@@ -30,7 +31,7 @@ export const markSpot = (spot: string, blank: boolean): Record<string, string> =
 
 const initialOf = (label?: string) => {
   const ch = [...(label ?? '').trim()][0] ?? ''
-  return /[\p{L}\p{N}]/u.test(ch) ? ch.toLocaleUpperCase('en-IN') : ''
+  return /[\p{L}\p{N}]/u.test(ch) ? ch.toUpperCase() : ''
 }
 
 /**
@@ -46,8 +47,8 @@ export function ImagePlaceholder({ label, className = '', edit }: { label?: stri
       data-picture-fallback=""
       className={`relative isolate overflow-hidden bg-gradient-to-br from-primary-100 via-surface-secondary to-accent-100 ${className}`}
     >
-      <span aria-hidden className="absolute -left-1/4 -top-1/4 h-3/4 w-3/4 rounded-full bg-primary-200/60 blur-3xl" />
-      <span aria-hidden className="absolute -bottom-1/4 -right-1/4 h-3/4 w-3/4 rounded-full bg-accent-200/60 blur-3xl" />
+      <span aria-hidden className="absolute -start-1/4 -top-1/4 h-3/4 w-3/4 rounded-full bg-primary-200/60 blur-3xl" />
+      <span aria-hidden className="absolute -bottom-1/4 -end-1/4 h-3/4 w-3/4 rounded-full bg-accent-200/60 blur-3xl" />
       {initial ? (
         <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 h-full w-full text-primary-700/20">
           <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fill="currentColor" className="font-display" fontSize="52" fontWeight="600">
@@ -136,6 +137,7 @@ export function ProductTile({ product, aspect, deferred }: { product: ProductVie
       slug={product.slug}
       hasVariants={!!product.hasVariants}
       displayPrice={product.price?.value ?? 0}
+      pack={product.pack}
       mrp={product.mrp?.value ?? null}
       mrpDiscount={product.discountPct ?? 0}
       priorPrice={product.prior ? { price: product.prior.value, since: product.prior.since } : undefined}
@@ -187,6 +189,7 @@ export function BrandTile({ b, className = '' }: { b: BrandView; className?: str
 
 export function ReviewCard({ r, className = '' }: { r: ReviewView; className?: string }) {
   const t = useTranslations('storefront.siteContent')
+  const locale = useLocale()
   return (
     <figure className={`ui-card h-full rounded-[var(--radius-card,0.75rem)] border border-border-default bg-surface p-5 text-foreground ${className}`}>
       <div className="flex gap-0.5 text-accent-500" aria-label={t('ratingOutOf', { rating: r.rating })}>
@@ -197,7 +200,7 @@ export function ReviewCard({ r, className = '' }: { r: ReviewView; className?: s
       <blockquote className="mt-3 text-base text-foreground-secondary">“{r.comment.length > 280 ? `${r.comment.slice(0, 277)}…` : r.comment}”</blockquote>
       <figcaption className="mt-3 text-xs text-foreground-muted">
         {t.rich('reviewBy', {
-          author: r.author,
+          author: ownWayText(r.author, locale),
           product: () => (
             <Link href={r.productUrl} className="underline">
               {r.productName}

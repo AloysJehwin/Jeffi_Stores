@@ -1,4 +1,5 @@
 import { queryOne, queryMany } from '@/lib/shared/db'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
 import { round2 } from '@/lib/catalog/gst'
 
 export async function getProductAnalyticsData(productId: string, days: number) {
@@ -52,17 +53,17 @@ export async function getProductAnalyticsData(productId: string, days: number) {
         '1 day'
       ) day
       LEFT JOIN (
-        SELECT DATE(created_at AT TIME ZONE 'Asia/Kolkata') AS d, COUNT(*) AS views
+        SELECT DATE(created_at AT TIME ZONE ${STORE_TZ}) AS d, COUNT(*) AS views
         FROM product_views WHERE product_id = $1 AND created_at >= NOW() - INTERVAL '1 day' * $2
         GROUP BY d
       ) v ON v.d = day::date
       LEFT JOIN (
-        SELECT DATE(created_at AT TIME ZONE 'Asia/Kolkata') AS d, COUNT(*) AS carts
+        SELECT DATE(created_at AT TIME ZONE ${STORE_TZ}) AS d, COUNT(*) AS carts
         FROM cart_items WHERE product_id = $1 AND created_at >= NOW() - INTERVAL '1 day' * $2
         GROUP BY d
       ) c ON c.d = day::date
       LEFT JOIN (
-        SELECT DATE(o.created_at AT TIME ZONE 'Asia/Kolkata') AS d, COUNT(DISTINCT oi.order_id) AS orders
+        SELECT DATE(o.created_at AT TIME ZONE ${STORE_TZ}) AS d, COUNT(DISTINCT oi.order_id) AS orders
         FROM order_items oi JOIN orders o ON o.id = oi.order_id
         WHERE oi.product_id = $1 AND o.created_at >= NOW() - INTERVAL '1 day' * $2 AND o.payment_status = 'paid'
         GROUP BY d

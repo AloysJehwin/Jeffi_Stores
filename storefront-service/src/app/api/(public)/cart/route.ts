@@ -2,26 +2,30 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { query, queryOne, queryMany } from '@/lib/shared/db'
-import { round2 } from '@/lib/catalog/gst'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { cartOwner, existingCartOwner } from '@/lib/shared/guest-user'
 import { recordImplicitSignal } from '@/lib/shared/ai-feedback'
 import { logActivity } from '@/lib/shared/activity'
 import { parseBody, zUuid } from '@/lib/shared/validate'
-import { toSellingUnit, validatePurchaseQuantity } from '@/lib/catalog/selling-unit'
+import { boughtUnit } from '@/lib/catalog/bought-unit'
+import { buyableQuantity, validatePurchaseQuantity } from '@/lib/catalog/selling-unit'
 import { unitCapError } from '@/lib/catalog/cart-unit-cap'
 import { moqError } from '@/lib/catalog/moq'
 import { cartFullFor } from '@/lib/orders/cart-limit'
-import { withCurrentPrices } from '@/lib/orders/cart-prices'
+import { ADD_TO_LINE, CART_LINE_KEY, namesNoUnit, savePackLines, withCurrentPrices } from '@/lib/orders/cart-prices'
 import { ownUnitPrice } from '@/lib/catalog/pricing'
-import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { optionMissingSql } from '@/lib/orders/cart-options'
+import { chooseOptions, shopperMessage } from '@storefront/lib/shopper-messages'
 import { localizeLineItems } from '@/lib/i18n/content/entities/catalog-read'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { offeredAddonIds, withCartAddons } from '@/lib/catalog/product-addons'
 import { getPriorPrices } from '@/lib/catalog/prior-price'
 import { loadOptionDelivery } from '@/lib/shipping/option-delivery-load'
-import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
+import { sellingUnitPrice, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
+import { calendarDay, zonedToday } from '@jeffi/i18n'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { roundStoreMoney } from '@/lib/orders/store-money'
 
 const AddCartSchema = z
   .object({
@@ -70,28 +74,6 @@ async function activeLineQuantity(
 }
 
 const cartFull = (error: string) => NextResponse.json({ error, code: 'CART_PRODUCT_LIMIT' }, { status: 409 })
-
-async function lineUnitConstraint(
-  productId: string,
-  buyUnit: string,
-  variantId: string | null,
-  subVariantId: string | null
-) {
-  return queryOne<{
-    unit: string
-    factor: string
-    dimension: string
-    qty_step: string
-    min_qty: string
-    max_qty: string | null
-  }>(
-    `SELECT pu.unit, pu.factor::text, pu.dimension, pu.qty_step::text, pu.min_qty::text, pu.max_qty::text
-       FROM product_units pu
-      WHERE ${unitScopeSql('pu', '$1', '$3', '$4')} AND pu.unit = $2
-      LIMIT 1`,
-    [productId, buyUnit, variantId, subVariantId]
-  )
-}
 
 async function handleGet(request: NextRequest) {
   try {
@@ -167,6 +149,11 @@ async function handleGet(request: NextRequest) {
           ),
           NULL
         ) AS cart_item_unit,
+        -- What one of the unit bought holds (buy_mode, in the set in force): GST-off lines are priced with it.
+        (SELECT pu.factor FROM product_units pu
+          WHERE ${unitScopeSql('pu', 'ci.product_id', 'ci.variant_id', 'ci.sub_variant_id')}
+            AND pu.unit = ci.buy_mode AND ci.buy_mode <> 'unit'
+          LIMIT 1) AS unit_factor,
         COALESCE(p.is_digital, FALSE) AS is_digital
       FROM cart_items ci
       LEFT JOIN products p ON ci.product_id = p.id
@@ -201,26 +188,28 @@ async function post(request: NextRequest) {
     const body = await request.json()
     const parsedCart = parseBody(AddCartSchema, body)
     if (!parsedCart.ok) return parsedCart.response
-    const { productId, variantId, subVariantId } = parsedCart.data
-    const buyMode = parsedCart.data.buyMode || 'unit'
-    const buyUnit = parsedCart.data.buyUnit
-    const quantity = parsedCart.data.quantity ?? 1
+    const { productId, subVariantId } = parsedCart.data
+    let variantId = parsedCart.data.variantId
+    let quantity = parsedCart.data.quantity ?? 1
 
     const { authUserId, isBusiness } = await resolveUser(request)
     const userId = await cartOwner(authUserId)
 
     const product = await queryOne(
-      'SELECT id, name, base_price, price_ex_gst, gst_percentage, is_active, launch_date, discontinue_date, stock_status, is_digital, moq FROM products WHERE id = $1',
-      [productId]
+      `SELECT p.id, p.name, p.base_price, p.price_ex_gst, p.gst_percentage, p.is_active, p.launch_date, p.discontinue_date, p.stock_status, p.is_digital, p.moq,
+              ${optionMissingSql('$2::uuid', '$3::uuid')} AS option_missing
+         FROM products p WHERE p.id = $1`,
+      [productId, variantId || null, subVariantId || null]
     )
     if (!productId || !product) return NextResponse.json({ error: t('errors.cart.productNotFound') }, { status: 404 })
     if (!product.is_active) return NextResponse.json({ error: t('errors.cart.unavailable') }, { status: 410 })
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    if (product.launch_date && new Date(product.launch_date) > today) {
+    // Launch and discontinue dates are calendar days, read against the store's own today.
+    const region = await getStoreRegion()
+    const today = zonedToday(region.timeZone)
+    if (product.launch_date && calendarDay(product.launch_date) > today) {
       return NextResponse.json({ error: t('errors.cart.notYetAvailable') }, { status: 410 })
     }
-    if (product.discontinue_date && new Date(product.discontinue_date) <= today) {
+    if (product.discontinue_date && calendarDay(product.discontinue_date) <= today) {
       return NextResponse.json({ error: t('errors.cart.discontinued') }, { status: 410 })
     }
     // Digital titles skip the cart entirely; Buy Now grants access at payment.
@@ -231,26 +220,26 @@ async function post(request: NextRequest) {
       )
     }
 
+    // Its page sells an option, at the option's price and from its stock, never the product around them.
+    if (product.option_missing) return NextResponse.json({ error: await chooseOptions() }, { status: 400 })
+
     let priceAtAddition: number
 
     if (subVariantId) {
       const subVariant = await queryOne(
-        'SELECT id, price, stock_status FROM product_sub_variants WHERE id = $1 AND is_active = true',
-        [subVariantId]
+        'SELECT id, variant_id::text, price, stock_status FROM product_sub_variants WHERE id = $1 AND product_id = $2 AND is_active = true',
+        [subVariantId, productId]
       )
-      if (!subVariant) return NextResponse.json({ error: t('errors.cart.subVariantNotFound') }, { status: 404 })
+      if (!subVariant || (variantId && variantId !== subVariant.variant_id)) return NextResponse.json({ error: t('errors.cart.subVariantNotFound') }, { status: 404 })
       if (subVariant.stock_status === 'Out of Stock')
         return NextResponse.json({ error: t('errors.cart.outOfStock') }, { status: 409 })
-      if (variantId) {
-        const variant = await queryOne(
-          'SELECT id, price FROM product_variants WHERE id = $1 AND product_id = $2 AND is_active = true',
-          [variantId, productId]
-        )
-        if (!variant) return NextResponse.json({ error: t('errors.cart.variantNotFound') }, { status: 404 })
-        priceAtAddition = subVariant.price ?? variant.price ?? product.base_price
-      } else {
-        priceAtAddition = subVariant.price ?? product.base_price
-      }
+      variantId = subVariant.variant_id as string
+      const variant = await queryOne(
+        'SELECT id, price FROM product_variants WHERE id = $1 AND product_id = $2 AND is_active = true',
+        [variantId, productId]
+      )
+      if (!variant) return NextResponse.json({ error: t('errors.cart.variantNotFound') }, { status: 404 })
+      priceAtAddition = subVariant.price ?? variant.price ?? product.base_price
     } else if (variantId) {
       const variant = await queryOne(
         'SELECT id, price, price_ex_gst, stock_status FROM product_variants WHERE id = $1 AND product_id = $2 AND is_active = true',
@@ -266,31 +255,22 @@ async function post(request: NextRequest) {
       priceAtAddition = ownUnitPrice(product, (await getFeatureFlags()).gstEnabled)
     }
 
-    // Apply unit factor: if buying by a non-base unit (e.g. 'm' when base is 'pc'),
-    // multiply price by the unit's factor so the stored price is per-selected-unit.
-    if (buyMode && buyMode !== 'unit') {
-      const effectiveVariantId = variantId || null
-      const effectiveSubVariantId = subVariantId || null
-      // The unit within the set in force for this line (the most specific level with units of its own).
-      const unitRow = await queryOne<{ factor: string | number; is_base: boolean }>(
-        `SELECT pu.factor, pu.is_base FROM product_units pu
-         WHERE ${unitScopeSql('pu', '$1', '$3', '$4')} AND pu.unit = $2
-         LIMIT 1`,
-        [productId, buyMode, effectiveVariantId, effectiveSubVariantId]
-      )
-      if (unitRow) {
-        priceAtAddition = round2(priceAtAddition * Number(unitRow.factor))
-      }
+    // The unit bought, with its factor in the price saved and its min / max / step held to here, not only on the page.
+    const { buyMode, buyUnit, unit: sellingUnit, chosen } = await boughtUnit({
+      productId,
+      variantId,
+      subVariantId,
+      buyMode: parsedCart.data.buyMode,
+      buyUnit: parsedCart.data.buyUnit,
+    })
+    if (sellingUnit) {
+      priceAtAddition = roundStoreMoney(sellingUnitPrice(priceAtAddition, sellingUnit.factor), region.currency)
+      await savePackLines(userId)
     }
-
-    // Enforce the selling unit's min/max/qty_step server-side (previously UI-only).
-    // Resolve the unit constraints for the chosen buyUnit; validate the quantity.
-    const constraintRow = buyUnit
-      ? await lineUnitConstraint(productId, buyUnit, variantId || null, subVariantId || null)
-      : null
     // Adds merge into the existing line, so max_qty caps in-cart + adding (rejected, never clamped).
-    const sellingUnit = toSellingUnit(constraintRow)
     const existingQty = sellingUnit ? await activeLineQuantity(userId, productId, variantId, subVariantId, buyMode) : 0
+    // Whoever named no unit didn't see its least quantity either.
+    if (sellingUnit && chosen) quantity = buyableQuantity(quantity, sellingUnit, existingQty)
     if (sellingUnit) {
       const capErr = unitCapError(sellingUnit.max_qty, existingQty, Number(quantity))
       if (capErr) {
@@ -315,23 +295,7 @@ async function post(request: NextRequest) {
     const upsertResult = await query(
       `INSERT INTO cart_items (user_id, product_id, variant_id, sub_variant_id, quantity, price_at_addition, buy_mode, buy_unit, addon_ids)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::uuid[])
-       ON CONFLICT (
-         user_id,
-         product_id,
-         COALESCE(variant_id,     '00000000-0000-0000-0000-000000000000'::uuid),
-         COALESCE(sub_variant_id, '00000000-0000-0000-0000-000000000000'::uuid),
-         buy_mode
-       )
-       DO UPDATE SET
-         quantity = CASE WHEN cart_items.saved_for_later THEN EXCLUDED.quantity ELSE cart_items.quantity + EXCLUDED.quantity END,
-         price_at_addition = CASE WHEN cart_items.saved_for_later OR (cart_items.variant_id IS NULL AND cart_items.sub_variant_id IS NULL)
-                                  THEN EXCLUDED.price_at_addition ELSE cart_items.price_at_addition END,
-         buy_unit = CASE WHEN cart_items.saved_for_later THEN EXCLUDED.buy_unit ELSE cart_items.buy_unit END,
-         addon_ids = CASE WHEN cart_items.saved_for_later THEN EXCLUDED.addon_ids
-                          ELSE ARRAY(SELECT DISTINCT unnest(cart_items.addon_ids || EXCLUDED.addon_ids)) END,
-         saved_for_later = FALSE,
-         saved_at = NULL,
-         updated_at = NOW()
+       ON CONFLICT (${CART_LINE_KEY}) DO UPDATE SET ${ADD_TO_LINE}
        RETURNING quantity, (xmax = 0) AS inserted`,
       [userId, productId, variantId || null, subVariantId || null, quantity, priceAtAddition, buyMode, buyUnit || null, addonIds]
     )
@@ -355,6 +319,9 @@ async function post(request: NextRequest) {
     return NextResponse.json({
       message: wasInserted ? t('errors.cart.added') : t('errors.cart.updated'),
       quantity: newQuantity,
+      // What went in: more than was asked for when the server took the pack.
+      added: quantity,
+      unit: sellingUnit && { unit: sellingUnit.unit, display_label: sellingUnit.display_label, dimension: sellingUnit.dimension },
     })
   } catch (err) {
     console.error('[cart] POST failed:', err)
@@ -411,20 +378,33 @@ async function patch(request: NextRequest) {
     }
 
     if (typeof quantity === 'number') {
-      const unit =
-        quantity > 0 && cartItem.buy_unit
-          ? toSellingUnit(await lineUnitConstraint(cartItem.product_id, cartItem.buy_unit, cartItem.variant_id, cartItem.sub_variant_id))
-          : null
-      if (unit?.max_qty != null && quantity > unit.max_qty) {
+      const { unit } =
+        quantity > 0
+          ? await boughtUnit({
+              productId: cartItem.product_id,
+              variantId: cartItem.variant_id,
+              subVariantId: cartItem.sub_variant_id,
+              buyMode: cartItem.buy_mode,
+              buyUnit: cartItem.buy_unit,
+            })
+          : { unit: null }
+      // A line of pieces from before is shown in packs: the number counts those, and the pack is saved with it.
+      const pack = unit && namesNoUnit(cartItem) ? unit : null
+      const beside =
+        pack && !cartItem.saved_for_later
+          ? await activeLineQuantity(userId, cartItem.product_id, cartItem.variant_id, cartItem.sub_variant_id, pack.unit)
+          : 0
+      if (unit?.max_qty != null && quantity + beside > unit.max_qty) {
         return NextResponse.json(
           { error: t('errors.cart.maxQty', { max: String(unit.max_qty), unit: unit.unit }), code: 'UNIT_MAX_EXCEEDED' },
           { status: 400 }
         )
       }
       // Removing the line (quantity 0) is always allowed.
-      const moqErr = isBusiness ? moqError(cartItem.moq, quantity, unit) : null
+      const moqErr = isBusiness ? moqError(cartItem.moq, quantity + beside, unit) : null
       if (moqErr) return NextResponse.json({ error: shopperMessage(moqErr, t), code: 'BELOW_MOQ' }, { status: 400 })
-      await query('UPDATE cart_items SET quantity = $1, updated_at = NOW() WHERE id = $2', [quantity, cartItemId])
+      if (pack && !cartItem.saved_for_later) await savePackLines(userId, { id: cartItemId, quantity })
+      else await query('UPDATE cart_items SET quantity = $1, updated_at = NOW() WHERE id = $2', [quantity * (pack?.factor ?? 1), cartItemId])
       return NextResponse.json({ message: t('errors.cart.updated') })
     }
 

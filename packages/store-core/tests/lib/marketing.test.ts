@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),
@@ -26,6 +26,8 @@ import {
 import { query, queryOne } from '@/lib/shared/db'
 
 const mockQuery = vi.mocked(query)
+// Vitest sets BASE_URL to '/', so the store's address is always given here.
+const STORE = 'https://store.example'
 const mockQueryOne = vi.mocked(queryOne)
 
 // ---- Pure functions --------------------------------------------------------
@@ -77,19 +79,36 @@ describe('buildTrackingPixelUrl', () => {
 })
 
 describe('buildClickTrackingUrl', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
   it('returns a URL with encoded destination', () => {
     const dest = 'https://example.com/products?q=test&page=1'
-    const url = buildClickTrackingUrl('sent-456', dest)
+    const url = buildClickTrackingUrl('sent-456', dest, STORE)
     expect(url).toContain('id=sent-456')
     expect(url).toContain(encodeURIComponent(dest))
     expect(url).toContain('/api/email-events/click')
+  })
+
+  it("signs the sent id, the destination and the store's host", () => {
+    const sig = (id: string, dest: string, base: string) => new URL(buildClickTrackingUrl(id, dest, base)).searchParams.get('s')
+    const one = sig('s1', 'https://a.example', 'https://store.example')
+    expect(one).toMatch(/^[\w-]{16}$/)
+    expect(sig('s1', 'https://a.example', 'https://store.example')).toBe(one)
+    expect(sig('s2', 'https://a.example', 'https://store.example')).not.toBe(one)
+    expect(sig('s1', 'https://b.example', 'https://store.example')).not.toBe(one)
+    expect(sig('s1', 'https://a.example', 'https://other.example')).not.toBe(one)
+  })
+
+  it('gives the destination itself when there is no key to sign with', () => {
+    vi.stubEnv('CRON_SECRET', '')
+    expect(buildClickTrackingUrl('s1', 'https://a.example/x', 'https://store.example')).toBe('https://a.example/x')
   })
 })
 
 describe('rewriteLinksForTracking', () => {
   it('rewrites href links to tracking URLs', () => {
     const html = '<a href="https://example.com/page">Click</a>'
-    const result = rewriteLinksForTracking(html, 'sent-789')
+    const result = rewriteLinksForTracking(html, 'sent-789', STORE)
     expect(result).not.toContain('href="https://example.com/page"')
     expect(result).toContain('/api/email-events/click')
     expect(result).toContain('sent-789')
@@ -97,9 +116,15 @@ describe('rewriteLinksForTracking', () => {
 
   it('rewrites multiple links', () => {
     const html = '<a href="https://a.com">A</a> <a href="https://b.com">B</a>'
-    const result = rewriteLinksForTracking(html, 's1')
+    const result = rewriteLinksForTracking(html, 's1', STORE)
     const matches = result.match(/api\/email-events\/click/g)
     expect(matches).toHaveLength(2)
+  })
+
+  it.each(['&amp;', '&'])('keeps every parameter of a link written with %s', amp => {
+    const html = `<a href="https://example.com/sale?utm_source=mail${amp}utm_medium=email${amp}size=2">Sale</a>`
+    const [, link] = rewriteLinksForTracking(html, 's1', 'https://store.example').match(/href="([^"]+)"/)!
+    expect(new URL(link).searchParams.get('url')).toBe('https://example.com/sale?utm_source=mail&utm_medium=email&size=2')
   })
 
   it('does not rewrite non-http links', () => {
@@ -124,7 +149,7 @@ describe('wrapWithTracking', () => {
 
   it('rewrites links within the html', () => {
     const html = '<a href="https://example.com">Link</a>'
-    const result = wrapWithTracking(html, 'sent-2', 'https://unsub.com')
+    const result = wrapWithTracking(html, 'sent-2', 'https://unsub.com', STORE)
     expect(result).toContain('/api/email-events/click')
   })
 })

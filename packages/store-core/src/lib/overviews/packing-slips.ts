@@ -1,10 +1,12 @@
 import type { FilterScope, ScopeSql } from '@jeffi/list-filters'
 import type { AttentionItem } from '@/lib/overview/attention'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
 import { previousPeriod, type Period } from '@/lib/overview/period'
 import {
   BOUNDS,
   NEEDS_SHIP_SQL,
+  TO_SHIP_SQL,
   boundArgs,
   byPeriod,
   inBoth,
@@ -66,12 +68,12 @@ export async function loadPackingStrip(period: Period, handlingDays: number, sco
               COUNT(*) FILTER (WHERE COALESCE(o.confirmed_at, o.created_at) < NOW() - make_interval(days => $1::int)) AS late,
               MIN(COALESCE(o.confirmed_at, o.created_at)) AS oldest
        FROM orders o
-       WHERE o.status IN ('confirmed', 'processing') AND o.shipped_at IS NULL AND ${NEEDS_SHIP_SQL}${s2.sql}`,
+       WHERE ${TO_SHIP_SQL}${s2.sql}`,
       [handlingDays, ...s2.params]
     ),
     (s1.params.length ? (sql: string) => queryOne<Row>(sql, s1.params) : (sql: string) => queryOne<Row>(sql))(
       `SELECT COUNT(*) AS shipped_today FROM orders o
-       WHERE o.shipped_at >= (NOW() AT TIME ZONE 'Asia/Kolkata')::date::timestamp AT TIME ZONE 'Asia/Kolkata'
+       WHERE o.shipped_at >= (NOW() AT TIME ZONE ${STORE_TZ})::date::timestamp AT TIME ZONE ${STORE_TZ}
          AND o.status NOT IN ('draft', 'cancelled') AND ${NEEDS_SHIP_SQL}${s1.sql}`
     ),
   ])

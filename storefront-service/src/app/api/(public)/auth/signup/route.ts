@@ -9,10 +9,14 @@ import { extractSessionSignals } from '@/lib/auth/session-signals-request'
 import { logActivity } from '@/lib/shared/activity'
 import { cookieDomainOption } from '@/lib/auth/cookie-domain'
 import { POLICY_VERSION } from '@/lib/legals/policies'
-import { normalizeDob } from '@/lib/shared/format'
+import { signupBirthDate } from '@/lib/auth/signup-dob'
 import { attributeReferral } from '@/lib/referrals/attribute'
 import { clearReferralCookie, readReferralCookie } from '@/lib/referrals/cookie'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { storedPhone } from '@/lib/shared/phone'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { optOutFragments } from '@/lib/auth/marketing-opt-out'
+import { localeFragments, pageLocale } from '@/lib/i18n/page-locale'
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is not set')
@@ -32,8 +36,9 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: t('errors.mobileRequired') }, { status: 400 })
     }
 
-    const normalizedDob = normalizeDob(dateOfBirth)
-    if (!normalizedDob) {
+    const region = await getStoreRegion()
+    const normalizedDob = signupBirthDate(dateOfBirth, region.country)
+    if (normalizedDob === undefined) {
       return NextResponse.json({ error: t('errors.invalidDob') }, { status: 400 })
     }
 
@@ -45,12 +50,11 @@ async function post(request: NextRequest) {
 
     let normalizedPhone = null
     if (phone) {
-      const digits = phone.replace(/\D/g, '')
-      const cleaned = digits.startsWith('91') && digits.length === 12 ? digits.slice(2) : digits
-      if (cleaned.length !== 10) {
-        return NextResponse.json({ error: t('errors.invalidMobile') }, { status: 400 })
+      // An Indian store keeps 10 digits; a store abroad saves E.164.
+      normalizedPhone = storedPhone(phone, region.country)
+      if (!normalizedPhone) {
+        return NextResponse.json({ error: t(region.isIndia ? 'errors.invalidMobile' : 'phone.invalidPhoneIntl') }, { status: 400 })
       }
-      normalizedPhone = cleaned
     }
 
     const existingUser = await queryOne("SELECT id FROM users WHERE email = $1 AND user_type != 'business'", [
@@ -62,10 +66,12 @@ async function post(request: NextRequest) {
       return NextResponse.json({ error: t('errors.emailRegistered') }, { status: 400 })
     }
 
+    const optOut = optOutFragments((await getStoreRegion()).country)
+    const own = localeFragments(await pageLocale(request), 9)
     const newUser = await queryOne(
       `INSERT INTO users (email, first_name, last_name, phone, is_active, last_login,
-                         policies_accepted_version, policies_accepted_at, notification_channel, date_of_birth)
-       VALUES ($1, $2, $3, $4, $5, NOW(), $6, NOW(), $7, $8)
+                         policies_accepted_version, policies_accepted_at, notification_channel, date_of_birth${optOut.column}${own.column})
+       VALUES ($1, $2, $3, $4, $5, NOW(), $6, NOW(), $7, $8${optOut.value}${own.value})
        RETURNING *`,
       [
         email.toLowerCase(),
@@ -76,6 +82,7 @@ async function post(request: NextRequest) {
         POLICY_VERSION,
         channel || 'email',
         normalizedDob,
+        ...own.params,
       ]
     )
 

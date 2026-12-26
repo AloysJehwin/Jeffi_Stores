@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Badge, Empty, Kpi, KpiGrid, Section, Table, api, type Col, type Tone } from '@/components/admin/kit/core'
+import { Badge, Empty, Kpi, Section, Table, api, type Col, type Tone } from '@/components/admin/kit/core'
 import { FormButton } from '@/components/admin/kit/form'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { AiButton, inputCls } from '@/components/admin/google-ads/fields'
 import { change, count, humanize, money, pct } from '@/lib/google-ads/format'
 import type { LiveKeyword, LiveSearchTerm } from '@/lib/google-ads/live-report'
@@ -49,46 +50,48 @@ export function OverviewView({ data }: { data: EcomOverview }) {
   }
   return (
     <div className="space-y-4">
-      <KpiGrid>
-        <Kpi label={t('googleAds.kpi.spend')} value={money(k.cost)} delta={change(k.cost, p.cost)} invert />
-        <Kpi label={t('googleAds.kpi.clicks')} value={count(k.clicks)} delta={change(k.clicks, p.clicks)} sub={`${t('googleAds.kpi.ctr')} ${pct(k.ctr)}`} />
-        <Kpi label={t('googleAds.kpi.signups')} value={count(data.signups)} delta={change(data.signups, data.previousSignups)} highlight />
-        <Kpi label={t('googleAds.kpi.costPerSignup')} value={money(data.costPerSignup)} delta={change(data.costPerSignup, data.previousCostPerSignup)} invert />
-        <Kpi label={t('googleAds.kpi.paid')} value={count(data.paid)} sub={`${t('googleAds.kpi.avgCpc')} ${money(k.avgCpc, 'INR', 2)}`} />
-      </KpiGrid>
-      <Section title={t('googleAds.overview.trend')}>
-        {k.impressions || k.clicks ? (
-          <TrendChart points={data.trend.map(d => ({ ...d }))} series={series} ariaLabel={t('googleAds.overview.trendAria')} />
-        ) : (
-          <Empty msg={t('googleAds.overview.noData')} />
-        )}
-      </Section>
-      <Section title={t('googleAds.overview.byAction')}>
-        <Table
-          rows={data.byAction}
-          rowKey={r => r.action}
-          empty={t('googleAds.overview.noData')}
-          cols={[
-            { key: 'action', label: t('googleAds.overview.action'), render: r => r.action },
-            { key: 'conv', label: t('googleAds.kpi.conversions'), render: r => count(r.allConversions), sort: r => r.allConversions, num: true },
-          ]}
-        />
-      </Section>
-      <Section title={t('googleAds.overview.insights')} action={<AiButton busy={busy} onClick={read} label={t('googleAds.overview.insightsButton')} />}>
-        {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
-        {insights && !insights.length && <Empty msg={t('googleAds.overview.insightsEmpty')} />}
-        {insights && insights.length > 0 && (
-          <ul className="space-y-2">
-            {insights.map(i => (
-              <li key={i.title} className="rounded-lg border border-border-default p-3">
-                <p className="text-sm font-medium text-foreground">{i.title}</p>
-                <p className="text-xs text-foreground-secondary mt-1">{i.detail}</p>
-                {i.action && <p className="text-xs text-accent-700 mt-1">{i.action}</p>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+      <WidgetArea area="console.marketing.google_ads.overview.kpis">
+        <Kpi key="spend" label={t('googleAds.kpi.spend')} value={money(k.cost)} delta={change(k.cost, p.cost)} invert />
+        <Kpi key="clicks" label={t('googleAds.kpi.clicks')} value={count(k.clicks)} delta={change(k.clicks, p.clicks)} sub={`${t('googleAds.kpi.ctr')} ${pct(k.ctr)}`} />
+        <Kpi key="signups" label={t('googleAds.kpi.signups')} value={count(data.signups)} delta={change(data.signups, data.previousSignups)} highlight />
+        <Kpi key="cost_per_signup" label={t('googleAds.kpi.costPerSignup')} value={money(data.costPerSignup)} delta={change(data.costPerSignup, data.previousCostPerSignup)} invert />
+        <Kpi key="paid" label={t('googleAds.kpi.paid')} value={count(data.paid)} sub={`${t('googleAds.kpi.avgCpc')} ${money(k.avgCpc, 'INR', 2)}`} />
+      </WidgetArea>
+      <WidgetArea area="console.marketing.google_ads.overview.charts" kind="blocks" cols={1} outside className="space-y-4">
+        <Section key="trend" title={t('googleAds.overview.trend')}>
+          {k.impressions || k.clicks ? (
+            <TrendChart points={data.trend.map(d => ({ ...d }))} series={series} ariaLabel={t('googleAds.overview.trendAria')} />
+          ) : (
+            <Empty msg={t('googleAds.overview.noData')} />
+          )}
+        </Section>
+        <Section key="by_action" title={t('googleAds.overview.byAction')}>
+          <Table
+            rows={data.byAction}
+            rowKey={r => r.action}
+            empty={t('googleAds.overview.noData')}
+            cols={[
+              { key: 'action', label: t('googleAds.overview.action'), render: r => r.action },
+              { key: 'conv', label: t('googleAds.kpi.conversions'), render: r => count(r.allConversions), sort: r => r.allConversions, num: true },
+            ]}
+          />
+        </Section>
+        <Section key="insights" title={t('googleAds.overview.insights')} action={<AiButton busy={busy} onClick={read} label={t('googleAds.overview.insightsButton')} />}>
+          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+          {insights && !insights.length && <Empty msg={t('googleAds.overview.insightsEmpty')} />}
+          {insights && insights.length > 0 && (
+            <ul className="space-y-2">
+              {insights.map(i => (
+                <li key={i.title} className="rounded-lg border border-border-default p-3">
+                  <p className="text-sm font-medium text-foreground">{i.title}</p>
+                  <p className="text-xs text-foreground-secondary mt-1">{i.detail}</p>
+                  {i.action && <p className="text-xs text-accent-700 mt-1">{i.action}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      </WidgetArea>
     </div>
   )
 }

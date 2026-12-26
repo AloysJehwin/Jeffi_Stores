@@ -1,6 +1,9 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(), queryOne: vi.fn() }))
+vi.mock('@/lib/region/store-region-server', () => ({
+  getStoreRegion: vi.fn(async () => (await vi.importActual<typeof import('@/lib/region/store-region')>('@/lib/region/store-region')).INDIA_REGION),
+}))
 vi.mock('@/lib/shared/ai-client', () => ({
   aiChat: vi.fn(),
   AiClientError: class AiClientError extends Error {
@@ -14,7 +17,12 @@ vi.mock('@/lib/shared/ai-client', () => ({
   },
 }))
 
-import { collectBriefingData, narrate, renderBriefingEmail, type BriefingData } from '@/lib/shared/daily-briefing'
+import { collectBriefingData, istHour, istToday, narrate, renderBriefingEmail, type BriefingData } from '@/lib/shared/daily-briefing'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { defaultsForCountry } from '@/lib/region/store-region'
+import { getTranslator } from '@jeffi/i18n/load'
+import { regionFormatters } from '@/lib/i18n/store-formatters'
+import { defaultOpsEmail } from '@/lib/shared/ops-email-config'
 import * as db from '@/lib/shared/db'
 import * as aiClient from '@/lib/shared/ai-client'
 
@@ -96,6 +104,27 @@ describe('collectBriefingData', () => {
     expect(data.yesterday.revenue).toBe(0)
     expect(data.delta_vs_avg.revenue_pct).toBe(0)
     expect(data.delta_vs_avg.orders_pct).toBe(0)
+  })
+
+  it('reads stock as a number, so an empty article prints 0, not 0.000', async () => {
+    mockQueryOne
+      .mockResolvedValueOnce(makeYesterday())
+      .mockResolvedValueOnce(makeSevenDayAvg())
+      .mockResolvedValueOnce({ count: '0' })
+    mockQueryMany
+      .mockResolvedValueOnce([]) // top products
+      .mockResolvedValueOnce([
+        { id: 'p1', name: 'Bolt M6', sku: 'B6', inventory_quantity: '0.000' },
+        { id: 'p2', name: 'Nut M6', sku: 'N6', inventory_quantity: '10.000' },
+      ]) // low stock
+      .mockResolvedValue([])
+
+    const data = await collectBriefingData()
+    expect(data.low_stock.map(p => p.inventory_quantity)).toEqual([0, 10])
+    const { html } = renderBriefingEmail(data, '')
+    expect(html).toContain('color:#dc2626;font-weight:600;">0</td>')
+    expect(html).toContain('color:#ea580c;font-weight:600;">10</td>')
+    expect(html).not.toContain('.000')
   })
 
   it('maps top_products from queryMany', async () => {
@@ -260,9 +289,21 @@ describe('renderBriefingEmail', () => {
 
   it('returns object with subject and html', () => {
     const { subject, html } = renderBriefingEmail(sampleData, 'Revenue was up.')
-    expect(subject).toContain('2024-06-17')
+    expect(subject).toContain('17 Jun 2024')
     expect(subject).toContain('10 orders')
     expect(typeof html).toBe('string')
+  })
+
+  it("writes its day as a date, in the subject and as the title, in the recipient's language", async () => {
+    const plain = renderBriefingEmail(sampleData, '')
+    expect(plain.subject).toBe('Ops briefing: 17 Jun 2024, 10 orders, ₹15,000')
+    const words = { t: await getTranslator('fr', 'email.briefing'), f: regionFormatters('fr', defaultsForCountry('FR')), frame: { lang: 'fr' as const, replyHintText: '' } }
+    const french = renderBriefingEmail({ ...sampleData, currency: 'EUR' }, '', { words })
+    expect(french.subject).toContain(': 17 juin 2024, 10 ')
+    for (const { html } of [plain, french]) expect(html).not.toContain('2024-06-17')
+    // The store's own wording takes the same date.
+    const cfg = { ...defaultOpsEmail(true), subject: '{store} on {date}' }
+    expect(renderBriefingEmail(sampleData, '', { cfg, brand: 'Muster' }).subject).toBe('Muster on 17 Jun 2024')
   })
 
   it('includes narration in html when provided', () => {
@@ -310,6 +351,12 @@ describe('renderBriefingEmail', () => {
     expect(html).toContain('₹')
   })
 
+  it('words amounts in the currency of a store abroad', () => {
+    const { html } = renderBriefingEmail({ ...sampleData, currency: 'EUR' }, '')
+    expect(html).toContain('€')
+    expect(html).not.toContain('₹')
+  })
+
   it('shows positive delta badge with green arrow', () => {
     const { html } = renderBriefingEmail(sampleData, '')
     expect(html).toContain('#16a34a')
@@ -334,5 +381,24 @@ describe('renderBriefingEmail', () => {
     const data = { ...sampleData, stuck_shipments: [] }
     const { html } = renderBriefingEmail(data, '')
     expect(html).not.toContain('Stuck shipments')
+  })
+})
+
+describe('a store abroad', () => {
+  it('reads the day and the hour on the store clock', () => {
+    const at = new Date('2026-10-15T22:30:00Z')
+    expect(istToday(at)).toBe('2026-10-16')
+    expect(istHour(at)).toBe(4)
+    expect(istToday(at, 'Europe/Berlin')).toBe('2026-10-16')
+    expect(istHour(at, 'Europe/Berlin')).toBe(0)
+    expect(istToday(at, 'America/New_York')).toBe('2026-10-15')
+  })
+
+  it('carries the store currency into the briefing', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValueOnce({ ...defaultsForCountry('DE'), country: 'DE', isIndia: false })
+    mockQueryOne.mockResolvedValueOnce(makeYesterday()).mockResolvedValueOnce(makeSevenDayAvg()).mockResolvedValueOnce(null)
+    mockQueryMany.mockResolvedValue([])
+    const data = await collectBriefingData()
+    expect(data.currency).toBe('EUR')
   })
 })

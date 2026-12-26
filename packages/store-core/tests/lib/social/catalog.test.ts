@@ -11,7 +11,7 @@ vi.mock('@/lib/shared/customer-links', () => ({ catalogBaseUrl: vi.fn(async () =
 
 import { getTenantSocialAccounts } from '@/lib/tenant-registry'
 import { authFor } from '@/lib/social/accounts'
-import { query, queryOne } from '@/lib/shared/db'
+import { query, queryMany, queryOne } from '@/lib/shared/db'
 import {
   CatalogError,
   batchCatalog,
@@ -24,6 +24,7 @@ import {
   mapProductsToItems,
   saveCatalog,
   savedCatalog,
+  syncProducts,
 } from '@/lib/social/catalog'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
@@ -121,6 +122,46 @@ describe('mapProductsToItems', () => {
     expect(items).toHaveLength(2)
     expect(items[0]).toMatchObject({ id: 'A', price: '100.00 INR', sale_price: '80.00 INR', availability: 'in stock', link: 'https://shop.test/products/a', brand: 'B' })
     expect(items[1]).toMatchObject({ id: 'G-S', item_group_id: 'G', availability: 'out of stock', link: 'https://shop.test/products/g?sku=G-S' })
+  })
+
+  it("prices items in the store's currency", () => {
+    const items = mapProductsToItems(
+      [{ id: '1', sku: 'A', slug: 'a', name: 'Alpha', base_price: 19.9, mrp: 24.5, stock_status: 'In Stock', product_images: [{ image_url: 'img', is_primary: true }] }],
+      'https://shop.test',
+      new Map(),
+      'EUR'
+    )
+    expect(items[0]).toMatchObject({ price: '24.50 EUR', sale_price: '19.90 EUR' })
+  })
+})
+
+describe('syncProducts', () => {
+  const img = [{ image_url: 'img', is_primary: true }]
+  const plain = { id: '11111111-1111-4111-8111-111111111111', sku: 'A', slug: 'a', name: 'Alpha', base_price: 80, product_images: img }
+  const options = {
+    id: '22222222-2222-4222-8222-222222222222', sku: 'G', slug: 'g', name: 'Group', has_variants: true, product_images: img,
+    product_variants: [{ id: 'v1', sku: 'G-S', variant_name: 'S', price: 50 }, { id: 'v2', sku: 'G-L', variant_name: 'L', price: 60 }],
+  }
+  const requests = () => JSON.parse(new URLSearchParams(String(calls.at(-1)!.init.body)).get('requests')!).map((r: any) => [r.method, r.data.id])
+
+  it('sends what the store lists on Meta and takes the rest down', async () => {
+    handler = () => json({ handles: ['h'] })
+    vi.mocked(queryMany).mockImplementation((async (sql: string) =>
+      sql.includes('FROM channel_products')
+        ? [
+            { product_id: plain.id, variant_id: null, sub_variant_id: null, listed: false },
+            { product_id: options.id, variant_id: 'v1', sub_variant_id: null, listed: false },
+          ]
+        : [plain, options]) as any)
+    expect(await syncProducts('c1', 'tok', [plain.id, options.id])).toEqual({ sent: 1, removed: 2, handles: ['h'] })
+    expect(requests()).toEqual([['UPDATE', 'G-L'], ['DELETE', 'A'], ['DELETE', 'G-S']])
+  })
+  it('sends everything as long as nobody chose, and nothing for an empty list', async () => {
+    handler = () => json({ handles: ['h'] })
+    vi.mocked(queryMany).mockImplementation((async (sql: string) => (sql.includes('FROM channel_products') ? [] : [plain, options])) as any)
+    expect(await syncProducts('c1', 'tok')).toEqual({ sent: 3, removed: 0, handles: ['h'] })
+    expect(await syncProducts('c1', 'tok', [])).toEqual({ sent: 0, removed: 0, handles: [] })
+    expect(calls).toHaveLength(1)
   })
 })
 

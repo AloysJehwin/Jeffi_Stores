@@ -1,0 +1,1322 @@
+{
+  "dialog": {
+    "areYouSure": "Apakah Anda yakin?",
+    "ok": "OK"
+  },
+  "infinite": {
+    "retry": "Coba lagi",
+    "loadingMore": "Memuat lebih banyak...",
+    "loadMore": "Muat lebih banyak",
+    "rows": "baris",
+    "showing": "Menampilkan <n>{shown}</n> {noun}",
+    "showingOf": "Menampilkan <n>{shown}</n> dari <n>{total}</n> {noun}",
+    "failed": "Gagal memuat"
+  },
+  "select": {
+    "placeholder": "Pilih...",
+    "empty": "Belum ada yang dapat dipilih"
+  },
+  "nav": {
+    "unread": "{count} belum dibaca",
+    "notInPlan": "{label} (tidak termasuk dalam paket Anda)",
+    "open": "Buka navigasi",
+    "close": "Tutup navigasi",
+    "adminPanel": "Panel Admin"
+  },
+  "states": {
+    "loadingNamed": "Memuat {title}",
+    "loading": "Memuat",
+    "couldNotLoad": "Tidak dapat memuat data ini"
+  },
+  "status": {
+    "active": {
+      "true": "Aktif",
+      "false": "Tidak aktif"
+    },
+    "order": {
+      "pending": "Menunggu",
+      "confirmed": "Dikonfirmasi",
+      "processing": "Diproses",
+      "shipped": "Dikirim",
+      "out_for_delivery": "Sedang diantar",
+      "delivered": "Terkirim",
+      "granted": "Akses diberikan",
+      "cancel_requested": "Pembatalan diminta",
+      "cancelled": "Dibatalkan",
+      "returned": "Dikembalikan",
+      "refunded": "Dana dikembalikan"
+    },
+    "payment": {
+      "paid": "Lunas",
+      "cod_collected": "COD diterima",
+      "partial": "Dibayar sebagian",
+      "pending": "Menunggu",
+      "cod": "COD",
+      "cod_pending": "COD tertunda",
+      "unpaid": "Belum dibayar",
+      "failed": "Gagal",
+      "refunded": "Dana dikembalikan",
+      "cancelled": "Dibatalkan"
+    },
+    "shipment": {
+      "created": "Dibuat",
+      "picked_up": "Sudah diambil",
+      "in_transit": "Dalam perjalanan",
+      "out_for_delivery": "Sedang diantar",
+      "delivery_attempted": "Pengantaran telah dicoba",
+      "delivered": "Terkirim",
+      "rto_initiated": "Pengembalian barang dimulai",
+      "rto_in_transit": "Dikembalikan ke pengirim",
+      "rto_out_for_return": "Dalam proses pengembalian barang",
+      "rto_delivered": "Telah dikembalikan ke pengirim"
+    },
+    "invoice": {
+      "draft": "Draf",
+      "finalized": "Final"
+    },
+    "quotation": {
+      "draft": "Draf",
+      "final": "Final",
+      "sent": "Terkirim",
+      "accepted": "Diterima",
+      "rejected": "Ditolak",
+      "expired": "Kedaluwarsa"
+    },
+    "step": {
+      "todo": "Belum dikerjakan",
+      "in_progress": "Menunggu",
+      "done": "Selesai",
+      "needs_attention": "Perlu perhatian",
+      "skipped": "Dilewati"
+    }
+  },
+  "stats": {
+    "vsPrevious": "dibanding periode sebelumnya",
+    "daysShort": "{days} hr",
+    "noData": "Belum ada data."
+  },
+  "charts": {
+    "weekOf": "Minggu {day}",
+    "noData": "Tidak ada data dalam rentang ini.",
+    "noDataShort": "Tidak ada data dalam rentang ini",
+    "overPeriod": "{title} selama periode ini.",
+    "keyboardHint": "{label}. Gunakan tombol panah untuk membaca setiap titik.",
+    "revenueOrders": "Pendapatan dan pesanan dari waktu ke waktu",
+    "turnOnSeries": "Aktifkan salah satu seri di atas",
+    "units": "unit",
+    "orders": "pesanan",
+    "valueUnit": "{value} {unit}",
+    "hourTitle": "{hour}:00  {value} {unit}",
+    "busiestHour": "Jam tersibuk {from}:00 hingga {to}:00 dengan {max} {unit} (IST)",
+    "noUnit": "Tidak ada {unit} dalam rentang ini.",
+    "granHint": {
+      "day": "per hari",
+      "week": "per minggu",
+      "month": "per bulan"
+    },
+    "series": {
+      "revenue": "Pendapatan",
+      "orders": "Pesanan",
+      "paidOrders": "Pesanan Dibayar",
+      "aov": "AOV",
+      "units": "Unit",
+      "customers": "Pelanggan"
+    },
+    "funnel": {
+      "pending": "Menunggu",
+      "processing": "Diproses",
+      "shipped": "Dikirim",
+      "out_for_delivery": "Sedang Diantar",
+      "delivered": "Terkirim",
+      "cancelled": "Dibatalkan"
+    }
+  },
+  "period": {
+    "presetsLabel": "Preset periode",
+    "presets": {
+      "today": "Hari ini",
+      "yesterday": "Kemarin",
+      "7d": "7 hari",
+      "30d": "30 hari",
+      "month": "Bulan ini",
+      "last_month": "Bulan lalu",
+      "90d": "90 hari",
+      "fy": "Tahun fiskal ini"
+    },
+    "all": "Sepanjang waktu",
+    "choose": "Pilih periode",
+    "dateBy": "Tanggal",
+    "from": "Dari",
+    "between": "sampai",
+    "to": "Maksimum",
+    "versus": "vs {from} hingga {to}",
+    "refresh": "Muat ulang",
+    "failed": "Gagal memuat",
+    "needsAttention": "Perlu perhatian",
+    "allClear": "Saat ini tidak ada yang perlu diperhatikan."
+  },
+  "draftLock": {
+    "admin": "Admin",
+    "viewerEditing": "{name} (mengedit)",
+    "viewerViewing": "{name} (melihat)",
+    "lastActive": "Terakhir aktif {when}",
+    "you": "Anda",
+    "anotherAdmin": "Admin lain",
+    "viewDraft": "Lihat draf (hanya baca) · {name}",
+    "handoverTitle": "Serahkan draf",
+    "handoverDescription": "Mereka menjadi editor; Anda tetap memiliki akses hanya baca.",
+    "handOver": "Serahkan",
+    "loading": "Memuat…",
+    "noCandidates": "Tidak ada admin aktif lain yang dapat mengedit draf ini.",
+    "takeoverTitle": "Ambil alih draf",
+    "takeoverDescription": "{name} kehilangan akses edit dan akan diberi tahu alasan Anda. Perubahan mereka yang belum disimpan tidak akan dipertahankan.",
+    "currentEditor": "Editor saat ini",
+    "takeOver": "Ambil alih",
+    "reason": "Alasan",
+    "mine": "Anda sedang mengedit draf ini",
+    "release": "Lepaskan",
+    "readOnly": "<b>Hanya baca.</b> {summary} · aktif {when}",
+    "readOnlyTakenOver": "<b>Hanya baca.</b> {summary} · aktif {when} · diambil alih: {reason}",
+    "requestAccess": "Minta akses",
+    "ownerLostAccess": "{name} tidak dapat lagi mengedit draf ini.",
+    "theEditor": "Editor",
+    "noEditor": "Tidak ada yang sedang mengedit draf ini.",
+    "unsaved": "Perubahan terakhir Anda tidak tersimpan — <btn>Salin perubahan</btn>",
+    "mineWithRequests": "Anda sedang mengedit draf ini · {count, plural, other {{count} permintaan}}",
+    "closedToast": "{name} {reason} draf ini",
+    "closedSummary": "{name} {reason} draf ini · {ago}",
+    "closedReason": {
+      "published": "memublikasikan",
+      "discarded": "membuang",
+      "finalized": "memfinalisasi",
+      "sent": "terkirim",
+      "converted": "dikonversi",
+      "deleted": "dihapus",
+      "other": "ditutup"
+    },
+    "tookOverToast": "{name} mengambil alih draf ini",
+    "tookOverReasonToast": "{name} mengambil alih draf ini: {reason}",
+    "nowHolds": "{name} kini memegang draf ini",
+    "lostHold": "Anda tidak lagi memegang draf ini",
+    "released": "Draf dilepaskan",
+    "handedOver": "Draf diserahkan",
+    "nowHold": "Anda sekarang memegang draf ini",
+    "lockFailed": "Tidak dapat memperbarui kunci draf",
+    "networkError": "Kesalahan jaringan",
+    "askedToast": "{name} meminta draf ini",
+    "askedToastWithNote": "{name} meminta draf ini: “{note}”",
+    "requestSent": "Telah meminta draf ini kepada {name}",
+    "handedTo": "Draf diserahkan kepada {name}",
+    "declined": "Permintaan ditolak",
+    "withdrawn": "Permintaan ditarik",
+    "deleted": "Draf dihapus",
+    "unclaimed": "Draf tanpa pemegang",
+    "draftBy": "Draf oleh {name} · dimulai {ago}",
+    "someone": "Seseorang",
+    "anOwner": "Seorang pemilik"
+  },
+  "form": {
+    "show": "Tampilkan",
+    "lockedByOther": "Orang lain sedang mengedit draf ini",
+    "discardDraft": "Buang draf",
+    "unsavedChanges": "Perubahan belum disimpan",
+    "chooseFile": "Pilih file",
+    "noFile": "Belum ada file yang dipilih"
+  },
+  "drafts": {
+    "restore": "Pulihkan",
+    "discard": "Buang",
+    "discardChanges": "Buang perubahan?",
+    "localNewer": "Ada simpanan otomatis lokal yang lebih baru untuk draf ini.",
+    "editing": "Anda sedang mengedit draf. Data aktif tidak berubah sampai Anda memublikasikannya.",
+    "status": {
+      "saving": "Menyimpan…",
+      "saved": "Draf disimpan",
+      "error": "Gagal menyimpan",
+      "locked": "Hanya baca",
+      "idle": "Draf"
+    }
+  },
+  "actions": {
+    "noWriteAccess": "Anda tidak memiliki akses tulis",
+    "copy": "Salin",
+    "done": "Selesai.",
+    "failed": "Terjadi kesalahan.",
+    "kind": {
+      "view": "Lihat",
+      "edit": "Edit",
+      "delete": "Hapus",
+      "send": "Kirim",
+      "run": "Jalankan sekarang",
+      "toggle": "Alihkan",
+      "download": "Unduh",
+      "open": "Buka",
+      "email": "Email",
+      "print": "Cetak",
+      "duplicate": "Duplikat",
+      "revoke": "Cabut",
+      "document": "Dokumen"
+    },
+    "confirmNamed": "{label}?",
+    "more": "Tindakan lainnya",
+    "moreFor": "Tindakan lainnya: {name}"
+  },
+  "table": {
+    "all": "Semua",
+    "selectRow": "Pilih baris",
+    "empty": "Belum ada apa pun di sini.",
+    "retry": "Coba lagi",
+    "selectAll": "Pilih semua baris yang dimuat",
+    "actions": "Tindakan",
+    "selected": "{count} dipilih <m>(dari {total} yang dimuat)</m>",
+    "clearSelection": "Hapus pilihan"
+  },
+  "filters": {
+    "any": "Semua",
+    "count": "{count, plural, other {{count} filter}}",
+    "hide": "Sembunyikan filter",
+    "more": "Filter lainnya",
+    "general": "Umum",
+    "yes": "Ya",
+    "no": "Tidak",
+    "yesOnly": "Hanya Ya",
+    "min": "Min",
+    "max": "Maks",
+    "from": "Dari",
+    "to": "Sampai",
+    "chipFrom": "dari {value}",
+    "chipTo": "hingga {value}",
+    "filterBy": "Filter berdasarkan {label}",
+    "title": "Filter",
+    "titleDot": "Filter · {count}",
+    "titleCount": "Filter ({count})",
+    "selected": "{count} dipilih",
+    "removeNamed": "Hapus filter {label}",
+    "reset": "Atur ulang",
+    "apply": "Terapkan",
+    "clearAll": "Hapus semua",
+    "resetAll": "Atur Ulang Semua",
+    "applyFilters": "Terapkan Filter",
+    "values": {
+      "any": "{label} apa saja",
+      "browse": "Telusuri nilai {label}",
+      "select": "Pilih {label}",
+      "search": "Cari {label}…",
+      "none": "Nilai tidak ditemukan",
+      "value": "Nilai",
+      "products": "Produk",
+      "loading": "Memuat…",
+      "loadMore": "Muat lebih banyak",
+      "apply": "Terapkan ({count} dipilih)"
+    }
+  },
+  "list": {
+    "sortBy": "Urutkan berdasarkan",
+    "sortDefault": "Urutkan: bawaan",
+    "sortNamed": "Urutkan: {label}",
+    "sortReverse": "Balik urutan",
+    "sortDir": {
+      "text": {
+        "asc": "Menaik",
+        "desc": "Menurun"
+      },
+      "number": {
+        "asc": "Terendah ke tertinggi",
+        "desc": "Tertinggi ke terendah"
+      },
+      "date": {
+        "asc": "Terlama dulu",
+        "desc": "Terbaru dulu"
+      }
+    }
+  },
+  "pager": {
+    "rows": "baris",
+    "retry": "Coba lagi",
+    "range": "<n>{from}–{to}</n> {noun}",
+    "rangeOf": "<n>{from}–{to}</n> dari <n>{total}</n> {noun}",
+    "loading": "Memuat",
+    "previous": "Halaman sebelumnya",
+    "next": "Halaman berikutnya",
+    "failed": "Gagal memuat"
+  },
+  "savedViews": {
+    "networkError": "Kesalahan jaringan",
+    "saveTitle": "Simpan tampilan",
+    "saveMessage": "Beri nama untuk kumpulan filter ini.",
+    "namePlaceholder": "mis. COD untuk dikirim",
+    "saved": "\"{name}\" disimpan",
+    "renameTitle": "Ganti nama tampilan",
+    "newName": "Nama baru",
+    "rename": "Ganti nama",
+    "deleteTitle": "Hapus tampilan",
+    "deleteMessage": "Hapus \"{name}\"?",
+    "deleted": "Tampilan dihapus",
+    "linkCopied": "Tautan disalin",
+    "copyFailed": "Tidak dapat menyalin tautan",
+    "by": "oleh {owner}",
+    "sharedWithTeam": "Dibagikan dengan tim",
+    "updateToCurrent": "Perbarui ke filter saat ini",
+    "updated": "Tampilan diperbarui",
+    "stopSharing": "Berhenti berbagi",
+    "shareWithTeam": "Bagikan dengan tim",
+    "unshared": "Tidak lagi dibagikan",
+    "copyLink": "Salin tautan",
+    "views": "Tampilan",
+    "saveCurrent": "Simpan filter saat ini sebagai tampilan",
+    "loading": "Memuat…",
+    "empty": "Belum ada tampilan tersimpan. Atur filter, lalu simpan di sini.",
+    "mine": "Tampilan saya",
+    "shared": "Dibagikan",
+    "filtersCopied": "Tautan ke filter ini disalin",
+    "shareFilters": "Bagikan filter ini",
+    "share": "Bagikan"
+  },
+  "layout": {
+    "desktopTitle": "Buka ini di komputer",
+    "desktopMessage": "Fitur ini memerlukan layar yang lebih besar. Buka halaman yang sama di komputer untuk melakukan perubahan.",
+    "goBack": "Kembali"
+  },
+  "gallery": {
+    "driveVideoTitle": "Pilih video dari Drive",
+    "driveTitle": "Pilih dari Drive",
+    "use": "Gunakan",
+    "makePublic": "Jadikan publik?",
+    "publishMessage": "{count, plural, other {Salinan {count} file ini akan dimasukkan ke galeri publik agar toko dapat menampilkannya. Siapa pun yang memiliki tautan dapat melihat salinannya; file asli di Drive tetap privat.}}",
+    "addToGallery": "Tambahkan ke galeri",
+    "chooseVideo": "Pilih video",
+    "chooseFromGallery": "Pilih dari Galeri",
+    "addCount": "Tambahkan {count, plural, other {{count} Gambar}}",
+    "addImages": "Tambahkan Gambar",
+    "images": "Gambar",
+    "videos": "Video",
+    "searchByName": "Cari berdasarkan nama…",
+    "fromDrive": "Dari Drive",
+    "allCategories": "Semua kategori",
+    "noImageMatches": "Tidak ada gambar yang cocok dengan filter Anda.",
+    "noImages": "Belum ada gambar di galeri.",
+    "imagesNoun": "gambar",
+    "videosNoun": "video",
+    "noVideoMatches": "Tidak ada video yang cocok dengan pencarian Anda.",
+    "noVideos": "Belum ada video di galeri.",
+    "video": "Video",
+    "aiVideo": "Video AI"
+  },
+  "media": {
+    "urlPlaceholder": "https://… atau unggah",
+    "uploading": "Mengunggah…",
+    "uploadingVideo": "Mengunggah video…",
+    "upload": "Unggah",
+    "gallery": "Galeri",
+    "uploadFailed": "Gagal mengunggah",
+    "copyImageFailed": "Tidak dapat menyalin gambar",
+    "imageOrVideoTypes": "Gunakan file PNG, JPEG, WebP, GIF, MP4, atau WebM",
+    "imageTypes": "Gunakan gambar PNG, JPEG, WebP, atau GIF",
+    "imageTooBig": "Ukuran gambar harus kurang dari 5 MB",
+    "imageUpdated": "Gambar diperbarui",
+    "videoTypes": "Gunakan video MP4 atau WebM",
+    "videoTooBig": "Ukuran video harus kurang dari 50 MB",
+    "videoUpdated": "Video diperbarui",
+    "videoFailed": "Gagal mengunggah video",
+    "empty": "Kosong",
+    "video": "Video",
+    "generateImage": "Buat gambar",
+    "generateVideo": "Buat video",
+    "removeVideo": "Hapus video",
+    "clearSlot": "Kosongkan slot ini",
+    "loopNote": "Diputar tanpa suara secara berulang. Gambar menjadi posternya dan ditampilkan saat video dinonaktifkan."
+  },
+  "setupParts": {
+    "progress": "{done} dari {total} selesai",
+    "needAttention": "{count} perlu perhatian",
+    "waiting": "{count} menunggu",
+    "skippedCount": "{count} dilewati",
+    "register": "Yang perlu didaftarkan",
+    "copyNamed": "Salin {label}",
+    "appliedOn": "Diajukan pada",
+    "noteOptional": "Catatan (opsional)",
+    "notePlaceholder": "Nomor referensi, kontak…",
+    "markApplied": "Tandai sudah diajukan",
+    "approved": "Disetujui",
+    "skip": "Lewati",
+    "youApplied": "Anda sudah mengajukan",
+    "youAppliedOn": "Anda mengajukan pada {date}",
+    "markedApproved": "Ditandai disetujui",
+    "skipped": "Dilewati",
+    "missingKeys": "Belum ada di admin-service ini: {keys}",
+    "allKeys": "Semua kunci sudah diatur ({keys})",
+    "howToGet": "Cara mendapatkannya",
+    "consoles": "Konsol",
+    "steps": "Langkah",
+    "approvals": "Persetujuan dan waktu tunggu umum",
+    "rejections": "Penolakan umum",
+    "loadFailed": "Tidak dapat dimuat",
+    "platformNote": "Persetujuan yang hanya dapat diberikan oleh platform. Status kunci dibaca dari admin-service ini; persetujuan adalah yang Anda tandai di sini."
+  },
+  "dashboard": {
+    "channel": "Saluran",
+    "daysShort": "{days} hr",
+    "activity": {
+      "title": "Pesanan dikirim",
+      "unit": "dikirim",
+      "noun": "pesanan",
+      "empty": "Tidak ada pengiriman dalam rentang ini.",
+      "channels": {
+        "all": "Semua saluran",
+        "online": "Online",
+        "cod": "COD",
+        "business": "Bisnis"
+      },
+      "sections": {
+        "weekdayRhythm": "Pola harian dalam seminggu",
+        "timeToShip": "Waktu hingga pengiriman",
+        "throughput": "Throughput · mingguan",
+        "topProducts": "Produk teratas yang dikirim"
+      }
+    },
+    "compare": {
+      "current": "Periode ini",
+      "previous": "Sebelumnya",
+      "empty": "Tidak ada data dalam rentang ini.",
+      "label": "{current} dibandingkan {previous}, {count, plural, other {{count} titik}}. Gunakan tombol panah untuk memeriksa."
+    },
+    "delta": {
+      "noData": "Tidak ada data perubahan",
+      "flat": "Tidak ada perubahan",
+      "up": "Naik {value} persen",
+      "down": "Turun {value} persen"
+    },
+    "calendar": {
+      "less": "Lebih sedikit",
+      "more": "Lainnya",
+      "empty": "Belum ada pengiriman.",
+      "label": "Pesanan yang dikirim per hari selama {weeks, plural, other {{weeks} minggu}}",
+      "shipped": "{count} dikirim",
+      "order": "Sen – Min, dari atas ke bawah"
+    },
+    "flow": {
+      "empty": "Tidak ada pesanan yang dibuat dalam rentang ini.",
+      "placed": "Pesanan dibuat",
+      "paid": "Lunas",
+      "shipped": "Dikirim",
+      "delivered": "Terkirim",
+      "cancelled": "Dibatalkan <b>{count}</b>",
+      "returned": "Dikembalikan <b>{count}</b>"
+    },
+    "iso": {
+      "subject": "Pesanan dikirim",
+      "unit": "dikirim",
+      "empty": "Tidak ada pengiriman dalam rentang ini.",
+      "summary": "{subject} per hari selama {weeks, plural, other {{weeks} minggu}}: total {total}.",
+      "summaryBusiest": "{subject} per hari selama {weeks, plural, other {{weeks} minggu}}: total {total}, tersibuk pada {date} dengan {value}.",
+      "rotate": "{summary} Gunakan tombol panah kiri dan kanan untuk memutar.",
+      "cell": "{date}: {value} {unit}",
+      "busiest": "Tersibuk",
+      "vsAverage": "{unit} · {ratio}× rata-rata harian",
+      "others": "Lainnya",
+      "hintBar": "Arahkan kursor ke batang untuk melihat detail · seret untuk memutar",
+      "hintCell": "Arahkan kursor ke sel untuk melihat detail",
+      "date": "Tanggal",
+      "details": "Detail"
+    },
+    "metrics": {
+      "empty": "Belum ada data pemenuhan pesanan."
+    },
+    "products": {
+      "empty": "Tidak ada produk yang dikirim dalam rentang ini.",
+      "product": "Produk",
+      "shipped": "Dikirim",
+      "onTime": "Tepat waktu",
+      "avgDays": "Rata-rata hari",
+      "lastWeeks": "8 mgg terakhir",
+      "trend": "{count, plural, other {{count} minggu}} terakhir: {values}"
+    },
+    "spark": {
+      "label": "Tren",
+      "noData": "{label}: tidak ada data"
+    },
+    "throughput": {
+      "shipped": "Dikirim",
+      "placed": "Pesanan dibuat",
+      "empty": "Belum ada aktivitas mingguan.",
+      "backlog": "Tertunda {count}",
+      "name": "Pesanan masuk dan dikirim per minggu",
+      "label": "{name}, {count, plural, other {{count} minggu}}. Gunakan tombol panah untuk melihat detail.",
+      "weekOf": "Minggu {date}"
+    },
+    "timeToShip": {
+      "empty": "Belum ada pesanan yang dikirim.",
+      "median": "Median {days} hr",
+      "bucket": "{bucket}: {count, plural, other {{count} pesanan}}",
+      "within": "{percent}% dikirim dalam 2 hari"
+    },
+    "weekdayBars": {
+      "day": "{date}: {count} masuk",
+      "dayToday": "{date}: {count} masuk (hari ini)",
+      "average": "Rata-rata {value}",
+      "empty": "Belum ada pesanan masuk minggu ini."
+    },
+    "rhythm": {
+      "unit": "dikirim",
+      "empty": "Belum ada pengiriman.",
+      "bar": "{day}: rata-rata {value} {unit} per hari",
+      "summary": "Puncak pada {day} · akhir pekan {value}"
+    }
+  },
+  "drive": {
+    "items": {
+      "moreActions": "Tindakan lainnya",
+      "systemFolder": "Folder sistem",
+      "owner": "Pemilik: {name}",
+      "team": "Tim",
+      "count": "{count, plural, other {{count} item}}"
+    },
+    "columns": {
+      "uploadedBy": "Diunggah oleh",
+      "name": "Nama",
+      "amount": "Jumlah",
+      "size": "Ukuran",
+      "deleted": "Dihapus",
+      "added": "Ditambahkan",
+      "supplier": "Pemasok",
+      "customer": "Pelanggan"
+    },
+    "folders": "Folder",
+    "files": "File",
+    "select": "Pilih {name}",
+    "loadingFiles": "Memuat file",
+    "drive": "Drive",
+    "myDrive": "Drive Saya",
+    "gallery": "Galeri",
+    "trash": "Sampah",
+    "documents": "Dokumen",
+    "privacyNote": "File di sini hanya dapat diakses oleh staf. Tautan ditandatangani dan kedaluwarsa setelah beberapa menit. Item galeri bersifat publik.",
+    "picker": {
+      "title": "Pilih dari Drive",
+      "wrongType": "Jenis ini tidak dapat digunakan di sini",
+      "tooLarge": "Lebih besar dari {size}",
+      "onlyKindsAndSize": "Hanya {kinds}, maksimal {size}",
+      "onlyKinds": "Hanya {kinds}",
+      "upTo": "maksimal {size}",
+      "pickUpTo": "Pilih maksimal {max}",
+      "attachCount": "Lampirkan {count, plural, other {{count} file}}",
+      "attach": "Lampirkan",
+      "folder": "Folder",
+      "searchAll": "Cari semua file",
+      "noMatch": "Tidak ada file yang cocok dengan pencarian Anda.",
+      "emptyUpload": "Belum ada apa pun di sini. Unggah file untuk menggunakannya.",
+      "empty": "Belum ada apa pun di sini.",
+      "nouns": {
+        "image": "gambar",
+        "video": "video",
+        "audio": "audio",
+        "pdf": "PDF",
+        "doc": "dokumen",
+        "other": "file lainnya"
+      }
+    },
+    "kinds": {
+      "all": "Semua jenis",
+      "image": "Gambar",
+      "video": "Video",
+      "audio": "Audio",
+      "pdf": "PDF",
+      "doc": "Dokumen",
+      "other": "Lainnya"
+    },
+    "selected": "{count} dipilih",
+    "searchFolder": "Cari di folder ini",
+    "upload": "Unggah",
+    "showMore": "Tampilkan lebih banyak",
+    "showMoreOf": "Tampilkan lebih banyak ({shown} dari {total})",
+    "openFolder": "Buka folder",
+    "noFolders": "Tidak ada folder di dalamnya",
+    "openRecord": "Buka catatan",
+    "openInGoogle": "Buka di Google",
+    "download": "Unduh",
+    "saveToGoogle": "Simpan ke Google Drive",
+    "linkGoogleFolder": "Tautkan folder Google",
+    "clearSelection": "Hapus pilihan",
+    "fromRecords": "· Dibuat dari catatan Anda, selalu terbaru",
+    "move": {
+      "topLevel": "tingkat teratas",
+      "moveTo": "Pindahkan ke {place}",
+      "up": "Naik",
+      "folder": "Pindahkan folder",
+      "file": "Pindahkan file",
+      "files": "Pindahkan {count} file"
+    },
+    "preview": {
+      "public": "Publik (galeri)",
+      "newTab": "Buka di tab baru",
+      "noPreview": "Tidak ada pratinjau untuk jenis file ini. Unduh untuk membukanya."
+    },
+    "share": {
+      "levels": {
+        "view": {
+          "label": "Dapat melihat",
+          "hint": "Membuka dan mengunduh"
+        },
+        "edit": {
+          "label": "Dapat mengedit",
+          "hint": "Juga mengunggah, mengganti nama, memindahkan, dan menghapus"
+        },
+        "manage": {
+          "label": "Dapat mengelola",
+          "hint": "Juga membagikan ke orang lain"
+        }
+      },
+      "everyone": "Semua yang berperan sebagai {role}",
+      "roles": "Peran",
+      "staff": "Anggota staf",
+      "people": "Orang",
+      "title": "Bagikan “{name}”",
+      "description": "Akses hanya dapat diberikan kepada staf. File tetap privat: tautan ditandatangani dan kedaluwarsa setelah beberapa menit.",
+      "general": "Akses umum",
+      "add": "Tambahkan orang atau peran",
+      "choose": "Pilih orang atau peran",
+      "loading": "Memuat…",
+      "share": "Bagikan",
+      "withAccess": "Orang yang memiliki akses",
+      "none": "Belum dibagikan kepada siapa pun.",
+      "role": "Peran: {role}",
+      "remove": "Hapus akses"
+    },
+    "visibility": {
+      "private": "Pribadi",
+      "team": "Seluruh tim",
+      "shared": "Dibagikan"
+    },
+    "visibilityHint": {
+      "private": "Hanya Anda dan orang yang Anda beri akses",
+      "team": "Semua orang yang memiliki akses Drive",
+      "shared": "Orang yang Anda beri akses"
+    },
+    "docs": {
+      "invoices": {
+        "name": "Faktur",
+        "search": "Cari faktur",
+        "none": "Belum ada faktur"
+      },
+      "cashSales": {
+        "name": "Bukti pembayaran penjualan tunai",
+        "search": "Cari bukti pembayaran penjualan tunai",
+        "none": "Belum ada bukti pembayaran penjualan tunai"
+      },
+      "quotations": {
+        "name": "Penawaran harga",
+        "search": "Cari penawaran harga",
+        "none": "Belum ada penawaran harga"
+      },
+      "purchaseOrders": {
+        "name": "Pesanan pembelian",
+        "search": "Cari pesanan pembelian",
+        "none": "Belum ada pesanan pembelian"
+      },
+      "packingSlips": {
+        "name": "Slip pengemasan",
+        "search": "Cari slip pengemasan",
+        "none": "Belum ada slip pengemasan"
+      },
+      "shippingLabels": {
+        "name": "Label pengiriman",
+        "search": "Cari label pengiriman",
+        "none": "Belum ada label pengiriman"
+      }
+    },
+    "toast": {
+      "savedOne": "Disimpan ke File Saya",
+      "savedMany": "{count} file disimpan ke File Saya",
+      "trashedOne": "Dipindahkan ke tempat sampah",
+      "trashedMany": "{count} file dipindahkan ke tempat sampah",
+      "folderDeleted": "Folder dihapus",
+      "restoredOne": "Dipulihkan",
+      "restoredMany": "{count} file dipulihkan",
+      "addedToGallery": "Ditambahkan ke galeri",
+      "moved": "Dipindahkan"
+    },
+    "rename": {
+      "file": "Ganti nama file",
+      "folder": "Ganti nama folder",
+      "newName": "Nama baru"
+    },
+    "delete": {
+      "fileTitle": "Hapus file?",
+      "filesTitle": "Hapus {count} file?",
+      "filesMessage": "File akan dipindahkan ke tempat sampah dan dapat dipulihkan dalam 30 hari.",
+      "folderTitle": "Hapus “{name}”?",
+      "folderMessage": "Folder beserta seluruh isinya akan dipindahkan ke tempat sampah."
+    },
+    "publish": {
+      "title": "Tambahkan ke galeri?",
+      "message": "Salinan “{name}” akan ditambahkan ke galeri publik, dan siapa pun yang memiliki tautannya dapat melihatnya. File aslinya tetap pribadi di sini."
+    },
+    "menu": {
+      "open": "Buka",
+      "restore": "Pulihkan",
+      "rename": "Ganti nama",
+      "move": "Pindahkan",
+      "share": "Bagikan",
+      "shareAccess": "Bagikan & akses",
+      "addToGallery": "Tambahkan ke galeri",
+      "linkGoogle": "Tautkan ke Google Drive"
+    },
+    "google": {
+      "importedFrom": "Diimpor dari Google Drive",
+      "summary": {
+        "imported": "{count, plural, other {{count} file diimpor}}",
+        "saved": "{count, plural, other {{count} file disimpan}}",
+        "leftOut": "{count} dilewati",
+        "moreSmaller": "masih ada yang tersisa, jalankan lagi dengan pilihan yang lebih sedikit",
+        "inSync": "Sudah sinkron",
+        "fromGoogle": "{count, plural, other {{count} file}} dari Google",
+        "toGoogle": "{count, plural, other {{count} file}} ke Google",
+        "moreSync": "masih ada yang tersisa, sinkronkan lagi"
+      },
+      "syncFinished": "Sinkronisasi selesai",
+      "unlinkTitle": "Putuskan tautan folder ini?",
+      "unlinkMessage": "Folder ini tidak akan disinkronkan lagi dengan “{name}”. File tetap ada di kedua sisi.",
+      "unlink": "Lepaskan tautan",
+      "unlinked": "Tautan diputus",
+      "linkedTo": "Tertaut ke folder Google Drive <strong>{name}</strong>",
+      "syncedAt": "· disinkronkan {time}",
+      "notSynced": "· belum disinkronkan",
+      "syncing": "Menyinkronkan…",
+      "syncNow": "Sinkronkan sekarang",
+      "saveTo": "Simpan ke “{name}”",
+      "saveNote": "Salinan akan disimpan di folder yang Anda pilih. Menyimpan lagi akan memperbarui salinan tersebut, kecuali jika salinan itu telah diedit di Google.",
+      "savedTo": "Disimpan ke Google Drive",
+      "linkTitle": "Tautkan “{name}” ke Google Drive",
+      "linkPick": "Tautkan “{name}”",
+      "linkNote": "Tidak ada yang dipindahkan sampai Anda menekan Sinkronkan sekarang. Sinkronisasi menyalin ke dua arah, file yang lebih baru yang dipakai, dan tidak ada yang dihapus. Semua orang yang dapat membuka folder ini akan melihat file yang masuk.",
+      "linked": "Tertaut. Tekan Sinkronkan sekarang untuk menyalin file.",
+      "working": "Memproses…",
+      "sharedDrive": "Drive bersama",
+      "allowTitle": "Izinkan akses ke Google Drive Anda",
+      "connectWorkspace": "Hubungkan Google Workspace",
+      "browseBody": "Jelajahi dan cari di Google Drive dan drive bersama Anda di sini, lalu impor file yang Anda pilih. Tidak ada yang disalin sampai Anda mengeklik.",
+      "allowDrive": "Izinkan Google Drive",
+      "connectDrive": "Hubungkan Google Drive",
+      "noPreview": "Tidak ada pratinjau untuk file ini",
+      "searchResults": "· Hasil pencarian",
+      "searchPlaceholder": "Cari di Google Drive dan drive bersama",
+      "import": "Impor",
+      "connectAgain": "Hubungkan lagi",
+      "openNamed": "Buka {name} di Google",
+      "sharedDrives": "Drive bersama",
+      "importOne": "Impor “{name}”",
+      "importMany": "Impor {count} item",
+      "importTo": "Impor ke {place}",
+      "myFiles": "File saya",
+      "arriveAs": "Google Docs, Sheets, dan Slides diterima sebagai",
+      "office": "File Word, Excel, dan PowerPoint",
+      "pdf": "File PDF",
+      "errors": {
+        "accessDenied": "Login Google dibatalkan",
+        "scopeDenied": "Izin tidak diberikan, jadi tidak ada yang berubah",
+        "exchangeFailed": "Google tidak menyelesaikan proses login. Coba lagi.",
+        "notConfigured": "Login Google belum disiapkan di platform ini",
+        "other": "Login Google tidak selesai"
+      },
+      "connectFailed": "Tidak dapat menghubungkan Google Workspace. {reason}",
+      "connected": "Google Workspace terhubung",
+      "disconnectTitle": "Putuskan sambungan Google Workspace?",
+      "disconnectMessage": "Google akan mencabut akses aplikasi ini ke akun tersebut. Ini mencakup semua hal lain yang terhubung dengan akun Google yang sama, seperti Merchant Center, Ads, YouTube, atau sinkronisasi sheet. File yang sudah diimpor tetap ada di sini dan tidak ada yang dihapus di Google.",
+      "disconnect": "Putuskan",
+      "disconnected": "Terputus",
+      "removedHere": "Sudah dihapus di sini. Google tidak mengonfirmasi, jadi hapus juga aplikasi ini di myaccount.google.com/permissions.",
+      "on": {
+        "connected": "Terhubung",
+        "connectedAs": "Terhubung sebagai {email}",
+        "notConnected": "Tidak terhubung"
+      },
+      "notSetUp": "Login Google belum disiapkan di platform ini.",
+      "features": {
+        "base": {
+          "name": "Ekspor ke Google Sheets",
+          "what": "Ekspor daftar ke Google Sheets dan perbarui. Hanya mengakses file yang dibuat oleh aplikasi ini."
+        },
+        "drive": {
+          "what": "Telusuri dan cari di Drive dan drive bersama Anda, impor file ke sini, simpan file ke sana, dan sinkronkan folder yang Anda tautkan."
+        },
+        "docs": {
+          "what": "Edit deskripsi produk, teks halaman, dan catatan penawaran harga di Google Docs, lalu bawa kembali teksnya."
+        }
+      },
+      "feature": {
+        "on": "Aktif",
+        "allow": "Izinkan",
+        "off": "Nonaktif",
+        "note": "Setiap fitur meminta izin tersendiri dari Google saat pertama kali digunakan. File hanya dipindahkan saat seseorang mengeklik."
+      },
+      "allowFeature": "Izinkan {name}",
+      "continue": "Lanjutkan ke Google",
+      "askAdmin": "Minta admin yang dapat mengedit Drive untuk mengaktifkan ini.",
+      "asksYou": "Google akan meminta izin Anda. Tidak ada yang berpindah antara Google dan toko ini sampai Anda mengeklik sesuatu.",
+      "newTab": "Login dibuka di tab baru, jadi halaman ini tetap seperti semula.",
+      "done": "Selesai"
+    },
+    "search": {
+      "trash": "Cari di sampah",
+      "all": "Cari semua file Anda"
+    },
+    "empty": {
+      "noMatch": "Tidak ada file yang cocok dengan pencarian Anda",
+      "trash": "Sampah kosong",
+      "gallery": "Belum ada gambar galeri",
+      "root": "Drive Anda kosong",
+      "folder": "Folder ini kosong",
+      "trashBody": "File yang dihapus tetap di sini selama 30 hari sebelum dihapus permanen.",
+      "uploadBody": "Letakkan file di sini atau gunakan Unggah. File yang dikirim di chat dukungan dan ke asisten juga disimpan di Drive."
+    },
+    "drop": {
+      "gallery": "Lepaskan untuk mengunggah ke galeri",
+      "folder": "Lepaskan untuk mengunggah ke {name}",
+      "myFiles": "Lepaskan untuk mengunggah ke File saya"
+    },
+    "layout": {
+      "label": "Tata letak",
+      "grid": "Grid",
+      "list": "Daftar"
+    },
+    "uploads": {
+      "done": "Unggahan",
+      "running": "Mengunggah {count}…"
+    },
+    "newFolder": {
+      "title": "Folder baru",
+      "create": "Buat",
+      "name": "Nama folder",
+      "who": "Siapa yang dapat melihatnya"
+    }
+  },
+  "providers": {
+    "errors": {
+      "save": "Tidak dapat menyimpan {key}",
+      "reset": "Tidak dapat mengatur ulang {key}"
+    },
+    "keys": {
+      "inSecrets": "Kunci di secrets",
+      "missing": "{name} tidak ada",
+      "missingMore": "{name} dan {count} lainnya tidak ada",
+      "ready": "Siap",
+      "notReady": "Belum siap"
+    },
+    "twilio": {
+      "title": "Saluran uji Twilio",
+      "fromFormat": "E.164, misalnya +14155550100.",
+      "keys": "SID akun dan token",
+      "testHint": "Memeriksa akun Twilio di secrets. Tidak ada panggilan yang dilakukan.",
+      "save": "Simpan saluran uji",
+      "from": "Nomor pengirim",
+      "fromHelp": "Nomor Twilio yang mendukung panggilan suara. Nomor ini hanya menelepon nomor uji.",
+      "numbers": "Nomor uji",
+      "addNumber": "Tambah nomor uji",
+      "numbersHelp": "Satu-satunya nomor yang boleh ditelepon oleh saluran uji.",
+      "numberFormat": "Gunakan format E.164: + lalu kode negara dan nomor."
+    },
+    "saveFailed": "Gagal menyimpan",
+    "sectionSaved": "{label} disimpan",
+    "unsaved": "Perubahan belum disimpan",
+    "saving": "Menyimpan…",
+    "test": {
+      "couldNotRun": "Tidak dapat menjalankan pengujian",
+      "passed": "Uji berhasil",
+      "failed": "Pengujian gagal",
+      "testing": "Menguji…",
+      "button": "Uji"
+    },
+    "title": "Penyedia",
+    "storeOverride": "Pengaturan khusus toko",
+    "inherited": "Diwarisi dari platform",
+    "platformDefault": "Default platform",
+    "reset": "Atur ulang",
+    "channels": {
+      "calling": "Panggilan",
+      "sendingThrough": "Mengirim melalui {provider}",
+      "neither": "{first} maupun {second} belum diatur, sehingga {channel} tidak dapat mengirim.",
+      "fallback": "{provider} belum diatur, sehingga {channel} mengirim melalui {other} sampai {provider} siap.",
+      "needed": "Diperlukan: {needs}",
+      "resetDone": "{channel} diatur ulang ke default platform",
+      "messagingAndCalling": "Pesan dan panggilan",
+      "messaging": "Perpesanan",
+      "save": "Simpan penyedia",
+      "providerOf": "Penyedia {channel}",
+      "notSet": "Belum diatur",
+      "managed": "Dikelola oleh platform",
+      "notSetKeep": "Belum diatur: toko tetap menggunakan pilihan sebelumnya",
+      "resetAria": "Atur ulang {channel} ke default platform",
+      "numbers": "Nomor"
+    },
+    "page": {
+      "unreachable": "Tidak dapat terhubung ke server",
+      "loadFailed": "Tidak dapat memuat penyedia",
+      "overridesTitle": "Pengaturan khusus toko",
+      "overridesIntro": "Penyedia dan perutean AI milik toko sendiri, yang menggantikan default platform.",
+      "readOnly": "Hanya baca: perubahan dilakukan di controller.",
+      "configOnly": "Hanya konfigurasi.",
+      "keys": "Kunci disimpan di rahasia platform.",
+      "store": "Toko",
+      "showing": "Menampilkan",
+      "scope": "Cakupan",
+      "pickStore": "Pilih toko",
+      "pickStoreBody": "Perutean SMS, WhatsApp, dan AI toko tersebut ditampilkan di sini. Apa pun yang tidak diganti oleh toko akan mengikuti default platform.",
+      "showingStore": "Menampilkan <store>{name}</store>. Apa pun yang tidak diganti oleh toko akan mengikuti default platform.",
+      "thisStore": "toko ini",
+      "loading": "Memuat penyedia"
+    },
+    "caps": {
+      "text": "Teks dan obrolan",
+      "image": "Gambar",
+      "video": "Video",
+      "stt": "Ucapan ke teks",
+      "tts": "Teks ke ucapan",
+      "embed": "Embedding"
+    },
+    "capNotes": {
+      "text": "Visi mengikuti teks."
+    },
+    "routing": {
+      "title": "Perutean AI",
+      "unhealthy": "Tidak sehat: gateway melewatinya untuk sementara",
+      "notConfigured": "Belum dikonfigurasi di platform",
+      "followsAgain": "{capability} kembali mengikuti platform",
+      "storeDescription": "Setiap kemampuan mencoba penyedianya secara berurutan dan beralih ke penyedia berikutnya jika gagal. Harga adalah biaya yang dibayar toko ini per penggunaan.",
+      "platformDescription": "Setiap kemampuan mencoba penyedianya secara berurutan dan beralih ke penyedia berikutnya jika gagal. Toko mengikuti pengaturan ini kecuali menetapkan pengaturannya sendiri. Harga adalah biaya yang dibayar toko per penggunaan.",
+      "save": "Simpan perutean AI",
+      "gatewayDown": "Gateway AI tidak merespons. Perutean dapat diedit dari pengaturan yang tersimpan; daftar model dan kesiapan tidak diketahui hingga gateway kembali aktif.",
+      "defaultQuality": "Kualitas default",
+      "imageQuality": "Kualitas gambar default",
+      "callerDecides": "Ditentukan pemanggil",
+      "resetAria": "Setel ulang {capability} ke pengaturan platform",
+      "orderOf": "Urutan {capability}",
+      "addOne": "Tambahkan setidaknya satu penyedia.",
+      "notInOrder": "Tidak dalam urutan",
+      "addTo": "Tambahkan {provider} ke {capability}",
+      "notConfiguredTag": "· belum dikonfigurasi",
+      "modelFor": "Model {capability} untuk {provider}",
+      "modelsUnknown": "Daftar model tidak diketahui selama gateway tidak aktif",
+      "defaultModel": "Model default",
+      "default": "Default",
+      "notOffered": "{model} (tidak tersedia)",
+      "noPrice": "Harga belum ditetapkan",
+      "position": "Posisi",
+      "moveUp": "Naikkan {provider} di {capability}",
+      "earlier": "Sebelumnya",
+      "moveDown": "Turunkan {provider} di {capability}",
+      "later": "Nanti",
+      "removeFrom": "Hapus {provider} dari {capability}",
+      "removeFromOrder": "Hapus dari urutan",
+      "embedProvider": "Penyedia embedding",
+      "reembedStore": "Peralihan akan membuat ulang embedding katalog toko ini. Pencarian menggunakan kata kunci hingga proses selesai.",
+      "reembedPlatform": "Peralihan akan membuat ulang embedding katalog setiap toko yang mengikuti platform. Pencarian menggunakan kata kunci hingga proses selesai."
+    },
+    "quality": {
+      "draft": "Draf",
+      "standard": "Standar",
+      "premium": "Premium"
+    },
+    "units": {
+      "text": "per 1rb token input",
+      "image": "per gambar",
+      "video": "per detik",
+      "stt": "per menit",
+      "tts": "per 1rb karakter",
+      "embed": "per 1rb token input"
+    },
+    "regions": {
+      "mumbai": "Mumbai",
+      "singapore": "Singapura"
+    },
+    "azureRegions": {
+      "centralindia": "India Tengah",
+      "southindia": "India Selatan",
+      "westindia": "India Barat",
+      "southeastasia": "Asia Tenggara",
+      "eastasia": "Asia Timur",
+      "uaenorth": "UEA Utara"
+    },
+    "languages": {
+      "en": "Inggris",
+      "hi": "Hindi",
+      "ta": "Tamil",
+      "te": "Telugu",
+      "kn": "Kannada",
+      "ml": "Malayalam",
+      "mr": "Marathi",
+      "bn": "Bengali",
+      "gu": "Gujarat"
+    },
+    "integrations": {
+      "title": "Integrasi",
+      "description": "Panggilan, AI suara untuk panggilan, dan SMS DLT India. Hanya konfigurasi: kunci dibaca dari rahasia platform.",
+      "voiceMissing": "Konfigurasi suara gagal dimuat.",
+      "incomplete": "Belum lengkap"
+    },
+    "exotel": {
+      "title": "Panggilan Exotel",
+      "idFormat": "Hanya huruf, angka, - dan _.",
+      "phoneFormat": "Nomor telepon, mis. +911401234567.",
+      "keys": "Kunci API dan token",
+      "testHint": "Membaca saldo akun dengan kunci di rahasia. Tidak ada panggilan yang dilakukan.",
+      "save": "Simpan Exotel",
+      "accountSid": "Account SID",
+      "accountSidHelp": "Exotel → Settings → API settings.",
+      "region": "Wilayah",
+      "callerNumber": "Nomor penelepon",
+      "callerHelp": "ExoPhone seri 140 Anda.",
+      "appId": "ID aplikasi AgentStream",
+      "appIdHelp": "Alur App Bazaar dengan applet AgentStream."
+    },
+    "voice": {
+      "title": "Suara panggilan",
+      "modelFormat": "ID model, mis. claude-haiku-5-5.",
+      "speakerFormat": "Nama pembicara dalam huruf kecil.",
+      "azureFormat": "Suara seperti hi-IN-SwaraNeural.",
+      "federation": "Claude melalui workload identity",
+      "testSarvam": "Uji Sarvam",
+      "testSarvamHint": "Memeriksa kunci Sarvam di rahasia. Tidak ada yang diucapkan atau ditranskripsikan.",
+      "testAzure": "Uji Azure Speech",
+      "testAzureHint": "Meminta token berumur pendek dari region menggunakan kunci di rahasia.",
+      "save": "Simpan suara panggilan",
+      "sttOrder": "Urutan mesin ucapan-ke-teks",
+      "thenEngine": "{first}, lalu {second}",
+      "takeover": "Mesin kedua mengambil alih jika mesin pertama tidak dapat dimulai.",
+      "ttsEngine": "Mesin teks-ke-ucapan",
+      "llm": "Model Claude untuk panggilan",
+      "llmHelp": "Menjalankan dialog panggilan. Bawaan: {model}.",
+      "sttModel": "Model ucapan-ke-teks Sarvam",
+      "ttsModel": "Model teks-ke-ucapan Sarvam",
+      "azureRegion": "Region Azure Speech",
+      "perLanguage": "Suara per bahasa",
+      "speakers": "Penutur Sarvam dan Azure",
+      "language": "Bahasa",
+      "sarvamVoice": "Suara Sarvam",
+      "azureVoice": "Suara Azure",
+      "sarvamVoiceFor": "Suara Sarvam bahasa {language}",
+      "azureVoiceFor": "Suara Azure bahasa {language}",
+      "emptyDefault": "Kolom yang kosong akan menggunakan nilai bawaan yang ditampilkan."
+    },
+    "dlt": {
+      "title": "DLT SMS India",
+      "digits": "Hanya angka, sesuai yang tertera di portal DLT.",
+      "save": "Simpan DLT",
+      "entityId": "ID entitas DLT",
+      "entityFromEnv": "Dari rahasia platform (AWS_SMS_DLT_ENTITY_ID).",
+      "entityHelp": "Principal Entity ID dari portal DLT Airtel.",
+      "senderIds": "ID pengirim",
+      "addSender": "Tambah ID pengirim",
+      "sendersFromEnv": "Dari rahasia platform (AWS_SMS_DLT_SENDER_IDS).",
+      "sendersHelp": "Header 6 karakter yang telah disetujui.",
+      "senderFormat": "6 huruf atau angka, misalnya JEFFIS."
+    },
+    "list": {
+      "atMost": "Maksimal {max}.",
+      "remove": "Hapus {value}",
+      "addTo": "Tambahkan ke {list}"
+    },
+    "secrets": {
+      "groups": {
+        "ai": "AI",
+        "messaging": "Perpesanan",
+        "calling": "Panggilan",
+        "voice": "Suara panggilan"
+      },
+      "title": "Rahasia",
+      "description": "Hanya nama dan keberadaannya; nilai tidak pernah keluar dari penyimpanan rahasia. Tambahkan atau ganti kunci di sana, lalu uji di sini.",
+      "count": "{set} dari {total} sudah diatur",
+      "countUnreachable": "{set} dari {total} sudah diatur · AI gateway tidak dapat dijangkau",
+      "none": "Tidak ada status rahasia yang dilaporkan.",
+      "groupAria": "Rahasia {group}",
+      "unknownHint": "AI gateway tidak merespons, sehingga kuncinya tidak dapat diperiksa",
+      "unknown": "Tidak diketahui",
+      "set": "Atur",
+      "missing": "Tidak ada"
+    },
+    "stock": {
+      "done": "Selesai.",
+      "failed": "Terjadi kesalahan.",
+      "keySet": "Kunci sudah diatur",
+      "noKey": "Tidak ada kunci: pencarian stok melewatinya",
+      "addKey": "Tambahkan ke secret platform, lalu bangun ulang secret AI gateway dan mulai ulang gateway tersebut. Dapatkan kunci di <link>{host}</link>.",
+      "loadFailed": "Tidak dapat memuat kunci gambar stok",
+      "title": "Gambar stok",
+      "description": "Pustaka foto yang dicari sebelum pembuatan dengan AI, untuk setiap toko. AI gateway menyimpan kuncinya, dari secret platform.",
+      "loading": "Memuat…",
+      "libraries": "Pustaka foto stok"
+    },
+    "enrichment": {
+      "title": "Pengayaan AI",
+      "description": "Setiap tombol \"Perkaya dengan AI\" dan panggilan pengayaan katalog ditagihkan ke dompet toko ini. Fitur ini tetap nonaktif sampai Anda mengaktifkannya di sini.",
+      "loading": "Memuat...",
+      "loadFailed": "Tidak dapat memuat pengaturan pengayaan AI.",
+      "saveFailed": "Tidak dapat menyimpan pengaturan pengayaan AI.",
+      "on": "Aktif: pengayaan AI tersedia",
+      "off": "Nonaktif: tombol pengayaan AI disembunyikan",
+      "toggle": "Pengayaan AI",
+      "changed": "Diubah oleh {by} pada {at}",
+      "needsWrite": "Anda memerlukan akses tulis pengaturan untuk mengubah ini.",
+      "dialogTitle": "Aktifkan pengayaan AI?",
+      "dialogBody": "Setiap panggilan pengayaan ditagihkan ke dompet toko Anda. Periksa harganya sebelum Anda menyetujui.",
+      "cancel": "Batal",
+      "accept": "Aktifkan dan setujui biayanya",
+      "priceMoved": "Harga telah berubah. Tinjau harga baru dan konfirmasi lagi.",
+      "perCall": "{price} per panggilan",
+      "perCallUpTo": "Hingga {price} per panggilan",
+      "tokensNote": "Ini adalah perkiraan batas atas dari panggilan pada umumnya; biaya sebenarnya bisa lebih rendah.",
+      "estimate": "{calls} panggilan = sekitar {total}",
+      "estimateUpTo": "{calls} panggilan = hingga sekitar {total}",
+      "recent": "30 hari terakhir Anda: rata-rata {avg} per panggilan, {count} panggilan."
+    }
+  },
+  "stepUp": {
+    "couldNotStart": "Tidak dapat memulai konfirmasi.",
+    "failed": "Gagal. Silakan coba lagi.",
+    "passkeyClosed": "Permintaan passkey ditutup.",
+    "passkeyFailed": "Permintaan passkey gagal.",
+    "title": "Konfirmasi bahwa ini Anda",
+    "description": "Perubahan ini memerlukan konfirmasi baru.",
+    "loading": "Memuat…",
+    "usePasskey": "Gunakan passkey Anda",
+    "totpCode": "Kode aplikasi autentikator",
+    "unavailable": "Tidak ada passkey atau aplikasi autentikator yang tersedia di alamat ini.",
+    "setupHint": "Tambahkan di Pengaturan › Keamanan akun."
+  },
+  "authPolicy": {
+    "roles": {
+      "superAdmin": "Pemilik",
+      "admin": "Manajer",
+      "moderator": "Staf"
+    },
+    "factors": {
+      "passkey": "Passkey",
+      "totp": "Aplikasi autentikator",
+      "phone": "Kode melalui SMS atau WhatsApp",
+      "emailCode": "Kode email"
+    },
+    "stepUp": {
+      "team": "Perubahan tim",
+      "payouts": "Pencairan dana dan isi saldo dompet",
+      "pricing": "Perubahan harga massal"
+    },
+    "needed": {
+      "twoMethods": "Diperlukan selama dua metode diwajibkan",
+      "passkeyRole": "Diperlukan selama ada peran yang mewajibkan passkey"
+    },
+    "saveFailed": "Tidak dapat menyimpan kebijakan.",
+    "minutes": "{count, plural, other {{count} menit}}",
+    "title": "Kebijakan masuk admin",
+    "hint": "Metode yang wajib digunakan setiap admin di setiap toko untuk masuk, setelah kode email atau Google.",
+    "lastChanged": "Terakhir diubah {date}.",
+    "defaults": "Default: belum ada yang mengubahnya.",
+    "allowed": "Metode yang diizinkan",
+    "keepStrong": "Biarkan setidaknya salah satu dari passkey dan aplikasi autentikator tetap aktif: perubahan sensitif dikonfirmasi dengan salah satunya.",
+    "requirePasskey": "Wajibkan passkey untuk",
+    "rolesNote": "Peran ini akan diminta passkey setelah kode email, dan harus membuatnya saat masuk berikutnya jika belum memilikinya.",
+    "confirmBefore": "Konfirmasi ulang sebelum",
+    "ownMethods": "Perubahan pada metode masuk milik admin sendiri selalu memerlukan konfirmasi.",
+    "minimum": "Jumlah minimum metode masuk yang disiapkan",
+    "minimumNote": "Kode pemulihan tidak dihitung. Admin yang belum memenuhi jumlah ini akan menyiapkan satu metode saat masuk berikutnya.",
+    "lasts": "Konfirmasi berlaku selama",
+    "saving": "Menyimpan…",
+    "save": "Simpan kebijakan",
+    "discard": "Buang",
+    "saved": "Tersimpan. Semua panel admin akan menerapkannya dalam satu menit.",
+    "readOnly": "Anda dapat melihat kebijakan ini; untuk mengubahnya diperlukan izin tulis Tim & akses."
+  },
+  "siteCode": {
+    "altPlaceholder": "Apa yang ditampilkan gambar",
+    "badLink": "Gunakan halaman dari toko Anda: awali dengan / (misalnya /products) atau #.",
+    "reading": "Membaca bagian…",
+    "nothing": "Bagian ini tidak memiliki teks, tautan, atau gambar sendiri: bagian ini menampilkan data toko Anda. Minta AI untuk mengubahnya."
+  },
+  "codes": {
+    "orderStatus": {
+      "pending": "Menunggu",
+      "confirmed": "Dikonfirmasi",
+      "processing": "Diproses",
+      "shipped": "Dikirim",
+      "outForDelivery": "Sedang diantar",
+      "delivered": "Terkirim",
+      "granted": "Akses diberikan",
+      "cancelRequested": "Pembatalan diajukan",
+      "cancelled": "Dibatalkan",
+      "returned": "Dikembalikan",
+      "refunded": "Dana dikembalikan",
+      "cancelRejected": "Pembatalan ditolak",
+      "returnRequested": "Pengembalian barang diajukan",
+      "returnApproved": "Pengembalian barang disetujui",
+      "returnReceived": "Pengembalian barang diterima",
+      "returnRejected": "Pengembalian barang ditolak",
+      "draft": "Draf"
+    },
+    "paymentStatus": {
+      "paid": "Berbayar",
+      "codCollected": "COD diterima",
+      "partial": "Dibayar sebagian",
+      "pending": "Menunggu",
+      "cod": "COD",
+      "codPending": "COD tertunda",
+      "unpaid": "Belum dibayar",
+      "failed": "Gagal",
+      "refunded": "Dana dikembalikan",
+      "cancelled": "Dibatalkan",
+      "completed": "Selesai"
+    }
+  },
+  "draftRequest": {
+    "notePlaceholder": "Tambahkan catatan (opsional)",
+    "cancel": "Batal",
+    "sending": "Mengirim…",
+    "status": {
+      "pending": "Menunggu",
+      "approved": "Disetujui",
+      "declined": "Ditolak",
+      "cancelled": "Ditarik",
+      "expired": "Kedaluwarsa",
+      "superseded": "Digantikan"
+    },
+    "anAdmin": "Seorang admin",
+    "theHolder": "pemegang draf",
+    "asked": "<b>{name}</b> meminta draf ini · {ago}",
+    "approve": "Setujui",
+    "approveHint": "Menyimpan perubahan Anda, lalu menyerahkan draf",
+    "decline": "Tolak",
+    "declineTitle": "Tolak {name}",
+    "declineThisRequest": "Tolak permintaan ini",
+    "replyPlaceholder": "Balasan (opsional)",
+    "requested": "Diminta {ago} · {expiry}",
+    "cancelRequest": "Batalkan permintaan",
+    "askTitle": "Minta draf ini dari {name}",
+    "whyPlaceholder": "Alasan Anda membutuhkannya (opsional)",
+    "sendRequest": "Kirim permintaan",
+    "expiry": {
+      "expired": "kedaluwarsa",
+      "minutes": "kedaluwarsa dalam {count} menit",
+      "hours": "kedaluwarsa dalam {count} jam"
+    }
+  },
+  "anchors": {
+    "copyLink": "Salin tautan ke {label}",
+    "copied": "Tautan disalin",
+    "showing": "Menampilkan {label}",
+    "notFound": "{label} tidak ditemukan di halaman ini"
+  },
+  "abroad": {
+    "listPrice": "Harga katalog",
+    "listPriceRequired": "Harga daftar *",
+    "price": "Harga",
+    "priceRequired": "Harga *",
+    "priceFormula": "Harga daftar × (1 − Diskon%)",
+    "discountOffList": "Diskon % (dari harga daftar)",
+    "discountHint": "Masukkan harga daftar dan diskon %: harga akan terisi untuk semua varian.",
+    "costPrice": "Harga pokok ({currency})",
+    "subscriptionPricesHint": "Kosongkan untuk mengenakan harga sekali beli setiap siklus. Maksimal {max} per siklus.",
+    "fromPrice": "Mulai {price}",
+    "busiestHour": "Jam tersibuk {from}:00 hingga {to}:00 dengan {max} {unit}",
+    "savedViewExample": "mis. Dibayar, akan dikirim"
+  },
+  "phone": {
+    "count": "<n>{count}</n> {noun}"
+  }
+}

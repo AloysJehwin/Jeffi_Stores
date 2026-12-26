@@ -5,6 +5,7 @@ import { PAGE_KEYS, SITE_AUDIENCES, SITE_SURFACES } from '@jeffi/site-blocks'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { builtInTemplates, deleteTemplate, saveTemplate, savedTemplates } from '@/lib/site/templates'
 import { themeAvailability } from '@/lib/site/themes/pages'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { noAppDenial } from '../_no-app'
 
 export const dynamic = 'force-dynamic'
@@ -14,7 +15,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest) {
   const admin = await requireAdminScope(request, 'settings:write')
   if (admin instanceof NextResponse) return admin
-  return NextResponse.json({ builtIn: builtInTemplates(), saved: await savedTemplates(), themes: themeAvailability('store') })
+  return NextResponse.json({ builtIn: builtInTemplates((await getStoreRegion()).isIndia), saved: await savedTemplates(), themes: themeAvailability('store') })
 }
 
 const Page = z.object({

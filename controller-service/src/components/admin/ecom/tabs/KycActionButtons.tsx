@@ -26,7 +26,7 @@ export default function KycActionButtons({
   store?: boolean
   /** Service names for this workspace in the KYB gate's answer (KybBlocked). */
   labels?: Partial<Record<string, string>>
-  /** A store outside India: payment starts as Optional until international cards are in (D5). */
+  /** A store outside India: payment starts as Optional until international cards are in. */
   abroad?: boolean
 }) {
   const t = useTranslations('controller.console')

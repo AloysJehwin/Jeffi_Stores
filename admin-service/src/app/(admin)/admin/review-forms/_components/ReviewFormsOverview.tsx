@@ -12,7 +12,7 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Badge, Banner, Kpi, Section, count, pct } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, Section, pct } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { delta } from '@/lib/overview/period'
 import type { ReviewFormState, ReviewFormTotals } from '@/lib/overviews/review-forms'
@@ -21,6 +21,8 @@ import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { REVIEW_FORM_FIELDS, REVIEW_FORM_SEARCH } from '@/lib/filters/fields/review-forms'
 import ReviewFormsOverviewLoading from './ReviewFormsOverviewLoading'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import Ltr from '@/components/ui/Ltr'
 
 interface Form {
   id: string
@@ -42,6 +44,7 @@ interface Data {
 
 export default function ReviewFormsOverview() {
   const t = useTranslations('admin.customers')
+  const { count } = useStoreKpiFormats()
   const insights = useMemo(() => reviewFormsInsights(t), [t])
   const [period, setPeriod] = usePeriod()
   // Follows the list's filters; the PeriodBar owns from / to.
@@ -102,6 +105,7 @@ export default function ReviewFormsOverview() {
             />
           </WidgetArea>
 
+          <WidgetArea area="review_forms.overview.attention" kind="blocks" cols={1} className="space-y-4" outside>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
 
           <Section
@@ -138,7 +142,7 @@ export default function ReviewFormsOverview() {
                   label: t('reviewForms.overview.cols.reward'),
                   render: r =>
                     r.coupon_code ? (
-                      <span className="font-mono text-xs">{r.coupon_code}</span>
+                      <span className="font-mono text-xs"><Ltr>{r.coupon_code}</Ltr></span>
                     ) : (
                       <Badge tone="amber">{t('reviewForms.none')}</Badge>
                     ),
@@ -168,6 +172,7 @@ export default function ReviewFormsOverview() {
               ]}
             />
           </Section>
+          </WidgetArea>
         </>
       )}
     </div>

@@ -35,9 +35,9 @@ export default function QuotationsDemo() {
               <div className="overflow-x-auto overflow-y-hidden rounded-2xl bg-surface-elevated">
                 <div className={`${COLS} org-sand py-2 text-[11px] font-semibold text-foreground-secondary`}>
                   <span className="truncate">{t('apps.words.item')}</span>
-                  <span className="truncate text-right">{t('apps.words.qty')}</span>
-                  <span className="truncate text-right">{t('apps.demos.quotations.unit')}</span>
-                  <span className="truncate text-right">{t('apps.words.total')}</span>
+                  <span className="truncate text-end">{t('apps.words.qty')}</span>
+                  <span className="truncate text-end">{t('apps.demos.quotations.unit')}</span>
+                  <span className="truncate text-end">{t('apps.words.total')}</span>
                 </div>
                 {LINES.map((l, i) => (
                   <Show key={l.item} when={beat > i} y={8} className={`${COLS} border-t border-border-default py-2.5 text-xs tabular-nums`}>
@@ -45,16 +45,16 @@ export default function QuotationsDemo() {
                       <span className="line-clamp-2 font-semibold leading-snug text-foreground">{item(l.item)}</span>
                       <span className="text-[11px] text-foreground-muted">GST {GST}%</span>
                     </span>
-                    <span className="text-right text-foreground-secondary">{l.qty}</span>
-                    <span className="text-right text-foreground-secondary">{rs(l.unit)}</span>
-                    <span className="text-right font-semibold text-foreground">{rs(withTax(l.qty, l.unit))}</span>
+                    <span className="text-end text-foreground-secondary">{l.qty}</span>
+                    <span className="text-end text-foreground-secondary">{rs(l.unit)}</span>
+                    <span className="text-end font-semibold text-foreground">{rs(withTax(l.qty, l.unit))}</span>
                   </Show>
                 ))}
               </div>
               <Show when={beat >= 4} className="relative mt-3 flex items-baseline justify-between gap-3 rounded-2xl org-rose px-4 py-3">
                 <span className="min-w-0 truncate text-sm font-semibold text-foreground-secondary">{t('apps.demos.quotations.grandTotal')}</span>
                 <CountUp value={beat >= 4 ? TOTAL : 0} format="inr" className="shrink-0 font-display text-2xl font-black ecom-accent-text sm:text-3xl" />
-                <Sparkle when={beat >= 5} className="absolute -top-2 right-0 h-6 w-6" />
+                <Sparkle when={beat >= 5} className="absolute -top-2 end-0 h-6 w-6" />
               </Show>
             </>
           )}
@@ -67,9 +67,9 @@ export default function QuotationsDemo() {
                   <span className="block h-1.5 rounded-full org-sand" />
                   <span className="block h-1.5 rounded-full org-sand" />
                   <span className="block h-1.5 w-3/4 rounded-full org-sand" />
-                  <span className="ml-auto block h-2.5 w-1/3 rounded-full org-gold-soft" />
+                  <span className="ms-auto block h-2.5 w-1/3 rounded-full org-gold-soft" />
                 </div>
-                <Show when={beat >= 2} x={-90} y={40} className="absolute -right-5 -top-4">
+                <Show when={beat >= 2} x={-90} y={40} className="absolute -end-5 -top-4">
                   <span className="grid h-11 w-11 place-items-center rounded-full org-burgundy-bg"><Send className="h-5 w-5" /></span>
                 </Show>
               </div>

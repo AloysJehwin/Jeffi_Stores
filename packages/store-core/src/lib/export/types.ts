@@ -1,3 +1,5 @@
+import { TIME_ZONE, zonedToday } from '@jeffi/i18n'
+
 // Shared export contract (client-safe): what a page's export definition declares, what the dialog
 // sends back, and the defaults both sides derive from it. The server re-validates everything.
 
@@ -20,7 +22,8 @@ export const SCOPE_LABELS: Record<ExportScope, string> = {
   all: 'Everything',
 }
 
-export type ColumnType = 'text' | 'number' | 'int' | 'money' | 'percent' | 'date' | 'datetime' | 'bool'
+/** 'money' is the store's own; 'charge' is what Jeffi charges it (AI, messages, wallet), in rupees in every country. */
+export type ColumnType = 'text' | 'number' | 'int' | 'money' | 'charge' | 'percent' | 'date' | 'datetime' | 'bool'
 
 export interface ExportColumn {
   key: string
@@ -99,6 +102,9 @@ export const BRANDING_LABELS: Record<keyof BrandingOptions, string> = {
   summary: 'Totals & summary',
 }
 
+/** A switch named otherwise for a store outside India. */
+export const BRANDING_LABELS_ABROAD: Partial<Record<keyof BrandingOptions, string>> = { gstin: 'Tax ID' }
+
 /** Which branding switches mean something for a format. */
 export const BRANDING_BY_FORMAT: Record<ExportFormat, (keyof BrandingOptions)[]> = {
   csv: ['header', 'storeName', 'gstin', 'address', 'title', 'period', 'generatedAt', 'filters', 'summary'],
@@ -122,6 +128,8 @@ export interface ExportOptions {
   filters: FilterValues
   range?: DateRange
   branding: BrandingOptions
+  /** On a saved choice: the values each multi filter offered then, so one added since comes ticked. */
+  offered?: Record<string, string[]>
 }
 
 /** Page state sent with an export: its query string and the row ids for page / selected scopes. */
@@ -217,7 +225,13 @@ export function sanitizeOptions(
     if (f.kind === 'toggle') filters[f.key] = typeof v === 'boolean' ? v : d.filters[f.key]
     else {
       const allowed = new Set((f.options ?? []).map(o => o.value))
-      filters[f.key] = Array.isArray(v) ? v.filter(x => typeof x === 'string' && allowed.has(x)) : d.filters[f.key]
+      if (!Array.isArray(v)) filters[f.key] = d.filters[f.key]
+      else {
+        const kept = v.filter(x => typeof x === 'string' && allowed.has(x))
+        const then = r.offered?.[f.key]
+        const added = Array.isArray(then) ? [...allowed].filter(x => !then.includes(x) && !kept.includes(x)) : []
+        filters[f.key] = added.length ? [...kept, ...added] : kept
+      }
     }
   }
   const branding = { ...DEFAULT_BRANDING }
@@ -231,6 +245,13 @@ export function sanitizeOptions(
     if (typeof r.range.to === 'string' && DAY.test(r.range.to)) range.to = r.range.to
   }
   return { format, scope, columns: cols.length ? cols : d.columns, filters, range: range.from || range.to ? range : undefined, branding }
+}
+
+/** A choice to save: beside each multi filter's ticks, the values it offers now (see `offered`). */
+export function storedOptions(filters: ExportFilter[], options: ExportOptions): ExportOptions {
+  const offered: Record<string, string[]> = {}
+  for (const f of filters) if (f.kind !== 'toggle') offered[f.key] = (f.options ?? []).map(o => o.value)
+  return { ...options, offered }
 }
 
 /** "Channel: Online, Cash sale" lines for the filters a user narrowed (all-ticked multis are no filter). */
@@ -259,8 +280,20 @@ export function narrowed(filter: ExportFilter | undefined, values: FilterValues)
   return picked.length >= (filter.options?.length ?? 0) ? null : picked
 }
 
-/** `base-YYYY-MM-DD.ext`; pass day null when the base already names its period. */
-export function exportFilename(base: string, format: ExportFormat, day: string | null = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })): string {
+/**
+ * The values as a definition reads them. It knows only its own full list (`own`), and a store abroad is offered part of
+ * it: a choice with every offered option ticked stands for the whole list, so `narrowed` takes it for no constraint.
+ */
+export function ownValues(own: ExportFilter[], offered: ExportFilter[], values: FilterValues): FilterValues {
+  const out = { ...values }
+  for (const f of offered) {
+    if (f.kind === 'multi' && !narrowed(f, values)) out[f.key] = (own.find(o => o.key === f.key)?.options ?? []).map(o => o.value)
+  }
+  return out
+}
+
+/** `base-YYYY-MM-DD.ext` (the pipeline passes the store's today); day null when the base already names its period. */
+export function exportFilename(base: string, format: ExportFormat, day: string | null = zonedToday(TIME_ZONE)): string {
   const safe = base.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || 'export'
   return day ? `${safe}-${day}.${FORMAT_EXT[format]}` : `${safe}.${FORMAT_EXT[format]}`
 }

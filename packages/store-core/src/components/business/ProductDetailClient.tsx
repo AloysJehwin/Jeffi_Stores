@@ -17,9 +17,11 @@ import { applyDiscount, mrpDiscountPct, pickUnitPrice } from '@/lib/catalog/pric
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import { round2 } from '@/lib/catalog/gst'
 import { resolveReturnPolicy } from '@/lib/catalog/return-policy-rules'
+import { isEuropeanStore } from '@/lib/legals/europe'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
+import { useStoreCurrency } from '@/components/business/store-money'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { DocumentList } from '@/components/media/MediaItemView'
 import { resolveMedia, type ProductMediaItem } from '@/lib/catalog/product-media-shared'
 
@@ -172,13 +174,17 @@ const DeliveryInfo = ({
   deliveryChargesEnabled = true,
 }: PolicyProps) => {
   const t = useTranslations('business.product')
+  const { loose } = useStoreCurrency()
+  // UPI, net banking and wallets are India's; abroad the strip keeps only "secure payment".
+  const isIndia = useStoreIsIndia()
+  const europe = isEuropeanStore(useStoreConfig().region?.country)
   // The business host has no /legal pages; they live on the store's storefront.
   const legal = `${useStoreConfig().storefrontOrigin ?? ''}/legal`
   // Same rule as checkout: no charges at all → free on every order; a threshold of 0 → no free-delivery offer.
   const freeSub = !deliveryChargesEnabled
     ? t('delivery.freeAllSub')
     : freeShippingThreshold > 0
-      ? t('delivery.freeSub', { amount: formatNumber(freeShippingThreshold) })
+      ? t('delivery.freeSub', { amount: loose(freeShippingThreshold) })
       : null
   const items = [
     ...(freeSub
@@ -224,17 +230,30 @@ const DeliveryInfo = ({
       href: `${legal}/warranty-policy`,
     },
   ]
+  // In Europe nothing is promised that nobody has set, as on the storefront: no number of days for faulty goods and no
+  // "100% Genuine". The odd last tile takes the row.
+  const tiles = europe
+    ? [
+        ...items.slice(0, -2),
+        {
+          ...items[items.length - 2],
+          label: t('delivery.faultyTitle'),
+          sub: t('delivery.faultySub'),
+          color: 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400',
+        },
+      ]
+    : items
 
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 items-stretch">
-        {items.map((item, i) => (
+        {tiles.map((item, i) => (
           <Link
             key={i}
             href={item.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="ui-card flex flex-col sm:flex-row items-start gap-2 sm:gap-2.5 p-2.5 sm:p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden"
+            className={`ui-card flex flex-col sm:flex-row items-start gap-2 sm:gap-2.5 p-2.5 sm:p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden${europe && tiles.length % 2 && i === tiles.length - 1 ? ' col-span-2' : ''}`}
           >
             <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${item.color}`}>
               {item.icon}
@@ -253,7 +272,7 @@ const DeliveryInfo = ({
         href={`${legal}/faq`}
         target="_blank"
         rel="noopener noreferrer"
-        className="ui-card flex flex-wrap items-center gap-x-2.5 gap-y-1.5 px-3 py-2.5 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group"
+        className="ui-card flex flex-wrap items-center gap-x-2.5 gap-y-1.5 px-3 py-2.5 max-md:min-h-control rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group"
       >
         <Lock className="w-4 h-4 text-green-600 shrink-0" />
         <span className="text-[11px] font-medium text-foreground-muted group-hover:text-accent-600 transition-colors leading-tight">
@@ -261,7 +280,7 @@ const DeliveryInfo = ({
         </span>
         <div className="flex items-center gap-1 flex-wrap">
           {/* i18n-keys: business.product.payment.* */}
-          {['upi', 'cards', 'netBanking', 'wallets'].map(m => (
+          {isIndia && ['upi', 'cards', 'netBanking', 'wallets'].map(m => (
             <span
               key={m}
               className="ui-badge text-[10px] font-semibold text-foreground-secondary bg-surface-secondary border border-border-default px-1 py-0.5 rounded whitespace-nowrap"
@@ -287,6 +306,8 @@ export default function ProductDetailClient({
   deliveryChargesEnabled = true,
 }: ProductDetailClientProps) {
   const t = useTranslations('business.product')
+  // Razorpay's bank offers are Indian: abroad neither the strip nor its request runs.
+  const isIndia = useStoreIsIndia()
   const [variantImages, setVariantImages] = useState<ProductImage[] | undefined>(undefined)
   const media = useMemo(() => product.media ?? [], [product.media])
   const asImage = (m: ProductMediaItem) => ({
@@ -312,6 +333,7 @@ export default function ProductDetailClient({
   )
   const extras = selected.filter(m => m.kind !== 'image' && m.kind !== 'document')
   const docs = selected.filter(m => m.kind === 'document')
+  const [quoteQty, setQuoteQty] = useState(1)
   const [selectedUnit, setSelectedUnit] = useState<{
     key: string
     label: string | null
@@ -372,7 +394,7 @@ export default function ProductDetailClient({
     returnDays,
     replacementAllowed,
     replacementDays,
-    isCodAllowed: product.is_cod_allowed ?? false,
+    isCodAllowed: isIndia && (product.is_cod_allowed ?? false),
     freeShippingThreshold,
     deliveryChargesEnabled,
   }
@@ -430,7 +452,7 @@ export default function ProductDetailClient({
       </div>
 
       {/* Product info column — order-2 on mobile, natural on desktop */}
-      <div className="order-2 lg:order-none lg:pl-4 min-w-0">
+      <div className="order-2 lg:order-none lg:ps-4 min-w-0">
         <div className="flex items-start justify-between gap-3 mb-4">
           <h1 className="ui-heading text-2xl sm:text-3xl font-bold text-foreground flex-1 min-w-0 [overflow-wrap:anywhere]">{product.name}</h1>
           <div className="flex items-center gap-2 shrink-0">
@@ -438,7 +460,7 @@ export default function ProductDetailClient({
               type="button"
               onClick={handleShare}
               aria-label={t('share')}
-              className="ui-btn w-11 h-11 rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors"
+              className="ui-btn w-11 max-md:w-control h-11 max-md:h-control max-md:-mt-1 rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors"
             >
               <Share2 className="w-5 h-5" />
             </button>
@@ -464,7 +486,7 @@ export default function ProductDetailClient({
           // Bulk orders take the product's lead time when it is longer than normal handling.
           handlingDays={Math.max(Number(product.handling_days ?? 2), Number((product as { lead_time_days?: number | null }).lead_time_days ?? 0))}
           moq={(product as { moq?: number | null }).moq ?? null}
-          isCodAllowed={product.is_cod_allowed ?? false}
+          isCodAllowed={isIndia && (product.is_cod_allowed ?? false)}
           addons={(product as { addons?: ProductAddon[] }).addons}
           onVariantChange={handleVariantChange}
           onSelectionChange={(vId, svId) => {
@@ -472,9 +494,11 @@ export default function ProductDetailClient({
             setSelectedSubVariantId(svId)
           }}
           onUnitChange={(key, label, meta) => setSelectedUnit({ key, label, ...meta })}
+          onQuantityChange={setQuoteQty}
           categoryId={categoryId ?? null}
           productUnits={product.product_units ?? []}
           digital={isDigital}
+          delivered={!(product as { is_digital?: boolean }).is_digital}
           isSubscription={(product as { is_subscription?: boolean }).is_subscription ?? false}
           subscriptionIntervals={
             (product as { subscription_intervals?: string[] | null }).subscription_intervals ?? null
@@ -499,7 +523,7 @@ export default function ProductDetailClient({
                   variantId: selectedVariantId || undefined,
                   subVariantId: selectedSubVariantId || undefined,
                   description: product.name,
-                  quantity: 1,
+                  quantity: quoteQty,
                   unit: selectedUnit.key,
                   unitMin: selectedUnit.min,
                   unitMax: selectedUnit.max ?? undefined,
@@ -516,14 +540,14 @@ export default function ProductDetailClient({
                   businessDiscountPct: businessDiscountPct > 0 ? businessDiscountPct : undefined,
                 },
               ]}
-              className="ui-btn mt-3 w-full flex items-center justify-center gap-2 px-6 py-3 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors disabled:opacity-60"
+              className="ui-btn mt-3 w-full flex items-center justify-center gap-2 px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg border-2 border-accent-500 text-accent-600 dark:text-accent-400 font-semibold text-sm hover:bg-accent-50 dark:hover:bg-accent-900/20 transition-colors disabled:opacity-60"
               unitMeta={selectedUnit}
               productUnits={product.product_units ?? []}
             />
           )
         })()}
 
-        <RazorpayOffers />
+        {isIndia && <RazorpayOffers />}
 
         {/* Product Specifications — rendered in page.tsx Specifications card */}
       </div>

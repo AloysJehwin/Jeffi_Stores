@@ -13,13 +13,14 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Badge, Banner, Kpi, Section, Table, count, money, pct, when } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, Section, Table, pct } from '@/components/admin/channels/ui'
 import { TrendChart, RankedBars, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { delta, type Bucket } from '@/lib/overview/period'
 import type { CouponState, CouponTotals } from '@/lib/overviews/coupons'
 import { ap } from '@/lib/shared/admin-path'
 import CouponsOverviewLoading from './CouponsOverviewLoading'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 interface TopCoupon {
   id: string
@@ -47,6 +48,7 @@ const view = (id: string) => ap(`/admin/coupons/${id}/view`)
 
 export default function CouponsOverview() {
   const t = useTranslations('admin.commerce')
+  const { money, count, when } = useStoreKpiFormats()
   const insights = useCouponsInsights()
   const series: SeriesDef[] = [
     { key: 'discount', label: t('coupons.overview.discountGiven'), color: 'rgb(224 123 63)', kind: 'bar', axis: 'money', on: true },
@@ -113,7 +115,9 @@ export default function CouponsOverview() {
             />
           </WidgetArea>
 
+          <WidgetArea area="coupons.overview.attention" kind="blocks" cols={1}>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          </WidgetArea>
 
           <WidgetArea area="coupons.overview.charts" kind="blocks" cols={1}>
           <SplitRow
@@ -148,6 +152,7 @@ export default function CouponsOverview() {
           />
           </WidgetArea>
 
+          <WidgetArea area="coupons.overview.top" kind="blocks" cols={1}>
           <Section
             title={t('coupons.overview.topCoupons')}
             action={
@@ -182,8 +187,9 @@ export default function CouponsOverview() {
               ]}
             />
           </Section>
+          </WidgetArea>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <WidgetArea area="coupons.overview.lists" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Section title={t('coupons.overview.expiringSoon')}>
               <Table
                 rows={data.expiring}
@@ -228,7 +234,7 @@ export default function CouponsOverview() {
                 ]}
               />
             </Section>
-          </div>
+          </WidgetArea>
         </>
       )}
     </div>

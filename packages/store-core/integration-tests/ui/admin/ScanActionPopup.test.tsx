@@ -43,6 +43,12 @@ describe('ScanActionPopup', () => {
     expect(screen.getByText('12')).toBeInTheDocument()
   })
 
+  it("says From where the product's options cost differently", async () => {
+    fetchMock.mockResolvedValue({ json: async () => ({ product: { ...product, variant_id: null, variant_name: null, price_varies: true } }) })
+    render(<ScanActionPopup role="staff" scopes={['products:write']} host="h" />)
+    expect(await screen.findByText(/^From .*450/)).toBeInTheDocument()
+  })
+
   it('offers only the actions the role is scoped for, with product query links', async () => {
     render(<ScanActionPopup role="staff" scopes={['products:write', 'inventory:read']} host="h" />)
     await screen.findByText('Hammer')

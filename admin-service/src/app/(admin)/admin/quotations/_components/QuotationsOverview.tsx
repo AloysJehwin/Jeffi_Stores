@@ -8,7 +8,7 @@ import { useSearchParams } from 'next/navigation'
 import { QUOTATION_ALIASES, QUOTATION_FIELDS, QUOTATION_SEARCH } from '@jeffi/list-filters/fields'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit'
 import { AttentionList, PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
-import { Badge, Kpi, Section, count, money, pct } from '@/components/admin/channels/ui'
+import { Badge, Kpi, Section, pct } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { MAX_SPAN_DAYS, delta } from '@/lib/overview/period'
@@ -16,6 +16,7 @@ import { ap } from '@/lib/shared/admin-path'
 import type { QuotationOverview } from '@/lib/overviews/quotations'
 import QuotationsOverviewSkeleton from './QuotationsOverviewSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 // Series labels are catalog keys, translated at render.
 // i18n-keys: admin.commerce.quotations.overview.series.*
@@ -44,7 +45,7 @@ export default function QuotationsOverview() {
   const clamped = !!sp.get('from') && sp.get('from') !== period.from
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={quotationsInsights(t)} />} />
       <ListFilters
         entity="quotations"
@@ -67,6 +68,7 @@ export default function QuotationsOverview() {
 }
 
 function Body({ d }: { d: QuotationOverview }) {
+  const { money, count } = useStoreKpiFormats()
   const t = useTranslations('admin.commerce')
   // i18n-keys: admin.commerce.quotations.overview.series.*
   const series = SERIES.map(s => ({ ...s, label: t(`quotations.overview.series.${s.label}`) }))
@@ -126,7 +128,7 @@ function Body({ d }: { d: QuotationOverview }) {
         {t('quotations.overview.note', { days: d.validDays })}
       </p>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="quotations.overview.attention" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <AttentionList items={d.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
         <Section title={t('quotations.overview.expiringSoon')}>
           <Table
@@ -154,7 +156,7 @@ function Body({ d }: { d: QuotationOverview }) {
             ]}
           />
         </Section>
-      </div>
+      </WidgetArea>
 
       <WidgetArea area="quotations.overview.trend" kind="blocks" cols={1}>
       <Section title={t('quotations.overview.overTime')}>
@@ -167,6 +169,7 @@ function Body({ d }: { d: QuotationOverview }) {
       </Section>
       </WidgetArea>
 
+      <WidgetArea area="quotations.overview.top_customers" kind="blocks" cols={1}>
       <Section title={t('quotations.overview.topCustomers')}>
         <Table
           rows={d.topCustomers}
@@ -188,6 +191,7 @@ function Body({ d }: { d: QuotationOverview }) {
           ]}
         />
       </Section>
+      </WidgetArea>
     </>
   )
 }

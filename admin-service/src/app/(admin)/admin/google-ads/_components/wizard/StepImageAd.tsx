@@ -137,9 +137,10 @@ export function ImageAdEditor({
           <AiAssetImage
             images={[...aiImages, ...b.images]}
             selected={a.imageIds}
-            onAdd={img => {
-              setAiImages(list => [img, ...list])
-              upd({ imageIds: [...a.imageIds, img.id] })
+            max={maxImages - a.imageIds.length}
+            onAdd={added => {
+              setAiImages(list => [...added, ...list])
+              upd({ imageIds: [...a.imageIds, ...added.map(i => i.id)] })
             }}
           />
         )}

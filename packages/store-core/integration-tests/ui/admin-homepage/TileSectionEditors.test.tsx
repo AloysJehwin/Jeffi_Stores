@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
 import AboutEditor from '@/components/admin/homepage/editors/AboutEditor'
 import BenefitsEditor from '@/components/admin/homepage/editors/BenefitsEditor'
@@ -9,6 +9,16 @@ import SocialStripEditor from '@/components/admin/homepage/editors/SocialStripEd
 import TrustStripEditor from '@/components/admin/homepage/editors/TrustStripEditor'
 import WhyUsEditor from '@/components/admin/homepage/editors/WhyUsEditor'
 import { renderEditor, input, commit, choose, combo } from './editor-kit'
+
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+beforeEach(() => {
+  region = undefined
+})
 
 // Tile-list style homepage editors (about, benefits, trust strip, why us, blog teaser, social strip, motion hero)
 // and the promo banner. The media picker is stubbed to a button that "uploads" /new.jpg (+ /new.mp4 when the
@@ -166,6 +176,12 @@ describe('TrustStripEditor', () => {
     const items = Array.from({ length: 6 }, (_, i) => ({ icon: 'Truck', label: `L${i}` }))
     renderEditor(TrustStripEditor, 'trust_strip', { config: { items } })
     expect(screen.getByRole('button', { name: 'Add tile' })).toBeDisabled()
+  })
+
+  it('names the icons without India\'s words abroad', () => {
+    region = GERMANY
+    renderEditor(TrustStripEditor, 'trust_strip', { config: { items: [{ icon: 'Receipt', title: 'Invoice', subtitle: '' }] } })
+    expect(combo('Icon')).toHaveTextContent('Receipt (invoice)')
   })
 })
 

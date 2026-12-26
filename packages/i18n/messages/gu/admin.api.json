@@ -51,6 +51,9 @@
   "enterAValidEmail": "માન્ય ઇમેઇલ દાખલ કરો.",
   "failed": "નિષ્ફળ",
   "orderNotFound": "ઑર્ડર મળ્યો નથી",
+  "withdrawalNotFound": "કરારમાંથી ખસી જવાની નોંધ મળી નથી",
+  "failedToLoadWithdrawals": "કરારમાંથી ખસી જવાની જાણ લોડ થઈ શકી નહીં",
+  "failedToUpdateWithdrawal": "કરારમાંથી ખસી જવાની જાણ અપડેટ થઈ શકી નહીં",
   "rvpShipmentCreatedAwb": "RVP શિપમેન્ટ બન્યું. AWB: {awb}",
   "failedToUpdateAccess": "એક્સેસ અપડેટ કરી શકાયું નહીં",
   "failedToSendEmail": "ઇમેઇલ મોકલી શકાયો નહીં",
@@ -65,6 +68,7 @@
   "failedToDeleteProduct": "પ્રોડક્ટ કાઢી શકાઈ નથી.",
   "variantNotFound": "વેરિયન્ટ મળ્યો નથી",
   "subVariantNotFound": "સબ-વેરિયન્ટ મળ્યો નથી",
+  "variantNotSoldByUnit": "આ વેરિયન્ટ \"{unit}\" યુનિટમાં વેચાતો નથી. બીજો વેરિયન્ટ પસંદ કરો.",
   "failedToFetchReviews": "રિવ્યૂ મેળવી શકાયા નહીં",
   "invalidAction": "અમાન્ય ક્રિયા",
   "failedToUpdateReview": "રિવ્યૂ અપડેટ થઈ શક્યો નહીં",
@@ -94,6 +98,7 @@
   "categoryIdRequired": "category_id જરૂરી છે",
   "customCustomerEmailsAreNotIncludedIn": "કસ્ટમ ગ્રાહક ઇમેઇલ તમારા પ્લાનમાં સામેલ નથી.",
   "unitCannotBeEmpty": "unit ખાલી હોઈ શકતું નથી",
+  "packCalledUnit": "\"unit\" એટલે એક નંગ. પેકને તેનું પોતાનું નામ આપો, જેમ કે pack અથવા box.",
   "minQtyMustBePositive": "min_qty ધન હોવું જોઈએ",
   "maxQtyMustBePositive": "max_qty ધન હોવું જોઈએ",
   "qtyStepMustBePositive": "qty_step ધન હોવું જોઈએ",
@@ -116,6 +121,7 @@
   "fromAndToDateParamsRequiredYyyy": "from અને to તારીખ પેરામીટર જરૂરી છે (YYYY-MM-DD)",
   "aRefreshIsAlreadyInProgress": "રિફ્રેશ પહેલેથી ચાલુ છે",
   "invoiceNotGeneratedYet": "ઇન્વૉઇસ હજી બન્યું નથી",
+  "einvoiceNeedsGstin": "ખરીદદાર પાસે GSTIN નથી. ઇ-ઇન્વૉઇસ ફક્ત GSTIN ધરાવતા ખરીદદાર માટે અથવા નિકાસ માટે બને છે.",
   "noOrdersMatchTheseFilters": "આ ફિલ્ટર સાથે મેળ ખાતા કોઈ ઑર્ડર નથી.",
   "chooseAtLeastOneDocument": "ઓછામાં ઓછો એક દસ્તાવેજ પસંદ કરો",
   "orderIdsRequired": "order_ids જરૂરી છે",
@@ -147,6 +153,10 @@
   "subVariantDiscountRange": "સબ-વેરિએન્ટ \"{name}\": છૂટ 0 થી 100% ની વચ્ચે હોવી જોઈએ.",
   "subVariantPriceAboveMrp": "સબ-વેરિએન્ટ \"{name}\": વેચાણ કિંમત (₹{price}) MRP (₹{mrp}) કરતાં વધુ હોઈ શકે નહીં.",
   "subVariantPriceExGstAboveMrp": "સબ-વેરિએન્ટ \"{name}\": GST વિનાની વેચાણ કિંમત (₹{price}) GST વિનાની MRP (₹{mrp}) કરતાં વધુ હોઈ શકે નહીં.",
+  "subVariantPriceAboveListPrice": "સબ-વેરિએન્ટ \"{name}\": વેચાણ કિંમત ({price}) યાદી કિંમત ({mrp}) કરતાં વધુ હોઈ શકે નહીં.",
+  "subVariantListPriceNotNumber": "સબ-વેરિએન્ટ \"{name}\": યાદી કિંમત એક સંખ્યા હોવી જોઈએ.",
+  "subVariantListPriceNegative": "સબ-વેરિએન્ટ \"{name}\": યાદી કિંમત નકારાત્મક હોઈ શકે નહીં.",
+  "subVariantListPriceTooLarge": "સબ-વેરિએન્ટ \"{name}\": યાદી કિંમત ખૂબ મોટી છે.",
   "cannotPublishYet": "હજી પ્રકાશિત થઈ શકતું નથી: {first} પૂર્ણ કરવા ડ્રાફ્ટ ખોલો.",
   "failedToPublishDraft": "ડ્રાફ્ટ પ્રકાશિત થઈ શક્યો નથી",
   "failedToCreateDraft": "ડ્રાફ્ટ બનાવી શકાયો નથી",
@@ -172,5 +182,25 @@
     "notShippable": "આ ઓર્ડરને તેના હાલના સ્ટેટસમાં “મોકલાયો” કરી શકાતો નથી.",
     "shippedInFuture": "મોકલવાનો સમય ભવિષ્યનો ન હોઈ શકે.",
     "orderChanged": "દરમિયાન ઓર્ડર બદલાઈ ગયો. તેને ફરી લોડ કરીને ફરી પ્રયાસ કરો."
-  }
+  },
+  "packing": {
+    "awaitsPayment": "આ ઓર્ડરની ચુકવણી હજી બાકી છે. પહેલાં ઓર્ડરના પેજ પર ચુકવણી મંજૂર કરો, પછી તેને પેક કરો."
+  },
+  "topUpInConsole": "સ્ટોરના માલિક Jeffi કન્સોલમાં બૅલેન્સ ઉમેરે છે.",
+  "startProcessing": {
+    "address": "ગ્રાહકે ડિલિવરી માટે બીજું સરનામું માંગ્યું છે. પહેલાં તેને મંજૂર કરો અથવા નકારો, પછી ઓર્ડર મોકલો.",
+    "serials": "આ ઓર્ડરમાં સીરિયલ નંબરવાળી પ્રોડક્ટ છે. પહેલાં તેને “પ્રક્રિયામાં” પર સેટ કરો અને મોકલવાના નંબર પસંદ કરો.",
+    "serialsNotTaken": "આ ઓર્ડરની સીરિયલ નંબરવાળી પ્રોડક્ટ સ્ટોકમાંથી ક્યારેય નીકળી નથી. “સ્થિતિ ઓવરરાઇડ કરો”થી તેને પાછો “પુષ્ટિ થઈ” પર સેટ કરો, પછી “પ્રક્રિયામાં” પર, અને મોકલવાના નંબર પસંદ કરો.",
+    "stock": "આ ઓર્ડર માટે પૂરતો સ્ટોક નથી: {items}. પહેલાં સ્ટોક ઉમેરો, પછી ઓર્ડર મોકલો."
+  },
+  "messageNoChannel": "આ મેસેજમાં હજી મોકલવા માટે કંઈ નથી. પહેલાં ચૅનલ અને તેનું લખાણ પસંદ કરો.",
+  "scheduleTimeOver": "આ સમય વીતી ગયો છે. પછીનો સમય પસંદ કરો.",
+  "enquiryKeysMissing": "કેટલીક વિગતો ભરેલી નથી. {source} પરથી બધી કૉપિ કરો.",
+  "enquirySourceNoKey": "ચકાસવા માટે {source} ની કોઈ કી નથી.",
+  "enquirySourceNotConnected": "પહેલાં {source} કનેક્ટ કરો.",
+  "enquiryPerson": "પૂછપરછ જોઈ શકે તેવી વ્યક્તિ પસંદ કરો",
+  "enquiryNoMail": "આ પૂછપરછમાં કોઈ ઇમેઇલ સરનામું નથી",
+  "enquiryWhatsAppFailed": "WhatsApp સુધી પહોંચી શકાયું નહીં. ફરી પ્રયાસ કરો.",
+  "enquiryFollowUp": "{source} ની પૂછપરછનું ફોલો-અપ કરો",
+  "enquiryFollowUpProduct": "{source} ની પૂછપરછનું ફોલો-અપ કરો: {product}"
 }

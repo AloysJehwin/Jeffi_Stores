@@ -2,7 +2,9 @@
 
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import { sellingUnitPrice } from '@jeffi/api-contracts/src/selling-units'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import CouponNudge from '@/components/visitor/cart/CouponNudge'
@@ -14,12 +16,18 @@ import UnitLabel from '@/components/shared/UnitLabel'
 import CartLineAddons from '@/components/shared/CartLineAddons'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import { shownPrior } from '@/lib/catalog/prior-price-shared'
+import { cartLineMrp, cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { LineDeliveryNote } from '@/components/shared/DeliverySpeed'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 // The cart's markup, cut from the old CartClient into pieces the built-in cart and the AI parts both place.
 
 export const SUMMARY_CTA_ID = 'cart-summary-cta'
-const money = (n: number) => formatMoney(Number(n))
+// The store's currency; cart amounts can arrive as numeric strings.
+function useMoney(): (n: number) => string {
+  const fmt = useStoreFormatters()
+  return n => fmt.money(Number(n))
+}
 
 const cartIcon =
   'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z'
@@ -71,24 +79,28 @@ export function CartLinesEmptyBox() {
   )
 }
 
-/** A line's prices and quantity rules, as the cart has always worked them out. */
-export function lineInfo(item: CartLine, updatingItems: Set<string>) {
+/** A line's prices and quantity rules. GST off: the ex-GST price of the unit bought, as the total and the order charge it. */
+export function lineInfo(item: CartLine, updatingItems: Set<string>, gstEnabled = true, currency?: string) {
   const primaryImage = item.products.product_images?.find(img => img.is_primary) || item.products.product_images?.[0]
   const isCustomQty = !!(item.cart_item_unit?.dimension && item.cart_item_unit.dimension !== 'count')
   const unitFactor = !isCustomQty && item.cart_item_unit?.factor ? Number(item.cart_item_unit.factor) : 1
-  const price = isCustomQty
-    ? item.price_at_addition
-    : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price) * unitFactor
-  const mrp = item.sub_variant?.mrp ?? item.variant?.mrp ?? item.products.mrp ?? null
+  const inclusive = item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price
+  const price = !gstEnabled ? cartLineUnitPrice(item, false, currency) : isCustomQty ? item.price_at_addition : sellingUnitPrice(inclusive, unitFactor)
+  const piecePrice = gstEnabled ? inclusive : price / unitFactor
+  const mrp = cartLineMrp(item, gstEnabled)
   const isOutOfStock =
     (item.sub_variant?.stock_status ?? item.variant?.stock_status ?? item.products.stock_status) === 'Out of Stock'
   const isInactive = item.products?.is_active === false
-  const itemTotal = isCustomQty ? item.price_at_addition * Number(item.quantity) : price * Math.round(Number(item.quantity))
+  const itemTotal = !gstEnabled
+    ? cartLineTotal(item, false, currency)
+    : isCustomQty
+      ? item.price_at_addition * Number(item.quantity)
+      : price * Math.round(Number(item.quantity))
   const isUpdating = updatingItems.has(item.id)
   const showMrp = !isCustomQty && mrp !== null && Number(mrp) * unitFactor > Number(price)
   const discountPct = showMrp ? Math.round(((Number(mrp) * unitFactor - Number(price)) / (Number(mrp) * unitFactor)) * 100) : 0
-  // On the line's own basis: GST-inclusive, per buy unit.
-  const prior = showMrp && item.prior_price !== undefined ? shownPrior(item.prior_price, true, Number(price), unitFactor) : undefined
+  // On the price's own basis, per buy unit.
+  const prior = showMrp && item.prior_price !== undefined ? shownPrior(item.prior_price, gstEnabled, Number(price), unitFactor) : undefined
   const sku = item.sub_variant?.sku || item.variant?.sku || item.products.sku
   const unitLabel = (item.cart_item_unit?.display_label ?? item.buy_unit) || ''
   const showUnitLabel = !!item.buy_unit && item.buy_unit !== 'unit'
@@ -100,6 +112,7 @@ export function lineInfo(item: CartLine, updatingItems: Set<string>) {
     isCustomQty,
     unitFactor,
     price,
+    piecePrice,
     mrp,
     isOutOfStock,
     isInactive,
@@ -143,12 +156,12 @@ function VariantChips({ item, className = 'flex flex-wrap gap-1 mt-1' }: { item:
     <div className={className}>
       {item.variant && (
         <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700">
-          {item.variant.variant_name}
+          <bdi>{item.variant.variant_name}</bdi>
         </span>
       )}
       {item.sub_variant && (
         <span className="ui-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-secondary text-foreground-secondary border border-border-default">
-          {item.sub_variant.sub_variant_name}
+          <bdi>{item.sub_variant.sub_variant_name}</bdi>
         </span>
       )}
     </div>
@@ -156,7 +169,8 @@ function VariantChips({ item, className = 'flex flex-wrap gap-1 mt-1' }: { item:
 }
 
 function LinePrice({ item, info }: { item: CartLine; info: LineInfo }) {
-  const { isCustomQty, unitLabel, showUnitLabel, unitFactor, showMrp, mrp, discountPct, price } = info
+  const money = useMoney()
+  const { isCustomQty, unitLabel, showUnitLabel, unitFactor, showMrp, mrp, discountPct, price, piecePrice } = info
   const t = useTranslations('checkout')
   return (
     <div className="mt-2 flex items-center gap-3 flex-wrap">
@@ -178,7 +192,7 @@ function LinePrice({ item, info }: { item: CartLine; info: LineInfo }) {
       </span>
       {!isCustomQty && unitFactor > 1 && (
         <span className="text-xs text-foreground-muted">
-          {t('parts.perPiece', { amount: money(item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price) })}
+          {t('parts.perPiece', { amount: money(piecePrice) })}
         </span>
       )}
       {showMrp && (
@@ -196,6 +210,7 @@ function LinePrice({ item, info }: { item: CartLine; info: LineInfo }) {
 
 /** The quantity control for a line: fixed for digital, free entry for measured units, a stepper otherwise. */
 function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: CartParts }) {
+  const money = useMoney()
   const { isCustomQty, unitLabel, isUpdating, qtyMin, qtyMax, qtyStep } = info
   const t = useTranslations('checkout')
   if (isDigitalLine(item as any)) return <span className="text-sm text-foreground-secondary">{t('parts.digitalQty')}</span>
@@ -227,13 +242,13 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
             if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
           }}
           disabled={isUpdating}
-          className="ui-input w-24 min-h-11 sm:min-h-0 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground font-semibold text-sm text-center focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500 disabled:opacity-50"
+          className="ui-input w-24 min-h-11 md:min-h-0 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground font-semibold text-sm text-center focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500 disabled:opacity-50"
         />
         <span className="text-sm text-foreground-muted">
           <UnitLabel label={unitLabel || item.buy_unit || ''} />
         </span>
         <span className="text-xs text-foreground-muted">
-          @ {money(Number(item.price_at_addition))}
+          @ {money(info.price)}
           /&thinsp;
           <UnitLabel label={unitLabel || item.buy_unit || ''} />
         </span>
@@ -245,7 +260,7 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
         onClick={() => c.handleQuantityChange(item.id, Number(item.quantity) - qtyStep)}
         disabled={isUpdating || Number(item.quantity) <= qtyMin}
         aria-label={t('parts.decrease', { name: item.products.name })}
-        className="inline-flex items-center justify-center min-h-11 min-w-11 sm:min-h-[24px] sm:min-w-[24px] px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-[24px] md:min-w-[24px] px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
@@ -283,14 +298,14 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
           onKeyDown={e => {
             if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
           }}
-          className="ui-input w-16 px-1 py-2 border-x border-border-secondary text-center font-semibold bg-surface text-foreground focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="ui-input w-16 px-1 py-2 max-md:min-h-control border-x border-border-secondary text-center font-semibold bg-surface text-foreground focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         />
       )}
       <button
         onClick={() => c.handleQuantityChange(item.id, Number(item.quantity) + qtyStep)}
         disabled={isUpdating || (qtyMax !== undefined && Number(item.quantity) >= qtyMax)}
         aria-label={t('parts.increase', { name: item.products.name })}
-        className="inline-flex items-center justify-center min-h-11 min-w-11 sm:min-h-[24px] sm:min-w-[24px] px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-[24px] md:min-w-[24px] px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -319,9 +334,10 @@ function QtyHint({ info }: { info: LineInfo }) {
 
 /** One cart line as a row: picture, name and chips, price, quantity, save/remove and the line total. */
 export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
+  const money = useMoney()
   const t = useTranslations('checkout')
   const tCommon = useTranslations('common')
-  const info = lineInfo(item, c.updatingItems)
+  const info = lineInfo(item, c.updatingItems, c.gstEnabled, useStoreConfig().region?.currency)
   const { isCustomQty, showUnitLabel, unitLabel, isInactive, itemTotal } = info
   return (
     <div className="p-4 sm:p-6 border-b border-border-default last:border-b-0">
@@ -406,9 +422,10 @@ export function CartLineRow({ item, c }: { item: CartLine; c: CartParts }) {
 
 /** One cart line as a card (the AI's "cards" layout): the same controls, stacked. */
 export function CartLineCard({ item, c }: { item: CartLine; c: CartParts }) {
+  const money = useMoney()
   const t = useTranslations('checkout')
   const tCommon = useTranslations('common')
-  const info = lineInfo(item, c.updatingItems)
+  const info = lineInfo(item, c.updatingItems, c.gstEnabled, useStoreConfig().region?.currency)
   return (
     <div className="ui-card flex flex-col bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4">
       <LocaleLink href={`/products/${item.products.slug}`} className="block">
@@ -434,7 +451,7 @@ export function CartLineCard({ item, c }: { item: CartLine; c: CartParts }) {
       <QtyHint info={info} />
       <CartLineAddons item={item} onChange={ids => c.handleAddonsChange(item.id, ids)} />
       <div className="mt-auto pt-3 flex items-center justify-between gap-3">
-        <span className="text-base font-bold text-foreground">{money(info.itemTotal)}</span>
+        <span className="shrink-0 whitespace-nowrap text-base font-bold text-foreground">{money(info.itemTotal)}</span>
         <span className="flex gap-3">
           <button
             onClick={() => c.handleSaveForLater(item.id)}
@@ -468,7 +485,9 @@ export function CartLineList({ c }: { c: CartParts }) {
 
 /** The saved-for-later list under the lines. */
 export function SavedForLater({ c }: { c: CartParts }) {
-  const { savedItems, updatingItems } = c
+  const money = useMoney()
+  const { savedItems, updatingItems, gstEnabled } = c
+  const currency = useStoreConfig().region?.currency
   const t = useTranslations('checkout')
   const tCommon = useTranslations('common')
   if (savedItems.length === 0) return null
@@ -484,10 +503,7 @@ export function SavedForLater({ c }: { c: CartParts }) {
       </div>
       <div className="divide-y divide-border-default">
         {savedItems.map(item => {
-          const primaryImage = item.products.product_images?.find(img => img.is_primary) || item.products.product_images?.[0]
-          const isCustomQty = !!(item.cart_item_unit?.dimension && item.cart_item_unit.dimension !== 'count')
-          const price = isCustomQty ? item.price_at_addition : (item.sub_variant?.price ?? item.variant?.price ?? item.products.base_price)
-          const isUpdating = updatingItems.has(item.id)
+          const { primaryImage, isCustomQty, price, isUpdating } = lineInfo(item, updatingItems, gstEnabled, currency)
           return (
             <div key={item.id} className="p-4 sm:p-6 flex gap-4">
               <LocaleLink href={`/products/${item.products.slug}`} className="shrink-0">
@@ -561,7 +577,7 @@ export function SavedForLater({ c }: { c: CartParts }) {
 
 /** The coupon field, or the applied coupon with Remove; offers and the customer's coupons under the field. */
 export function CouponInput({ c }: { c: CartParts }) {
-  const { appliedCoupon, couponCode, couponLoading, couponError, total, user } = c
+  const { appliedCoupon, couponCode, couponLoading, couponError, couponSignInHref, total, user } = c
   const t = useTranslations('checkout')
   const tCommon = useTranslations('common')
   return appliedCoupon ? (
@@ -570,7 +586,7 @@ export function CouponInput({ c }: { c: CartParts }) {
         <p className="text-sm font-semibold text-green-700 dark:text-green-400">{t('parts.couponApplied', { code: appliedCoupon.code })}</p>
         {appliedCoupon.description && <p className="text-xs text-green-600 dark:text-green-500">{appliedCoupon.description}</p>}
       </div>
-      <button type="button" onClick={c.handleRemoveCoupon} className="relative hit-44 shrink-0 text-xs text-red-600 dark:text-red-400 hover:text-red-700 font-medium ml-3">
+      <button type="button" onClick={c.handleRemoveCoupon} className="relative hit-44 shrink-0 text-xs text-red-600 dark:text-red-400 hover:text-red-700 font-medium ms-3">
         {tCommon('actions.remove')}
       </button>
     </div>
@@ -591,17 +607,30 @@ export function CouponInput({ c }: { c: CartParts }) {
           autoCapitalize="characters"
           spellCheck={false}
           enterKeyHint="go"
-          className="ui-input min-w-0 flex-1 min-h-11 sm:min-h-0 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
+          className="ui-input min-w-0 flex-1 min-h-11 md:min-h-0 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
         />
         <button
           onClick={() => c.handleApplyCoupon()}
           disabled={couponLoading || !couponCode.trim()}
-          className="ui-btn shrink-0 min-h-11 sm:min-h-0 px-4 py-2 text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="ui-btn shrink-0 min-h-11 md:min-h-0 px-4 py-2 text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           {couponLoading ? '...' : t('parts.apply')}
         </button>
       </div>
-      {couponError && <p className="text-xs text-red-500 mt-1">{couponError}</p>}
+      {couponError && (
+        <p className="text-xs text-red-500 mt-1">
+          {couponSignInHref ? (
+            <LocaleLink
+              href={couponSignInHref}
+              className="relative hit-44 font-semibold text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300"
+            >
+              {couponError}
+            </LocaleLink>
+          ) : (
+            couponError
+          )}
+        </p>
+      )}
       <CouponNudge subtotal={total} signedIn={!!user} applying={couponLoading} onApply={c.handleApplyCoupon} />
       {user && <YourCoupons subtotal={total} applying={couponLoading} onApply={c.handleApplyCoupon} />}
     </div>
@@ -610,36 +639,37 @@ export function CouponInput({ c }: { c: CartParts }) {
 
 /** Subtotal, GST, the coupon and the total. */
 export function SummaryTotals({ c }: { c: CartParts }) {
+  const money = useMoney()
   const { cartCount, total, gstEnabled, tax, discount, appliedCoupon, finalTotal, addonsTotal } = c
   const t = useTranslations('checkout')
   return (
     <div className="space-y-3 mb-6">
-      <div className="flex justify-between text-foreground-secondary">
+      <div className="flex justify-between gap-3 text-foreground-secondary">
         <span>{t('parts.subtotalItems', { count: cartCount })}</span>
-        <span>{money(total)}</span>
+        <span className="shrink-0 whitespace-nowrap">{money(total)}</span>
       </div>
       {gstEnabled && (
-        <div className="flex justify-between text-foreground-muted text-sm">
+        <div className="flex justify-between gap-3 text-foreground-muted text-sm">
           <span>{t('parts.inclGst')}</span>
-          <span>{money(tax)}</span>
+          <span className="shrink-0 whitespace-nowrap">{money(tax)}</span>
         </div>
       )}
       {discount > 0 && (
-        <div className="flex justify-between text-green-600 dark:text-green-400 text-sm font-medium">
+        <div className="flex justify-between gap-3 text-green-600 dark:text-green-400 text-sm font-medium">
           <span>{t('parts.couponLine', { code: appliedCoupon!.code })}</span>
-          <span>-{money(discount)}</span>
+          <span className="shrink-0 whitespace-nowrap">-{money(discount)}</span>
         </div>
       )}
       {addonsTotal > 0 && (
-        <div className="flex justify-between text-foreground-secondary">
+        <div className="flex justify-between gap-3 text-foreground-secondary">
           <span>{t('addons.summary')}</span>
-          <span>{money(addonsTotal)}</span>
+          <span className="shrink-0 whitespace-nowrap">{money(addonsTotal)}</span>
         </div>
       )}
       <div className="border-t border-border-default pt-3">
-        <div className="flex justify-between text-lg font-bold text-foreground">
+        <div className="flex justify-between gap-3 text-lg font-bold text-foreground">
           <span>{t('parts.total')}</span>
-          <span>{money(finalTotal)}</span>
+          <span className="shrink-0 whitespace-nowrap">{money(finalTotal)}</span>
         </div>
         {discount > 0 && (
           <p className="text-xs text-green-600 dark:text-green-400 mt-1">
@@ -647,27 +677,28 @@ export function SummaryTotals({ c }: { c: CartParts }) {
           </p>
         )}
         {gstEnabled && <p className="text-xs text-foreground-muted mt-1">{t('parts.allTaxes')}</p>}
+        <TaxNote onTop digital={c.cartItems.every(isDigitalLine)} className="text-xs text-foreground-muted mt-1" />
       </div>
     </div>
   )
 }
 
 const arrow = (
-  <svg aria-hidden="true" className="w-5 h-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+  <svg aria-hidden="true" className="w-5 h-5 ms-2 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
   </svg>
 )
 
-/** Proceed to checkout (signed in) or sign in to check out. `label` replaces the default wording only. */
+/** Proceed to checkout (signed in, or unsure: the checkout asks) or sign in to check out. `label` replaces the default wording only. */
 export function CheckoutCta({ c, label, className }: { c: CartParts; label?: string; className?: string }) {
-  const { user, proceedingToCheckout, cartCount, hasInactiveItems } = c
+  const { user, unsure, proceedingToCheckout, cartCount, hasInactiveItems } = c
   const t = useTranslations('checkout')
   const btn =
     className ??
     'ui-btn w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center justify-center'
   return (
     <div id={SUMMARY_CTA_ID}>
-      {user ? (
+      {user || unsure ? (
         <button type="button" onClick={c.proceedToCheckout} disabled={proceedingToCheckout || cartCount === 0 || hasInactiveItems} className={btn}>
           {proceedingToCheckout ? t('parts.starting') : hasInactiveItems ? t('parts.removeUnavailableToCheckout') : (label ?? t('parts.proceed'))}
           {arrow}
@@ -681,7 +712,7 @@ export function CheckoutCta({ c, label, className }: { c: CartParts; label?: str
           <p className="text-sm text-foreground-secondary text-center">
             {t.rich('parts.newCustomer', {
               link: chunks => (
-                <LocaleLink href="/signup" className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium">
+                <LocaleLink href="/signup?redirect=/checkout" className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium">
                   {chunks}
                 </LocaleLink>
               ),
@@ -704,7 +735,8 @@ export function ContinueShopping() {
 
 /** Phones: the bottom bar with the total and checkout, while the summary's own button is off screen. */
 export function CartMobileBar({ c }: { c: CartParts }) {
-  const { cartItems, hasInactiveItems, cartCount, finalTotal, user, proceedingToCheckout } = c
+  const money = useMoney()
+  const { cartItems, hasInactiveItems, cartCount, finalTotal, user, unsure, proceedingToCheckout } = c
   const t = useTranslations('checkout')
   if (cartItems.length === 0) return null
   return (
@@ -719,19 +751,19 @@ export function CartMobileBar({ c }: { c: CartParts }) {
       }
       amount={money(finalTotal)}
     >
-      {user ? (
+      {user || unsure ? (
         <button
           type="button"
           onClick={c.proceedToCheckout}
           disabled={proceedingToCheckout || cartCount === 0 || hasInactiveItems}
-          className="ui-btn shrink-0 min-h-[44px] px-5 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-sm font-semibold transition-colors"
+          className="ui-btn min-h-[44px] max-md:min-h-control px-5 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-sm leading-tight font-semibold transition-colors"
         >
           {proceedingToCheckout ? t('parts.starting') : t('parts.checkout')}
         </button>
       ) : (
         <LocaleLink
           href="/login?redirect=/checkout"
-          className="ui-btn shrink-0 min-h-[44px] px-5 inline-flex items-center bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm font-semibold transition-colors"
+          className="ui-btn min-h-[44px] max-md:min-h-control px-5 inline-flex items-center justify-center text-center bg-accent-500 hover:bg-accent-600 text-white rounded-lg text-sm leading-tight font-semibold transition-colors"
         >
           {t('parts.loginToCheckoutBar')}
         </LocaleLink>

@@ -241,9 +241,10 @@ export default function CheckoutUpiScreen() {
     }
   }
 
-  // Back to Order Review, which shows the error (and the unpaid-order actions on a 409).
+  // Back to Order Review, which shows the error (and the unpaid-order actions on a 409) and the cart as it is now.
   const abortToReview = (message: string, existing?: ExistingOrder | null) => {
     done.current = true
+    qc.invalidateQueries({ queryKey: ['cart'] })
     useCheckoutStore.getState().fail(message, existing ?? null)
     if (router.canGoBack()) router.back()
     else router.replace('/checkout/review')

@@ -2,8 +2,11 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { ltrText } from '@jeffi/i18n'
+import Ltr from '@/components/ui/Ltr'
 import { ap } from '@/lib/shared/admin-path'
+import { sameSitePath } from '@/lib/shared/same-site-path'
 import { openGoogleOAuthPopup } from '@/lib/client/google-oauth-popup'
 import AuthSplitShell, { AUTH_THEMES } from '@/components/auth/AuthSplitShell'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
@@ -30,17 +33,6 @@ interface SessionResult {
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''
 
-// Same-site paths only; a full URL (or "/\t/x", which the URL parser turns into "//x") would make this an open redirect.
-function sameSitePath(raw: string): string | null {
-  if (!/^\/(?![/\\])/.test(raw)) return null
-  try {
-    const u = new URL(raw, 'http://admin.invalid')
-    return u.origin === 'http://admin.invalid' ? u.pathname + u.search + u.hash : null
-  } catch {
-    return null
-  }
-}
-
 // ?next= from controller.<root>: only a URL on the controller host that pairs with this admin host.
 function controllerNext(raw: string | null): string | null {
   if (!raw || typeof window === 'undefined') return null
@@ -58,6 +50,7 @@ export default function AdminLogin() {
   const { name: storeName, web: storeWeb, logoUrl } = useStoreConfig().identity
   const { leaving, go } = useLeaveTo()
   const tk = useTranslations('admin.core')
+  const locale = useLocale()
   const tc = useTranslations('common')
   // i18n-keys: admin.core.security.factors.*
   const factorLabel = (m: FactorMethod) => {
@@ -583,7 +576,7 @@ export default function AdminLogin() {
         )}
 
         {step === 'identity' && (
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             {GOOGLE_CLIENT_ID && (
               <>
                 <button
@@ -625,7 +618,7 @@ export default function AdminLogin() {
             )}
 
             {!otpSent ? (
-              <form onSubmit={handleSendOtp} className="space-y-6">
+              <form onSubmit={handleSendOtp} className="space-y-6 max-md:space-y-4">
                 <div>
                   <label htmlFor="email" className="block text-sm font-medium text-foreground mb-1.5">
                     {tk('login.email')}
@@ -652,10 +645,10 @@ export default function AdminLogin() {
                 </button>
               </form>
             ) : (
-              <form onSubmit={handleVerifyOtp} className="space-y-6">
+              <form onSubmit={handleVerifyOtp} className="space-y-6 max-md:space-y-4">
                 <div>
                   <label htmlFor="otp" className="block text-sm font-medium text-foreground mb-1.5">
-                    {tk.rich('login.codeSentTo', { to: email, b: chunks => <span className="text-foreground font-semibold break-words">{chunks}</span> })}
+                    {tk.rich('login.codeSentTo', { to: email, b: chunks => <Ltr className="text-foreground font-semibold break-words">{chunks}</Ltr> })}
                   </label>
                   <input
                     type="text"
@@ -708,7 +701,7 @@ export default function AdminLogin() {
         )}
 
         {step === 'verify' && (
-          <div className="space-y-6">
+          <div className="space-y-6 max-md:space-y-4">
             {method === 'passkey' && (
               <button
                 type="button"
@@ -730,20 +723,20 @@ export default function AdminLogin() {
                 {formBusy
                   ? tk('login.sendingCodeDots')
                   : (method === 'phone' ? hints.phone : hints.email)
-                    ? tk('login.sendCodeTo', { to: String(method === 'phone' ? hints.phone : hints.email) })
+                    ? tk('login.sendCodeTo', { to: ltrText(String(method === 'phone' ? hints.phone : hints.email), locale) })
                     : method === 'phone' ? tk('login.sendCodeToPhone') : tk('login.sendCodeToEmail')}
               </button>
             )}
 
             {(method === 'totp' || method === 'recovery_code' || ((method === 'phone' || method === 'email_otp') && sentTo !== null)) && (
-              <form onSubmit={handleVerify} className="space-y-6">
+              <form onSubmit={handleVerify} className="space-y-6 max-md:space-y-4">
                 <div>
                   <label htmlFor="code" className="block text-sm font-medium text-foreground mb-1.5">
                     {useRecovery
                       ? tk('login.recoveryCode')
                       : method === 'totp'
                         ? tk('login.step.authenticator')
-                        : tk.rich('login.codeSentTo', { to: String(sentTo), b: chunks => <span className="text-foreground font-semibold break-words">{chunks}</span> })}
+                        : tk.rich('login.codeSentTo', { to: String(sentTo), b: chunks => <Ltr className="text-foreground font-semibold break-words">{chunks}</Ltr> })}
                   </label>
                   <input
                     type="text"
@@ -854,7 +847,7 @@ export default function AdminLogin() {
         )}
 
         {step === 'enroll' && !recoveryCodes && enrollChoice === 'passkey' && (
-          <form onSubmit={handleEnrollPasskey} className="space-y-5">
+          <form onSubmit={handleEnrollPasskey} className="space-y-5 max-md:space-y-4">
             <div className="bg-surface-secondary border border-border-default rounded-lg p-4 text-sm text-foreground-secondary">
               {tk('login.passkeyIntro')}
             </div>
@@ -888,7 +881,7 @@ export default function AdminLogin() {
         )}
 
         {step === 'enroll' && enrollData && !recoveryCodes && enrollChoice === 'totp' && (
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <div className="bg-surface-secondary border border-border-default rounded-lg p-4 text-sm text-foreground-secondary space-y-3">
               <p>{tk('login.totpIntro')}</p>
               <div className="bg-white p-3 rounded-lg w-fit mx-auto">
@@ -934,7 +927,7 @@ export default function AdminLogin() {
         )}
 
         {step === 'enroll' && recoveryCodes && (
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <div className="bg-surface-secondary border border-border-default rounded-lg p-4 text-sm text-foreground-secondary space-y-3">
               <p className="font-semibold text-foreground">{tk('login.saveCodesNow')}</p>
               <p>{tk('login.saveCodesHint')}</p>

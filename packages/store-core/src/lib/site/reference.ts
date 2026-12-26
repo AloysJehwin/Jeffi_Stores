@@ -78,7 +78,7 @@ function summarise(tag: string, attrs: string, body: string): Chunk {
     hint: `${id} ${cls}`.replace(/template--\d+__/g, '').replace(/\s+/g, ' ').trim().slice(0, 120),
     headings: [...body.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/gi)].map(m => text(m[1])).filter(h => h && h.length < 100).slice(0, 4),
     imgs: (body.match(/<img\b/gi) ?? []).length,
-    prices: (body.match(/(₹|Rs\.?|\$|€|£)\s?\d/g) ?? []).length,
+    prices: (body.match(/(\p{Sc}|Rs\.?)\s?\d/gu) ?? []).length,
     productLinks: (body.match(/href=["'][^"']*\/products?\//gi) ?? []).length,
     collectionLinks: (body.match(/href=["'][^"']*\/(collections|categories|category)\//gi) ?? []).length,
     email: /type=["']email["']/i.test(body),

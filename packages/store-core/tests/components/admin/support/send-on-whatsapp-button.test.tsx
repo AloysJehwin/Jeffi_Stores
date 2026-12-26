@@ -5,12 +5,18 @@ let canWrite = true
 vi.mock('@/contexts/AdminScopesContext', () => ({ useCanWrite: () => canWrite }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), result: vi.fn() }))
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => toast }))
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
 
 import SendOnWhatsAppButton from '@/components/admin/whatsapp/SendOnWhatsAppButton'
 
 const fetchMock = vi.fn()
 beforeEach(() => {
   canWrite = true
+  region = undefined
   vi.stubGlobal('fetch', fetchMock)
 })
 afterEach(() => {
@@ -20,6 +26,12 @@ afterEach(() => {
 })
 
 describe('SendOnWhatsAppButton', () => {
+  it('is not offered in a store abroad', () => {
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
+    const { container } = render(<SendOnWhatsAppButton doc="invoice" id="o-1" />)
+    expect(container.innerHTML).toBe('')
+  })
+
   it('posts the document and offers the chat on success', async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ sessionId: 's-1', message: {} }), { status: 200 }))
     render(<SendOnWhatsAppButton doc="invoice" id="o-1" />)

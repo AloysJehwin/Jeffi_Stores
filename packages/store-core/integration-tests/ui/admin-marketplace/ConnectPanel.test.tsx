@@ -173,4 +173,56 @@ describe('ConnectPanel', () => {
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Nope', 'error'))
     expect(onChanged).not.toHaveBeenCalled()
   })
+
+  describe('JioMart', () => {
+    const jio = (via: string | null, over: Partial<MarketplaceConnectionStatus> = {}) =>
+      status({
+        channel: 'jiomart' as any,
+        pushUrl: 'https://shop.test/api/webhooks/marketplaces/jiomart',
+        fields: [
+          { key: 'connect_via', label: 'How to connect', secret: false, set: !!via, value: via, placeholder: null, options: [{ value: 'konnect', label: 'By itself, through Fynd Konnect' }, { value: 'files', label: 'With files from the JioMart seller portal' }] },
+          { key: 'konnect_username', label: 'Konnect user name', secret: false, set: false, value: null, placeholder: null, showWhen: { key: 'connect_via', value: 'konnect' } },
+          { key: 'konnect_password', label: 'Konnect password', secret: true, set: false, value: null, placeholder: null, showWhen: { key: 'connect_via', value: 'konnect' } },
+          { key: 'seller_id', label: 'JioMart seller ID', secret: false, set: false, value: null, placeholder: null, showWhen: { key: 'connect_via', value: 'files' } },
+        ] as any,
+        ...over,
+      })
+
+    it('asks for the Konnect sign-in by default and only for the seller ID with files', () => {
+      routeFetch([])
+      const { unmount } = setup(jio(null))
+      expect(screen.getByLabelText('Konnect user name')).toBeInTheDocument()
+      expect(screen.queryByLabelText('JioMart seller ID')).toBeNull()
+      unmount()
+      setup(jio('files', { connected: true, mode: 'live', hasPushToken: false }))
+      expect(screen.queryByLabelText('Konnect user name')).toBeNull()
+      expect(screen.getByLabelText('JioMart seller ID')).toBeInTheDocument()
+      expect(screen.getByText('JioMart with files')).toBeInTheDocument()
+      expect(screen.queryByText('Notice address for Fynd Konnect (holds the token)')).toBeNull()
+    })
+
+    it('asks for the Konnect address in live, until one is typed', () => {
+      routeFetch([])
+      const base = jio('konnect', { connected: true, mode: 'live' })
+      const host = { key: 'konnect_host', label: 'Konnect address', secret: false, set: false, value: null, placeholder: 'Only if Fynd gave you an address of your own', showWhen: { key: 'connect_via', value: 'konnect' }, askWhenLive: 'Ask' }
+      const ask = 'Ask Fynd for your Konnect address and type it here.'
+      const { unmount } = setup({ ...base, fields: [...base.fields, host] })
+      const input = screen.getByLabelText('Konnect address')
+      expect(input).not.toHaveAttribute('placeholder', host.placeholder)
+      expect(screen.getByText(ask)).toBeInTheDocument()
+      fireEvent.change(input, { target: { value: 'https://konnect.example.com' } })
+      expect(screen.queryByText(ask)).toBeNull()
+      expect(screen.getByLabelText('Konnect address')).toBe(input)
+      unmount()
+      setup({ ...base, mode: 'sandbox', fields: [...base.fields, host] })
+      expect(screen.getByLabelText('Konnect address')).toHaveAttribute('placeholder', host.placeholder)
+      expect(screen.queryByText(ask)).toBeNull()
+    })
+
+    it('gives the notice address with the token in it, for Konnect', () => {
+      routeFetch([])
+      setup(jio('konnect', { connected: true, mode: 'sandbox', hasPushToken: true }), true, { token: 'tok 1' })
+      expect(screen.getByText('https://shop.test/api/webhooks/marketplaces/jiomart?key=tok%201')).toBeInTheDocument()
+    })
+  })
 })

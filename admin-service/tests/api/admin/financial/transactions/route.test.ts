@@ -9,12 +9,18 @@ vi.mock('@/lib/auth/jwt', () => ({
 }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn(), queryOne: vi.fn(), query: vi.fn() }))
+const store = vi.hoisted(() => ({ region: undefined as unknown }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: async () => store.region ?? INDIA_REGION }
+})
 
 // ── Imports ───────────────────────────────────────────────────────────────────
 
 import { GET } from '@admin/app/api/(admin)/admin/financial/transactions/route'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const mockRequire = vi.mocked(requireAdminScope)
 const mockQueryMany = vi.mocked(queryMany)
@@ -40,7 +46,10 @@ function stubAllDb() {
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('GET /api/admin/financial/transactions', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    store.region = undefined
+  })
 
   it('returns 401 when the scope guard refuses', async () => {
     mockRequire.mockResolvedValue(
@@ -93,6 +102,20 @@ describe('GET /api/admin/financial/transactions', () => {
     const [, params] = mockQueryOne.mock.calls[0] as [string, any[]]
     expect(params).toContain('2024-01-01')
     expect(params).toContain('2024-12-31')
+  })
+
+  it("opens on 30 days up to the store's own today", async () => {
+    mockRequire.mockResolvedValue(admin as any)
+    stubAllDb()
+    const range = async () => (await (await GET(makeGet())).json()).range
+    vi.useFakeTimers({ now: new Date('2026-12-24T20:00:00Z'), toFake: ['Date'] })
+    try {
+      expect(await range()).toEqual({ from: '2026-11-26', to: '2026-12-25' })
+      store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+      expect(await range()).toEqual({ from: '2026-11-25', to: '2026-12-24' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('rejects a malformed from/to with 400', async () => {

@@ -7,7 +7,7 @@ import { assignHandoff, getMember, hasTeamNumber, insertMessage, phoneOf, upsert
 // the chat waits for a member (or for the lead to write).
 
 export const BIND_HREF = '/providers/numbers#team'
-export const chatUrl = (id: string) => `/support?tab=team&c=${id}`
+export const chatUrl = (id: string) => `/support?c=${id}`
 
 export interface HandoffChatInput {
   contact: { id: string; phone: string; owner_name?: string | null; business_name?: string | null }

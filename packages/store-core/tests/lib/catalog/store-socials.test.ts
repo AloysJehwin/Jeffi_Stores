@@ -3,6 +3,7 @@ import {
   socialUrl,
   cleanSocials,
   whatsappDigits,
+  savedWhatsapp,
   STORE_SOCIAL_NETWORKS,
   STORE_SOCIAL_LABELS,
   STORE_SOCIAL_KEYS,
@@ -80,6 +81,34 @@ describe('cleanSocials', () => {
   it('returns {} for non-object input', () => {
     expect(cleanSocials(null)).toEqual({})
     expect(cleanSocials('x')).toEqual({})
+  })
+})
+
+describe('a WhatsApp number outside India', () => {
+  it("reads a number typed without its code as one of the store's country", () => {
+    expect(whatsappDigits('0170 1234567', 'DE')).toBe('491701234567')
+    expect(whatsappDigits('8123 4567', 'SG')).toBe('6581234567')
+    expect(whatsappDigits('(512) 555-0100', 'US')).toBe('15125550100')
+  })
+
+  it('leaves a number that holds its code alone, ten digits or not', () => {
+    expect(whatsappDigits('+65 8123 4567', 'SG')).toBe('6581234567')
+    expect(whatsappDigits('6581234567', 'SG')).toBe('6581234567')
+    expect(whatsappDigits('+43 664 1234567', 'DE')).toBe('436641234567')
+    expect(whatsappDigits('436641234567', 'DE')).toBe('436641234567')
+    expect(whatsappDigits('0065 8123 4567', 'DE')).toBe('6581234567')
+  })
+
+  it('refuses what is no number there', () => {
+    expect(whatsappDigits('12345', 'DE')).toBeNull()
+    expect(whatsappDigits('', 'DE')).toBe('')
+  })
+
+  it('takes the saved digits as they are', () => {
+    expect(savedWhatsapp('6581234567', 'SG')).toBe('6581234567')
+    expect(savedWhatsapp('41791234567', 'DE')).toBe('41791234567')
+    expect(savedWhatsapp('', 'DE')).toBe('')
+    expect(savedWhatsapp('9876543210', 'IN')).toBe('919876543210')
   })
 })
 

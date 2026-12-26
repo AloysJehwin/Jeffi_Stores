@@ -2,8 +2,9 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { createFormatters } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { ScanLine } from 'lucide-react'
 import { RequireScope } from '@/contexts/AdminScopesContext'
 import { canonicalQuery, filterScope, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
@@ -18,7 +19,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { MARKETPLACE_SOURCES } from '@/lib/marketplace/sources'
 import RevenueTrendChart from '@/components/admin/RevenueTrendChart'
-import { Kpi, ListFilters, PageBody, PageHeader, SplitRow, TabActionsHost, TabLinks } from '@/components/admin/kit'
+import { Kpi, ListFilters, PageBody, PageHeader, PrimarySlot, SplitRow, TabActionsHost, TabLinks } from '@/components/admin/kit'
 import { LoadingChart, LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
 import OrdersTable from './_components/OrdersTable'
 import BulkOrderMailButton from './_components/BulkOrderMailButton'
@@ -40,14 +41,15 @@ function sp(resolvedSearchParams: SP, key: string) {
 async function OrdersStats({ q }: { q: FilterQuery }) {
   const t = await getTranslations('admin.commerce')
   const tc = await getTranslations('common')
-  const f = createFormatters(await getLocale())
+  const [f, region] = await Promise.all([getStoreFormatters(), getStoreRegion()])
   const ctx = (await ORDERS_ENTITY.context?.(q)) ?? {}
   const [summary, revenueTrend] = await Promise.all([
     getOrdersSummary(q, ctx),
     getRevenueTrendBySource('12m', filterScope(ORDERS_ENTITY, q, { omit: ['created'], ctx })),
   ])
 
-  const money = (v: number) => `Rs. ${f.number(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  // India keeps its "Rs." figure; abroad the store's currency.
+  const money = (v: number) => (region.isIndia ? `Rs. ${f.number(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : f.money(v))
   return (
     <SplitRow
       at="xl"
@@ -118,21 +120,23 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         title={t('orders.page.title')}
         description={t('orders.page.description')}
         actions={
-          // Phones only: packing-slip QR codes move an order on.
-          <RequireScope scope="quick_scan:read">
-            <Link
-              href={ap('/admin/scan', host)}
-              aria-label={t('orders.page.scanPackingSlip')}
-              title={t('orders.page.scanPackingSlip')}
-              className="control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground md:hidden"
-            >
-              <ScanLine className="h-4 w-4" aria-hidden />
-            </Link>
-          </RequireScope>
+          // Phones only: packing-slip QR codes move an order on. The main action there, so it keeps the primary slot.
+          <PrimarySlot>
+            <RequireScope scope="quick_scan:read">
+              <Link
+                href={ap('/admin/scan', host)}
+                aria-label={t('orders.page.scanPackingSlip')}
+                title={t('orders.page.scanPackingSlip')}
+                className="control-md control-icon border border-border-default bg-surface-elevated text-foreground-muted hover:bg-surface-secondary hover:text-foreground md:hidden"
+              >
+                <ScanLine className="h-4 w-4" aria-hidden />
+              </Link>
+            </RequireScope>
+          </PrimarySlot>
         }
       />
 
-      <TabActionsHost>
+      <TabActionsHost keepLine={tab === 'list'}>
         <div data-tour="orders.tabs">
           <TabLinks
             tabs={[

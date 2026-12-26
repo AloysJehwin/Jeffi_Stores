@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS public.team_wa_conversations (
     handoff_at timestamp with time zone,
     taken_over_at timestamp with time zone,              -- set while a team member has taken the lead over: the workflow's WhatsApp steps wait
     taken_over_by uuid,                                   -- controller_users
+    consent_at timestamp with time zone,                  -- a member confirmed they agreed to be written to (Support → New conversation)
+    consent_by uuid,                                      -- controller_users: who confirmed it
     wa_window_expires_at timestamp with time zone,        -- 24 h after their last message: free text until then
     last_message_at timestamp with time zone,
     last_inbound_at timestamp with time zone,

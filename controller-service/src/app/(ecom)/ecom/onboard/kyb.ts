@@ -182,15 +182,16 @@ export function initialKyb(init: Record<string, any>): KybState {
   }
 }
 
-/** On entering the Business step: what earlier steps said fills the fields still empty. */
-export function prefillBusiness(k: KybState, from: { storeName: string; ownerName: string; address: { address: string; city: string; state: string; pincode: string } }): KybState {
+/** On entering the Business step: what earlier steps said fills the fields still empty. No address outside India: its
+ *  state and PIN code are India's (prefillIntl takes it there). */
+export function prefillBusiness(k: KybState, from: { storeName: string; ownerName: string; address: { address: string; city: string; state: string; pincode: string } | null }): KybState {
   const a = from.address
   const noAddress = !k.addrLine && !k.addrCity && !k.addrState && !k.addrPin
   return {
     ...k,
     tradeName: k.tradeName ?? from.storeName.trim(),
     signatoryName: k.signatoryName || from.ownerName.trim(),
-    ...(noAddress && a.address.trim()
+    ...(noAddress && a?.address.trim()
       ? { addrLine: a.address.trim(), addrCity: a.city.trim(), addrState: canonicalState(a.state) || stateFromPincode(a.pincode) || '', addrPin: PIN.test(a.pincode) ? a.pincode : '' }
       : {}),
   }

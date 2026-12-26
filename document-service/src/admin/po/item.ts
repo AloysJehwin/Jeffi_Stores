@@ -1,10 +1,10 @@
-import { documentUrl } from '../../lib/customer-links'
 import { NextRequest, NextResponse } from '../../next'
 import { z } from 'zod'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
-import { sendPurchaseOrderEmail } from '../../lib/mail'
+import { mailSentPurchaseOrder } from '../../lib/po-mail'
+import { variantOnce } from '../../lib/po-paper'
 import { parseBody } from '../../lib/validate'
 import { lineUnitJoinSql } from '../../lib/selling-unit'
 import { announceLock, assertHolder, canDiscard, closeLock, draftLockResponse, epochFrom } from '../../lib/draft-locks'
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       [id]
     )
 
-    return NextResponse.json({ purchase_order: po, items: items || [], grns: grns || [] })
+    return NextResponse.json({ purchase_order: po, items: (items || []).map(variantOnce), grns: grns || [] })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Internal server error' }, { status: 500 })
   }
@@ -141,46 +141,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     })
     await announceLock(admin, 'purchase_order', id, lock)
 
-    if (status === 'sent') {
-      try {
-        const po = await queryOne<any>(
-          `SELECT po.*, s.name AS supplier_name, s.contact_name, s.email AS supplier_email
-           FROM purchase_orders po
-           JOIN suppliers s ON s.id = po.supplier_id
-           WHERE po.id = $1`,
-          [id]
-        )
-        const poItems = await queryMany<any>(
-          `SELECT poi.quantity, poi.unit_cost, poi.supplier_sku,
-                  COALESCE(poi.product_name, p.name) AS product_name,
-                  pv.variant_name
-           FROM purchase_order_items poi
-           LEFT JOIN products p ON p.id = poi.product_id
-           LEFT JOIN product_variants pv ON pv.id = poi.variant_id
-           WHERE poi.po_id = $1`,
-          [id]
-        )
-        if (po?.supplier_email) {
-          await sendPurchaseOrderEmail(
-            po.supplier_email,
-            po.contact_name || '',
-            po.supplier_name,
-            po.po_number,
-            parseFloat(po.total_amount),
-            (poItems || []).map((it: any) => ({
-              product_name: it.product_name,
-              variant_name: it.variant_name,
-              quantity: parseFloat(it.quantity),
-              unit_cost: parseFloat(it.unit_cost),
-              supplier_sku: it.supplier_sku || null,
-            })),
-            po.view_token ? await documentUrl('purchaseorder', po.view_token) : undefined
-          )
-        }
-      } catch (_) {}
-    }
-
-    return NextResponse.json({ success: true })
+    const mail = status === 'sent' ? await mailSentPurchaseOrder(id) : null
+    return NextResponse.json({ success: true, ...mail })
   } catch (err: any) {
     const locked = draftLockResponse(err)
     if (locked) return locked

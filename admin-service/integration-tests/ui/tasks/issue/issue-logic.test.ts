@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   fileSize,
   fromLocalInput,
+  fromZonedInput,
   groupLinks,
   historyLine,
   insertMention,
@@ -14,6 +15,7 @@ import {
   statusOptions,
   timeProgress,
   toLocalInput,
+  toZonedInput,
 } from '@admin/app/(admin)/admin/tasks/_components/issue/issue-logic'
 
 const ID = '0b6f1c2e-1111-4222-8333-944455556666'
@@ -73,6 +75,25 @@ describe('small formats', () => {
     expect(timeProgress(60, 240, 120)).toBe(25)
     expect(timeProgress(300, 240, 0)).toBe(100)
     expect(timeProgress(0, null, null)).toBe(0)
+  })
+
+  it('reads and shows a picker value on the clock of a store abroad', () => {
+    // Winter, summer and New Year's Eve in Berlin; India's clock as a control.
+    expect(toZonedInput('2026-12-28T09:30:00Z', 'Europe/Berlin')).toBe('2026-12-28T10:30')
+    expect(toZonedInput('2026-07-01T09:30:00Z', 'Europe/Berlin')).toBe('2026-07-01T11:30')
+    expect(toZonedInput('2026-12-31T23:30:00Z', 'Europe/Berlin')).toBe('2027-01-01T00:30')
+    expect(toZonedInput('2026-12-28T09:30:00Z', 'Asia/Kolkata')).toBe('2026-12-28T15:00')
+    expect(fromZonedInput('2026-12-28T10:30', 'Europe/Berlin')).toBe('2026-12-28T09:30:00.000Z')
+    expect(fromZonedInput('2026-07-01T11:30', 'Europe/Berlin')).toBe('2026-07-01T09:30:00.000Z')
+    expect(fromZonedInput('2026-12-28T10:00', 'America/New_York')).toBe('2026-12-28T15:00:00.000Z')
+    expect(fromZonedInput('2026-12-28T15:00', 'Asia/Kolkata')).toBe('2026-12-28T09:30:00.000Z')
+    // The morning the clocks go forward: a time shown after the change reads back to the same moment.
+    const iso = '2026-03-29T00:15:00.000Z'
+    expect(toZonedInput(iso, 'Europe/Berlin')).toBe('2026-03-29T01:15')
+    expect(fromZonedInput(toZonedInput(iso, 'Europe/Berlin'), 'Europe/Berlin')).toBe(iso)
+    expect(fromZonedInput('', 'Europe/Berlin')).toBeNull()
+    expect(fromZonedInput('tomorrow', 'Europe/Berlin')).toBeNull()
+    expect(toZonedInput('nope', 'Europe/Berlin')).toBe('')
   })
 })
 

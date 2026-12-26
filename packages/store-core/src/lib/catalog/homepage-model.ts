@@ -4,10 +4,13 @@ import { heroSlideHref } from '@/lib/catalog/hero-slides'
 import {
   VARIANT_MIN_PRICE_INCL_GST_SQL,
   VARIANT_MIN_PRICE_EX_GST_SQL,
+  soldAsSql,
   VARIANT_MIN_MRP_SQL,
   VARIANT_STOCK_TOTAL_SQL,
   PRIOR_PRICE_SQL,
+  UNITS_SOLD_SQL,
 } from '@/lib/queries'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { getHost } from '@/lib/tenancy/get-host'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { getStorefrontContent, getFeatureFlags, getStoreIdentity } from '@/lib/catalog/site-controls'
@@ -92,6 +95,8 @@ export interface SectionData {
   codEnabled?: boolean
   /** The flagship's own copy and pictures for empty fields; every other store gets neutral ones. */
   flagshipCopy?: boolean
+  /** A store abroad's defaults make no Indian claims. */
+  isIndia?: boolean
   stats: { value: string; label: string }[]
   aboutCopy: string
   storeName: string
@@ -118,9 +123,10 @@ async function getProductsForSource(
   const MIN_PRICE_SQL = gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL
   const sql = buildProductRowSql(source, categorySlug, {
     minPriceSql: MIN_PRICE_SQL,
+    soldAsSql: soldAsSql(gstEnabled),
     variantStockTotalSql: VARIANT_STOCK_TOTAL_SQL,
     variantMinMrpSql: VARIANT_MIN_MRP_SQL,
-    totalSoldSql: `COALESCE((SELECT SUM(oi.quantity) FROM order_items oi WHERE oi.product_id = p.id), 0)`,
+    totalSoldSql: UNITS_SOLD_SQL,
   })
   const params: unknown[] = [limit]
   if (source === 'category' && categorySlug) params.push(categorySlug)
@@ -228,6 +234,7 @@ async function getDealOfTheDay(gstEnabled: boolean) {
       ) AS product_images,
       ${VARIANT_STOCK_TOTAL_SQL} AS variant_stock_total,
       ${MIN_PRICE_SQL} AS variant_min_price,
+      ${soldAsSql(gstEnabled)} AS sold_as,
       ${VARIANT_MIN_MRP_SQL} AS variant_min_mrp, ${PRIOR_PRICE_SQL} AS prior_price
     FROM products p
     LEFT JOIN categories c ON p.category_id = c.id
@@ -245,7 +252,7 @@ async function getFreeShippingThreshold() {
   return freeThreshold
 }
 
-async function getCategoryShowcase() {
+async function getCategoryShowcase(gstEnabled: boolean) {
   const categories = await queryMany<{ id: string; name: string; slug: string }>(`
     SELECT c.id, c.name, c.slug FROM categories c
     JOIN categories sub ON sub.parent_category_id = c.id
@@ -263,18 +270,17 @@ async function getCategoryShowcase() {
         p.base_price, p.price_ex_gst, p.discount_pct, p.category_id,
         (SELECT json_agg(json_build_object('image_url', pi2.image_url, 'thumbnail_url', pi2.thumbnail_url))
           FROM product_images pi2 WHERE pi2.product_id = p.id LIMIT 1) AS product_images,
-        MIN(pv.price) FILTER (WHERE pv.is_active) AS variant_min_price
+        ${gstEnabled ? VARIANT_MIN_PRICE_INCL_GST_SQL : VARIANT_MIN_PRICE_EX_GST_SQL} AS variant_min_price,
+        ${soldAsSql(gstEnabled)} AS sold_as
       FROM products p
       JOIN categories sub ON p.category_id = sub.id AND sub.parent_category_id = $1
-      LEFT JOIN product_variants pv ON pv.product_id = p.id
       WHERE p.is_active = true
-      GROUP BY p.id
       ORDER BY p.is_featured DESC, p.created_at DESC
       LIMIT 5
     `,
         [cat.id]
       )
-      return { ...cat, products }
+      return { ...cat, products: publicProducts(products) }
     })
   )
   return result.filter(c => c.products.length >= 2)
@@ -421,8 +427,9 @@ async function builtInAbout(storefront: { statsJson: string; aboutCopy: string }
   const stats = own.length
     ? own
     : resolveAboutStats('', flagshipCopy).map(s => (t && ABOUT_STAT_KEYS[s.label] ? { ...s, label: t(ABOUT_STAT_KEYS[s.label]) } : s))
-  const aboutCopy = storefront.aboutCopy.trim() || (t ? t('story', { storeName }) : defaultAboutCopy('', storeName))
-  return { stats, aboutCopy }
+  const { isIndia } = await getStoreRegion()
+  const aboutCopy = storefront.aboutCopy.trim() || (t ? t(isIndia ? 'story' : 'abroad.story', { storeName }) : defaultAboutCopy('', storeName, isIndia))
+  return { stats, aboutCopy, isIndia }
 }
 
 /** The data the given sections need, and nothing else. */
@@ -440,7 +447,7 @@ export interface HomeBase {
   page: HomepagePage
   audience: HomepageAudience
   draft?: HomepageDraftState | null
-  shared: Pick<SectionData, 'gstEnabled' | 'codEnabled' | 'flagshipCopy' | 'stats' | 'aboutCopy' | 'storeName' | 'businessLandingUrl' | 'businessSignupUrl'>
+  shared: Pick<SectionData, 'gstEnabled' | 'codEnabled' | 'flagshipCopy' | 'isIndia' | 'stats' | 'aboutCopy' | 'storeName' | 'businessLandingUrl' | 'businessSignupUrl'>
 }
 
 async function businessLinks() {
@@ -470,14 +477,14 @@ export async function loadHomeBase(opts: Pick<PageModelOptions, 'surface' | 'pag
   ])
   // Flagship copy is withheld from tenants; an unset value means a tenant that hasn't written one.
   const flagshipCopy = !tenantId || tenantId === FLAGSHIP_TENANT_ID
-  const { stats, aboutCopy } = await builtInAbout(storefront, identity.name, flagshipCopy)
+  const { stats, aboutCopy, isIndia } = await builtInAbout(storefront, identity.name, flagshipCopy)
   return {
     locale,
     surface,
     page,
     audience,
     draft,
-    shared: { gstEnabled, codEnabled, flagshipCopy, stats, aboutCopy, storeName: identity.name, ...links },
+    shared: { gstEnabled, codEnabled, flagshipCopy, isIndia, stats, aboutCopy, storeName: identity.name, ...links },
   }
 }
 
@@ -507,7 +514,7 @@ export async function loadSectionDataWith(sections: HomepageSection[], base: Hom
           ? listOffersByIds(pickedOfferIds)
           : listActiveOffers()
         : Promise.resolve([]),
-      needs.categoryShowcase ? cachedStoreRead('home.showcase', {}, SHELL, getCategoryShowcase) : Promise.resolve([]),
+      needs.categoryShowcase ? cachedStoreRead('home.showcase', { gstEnabled }, SHELL, () => getCategoryShowcase(gstEnabled)) : Promise.resolve([]),
       needs.topBrands ? cachedStoreRead('home.brands', {}, SHELL, getTopBrands) : Promise.resolve([]),
       needs.dealOfTheDay ? getDealOfTheDay(gstEnabled) : Promise.resolve([]),
       needs.freeShippingThreshold ? getFreeShippingThreshold() : Promise.resolve(0),
@@ -619,7 +626,7 @@ function sectionItems(s: HomepageSection, data: SectionData): Record<string, str
       .filter(i => i.url && (s.type === 'social_strip' ? i.imageUrl : (i as Record<string, string>).title?.trim()))
     return rows.length ? rows : null
   }
-  const tiles = rows ?? tileDefaultsFor(s.type, data.flagshipCopy ?? true)
+  const tiles = rows ?? tileDefaultsFor(s.type, data.flagshipCopy ?? true, data.isIndia ?? true)
   return s.type === 'trust_strip' && tiles
     ? honestTrustTiles(tiles as { icon: string; label: string }[], { freeShippingThreshold: data.freeShippingThreshold, codEnabled: data.codEnabled ?? true })
     : tiles
@@ -688,7 +695,7 @@ export function toHomeModelJson({ audience, sections, data }: HomeModel): HomeMo
     if (business) extras[s.id] = business
   }
   const sectionsJson: HomeSectionJson[] = sections.map(s => {
-    const d = copyDefaultsFor(s.type, data.flagshipCopy ?? true)
+    const d = copyDefaultsFor(s.type, data.flagshipCopy ?? true, data.isIndia ?? true)
     const video = safeHref(typeof s.config?.video === 'string' ? s.config.video : null)
     return {
       ...s,

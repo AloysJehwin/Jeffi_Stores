@@ -21,9 +21,11 @@ import { localizedFields } from './ColumnMapper'
 import { download, postForm } from './files'
 import { ListingsLoading } from './skeletons'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { CHANNEL_LABEL, type MarketplaceChannel } from '@/lib/marketplace/types'
+import { consoleApiBase } from '@/lib/marketplace/channels'
 
-type Channel = 'myntra' | 'ajio' | 'flipkart'
-const LABEL: Record<Channel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
+type Channel = MarketplaceChannel
+const LABEL: Record<Channel, string> = CHANNEL_LABEL
 const PAGE = 60
 
 const STATUS_TONE: Record<ListingStatus, Tone> = { unmapped: 'muted', mapped: 'blue', submitted: 'amber', live: 'green', rejected: 'red', inactive: 'muted' }
@@ -36,7 +38,7 @@ const subtitle = (u: ListingUnitView) => [u.variantName, u.subVariantName].filte
  * exported into the portal's category template, photo packs, and API submission. */
 export default function ListingsMapper({ channel }: { channel: Channel }) {
   const name = LABEL[channel]
-  const base = `/api/admin/${channel}/listings`
+  const base = `${consoleApiBase(channel)}/listings`
   const canWrite = useCanWrite(channel)
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
@@ -140,7 +142,7 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
   const counts = data.units.reduce<Record<string, number>>((m, u) => ((m[statusOf(u)] = (m[statusOf(u)] ?? 0) + 1), m), {})
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <Section
         title={t('marketplace.listings.title', { count: String(data.units.length) })}
         action={
@@ -195,8 +197,8 @@ export default function ListingsMapper({ channel }: { channel: Channel }) {
         </p>
         <div className="mb-3 flex flex-col gap-2 sm:flex-row">
           <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
-            <input value={q} onChange={e => (setQ(e.target.value), setLimit(PAGE))} placeholder={t('marketplace.listings.search')} className={`${inputCls} pl-9`} />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+            <input value={q} onChange={e => (setQ(e.target.value), setLimit(PAGE))} placeholder={t('marketplace.listings.search')} className={`${inputCls} ps-9`} />
           </div>
           <div className="sm:w-48">
             {/* i18n-keys: admin.marketing.marketplace.listings.status.* */}
@@ -357,8 +359,8 @@ function UnitRow({
       <div className="flex min-w-0 items-center gap-3">
         <AdminImage src={u.image} alt="" wrapperClassName="relative h-10 w-10 shrink-0 overflow-hidden rounded-md" className="h-full w-full object-cover" />
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-foreground">{u.name}</p>
-          <p className="truncate text-xs text-foreground-muted">
+          <p className="truncate max-md:whitespace-normal text-sm font-medium text-foreground">{u.name}</p>
+          <p className="truncate max-md:whitespace-normal max-md:[overflow-wrap:anywhere] text-xs text-foreground-muted">
             {[subtitle(u), u.ourSku].filter(Boolean).join(' · ') || '-'}
             {' · '}
             {u.imageCount ? t('marketplace.listings.row.photos', { count: u.imageCount }) : t('marketplace.listings.row.noPhotos')}
@@ -535,7 +537,7 @@ function TemplateDialog({ channel, keys, categories, attributeKeys, onClose }: {
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
   const toast = useActionToast()
-  const base = `/api/admin/${channel}/listings/export`
+  const base = `${consoleApiBase(channel)}/listings/export`
   const [category, setCategory] = useState(categories[0] ?? '')
   const [file, setFile] = useState<File | null>(null)
   const [info, setInfo] = useState<InspectResult | null>(null)

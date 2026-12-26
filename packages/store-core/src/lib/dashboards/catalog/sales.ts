@@ -1,17 +1,24 @@
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { ORDER_STATUSES, PAYMENT_STATUSES } from '@/lib/orders/status-flow'
-import type { Cube, Measure } from './types'
+import { STORE_TZ, type Cube, type Measure } from './types'
+import { MARKETPLACE_SOURCES } from '@/lib/marketplace/sources'
+import { gstLeftOut } from '@/lib/gst/invoice-set'
+import { awaitsPayment } from '@/lib/orders/awaits-payment'
+import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
 // Orders, order lines and marketplace orders. The order definitions follow lib/overviews/orders
 // and the Orders overview route, so a catalog tile and the page's own tile agree.
 
 const LIVE = `o.status <> 'cancelled'`
+// The invoices the GST returns count (lib/gst/invoice-set.ts), refunds read up to today.
+const GST_IN = `o.invoice_number IS NOT NULL AND ${LIVE} AND NOT ${gstLeftOut('o')}`
 const BUYER = `COALESCE(o.user_id::text, lower(o.customer_email))`
 const PRIOR = (cmp: 'NOT EXISTS' | 'EXISTS') =>
   `${cmp} (SELECT 1 FROM orders o2 WHERE o2.created_at < o.created_at AND o2.status NOT IN ('draft', 'cancelled')
      AND (o2.user_id = o.user_id OR (o.user_id IS NULL AND lower(o2.customer_email) = lower(o.customer_email))))`
-const STATE = `COALESCE(NULLIF(TRIM(o.shipping_address_snapshot->>'state'), ''), NULLIF(TRIM(a.state), ''), 'Unknown')`
-const CITY = `COALESCE(NULLIF(TRIM(o.shipping_address_snapshot->>'city'), ''), NULLIF(TRIM(a.city), ''), 'Unknown')`
-export const SOURCES = ['online', 'offline', 'business', 'cash_sale', 'amazon', 'myntra', 'ajio', 'flipkart']
+const STATE = `COALESCE(NULLIF(TRIM(a.state), ''), 'Unknown')`
+const CITY = `COALESCE(NULLIF(TRIM(a.city), ''), 'Unknown')`
+export const SOURCES = ['online', 'offline', 'business', 'cash_sale', ...MARKETPLACE_SOURCES]
 
 export const ordersCube: Cube = {
   id: 'orders',
@@ -28,7 +35,7 @@ export const ordersCube: Cube = {
     remitted: { sql: 'o.cod_remitted_at', type: 'ts' },
   },
   joins: {
-    a: 'LEFT JOIN addresses a ON a.id = o.shipping_address_id',
+    a: orderAddressJoinSql('a', 'o'),
     w: 'LEFT JOIN warehouses w ON w.id = o.warehouse_id',
   },
   dims: {
@@ -38,13 +45,20 @@ export const ordersCube: Cube = {
     source: { sql: `COALESCE(o.source, 'online')`, kind: 'enum', label: 'source', values: SOURCES },
     state: { sql: STATE, kind: 'text', label: 'state', joins: ['a'] },
     city: { sql: CITY, kind: 'text', label: 'city', joins: ['a'] },
-    courier: { sql: `COALESCE(NULLIF(o.courier_name, ''), NULLIF(o.shipping_provider, ''), 'Unknown')`, kind: 'text', label: 'courier' },
+    courier: {
+      sql: `COALESCE(NULLIF(o.courier_name, ''), NULLIF(o.shipping_provider, ''), 'Unknown')`,
+      // Every order starts with the provider 'delhivery', which carries nothing abroad.
+      abroad: `COALESCE(NULLIF(o.courier_name, ''), CASE WHEN COALESCE(NULLIF(o.awb_number, ''), o.tracking_number, '') <> ''
+        AND o.shipping_provider NOT IN ('', 'delhivery', 'manual') THEN o.shipping_provider END, 'Unknown')`,
+      kind: 'text',
+      label: 'courier',
+    },
     shipment_status: { sql: `COALESCE(NULLIF(o.shipment_status, ''), 'none')`, kind: 'text', label: 'shipmentStatus' },
     delivery_speed: { sql: `COALESCE(o.delivery_speed, 'standard')`, kind: 'enum', label: 'deliverySpeed', values: ['standard', 'same_day', 'next_day'] },
     warehouse: { sql: `COALESCE(o.warehouse_id::text, 'none')`, name: `COALESCE(w.name, 'Unassigned')`, kind: 'text', label: 'warehouse', joins: ['w'] },
     buyer_type: { sql: `CASE WHEN ${PRIOR('EXISTS')} THEN 'returning' ELSE 'new' END`, kind: 'enum', label: 'buyerType', values: ['new', 'returning'] },
     cohort: {
-      sql: `to_char((SELECT MIN(o3.created_at) FROM orders o3 WHERE o3.status NOT IN ('draft', 'cancelled') AND o3.user_id = o.user_id) AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM')`,
+      sql: `to_char((SELECT MIN(o3.created_at) FROM orders o3 WHERE o3.status NOT IN ('draft', 'cancelled') AND o3.user_id = o.user_id) AT TIME ZONE ${STORE_TZ}, 'YYYY-MM')`,
       kind: 'text',
       label: 'cohort',
     },
@@ -103,13 +117,13 @@ export const orderMeasures: Measure[] = [
   o(
     'on_time_rate',
     'fulfilment',
-    `(COUNT(*) FILTER (WHERE o.status = 'delivered' AND o.shipped_at IS NOT NULL AND (o.delivered_at AT TIME ZONE 'Asia/Kolkata')::date <= o.estimated_delivery_date))::numeric
+    `(COUNT(*) FILTER (WHERE o.status = 'delivered' AND o.shipped_at IS NOT NULL AND (o.delivered_at AT TIME ZONE ${STORE_TZ})::date <= o.estimated_delivery_date))::numeric
       / NULLIF(COUNT(*) FILTER (WHERE o.status = 'delivered' AND o.shipped_at IS NOT NULL AND o.estimated_delivery_date IS NOT NULL), 0)`,
     'pct',
     'delivered'
   ),
   o('to_confirm', 'fulfilment', `COUNT(*) FILTER (WHERE o.status = 'pending')`, 'count', null, { better: 'down' }),
-  o('to_ship', 'fulfilment', `COUNT(*) FILTER (WHERE o.status IN ('confirmed', 'processing') AND o.shipped_at IS NULL AND (o.source = 'online' OR o.needs_delivery))`, 'count', null, { better: 'down' }),
+  o('to_ship', 'fulfilment', `COUNT(*) FILTER (WHERE o.status IN ('confirmed', 'processing') AND o.shipped_at IS NULL AND NOT ${awaitsPayment()} AND (o.source = 'online' OR o.needs_delivery))`, 'count', null, { better: 'down' }),
   o('in_transit', 'fulfilment', `COUNT(*) FILTER (WHERE o.status IN ('shipped', 'out_for_delivery'))`, 'count', null),
   o('courier_cost', 'fulfilment', `COALESCE(SUM(o.delhivery_billed_amount), 0)`, 'money', 'shipped', { scope: 'delhivery:read', better: 'down' }),
   o('buyers', 'customers', `COUNT(DISTINCT ${BUYER}) FILTER (WHERE ${LIVE})`, 'count'),
@@ -124,14 +138,14 @@ export const orderMeasures: Measure[] = [
   o('orders_per_buyer', 'customers', `(COUNT(*) FILTER (WHERE ${LIVE}))::numeric / NULLIF(COUNT(DISTINCT ${BUYER}) FILTER (WHERE ${LIVE}), 0)`, 'number'),
   o('invoices', 'invoices', `COUNT(*) FILTER (WHERE o.invoice_number IS NOT NULL)`, 'count', 'invoiced', { scope: 'invoices:read' }),
   o('invoiced_value', 'invoices', `COALESCE(SUM(o.total_amount) FILTER (WHERE o.invoice_number IS NOT NULL AND ${LIVE}), 0)`, 'money', 'invoiced', { scope: 'invoices:read' }),
-  o('taxable', 'gst', `COALESCE(SUM(o.taxable_amount) FILTER (WHERE o.invoice_number IS NOT NULL AND ${LIVE}), 0)`, 'money', 'invoiced', { scope: 'gst:read' }),
-  o('cgst', 'gst', `COALESCE(SUM(o.cgst_amount) FILTER (WHERE o.invoice_number IS NOT NULL AND ${LIVE}), 0)`, 'money', 'invoiced', { scope: 'gst:read' }),
-  o('sgst', 'gst', `COALESCE(SUM(o.sgst_amount) FILTER (WHERE o.invoice_number IS NOT NULL AND ${LIVE}), 0)`, 'money', 'invoiced', { scope: 'gst:read' }),
-  o('igst', 'gst', `COALESCE(SUM(o.igst_amount) FILTER (WHERE o.invoice_number IS NOT NULL AND ${LIVE}), 0)`, 'money', 'invoiced', { scope: 'gst:read' }),
+  o('taxable', 'gst', `COALESCE(SUM(o.taxable_amount) FILTER (WHERE ${GST_IN}), 0)`, 'money', 'invoiced', { scope: 'gst:read' }),
+  o('cgst', 'gst', `COALESCE(SUM(o.cgst_amount) FILTER (WHERE ${GST_IN}), 0)`, 'money', 'invoiced', { scope: 'gst:read' }),
+  o('sgst', 'gst', `COALESCE(SUM(o.sgst_amount) FILTER (WHERE ${GST_IN}), 0)`, 'money', 'invoiced', { scope: 'gst:read' }),
+  o('igst', 'gst', `COALESCE(SUM(o.igst_amount) FILTER (WHERE ${GST_IN}), 0)`, 'money', 'invoiced', { scope: 'gst:read' }),
   o(
     'gst_total',
     'gst',
-    `COALESCE(SUM(COALESCE(o.cgst_amount, 0) + COALESCE(o.sgst_amount, 0) + COALESCE(o.igst_amount, 0)) FILTER (WHERE o.invoice_number IS NOT NULL AND ${LIVE}), 0)`,
+    `COALESCE(SUM(COALESCE(o.cgst_amount, 0) + COALESCE(o.sgst_amount, 0) + COALESCE(o.igst_amount, 0)) FILTER (WHERE ${GST_IN}), 0)`,
     'money',
     'invoiced',
     { scope: 'gst:read' }
@@ -161,7 +175,7 @@ export const linesCube: Cube = {
   },
 }
 
-const COST = `COALESCE(v.cost_price, p.cost_price, 0) * oi.quantity`
+const COST = `COALESCE(v.cost_price, p.cost_price, 0) * ${orderItemPiecesSql()}`
 const COST_JOINS = ['p', 'v']
 const l = (id: string, group: string, expr: string, format: Measure['format'], extra: Partial<Measure> = {}): Measure => ({
   id: `lines.${id}`,
@@ -197,7 +211,7 @@ export const marketplaceCube: Cube = {
   from: 'marketplace_orders mo',
   time: { placed: { sql: 'COALESCE(mo.placed_at, mo.created_at)', type: 'ts' } },
   dims: {
-    channel: { sql: 'mo.channel', kind: 'enum', label: 'channel', values: ['amazon', 'myntra', 'ajio', 'flipkart'] },
+    channel: { sql: 'mo.channel', kind: 'enum', label: 'channel', values: [...MARKETPLACE_SOURCES] },
     status: {
       sql: 'mo.status',
       kind: 'enum',

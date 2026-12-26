@@ -11,9 +11,10 @@ import {
   AttentionList,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Kpi, Section, Table, Badge, money, count, pct } from '@/components/admin/channels/ui'
+import { Kpi, Section, Table, Badge, pct } from '@/components/admin/channels/ui'
 import { TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
-import { formatKpi, type OverviewKpi } from '@/lib/overviews/ops-kpi'
+import type { OverviewKpi } from '@/lib/overviews/ops-kpi'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { ap } from '@/lib/shared/admin-path'
 import { ListFilters, useFilterQuery, SplitRow } from '@/components/admin/kit'
 import { RFQ_FIELDS, RFQ_SEARCH } from '@/lib/filters/fields/business-rfqs'
@@ -52,6 +53,7 @@ const SERIES: Omit<SeriesDef, 'label'>[] = [
 // i18n-keys: admin.customers.business.rfqs.overview.status.*
 // i18n-keys: admin.customers.business.rfqs.kpi.*
 export default function RfqsOverview() {
+  const { formatKpi, money, count } = useStoreKpiFormats()
   const t = useTranslations('admin.customers')
   const series: SeriesDef[] = SERIES.map(s => ({ ...s, label: s.key === 'received' ? t('business.rfqs.overview.received') : t('business.col.converted') }))
   const statusLabel = (status: string) => (t.has(`business.rfqs.overview.status.${status}`) ? t(`business.rfqs.overview.status.${status}`) : status)
@@ -92,7 +94,9 @@ export default function RfqsOverview() {
               />
             ))}
           </WidgetArea>
+          <WidgetArea area="business.rfqs.overview.attention" kind="blocks" cols={1}>
           <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+          </WidgetArea>
           <WidgetArea area="business.rfqs.overview.charts" kind="blocks" cols={1}>
           <SplitRow
             scroll="narrow"
@@ -116,7 +120,7 @@ export default function RfqsOverview() {
                       <li key={s.status}>
                         <Link
                           href={statusHref(s.status)}
-                          className="flex items-center justify-between text-sm hover:text-accent-500"
+                          className="flex items-center justify-between text-sm hover:text-accent-500 max-md:min-h-control"
                         >
                           <span>{statusLabel(s.status)}</span>
                           <span className="tabular-nums">{count(s.count)}</span>
@@ -129,7 +133,7 @@ export default function RfqsOverview() {
             }
           />
           </WidgetArea>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <WidgetArea area="business.rfqs.overview.lists" kind="blocks" cols={2} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Section title={t('business.topCustomers')}>
               <Table
                 rows={data.top_customers}
@@ -192,7 +196,7 @@ export default function RfqsOverview() {
                 ]}
               />
             </Section>
-          </div>
+          </WidgetArea>
         </>
       )}
     </div>

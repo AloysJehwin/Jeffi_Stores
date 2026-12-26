@@ -52,7 +52,7 @@ export function itemHref(item: KybItem, service?: string | null, local = false) 
 // i18n-keys: controller.ecom.business.items.*
 export function TodoList({ rows, service, local = false, className = '' }: { rows: TodoRow[]; service?: string | null; local?: boolean; className?: string }) {
   const t = useTranslations('controller.ecom')
-  const cls = 'group -mx-2 flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm ecom-hover ecom-focus'
+  const cls = 'group -mx-2 flex items-start gap-2 rounded-lg px-2 py-1.5 max-md:py-2 text-sm ecom-hover ecom-focus'
   return (
     <ul className={`space-y-0.5 ${className}`}>
       {rows.map(r => {
@@ -106,7 +106,7 @@ function Part({ item, status }: { item: KybItem; status?: ItemStatus }) {
   const done = DONE.includes(state)
   const href = itemHref(item, null, true)
   const said = ITEM_TONE[state] ? t(`business.badge.${state}`) : undefined
-  const cls = `inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full px-3 text-xs font-medium ecom-focus max-sm:min-h-11 ${done ? 'org-sage org-sage-text' : 'border border-border-default text-foreground ecom-hover'}`
+  const cls = `inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full px-3 text-xs font-medium ecom-focus max-md:min-h-control ${done ? 'org-sage org-sage-text' : 'border border-border-default text-foreground ecom-hover'}`
   const body = (
     <>
       {done ? (
@@ -172,7 +172,7 @@ function ServiceRow({ service, kyb, order }: { service: KybService; kyb: KybGate
           ? t('business.checklist.said.inRequest')
           : t('business.checklist.said.reviewerChecking')
   return (
-    <motion.li className="ecom-lift min-w-0 rounded-2xl border border-border-default bg-surface p-4"
+    <motion.li data-list-card="" className="ecom-lift min-w-0 rounded-2xl border border-border-default bg-surface p-4"
       initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: 0.1 + order * 0.12 }}>
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
@@ -206,8 +206,8 @@ function ServiceRow({ service, kyb, order }: { service: KybService; kyb: KybGate
 export function VerificationChecklist({ kyb, services, showcase = false }: { kyb: KybGate; services: KybService[]; showcase?: boolean }) {
   const t = useTranslations('controller.ecom')
   return (
-    <section aria-labelledby="kyb-checklist-title" className="overflow-hidden rounded-2xl border border-border-default bg-surface-elevated p-5 sm:p-6">
-      <Zari className="-mx-5 -mt-5 mb-5 sm:-mx-6 sm:-mt-6" />
+    <section aria-labelledby="kyb-checklist-title" data-card="" className="overflow-hidden rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6">
+      <Zari className="-mx-5 -mt-5 mb-5 max-md:-mx-4 max-md:-mt-4 sm:-mx-6 sm:-mt-6" />
       <h2 id="kyb-checklist-title" className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">
         {t('business.checklist.title')}
       </h2>

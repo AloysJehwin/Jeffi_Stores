@@ -43,6 +43,9 @@ export function numberMap(tenantId: string, senders: Pick<TenantSenderMeta, 'aud
   )
 }
 
+/** What is left of it outside India: the store's own numbers for its shoppers. Staff codes go by email, and there is no inbox. */
+export const usesAbroad = (uses: NumberUse[]): NumberUse[] => uses.filter(u => u.audience === 'customer' && !!(u.number || u.pending))
+
 /** `+18722179910` as `+1 (872) 217-9910`, an Indian mobile with or without 91 as `+91 82207 69012`; a DLT header or anything else as it is. */
 export function showNumber(sender: string): string {
   const s = sender.trim()

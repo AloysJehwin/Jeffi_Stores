@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatMoney, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import type { Formatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
@@ -12,6 +13,7 @@ import AccountCoupons from '@/components/visitor/account/AccountCoupons'
 import { useAccountCoupons } from '@/components/visitor/coupons/useAccountCoupons'
 import { useInfiniteList, InfiniteFooter, fetchJson, type InfiniteList } from '@/components/admin/kit/infinite'
 import { RewardsBodySkeleton } from '@/components/visitor/skeletons/account'
+import Ltr from '@/components/ui/Ltr'
 
 interface Tier {
   key: string
@@ -72,9 +74,9 @@ const TIER_BADGE: Record<string, string> = {
 
 const CARD = 'ui-card bg-surface-elevated rounded-xl shadow-sm border border-border-default p-5 sm:p-6'
 
-const money = (amount: number) => formatMoney(amount, { fractionDigits: Number.isInteger(amount) ? 0 : 2 })
+const money = (fmt: Formatters, amount: number) => fmt.money(amount, { fractionDigits: Number.isInteger(amount) ? 0 : 2 })
 
-const dayOf = (iso: string, locale: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+const dayOf = (fmt: Formatters, iso: string) => fmt.date(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 
 // i18n-keys: account.rewards.tierNames.*
 function tierLabel(tier: { key: string; name: string }, t: ReturnType<typeof useTranslations>): string {
@@ -106,7 +108,7 @@ function historyLabel(entry: HistoryEntry, t: ReturnType<typeof useTranslations>
 
 function TierCard({ data }: { data: RewardsData }) {
   const t = useTranslations('account')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   const currentMin = data.program.tiers.find(tier => tier.key === data.tier.key)?.minPoints ?? 0
   const span = data.nextTier ? Math.max(1, data.nextTier.minPoints - currentMin) : 1
   const progress = data.nextTier
@@ -126,9 +128,9 @@ function TierCard({ data }: { data: RewardsData }) {
           )}
         </div>
 
-        <p className="mt-4 text-4xl font-bold tabular-nums">{formatNumber(Math.max(0, data.points))}</p>
+        <p className="mt-4 text-4xl font-bold tabular-nums">{fmt.number(Math.max(0, data.points))}</p>
         <p className="text-sm opacity-80">
-          {t('rewards.available', { value: money(Math.max(0, data.points) * data.program.pointValue) })}
+          {t('rewards.available', { value: money(fmt, Math.max(0, data.points) * data.program.pointValue) })}
         </p>
 
         <div className="mt-5">
@@ -138,7 +140,7 @@ function TierCard({ data }: { data: RewardsData }) {
           </div>
           <p className="mt-2 text-sm opacity-80">
             {data.nextTier
-              ? t('rewards.toNext', { points: formatNumber(data.nextTier.pointsToGo), name: tierLabel(data.nextTier, t) })
+              ? t('rewards.toNext', { points: fmt.number(data.nextTier.pointsToGo), name: tierLabel(data.nextTier, t) })
               : t('rewards.highest')}
           </p>
         </div>
@@ -147,10 +149,10 @@ function TierCard({ data }: { data: RewardsData }) {
           <p className="mt-4 text-sm opacity-80 border-t border-current/20 pt-3">
             {data.pending.nextCreditAt
               ? t('rewards.pendingNext', {
-                  points: formatNumber(data.pending.points),
-                  date: dayOf(data.pending.nextCreditAt, locale),
+                  points: fmt.number(data.pending.points),
+                  date: dayOf(fmt, data.pending.nextCreditAt),
                 })
-              : t('rewards.pending', { points: formatNumber(data.pending.points) })}
+              : t('rewards.pending', { points: fmt.number(data.pending.points) })}
           </p>
         )}
       </div>
@@ -160,6 +162,7 @@ function TierCard({ data }: { data: RewardsData }) {
 
 function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () => void }) {
   const t = useTranslations('account')
+  const fmt = useStoreFormatters()
   const { showToast } = useToast()
   const [input, setInput] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -196,7 +199,7 @@ function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () =>
     <div className={CARD}>
       <h2 className="ui-heading font-semibold text-foreground">{t('rewards.redeem.title')}</h2>
       <p className="mt-1 text-sm text-foreground-secondary">
-        {t('rewards.redeem.intro', { value: money(pointValue), points: formatNumber(minRedeemPoints) })}
+        {t('rewards.redeem.intro', { value: money(fmt, pointValue), points: fmt.number(minRedeemPoints) })}
       </p>
       {canRedeem ? (
         <div className="mt-4 flex flex-col sm:flex-row sm:items-end gap-3">
@@ -210,32 +213,32 @@ function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () =>
               value={input}
               onChange={e => setInput(e.target.value.replace(/\D/g, '').slice(0, 7))}
               placeholder={String(minRedeemPoints)}
-              className="ui-input w-full sm:w-40 px-3 py-2 rounded-lg border border-border-default bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
+              className="ui-input w-full sm:w-40 px-3 py-2 max-md:h-control rounded-lg border border-border-default bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500"
             />
           </div>
           <button
             type="button"
             onClick={redeem}
             disabled={!valid || submitting}
-            className="ui-btn w-full sm:w-auto min-h-11 sm:min-h-0 px-4 py-2 rounded-lg bg-accent-500 text-white text-sm font-medium hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="ui-btn w-full sm:w-auto min-h-control md:min-h-0 px-4 py-2 rounded-lg bg-accent-500 text-white text-sm font-medium hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {submitting
               ? t('rewards.redeem.creating')
               : valid
-                ? t('rewards.redeem.getValue', { value: money(points * pointValue) })
+                ? t('rewards.redeem.getValue', { value: money(fmt, points * pointValue) })
                 : t('rewards.redeem.get')}
           </button>
           {input !== '' && !valid && (
             <p className="w-full text-xs text-red-600 dark:text-red-400">
               {points > data.points
                 ? t('rewards.redeem.tooMany')
-                : t('rewards.redeem.minimum', { points: formatNumber(minRedeemPoints) })}
+                : t('rewards.redeem.minimum', { points: fmt.number(minRedeemPoints) })}
             </p>
           )}
         </div>
       ) : (
         <p className="mt-4 text-sm text-foreground-muted">
-          {t('rewards.redeem.needMore', { points: formatNumber(minRedeemPoints - Math.max(0, data.points)) })}
+          {t('rewards.redeem.needMore', { points: fmt.number(minRedeemPoints - Math.max(0, data.points)) })}
         </p>
       )}
     </div>
@@ -244,11 +247,12 @@ function RedeemCard({ data, onRedeemed }: { data: RewardsData; onRedeemed: () =>
 
 function HowItWorks({ program }: { program: RewardsData['program'] }) {
   const t = useTranslations('account')
+  const fmt = useStoreFormatters()
   return (
     <div className={CARD}>
       <h2 className="ui-heading font-semibold text-foreground">{t('rewards.how.title')}</h2>
-      <ul className="mt-3 space-y-1.5 text-sm text-foreground-secondary list-disc pl-5">
-        <li>{t('rewards.how.earn', { amount: money(program.rupeesPerPoint) })}</li>
+      <ul className="mt-3 space-y-1.5 text-sm text-foreground-secondary list-disc ps-5">
+        <li>{t('rewards.how.earn', { amount: money(fmt, program.rupeesPerPoint) })}</li>
         <li>
           {program.creditDelayDays > 0
             ? t('rewards.how.delayed', { days: program.creditDelayDays })
@@ -260,21 +264,21 @@ function HowItWorks({ program }: { program: RewardsData['program'] }) {
       <div className="mt-4 overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wide text-foreground-muted">
-              <th className="py-2 pr-4 font-medium">{t('rewards.how.tier')}</th>
-              <th className="py-2 pr-4 font-medium">{t('rewards.how.pointsNeeded')}</th>
+            <tr className="text-start text-xs uppercase tracking-wide text-foreground-muted">
+              <th className="py-2 pe-4 font-medium">{t('rewards.how.tier')}</th>
+              <th className="py-2 pe-4 font-medium">{t('rewards.how.pointsNeeded')}</th>
               <th className="py-2 font-medium">{t('rewards.how.rate')}</th>
             </tr>
           </thead>
           <tbody>
             {program.tiers.map(tier => (
               <tr key={tier.key} className="border-t border-border-default text-foreground-secondary">
-                <td className="py-2 pr-4">
+                <td className="py-2 pe-4">
                   <span className={`ui-badge inline-block px-2 py-0.5 rounded-full text-xs font-medium ${TIER_BADGE[tier.key] ?? TIER_BADGE.bronze}`}>
                     {tierLabel(tier, t)}
                   </span>
                 </td>
-                <td className="py-2 pr-4">{formatNumber(tier.minPoints)}</td>
+                <td className="py-2 pe-4">{fmt.number(tier.minPoints)}</td>
                 <td className="py-2">{tier.multiplier}x</td>
               </tr>
             ))}
@@ -287,7 +291,7 @@ function HowItWorks({ program }: { program: RewardsData['program'] }) {
 
 function History({ list }: { list: InfiniteList<HistoryEntry> }) {
   const t = useTranslations('account')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   return (
     <div className={CARD}>
       <h2 className="ui-heading font-semibold text-foreground">{t('rewards.history.title')}</h2>
@@ -302,15 +306,17 @@ function History({ list }: { list: InfiniteList<HistoryEntry> }) {
               <li key={entry.id} className="flex items-center justify-between gap-4 py-3">
                 <div>
                   <p className="text-sm text-foreground">{historyLabel(entry, t)}</p>
-                  <p className="text-xs text-foreground-muted">{dayOf(entry.createdAt, locale)}</p>
+                  <p className="text-xs text-foreground-muted">{dayOf(fmt, entry.createdAt)}</p>
                 </div>
                 <span
                   className={`text-sm font-semibold whitespace-nowrap tabular-nums ${
                     entry.delta > 0 ? 'text-green-600 dark:text-green-400' : 'text-foreground-secondary'
                   }`}
                 >
-                  {entry.delta > 0 ? '+' : ''}
-                  {formatNumber(entry.delta)}
+                  <Ltr>
+                    {entry.delta > 0 ? '+' : ''}
+                    {fmt.number(entry.delta)}
+                  </Ltr>
                 </span>
               </li>
             ))}
@@ -380,7 +386,7 @@ export default function AccountRewards() {
                 <p className="text-foreground font-medium">
                   {failed ? t('rewards.loadFailed') : t('rewards.unavailable')}
                 </p>
-                <LocaleLink href="/account" className="mt-3 inline-block text-sm text-accent-600 hover:text-accent-700">
+                <LocaleLink href="/account" className="mt-3 inline-block text-sm text-accent-600 hover:text-accent-700 max-md:relative max-md:hit-44">
                   {t('rewards.back')}
                 </LocaleLink>
               </div>

@@ -2,6 +2,7 @@ import { api, appFetch, appHeaders, authHeaders, BASE_URL, errorText, readableBo
 import type { User } from '../types'
 import { getMe } from './auth'
 import type { CardProduct } from '../types/home'
+import type { SoldPack } from '../../../../packages/api-contracts/src/sold-as'
 
 // The account pages' routes, same paths and payloads the storefront calls.
 
@@ -62,6 +63,8 @@ export interface DashboardData {
     state: string
     postal_code: string
     phone: string
+    country?: string | null
+    country_code?: string | null
   } | null
   wishlistCount: number
 }
@@ -88,6 +91,8 @@ export interface PopularProduct {
   mrp: number | null
   variant_min_price: number | null
   has_variants: boolean
+  /** Sold only by the pack: the prices are one pack's. */
+  pack?: SoldPack
   product_images: Array<{ thumbnail_url: string; is_primary: boolean }>
 }
 
@@ -191,6 +196,8 @@ export interface AddressLike {
   state: string
   postal_code: string
   phone: string
+  country?: string | null
+  country_code?: string | null
 }
 
 export interface AddressChangeInfo {
@@ -218,6 +225,9 @@ export interface OrderDetails {
   totalAmount: number
   subtotal: number
   taxAmount: number
+  /** A store's own tax, one line a rate; null in India and where no tax is charged. */
+  taxLines?: { name: string; rate: number; taxable: number; amount: number }[] | null
+  pricesIncludeTax?: boolean
   discountAmount: number
   businessDiscountAmount?: number
   shippingAmount: number
@@ -307,15 +317,27 @@ export interface ReturnInfo {
   } | null
   monthlyLimitReached: boolean
   refundBreakdown: { grossRefund: number; charge: number; netRefund: number } | null
+  /** False while a refund is still owed to the customer. */
+  refundSent: boolean | null
+  /** A refund return closed on an order nothing was paid for: nothing is owed. */
+  nothingPaid: boolean
+  /** What each line of a delivered order gives back when all of it is returned, by line id. */
+  returnableLines: Record<string, number> | null
+  /** Kept back from a refund once per return, when it is closed; named in the form. */
+  returnCharge: number
 }
 
 export async function getReturnInfo(orderId: string): Promise<ReturnInfo> {
   const d = await api<any>(`/api/orders/${orderId}/return`).catch(() => null)
-  if (!d) return { returnRequest: null, monthlyLimitReached: false, refundBreakdown: null }
+  if (!d) return { returnRequest: null, monthlyLimitReached: false, refundBreakdown: null, refundSent: null, nothingPaid: false, returnableLines: null, returnCharge: 0 }
   return {
     returnRequest: d.returnRequest ? { ...d.returnRequest, items: d.returnItems || [] } : null,
     monthlyLimitReached: !!d.monthlyLimitReached,
     refundBreakdown: d.refundBreakdown ?? null,
+    refundSent: d.refundSent ?? null,
+    nothingPaid: !!d.nothingPaid,
+    returnableLines: d.returnableLines ?? null,
+    returnCharge: Number(d.returnCharge) || 0,
   }
 }
 
@@ -356,6 +378,10 @@ export interface TrackingData {
   origin: string | null
   destination: string | null
   scans: TrackingScan[]
+  /** The store's own carrier: who brings it, and the carrier's tracking page. */
+  manual?: boolean
+  carrier?: string | null
+  trackingUrl?: string | null
   orderType?: string | null
   reverseInTransit?: boolean
 }
@@ -514,6 +540,8 @@ export interface SubscriptionItem {
   interval: string
   intervalLabel: string
   quantity: number
+  /** The pack the quantity counts; none for single pieces. */
+  unit?: string | null
   amount: number
   currentCycle?: number
   totalCycles?: number | null

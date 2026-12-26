@@ -8,12 +8,15 @@ import AdvancedFilterPanel from '@/components/admin/AdvancedFilterPanel'
 import { Dialog, EmptyState, ErrorState, FormButton, api } from '@/components/admin/kit'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { useHasScopes } from '@/contexts/AdminScopesContext'
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE, numberTagFor } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { regionFields, regionPlaceholder } from '@/lib/filters/region'
 import { BROWSE_KINDS, KIND_FILTERS, KIND_SCOPE, type BrowseKind } from '@/lib/team-hub/kinds'
 import type { RecordBrowsePage, RecordCard, RecordHit, RecordKind, RecordRef } from '@/lib/team-hub/types'
 import { pill, RecordChip } from './RecordCards'
 import { useRecordSearch } from './RecordPicker'
-import { KIND_META, recordKey, rupees } from './records'
+import { KIND_META, amountText, recordKey } from './records'
 import { chipCls, day, softField } from './shared'
 
 type Pick = RecordRef & { title: string }
@@ -33,7 +36,8 @@ const SCOPES = [...new Set(BROWSE_KINDS.map(k => KIND_SCOPE[k]))]
 const lower = (s: string) => (/^[A-Z]{2,}/.test(s) ? s : s.toLowerCase())
 
 /** One selectable row: a checkbox, the product photo or the kind's tile, and what the card shows. */
-function Row({ kind, title, subtitle, image, status, amount, stock, date, checked, added, blocked, onToggle }: { kind: RecordKind; title: string; subtitle?: string | null; image?: string | null; status?: string | null; amount?: number | null; stock?: number | null; date?: string | null; checked: boolean; added: boolean; blocked: boolean; onToggle: () => void }) {
+function Row({ kind, title, subtitle, image, status, amount, from, stock, date, checked, added, blocked, onToggle }: { kind: RecordKind; title: string; subtitle?: string | null; image?: string | null; status?: string | null; amount?: number | null; from?: boolean; stock?: number | null; date?: string | null; checked: boolean; added: boolean; blocked: boolean; onToggle: () => void }) {
+  const region = useStoreConfig().region
   const Icon = KIND_META[kind].icon
   const off = added || (blocked && !checked)
   return (
@@ -52,7 +56,7 @@ function Row({ kind, title, subtitle, image, status, amount, stock, date, checke
           <span className="block truncate text-sm font-semibold text-foreground">{title}</span>
           {subtitle && <span className="block truncate text-xs text-foreground-secondary">{subtitle}</span>}
         </span>
-        <span className="flex shrink-0 flex-col items-end gap-1 text-right">
+        <span className="flex shrink-0 flex-col items-end gap-1 text-end">
           <span className="flex items-center gap-1.5">
             {added && (
               <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-violet-600 dark:text-violet-300">
@@ -63,9 +67,9 @@ function Row({ kind, title, subtitle, image, status, amount, stock, date, checke
             {status && <span className={pill}>{status.replace(/_/g, ' ')}</span>}
           </span>
           <span className="flex items-center gap-2 text-xs text-foreground-muted">
-            {amount != null && <span className="font-medium tabular-nums text-foreground">{rupees(amount)}</span>}
+            {amount != null && <span className="font-medium tabular-nums text-foreground">{`${from ? 'From ' : ''}${amountText(amount, region?.currency)}`}</span>}
             {kind === 'product' && stock != null && <span>{stock > 0 ? `${stock} in stock` : 'Out of stock'}</span>}
-            {date && <span>{day(date)}</span>}
+            {date && <span>{day(date, region?.timeZone)}</span>}
           </span>
         </span>
       </label>
@@ -105,8 +109,8 @@ function AllPane({ apiBase, picked, addedKeys, blocked, onToggle }: PaneProps) {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="border-b border-border-default p-3">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" aria-hidden />
-          <input autoFocus aria-label="Search records" placeholder="Order number, customer, product" value={q} onChange={e => setQ(e.target.value)} className={`${softField} pl-9`} />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" aria-hidden />
+          <input autoFocus aria-label="Search records" placeholder="Order number, customer, product" value={q} onChange={e => setQ(e.target.value)} className={`${softField} ps-9`} />
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
@@ -140,9 +144,12 @@ function KindPane({ kind, query, onQuery, apiBase, filtersBase, picked, addedKey
   const cfg = KIND_FILTERS[kind]
   const meta = KIND_META[kind]
   const phone = useIsMobile()
-  const { param, placeholder } = cfg.search
+  const region = useStoreConfig().region
+  const { param } = cfg.search
+  const placeholder = regionPlaceholder(cfg.search.placeholder, region)
   const [term, setTerm] = useState(() => new URLSearchParams(query).get(param) ?? '')
-  const [fields, setFields] = useState<FilterField[]>(cfg.fields)
+  const [listFields, setFields] = useState<FilterField[]>(cfg.fields)
+  const fields = useMemo(() => regionFields(listFields, region), [listFields, region])
   const [showFilters, setShowFilters] = useState(false)
   const [sheet, setSheet] = useState(false)
   const [data, setData] = useState<Loaded>(FRESH)
@@ -217,14 +224,14 @@ function KindPane({ kind, query, onQuery, apiBase, filtersBase, picked, addedKey
       <div className="space-y-2 border-b border-border-default p-3">
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" aria-hidden />
-            <input autoFocus aria-label={`Search ${plural}`} placeholder={placeholder} value={term} onChange={e => setTerm(e.target.value)} className={`${softField} pl-9`} />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" aria-hidden />
+            <input autoFocus aria-label={`Search ${plural}`} placeholder={placeholder} value={term} onChange={e => setTerm(e.target.value)} className={`${softField} ps-9`} />
           </div>
           <button
             type="button"
             aria-expanded={phone ? sheet : showFilters}
             onClick={() => (phone ? setSheet(true) : setShowFilters(o => !o))}
-            className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold ${showFilters || nFilters ? 'border-violet-400/60 bg-violet-500/10 text-violet-700 dark:text-violet-300' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
+            className={`inline-flex h-9 max-md:h-control shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold ${showFilters || nFilters ? 'border-violet-400/60 bg-violet-500/10 text-violet-700 dark:text-violet-300' : 'border-border-default text-foreground-secondary hover:bg-surface-secondary'}`}
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden />
             {nFilters ? `Filters (${nFilters})` : 'Filters'}
@@ -265,12 +272,12 @@ function KindPane({ kind, query, onQuery, apiBase, filtersBase, picked, addedKey
           />
         ) : (
           <>
-            <p className="mb-2 px-1 text-xs text-foreground-muted" aria-live="polite">{`${data.count.toLocaleString('en-IN')}${data.capped ? '+' : ''} ${data.count === 1 && !data.capped ? lower(meta.label) : plural}`}</p>
+            <p className="mb-2 px-1 text-xs text-foreground-muted" aria-live="polite">{`${data.count.toLocaleString(numberTagFor(region?.currency ?? DEFAULT_CURRENCY, DEFAULT_LOCALE))}${data.capped ? '+' : ''} ${data.count === 1 && !data.capped ? lower(meta.label) : plural}`}</p>
             <ul className="space-y-2">
               {shown.map(c => {
                 const key = recordKey(c)
                 const title = c.title || meta.label
-                return <Row key={key} kind={c.kind} title={title} subtitle={c.subtitle} image={c.image} status={c.status} amount={c.kind === 'product' ? c.price : c.amount} stock={c.stock} date={c.date} checked={picked.has(key)} added={addedKeys.has(key)} blocked={blocked} onToggle={() => onToggle({ kind: c.kind, id: c.id, title })} />
+                return <Row key={key} kind={c.kind} title={title} subtitle={c.subtitle} image={c.image} status={c.status} amount={c.kind === 'product' ? c.price : c.amount} from={c.from} stock={c.stock} date={c.date} checked={picked.has(key)} added={addedKeys.has(key)} blocked={blocked} onToggle={() => onToggle({ kind: c.kind, id: c.id, title })} />
               })}
             </ul>
             {data.hasMore && (
@@ -331,7 +338,7 @@ export default function RecordBrowser({ open, onClose, apiBase, limit, attached,
       title="Share a record"
       footer={
         <>
-          <div className="mr-auto flex min-w-0 flex-1 flex-col gap-1 max-md:basis-full">
+          <div className="me-auto flex min-w-0 flex-1 flex-col gap-1 max-md:basis-full">
             {picked.size > 0 && (
               <div className="flex gap-1.5 overflow-x-auto pb-0.5" aria-label="Selected records">
                 {[...picked.values()].map(p => (
@@ -351,7 +358,7 @@ export default function RecordBrowser({ open, onClose, apiBase, limit, attached,
       }
     >
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <nav aria-label="Record type" className="flex shrink-0 gap-1.5 overflow-x-auto border-b border-border-default p-2 md:w-56 md:flex-col md:gap-0.5 md:overflow-y-auto md:overflow-x-visible md:border-b-0 md:border-r md:p-2.5">
+        <nav aria-label="Record type" className="flex shrink-0 gap-1.5 overflow-x-auto border-b border-border-default p-2 md:w-56 md:flex-col md:gap-0.5 md:overflow-y-auto md:overflow-x-visible md:border-b-0 md:border-e md:p-2.5">
           <button type="button" aria-pressed={active === 'all'} onClick={() => setTab('all')} className={railBtn(active === 'all')}>
             <Search className="hidden h-4 w-4 md:block" aria-hidden />
             All

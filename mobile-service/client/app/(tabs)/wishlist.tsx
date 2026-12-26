@@ -4,10 +4,11 @@ import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'use-intl'
+import { useStoreIsIndia } from '../../src/stores/regionStore'
 import { Heart, ImageIcon, ShoppingCart, X } from 'lucide-react-native'
 import WarningBadges from '../../src/components/cart/WarningBadges'
 import FeaturedProducts from '../../src/components/account/FeaturedProducts'
-import { money, pickUnitPrice } from '../../src/components/cart/lines'
+import { money, pickUnitPrice, unitText } from '../../src/components/cart/lines'
 import { getWishlist, removeFromWishlist } from '../../src/api/wishlist'
 import { addToCart, createBuyNowIntent } from '../../src/api/cart'
 import { useAuthStore } from '../../src/stores/authStore'
@@ -17,6 +18,10 @@ import { status, useTokens } from '../../src/theme'
 import {
   Button, Card, Chip, ChipGroup, EmptyState, IconButton, List, Pill, Screen, Skeleton, Text, confirm, toast, useBottomInset,
 } from '../../src/ui'
+import TaxNote from '../../src/components/TaxNote'
+import PackNote from '../../src/components/product/PackNote'
+import { cardPrice } from '../../src/lib/pack'
+import type { SoldPack } from '../../../../packages/api-contracts/src/sold-as'
 
 // Mirror of controller-service app/(storefront)/wishlist/page.tsx at the mobile breakpoint.
 
@@ -24,6 +29,8 @@ interface WishlistRow {
   id: string
   product_id: string
   snapshot_price: number | string | null
+  /** With GST, like snapshot_price; a store from before says neither for a product with options. */
+  current_price?: number | string | null
   snapshot_in_stock: boolean | null
   inventory_in_stock: boolean | null
   products: {
@@ -38,6 +45,8 @@ interface WishlistRow {
     stock_status: string
     variant_stock_total: number
     variant_min_price: number | null
+    /** Sold only by the pack: the prices are one pack's. */
+    pack?: SoldPack
     variant_min_mrp: number | null
     product_images: Array<{ thumbnail_url: string; is_primary: boolean }>
     fragile: boolean | null
@@ -51,19 +60,18 @@ const FILTERS: Filter[] = ['all', 'in', 'out']
 
 // controller-service components/visitor/account/wishlist-badges.ts
 function wishlistBadges(i: {
-  hasVariants: boolean
   shownPrice: number
   shownInStock: boolean
-  basePrice: number | string | null
+  currentPrice: number | string | null
   inventoryInStock: boolean | null
   snapshotPrice: number | string | null
   snapshotInStock: boolean | null
 }) {
   const backInStock = i.snapshotInStock === false && i.inventoryInStock === true && i.shownInStock
   const snapshot = Number(i.snapshotPrice)
-  const current = Number(i.basePrice)
+  const current = Number(i.currentPrice)
   let priceDrop: { was: number; pct: number } | null = null
-  if (!i.hasVariants && snapshot > 0 && current > 0 && current < snapshot && i.shownPrice > 0) {
+  if (snapshot > 0 && current > 0 && current < snapshot && i.shownPrice > 0) {
     const pct = Math.round(((snapshot - current) / snapshot) * 100)
     if (pct >= 1) priceDrop = { was: Math.round(((i.shownPrice * snapshot) / current) * 100) / 100, pct }
   }
@@ -107,7 +115,7 @@ const WishlistCard = memo(function WishlistCard({
   item: WishlistRow
   adding: boolean
   onRemove: (productId: string) => void
-  onBuyNow: (productId: string, slug: string, hasVariants: boolean) => void
+  onBuyNow: (productId: string) => void
   onAdd: (productId: string) => void
 }) {
   const router = useRouter()
@@ -115,6 +123,7 @@ const WishlistCard = memo(function WishlistCard({
   const tr = useTranslations('mobile.wishlist')
   const pc = useTranslations('mobile.productCard')
   const { gstEnabled } = useStoreConfig().flags
+  const isIndia = useStoreIsIndia()
   const p = item.products
   const image = p.product_images?.find(i => i.is_primary) || p.product_images?.[0]
   const hasVariants = p.has_variants
@@ -126,10 +135,9 @@ const WishlistCard = memo(function WishlistCard({
   const inclPrice = hasVariants && p.variant_min_price ? Number(p.variant_min_price) : Number(p.base_price)
   const mrpDiscount = mrp && mrp > inclPrice ? Math.round(((mrp - inclPrice) / mrp) * 100) : 0
   const badges = wishlistBadges({
-    hasVariants,
     shownPrice: price,
     shownInStock: inStock,
-    basePrice: p.base_price,
+    currentPrice: item.current_price ?? (hasVariants ? null : p.base_price),
     inventoryInStock: item.inventory_in_stock,
     snapshotPrice: item.snapshot_price,
     snapshotInStock: item.snapshot_in_stock,
@@ -202,16 +210,19 @@ const WishlistCard = memo(function WishlistCard({
 
         <View className="mb-1 mt-1 flex-row items-baseline gap-2">
           <Text className="text-xl font-bold text-primary-600 dark:text-primary-400">
-            {hasVariants ? pc('fromPrice', { price: money(price) }) : money(price)}
+            {cardPrice(price, { hasVariants, pack: p.pack }, price => pc('fromPrice', { price }))}
           </Text>
           {mrp && mrp > price ? <Text className="text-sm text-foreground-muted line-through">{money(mrp)}</Text> : null}
         </View>
+        <PackNote pack={p.pack} className="mb-1" />
         {badges.priceDrop && (
           <Text className="mb-1 text-xs font-medium text-rose-600 dark:text-rose-400">
             {tr.rich('was', { price: money(badges.priceDrop.was), s: chunks => <Text className="line-through">{chunks}</Text> })}
           </Text>
         )}
-        <Text className="mb-3 text-[11px] text-foreground-muted">{pc('inclTaxes')}</Text>
+        {/* An Indian price note; other stores show none. */}
+        {isIndia ? <Text className="mb-3 text-[11px] text-foreground-muted">{pc('inclTaxes')}</Text> : null}
+        <TaxNote digital={isDigital} className="mb-3 text-[11px] text-foreground-muted" />
 
         <View className="mb-3 flex-row items-center justify-between">
           <Text className={`text-xs font-medium ${inStock ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
@@ -220,13 +231,13 @@ const WishlistCard = memo(function WishlistCard({
         </View>
 
         <Button
-          label={isDigital ? tr('buyNow') : tr('addToCart')}
-          icon={ShoppingCart}
+          label={hasVariants ? pc('chooseOptions') : isDigital ? tr('buyNow') : tr('addToCart')}
+          icon={hasVariants ? undefined : ShoppingCart}
           size="md"
           loading={adding}
           loadingLabel={isDigital ? tr('processing') : tr('adding')}
           disabled={!inStock}
-          onPress={() => (isDigital ? onBuyNow(item.product_id, p.slug, hasVariants) : onAdd(item.product_id))}
+          onPress={() => (hasVariants ? open() : isDigital ? onBuyNow(item.product_id) : onAdd(item.product_id))}
         />
       </View>
     </Card>
@@ -288,9 +299,8 @@ export default function WishlistScreen() {
     }
   }, [qc, tr, common])
 
-  // Digital products never enter the cart: Buy Now, or pick options on the product page.
-  const handleBuyNow = useCallback(async (productId: string, slug: string, hasVariants: boolean) => {
-    if (hasVariants) return router.push(`/product/${slug}`)
+  // Digital products never enter the cart.
+  const handleBuyNow = useCallback(async (productId: string) => {
     mark(productId, true)
     try {
       const intent = await createBuyNowIntent({ productId, qty: 1 })
@@ -305,15 +315,16 @@ export default function WishlistScreen() {
   const handleAddToCart = useCallback(async (productId: string) => {
     mark(productId, true)
     try {
-      await addToCart({ product_id: productId, quantity: 1 })
+      const { added, unit } = await addToCart({ product_id: productId, quantity: 1 })
+      const amount = unit ? `${added} ${unitText(unit.display_label ?? unit.unit)}` : null
       qc.invalidateQueries({ queryKey: ['cart'] })
       // Moving it to the cart takes it off the wishlist.
       try {
         await removeFromWishlist(productId)
         await qc.invalidateQueries({ queryKey: ['wishlist'] })
-        toast.success(tr('movedToCart'))
+        toast.success(amount ? tr('addedAmount', { amount }) : tr('movedToCart'))
       } catch {
-        toast.success(tr('addedToCart'))
+        toast.success(amount ? tr('addedAmount', { amount }) : tr('addedToCart'))
       }
     } catch (e) {
       toast.error(e instanceof Error && e.message ? e.message : tr('addFailed'))

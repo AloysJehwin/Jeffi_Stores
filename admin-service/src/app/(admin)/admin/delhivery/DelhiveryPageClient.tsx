@@ -19,6 +19,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import EligibleOrdersMobileList from './_components/EligibleOrdersMobileList'
 import PickupHistoryMobileList from './_components/PickupHistoryMobileList'
+import Ltr from '@/components/ui/Ltr'
 
 type DefaultWarehouse = {
   pickupLocation: string
@@ -432,7 +433,7 @@ export default function DelhiveryPageClient({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {/* An own-account tenant is billed by Delhivery and manages its token in the ecom portal.
           Platform-Delhivery tenants are billed by wallet per AWB — the wallet lives on the common
           Wallet page + top-nav badge now, so it is not duplicated here. */}
@@ -445,7 +446,7 @@ export default function DelhiveryPageClient({
         </Link>
       </p>
 
-      <div className="rounded-xl border border-border-default bg-surface-elevated" data-tour="delhivery.eligible">
+      <div data-card="" className="rounded-xl border border-border-default bg-surface-elevated" data-tour="delhivery.eligible">
         <div className="px-4 py-4 sm:px-5 border-b border-border-default flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('delhivery.eligible.title')}</h2>
@@ -516,7 +517,7 @@ export default function DelhiveryPageClient({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border-default bg-surface-secondary">
-                    <th className="px-4 py-3 text-left">
+                    <th className="px-4 py-3 text-start">
                       <input
                         type="checkbox"
                         checked={selected.size === orders.length}
@@ -551,7 +552,7 @@ export default function DelhiveryPageClient({
                           #{order.order_number || order.id.slice(0, 8)}
                         </Link>
                       </td>
-                      <td className="px-4 py-3 font-mono text-foreground">{order.awb_number}</td>
+                      <td className="px-4 py-3 font-mono text-foreground"><Ltr>{order.awb_number}</Ltr></td>
                       <td className="px-4 py-3 text-foreground">{order.customer_name}</td>
                       <td className="px-4 py-3 text-foreground-secondary">
                         {[order.city, order.state, order.postal_code].filter(Boolean).join(', ')}
@@ -616,7 +617,7 @@ export default function DelhiveryPageClient({
       </div>
 
       {pickupHistory.length > 0 && (
-        <div className="rounded-xl border border-border-default bg-surface-elevated">
+        <div data-card="" className="rounded-xl border border-border-default bg-surface-elevated">
           <div className="px-4 py-4 sm:px-5 border-b border-border-default flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('delhivery.history.title')}</h2>
@@ -665,7 +666,7 @@ export default function DelhiveryPageClient({
                   {PICKUP_COLS.map(c => (
                     <SortTh key={c.key} ns="pickups" col={c} className={`px-4 py-3 font-medium text-foreground-secondary ${c.key === 'created_at' ? 'hidden lg:table-cell' : ''}`} />
                   ))}
-                  <th className="px-4 py-3 text-right font-medium text-foreground-secondary">{t('delhivery.history.actions')}</th>
+                  <th className="px-4 py-3 text-end font-medium text-foreground-secondary">{t('delhivery.history.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -752,6 +753,7 @@ export default function DelhiveryPageClient({
                                 onClick={() => handleRefresh(req)}
                                 disabled={refreshingId === req.id}
                                 title={t('delhivery.history.pollTitle')}
+                                aria-label={t('delhivery.history.pollTitle')}
                                 className="h-control w-8 shrink-0 flex items-center justify-center rounded-lg border border-border-default text-foreground-secondary hover:text-foreground hover:border-accent-500 disabled:opacity-50 transition-colors"
                               >
                                 <svg

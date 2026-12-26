@@ -2,8 +2,9 @@
 //
 // DB-backed (jeffi_test) flows of the workspace subscription engine (controller lib/billing) that change a paying
 // subscription: a store's included Showcase site, an add-on as a replacement that keeps the billing date, its
-// authorisation through the signed platform webhook (takeEffect), and a full billing sweep run. The Razorpay SDK is a
-// fake (no network); emails, invoices and provisioning are stubbed. Every SQL statement runs against jeffi_test.
+// authorisation through the signed platform webhook (takeEffect), a site design paid for in the wizard, and a full
+// billing sweep run. The Razorpay SDK is a fake (no network); emails, invoices and provisioning are stubbed. Every SQL
+// statement runs against jeffi_test.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import crypto from 'crypto'
 import { API_DB_ENABLED, requireTestDb } from '../../../packages/store-core/integration-tests/db/harness'
@@ -53,6 +54,8 @@ describe.skipIf(!API_DB_ENABLED)('billing engine flows (real DB)', () => {
   const curRzp = `sub_flow_cur_${tag}`
   const cycleEnd = new Date(Date.now() + 15 * DAY)
   const payer = { email: `flow-${tag}@jeffi.test` }
+  const designOwner = crypto.randomUUID()
+  const designTenant = crypto.randomUUID()
   let replacementRzp = ''
 
   async function signed(event: string, entity: Record<string, unknown>, payment?: Record<string, unknown>) {
@@ -92,6 +95,15 @@ describe.skipIf(!API_DB_ENABLED)('billing engine flows (real DB)', () => {
   })
 
   afterAll(async () => {
+    for (const sql of [
+      `DELETE FROM platform_invoices WHERE tenant_id = $2`,
+      `DELETE FROM site_studio_sessions WHERE owner_id = $1`,
+      `DELETE FROM onboarding_drafts WHERE owner_id = $1`,
+      `DELETE FROM owner_tenants WHERE owner_id = $1`,
+      `DELETE FROM tenants WHERE id = $2`,
+      `DELETE FROM owners WHERE id = $1`,
+    ])
+      await cp.query(sql.includes('$2') ? sql.replace('$2', '$1') : sql, [sql.includes('$2') ? designTenant : designOwner]).catch(() => {})
     // Fake plan ids cached in jeffi_test's platform_infra by this file.
     await cp.query(
       `UPDATE platform_infra SET value = (SELECT COALESCE(jsonb_object_agg(k, v), '{}'::jsonb) FROM jsonb_each(value::jsonb) e(k, v) WHERE v::text NOT LIKE '"plan_flow_%')::text
@@ -171,6 +183,32 @@ describe.skipIf(!API_DB_ENABLED)('billing engine flows (real DB)', () => {
     // The superseded one's cancellation is expected: nothing ends.
     await webhookPOST(await signed('subscription.cancelled', { id: curRzp, status: 'cancelled', current_end: Math.floor(Date.now() / 1000) }))
     expect((await cp.query(`SELECT count(*)::int AS n FROM billing_lines WHERE tenant_id = $1 AND status IN ('ending','ended')`, [tenantId])).rows[0].n).toBe(0)
+  })
+
+  it('a site design paid for in the wizard finds its store once applied for, and is looked at until its invoice is out', async () => {
+    const studio = await import('@controller/lib/site-studio/sessions')
+    const open = async () => (await studio.studiosWithOpenPayments()).some(s => s.owner_id === designOwner)
+    await cp.query(`INSERT INTO owners (id, email, name) VALUES ($1, $2, 'Flow Owner')`, [designOwner, `design-${tag}@jeffi.test`])
+    const s = await studio.startStudioSession(designOwner)
+    await studio.addStudioSpend(s.id, 120.5)
+    await studio.addDesignOrder(s.id, { order: `order_${tag}`, kind: 'ai', inr: 1000, gst: 152.54, at: new Date().toISOString() })
+    expect(await open()).toBe(true)
+    expect((await studio.getStudioSessionByDesignOrder(`order_${tag}`))?.id).toBe(s.id)
+
+    const paid = (await studio.markDesignPaid(s.id, `order_${tag}`, `pay_${tag}`))!
+    // What the free help had cost is kept, so the paid design has its whole budget.
+    expect(paid.design_payments[0]).toMatchObject({ payment: `pay_${tag}`, spent: 120.5 })
+    expect(await studio.markDesignPaid(s.id, `order_${tag}`, `pay_${tag}`)).toBeNull()
+
+    await cp.query(`INSERT INTO tenants (id, slug, display_name, status, service_types) VALUES ($1, $2, 'Flow Design', 'pending_approval', '{store}'::text[])`, [designTenant, `design-${tag}`])
+    await cp.query(`INSERT INTO owner_tenants (owner_id, tenant_id) VALUES ($1, $2)`, [designOwner, designTenant])
+    expect(await studio.storeOfStudio(paid)).toBeNull()
+    await cp.query(`INSERT INTO onboarding_drafts (owner_id, status) VALUES ($1, 'submitted')`, [designOwner])
+    expect(await studio.storeOfStudio(paid)).toBe(designTenant)
+
+    expect(await open()).toBe(true)
+    await cp.query(`INSERT INTO platform_invoices (tenant_id, kind, external_ref, sent_at) VALUES ($1, 'site_design', $2, now())`, [designTenant, `pay_${tag}`])
+    expect(await open()).toBe(false)
   })
 
   it('the daily sweep runs every step against the real schema', async () => {

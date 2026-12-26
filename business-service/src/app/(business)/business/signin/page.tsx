@@ -14,6 +14,9 @@ import AuthSplitShell, { AUTH_THEMES } from '@/components/auth/AuthSplitShell'
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { useLeaveTo } from '@/components/auth/useLeaveTo'
 import { BusinessAuthSkeleton } from '@/components/visitor/skeletons/auth'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { indianMobileDigits, storedPhone, toE164 } from '@/lib/shared/phone'
+import PhoneInput from '@/components/shared/PhoneInput'
 
 // AUTH_POINTS.business, translated.
 const POINTS = ['rates', 'rfq', 'support', 'history'] as const
@@ -33,6 +36,13 @@ function BusinessSignInPage() {
   const searchParams = useSearchParams()
   const { user, isLoading: authLoading } = useAuth()
   const config = useStoreConfig()
+  const tAbroad = useTranslations('business.abroad')
+  const tAuth = useTranslations('auth')
+  const isIndia = useStoreIsIndia()
+  const country = config.region?.country ?? 'IN'
+  // India keeps its 10-digit field; elsewhere any number valid in the store's country or with a country code.
+  const phoneOk = (raw: string) => (isIndia ? raw.length === 10 : toE164(raw, country) !== null)
+  const badPhoneText = () => (isIndia ? t('errors.mobile') : tAbroad('invalidPhone'))
   // Policy pages live on the store's storefront, not the business host.
   const legal = `${config.storefrontOrigin ?? ''}/legal`
   const { leaving, go } = useLeaveTo()
@@ -332,8 +342,8 @@ function BusinessSignInPage() {
   const handleSavePhone = async (e: React.FormEvent) => {
     e.preventDefault()
     setPhoneError('')
-    if (!phone || phone.length !== 10) {
-      setPhoneError(t('errors.mobile'))
+    if (!phone || !phoneOk(phone)) {
+      setPhoneError(badPhoneText())
       return
     }
     if (phoneRequiresPolicy && !phonePolicyAccepted) {
@@ -346,7 +356,7 @@ function BusinessSignInPage() {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', 'X-Auth-Portal': 'business' },
         credentials: 'include',
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({ phone: isIndia ? phone : storedPhone(phone, country) }),
       })
       if (!res.ok) {
         const d = await res.json()
@@ -391,7 +401,7 @@ function BusinessSignInPage() {
         logoUrl={config.identity.logoUrl}
         headline={t('shell.headline')}
         sub={t('shell.sub')}
-        points={POINTS.map(point => t(`points.${point}`))}
+        points={POINTS.map(point => (!isIndia && point === 'history' ? tAbroad('signin.history') : t(`points.${point}`)))}
         footnote={t('shell.footnote')}
         theme={AUTH_THEMES.business}
         corner={
@@ -401,7 +411,7 @@ function BusinessSignInPage() {
           </span>
           <Link
             href={bp('/business/signup')}
-            className="ui-btn inline-flex items-center px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors shadow-sm"
+            className="ui-btn inline-flex items-center px-4 py-2 max-md:min-h-control rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors shadow-sm"
           >
             {t('corner.action')}
           </Link>
@@ -411,7 +421,7 @@ function BusinessSignInPage() {
             <div className="mb-8">
               <Link
                 href="/"
-                className="text-sm text-foreground-muted hover:text-foreground mb-4 -ml-1 px-1 min-h-11 inline-flex items-center gap-1"
+                className="text-sm text-foreground-muted hover:text-foreground mb-4 -ms-1 px-1 min-h-11 inline-flex items-center gap-1"
               >
                 {t('backToStore')}
               </Link>
@@ -465,7 +475,7 @@ function BusinessSignInPage() {
                     required
                     value={email}
                     onChange={e => setEmail(e.target.value)}
-                    className="ui-input w-full px-4 py-3 border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                    className="ui-input w-full px-4 py-3 max-md:h-control border border-border-secondary rounded-lg bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
                     // i18n-ignore: example address
                     placeholder="you@company.com"
                   />
@@ -474,11 +484,11 @@ function BusinessSignInPage() {
                 <button
                   type="submit"
                   disabled={formBusy}
-                  className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center"
+                  className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center"
                 >
                   {formBusy ? (
                     <>
-                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
+                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full me-2" />
                       {t('email.sending')}
                     </>
                   ) : (
@@ -506,7 +516,7 @@ function BusinessSignInPage() {
                     value={otp}
                     ref={otpInputRef}
                     onChange={e => setOtp(e.target.value.replace(/\D/g, ''))}
-                    className={`ui-input w-full px-4 py-3 border rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-accent-500 text-center text-2xl tracking-widest ${
+                    className={`ui-input w-full px-4 py-3 max-md:h-control border rounded-lg bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-accent-500 text-center text-2xl tracking-widest ${
                       otp.length === 6
                         ? 'border-green-500 ring-2 ring-green-200 dark:ring-green-900/40'
                         : 'border-border-secondary'
@@ -552,11 +562,11 @@ function BusinessSignInPage() {
                 <button
                   type="submit"
                   disabled={otp.length !== 6 || formBusy || (requiresPolicy && !policyAccepted)}
-                  className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-60 flex items-center justify-center"
+                  className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-colors disabled:opacity-60 flex items-center justify-center"
                 >
                   {formBusy ? (
                     <>
-                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2" />
+                      <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full me-2" />
                       {t('otp.signingIn')}
                     </>
                   ) : (
@@ -596,24 +606,27 @@ function BusinessSignInPage() {
                 <label htmlFor="phone-modal-b" className="block text-sm font-medium text-foreground-secondary mb-2">
                   {t('mobile.label')}
                 </label>
+                {isIndia ? (
                 <div className="flex items-center border border-border-secondary rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-accent-500 focus-within:border-accent-500">
-                  <span className="px-3 py-3 bg-surface-secondary text-foreground-secondary text-sm border-r border-border-secondary">
-                    +91
-                  </span>
+                    <span className="px-3 py-3 bg-surface-secondary text-foreground-secondary text-sm border-e border-border-secondary">
+                      +91
+                    </span>
                   <input
                     id="phone-modal-b"
                     type="tel"
                     inputMode="numeric"
-                    maxLength={10}
                     value={phone}
-                    onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
+                    onChange={e => setPhone(indianMobileDigits(e.target.value))}
                     placeholder={t('mobile.placeholder')}
                     autoFocus
                     className="flex-1 px-3 py-3 bg-transparent text-foreground placeholder:text-foreground-muted focus:outline-none text-sm"
                   />
                 </div>
-                {phone.length > 0 && phone.length !== 10 && (
-                  <p className="mt-1 text-xs text-red-500">{t('errors.mobile')}</p>
+                ) : (
+                  <PhoneInput id="phone-modal-b" value={phone} onChange={setPhone} defaultCountry={country} autoFocus showExample countryLabel={tAuth('phone.countryCode')} />
+                )}
+                {phone.length > 0 && !phoneOk(phone) && (
+                  <p className="mt-1 text-xs text-red-500">{badPhoneText()}</p>
                 )}
               </div>
               {phoneRequiresPolicy && (
@@ -629,12 +642,12 @@ function BusinessSignInPage() {
               )}
               <button
                 type="submit"
-                disabled={phoneSaving || phone.length !== 10 || (phoneRequiresPolicy && !phonePolicyAccepted)}
-                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors disabled:opacity-60 flex items-center justify-center text-sm"
+                disabled={phoneSaving || !phoneOk(phone) || (phoneRequiresPolicy && !phonePolicyAccepted)}
+                className="ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 max-md:min-h-control max-md:py-2 rounded-lg font-semibold transition-colors disabled:opacity-60 flex items-center justify-center text-sm"
               >
                 {phoneSaving ? (
                   <>
-                    <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
+                    <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full me-2" />
                     {t('phoneModal.saving')}
                   </>
                 ) : (

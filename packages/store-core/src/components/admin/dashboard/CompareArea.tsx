@@ -3,6 +3,7 @@
 import { useId } from 'react'
 import { useTranslations } from 'next-intl'
 import { acc, linePath, nf, pctChange, svgId, TIP_CLASS, useIndexNav, NEUTRAL_LINE, GRID_LINE } from './viz'
+import Ltr from '@/components/ui/Ltr'
 
 export interface ComparePoint {
   label: string
@@ -45,6 +46,7 @@ export function CompareArea({ points, format = nf, currentLabel: currentProp, pr
   const left = idx != null ? (x(idx) / W) * 100 : 0
   return (
     <div
+      dir="ltr"
       className={`relative ${className}`}
       tabIndex={0}
       role="group"
@@ -70,6 +72,13 @@ export function CompareArea({ points, format = nf, currentLabel: currentProp, pr
           <line data-guide="" x1={x(idx)} x2={x(idx)} y1={PT} y2={H - PB} stroke={NEUTRAL_LINE} strokeOpacity=".5" vectorEffect="non-scaling-stroke" />
         )}
       </svg>
+      {points.length === 1 && (
+        <>
+          {/* One bucket is a line of no length: a dot for each period instead. */}
+          <span data-dot="previous" className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2" style={{ left: '50%', top: `${(y(points[0].previous) / H) * 100}%`, borderColor: NEUTRAL_LINE }} />
+          <span data-dot="current" className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: '50%', top: `${(y(points[0].current) / H) * 100}%`, background: acc(600) }} />
+        </>
+      )}
       {idx != null && (
         <>
           <span className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface-elevated" style={{ left: `${left}%`, top: `${(y(points[idx].current) / H) * 100}%`, background: acc(600) }} />
@@ -83,7 +92,7 @@ export function CompareArea({ points, format = nf, currentLabel: currentProp, pr
               <span className="opacity-70">{previousLabel}</span>
               <span className="tabular-nums">{format(hot!.previous)}</span>
             </div>
-            <div className="mt-1 text-right font-semibold tabular-nums">{change == null ? '–' : `${change > 0 ? '+' : ''}${change.toFixed(1)}%`}</div>
+            <div className="mt-1 text-end font-semibold tabular-nums">{change == null ? '–' : <Ltr>{`${change > 0 ? '+' : ''}${change.toFixed(1)}%`}</Ltr>}</div>
           </div>
         </>
       )}
@@ -92,10 +101,10 @@ export function CompareArea({ points, format = nf, currentLabel: currentProp, pr
           <div key={i} data-zone={i} className="h-full flex-1" onPointerEnter={() => setIdx(i)} />
         ))}
       </div>
-      <div className="mt-1 flex justify-between text-[11px] text-foreground-muted tabular-nums" aria-hidden="true">
+      <div className={`mt-1 flex text-[11px] text-foreground-muted tabular-nums ${points.length === 1 ? 'justify-center' : 'justify-between'}`} aria-hidden="true">
         <span>{points[0].label}</span>
         {points.length > 2 && <span>{points[Math.floor((points.length - 1) / 2)].label}</span>}
-        <span>{points[points.length - 1].label}</span>
+        {points.length > 1 && <span>{points[points.length - 1].label}</span>}
       </div>
     </div>
   )

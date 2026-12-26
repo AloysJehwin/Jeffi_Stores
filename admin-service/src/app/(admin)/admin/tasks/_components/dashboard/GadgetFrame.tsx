@@ -46,7 +46,7 @@ export function IssueRow({ card, onOpen, note }: { card: IssueCard; onOpen: Open
       <button
         type="button"
         onClick={() => onOpen(card.key)}
-        className="min-w-0 flex-1 truncate text-left text-sm text-foreground hover:underline focus:outline-none focus-visible:underline"
+        className="min-w-0 flex-1 truncate text-start text-sm text-foreground hover:underline focus:outline-none focus-visible:underline"
       >
         {card.title}
       </button>

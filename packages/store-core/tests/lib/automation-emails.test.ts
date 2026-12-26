@@ -35,6 +35,9 @@ vi.mock('@/lib/shared/customer-links', () => ({
 import {
   renderItemRows,
   renderHeroProduct,
+  wordPrices,
+  storeTemplate,
+  storeWorth,
   fetchUserContext,
   fetchProductImageUrl,
   sendCampaignEmail,
@@ -55,6 +58,8 @@ import * as emailCampaigns from '@/lib/shared/email-campaigns'
 import * as db from '@/lib/shared/db'
 import * as mailAudit from '@/lib/shared/mail-audit'
 import * as customerLinks from '@/lib/shared/customer-links'
+import { createFormatters } from '@jeffi/i18n'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const mockGetCampaign = vi.mocked(marketing.getCampaign)
 const mockCanSendMarketing = vi.mocked(marketing.canSendMarketing)
@@ -176,6 +181,28 @@ describe('renderItemRows', () => {
     const html = renderItemRows(items)
     expect(html).toContain('<table')
     expect(html).toContain('</table>')
+  })
+})
+
+describe('wordPrices', () => {
+  const india = { region: INDIA_REGION, f: createFormatters('en', INDIA_REGION) }
+  const de = { ...defaultsForCountry('DE'), country: 'DE', isIndia: false }
+  const germany = { region: de, f: createFormatters('en', de) }
+
+  it('keeps the whole rupees of an Indian store as rendered', () => {
+    const html = wordPrices(renderItemRows([{ name: 'Item', price: 1000.7 }]), india)
+    expect(html).toContain('white-space:nowrap;">₹1,001</td>')
+    expect(html).not.toContain('<!--')
+  })
+
+  it('shows a store abroad its own currency with cents', () => {
+    const rows = wordPrices(renderItemRows([{ name: 'Item', price: 1000.7 }]), germany)
+    expect(rows).toContain('white-space:nowrap;">€1,000.70</td>')
+    const hero = wordPrices(renderHeroProduct({ name: 'Drill', oldPrice: 999, newPrice: 799.5, priorPrice: 849 }), germany)
+    expect(hero).toContain('€999.00')
+    expect(hero).toContain('€799.50')
+    expect(hero).toContain('Prior: €849.00')
+    expect(hero).not.toContain('₹')
   })
 })
 
@@ -468,6 +495,29 @@ describe('sendCampaignEmail', () => {
     expect(html).not.toContain('{store_web}')
     expect(html).toContain('• shop.example.in')
     expect(html).toContain('{keep_me}') // unrelated tokens are left alone
+  })
+
+  it("says 'From …' and the pack a price is for, in the customer's language", async () => {
+    mockCanSendMarketing.mockResolvedValue({ ok: true })
+    mockAlreadySentForReference.mockResolvedValue(false)
+    mockRecordSent.mockResolvedValue('sent-id-4')
+    mockRenderTemplate.mockImplementation((template: string) => template)
+    mockWrapWithTracking.mockImplementation((body: string) => body)
+    mockBaseLayout.mockImplementation((_subject: string, body: string) => body)
+    mockSendAuditedMail.mockResolvedValue({})
+    const itemsHtml =
+      renderItemRows([{ name: 'Mug', price: 100, from: true }, { name: 'Nails', price: 236, pack: 'box' }, { name: 'Film', price: 40, from: true, pack: 'm2' }, { name: 'Cup', price: 25 }]) +
+      renderHeroProduct({ name: 'Mug', oldPrice: 120, newPrice: 100, from: true })
+    const said = async (preferred_locale: string | null) => {
+      mockSendAuditedMail.mockClear()
+      const campaign = { ...mockCampaign, body_template: '{itemsHtml}' } as any
+      await sendCampaignEmail({ ...baseParams, campaign, user: { ...mockUser, preferred_locale }, vars: { itemsHtml } })
+      const html = mockSendAuditedMail.mock.calls[0][0].html as string
+      expect(html).not.toContain('<!--')
+      return [...html.matchAll(/(?:white-space:nowrap;|font-size:22px;)">(.*?)<\/(?:td|strong)>/g)].map(m => m[1])
+    }
+    expect(await said(null)).toEqual(['From ₹100', '₹236 / box', 'From ₹40 / m²', '₹25', 'From ₹100'])
+    expect(await said('ta')).toEqual(['₹100 முதல்', '₹236 / box', '₹40 / m² முதல்', '₹25', '₹100 முதல்'])
   })
 
   it('returns ok:false with send_failed when sendAuditedMail throws', async () => {
@@ -849,5 +899,22 @@ describe('sendTestCampaignEmail', () => {
     const bodyVarsStr = mockRenderTemplate.mock.calls[1]?.[1]
     // discount_percent 0 → fallback 10
     expect(bodyVarsStr?.discountPercent).toBe(10)
+  })
+})
+
+describe('points worth abroad', () => {
+  const de = { ...defaultsForCountry('DE'), country: 'DE', isIndia: false }
+  const india = { region: INDIA_REGION, f: createFormatters('en', { currency: 'INR', timeZone: INDIA_REGION.timeZone }) }
+  const germany = { region: de, f: createFormatters('en', { currency: 'EUR', timeZone: 'Europe/Berlin' }) }
+  const tpl = '<p>a coupon worth up to ₹{pointsWorth} off</p>'
+
+  it('keeps India template and number', () => {
+    expect(storeTemplate(tpl, india as any)).toBe(tpl)
+    expect(storeWorth({ pointsWorth: 320 }, india as any)).toEqual({ pointsWorth: 320 })
+  })
+
+  it('drops the rupee sign and words the worth in euros for a German store', () => {
+    expect(storeTemplate(tpl, germany as any)).toBe('<p>a coupon worth up to {pointsWorth} off</p>')
+    expect(storeWorth({ pointsWorth: 3.2 }, germany as any).pointsWorth).toBe('€3.20')
   })
 })

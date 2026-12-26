@@ -9,6 +9,7 @@ import { barcodeFits, type LabelCodes } from '@/lib/documents/label-layout'
 import AdminSelect, { SelectOption } from '@/components/admin/AdminSelect'
 import BatchSerialLabels from '@/components/admin/BatchSerialLabels'
 import { CodesToggle, LabelPreview, fmtPrice, previewActionUrl, type PreviewProduct } from '@/components/admin/label-preview'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import CopySku from '@/components/ui/CopySku'
 import Popover from '@/components/ui/Popover'
 import { Tabs } from '@/components/admin/channels/ui'
@@ -77,6 +78,8 @@ interface Props {
 
 export default function LabelsClient({ labelSizes, categories }: Props) {
   const t = useTranslations('admin.commerce')
+  const tc = useTranslations('common')
+  const currency = useStoreConfig().region?.currency
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -281,7 +284,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
   const RULER_LEFT = 28 // px reserved for y-axis ruler
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {/* Label type tabs */}
       <Tabs
         tabs={[
@@ -297,7 +300,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
       {labelTab === 'serial' && <BatchSerialLabels mode="serial" labelSizes={labelSizes} />}
 
       {labelTab === 'product' && (
-        <div className="flex flex-col lg:flex-row gap-6 lg:items-start">
+        <div className="flex flex-col lg:flex-row gap-6 max-md:gap-4 lg:items-start">
           {/* ── Left panel ── */}
           <div className="flex-1 min-w-0 space-y-4">
             {/* Size selector */}
@@ -368,7 +371,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                     max={100}
                     value={copies}
                     onChange={e => setCopies(Math.max(1, Math.min(100, parseInt(e.target.value) || 1)))}
-                    className="w-16 px-2 py-1 rounded-lg border border-border-default bg-surface text-sm"
+                    className="w-16 px-2 py-1 max-md:h-control rounded-lg border border-border-default bg-surface text-sm"
                   />
                 </label>
                 <button
@@ -477,9 +480,9 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                       selectTaItem(taItems[taIndex])
                     } else if (e.key === 'Escape') setTaOpen(false)
                   }}
-                  className="w-full px-3 h-control-sm pl-9 rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm placeholder:text-foreground-muted"
+                  className="w-full px-3 h-control-sm ps-9 rounded-lg border border-border-default bg-surface-secondary text-foreground text-sm placeholder:text-foreground-muted"
                 />
-                <Search aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
+                <Search aria-hidden className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
                 <Popover
                   open={taOpen && taItems.length > 0}
                   anchor={taBoxRef}
@@ -496,7 +499,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                               e.preventDefault()
                               selectTaItem(item)
                             }}
-                            className={`w-full text-left px-3 py-2 text-sm flex flex-col gap-0.5 transition-colors ${
+                            className={`w-full text-start px-3 py-2 max-md:min-h-control text-sm flex max-md:items-center flex-col gap-0.5 transition-colors ${
                               idx === taIndex ? 'bg-amber-500/5' : 'hover:bg-surface-secondary'
                             } ${isSelected ? 'opacity-60' : ''}`}
                           >
@@ -531,7 +534,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                 {!searching &&
                   searchResults.map(p => {
                     const isSelected = selectedProducts.some(sp => sp.id === p.id)
-                    const displayPrice = fmtPrice(p.base_price)
+                    const displayPrice = fmtPrice(p.base_price, currency)
                     return (
                       <label
                         key={p.id}
@@ -604,13 +607,14 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                         </div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <span className="text-xs text-foreground-muted mr-0.5">{t('labels.qty')}</span>
+                        <span className="text-xs text-foreground-muted me-0.5">{t('labels.qty')}</span>
                         <button
                           onClick={e => {
                             e.stopPropagation()
                             updateProductCopies(p.id, p.copies - 1)
                           }}
-                          className="w-6 h-6 flex items-center justify-center rounded border border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
+                          aria-label={t('lineItems.decrease')}
+                          className="w-6 max-md:w-control h-6 max-md:h-control flex items-center justify-center rounded border border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
                         >
                           −
                         </button>
@@ -622,7 +626,8 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                             e.stopPropagation()
                             updateProductCopies(p.id, p.copies + 1)
                           }}
-                          className="w-6 h-6 flex items-center justify-center rounded border border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
+                          aria-label={t('lineItems.increase')}
+                          className="w-6 max-md:w-control h-6 max-md:h-control flex items-center justify-center rounded border border-border-default bg-surface text-foreground-secondary hover:bg-surface-secondary transition-colors text-sm font-medium"
                         >
                           +
                         </button>
@@ -632,7 +637,8 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                           e.stopPropagation()
                           toggleProduct(p)
                         }}
-                        className="text-foreground-muted hover:text-red-500 transition-colors flex-shrink-0"
+                        aria-label={tc('actions.remove')}
+                        className="text-foreground-muted hover:text-red-500 transition-colors flex-shrink-0 max-md:relative max-md:hit-44"
                       >
                         <X aria-hidden className="w-4 h-4" />
                       </button>
@@ -758,7 +764,7 @@ export default function LabelsClient({ labelSizes, categories }: Props) {
                 ].map(([label, val]) => (
                   <div key={label} className="contents">
                     <span className="text-xs text-foreground-muted">{label}</span>
-                    <span className="text-xs font-medium text-foreground text-right">{val}</span>
+                    <span className="text-xs font-medium text-foreground text-end">{val}</span>
                   </div>
                 ))}
               </div>

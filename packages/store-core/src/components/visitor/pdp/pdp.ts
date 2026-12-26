@@ -1,4 +1,6 @@
+import { TIME_ZONE, calendarDay, zonedToday } from '@jeffi/i18n'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
 
 export const PDP_OPTIONS_ID = 'pdp-options'
 export const PDP_BUY_BUTTONS_ID = 'pdp-buy-buttons'
@@ -10,6 +12,8 @@ export interface PdpCard {
   slug: string
   hasVariants: boolean
   displayPrice: number
+  /** The pack displayPrice is for, where only packs can be bought. */
+  pack?: SoldPack | null
   mrp: number | null
   /** The 30-day prior price on displayPrice's basis (rule 4(13)). */
   priorPrice?: ShownPrior | null
@@ -25,21 +29,22 @@ export function canAddDirectly(p: Pick<PdpCard, 'hasVariants' | 'effectiveStock'
   return !p.hasVariants && !p.isDigital && Number(p.effectiveStock) > 0
 }
 
-/** Mirrors the cart API: not before launch_date, not on or after discontinue_date. */
+/** Mirrors the cart API: not before launch_date, not on or after discontinue_date, in the store's own days. */
 export function purchasableNow(
   launchDate: string | Date | null | undefined,
   discontinueDate: string | Date | null | undefined,
-  now: Date = new Date()
+  now: Date = new Date(),
+  timeZone: string = TIME_ZONE
 ): boolean {
-  const today = new Date(now)
-  today.setHours(0, 0, 0, 0)
-  if (launchDate && new Date(launchDate) > today) return false
-  if (discontinueDate && new Date(discontinueDate) <= today) return false
+  const today = zonedToday(timeZone, now)
+  if (launchDate && calendarDay(launchDate) > today) return false
+  if (discontinueDate && calendarDay(discontinueDate) <= today) return false
   return true
 }
 
-export function sumPrices(items: Pick<PdpCard, 'displayPrice'>[]): number {
-  return items.reduce((cents, p) => cents + Math.round(Number(p.displayPrice) * 100), 0) / 100
+/** What adding one of each costs: a pack with a least quantity goes in that many times. */
+export function sumPrices(items: Pick<PdpCard, 'displayPrice' | 'pack'>[]): number {
+  return items.reduce((cents, p) => cents + Math.round(Number(p.displayPrice) * Number(p.pack?.min_qty ?? 1) * 100), 0) / 100
 }
 
 export function stickyBarAction(s: {
@@ -53,10 +58,6 @@ export function stickyBarAction(s: {
   if (!s.hasVariants) return s.selectionInStock ? 'add' : null
   if (!s.variants.some(v => v.stock_status !== 'Out of Stock')) return null
   return s.needsChoice || !s.selectionInStock ? 'choose' : 'add'
-}
-
-export function formatRupees(n: number): string {
-  return Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 export function scrollToId(id: string, block: ScrollLogicalPosition = 'start'): void {

@@ -46,7 +46,7 @@ export default function StaffQrScanner({ onResult, onClose }: Props) {
     <div className="fixed inset-0 z-[100] bg-black flex flex-col">
       <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
         <p className="text-sm font-medium">{t('title')}</p>
-        <button type="button" onClick={onClose} className="min-h-11 shrink-0 text-sm px-4 py-1.5 rounded-lg bg-white/15">
+        <button type="button" onClick={onClose} className="min-h-11 max-md:min-h-control shrink-0 text-sm px-4 py-1.5 rounded-lg bg-white/15">
           {tc('actions.close')}
         </button>
       </div>

@@ -6,15 +6,18 @@ import { announcesReduction, type ShownPrior } from '@/lib/catalog/prior-price-s
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useCartOptional } from '@/contexts/CartContext'
 import { useFlyToCart } from '@/contexts/FlyToCartContext'
 import { useToast } from '@/contexts/ToastContext'
+import { useAddedAmount } from '@/components/visitor/useAddedAmount'
 import QuickAddPicker, { QuickAddHeaderActions } from '@/components/visitor/QuickAddPicker'
 import { mrpDiscountPct } from '@/lib/catalog/pricing'
 import { startBuyNow } from '@/lib/client/buy-now'
 import { bp } from '@/lib/shared/business-path'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
+import PackNote, { usePackPrice } from './PackNote'
 
 interface QuickAddButtonProps {
   productId: string
@@ -26,6 +29,8 @@ interface QuickAddButtonProps {
   brandName?: string | null
   categoryName?: string | null
   displayPrice?: number
+  /** The pack displayPrice is for, where only packs can be bought. */
+  pack?: SoldPack | null
   mrp?: number | null
   discountPct?: number
   priorPrice?: ShownPrior | null
@@ -46,7 +51,7 @@ interface QuickAddButtonProps {
 }
 
 const MAX_QTY = 10
-const amount = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+// A 28px face over the card's picture with a 44px hit area (phone-controls: keep).
 const TRIGGER = 'ui-btn hit-44 relative w-7 h-7 rounded-full bg-accent-500 hover:bg-accent-600 text-white flex items-center justify-center transition-all hover:scale-110 active:scale-95 shadow-sm'
 const TRIGGER_OFF = 'ui-btn hit-44 relative w-7 h-7 rounded-full bg-surface-secondary border border-border-default flex items-center justify-center text-foreground-muted opacity-60 cursor-not-allowed'
 
@@ -60,6 +65,7 @@ export default function QuickAddButton({
   brandName,
   categoryName,
   displayPrice,
+  pack,
   mrp,
   discountPct,
   priorPrice,
@@ -79,11 +85,13 @@ export default function QuickAddButton({
   const t = useTranslations('storefront')
   const productHref = portal === 'business' ? bp(`/business/products/${slug}`) : `/products/${slug}`
   const { showToast } = useToast()
+  const addedAmount = useAddedAmount()
   const prefersReduced = useReducedMotion()
 
   const triggerRef = useRef<HTMLButtonElement | null>(null)
   const [open, setOpen] = useState(false)
-  const [qty, setQty] = useState(1)
+  const least = pack ? Number(pack.min_qty) : 1
+  const [qty, setQty] = useState(least)
   const [adding, setAdding] = useState(false)
 
   useEffect(() => {
@@ -101,18 +109,19 @@ export default function QuickAddButton({
       if (!addToCart) return showToast(t('card.quickAdd.preview'), 'info')
       setAdding(true)
       try {
-        await addToCart(productId, quantity)
+        const amount = addedAmount(await addToCart(productId, quantity))
         fly?.flyToCart(triggerRef.current)
-        showToast(quantity === 1 ? t('card.quickAdd.added') : t('card.quickAdd.addedCount', { count: quantity }), 'success')
+        const said = quantity === 1 ? t('card.quickAdd.added') : t('card.quickAdd.addedCount', { count: quantity })
+        showToast(amount ? t('card.quickAdd.addedAmount', { amount }) : said, 'success')
         setOpen(false)
-        setQty(1)
+        setQty(least)
       } catch (err) {
         showToast(err instanceof Error && err.message ? err.message : t('card.quickAdd.addFailed'), 'error')
       } finally {
         setAdding(false)
       }
     },
-    [adding, addToCart, fly, productId, showToast, t]
+    [adding, addToCart, addedAmount, fly, least, productId, showToast, t]
   )
 
   const buySimple = useCallback(async () => {
@@ -132,10 +141,10 @@ export default function QuickAddButton({
   const onButtonClick = useCallback(
     (e: React.MouseEvent) => {
       stop(e)
-      if (direct) addSimple(1)
+      if (direct) addSimple(least)
       else setOpen(v => !v)
     },
-    [direct, addSimple]
+    [direct, addSimple, least]
   )
 
   useEffect(() => {
@@ -205,6 +214,7 @@ export default function QuickAddButton({
           brandName={brandName}
           categoryName={categoryName}
           displayPrice={displayPrice}
+          pack={pack}
           mrp={mrp}
           discountPct={discountPct}
           priorPrice={priorPrice}
@@ -225,6 +235,7 @@ export default function QuickAddButton({
           brandName={brandName}
           categoryName={categoryName}
           displayPrice={displayPrice}
+          pack={pack}
           mrp={mrp}
           discountPct={discountPct}
           priorPrice={priorPrice}
@@ -253,6 +264,7 @@ interface SimplePickerProps {
   brandName?: string | null
   categoryName?: string | null
   displayPrice?: number
+  pack?: SoldPack | null
   mrp?: number | null
   discountPct?: number
   priorPrice?: ShownPrior | null
@@ -277,6 +289,7 @@ function SimpleQtyPicker({
   brandName,
   categoryName,
   displayPrice,
+  pack,
   mrp,
   discountPct,
   priorPrice,
@@ -292,13 +305,19 @@ function SimpleQtyPicker({
   onStop,
 }: SimplePickerProps) {
   const t = useTranslations('storefront')
+  const prices = useShopperPrices()
+  const packPrice = usePackPrice()
+  const priceText = (n: number) => prices.amount(n, amount => t('product.price.rupees', { amount }))
+  // A pack goes from its least quantity in its own steps.
+  const [least, step] = pack ? [Number(pack.min_qty), Number(pack.qty_step)] : [1, 1]
+  const most = Math.max(MAX_QTY, least)
   const dec = (e: React.MouseEvent) => {
     onStop(e)
-    onQty(Math.max(1, qty - 1))
+    onQty(Math.max(least, qty - step))
   }
   const inc = (e: React.MouseEvent) => {
     onStop(e)
-    onQty(Math.min(MAX_QTY, qty + 1))
+    onQty(Math.min(most, qty + step))
   }
 
   const body = (
@@ -332,11 +351,11 @@ function SimpleQtyPicker({
       {displayPrice != null && (
         <div className="flex items-baseline gap-2 flex-wrap">
           <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-            {t('product.price.rupees', { amount: amount(displayPrice) })}
+            {packPrice(priceText(displayPrice), pack)}
           </span>
           {mrp != null && mrp > displayPrice && (
             <span className="text-sm text-foreground-muted line-through">
-              {t('product.price.rupees', { amount: amount(mrp) })}
+              {priceText(mrp)}
             </span>
           )}
           {mrpDiscountPct(mrp, displayPrice) > 0 && (
@@ -347,18 +366,19 @@ function SimpleQtyPicker({
         </div>
       )}
       {displayPrice != null && announcesReduction(displayPrice, mrp, discountPct) && <PriorPriceNote prior={priorPrice} />}
+      <PackNote pack={pack} className="-mt-2" />
 
       {!isDigital && (
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-foreground">{t('product.quantity.label')}</span>
           <div className="flex items-center gap-1">
-            <StepButton onClick={dec} disabled={qty <= 1} label={t('card.quickAdd.decrease')}>
+            <StepButton onClick={dec} disabled={qty <= least} label={t('card.quickAdd.decrease')}>
               &#8722;
             </StepButton>
             <span className="w-10 sm:w-8 text-center text-base sm:text-sm font-semibold text-foreground tabular-nums">
               {qty}
             </span>
-            <StepButton onClick={inc} disabled={qty >= MAX_QTY} label={t('card.quickAdd.increase')}>
+            <StepButton onClick={inc} disabled={qty >= most} label={t('card.quickAdd.increase')}>
               &#43;
             </StepButton>
           </div>
@@ -371,7 +391,7 @@ function SimpleQtyPicker({
           onAdd()
         }}
         disabled={adding || inStock === false}
-        className="ui-btn w-full min-h-[44px] sm:min-h-0 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
+        className="ui-btn w-full min-h-control md:min-h-0 bg-accent-500 hover:bg-accent-600 disabled:opacity-60 text-white text-sm font-semibold py-2.5 max-md:py-2 rounded-lg transition-colors"
       >
         {isDigital
           ? adding
@@ -428,7 +448,7 @@ function StepButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="ui-btn w-11 h-11 sm:w-7 sm:h-7 rounded-full border border-border-default bg-surface-secondary text-foreground flex items-center justify-center text-lg sm:text-base leading-none disabled:opacity-40 hover:border-accent-400 transition-colors"
+      className="ui-btn w-control h-control md:w-7 md:h-7 rounded-full border border-border-default bg-surface-secondary text-foreground flex items-center justify-center text-lg sm:text-base leading-none disabled:opacity-40 hover:border-accent-400 transition-colors"
     >
       {children}
     </button>

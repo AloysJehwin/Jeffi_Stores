@@ -1,17 +1,21 @@
+'use client'
+
 import { Clock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { EmptyState } from '@/components/admin/kit/states'
 import { LoadingToolbar, PageLoading } from '@/components/admin/kit/skeleton'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { HistoryRowsSkeleton } from './_components/ControlsLoadingParts'
 
 const head = 'flex items-center gap-3 px-4 py-3 border-b border-border-default bg-surface-secondary/50'
 
 export default function Loading() {
   const t = useTranslations('admin.core')
+  const india = useStoreIsIndia()
   return (
     <PageLoading
       title={t('controls.title')}
-      description={t('controls.description')}
+      description={india ? t('controls.description') : t('controls.abroad.description')}
     >
       <section className="bg-surface-elevated rounded-xl border border-border-default overflow-hidden">
         <div className={head}>

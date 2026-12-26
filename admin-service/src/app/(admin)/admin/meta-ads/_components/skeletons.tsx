@@ -1,10 +1,10 @@
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingSection, LoadingTabs, Sk } from '@/components/admin/kit/skeleton'
-import { ChannelPanelLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
+import { ChannelPanelLoading, ChannelProductsLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
 
 // Loading shapes for the Meta Ads console; server-safe so loading.tsx shares them.
 
-export const META_ADS_TABS = ['overview', 'campaigns', 'adsets', 'ads', 'breakdowns', 'capi', 'brands', 'alerts', 'changes', 'runs']
+export const META_ADS_TABS = ['overview', 'campaigns', 'adsets', 'ads', 'breakdowns', 'capi', 'products', 'brands', 'alerts', 'changes', 'runs']
 const KPI_COLS = ['spend', 'purchases', 'value', 'roas', 'costPerPurchase', 'linkClicks', 'ctr']
 const BREAKDOWNS = ['ageGender', 'placement', 'region']
 
@@ -24,11 +24,13 @@ export function MetaAdsTabLoading({ tab }: { tab: string }) {
           numeric={cols('dailyBudget', ...KPI_COLS)}
         />
       )
+    case 'products':
+      return <ChannelProductsLoading channel="meta_ads" />
     case 'brands':
       return <TableSectionLoading title={t('metaAds.brands.title')} columns={[...cols('brand', 'products', 'status', 'set'), '']} numeric={cols('products')} />
     case 'breakdowns':
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           {BREAKDOWNS.map(b => {
             // i18n-keys: admin.marketing.metaAds.breakdowns.*
             const name = t(`metaAds.breakdowns.${b}`)
@@ -38,7 +40,7 @@ export function MetaAdsTabLoading({ tab }: { tab: string }) {
       )
     case 'capi':
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           {/* i18n-keys: admin.marketing.metaAds.capi.* */}
           <LoadingKpis labels={['sent30', 'failed', 'notSent', 'withContact', 'withClickId', 'lastSent'].map(k => t(`metaAds.capi.${k}`))} />
           <LoadingSection title={t('metaAds.capi.setup')} lines={3} />
@@ -51,7 +53,7 @@ export function MetaAdsTabLoading({ tab }: { tab: string }) {
       return <ChannelPanelLoading tab={tab} />
     default:
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <LoadingKpis
             labels={[t('metaAds.cols.spend'), t('metaAds.overview.purchasesMeta'), t('metaAds.overview.roasMeta'), t('metaAds.overview.trueRoas'), t('metaAds.overview.reach'), t('metaAds.cols.costPerPurchase')]}
           />
@@ -62,14 +64,14 @@ export function MetaAdsTabLoading({ tab }: { tab: string }) {
 }
 
 /** Everything under the header: ad account line, tabs, the tab's content. */
-export function MetaAdsBodyLoading({ tab = 'overview' }: { tab?: string }) {
+export function MetaAdsBodyLoading({ tab = 'overview', ranged = true }: { tab?: string; ranged?: boolean }) {
   const t = useTranslations('admin.marketing')
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
         <Sk className="h-3.5 w-56" />
       </div>
-      <LoadingTabs tabs={META_ADS_TABS.map(id => t(`metaAds.tabs.${id}`))} active={Math.max(0, META_ADS_TABS.indexOf(tab))} />
+      <LoadingTabs tabs={META_ADS_TABS.map(id => t(`metaAds.tabs.${id}`))} active={Math.max(0, META_ADS_TABS.indexOf(tab))} period={ranged && 'short'} />
       <MetaAdsTabLoading tab={tab} />
     </>
   )

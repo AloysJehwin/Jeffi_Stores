@@ -1,6 +1,6 @@
 import { TaskError } from './errors'
 import { notifyTask } from './notify'
-import { IST_TODAY, findIssue, iso, one, pool, rows } from './sql'
+import { STORE_TODAY, STORE_TZ, findIssue, iso, one, pool, rows } from './sql'
 import type { Reminder } from './types'
 
 // "Remind me" rows (each admin only sees and removes their own) and the 5-minute cron that delivers them, plus the
@@ -47,17 +47,17 @@ export async function runTaskReminders(): Promise<{ reminders: number; dueSoon: 
   for (const r of due) await notifyTask('reminder', { id: r.task_id, key: r.key, title: r.title }, [r.admin_id], { body: r.note })
 
   let soon: { id: string; assigned_to: string; key: string; title: string; today: boolean }[] = []
-  const hour = (await one<{ h: number }>(pool, `SELECT extract(hour FROM now() AT TIME ZONE 'Asia/Kolkata')::int AS h`))!.h
+  const hour = (await one<{ h: number }>(pool, `SELECT extract(hour FROM now() AT TIME ZONE ${STORE_TZ})::int AS h`))!.h
   if (hour >= DUE_FROM_HOUR) {
     soon = await rows(
       pool,
       `UPDATE tasks t SET due_notified_on = t.due_date
         WHERE t.id IN (SELECT id FROM tasks
                         WHERE status IN ('pending', 'in_progress') AND assigned_to IS NOT NULL
-                          AND due_date BETWEEN ${IST_TODAY} AND ${IST_TODAY} + 1
+                          AND due_date BETWEEN ${STORE_TODAY} AND ${STORE_TODAY} + 1
                           AND due_notified_on IS DISTINCT FROM due_date
                         LIMIT 500 FOR UPDATE SKIP LOCKED)
-        RETURNING t.id, t.assigned_to, ${KEY} AS key, t.title, t.due_date = ${IST_TODAY} AS today`
+        RETURNING t.id, t.assigned_to, ${KEY} AS key, t.title, t.due_date = ${STORE_TODAY} AS today`
     )
     for (const t of soon) await notifyTask(t.today ? 'due_today' : 'due_tomorrow', { id: t.id, key: t.key, title: t.title }, [t.assigned_to])
   }

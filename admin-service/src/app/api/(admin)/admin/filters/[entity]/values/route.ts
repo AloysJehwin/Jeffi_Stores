@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
+import { zonedToday } from '@jeffi/i18n'
 import { isValuesField, normalizeQuery } from '@jeffi/list-filters'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { getEntity } from '@/lib/filters/registry'
 import { getFilterValues } from '@/lib/filters/run'
+import { readScopes } from '@/lib/filters/scopes'
 import { withDefaultWindow } from '@/lib/filters/window'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +18,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.common.unknownList') }, { status: 404 })
   }
-  const admin = await requireAdminScope(request, entity.scope)
+  const admin = await requireAdminScope(request, readScopes(entity))
   if (admin instanceof NextResponse) return admin
 
   const sp = request.nextUrl.searchParams
@@ -25,7 +28,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: t('api.filters.invalidField') }, { status: 400 })
   }
   const page = Math.max(1, parseInt(sp.get('page') || '1', 10) || 1)
-  const q = withDefaultWindow(entity, normalizeQuery(entity, new URLSearchParams(sp.get('context') || '')))
+  const today = zonedToday((await getStoreRegion()).timeZone)
+  const q = withDefaultWindow(entity, normalizeQuery(entity, new URLSearchParams(sp.get('context') || '')), today)
   try {
     const res = await getFilterValues(entity, field, q, { search: sp.get('search') || '', page })
     if (!res) {

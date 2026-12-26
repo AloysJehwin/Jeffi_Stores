@@ -34,12 +34,12 @@ export function Pager({ control, noun, className = '', dock = false }: { control
   const from = (page - 1) * pageSize + 1
   const to = total != null ? Math.min(page * pageSize, total) : page * pageSize
   const btn =
-    'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-default text-foreground-secondary transition-colors hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-40'
+    'inline-flex h-8 w-8 max-md:size-control items-center justify-center rounded-lg border border-border-default text-foreground-secondary transition-colors hover:bg-surface-secondary disabled:cursor-not-allowed disabled:opacity-40'
   return (
     // Lines up with the table cells (px-3). `dock`: a page-level list keeps its arrows clear of the
     // assistant's floating button (--dock-offset).
     <div
-      className={`flex flex-wrap items-center justify-between gap-2 pt-3 text-xs text-foreground-muted ${className || (dock ? 'pl-3 pr-[calc(0.75rem+var(--dock-offset,0px))]' : 'px-3')}`}
+      className={`flex flex-wrap items-center justify-between gap-2 pt-3 text-xs text-foreground-muted ${className || (dock ? 'ps-3 pe-[calc(0.75rem+var(--dock-offset,0px))]' : 'px-3')}`}
     >
       {error ? (
         <span role="alert" className="flex min-w-0 items-center gap-2 text-red-600 [overflow-wrap:anywhere] dark:text-red-400">

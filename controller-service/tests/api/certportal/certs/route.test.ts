@@ -43,6 +43,14 @@ describe('GET /api/certportal/certs', () => {
     expect(query.mock.calls[0][1]).toEqual(['a@b.co'])
   })
 
+  it("gives a store's certificate its clock and Jeffi's own none", async () => {
+    query
+      .mockResolvedValueOnce({ rows: [row({ serial: 'A' }), row({ serial: 'P', tenant_id: null, store_name: null })] })
+      .mockResolvedValueOnce({ rows: [{ id: 't-1', slug: 'acme', admin_domain: null, time_zone: 'Europe/Berlin' }] })
+    const { certs } = await (await call()).json()
+    expect(certs.map((c: any) => c.timeZone)).toEqual(['Europe/Berlin', null])
+  })
+
   it('derives status and admin host per certificate', async () => {
     query
       .mockResolvedValueOnce({
@@ -103,5 +111,31 @@ describe('GET /api/certportal/certs', () => {
     vi.stubEnv('CONTROLLER_PUBLIC_URL', 'https://controller.custom.test')
     query.mockResolvedValueOnce({ rows: [row({ tenant_id: null, role: 'controller' })] })
     expect((await (await call()).json()).certs[0].adminHost).toBe('controller.custom.test')
+  })
+})
+
+describe('the mobile step by the store\'s country', () => {
+  const store = (country: string) => ({
+    store: 't-1',
+    storeName: 'Acme',
+    admin: { id: 'a-1', mobile: null, mobile_verified_at: null },
+    region: { country },
+    asksMobile: country === 'IN',
+  })
+  const inStore = (country: string) => async (_t: unknown, _s: unknown, _e: unknown, fn: (c: unknown) => unknown) => fn(store(country))
+
+  beforeEach(() => {
+    cm.certNeedsMobileCheck.mockReturnValue(true)
+    query.mockResolvedValueOnce({ rows: [row({})] }).mockResolvedValueOnce({ rows: [{ id: 't-1', slug: 'acme', admin_domain: null }] })
+  })
+
+  it('offers the download straight away to the admin of a German store, whose number no code reaches', async () => {
+    cm.inCertStore.mockImplementation(inStore('DE'))
+    expect((await (await call()).json()).certs[0]).toMatchObject({ status: 'available', needsMobile: false, mobileHint: null })
+  })
+
+  it('still asks the admin of an Indian store to verify a mobile first', async () => {
+    cm.inCertStore.mockImplementation(inStore('IN'))
+    expect((await (await call()).json()).certs[0]).toMatchObject({ status: 'available', needsMobile: true, mobileHint: null })
   })
 })

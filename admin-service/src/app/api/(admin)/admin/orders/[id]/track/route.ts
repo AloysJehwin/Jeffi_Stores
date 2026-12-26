@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { orderAddressJoinSql } from '@jeffi/gst'
 import { runWithAuditActor } from '@/lib/auth/audit-context'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -111,12 +112,13 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
               o.delhivery_billed_amount, o.delhivery_billed_at,
               o.delhivery_freight_charge, o.delhivery_cod_charge, o.delhivery_oda_charge,
               o.payment_mode, o.gclid, o.gbraid, o.wbraid, o.source,
-              o.shipping_address_snapshot->>'postal_code' AS dest_pin,
+              sa.postal_code AS dest_pin,
               to_char(o.courier_edd, 'YYYY-MM-DD') AS courier_edd,
               COALESCE(u.first_name || ' ' || u.last_name, o.customer_name) AS customer_name,
               COALESCE(u.email, o.customer_email) AS customer_email
        FROM orders o
        LEFT JOIN users u ON u.id = o.user_id
+       ${orderAddressJoinSql('sa', 'o')}
        WHERE o.id = $1`,
       [id]
     )

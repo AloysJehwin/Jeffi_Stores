@@ -1,5 +1,6 @@
 import type { FieldKeys } from '../client'
 import { defineFields } from '../client'
+import { STORE_TZ } from '../clauses'
 import { buildSearchClause } from '../search'
 import type { FieldSql, FilterEntity } from '../types'
 import { PO_ALIASES, PO_FIELDS } from './purchase-orders.fields'
@@ -14,7 +15,7 @@ type PoKey = FieldKeys<typeof FIELDS>
 
 export const PO_SUPPLIER_NAME_SQL = '(SELECT s.name FROM suppliers s WHERE s.id = po.supplier_id)'
 export const PO_OPEN_SQL = "po.status IN ('draft', 'sent', 'partial')"
-const TODAY = `(now() AT TIME ZONE 'Asia/Kolkata')::date`
+const TODAY = `(now() AT TIME ZONE ${STORE_TZ})::date`
 
 const SQL: Record<PoKey, FieldSql> = {
   status: { kind: 'enum', expr: 'po.status' },

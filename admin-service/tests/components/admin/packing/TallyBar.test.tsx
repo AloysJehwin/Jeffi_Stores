@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import TallyBar from '@admin/app/(admin)/admin/orders/packing/TallyBar'
 
@@ -20,7 +26,10 @@ function mount(b = bench(), nextNumber: string | null = 'ORD-1044') {
 }
 
 describe('TallyBar', () => {
-  afterEach(cleanup)
+  afterEach(() => {
+    cleanup()
+    region = undefined
+  })
 
   it('shows packed of total, the box and the weight', () => {
     mount()
@@ -59,5 +68,16 @@ describe('TallyBar', () => {
     fireEvent.click(screen.getByRole('button', { name: /Next parcel ORD-1044/ }))
     expect(f.onBook).toHaveBeenCalled()
     expect(f.onNext).toHaveBeenCalled()
+  })
+
+  it('offers Add tracking instead of booking abroad, and nothing without the handler', () => {
+    region = GERMANY
+    const f = mount(bench('packed'))
+    expect(screen.queryByRole('button', { name: 'Book' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Add tracking' }))
+    expect(f.onBook).toHaveBeenCalled()
+    cleanup()
+    render(<TallyBar bench={bench('packed')} busy={false} nextNumber={null} onHold={vi.fn()} onRelease={vi.fn()} onSeal={vi.fn()} onNext={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Add tracking' })).toBeNull()
   })
 })

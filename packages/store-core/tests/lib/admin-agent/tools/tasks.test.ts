@@ -18,6 +18,7 @@ vi.mock('@/lib/tasks/activity', () => ({ listActivity: vi.fn(async () => []) }))
 vi.mock('@/lib/tasks/board', () => ({ getBoard: vi.fn() }))
 vi.mock('@/lib/tasks/records', () => ({ issuesForRecord: vi.fn() }))
 
+import { queryMany } from '@/lib/shared/db'
 import { TASK_TOOLS, minutesOf } from '@/lib/admin-agent/tools/tasks'
 import { TOOL_SCOPES, ACTION_SCOPES } from '@/lib/admin-agent/permissions'
 import { createTask, moveTask, taskReminder, bulkUpdateTasks } from '@/lib/admin-agent/actions/tasks'
@@ -72,6 +73,26 @@ describe('agent task tools', () => {
     )
     expect(r).toMatchObject({ proposed: true, kind: 'create_task' })
     expect(r.payload).toMatchObject({ projectId: 'p1', type: 'task', title: 'Chase refund', assigneeId: 'a2', dueDate: '2026-12-24', sprintId: 'sp1', customerId: 'u1', records: [{ kind: 'order', id: 'o1' }] })
+  })
+
+  it('names the linked records as people know them, and by no inner id', async () => {
+    const order = '65ba385e-0c1d-4f7a-9a51-3f0b6b1e2d44'
+    const customer = '0f6c1f9e-6a51-4a0c-8b1e-7a4d2f5b9c10'
+    const gone = '7d1b2c3a-1111-4222-8333-944455566677'
+    vi.mocked(queryMany).mockImplementation(async (sql: string) =>
+      sql.includes('FROM orders') ? [{ id: order, order_number: '1042' }] : sql.includes('FROM users') ? [{ id: customer, first_name: 'Asha', last_name: 'Rao' }] : []
+    )
+    const linked = (r: any) => r.ui_blocks.at(-1).pairs.find((p: any) => p.key === 'Linked').value
+    const records = [{ kind: 'order', id: order }, { kind: 'customer', id: customer }, { kind: 'product', id: gone }]
+    const reader = { ...actor, scopes: [...actor.scopes, 'orders:read', 'customers:read', 'products:read'] }
+    expect(linked(await tool('propose_create_task').handler({ title: 'Chase refund', records }, reader))).toBe('Order #1042, customer Asha Rao, this product')
+    // Without the right to read orders or customers the assistant says no more than the admin may see.
+    expect(linked(await tool('propose_create_task').handler({ title: 'Chase refund', records }, actor))).toBe('this order, this customer, this product')
+
+    const r: any = await tool('propose_link_task_record').handler({ ref: 'OPS-7', kind: 'order', id: order }, reader)
+    expect(r.confirmation).toBe('Link OPS-7 to Order #1042?')
+    expect(r.ui_blocks[0].pairs[1]).toEqual({ key: 'Record', value: 'Order #1042' })
+    expect(r.payload).toEqual({ ref: 'OPS-7', kind: 'order', id: order })
   })
 
   it('refuses a move the workflow forbids, and resolves an allowed one to its status id', async () => {

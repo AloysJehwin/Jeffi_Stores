@@ -48,6 +48,9 @@ vi.mock('@/components/admin/AdminSelect', () => ({
   ),
 }))
 
+const confirm = vi.fn(async (_o: unknown) => true)
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
+
 import CategoryForm from '@/components/admin/CategoryForm'
 
 const categories = [
@@ -199,13 +202,45 @@ describe('CategoryForm', () => {
     expect(screen.getByText(/Inherited from Fasteners/)).toBeInTheDocument()
   })
 
-  it('draft mode offers Save as Draft and Update & Publish with intents', async () => {
+  it('draft mode offers Save as Draft and Update & Publish, each telling the action which was pressed', async () => {
     const action = vi.fn().mockResolvedValue(undefined)
-    mount({ action, isDraft: true, category: { id: 'c3', name: 'Pipes' } })
-    expect(screen.getByRole('button', { name: 'Save as Draft' })).toHaveAttribute('value', 'draft')
-    expect(screen.getByRole('button', { name: 'Update & Publish' })).toHaveAttribute('value', 'publish')
-    fireEvent.submit(screen.getByRole('button', { name: 'Save as Draft' }).closest('form')!)
-    await waitFor(() => expect(action).toHaveBeenCalled())
+    for (const [name, intent] of [['Save as Draft', 'draft'], ['Update & Publish', 'publish']]) {
+      const { unmount } = mount({ action, isDraft: true, category: { id: 'c3', name: 'Pipes' } })
+      fireEvent.click(screen.getByRole('button', { name }))
+      await waitFor(() => expect((action.mock.lastCall?.[0] as FormData)?.get('intent')).toBe(intent))
+      unmount()
+    }
+  })
+
+  it('asks before products go off sale with it, as the lists do; not for a draft, and not when nothing goes', async () => {
+    const action = vi.fn().mockResolvedValue(undefined)
+    const off = { ...categories[0], is_active: false }
+    const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+    const { rerender } = render(<CategoryForm categories={categories} action={action} category={categories[0]} isDraft onSale={2} />)
+    press('Update & Publish')
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1))
+    expect(confirm).not.toHaveBeenCalled()
+
+    // Switched off now.
+    rerender(<CategoryForm key="off" categories={categories} action={action} category={off} isDraft onSale={2} />)
+    confirm.mockResolvedValueOnce(false)
+    press('Update & Publish')
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1))
+    expect(confirm.mock.calls[0][0]).toMatchObject({ title: 'Take Fasteners off sale?', message: '2 products go off sale with it.', confirmLabel: 'Take off sale' })
+    expect(action).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Update & Publish' })).toBeEnabled()
+    press('Update & Publish')
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(2))
+    expect((action.mock.lastCall?.[0] as FormData).get('intent')).toBe('publish')
+
+    confirm.mockClear()
+    rerender(<CategoryForm key="draft" categories={categories} action={action} category={off} isDraft onSale={2} />)
+    press('Save as Draft')
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(3))
+    rerender(<CategoryForm key="none" categories={categories} action={action} category={off} isDraft onSale={0} />)
+    press('Update & Publish')
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(4))
+    expect(confirm).not.toHaveBeenCalled()
   })
 
   it('Discard draft calls discardAction with intent=discard', () => {

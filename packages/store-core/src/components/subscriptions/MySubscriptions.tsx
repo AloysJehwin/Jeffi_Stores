@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatMoney } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useAuth } from '@/contexts/AuthContext'
@@ -12,6 +12,8 @@ import { bp } from '@/lib/shared/business-path'
 import AccountMobileHeader from '@/components/visitor/AccountMobileHeader'
 import BusinessAccountMobileHeader from '@/components/business/AccountMobileHeader'
 import { SubscriptionCardSkeleton } from '@/components/visitor/skeletons/account'
+import Ltr from '@/components/ui/Ltr'
+import { useUnitWord } from '@/components/shared/UnitLabel'
 
 export interface SubscriptionItem {
   id: string
@@ -25,6 +27,8 @@ export interface SubscriptionItem {
   interval: string
   intervalLabel: string
   quantity: number
+  /** The pack the quantity counts; none for single pieces. */
+  unit?: string | null
   amount: number
   currentCycle?: number
   totalCycles?: number | null
@@ -53,13 +57,14 @@ const ENDED = new Set(['cancelled', 'completed', 'expired'])
 export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
   const t = useTranslations('account')
   const tCommon = useTranslations('common')
-  const locale = useLocale()
-  const { user, isLoading } = useAuth()
+  const fmt = useStoreFormatters()
+  const unitWord = useUnitWord()
+  const { user, isLoading, unsure } = useAuth()
   const { showToast } = useToast()
   const confirm = useConfirm()
   const router = useLocaleRouter()
   const fmtDate = (d: string | null) =>
-    d ? formatDate(d, locale, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
+    d ? fmt.date(d, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
   // The server sends English labels too; they show for a value with no words of its own.
   // i18n-keys: account.subscriptions.status.*
   const statusText = (s: SubscriptionItem) =>
@@ -154,10 +159,11 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
     if (ok) run(id, 'address', addressId)
   }
 
-  if (isLoading || !user) return null
+  // Unsure who it is: the list keeps its skeletons.
+  if (!user && !unsure) return null
 
   const btn =
-    'ui-btn inline-flex min-h-11 items-center justify-center px-3 py-1.5 rounded-lg text-sm font-medium border border-border-secondary hover:bg-surface-secondary disabled:opacity-50 lg:min-h-0'
+    'ui-btn inline-flex min-h-11 max-md:min-h-control items-center justify-center px-3 py-1.5 rounded-lg text-sm font-medium border border-border-secondary hover:bg-surface-secondary disabled:opacity-50 lg:min-h-0'
 
   return (
     <div className="bg-surface min-h-screen">
@@ -169,7 +175,7 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
             <SubscriptionCardSkeleton />
           </>
         ) : subs.length === 0 ? (
-          <div className="ui-card bg-surface-elevated rounded-lg border border-border-default p-8 text-center">
+          <div className="ui-card bg-surface-elevated rounded-lg border border-border-default p-8 max-md:px-4 text-center">
             <p className="text-foreground-secondary mb-3">{t('subscriptions.empty')}</p>
             <LocaleLink href={isBusiness ? bp('/business') : '/'} className="inline-flex min-h-11 items-center text-accent-600 font-medium">
               {t('subscriptions.browse')}
@@ -211,8 +217,8 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                       )}
                     </div>
                     <p className="text-sm text-foreground-secondary">
-                      {formatMoney(Number(s.amount))} · {intervalText(s)}
-                      {!s.isDigital && ` · ${t('subscriptions.qty', { quantity: s.quantity })}`}
+                      {fmt.money(Number(s.amount))} · {intervalText(s)}
+                      {!s.isDigital && ` · ${t('subscriptions.qty', { quantity: s.unit ? `${s.quantity} ${unitWord(s.unit)}` : s.quantity })}`}
                       {s.totalCycles ? ` · ${t('subscriptions.cycleOf', { paid, total: s.totalCycles })}` : ''}
                     </p>
                     {!ended && !s.cancelAtCycleEnd && s.nextChargeAt && (
@@ -227,7 +233,7 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                     )}
                     {s.address && (
                       <p className="break-words text-xs text-foreground-muted">
-                        {s.address.name}, {s.address.line1}, {s.address.city}, {s.address.state} {s.address.pincode}
+                        {s.address.name}, {s.address.line1}, {s.address.city}, {s.address.state} <Ltr>{s.address.pincode}</Ltr>
                       </p>
                     )}
                   </div>
@@ -284,9 +290,9 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                           type="button"
                           disabled={busy === s.id}
                           onClick={() => changeAddress(s.id, a.id)}
-                          className="ui-btn block min-h-11 w-full break-words text-left text-sm px-3 py-2 rounded hover:bg-surface-secondary"
+                          className="ui-btn block min-h-11 max-md:min-h-control w-full break-words text-start text-sm px-3 py-2 rounded hover:bg-surface-secondary"
                         >
-                          {a.full_name} — {a.city} {a.postal_code}
+                          {a.full_name} — {a.city} <Ltr>{a.postal_code}</Ltr>
                         </button>
                       ))
                     )}
@@ -308,7 +314,7 @@ export function MySubscriptions({ isBusiness }: { isBusiness: boolean }) {
                             {t('subscriptions.cycleOrder', { cycle: o.cycle, orderNumber: o.orderNumber })}
                           </LocaleLink>
                           <span className="text-foreground-secondary">
-                            {fmtDate(o.createdAt)} · {formatMoney(Number(o.total))}
+                            {fmtDate(o.createdAt)} · {fmt.money(Number(o.total))}
                           </span>
                         </li>
                       ))}

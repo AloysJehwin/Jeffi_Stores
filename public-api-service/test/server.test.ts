@@ -316,6 +316,14 @@ describe('public API — unauthenticated document proxies', () => {
     expect(r.headers['content-type']).toBe('image/png')
   })
 
+  it('asks for the picture for a store outside India when its link says so', async () => {
+    undiciMock.mockResolvedValue(up(200, 'PNG', { 'content-type': 'image/png' }))
+    await app.inject({ method: 'GET', url: '/v1/documents/designs/aurora/thumbnail.png?sample=abroad' })
+    expect(String(undiciMock.mock.lastCall![0])).toMatch(/\/designs\/aurora\/thumbnail\.png\?sample=abroad$/)
+    await app.inject({ method: 'GET', url: '/v1/documents/designs/aurora/thumbnail.png?sample=../x' })
+    expect(String(undiciMock.mock.lastCall![0])).toMatch(/\/designs\/aurora\/thumbnail\.png$/)
+  })
+
   it('design thumbnail 404 when upstream misses', async () => {
     undiciMock.mockResolvedValue(up(404, '', { 'content-type': 'text/plain' }))
     const r = await app.inject({ method: 'GET', url: '/v1/documents/designs/nope/thumbnail.png' })

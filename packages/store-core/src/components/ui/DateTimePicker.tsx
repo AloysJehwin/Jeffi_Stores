@@ -2,8 +2,9 @@
 
 import { useState, useRef, useCallback } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { DATE_FORMAT, formatDate } from '@jeffi/i18n'
+import { DATE_FORMAT, calendarWeek, formatDate } from '@jeffi/i18n'
 import Popover from '@/components/ui/Popover'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface DateTimePickerProps {
@@ -11,8 +12,11 @@ interface DateTimePickerProps {
   onChange: (val: string) => void
   name?: string
   disabled?: boolean
+  /** 'YYYY-MM-DD', or with 'THH:MM' to limit the hours of that day too. */
   min?: string
   max?: string
+  /** The time of day an empty field offers, 'HH:MM'. */
+  defaultTime?: string
   className?: string
   placeholder?: string
   /** Trigger size, matching AdminSelect: xs / sm for dense panes, md (default) for forms. */
@@ -20,7 +24,6 @@ interface DateTimePickerProps {
 }
 
 const MONTH_INDEXES = Array.from({ length: 12 }, (_, i) => i)
-const DAY_INDEXES = Array.from({ length: 7 }, (_, i) => i)
 
 // Calendar names in the page's language. English short names are the first letters ("Sep", not Intl's "Sept").
 function monthName(month: number, locale: string, width: 'long' | 'short' = 'long'): string {
@@ -71,6 +74,9 @@ function fmtDisplay(val: string, locale: string): string {
 
 const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => i)
 const MINUTE_OPTIONS = [0, 15, 30, 45]
+const QUARTERS = HOUR_OPTIONS.flatMap(hour => MINUTE_OPTIONS.map(minute => ({ hour, minute })))
+
+type Day = { year: number; month: number; day: number }
 
 export default function DateTimePicker({
   value,
@@ -79,6 +85,7 @@ export default function DateTimePicker({
   disabled,
   min,
   max,
+  defaultTime = '00:00',
   className = '',
   placeholder,
   size = 'md',
@@ -86,17 +93,19 @@ export default function DateTimePicker({
   const t = useTranslations('ui.datePicker')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const week = calendarWeek(useStoreConfig().region?.country)
   const parsed = parseDT(value)
   const today = new Date()
 
   const [open, setOpen] = useState(false)
   const [viewYear, setViewYear] = useState(parsed?.year ?? today.getFullYear())
   const [viewMonth, setViewMonth] = useState(parsed?.month ?? today.getMonth())
-  const [selDate, setSelDate] = useState<{ year: number; month: number; day: number } | null>(
+  const [selDate, setSelDate] = useState<Day | null>(
     parsed ? { year: parsed.year, month: parsed.month, day: parsed.day } : null
   )
-  const [selHour, setSelHour] = useState(parsed?.hour ?? 0)
-  const [selMinute, setSelMinute] = useState(parsed?.minute ?? 0)
+  const [firstHour, firstMinute] = defaultTime.split(':').map(Number)
+  const [selHour, setSelHour] = useState(parsed?.hour ?? firstHour)
+  const [selMinute, setSelMinute] = useState(parsed?.minute ?? firstMinute)
   const [mode, setMode] = useState<'day' | 'month' | 'year' | 'time'>('day')
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -114,10 +123,34 @@ export default function DateTimePicker({
     setOpen(true)
   }, [disabled, value])
 
+  const isOut = (d: Day, hour: number, minute: number) => {
+    const at = toDTStr(d.year, d.month, d.day, hour, minute)
+    const [from, to] = [min?.slice(0, 16), max?.slice(0, 16)]
+    return (!!from && at.slice(0, from.length) < from) || (!!to && at.slice(0, to.length) > to)
+  }
+
+  /** The time asked for, or the nearest quarter of that day inside min and max. */
+  function fit(d: Day, hour: number, minute: number) {
+    const far = (q: { hour: number; minute: number }) => Math.abs((q.hour - hour) * 60 + q.minute - minute)
+    return isOut(d, hour, minute)
+      ? (QUARTERS.filter(q => !isOut(d, q.hour, q.minute)).sort((a, b) => far(a) - far(b))[0] ?? { hour, minute })
+      : { hour, minute }
+  }
+
+  function pickTime(d: Day, hour: number, minute: number) {
+    const time = fit(d, hour, minute)
+    setSelHour(time.hour)
+    setSelMinute(time.minute)
+    return time
+  }
+
   function selectDay(day: number) {
     const d = { year: viewYear, month: viewMonth, day }
+    const time = pickTime(d, selHour, selMinute)
     setSelDate(d)
     setMode('time')
+    // A field that holds a time takes the day at once, at that time of day: a form saved before "Confirm" keeps it.
+    if (parsed) onChange(toDTStr(d.year, d.month, d.day, time.hour, time.minute))
   }
 
   function confirmTime() {
@@ -149,7 +182,7 @@ export default function DateTimePicker({
     } else setViewMonth(m => m + 1)
   }
 
-  const firstDay = new Date(viewYear, viewMonth, 1).getDay()
+  const firstDay = week.indexOf(new Date(viewYear, viewMonth, 1).getDay())
   const totalDays = daysInMonth(viewYear, viewMonth)
   const cells: (number | null)[] = Array(firstDay).fill(null)
   for (let d = 1; d <= totalDays; d++) cells.push(d)
@@ -158,12 +191,7 @@ export default function DateTimePicker({
   const yearStart = Math.floor(viewYear / 12) * 12
   const years = Array.from({ length: 12 }, (_, i) => yearStart + i)
 
-  function isDayDisabled(day: number): boolean {
-    const str = toDateStr(viewYear, viewMonth, day)
-    if (min && str < min.slice(0, 10)) return true
-    if (max && str > max.slice(0, 10)) return true
-    return false
-  }
+  const isDayDisabled = (day: number) => QUARTERS.every(q => isOut({ year: viewYear, month: viewMonth, day }, q.hour, q.minute))
 
   const displayVal = fmtDisplay(value, locale)
 
@@ -182,7 +210,7 @@ export default function DateTimePicker({
         } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
       >
         <span className={`truncate ${displayVal ? 'text-foreground' : 'text-foreground-muted'}`}>{displayVal || (placeholder ?? t('selectDateTime'))}</span>
-        <Calendar aria-hidden className={`${size === 'md' ? 'w-4 h-4 ml-2' : 'w-3 h-3 ml-1'} text-foreground-muted shrink-0`} />
+        <Calendar aria-hidden className={`${size === 'md' ? 'w-4 h-4 ms-2' : 'w-3 h-3 ms-1'} text-foreground-muted shrink-0`} />
       </button>
 
       <Popover
@@ -202,6 +230,7 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={prevMonth}
+                    aria-label={t('previousMonth')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <ChevronLeft aria-hidden className="w-4 h-4" />
@@ -216,13 +245,14 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={nextMonth}
+                    aria-label={t('nextMonth')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <ChevronRight aria-hidden className="w-4 h-4" />
                   </button>
                 </div>
                 <div className="grid grid-cols-7 mb-1">
-                  {DAY_INDEXES.map(d => (
+                  {week.map(d => (
                     <div key={d} className="text-center text-xs font-medium text-foreground-muted py-1">
                       {dayName(d, locale)}
                     </div>
@@ -241,7 +271,7 @@ export default function DateTimePicker({
                         type="button"
                         disabled={dis}
                         onClick={() => selectDay(d)}
-                        className={`w-8 h-8 max-md:w-full max-md:h-11 mx-auto rounded-lg text-xs font-medium transition-colors ${
+                        className={`w-8 h-8 max-md:w-full max-md:h-control mx-auto rounded-lg text-xs font-medium transition-colors ${
                           isSelected
                             ? 'bg-accent-500 text-white'
                             : isToday
@@ -257,7 +287,7 @@ export default function DateTimePicker({
                   })}
                 </div>
                 {value && (
-                  <div className="mt-2 pt-2 border-t border-border-default text-right">
+                  <div className="mt-2 pt-2 border-t border-border-default text-end">
                     <button
                       type="button"
                       onClick={clearValue}
@@ -276,6 +306,7 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={() => setViewYear(y => y - 1)}
+                    aria-label={t('previousYear')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <ChevronLeft aria-hidden className="w-4 h-4" />
@@ -290,6 +321,7 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={() => setViewYear(y => y + 1)}
+                    aria-label={t('nextYear')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <ChevronRight aria-hidden className="w-4 h-4" />
@@ -304,7 +336,7 @@ export default function DateTimePicker({
                         setViewMonth(m)
                         setMode('day')
                       }}
-                      className={`py-1.5 max-md:min-h-11 rounded-lg text-xs font-medium transition-colors ${
+                      className={`py-1.5 max-md:min-h-control rounded-lg text-xs font-medium transition-colors ${
                         m === viewMonth ? 'bg-accent-500 text-white' : 'text-foreground hover:bg-surface-secondary'
                       }`}
                     >
@@ -321,6 +353,7 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={() => setViewYear(y => y - 12)}
+                    aria-label={t('earlierYears')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <ChevronLeft aria-hidden className="w-4 h-4" />
@@ -331,6 +364,7 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={() => setViewYear(y => y + 12)}
+                    aria-label={t('laterYears')}
                     className="p-1 max-md:relative max-md:hit-44 rounded-lg hover:bg-surface-secondary text-foreground-secondary hover:text-foreground transition-colors"
                   >
                     <ChevronRight aria-hidden className="w-4 h-4" />
@@ -345,7 +379,7 @@ export default function DateTimePicker({
                         setViewYear(y)
                         setMode('month')
                       }}
-                      className={`py-1.5 max-md:min-h-11 rounded-lg text-xs font-medium transition-colors ${
+                      className={`py-1.5 max-md:min-h-control rounded-lg text-xs font-medium transition-colors ${
                         y === (parseDT(value)?.year ?? -1)
                           ? 'bg-accent-500 text-white'
                           : 'text-foreground hover:bg-surface-secondary'
@@ -371,8 +405,9 @@ export default function DateTimePicker({
                         <button
                           key={h}
                           type="button"
-                          onClick={() => setSelHour(h)}
-                          className={`w-full text-center py-1 max-md:min-h-11 rounded-md text-sm font-medium transition-colors ${
+                          disabled={MINUTE_OPTIONS.every(m => isOut(selDate, h, m))}
+                          onClick={() => pickTime(selDate, h, selMinute)}
+                          className={`w-full text-center py-1 max-md:min-h-control rounded-md text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                             selHour === h ? 'bg-accent-500 text-white' : 'text-foreground hover:bg-surface-elevated'
                           }`}
                         >
@@ -388,8 +423,9 @@ export default function DateTimePicker({
                         <button
                           key={m}
                           type="button"
+                          disabled={isOut(selDate, selHour, m)}
                           onClick={() => setSelMinute(m)}
-                          className={`w-full text-center py-1.5 max-md:min-h-11 rounded-md text-sm font-medium transition-colors ${
+                          className={`w-full text-center py-1.5 max-md:min-h-control rounded-md text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                             selMinute === m ? 'bg-accent-500 text-white' : 'text-foreground hover:bg-surface-elevated'
                           }`}
                         >
@@ -403,14 +439,14 @@ export default function DateTimePicker({
                   <button
                     type="button"
                     onClick={() => setMode('day')}
-                    className="flex-1 py-1.5 max-md:min-h-11 rounded-lg border border-border-default text-sm text-foreground-secondary hover:bg-surface-secondary transition-colors"
+                    className="flex-1 py-1.5 max-md:min-h-control rounded-lg border border-border-default text-sm text-foreground-secondary hover:bg-surface-secondary transition-colors"
                   >
-                    ← {tc('actions.back')}
+                    <span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {tc('actions.back')}
                   </button>
                   <button
                     type="button"
                     onClick={confirmTime}
-                    className="flex-1 py-1.5 max-md:min-h-11 rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
+                    className="flex-1 py-1.5 max-md:min-h-control rounded-lg bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold transition-colors"
                   >
                     {tc('actions.confirm')}
                   </button>

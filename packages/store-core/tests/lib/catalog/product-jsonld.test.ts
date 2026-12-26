@@ -7,7 +7,7 @@ vi.mock('@/lib/catalog/product-specs', () => ({
   specValues: (v: unknown) => (Array.isArray(v) ? v.map(String) : [String(v)]),
 }))
 
-import { itemConditionLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
+import { itemConditionLd, offersLd, productExtrasLd, returnPolicyLd } from '@/lib/catalog/product-jsonld'
 
 describe('itemConditionLd', () => {
   it('maps each known condition, open_box → used', () => {
@@ -20,6 +20,58 @@ describe('itemConditionLd', () => {
   it('defaults to NewCondition for unknown / missing', () => {
     expect(itemConditionLd({ condition: 'mystery' })).toBe('https://schema.org/NewCondition')
     expect(itemConditionLd(null)).toBe('https://schema.org/NewCondition')
+  })
+})
+
+describe('offersLd', () => {
+  const at = { url: 'https://shop.test/products/nail', currency: 'INR' }
+  const box = { unit: 'box', factor: 10, is_base: true, dimension: 'count', min_qty: 1, qty_step: 1 }
+  const nail = { sku: 'NAIL', base_price: '23.60', stock_status: 'In Stock' }
+
+  it('offers a piece at its price, and what is sold only by the box at the price of a box', () => {
+    const piece = { '@type': 'Offer', sku: 'NAIL', price: 23.6, priceCurrency: 'INR', availability: 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition', url: at.url }
+    expect(offersLd(nail, at)).toEqual(piece)
+    expect(offersLd({ ...nail, product_units: [box] }, at)).toEqual({ ...piece, price: 236 })
+  })
+
+  it('offers each option at its own amount, and says from and up to what', () => {
+    const returns = { '@type': 'MerchantReturnPolicy' }
+    const product = {
+      ...nail, has_variants: true, product_units: [{ ...box, variant_id: 'v1' }],
+      product_variants: [
+        { id: 'v1', variant_name: 'M6', sku: 'N 6', price: '2.00', mpn: 'M', gtin: 'G', stock_status: 'Out of Stock' },
+        { id: 'v2', variant_name: 'M8', sku: 'N-8', price: '50.00', sub_variants: [{ id: 's1', price: 7 }] },
+        { id: 'v3', variant_name: 'M9', sku: 'N-9', price: null },
+      ],
+    }
+    const ld: any = offersLd(product, { ...at, returns })
+    expect(ld).toMatchObject({ '@type': 'AggregateOffer', offerCount: 3, lowPrice: 7, highPrice: 20, priceCurrency: 'INR' })
+    expect(ld.offers[0]).toEqual({
+      '@type': 'Offer', name: 'M6', sku: 'N 6', mpn: 'M', gtin: 'G', price: 20, priceCurrency: 'INR', availability: 'https://schema.org/OutOfStock',
+      itemCondition: 'https://schema.org/NewCondition', hasMerchantReturnPolicy: returns, url: `${at.url}?sku=N%206`,
+    })
+    expect(ld.offers.map((o: any) => o.price)).toEqual([20, 7, undefined])
+  })
+
+  it('offers of an option with sub-options the cheapest in stock, and its link opens that one', () => {
+    const size = (sku: string, price: number | null, stock_status = 'In Stock') => ({ id: sku, sku, price, stock_status })
+    const option = (sku: string, ...sub_variants: unknown[]) => ({ id: sku, variant_name: sku, sku, price: '75.00', stock_status: 'Out of Stock', sub_variants })
+    const product = {
+      ...nail, has_variants: true, product_units: [{ ...box, variant_id: 'BLUE', sub_variant_id: 'B-M' }],
+      product_variants: [
+        // S at 40 is sold out; M is sold by the ten, 70; L costs 65.
+        option('BLUE', size('B-S', 40, 'Out of Stock'), size('B-M', 7), size('B-L', 65)),
+        option('RED', size('R-1', 55, 'Out of Stock'), size('R-2', 45, 'Out of Stock')),
+        // The second has the option's price.
+        option('GREEN', size('G-1', 90), size('G-2', null), { ...size('G-3', 5), is_active: false }),
+      ],
+    }
+    const ld: any = offersLd(product, at)
+    expect(ld.offers.map((o: any) => [o.sku, o.price, o.availability.split('/').pop(), o.url.split('=')[1]])).toEqual([
+      ['BLUE', 65, 'InStock', 'B-L'],
+      ['RED', 45, 'OutOfStock', 'R-2'],
+      ['GREEN', 75, 'InStock', 'G-2'],
+    ])
   })
 })
 

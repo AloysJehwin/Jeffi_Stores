@@ -1,9 +1,13 @@
 import type { PageDoc } from '@jeffi/site-blocks'
 import type { SampleCatalog } from '../data/types'
+import { clearLeftBehind } from '../left-behind'
 import { getSiteDraft } from '../store'
 import { newSeed, runStudioFunded } from '../studio/ai'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { sayAbroad } from '../abroad-words'
 import { cleanAnswers } from '../studio/brief'
 import { installStudioSite } from '../studio/install'
+import { placeOf } from '../studio/place'
 import { plan as planSite } from '../studio/plan'
 import type { DesignDirection, PlannedPage, PlannedSection, StudioAnswers, StudioBrief, StudioPlan, StudioTheme } from '../studio/types'
 import { parseThemeId, themeDirection, themeName, themeStyle, themeTokens, type ThemeStyleId } from './catalog'
@@ -46,7 +50,7 @@ function themeBrief(style: ThemeStyleId, a: StudioAnswers, product: ThemeProduct
     summary: (a.about || a.tagline || a.sell || `${name}.`).slice(0, 300),
     category: (category || a.sell || '').slice(0, 120),
     vocabulary: [],
-    audience: a.audience || (showcase ? 'clients nearby' : 'shoppers across India'),
+    audience: a.audience || (showcase ? 'clients nearby' : a.country ? `shoppers in ${placeOf(a).country}` : 'shoppers across India'),
     priceTier: 'mid',
     voice: 'warm, clear and brief',
     mood: a.mood || `${st.name.toLowerCase()}: ${st.blurb.toLowerCase()}`,
@@ -59,6 +63,7 @@ function themeBrief(style: ThemeStyleId, a: StudioAnswers, product: ThemeProduct
     contact: a.contact,
     socials: a.socials,
     seed: newSeed(),
+    ...(a.country ? { country: a.country } : {}),
     ...(showcase ? { kind: 'showcase' as const } : {}),
   }
 }
@@ -108,27 +113,30 @@ async function themePlan(pages: Record<string, PageDoc>, stored: StudioPlan | nu
 export async function themeSite(themeId: unknown, product: ThemeProduct, owner: ThemeOwner): Promise<ThemeSite | null> {
   const t = parseThemeId(themeId)
   if (!t) return null
-  const pages = await themePages(t.style, product)
-  if (!pages || !Object.keys(pages).length) return null
   const answers = cleanAnswers(owner.answers)
+  const pages = await themePages(t.style, product, undefined, !answers.country)
+  if (!pages || !Object.keys(pages).length) return null
   const brief = themeBrief(t.style, answers, product, owner.category)
   const direction = themeDirection(t.style, t.palette)
-  const plan = await themePlan(pages, templateFile(t.style, product)?.plan, brief, product)
-  const catalog = product === 'showcase' ? null : themeSample(owner.category, owner.store ?? { name: brief.storeName }, owner.fallbackSample)
+  const stored = templateFile(t.style, product)?.plan
+  const plan = await themePlan(pages, stored && answers.country ? sayAbroad(stored) : stored, brief, product)
+  const catalog = product === 'showcase' ? null : themeSample(owner.category, owner.store ?? { name: brief.storeName }, owner.fallbackSample, !answers.country)
   return { brief, plan, direction, theme: direction.theme, pages, catalog }
 }
 
 /**
  * A theme into a Site Builder draft: its pages (desktop and phone, recompiled) and its palette as the store's and the
- * business portal's theme. Live only when the owner publishes the draft. Null for an unknown or unready theme.
+ * business portal's theme; pages only the design before it had go back to the built-in ones. Live only when the owner
+ * publishes the draft. Null for an unknown or unready theme.
  */
 export async function applyThemeToDraft(draftId: string, themeId: unknown, adminId: string | null): Promise<{ pages: number; name: string; skipped: number } | null> {
   const t = parseThemeId(themeId)
   if (!t) return null
   if (!(await getSiteDraft(draftId))) throw new Error('Draft not found')
-  const pages = await themePages(t.style, 'store')
+  const pages = await themePages(t.style, 'store', undefined, (await getStoreRegion()).isIndia)
   if (!pages || !Object.keys(pages).length) return null
   const name = themeName(t.style, t.palette)
   const r = await installStudioSite({ pages, theme: themeTokens(t.style, t.palette), style: name }, adminId, { publish: false, draftId })
+  if (r.layouts.length) await clearLeftBehind(draftId, r.layouts, adminId)
   return { pages: r.pages, name, skipped: r.skipped.length }
 }

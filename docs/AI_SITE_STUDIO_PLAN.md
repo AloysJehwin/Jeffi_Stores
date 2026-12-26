@@ -243,7 +243,9 @@ tokens.
 - **Live-store safety:** sections are written over the sample catalogue but go live on the store's own, which starts
   empty (the sample catalogue is never installed).
   - Rendering (`CodeSection`): data components report a `count`; a section of only store data that is all empty
-    hides (never the page's first block, never in the Site Builder editor), as do tabs of only empty data. Links and
+    hides (never the page's first block, never in the Site Builder editor), as do tabs of only empty data. Words over
+    an empty list go with it ("Follow along" without a profile), and a band of reviews goes without a review
+    (`over-nothing.ts`). Links and
     menu items to a category or brand the store lacks go to `/products` (menus drop the item). An `<Image>` without
     a src is a quiet brand fill on the live store. `NewsletterForm` counts as empty (no mailing list).
   - Generation: the prompt bans typed slugs, empty `<Image>`s, typed contact details, newsletter sections and

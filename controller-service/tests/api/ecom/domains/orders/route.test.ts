@@ -63,6 +63,16 @@ describe('/api/ecom/domains/orders', () => {
     expect(mockBuy).toHaveBeenCalledWith({ tenantId: TID, domain: 'acme.in', contact: expect.objectContaining({ phoneNumber: '+91.9876543210', countryCode: 'IN' }), expectedPriceInr: 799, showcaseSiteId: null })
   })
 
+  it("POST takes a German contact by Germany's rules: no state, the phone as +CC.NUMBER", async () => {
+    mockBuy.mockResolvedValue({ ok: true, order: { id: 'ord-2' } })
+    const DE = { contactType: 'PERSON', firstName: 'A', lastName: 'B', email: 'a@b.test', phoneNumber: '+4915112345678', addressLine1: 'Hauptstrasse 1', city: 'Berlin', zipCode: '10115', countryCode: 'DE' }
+    expect((await POST(post({ ...BUY, contact: DE }))).status).toBe(200)
+    expect(mockBuy).toHaveBeenCalledWith(expect.objectContaining({ contact: expect.objectContaining({ phoneNumber: '+49.15112345678', state: '', zipCode: '10115', countryCode: 'DE' }) }))
+    const bad = await POST(post({ ...BUY, contact: { ...DE, zipCode: '1011' } }))
+    expect(bad.status).toBe(400)
+    expect(await bad.json()).toEqual({ error: 'contact.zipCode: Check the postcode, like 10115.' })
+  })
+
   it('POST maps a short wallet to 402 and a changed price to 409', async () => {
     mockBuy.mockResolvedValueOnce({ ok: false, code: 'wallet_short', error: 'Top up', shortfallInr: 100 })
     const res = await POST(post(BUY))

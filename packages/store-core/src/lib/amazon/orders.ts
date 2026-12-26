@@ -148,10 +148,10 @@ export async function upsertAmazonOrder(o: any, items: any[]): Promise<ImportOut
     } else if (next) {
       await db.query(
         `UPDATE orders SET status = $2,
-           payment_status = CASE WHEN $2 = 'cancelled' THEN payment_status WHEN $2 = 'pending' THEN payment_status ELSE 'paid' END,
-           confirmed_at = CASE WHEN $2 IN ('confirmed', 'processing', 'shipped') THEN COALESCE(confirmed_at, now()) ELSE confirmed_at END,
-           shipped_at = CASE WHEN $2 = 'shipped' THEN COALESCE(shipped_at, now()) ELSE shipped_at END,
-           cancelled_at = CASE WHEN $2 = 'cancelled' THEN COALESCE(cancelled_at, now()) ELSE cancelled_at END,
+           payment_status = CASE WHEN $2::varchar = 'cancelled' THEN payment_status WHEN $2::varchar = 'pending' THEN payment_status ELSE 'paid' END,
+           confirmed_at = CASE WHEN $2::varchar IN ('confirmed', 'processing', 'shipped') THEN COALESCE(confirmed_at, now()) ELSE confirmed_at END,
+           shipped_at = CASE WHEN $2::varchar = 'shipped' THEN COALESCE(shipped_at, now()) ELSE shipped_at END,
+           cancelled_at = CASE WHEN $2::varchar = 'cancelled' THEN COALESCE(cancelled_at, now()) ELSE cancelled_at END,
            total_amount = $3
          WHERE id = $1`,
         [orderId, next, total]

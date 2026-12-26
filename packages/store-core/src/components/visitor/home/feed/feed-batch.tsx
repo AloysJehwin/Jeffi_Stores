@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl'
 import { loadFeedPage, readCursor } from '@/lib/catalog/home-feed'
 import { feedAutoLoads, firstFeedShapes, type HomeFeedConfig } from '@/lib/catalog/home-feed-config'
 import type { HomeFeedSettings } from '@/lib/catalog/homepage-model'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import FeedRow from './FeedRow'
 import HomeFeedClient, { type FeedBatch, type LoadFeed } from './HomeFeedClient'
 import { FEED_INTRO, FEED_INTRO_TITLE } from './feed-classes'
@@ -9,10 +10,10 @@ import { FEED_INTRO, FEED_INTRO_TITLE } from './feed-classes'
 /** The feed's next rows, rendered on the server for the home page's loader. */
 export async function feedBatch(cursor: unknown, config?: HomeFeedConfig): Promise<FeedBatch> {
   const offset = readCursor(cursor).drawn
-  const page = await loadFeedPage(cursor, config)
+  const [page, region] = await Promise.all([loadFeedPage(cursor, config), getStoreRegion()])
   return {
     // By position: a feed that starts over draws the same row again.
-    rows: page.rows.map((row, i) => ({ key: `${offset + i}:${row.key}`, node: <FeedRow row={row} index={offset + i} gstEnabled={page.gstEnabled} /> })),
+    rows: page.rows.map((row, i) => ({ key: `${offset + i}:${row.key}`, node: <FeedRow row={row} index={offset + i} gstEnabled={page.gstEnabled} currency={region.currency} /> })),
     next: page.next,
     shapes: page.shapes,
   }

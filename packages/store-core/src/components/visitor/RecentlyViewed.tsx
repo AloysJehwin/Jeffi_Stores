@@ -2,26 +2,33 @@
 
 import { useEffect, useState, useRef } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatMoney, formatNumber } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import { useAuth } from '@/contexts/AuthContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { applyDiscount, mrpDiscountPct } from '@/lib/catalog/pricing'
 import { onImgError, responsiveImg } from '@/lib/shared/image-url'
 import { MAX_RECENT_IDS, RECENT_KEY } from './recent-ids'
+import { useShopperPrices } from './useShopperPrices'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
 import { ribbonPillCls } from '@/components/shared/ribbon-styles'
 import type { Ribbon } from '@/lib/catalog/ribbon'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
+import PackNote, { useCardPrice } from './PackNote'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface RecentProduct {
   id: string
   name: string
   slug: string
   price: number
+  hasVariants?: boolean
+  pack?: SoldPack | null
   mrp?: number | null
   prior?: ShownPrior | null
   brand?: string | null
   inStock?: boolean
+  digital?: boolean
   image: string | null
   categoryId?: string | null
   /** The owner's ribbon (ownerRibbon): replaces the offer labels; null hides them. */
@@ -62,6 +69,10 @@ export default function RecentlyViewed({
   const { user } = useAuth()
   const t = useTranslations('storefront')
   const locale = useLocale()
+  const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
+  // Abroad we don't know whether a store's prices include tax, so no tax note there.
+  const india = useStoreConfig().region?.isIndia !== false
   const [products, setProducts] = useState<RecentProduct[]>([])
   const [quickView, setQuickView] = useState<RecentProduct | null>(null)
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -153,17 +164,17 @@ export default function RecentlyViewed({
                     )}
                     {product.ribbon === undefined && discountPct > 0 && (
                       // theme-exempt: rotated corner ribbon, not a card
-                      <div className="absolute top-5 right-[-28px] w-28 rotate-45 bg-gradient-to-r from-amber-500 to-rose-500 text-white text-[9px] font-bold text-center py-0.5 shadow-md pointer-events-none select-none z-10">
+                      <div className="absolute top-5 end-[-28px] w-28 rotate-45 bg-gradient-to-r from-amber-500 to-rose-500 text-white text-[9px] font-bold text-center py-0.5 shadow-md pointer-events-none select-none z-10">
                         {t('card.businessOffer')}
                       </div>
                     )}
                     {product.ribbon === undefined && discount > 0 && discountPct <= 0 && (
-                      <div className="ui-badge absolute top-1.5 left-1.5 bg-accent-500 text-white px-1.5 py-0.5 rounded-full text-xs font-bold leading-none shadow">
+                      <div className="ui-badge absolute top-1.5 start-1.5 bg-accent-500 text-white px-1.5 py-0.5 rounded-full text-xs font-bold leading-none shadow">
                         {t('product.price.off', { percent: discount })}
                       </div>
                     )}
                     {product.ribbon && (
-                      <div className={`${ribbonPillCls(product.ribbon)} absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-xs font-bold leading-none shadow`}>
+                      <div className={`${ribbonPillCls(product.ribbon)} absolute top-1.5 start-1.5 px-1.5 py-0.5 rounded-full text-xs font-bold leading-none shadow`}>
                         {product.ribbon.text}
                       </div>
                     )}
@@ -177,20 +188,21 @@ export default function RecentlyViewed({
                     <p className="text-xs text-foreground font-medium line-clamp-2 group-hover:text-accent-600 transition-colors flex-1 leading-snug">
                       {product.name}
                     </p>
-                    <div className="flex items-baseline gap-1 mt-0.5">
+                    <div className="flex flex-wrap items-baseline gap-x-1 mt-0.5">
                       <span className="text-xs font-bold text-primary-600 dark:text-primary-400">
-                        {formatMoney(shownPrice)}
+                        {cardPrice(prices.money(shownPrice), product)}
                       </span>
                       {businessPrice ? (
                         <span className="text-xs text-foreground-muted line-through leading-none">
-                          ₹{formatNumber(product.price, { minimumFractionDigits: 0 })}
+                          {prices.plain(product.price)}
                         </span>
                       ) : product.mrp && product.mrp > product.price ? (
                         <span className="text-xs text-foreground-muted line-through leading-none">
-                          ₹{formatNumber(product.mrp, { minimumFractionDigits: 0 })}
+                          {prices.plain(product.mrp)}
                         </span>
                       ) : null}
                     </div>
+                    <PackNote pack={product.pack} />
                     {!businessPrice && !!product.mrp && product.mrp > product.price && <PriorPriceNote compact prior={product.prior} />}
                   </div>
                 </div>
@@ -249,7 +261,7 @@ export default function RecentlyViewed({
 
             <div className="flex items-center gap-3 mb-4">
               <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-                {formatMoney(quickView.price)}
+                {cardPrice(prices.money(quickView.price), quickView)}
               </span>
               {quickView.mrp &&
                 quickView.mrp > quickView.price &&
@@ -258,7 +270,7 @@ export default function RecentlyViewed({
                   return (
                     <>
                       <span className="text-sm text-foreground-muted line-through">
-                        {formatMoney(quickView.mrp)}
+                        {prices.money(quickView.mrp)}
                       </span>
                       {d > 0 && (
                         <span className="ui-badge text-xs font-semibold bg-accent-500 text-white px-2 py-0.5 rounded-full">
@@ -269,14 +281,16 @@ export default function RecentlyViewed({
                   )
                 })()}
             </div>
+            <PackNote pack={quickView.pack} className="-mt-3 mb-4" />
             {!!quickView.mrp && quickView.mrp > quickView.price && <PriorPriceNote prior={quickView.prior} className="-mt-3 mb-4" />}
 
-            <p className="text-xs text-foreground-muted mb-5">{t('card.inclTaxesShort')}</p>
+            {india && <p className="text-xs text-foreground-muted mb-5">{t('card.inclTaxesShort')}</p>}
+            <TaxNote digital={quickView.digital} className="text-xs text-foreground-muted mb-5" />
 
             <Link
               href={`${basePath}/${quickView.slug}`}
               onClick={() => setQuickView(null)}
-              className="ui-btn block w-full text-center bg-accent-500 hover:bg-accent-600 text-white font-semibold py-3 rounded-xl transition-colors"
+              className="ui-btn block w-full text-center bg-accent-500 hover:bg-accent-600 text-white font-semibold py-3 max-md:min-h-control rounded-xl transition-colors"
             >
               {t('discovery.viewFullDetails')}
             </Link>

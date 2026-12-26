@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Search, X } from 'lucide-react'
@@ -17,6 +17,7 @@ import { StackedCard } from './stacked-card'
 import { fitLabel } from './fit-label'
 import { useExportRows } from '@/components/admin/export/export-rows'
 import { ListBusy, useListNav } from './list-busy'
+import { ActionCorner } from './core'
 
 // List tables. A page's main list scrolls infinitely; a list inside a page (paged / pager) shows ‹ ›
 // arrows and a fixed page of rows. Client mode sorts in memory and reveals
@@ -87,15 +88,21 @@ export interface DataTableProps<T> {
   hide?: (r: T) => boolean
   /** Footer wording: "Showing X of Y <noun>". */
   noun?: string
-  /** Search box. Server mode writes ?param; client mode filters rows by `match`. */
-  search?: { placeholder: string; param?: string; suggestType?: string; match?: (r: T) => string }
+  /** Search box. Server mode writes ?param; client mode filters rows by `match`. A picked suggestion opens its own page,
+   *  or with `stay` this list searches for it. */
+  search?: { placeholder: string; param?: string; suggestType?: string; stay?: boolean; match?: (r: T) => string }
   filters?: FilterDef[]
   /** Extra controls at the right end of the toolbar. */
   toolbar?: ReactNode
   selectable?: boolean
+  /** The list holds the ticks itself (its own bar, ticks on its phone cards); without it the table does. With `all` every
+   *  row has one, also those loaded later. */
+  selection?: { selected: Set<string>; all?: boolean; onChange: (next: Set<string>) => void }
   bulkActions?: BulkAction<T>[]
   rowActions?: (r: T) => RowAction[]
   onRowClick?: (r: T) => void
+  /** What opens under a row, across the table (its options); nothing for a closed row. */
+  detail?: (r: T) => ReactNode
   /** Card per row below md. */
   mobileCard?: (r: T) => ReactNode
   /** Without a `mobileCard`: build the card from the columns (first column heads it). */
@@ -144,13 +151,16 @@ export interface DataToolbarProps {
   clear?: string[]
   /** Hide the filter selects on small screens (a filter sheet covers them). */
   hideFiltersBelow?: 'sm' | 'md' | 'lg'
+  /** The phone filter button: it stays beside the search field while `children` fold behind "…" (docs/MOBILE_UI.md). */
+  filterButton?: ReactNode
   children?: ReactNode
 }
 
 const HIDE_BELOW = { sm: 'hidden sm:block', md: 'hidden md:block', lg: 'hidden lg:block' }
 
-/** Search + filter selects + clear, bound to the URL with the same semantics as AdminFilters. */
-export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [], hideFiltersBelow, children }: DataToolbarProps) {
+/** Search + filter selects + clear, bound to the URL with the same semantics as AdminFilters. On phones the search line:
+ * the field fills it, then the filter button and "…" with the other tools. */
+export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [], hideFiltersBelow, filterButton, children }: DataToolbarProps) {
   const t = useTranslations('admin.kit')
   const tc = useTranslations('common')
   const { sp, set, router } = useQuery()
@@ -159,42 +169,46 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
   useEffect(() => setQ(sp.get(param) || ''), [sp, param])
   const active = filters.some(f => sp.get(f.name)) || !!sp.get(param) || activeExtra > 0
   const clearAll = () => set(Object.fromEntries([param, ...filters.map(f => f.name), ...clear].map(k => [k, null])))
+  // Selects that stay on phones without a filter button: the field takes the search line, the selects two to a line.
+  const phoneSelects = filters.length > 0 && !hideFiltersBelow && !filterButton
+  const searchBox = `min-w-[200px] flex-1 shrink-0 max-md:min-w-[8rem] ${phoneSelects ? 'max-md:basis-full' : 'max-md:basis-0'}`
   return (
-    // Wraps at every width: a tablet row of search + quick filters + actions otherwise ran past the edge.
-    <div className="flex flex-wrap items-center gap-2 overflow-x-auto -mx-4 px-4 pb-1">
+    // Wraps at every width: a tablet row of search + quick filters + actions otherwise ran past the edge. Phones don't
+    // scroll it, so the "…" menu isn't clipped.
+    <div className="flex flex-wrap items-center gap-2 overflow-x-auto -mx-4 px-4 pb-1 max-md:overflow-visible max-md:gap-1.5">
       {search &&
         (search.suggestType ? (
-          <div className="min-w-[200px] flex-1 shrink-0 max-md:min-w-[8rem] max-md:basis-0">
+          <div className={searchBox}>
             <AdminTypeahead
               type={search.suggestType}
               value={q}
               onChange={setQ}
-              onSelect={item => (item.href ? router.push(item.href) : set({ [param]: q.trim() || null }))}
+              onSelect={item => (item.href && !search.stay ? router.push(item.href) : set({ [param]: (search.stay ? item.label : q).trim() || null }))}
               onEnter={val => set({ [param]: val.trim() || null })}
               placeholder={search.placeholder}
             />
           </div>
         ) : (
           <form
-            className="relative min-w-[200px] flex-1 shrink-0 max-md:min-w-[8rem] max-md:basis-0"
+            className={`relative ${searchBox}`}
             onSubmit={e => {
               e.preventDefault()
               set({ [param]: q.trim() || null })
             }}
           >
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
             <input
               name={param}
               value={q}
               onChange={e => setQ(e.target.value)}
               placeholder={search.placeholder}
               aria-label={tc('actions.search')}
-              className="field-md w-full border border-border-default bg-surface-elevated pl-9 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
+              className="field-md w-full border border-border-default bg-surface-elevated ps-9 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
             />
           </form>
         ))}
       {filters.map(f => (
-        <div key={f.name} className={`w-[160px] shrink-0 ${hideFiltersBelow ? HIDE_BELOW[hideFiltersBelow] : ''}`}>
+        <div key={f.name} className={`w-[160px] shrink-0 ${phoneSelects ? 'max-md:w-[calc(50%-0.1875rem)]' : ''} ${hideFiltersBelow ? HIDE_BELOW[hideFiltersBelow] : ''}`}>
           <AdminSelect md
             className="w-full"
             value={sp.get(f.name) || ''}
@@ -204,13 +218,15 @@ export function DataToolbar({ search, filters = [], activeExtra = 0, clear = [],
           />
         </div>
       ))}
+      {/* Phones with a filter button: its sheet and the chips clear, so the search line stays field, filter and "…". */}
       {active && (
-        <button type="button" onClick={clearAll} className="control-md shrink-0 border border-border-default text-foreground-secondary hover:bg-surface-secondary max-md:w-8 max-md:px-0">
+        <button type="button" onClick={clearAll} className={`control-md shrink-0 border border-border-default text-foreground-secondary hover:bg-surface-secondary max-md:w-control max-md:px-0 ${filterButton ? 'max-md:hidden' : ''}`}>
           <X className="h-4 w-4" />
           <span className="max-md:sr-only">{tc('actions.clear')}</span>
         </button>
       )}
-      {children && <div className="ml-auto flex items-center gap-2 shrink-0 max-md:max-w-full max-md:flex-wrap max-md:justify-end">{children}</div>}
+      {filterButton}
+      {children && <ActionCorner className="ms-auto flex items-center gap-2 shrink-0 max-md:gap-1.5">{children}</ActionCorner>}
     </div>
   )
 }
@@ -266,12 +282,12 @@ const DataRow = memo(function DataRow<T>({ r, k, cols, selectable, isSelected, o
         </td>
       )}
       {cols.map(c => (
-        <td key={c.key} className={`${c.wrap ? 'min-w-[8rem] whitespace-normal [overflow-wrap:anywhere]' : 'whitespace-nowrap'} px-3 py-2.5 align-middle ${c.num ? 'text-right tabular-nums' : ''} ${c.hideBelow ? HIDE[c.hideBelow] : ''} ${c.className ?? ''}`}>
+        <td key={c.key} className={`${c.wrap ? 'min-w-[8rem] whitespace-normal [overflow-wrap:anywhere]' : 'whitespace-nowrap'} px-3 py-2.5 align-middle ${c.num ? 'text-end tabular-nums' : ''} ${c.hideBelow ? HIDE[c.hideBelow] : ''} ${c.className ?? ''}`}>
           {c.render(r)}
         </td>
       ))}
       {rowActions && (
-        <td className="px-3 py-2.5 text-right" onClick={e => e.stopPropagation()}>
+        <td className="px-3 py-2.5 text-end" onClick={e => e.stopPropagation()}>
           <RowActions actions={rowActions(r)} size="sm" />
         </td>
       )}
@@ -312,7 +328,12 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const sortKey = listSort.sort
   const desc = listSort.dir === 'desc'
   const [q, setQ] = useState('')
-  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [own, setOwn] = useState<Set<string>>(new Set())
+  const held = useRef(props.selection)
+  const setSelected = useCallback((next: (prev: Set<string>) => Set<string>) => {
+    if (held.current) held.current.onChange(next(held.current.selected))
+    else setOwn(next)
+  }, [])
 
   const shownRows = useMemo(() => {
     if (server) return rows
@@ -368,13 +389,20 @@ export function DataTable<T>(props: DataTableProps<T>) {
         else n.add(k)
         return n
       }),
-    []
+    [setSelected]
   )
   const keys = visible.map(rowKey)
+  const selected = props.selection?.all ? new Set(keys) : (props.selection?.selected ?? own)
+  held.current = props.selection && { ...props.selection, selected }
   const allOn = keys.length > 0 && keys.every(k => selected.has(k))
   const selectedRows = loadedRows.filter(r => selected.has(rowKey(r)))
-  useExportRows(props.exportKey, keys, selectable ? [...selected] : undefined)
+  // With `all` ticked an export takes every row that matches, not only the loaded ones.
+  useExportRows(props.exportKey, keys, selectable && !props.selection?.all ? [...selected] : undefined)
   const emptyProps: EmptyStateProps = typeof empty === 'string' ? { title: empty } : (empty ?? { title: t('table.empty') })
+
+  // The phone list's first line: how many rows, then the sort.
+  const rowCount = server ? (props.total ?? sv.rows.length) : infinite ? (q.trim() ? visible.length : (infinite.total ?? visible.length)) : shownRows.length
+  const countLine = t.rich('phone.count', { count: rowCount, noun: noun ?? t('infinite.rows'), n: c => <span className="font-medium tabular-nums text-foreground">{c}</span> })
 
   const hasToolbar = !!(search || filters?.length || toolbar)
   const toolbarNode = hasToolbar ? (
@@ -386,17 +414,17 @@ export function DataTable<T>(props: DataTableProps<T>) {
       <div className="flex flex-wrap items-center gap-2">
         {search && (
           <div className="relative min-w-[200px] flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
             <input
               value={q}
               onChange={e => setQ(e.target.value)}
               placeholder={search.placeholder}
               aria-label={tc('actions.search')}
-              className="field-md w-full border border-border-default bg-surface-elevated pl-9 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
+              className="field-md w-full border border-border-default bg-surface-elevated ps-9 text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500/40"
             />
           </div>
         )}
-        {toolbar && <div className="ml-auto flex flex-wrap items-center gap-2">{toolbar}</div>}
+        {toolbar && <ActionCorner className="ms-auto flex flex-wrap items-center gap-2 max-md:flex-nowrap max-md:gap-1.5">{toolbar}</ActionCorner>}
       </div>
     )
   ) : null
@@ -424,13 +452,13 @@ export function DataTable<T>(props: DataTableProps<T>) {
     body = (
       <>
         {(mobile || mobileCard) && wide !== true && (
-          <div className={`space-y-2 md:hidden ${bare && mobileCard === autoCard ? 'px-3' : ''}`}>
-            <SortBar cols={sortCols} sort={sortKey} dir={listSort.dir} onChange={listSort.set} />
+          <div className={`space-y-3 md:hidden ${bare && mobileCard === autoCard ? 'px-3' : ''}`}>
+            <SortBar cols={sortCols} sort={sortKey} dir={listSort.dir} onChange={listSort.set} count={countLine} />
             {typeof mobile === 'function' ? mobile(visible) : (mobile ?? visible.map(r => <MobileCardRow key={rowKey(r)} r={r} render={mobileCard!} />))}
           </div>
         )}
         {(!(mobile || mobileCard) || wide !== false) && (
-        <div className={`${mobile || mobileCard ? 'hidden md:block' : ''} ${bare ? '' : 'rounded-xl border border-border-default bg-surface-elevated'} overflow-hidden`}>
+        <div data-card={bare ? undefined : ''} className={`${mobile || mobileCard ? 'hidden md:block' : ''} ${bare ? '' : 'rounded-xl border border-border-default bg-surface-elevated'} overflow-hidden`}>
           {/* relative: the header's sr-only labels are absolute, and only a positioned scroller clips them. */}
           <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
@@ -454,7 +482,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                       <th
                         key={c.key}
                         aria-sort={s === 'asc' ? 'ascending' : s === 'desc' ? 'descending' : undefined}
-                        className={`whitespace-nowrap px-3 py-2.5 font-medium ${c.num ? 'text-right' : 'text-left'} ${c.hideBelow ? HIDE[c.hideBelow] : ''} ${sortable ? 'cursor-pointer select-none hover:text-foreground' : ''}`}
+                        className={`whitespace-nowrap px-3 py-2.5 font-medium ${c.num ? 'text-end' : 'text-start'} ${c.hideBelow ? HIDE[c.hideBelow] : ''} ${sortable ? 'cursor-pointer select-none hover:text-foreground' : ''}`}
                         onClick={() => sortable && onHeader(c)}
                       >
                         <span className={`inline-flex items-center gap-1 ${c.num ? 'flex-row-reverse' : ''}`}>
@@ -465,7 +493,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                     )
                   })}
                   {rowActions && (
-                    <th className="px-3 py-2.5 text-right font-medium">
+                    <th className="px-3 py-2.5 text-end font-medium">
                       <span className="sr-only">{t('table.actions')}</span>
                     </th>
                   )}
@@ -474,7 +502,21 @@ export function DataTable<T>(props: DataTableProps<T>) {
               <tbody>
                 {visible.map(r => {
                   const k = rowKey(r)
-                  return <DataRow key={k} r={r} k={k} cols={cols} selectable={selectable} isSelected={selected.has(k)} onToggle={toggleRow} onRowClick={onRowClick} rowActions={rowActions} />
+                  const row = <DataRow key={k} r={r} k={k} cols={cols} selectable={selectable} isSelected={selected.has(k)} onToggle={toggleRow} onRowClick={onRowClick} rowActions={rowActions} />
+                  if (!props.detail) return row
+                  const more = props.detail(r)
+                  return (
+                    <Fragment key={k}>
+                      {row}
+                      {more && (
+                        <tr className="border-b border-border-default/60 last:border-0">
+                          <td colSpan={cols.length + (selectable ? 1 : 0) + (rowActions ? 1 : 0)} className="px-3 pb-3 pt-0">
+                            {more}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  )
                 })}
               </tbody>
             </table>
@@ -493,9 +535,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
             {t.rich('table.selected', { count: selected.size, total: loadedRows.length, m: c => <span className="font-normal text-foreground-muted">{c}</span> })}
           </span>
           {bulkActions.map(a => (
-            <BulkButton key={a.key} a={a} rows={selectedRows} done={() => setSelected(new Set())} />
+            <BulkButton key={a.key} a={a} rows={selectedRows} done={() => setSelected(() => new Set())} />
           ))}
-          <button type="button" onClick={() => setSelected(new Set())} className="ml-auto text-xs text-foreground-muted hover:text-foreground">
+          <button type="button" onClick={() => setSelected(() => new Set())} className="ms-auto text-xs text-foreground-muted hover:text-foreground">
             {t('table.clearSelection')}
           </button>
         </div>

@@ -3,7 +3,8 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Trash2, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { DEFAULT_LOCALE, LOCALES, LOCALE_INFO, type Locale } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { DEFAULT_LOCALE, LOCALE_INFO, TIME_ZONE, createFormatters, storeLocaleChoices, type Locale } from '@jeffi/i18n'
 import IconButton from '@/components/ui/IconButton'
 import Toggle from '@/components/ui/Toggle'
 import DatePicker from '@/components/ui/DatePicker'
@@ -12,6 +13,7 @@ import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import ImageUrlInput from '@/components/admin/ImageUrlInput'
 import { NumberInput, SegmentedControl, useActionToast } from '@/components/admin/kit'
+import { useStoreDay } from '@/components/admin/kit/period'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Badge, Banner, Section, api, btnGhost, btnPrimary, inputCls } from '@/components/admin/channels/ui'
 import { upcomingRuns, type Cadence } from '@/lib/social/recurring-schedule'
@@ -23,7 +25,7 @@ import { PLATFORMS, PLATFORM_LABEL, PLATFORM_NETWORK, type NetworkInfo, type Pla
 // The recurring post editor, inline above the list: schedule, networks, what each run posts, approval.
 
 const lbl = 'block text-xs font-medium text-foreground-secondary mb-1'
-const ZONES = ['Asia/Kolkata', 'UTC', 'Asia/Dubai', 'Asia/Singapore', 'Europe/London', 'Europe/Berlin', 'America/New_York', 'America/Los_Angeles', 'Australia/Sydney']
+const ZONES = [TIME_ZONE, 'UTC', 'Asia/Dubai', 'Asia/Singapore', 'Europe/London', 'Europe/Berlin', 'America/New_York', 'America/Los_Angeles', 'Australia/Sydney']
 const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'))
 const MINUTES = ['00', '15', '30', '45']
 export const DAY_KEY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
@@ -31,15 +33,17 @@ export const DAY_KEY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
 type Mode = RecurringInput['contentMode']
 type Item = NonNullable<RecurringInput['content']['items']>[number]
 
-const today = () => new Date().toISOString().slice(0, 10)
-
-/** A run time in the rule's time zone. */
+/** A run time in the rule's time zone, with its weekday: rules are set by weekdays. */
 export function useFmt(tz?: string) {
   const locale = useLocale()
+  const country = useStoreConfig().region?.country
   return useCallback(
-    (iso: string | null) =>
-      iso ? new Intl.DateTimeFormat(locale, { timeZone: tz || undefined, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : '-',
-    [locale, tz]
+    (iso: string | null) => {
+      if (!iso) return '-'
+      const f = createFormatters(locale, { timeZone: tz, country })
+      return `${f.date(iso, { weekday: 'short' })}, ${f.date(iso, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}`
+    },
+    [locale, tz, country]
   )
 }
 
@@ -72,8 +76,11 @@ export default function RecurringForm({
   const [weekdays, setWeekdays] = useState<number[]>(initial?.weekdays ?? [1, 3, 5])
   const [monthDay, setMonthDay] = useState(initial?.monthDay ?? 1)
   const [time, setTime] = useState(initial?.timeOfDay ?? '10:00')
-  const [zone, setZone] = useState(initial?.timeZone ?? 'Asia/Kolkata')
-  const [startDate, setStartDate] = useState(initial?.startDate ?? today())
+  const region = useStoreConfig().region
+  const storeZone = region?.timeZone ?? TIME_ZONE
+  const [zone, setZone] = useState(initial?.timeZone ?? storeZone)
+  const { today } = useStoreDay()
+  const [startDate, setStartDate] = useState(initial?.startDate ?? today)
   const [ends, setEnds] = useState<'never' | 'date' | 'count'>(initial?.endDate ? 'date' : initial?.maxRuns ? 'count' : 'never')
   const [endDate, setEndDate] = useState(initial?.endDate ?? '')
   const [maxRuns, setMaxRuns] = useState(String(initial?.maxRuns ?? 10))
@@ -203,7 +210,7 @@ export default function RecurringForm({
                     type="button"
                     aria-pressed={on}
                     onClick={() => setWeekdays(w => (on ? w.filter(x => x !== d) : [...w, d]))}
-                    className={`h-8 min-w-11 rounded-lg border px-2 text-xs font-medium ${on ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
+                    className={`h-control min-w-11 rounded-lg border px-2 text-xs font-medium ${on ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default text-foreground-muted hover:bg-surface-secondary'}`}
                   >
                     {t(`socialPosts.weekdays.${DAY_KEY[d]}`)}
                   </button>
@@ -313,7 +320,7 @@ export default function RecurringForm({
                   context={`A post repeated on a schedule. Networks: ${platforms.map(p => PLATFORM_LABEL[p]).join(', ') || 'social media'}.`}
                   multiline
                 >
-                  <textarea rows={4} className={`${inputCls} resize-y pr-8`} value={caption} onChange={e => setCaption(e.target.value)} />
+                  <textarea rows={4} className={`${inputCls} resize-y pe-8`} value={caption} onChange={e => setCaption(e.target.value)} />
                 </AIEnrichButton>
               </div>
               <div>
@@ -450,7 +457,7 @@ export default function RecurringForm({
               </div>
               <div className="sm:max-w-xs">
                 <label className={lbl}>{t('socialPosts.recurring.postLanguage')}</label>
-                <AdminSelect sm value={language} options={LOCALES.map(l => ({ value: l, label: LOCALE_INFO[l].label }))} onChange={v => setLanguage(v as Locale)} />
+                <AdminSelect sm value={language} options={[...new Set([...storeLocaleChoices(region?.country), language])].map(l => ({ value: l, label: LOCALE_INFO[l].label }))} onChange={v => setLanguage(v as Locale)} />
               </div>
               <div>
                 <label className={lbl}>{t('socialPosts.recurring.brief')}</label>
@@ -464,7 +471,7 @@ export default function RecurringForm({
                   write
                   context={`Instructions for an AI that writes a fresh post on each run of the recurring post "${name}": what to talk about, tone, what to avoid.${subject.label ? ` Subject: ${subject.label}.` : ''} Networks: ${platforms.map(p => PLATFORM_LABEL[p]).join(', ') || 'social media'}. Posts are written in ${LOCALE_INFO[language].label}.`}
                 >
-                  <textarea rows={3} className={`${inputCls} resize-y pr-8`} value={brief} maxLength={1000} onChange={e => setBrief(e.target.value)} placeholder={t('socialPosts.recurring.briefPlaceholder')} />
+                  <textarea rows={3} className={`${inputCls} resize-y pe-8`} value={brief} maxLength={1000} onChange={e => setBrief(e.target.value)} placeholder={t('socialPosts.recurring.briefPlaceholder')} />
                 </AIEnrichButton>
               </div>
             </div>

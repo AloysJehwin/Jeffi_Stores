@@ -5,6 +5,7 @@
 
 import { controlPlanePool } from '@/lib/tenant-registry/shared'
 import { resolveTenantId } from '@/lib/tenancy/tenant-context'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 
 export type PresetKind = 'image' | 'video'
 
@@ -150,6 +151,15 @@ function keyOf(kind: PresetKind, feature: string | null | undefined, scenario: s
   return `${kind}|${feature ?? ''}|${scenario}`
 }
 
+// Outside India the built-in defaults leave out India's homes and festivals; saved rows stay as written.
+const FESTIVE_ABROAD = 'Festive season composition around {productName}: warm fairy lights with soft bokeh, seasonal floral accents, rich gold and {brandAccent} tones, the product glowing as the clear hero, cosy celebratory mood, clean space for the offer headline. Luxurious gifting feel.'
+
+/** A platform default as a store outside India gets it. */
+export function presetAbroad(p: Preset): Preset {
+  if (p.feature === 'offer_image' && p.scenario === 'festive') return { ...p, prompt: FESTIVE_ABROAD }
+  return { ...p, prompt: p.prompt.replace(/ Indian (home|setting)\b/g, ' $1') }
+}
+
 /**
  * Return the merged preset list for the resolved tenant. Tenant rows win on
  * (kind, feature, scenario); enabled=false hides the default; display_order sets order.
@@ -157,11 +167,11 @@ function keyOf(kind: PresetKind, feature: string | null | undefined, scenario: s
  */
 export async function readPresets(opts: ReadPresetsOpts): Promise<Preset[]> {
   const { kind, feature = null } = opts
-  const tenantId = await resolveTenantId()
+  const [tenantId, region] = await Promise.all([resolveTenantId(), getStoreRegion()])
 
   const defaults = DEFAULT_PRESETS.filter(
     p => p.kind === kind && (!feature || !p.feature || p.feature === feature),
-  )
+  ).map(p => (region.isIndia ? p : presetAbroad(p)))
 
   let rows: Row[] = []
   try {

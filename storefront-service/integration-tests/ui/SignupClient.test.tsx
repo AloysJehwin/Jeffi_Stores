@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import type { ReactNode } from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 let params = new URLSearchParams()
@@ -10,7 +11,8 @@ const refreshCart = vi.fn()
 vi.mock('@/contexts/CartContext', () => ({ useCart: () => ({ refreshCart }) }))
 const showToast = vi.fn()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
-vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ identity: { name: 'Halo' } }) }))
+const cfg = vi.hoisted(() => ({ region: undefined as any }))
+vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ identity: { name: 'Halo' }, region: cfg.region }) }))
 const openGoogleOAuthPopup = vi.fn()
 vi.mock('@/lib/client/google-oauth-popup', () => ({ openGoogleOAuthPopup: (...a: any[]) => openGoogleOAuthPopup(...a) }))
 const go = vi.fn()
@@ -26,7 +28,9 @@ vi.mock('@/components/visitor/PhoneVerifyModal', () => ({
 }))
 vi.mock('@/components/visitor/skeletons/auth', () => ({ StoreAuthSkeleton: () => <div>skeleton</div> }))
 vi.mock('@/components/ui/DatePicker', () => ({
-  default: ({ value, onChange }: any) => <input aria-label="Date of birth" value={value} onChange={e => onChange(e.target.value)} />,
+  default: ({ value, onChange, showFormat }: any) => (
+    <input aria-label="Date of birth" placeholder={showFormat ? 'how a date is written' : ''} value={value} onChange={e => onChange(e.target.value)} />
+  ),
 }))
 vi.mock('@/components/auth/OAuthEmailField', () => ({
   default: ({ email, onEmail, onVerified }: any) => (
@@ -45,7 +49,19 @@ vi.mock('@/components/auth/SocialSignInButtons', () => ({
   ),
 }))
 
+// One text stands in the reader's language, to tell it from English typed into the page.
+vi.mock('next-intl', async () => {
+  const { client } = await import('../../../packages/store-core/tests/helpers/next-intl')
+  const useTranslations = (ns?: string) => {
+    const t: any = client.useTranslations(ns)
+    return Object.assign((key: string, ...rest: any[]) => (key === 'oauthEmail.placeholder' ? 'ihre@email.com' : t(key, ...rest)), t)
+  }
+  return { ...client, useTranslations }
+})
+
 import SignupClient from '@storefront/app/(auth)/signup/SignupClient'
+import { LocaleRoutingProvider } from '@/components/i18n/LocaleRouting'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const fetchMock = vi.fn()
 const res = (data: any, ok = true, status = ok ? 200 : 400) => ({ ok, status, json: async () => data })
@@ -70,6 +86,7 @@ describe('SignupClient', () => {
     for (const m of [...Object.values(auth), go, refreshCart, showToast, openGoogleOAuthPopup, fetchMock]) m.mockReset()
     fetchMock.mockImplementation(async (url: string) => (url === '/api/referrals/lookup' ? res({}) : res({})))
     params = new URLSearchParams()
+    cfg.region = undefined
     window.history.replaceState(null, '', '/signup')
     sessionStorage.clear()
     vi.stubGlobal('fetch', fetchMock)
@@ -81,11 +98,24 @@ describe('SignupClient', () => {
     expect(screen.getByRole('heading', { name: 'Create Account' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Login here' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign up with Google' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Date of birth')).toHaveAttribute('placeholder', 'how a date is written')
+    expect(screen.getByLabelText(/Email Address/)).toHaveAttribute('placeholder', 'ihre@email.com')
   })
 
   it('drops the heading when bare', () => {
     render(<SignupClient bare />)
     expect(screen.queryByRole('heading', { name: 'Create Account' })).not.toBeInTheDocument()
+  })
+
+  it('puts the language row of a designed page on its own light ground on phones', () => {
+    const page = (node: ReactNode) =>
+      render(<LocaleRoutingProvider value={{ locale: 'en', defaultLocale: 'en', enabled: ['en', 'de'], prefixed: true }}>{node}</LocaleRoutingProvider>)
+    const row = () => screen.getByText('Language').parentElement!.parentElement!
+    const designed = page(<SignupClient embedded bare />)
+    expect(row()).toHaveClass('max-sm:bg-surface', 'text-foreground-secondary')
+    designed.unmount()
+    page(<SignupClient />)
+    expect(row()).not.toHaveClass('max-sm:bg-surface')
   })
 
   it('mentions the friend who referred the visitor', async () => {
@@ -130,6 +160,43 @@ describe('SignupClient', () => {
     expect(screen.getByRole('button', { name: 'Resend in 40s' })).toBeDisabled()
   })
 
+  it("a store abroad picks the number's country and saves E.164; India keeps its +91 field", async () => {
+    const india = render(<SignupClient />)
+    expect(screen.queryByLabelText('Country code')).not.toBeInTheDocument()
+    india.unmount()
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    render(<SignupClient />)
+    expect(screen.queryByText('+91')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Country code')).toHaveValue('DE')
+    fillDetails({ phone: '01512 3456789' })
+    fetchMock.mockResolvedValueOnce(res({}))
+    fireEvent.click(screen.getByRole('button', { name: 'Send Verification Code' }))
+    await screen.findByLabelText('Verification Code')
+    fireEvent.click(screen.getByRole('checkbox'))
+    field('Verification Code', '123456')
+    await waitFor(() => expect(auth.signup).toHaveBeenCalledWith(expect.objectContaining({ phone: '+4915123456789' })))
+  })
+
+  it('a store in Europe asks for the birth date without insisting on it; one elsewhere insists', async () => {
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    const { unmount } = render(<SignupClient />)
+    expect(screen.getByText('Date of Birth (optional)')).toBeInTheDocument()
+    fillDetails({ phone: '01512 3456789', dob: '' })
+    fetchMock.mockResolvedValueOnce(res({}))
+    fireEvent.click(screen.getByRole('button', { name: 'Send Verification Code' }))
+    await screen.findByLabelText('Verification Code')
+    expect(calls('/api/auth/send-otp')).toHaveLength(1)
+    unmount()
+
+    cfg.region = { country: 'US', isIndia: false, ...defaultsForCountry('US') }
+    render(<SignupClient />)
+    expect(screen.getByText('Date of Birth *')).toBeInTheDocument()
+    fillDetails({ phone: '201 555 0123', dob: '' })
+    fireEvent.click(screen.getByRole('button', { name: 'Send Verification Code' }))
+    expect(screen.getByText('Enter a valid date of birth', { selector: 'div' })).toBeInTheDocument()
+    expect(calls('/api/auth/send-otp')).toHaveLength(1)
+  })
+
   it('shows a send failure on the details step', async () => {
     render(<SignupClient />)
     fetchMock.mockResolvedValueOnce(res({ error: 'Email already registered' }, false))
@@ -146,6 +213,16 @@ describe('SignupClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send Verification Code' }))
     expect(await screen.findByText('Slow down')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Resend in 50s' })).toBeInTheDocument()
+  })
+
+  it('lets a button grow with its words on phones, at least 36 px, so a label in two lines stays inside', async () => {
+    render(<SignupClient />)
+    const send = screen.getByRole('button', { name: 'Send Verification Code' })
+    await toOtp()
+    for (const b of [send, screen.getByRole('button', { name: 'Verify & Create Account' })]) {
+      expect(b).toHaveClass('max-md:min-h-control', 'max-md:leading-tight')
+      expect(b).not.toHaveClass('max-md:h-control')
+    }
   })
 
   it('verifies the code once the policies are accepted, creates the account and leaves', async () => {
@@ -198,7 +275,25 @@ describe('SignupClient', () => {
     expect(auth.logout).toHaveBeenCalled()
   })
 
+  it('Google: a store in Europe does not stop an existing user for a missing birth date', async () => {
+    cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    openGoogleOAuthPopup.mockResolvedValue({ accessToken: 'tok' })
+    auth.googleLoginWithAccessToken.mockResolvedValue({ user: { phone: '1', phoneVerified: true, dateOfBirth: null } })
+    render(<SignupClient />)
+    fireEvent.click(screen.getByRole('button', { name: 'Sign up with Google' }))
+    await waitFor(() => expect(go).toHaveBeenCalledWith('/'))
+  })
+
   it('Google: a complete existing user is redirected', async () => {
+    openGoogleOAuthPopup.mockResolvedValue({ accessToken: 'tok' })
+    auth.googleLoginWithAccessToken.mockResolvedValue({ user: { phone: '1', phoneVerified: true, dateOfBirth: '1990-05-17' } })
+    render(<SignupClient />)
+    fireEvent.click(screen.getByRole('button', { name: 'Sign up with Google' }))
+    await waitFor(() => expect(go).toHaveBeenCalledWith('/'))
+  })
+
+  it('goes home when the return address is another site', async () => {
+    params = new URLSearchParams({ redirect: 'https://evil.example' })
     openGoogleOAuthPopup.mockResolvedValue({ accessToken: 'tok' })
     auth.googleLoginWithAccessToken.mockResolvedValue({ user: { phone: '1', phoneVerified: true, dateOfBirth: '1990-05-17' } })
     render(<SignupClient />)
@@ -216,6 +311,7 @@ describe('SignupClient', () => {
     expect(screen.getByLabelText('Email Address')).toBeDisabled()
     const go1 = screen.getByRole('button', { name: 'Continue' })
     expect(go1).toBeDisabled()
+    expect(screen.getByLabelText('Date of birth')).toHaveAttribute('placeholder', 'how a date is written')
     field('First Name *', 'Gita')
     field(/Mobile Number/, '9876543210')
     field('Date of birth', '1990-05-17')

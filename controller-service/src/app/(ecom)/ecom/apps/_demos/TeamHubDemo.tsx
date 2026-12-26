@@ -38,7 +38,7 @@ export default function TeamHubDemo() {
           </div>
           <div className="flex min-w-0 flex-col gap-2">
             <p className="flex items-center gap-2 text-sm font-semibold"><span aria-hidden className="h-2 w-2 rounded-full bg-[var(--org-sage-deep)]" />{group}</p>
-            <Rise show={b >= 1} x={-24} y={0} className="max-w-[85%] self-start space-y-2 rounded-2xl rounded-bl-sm p-3 text-sm bg-surface-elevated">
+            <Rise show={b >= 1} x={-24} y={0} className="max-w-[85%] self-start space-y-2 rounded-2xl rounded-es-sm p-3 text-sm bg-surface-elevated">
               <p>{t('apps.demos.teamHub.photosIn')}</p>
               <div className="grid grid-cols-2 gap-1.5">
                 {(['parcel', 'headphones'] as const).map(k => (
@@ -46,7 +46,7 @@ export default function TeamHubDemo() {
                 ))}
               </div>
             </Rise>
-            <Rise show={b >= 2} x={-24} y={0} className="flex max-w-[85%] items-center gap-2 self-start rounded-2xl rounded-bl-sm px-3 py-2 bg-surface-elevated">
+            <Rise show={b >= 2} x={-24} y={0} className="flex max-w-[85%] items-center gap-2 self-start rounded-2xl rounded-es-sm px-3 py-2 bg-surface-elevated">
               <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full ecom-accent-bg text-white"><Play aria-hidden className="h-3.5 w-3.5" /></span>
               <span aria-hidden className="flex h-5 min-w-0 items-center gap-[3px]">
                 {WAVE.map((h, i) => <span key={i} className="w-[3px] shrink-0 rounded-full ecom-accent-bg opacity-70" style={{ height: h }} />)}
@@ -54,7 +54,7 @@ export default function TeamHubDemo() {
               <span className="shrink-0 text-xs text-foreground-muted">0:14</span>
               <span className="sr-only">{t('apps.demos.teamHub.voiceNote')}</span>
             </Rise>
-            <div className="max-w-[85%] self-end rounded-2xl rounded-br-sm p-3 text-sm org-rose"><Typed text={t('apps.demos.teamHub.replyOut')} on={b >= 3} /></div>
+            <div className="max-w-[85%] self-end rounded-2xl rounded-ee-sm p-3 text-sm org-rose"><Typed text={t('apps.demos.teamHub.replyOut')} on={b >= 3} /></div>
           </div>
         </div>
       )}

@@ -120,7 +120,11 @@
       "attachFromDrive": "Drive থেকে যুক্ত করুন",
       "recordVoice": "ভয়েস নোট রেকর্ড করুন",
       "saveNote": "নোট সেভ করুন",
-      "send": "পাঠান"
+      "send": "পাঠান",
+      "attachments": "সংযুক্তি",
+      "uploadingFile": "{name} আপলোড হচ্ছে",
+      "cancelUpload": "{name} আপলোড বাতিল করুন",
+      "sharedRecords": "শেয়ার করা রেকর্ড"
     },
     "voice": {
       "unsupported": "এই ব্রাউজারে ভয়েস নোট সমর্থিত নয়",
@@ -677,7 +681,9 @@
       "card": "কার্ড",
       "netbanking": "নেট ব্যাঙ্কিং",
       "wallet": "ওয়ালেট",
-      "emi": "EMI"
+      "emi": "EMI",
+      "cash": "নগদ",
+      "cheque": "চেক"
     },
     "loadFailed": "লেনদেন লোড করা যায়নি",
     "all": "সব",
@@ -808,7 +814,10 @@
     "placeOrder": "অর্ডার দিন",
     "goBack": "ফিরে যান",
     "backToCart": "কার্টে ফিরে যান",
-    "secureCheckout": "নিরাপদ চেকআউট"
+    "secureCheckout": "নিরাপদ চেকআউট",
+    "abroad": {
+      "dateUnavailable": "এই ঠিকানার জন্য ডেলিভারির তারিখ পাওয়া যায়নি"
+    }
   },
   "showcaseParts": {
     "photos": "ছবি:",
@@ -887,7 +896,11 @@
     "set": "সেট",
     "pair": "জোড়া",
     "roll": "রোল",
-    "dozen": "ডজন"
+    "dozen": "ডজন",
+    "sheet": "শিট",
+    "bundle": "বান্ডিল",
+    "case": "কেস",
+    "kit": "কিট"
   },
   "languagePicker": {
     "search": "ভাষা খুঁজুন",

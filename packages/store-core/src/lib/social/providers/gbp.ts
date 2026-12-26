@@ -1,6 +1,8 @@
 // Google Business Profile: local posts to a location, reviews as the inbox. Also holds the
 // Google OAuth helpers YouTube shares.
+import { DEFAULT_LOCALE } from '@jeffi/i18n'
 import { fetchWithRetry, type RetryOptions } from '@/lib/channels/ratelimit'
+import { INDIA_REGION } from '@/lib/region/store-region'
 import {
   SocialApiError,
   fitText,
@@ -181,7 +183,7 @@ export const gbpProvider: SocialProvider = {
   async publish(auth, input) {
     const image = input.imageUrls[0]
     const body = {
-      languageCode: 'en-IN',
+      languageCode: input.languageCode || `${DEFAULT_LOCALE}-${INDIA_REGION.country}`,
       summary: fitText(input.caption, 1500),
       topicType: 'STANDARD',
       media: image ? [{ mediaFormat: 'PHOTO', sourceUrl: image }] : undefined,

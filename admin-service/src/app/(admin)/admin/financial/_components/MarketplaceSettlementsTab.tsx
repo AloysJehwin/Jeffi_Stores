@@ -2,21 +2,22 @@
 
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { Badge, Banner, Kpi, Section, count, money, type Col, type Tone } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { MarketplaceSettlementsTabSkeleton } from './FinanceSkeletons'
 import { ap } from '@/lib/shared/admin-path'
+import { consolePagePath } from '@/lib/marketplace/channels'
+import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
 import type { ChannelSummary, MarketplaceSettlementsOverview, RecentSettlement, SettlementChannel } from '@/lib/marketplace/settlements'
 import { FinancePeriodBar, useFinancePeriod } from './finance'
 import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
-const PATH: Record<SettlementChannel, string> = { myntra: '/admin/myntra?tab=settlements', ajio: '/admin/ajio?tab=settlements', flipkart: '/admin/flipkart?tab=settlements', amazon: '/admin/amazon' }
-const TONE: Record<SettlementChannel, Tone> = { myntra: 'red', ajio: 'blue', flipkart: 'blue', amazon: 'amber' }
-const LABEL: Record<SettlementChannel, string> = { myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart', amazon: 'Amazon' }
+const pathOf = (c: SettlementChannel) => `${consolePagePath(c)}${c === 'amazon' ? '' : '?tab=settlements'}`
+const TONE: Partial<Record<SettlementChannel, Tone>> = { myntra: 'red', amazon: 'amber' }
 
 type FmtDate = (v: string | null) => string
 
@@ -25,7 +26,7 @@ const channelCols = (t: T, fmtDate: FmtDate): Col<ChannelSummary>[] => [
     key: 'channel',
     label: t('financial.col.marketplace'),
     render: r => (
-      <Link href={ap(PATH[r.channel])} className="font-medium text-accent-600 hover:underline">
+      <Link href={ap(pathOf(r.channel))} className="font-medium text-accent-600 hover:underline">
         {r.label}
       </Link>
     ),
@@ -45,7 +46,7 @@ const channelCols = (t: T, fmtDate: FmtDate): Col<ChannelSummary>[] => [
         <span title={t('financial.marketplace.nothingSettled', { count: count(r.receivable.unsettledOrders) })}>
           {money(r.receivable.unsettledValue)}
           {r.receivable.overdueOrders > 0 && (
-            <span className="ml-1.5">
+            <span className="ms-1.5">
               <Badge tone="red">{t('financial.counts.overdue', { count: count(r.receivable.overdueOrders) })}</Badge>
             </span>
           )}
@@ -60,7 +61,7 @@ const channelCols = (t: T, fmtDate: FmtDate): Col<ChannelSummary>[] => [
 
 const recentCols = (t: T, fmtDate: FmtDate): Col<RecentSettlement>[] => [
   { key: 'date', label: t('financial.col.settled'), render: r => fmtDate(r.settled_on), sort: r => r.settled_on ?? '' },
-  { key: 'channel', label: t('financial.col.marketplace'), render: r => <Badge tone={TONE[r.channel]}>{LABEL[r.channel]}</Badge> },
+  { key: 'channel', label: t('financial.col.marketplace'), render: r => <Badge tone={TONE[r.channel] ?? 'blue'}>{MARKETPLACE_LABELS[r.channel] ?? r.channel}</Badge> },
   { key: 'ref', label: t('financial.col.reference'), render: r => <span className="font-mono text-xs">{r.ref}</span> },
   { key: 'gross', label: t('financial.col.sales'), num: true, render: r => money(r.gross), sort: r => r.gross },
   { key: 'charges', label: t('financial.col.charges'), num: true, render: r => money(r.charges), sort: r => r.charges },
@@ -70,12 +71,12 @@ const recentCols = (t: T, fmtDate: FmtDate): Col<RecentSettlement>[] => [
 /** Myntra and AJIO payouts with what is still receivable, and Amazon's settlements (read-only). */
 export function MarketplaceSettlementsTab() {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
-  const fmtDate: FmtDate = v => (v ? f.date(`${v}T00:00:00+05:30`, { day: 'numeric', month: 'short', year: 'numeric' }) || '-' : '-')
+  const f = useStoreFormatters()
+  const fmtDate: FmtDate = v => (v ? f.date(v, { day: 'numeric', month: 'short', year: 'numeric' }) || '-' : '-')
   const { range } = useFinancePeriod()
   const { data: d, error, loading, reload } = useOverviewData<MarketplaceSettlementsOverview>(`/api/admin/financial/marketplace-settlements?from=${range.from}&to=${range.to}`)
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <FinancePeriodBar onRefresh={reload} busy={loading} actions={<ExportButton exportKey="financial.marketplace-settlements" range={range} />} />
       {error && <Banner ok={false}>{error}</Banner>}
       {loading && !d ? (

@@ -42,7 +42,7 @@ export const PRODUCT_VIEW_BINDING: Record<string, string> = {
   url: 'product page path, for <Link href>',
   image: 'main image URL, or null',
   hoverImage: 'second image URL, or null',
-  price: '{ value: number, formatted: "₹1,299" }',
+  price: '{ value: number, formatted: the price with its currency symbol }',
   mrp: '{ value, formatted } list price, or null when not discounted',
   discountPct: 'whole percent off MRP, 0 when none',
   prior: '{ formatted, value, note } the lowest price of the 30 days before the sale, when on sale, else null; the law wants it beside any struck MRP, % off or sale badge: <PriceTag product={p} /> shows it, else show p.prior.note',

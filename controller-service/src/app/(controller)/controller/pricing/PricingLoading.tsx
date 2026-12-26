@@ -20,21 +20,21 @@ export const SETTINGS: { key: keyof PricingSettings; label: string; step: string
 
 const box = 'overflow-x-auto rounded-xl border border-border-default bg-surface-elevated'
 const th = 'px-4 py-3 font-medium'
-const align = { left: 'text-left', right: 'text-right', center: 'text-center' }
+const align = { left: 'text-start', right: 'text-end', center: 'text-center' }
 
 function TableLoading({ heads, rows }: { heads: [string, 'left' | 'right' | 'center'][]; rows: number }) {
   return (
     <section className={box}>
       <table className="w-full text-sm">
         <thead className="bg-surface-secondary text-foreground-muted">
-          <tr>{heads.map(([h, a], i) => <th key={i} className={`${th} ${align[a]}`}>{h || <Sk className="ml-auto h-3.5 w-24" />}</th>)}</tr>
+          <tr>{heads.map(([h, a], i) => <th key={i} className={`${th} ${align[a]}`}>{h || <Sk className="ms-auto h-3.5 w-24" />}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-border-default">
           {Array.from({ length: rows }).map((_, r) => (
             <tr key={r}>
               {heads.map(([, a], c) => (
                 <td key={c} className="px-4 py-3">
-                  <Sk className={`h-3.5 ${c === 0 ? 'w-28' : a === 'center' ? 'mx-auto w-4' : 'ml-auto w-16'}`} />
+                  <Sk className={`h-3.5 ${c === 0 ? 'w-28' : a === 'center' ? 'mx-auto w-4' : 'ms-auto w-16'}`} />
                 </td>
               ))}
             </tr>
@@ -49,8 +49,8 @@ function TableLoading({ heads, rows }: { heads: [string, 'left' | 'right' | 'cen
 export function PricingLoading() {
   const t = useTranslations('controller.console')
   return (
-    <div className="space-y-6" aria-busy="true" aria-label={t('pricing.server.loadingAria')}>
-      <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+    <div className="space-y-6 max-md:space-y-4" aria-busy="true" aria-label={t('pricing.server.loadingAria')}>
+      <section data-card="" className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('pricing.server.margins')}</h2>
         <p className="mt-0.5 text-xs text-foreground-muted">
           {t('pricing.server.marginsHint')}
@@ -86,7 +86,7 @@ export function PricingLoading() {
       </section>
       <TableLoading heads={[[t('pricing.server.size'), 'left'], [t('pricing.server.awsCostMonth'), 'right'], ['', 'right'], ['', 'right'], ['', 'right']]} rows={6} />
       <TableLoading heads={[[t('pricing.server.plan'), 'left'], [t('pricing.server.minimumSize'), 'left'], [t('pricing.server.planFeeMonth'), 'right']]} rows={4} />
-      <section className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
+      <section data-card="" className="rounded-xl border border-border-default bg-surface-elevated p-4 sm:p-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {/* i18n-keys: controller.console.pricing.settings.* */}
           {SETTINGS.map(s => (

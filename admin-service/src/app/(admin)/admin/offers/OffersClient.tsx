@@ -1,8 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useToast } from '@/contexts/ToastContext'
 import { EmptyState, badgeCls, fieldInputCls } from '@/components/admin/kit'
 import Toggle from '@/components/ui/Toggle'
@@ -37,7 +37,7 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
   const { showToast } = useToast()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const hasWriteScope = useCanWrite('coupons:write')
   const canWrite = canWriteProp && hasWriteScope
   const [offers, setOffers] = useState<AdminOffer[]>([])
@@ -94,7 +94,7 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
   const visibleCount = offers.filter(o => o.isVisible).length
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div className="rounded-xl border border-border-default bg-surface-elevated p-4">
         <div className="flex items-start justify-between gap-3">
           <p className="text-sm text-foreground">
@@ -206,7 +206,7 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
                             onChange={e => setDraftTitle(e.target.value)}
                             placeholder={o.title}
                             maxLength={200}
-                            className={`${fieldInputCls} w-full pr-8`}
+                            className={`${fieldInputCls} w-full pe-8`}
                           />
                         </AIEnrichButton>
                       </div>
@@ -253,7 +253,7 @@ export default function OffersClient({ canWrite: canWriteProp }: { canWrite: boo
                           {t('offers.bank.translations')}
                         </button>
                       )}
-                      <label className="ml-auto flex items-center gap-2 text-xs text-foreground-muted">
+                      <label className="ms-auto flex items-center gap-2 text-xs text-foreground-muted">
                         {t('offers.bank.order')}
                         <input
                           type="number"

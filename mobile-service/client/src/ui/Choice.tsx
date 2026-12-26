@@ -8,6 +8,8 @@ import { cn } from './cn'
 import { haptic } from './haptics'
 import { SPRING, useMotion } from './motion'
 import type { IconComponent } from './Button'
+import { towardsEnd } from '../lib/rtl'
+import { RTL } from './rtl'
 
 export interface ChipProps {
   label: string
@@ -186,7 +188,9 @@ export function Switch({ value, onChange, disabled, label }: { value: boolean; o
     p.value = animate ? withSpring(value ? 1 : 0, SPRING) : withTiming(value ? 1 : 0, { duration: 0 })
   }, [value, animate, p])
   const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(p.value, [0, 1], [t.borderSecondary, t.accent500]) }))
-  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: 3 + p.value * (TRACK_W - KNOB - 6) }] }))
+  // The knob starts at the track's start: right to left it moves left when on.
+  const rtl = RTL
+  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: towardsEnd(3 + p.value * (TRACK_W - KNOB - 6), rtl) }] }))
   return (
     <Pressable
       accessibilityRole="switch"

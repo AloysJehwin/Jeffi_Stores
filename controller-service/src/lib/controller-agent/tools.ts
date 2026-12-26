@@ -1,6 +1,7 @@
 import 'server-only'
 import { controlPlanePool } from '@/lib/tenant-registry'
-import { listTenants } from '@/lib/tenant-registry/tenants'
+import { INDIA_REGION, defaultsForCountry } from '@jeffi/i18n'
+import { listTenants, type TenantListRow } from '@/lib/tenant-registry/tenants'
 import { presetRange, type Period, type PeriodPreset } from '@/lib/overview/period'
 import { listPlatformAuditRows } from '@controller/lib/audit/queries'
 import { PLATFORM_AUDIT_ENTITY } from '@/lib/filters/entities/platform-audit'
@@ -15,8 +16,9 @@ import { getEcomInstancesOverview } from '@controller/lib/overviews/ecom-instanc
 import { spendTotals, filterSpendRows } from '@controller/lib/overviews/tenant-spend-view'
 import { getTenantSpend } from '@controller/app/(controller)/controller/spend/_components/data'
 import { listAdminDomains } from '@controller/lib/domains/admin'
-import { listConversations as listSupport } from '@controller/lib/owner-support/store'
-import { SUPPORT_VIEWS, type SupportView } from '@controller/lib/owner-support/types'
+import { listPeople } from '@controller/lib/owner-support/inbox'
+import { INBOX_CHANNELS, INBOX_VIEWS, type InboxView } from '@controller/lib/owner-support/inbox-types'
+import type { SupportChannel } from '@controller/lib/owner-support/types'
 import { adminPartnersView } from '@controller/lib/partners/queries'
 
 // Read-only tools over the loaders the controller pages use. Each is gated by the scope its page needs and returns
@@ -34,8 +36,18 @@ const LIMIT_PROP = { type: 'integer', default: 10, minimum: 1, maximum: 25 }
 
 const periodOf = (input: Record<string, unknown>): Period => presetRange(PRESETS.includes(input.period as PeriodPreset) ? (input.period as PeriodPreset) : '30d')
 const limitOf = (input: Record<string, unknown>, def = 10) => Math.min(25, Math.max(1, Math.floor(Number(input.limit)) || def))
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const NO_ONE = '00000000-0000-0000-0000-000000000000'
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
 const tenantLink = (id: string, tab?: string) => `/tenants/${id}${tab ? `?tab=${tab}` : ''}`
+
+/** gmv_30d_inr counts rupees only: a store abroad adds its country, currency and its sales in other currencies. */
+function abroadFields(r: TenantListRow) {
+  const country = r.country?.trim().toUpperCase() || INDIA_REGION.country
+  const other = r.gmv_30d_other ? { gmv_30d_other: r.gmv_30d_other } : {}
+  if (country === INDIA_REGION.country) return other
+  return { country, currency: r.currency?.trim().toUpperCase() || defaultsForCountry(country).currency, ...other }
+}
 
 const schema = (properties: Record<string, unknown> = {}, required?: string[]) => ({ type: 'object' as const, properties, ...(required ? { required } : {}) })
 
@@ -105,7 +117,8 @@ export const CONTROLLER_TOOLS: ControllerTool[] = [
   tool({
     name: 'list_stores',
     scope: 'tenants:read',
-    description: 'Search stores and workspaces by name or slug, optionally by status or plan. Returns status, plan, wallet, owner and last 30 days sales.',
+    description:
+      'Search stores and workspaces by name or slug, optionally by status or plan. Returns status, plan, wallet, owner and last 30 days sales (rupees; a store abroad also gives its country, currency and sales in other currencies).',
     inputSchema: schema({
       q: { type: 'string', description: 'Part of the store name or slug.' },
       status: { type: 'string', description: 'active, suspended, provisioning, pending_approval, awaiting_payment, rejected, terminated, or review (waiting on KYC/service approval).' },
@@ -128,6 +141,7 @@ export const CONTROLLER_TOOLS: ControllerTool[] = [
           wallet_inr: r.wallet_unlimited ? 'unlimited' : r.wallet_balance,
           gmv_30d_inr: r.gmv_30d,
           commission_30d_inr: r.commission_30d,
+          ...abroadFields(r),
           needs_review: r.needs_review,
           link: tenantLink(r.id),
         })),
@@ -168,6 +182,7 @@ export const CONTROLLER_TOOLS: ControllerTool[] = [
           price_inr_month: r.price_inr_month,
           gmv_30d_inr: r.gmv_30d,
           commission_30d_inr: r.commission_30d,
+          ...abroadFields(r),
           needs_review: r.needs_review,
           provisioning: { status: r.job_status, step: r.job_step, error: r.job_error, updated_at: r.job_updated_at },
           created_at: r.created_at,
@@ -219,28 +234,32 @@ export const CONTROLLER_TOOLS: ControllerTool[] = [
   tool({
     name: 'open_support',
     scope: 'support:read',
-    description: "Owners' support conversations by inbox view (unassigned, open, pending, resolved, all): who wrote, the store, channel and the last message.",
-    inputSchema: schema({ view: { type: 'string', enum: [...SUPPORT_VIEWS], default: 'open' }, q: { type: 'string' }, limit: LIMIT_PROP }),
-    handler: async input => {
-      const view = SUPPORT_VIEWS.includes(input.view as SupportView) ? (input.view as SupportView) : 'open'
-      const r = await listSupport({ view, me: null, q: str(input.q), limit: limitOf(input) })
+    description:
+      'The Support inbox: people (store owners and Team WhatsApp leads, each once) by view (mine, unassigned, open, pending, automated = a workflow still runs the chat, resolved, all) and channel (chat = the Help chat, whatsapp, email): who, the store, channels, status, assignee and the last message.',
+    inputSchema: schema({ view: { type: 'string', enum: [...INBOX_VIEWS], default: 'open' }, channel: { type: 'string', enum: [...INBOX_CHANNELS] }, q: { type: 'string' }, limit: LIMIT_PROP }),
+    handler: async (input, actor) => {
+      const view = (INBOX_VIEWS as readonly string[]).includes(String(input.view)) ? (input.view as InboxView) : 'open'
+      const channel = (INBOX_CHANNELS as readonly string[]).includes(String(input.channel)) ? (input.channel as SupportChannel) : null
+      // "Mine" is the member asking; with no member, nobody.
+      const me = { id: UUID.test(actor?.adminId ?? '') ? String(actor?.adminId) : NO_ONE, role: actor?.role ?? '' }
+      const r = await listPeople({ view, channel, me, q: str(input.q), limit: limitOf(input) })
       return ok({
-        summary: `${r.conversations.length} conversation(s) in ${view}`,
-        count: r.conversations.length,
+        summary: `${r.people.length} people in ${view}`,
+        count: r.people.length,
         data: {
           counts: r.counts,
-          conversations: r.conversations.map(c => ({
-            id: c.id,
-            subject: c.subject,
-            owner: c.ownerName ?? c.contactName,
-            store: c.tenantName,
-            channel: c.channel,
-            status: c.status,
-            assignee: c.assigneeName,
-            unread: c.unread,
-            last_message_at: c.lastMessageAt,
-            last_message: c.lastMessage?.text?.slice(0, 200) ?? null,
-            link: '/support',
+          people: r.people.map(p => ({
+            name: p.name,
+            store: p.store,
+            channels: p.channels,
+            last_channel: p.lastChannel,
+            status: p.status,
+            automated: p.automated,
+            assignee: p.assigneeName ?? p.assigneeRole,
+            unread: p.unread,
+            last_message_at: p.lastAt,
+            last_message: p.preview?.text?.slice(0, 200) ?? null,
+            link: `/support?c=${p.id}`,
           })),
         },
         meta: { link: '/support', more: !!r.nextCursor },

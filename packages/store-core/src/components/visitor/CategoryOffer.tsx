@@ -42,7 +42,7 @@ function CategoryCard({ cat }: { cat: OfferCategory }) {
             }
             aria-expanded={open}
             onClick={() => setOpen(o => !o)}
-            className="ui-btn flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-foreground-muted hover:bg-surface-secondary hover:text-accent-600 transition-colors"
+            className="ui-btn flex-shrink-0 w-control h-control rounded-lg flex items-center justify-center text-foreground-muted hover:bg-surface-secondary hover:text-accent-600 transition-colors"
           >
             <svg
               className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`}
@@ -58,12 +58,12 @@ function CategoryCard({ cat }: { cat: OfferCategory }) {
 
       {hasSubs && open && (
         <div className="px-4 pb-4 pt-1 border-t border-border-default">
-          <div className="flex flex-wrap gap-2 pt-3">
+          <div className="flex flex-wrap gap-2 max-md:gap-y-2.5 pt-3">
             {cat.subcategories.map(sub => (
               <Link
                 key={sub.id}
                 href={sub.slug ? `/categories/${encodeURIComponent(sub.slug)}` : '/categories'}
-                className="ui-badge inline-flex items-center text-xs px-2.5 py-1 rounded-full border border-border-default text-foreground-secondary hover:border-accent-400 hover:text-accent-600 hover:bg-surface-secondary transition-colors"
+                className="ui-badge inline-flex items-center text-xs px-2.5 py-1 max-md:relative max-md:hit-44 rounded-full border border-border-default text-foreground-secondary hover:border-accent-400 hover:text-accent-600 hover:bg-surface-secondary transition-colors"
               >
                 {sub.name}
               </Link>

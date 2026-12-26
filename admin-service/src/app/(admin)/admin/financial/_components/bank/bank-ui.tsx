@@ -1,11 +1,10 @@
 'use client'
 
 import { useRef } from 'react'
-import { useLocale } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
 import { money, type Tone } from '@/components/admin/kit'
 import { ap } from '@/lib/shared/admin-path'
 import type { BankAccountRow, BankMatchStatus, BankTxnRow } from '@/lib/finance/bank-reconciliation/types'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 /** Paise → rupees, paise shown. */
 export const rupees = (paise: number | null | undefined) => (paise == null ? '-' : money(paise / 100, 2))
@@ -13,7 +12,7 @@ export const rupees = (paise: number | null | undefined) => (paise == null ? '-'
 export const STATUS_TONE: Record<BankMatchStatus, Tone> = { unmatched: 'red', suggested: 'amber', partial: 'blue', matched: 'green', ignored: 'muted' }
 
 export function useDay() {
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   return (v: string | null | undefined) => (v ? f.date(v, { day: 'numeric', month: 'short', year: 'numeric' }) || v : '-')
 }
 
@@ -25,7 +24,7 @@ export function useLast<T>(v: T | null): T | null {
 }
 
 export function useMonth() {
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   return (v: string) => f.date(`${v.slice(0, 7)}-01`, { month: 'short', year: 'numeric' }) || v
 }
 

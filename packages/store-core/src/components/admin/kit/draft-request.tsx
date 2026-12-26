@@ -95,7 +95,7 @@ export function NoteDropdown({ label, title, placeholder, submitLabel, onSubmit,
         {...{ [NOTE_PANEL_ATTR]: '' }}
         role="dialog"
         aria-label={title ?? label}
-        className="w-72 max-w-[calc(100vw-1rem)] space-y-2 rounded-lg border border-border-default bg-surface-elevated p-3 text-left text-sm shadow-xl"
+        className="w-72 max-w-[calc(100vw-1rem)] space-y-2 rounded-lg border border-border-default bg-surface-elevated p-3 text-start text-sm shadow-xl"
       >
             {title && <p className="text-xs font-semibold text-foreground">{title}</p>}
             <TextArea

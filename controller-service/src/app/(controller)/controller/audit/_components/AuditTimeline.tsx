@@ -16,6 +16,7 @@ import { PLATFORM_AUDIT_ACTOR_KINDS, PLATFORM_AUDIT_KEY, PLATFORM_AUDIT_SOURCES,
 import type { AuditDetail, AuditDiff, AuditRow } from '@controller/lib/audit/queries'
 import { auditSummaryText } from '@/lib/admin/audit-summary'
 import { loadAuditEvent, loadAuditPage } from '../actions'
+import Ltr from '@/components/ui/Ltr'
 
 // The platform timeline: the server's first page, later pages from loadAuditPage as the list scrolls (the URL is
 // never touched), and a row expands in place to its diff, metadata and request (full IP, loaded on demand).
@@ -50,7 +51,7 @@ export function actionTone(a: string): Tone {
 }
 
 // IST, via createFormatters.
-const IST_TIME: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: false }
+const IST_TIME: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
 const IST_DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
 const IST_FULL: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'medium' }
 
@@ -163,7 +164,7 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
                   aria-expanded={isOpen}
                   aria-controls={`audit-${r.id}`}
                   onClick={() => toggle(r.id)}
-                  className="flex min-h-11 w-full items-start gap-2 px-3 py-3 text-left text-sm"
+                  className="flex min-h-11 w-full items-start gap-2 px-3 py-3 text-start text-sm"
                 >
                   <ChevronRight className={`mt-0.5 h-4 w-4 shrink-0 text-foreground-muted transition-transform ${isOpen ? 'rotate-90 text-accent-600' : ''}`} />
                   <span className="min-w-0 flex-1 space-y-1">
@@ -201,7 +202,7 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border-default bg-surface-secondary/50 text-left text-xs text-foreground-muted">
+              <tr className="border-b border-border-default bg-surface-secondary/50 text-start text-xs text-foreground-muted">
                 <th className="w-8 px-2 py-2.5">
                   <span className="sr-only">{t('audit.expand')}</span>
                 </th>
@@ -246,7 +247,7 @@ export default function AuditTimeline({ rows: first, total, capped, pageSize, qu
                           <span className="truncate text-foreground" title={r.actor}>{r.actor}</span>
                           {r.actor !== PLATFORM_AUDIT_ACTOR_KINDS[r.actor_kind] && <ActorKind kind={r.actor_kind} />}
                         </div>
-                        {r.actor_email && r.actor_email !== r.actor && <div className="truncate text-xs text-foreground-muted" title={r.actor_email}>{r.actor_email}</div>}
+                        {r.actor_email && r.actor_email !== r.actor && <div className="truncate text-xs text-foreground-muted" title={r.actor_email}><Ltr>{r.actor_email}</Ltr></div>}
                         {/* Tablets: the store column is hidden, so the store sits under the actor. */}
                         <div className="truncate text-xs text-foreground-secondary lg:hidden" title={r.tenant_name ?? undefined}>{storeLabel(t, r)}</div>
                       </td>
@@ -293,7 +294,7 @@ function DiffTable({ diff }: { diff: AuditDiff }) {
     <div className="overflow-x-auto rounded-lg border border-border-default">
       <table className="w-full text-xs">
         <thead>
-          <tr className="bg-surface-secondary/50 text-left text-foreground-muted">
+          <tr className="bg-surface-secondary/50 text-start text-foreground-muted">
             <th className="px-3 py-2 font-medium">{t('audit.diff.field')}</th>
             <th className="px-3 py-2 font-medium">{t('audit.diff.from')}</th>
             <th className="px-3 py-2 font-medium">{t('audit.diff.to')}</th>
@@ -327,7 +328,7 @@ function EventDetail({ row, detail, fmt, onRetry }: { row: AuditRow; detail: Det
     return (
       <div role="alert" className="flex items-center gap-3 text-sm text-red-600 dark:text-red-400">
         <span className="min-w-0 break-words">{detail.error}</span>
-        <button type="button" onClick={onRetry} className="control-xs max-md:h-11 max-md:px-3 border border-red-500/40 hover:bg-red-500/10">
+        <button type="button" onClick={onRetry} className="control-xs max-md:h-control max-md:px-3 border border-red-500/40 hover:bg-red-500/10">
           {t('audit.retry')}
         </button>
       </div>
@@ -336,7 +337,7 @@ function EventDetail({ row, detail, fmt, onRetry }: { row: AuditRow; detail: Det
   if (!data) return <p className="text-sm text-foreground-muted">{t('audit.unavailable')}</p>
   const meta = data.metadata ? Object.entries(data.metadata) : []
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-6 max-md:gap-4 lg:grid-cols-2">
       <section className="space-y-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">{t('audit.changes')}</h3>
         {data.diff ? <DiffTable diff={data.diff} /> : <p className="text-sm text-foreground-muted">{t('audit.noChanges')}</p>}
@@ -346,7 +347,7 @@ function EventDetail({ row, detail, fmt, onRetry }: { row: AuditRow; detail: Det
             <dl className="divide-y divide-border-default rounded-lg border border-border-default px-3">
               {meta.map(([k, v]) => (
                 <Fact key={k} label={humanize(k)}>
-                  {v && typeof v === 'object' ? <pre className="max-h-48 overflow-auto whitespace-pre-wrap font-mono text-[11px] [overflow-wrap:anywhere]">{JSON.stringify(v, null, 2)}</pre> : showValue(v)}
+                  {v && typeof v === 'object' ? <pre dir="ltr" className="max-h-48 overflow-auto whitespace-pre-wrap font-mono text-[11px] [overflow-wrap:anywhere]">{JSON.stringify(v, null, 2)}</pre> : showValue(v)}
                 </Fact>
               ))}
             </dl>

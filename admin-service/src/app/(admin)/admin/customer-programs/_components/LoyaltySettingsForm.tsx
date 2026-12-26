@@ -8,6 +8,9 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import type { LoyaltySettings } from '@/lib/loyalty/settings'
 import { fieldInputCls } from '@/components/admin/kit'
+import { DEFAULT_CURRENCY, currencySymbol } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 const inputClass = fieldInputCls
 const labelClass = 'mb-1.5 block text-xs font-medium text-foreground-secondary'
@@ -34,6 +37,9 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
   const router = useRouter()
   const { showToast } = useToast()
   const canWrite = useCanWrite('campaigns')
+  // Points are earned and redeemed in the store's own currency.
+  const india = useStoreIsIndia()
+  const sign = currencySymbol(useStoreConfig().region?.currency || DEFAULT_CURRENCY)
   const [rupeesPerPoint, setRupeesPerPoint] = useState(String(initial.rupeesPerPoint))
   const [pointValue, setPointValue] = useState(String(initial.pointValue))
   const [creditDelayDays, setCreditDelayDays] = useState(String(initial.creditDelayDays))
@@ -118,12 +124,12 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
   }
 
   return (
-    <form onSubmit={save} className="space-y-6">
+    <form onSubmit={save} className="space-y-6 max-md:space-y-4">
       <div className={cardClass}>
         <h2 className={headingClass}>{t('programs.loyaltyForm.earningTitle')}</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 max-md:gap-4">
           <div>
-            <label className={labelClass}>{t('programs.loyaltyForm.rupeesPerPoint')}</label>
+            <label className={labelClass}>{india ? t('programs.loyaltyForm.rupeesPerPoint') : t('programs.abroad.amountPerPoint', { sign })}</label>
             <input
               type="number"
               min="1"
@@ -136,7 +142,7 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
             <p className={hintClass}>{t('programs.loyaltyForm.rupeesPerPointHint')}</p>
           </div>
           <div>
-            <label className={labelClass}>{t('programs.loyaltyForm.pointValue')}</label>
+            <label className={labelClass}>{india ? t('programs.loyaltyForm.pointValue') : t('programs.abroad.pointValue', { sign })}</label>
             <input
               type="number"
               min="0.01"
@@ -181,7 +187,7 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
           <p className={hintClass}>
             {t('programs.loyaltyForm.countFromHint')}
             {countFrom && (
-              <button type="button" onClick={() => setCountFrom('')} className="ml-2 text-accent-500 hover:underline">
+              <button type="button" onClick={() => setCountFrom('')} className="ms-2 text-accent-500 hover:underline">
                 {t('programs.loyaltyForm.clear')}
               </button>
             )}
@@ -197,17 +203,17 @@ export default function LoyaltySettingsForm({ initial }: { initial: LoyaltySetti
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-foreground-muted">
-                <th className="py-2 pr-4 font-medium">{t('programs.tier')}</th>
-                <th className="py-2 pr-4 font-medium">{t('programs.loyaltyForm.pointsNeeded')}</th>
+              <tr className="text-start text-xs uppercase tracking-wide text-foreground-muted">
+                <th className="py-2 pe-4 font-medium">{t('programs.tier')}</th>
+                <th className="py-2 pe-4 font-medium">{t('programs.loyaltyForm.pointsNeeded')}</th>
                 <th className="py-2 font-medium">{t('programs.loyaltyForm.earningRate')}</th>
               </tr>
             </thead>
             <tbody>
               {tiers.map(row => (
                 <tr key={row.key} className="border-t border-border-default">
-                  <td className="py-3 pr-4 font-medium text-foreground">{tierLabel(row.key)}</td>
-                  <td className="py-3 pr-4">
+                  <td className="py-3 pe-4 font-medium text-foreground">{tierLabel(row.key)}</td>
+                  <td className="py-3 pe-4">
                     <input
                       type="number"
                       min="1"

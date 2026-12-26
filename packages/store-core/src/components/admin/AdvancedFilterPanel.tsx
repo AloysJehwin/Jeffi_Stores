@@ -12,6 +12,8 @@ import FilterValueHelp from './FilterValueHelp'
 import AdminSelect from './AdminSelect'
 import AdminTypeahead from './AdminTypeahead'
 import { RESERVED_PARAMS, joinFilterValues, splitFilterValues } from '@jeffi/list-filters/client'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { regionFields } from '@/lib/filters/region'
 import type { AdvancedFilterField } from '@/lib/catalog/product-attribute-filters-shared'
 
 interface Props {
@@ -105,9 +107,9 @@ function FilterSection({
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className={`w-full flex items-center justify-between px-3 py-2 max-md:py-3.5 bg-surface-secondary hover:bg-surface-secondary/80 transition-colors rounded-t-lg ${!isOpen ? 'rounded-b-lg' : ''}`}
+        className={`w-full flex items-center justify-between px-3 py-2 max-md:min-h-control max-md:py-3.5 bg-surface-secondary hover:bg-surface-secondary/80 transition-colors rounded-t-lg ${!isOpen ? 'rounded-b-lg' : ''}`}
       >
-        <div className="flex min-w-0 items-center gap-2 text-left">
+        <div className="flex min-w-0 items-center gap-2 text-start">
           <span className="min-w-0 break-words text-[11px] font-semibold uppercase tracking-wide text-foreground-muted">{title}</span>
           {activeCount > 0 && (
             <span className="px-1.5 py-0.5 text-[10px] font-bold bg-accent-500 text-white rounded-full leading-none">
@@ -171,7 +173,7 @@ function MultiSelectField({
         data-msf-btn={name}
         onClick={open}
         onKeyDown={onKey}
-        className={`w-full bg-surface border text-left transition-all cursor-pointer flex items-center justify-between rounded-lg px-2 h-control max-md:h-11 text-sm gap-2
+        className={`w-full bg-surface border text-start transition-all cursor-pointer flex items-center justify-between rounded-lg px-2 h-control text-sm gap-2
           ${isOpen ? 'border-accent-500 ring-2 ring-accent-500' : 'border-border-secondary hover:border-border-default'}
           ${selected.length > 0 ? 'text-foreground' : 'text-foreground-muted'}`}
       >
@@ -203,7 +205,7 @@ function MultiSelectField({
                   key={o.value}
                   type="button"
                   onClick={() => toggle(o.value)}
-                  className={`w-full flex items-center gap-2 px-3 py-1.5 max-md:py-3 text-sm text-left hover:bg-surface-secondary transition-colors ${isSel ? 'text-accent-600 dark:text-accent-400 font-medium' : 'text-foreground-secondary'}`}
+                  className={`w-full flex items-center gap-2 px-3 py-1.5 max-md:min-h-control max-md:py-3 text-sm text-start hover:bg-surface-secondary transition-colors ${isSel ? 'text-accent-600 dark:text-accent-400 font-medium' : 'text-foreground-secondary'}`}
                 >
                   <span
                     className={`w-4 h-4 rounded border flex-shrink-0 flex items-center justify-center ${isSel ? 'bg-accent-500 border-accent-500' : 'border-border-secondary'}`}
@@ -244,7 +246,7 @@ export function AdvancedFilterTrigger({
     <button
       type="button"
       onClick={onToggle}
-      className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs rounded-full border transition-colors
+      className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs rounded-full border transition-colors max-md:relative max-md:hit-44
         ${
           activeCount > 0
             ? 'bg-accent-50 dark:bg-accent-900/20 border-accent-400 text-accent-700 dark:text-accent-300'
@@ -276,7 +278,7 @@ export function AdvancedFilterTrigger({
 }
 
 export default function AdvancedFilterPanel({
-  fields,
+  fields: givenFields,
   paramNames,
   mode = 'both',
   forceExpanded,
@@ -290,6 +292,9 @@ export default function AdvancedFilterPanel({
   onQueryChange,
   compact,
 }: Props) {
+  // The store's money sign and words; ListFilters has mostly done this already, and a second pass changes nothing.
+  const region = useStoreConfig().region
+  const fields = useMemo(() => regionFields(givenFields, region), [givenFields, region])
   const router = useListNav()
   const urlParams = useSearchParams()
   // Keyed by the query string, so the sync effect below runs only when the filters change.
@@ -372,11 +377,11 @@ export default function AdvancedFilterPanel({
   }
 
   const inputCls =
-    'w-full px-3 py-1.5 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 transition-colors placeholder:text-foreground-muted'
+    'w-full px-3 py-1.5 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500 transition-colors placeholder:text-foreground-muted max-md:h-control'
 
   // Scrolls on its own: the filter card is sticky, and the spec sections can outgrow the screen.
   const sectionList = (inSheet = false) => (
-    <div className={inSheet ? 'space-y-1.5' : 'max-h-[50vh] overflow-y-auto overscroll-contain space-y-1.5 pr-1'}>
+    <div className={inSheet ? 'space-y-1.5' : 'max-h-[50vh] overflow-y-auto overscroll-contain space-y-1.5 pe-1'}>
       {sections.map(section => {
         const sectionFields = fields.filter(f => (f.section || 'General') === section)
         const sectionActive = sectionFields.filter(f => fieldIsActive(f, searchParams)).length
@@ -405,13 +410,13 @@ export default function AdvancedFilterPanel({
         <button
           type="button"
           onClick={() => setLocalVal(name, isOn ? '' : 'true')}
-          className="flex items-center gap-2 h-control max-md:h-11"
+          className="flex items-center gap-2 h-control"
         >
           <span
             className={`relative inline-flex h-5 w-9 flex-shrink-0 rounded-full border-2 transition-colors ${isOn ? 'bg-accent-500 border-accent-500' : 'bg-border-secondary border-border-secondary'}`}
           >
             <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${isOn ? 'translate-x-4' : 'translate-x-0'}`}
+              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${isOn ? 'translate-x-4 rtl:-translate-x-4' : 'translate-x-0'}`}
             />
           </span>
           <span
@@ -432,7 +437,7 @@ export default function AdvancedFilterPanel({
           <button
             type="button"
             onClick={() => setLocalVal(name, '')}
-            className={`h-control max-md:h-11 max-md:min-w-11 max-w-full truncate px-2.5 text-[11px] rounded-md border transition-colors ${!local[name] ? 'bg-accent-500 text-white border-accent-500' : 'border-border-secondary text-foreground hover:bg-surface-secondary'}`}
+            className={`h-control max-md:min-w-control max-w-full truncate px-2.5 text-[11px] rounded-md border transition-colors ${!local[name] ? 'bg-accent-500 text-white border-accent-500' : 'border-border-secondary text-foreground hover:bg-surface-secondary'}`}
           >
             {t('filters.any')}
           </button>
@@ -441,7 +446,7 @@ export default function AdvancedFilterPanel({
               key={o.value}
               type="button"
               onClick={() => setLocalVal(name, o.value)}
-              className={`h-control max-md:h-11 max-md:min-w-11 max-w-full truncate px-2.5 text-[11px] rounded-md border transition-colors ${local[name] === o.value ? 'bg-accent-500 text-white border-accent-500' : 'border-border-secondary text-foreground hover:bg-surface-secondary'}`}
+              className={`h-control max-md:min-w-control max-w-full truncate px-2.5 text-[11px] rounded-md border transition-colors ${local[name] === o.value ? 'bg-accent-500 text-white border-accent-500' : 'border-border-secondary text-foreground hover:bg-surface-secondary'}`}
             >
               {o.label}
             </button>
@@ -476,24 +481,24 @@ export default function AdvancedFilterPanel({
       return (
         <div className="col-span-2 flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            {u && <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">{u}</span>}
+            {u && <span className="absolute start-2.5 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">{u}</span>}
             <input
               type="number"
               min={0}
               placeholder={t('filters.min')}
-              className={`${inputCls} ${u ? 'pl-6' : ''}`}
+              className={`${inputCls} ${u ? 'ps-6' : ''}`}
               value={local[minName] || ''}
               onChange={e => setLocalVal(minName, e.target.value)}
             />
           </div>
           <span className="text-foreground-muted flex-shrink-0">–</span>
           <div className="relative min-w-0 flex-1">
-            {u && <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">{u}</span>}
+            {u && <span className="absolute start-2.5 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">{u}</span>}
             <input
               type="number"
               min={0}
               placeholder={t('filters.max')}
-              className={`${inputCls} ${u ? 'pl-6' : ''}`}
+              className={`${inputCls} ${u ? 'ps-6' : ''}`}
               value={local[maxName] || ''}
               onChange={e => setLocalVal(maxName, e.target.value)}
             />
@@ -600,10 +605,10 @@ export default function AdvancedFilterPanel({
             {activeFields.map((f, i) => (
               <span
                 key={i}
-                className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-1 text-xs [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded-full"
+                className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-1 text-xs max-md:min-h-8 [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded-full"
               >
                 {chipLabel(f, searchParams, chipWords)}
-                <button type="button" onClick={() => removeChip(f)} className="shrink-0 max-md:-m-1.5 max-md:p-1.5">
+                <button type="button" onClick={() => removeChip(f)} aria-label={t('filters.removeNamed', { label: f.label })} className="shrink-0 max-md:relative max-md:-m-1.5 max-md:p-1.5 max-md:hit-44">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -655,10 +660,10 @@ export default function AdvancedFilterPanel({
               {activeFields.map((f, i) => (
                 <span
                   key={i}
-                  className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-1 text-xs [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded-full"
+                  className="inline-flex min-w-0 max-w-full items-center gap-1 px-2 py-1 text-xs max-md:min-h-8 [overflow-wrap:anywhere] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-300 border border-accent-200 dark:border-accent-700 rounded-full"
                 >
                   {chipLabel(f, searchParams, chipWords)}
-                  <button type="button" onClick={() => removeChip(f)} className="shrink-0 max-md:-m-1.5 max-md:p-1.5">
+                  <button type="button" onClick={() => removeChip(f)} aria-label={t('filters.removeNamed', { label: f.label })} className="shrink-0 max-md:relative max-md:-m-1.5 max-md:p-1.5 max-md:hit-44">
                     <X className="w-3 h-3" />
                   </button>
                 </span>

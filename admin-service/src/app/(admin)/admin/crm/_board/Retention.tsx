@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { formatDate } from '@jeffi/i18n'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import type { CohortRow, RfmCell } from '@/lib/crm/overview'
-import { BoardCard, EmptyNote, accent, inrShort, num, sum } from './ui'
+import { BoardCard, EmptyNote, accent, sum, useBoardFormats } from './ui'
 
 const MONTHS = [1, 2, 3, 4, 5, 6]
 
@@ -17,6 +17,7 @@ const heat = (v: number) => {
 
 /** Share of each first-order month that ordered again in the months after. */
 export function CohortHeatmap({ rows, className = '' }: { rows: CohortRow[]; className?: string }) {
+  const { num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const locale = useLocale()
   const month = (ym: string) => formatDate(`${ym}-01T00:00:00Z`, locale, { month: 'short', year: '2-digit' }, 'UTC')
@@ -36,7 +37,7 @@ export function CohortHeatmap({ rows, className = '' }: { rows: CohortRow[]; cla
           <div className="min-w-[26rem] space-y-1 text-[11px]">
             <div className={`${cols} text-foreground-muted`}>
               <span>{t('crmBoard.cohorts.first')}</span>
-              <span className="text-right">{t('crmBoard.cohorts.size')}</span>
+              <span className="text-end">{t('crmBoard.cohorts.size')}</span>
               {MONTHS.map(m => (
                 <span key={m} className="text-center tabular-nums">{t('crmBoard.cohorts.month', { n: m })}</span>
               ))}
@@ -44,7 +45,7 @@ export function CohortHeatmap({ rows, className = '' }: { rows: CohortRow[]; cla
             {rows.map(r => (
               <div key={r.cohort} className={cols}>
                 <span className="self-center whitespace-nowrap text-foreground-secondary">{month(r.cohort)}</span>
-                <span className="self-center text-right tabular-nums text-foreground">{num(r.size)}</span>
+                <span className="self-center text-end tabular-nums text-foreground">{num(r.size)}</span>
                 {r.retention.map((v, i) => (
                   <span
                     key={i}
@@ -59,7 +60,7 @@ export function CohortHeatmap({ rows, className = '' }: { rows: CohortRow[]; cla
             ))}
             <div className={`${cols} border-t border-border-default pt-1`}>
               <span className="self-center font-medium text-foreground">{t('crmBoard.cohorts.average')}</span>
-              <span className="self-center text-right tabular-nums text-foreground">{num(sum(rows.map(r => r.size)))}</span>
+              <span className="self-center text-end tabular-nums text-foreground">{num(sum(rows.map(r => r.size)))}</span>
               {avg.map((v, i) => (
                 <span key={i} className="flex h-7 items-center justify-center font-semibold tabular-nums text-foreground">
                   {v == null ? '-' : `${Math.round(v * 100)}%`}
@@ -83,6 +84,7 @@ const F_COLS = [0, 1, 2, 3]
 
 /** Recency against frequency for everyone who has ordered: the top right are regulars, the bottom left drifted. */
 export function RfmGrid({ cells, className = '' }: { cells: RfmCell[]; className?: string }) {
+  const { inrShort, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
   const [hot, setHot] = useState<string | null>(null)
   const at = (r: number, f: number) => cells.find(c => c.r === r && c.f === f)
@@ -107,7 +109,7 @@ export function RfmGrid({ cells, className = '' }: { cells: RfmCell[]; className
           </div>
           {R_ROWS.map(r => (
             <div key={r} className="contents">
-              <span className="self-center whitespace-nowrap pr-1 text-right text-foreground-muted">{rName(r)}</span>
+              <span className="self-center whitespace-nowrap pe-1 text-end text-foreground-muted">{rName(r)}</span>
               <div className="mb-1 grid grid-cols-4 gap-1">
                 {F_COLS.map(f => {
                   const c = at(r, f)

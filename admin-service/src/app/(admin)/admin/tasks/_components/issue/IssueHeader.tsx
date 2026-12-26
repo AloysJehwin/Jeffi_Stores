@@ -74,7 +74,7 @@ export default function IssueHeader({ ctl, variant, onClose, onDeleted }: { ctl:
         <TypeIcon type={issue.type} className="h-4 w-4 shrink-0" />
         <span className="font-mono">{issue.key}</span>
       </div>
-      <div className="-mr-1 flex shrink-0 items-center gap-1">
+      <div className="-me-1 flex shrink-0 items-center gap-1">
         {variant === 'panel' && (
           <Link href={page} aria-label={t('issue.openPage')} title={t('issue.openPage')} className={iconBtn}>
             <Maximize2 className="h-4 w-4" />

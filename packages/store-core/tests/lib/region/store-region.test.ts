@@ -6,8 +6,9 @@ const m = vi.hoisted(() => ({ queryMany: vi.fn(), tenant: vi.fn(), headers: vi.f
 vi.mock('@/lib/shared/db', () => ({ queryMany: m.queryMany, queryOne: vi.fn(), query: vi.fn() }))
 vi.mock('@/lib/tenancy/tenant-context', () => ({ getCurrentTenant: m.tenant }))
 vi.mock('next/headers', () => ({ headers: m.headers }))
-vi.mock('@jeffi/i18n', async importOriginal => {
-  const actual = await importOriginal<typeof import('@jeffi/i18n')>()
+// Stubbed in its own module, where the parser in @jeffi/i18n reads it.
+vi.mock('../../../../i18n/src/countries', async importOriginal => {
+  const actual = await importOriginal<typeof import('../../../../i18n/src/countries')>()
   return { ...actual, countryInfo: vi.fn(actual.countryInfo) }
 })
 
@@ -32,7 +33,15 @@ describe('parseStoreRegion', () => {
 
   it('takes a valid region trimmed and upper-cased', () => {
     expect(region({ country: ' de ', currency: 'eur', timeZone: ' Europe/Berlin ', taxRegime: 'simple', fyStartMonth: '1' }))
-      .toEqual({ country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'simple', fyStartMonth: 1, isIndia: false })
+      .toEqual({ country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'simple', fyStartMonth: 1, isIndia: false, pricesIncludeTax: true })
+  })
+
+  it('says whether prices hold the tax only for a store that charges its own', () => {
+    expect(region({ country: 'DE' })).not.toHaveProperty('pricesIncludeTax')
+    expect(INDIA_REGION).not.toHaveProperty('pricesIncludeTax')
+    const simple = (country: string, pricesIncludeTax?: string) => region({ country, taxRegime: 'simple', pricesIncludeTax }).pricesIncludeTax
+    expect([simple('DE'), simple('US'), simple('CA')]).toEqual([true, false, false])
+    expect([simple('DE', 'false'), simple('US', 'true')]).toEqual([false, true])
   })
 
   it("spells a zone as the country's table does, whatever case it was stored in", () => {
@@ -150,5 +159,20 @@ describe('getStoreRegion', () => {
     m.queryMany.mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce([{ key: 'store_country', value: 'DE' }])
     expect(await getStoreRegion()).toBe(INDIA_REGION)
     expect((await getStoreRegion()).country).toBe('DE')
+  })
+
+  it('keeps the last region known when a later read fails, and tries again on the next call', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000)
+    try {
+      m.queryMany.mockResolvedValue([{ key: 'store_country', value: 'DE' }, { key: 'store_currency', value: 'EUR' }])
+      await getStoreRegion()
+      now.mockReturnValue(31_001)
+      m.queryMany.mockRejectedValueOnce(new Error('down'))
+      expect(await getStoreRegion()).toMatchObject({ country: 'DE', currency: 'EUR' })
+      await getStoreRegion()
+      expect(m.queryMany).toHaveBeenCalledTimes(3)
+    } finally {
+      now.mockRestore()
+    }
   })
 })

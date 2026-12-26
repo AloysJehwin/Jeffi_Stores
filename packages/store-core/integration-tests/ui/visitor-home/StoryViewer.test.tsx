@@ -54,6 +54,15 @@ beforeEach(() => {
   document.body.style.overflow = ''
 })
 
+/** A quick tap at an x on a 300px wide stage. */
+function tapper(direction = '') {
+  const stage = document.createElement('div')
+  stage.style.direction = direction
+  stage.getBoundingClientRect = () => ({ left: 0, right: 300, width: 300 }) as DOMRect
+  document.body.append(stage)
+  return (clientX: number) => act(() => swipeOpts.current.onTap({ clientX, currentTarget: stage }))
+}
+
 describe('StoryViewer', () => {
   it('opens a modal on the group with its first slide, caption and CTA, and reports the group open', () => {
     const { onGroupOpen } = setup()
@@ -111,10 +120,27 @@ describe('StoryViewer', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('turns the arrow keys and the tap zones around in right-to-left text', () => {
+    document.documentElement.style.direction = 'rtl'
+    try {
+      setup()
+      fireEvent.keyDown(document, { key: 'ArrowLeft' })
+      expect(screen.getByTestId('media')).toHaveAttribute('data-image', '/b.jpg')
+      fireEvent.keyDown(document, { key: 'ArrowRight' })
+      expect(screen.getByTestId('media')).toHaveAttribute('data-image', '/a.jpg')
+      const tap = tapper('rtl')
+      tap(10)
+      expect(screen.getByTestId('media')).toHaveAttribute('data-image', '/b.jpg')
+      tap(290)
+      expect(screen.getByTestId('media')).toHaveAttribute('data-image', '/a.jpg')
+    } finally {
+      document.documentElement.style.direction = ''
+    }
+  })
+
   it('treats a tap on the left third as back and elsewhere as forward, and swipes navigate', () => {
     setup()
-    const rect = { left: 0, width: 300 }
-    const tap = (clientX: number) => act(() => swipeOpts.current.onTap({ clientX, currentTarget: { getBoundingClientRect: () => rect } }))
+    const tap = tapper()
     tap(250)
     expect(screen.getByTestId('media')).toHaveAttribute('data-image', '/b.jpg')
     tap(10)

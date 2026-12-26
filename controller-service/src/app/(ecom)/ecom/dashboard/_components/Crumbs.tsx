@@ -29,7 +29,7 @@ export default function Crumbs({ eyebrow, crumbs = [] }: { eyebrow?: string; cru
           <li key={`${c.label}-${i}`} className="flex min-w-0 max-w-full items-center gap-2">
             {i > 0 && <span aria-hidden className="org-gold-text shrink-0">/</span>}
             {c.href ? (
-              <Link href={c.href} title={c.label} className="ecom-focus min-w-0 truncate rounded underline-offset-4 transition-colors hover:text-foreground hover:underline">
+              <Link href={c.href} title={c.label} className="ecom-focus min-w-0 truncate max-md:-my-3.5 max-md:py-3.5 rounded underline-offset-4 transition-colors hover:text-foreground hover:underline">
                 {c.label}
               </Link>
             ) : (

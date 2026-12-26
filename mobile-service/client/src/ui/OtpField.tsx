@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, w
 import { useTranslations } from 'use-intl'
 import { Text } from './Text'
 import { useMotion } from './motion'
+import { RTL } from './rtl'
 
 // Six digit boxes drawn under a real, transparent TextInput that spans them: the input keeps
 // one-time-code autofill, paste and the number pad; the boxes only show its value.
@@ -42,7 +43,8 @@ export function OtpField({
 
   return (
     <Animated.View style={rowStyle}>
-      <View className="flex-row gap-2.5">
+      {/* A code fills from the left in a right-to-left layout too. */}
+      <View className="flex-row gap-2.5" style={RTL ? { direction: 'ltr' } : undefined}>
         {Array.from({ length }).map((_, i) => {
           const digit = value[i] ?? ''
           const active = focused && i === activeIndex && value.length < length

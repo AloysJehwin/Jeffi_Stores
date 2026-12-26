@@ -4,6 +4,7 @@ import {
   SUBSCRIPTION_INTERVAL_LABELS,
   SUBSCRIPTION_STATUS_LABELS,
 } from '@/lib/subscriptions/intervals'
+import { MONEY_UNIT } from '../region'
 
 // Subscriptions list filters (client-safe; the SQL is in ../entities/subscriptions.ts).
 
@@ -30,7 +31,7 @@ export const SUBSCRIPTION_FIELDS = defineFields({
   product: { label: 'Product', type: 'value-help', section: 'Plan', placeholder: 'Any product', noun: 'Subscriptions' },
   digital: { label: 'Digital product', type: 'toggle', options: YES_NO, section: 'Plan' },
   source: { label: 'Source', type: 'value-help', section: 'Plan', placeholder: 'Any source', noun: 'Subscriptions' },
-  price: { label: 'Amount per cycle', type: 'range', unit: '₹', section: 'Plan' },
+  price: { label: 'Amount per cycle', type: 'range', unit: MONEY_UNIT, section: 'Plan' },
 
   created: { name: ['from', 'to'], label: 'Started', type: 'date-range', section: 'Dates' },
   renewal: { label: 'Next renewal', type: 'date-range', section: 'Dates' },

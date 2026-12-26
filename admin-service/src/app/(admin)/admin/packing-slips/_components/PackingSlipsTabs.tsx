@@ -39,7 +39,12 @@ export default function PackingSlipsTabs() {
       </div>
     </>
   )
-  if (tab === 'slips') return <PackingSlipsClient header={header} />
+  if (tab === 'slips')
+    return (
+      <TabActionsHost>
+        <PackingSlipsClient header={header} />
+      </TabActionsHost>
+    )
   return (
     <TabActionsHost>
     <div className="p-4 sm:p-6">

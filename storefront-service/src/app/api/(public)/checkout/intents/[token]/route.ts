@@ -8,10 +8,11 @@ import { withCurrentPrices } from '@/lib/orders/cart-prices'
 import { addonsTotal } from '@/lib/catalog/product-addons'
 import { getBusinessDiscountMap } from '@/lib/catalog/business-discount'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
-import { round2 } from '@/lib/catalog/gst'
+import { roundStoreMoney } from '@/lib/orders/store-money'
+import { getStoreRegion } from '@/lib/region/store-region-server'
 import { getPriorPrice } from '@/lib/catalog/prior-price'
 import { shownPrior, type ShownPrior } from '@/lib/catalog/prior-price-shared'
-import { shopperMessage } from '@storefront/lib/shopper-messages'
+import { buyNowRefusal } from '@storefront/lib/shopper-messages'
 import { lineExtraDays, optionDelivery } from '@/lib/shipping/option-delivery'
 import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
@@ -71,10 +72,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     qty: intent.qty,
     buyMode: intent.buyMode,
     buyUnit: intent.buyUnit,
+    checkQuantity: true,
     gstEnabled,
     addonIds: intent.addonIds ?? [],
   })
-  if (!resolved.ok) return NextResponse.json({ error: shopperMessage(resolved.error, t) }, { status: 400 })
+  if (!resolved.ok) return NextResponse.json({ error: await buyNowRefusal(resolved.error, t) }, { status: 400 })
+  // Signed while the product was sold in another unit (by the piece): the order would refuse it too.
+  if (resolved.item.buyMode !== intent.buyMode) return NextResponse.json({ error: t('errors.checkout.invalidIntent') }, { status: 400 })
 
   const display = await queryOne<ProductDisplay>(
     `SELECT
@@ -104,14 +108,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     { extra_delivery_days: display?.sub_variant_extra_days, extra_delivery_charge: display?.sub_variant_extra_charge }
   )
 
-  // Compute business discount for authenticated users
+  // Business discount and add-ons in the store's currency (whole yen in a JPY store), as the order takes them.
+  const { currency } = await getStoreRegion()
   let businessDiscount = 0
   const auth = await authenticateAnyUser(req)
   if (auth && display?.category_id) {
     const bizMap = await getBusinessDiscountMap(auth.userId)
     const pct = bizMap[display.category_id] ?? 0
     if (pct > 0) {
-      businessDiscount = round2((resolved.item.price * resolved.item.qty * pct) / 100)
+      businessDiscount = roundStoreMoney((resolved.item.price * resolved.item.qty * pct) / 100, currency)
     }
   }
 
@@ -161,6 +166,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     businessDiscount,
     addonIds: resolved.item.addonIds,
     addons,
-    addonsTotal: addons.reduce((s, a) => round2(s + a.total), 0),
+    addonsTotal: addons.reduce((s, a) => roundStoreMoney(s + a.total, currency), 0),
   })
 }

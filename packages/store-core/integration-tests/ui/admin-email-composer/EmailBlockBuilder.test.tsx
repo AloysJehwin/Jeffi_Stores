@@ -90,6 +90,15 @@ describe('EmailBlockBuilder', () => {
     expect(onChange).toHaveBeenCalledWith([{ type: 'products', items: [{ url: '/products/drill', name: 'Cordless drill', price: '4999', image: null }], columns: 2 }])
   })
 
+  it("says From where a product's options cost differently, found and picked", async () => {
+    const pick = { url: '/products/saw', name: 'Saw', price: '450', from: true, image: null }
+    vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => ({ items: [pick] }) } as never)
+    render(<EmailBlockBuilder blocks={[{ type: 'products', items: [{ ...pick, url: '/products/plane', name: 'Plane', price: '900' }], columns: 2 }]} onChange={vi.fn()} />)
+    expect(screen.getByText('From ₹900')).toBeInTheDocument()
+    fireEvent.change(screen.getByPlaceholderText('Search products by name or SKU'), { target: { value: 'saw' } })
+    expect(await screen.findByText('From ₹450', undefined, { timeout: 2000 })).toBeInTheDocument()
+  })
+
   it('opens scenario fill for a new template and replaces the blocks, with undo available', async () => {
     const onChange = vi.fn()
     render(<EmailBlockBuilder blocks={[{ type: 'divider' }]} onChange={onChange} scenarioFill={{ tenantContext: {} as never }} />)

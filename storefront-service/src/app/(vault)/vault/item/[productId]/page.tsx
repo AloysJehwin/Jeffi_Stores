@@ -41,7 +41,7 @@ export default async function VaultItemPage({ params }: { params: Promise<{ prod
           <p className="mt-1 text-sm text-neutral-500">
             {t('vault.page.noAccess')}
           </p>
-          <Link href="/library" className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-white/[0.08] px-4 py-2 text-sm text-neutral-100 hover:bg-white/[0.12]">
+          <Link href="/library" className="mt-5 inline-flex min-h-11 max-md:min-h-control items-center rounded-lg bg-white/[0.08] px-4 py-2 text-sm text-neutral-100 hover:bg-white/[0.12]">
             {t('vault.page.back')}
           </Link>
         </div>

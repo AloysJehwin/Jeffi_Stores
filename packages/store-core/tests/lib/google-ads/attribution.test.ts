@@ -63,7 +63,7 @@ describe('googleAdsOrderStats', () => {
     const [sql, params] = vi.mocked(queryOne).mock.calls[1] as any[]
     expect(sql).toMatch(/o\.gclid IS NOT NULL OR o\.gbraid IS NOT NULL OR o\.wbraid IS NOT NULL/)
     expect(sql).toMatch(/payment_status = 'paid'/)
-    expect(sql).toMatch(/NOT IN \('cancelled', 'returned', 'draft', 'cancel_rejected'\)/)
+    expect(sql).toMatch(/NOT IN \('cancelled', 'returned', 'draft'\)/)
     expect(sql).toMatch(/rr\.status = 'completed'/)
     expect(params).toEqual(['2026-10-01', '2026-10-16', 'Asia/Kolkata'])
   })

@@ -31,7 +31,9 @@ CREATE TABLE public.cash_sale_items (
     sub_variant_id uuid,
     sub_variant_name character varying,
     buy_unit character varying(20),
-    buy_mode character varying(10) DEFAULT 'unit'::character varying
+    buy_mode character varying(10) DEFAULT 'unit'::character varying,
+    -- What the line's goods cost the store when they were sold; NULL when it had no cost price for them.
+    cost_amount numeric(14,4)
 );
 
 
@@ -64,7 +66,10 @@ CREATE TABLE public.cash_sales (
     search_vector tsvector,
     status character varying DEFAULT 'active'::character varying NOT NULL,
     razorpay_payment_id text,
-    currency character(3) DEFAULT 'INR'::bpchar NOT NULL
+    currency character(3) DEFAULT 'INR'::bpchar NOT NULL,
+    -- As orders.tax_lines and orders.prices_include_tax.
+    tax_lines jsonb,
+    prices_include_tax boolean
 );
 
 

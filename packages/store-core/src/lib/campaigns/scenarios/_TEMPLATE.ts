@@ -49,7 +49,7 @@ export const templateScenario: ScenarioModule<Params, Row> = {
       SELECT u.id::text AS user_id
       FROM users u
       WHERE u.is_active = TRUE AND u.is_guest = FALSE AND u.marketing_opt_out = FALSE
-        -- your eligibility condition here, windowed with ($2::text || ' minutes')::interval
+        AND u.created_at > NOW() - ($2::text || ' minutes')::interval -- your eligibility condition here
         AND NOT EXISTS (
           SELECT 1 FROM email_campaigns_sent ecs
           WHERE ecs.campaign_kind = $1 AND ecs.user_id = u.id

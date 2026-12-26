@@ -5,6 +5,7 @@ import clsx from 'clsx'
 import { Layers, Copy, PenLine, ShieldCheck, Mail, MessageSquare, MessageCircle } from 'lucide-react'
 import { type DemoStep } from './kit'
 import { CARD, Chip, Film, Press, Rise, TickRow, Typed, useFilm } from './motion-b'
+import Ltr from '@/components/ui/Ltr'
 
 const SLUG = 'order/confirmed'
 const VARS = ['customer_name', 'order_id']
@@ -49,7 +50,7 @@ export default function TemplatesDemo() {
         <>
           {list.map((row, i) => (
             <Rise key={row.slug} show={b >= 1} delay={i * 0.1} className={clsx(CARD, 'flex items-center gap-3')}>
-              <span className="min-w-0 flex-1 truncate font-mono text-sm" title={row.slug}>{row.slug}</span>
+              <span className="min-w-0 flex-1 truncate font-mono text-sm" title={row.slug}><Ltr>{row.slug}</Ltr></span>
               <Chip side tone={row.own ? 'ok' : 'neutral'}>{row.own ? t('apps.demos.templates.yours') : t('apps.demos.templates.standard')}</Chip>
             </Rise>
           ))}
@@ -71,7 +72,7 @@ export default function TemplatesDemo() {
           <Rise show={b >= 2} y={6} className="flex flex-wrap gap-1.5">
             {VARS.map(v => <span key={v} className="rounded-full px-2.5 py-1 font-mono text-[11px] org-gold-soft">{`{{${v}}}`}</span>)}
           </Rise>
-          <Rise show={b >= 3} className="max-w-xs self-end rounded-2xl rounded-br-sm p-3 text-sm org-sage org-sage-text">{t('apps.demos.templates.bodyText', { name: 'Ananya', id: '#1043' })}</Rise>
+          <Rise show={b >= 3} className="max-w-xs self-end rounded-2xl rounded-ee-sm p-3 text-sm org-sage org-sage-text">{t('apps.demos.templates.bodyText', { name: 'Ananya', id: '#1043' })}</Rise>
           <Rise show={b >= 4} y={6}><Chip tone="ok">{t('apps.demos.templates.draftSaved')}</Chip></Rise>
         </>
       )}

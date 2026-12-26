@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
-import { formatMoney } from '@jeffi/i18n'
+import ShopperPrice from '@/components/visitor/ShopperPrice'
+import PackNote, { CardPrice } from '@/components/visitor/PackNote'
 import Link from '@/components/i18n/LocaleLink'
 import { Package } from 'lucide-react'
 import StoreImage from '@/components/visitor/StoreImage'
@@ -32,7 +33,7 @@ export default function CountdownDealBanner({
   aspect,
 }: CountdownDealBannerProps) {
   const t = useTranslations('storefront')
-  const price = formatMoney(Number(product.displayPrice))
+  const price = Number(product.displayPrice)
   const href = `/products/${product.slug}`
   const image = product.primaryImage
   const showMrp = product.mrp != null && product.mrp > product.displayPrice
@@ -62,20 +63,20 @@ export default function CountdownDealBanner({
               )}
               {product.ribbon !== undefined ? (
                 product.ribbon && (
-                  <span className={`${ribbonPillCls(product.ribbon)} absolute top-3 left-3 px-2.5 py-1 rounded-full text-sm font-bold`}>
+                  <span className={`${ribbonPillCls(product.ribbon)} absolute top-3 start-3 px-2.5 py-1 rounded-full text-sm font-bold`}>
                     {product.ribbon.text}
                   </span>
                 )
               ) : (
                 product.mrpDiscount > 0 && (
-                  <span className="ui-badge absolute top-3 left-3 bg-accent-500 dark:bg-accent-600 text-white px-2.5 py-1 rounded-full text-sm font-bold">
+                  <span className="ui-badge absolute top-3 start-3 bg-accent-500 dark:bg-accent-600 text-white px-2.5 py-1 rounded-full text-sm font-bold">
                     {t('product.price.off', { percent: product.mrpDiscount })}
                   </span>
                 )
               )}
             </Link>
 
-            <div className="flex flex-col items-center md:items-start text-center md:text-left gap-3">
+            <div className="flex flex-col items-center md:items-start text-center md:text-start gap-3">
               <p className="text-primary-500 text-[10px] font-black uppercase tracking-[0.2em]">
                 {eyebrow ?? t('home.countdownDeal.eyebrow')}
               </p>
@@ -93,14 +94,15 @@ export default function CountdownDealBanner({
               </Link>
               <div className="flex items-baseline gap-3">
                 <span className="text-3xl font-black text-primary-600 dark:text-primary-400">
-                  {product.hasVariants ? t('product.bundle.from', { price }) : price}
+                  <CardPrice amount={price} hasVariants={product.hasVariants} pack={product.pack} />
                 </span>
                 {showMrp && (
                   <span className="text-base text-foreground-muted line-through">
-                    {formatMoney(Number(product.mrp))}
+                    <ShopperPrice amount={Number(product.mrp)} />
                   </span>
                 )}
               </div>
+              <PackNote pack={product.pack} />
               {(showMrp || product.mrpDiscount > 0) && <PriorPriceNote prior={product.priorPrice} />}
               {endsAt && (
                 <div className="flex flex-col items-center md:items-start gap-1.5">

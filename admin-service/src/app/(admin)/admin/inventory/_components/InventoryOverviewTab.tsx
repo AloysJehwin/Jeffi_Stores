@@ -2,15 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters, formatNumber, type Formatters } from '@jeffi/i18n'
-import { AlertTriangle, ArrowRight, CircleAlert, Info, RefreshCw } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { formatNumber, type Formatters } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { AlertTriangle, ArrowRight, CircleAlert, Info } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import InventoryOverviewSkeleton from './InventoryOverviewSkeleton'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
+import { PeriodBar, usePeriod } from '@/components/admin/kit/period'
 import { PRODUCT_SEARCH, VALUATION_ALIASES, VALUATION_FIELDS } from '@/lib/filters/fields/inventory'
 import {
   Badge,
@@ -20,8 +22,6 @@ import {
   Table,
   api,
   change,
-  count,
-  money,
   type Col,
   type Tone,
 } from '@/components/admin/channels/ui'
@@ -33,17 +33,9 @@ import {
   type DonutSegment,
   type RankedItem,
 } from './InventoryOverviewCharts'
-import {
-  PRESETS,
-  formatRange,
-  istToday,
-  matchPreset,
-  presetRange,
-  rangeFromParams,
-  type PresetId,
-  type Range,
-} from './inventoryOverviewPeriod'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats, type StoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import Ltr from '@/components/ui/Ltr'
 
 const CATEGORY_PALETTE = [
   'rgb(59 130 246)',
@@ -182,7 +174,6 @@ const dateFmt = (f: Formatters, d: string) =>
   })
 const when = (f: Formatters, v: string) =>
   f.date(v, {
-    timeZone: 'Asia/Kolkata',
     day: 'numeric',
     month: 'short',
     hour: 'numeric',
@@ -227,39 +218,6 @@ function typeLabel(t: ReturnType<typeof useTranslations>, type: string): string 
 }
 const TYPE_TONE: Record<string, Tone> = { purchase: 'green', sale: 'blue', return: 'amber', adjustment: 'muted' }
 
-function PeriodPicker({ value, today, onChange }: { value: Range; today: string; onChange: (r: Range) => void }) {
-  const t = useTranslations('admin.commerce')
-  const locale = useLocale()
-  const presetLabel: Record<PresetId, string> = {
-    '7d': t('inventory.presets.d7'),
-    '30d': t('inventory.presets.d30'),
-    this_month: t('inventory.presets.thisMonth'),
-    last_month: t('inventory.presets.lastMonth'),
-    '90d': t('inventory.presets.d90'),
-    fy: t('inventory.presets.fy'),
-  }
-  const active = matchPreset(value, today)
-  return (
-    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
-      <div className="flex w-fit h-control gap-0.5 p-0.5 shrink-0 bg-surface-elevated border border-border-default rounded-lg overflow-x-auto max-w-full">
-        {PRESETS.map(p => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => onChange(presetRange(p.id, today))}
-            className={`px-2.5 text-xs font-medium rounded-md whitespace-nowrap ${
-              active === p.id ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'
-            }`}
-          >
-            {presetLabel[p.id]}
-          </button>
-        ))}
-      </div>
-      <p className="text-xs text-foreground-secondary">{formatRange(value, locale)}</p>
-    </div>
-  )
-}
-
 interface AttentionItem {
   key: string
   tone: 'red' | 'amber' | 'muted'
@@ -296,7 +254,7 @@ function AttentionList({ items }: { items: AttentionItem[] }) {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <p className="text-sm font-medium text-foreground">{it.title}</p>
-                  {it.external ? <a href={it.href}>{cta}</a> : <Link href={it.href}>{cta}</Link>}
+                  {it.external ? <a href={it.href} className="max-md:relative max-md:hit-44">{cta}</a> : <Link href={it.href} className="max-md:relative max-md:hit-44">{cta}</Link>}
                 </div>
                 {it.detail && <p className="text-xs text-foreground-secondary mt-0.5">{it.detail}</p>}
                 {it.items && it.items.length > 0 && (
@@ -330,7 +288,7 @@ function AttentionList({ items }: { items: AttentionItem[] }) {
   )
 }
 
-function buildAttention(d: Overview, t: ReturnType<typeof useTranslations>): AttentionItem[] {
+function buildAttention(d: Overview, t: ReturnType<typeof useTranslations>, money: StoreKpiFormats['money'], india: boolean): AttentionItem[] {
   const out: AttentionItem[] = []
   if (d.sellingOut.length)
     out.push({
@@ -387,7 +345,7 @@ function buildAttention(d: Overview, t: ReturnType<typeof useTranslations>): Att
       key: 'no-cost',
       tone: 'amber',
       title: t('inventory.attention.noCost', { count: String(d.stock.noCost) }),
-      detail: t('inventory.attention.noCostDetail', { value: money(d.stock.valueEstimated) }),
+      detail: t(india ? 'inventory.attention.noCostDetail' : 'inventory.abroad.noCostDetail', { value: money(d.stock.valueEstimated) }),
       href: valuationHref(),
       external: true,
       cta: t('inventory.tabs.valuation'),
@@ -448,18 +406,13 @@ function buildAttention(d: Overview, t: ReturnType<typeof useTranslations>): Att
 }
 
 export default function InventoryOverviewTab() {
+  const { money, count } = useStoreKpiFormats()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
+  const f = useStoreFormatters()
+  const india = useStoreConfig().region?.isIndia !== false
   const canWrite = useCanWrite('inventory')
-  const today = useMemo(() => istToday(), [])
-  const range = useMemo(
-    () => rangeFromParams(searchParams.get('from'), searchParams.get('to'), today),
-    [searchParams, today]
-  )
+  const [range, setRange] = usePeriod()
   // Stock, movement and expiry figures follow the valuation tab's product filters.
   const filters = useFilterQuery(VALUATION_FIELDS, { aliases: VALUATION_ALIASES })
   const [data, setData] = useState<Overview | null>(null)
@@ -496,15 +449,7 @@ export default function InventoryOverviewTab() {
     if (!loading) void load(true)
   })
 
-  function setRange(r: Range) {
-    const params = new URLSearchParams(searchParams.toString())
-    params.set('tab', 'overview')
-    params.set('from', r.from)
-    params.set('to', r.to)
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false })
-  }
-
-  const attention = useMemo(() => (data ? buildAttention(data, t) : []), [data, t])
+  const attention = useMemo(() => (data ? buildAttention(data, t, money, india) : []), [data, t, money, india])
   const segments = useMemo(() => (data ? buildCategorySegments(data.byCategory, t('inventory.overview.other')) : []), [data, t])
   const topSkus: RankedItem[] = useMemo(
     () =>
@@ -526,7 +471,7 @@ export default function InventoryOverviewTab() {
       render: r => (
         <div className="min-w-[10rem]">
           <p className="text-foreground">{label(r)}</p>
-          {r.sku && <p className="text-xs text-foreground-muted">{r.sku}</p>}
+          {r.sku && <p className="text-xs text-foreground-muted"><Ltr>{r.sku}</Ltr></p>}
         </div>
       ),
       sort: r => r.name,
@@ -586,7 +531,7 @@ export default function InventoryOverviewTab() {
             render: (r: ReorderRow) => (
               <Link
                 href={newPoHref(r)}
-                className="block text-right text-xs font-medium text-accent-500 hover:underline whitespace-nowrap"
+                className="block text-end text-xs font-medium text-accent-500 hover:underline whitespace-nowrap"
               >
                 {t('inventory.overview.createPo')}
               </Link>
@@ -638,6 +583,7 @@ export default function InventoryOverviewTab() {
     { key: 'value', label: t('inventory.overview.value'), num: true, render: r => money(r.value), sort: r => r.value },
   ]
 
+  const periodBar = <PeriodBar value={range} onChange={setRange} onRefresh={() => load()} busy={loading} />
   const filterBar = (
     <ListFilters
       entity="inventory.valuation"
@@ -652,8 +598,8 @@ export default function InventoryOverviewTab() {
 
   if (loading && !data) {
     return (
-      <div className="space-y-5">
-        <PeriodPicker value={range} today={today} onChange={setRange} />
+      <div className="space-y-5 max-md:space-y-4">
+        {periodBar}
         {filterBar}
         <InventoryOverviewSkeleton />
       </div>
@@ -662,8 +608,8 @@ export default function InventoryOverviewTab() {
 
   if (!data) {
     return (
-      <div className="space-y-5">
-        <PeriodPicker value={range} today={today} onChange={setRange} />
+      <div className="space-y-5 max-md:space-y-4">
+        {periodBar}
         {filterBar}
         <Banner ok={false}>
           {error || t('inventory.overview.loadFailed')}{' '}
@@ -679,28 +625,16 @@ export default function InventoryOverviewTab() {
   const days = data.period.days
 
   return (
-    <div className={`space-y-5 ${loading ? 'opacity-70 transition-opacity' : ''}`}>
-      <div className="flex items-start gap-2">
-        <div className="flex-1 min-w-0">
-          <PeriodPicker value={range} today={today} onChange={setRange} />
-        </div>
-        <button
-          type="button"
-          onClick={() => load()}
-          disabled={loading}
-          title={t('inventory.overview.refresh')}
-          aria-label={t('inventory.overview.refresh')}
-          className="control-md control-icon shrink-0 border border-border-default text-foreground-muted hover:text-foreground disabled:opacity-50"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-        </button>
-      </div>
+    <div className={`space-y-5 max-md:space-y-4 ${loading ? 'opacity-70 transition-opacity' : ''}`}>
+      {periodBar}
       {filterBar}
       {error && <Banner ok={false}>{error}</Banner>}
 
+      <WidgetArea area="inventory.overview.attention" kind="blocks" cols={1}>
       <Section title={t('inventory.overview.needsAttention')}>
         <AttentionList items={attention} />
       </Section>
+      </WidgetArea>
 
       <div className="space-y-3">
         <WidgetArea area="inventory.overview.kpis">
@@ -773,6 +707,7 @@ export default function InventoryOverviewTab() {
       </div>
 
       <div id="reorder" className="scroll-mt-20">
+        <WidgetArea area="inventory.overview.reorder" kind="blocks" cols={1}>
         <Section
           title={t('inventory.overview.reorder')}
           action={
@@ -788,6 +723,7 @@ export default function InventoryOverviewTab() {
             empty={t('inventory.overview.reorderEmpty')}
           />
         </Section>
+        </WidgetArea>
       </div>
 
       <WidgetArea area="inventory.overview.charts" kind="blocks" cols={2} className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -815,9 +751,11 @@ export default function InventoryOverviewTab() {
               {mv.byType.map(row => (
                 <span key={row.type} className="inline-flex items-center gap-1.5 text-xs text-foreground-secondary">
                   <Badge tone={TYPE_TONE[row.type] || 'muted'}>{typeLabel(t, row.type)}</Badge>
-                  {row.in ? `+${qtyFmt(row.in)}` : ''}
-                  {row.in && row.out ? ' / ' : ''}
-                  {row.out ? `-${qtyFmt(row.out)}` : ''}
+                  <Ltr>
+                    {row.in ? `+${qtyFmt(row.in)}` : ''}
+                    {row.in && row.out ? ' / ' : ''}
+                    {row.out ? `-${qtyFmt(row.out)}` : ''}
+                  </Ltr>
                 </span>
               ))}
             </div>
@@ -841,7 +779,7 @@ export default function InventoryOverviewTab() {
         </div>
       </WidgetArea>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <WidgetArea area="inventory.overview.lists" kind="blocks" cols={2} className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div id="dead-stock" className="scroll-mt-20">
           <Section
             title={t('inventory.overview.deadStock')}
@@ -874,8 +812,9 @@ export default function InventoryOverviewTab() {
             />
           </Section>
         </div>
-      </div>
+      </WidgetArea>
 
+      <WidgetArea area="inventory.overview.recent" kind="blocks" cols={1}>
       <Section
         title={t('inventory.overview.recent')}
         action={
@@ -907,9 +846,11 @@ export default function InventoryOverviewTab() {
                     m.quantity_change >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-500'
                   }`}
                 >
-                  {m.quantity_change > 0 ? '+' : ''}
-                  {qtyFmt(m.quantity_change)}
-                  {m.unit_label ? ` ${m.unit_label}` : ''}
+                  <Ltr>
+                    {m.quantity_change > 0 ? '+' : ''}
+                    {qtyFmt(m.quantity_change)}
+                    {m.unit_label ? ` ${m.unit_label}` : ''}
+                  </Ltr>
                 </span>
               </li>
             ))}
@@ -918,6 +859,7 @@ export default function InventoryOverviewTab() {
           <p className="text-sm text-foreground-muted text-center py-8">{t('inventory.overview.noMovements')}</p>
         )}
       </Section>
+      </WidgetArea>
     </div>
   )
 }

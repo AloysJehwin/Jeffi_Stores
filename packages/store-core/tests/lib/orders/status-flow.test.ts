@@ -18,7 +18,14 @@ describe('status tables', () => {
     expect(ORDER_STATUSES).toContain('delivered')
     expect(PAYMENT_STATUSES).toEqual(['pending', 'unpaid', 'paid', 'failed', 'refunded', 'cod_pending', 'cod_collected'])
     expect(ORDER_STATUS_TRANSITIONS.granted).toEqual([])
-    expect(PAYMENT_ALLOWED_FOR_STATUS.delivered).toEqual(['paid', 'cod_collected'])
+    expect(PAYMENT_ALLOWED_FOR_STATUS.delivered).toEqual(['paid', 'cod_collected', 'unpaid', 'partial'])
+  })
+
+  it('lets an order on credit be shipped and delivered unpaid, and keeps a pending payment out of shipping', () => {
+    for (const s of ['shipped', 'out_for_delivery', 'delivered']) {
+      expect(PAYMENT_ALLOWED_FOR_STATUS[s]).toContain('unpaid')
+      expect(PAYMENT_ALLOWED_FOR_STATUS[s]).not.toContain('pending')
+    }
   })
 })
 
@@ -31,6 +38,18 @@ describe('orderLockedError', () => {
   it('allows non-terminal', () => {
     expect(orderLockedError('pending')).toBeNull()
     expect(orderLockedError('shipped')).toBeNull()
+  })
+})
+
+describe('a refused cancellation or return', () => {
+  it('is no end: the order goes on and its payment can still come in', () => {
+    expect(TERMINAL_ORDER_STATUSES).toEqual(['cancelled', 'returned'])
+    for (const s of ['cancel_rejected', 'return_rejected']) expect(orderLockedError(s)).toBeNull()
+    // The customer may ask again; a refused cancellation goes on to processing, no further in one step.
+    expect(orderTransitionError('return_rejected', 'return_requested')).toBeNull()
+    expect(orderTransitionError('cancel_rejected', 'processing')).toBeNull()
+    expect(orderTransitionError('cancel_rejected', 'shipped')).toBe("Cannot transition order from 'cancel_rejected' to 'shipped'")
+    expect(PAYMENT_ALLOWED_FOR_STATUS.return_rejected).toEqual(PAYMENT_ALLOWED_FOR_STATUS.delivered)
   })
 })
 

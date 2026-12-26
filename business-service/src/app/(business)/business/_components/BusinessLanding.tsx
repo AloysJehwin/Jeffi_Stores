@@ -25,8 +25,10 @@ export async function getBusinessAuthState(): Promise<BusinessAuthState> {
 }
 
 /** The /business landing, shown while the store has no business homepage. */
-export default function BusinessLanding({ host, authState }: { host: string; authState: BusinessAuthState }) {
+export default function BusinessLanding({ host, authState, isIndia = true }: { host: string; authState: BusinessAuthState; isIndia?: boolean }) {
   const t = useTranslations('business.landing')
+  // Outside India the same pitch without GST: plain invoices and an optional tax ID.
+  const tAbroad = useTranslations('business.abroad.landing')
   return (
     <div className="bg-surface min-h-screen">
       <BusinessPublicHeader authState={authState} />
@@ -43,9 +45,9 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
               <img
                 src="/images/business-hero.webp"
                 alt=""
-                className="absolute right-0 top-0 h-full w-[70%] sm:w-[65%] object-cover object-center"
+                className="absolute end-0 top-0 h-full w-[70%] sm:w-[65%] object-cover object-center"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0d0d0d] from-35% via-[#0d0d0d]/80 via-60% to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l from-[#0d0d0d] from-35% via-[#0d0d0d]/80 via-60% to-transparent" />
               <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/30" />
               <div className="absolute inset-0 bg-black/55 sm:hidden" />
             </div>
@@ -71,7 +73,7 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
               </h1>
 
               <p className="text-white/70 text-sm leading-relaxed max-w-sm sm:max-w-xs">
-                {t('heroBody')}
+                {isIndia ? t('heroBody') : tAbroad('heroBody')}
               </p>
 
               <div className="flex flex-col gap-2">
@@ -82,7 +84,7 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
                   },
                   {
                     icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
-                    label: t('bullets.invoices'),
+                    label: isIndia ? t('bullets.invoices') : tAbroad('invoices'),
                   },
                   {
                     icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
@@ -107,16 +109,16 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link
                   href={bp('/business/signup', host)}
-                  className="inline-flex items-center gap-2 min-h-11 bg-accent-500 hover:bg-accent-400 text-white font-black text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-accent-500/25"
+                  className="inline-flex items-center gap-2 min-h-11 max-md:min-h-control bg-accent-500 hover:bg-accent-400 text-white font-black text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-accent-500/25"
                 >
                   {t('registerBusiness')}
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <svg className="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                   </svg>
                 </Link>
                 <Link
                   href={bp('/business/signin', host)}
-                  className="inline-flex items-center gap-2 min-h-11 bg-white/10 hover:bg-white/20 text-white font-bold text-sm px-5 py-2.5 rounded-xl border border-white/15 transition-all"
+                  className="inline-flex items-center gap-2 min-h-11 max-md:min-h-control bg-white/10 hover:bg-white/20 text-white font-bold text-sm px-5 py-2.5 max-md:py-1.5 rounded-xl border border-white/15 transition-all"
                 >
                   {t('signIn')}
                 </Link>
@@ -132,7 +134,7 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
             <div className="text-center max-w-2xl mx-auto mb-12">
               <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mb-3">{t('advantages.title')}</h2>
               <p className="text-foreground-secondary">
-                {t('advantages.subtitle')}
+                {isIndia ? t('advantages.subtitle') : tAbroad('advantagesSubtitle')}
               </p>
             </div>
 
@@ -149,19 +151,19 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
                   icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
                 },
                 {
-                  title: t('bullets.invoices'),
-                  body: t('advantages.invoicesBody'),
+                  title: isIndia ? t('bullets.invoices') : tAbroad('invoices'),
+                  body: isIndia ? t('advantages.invoicesBody') : tAbroad('invoicesBody'),
                   icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
                 },
                 {
                   title: t('advantages.supportTitle'),
-                  body: t('advantages.supportBody'),
+                  body: isIndia ? t('advantages.supportBody') : tAbroad('supportBody'),
                   icon: 'M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z',
                 },
               ].map(f => (
                 <div
                   key={f.title}
-                  className="bg-surface-elevated rounded-2xl border border-border-default p-6 hover:border-accent-500 transition-colors"
+                  className="bg-surface-elevated rounded-2xl border border-border-default p-6 max-md:p-4 hover:border-accent-500 transition-colors"
                 >
                   <div className="w-12 h-12 rounded-xl bg-accent-500/10 flex items-center justify-center mb-4">
                     <svg className="w-6 h-6 text-accent-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -187,12 +189,12 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
               {[
-                { n: '1', title: t('steps.registerTitle'), body: t('steps.registerBody') },
+                { n: '1', title: t('steps.registerTitle'), body: isIndia ? t('steps.registerBody') : tAbroad('registerBody') },
                 { n: '2', title: t('steps.verifyTitle'), body: t('steps.verifyBody') },
                 { n: '3', title: t('steps.browseTitle'), body: t('steps.browseBody') },
-                { n: '4', title: t('steps.orderTitle'), body: t('steps.orderBody') },
+                { n: '4', title: t('steps.orderTitle'), body: isIndia ? t('steps.orderBody') : tAbroad('orderBody') },
               ].map(step => (
-                <div key={step.n} className="bg-surface-elevated rounded-2xl border border-border-default p-6">
+                <div key={step.n} className="bg-surface-elevated rounded-2xl border border-border-default p-6 max-md:p-4">
                   <div className="w-10 h-10 rounded-full bg-accent-500 text-white font-extrabold flex items-center justify-center mb-3">
                     {step.n}
                   </div>
@@ -213,11 +215,11 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
               {[
                 {
                   q: t('faq.approvalQ'),
-                  a: t('faq.approvalA'),
+                  a: isIndia ? t('faq.approvalA') : tAbroad('approvalA'),
                 },
                 {
                   q: t('faq.creditQ'),
-                  a: t('faq.creditA'),
+                  a: isIndia ? t('faq.creditA') : tAbroad('creditA'),
                 },
                 {
                   q: t('faq.pricingQ'),
@@ -225,7 +227,7 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
                 },
                 {
                   q: t('faq.catalogQ'),
-                  a: t('faq.catalogA'),
+                  a: isIndia ? t('faq.catalogA') : tAbroad('catalogA'),
                 },
               ].map(item => (
                 <details key={item.q} className="group bg-surface-elevated rounded-xl border border-border-default">
@@ -256,9 +258,9 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
               <img
                 src="/images/business-hero.webp"
                 alt=""
-                className="absolute right-0 top-0 h-full w-[70%] sm:w-[65%] object-cover object-center opacity-40"
+                className="absolute end-0 top-0 h-full w-[70%] sm:w-[65%] object-cover object-center opacity-40"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0d0d0d] via-[#0d0d0d]/90 to-[#0d0d0d]/60" />
+              <div className="absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l from-[#0d0d0d] via-[#0d0d0d]/90 to-[#0d0d0d]/60" />
             </div>
             <div className="relative z-10 container mx-auto px-4 sm:px-6">
               <h2 className="text-3xl sm:text-4xl font-black text-white mb-3">{t('cta.title')}</h2>
@@ -268,16 +270,16 @@ export default function BusinessLanding({ host, authState }: { host: string; aut
               <div className="flex flex-wrap gap-3 justify-center">
                 <Link
                   href={bp('/business/signup', host)}
-                  className="inline-flex items-center gap-2 px-7 py-3.5 bg-accent-500 hover:bg-accent-400 text-white font-black rounded-xl shadow-lg shadow-accent-500/25 transition-all text-sm"
+                  className="inline-flex items-center gap-2 px-7 py-3.5 max-md:min-h-control bg-accent-500 hover:bg-accent-400 text-white font-black rounded-xl shadow-lg shadow-accent-500/25 transition-all text-sm"
                 >
                   {t('registerBusiness')}
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                   </svg>
                 </Link>
                 <Link
                   href={bp('/business/signin', host)}
-                  className="inline-flex items-center px-7 py-3.5 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl border border-white/15 transition-all text-sm"
+                  className="inline-flex items-center px-7 py-3.5 max-md:min-h-control bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl border border-white/15 transition-all text-sm"
                 >
                   {t('signIn')}
                 </Link>

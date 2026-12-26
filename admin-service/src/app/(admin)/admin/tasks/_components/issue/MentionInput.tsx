@@ -104,7 +104,7 @@ export default function MentionInput({ value, onChange, people, label, placehold
         onBlur={() => setAt(null)}
       />
       {open && (
-        <ul id={listId} role="listbox" aria-label={t('issue.comments.mention')} className="absolute left-0 top-full z-30 mt-1 max-h-60 w-64 max-w-full overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-1 shadow-lg">
+        <ul id={listId} role="listbox" aria-label={t('issue.comments.mention')} className="absolute start-0 top-full z-30 mt-1 max-h-60 w-64 max-w-full overflow-y-auto rounded-xl border border-border-default bg-surface-elevated p-1 shadow-lg">
           {matches.map((p, i) => (
             <li
               key={p.id}

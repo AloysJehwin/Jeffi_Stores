@@ -9,7 +9,7 @@ vi.mock('@jeffi/tenancy', () => ({
   queryOne: vi.fn(),
 }))
 
-import { quotationReply, invoiceReply, recordEmailSend } from '../../src/lib/reply-context.js'
+import { dropUnasked, quotationReply, invoiceReply, recordEmailSend } from '../../src/lib/reply-context.js'
 import { currentTenant, query, queryOne } from '@jeffi/tenancy'
 
 beforeEach(() => {
@@ -57,7 +57,7 @@ describe('quotationReply', () => {
       .mockResolvedValueOnce(null as any) // UPDATE: no open context
       .mockResolvedValueOnce({ id: 'ctx2', token: 'ins456' } as any) // INSERT RETURNING
     const r = await quotationReply({ id: 'q1', consignee_email: 'a@b.com' })
-    expect(r).toEqual({ contextId: 'ctx2', replyTo: 'reply+ins456@reply.jeffistores.in' })
+    expect(r).toEqual({ contextId: 'ctx2', replyTo: 'reply+ins456@reply.jeffistores.in', fresh: true })
   })
 
   it('returns null when both update and insert yield nothing', async () => {
@@ -90,6 +90,25 @@ describe('invoiceReply', () => {
       .mockResolvedValueOnce({ id: 'ctx9', token: 'invtok' } as any) // UPDATE hit
     const r = await invoiceReply('ord-1')
     expect(r).toEqual({ contextId: 'ctx9', replyTo: 'reply+invtok@reply.jeffistores.in' })
+  })
+})
+
+describe('invoiceReply of a paid invoice', () => {
+  it('opens no payment conversation', async () => {
+    vi.mocked(queryOne)
+      .mockResolvedValueOnce({ user_id: 'u1', email: 'cust@mail.com', phone: null, payment_status: 'paid' } as any)
+      .mockResolvedValueOnce({ id: 'ctx9', token: 'invtok' } as any)
+    expect(await invoiceReply('ord-1')).toBeNull()
+  })
+})
+
+describe('dropUnasked', () => {
+  it("removes a question opened for a mail that was refused, never one an earlier mail asked", async () => {
+    vi.mocked(query).mockResolvedValue({ rows: [] } as any)
+    await dropUnasked({ contextId: 'ctx1', replyTo: 'r@r' })
+    expect(query).not.toHaveBeenCalled()
+    await dropUnasked({ contextId: 'ctx2', replyTo: 'r@r', fresh: true })
+    expect(vi.mocked(query).mock.calls[0]).toEqual([expect.stringContaining("status = 'open'"), ['ctx2']])
   })
 })
 

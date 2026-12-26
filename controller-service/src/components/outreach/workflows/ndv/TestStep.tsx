@@ -82,9 +82,9 @@ export default function TestStep({ workflowId, node, runId, input, disabled, onP
             <>
               <p className="text-foreground">
                 {t.rich('ndv.testStep.exit', { port: answer.port != null ? portName(node, answer.port, t) : answer.wait ? t('ndv.testStep.waits') : t('ndv.testStep.none'), b: chunks => <strong>{chunks}</strong> })}
-                {answer.error ? <span className="ml-2 text-red-600 dark:text-red-400">{answer.error}</span> : null}
+                {answer.error ? <span className="ms-2 text-red-600 dark:text-red-400">{answer.error}</span> : null}
               </p>
-              <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-foreground">{JSON.stringify(answer.wait ? { ...answer.output, wait: answer.wait } : answer.output, null, 2)}</pre>
+              <pre dir="ltr" className="max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-foreground">{JSON.stringify(answer.wait ? { ...answer.output, wait: answer.wait } : answer.output, null, 2)}</pre>
               {answer.logs.length > 0 && (
                 <details>
                   <summary className="cursor-pointer text-foreground-muted">{t('ndv.testStep.logLines', { count: answer.logs.length })}</summary>

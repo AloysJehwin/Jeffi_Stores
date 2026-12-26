@@ -1,4 +1,6 @@
 // Pure period / bucketing helpers for the finance overview (shared by the page and its API route).
+import { TIME_ZONE } from '@jeffi/i18n'
+import { INDIA_REGION } from '@/lib/region/store-region'
 
 export type Range = { from: string; to: string }
 export type PresetKey = '7d' | '30d' | 'month' | 'last_month' | '90d' | 'fy'
@@ -25,9 +27,13 @@ export const AGING_KEYS: { key: AgingKey; label: string }[] = [
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const DAY = 86_400_000
 
-export function istToday(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now)
+/** Today in the store's zone (India's when none is given), as YYYY-MM-DD. */
+export function istToday(now = new Date(), timeZone: string = TIME_ZONE): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone }).format(now)
 }
+
+/** The store's zone and financial year (India's when not given), for the presets. */
+export type PeriodRegion = { timeZone?: string; fyStartMonth?: number }
 
 const toUtc = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10))
 const fromUtc = (t: number) => new Date(t).toISOString().slice(0, 10)
@@ -49,8 +55,9 @@ export function previousPeriod(r: Range): Range {
   return { from: addDays(r.from, -n), to: addDays(r.from, -1) }
 }
 
-export function presetRange(key: PresetKey, now = new Date()): Range {
-  const today = istToday(now)
+export function presetRange(key: PresetKey, now = new Date(), region: PeriodRegion = {}): Range {
+  const today = istToday(now, region.timeZone)
+  const fy = region.fyStartMonth ?? INDIA_REGION.fyStartMonth
   const y = +today.slice(0, 4)
   const m = +today.slice(5, 7)
   switch (key) {
@@ -66,15 +73,15 @@ export function presetRange(key: PresetKey, now = new Date()): Range {
       return { from: `${end.slice(0, 7)}-01`, to: end }
     }
     case 'fy':
-      return { from: `${m >= 4 ? y : y - 1}-04-01`, to: today }
+      return { from: `${m >= fy ? y : y - 1}-${String(fy).padStart(2, '0')}-01`, to: today }
     default:
       return { from: addDays(today, -29), to: today }
   }
 }
 
-export function matchPreset(r: Range, now = new Date()): PresetKey | null {
+export function matchPreset(r: Range, now = new Date(), region: PeriodRegion = {}): PresetKey | null {
   return PRESETS.find(p => {
-    const x = presetRange(p.key, now)
+    const x = presetRange(p.key, now, region)
     return x.from === r.from && x.to === r.to
   })?.key ?? null
 }

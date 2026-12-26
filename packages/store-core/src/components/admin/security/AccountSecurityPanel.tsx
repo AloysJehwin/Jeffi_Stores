@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState, type ComponentProps } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { formatDate, ltrText } from '@jeffi/i18n'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import Toggle from '@/components/ui/Toggle'
 import IconButton from '@/components/ui/IconButton'
 import { ACTION_ICONS } from '@/components/admin/action-icons'
 import { Banner, Card, EmptyState, ErrorState, FormButton, FormSkeleton, TextInput, when } from '@/components/admin/kit'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { createPasskey, defaultPasskeyName, PasskeyCancelled } from '@/lib/client/webauthn'
 import { FACTOR_LABELS, STEP_UP_LABELS, type AuthPolicy, type FactorMethod, type SecondFactor } from '@/lib/auth/factors'
 
@@ -39,7 +40,7 @@ interface Overview {
 }
 
 const BASE = '/api/admin/account/security'
-const fmt = (d: string | null | undefined, locale: string) => (d ? formatDate(d, locale, { dateStyle: 'medium' }) : '')
+const fmt = (d: string | null | undefined, locale: string, timeZone?: string) => (d ? formatDate(d, locale, { dateStyle: 'medium' }, timeZone) : '')
 const camel = (id: string) => id.replace(/_(\w)/g, (_, c) => c.toUpperCase())
 
 function useFactorLabel() {
@@ -68,6 +69,7 @@ const ROLE_IDS = ['super_admin', 'admin', 'moderator']
 
 /** The platform's sign-in policy, read only: it is set in the controller for every store. */
 function PolicySummary({ policy, updatedAt }: { policy: AuthPolicy; updatedAt: string | null }) {
+  const region = useStoreConfig().region
   const t = useTranslations('admin.core')
   const label = useFactorLabel()
   const list = (xs: string[]) => (xs.length ? xs.join(', ') : t('security.none'))
@@ -83,7 +85,7 @@ function PolicySummary({ policy, updatedAt }: { policy: AuthPolicy; updatedAt: s
     [t('security.policy.lasts'), t('security.policy.minutes', { count: policy.stepUpMinutes })],
   ]
   return (
-    <Card title={t('security.policy.title')} hint={updatedAt ? t('security.policy.hintChanged', { when: when(updatedAt) }) : t('security.policy.hint')}>
+    <Card title={t('security.policy.title')} hint={updatedAt ? t('security.policy.hintChanged', { when: when(updatedAt, region) }) : t('security.policy.hint')}>
       <dl className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3 text-sm">
         {rows.map(([k, v]) => (
           <div key={k} className="min-w-0">
@@ -118,6 +120,8 @@ export default function AccountSecurityPanel() {
   const t = useTranslations('admin.core')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const region = useStoreConfig().region
+  const timeZone = region?.timeZone
   const label = useFactorLabel()
   const [data, setData] = useState<Overview | null>(null)
   const [error, setError] = useState('')
@@ -264,7 +268,7 @@ export default function AccountSecurityPanel() {
                           <p title={p.name} className="text-sm font-medium text-foreground truncate">{p.name}</p>
                         )}
                         <p className={sub}>
-                          {t('security.passkeys.added', { date: fmt(p.created_at, locale) })} · {p.last_used_at ? t('security.passkeys.lastUsed', { date: fmt(p.last_used_at, locale) }) : t('security.passkeys.neverUsed')} · {p.backed_up ? t('security.passkeys.synced') : t('security.passkeys.thisDevice')}
+                          {t('security.passkeys.added', { date: fmt(p.created_at, locale, timeZone) })} · {p.last_used_at ? t('security.passkeys.lastUsed', { date: fmt(p.last_used_at, locale, timeZone) }) : t('security.passkeys.neverUsed')} · {p.backed_up ? t('security.passkeys.synced') : t('security.passkeys.thisDevice')}
                           {!p.usableHere && ` · ${t('security.passkeys.notUsableHere')}`}
                         </p>
                       </div>
@@ -304,7 +308,7 @@ export default function AccountSecurityPanel() {
                     {!methods.totp.enabled
                       ? t('security.totp.notSetUp')
                       : methods.totp.enrolledAt
-                        ? t('security.totp.enabledSince', { date: fmt(methods.totp.enrolledAt, locale) })
+                        ? t('security.totp.enabledSince', { date: fmt(methods.totp.enrolledAt, locale, timeZone) })
                         : t('security.totp.enabled')}
                   </p>
                 </div>
@@ -349,7 +353,7 @@ export default function AccountSecurityPanel() {
               <div className={head}>
                 <div>
                   <h3 className={title}>{label('phone')}</h3>
-                  <p className={sub}>{methods.phone.verified ? t('security.sentTo', { to: String(methods.phone.number) }) : t('security.verifyPhoneFirst')}</p>
+                  <p className={sub}>{methods.phone.verified ? t('security.sentTo', { to: ltrText(String(methods.phone.number), locale) }) : t('security.verifyPhoneFirst')}</p>
                 </div>
                 {methods.phone.verified && allowed('phone') && <Toggle checked={methods.phone.on} disabled={busy} onChange={on => setFactor('phone', on)} label={methods.phone.on ? t('security.on') : t('security.off')} />}
               </div>
@@ -410,7 +414,7 @@ export default function AccountSecurityPanel() {
               {session ? (
                 <>
                   <p>{t('security.session.signedInWith', { methods: session.methods.map(label).join(' + ') || t('security.session.unknownMethods') })}</p>
-                  <p className={sub}>{session.stepUpAt ? t('security.session.lastConfirmed', { when: when(session.stepUpAt) }) : t('security.session.notConfirmed')}</p>
+                  <p className={sub}>{session.stepUpAt ? t('security.session.lastConfirmed', { when: when(session.stepUpAt, region) }) : t('security.session.notConfirmed')}</p>
                 </>
               ) : (
                 <p className="text-foreground-muted">{t('security.session.untracked')}</p>

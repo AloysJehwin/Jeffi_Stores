@@ -5,6 +5,7 @@ const confirmMock = vi.hoisted(() => vi.fn(async (_o: unknown) => true))
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirmMock }))
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), result: vi.fn() }) }))
 
+import { presetRange } from '@/lib/overview/period'
 import EcomMetaAdsClient from '@controller/app/(controller)/controller/marketing/meta-ads/EcomMetaAdsClient'
 import type { EcomMetaAdsStatus } from '@controller/lib/marketing/meta-ads/account'
 
@@ -136,6 +137,18 @@ describe('EcomMetaAdsClient', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Launch' }))
     await waitFor(() => expect(confirmMock).toHaveBeenCalled())
     expect(fetchMock.mock.calls.some(c => String(c[0]).includes('/campaigns/42'))).toBe(false)
+  })
+
+  it('has the period on the tab line and reads the report for it; the change log has none', async () => {
+    render(<EcomMetaAdsClient initialStatus={live} canWrite />)
+    await screen.findByText('Post engagements')
+    const week = screen.getByRole('button', { name: '7 days' })
+    expect(week.closest('[data-tab-tools]')).toBeTruthy()
+    fireEvent.click(week)
+    const { from, to } = presetRange('7d')
+    await waitFor(() => expect(fetchMock.mock.lastCall![0]).toContain(`tab=overview&from=${from}&to=${to}`))
+    fireEvent.click(screen.getByRole('tab', { name: 'Changes' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: '7 days' })).toBeNull())
   })
 
   it('hides write controls from a read-only member', async () => {

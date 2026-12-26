@@ -2,10 +2,25 @@ import { useRouter } from 'expo-router'
 import { CircleCheck, CircleX, Clock, Info, PackageCheck } from 'lucide-react-native'
 import { useTranslations } from 'use-intl'
 import { Notice, Text } from '../../ui'
-import { inrPlain, type Order, type RefundBreakdown, type ReturnRequest } from './shared'
+import { money } from '../../lib/format'
+import type { Order, RefundBreakdown, ReturnRequest } from './shared'
 
-/** The cancellation and return status notes for the order's current status. */
-export function StatusNotices({ order, returnRequest, refundBreakdown }: { order: Order; returnRequest: ReturnRequest | null; refundBreakdown: RefundBreakdown }) {
+const sum = (n: number | string) => money(parseFloat(String(n)), 'loose2')
+
+/** The cancellation and return status notes for the order's current status. `refundSent` false: a refund still owed; `nothingPaid`: nothing is. */
+export function StatusNotices({
+  order,
+  returnRequest,
+  refundBreakdown,
+  refundSent,
+  nothingPaid,
+}: {
+  order: Order
+  returnRequest: ReturnRequest | null
+  refundBreakdown: RefundBreakdown
+  refundSent?: boolean | null
+  nothingPaid?: boolean
+}) {
   const router = useRouter()
   const tr = useTranslations('mobile.returns')
   const trOrders = useTranslations('mobile.orders')
@@ -52,10 +67,20 @@ export function StatusNotices({ order, returnRequest, refundBreakdown }: { order
                 ),
               })}
             </Text>
+          ) : nothingPaid ? (
+            tr('status.nothingOwed')
           ) : refundBreakdown && refundBreakdown.netRefund <= 0 && refundBreakdown.charge > 0 ? (
-            tr('status.chargeOnly', { charge: inrPlain(refundBreakdown.charge), gross: inrPlain(refundBreakdown.grossRefund) })
+            tr('status.chargeOnly', { charge: sum(refundBreakdown.charge), gross: sum(refundBreakdown.grossRefund) })
+          ) : refundSent === false ? (
+            !refundBreakdown ? (
+              tr('status.owedLater')
+            ) : refundBreakdown.charge > 0 ? (
+              tr('status.owedLess', { net: sum(refundBreakdown.netRefund), gross: sum(refundBreakdown.grossRefund), charge: sum(refundBreakdown.charge) })
+            ) : (
+              tr('status.owed', { amount: sum(refundBreakdown.netRefund) })
+            )
           ) : refundBreakdown && refundBreakdown.charge > 0 ? (
-            tr('status.refundedLess', { net: inrPlain(refundBreakdown.netRefund), gross: inrPlain(refundBreakdown.grossRefund), charge: inrPlain(refundBreakdown.charge) })
+            tr('status.refundedLess', { net: sum(refundBreakdown.netRefund), gross: sum(refundBreakdown.grossRefund), charge: sum(refundBreakdown.charge) })
           ) : (
             tr('status.refunded')
           )}

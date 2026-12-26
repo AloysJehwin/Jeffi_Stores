@@ -1943,6 +1943,7 @@ CREATE INDEX IF NOT EXISTS idx_razorpay_settlement_items_scope ON public.razorpa
 
 -- Marketplaces (database/marketplace.sql).
 CREATE INDEX IF NOT EXISTS idx_marketplace_orders_order_id ON public.marketplace_orders USING btree (order_id) WHERE (order_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_marketplace_orders_alt_order_id ON public.marketplace_orders USING btree (channel, alt_order_id) WHERE (alt_order_id IS NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_marketplace_orders_channel_status ON public.marketplace_orders USING btree (channel, status, placed_at DESC);
 CREATE INDEX IF NOT EXISTS idx_marketplace_orders_stock_attention ON public.marketplace_orders USING btree (channel) WHERE ((stock_state)::text = ANY (ARRAY['short'::text, 'unmatched'::text]));
 CREATE INDEX IF NOT EXISTS idx_marketplace_order_items_sku ON public.marketplace_order_items USING btree (channel, sku);
@@ -2029,8 +2030,21 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_product_addon_targets_leaf ON public.produc
 
 -- document_addons
 CREATE INDEX IF NOT EXISTS idx_document_addons_active ON public.document_addons USING btree (is_active, sort_order, name);
+CREATE INDEX IF NOT EXISTS idx_channel_enquiries_received ON public.channel_enquiries USING btree (received_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_channel_enquiries_status ON public.channel_enquiries USING btree (status, received_at DESC);
+CREATE INDEX IF NOT EXISTS idx_channel_enquiries_phone ON public.channel_enquiries USING btree (phone_key) WHERE (phone_key IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_channel_enquiries_email ON public.channel_enquiries USING btree (lower(buyer_email)) WHERE (buyer_email IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_channel_enquiries_assigned ON public.channel_enquiries USING btree (assigned_to) WHERE (assigned_to IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_channel_enquiries_quotation ON public.channel_enquiries USING btree (quotation_id) WHERE (quotation_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_channel_enquiries_user ON public.channel_enquiries USING btree (user_id) WHERE (user_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_channel_enquiries_product ON public.channel_enquiries USING btree (product_id) WHERE (product_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_channel_enquiries_unprocessed ON public.channel_enquiries USING btree (created_at) WHERE (processed_at IS NULL);
+CREATE INDEX IF NOT EXISTS idx_channel_enquiries_variant ON public.channel_enquiries USING btree (variant_id) WHERE (variant_id IS NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_channel_conversion_rules_scope ON public.channel_conversion_rules USING btree (channel, scope, COALESCE(category_id, product_id, '00000000-0000-0000-0000-000000000000'::uuid));
 CREATE UNIQUE INDEX IF NOT EXISTS idx_channel_field_maps_field ON public.channel_field_maps USING btree (channel, channel_category, COALESCE(category_id, '00000000-0000-0000-0000-000000000000'::uuid), field);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_channel_products_unit ON public.channel_products USING btree (channel, product_id, COALESCE(variant_id, '00000000-0000-0000-0000-000000000000'::uuid), COALESCE(sub_variant_id, '00000000-0000-0000-0000-000000000000'::uuid));
+CREATE INDEX IF NOT EXISTS idx_channel_products_product ON public.channel_products USING btree (product_id);
+CREATE INDEX IF NOT EXISTS idx_channel_products_variant ON public.channel_products USING btree (variant_id) WHERE (variant_id IS NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_gtin_candidates_unit_asin ON public.gtin_candidates USING btree (unit_level, unit_id, asin);
 CREATE INDEX IF NOT EXISTS idx_gtin_candidates_pending ON public.gtin_candidates USING btree (product_id) WHERE ((status)::text = 'pending'::text);
 CREATE INDEX IF NOT EXISTS idx_gtin_sync_runs_active ON public.gtin_sync_runs USING btree (created_at) WHERE ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]));
@@ -2095,3 +2109,7 @@ CREATE INDEX idx_bank_transactions_import ON public.bank_transactions USING btre
 CREATE INDEX idx_bank_transactions_status ON public.bank_transactions USING btree (match_status, txn_date DESC);
 CREATE INDEX idx_bank_transactions_utr ON public.bank_transactions USING btree (utr) WHERE (utr IS NOT NULL);
 CREATE INDEX idx_bank_matches_record ON public.bank_matches USING btree (record_type, record_id);
+CREATE INDEX IF NOT EXISTS idx_ebay_offers_product ON public.ebay_offers USING btree (product_id);
+CREATE INDEX IF NOT EXISTS idx_ebay_offers_offer ON public.ebay_offers USING btree (offer_id) WHERE (offer_id IS NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_ebay_category_choices_key ON public.ebay_category_choices USING btree (COALESCE(category_id, '00000000-0000-0000-0000-000000000000'::uuid), site);
+CREATE INDEX IF NOT EXISTS idx_ebay_order_contacts_buyer ON public.ebay_order_contacts USING btree (buyer_ref) WHERE (buyer_ref IS NOT NULL);

@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { Download, History, Plus, Upload } from 'lucide-react'
-import { createFormatters } from '@jeffi/i18n'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import RowActions from '@/components/admin/RowActions'
 import { Card } from '@/components/admin/kit/layout'
@@ -12,6 +13,7 @@ import { useActionToast } from '@/components/admin/kit/toast'
 import CatalogueLinkDialog, { type CatalogueLink } from './CatalogueLinkDialog'
 import CatalogueImportDialog from './CatalogueImportDialog'
 import CatalogueHistoryDialog from './CatalogueHistoryDialog'
+import Ltr from '@/components/ui/Ltr'
 
 const muted = 'text-foreground-secondary'
 
@@ -30,7 +32,8 @@ export default function SupplierCatalogue({
 }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const fmt = createFormatters(useLocale())
+  const fmt = useStoreFormatters()
+  const india = useStoreIsIndia()
   const toast = useActionToast()
   const [editing, setEditing] = useState<CatalogueLink | null>(null)
   const [adding, setAdding] = useState(false)
@@ -81,8 +84,8 @@ export default function SupplierCatalogue({
           </ProductLink>
           {(r.sku || r.supplier_sku) && (
             <div className="text-xs text-foreground-muted">
-              {r.sku && <span className="font-mono">{r.sku}</span>}
-              {r.supplier_sku && <span className={r.sku ? 'ml-2' : ''}>{t('suppliers.catalogue.supplierCodeShort', { code: r.supplier_sku })}</span>}
+              {r.sku && <span className="font-mono"><Ltr>{r.sku}</Ltr></span>}
+              {r.supplier_sku && <span className={r.sku ? 'ms-2' : ''}>{t('suppliers.catalogue.supplierCodeShort', { code: r.supplier_sku })}</span>}
             </div>
           )}
         </div>
@@ -101,10 +104,12 @@ export default function SupplierCatalogue({
       sort: r => Number(r.unit_cost) || 0,
       render: r => (
         <div>
-          {money(r.unit_cost)}
+          {Number(r.unit_cost) > 0 ? money(r.unit_cost) : <span className="text-foreground-muted">{t('suppliers.products.noPrice')}</span>}
           <div className="text-xs text-foreground-muted">
-            {r.gst_inclusive ? t('suppliers.catalogue.inclGst') : t('suppliers.catalogue.exGst')}
-            {r.purchase_unit && ` · ${t('suppliers.catalogue.pack', { unit: r.purchase_unit, qty: num(r.purchase_unit_factor) })}`}
+            {[
+              india && (r.gst_inclusive ? t('suppliers.catalogue.inclGst') : t('suppliers.catalogue.exGst')),
+              r.purchase_unit && t('suppliers.catalogue.pack', { unit: r.purchase_unit, qty: num(r.purchase_unit_factor) }),
+            ].filter(Boolean).join(' · ')}
           </div>
         </div>
       ),

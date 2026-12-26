@@ -2,7 +2,8 @@
 
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { SUPPORTED_STORE_CURRENCIES, formatMoney } from '@jeffi/i18n'
+import { SUPPORTED_STORE_CURRENCIES } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import AIEnrichButton, { ECOM_ENRICH_ENDPOINT } from '@/components/admin/AIEnrichButton'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ChoiceChips } from '../_ui'
@@ -12,11 +13,15 @@ import DomainSearch from '../_domains/DomainSearch'
 import CompliancePanel, { categoryLabel } from './CompliancePanel'
 import { PopCheck } from './fx'
 import { Rise, errorCls, fieldInput, fieldLabel, fieldRow, ghostBtn } from './ui'
-import { ABOUT_MAX, TAGLINE_MAX, type StoreContact, type StoreDetails } from './store-details'
+import { ABOUT_MAX, TAGLINE_MAX, takesWhatsapp, type StoreContact, type StoreDetails } from './store-details'
+import { IntlPhoneInput, IntlPlaceFields, PhoneHint } from './IntlFields'
+import { isE164 } from '@controller/lib/kyb/intl'
 import { SELLING_CATEGORIES, type ComplianceState } from '@controller/lib/catalog/compliance'
 import { STORE_SOCIAL_LABELS, STORE_SOCIAL_NETWORKS, socialUrl, type StoreSocialNetwork } from '@/lib/catalog/store-socials'
 import { stateFromPincode } from '@/lib/shipping/india-pincode-state'
+import { countryLocale } from '@/lib/ai/prompt-locale'
 import { signupTimeZones } from '@controller/lib/region/signup-countries'
+import Ltr from '@/components/ui/Ltr'
 
 // The Store step: everything the generated site needs about the store (name, address, logo, tagline and story,
 // contacts, social links), what it sells and the licences that needs, and an optional own domain.
@@ -91,7 +96,8 @@ export default function StoreStep({
 }) {
   const t = useTranslations('controller.ecom')
   const tc = useTranslations('common')
-  // What the store sells, for the AI writing its tagline and about text.
+  // Where the store sells, and what, for the AI writing its tagline and about text.
+  const soldIn = countryLocale(region?.country).country
   const storeAbout = categories.length ? ` It sells: ${categories.map(x => categoryLabel(x, t)).join(', ')}.` : ''
   const optional = <span className="text-foreground-muted font-normal">{t('onboard.field.optional')}</span>
   const [logoBusy, setLogoBusy] = useState(false)
@@ -166,7 +172,7 @@ export default function StoreStep({
                     <span className="text-center text-xs text-foreground-muted">{logoBusy ? t('onboard.upload.uploading') : t('onboard.store.uploadLogo')}</span>
                   )}
                   {logo.url && <span className="text-[11px] text-foreground-muted">{logoBusy ? t('onboard.upload.uploading') : t('onboard.store.change')}</span>}
-                  {logo.url && !logoBusy && <PopCheck className="absolute right-2 top-2 h-5 w-5 bg-[var(--org-sage-deep)] text-white" />}
+                  {logo.url && !logoBusy && <PopCheck className="absolute end-2 top-2 h-5 w-5 bg-[var(--org-sage-deep)] text-white" />}
                   <input
                     type="file"
                     accept=".png,.jpg,.jpeg,.webp"
@@ -187,12 +193,12 @@ export default function StoreStep({
                   <label htmlFor="store-tagline" className={lbl}>
                     {t('onboard.store.tagline')} {optional}
                   </label>
-                  <AIEnrichButton fieldLabel={t('onboard.store.tagline')} value={details.tagline} onChange={v => onDetails(d => ({ ...d, tagline: v }))} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="label" literal write maxLength={TAGLINE_MAX} context={`Tagline of the online store "${displayName}" in India, shown under its name.${storeAbout}`}>
+                  <AIEnrichButton fieldLabel={t('onboard.store.tagline')} value={details.tagline} onChange={v => onDetails(d => ({ ...d, tagline: v }))} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="label" literal write maxLength={TAGLINE_MAX} context={`Tagline of the online store "${displayName}" in ${soldIn}, shown under its name.${storeAbout}`}>
                     <input
                       id="store-tagline"
-                      className={`${inp} pr-8`}
+                      className={`${inp} pe-8`}
                       maxLength={TAGLINE_MAX}
-                      placeholder={t('onboard.store.taglinePlaceholder')}
+                      placeholder={region ? t('onboard.intl.taglinePlaceholder') : t('onboard.store.taglinePlaceholder')}
                       value={details.tagline}
                       onChange={e => onDetails(d => ({ ...d, tagline: e.target.value }))}
                     />
@@ -202,10 +208,10 @@ export default function StoreStep({
                   <label htmlFor="store-about" className={lbl}>
                     {t('onboard.store.about')} {optional}
                   </label>
-                  <AIEnrichButton fieldLabel={t('onboard.store.about')} value={details.about} onChange={v => onDetails(d => ({ ...d, about: v }))} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" literal multiline write maxLength={ABOUT_MAX} context={`The "About us" text of the online store "${displayName}" in India.${storeAbout}${details.tagline ? ` Tagline: ${details.tagline}.` : ''}`}>
+                  <AIEnrichButton fieldLabel={t('onboard.store.about')} value={details.about} onChange={v => onDetails(d => ({ ...d, about: v }))} scope="settings:write" endpoint={ECOM_ENRICH_ENDPOINT} format="plain" literal multiline write maxLength={ABOUT_MAX} context={`The "About us" text of the online store "${displayName}" in ${soldIn}.${storeAbout}${details.tagline ? ` Tagline: ${details.tagline}.` : ''}`}>
                     <textarea
                       id="store-about"
-                      className={`${inp} h-24 resize-none pr-8`}
+                      className={`${inp} h-24 resize-none pe-8`}
                       maxLength={ABOUT_MAX}
                       placeholder={t('onboard.store.aboutPlaceholder')}
                       value={details.about}
@@ -230,7 +236,7 @@ export default function StoreStep({
                 multiple
                 size="md"
                 ariaLabel={t('onboard.store.categoriesAria')}
-                className="mt-2 [&>button]:max-w-full [&>button]:whitespace-normal [&>button]:text-left"
+                className="mt-2 [&>button]:max-w-full [&>button]:whitespace-normal [&>button]:text-start"
                 value={categories}
                 onChange={onCategories}
                 options={SELLING_CATEGORIES.map(x => ({ value: x, label: categoryLabel(x, t) }))}
@@ -246,14 +252,21 @@ export default function StoreStep({
 
       <Rise i={2}>
         <Card title={t('onboard.store.reach')}>
-          <p className="-mt-2 mb-4 text-xs text-foreground-muted">{t('onboard.store.reachBody')}</p>
+          <p className="-mt-2 mb-4 text-xs text-foreground-muted">{region ? t('onboard.intl.reachBody') : t('onboard.store.reachBody')}</p>
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div>
                 <label htmlFor="store-phone" className={lbl}>
                   {t('onboard.store.phone')}
                 </label>
-                <PhoneInput id="store-phone" value={c.phone} onChange={v => setContact({ phone: v })} inputClassName={`${inp} min-w-0 flex-1`} />
+                {region ? (
+                  <>
+                    <IntlPhoneInput id="store-phone" country={region.country} value={c.phone} onChange={v => setContact({ phone: v })} />
+                    <p className="mt-1 text-xs text-foreground-muted"><PhoneHint country={region.country} /></p>
+                  </>
+                ) : (
+                  <PhoneInput id="store-phone" value={c.phone} onChange={v => setContact({ phone: v })} inputClassName={`${inp} min-w-0 flex-1`} />
+                )}
               </div>
               <div>
                 <label htmlFor="store-whatsapp" className={lbl}>
@@ -264,8 +277,10 @@ export default function StoreStep({
                     <span className="truncate">{c.phone || t('onboard.store.sameAsNumber')}</span>
                   </div>
                 ) : (
-                  <PhoneInput id="store-whatsapp" value={c.whatsapp} onChange={v => setContact({ whatsapp: v })} inputClassName={`${inp} min-w-0 flex-1`} />
+                  <PhoneInput id="store-whatsapp" value={c.whatsapp} onChange={v => setContact({ whatsapp: v })} defaultCountry={region?.country} inputClassName={`${inp} min-w-0 flex-1`} />
                 )}
+                {/* Abroad a landline is the store phone too; it just gets no WhatsApp link. */}
+                {region && c.whatsappSame && isE164(c.phone) && !takesWhatsapp(c.phone) && <p className="mt-1 text-xs text-foreground-muted">{t('onboard.store.noWhatsapp')}</p>}
                 <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs text-foreground-secondary">
                   <input
                     type="checkbox"
@@ -298,6 +313,9 @@ export default function StoreStep({
                   onChange={e => setContact({ address: e.target.value })}
                 />
               </div>
+              {region ? (
+                <IntlPlaceFields id="store" country={region.country} value={c} onChange={setContact} />
+              ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label htmlFor="store-city" className={lbl}>
@@ -331,6 +349,7 @@ export default function StoreStep({
                   {c.pincode && c.pincode.length !== 6 && <p className={errCls}>{t('onboard.business.pinDigits')}</p>}
                 </div>
               </div>
+              )}
             </div>
           </div>
         </Card>
@@ -361,7 +380,7 @@ export default function StoreStep({
                   {url === null ? (
                     <p className={errCls}>{t('onboard.store.notProfile', { network: STORE_SOCIAL_LABELS[n] })}</p>
                   ) : url && url !== raw.trim() ? (
-                    <p className="mt-1 truncate text-[11px] text-foreground-muted motion-safe:animate-fade-in" title={url}>{url}</p>
+                    <p className="mt-1 truncate text-[11px] text-foreground-muted motion-safe:animate-fade-in" title={url}><Ltr>{url}</Ltr></p>
                   ) : null}
                 </div>
               )
@@ -373,18 +392,18 @@ export default function StoreStep({
       <Rise i={4}>
         <Card title={t('onboard.store.ownDomain')}>
           <p className="text-xs text-foreground-muted mb-3">
-            {t('onboard.store.ownDomainBody')}
+            {region ? t('onboard.intl.ownDomainBody') : t('onboard.store.ownDomainBody')}
           </p>
           {domainPick ? (
             <div className="flex flex-wrap items-center gap-3 rounded-xl org-sand px-4 py-3 motion-safe:animate-fade-in">
               <span className="min-w-0 w-full break-all font-mono text-sm text-foreground sm:w-auto sm:flex-1">{domainPick.name}</span>
-              <span className="text-sm text-foreground">{t('onboard.store.pricePerYear', { price: formatMoney(domainPick.priceInr, { fractionDigits: 0 }) })}</span>
-              <button type="button" onClick={() => onDomainPick(null)} className={`${ghostBtn} ml-auto shrink-0 sm:ml-0`}>
+              <span className="text-sm text-foreground">{t('onboard.store.pricePerYear', { price: formatPlatformMoney(domainPick.priceInr, { fractionDigits: 0 }) })}</span>
+              <button type="button" onClick={() => onDomainPick(null)} className={`${ghostBtn} ms-auto shrink-0 sm:ms-0`}>
                 {tc('actions.remove')}
               </button>
             </div>
           ) : (
-            <DomainSearch onPick={r => onDomainPick({ name: r.domain, priceInr: r.priceInr, renewalPriceInr: r.renewalPriceInr })} />
+            <DomainSearch abroad={!!region} onPick={r => onDomainPick({ name: r.domain, priceInr: r.priceInr, renewalPriceInr: r.renewalPriceInr })} />
           )}
         </Card>
       </Rise>

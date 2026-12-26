@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState, useRef } from 'react'
 import { useTranslations } from 'next-intl'
+import { currencySymbol } from '@jeffi/i18n'
 import { ap } from '@/lib/shared/admin-path'
 import AdminSelect from '@/components/admin/AdminSelect'
 import Toggle from '@/components/ui/Toggle'
@@ -14,6 +15,9 @@ import { useEditSession } from '@/hooks/useEditSession'
 import { Badge, DraftLockBanner, FormButton, FormField, FormFooter, FormSection, LockedFieldset, fieldInputCls, stickyAboveFooter } from '@/components/admin/kit'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useDraftLock } from '@/hooks/useDraftLock'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { moneyCurrency } from '@/lib/orders/store-money'
 import type { DraftLockState } from '@/lib/client/draft-lock-client'
 
 interface CouponFormProps {
@@ -29,6 +33,8 @@ interface CouponFormProps {
   initialLock?: DraftLockState | null
   /** The draft being edited (its lock id). */
   lockId?: string | null
+  /** The coupon is live. Only then is there an Active switch: a new coupon goes live active when it is published. */
+  published?: boolean
   defaultValues?: {
     code?: string
     discount_type?: string
@@ -56,14 +62,17 @@ export default function CouponForm({
   discardAction,
   initialLock,
   lockId,
+  published = false,
   defaultValues: d = {},
 }: CouponFormProps) {
   const router = useRouter()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const india = useStoreIsIndia()
+  const sign = currencySymbol(moneyCurrency(useStoreConfig().region?.currency))
   const discountTypeOptions = [
     { value: 'percentage', label: t('coupons.form.percentageOption') },
-    { value: 'fixed', label: t('coupons.form.fixedOption') },
+    { value: 'fixed', label: india ? t('coupons.form.fixedOption') : t('coupons.form.fixedOptionCurrency', { currency: sign }) },
   ]
   const [isActive, setIsActive] = useState<boolean>(d.is_active !== false)
   const [validFrom, setValidFrom] = useState(d.valid_from ?? '')
@@ -120,7 +129,8 @@ export default function CouponForm({
   }
 
   return (
-    <form ref={formRef} action={action} className="space-y-4">
+    // Busy once the form is really sent: a button that switches itself off in its own click never sends it.
+    <form ref={formRef} action={action} onSubmit={() => setIsSubmitting(true)} className="space-y-4">
       {backUrl && <input type="hidden" name="_back" value={backUrl} />}
       <DraftLockBanner lock={lock} scope="coupons:write" />
       <LockedFieldset readOnly={lock.readOnly} className="space-y-4">
@@ -130,12 +140,12 @@ export default function CouponForm({
             { name: 'code', label: 'Coupon Code', type: 'text' },
             { name: 'discount_type', label: 'Discount Type (percentage or fixed)', type: 'text' },
             { name: 'discount_value', label: 'Discount Value', type: 'number' },
-            { name: 'max_discount_amount', label: 'Max Discount Amount (₹)', type: 'number' },
-            { name: 'min_purchase_amount', label: 'Min Purchase Amount (₹)', type: 'number' },
+            { name: 'max_discount_amount', label: `Max Discount Amount (${sign})`, type: 'number' },
+            { name: 'min_purchase_amount', label: `Min Purchase Amount (${sign})`, type: 'number' },
             { name: 'usage_limit', label: 'Total Usage Limit', type: 'number' },
             { name: 'usage_limit_per_user', label: 'Per-User Limit', type: 'number' },
             { name: 'description', label: 'Description', type: 'textarea' },
-            { name: 'is_active', label: 'Active', type: 'boolean' },
+            ...(published ? [{ name: 'is_active', label: 'Active', type: 'boolean' as const }] : []),
           ]}
           onFill={handleAIFill}
           scope="coupons:write"
@@ -179,7 +189,7 @@ export default function CouponForm({
                     placeholder={t('coupons.form.valuePlaceholder')}
                   />
                 </FormField>
-                <FormField label={t('coupons.form.maxDiscount')}>
+                <FormField label={india ? t('coupons.form.maxDiscount') : t('coupons.form.maxDiscountCurrency', { currency: sign })}>
                   <input
                     name="max_discount_amount"
                     type="number"
@@ -195,7 +205,7 @@ export default function CouponForm({
 
             <FormSection title={t('coupons.form.limits')}>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <FormField label={t('coupons.form.minPurchase')}>
+                <FormField label={india ? t('coupons.form.minPurchase') : t('coupons.form.minPurchaseCurrency', { currency: sign })}>
                   <input
                     name="min_purchase_amount"
                     type="number"
@@ -243,7 +253,7 @@ export default function CouponForm({
                   rows={3}
                   value={couponDescription}
                   onChange={e => setCouponDescription(e.target.value)}
-                  className={`${inputClass} pr-8`}
+                  className={`${inputClass} pe-8`}
                   placeholder={t('coupons.form.descriptionPlaceholder')}
                 />
               </AIEnrichButton>
@@ -251,13 +261,15 @@ export default function CouponForm({
           </div>
 
           <aside className="space-y-4 lg:self-start admin-sticky-pane" style={stickyAboveFooter}>
-            <FormSection title={t('coupons.form.status')}>
-              <input type="hidden" name="is_active" value={isActive ? 'true' : 'false'} />
-              <Toggle id="is_active" checked={isActive} onChange={setIsActive} label={t('coupons.form.active')} />
-              <p className="text-xs text-foreground-muted mt-2">
-                {isActive ? t('coupons.form.activeHint') : t('coupons.form.pausedHint')}
-              </p>
-            </FormSection>
+            {published && (
+              <FormSection title={t('coupons.form.status')}>
+                <input type="hidden" name="is_active" value={isActive ? 'true' : 'false'} />
+                <Toggle id="is_active" checked={isActive} onChange={setIsActive} label={t('coupons.form.active')} />
+                <p className="text-xs text-foreground-muted mt-2">
+                  {isActive ? t('coupons.form.activeHint') : t('coupons.form.pausedHint')}
+                </p>
+              </FormSection>
+            )}
 
             <FormSection title={t('coupons.form.validity')}>
               <FormField label={t('coupons.form.validFrom')}>
@@ -299,7 +311,6 @@ export default function CouponForm({
               value="draft"
               formNoValidate
               disabled={isSubmitting}
-              onClick={() => setIsSubmitting(true)}
             >
               {isSubmitting ? tc('status.saving') : t('coupons.form.saveAsDraft')}
             </FormButton>
@@ -307,14 +318,13 @@ export default function CouponForm({
               name="intent"
               value="publish"
               disabled={isSubmitting}
-              onClick={() => setIsSubmitting(true)}
             >
               {isSubmitting ? tc('status.saving') : t('coupons.form.updateAndPublish')}
             </FormButton>
           </RequireWrite>
         ) : (
           <RequireWrite scope="coupons:write">
-            <FormButton disabled={isSubmitting} onClick={() => setIsSubmitting(true)}>
+            <FormButton disabled={isSubmitting}>
               {isSubmitting ? tc('status.saving') : submitLabel || t('coupons.form.saveChanges')}
             </FormButton>
           </RequireWrite>

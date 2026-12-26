@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { verifyToken } from '@/lib/auth/jwt'
@@ -10,7 +11,7 @@ import { adminCookieName } from '@/lib/auth/admin-cookie'
 export const dynamic = 'force-dynamic'
 
 export default async function CashSaleDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const host = await getHost()
   const cookieStore = await cookies()
   const token = cookieStore.get(await adminCookieName())

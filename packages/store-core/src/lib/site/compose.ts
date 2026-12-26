@@ -1,6 +1,6 @@
 import { aiChat, type AiChatMessage, type AiToolDef } from '@/lib/shared/ai-client'
 import { parseAiJson } from '@/lib/auth/ai-scope'
-import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
+import { storeDescriptorForPrompt, storeLocaleForPrompt } from '@/lib/catalog/brand'
 import { COMPOSED_GRAMMAR, DATA_KINDS, cleanTree, walkTree, type ComposedNode } from './composed'
 import { DATA_TOOLS, loadComposedData, type DataToolName } from './composed-data'
 import { SiteAiError } from './ai'
@@ -110,7 +110,7 @@ Rules:
 - Look the store up with the tools before you write: use only slugs the tools returned. Never invent products, prices, reviews or offers.
 - Data nodes hold a query, never a copied list, so the block stays live.
 - Image nodes only use image URLs the tools returned; otherwise prefer data nodes, which bring their own pictures.
-- Copy: Indian English, short, specific to this store, no emoji, no prices.
+- Copy: ${(await storeLocaleForPrompt()).english}, short, specific to this store, no emoji, no prices.
 - Phones: give grids and data nodes a web_mobile column count of 1 or 2.
 - Keep it focused: one idea per block, usually 5 to 30 nodes.
 - Settings sit directly on the node (no "settings" wrapper); words go in text/label, never in children. To show products, categories, brands, reviews or offers use their data node, never image nodes.

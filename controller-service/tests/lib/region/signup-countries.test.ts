@@ -10,6 +10,7 @@ import {
   signupCurrency,
   signupTimeZone,
   signupTimeZones,
+  foreignNumber,
 } from '@controller/lib/region/signup-countries'
 import { SignupRegionSchema } from '@controller/lib/catalog/onboard-schema'
 
@@ -85,5 +86,18 @@ describe('SignupRegionSchema', () => {
     expect(SignupRegionSchema.safeParse({ country: 'DE', currency: other }).success).toBe(true)
     expect(SignupRegionSchema.safeParse({ country: 'DE', currency: 'XXX' }).success).toBe(false)
     expect(SignupRegionSchema.safeParse({ country: 'ZZ' }).success).toBe(false)
+  })
+})
+
+describe('foreignNumber', () => {
+  it('a whole number from Germany is foreign, with + or 00', () => {
+    expect(foreignNumber('+49 151 12345678')).toBe(true)
+    expect(foreignNumber('0049 151 12345678')).toBe(true)
+  })
+  it('an Indian number, or digits without a country code, is not', () => {
+    expect(foreignNumber('+91 98765 43210')).toBe(false)
+    expect(foreignNumber('9876543210')).toBe(false)
+    expect(foreignNumber('+49 12')).toBe(false)
+    expect(foreignNumber(undefined)).toBe(false)
   })
 })

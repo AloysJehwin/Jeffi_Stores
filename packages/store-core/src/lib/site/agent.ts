@@ -13,13 +13,13 @@ import { aiChat } from '@/lib/shared/ai-client'
 import { parseAiJson } from '@/lib/auth/ai-scope'
 import { fetchPublic } from '@/lib/shared/safe-fetch'
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { storeDescriptorForPrompt } from '@/lib/catalog/brand'
+import { storeDescriptorForPrompt, storeLocaleForPrompt, type PromptLocale } from '@/lib/catalog/brand'
 import { pictureFor, searchTerms, seedOf, type StockShape } from '@/lib/ai/stock'
 import { platformFunding } from '@/lib/ai/billing'
 import { holdMeter, metered } from '@/lib/ai/cost-meter'
 import { callEstimateInr } from './studio/cost'
 import { isSectionBlock, siteRegistry } from './blocks'
-import { SECTION_TILE_DEFAULTS } from '@/lib/catalog/homepage-sections'
+import { SECTION_TILE_DEFAULTS, tileDefaultsFor, type SectionType } from '@/lib/catalog/homepage-sections'
 import { sitePacks } from './packs'
 import { createSiteDraft, getSiteDraft, saveDraftPage, saveDraftTheme } from './store'
 import { readReferenceProfile, type ReferenceProfile } from './reference'
@@ -104,11 +104,11 @@ export async function readReferences(urls: string[]): Promise<{ url: string; tit
   return out.filter((r): r is NonNullable<typeof r> => !!r)
 }
 
-const STORE_PACKS = () => sitePacks().filter(p => p.pages[0]?.audience === 'store')
+const storePacks = (india: boolean) => sitePacks(india).filter(p => p.pages[0]?.audience === 'store')
 
 /** The brief: what the store is, who it is for, its voice, the closest style and an art direction for pictures. */
 export async function makeBrief(input: SiteAgentInput, catalog: Catalog, refs: Awaited<ReturnType<typeof readReferences>>, profile?: ReferenceProfile | null): Promise<SiteBrief> {
-  const packs = STORE_PACKS()
+  const packs = storePacks(true)
   const out = await ask<Partial<SiteBrief>>(
     `You plan an online store's website. ${await storeDescriptorForPrompt()}
 Pick the closest style (archetype) from:
@@ -139,20 +139,21 @@ ${profile ? `Its design: ${profile.feel} ${profile.imageLed ? 'Image-led.' : ''}
 // for this store, icons and colours kept.
 const TILE_TEXT: Record<string, string[]> = { why_us: ['title', 'desc'], benefits: ['title', 'sub'], trust_strip: ['label'] }
 
-function tilesOf(b: Block): Record<string, unknown>[] | null {
+function tilesOf(b: Block, india: boolean): Record<string, unknown>[] | null {
   const keys = TILE_TEXT[b.type]
   if (!keys) return null
   const own = ((b.props as { config?: { items?: unknown } }).config?.items ?? null) as Record<string, unknown>[] | null
-  const base = Array.isArray(own) && own.length ? own : ((SECTION_TILE_DEFAULTS as Record<string, Record<string, unknown>[]>)[b.type] ?? [])
+  const defaults = india ? (SECTION_TILE_DEFAULTS as Record<string, Record<string, unknown>[]>)[b.type] : tileDefaultsFor(b.type as SectionType, false, false)
+  const base = Array.isArray(own) && own.length ? own : (defaults ?? [])
   return base.length ? base : null
 }
 
 // The text a block shows, by key, as the AI may rewrite it: section copy and tiles, text fields and question lists.
-function copyOf(b: Block): Record<string, unknown> | null {
+function copyOf(b: Block, india: boolean): Record<string, unknown> | null {
   if (isSectionBlock(b.type)) {
     const p = b.props as Record<string, unknown>
     const c: Record<string, unknown> = Object.fromEntries(['title', 'subtitle', 'eyebrow', 'ctaLabel'].filter(k => typeof p[k] === 'string' && p[k]).map(k => [k, p[k]]))
-    const tiles = tilesOf(b)
+    const tiles = tilesOf(b, india)
     if (tiles) c.items = tiles.map(t => Object.fromEntries(TILE_TEXT[b.type].map(k => [k, t[k]])))
     return Object.keys(c).length ? c : null
   }
@@ -167,13 +168,13 @@ function copyOf(b: Block): Record<string, unknown> | null {
 }
 
 /** One page's copy rewritten for this store; keys and lengths kept, anything unusable left as it was. */
-async function rewritePage(doc: PageDoc, ref: Pick<PageRef, 'page' | 'surface'>, brief: SiteBrief, catalog: Catalog): Promise<PageDoc> {
+async function rewritePage(doc: PageDoc, ref: Pick<PageRef, 'page' | 'surface'>, brief: SiteBrief, catalog: Catalog, where: PromptLocale): Promise<PageDoc> {
   const all = Object.values(doc.blocks)
-  const copy = Object.fromEntries(all.map(b => [b.id, copyOf(b)]).filter(([, c]) => c))
+  const copy = Object.fromEntries(all.map(b => [b.id, copyOf(b, where.isIndia)]).filter(([, c]) => c))
   if (!Object.keys(copy).length) return doc
   const out = await ask<Record<string, Record<string, unknown>>>(
     `You write the words of one page of an online store (${ref.page} page, ${ref.surface === 'web_mobile' ? 'phone' : 'desktop'}). The store: ${brief.summary} It sells ${brief.category || 'what its catalogue shows'} to ${brief.audience || 'its customers'}. Voice: ${brief.tone || 'warm and clear'}. Use words like: ${brief.vocabulary.join(', ')}.
-Rewrite every value for this store. Keep each key, keep lengths close to the original (headings short), Indian English, no emoji, no prices or claims you were not given. Never invent numbers, delivery or response times, support hours, years in business, customer counts, guarantees, awards, people or testimonials: say what the store sells and how it helps instead. Keep placeholders like {amount} exactly as written. Return JSON with the same block ids and keys.`,
+Rewrite every value for this store. Keep each key, keep lengths close to the original (headings short), ${where.english}, no emoji, no prices or claims you were not given. Never invent numbers, delivery or response times, support hours, years in business, customer counts, guarantees, awards, people or testimonials: say what the store sells and how it helps instead. Keep placeholders like {amount} exactly as written. Return JSON with the same block ids and keys.`,
     `Categories: ${catalog.categories.join(', ') || 'none'}. Brands: ${catalog.brands.join(', ') || 'none'}.
 Page copy: ${JSON.stringify(copy).slice(0, 7000)}`,
     'copy',
@@ -189,7 +190,7 @@ Page copy: ${JSON.stringify(copy).slice(0, 7000)}`,
     for (const [k, v] of Object.entries(fields)) {
       if (!(k in was)) continue
       if (k === 'items' && isSectionBlock(b.type) && Array.isArray(v)) {
-        const base = tilesOf(b) ?? []
+        const base = tilesOf(b, where.isIndia) ?? []
         const items = base.map((t, i) => {
           const next = v[i] && typeof v[i] === 'object' ? (v[i] as Record<string, unknown>) : {}
           return { ...t, ...Object.fromEntries(TILE_TEXT[b.type].filter(f => typeof next[f] === 'string' && (next[f] as string).trim()).map(f => [f, (next[f] as string).trim().slice(0, 160)])) }
@@ -281,7 +282,9 @@ export async function buildSiteInDraft(draftId: string, input: SiteAgentInput, a
       first ? readReferenceProfile(first).catch(() => null) : Promise.resolve(null),
     ])
     const brief = await makeBrief(input, catalog, refs, profile)
-    const pack: SiteTemplate = STORE_PACKS().find(p => p.archetype === brief.archetype) ?? STORE_PACKS()[0]
+    const where = await storeLocaleForPrompt()
+    const packs = storePacks(where.isIndia)
+    const pack: SiteTemplate = packs.find(p => p.archetype === brief.archetype) ?? packs[0]
     let pages = pack.pages
     let reference: { url: string; patterns: number; composed: number; skipped: string[] } | null = null
     // A site the owner likes lays out the home page: its patterns in its order, as our blocks.
@@ -309,7 +312,7 @@ export async function buildSiteInDraft(draftId: string, input: SiteAgentInput, a
     const workers = Array.from({ length: 4 }, async () => {
       for (let p = queue.shift(); p; p = queue.shift()) {
         let doc = cloneDoc(p.doc, () => crypto.randomUUID())
-        if (budgetLeft() > 0) doc = await rewritePage(doc, p, brief, catalog).catch(() => doc)
+        if (budgetLeft() > 0) doc = await rewritePage(doc, p, brief, catalog, where).catch(() => doc)
         if (budget.left > 0 && p.surface === 'web') pictures += await fillImages(doc, brief, budget, draftId, used)
         await saveDraftPage(draftId, { audience: p.audience, surface: p.surface, page: p.page, slug: '' }, doc, adminId)
       }

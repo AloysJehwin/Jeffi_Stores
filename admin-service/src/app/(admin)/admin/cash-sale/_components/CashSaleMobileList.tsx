@@ -4,12 +4,17 @@ import { badgeCls } from '@/components/admin/kit/tones'
 import { PAYMENT_STATUS } from '@/components/admin/kit/status'
 
 import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { moneyText } from '@/lib/orders/store-money'
 import { useAp } from '@/contexts/AdminHostContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
+import Ltr from '@/components/ui/Ltr'
 
 interface CashSale {
   id: string
@@ -44,7 +49,10 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
   const ap = useAp()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const currency = useStoreConfig().region?.currency
+  const cur = (v: string) => moneyText(parseFloat(v), currency, fmt(parseFloat(v)))
   const fmtDate = (s: string) => (s ? f.date(s) : '')
   const [active, setActive] = useState<CashSale | null>(null)
   const [actionsOpen, setActionsOpen] = useState(false)
@@ -92,13 +100,13 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
           <div className="min-w-0 space-y-1.5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <span className="font-mono font-semibold text-sm text-foreground truncate block">
+                <span className="font-mono font-semibold text-sm text-foreground [overflow-wrap:anywhere] block">
                   {sale.invoice_number || '-'}
                 </span>
-                <span className="text-xs text-foreground-muted font-mono">{sale.order_number}</span>
+                <span className="text-xs text-foreground-muted font-mono"><Ltr>{sale.order_number}</Ltr></span>
               </div>
               <span className="shrink-0 font-semibold text-foreground text-sm tabular-nums">
-                &#8377;{fmt(parseFloat(sale.total_amount))}
+                {cur(sale.total_amount)}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
@@ -131,7 +139,7 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
             <button
               type="button"
               onClick={() => setActionsOpen(true)}
-              className="w-full bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
+              className="w-full bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold py-3 max-md:min-h-control rounded-lg transition-colors"
             >
               {t('cashSale.mobile.actions')}
             </button>
@@ -154,21 +162,21 @@ export default function CashSaleMobileList({ sales, canWrite, cancellingId, paym
             </div>
             <div className="flex justify-between">
               <span className="text-foreground-secondary">{t('cashSale.fields.order')}</span>
-              <span className="text-foreground font-mono">{active.order_number}</span>
+              <span className="text-foreground font-mono"><Ltr>{active.order_number}</Ltr></span>
             </div>
             <div className="flex justify-between">
               <span className="text-foreground-secondary">{t('cashSale.columns.customer')}</span>
               <span className="text-foreground font-medium">{t('cashSale.walkInCustomer')}</span>
             </div>
-            {parseFloat(active.taxable_amount) > 0 && (
+            {india && parseFloat(active.taxable_amount) > 0 && (
               <div className="flex justify-between">
                 <span className="text-foreground-secondary">{t('cashSale.detail.taxable')}</span>
-                <span className="text-foreground">&#8377;{fmt(parseFloat(active.taxable_amount))}</span>
+                <span className="text-foreground">{cur(active.taxable_amount)}</span>
               </div>
             )}
             <div className="flex justify-between">
               <span className="text-foreground-secondary">{t('cashSale.fields.total')}</span>
-              <span className="text-foreground font-semibold">&#8377;{fmt(parseFloat(active.total_amount))}</span>
+              <span className="text-foreground font-semibold">{cur(active.total_amount)}</span>
             </div>
             {active.notes && (
               <div className="border-t border-border-default pt-3">

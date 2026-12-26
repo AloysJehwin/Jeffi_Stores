@@ -1,0 +1,8 @@
+{
+  "support": {
+    "bot": {
+      "deliveryTime": "Delivery time depends on your address and the shipping option you choose at checkout.",
+      "action": { "checkPincode": "Check Postcode" }
+    }
+  }
+}

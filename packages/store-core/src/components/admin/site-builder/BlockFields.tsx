@@ -111,7 +111,7 @@ function ItemList({ value, item, canWrite, onChange }: { value: Item[]; item: No
               <button type="button" className="p-1 disabled:opacity-30" disabled={i === value.length - 1} onClick={() => move(i, 1)} aria-label={t('siteBuilder.row.moveDown')}>
                 <ArrowDown className="w-3.5 h-3.5" />
               </button>
-              <button type="button" className="ml-auto p-1 text-red-600" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label={tc('actions.remove')}>
+              <button type="button" className="ms-auto p-1 text-red-600" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label={tc('actions.remove')}>
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>

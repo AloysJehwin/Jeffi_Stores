@@ -22,9 +22,11 @@ import * as twContent from './providers/twilio-content.js'
 import { priceUsd, twilioSignatureValid } from './providers/twilio.js'
 import { poolsForTenant } from './pools.js'
 import * as wa from './wa-approval.js'
-import { applyStatus, startDeliverySync } from './delivery.js'
+import { applySmsEvent, applyStatus, startDeliverySync } from './delivery.js'
 import * as gov from './governance.js'
 import { render as renderVars, missingKeys } from './render.js'
+import { storeRegion } from './store-settings.js'
+import { DEFAULT_CURRENCY, createFormatters, currencyDigits } from '@jeffi/i18n'
 import { shellIn, wrapEmail } from './mail-shell.js'
 import { hostMedia, hostUrl, MediaError } from './media.js'
 import { randomBytes } from 'node:crypto'
@@ -163,6 +165,20 @@ app.post('/push', async req => {
   return { results: results.map(r => ({ token: r.token, ok: r.ok, message_id: r.messageId ?? null, error: r.error ?? null, invalid_token: r.invalidToken })) }
 })
 
+// Amazon's SMS delivery event, passed on by the controller, whose webhook Amazon calls. The body sets the wallet charge,
+// so only the platform's own token may post it.
+const SmsEventBody = z.object({
+  message_id: z.string().min(1).max(200),
+  status: z.enum(['sent', 'delivered', 'failed']),
+  price: z.number().nonnegative().nullish(),
+  carrier_fee: z.number().nonnegative().nullish(),
+  reason: z.string().max(500).nullish(),
+})
+app.post('/messages/sms-event', async req => {
+  if (!req.claims.internal || req.claims.tenantId !== tpl.PLATFORM_TENANT_ID) throw Object.assign(new Error('platform only'), { status: 403, code: 'forbidden' })
+  return { ok: true, applied: await applySmsEvent(SmsEventBody.parse(req.body)) }
+})
+
 // ── bulk (async; worker below) ──
 app.post('/messages/bulk', { bodyLimit: 10_000_000 }, async (req, reply) => {
   const b = BulkMessagesRequest.parse(req.body)
@@ -239,6 +255,9 @@ app.delete<{ Params: { channel: string; slug: string } }>('/templates/:channel/:
 const poolFor = (req: FastifyRequest) => poolsForTenant(req.claims.tenantId)
 // Store (admin + store sends) and Messaging API (console + API keys) keep separate template copies.
 const spaceOf = (req: FastifyRequest): tpl.Space => req.claims.space ?? (req.claims.service === 'public-api' ? 'api' : 'store')
+// A store whose currency isn't the rupee reads the shared templates with its own sign before each amount; null keeps them as stored.
+const currencyOf = (req: FastifyRequest) =>
+  storeRegion(req.claims.tenantId).then(r => (r.currency === DEFAULT_CURRENCY ? null : r.currency), () => null)
 
 // Jeffi's controls apply to API customers (space 'api'), never to admin (internal) calls.
 const governed = (req: FastifyRequest) => spaceOf(req) === 'api' && req.claims.tenantId !== tpl.PLATFORM_TENANT_ID
@@ -341,7 +360,7 @@ app.get<{ Params: { channel: string; slug: string }; Querystring: { locale?: str
     const s = await settingsFor(req)
     if (s && !isAdmin(req) && t.family.tenant_id === tpl.PLATFORM_TENANT_ID && !gov.standardAllowed(s, channel, t.family.slug))
       return reply.code(404).send({ error: 'not_found' })
-    return tpl.toApi(t)
+    return tpl.toApi(t, await currencyOf(req))
   }
 )
 
@@ -349,7 +368,8 @@ app.get<{ Params: { id: string } }>('/v2/templates/:id/versions', async req => {
   const { pool } = await poolFor(req)
   const t = await tpl.findById(pool, req.claims.tenantId, req.params.id, spaceOf(req))
   if (!t?.variant || (isMaster(req) && t.family.flagship_only)) return { items: [] }
-  return { items: await tpl.listVersions(pool, t.variant.id) }
+  const [items, currency] = await Promise.all([tpl.listVersions(pool, t.variant.id), currencyOf(req)])
+  return { items: currency ? items.map(v => tpl.inCurrency(v, currency)) : items }
 })
 
 // ?tag=page:order keeps one page's templates; ?with_body=1 adds each one's body (one call, no N+1).
@@ -359,6 +379,8 @@ app.get<{ Querystring: { channel?: string; tag?: string; with_body?: string } }>
   const s = await settingsFor(req)
   if (s && !isAdmin(req)) items = items.filter((i: any) => i.source !== 'platform' || gov.standardAllowed(s, i.channel, i.slug))
   if (spaceOf(req) === 'store' && !isMaster(req)) items = await withMetaStatus(req.claims.tenantId, items)
+  const currency = await currencyOf(req)
+  if (currency) items = items.map((i: any) => tpl.inCurrency(i, currency))
   return { items, settings: s ? { editing_enabled: s.editing_enabled, review_required: s.review_required } : null }
 })
 
@@ -380,7 +402,7 @@ app.post('/v2/templates', async req => {
   const { pool } = await poolFor(req)
   const body = upsertBody(req)
   const flag = await createFlag(req, body.channel, body.slug)
-  return tpl.toApi(await afterSave(req, pool, await tpl.upsertTemplate(pool, req.claims.tenantId, body, spaceOf(req), flag), s))
+  return tpl.toApi(await afterSave(req, pool, await tpl.upsertTemplate(pool, req.claims.tenantId, body, spaceOf(req), flag), s), await currencyOf(req))
 })
 
 app.delete<{ Params: { channel: string; slug: string } }>('/v2/templates/:channel/:slug', async (req, reply) => {
@@ -415,7 +437,7 @@ app.put<{ Params: { id: string } }>('/v2/templates/:id', async (req, reply) => {
     channel: existing.template.channel as any,
     name: (req.body as any).name ?? existing.family.name,
   }
-  return tpl.toApi(await afterSave(req, pool, await tpl.upsertTemplate(pool, req.claims.tenantId, input, spaceOf(req)), s))
+  return tpl.toApi(await afterSave(req, pool, await tpl.upsertTemplate(pool, req.claims.tenantId, input, spaceOf(req)), s), await currencyOf(req))
 })
 
 app.post<{ Params: { id: string }; Body: { versionId: string } }>(
@@ -440,7 +462,16 @@ const SAMPLES: Record<string, string> = {
   product_url: 'https://example.com/p/classic-cotton-kurta', vault_url: 'https://example.com/vault/abc',
   discount: '20%', festival: 'Diwali', ticket: 'T-4521', items: '2 items', reason: '',
 }
-const sampleFor = (key: string) => SAMPLES[key] ?? (/^\d+$/.test(key) ? `Sample ${key}` : `[${key.replace(/_/g, ' ')}]`)
+const SAMPLES_ABROAD: Record<string, string> = {
+  customer_name: 'Alex Morgan', customer_first_name: 'Alex', first_name: 'Alex', product_name: 'Classic Cotton Shirt',
+  courier: 'DHL', product_url: 'https://example.com/p/classic-cotton-shirt', festival: 'New Year',
+}
+// A store abroad gets bare amounts in its own currency, as real sends pass them (its templates carry the sign).
+const MONEY_SAMPLES = new Set(['total', 'amount'])
+const sampleAmount = (currency: string) =>
+  createFormatters('en', { currency }).number(2499, { minimumFractionDigits: currencyDigits(currency), maximumFractionDigits: currencyDigits(currency) })
+const sampleFor = (key: string, currency?: string | null) =>
+  currency && MONEY_SAMPLES.has(key) ? sampleAmount(currency) : (currency ? SAMPLES_ABROAD[key] : undefined) ?? SAMPLES[key] ?? (/^\d+$/.test(key) ? `Sample ${key}` : `[${key.replace(/_/g, ' ')}]`)
 
 app.post<{ Body: { channel: string; slug: string; locale?: string; versionId?: string; variables?: Record<string, any> } }>(
   '/v2/templates/preview',
@@ -448,16 +479,18 @@ app.post<{ Body: { channel: string; slug: string; locale?: string; versionId?: s
     const { pools } = await poolFor(req)
     const t = await tpl.findBySlugWithDefaults(pools, req.claims.tenantId, req.body.channel, req.body.slug, req.body.locale ?? 'en', spaceOf(req), { master: isMaster(req) })
     if (!t?.version) return reply.code(404).send({ error: 'not_found' })
+    const currency = await currencyOf(req)
+    const v = currency ? tpl.inCurrency(t.version, currency) : t.version
     const given = { ...(await systemVars(req.claims.tenantId)), ...(req.body.variables ?? {}) }
     // Preview = sample data: anything the caller didn't supply gets a sample value.
-    const missing = [...new Set([...missingKeys(t.version.subject ?? '', given), ...missingKeys(t.version.body, given), ...missingKeys(t.version.preheader ?? '', given)])]
-    const vars = { ...Object.fromEntries(missing.map(k => [k, sampleFor(k)])), ...given }
+    const missing = [...new Set([...missingKeys(v.subject ?? '', given), ...missingKeys(v.body, given), ...missingKeys(v.preheader ?? '', given)])]
+    const vars = { ...Object.fromEntries(missing.map(k => [k, sampleFor(k, currency)])), ...given }
     const isEmail = t.template.channel === 'email'
-    const subject = t.version.subject ? renderVars(t.version.subject, vars) : null
-    let body = renderVars(t.version.body, vars, isEmail)
+    const subject = v.subject ? renderVars(v.subject, vars) : null
+    let body = renderVars(v.body, vars, isEmail)
     const b = req.body as any
-    const preheader = t.version.preheader ? renderVars(t.version.preheader, vars) : null
-    if (isEmail && t.version.layout !== 'none') body = wrapEmail(body, { brand: b.brand ?? req.claims.tenantSlug, footerContact: b.footer_contact, accent: b.accent, preheader, ...(await shellIn(t.variant.locale, b.kicker)) })
+    const preheader = v.preheader ? renderVars(v.preheader, vars) : null
+    if (isEmail && t.version.layout !== 'none') body = wrapEmail(body, { brand: b.brand ?? req.claims.tenantSlug, footerContact: b.footer_contact, footerAddress: b.footer_address, accent: b.accent, preheader, ...(await shellIn(t.variant.locale, b.kicker)) })
     return { channel: t.template.channel, subject, body, missing, sampled: missing }
   }
 )

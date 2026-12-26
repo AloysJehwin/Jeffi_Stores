@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 
 vi.mock('next/link', () => ({
@@ -33,6 +33,8 @@ import {
   CartMobileBar,
   SUMMARY_CTA_ID,
 } from '@/components/visitor/site/code/parts/cart/pieces'
+import { StoreConfigProvider, type StoreConfig } from '@/contexts/StoreConfigContext'
+import { defaultsForCountry } from '@/lib/region/store-region'
 
 const line = (over: any = {}) => ({
   id: 'l1',
@@ -133,6 +135,42 @@ describe('lineInfo', () => {
   })
 })
 
+describe('GST switched off', () => {
+  // ₹1,180 with 18% GST is ₹1,000 without; the saved price of an option holds the GST.
+  const off = (over: any = {}) =>
+    line({ price_at_addition: 1180, products: { ...line().products, base_price: 1180, price_ex_gst: 1000, mrp: 1475, gst_percentage: 18 }, ...over })
+  const box = { unit_factor: 6, buy_unit: 'box', cart_item_unit: { dimension: 'count', display_label: 'Box', factor: 6 } }
+
+  it('prices a line as the total and the order do, with the MRP on the same basis', () => {
+    const info = lineInfo(off(), new Set(), false)
+    expect([info.price, info.itemTotal, info.mrp, info.discountPct]).toEqual([1000, 2000, 1250, 20])
+    const pack = lineInfo(off(box), new Set(), false)
+    expect([pack.price, pack.piecePrice, pack.itemTotal]).toEqual([6000, 1000, 12000])
+    const metres = lineInfo(off({ quantity: '2.5', unit_factor: 1, cart_item_unit: { dimension: 'length', display_label: 'm' } }), new Set(), false)
+    expect([metres.price, metres.itemTotal]).toEqual([1000, 2500])
+  })
+
+  it('shows those prices in the row, and the ones with GST when it is on', () => {
+    const { unmount } = render(<CartLineRow item={off()} c={parts({ gstEnabled: false })} />)
+    expect(screen.getByText('₹1,000.00')).toBeInTheDocument()
+    expect(screen.getByText('₹1,250.00')).toHaveClass('line-through')
+    expect(screen.getByText('₹2,000.00')).toBeInTheDocument()
+    expect(screen.queryByText(/1,180/)).not.toBeInTheDocument()
+    unmount()
+    render(<CartLineRow item={off()} c={parts()} />)
+    expect(screen.getByText('₹1,180.00')).toBeInTheDocument()
+    expect(screen.getByText('₹2,360.00')).toBeInTheDocument()
+  })
+
+  it('shows a saved box at the price of the box', () => {
+    const { unmount } = render(<SavedForLater c={parts({ gstEnabled: false, savedItems: [off(box)] })} />)
+    expect(screen.getByText('₹6,000.00')).toBeInTheDocument()
+    unmount()
+    render(<SavedForLater c={parts({ savedItems: [off(box)] })} />)
+    expect(screen.getByText('₹7,080.00')).toBeInTheDocument()
+  })
+})
+
 describe('CartLineRow', () => {
   it('shows the product, brand, price, discount and subtotal, without the SKU', () => {
     render(<CartLineRow item={line()} c={parts()} />)
@@ -171,6 +209,12 @@ describe('CartLineRow', () => {
     fireEvent.change(field, { target: { value: '7' } })
     fireEvent.blur(field)
     expect(c.handleQuantityChange).toHaveBeenCalledWith('l1', 7)
+  })
+
+  it("gives the quantity and its steps a finger's height on any phone, 640 to 767 px too", () => {
+    render(<CartLineRow item={line()} c={parts()} />)
+    expect(screen.getByRole('spinbutton').className).toContain('max-md:min-h-control')
+    for (const name of ['Increase quantity for Drill', 'Decrease quantity for Drill']) expect(screen.getByRole('button', { name }).className).not.toMatch(/\bsm:min-[hw]-/)
   })
 
   it('shows a spinner while the line updates', () => {
@@ -278,6 +322,27 @@ describe('CouponInput', () => {
 })
 
 describe('SummaryTotals', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('says in Europe that delivery comes on top of the total, unless every line is digital', () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 404 })))
+    const region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE'), taxRegime: 'simple', pricesIncludeTax: true }
+    const total = (cartItems: any[]) => {
+      const { container, unmount } = render(
+        <StoreConfigProvider initialConfig={{ region, deliveryExtra: true } as StoreConfig}>
+          <SummaryTotals c={parts({ gstEnabled: false, cartItems })} />
+        </StoreConfigProvider>
+      )
+      const text = container.textContent
+      unmount()
+      return text
+    }
+    expect(total([line(), line({ id: 'l2', is_digital: true })])).toContain('Tax included, plus delivery')
+    const digital = total([line({ is_digital: true })])
+    expect(digital).toContain('Tax included')
+    expect(digital).not.toContain('plus delivery')
+  })
+
   it('shows subtotal, GST and total', () => {
     render(<SummaryTotals c={parts()} />)
     expect(screen.getByText('Subtotal (2 items)')).toBeInTheDocument()
@@ -287,12 +352,14 @@ describe('SummaryTotals', () => {
   })
 
   it('shows the coupon discount and savings, and hides GST lines when GST is off', () => {
-    render(<SummaryTotals c={parts({ gstEnabled: false, discount: 200, appliedCoupon: { code: 'SAVE10' }, finalTotal: 1800 })} />)
+    const { container } = render(<SummaryTotals c={parts({ gstEnabled: false, discount: 200, appliedCoupon: { code: 'SAVE10' }, finalTotal: 1800 })} />)
     expect(screen.getByText('Coupon (SAVE10)')).toBeInTheDocument()
     expect(screen.getByText('-₹200.00')).toBeInTheDocument()
     expect(screen.getByText('You save ₹200.00 with this coupon')).toBeInTheDocument()
     expect(screen.getByText('₹1,800.00')).toBeInTheDocument()
     expect(screen.queryByText('Incl. GST')).toBeNull()
+    // A designed page lets a box shrink until its words break: the names give way, the amounts never do.
+    for (const el of container.querySelectorAll('.justify-between > :last-child')) expect(el).toHaveClass('shrink-0', 'whitespace-nowrap')
   })
 })
 
@@ -318,7 +385,15 @@ describe('CheckoutCta', () => {
   it('sends a guest to log in or sign up', () => {
     render(<CheckoutCta c={parts({ user: null })} />)
     expect(screen.getByRole('link', { name: /Login to Checkout/ })).toHaveAttribute('href', '/login?redirect=/checkout')
-    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signup')
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signup?redirect=/checkout')
+  })
+
+  it('lets a shopper proceed while nobody can say who is signed in', () => {
+    const c = parts({ user: null, unsure: true })
+    render(<CheckoutCta c={c} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Proceed to Checkout' }))
+    expect(c.proceedToCheckout).toHaveBeenCalled()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
   it('links back to the catalogue', () => {
@@ -348,5 +423,18 @@ describe('CartMobileBar', () => {
     expect(screen.getByRole('button', { name: 'Checkout' })).toBeDisabled()
     rerender(<CartMobileBar c={parts({ user: null })} />)
     expect(screen.getByRole('link', { name: 'Login to checkout' })).toHaveAttribute('href', '/login?redirect=/checkout')
+    rerender(<CartMobileBar c={parts({ user: null, unsure: true })} />)
+    expect(screen.getByRole('button', { name: 'Checkout' })).toBeEnabled()
+  })
+
+  it('lets its button wrap rather than squeeze the total, 36 px high on phones', () => {
+    const { rerender } = render(<CartMobileBar c={parts()} />)
+    const checkout = screen.getByRole('button', { name: 'Checkout' })
+    expect(checkout).not.toHaveClass('shrink-0')
+    expect(checkout).toHaveClass('max-md:min-h-control')
+    rerender(<CartMobileBar c={parts({ user: null })} />)
+    const login = screen.getByRole('link', { name: 'Login to checkout' })
+    expect(login).not.toHaveClass('shrink-0')
+    expect(login).toHaveClass('text-center', 'max-md:min-h-control')
   })
 })

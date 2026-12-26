@@ -2,6 +2,7 @@ import 'server-only'
 import { controlPlanePool, clearTenantCache } from '@/lib/tenant-registry'
 import { creditWallet, debitWallet, getWalletBalance } from '@/lib/payments/wallet'
 import { domainProviders, domainPurchaseEnabled, RegistrarError, type Availability, type DomainContact } from './providers'
+import { needsBuyerDetails } from './endings'
 import { getDomainPricing, quoteTld, tldOf, tldPrices, type DomainQuote } from './pricing'
 import { notifyDomain } from './notify'
 import { clearShowcaseCustomDomain, setShowcaseCustomDomain, showcaseDomainHosts } from '@/lib/showcase/domain'
@@ -191,7 +192,7 @@ async function liveOrderDomains(domains: string[]): Promise<Set<string>> {
 
 async function offeredTlds(): Promise<string[]> {
   const [settings, prices] = await Promise.all([getDomainPricing(), tldPrices()])
-  return settings.tlds.filter(t => prices.has(t))
+  return settings.tlds.filter(t => prices.has(t) && !needsBuyerDetails(t))
 }
 
 /** Availability and yearly price for the name across the TLDs we sell, plus the registrar's suggestions. */

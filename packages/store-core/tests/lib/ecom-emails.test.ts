@@ -58,6 +58,19 @@ describe('ecom-emails', () => {
       expect(sendMail.mock.calls[1][0].subject).toContain('New merchant application')
     })
 
+    it('promises a store abroad no payment step, and gives staff the time in India', async () => {
+      const { sendKycSubmittedEmail } = await import('@/lib/shared/ecom-emails')
+      vi.useFakeTimers({ now: new Date('2026-12-25T15:32:07Z'), toFake: ['Date'] })
+      try {
+        await sendKycSubmittedEmail(OWNER, true)
+      } finally {
+        vi.useRealTimers()
+      }
+      expect(sendMail.mock.calls[0][0].html).toContain('Once approved, your store is set up automatically.')
+      expect(sendMail.mock.calls[0][0].html).not.toMatch(/payment/i)
+      expect(sendMail.mock.calls[1][0].html).toContain('25/12/2026, 9:02:07')
+    })
+
     it('falls back to "there" when the owner has no name', async () => {
       const { sendKycSubmittedEmail } = await import('@/lib/shared/ecom-emails')
       await sendKycSubmittedEmail(OWNER_NO_NAME)
@@ -89,6 +102,55 @@ describe('ecom-emails', () => {
       expect(mail.subject).toMatch(/building your store/i)
       expect(mail.html).toContain('acme.jeffistores.in')
       expect(mail.html).not.toContain('Complete payment')
+      // The text version reads like the mail: no entities, a label apart from its value.
+      expect(mail.text).toContain("We're building your store now.")
+      expect(mail.text).toContain('Store name: Acme Ltd')
+    })
+
+    it('with a plan coupon says what the first payment covers and what follows it', async () => {
+      const { sendKycApprovedEmail } = await import('@/lib/shared/ecom-emails')
+      await sendKycApprovedEmail(OWNER, { display_name: 'Acme Ltd', slug: 'acme' }, 'https://rzp.io/checkout/abc', {
+        code: 'HALF3', months: 3, firstPaise: 335300, thenPaise: 223500, yearly: false, startsAt: '2027-04-01T06:00:00.000Z',
+      })
+      const mail = lastMail()
+      expect(mail.html).toContain('Your first payment is <strong>₹3,353</strong>: it covers your first 3 months with coupon <strong>HALF3</strong>.')
+      expect(mail.html).toMatch(/After that, <strong>₹2,235<\/strong> a month from [^<]*2027\./)
+      expect(mail.html).toContain('https://rzp.io/checkout/abc')
+    })
+
+    it('with a free first year says only the autopay is approved now', async () => {
+      const { sendKycApprovedEmail } = await import('@/lib/shared/ecom-emails')
+      await sendKycApprovedEmail(OWNER, { display_name: 'Acme Ltd', slug: 'acme' }, 'https://x', { code: 'YEAR', months: 12, firstPaise: 0, thenPaise: 2235000, yearly: true, startsAt: '2028-01-01T06:00:00.000Z' })
+      const mail = lastMail()
+      expect(mail.html).toContain('Your first year is free with coupon <strong>YEAR</strong>: you only approve the autopay now.')
+      expect(mail.html).toMatch(/After that, <strong>₹22,350<\/strong> a year from [^<]*2028\./)
+    })
+
+    it('names an add-on that is charged and comes back, after the first payment or without one', async () => {
+      const { sendKycApprovedEmail } = await import('@/lib/shared/ecom-emails')
+      const ad = { addon: 'Ad-free store', code: 'ADS', months: 2, backPaise: 50000, yearly: false }
+      await sendKycApprovedEmail(OWNER, { display_name: 'Acme Ltd', slug: 'acme' }, 'https://x', null, [ad])
+      expect(lastMail().html).toContain('Ad-free store: <strong>₹500</strong> comes back after each of your first 2 charges with coupon <strong>ADS</strong>.')
+      await sendKycApprovedEmail(OWNER, { display_name: 'Acme Ltd', slug: 'acme' }, 'https://x', { code: 'HALF', months: 1, firstPaise: 111750, thenPaise: 273500, yearly: false, startsAt: '2027-04-01T06:00:00.000Z' }, [{ ...ad, yearly: true, backPaise: 83333 }])
+      expect(lastMail().html).toContain('Ad-free store: then <strong>₹833.33</strong> comes back after your next yearly charge with coupon <strong>ADS</strong>.')
+    })
+
+    it('without a coupon names none', async () => {
+      const { sendKycApprovedEmail } = await import('@/lib/shared/ecom-emails')
+      await sendKycApprovedEmail(OWNER, { display_name: 'Acme Ltd', slug: 'acme' }, 'https://x')
+      expect(lastMail().html).not.toMatch(/coupon/i)
+    })
+  })
+
+  describe('sendBillingEmail', () => {
+    it('shows its first line as plain words in the inbox preview', async () => {
+      const { sendBillingEmail } = await import('@/lib/shared/ecom-emails')
+      await sendBillingEmail(OWNER, { subject: 'Your store closes', title: 'Your store is going to close', lines: ['You asked us to close <strong>Tom &amp; Co</strong>.'] })
+      const mail = lastMail()
+      expect(mail.html).not.toContain('&lt;strong&gt;')
+      expect(mail.html).toContain('You asked us to close Tom &amp; Co.</span>')
+      expect(mail.html).toContain('You asked us to close <strong>Tom &amp; Co</strong>.')
+      expect(mail.text).toMatch(/^You asked us to close Tom & Co\./)
     })
   })
 

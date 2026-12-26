@@ -19,6 +19,14 @@ import type { MarketplaceChannel } from './types'
 
 export const MAX_PUSH_BYTES = 1024 * 1024
 export const PUSH_PROCESS_BUDGET_MS = 5000
+const LATER_BUDGET_MS = 30_000
+
+/** The shared webhook's options: `offered` turns away a channel the store's country doesn't have (404), `later` runs
+ * the processing after the answer (Next's after), in the store. */
+export interface PushOptions {
+  offered?: (india: boolean) => boolean
+  later?: (job: () => Promise<unknown>) => void
+}
 const PREV_TOKEN_TTL_MS = 24 * 3600_000
 
 const json = (body: object, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -93,7 +101,8 @@ function rawEvent(channel: MarketplaceChannel, raw: string, body: unknown): Push
   return { key: eventKey(channel, 'raw', raw), type: 'raw', externalOrderId: null, occurredAt: null, payload: body }
 }
 
-async function handleForStore(channel: MarketplaceChannel, request: Request, raw: string, tenantId: string): Promise<Response> {
+async function handleForStore(channel: MarketplaceChannel, request: Request, raw: string, tenantId: string, opts: PushOptions): Promise<Response> {
+  if (opts.offered && !opts.offered(await import('./channel-gate').then(m => m.storeInIndia()))) return json({ error: 'Not found' }, 404)
   let creds: MarketplaceCreds | null
   try {
     creds = await resolveMarketplaceCreds(channel, tenantId)
@@ -139,6 +148,10 @@ async function handleForStore(channel: MarketplaceChannel, request: Request, raw
     console.error(`[webhook:${channel}] could not record events`, err)
     return json({ error: 'retry' }, 503)
   }
+  if (opts.later) {
+    opts.later(() => processEvents(stored.ids, LATER_BUDGET_MS).catch(err => console.error(`[webhook:${channel}] processing failed`, err)))
+    return json({ ok: true, received: events.length, duplicates: stored.duplicates, processed: 0 })
+  }
   let processed = 0
   try {
     processed = (await processEvents(stored.ids, PUSH_PROCESS_BUDGET_MS)).processed
@@ -148,7 +161,7 @@ async function handleForStore(channel: MarketplaceChannel, request: Request, raw
   return json({ ok: true, received: events.length, duplicates: stored.duplicates, processed })
 }
 
-export async function handleMarketplacePush(channel: MarketplaceChannel, request: Request): Promise<Response> {
+export async function handleMarketplacePush(channel: MarketplaceChannel, request: Request, opts: PushOptions = {}): Promise<Response> {
   const raw = await readCapped(request, MAX_PUSH_BYTES)
   if (raw == null) return json({ error: 'Payload too large' }, 413)
 
@@ -163,8 +176,9 @@ export async function handleMarketplacePush(channel: MarketplaceChannel, request
     // A tenant-shaped host that resolves to nothing must not fall through to the flagship.
     const parsed = slugFromHost(host)
     if (parsed.slug || parsed.isCustomDomain) return json({ error: 'Unknown store' }, 404)
-    return handleForStore(channel, request, raw, PLATFORM_TENANT_ID)
+    return handleForStore(channel, request, raw, PLATFORM_TENANT_ID, opts)
   }
   const store = tenant
-  return runWithTenantContext(store, () => handleForStore(channel, request, raw, store.tenantId))
+  const later = opts.later && ((job: () => Promise<unknown>) => opts.later!(() => runWithTenantContext(store, job)))
+  return runWithTenantContext(store, () => handleForStore(channel, request, raw, store.tenantId, { ...opts, later }))
 }

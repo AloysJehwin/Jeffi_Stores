@@ -49,7 +49,7 @@ export default function TypedInput({ input, value, onChange, error, disabled, co
       {t !== 'boolean' && (
         <label htmlFor={id} className={compact ? 'sr-only' : 'mb-1.5 block text-xs font-medium text-foreground-secondary'}>
           {label}
-          {input.required && !compact && <span className="ml-0.5 text-red-500">*</span>}
+          {input.required && !compact && <span className="ms-0.5 text-red-500">*</span>}
         </label>
       )}
       {control}

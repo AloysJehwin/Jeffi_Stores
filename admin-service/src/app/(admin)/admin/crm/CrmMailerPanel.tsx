@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
 import { Mail, Tag, Package, X, Wand2 } from 'lucide-react'
@@ -11,9 +11,14 @@ import EmailComposer from '@/components/admin/email-composer/EmailComposer'
 import Link from 'next/link'
 import { useToast } from '@/contexts/ToastContext'
 import { ap } from '@/lib/shared/admin-path'
+import { productUrl } from '@/lib/social/product-url'
+import { askedPrice } from '@/lib/catalog/asked-price'
+import { useMailProducts, type MailProduct } from '@/components/admin/email-composer/useMailProducts'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 interface Coupon {
   id: string
@@ -21,13 +26,6 @@ interface Coupon {
   discount_type: 'percentage' | 'fixed'
   discount_value: number
   description: string | null
-}
-
-interface Product {
-  id: string
-  name: string
-  base_price: number
-  slug: string | null
 }
 
 type AttachMode = 'none' | 'coupon' | 'product'
@@ -170,15 +168,16 @@ const DEFAULT_TEMPLATES: QuickTemplate[] = [
   },
 ]
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistores.in'
-
 const EMAIL_TEMPLATES = ['promotion', 'announcement'] as const
 
 const inputCls =
-  'w-full px-3 py-1.5 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
+  'w-full px-3 py-1.5 max-md:h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
 
 export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName = segmentLabel, recipientCount, onClose }: Props) {
   const t = useTranslations('admin.customers')
+  const tk = useTranslations('admin.kit')
+  const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
   const [templateKey, setTemplateKey] = useState<'promotion' | 'announcement'>('promotion')
   const [subject, setSubject] = useState('')
   const [headline, setHeadline] = useState('')
@@ -189,11 +188,19 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
   const [couponsLoading, setCouponsLoading] = useState(false)
   const [selectedCoupon, setSelectedCoupon] = useState<Coupon | null>(null)
 
+  // Whole, or to the paisa where there are any.
+  const money = useCallback(
+    (n: number) => {
+      const whole = Number.isInteger(n)
+      return india ? `₹${formatNumber(n, whole ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : sf.money(n, whole ? { fractionDigits: 0 } : {})
+    },
+    [india, sf]
+  )
+  const cost = (p: MailProduct) => askedPrice({ price: p.amount, varies: p.from, pack: p.pack }, money, tk('abroad.fromPrice', { price: '{price}' }))
+
   const [productQuery, setProductQuery] = useState('')
-  const [products, setProducts] = useState<Product[]>([])
-  const [productsLoading, setProductsLoading] = useState(false)
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
-  const productDebounce = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const { products, loading: productsLoading } = useMailProducts(productQuery, attachMode === 'product')
+  const [selectedProduct, setSelectedProduct] = useState<MailProduct | null>(null)
 
   const [tab, setTab] = useState<'compose' | 'preview'>('compose')
   const [previewHtml, setPreviewHtml] = useState('')
@@ -227,56 +234,19 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
       .finally(() => setCouponsLoading(false))
   }, [attachMode])
 
-  useEffect(() => {
-    if (attachMode !== 'product') return
-    if (productDebounce.current) clearTimeout(productDebounce.current)
-    productDebounce.current = setTimeout(
-      async () => {
-        setProductsLoading(true)
-        try {
-          const qs = productQuery.trim() ? `?q=${encodeURIComponent(productQuery)}&limit=6` : `?featured=true&limit=6`
-          const res = await fetch(`/api/admin/quotations/products${qs}`, { credentials: 'include' })
-          const d = await res.json()
-          const rows: Array<{ product_id: string; name: string; base_price: number; slug: string | null }> =
-            Array.isArray(d.products) ? d.products : []
-          const seen = new Set<string>()
-          const deduped: Product[] = []
-          for (const row of rows) {
-            if (!seen.has(row.product_id)) {
-              seen.add(row.product_id)
-              deduped.push({
-                id: row.product_id,
-                name: row.name,
-                base_price: row.base_price || 0,
-                slug: row.slug || null,
-              })
-            }
-          }
-          setProducts(deduped.slice(0, 6))
-        } catch {
-          setProducts([])
-        } finally {
-          setProductsLoading(false)
-        }
-      },
-      productQuery.trim() ? 300 : 0
-    )
-  }, [productQuery, attachMode])
-
   const buildTemplateData = useCallback((): Record<string, string> => {
     const data: Record<string, string> = { headline, body }
     if (attachMode === 'product' && selectedProduct) {
-      const productUrl = selectedProduct.slug ? `${BASE_URL}/products/${selectedProduct.slug}` : null
       data.body = [
         body,
         // i18n-ignore sent to the customer
-        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ₹${Math.round(selectedProduct.base_price).toLocaleString('en-IN')}${productUrl ? `\n<a href="${productUrl}" style="color:#e07b3f;">View Product →</a>` : ''}`,
+        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ${askedPrice({ price: selectedProduct.amount, pack: selectedProduct.pack }, money)}\n<a href="${productUrl(selectedProduct.slug)}" style="color:#e07b3f;">View Product →</a>`,
       ]
         .filter(Boolean)
         .join('\n')
     }
     return data
-  }, [headline, body, attachMode, selectedProduct])
+  }, [headline, body, attachMode, selectedProduct, money])
 
   async function loadPreview() {
     setPreviewLoading(true)
@@ -422,7 +392,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+            className={`px-3 py-1 max-md:min-h-control rounded-md text-xs font-medium transition-colors ${
               tab === id ? 'bg-surface-elevated shadow text-foreground' : 'text-foreground-muted hover:text-foreground'
             }`}
           >
@@ -488,7 +458,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
                 value={subject}
                 onChange={e => setSubject(e.target.value)}
                 placeholder={t('crm.mailer.subjectPlaceholder', { segment: segmentName })}
-                className={`${inputCls} pr-16`}
+                className={`${inputCls} pe-16`}
               />
             </AIEnrichButton>
           </div>
@@ -510,7 +480,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
                 value={headline}
                 onChange={e => setHeadline(e.target.value)}
                 placeholder={t('crm.mailer.headlinePlaceholder')}
-                className={`${inputCls} pr-16`}
+                className={`${inputCls} pe-16`}
               />
             </AIEnrichButton>
           </div>
@@ -524,7 +494,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
               <EmailComposer value={body} onChange={setBody} placeholder={t('crm.mailer.bodyPlaceholder')} minHeight={180} />
               <AIEnrichButton
                 placement="in-field"
-                anchorClassName="absolute right-3 bottom-3 z-10"
+                anchorClassName="absolute end-3 bottom-3 z-10"
                 fieldLabel="Email message (HTML)"
                 value={body}
                 onChange={setBody}
@@ -538,7 +508,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
             <p className="text-[11px] text-foreground-muted mt-1.5">
               {t.rich('crm.mailer.tokensHelp', {
                 token: '{customer_first_name}',
-                code: chunks => <code className="font-mono bg-surface-secondary px-1 rounded">{chunks}</code>,
+                code: chunks => <code dir="ltr" className="font-mono bg-surface-secondary px-1 rounded">{chunks}</code>,
               })}
             </p>
           </div>
@@ -585,7 +555,7 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
               placeholder={t(couponsLoading ? 'crm.mailer.loadingCoupons' : coupons.length === 0 ? 'crm.mailer.noCoupons' : 'crm.mailer.selectCoupon')}
               options={coupons.map(c => ({
                 value: c.id,
-                label: `${t('crm.mailer.couponOption', { code: c.code, discount: c.discount_type === 'percentage' ? `${c.discount_value}%` : `₹${c.discount_value}` })}${c.description ? ` · ${c.description}` : ''}`,
+                label: `${t('crm.mailer.couponOption', { code: c.code, discount: c.discount_type === 'percentage' ? `${c.discount_value}%` : india ? `₹${c.discount_value}` : sf.money(Number(c.discount_value)) })}${c.description ? ` · ${c.description}` : ''}`,
               }))}
             />
           )}
@@ -612,7 +582,8 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
                       setSelectedProduct(null)
                       setProductQuery('')
                     }}
-                    className="shrink-0 text-foreground-muted hover:text-foreground ml-2"
+                    aria-label={t('composer.products.remove')}
+                    className="shrink-0 text-foreground-muted hover:text-foreground ms-2"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -626,14 +597,14 @@ export default function CrmMailerPanel({ segmentKey, segmentLabel, segmentName =
                   ) : (
                     products.map(p => (
                       <button
-                        key={p.id}
+                        key={p.slug}
                         type="button"
                         onClick={() => setSelectedProduct(p)}
-                        className="w-full text-left px-3 py-2 text-xs [overflow-wrap:anywhere] hover:bg-surface-secondary transition-colors border-b border-border-default last:border-0"
+                        className="w-full text-start px-3 py-2 max-md:min-h-control text-xs [overflow-wrap:anywhere] hover:bg-surface-secondary transition-colors border-b border-border-default last:border-0"
                       >
                         <span className="font-semibold text-foreground">{p.name}</span>
-                        <span className="ml-2 text-foreground-muted">
-                          ₹{formatNumber(Math.round(p.base_price))}
+                        <span className="ms-2 text-foreground-muted">
+                          {cost(p)}
                         </span>
                       </button>
                     ))

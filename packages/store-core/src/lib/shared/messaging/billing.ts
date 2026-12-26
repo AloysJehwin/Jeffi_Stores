@@ -49,6 +49,8 @@ export async function debitMessageEstimate(params: {
   providerSid: string | null | undefined
   /** The provider that sent it (priced from the sheet); Twilio when omitted. */
   provider?: string | null
+  /** The price, when it isn't the provider's usual one (a message to another country). */
+  priceInr?: number
 }): Promise<void> {
   await loadMessagePricing()
   if (!params.providerSid) return
@@ -59,7 +61,7 @@ export async function debitMessageEstimate(params: {
     await debitMessaging({
       tenantId,
       category: channelCategory(params.channel) as WalletCategory,
-      amountInr: estimateFor(params.channel, params.provider),
+      amountInr: params.priceInr ?? estimateFor(params.channel, params.provider),
       externalRef: ref,
       note: `${params.channel} message ${params.providerSid} (estimated)`,
     })

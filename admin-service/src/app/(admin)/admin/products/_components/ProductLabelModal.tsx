@@ -7,10 +7,13 @@ import type { LabelCodes } from '@/lib/documents/label-layout'
 import { CodesToggle, LabelPreview } from '@/components/admin/label-preview'
 import CopySku from '@/components/ui/CopySku'
 import { useToast } from '@/contexts/ToastContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Download } from 'lucide-react'
 import { Dialog } from '@/components/admin/kit'
 import Toggle from '@/components/ui/Toggle'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
+import Ltr from '@/components/ui/Ltr'
 
 interface LabelEntry {
   id: string
@@ -48,6 +51,8 @@ export default function ProductLabelModal({ product, onClose }: Props) {
   const { showToast } = useToast()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
 
   const spec = LABEL_SIZES.find(s => s.size === size)!
 
@@ -133,14 +138,14 @@ export default function ProductLabelModal({ product, onClose }: Props) {
   const totalLabels = selected.size * copies
 
   const sizeToggle = (
-    <div className="flex border border-border-default rounded-lg overflow-hidden">
+    <div className="flex border border-border-default max-md:border-0 rounded-lg overflow-hidden">
       {(['sm', 'md', 'lg'] as const).map((s, i) => (
         <button
           key={s}
           type="button"
           onClick={() => setModalSize(s)}
           title={s === 'sm' ? t('products.label.compact') : s === 'md' ? t('products.label.normal') : t('products.label.wide')}
-          className={`px-2 h-6 text-[10px] font-medium transition-colors ${i > 0 ? 'border-l border-border-default' : ''} ${
+          className={`px-2 h-6 max-md:h-control max-md:min-w-control text-[10px] font-medium transition-colors ${i > 0 ? 'border-s border-border-default' : ''} ${
             modalSize === s ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:bg-surface-secondary'
           }`}
         >
@@ -186,7 +191,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
       }
     >
       <div className="-m-5">
-        <div className="overflow-y-auto flex-1 p-5 space-y-5">
+        <div className="overflow-y-auto flex-1 p-5 space-y-5 max-md:space-y-4">
           <div>
             <p className="text-xs font-semibold text-foreground-secondary uppercase tracking-wide mb-2">{t('products.label.labelSize')}</p>
             <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
@@ -194,7 +199,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
                 <button
                   key={s.size}
                   onClick={() => setSize(s.size)}
-                  className={`flex flex-col items-center gap-1.5 py-2 px-1 rounded-lg border-2 transition-all text-center ${
+                  className={`flex flex-col items-center gap-1.5 py-2 max-md:min-h-control px-1 rounded-lg border-2 transition-all text-center ${
                     size === s.size
                       ? 'border-accent-500 bg-accent-500/5'
                       : 'border-border-default hover:border-accent-300 bg-surface-secondary'
@@ -298,7 +303,7 @@ export default function ProductLabelModal({ product, onClose }: Props) {
               ) : entries.length === 0 ? (
                 <div className="text-xs text-foreground-muted py-4 text-center">{t('products.label.noData')}</div>
               ) : (
-                <div className="space-y-1 max-h-56 overflow-y-auto pr-1 py-0.5">
+                <div className="space-y-1 max-h-56 overflow-y-auto pe-1 py-0.5">
                   {entries.map(e => (
                     <label
                       key={e.id}
@@ -324,13 +329,13 @@ export default function ProductLabelModal({ product, onClose }: Props) {
                         )}
                         <div className="text-xs text-foreground-muted">
                           <span className="inline-flex max-w-full items-center gap-1">
-                            <span className="min-w-0 break-all">{e.sku}</span>
+                            <span className="min-w-0 break-all"><Ltr>{e.sku}</Ltr></span>
                             {e.sku && <CopySku sku={e.sku} />}
                           </span>
                         </div>
                       </div>
                       <div className="text-xs font-semibold text-primary-500 shrink-0">
-                        Rs. {Number(e.base_price).toFixed(2)}
+                        {india ? `Rs. ${Number(e.base_price).toFixed(2)}` : f.money(Number(e.base_price))}
                       </div>
                     </label>
                   ))}

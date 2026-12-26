@@ -7,6 +7,7 @@ import OnboardWizard from './OnboardWizard'
 import ServicePicker, { type ServiceChoice } from './ServicePicker'
 import ServicesOnboard from './ServicesOnboard'
 import OnboardShell from './OnboardShell'
+import { useStartAtTop } from './fx'
 import { ENTRY_STEPS, localizeSteps } from './steps'
 
 // Step 0 for every new owner: pick services. Store → the full wizard (with extra services carried on
@@ -16,6 +17,7 @@ export default function OnboardEntry(props: ComponentProps<typeof OnboardWizard>
   const t = useTranslations('controller.ecom')
   const entrySteps = localizeSteps(ENTRY_STEPS, t)
   const [choice, setChoice] = useState<ServiceChoice[] | null>(null)
+  useStartAtTop(choice)
   if (!choice) {
     return (
       <OnboardShell owner={props.owner} heading={t('onboard.entry.getStarted')} subheading={t('onboard.entry.pickNeed')} steps={entrySteps} current={0} groupTitle={t('onboard.entry.getStarted')}>
@@ -35,7 +37,7 @@ export default function OnboardEntry(props: ComponentProps<typeof OnboardWizard>
       groupTitle={t('onboard.entry.getStarted')}
       onSelect={() => setChoice(null)}
     >
-      <ServicesOnboard services={extras} ownerName={props.ownerName ?? null} onBack={() => setChoice(null)} />
+      <ServicesOnboard services={extras} ownerName={props.ownerName ?? null} onBack={() => setChoice(null)} onStore={() => setChoice(['store'])} />
     </OnboardShell>
   )
 }

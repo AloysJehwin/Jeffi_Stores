@@ -1,17 +1,21 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Mail, Tag, Package, X, Wand2, LayoutTemplate } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import AIEnrichButton from '@/components/admin/AIEnrichButton'
 import EmailComposer from '@/components/admin/email-composer/EmailComposer'
 import Link from 'next/link'
 import { useToast } from '@/contexts/ToastContext'
 import { ap } from '@/lib/shared/admin-path'
+import { productUrl } from '@/lib/social/product-url'
+import { askedPrice } from '@/lib/catalog/asked-price'
+import { useMailProducts, type MailProduct } from '@/components/admin/email-composer/useMailProducts'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 
 interface Coupon {
@@ -20,13 +24,6 @@ interface Coupon {
   discount_type: 'percentage' | 'fixed'
   discount_value: number
   description: string | null
-}
-
-interface Product {
-  id: string
-  name: string
-  base_price: number
-  slug: string | null
 }
 
 interface RecentOrder {
@@ -73,7 +70,15 @@ function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
+/** `money` is whole, or to the paisa where there are any. */
+type MailFormats = { money: (n: number) => string; day: (iso: string) => string; off: (v: number | string) => string }
+const INDIA_MAIL: MailFormats = {
+  money: n => `₹${n.toLocaleString('en-IN', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+  day: fmtDate,
+  off: v => `₹${v} off`,
+}
+
+function buildQuickTemplates(ctx: CustomerContext, fmt: MailFormats = INDIA_MAIL): QuickTemplate[] {
   const { segments, healthScore, daysSinceLastOrder, totalOrders, lifetimeValue, customerName, recentOrders } = ctx
   const first = customerName.split(' ')[0] || 'there'
   const templates: QuickTemplate[] = []
@@ -84,7 +89,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
   if (processingOrder) {
     const ref = processingOrder.order_number
       ? `#${processingOrder.order_number}`
-      : `placed on ${fmtDate(processingOrder.created_at)}`
+      : `placed on ${fmt.day(processingOrder.created_at)}`
     templates.push({
       id: 'orderProcessing',
       subject: `Your order ${ref} is being prepared`,
@@ -97,7 +102,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
   if (shippedOrder) {
     const ref = shippedOrder.order_number
       ? `#${shippedOrder.order_number}`
-      : `placed on ${fmtDate(shippedOrder.created_at)}`
+      : `placed on ${fmt.day(shippedOrder.created_at)}`
     const statusLabel = shippedOrder.status === 'out_for_delivery' ? 'out for delivery' : 'on its way'
     templates.push({
       id: 'orderShipped',
@@ -111,7 +116,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
   if (deliveredOrder) {
     const ref = deliveredOrder.order_number
       ? `#${deliveredOrder.order_number}`
-      : `placed on ${fmtDate(deliveredOrder.created_at)}`
+      : `placed on ${fmt.day(deliveredOrder.created_at)}`
     templates.push({
       id: 'postDelivery',
       subject: `How's your order ${ref} going?`,
@@ -132,12 +137,12 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
   if (pendingPaymentOrder) {
     const ref = pendingPaymentOrder.order_number
       ? `#${pendingPaymentOrder.order_number}`
-      : `placed on ${fmtDate(pendingPaymentOrder.created_at)}`
+      : `placed on ${fmt.day(pendingPaymentOrder.created_at)}`
     templates.push({
       id: 'paymentPending',
       subject: `Action needed — payment pending for order ${ref}`,
       headline: `Your payment is still pending`,
-      body: `Hi ${first}, we noticed the payment for your order ${ref} (₹${Math.round(Number(pendingPaymentOrder.total_amount)).toLocaleString('en-IN')}) is still pending. Please complete your payment at your earliest convenience so we can process and dispatch your order without delay. Reply to this email if you need any help.`,
+      body: `Hi ${first}, we noticed the payment for your order ${ref} (${fmt.money(Number(pendingPaymentOrder.total_amount))}) is still pending. Please complete your payment at your earliest convenience so we can process and dispatch your order without delay. Reply to this email if you need any help.`,
     })
   }
 
@@ -147,7 +152,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
   if (returnOrder) {
     const ref = returnOrder.order_number
       ? `#${returnOrder.order_number}`
-      : `placed on ${fmtDate(returnOrder.created_at)}`
+      : `placed on ${fmt.day(returnOrder.created_at)}`
     const statusMsg =
       returnOrder.status === 'return_requested'
         ? 'we have received your return request and are reviewing it'
@@ -166,7 +171,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
   if (cancelledOrder) {
     const ref = cancelledOrder.order_number
       ? `#${cancelledOrder.order_number}`
-      : `placed on ${fmtDate(cancelledOrder.created_at)}`
+      : `placed on ${fmt.day(cancelledOrder.created_at)}`
     templates.push({
       id: 'postCancellation',
       subject: `${first}, we're sorry about order ${ref}`,
@@ -177,12 +182,12 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
 
   const codOrder = recentOrders.find(o => o.payment_status === 'cod')
   if (codOrder) {
-    const ref = codOrder.order_number ? `#${codOrder.order_number}` : `placed on ${fmtDate(codOrder.created_at)}`
+    const ref = codOrder.order_number ? `#${codOrder.order_number}` : `placed on ${fmt.day(codOrder.created_at)}`
     templates.push({
       id: 'codReminder',
-      subject: `Reminder — please keep ₹${Math.round(Number(codOrder.total_amount)).toLocaleString('en-IN')} ready for order ${ref}`,
+      subject: `Reminder — please keep ${fmt.money(Number(codOrder.total_amount))} ready for order ${ref}`,
       headline: `Your cash-on-delivery order is on its way`,
-      body: `Hi ${first}, your order ${ref} is being dispatched with cash-on-delivery payment. Please keep ₹${Math.round(Number(codOrder.total_amount)).toLocaleString('en-IN')} ready at the time of delivery. If you have any questions before your delivery arrives, feel free to reply to this email!`,
+      body: `Hi ${first}, your order ${ref} is being dispatched with cash-on-delivery payment. Please keep ${fmt.money(Number(codOrder.total_amount))} ready at the time of delivery. If you have any questions before your delivery arrives, feel free to reply to this email!`,
     })
   }
 
@@ -211,7 +216,7 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
       id: 'vipReward',
       subject: `A personal thank you, ${first}`,
       headline: `You're one of our most valued customers!`,
-      body: `With ₹${Math.round(lifetimeValue).toLocaleString('en-IN')} in lifetime purchases, you truly are one of our most valued customers. Your trust means everything to us and we want to say thank you with something special.`,
+      body: `With ${fmt.money(Math.round(lifetimeValue))} in lifetime purchases, you truly are one of our most valued customers. Your trust means everything to us and we want to say thank you with something special.`,
     })
     templates.push({
       id: 'earlyAccess',
@@ -336,14 +341,12 @@ function buildQuickTemplates(ctx: CustomerContext): QuickTemplate[] {
   return templates
 }
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://jeffistores.in'
-
 // i18n-keys: admin.customers.customers.mailer.kind.*
 // i18n-keys: admin.customers.customers.mailer.quick.*
 const EMAIL_TEMPLATES = ['promotion', 'announcement'] as const
 
 const inputCls =
-  'w-full px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
+  'w-full px-3 py-2 max-md:h-control text-sm border border-border-secondary rounded-lg bg-surface text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500'
 
 export default function CustomerMailerPanel({
   customerId,
@@ -359,6 +362,21 @@ export default function CustomerMailerPanel({
   displayName,
 }: CustomerContext & { displayName?: string }) {
   const t = useTranslations('admin.customers')
+  const tk = useTranslations('admin.kit')
+  // Mails and the AI brief name amounts and days as the store does: India's exactly as before, abroad in its currency.
+  const india = useStoreIsIndia()
+  const sf = useStoreFormatters()
+  const mailFmt = useMemo<MailFormats>(
+    () =>
+      india
+        ? INDIA_MAIL
+        : {
+            money: n => sf.money(n, Number.isInteger(n) ? { fractionDigits: 0 } : {}),
+            day: iso => sf.date(iso, { day: '2-digit', month: 'short', year: 'numeric' }),
+            off: v => `${sf.money(Number(v))} off`,
+          },
+    [india, sf]
+  )
   // The name on screen; `customerName` is what goes into the message.
   const shownName = displayName ?? customerName
   const ctx: CustomerContext = {
@@ -373,7 +391,7 @@ export default function CustomerMailerPanel({
     lastOrderAt,
     recentOrders,
   }
-  const quickTemplates = buildQuickTemplates(ctx)
+  const quickTemplates = buildQuickTemplates(ctx, mailFmt)
 
   const [templateKey, setTemplateKey] = useState<'promotion' | 'announcement'>('promotion')
   const [subject, setSubject] = useState('')
@@ -389,10 +407,8 @@ export default function CustomerMailerPanel({
   const [selectedCoupon, setSelectedCoupon] = useState<Coupon | null>(null)
 
   const [productQuery, setProductQuery] = useState('')
-  const [products, setProducts] = useState<Product[]>([])
-  const [productsLoading, setProductsLoading] = useState(false)
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
-  const productDebounce = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const { products, loading: productsLoading } = useMailProducts(productQuery, attachMode === 'product')
+  const [selectedProduct, setSelectedProduct] = useState<MailProduct | null>(null)
 
   const [tab, setTab] = useState<'compose' | 'preview'>('compose')
   const [previewHtml, setPreviewHtml] = useState('')
@@ -423,73 +439,35 @@ export default function CustomerMailerPanel({
       .finally(() => setCouponsLoading(false))
   }, [attachMode])
 
-  useEffect(() => {
-    if (attachMode !== 'product') return
-    if (productDebounce.current) clearTimeout(productDebounce.current)
-    productDebounce.current = setTimeout(
-      async () => {
-        setProductsLoading(true)
-        try {
-          const qs = productQuery.trim() ? `?q=${encodeURIComponent(productQuery)}&limit=6` : `?featured=true&limit=6`
-          const res = await fetch(`/api/admin/quotations/products${qs}`, { credentials: 'include' })
-          const d = await res.json()
-          const rows: Array<{ product_id: string; name: string; base_price: number; slug: string | null }> =
-            Array.isArray(d.products) ? d.products : []
-          const seen = new Set<string>()
-          const deduped: Product[] = []
-          for (const row of rows) {
-            if (!seen.has(row.product_id)) {
-              seen.add(row.product_id)
-              deduped.push({
-                id: row.product_id,
-                name: row.name,
-                base_price: row.base_price || 0,
-                slug: row.slug || null,
-              })
-            }
-          }
-          setProducts(deduped.slice(0, 6))
-        } catch {
-          setProducts([])
-        } finally {
-          setProductsLoading(false)
-        }
-      },
-      productQuery.trim() ? 300 : 0
-    )
-  }, [productQuery, attachMode])
-
   const buildTemplateData = useCallback((): Record<string, string> => {
     if (!storeLayout) {
       // The send only adds the coupon line to the layout's body, so a raw body carries its own.
       const extra: string[] = []
       if (attachMode === 'product' && selectedProduct) {
-        const productUrl = selectedProduct.slug ? `${BASE_URL}/products/${selectedProduct.slug}` : null
         extra.push(
           // i18n-ignore: goes into the mail
-          `<p>Check out: <strong>${selectedProduct.name}</strong> — starting at ₹${Math.round(selectedProduct.base_price).toLocaleString('en-IN')}${productUrl ? `<br><a href="${productUrl}" style="color:#e07b3f;">View Product →</a>` : ''}</p>`
+          `<p>Check out: <strong>${selectedProduct.name}</strong> — starting at ${askedPrice({ price: selectedProduct.amount, pack: selectedProduct.pack }, mailFmt.money)}<br><a href="${productUrl(selectedProduct.slug)}" style="color:#e07b3f;">View Product →</a></p>`
         )
       }
       if (attachMode === 'coupon' && selectedCoupon) {
         const valLabel =
-          selectedCoupon.discount_type === 'percentage' ? `${selectedCoupon.discount_value}% off` : `₹${selectedCoupon.discount_value} off`
+          selectedCoupon.discount_type === 'percentage' ? `${selectedCoupon.discount_value}% off` : mailFmt.off(selectedCoupon.discount_value)
         extra.push(`<p>Use coupon code <strong>${selectedCoupon.code}</strong> for ${valLabel} on your next order.</p>`)
       }
       return { body: [body, ...extra].filter(Boolean).join('\n'), preheader }
     }
     const data: Record<string, string> = { headline, body }
     if (attachMode === 'product' && selectedProduct) {
-      const productUrl = selectedProduct.slug ? `${BASE_URL}/products/${selectedProduct.slug}` : null
       data.body = [
         body,
         // i18n-ignore: goes into the mail
-        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ₹${Math.round(selectedProduct.base_price).toLocaleString('en-IN')}${productUrl ? `\n<a href="${productUrl}" style="color:#e07b3f;">View Product →</a>` : ''}`,
+        `\nCheck out: <strong>${selectedProduct.name}</strong> — starting at ${askedPrice({ price: selectedProduct.amount, pack: selectedProduct.pack }, mailFmt.money)}\n<a href="${productUrl(selectedProduct.slug)}" style="color:#e07b3f;">View Product →</a>`,
       ]
         .filter(Boolean)
         .join('\n')
     }
     return data
-  }, [headline, body, preheader, storeLayout, attachMode, selectedProduct, selectedCoupon])
+  }, [headline, body, preheader, storeLayout, attachMode, selectedProduct, selectedCoupon, mailFmt])
 
   async function loadPreview() {
     setPreviewLoading(true)
@@ -616,7 +594,7 @@ export default function CustomerMailerPanel({
       : totalOrders === 0
         ? 'No orders yet.'
         : '',
-    `Total orders: ${totalOrders}. Lifetime value: ₹${Math.round(lifetimeValue).toLocaleString('en-IN')}.`,
+    `Total orders: ${totalOrders}. Lifetime value: ${mailFmt.money(Math.round(lifetimeValue))}.`,
     `Email template type: ${templateKey}. Store: ${storeName}.`,
   ]
     .filter(Boolean)
@@ -681,7 +659,7 @@ export default function CustomerMailerPanel({
             key={view}
             type="button"
             onClick={() => setTab(view)}
-            className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+            className={`px-3 py-1 max-md:min-h-control rounded-md text-xs font-medium transition-colors ${
               tab === view ? 'bg-surface-elevated shadow text-foreground' : 'text-foreground-muted hover:text-foreground'
             }`}
           >
@@ -802,7 +780,7 @@ export default function CustomerMailerPanel({
                 value={subject}
                 onChange={e => setSubject(e.target.value)}
                 placeholder={t('customers.mailer.subjectPlaceholder')}
-                className={`${inputCls} pr-16`}
+                className={`${inputCls} pe-16`}
               />
             </AIEnrichButton>
           </div>
@@ -825,7 +803,7 @@ export default function CustomerMailerPanel({
                   value={headline}
                   onChange={e => setHeadline(e.target.value)}
                   placeholder={t('customers.mailer.headlinePlaceholder')}
-                  className={`${inputCls} pr-16`}
+                  className={`${inputCls} pe-16`}
                 />
               </AIEnrichButton>
             </div>
@@ -852,7 +830,7 @@ export default function CustomerMailerPanel({
                   maxLength={200}
                   onChange={e => setPreheader(e.target.value)}
                   placeholder={t('customers.mailer.previewTextPlaceholder')}
-                  className={`${inputCls} pr-9`}
+                  className={`${inputCls} pe-9`}
                 />
               </AIEnrichButton>
             </div>
@@ -867,7 +845,7 @@ export default function CustomerMailerPanel({
               <EmailComposer value={body} onChange={setBody} placeholder={t('customers.mailer.bodyPlaceholder')} minHeight={180} />
               <AIEnrichButton
                 placement="in-field"
-                anchorClassName="absolute right-3 bottom-3 z-10"
+                anchorClassName="absolute end-3 bottom-3 z-10"
                 fieldLabel="Email message (HTML)"
                 value={body}
                 onChange={setBody}
@@ -881,7 +859,7 @@ export default function CustomerMailerPanel({
             <p className="text-[11px] text-foreground-muted mt-1.5">
               {t.rich('customers.mailer.tokens', {
                 token: '{customer_first_name}',
-                code: chunks => <code className="font-mono bg-surface-secondary px-1 rounded">{chunks}</code>,
+                code: chunks => <code dir="ltr" className="font-mono bg-surface-secondary px-1 rounded">{chunks}</code>,
               })}
             </p>
           </div>
@@ -931,7 +909,9 @@ export default function CustomerMailerPanel({
                 label:
                   c.discount_type === 'percentage'
                     ? t('customers.mailer.couponPercent', { code: c.code, value: String(c.discount_value) })
-                    : t('customers.mailer.couponAmount', { code: c.code, value: String(c.discount_value) }),
+                    : india
+                      ? t('customers.mailer.couponAmount', { code: c.code, value: String(c.discount_value) })
+                      : t('customers.abroad.couponAmount', { code: c.code, amount: sf.money(Number(c.discount_value)) }),
                 hint: c.description || undefined,
               }))}
             />
@@ -959,7 +939,8 @@ export default function CustomerMailerPanel({
                       setSelectedProduct(null)
                       setProductQuery('')
                     }}
-                    className="text-foreground-muted hover:text-foreground ml-2 shrink-0"
+                    aria-label={t('composer.products.remove')}
+                    className="text-foreground-muted hover:text-foreground ms-2 shrink-0"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -975,14 +956,14 @@ export default function CustomerMailerPanel({
                   ) : (
                     products.map(p => (
                       <button
-                        key={p.id}
+                        key={p.slug}
                         type="button"
                         onClick={() => setSelectedProduct(p)}
-                        className="w-full text-left px-3 py-2 text-xs hover:bg-surface-secondary transition-colors border-b border-border-default last:border-0"
+                        className="w-full text-start px-3 py-2 max-md:min-h-control text-xs hover:bg-surface-secondary transition-colors border-b border-border-default last:border-0"
                       >
                         <span className="font-semibold text-foreground">{p.name}</span>
-                        <span className="ml-2 text-foreground-muted">
-                          ₹{formatNumber(Math.round(p.base_price))}
+                        <span className="ms-2 text-foreground-muted">
+                          {askedPrice({ price: p.amount, varies: p.from, pack: p.pack }, mailFmt.money, tk('abroad.fromPrice', { price: '{price}' }))}
                         </span>
                       </button>
                     ))

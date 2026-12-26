@@ -2,8 +2,8 @@
 
 import { useState, type ReactNode } from 'react'
 import { CheckCircle, Loader2, Sparkles, XCircle } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Card, Dialog, StatusBadge, useActionToast, type StatusMap } from '@/components/admin/kit'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
@@ -53,7 +53,7 @@ export function AiEnrichmentDialog({ productId, onClose, onApproved }: { product
   const [busy, setBusy] = useState(false)
   const toast = useActionToast()
   const t = useTranslations('admin.commerce')
-  const fmt = createFormatters(useLocale())
+  const fmt = useStoreFormatters()
 
   async function decide(action: 'approve' | 'reject') {
     if (!item) return
@@ -125,7 +125,7 @@ export function AiEnrichmentDialog({ productId, onClose, onApproved }: { product
           <div className="flex items-center justify-between gap-2">
             {/* i18n-keys: admin.commerce.products.view.ai.status.* */}
             <StatusBadge status={item.status} map={ENRICHMENT_STATUS} label={item.status in ENRICHMENT_STATUS ? t(`products.view.ai.status.${item.status}`) : item.status} />
-            <span className="min-w-0 break-all text-right text-[10px] text-foreground-muted">
+            <span className="min-w-0 break-all text-end text-[10px] text-foreground-muted">
               {item.model} · {fmt.date(item.proposed_at, { day: 'numeric', month: 'numeric', year: 'numeric' })}
             </span>
           </div>

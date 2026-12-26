@@ -146,7 +146,7 @@ function TemplateForm({ initial, onDone }: { initial: Template | null; onDone: (
           broadcast
           context={`Reusable social post caption "${name}"; {name} {price} {old_price} {url} are filled from the product.`}
         >
-          <textarea rows={4} className={`${inputCls} pr-8`} value={caption} onChange={e => setCaption(e.target.value)} placeholder={t('socialPosts.library.templates.captionPlaceholder', { nameToken: '{name}', priceToken: '{price}', urlToken: '{url}' })} />
+          <textarea rows={4} className={`${inputCls} pe-8`} value={caption} onChange={e => setCaption(e.target.value)} placeholder={t('socialPosts.library.templates.captionPlaceholder', { nameToken: '{name}', priceToken: '{price}', urlToken: '{url}' })} />
         </AIEnrichButton>
       </div>
       <div>

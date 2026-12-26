@@ -1,0 +1,1565 @@
+{
+  "ui": {
+    "pageTour": "Tour da página",
+    "tourMenu": "Opções do tour",
+    "restartAll": "Reiniciar todos os tours",
+    "next": "Próximo",
+    "back": "Voltar",
+    "done": "Concluído",
+    "skip": "Pular tour",
+    "dontShow": "Não mostrar tours",
+    "stepOf": "{current} de {total}",
+    "siteControlsTitle": "Tours da página",
+    "siteControlsDescription": "Tours guiados curtos de cada página do admin.",
+    "siteControlsLabel": "Tours de página para novos administradores",
+    "siteControlsHint": "Iniciar um tour automaticamente quando alguém abrir uma página pela primeira vez em uma nova loja ou nas primeiras semanas na equipe. Qualquer pessoa ainda pode iniciar um tour pelo botão Tour da página."
+  },
+  "dashboard": {
+    "1": {
+      "title": "Seu painel",
+      "body": "Veja rapidamente como está sua loja. Reserve um minuto para conhecer o que há nesta página."
+    },
+    "2": {
+      "title": "Números principais",
+      "body": "Pedidos, valor médio do pedido, clientes e conversão no período escolhido, cada um comparado com o período anterior."
+    },
+    "3": {
+      "title": "Concluir configuração",
+      "body": "Estas são as etapas que faltam para sua loja ficar pronta. Abra uma para continuar de onde parou."
+    },
+    "4": {
+      "title": "Receita",
+      "body": "Suas vendas ao longo do tempo. Use para identificar seus dias bons e fracos."
+    },
+    "5": {
+      "title": "Requer sua atenção",
+      "body": "Itens aguardando você, como pedidos a enviar, estoque baixo e perguntas de clientes. Clique em um para resolvê-lo."
+    },
+    "6": {
+      "title": "Ações rápidas",
+      "body": "Vá direto ao que você mais faz, como adicionar um produto ou fazer uma venda à vista."
+    }
+  },
+  "orders": {
+    "1": {
+      "title": "Seus pedidos",
+      "body": "Todos os pedidos da sua loja chegam aqui. Use esta página para acompanhar cada pedido, de novo até entregue."
+    },
+    "2": {
+      "title": "Visão geral e todos os pedidos",
+      "body": "A visão geral mostra como estão seus pedidos. Todos os pedidos é a lista completa, que você pode buscar e filtrar."
+    },
+    "3": {
+      "title": "Como estão os pedidos",
+      "body": "Pedidos, receita, tempos de expedição e entrega, cancelamentos e vendas por canal, em um só lugar."
+    },
+    "4": {
+      "title": "Encontre pedidos rapidamente",
+      "body": "Busque pelo número do pedido ou pelo cliente e depois filtre a lista por status, pagamento ou data. Você também pode exportar o que está vendo."
+    },
+    "5": {
+      "title": "A lista de pedidos",
+      "body": "Cada linha é um pedido. Abra um para ver os itens, atualizar o status, imprimir uma guia de remessa ou enviar uma mensagem ao cliente."
+    }
+  },
+  "products": {
+    "1": {
+      "title": "Seus produtos",
+      "body": "Tudo o que você vende fica aqui. Adicione produtos, altere preços e confira o estoque."
+    },
+    "2": {
+      "title": "Visão geral, lista e rascunhos",
+      "body": "A visão geral traz um resumo, a lista mostra todos os produtos e os rascunhos guardam alterações ainda não publicadas."
+    },
+    "3": {
+      "title": "Buscar e filtrar",
+      "body": "Procure um produto pelo nome ou SKU, ou filtre a lista por categoria, marca ou status."
+    },
+    "4": {
+      "title": "A lista de produtos",
+      "body": "Cada linha é um produto. Abra um para editar os detalhes, o preço e o estoque."
+    },
+    "5": {
+      "title": "Adicionar um produto",
+      "body": "Comece aqui sempre que tiver algo novo para vender."
+    }
+  },
+  "productForm": {
+    "1": {
+      "title": "Adicionar um produto",
+      "body": "Preencha primeiro as informações básicas. As outras partes do formulário estão nas abas, para você voltar a elas depois."
+    },
+    "2": {
+      "title": "Nome do produto",
+      "body": "Use o nome que os clientes buscariam. Ele aparece na sua loja e nos pedidos."
+    },
+    "3": {
+      "title": "SKU",
+      "body": "Um código curto que identifica o produto nos pedidos e no estoque. Ele é preenchido a partir do nome, e você pode alterá-lo."
+    },
+    "4": {
+      "title": "Mais seções",
+      "body": "Use estas abas para navegar entre as seções do formulário, como preços, fotos e estoque."
+    },
+    "5": {
+      "title": "Salve seu produto",
+      "body": "Salve quando estiver pronto. Nada fica visível até você salvar."
+    }
+  },
+  "setup": {
+    "1": {
+      "title": "Guia de configuração",
+      "body": "Uma lista de verificação que prepara sua loja para receber pedidos, do pagamento ao envio."
+    },
+    "2": {
+      "title": "Seu progresso",
+      "body": "Veja quantas etapas foram concluídas e quantas faltam."
+    },
+    "3": {
+      "title": "Filtrar as etapas",
+      "body": "Mostre apenas as etapas pendentes ou as que precisam de atenção."
+    },
+    "4": {
+      "title": "Conclua as etapas",
+      "body": "Abra uma etapa para configurá-la. Cada uma explica por que é importante e como fazer."
+    }
+  },
+  "drafts": {
+    "1": {
+      "title": "Seus rascunhos",
+      "body": "Trabalhos que você começou mas não publicou, e pedidos de transferência de rascunhos, ficam reunidos aqui."
+    },
+    "2": {
+      "title": "Solicitações para seus rascunhos",
+      "body": "Quando um colega pede para assumir um rascunho seu, a solicitação aparece aqui. Aprove para transferi-lo ou recuse."
+    },
+    "3": {
+      "title": "Solicitações enviadas",
+      "body": "Acompanhe as solicitações de transferência que você fez a outras pessoas. Você pode cancelar uma de que não precisa mais."
+    },
+    "4": {
+      "title": "Rascunhos sob sua responsabilidade",
+      "body": "Tudo o que você começou e não publicou, em todo o painel. Abra um item para continuar."
+    }
+  },
+  "traffic": {
+    "1": {
+      "title": "O tráfego da sua loja",
+      "body": "Veja quem visita sua loja, de onde vem e o que vê."
+    },
+    "2": {
+      "title": "Escolha um relatório",
+      "body": "Alterne entre visão geral, origens, páginas, funil, produtos, buscas, público e visitantes ao vivo."
+    },
+    "3": {
+      "title": "Escolha as datas",
+      "body": "Defina o período que deseja analisar, atualize os números ou exporte o relatório. Os visitantes ao vivo sempre mostram o momento atual."
+    },
+    "4": {
+      "title": "O relatório",
+      "body": "Gráficos e tabelas do relatório escolhido. Use-os para ver o que atrai as pessoas e onde elas desistem."
+    }
+  },
+  "packing": {
+    "1": {
+      "title": "Estação de embalagem",
+      "body": "Embale os pedidos a enviar, feche a caixa e entregue os pacotes à transportadora, tudo em uma só tela."
+    },
+    "2": {
+      "title": "Escolha seu depósito",
+      "body": "Escolha o depósito para o qual você está embalando. Você verá apenas os pedidos enviados a partir dele."
+    },
+    "3": {
+      "title": "Trabalhe por etapas",
+      "body": "Visão geral mostra as contagens, Bancada é onde você embala, Expedição entrega os pacotes à transportadora e Em espera guarda os pedidos que aguardam uma correção."
+    },
+    "4": {
+      "title": "Sua área de trabalho",
+      "body": "A aba escolhida abre aqui. Na bancada, você abre um pedido e marca cada item conforme o embala."
+    },
+    "5": {
+      "title": "Escaneie para começar",
+      "body": "Escaneie um código de pedido, o código de rastreamento da transportadora, um SKU ou um compartimento de prateleira, ou digite-o. Um leitor de código de barras funciona sem precisar clicar antes."
+    }
+  },
+  "quickScan": {
+    "1": {
+      "title": "QuickScan",
+      "body": "Escaneie uma guia de remessa ou um código de produto com a câmera do celular para abrir o pedido ou produto."
+    },
+    "2": {
+      "title": "Leitor e visão geral",
+      "body": "Leitor abre a câmera. Visão geral mostra os códigos de barras e números de série dos seus produtos."
+    },
+    "3": {
+      "title": "Digite o código",
+      "body": "Sem câmera ou com o código borrado? Digite o número do pedido que está na guia de remessa."
+    },
+    "4": {
+      "title": "Comece a escanear",
+      "body": "Toque aqui para ligar a câmera e aponte-a para um QR code ou código de barras."
+    }
+  },
+  "subscriptions": {
+    "1": {
+      "title": "Assinaturas",
+      "body": "Clientes que pagam você de forma recorrente, como em planos mensais ou anuais, são gerenciados aqui."
+    },
+    "2": {
+      "title": "Visão geral e lista",
+      "body": "A visão geral mostra o desempenho das suas assinaturas. A lista reúne todas as assinaturas para você buscar e filtrar."
+    },
+    "3": {
+      "title": "Como está o desempenho",
+      "body": "Assinaturas novas e canceladas, renovações próximas e pagamentos com falha, para você ver o que precisa de atenção."
+    },
+    "4": {
+      "title": "Status em resumo",
+      "body": "Quantas estão ativas, pausadas, com falha ou canceladas, além da sua receita recorrente mensal (MRR)."
+    },
+    "5": {
+      "title": "Encontre uma assinatura",
+      "body": "Faça uma busca e depois refine a lista com filtros, como status."
+    },
+    "6": {
+      "title": "A lista de assinaturas",
+      "body": "Cada linha mostra o cliente, o plano, o valor por ciclo, a data da próxima cobrança e o status. Abra uma para ver os detalhes."
+    }
+  },
+  "returns": {
+    "1": {
+      "title": "Devoluções",
+      "body": "Quando os clientes quiserem devolver algo, as solicitações chegam aqui para você analisar."
+    },
+    "2": {
+      "title": "Visão geral e solicitações",
+      "body": "A visão geral mostra sua taxa de devolução e os motivos. As solicitações de devolução listam cada pedido de devolução para você acompanhar até o fim."
+    },
+    "3": {
+      "title": "Identifique problemas cedo",
+      "body": "Veja a taxa de devolução, os produtos mais devolvidos e as solicitações que precisam da sua atenção."
+    },
+    "4": {
+      "title": "Organize por etapa",
+      "body": "Todas ativas são as devoluções em aberto, Aguardando aprovação são as que dependem de você e Histórico reúne as concluídas."
+    },
+    "5": {
+      "title": "Buscar e filtrar",
+      "body": "Encontre uma devolução pela busca ou refine a lista com filtros."
+    },
+    "6": {
+      "title": "Solicitações de devolução",
+      "body": "Cada cartão mostra o pedido, o motivo e os itens. Abra o pedido para aprová-lo e registre o estado do item quando ele retornar."
+    }
+  },
+  "replacements": {
+    "1": {
+      "title": "Substituições",
+      "body": "Quando um cliente quer um item novo em vez de um reembolso, a solicitação chega aqui e, em seguida, é gerado um pedido de substituição."
+    },
+    "2": {
+      "title": "Visão geral e solicitações",
+      "body": "A visão geral mostra sua taxa de substituição e os motivos. As solicitações de substituição listam cada uma para você acompanhar até o fim."
+    },
+    "3": {
+      "title": "Identifique problemas cedo",
+      "body": "Veja com que frequência você substitui itens, por quê e quais solicitações estão aguardando."
+    },
+    "4": {
+      "title": "Organize por etapa",
+      "body": "Todas ativas são as solicitações em aberto, Aguardando aprovação são as que dependem de você e Histórico reúne as concluídas."
+    },
+    "5": {
+      "title": "Buscar e filtrar",
+      "body": "Encontre uma solicitação pela busca ou refine a lista com filtros."
+    },
+    "6": {
+      "title": "Solicitações de troca",
+      "body": "Cada cartão mostra o pedido, o motivo e os itens. Depois que o item devolvido é verificado, um pedido de substituição é criado para o cliente."
+    }
+  },
+  "delhivery": {
+    "1": {
+      "title": "Solicitações de coleta",
+      "body": "Peça à transportadora para retirar seus pacotes embalados no seu depósito."
+    },
+    "2": {
+      "title": "Uma aba por transportadora",
+      "body": "Primeiro vem a visão geral e, depois, uma aba para cada transportadora que você conectou."
+    },
+    "3": {
+      "title": "Envios em resumo",
+      "body": "Envios, entregas, coletas e valores de pagamento na entrega recebidos pela transportadora, em um único resumo."
+    },
+    "4": {
+      "title": "Pedidos prontos para coleta",
+      "body": "Pacotes que têm código de rastreamento, mas ainda não estão em uma solicitação de coleta. Marque os que devem ser coletados e escolha a data."
+    },
+    "5": {
+      "title": "Solicite a coleta",
+      "body": "Envie uma única solicitação de coleta para todos os pedidos marcados. A transportadora os retira no horário de coleta."
+    }
+  },
+  "packingSlips": {
+    "1": {
+      "title": "Guias de remessa",
+      "body": "Imprima a guia de remessa ou a fatura de qualquer pedido."
+    },
+    "2": {
+      "title": "Visão geral e guias",
+      "body": "A visão geral mostra o que precisa ser embalado e o que está atrasado. Guias de remessa é a lista completa de pedidos."
+    },
+    "3": {
+      "title": "O que precisa ser embalado",
+      "body": "Pedidos para embalar agora, pedidos atrasados e o que foi enviado hoje."
+    },
+    "4": {
+      "title": "Encontrar pedidos",
+      "body": "Busque ou filtre por status e data para encontrar os pedidos dos quais você precisa dos documentos."
+    },
+    "5": {
+      "title": "Escolha os documentos",
+      "body": "Escolha quais documentos baixar: a guia, a fatura ou ambas. Marque vários pedidos para baixá-los juntos."
+    },
+    "6": {
+      "title": "Baixar por pedido",
+      "body": "Use os ícones de cada linha para baixar a guia ou a fatura desse pedido."
+    }
+  },
+  "labels": {
+    "1": {
+      "title": "Etiquetas",
+      "body": "Crie etiquetas com códigos de barras e QR codes para colar nos seus produtos."
+    },
+    "2": {
+      "title": "Visão geral e gerador",
+      "body": "A visão geral acompanha os códigos de barras e os números de série. O gerador de etiquetas é onde você imprime."
+    },
+    "3": {
+      "title": "Situação dos códigos de barras",
+      "body": "Veja quantos produtos têm código de barras e como estão suas unidades com número de série."
+    },
+    "4": {
+      "title": "Escolha um tamanho de etiqueta",
+      "body": "Escolha o tamanho que corresponde ao seu papel de etiqueta ou rolo de adesivos."
+    },
+    "5": {
+      "title": "Escolher produtos",
+      "body": "Busque por nome, variante ou SKU, ou filtre por categoria, e depois marque os produtos para imprimir."
+    },
+    "6": {
+      "title": "Configurar e baixar",
+      "body": "Escolha código de barras ou QR, rolo térmico ou folha A4 e o número de cópias. Depois baixe suas etiquetas."
+    }
+  },
+  "orderDetail": {
+    "1": {
+      "title": "Detalhes do pedido",
+      "body": "Tudo sobre um pedido em um só lugar: itens, pagamento, cliente e entrega."
+    },
+    "2": {
+      "title": "Imprimir os documentos",
+      "body": "Baixe ou imprima a guia de remessa e a fatura deste pedido."
+    },
+    "3": {
+      "title": "Itens do pedido",
+      "body": "O que o cliente comprou, com quantidades e preços."
+    },
+    "4": {
+      "title": "Cliente",
+      "body": "Quem fez o pedido e como entrar em contato."
+    },
+    "5": {
+      "title": "Pagamento",
+      "body": "Se o pedido foi pago, como foi pago e eventuais reembolsos."
+    },
+    "6": {
+      "title": "Atualizar o status",
+      "body": "Avance o pedido conforme você o confirma, embala, envia e entrega. Cada alteração fica registrada no histórico do pedido."
+    }
+  },
+  "categories": {
+    "1": {
+      "title": "Categorias",
+      "body": "Agrupe seus produtos em categorias e subcategorias para que os clientes possam navegar."
+    },
+    "2": {
+      "title": "Visão geral, lista e rascunhos",
+      "body": "A visão geral mostra o desempenho das suas categorias. A lista é onde você as gerencia, e Rascunhos guarda as alterações que você ainda não publicou."
+    },
+    "3": {
+      "title": "Encontrar uma categoria",
+      "body": "Busque por nome e depois refine a lista com filtros."
+    },
+    "4": {
+      "title": "Suas categorias",
+      "body": "Cada linha é uma categoria com sua ordem e status. Abra uma para editá-la."
+    },
+    "5": {
+      "title": "Adicionar uma categoria",
+      "body": "Crie uma nova categoria ou subcategoria. Você pode mantê-la como rascunho até estar pronto para publicar."
+    }
+  },
+  "brands": {
+    "1": {
+      "title": "Marcas",
+      "body": "Mantenha as marcas que você vende em um só lugar para que os clientes possam navegar e filtrar por elas."
+    },
+    "2": {
+      "title": "Visão geral, lista e rascunhos",
+      "body": "A visão geral mostra o desempenho das suas marcas. A lista é onde você as gerencia, e Rascunhos guarda as alterações que você ainda não publicou."
+    },
+    "3": {
+      "title": "Encontrar uma marca",
+      "body": "Busque por nome e depois refine a lista com filtros."
+    },
+    "4": {
+      "title": "Suas marcas",
+      "body": "Cada linha é uma marca com seu site e status. Abra uma para editá-la."
+    },
+    "5": {
+      "title": "Adicionar uma marca",
+      "body": "Crie uma nova marca. Você pode mantê-la como rascunho até estar pronto para publicá-la."
+    }
+  },
+  "catalogEnrichment": {
+    "1": {
+      "title": "Enriquecimento com IA",
+      "body": "A IA escreve descrições mais completas e casos de uso para seus produtos. Você aprova ou rejeita cada sugestão."
+    },
+    "2": {
+      "title": "Três visualizações",
+      "body": "A visão geral mostra o progresso, as sugestões são as que você deve revisar, e marcas e categorias recebem o mesmo tratamento."
+    },
+    "3": {
+      "title": "Progresso em resumo",
+      "body": "Veja quanto do seu catálogo já foi enriquecido e o que aguarda sua revisão."
+    },
+    "4": {
+      "title": "Filtrar por status",
+      "body": "Mostre as sugestões pendentes, aprovadas ou rejeitadas, ou todas elas. Você também pode exportar a lista."
+    },
+    "5": {
+      "title": "Revisar sugestões",
+      "body": "Abra uma linha para ler o que a IA escreveu e depois aprove ou rejeite. Marque várias para decidir de uma só vez."
+    },
+    "6": {
+      "title": "Executar tudo",
+      "body": "Peça à IA para preparar sugestões para seus produtos. Elas aparecem na lista para você revisar."
+    }
+  },
+  "dataSource": {
+    "1": {
+      "title": "Fonte de dados",
+      "body": "Adicione ou atualize vários produtos de uma vez a partir de uma planilha ou de um Google Sheet."
+    },
+    "2": {
+      "title": "Quatro abas",
+      "body": "Visão geral, Importar arquivo, Google Sheet e Histórico de tudo o que você importou."
+    },
+    "3": {
+      "title": "Comece pelo modelo",
+      "body": "Baixe o modelo do Excel e preencha um produto por linha. Um SKU novo adiciona um produto, e um SKU existente o atualiza."
+    },
+    "4": {
+      "title": "Solte seu arquivo aqui",
+      "body": "Arraste seu arquivo Excel ou CSV ou clique para escolhê-lo."
+    },
+    "5": {
+      "title": "Enviar uma planilha",
+      "body": "Escolha o arquivo preenchido para importá-lo. Você pode acompanhar o resultado no Histórico."
+    }
+  },
+  "drive": {
+    "1": {
+      "title": "Drive",
+      "body": "Mantenha os arquivos, imagens e documentos da sua loja em um só lugar e compartilhe pastas com sua equipe."
+    },
+    "2": {
+      "title": "Locais",
+      "body": "Alterne entre Meu Drive, Galeria e Lixeira. Os documentos gerados pela sua loja, como faturas, têm locais próprios."
+    },
+    "3": {
+      "title": "Buscar e filtrar",
+      "body": "Busque por nome, filtre por tipo de arquivo e alterne entre a visualização em grade e em lista."
+    },
+    "4": {
+      "title": "Enviar arquivos",
+      "body": "Adicione arquivos à pasta em que você está. Você também pode arrastá-los diretamente para a página."
+    }
+  },
+  "inventory": {
+    "1": {
+      "title": "Estoque",
+      "body": "Saiba quanto estoque você tem, como ele se movimentou e quanto vale."
+    },
+    "2": {
+      "title": "Visão geral, registro, avaliação",
+      "body": "A visão geral mostra a saúde do seu estoque, o registro de estoque lista cada movimentação e a avaliação mostra quanto vale o seu estoque."
+    },
+    "3": {
+      "title": "Saúde do estoque",
+      "body": "Gráficos e alertas sobre seu estoque, como itens em baixa e sugestões de reposição."
+    },
+    "4": {
+      "title": "Filtrar a lista",
+      "body": "Busque por produto e depois refine a lista com filtros."
+    },
+    "5": {
+      "title": "Registros de estoque",
+      "body": "O registro mostra cada entrada ou saída de estoque. Em Avaliação, use Ajustar em uma linha para corrigir uma quantidade."
+    }
+  },
+  "suppliers": {
+    "1": {
+      "title": "Fornecedores",
+      "body": "Guarde os dados das pessoas e empresas de quem você compra estoque."
+    },
+    "2": {
+      "title": "Visão geral, lista e rascunhos",
+      "body": "A visão geral resume suas compras, a lista reúne seus fornecedores e Rascunhos guarda os que ainda não foram salvos."
+    },
+    "3": {
+      "title": "Compras em resumo",
+      "body": "Compras recebidas, valores pagos aos fornecedores, entregas no prazo e pedidos atrasados."
+    },
+    "4": {
+      "title": "Encontre um fornecedor",
+      "body": "Busque por nome e depois refine a lista com filtros."
+    },
+    "5": {
+      "title": "Seus fornecedores",
+      "body": "Nome, contato, condições de pagamento e número de pedidos de compra de cada um. Edite ou desative um fornecedor na própria linha."
+    },
+    "6": {
+      "title": "Adicionar fornecedor",
+      "body": "Salve um novo fornecedor com dados de contato e condições de pagamento para poder emitir pedidos de compra para ele."
+    }
+  },
+  "purchaseOrders": {
+    "1": {
+      "title": "Pedidos de compra",
+      "body": "Encomende estoque dos seus fornecedores e registre quando ele chegar."
+    },
+    "2": {
+      "title": "Visão geral, pedidos e rascunhos",
+      "body": "A Visão geral resume suas compras, Pedidos de compra lista todos os pedidos e Rascunhos guarda os que não foram concluídos."
+    },
+    "3": {
+      "title": "Pedidos em resumo",
+      "body": "Pedidos emitidos e recebidos, o que ainda está em aberto ou atrasado e quanto você deve aos fornecedores."
+    },
+    "4": {
+      "title": "Encontre um pedido",
+      "body": "Busque e depois refine a lista com filtros."
+    },
+    "5": {
+      "title": "Seus pedidos de compra",
+      "body": "Cada linha é um pedido a um fornecedor, com o respectivo status. Marque um rascunho como enviado e use Receber quando as mercadorias chegarem."
+    },
+    "6": {
+      "title": "Novo pedido de compra",
+      "body": "Escolha um fornecedor e os itens a comprar e depois salve como rascunho ou envie."
+    }
+  },
+  "shelving": {
+    "1": {
+      "title": "Prateleiras",
+      "body": "Dê um código a cada prateleira e compartimento para encontrar o estoque rapidamente."
+    },
+    "2": {
+      "title": "Visão geral e localizações",
+      "body": "A Visão geral mostra como suas localizações na prateleira são usadas. Em Localizações, você configura as prateleiras e imprime as etiquetas."
+    },
+    "3": {
+      "title": "Como as prateleiras são usadas",
+      "body": "Veja quantas localizações você tem, o quanto estão ocupadas e quais produtos ainda não foram colocados nas prateleiras."
+    },
+    "4": {
+      "title": "Escolha um depósito",
+      "body": "Selecione um depósito e navegue pelos corredores, estantes e compartimentos das prateleiras, um nível de cada vez."
+    },
+    "5": {
+      "title": "Adicionar depósito",
+      "body": "Adicione um novo depósito aqui mesmo e depois monte os corredores, estantes e prateleiras."
+    }
+  },
+  "warehouses": {
+    "1": {
+      "title": "Depósitos",
+      "body": "Configure de onde seu estoque é enviado e como cada pedido escolhe um depósito."
+    },
+    "2": {
+      "title": "Quatro abas",
+      "body": "Visão geral, Depósitos, Produtos (o que cada um armazena) e Roteamento (como os pedidos escolhem um depósito)."
+    },
+    "3": {
+      "title": "A aba selecionada",
+      "body": "A Visão geral mostra como os pedidos estão sendo roteados. Mude de aba para alterar cada parte."
+    },
+    "4": {
+      "title": "Seus depósitos",
+      "body": "Cada cartão mostra o endereço, os produtos, os pedidos em aberto e as localizações na prateleira. Edite, defina como padrão ou desative o depósito."
+    },
+    "5": {
+      "title": "Adicionar depósito",
+      "body": "Adicione um depósito com o endereço para que os pedidos possam ser enviados a partir dele."
+    }
+  },
+  "amazon": {
+    "1": {
+      "title": "Amazon na sua loja",
+      "body": "Acompanhe seus anúncios, pedidos, tarifas e repasses da Amazon.in em um só lugar."
+    },
+    "2": {
+      "title": "Conecte sua conta da Amazon",
+      "body": "Toque na engrenagem para vincular sua conta de vendedor da Amazon. Nada abaixo funciona até que ela esteja conectada."
+    },
+    "3": {
+      "title": "Abas para cada tarefa",
+      "body": "Visão geral, vendas e repasses, pedidos e estoque, devoluções, anúncios, Buy Box e mais. Abra uma aba para ver essa parte."
+    },
+    "4": {
+      "title": "O que você está vendo",
+      "body": "Os detalhes da aba selecionada, como a saúde dos anúncios, vendas e repasses ou suas tarifas e margem."
+    },
+    "5": {
+      "title": "Atualize seus dados",
+      "body": "Estes ícones buscam dados atualizados da Amazon: status dos anúncios, ofertas concorrentes, tarifas e relatórios. Use-os quando os números parecerem desatualizados."
+    }
+  },
+  "flipkart": {
+    "1": {
+      "title": "Flipkart na sua loja",
+      "body": "Reúna aqui seus pedidos, estoque e repasses da Flipkart. Primeiro conecte sua conta de vendedor e depois use as abas."
+    },
+    "2": {
+      "title": "Abas para cada tarefa",
+      "body": "Pedidos, devoluções, anúncios, estoque, liquidações e mais têm cada um sua aba. Abra uma para trabalhar nela."
+    },
+    "3": {
+      "title": "O que você está vendo",
+      "body": "Na Visão geral, você vê se a Flipkart está conectada, o último evento recebido e o endereço web para onde a Flipkart envia os pedidos. As outras abas mostram pedidos, devoluções e liquidações."
+    },
+    "4": {
+      "title": "Conectar Flipkart",
+      "body": "Toque na engrenagem para inserir seus dados de vendedor da Flipkart. Depois de conectada, os pedidos e atualizações começam a aparecer."
+    }
+  },
+  "myntra": {
+    "1": {
+      "title": "Myntra na sua loja",
+      "body": "Reúna aqui seus pedidos, estoque e repasses da Myntra. Primeiro conecte sua conta de vendedor e depois use as abas."
+    },
+    "2": {
+      "title": "Abas para cada tarefa",
+      "body": "Pedidos, devoluções, anúncios, estoque, liquidações e mais têm cada um sua aba. Abra uma para trabalhar nela."
+    },
+    "3": {
+      "title": "O que você está vendo",
+      "body": "Na Visão geral, você vê se a Myntra está conectada, o último evento recebido e o endereço web para onde a Myntra envia os pedidos. As outras abas mostram pedidos, devoluções e liquidações."
+    },
+    "4": {
+      "title": "Conectar Myntra",
+      "body": "Toque na engrenagem para inserir seus dados de vendedor da Myntra. Depois de conectada, os pedidos e atualizações começam a aparecer."
+    }
+  },
+  "ajio": {
+    "1": {
+      "title": "AJIO na sua loja",
+      "body": "Reúna aqui seus pedidos, estoque e repasses da AJIO. Primeiro conecte sua conta de vendedor e depois use as abas."
+    },
+    "2": {
+      "title": "Abas para cada tarefa",
+      "body": "Pedidos, devoluções, anúncios, estoque, liquidações e mais têm cada um sua aba. Abra uma para trabalhar nela."
+    },
+    "3": {
+      "title": "O que você está vendo",
+      "body": "A AJIO não tem conexão em tempo real, então você baixa os relatórios no AJIO Seller Central e os importa na aba Importar relatórios. As outras abas mostram pedidos, devoluções e liquidações."
+    },
+    "4": {
+      "title": "Conectar AJIO",
+      "body": "Toque na engrenagem para inserir seus dados de vendedor da AJIO. Depois de conectada, os pedidos e atualizações começam a aparecer."
+    }
+  },
+  "financial": {
+    "1": {
+      "title": "Seu dinheiro em um só lugar",
+      "body": "Veja quanto os clientes devem a você, quanto você deve aos fornecedores, seu lucro e seu fluxo de caixa."
+    },
+    "2": {
+      "title": "Abas para cada visualização",
+      "body": "Contas a receber, contas a pagar, transações, lucros e perdas, fluxo de caixa, mensagens e custos de IA têm cada um sua aba."
+    },
+    "3": {
+      "title": "Números do período",
+      "body": "A aba escolhida mostra seus números aqui. Altere o período para comparar um mês ou um ano."
+    }
+  },
+  "paymentConfirmations": {
+    "1": {
+      "title": "Pagamentos enviados diretamente a você",
+      "body": "Clientes que pagaram diretamente a você, por exemplo por transferência bancária, ficam aqui até você confirmar que o dinheiro chegou."
+    },
+    "2": {
+      "title": "UPI ou transferência bancária",
+      "body": "Alterne entre pagamentos UPI e comprovantes de transferência bancária. Cada um tem sua própria lista."
+    },
+    "3": {
+      "title": "Escolha o que mostrar",
+      "body": "Comece pelos pagamentos que aguardam sua ação. Mude para aprovados ou recusados para consultar o histórico."
+    },
+    "4": {
+      "title": "Confira e depois aprove ou recuse",
+      "body": "Compare o UTR (número de referência do banco) e o valor de cada pagamento com seu extrato bancário e depois aprove ou recuse."
+    }
+  },
+  "invoices": {
+    "1": {
+      "title": "Suas faturas",
+      "body": "Todas as faturas online e offline ficam aqui. Crie, envie e consulte cobranças."
+    },
+    "2": {
+      "title": "Visão geral, lista, rascunhos, adicionais",
+      "body": "A visão geral mostra os totais. A lista reúne todas as faturas. Os rascunhos são faturas ainda não finalizadas, e os adicionais são cobranças extras que você pode reutilizar."
+    },
+    "3": {
+      "title": "Buscar e filtrar",
+      "body": "Encontre uma fatura pelo número ou pelo cliente, filtre por status ou data e exporte o que estiver vendo."
+    },
+    "4": {
+      "title": "A lista de faturas",
+      "body": "Cada linha é uma fatura. Abra-a para visualizar, baixar o PDF, enviar por e-mail ou cancelar."
+    },
+    "5": {
+      "title": "Criar uma fatura",
+      "body": "Comece uma nova fatura para um cliente. Adicione os itens e salve como rascunho ou finalize."
+    }
+  },
+  "quotations": {
+    "1": {
+      "title": "Seus orçamentos",
+      "body": "Envie orçamentos para clientes empresariais antes da compra e acompanhe os que forem aceitos."
+    },
+    "2": {
+      "title": "Visão geral, lista, rascunhos, adicionais",
+      "body": "A visão geral mostra os totais. A lista reúne todos os orçamentos. Os rascunhos são orçamentos que você ainda está preparando, e os adicionais são cobranças extras que você pode reutilizar."
+    },
+    "3": {
+      "title": "Buscar e filtrar",
+      "body": "Encontre um orçamento pelo número ou pelo cliente, filtre por status ou data e exporte o que estiver vendo."
+    },
+    "4": {
+      "title": "A lista de orçamentos",
+      "body": "Cada linha é um orçamento. Abra-o para visualizar, editar ou transformar em fatura."
+    },
+    "5": {
+      "title": "Criar um orçamento",
+      "body": "Comece um novo orçamento. Adicione o cliente e os itens e depois salve."
+    }
+  },
+  "cashSale": {
+    "1": {
+      "title": "Venda à vista para clientes no balcão",
+      "body": "Cobre um cliente que está à sua frente, em dinheiro ou no cartão, sem um pedido online."
+    },
+    "2": {
+      "title": "Suas vendas anteriores",
+      "body": "Todas as vendas à vista que você fez aparecem aqui. Abra uma para ver a conta ou imprimi-la novamente."
+    },
+    "3": {
+      "title": "Iniciar uma nova venda",
+      "body": "Toque aqui para começar uma nova conta para o próximo cliente."
+    },
+    "4": {
+      "title": "Adicione os itens",
+      "body": "Adicione os produtos que o cliente está comprando e defina a quantidade de cada um."
+    },
+    "5": {
+      "title": "Escolha a forma de pagamento",
+      "body": "Selecione dinheiro ou cartão, se o cliente pagar na sua própria maquininha."
+    },
+    "6": {
+      "title": "Concluir a venda",
+      "body": "Conclua a venda para salvar a conta e baixar o seu estoque. Use Reter conta para deixá-la em espera e atender outra pessoa primeiro."
+    }
+  },
+  "gst": {
+    "1": {
+      "title": "Relatórios de GST para suas declarações",
+      "body": "Obtenha os números de vendas e impostos de que você precisa ao enviar suas declarações de GST. Esta página apenas gera relatórios; ela não faz o envio por você."
+    },
+    "2": {
+      "title": "Escolha o período",
+      "body": "Este mês, o mês passado e este trimestre carregam na hora. Para datas personalizadas, defina-as e clique no botão de buscar."
+    },
+    "3": {
+      "title": "Totais em resumo",
+      "body": "Faturas, valor tributável e CGST, SGST e IGST do período selecionado."
+    },
+    "4": {
+      "title": "Quatro relatórios",
+      "body": "O GSTR-1 lista suas faturas de venda. O GSTR-3B é o resumo do imposto devido. O status da e-Invoice mostra as faturas com o IRN (número da fatura eletrônica do governo). O ITC mostra o imposto pago nas suas compras."
+    },
+    "5": {
+      "title": "Exportar o relatório",
+      "body": "Baixe o relatório da aba e do período que você está vendo para compartilhar com seu contador."
+    }
+  },
+  "agent": {
+    "1": {
+      "title": "Seu assistente de IA",
+      "body": "Faça perguntas sobre a sua loja em linguagem simples, como produtos mais vendidos ou envios parados. Ele também pode fazer alterações, mas somente após a sua aprovação."
+    },
+    "2": {
+      "title": "Chat, visão geral, comandos, ferramentas",
+      "body": "No Chat você conversa. A Visão geral mostra como ele está sendo usado. Slash e Ferramentas listam comandos prontos em que você pode clicar."
+    },
+    "3": {
+      "title": "Conversas anteriores",
+      "body": "Abra conversas anteriores. Suas conversas são privadas, a menos que você compartilhe alguma."
+    },
+    "4": {
+      "title": "Iniciar uma nova conversa",
+      "body": "Comece uma nova conversa quando mudar de assunto."
+    },
+    "5": {
+      "title": "Digite sua pergunta",
+      "body": "Escreva aqui o que você precisa. Se o assistente quiser alterar algo, ele pedirá sua aprovação antes."
+    }
+  },
+  "agentLogs": {
+    "1": {
+      "title": "O que o assistente fez",
+      "body": "Um registro das ações que o assistente de IA realizou na sua loja, para que você possa sempre conferir."
+    },
+    "2": {
+      "title": "Filtrar o registro",
+      "body": "Refine a lista por data ou outros detalhes e exporte-a se precisar de uma cópia."
+    },
+    "3": {
+      "title": "Cada resposta do assistente",
+      "body": "Uma linha por resposta que usou uma ferramenta. Abra uma linha para ver o que foi solicitado e o que foi retornado."
+    },
+    "4": {
+      "title": "Atualizar",
+      "body": "Carregue as ações mais recentes."
+    }
+  },
+  "siteBuilder": {
+    "1": {
+      "title": "Crie as páginas da sua loja",
+      "body": "Monte cada página da sua loja on-line com blocos. As alterações ficam em rascunho até você publicar."
+    },
+    "2": {
+      "title": "Iniciar um rascunho",
+      "body": "Abra ou inicie um rascunho para editar com segurança. Os clientes não veem nada até você publicar."
+    },
+    "3": {
+      "title": "Escolha uma página",
+      "body": "Escolha qual página editar, como a inicial, a de produto ou uma página própria."
+    },
+    "4": {
+      "title": "Seus blocos",
+      "body": "Estas são as seções da página, de cima para baixo. Adicione, reordene ou abra uma para alterar seus textos e imagens."
+    },
+    "5": {
+      "title": "Pré-visualização ao vivo",
+      "body": "Veja sua página como os clientes a verão, atualizada enquanto você edita."
+    },
+    "6": {
+      "title": "Publique quando estiver pronto",
+      "body": "Publicar envia seu rascunho para a sua loja."
+    }
+  },
+  "siteControls": {
+    "1": {
+      "title": "Gerencie sua loja por aqui",
+      "body": "Identidade visual, dados de contato, pagamentos, entrega, notificações e muito mais ficam nesta página."
+    },
+    "2": {
+      "title": "Escolha uma seção",
+      "body": "Cada aba agrupa configurações relacionadas, como Loja, Pagamentos e impostos, Pedidos e entrega."
+    },
+    "3": {
+      "title": "Altere e pronto, está salvo",
+      "body": "Os botões de alternância são salvos assim que você os aciona, e o texto é salvo quando você clica fora. A maioria das alterações entra em vigor em cerca de 30 segundos."
+    }
+  },
+  "productControls": {
+    "1": {
+      "title": "Altere vários produtos de uma vez",
+      "body": "Filtre seus produtos, selecione alguns e aplique uma única alteração a todos eles, como uma atualização de preço ou de estoque."
+    },
+    "2": {
+      "title": "Etapa 1: filtrar",
+      "body": "Restrinja aos produtos desejados, por nome, categoria, marca, status ou estoque."
+    },
+    "3": {
+      "title": "Etapa 2: selecionar",
+      "body": "Marque os produtos que deseja alterar. Somente os marcados serão afetados."
+    },
+    "4": {
+      "title": "Etapa 3: escolher a alteração",
+      "body": "Escolha o que fazer e insira o valor. Fica desativado até você selecionar produtos."
+    },
+    "5": {
+      "title": "Aplicar à sua seleção",
+      "body": "Clique em aplicar para executar em todos os produtos selecionados."
+    },
+    "6": {
+      "title": "Histórico e desfazer",
+      "body": "Todas as alterações ficam registradas aqui, e você pode desfazê-las nesta lista."
+    }
+  },
+  "teamHub": {
+    "1": {
+      "title": "Converse com sua equipe",
+      "body": "Envie mensagens aos colegas, faça reuniões e veja quem está on-line, tudo dentro do seu painel administrativo."
+    },
+    "2": {
+      "title": "Conversas, reuniões, pessoas",
+      "body": "Alterne entre conversas, reuniões e a lista da sua equipe."
+    },
+    "3": {
+      "title": "Enviar mensagem a uma pessoa",
+      "body": "Inicie uma conversa direta com um colega."
+    },
+    "4": {
+      "title": "Criar um grupo",
+      "body": "Crie uma conversa em grupo para um tema ou uma equipe."
+    }
+  },
+  "settingsHub": {
+    "1": {
+      "title": "Suas configurações",
+      "body": "Sua conta, equipe, provedores, assistente e outras opções de toda a loja ficam aqui."
+    },
+    "2": {
+      "title": "Escolha uma seção",
+      "body": "Use estas abas para navegar entre conta, equipe, números, provedores e mais. Você só vê o que sua função permite."
+    },
+    "3": {
+      "title": "Sua conta",
+      "body": "Seu nome, e-mail, função e as áreas que você pode acessar."
+    },
+    "4": {
+      "title": "Mantenha seu acesso seguro",
+      "body": "Configure a verificação em duas etapas e mantenha seus códigos de recuperação à mão."
+    }
+  },
+  "customers": {
+    "1": {
+      "title": "Seus clientes",
+      "body": "Todos que têm uma conta na sua loja aparecem aqui. Use esta página para encontrar um cliente e ver como ele compra."
+    },
+    "2": {
+      "title": "Visão geral e lista",
+      "body": "A visão geral mostra o desempenho dos seus clientes nas datas que você escolher. A aba Clientes é a lista completa, que você pode buscar e filtrar."
+    },
+    "3": {
+      "title": "Visão geral dos clientes",
+      "body": "Veja novas contas, clientes recorrentes, receita e os clientes que precisam de atenção nas datas que você escolher."
+    },
+    "4": {
+      "title": "Buscar e filtrar",
+      "body": "Busque por nome, e-mail ou telefone e depois refine a lista por status, data de cadastro e mais. Você também pode exportar o que está vendo."
+    },
+    "5": {
+      "title": "A lista de clientes",
+      "body": "Cada linha é um cliente. Marque linhas para adicionar tags, sinalizar, desativar ou reativar vários de uma vez, ou abra um cliente para ver seus pedidos e conversas."
+    }
+  },
+  "customerDetail": {
+    "1": {
+      "title": "Um cliente em resumo",
+      "body": "Tudo sobre um cliente está nesta página: conversas, pedidos, notas e conta. Confira antes de responder ou ligar."
+    },
+    "2": {
+      "title": "Contato e saúde",
+      "body": "Inicie uma conversa de suporte por aqui. A pontuação de saúde mostra a probabilidade de este cliente continuar comprando."
+    },
+    "3": {
+      "title": "Conversas",
+      "body": "Todas as conversas e e-mails com este cliente e o seu tempo médio de resposta. Use isso para que ninguém fique esperando."
+    },
+    "4": {
+      "title": "Pedidos recentes",
+      "body": "Os pedidos mais recentes deste cliente, com o status de pagamento e de entrega. Abra um para ver os itens ou resolver um problema."
+    },
+    "5": {
+      "title": "Notas para sua equipe",
+      "body": "Anote o que você descobrir sobre este cliente, como um tamanho, uma promessa ou uma preferência, para que qualquer pessoa da equipe possa ver depois."
+    },
+    "6": {
+      "title": "Ações da conta",
+      "body": "Desative um cliente que não deve entrar, sinalize uma conta suspeita ou apague os dados dele quando solicitado. Essas ações alteram a conta, então use-as com cuidado."
+    }
+  },
+  "crm": {
+    "1": {
+      "title": "Seu painel de clientes",
+      "body": "O CRM mostra quem são seus clientes, quem volta sempre e quem precisa de um incentivo. Consulte-o para decidir com quem falar hoje."
+    },
+    "2": {
+      "title": "Escolha as datas",
+      "body": "Escolha o período que deseja analisar. Tudo nesta página é comparado com o período imediatamente anterior."
+    },
+    "3": {
+      "title": "Números principais",
+      "body": "Total de clientes e novos clientes, compradores ativos e receita, cada um comparado com o período anterior. Uma forma rápida de saber se o negócio está crescendo."
+    },
+    "4": {
+      "title": "Seus melhores clientes",
+      "body": "Quem gasta mais e como está a saúde do relacionamento com seus clientes. Dê atenção a essas pessoas primeiro."
+    },
+    "5": {
+      "title": "Grupos e tags",
+      "body": "Clientes organizados em grupos, como novos, fiéis ou em risco, além das tags mais usadas. Use-os para escolher para quem enviar uma oferta."
+    },
+    "6": {
+      "title": "Aja agora",
+      "body": "Tendências e pessoas que precisam de você hoje, como clientes que pararam de comprar ou tarefas com vencimento. Comece por aqui todas as manhãs."
+    }
+  },
+  "tasks": {
+    "1": {
+      "title": "Tarefas de acompanhamento",
+      "body": "Tarefas são lembretes para entrar em contato com um cliente, como ligar sobre uma devolução. Algumas são criadas automaticamente quando algo precisa de atenção."
+    },
+    "2": {
+      "title": "Visão geral e tarefas",
+      "body": "A visão geral mostra quantas tarefas estão abertas, atrasadas ou concluídas, e quem está com cada uma. A aba Tarefas é a lista que você vai resolvendo."
+    },
+    "3": {
+      "title": "Carga de trabalho da equipe",
+      "body": "Tarefas abertas, atrasadas e concluídas nas datas escolhidas, com a parte de cada pessoa. Identifique quem está travado ou sobrecarregado."
+    },
+    "4": {
+      "title": "Encontre suas tarefas",
+      "body": "Busque tarefas ou filtre por responsável, status, prioridade e data de vencimento. A lista abre mostrando suas tarefas abertas."
+    },
+    "5": {
+      "title": "Resolva a lista",
+      "body": "As tarefas são agrupadas pela data de vencimento. Marque a caixa quando uma tarefa for concluída ou altere o responsável. Clique no nome do cliente para abrir o cadastro dele."
+    }
+  },
+  "reviews": {
+    "1": {
+      "title": "Avaliações de clientes",
+      "body": "As avaliações que os clientes deixam nos seus produtos chegam aqui primeiro. Leia, aprove as boas e remova as que não são adequadas."
+    },
+    "2": {
+      "title": "Visão geral e avaliações",
+      "body": "A visão geral mostra a tendência das suas notas. A aba Avaliações é a lista onde você aprova ou exclui cada avaliação."
+    },
+    "3": {
+      "title": "Notas em resumo",
+      "body": "Sua nota média e quantas avaliações foram recebidas nas datas escolhidas. Use isso para identificar produtos com os quais os clientes estão insatisfeitos."
+    },
+    "4": {
+      "title": "Filtrar avaliações",
+      "body": "Busque ou refine por status de aprovação, número de estrelas, produto e data. A lista abre mostrando as avaliações aguardando aprovação."
+    },
+    "5": {
+      "title": "Aprovar ou excluir",
+      "body": "Leia cada avaliação e aprove-a para que possa aparecer na sua loja, ou exclua-a se não for adequada. Abra o menu de uma avaliação para acessar essas ações."
+    }
+  },
+  "businessCustomers": {
+    "1": {
+      "title": "Clientes empresariais",
+      "body": "Lojas e empresas que compram de você no atacado podem solicitar uma conta empresarial. Analise as solicitações e gerencie as contas aprovadas."
+    },
+    "2": {
+      "title": "Visão geral e contas",
+      "body": "Visão geral mostra as vendas para empresas e as solicitações aguardando sua análise. Todas as contas é a lista completa de clientes empresariais."
+    },
+    "3": {
+      "title": "Solicitações para analisar",
+      "body": "Vendas e pedidos de empresas, além de novas solicitações aguardando aprovação ou recusa. Confira-as primeiro para que ninguém espere muito."
+    },
+    "4": {
+      "title": "Contas por status",
+      "body": "Quantas contas estão pendentes, aprovadas ou recusadas. Clique em um cartão para ver apenas essas."
+    },
+    "5": {
+      "title": "Buscar e filtrar",
+      "body": "Encontre uma conta por empresa, contato, CNPJ/identificação fiscal ou setor, e filtre a lista por status ou data."
+    },
+    "6": {
+      "title": "A lista de contas",
+      "body": "Cada linha é uma empresa com sua identificação fiscal, setor e status. Abra uma para aprovar ou recusar uma solicitação e ver seus pedidos."
+    }
+  },
+  "businessRfqs": {
+    "1": {
+      "title": "Solicitações de orçamento",
+      "body": "Uma solicitação de orçamento é quando um cliente empresarial pede a você um preço para determinados itens. Responda com sua oferta aqui e transforme as aceitas em pedidos."
+    },
+    "2": {
+      "title": "Visão geral, lista e rascunhos",
+      "body": "Visão geral mostra o que está aguardando. Todas as solicitações de orçamento é a lista completa. Rascunhos de respostas reúne as respostas que você começou, mas ainda não enviou."
+    },
+    "3": {
+      "title": "O que precisa de resposta",
+      "body": "Solicitações de orçamento recebidas e convertidas, a contagem por status e as solicitações que ainda aguardam sua resposta. Responda rapidamente, pois os compradores costumam consultar várias lojas."
+    },
+    "4": {
+      "title": "Solicitações de orçamento por status",
+      "body": "Pendente significa que ainda não foi respondida. Em análise significa que vocês estão negociando o preço. Convertida significa que virou um pedido. Clique na lista para ver cada uma."
+    },
+    "5": {
+      "title": "Buscar e filtrar",
+      "body": "Encontre uma solicitação de orçamento pelo número, empresa ou contato, e filtre a lista por status ou data."
+    },
+    "6": {
+      "title": "A lista de solicitações de orçamento",
+      "body": "Cada linha é uma solicitação com seus itens e status. Abra uma para ver o que o cliente pediu, enviar seu preço e dar andamento."
+    }
+  },
+  "support": {
+    "1": {
+      "title": "Atendimento ao cliente",
+      "body": "Conversas do seu site, aplicativo e e-mail chegam todas a uma única caixa de entrada. Um assistente responde primeiro, e o que ele não conseguir resolver vem para você."
+    },
+    "2": {
+      "title": "Encontrar uma conversa",
+      "body": "Busque por nome, telefone, e-mail ou número do chamado para ir direto a um cliente."
+    },
+    "3": {
+      "title": "Conversas que precisam de você",
+      "body": "Precisa de uma pessoa lista as conversas que o assistente não conseguiu concluir. Minhas mostra as conversas atribuídas a você. Use os botões de canal abaixo para ver uma origem por vez."
+    },
+    "4": {
+      "title": "Sua caixa de entrada",
+      "body": "Cada linha é uma conversa com um cliente, com a mensagem mais recente. Conversas não lidas mostram um número. Clique em uma para ler e responder."
+    },
+    "5": {
+      "title": "Responda ao cliente",
+      "body": "Digite sua resposta aqui. Mude para Nota para escrever algo que só sua equipe pode ver. Se o assistente ainda estiver atendendo a conversa, clique em Entrar primeiro."
+    },
+    "6": {
+      "title": "Inicie você mesmo uma conversa",
+      "body": "Envie a primeira mensagem a um cliente pelo WhatsApp informando o número dele. Útil quando ele ligou para você ou quando você quer fazer um acompanhamento."
+    }
+  },
+  "whatsapp": {
+    "1": {
+      "title": "Caixa de entrada do WhatsApp",
+      "body": "Converse com clientes e fornecedores pelo seu próprio número de WhatsApp, aqui mesmo. Primeiro vincule seu número; depois suas conversas aparecerão."
+    },
+    "2": {
+      "title": "Duas formas de vincular",
+      "body": "Continue usando o app WhatsApp Business no seu celular e escaneie um QR code, ou use um número que ainda não esteja no WhatsApp e confirme-o com um código OTP. Com o OTP, você conversa apenas por esta página."
+    },
+    "3": {
+      "title": "Vincule seu número",
+      "body": "Clique em Vincular WhatsApp. Uma janela da Meta será aberta: entre, escolha sua empresa e depois escaneie o QR code ou confirme o OTP. Somente o proprietário da loja pode fazer isso."
+    },
+    "4": {
+      "title": "Seu número de WhatsApp",
+      "body": "Aqui aparecem o número vinculado, o nome verificado e a nota de qualidade atribuída pela Meta. A engrenagem abre as configurações de respostas automáticas, respostas rápidas e muito mais."
+    },
+    "5": {
+      "title": "Suas conversas",
+      "body": "Busque por nome ou número e filtre por Não lidas, Minhas ou Não atribuídas. Clique em uma conversa para lê-la e responder. Os pedidos e pagamentos desse cliente aparecem ao lado."
+    },
+    "6": {
+      "title": "Iniciar uma nova conversa",
+      "body": "Clique no botão de mais para enviar mensagem a alguém que ainda não escreveu para você. Lembre-se de que o WhatsApp só permite uma primeira mensagem livre dentro da janela de 24 horas; fora dela, use um modelo aprovado."
+    }
+  },
+  "campaigns": {
+    "1": {
+      "title": "Campanhas",
+      "body": "Campanhas são e-mails automáticos enviados quando um cliente realiza uma ação, como deixar itens no carrinho. Configure uma vez e ela continua funcionando."
+    },
+    "2": {
+      "title": "Quatro visualizações",
+      "body": "Visão geral mostra os resultados. Campanhas lista o que você tem. Cenários são os gatilhos e públicos. Desempenho e registros mostram o que foi enviado e como se saiu."
+    },
+    "3": {
+      "title": "Como está o desempenho",
+      "body": "Mensagens enviadas, abertas e clicadas, e os pedidos gerados em seguida, nas datas que você escolher. Uma forma rápida de verificar se as campanhas estão funcionando."
+    },
+    "4": {
+      "title": "Buscar e filtrar",
+      "body": "Encontre uma campanha pelo nome ou filtre por status para ver apenas o que você precisa."
+    },
+    "5": {
+      "title": "Suas campanhas",
+      "body": "Cada cartão é uma campanha, com seu canal e resultados. Abra uma para editar a mensagem, pausá-la ou ver quem a recebeu."
+    },
+    "6": {
+      "title": "Criar uma campanha",
+      "body": "Escolha o público, quando ela será disparada e o que ela diz. Você pode começar com um cenário pronto, como carrinho abandonado, ou criar o seu."
+    }
+  },
+  "customerPrograms": {
+    "1": {
+      "title": "Programas para clientes",
+      "body": "Os programas recompensam os clientes que voltam, como pontos de fidelidade, indicações e vale-presentes. Aqui você vê o desempenho de cada um."
+    },
+    "2": {
+      "title": "Visão geral e programas",
+      "body": "A visão geral compara todos os programas juntos. A aba Programas detalha cada um separadamente."
+    },
+    "3": {
+      "title": "Todos os programas juntos",
+      "body": "Veja lado a lado quanto cada programa oferece e quanto traz de retorno. Use essas informações para decidir quais vale a pena manter."
+    },
+    "4": {
+      "title": "Um programa em detalhes",
+      "body": "Cada programa tem sua própria seção com seus números. Se algum estiver desativado, ative-o primeiro em Controles do site."
+    }
+  },
+  "messaging": {
+    "1": {
+      "title": "Mensagens",
+      "body": "Envie e-mails avulsos para um grupo de clientes, como o anúncio de uma promoção. Os envios anteriores e seus resultados aparecem aqui."
+    },
+    "2": {
+      "title": "Visão geral e envios",
+      "body": "A visão geral mostra a entrega e o engajamento. A aba de lista mostra cada mensagem que você enviou ou agendou."
+    },
+    "3": {
+      "title": "Resultados em um relance",
+      "body": "Quantas mensagens foram entregues, abertas e clicadas em todos os canais. Use isso para ver que tipo de mensagem funciona melhor."
+    },
+    "4": {
+      "title": "Buscar e filtrar",
+      "body": "Encontre uma mensagem pelo nome ou filtre por canal, status e data."
+    },
+    "5": {
+      "title": "Suas mensagens",
+      "body": "Cada linha é um envio, com o canal, o status e os resultados. Abra para ver quem recebeu ou para editar, se ainda for um rascunho."
+    },
+    "6": {
+      "title": "Escrever uma nova mensagem",
+      "body": "Escolha o canal e os clientes, escreva a mensagem e envie agora ou agende para depois."
+    }
+  },
+  "messagingTemplates": {
+    "1": {
+      "title": "Modelos de mensagem",
+      "body": "Modelos são mensagens prontas que você reutiliza, com campos como o nome do cliente que são preenchidos automaticamente. Crie uma vez e envie muitas vezes."
+    },
+    "2": {
+      "title": "Canais",
+      "body": "Alterne entre modelos de e-mail, SMS e WhatsApp. Cada canal tem suas próprias regras e sua própria lista."
+    },
+    "3": {
+      "title": "Encontrar um modelo",
+      "body": "Busque pelo nome para encontrar o que você precisa."
+    },
+    "4": {
+      "title": "Seus modelos",
+      "body": "Escolha um modelo para abri-lo no editor."
+    },
+    "5": {
+      "title": "Editar a mensagem",
+      "body": "Escreva o texto e adicione os campos que são preenchidos para cada cliente. Uma prévia mostra como ficará."
+    },
+    "6": {
+      "title": "Criar um modelo",
+      "body": "Comece um novo modelo. Mantenha-o curto e claro."
+    }
+  },
+  "coupons": {
+    "1": {
+      "title": "Cupons",
+      "body": "Cupons são códigos que os clientes inserem ao finalizar a compra para obter um desconto. Crie-os aqui e veja com que frequência cada um é usado."
+    },
+    "2": {
+      "title": "Visão geral e lista",
+      "body": "A visão geral mostra o desempenho dos cupons. A aba de lista reúne todos os cupons para que você possa editá-los ou desativá-los."
+    },
+    "3": {
+      "title": "Desempenho dos cupons",
+      "body": "Desconto concedido, pedidos que usaram um cupom e seus códigos mais usados, nas datas que você escolher. Verifique se os descontos estão gerando pedidos."
+    },
+    "4": {
+      "title": "Buscar e filtrar",
+      "body": "Encontre um cupom pelo código ou filtre por tipo, status e data de validade."
+    },
+    "5": {
+      "title": "Seus cupons",
+      "body": "Cada linha mostra o código, o desconto, quantas vezes foi usado e quando termina. Abra um cupom para alterá-lo ou desativá-lo."
+    },
+    "6": {
+      "title": "Adicionar um cupom",
+      "body": "Escolha um código, o desconto e as datas de validade. Defina um limite de usos e um valor mínimo do pedido, se precisar."
+    }
+  },
+  "offers": {
+    "1": {
+      "title": "Ofertas",
+      "body": "Ofertas são promoções exibidas na sua loja sem código, como uma liquidação temática em produtos selecionados."
+    },
+    "2": {
+      "title": "Visão geral e ofertas",
+      "body": "A visão geral mostra o desempenho das ofertas. As outras abas reúnem suas ofertas de produtos e seus rascunhos."
+    },
+    "3": {
+      "title": "Desempenho das ofertas",
+      "body": "Pedidos e vendas que vieram de uma oferta, nas datas que você escolher. Veja quais promoções vale a pena repetir."
+    },
+    "4": {
+      "title": "Ofertas bancárias",
+      "body": "Estas vêm do seu provedor de pagamento, Razorpay, e são criadas no painel da Razorpay, não aqui. Esta página mostra quais estão ativas na sua loja."
+    },
+    "5": {
+      "title": "Ofertas de produtos",
+      "body": "Uma oferta de produtos agrupa produtos em um tema, com datas de início e término, como uma liquidação de verão. Os clientes a veem na sua loja."
+    },
+    "6": {
+      "title": "Adicionar uma oferta",
+      "body": "Dê um nome, escolha os produtos e defina as datas. Volte depois para prorrogar ou encerrar."
+    }
+  },
+  "reviewForms": {
+    "1": {
+      "title": "Formulários de avaliação",
+      "body": "Um formulário de avaliação é uma página compartilhável em que os clientes dão uma nota e deixam comentários. Clientes satisfeitos podem ser direcionados para deixar uma avaliação no Google e ganhar um cupom como agradecimento."
+    },
+    "2": {
+      "title": "Visão geral e formulários",
+      "body": "A visão geral mostra quantos formulários foram enviados e respondidos. A aba Formulários lista todos os formulários que você criou."
+    },
+    "3": {
+      "title": "Respostas em resumo",
+      "body": "Formulários enviados, respondidos e as notas recebidas. Uma média baixa é um sinal para verificar o que deu errado."
+    },
+    "4": {
+      "title": "Buscar e filtrar",
+      "body": "Encontre um formulário pelo nome ou filtre por status e data."
+    },
+    "5": {
+      "title": "Seus formulários",
+      "body": "Cada linha é um formulário com seu link e respostas. Copie o link para compartilhar por WhatsApp, SMS ou e-mail."
+    },
+    "6": {
+      "title": "Criar formulário",
+      "body": "Dê um nome ao formulário e escolha as perguntas. Você pode oferecer um cupom aos clientes que o concluírem, para que mais pessoas respondam."
+    }
+  },
+  "socialPosts": {
+    "1": {
+      "title": "Posts em redes sociais",
+      "body": "Planeje e publique posts nas suas contas de redes sociais em um só lugar. Um calendário mostra o que está agendado e o que já foi publicado."
+    },
+    "2": {
+      "title": "Conecte suas contas",
+      "body": "Primeiro, vincule suas páginas do Facebook, Instagram ou outras. Os posts só podem ser enviados para contas conectadas aqui."
+    },
+    "3": {
+      "title": "Seções",
+      "body": "Calendário mostra o que está planejado. Criar escreve um novo post. Recorrentes repete posts, Caixa de entrada e Insights tratam de respostas e resultados, e Contas reúne suas conexões."
+    },
+    "4": {
+      "title": "Seu calendário de posts",
+      "body": "Cada dia mostra os posts planejados para ele. Clique em um dia para vê-los e adicionar um novo. Use Anterior e Próximo para navegar entre os meses."
+    }
+  },
+  "googleAds": {
+    "1": {
+      "title": "Google Ads",
+      "body": "Veja e gerencie os anúncios que mostram seus produtos na Pesquisa e no Shopping do Google. Os anúncios gastam dinheiro de verdade, então confira cada alteração antes de salvar."
+    },
+    "2": {
+      "title": "Ainda não conectado",
+      "body": "Esta loja não tem uma conta do Google Ads vinculada, então não há nada para mostrar. Conecte sua conta primeiro."
+    },
+    "3": {
+      "title": "Conecte sua conta",
+      "body": "Abra para vincular sua conta do Google Ads ou trocar a conta usada."
+    },
+    "4": {
+      "title": "Seções",
+      "body": "Primeiro a visão geral, depois Campanhas, Grupos de anúncios e anúncios, Palavras-chave, Produtos e mais. Recomendações e Histórico de alterações ajudam você a ver o que o Google sugere e o que mudou."
+    },
+    "5": {
+      "title": "Entenda os números",
+      "body": "Mostra investimento, cliques e conversões. O ROAS, retorno sobre o investimento em anúncios, é o valor em vendas que um anúncio gera para cada rupia investida; quanto maior, melhor."
+    },
+    "6": {
+      "title": "Criar uma campanha",
+      "body": "Abre uma configuração guiada para uma nova campanha. Ela é salva primeiro como rascunho, então nada é ativado nem gasto até você publicá-la."
+    }
+  },
+  "merchant": {
+    "1": {
+      "title": "Google Merchant Center",
+      "body": "O Merchant Center é onde seus produtos são listados para o Google Shopping. Esta página sincroniza seu catálogo e mostra os problemas que impedem a exibição dos produtos."
+    },
+    "2": {
+      "title": "Ainda não conectado",
+      "body": "Ainda não há uma conta do Merchant Center vinculada a esta loja. Conecte uma para começar a sincronizar os produtos."
+    },
+    "3": {
+      "title": "Conectar ou trocar de conta",
+      "body": "Abra aqui para vincular sua conta do Merchant Center ou trocar para outra."
+    },
+    "4": {
+      "title": "Seções",
+      "body": "Produtos e sincronização mostra o que foi enviado ao Google. Problemas lista os produtos que o Google rejeitou ou sobre os quais emitiu alertas. Desempenho, Promoções e Envio cobrem o restante."
+    },
+    "5": {
+      "title": "Escolha o período",
+      "body": "Escolha o período dos números, como os últimos 7 ou 30 dias."
+    },
+    "6": {
+      "title": "Leia o relatório",
+      "body": "Cada seção mostra uma tabela ou um gráfico. Corrija primeiro o que estiver sinalizado em Problemas, pois produtos com erros não aparecem no Google."
+    }
+  },
+  "metaAds": {
+    "1": {
+      "title": "Meta Ads",
+      "body": "Veja e gerencie aqui seus anúncios do Facebook e do Instagram. Os anúncios gastam dinheiro de verdade, então confira cada alteração antes de salvar."
+    },
+    "2": {
+      "title": "Ainda não conectado",
+      "body": "Ainda não há nenhuma conta de anúncios da Meta vinculada a esta loja, então não há nada para mostrar. Conecte uma primeiro."
+    },
+    "3": {
+      "title": "Conecte sua conta",
+      "body": "Abra aqui para entrar com o Facebook e escolher a conta de anúncios que será usada. Você pode alterá-la aqui depois."
+    },
+    "4": {
+      "title": "Seções",
+      "body": "Primeiro a Visão geral, depois Campanhas, Conjuntos de anúncios e Anúncios. Um conjunto de anúncios é um grupo de anúncios que compartilham o mesmo público. Público e posicionamento mostra quem os viu e onde."
+    },
+    "5": {
+      "title": "Entenda os números",
+      "body": "Mostra o investimento, o alcance, os cliques e as compras no período que você escolher. Compare os conjuntos de anúncios para ver qual público gera mais vendas pelo que custa."
+    },
+    "6": {
+      "title": "Criar uma campanha",
+      "body": "Abre uma configuração guiada para uma nova campanha. Ela é salva primeiro como rascunho, então nada é ativado nem gasto até você publicá-la."
+    }
+  },
+  "amazonAds": {
+    "1": {
+      "title": "Amazon Ads",
+      "body": "Veja o desempenho dos seus anúncios patrocinados na Amazon. Os anúncios gastam dinheiro de verdade, então confira cada alteração antes de salvar."
+    },
+    "2": {
+      "title": "Ainda não conectado",
+      "body": "Ainda não há nenhuma conta do Amazon Ads vinculada a esta loja, então não há nada para mostrar. Conecte uma primeiro."
+    },
+    "3": {
+      "title": "Conecte sua conta",
+      "body": "Abra aqui para entrar com a Amazon e escolher o perfil de publicidade que será usado, um para cada país em que você vende."
+    },
+    "4": {
+      "title": "Seções",
+      "body": "Visão geral, Campanhas, Palavras-chave, Termos de busca e Produtos. Os termos de busca são o que os clientes realmente digitaram antes de ver ou clicar no seu anúncio."
+    },
+    "5": {
+      "title": "Entenda os números",
+      "body": "O ACoS é o investimento em anúncios dividido pelas vendas geradas por esses anúncios; quanto menor, menos os anúncios custam por venda. O TACoS compara o investimento em anúncios com todas as suas vendas, vindas de anúncios ou não."
+    },
+    "6": {
+      "title": "Atualizar os dados",
+      "body": "Clique aqui para obter os números mais recentes da Amazon. Os relatórios podem ter um atraso de cerca de um dia, então os dias recentes ainda podem parecer baixos."
+    }
+  },
+  "flipkartAds": {
+    "1": {
+      "title": "Flipkart Ads",
+      "body": "Veja aqui o desempenho dos seus anúncios do Flipkart Ads. Os anúncios gastam dinheiro de verdade, então confira no próprio marketplace tudo o que você alterar antes de salvar."
+    },
+    "2": {
+      "title": "O Flipkart não tem API de anúncios",
+      "body": "O Flipkart não oferece aos vendedores uma API de campanhas, então as campanhas são criadas no Seller Hub, em Ads e depois em Campaign Manager. Elas usam o saldo da sua carteira de anúncios do Flipkart, então verifique se ela tem saldo suficiente."
+    },
+    "3": {
+      "title": "Abrir o portal do Flipkart Ads",
+      "body": "Baixe seus relatórios de publicidade no portal do Flipkart Ads e depois volte aqui para importá-los. As campanhas e os orçamentos são gerenciados lá, não aqui."
+    },
+    "4": {
+      "title": "Criar uma campanha",
+      "body": "Isto abre o Seller Hub na Flipkart, onde as campanhas são criadas. Nada é criado a partir desta página."
+    },
+    "5": {
+      "title": "Seções",
+      "body": "Visão geral mostra o investimento e as vendas por dia. Campanhas e Produtos detalham esses dados. Importar é onde você adiciona relatórios, e Alertas avisa quando o ACoS, o investimento em anúncios dividido pelas vendas de anúncios, fica alto demais."
+    },
+    "6": {
+      "title": "Importar um relatório",
+      "body": "Baixe um relatório de publicidade no portal em CSV ou Excel e selecione o arquivo aqui. Importar o mesmo relatório novamente o substitui, então nada é contado duas vezes."
+    }
+  },
+  "myntraAds": {
+    "1": {
+      "title": "Myntra Ads",
+      "body": "Veja aqui o desempenho dos seus anúncios do Myntra Ads. Anúncios gastam dinheiro real, então confira no próprio marketplace qualquer alteração antes de salvá-la."
+    },
+    "2": {
+      "title": "Sem API de anúncios",
+      "body": "O Myntra Ads não oferece API de anúncios aos vendedores, então esta página não pode criar nem alterar campanhas. Os números aqui vêm dos relatórios que você importa."
+    },
+    "3": {
+      "title": "Abrir o console do Myntra Ads",
+      "body": "Baixe seus relatórios de publicidade no console do Myntra Ads e depois volte para importá-los. As campanhas e seus orçamentos são gerenciados lá, não aqui."
+    },
+    "4": {
+      "title": "Seções",
+      "body": "Visão geral mostra o investimento e as vendas por dia. Campanhas e Produtos detalham esses dados. Importar é onde você adiciona relatórios, e Alertas avisa quando o ACoS, o investimento em anúncios dividido pelas vendas de anúncios, fica alto demais."
+    },
+    "5": {
+      "title": "Importar um relatório",
+      "body": "Baixe um relatório de publicidade no portal em CSV ou Excel e selecione o arquivo aqui. Importar o mesmo relatório novamente o substitui, então nada é contado duas vezes."
+    }
+  },
+  "ajioAds": {
+    "1": {
+      "title": "AJIO Ads",
+      "body": "Veja aqui o desempenho dos seus anúncios do AJIO Ads. Anúncios gastam dinheiro real, então confira no próprio marketplace qualquer alteração antes de salvá-la."
+    },
+    "2": {
+      "title": "Sem API de anúncios",
+      "body": "O AJIO Ads não oferece API de anúncios aos vendedores, então esta página não pode criar nem alterar campanhas. Os números aqui vêm dos relatórios que você importa."
+    },
+    "3": {
+      "title": "Abrir o AJIO Seller Central",
+      "body": "Baixe seus relatórios de publicidade no AJIO Seller Central e depois volte para importá-los. As campanhas e seus orçamentos são gerenciados lá, não aqui."
+    },
+    "4": {
+      "title": "Seções",
+      "body": "Visão geral mostra o investimento e as vendas por dia. Campanhas e Produtos detalham esses dados. Importar é onde você adiciona relatórios, e Alertas avisa quando o ACoS, o investimento em anúncios dividido pelas vendas de anúncios, fica alto demais."
+    },
+    "5": {
+      "title": "Importar um relatório",
+      "body": "Baixe um relatório de publicidade no portal em CSV ou Excel e selecione o arquivo aqui. Importar o mesmo relatório novamente o substitui, então nada é contado duas vezes. A AJIO não divulga um formato de relatório, então confira se as colunas correspondem antes de confiar nos números."
+    }
+  },
+  "home": {
+    "1": {
+      "title": "Boas-vindas ao Início",
+      "body": "Comece com uma pergunta ou escolha uma sugestão. Seu dia, o que precisa da sua atenção e os atalhos estão a um toque de distância."
+    },
+    "2": {
+      "title": "Seu dia em uma linha",
+      "body": "Contagens do que está pendente, cada uma com link para a respectiva página. As vendas de ontem também estão aqui."
+    },
+    "3": {
+      "title": "Pergunte o que quiser",
+      "body": "Digite o que você precisa ou anexe um arquivo. O assistente pede sua aprovação antes de alterar qualquer coisa."
+    },
+    "4": {
+      "title": "Sugestões para hoje",
+      "body": "Cartões criados a partir do que está pendente agora. Um toque inicia a tarefa."
+    },
+    "5": {
+      "title": "Itens que precisam de você",
+      "body": "As vendas de hoje e o progresso da sua configuração também ficam aqui. Abra a lista para ver todos os alertas, primeiro os vermelhos e depois os amarelos."
+    },
+    "6": {
+      "title": "Atalhos",
+      "body": "Acesse rapidamente as páginas que você mais abre."
+    }
+  }
+}

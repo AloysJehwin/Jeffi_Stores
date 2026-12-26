@@ -21,6 +21,7 @@ import { priceInrMonthForPlan } from '@controller/lib/compute/pricing-month'
 import { specKey } from '@/lib/compute/presets'
 import { paymentRequired } from '@/lib/billing/payment-required'
 import { controllerApi } from '@/lib/i18n/api-text'
+import { billingFailure } from '@controller/lib/billing/failure'
 
 export const dynamic = 'force-dynamic'
 
@@ -96,9 +97,8 @@ export async function POST(request: NextRequest) {
   let result
   try {
     result = await changeStorePlan(tenantId, { planSlug, interval: billingInterval, priceInrMonth: newPrice, spec, applyMode, ownerId: owner.id }, payer)
-  } catch (e: any) {
-    console.error('[plan] subscription change failed', e?.message || e)
-    return NextResponse.json({ error: await controllerApi('couldNotUpdateYourSubscriptionPleaseTry') }, { status: 502 })
+  } catch (e) {
+    return billingFailure(e, '[plan] subscription change failed')
   }
 
   if (result.status === 'checkout') {

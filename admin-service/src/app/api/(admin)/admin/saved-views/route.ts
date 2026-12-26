@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { getEntity } from '@/lib/filters/registry'
+import { readScopes } from '@/lib/filters/scopes'
 import {
   MAX_QUERY_LENGTH,
   MAX_VIEWS_PER_PAGE,
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.common.unknownList') }, { status: 400 })
   }
-  const admin = await requireAdminScope(request, entity.scope)
+  const admin = await requireAdminScope(request, readScopes(entity))
   if (admin instanceof NextResponse) return admin
   try {
     const views = await listSavedViews(admin.adminId, entity.key)
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest) {
     const t = await getTranslations('admin.core')
     return NextResponse.json({ error: t('api.common.unknownList') }, { status: 400 })
   }
-  const admin = await requireAdminScope(request, entity.scope)
+  const admin = await requireAdminScope(request, readScopes(entity))
   if (admin instanceof NextResponse) return admin
 
   const name = typeof body.name === 'string' ? body.name.trim() : ''

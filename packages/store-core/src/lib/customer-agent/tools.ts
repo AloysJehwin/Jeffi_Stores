@@ -1,8 +1,13 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { VARIANT_MIN_PRICE_SQL } from '@/lib/queries'
+import { PRICE_VARIES_SQL, SOLD_PACK_SQL, SOLD_PRICE_SQL } from '@/lib/queries/shared'
 import { findSimilarProductIds } from '@/lib/shared/rag'
 import { buildProductSearchClause } from '@/lib/catalog/search'
 import { storeBaseUrlAsync } from '@/lib/catalog/brand'
+import { minReturnDays } from '@/lib/legals/europe'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+
+// What the shop asks: the lowest option's price (`price_from`), a whole pack's where only packs are sold (`price_per`).
+const PRICE_COLS = `(${SOLD_PRICE_SQL})::numeric(12,2)::text AS price, ${PRICE_VARIES_SQL} AS price_from, ${SOLD_PACK_SQL} AS price_per`
 
 function vec(arr: number[]) {
   return '[' + arr.join(',') + ']'
@@ -54,7 +59,7 @@ async function resolveProductIds(query: string, limit: number): Promise<string[]
   }
 
   if (productIds.length === 0) {
-    // Main-DB fallback: full-text + pg_trgm fuzzy over name/sku (tolerates typos).
+    // Main-DB fallback: full-text + pg_trgm fuzzy over name/sku (tolerates typos). No result carries the SKU: shoppers see none.
     const sc = buildProductSearchClause(query, 'p.name', 'p.sku', 'p.search_vector', 1, { idCol: 'p.id::text' })
     const rows = await queryMany<{ id: string }>(
       `SELECT p.id::text FROM products p
@@ -113,13 +118,12 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
         id: string
         name: string
         slug: string
-        sku: string
         price: string
         short_description: string | null
         stock_status: string
       }>(
-        `SELECT p.id::text, p.name, p.slug, p.sku,
-                COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price,
+        `SELECT p.id::text, p.name, p.slug,
+                ${PRICE_COLS},
                 p.short_description, p.stock_status
            FROM products p
           WHERE p.id = ANY($1::uuid[]) AND p.is_active = TRUE`,
@@ -146,8 +150,8 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
       const productIds = await resolveProductIds(String(q), lim)
       if (productIds.length === 0) return { products: [], note: 'No matches found.' }
       const rows = await queryMany(
-        `SELECT p.id::text, p.name, p.slug, p.sku,
-                COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price,
+        `SELECT p.id::text, p.name, p.slug,
+                ${PRICE_COLS},
                 p.short_description, p.stock_status
            FROM products p
           WHERE p.id = ANY($1::uuid[]) AND p.is_active = TRUE`,
@@ -168,8 +172,8 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
     handler: async ({ id, slug }) => {
       if (!id && !slug) throw new Error('Provide id or slug')
       const row = await queryOne<Record<string, unknown>>(
-        `SELECT p.id::text, p.name, p.slug, p.sku, p.short_description, p.description,
-                COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price,
+        `SELECT p.id::text, p.name, p.slug, p.short_description, p.description,
+                ${PRICE_COLS},
                 p.stock_status, b.name AS brand, c.name AS category,
                 p.ai_features AS features, p.ai_use_cases AS use_cases, p.color, p.material, p.size,
                 p.model_number, p.series, p.pack_size, p.net_quantity, p.net_quantity_unit,
@@ -188,6 +192,12 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
         [id || '', slug || '']
       )
       if (!row) return { error: 'Product not found' }
+      // A shopper of a store in Europe has the 14 days of the right of withdrawal at least; goods not returnable stay so.
+      const days = Number(row.return_window_days)
+      if (days > 0) {
+        const min = minReturnDays((await getStoreRegion().catch(() => null))?.country)
+        if (days < min) row.return_window_days = min
+      }
       // Drop empty fields so the model only sees what the store declared.
       return Object.fromEntries(
         Object.entries(row).filter(([, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length) && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v as object).length))
@@ -216,8 +226,8 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
       const productIds = resolved.filter(id => id !== String(productId)).slice(0, lim)
       if (productIds.length === 0) return { products: [] }
       const rows = await queryMany(
-        `SELECT p.id::text, p.name, p.slug, p.sku,
-                COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price,
+        `SELECT p.id::text, p.name, p.slug,
+                ${PRICE_COLS},
                 p.stock_status
            FROM products p
           WHERE p.id = ANY($1::uuid[]) AND p.is_active = TRUE`,
@@ -236,8 +246,8 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
     handler: async ({ limit }) => {
       const lim = clamp(typeof limit === 'number' ? limit : 5, 1, 10)
       const rows = await queryMany(
-        `SELECT p.id::text, p.name, p.slug, p.sku,
-                COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price,
+        `SELECT p.id::text, p.name, p.slug,
+                ${PRICE_COLS},
                 p.short_description
            FROM products p
           WHERE p.is_active = TRUE
@@ -258,8 +268,8 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
     handler: async ({ limit }) => {
       const lim = clamp(typeof limit === 'number' ? limit : 5, 1, 10)
       const rows = await queryMany(
-        `SELECT p.id::text, p.name, p.slug, p.sku,
-                COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price,
+        `SELECT p.id::text, p.name, p.slug,
+                ${PRICE_COLS},
                 p.short_description
            FROM products p
           WHERE p.is_active = TRUE AND p.is_featured = TRUE
@@ -332,7 +342,7 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
       )
       if (!order) return { error: 'Order not found in your account.' }
       const items = await queryMany(
-        `SELECT product_name, product_sku, variant_name, quantity::text, unit_price::text, total_price::text
+        `SELECT product_name, variant_name, quantity::text, unit_price::text, total_price::text
            FROM order_items WHERE order_id = $1::uuid ORDER BY id`,
         [order.id]
       )
@@ -377,8 +387,8 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
       }
       if (productIds.length === 0) return { products: [] }
       const rows = await queryMany(
-        `SELECT p.id::text, p.name, p.slug, p.sku,
-                COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::text AS price,
+        `SELECT p.id::text, p.name, p.slug,
+                ${PRICE_COLS},
                 p.short_description
            FROM products p
           WHERE p.id = ANY($1::uuid[]) AND p.is_active = TRUE`,
@@ -389,6 +399,9 @@ export const CUSTOMER_TOOLS: CustomerToolDef[] = [
   },
 ]
 
+/** `price_from` and `price_per` only where they hold. */
+const priced = ({ price_from, price_per, ...p }: Record<string, any>) => ({ ...p, ...(price_from && { price_from }), ...(price_per && { price_per }) })
+
 /** Every product a tool returns carries `url`, its page on this store, so the assistant can send the link. */
 async function withProductLinks(out: unknown): Promise<unknown> {
   if (!out || typeof out !== 'object') return out
@@ -397,9 +410,8 @@ async function withProductLinks(out: unknown): Promise<unknown> {
   const single = typeof o.slug === 'string'
   if (!list && !single) return out
   const base = (await storeBaseUrlAsync().catch(() => '')).replace(/\/$/, '')
-  if (!base) return out
-  const link = (slug: string) => `${base}/products/${encodeURIComponent(slug)}`
-  return single ? { ...o, url: link(o.slug) } : { ...o, products: o.products.map((p: any) => (typeof p?.slug === 'string' ? { ...p, url: link(p.slug) } : p)) }
+  const one = (p: any) => ({ ...priced(p), ...(base && { url: `${base}/products/${encodeURIComponent(p.slug)}` }) })
+  return single ? one(o) : { ...o, products: o.products.map((p: any) => (typeof p?.slug === 'string' ? one(p) : p)) }
 }
 
 export function getCustomerTool(name: string): CustomerToolDef | null {

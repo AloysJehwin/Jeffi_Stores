@@ -3,6 +3,8 @@ import { logActivity } from '@/lib/shared/activity'
 
 export type AutoTaskKind =
   | 'review_return'
+  // A declaration from a store in Europe's withdrawal page (lib/orders/withdrawal.ts).
+  | 'review_withdrawal'
   | 'schedule_pickup'
   | 'inspect_refund'
   | 'process_refund'
@@ -39,13 +41,16 @@ export type AutoTaskKind =
 export type Priority = 'low' | 'medium' | 'high' | 'urgent'
 
 interface CreateAutoTaskParams {
-  userId: string
+  /** null when no customer account is behind it, e.g. a withdrawal sent without one. */
+  userId: string | null
   sourceKind: AutoTaskKind
   sourceRefId: string
   title: string
   description?: string
   priority?: Priority
   dueInDays?: number | null
+  /** The order to link when the ref is not the order's id. */
+  orderId?: string | null
 }
 
 let cachedSuperAdminId: string | null = null
@@ -106,12 +111,12 @@ export async function createAutoTask(params: CreateAutoTaskParams): Promise<stri
         await query(
           `INSERT INTO task_records (task_id, kind, record_id)
            SELECT $1, 'order', o.id FROM orders o WHERE o.id::text = $2 ON CONFLICT DO NOTHING`,
-          [taskId, params.sourceRefId]
+          [taskId, params.orderId ?? params.sourceRefId]
         )
       } catch {
         /* the task stands without the link */
       }
-      logActivity({
+      if (params.userId) logActivity({
         userId: params.userId,
         kind: 'task_created',
         referenceId: taskId,

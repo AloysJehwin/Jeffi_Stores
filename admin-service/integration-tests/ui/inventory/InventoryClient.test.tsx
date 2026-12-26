@@ -15,8 +15,21 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), use
 const confirm = vi.fn()
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
 vi.mock('@/components/ui/CopySku', () => ({ default: () => null }))
-vi.mock('@/components/ui/HoverCard', () => ({ default: ({ trigger }: any) => <>{trigger}</> }))
-vi.mock('@/components/admin/kit/list-filters', async orig => ({ ...(await orig<any>()), ListFilters: ({ entity }: any) => <div>filters:{entity}</div> }))
+const hover = vi.hoisted(() => ({ open: false }))
+vi.mock('@/components/ui/HoverCard', () => ({ default: ({ trigger, children }: any) => <>{trigger}{hover.open && children}</> }))
+// Like the real filters, these put the period of a list with a date on the tab line.
+vi.mock('@/components/admin/kit/list-filters', async orig => {
+  const { TabActionsPortal } = await import('@/components/admin/kit/core')
+  return {
+    ...(await orig<any>()),
+    ListFilters: ({ entity, windowDays, fields }: any) => (
+      <div data-window={windowDays}>
+        filters:{entity}
+        {fields.some((f: any) => f.type === 'date-range') && <TabActionsPortal>its period</TabActionsPortal>}
+      </div>
+    ),
+  }
+})
 vi.mock('@admin/app/(admin)/admin/inventory/_components/InventoryOverviewTab', () => ({ default: () => <div>overview-tab</div> }))
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, options, onChange }: any) => (
@@ -25,6 +38,13 @@ vi.mock('@/components/admin/AdminSelect', () => ({
     </select>
   ),
 }))
+
+let region: Record<string, unknown> | undefined
+vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import InventoryClient from '@admin/app/(admin)/admin/inventory/InventoryClient'
 
@@ -48,6 +68,8 @@ const stockCalls = () => fetchMock.mock.calls.filter(c => String(c[0]).startsWit
 describe('InventoryClient', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    hover.open = false
+    region = undefined
     sp = new URLSearchParams()
     vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
     confirm.mockResolvedValue(true)
@@ -74,8 +96,20 @@ describe('InventoryClient', () => {
     expect(screen.getByText('overview-tab')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: 'Stock ledger' }))
     expect(push).toHaveBeenCalledWith(expect.stringContaining('tab=ledger'), { scroll: false })
-    expect(await screen.findByText('filters:inventory.ledger')).toBeInTheDocument()
+    // The ledger reads its last 30 days until dates are picked, and its period says so.
+    expect(await screen.findByText('filters:inventory.ledger')).toHaveAttribute('data-window', '30')
     expect(screen.queryByText('overview-tab')).not.toBeInTheDocument()
+  })
+
+  it('has the period of the ledger on the tab line, and none for the stock value as of now', async () => {
+    sp = new URLSearchParams('tab=ledger')
+    const { container, unmount } = render(asAdmin(<InventoryClient />))
+    await waitFor(() => expect(container.querySelector('[data-tab-tools]')).toHaveTextContent('its period'))
+    unmount()
+    sp = new URLSearchParams('tab=valuation')
+    render(asAdmin(<InventoryClient />))
+    await screen.findByText('filters:inventory.valuation')
+    expect(screen.queryByText('its period')).not.toBeInTheDocument()
   })
 
   it('old filter links land on the tab they belong to', async () => {
@@ -94,6 +128,19 @@ describe('InventoryClient', () => {
     expect(screen.getByRole('link', { name: 'INV-7' })).toHaveAttribute('href', expect.stringContaining('/admin/invoices/o1/view'))
     expect(screen.getAllByText('−2').length).toBeGreaterThan(0)
     expect(screen.getByText('Showing the last 30 days. Pick dates to see older movements.')).toBeInTheDocument()
+  })
+
+  it("a correction's card says in words that the order's items changed", async () => {
+    hover.open = true
+    ledger = {
+      transactions: [tx({ notes: 'correction' }), tx({ id: 't2', reference_id: 'o2', reference_label: 'INV-8', notes: 'recount' })],
+      total: 2, window: null, capped: false,
+    }
+    sp = new URLSearchParams('tab=ledger')
+    render(asAdmin(<InventoryClient />))
+    expect(await screen.findByText("Correction: the order's items changed")).toBeInTheDocument()
+    expect(screen.getByText('recount')).toBeInTheDocument()
+    expect(screen.queryByText('correction')).not.toBeInTheDocument()
   })
 
   it('links cash-sale references and only links GRNs with the financial scope', async () => {
@@ -145,6 +192,23 @@ describe('InventoryClient', () => {
     expect(screen.getAllByText(/1,000/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/1,180/).length).toBeGreaterThan(0)
     expect(screen.getByText('18%')).toBeInTheDocument()
+  })
+
+  it('abroad says the stock is valued at the selling price, and where the tax is left out of it', async () => {
+    valuation = { products: [valRow({ cost_price: '100.00', selling_price: '119.00', gst_percentage: '0' })], total: 1, totalValue: 1000, totalValueInclGst: 1190, inStockCount: 1 }
+    sp = new URLSearchParams('tab=valuation')
+    const shown = async (store: Record<string, unknown>) => {
+      region = store
+      const { unmount } = render(asAdmin(<InventoryClient />))
+      await screen.findByRole('link', { name: 'Power Drill' })
+      const out = { heads: screen.getAllByRole('columnheader').map(h => h.textContent).slice(5, 7), cards: screen.getAllByText(/^Stock value/).length, price: screen.queryByText('€100.00') }
+      expect(document.body).not.toHaveTextContent(/\bcost\b|GST/i)
+      unmount()
+      return out
+    }
+    expect(await shown(GERMANY)).toEqual({ heads: ['Price', 'Stock value at price'], cards: 2, price: expect.anything() })
+    expect((await shown({ ...GERMANY, taxRegime: 'simple', pricesIncludeTax: true })).heads).toEqual(['Price (excl. tax)', 'Stock value at price (excl. tax)'])
+    expect((await shown({ ...GERMANY, taxRegime: 'simple', pricesIncludeTax: false })).heads).toEqual(['Price', 'Stock value at price'])
   })
 
   it('valuation empty state', async () => {
@@ -229,6 +293,16 @@ describe('InventoryClient', () => {
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Batch removed', 'success'))
     expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Remove Batch', variant: 'danger', message: expect.stringContaining('4 units') }))
     expect(fetchMock).toHaveBeenCalledWith('/api/admin/inventory/batches/b1', { method: 'DELETE' })
+  })
+
+  it('counts goods with serial numbers once: their stock is in the batches', async () => {
+    valuation = { products: [valRow({ serialized: true })], total: 1, totalValue: 1000 }
+    sp = new URLSearchParams('tab=valuation')
+    render(asAdmin(<InventoryClient />))
+    await screen.findByRole('link', { name: 'Power Drill' })
+    fireEvent.click(screen.getByRole('button', { name: 'Expand batch details' }))
+    expect(await screen.findByText('LOT-9')).toBeInTheDocument()
+    expect(screen.queryByText('Default stock')).not.toBeInTheDocument()
   })
 
   it('shows the no-batches note and toasts a failed batch removal', async () => {

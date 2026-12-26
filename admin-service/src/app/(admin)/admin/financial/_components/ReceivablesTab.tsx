@@ -6,22 +6,20 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { useActionToast, SplitRow } from '@/components/admin/kit'
+import { SplitRow } from '@/components/admin/kit'
 import {
+  Badge,
   Banner,
   Kpi,
   Section,
   Table,
   btnGhost,
-  count,
-  money,
   type Col,
 } from '@/components/admin/channels/ui'
 import { CardTable } from '@/components/admin/kit/card-table'
 import { useOverviewData } from '@/components/admin/overview/kit'
 import { ReceivablesTabSkeleton } from './FinanceSkeletons'
 import { KeyedTrendCard } from '@/components/admin/kit/charts'
-import { delta } from '@/lib/overview/period'
 import {
   AGING_COLORS,
   AgingDonutCard,
@@ -29,11 +27,15 @@ import {
   useFinancePeriod,
   type FinanceOverviewContract,
 } from './finance'
+import { MarkPaidDialog, type UnpaidInvoice } from './MarkPaidDialog'
 import type { T } from './shared'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import Ltr from '@/components/ui/Ltr'
 
-// Finance → Receivables, cloned from the AiCosts tab shape. Range comes from the shared ?from&to;
-// each row deep-links into orders/customers and the mark-paid button hits the existing write route.
+// Finance → Receivables. Figures, aging, debtors and the list are what is owed today; the period only moves
+// the trend chart. Each row deep-links into orders/customers and the mark-paid button asks how and when it was paid.
 
 type Totals = { outstanding: number; invoice_count: number; overdue: number; avg_days: number }
 type AgingKey = 'd0_30' | 'd31_60' | 'd60_plus'
@@ -47,7 +49,7 @@ type DebtorRow = {
   invoice_count: number
   oldest_days: number
 }
-type OverdueRow = {
+type OpenRow = {
   order_id: string
   order_number: string
   invoice_number: string | null
@@ -58,11 +60,12 @@ type OverdueRow = {
   days_outstanding: number
   aging_bucket: AgingKey
   payment_status: string
+  overdue: boolean
 }
-type Receivables = FinanceOverviewContract<Totals> & {
+type Receivables = Omit<FinanceOverviewContract<Totals>, 'previous'> & {
   by_aging: AgingRow[]
   top_debtors: DebtorRow[]
-  overdue: OverdueRow[]
+  open_invoices: OpenRow[]
 }
 
 const agingLabels = (t: T): Record<AgingKey, string> => ({
@@ -84,7 +87,7 @@ export function ReceivablesTab() {
   )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <FinancePeriodBar onRefresh={reload} busy={loading} actions={<ExportButton exportKey="financial.receivables" range={{ from, to }} />} />
       {error && <Banner ok={false}>{error}</Banner>}
       {loading && !data ? <ReceivablesTabSkeleton /> : data && <Body d={data} onChanged={reload} />}
@@ -94,28 +97,13 @@ export function ReceivablesTab() {
 
 function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
   const t = useTranslations('admin.commerce')
+  const { money, count } = useStoreKpiFormats()
+  const india = useStoreIsIndia()
   const agingLabel = agingLabels(t)
-  const canWrite = useCanWrite('financial:write')
-  const toast = useActionToast()
-  const [paying, setPaying] = useState<string | null>(null)
+  const canWrite = useCanWrite('orders:write')
+  const [paying, setPaying] = useState<UnpaidInvoice | null>(null)
   const c = d.current
-  const p = d.previous
   const agingTotal = d.by_aging.reduce((s, r) => s + r.amount, 0)
-
-  const markPaid = async (orderId: string) => {
-    setPaying(orderId)
-    try {
-      const r = await fetch(`/api/admin/orders/${orderId}/payment-status`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ payment_status: 'paid' }),
-      })
-      toast.result({ ok: r.ok }, { success: t('financial.receivables.markedPaid'), error: t('financial.receivables.markPaidFailed') })
-      if (r.ok) onChanged()
-    } finally {
-      setPaying(null)
-    }
-  }
 
   const customerHref = (r: { user_id: string | null; order_id: string }) =>
     r.user_id ? ap(`/admin/customers/${r.user_id}/view`) : ap(`/admin/orders/${r.order_id}/view`)
@@ -128,7 +116,12 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
       render: r => (
         <Link href={customerHref(r)} className="font-medium text-foreground hover:text-accent-500 hover:underline">
           {r.customer_name || t('financial.receivables.guest')}
-          {r.customer_phone && <span className="ml-2 text-xs text-foreground-muted">+91 {r.customer_phone}</span>}
+          {r.customer_phone &&
+            (india ? (
+              <span className="ms-2 text-xs text-foreground-muted">+91 {r.customer_phone.replace(/\D/g, '').slice(-10)}</span>
+            ) : (
+              <span className="ms-2 text-xs text-foreground-muted"><Ltr>{r.customer_phone}</Ltr></span>
+            ))}
         </Link>
       ),
     },
@@ -137,7 +130,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
     { key: 'outstanding', label: t('financial.col.outstanding'), num: true, render: r => money(r.outstanding, 2) },
   ]
 
-  const overdueCols: Col<OverdueRow>[] = [
+  const openCols: Col<OpenRow>[] = [
     {
       key: 'invoice',
       label: t('financial.col.invoice'),
@@ -161,21 +154,26 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
         ),
     },
     { key: 'date', label: t('financial.col.date'), render: r => r.invoice_date },
-    { key: 'days', label: t('financial.col.days'), num: true, render: r => t('financial.receivables.daysShort', { days: r.days_outstanding }) },
+    {
+      key: 'days',
+      label: t('financial.col.days'),
+      num: true,
+      render: r => (
+        <span className="inline-flex items-center justify-end gap-2">
+          {r.overdue && <Badge tone="red">{t('financial.col.overdue')}</Badge>}
+          {t('financial.receivables.daysShort', { days: r.days_outstanding })}
+        </span>
+      ),
+    },
     { key: 'amount', label: t('financial.col.amount'), num: true, render: r => money(r.total_amount, 2) },
     {
       key: 'action',
       label: '',
       render: r =>
         canWrite ? (
-          <div className="text-right">
-            <button
-              type="button"
-              className={btnGhost}
-              disabled={paying === r.order_id}
-              onClick={() => markPaid(r.order_id)}
-            >
-              {paying === r.order_id ? '…' : t('financial.receivables.markPaid')}
+          <div className="text-end">
+            <button type="button" className={btnGhost} onClick={() => setPaying(r)}>
+              {t('financial.receivables.markPaid')}
             </button>
           </div>
         ) : null,
@@ -183,29 +181,27 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
+      {paying && (
+        <MarkPaidDialog
+          invoice={paying}
+          onClose={() => setPaying(null)}
+          onPaid={() => {
+            setPaying(null)
+            onChanged()
+          }}
+        />
+      )}
       <WidgetArea area="financial.receivables.kpis">
         <Kpi
           label={t('financial.kpi.outstanding')}
           value={money(c.outstanding, 2)}
-          delta={delta(c.outstanding, p.outstanding)}
-          invert
           highlight
           sub={t('financial.overview.unpaidCount', { count: count(c.invoice_count) })}
         />
-        <Kpi label={t('financial.kpi.overdue60')} value={money(c.overdue, 2)} delta={delta(c.overdue, p.overdue)} invert />
-        <Kpi
-          label={t('financial.kpi.avgDays')}
-          value={t('financial.receivables.daysShort', { days: c.avg_days })}
-          delta={delta(c.avg_days, p.avg_days)}
-          invert
-        />
-        <Kpi
-          label={t('financial.kpi.invoices')}
-          value={count(c.invoice_count)}
-          delta={delta(c.invoice_count, p.invoice_count)}
-          invert
-        />
+        <Kpi label={t('financial.kpi.overdue60')} value={money(c.overdue, 2)} />
+        <Kpi label={t('financial.kpi.avgDays')} value={t('financial.receivables.daysShort', { days: c.avg_days })} />
+        <Kpi label={t('financial.kpi.invoices')} value={count(c.invoice_count)} />
       </WidgetArea>
 
       <WidgetArea area="financial.receivables.charts" kind="blocks" cols={1}>
@@ -242,7 +238,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
       </Section>
 
       <Section title={t('financial.section.overdueInvoices')}>
-        <CardTable rows={d.overdue} cols={overdueCols} rowKey={r => r.order_id} empty={t('financial.receivables.nothingOverdue')} />
+        <CardTable rows={d.open_invoices} cols={openCols} rowKey={r => r.order_id} empty={t('invoices.overview.noUnpaid')} />
       </Section>
     </div>
   )

@@ -3,8 +3,7 @@
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { Fragment, useState } from 'react'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronRight, RefreshCw } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { Banner, Kpi, Section, count, money, type Col } from '@/components/admin/channels/ui'
@@ -19,9 +18,10 @@ import { FinancePeriodBar, useFinancePeriod } from './finance'
 import { tableWrapCls, theadCls, thCls, thRight, type T } from './shared'
 import RazorpayAccountCard from '@/components/admin/RazorpayAccountCard'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 function useDates() {
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   return {
     fmtDate: (v: string | null) => (v ? f.date(v, { day: 'numeric', month: 'short', year: 'numeric' }) || '-' : '-'),
     fmtTime: (v: string | null) => (v ? f.date(v, { dateStyle: 'medium', timeStyle: 'short' }) || '-' : '-'),
@@ -78,7 +78,7 @@ function Settlements() {
   ) : null
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <RazorpayAccountCard />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <FinancePeriodBar onRefresh={() => (overview.reload(), awaiting.reload())} busy={overview.loading} actions={<ExportButton exportKey="financial.razorpay-settlements" range={range} />} />
@@ -105,7 +105,7 @@ function Body({ d, awaiting }: { d: SettlementOverview; awaiting: AwaitingSettle
   const flagship = d.account === 'platform'
   const othersAwaiting = awaiting?.stores.reduce((a, s) => a + s.amount, 0) ?? 0
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="financial.razorpay_settlements.kpis">
         <Kpi label={t('financial.kpi.settledToBank')} value={money(totals.settled)} sub={t('financial.counts.settlements', { count: count(totals.count) })} highlight />
         <Kpi label={t('financial.kpi.rzpFees')} value={money(totals.fees)} sub={t('financial.rzp.inclGst', { amount: money(totals.tax) })} />
@@ -154,7 +154,7 @@ function SettlementsTable({ rows }: { rows: SettlementRow[] }) {
         <div className="space-y-2">
           {paged.shown.map(r => (
             <div key={r.id} className={`${tableWrapCls} text-sm`}>
-              <button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} className="block w-full space-y-1 p-3 text-left">
+              <button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} className="block w-full space-y-1 p-3 text-start">
                 <span className="flex items-center justify-between gap-3">
                   <span className="flex items-center gap-1.5">
                     {open === r.id ? <ChevronDown className="h-4 w-4 text-foreground-muted" /> : <ChevronRight className="h-4 w-4 text-foreground-muted" />}
@@ -203,11 +203,11 @@ function SettlementsTable({ rows }: { rows: SettlementRow[] }) {
                 <td className="px-4 py-2.5 whitespace-nowrap">{fmtDate(r.settled_at)}</td>
                 <td className="px-4 py-2.5 font-mono text-xs">{r.id}</td>
                 <td className="px-4 py-2.5 font-mono text-xs">{r.utr || '-'}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums font-medium">{money(r.amount)}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums">{money(r.fees)}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums">
+                <td className="px-4 py-2.5 text-end tabular-nums font-medium">{money(r.amount)}</td>
+                <td className="px-4 py-2.5 text-end tabular-nums">{money(r.fees)}</td>
+                <td className="px-4 py-2.5 text-end tabular-nums">
                   {count(r.item_count)}
-                  {r.mismatch && <span className={`${badgeCls('amber')} ml-2`} title={t('financial.rzp.linesAddUpTo', { amount: money(r.lines_net) })}>{t('financial.rzp.mismatch')}</span>}
+                  {r.mismatch && <span className={`${badgeCls('amber')} ms-2`} title={t('financial.rzp.linesAddUpTo', { amount: money(r.lines_net) })}>{t('financial.rzp.mismatch')}</span>}
                 </td>
               </tr>
               {open === r.id && (

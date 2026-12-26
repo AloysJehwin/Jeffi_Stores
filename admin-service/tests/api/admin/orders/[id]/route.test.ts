@@ -6,6 +6,10 @@ import { NextRequest } from 'next/server'
 vi.mock('@/lib/shared/customer-links', () => ({
   orderUrlById: vi.fn(async (id: string) => `https://acme.jeffistores.in/account/orders/${id}`),
 }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
 vi.mock('@/lib/auth/jwt', () => ({
   authenticateAdmin: vi.fn(),
 }))
@@ -29,6 +33,14 @@ vi.mock('@/lib/shared/mail-audit', () => ({
   sendAuditedMail: vi.fn().mockResolvedValue({ messageId: 'msg-1' }),
 }))
 
+const staff = vi.hoisted(() => ({ reads: '' }))
+vi.mock('@/lib/i18n/content/staff', () => ({
+  STAFF_PRODUCT_LINE: [],
+  localizeForStaff: async (rows: any[]) => rows.map(r => ({ ...r, product_name: staff.reads + r.product_name })),
+}))
+
+vi.mock('@/lib/shipping/manual-tracking', () => ({ markManualDelivered: vi.fn(async () => {}) }))
+
 vi.mock('@/lib/payments/razorpay', () => ({
   isRazorpayEnabled: vi.fn().mockReturnValue(false),
   getCentralRazorpay: vi.fn(),
@@ -42,6 +54,8 @@ import { queryOne, queryMany } from '@/lib/shared/db'
 import { hasScope } from '@/lib/auth/scopes'
 import { parseBody } from '@/lib/shared/validate'
 import { sendAuditedMail } from '@/lib/shared/mail-audit'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockQueryOne = vi.mocked(queryOne)
@@ -131,6 +145,20 @@ describe('GET /api/admin/orders/[id]', () => {
     expect(body.items[0].product_name).toBe('Widget')
   })
 
+  it('names the products in the language of the staff member, and as they stand on the invoice for an editor', async () => {
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue(sampleOrder)
+    mockQueryMany.mockResolvedValue(sampleItems)
+    staff.reads = 'hi:'
+    const name = async (query: string) => {
+      const res = await GET(new NextRequest(`http://localhost/api/admin/orders/order-1${query}`), { params: Promise.resolve({ id: 'order-1' }) })
+      return (await res.json()).items[0].product_name
+    }
+    expect([await name(''), await name('?names=stored')]).toEqual(['hi:Widget', 'Widget'])
+    staff.reads = ''
+  })
+
   it('returns empty items array when no items found', async () => {
     mockAuth.mockResolvedValue(adminPayload)
     mockHasScope.mockReturnValue(true)
@@ -148,6 +176,7 @@ describe('GET /api/admin/orders/[id]', () => {
 describe('PATCH /api/admin/orders/[id]', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.mocked(getStoreRegion).mockResolvedValue(INDIA_REGION)
     mockSendAuditedMail.mockResolvedValue({ messageId: 'msg-1' } as any)
   })
 
@@ -204,6 +233,19 @@ describe('PATCH /api/admin/orders/[id]', () => {
     expect(String(updateCall![0])).toContain('delivered_at = COALESCE(delivered_at, NOW())')
   })
 
+  it("an order set to Delivered by hand has its own carrier's parcel delivered too", async () => {
+    const { markManualDelivered } = await import('@/lib/shipping/manual-tracking')
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue({ gclid: null, gbraid: null, wbraid: null } as any)
+    for (const status of ['shipped', 'delivered']) {
+      mockParseBody.mockReturnValue({ ok: true, data: { status } } as any)
+      await PATCH(makeRequest('PATCH', 'order-1', { status }), { params: Promise.resolve({ id: 'order-1' }) })
+    }
+    expect(markManualDelivered).toHaveBeenCalledTimes(1)
+    expect(markManualDelivered).toHaveBeenCalledWith('order-1', 'admin-1')
+  })
+
   it('granted stamps both granted_at and delivered_at', async () => {
     mockAuth.mockResolvedValue(adminPayload)
     mockHasScope.mockReturnValue(true)
@@ -242,6 +284,21 @@ describe('PATCH /api/admin/orders/[id]', () => {
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.ok).toBe(true)
+  })
+
+  it('a typed parcel number makes an own-carrier parcel outside India only', async () => {
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockParseBody.mockReturnValue({ ok: true, data: { awb_number: '00340434161094042557' } } as any)
+    mockQueryOne.mockResolvedValue(null)
+    const updateSql = async () => {
+      mockQueryOne.mockClear()
+      await PATCH(makeRequest('PATCH', 'order-1', { awb_number: '00340434161094042557' }), { params: Promise.resolve({ id: 'order-1' }) })
+      return String(mockQueryOne.mock.calls.find(c => String(c[0]).startsWith('UPDATE orders SET'))![0])
+    }
+    expect(await updateSql()).not.toContain('shipping_provider')
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    expect(await updateSql()).toContain(`shipping_provider = CASE WHEN shipping_provider = 'delhivery' THEN 'manual'`)
   })
 
   it('returns ok on notes update', async () => {
@@ -291,6 +348,22 @@ describe('PATCH /api/admin/orders/[id]', () => {
     expect(body.ok).toBe(true)
     const mail = mockSendAuditedMail.mock.calls.at(-1)![0] as any
     expect(mail.html).toContain('href="https://acme.jeffistores.in/account/orders/order-1"')
+    expect(mail.html).toContain('31 Dec')
+  })
+
+  it('keeps the delivery day in the mail of a store far east of UTC', async () => {
+    vi.mocked(getStoreRegion).mockResolvedValue({ country: 'NZ', isIndia: false, ...defaultsForCountry('NZ') })
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockParseBody.mockReturnValue({ ok: true, data: { estimated_delivery_date: '2025-12-30' } } as any)
+    mockQueryOne
+      .mockResolvedValueOnce({ status: 'processing' })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ order_number: 'ORD-001', id: 'order-1', email: 'customer@example.com', first_name: 'John' })
+    await PATCH(makeRequest('PATCH', 'order-1', { estimated_delivery_date: '2025-12-30' }), { params: Promise.resolve({ id: 'order-1' }) })
+    const mail = mockSendAuditedMail.mock.calls.at(-1)![0] as any
+    expect(mail.html).toContain('30 Dec')
+    expect(mail.html).not.toContain('31 Dec')
   })
 
   it('returns ok on EDD update when order has no email (skips mail)', async () => {

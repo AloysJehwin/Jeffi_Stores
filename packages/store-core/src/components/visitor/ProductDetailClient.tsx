@@ -5,9 +5,12 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from '@/components/i18n/LocaleLink'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatList, formatNumber } from '@jeffi/i18n'
+import { formatList } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import ProductImageGallery from './ProductImageGallery'
 import { ownerRibbon } from '@/lib/catalog/ribbon'
+import { isEuropeanStore } from '@/lib/legals/europe'
 import dynamic from 'next/dynamic'
 import { DocumentList } from '@/components/media/MediaItemView'
 
@@ -43,7 +46,13 @@ export const DeliveryInfo = ({
     locale === 'en'
       ? updateChannelsLabel(channels)
       : formatList([channels.whatsapp && 'WhatsApp', channels.sms && 'SMS', t('email')].filter(Boolean) as string[], locale)
-  const threshold = formatNumber(freeShippingThreshold)
+  const threshold = useShopperPrices().plain(freeShippingThreshold)
+  // UPI, net banking and wallets are India's; abroad the payment card keeps only the secure-checkout lines.
+  const abroad = useStoreConfig().region?.isIndia === false
+  // No courier collects returns abroad, and in Europe a shopper may send goods back without their packaging and has
+  // more than 48 hours to report a fault.
+  const europe = isEuropeanStore(useStoreConfig().region?.country)
+  const storeEmail = useStoreConfig().identity?.email
   const [activePolicy, setActivePolicy] = useState<null | {
     label: string
     sub: string
@@ -71,8 +80,8 @@ export const DeliveryInfo = ({
         </svg>
       ),
       label: t('free.label'),
-      sub: t('free.sub', { amount: threshold }),
-      detail: t('free.detail', { amount: threshold }),
+      sub: t('free.subAbove', { amount: threshold }),
+      detail: t('free.detailAbove', { amount: threshold }),
       bullets: [t('free.time'), t('free.sameDay'), t('free.tracking', { channels: updatesVia }), t('free.areas')],
       color: 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400',
       href: '/legal/shipping-policy',
@@ -95,8 +104,8 @@ export const DeliveryInfo = ({
       sub: returnAllowed ? t('returns.sub', { days: returnDays }) : t('returns.subNo'),
       detail: returnAllowed ? t('returns.detail', { days: returnDays }) : t('returns.detailNo'),
       bullets: returnAllowed
-        ? [t('returns.raise', { days: returnDays }), t('returns.unused'), t('returns.refund'), t('returns.pickup')]
-        : [t('returns.review'), t('returns.damaged'), t('returns.wrong'), t('returns.team')],
+        ? [t('returns.raise', { days: returnDays }), ...(europe ? [] : [t('returns.unused')]), ...(abroad ? [] : [t('returns.refund'), t('returns.pickup')])]
+        : [t('returns.review'), ...(europe ? [] : [t('returns.damaged')]), t('returns.wrong'), t('returns.team')],
       color: returnAllowed
         ? 'bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400'
         : 'bg-red-50 dark:bg-red-900/20 text-red-500 dark:text-red-400',
@@ -130,7 +139,7 @@ export const DeliveryInfo = ({
             t('replacement.damaged'),
             t('replacement.incorrect'),
             t('replacement.warranty'),
-            t('replacement.contact', { email: 'support@jeffistores.in' }),
+            ...(storeEmail ? [t('replacement.contact', { email: storeEmail })] : []),
           ],
       color: replacementAllowed
         ? 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400'
@@ -177,8 +186,9 @@ export const DeliveryInfo = ({
       detail: t('payment.detail'),
       bullets: [
         t('payment.ssl'),
-        t('payment.methods'),
-        isCodAllowed ? t('payment.cod') : t('payment.prepaid'),
+        ...(abroad ? [] : [t('payment.methods')]),
+        // "Prepaid only" sets a product apart from India's cash on delivery.
+        ...(isCodAllowed ? [t('payment.cod')] : abroad ? [] : [t('payment.prepaid')]),
         t('payment.confirm'),
       ],
       color: 'bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400',
@@ -187,15 +197,35 @@ export const DeliveryInfo = ({
     },
   ]
 
+  // In Europe faulty goods go by the law, not by a number of days, and nobody has set a guarantee, an inspection or an
+  // authorised dealer: the replacement tile says only what applies, and "100% Genuine" stays away.
+  const tiles = europe
+    ? [
+        items[0],
+        items[1],
+        {
+          ...items[2],
+          label: t('faulty.label'),
+          sub: t('faulty.sub'),
+          detail: t('faulty.detail'),
+          bullets: storeEmail ? [t('replacement.contact', { email: storeEmail })] : [],
+          color: 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400',
+        },
+      ]
+    : items.slice(0, 4)
+  // With no free-delivery threshold (lib/shipping/delivery-settings) nothing is free, so the "free above" tile is left
+  // out, as on the front page (honestTrustTiles); an odd last tile spans the row.
+  const grid = freeShippingThreshold <= 0 ? tiles.slice(1) : tiles
+
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 items-stretch">
-        {items.slice(0, 4).map((item, i) => (
+        {grid.map((item, i) => (
           <button
             key={i}
             type="button"
             onClick={() => setActivePolicy(item)}
-            className="ui-btn flex flex-col sm:flex-row items-start gap-2.5 p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden text-left w-full"
+            className={`ui-btn flex flex-col sm:flex-row items-start gap-2.5 p-3 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group h-full overflow-hidden text-start w-full${grid.length % 2 && i === grid.length - 1 ? ' col-span-2' : ''}`}
           >
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${item.color}`}>
               {item.icon}
@@ -220,7 +250,7 @@ export const DeliveryInfo = ({
           >
             <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
             <div
-              className="ui-raised relative bg-surface rounded-2xl border border-border-default shadow-2xl w-full max-w-sm p-5 space-y-4"
+              className="ui-raised relative bg-surface rounded-2xl border border-border-default shadow-2xl w-full max-w-sm p-5 max-md:p-4 space-y-4"
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-center gap-3">
@@ -233,7 +263,7 @@ export const DeliveryInfo = ({
                 </div>
               </div>
               <p className="text-sm text-foreground-secondary leading-relaxed">{activePolicy.detail}</p>
-              <ul className="space-y-2">
+              <ul className="space-y-2 empty:hidden">
                 {activePolicy.bullets.map((b: string, i: number) => (
                   <li key={i} className="flex items-start gap-2 text-sm text-foreground-secondary">
                     <svg
@@ -267,7 +297,7 @@ export const DeliveryInfo = ({
                 <button
                   type="button"
                   onClick={() => setActivePolicy(null)}
-                  className="ui-btn text-xs text-foreground-muted hover:text-foreground transition-colors px-3 py-1.5 rounded-lg hover:bg-surface-secondary"
+                  className="ui-btn text-xs text-foreground-muted hover:text-foreground transition-colors px-3 py-1.5 max-md:min-h-control rounded-lg hover:bg-surface-secondary"
                 >
                   {tc('actions.close')}
                 </button>
@@ -280,16 +310,17 @@ export const DeliveryInfo = ({
       <button
         type="button"
         onClick={() => setActivePolicy(items[4])}
-        className="ui-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group text-left"
+        className="ui-btn w-full flex items-center gap-2.5 px-3 py-2.5 max-md:min-h-control rounded-xl border border-border-default bg-surface hover:bg-surface-secondary hover:border-accent-300 transition-colors group text-start"
       >
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${items[4].color}`}>
           {items[4].icon}
         </div>
-        <span className="text-[11px] font-medium text-foreground-muted group-hover:text-accent-600 transition-colors w-10 leading-tight shrink-0">
+        {/* The narrow column is for the Indian badges beside it; abroad, without them, the words keep one line. */}
+        <span className={`text-[11px] font-medium text-foreground-muted group-hover:text-accent-600 transition-colors leading-tight shrink-0 ${abroad ? 'whitespace-nowrap' : 'w-10 max-md:w-min max-md:break-normal'}`}>
           {t('payment.label')}
         </span>
-        <div className="flex items-center gap-1 flex-wrap ml-2">
-          {['UPI', t('payment.cards'), t('payment.netBanking'), t('payment.wallets')].map(m => (
+        <div className="flex items-center gap-1 flex-wrap ms-2">
+          {!abroad && ['UPI', t('payment.cards'), t('payment.netBanking'), t('payment.wallets')].map(m => (
             <span
               key={m}
               className="ui-badge text-[10px] font-semibold text-foreground-secondary bg-surface-secondary border border-border-default px-1 py-0.5 rounded whitespace-nowrap"
@@ -328,6 +359,9 @@ export const PincodeChecker = ({
   pincodeRef,
 }: PincodeCheckerProps) => {
   const t = useTranslations('storefront.product.delivery')
+  // The check asks the courier about an Indian PIN code; stores abroad show none.
+  const abroad = useStoreConfig().region?.isIndia === false
+  if (abroad) return null
   return (
     <div className="ui-card mt-3 p-3 rounded-xl border border-border-default bg-surface-elevated">
       <p className="ui-heading text-xs font-semibold text-foreground-secondary mb-2 uppercase tracking-wide">{t('checkTitle')}</p>
@@ -345,12 +379,12 @@ export const PincodeChecker = ({
           placeholder={t('pincodePlaceholder')}
           autoComplete="postal-code"
           enterKeyHint="go"
-          className="ui-input flex-1 min-w-0 text-base sm:text-sm px-3 py-2.5 sm:py-2 rounded-lg border border-border-default bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+          className="ui-input flex-1 min-w-0 text-base sm:text-sm px-3 py-2.5 max-md:h-control sm:py-2 rounded-lg border border-border-default bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
         />
         <button
           onClick={checkPincode}
           disabled={pincodeChecking}
-          className="ui-btn shrink-0 min-h-[44px] xl:min-h-0 text-sm font-semibold px-4 py-2 rounded-lg border border-border-default bg-surface hover:bg-surface-secondary text-foreground transition-colors disabled:opacity-60"
+          className="ui-btn shrink-0 min-h-[44px] max-md:min-h-control xl:min-h-0 text-sm font-semibold px-4 py-2 max-md:py-1.5 rounded-lg border border-border-default bg-surface hover:bg-surface-secondary text-foreground transition-colors disabled:opacity-60"
         >
           {pincodeChecking ? t('checking') : t('check')}
         </button>
@@ -429,7 +463,7 @@ export function PdpWishlistButton({ page }: { page: ProductPageState }) {
       onClick={page.handleWishlist}
       disabled={page.wishlistLoading}
       aria-label={isInWishlist ? t('remove') : t('add')}
-      className="ui-btn w-11 h-11 rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center transition-all hover:scale-110 active:scale-95 disabled:opacity-60"
+      className="ui-btn w-11 max-md:w-control h-11 max-md:h-control rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center transition-all hover:scale-110 active:scale-95 disabled:opacity-60"
     >
       <svg
         className={`w-5 h-5 transition-transform duration-300 ${isInWishlist ? 'animate-heart-pulse' : ''}`}
@@ -454,7 +488,7 @@ export function PdpShareButton({ page }: { page: ProductPageState }) {
     <button
       onClick={page.handleShare}
       aria-label={t('product')}
-      className="ui-btn w-11 h-11 rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors"
+      className="ui-btn w-11 max-md:w-control h-11 max-md:h-control rounded-full border border-border-secondary bg-surface-elevated hover:bg-surface-secondary flex items-center justify-center text-foreground-secondary hover:text-accent-500 transition-colors"
     >
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
         <path
@@ -498,11 +532,11 @@ export function PdpStockNotice({ page }: { page: ProductPageState }) {
                 value={page.notifyEmail}
                 onChange={e => page.setNotifyEmail(e.target.value)}
                 placeholder={t('emailPlaceholder')}
-                className="ui-input flex-1 min-w-0 text-sm px-3 py-2 rounded-lg border border-border-default bg-surface-elevated text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                className="ui-input flex-1 min-w-0 text-sm px-3 py-2 max-md:h-control rounded-lg border border-border-default bg-surface-elevated text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               />
               <button
                 onClick={page.handleNotifyMe}
-                className="ui-btn shrink-0 text-sm font-semibold px-4 py-2 rounded-lg bg-primary-500 hover:bg-primary-600 text-white transition-colors"
+                className="ui-btn shrink-0 text-sm font-semibold px-4 py-2 max-md:min-h-control rounded-lg bg-primary-500 hover:bg-primary-600 text-white transition-colors"
               >
                 {t('notifyMe')}
               </button>
@@ -517,6 +551,8 @@ export function PdpStockNotice({ page }: { page: ProductPageState }) {
 /** The built-in product details: gallery and delivery on one side, title, price and the buy buttons on the other. */
 function ProductDetailBody({ page }: { page: ProductPageState }) {
   const t = useTranslations('storefront.product.delivery')
+  // Razorpay's bank offers are Indian: abroad neither the strip nor its request runs.
+  const abroad = useStoreConfig().region?.isIndia === false
   const { product, reviewSummary, isDigital, policy } = page
   return (
     <>
@@ -560,7 +596,7 @@ function ProductDetailBody({ page }: { page: ProductPageState }) {
 
         <ProductActions s={page.purchase} />
 
-        <RazorpayOffers />
+        {!abroad && <RazorpayOffers />}
 
         {/* Product Specifications — rendered in page.tsx Specifications card */}
       </div>

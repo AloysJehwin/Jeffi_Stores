@@ -48,6 +48,7 @@ describe('guide-parts', () => {
     fireEvent.change(screen.getByPlaceholderText(/Reference number/), { target: { value: 'REF1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ state: 'applied', note: 'REF1' }))
+    expect(screen.queryByPlaceholderText(/Reference number/)).toBeNull()
   })
 })
 
@@ -91,5 +92,19 @@ describe('PlatformApps', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500, json: async () => ({ error: 'Boom' }), headers: new Headers() })))
     render(<ToastProvider><PlatformApps /></ToastProvider>)
     expect(await screen.findByText('Boom')).toBeInTheDocument()
+  })
+
+  it('loads anew from the error block', async () => {
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}), headers: new Headers() })
+      .mockResolvedValue({ ok: true, status: 200, json: async () => ({ items: [item], counts }), headers: new Headers() })
+    vi.stubGlobal('fetch', f)
+    render(<ToastProvider><PlatformApps /></ToastProvider>)
+    expect(await screen.findByText('Could not load')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('Meta app review')).toBeInTheDocument()
+    expect(screen.queryByText('Could not load')).toBeNull()
+    expect(f.mock.calls.length).toBeGreaterThanOrEqual(2)
   })
 })

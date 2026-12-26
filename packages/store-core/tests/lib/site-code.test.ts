@@ -22,7 +22,7 @@ import { evalValue } from '@/lib/site/code/evaluate'
 import type { CodeNode } from '@/lib/site/code/ast'
 import { makeEnv, renderNode, Resolve } from '@/components/visitor/site/code/interpret'
 import CodeSection from '@/components/visitor/site/code/CodeSection'
-import { sampleSiteData, type SampleCatalog } from '@/lib/site/data'
+import { moneyFormat, sampleSiteData, type SampleCatalog } from '@/lib/site/data'
 import { siteRegistry } from '@/lib/site/blocks'
 
 // Stand-ins for page parts owned by other modules.
@@ -66,6 +66,16 @@ async function resolve(node: ReactNode): Promise<ReactNode> {
 }
 const html = async (ast: CodeNode, page: 'home' | 'checkout' = 'home') =>
   renderToStaticMarkup(createElement('div', null, await resolve(renderNode(ast, makeEnv({ data: sampleSiteData(catalog), page, sectionId: 'cs-test' })))))
+
+describe('sample shop data', () => {
+  it('speaks of a PIN code in India only, and takes the previewed currency', async () => {
+    const read = async (d: ReturnType<typeof sampleSiteData>) => JSON.stringify([await d.category('sarees'), await d.product('kanjivaram-red')])
+    expect(await read(sampleSiteData(catalog))).toMatch(/pin code/)
+    const de = await read(sampleSiteData(catalog, moneyFormat('EUR', 'en'), false))
+    expect(de).not.toMatch(/pin code|₹/)
+    expect(de).toMatch(/€/)
+  })
+})
 
 describe('code sections: compile happy path', () => {
   it('compiles Products with a render function and Tailwind classes into an AST and scoped CSS', async () => {
@@ -112,6 +122,20 @@ export default function Section() {
     // Sorted by price, highest first; the out-of-stock one is dimmed.
     expect(out.indexOf('Kanjivaram')).toBeLessThan(out.indexOf('Banarasi'))
     expect(out).toMatch(/class="group block opacity-60 cs-test"[^>]*><h3[^>]*>Cotton Blue/)
+  })
+
+  it("adds a list's index and a number, and joins text as + does otherwise", async () => {
+    const r = check(
+      wrap("<ol>{STEPS.map((s, i) => <li key={s}>{`0${i + 1}`} · {i + 1} · {'No. ' + (i + 1)} · {i + 1 + '.'} · {'#' + i + 1} {s}</li>)}</ol>", `const STEPS = ['Pick', 'Pack', 'Ship']`)
+    )
+    if (!r.ok) throw new Error(JSON.stringify(r.issues))
+    expect(JSON.stringify(r.ast)).toContain('{"k":"sum","a":{"k":"path","root":"i","path":[]},"b":{"k":"lit","v":1}}')
+    const out = await html(r.ast)
+    expect(out).toContain('01 · 1 · No. 1 · 1. · #01 Pick')
+    expect(out).toContain('03 · 3 · No. 3 · 3. · #21 Ship')
+    expect(evalValue({ k: 'sum', a: { k: 'lit', v: 2 }, b: { k: 'lit', v: 3 } }, new Map())).toBe(5)
+    // A side that turns out to be text joins, as + does.
+    expect(evalValue({ k: 'sum', a: { k: 'path', root: 'p', path: ['code'] }, b: { k: 'lit', v: 1 } }, new Map([['p', { code: 'A' }]]))).toBe('A1')
   })
 
   it('scopes every rule but keyframe steps to the marked elements, and keeps hover / dark / group variants working', async () => {

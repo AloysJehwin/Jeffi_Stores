@@ -1,5 +1,6 @@
 import { queryMany } from '@/lib/shared/db'
 import type { GoogleAdsClient } from './client'
+import { storeRegion } from './account-region'
 
 // Location targeting: Google's geo target suggestions, and the states the store ships to (its
 // active shipping zones) resolved to geoTargetConstants.
@@ -37,22 +38,24 @@ async function suggest(ads: GoogleAdsClient, names: string[], countryCode: strin
   return (res?.geoTargetConstantSuggestions ?? []).map(toOption).filter((o: GeoOption | null): o is GeoOption => !!o)
 }
 
-/** States, cities and regions matching a typed name (one country). */
-export async function suggestGeo(ads: GoogleAdsClient, query: string, countryCode = 'IN'): Promise<GeoOption[]> {
+const homeCountry = async () => (await storeRegion()).country
+
+/** States, cities and regions matching a typed name, in one country: the store's unless given. */
+export async function suggestGeo(ads: GoogleAdsClient, query: string, countryCode?: string): Promise<GeoOption[]> {
   const q = query.trim().slice(0, 80)
   if (q.length < 2) return []
-  return (await suggest(ads, [q], countryCode)).slice(0, 15)
+  return (await suggest(ads, [q], countryCode ?? (await homeCountry()))).slice(0, 15)
 }
 
 /** Resolve state names to their state-level geo targets; names Google does not match come back unresolved. */
 export async function resolveStateNames(
   ads: GoogleAdsClient,
   names: string[],
-  countryCode = 'IN'
+  countryCode?: string
 ): Promise<{ resolved: GeoOption[]; unresolved: string[] }> {
   const wanted = [...new Set(names.map(n => n.trim()).filter(Boolean))].slice(0, 50)
   if (!wanted.length) return { resolved: [], unresolved: [] }
-  const all = await suggest(ads, wanted, countryCode)
+  const all = await suggest(ads, wanted, countryCode ?? (await homeCountry()))
   const resolved: GeoOption[] = []
   const unresolved: string[] = []
   for (const name of wanted) {

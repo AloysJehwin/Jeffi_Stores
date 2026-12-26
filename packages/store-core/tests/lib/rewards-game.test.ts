@@ -90,3 +90,19 @@ describe('nextPeriodStart', () => {
     expect(nextPeriodStart('weekly', new Date('2026-10-26T05:00:00Z'))).toBe('2026-11-01T18:30:00.000Z')
   })
 })
+
+describe('nextPeriodStart in the store zone', () => {
+  it('follows the clock change in New York', () => {
+    expect(nextPeriodStart('daily', new Date('2026-03-07T20:00:00Z'), 'America/New_York')).toBe('2026-03-08T05:00:00.000Z')
+    expect(nextPeriodStart('daily', new Date('2026-03-08T12:00:00Z'), 'America/New_York')).toBe('2026-03-09T04:00:00.000Z')
+  })
+  it('opens the coming Monday at London midnight, after the clocks go back', () => {
+    expect(nextPeriodStart('weekly', new Date('2026-10-24T10:00:00Z'), 'Europe/London')).toBe('2026-10-26T00:00:00.000Z')
+  })
+  it("counts the day on Tokyo's calendar", () => {
+    // 01:00 on Sunday 25 October in Tokyo.
+    const sunday = new Date('2026-10-24T16:00:00Z')
+    expect(nextPeriodStart('daily', sunday, 'Asia/Tokyo')).toBe('2026-10-25T15:00:00.000Z')
+    expect(nextPeriodStart('weekly', sunday, 'Asia/Tokyo')).toBe('2026-10-25T15:00:00.000Z')
+  })
+})

@@ -2,13 +2,13 @@
 
 import { useState, useEffect } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
 import { canonicalQuery, normalizeParams } from '@jeffi/list-filters/client'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import { ap } from '@/lib/shared/admin-path'
+import { productUrl } from '@/lib/social/product-url'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { TabActionsHost, Tabs } from '@/components/admin/channels/ui'
 import { Dialog, EmptyState, InfiniteFooter, ListBusy, ListFilters, PageBody, PageHeader, badgeCls, fetchJson, useInfiniteList, useListNav } from '@/components/admin/kit'
@@ -19,6 +19,8 @@ import { REVIEW_ALIASES, REVIEW_FIELDS, REVIEW_LIST_PRESET, REVIEW_SEARCH } from
 import ReviewsOverview from './_components/ReviewsOverview'
 import { Sk } from '@/components/admin/kit/skeleton'
 import { useExportRows } from '@/components/admin/export/export-rows'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import Ltr from '@/components/ui/Ltr'
 
 interface Review {
   id: string
@@ -107,7 +109,7 @@ export default function ReviewsClient({ canWrite = false }: { canWrite?: boolean
         title={t('reviews.title')}
         description={t('reviews.description')}
       />
-      <TabActionsHost>
+      <TabActionsHost keepLine={view === 'list'}>
         <div data-tour="reviews.tabs">
         <Tabs
           tabs={[
@@ -138,7 +140,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
   const confirm = useConfirm()
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
 
   const PAGE_SIZE = 25
   const list = useInfiniteList<Review>({
@@ -226,7 +228,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
 
       <div data-tour="reviews.filters" className="mb-4">
         <ListFilters
-          entity="reviews"
+          entity="reviews" cards="reviews.list.kpis"
           fields={REVIEW_FIELDS}
           aliases={REVIEW_ALIASES}
           search={REVIEW_SEARCH}
@@ -288,7 +290,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                         <span className="min-w-0 font-semibold text-sm text-foreground [overflow-wrap:anywhere]">
                           {review.users.first_name} {review.users.last_name}
                         </span>
-                        <span className="text-xs text-foreground-muted hidden min-w-0 break-all sm:inline">{review.users.email}</span>
+                        <span className="text-xs text-foreground-muted hidden min-w-0 break-all sm:inline"><Ltr>{review.users.email}</Ltr></span>
                         {review.is_verified_purchase && (
                           <span className={`${badgeCls('green')} inline-flex items-center gap-1`}>
                             <Check className="h-3 w-3" />
@@ -300,7 +302,7 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                         ) : (
                           <span className={badgeCls('amber')}>{tc('status.pending')}</span>
                         )}
-                        <span className="text-xs text-foreground-muted ml-auto">
+                        <span className="text-xs text-foreground-muted ms-auto">
                           {f.date(review.created_at, {
                             day: 'numeric',
                             month: 'short',
@@ -313,11 +315,11 @@ function ReviewsList({ canWrite: canWriteProp = false }: { canWrite?: boolean })
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
                         <Stars rating={review.rating} />
                         <a
-                          href={`/products/${review.products.slug}`}
+                          href={productUrl(review.products.slug)}
                           target="_blank"
                           rel="noopener noreferrer"
                           title={review.products.name}
-                          className="inline-flex min-w-0 items-center gap-1 text-xs text-accent-500 hover:underline font-medium max-w-[160px] sm:max-w-xs md:max-w-md"
+                          className="inline-flex min-w-0 items-center gap-1 text-xs text-accent-500 hover:underline font-medium max-w-[160px] sm:max-w-xs md:max-w-md max-md:relative max-md:hit-44"
                         >
                           <ExternalLink className="h-3 w-3 shrink-0" />
                           <span className="truncate">{review.products.name}</span>

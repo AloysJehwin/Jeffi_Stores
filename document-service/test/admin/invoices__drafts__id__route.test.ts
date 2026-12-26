@@ -27,6 +27,7 @@ vi.mock('@/lib/catalog/gst', () => ({
 
 vi.mock('@/lib/catalog/site-controls', () => ({
   getFeatureFlags: async () => ({ gstEnabled: true, inventoryValidationEnabled: true }),
+  getSiteControls: vi.fn(),
   getBusinessValues: async () => ({ businessStateCode: '33' }),
 }))
 
@@ -39,6 +40,8 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { isInterState, calculateGST } from '@/lib/catalog/gst'
+import { getSiteControls } from '@/lib/catalog/site-controls'
+import { TAXED_US, taxReads, taxedTotal } from './_taxed'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -204,6 +207,29 @@ describe('PATCH /api/admin/invoices/drafts/[id]', () => {
     expect(json.success).toBe(true)
   })
 
+  it('keeps the discounts, delivery, fee and services of the order it corrects in the total', async () => {
+    vi.mocked(queryOne).mockResolvedValue({ ...DRAFT_ORDER, discount_amount: '10.00', business_discount_amount: '5.00', shipping_amount: '40.00', cod_fee_amount: '20.00', addons_amount: '118.00' } as any)
+    const client = makeTransactionClient()
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+    const total = async (items: unknown[]) => {
+      client.query.mockClear()
+      await PATCH(makeReq('PATCH', { ...VALID_PATCH_BODY, items }), { params: Promise.resolve({ id: DRAFT_ID }) })
+      const sums = client.query.mock.calls.find((c: any[]) => /UPDATE orders SET[\s\S]*total_amount/.test(c[0]))!
+      return [sums[1][5], sums[1][11]]
+    }
+    expect(await total([{ ...VALID_PATCH_BODY.items[0], quantity: '2' }])).toEqual([100, 263])
+    // A discount never eats into the paid services.
+    expect(await total([])).toEqual([0, 163])
+  })
+
+  it('works the sales tax of an American store out again', async () => {
+    vi.mocked(getSiteControls).mockResolvedValueOnce({ region: TAXED_US } as any)
+    const query = taxReads()
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn({ query }))
+    await PATCH(makeReq('PATCH', VALID_PATCH_BODY), { params: Promise.resolve({ id: DRAFT_ID }) })
+    expect(taxedTotal(query, 'orders')).toEqual({ id: DRAFT_ID, total: 107.25 })
+  })
+
   it('handles empty items array (clears line items)', async () => {
     const body = { ...VALID_PATCH_BODY, items: [] }
     const res = await PATCH(makeReq('PATCH', body), { params: Promise.resolve({ id: DRAFT_ID }) })
@@ -219,10 +245,21 @@ describe('PATCH /api/admin/invoices/drafts/[id]', () => {
     expect(res.status).toBe(200)
     // Verify query was called with 'unpaid'
     const updateCall = client.query.mock.calls.find(
-      (args: any[]) => typeof args[0] === 'string' && args[0].includes('UPDATE orders')
+      (args: any[]) => typeof args[0] === 'string' && args[0].includes('payment_status = ')
     )
     expect(updateCall).toBeDefined()
     expect(updateCall![1]).toContain('unpaid')
+  })
+
+  it('keeps how a paid invoice was paid; credit says no way', async () => {
+    const kept = async (paymentMode: string) => {
+      const client = makeTransactionClient()
+      vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+      expect((await PATCH(makeReq('PATCH', { ...VALID_PATCH_BODY, paymentMode }), { params: Promise.resolve({ id: DRAFT_ID }) })).status).toBe(200)
+      const [sql, values] = client.query.mock.calls.find((c: any[]) => /UPDATE orders SET[\s\S]*paid_via/.test(c[0]))!
+      return values[Number(/paid_via = \$(\d+)/.exec(sql)![1]) - 1]
+    }
+    expect([await kept('upi'), await kept('credit')]).toEqual(['upi', null])
   })
 
   it('uses IGST when buyer has GSTIN and is inter-state', async () => {
@@ -232,6 +269,37 @@ describe('PATCH /api/admin/invoices/drafts/[id]', () => {
     const body = { ...VALID_PATCH_BODY, buyerGstin: '27AABCU9603R1ZM', state: 'Maharashtra' }
     const res = await PATCH(makeReq('PATCH', body), { params: Promise.resolve({ id: DRAFT_ID }) })
     expect(res.status).toBe(200)
+  })
+
+  it("splits GST by the buyer's state without a GSTIN too", async () => {
+    const client = makeTransactionClient()
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+    const res = await PATCH(makeReq('PATCH', { ...VALID_PATCH_BODY, state: 'Maharashtra' }), { params: Promise.resolve({ id: DRAFT_ID }) })
+    expect(res.status).toBe(200)
+    expect(client.query.mock.calls.find((a: any[]) => String(a[0]).includes('UPDATE orders SET'))![1][4]).toBe(true)
+  })
+
+  it("keeps the buyer typed apart from the consignee, taxed in a registered buyer's state, and reopens it as typed", async () => {
+    const client = makeTransactionClient()
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+    const billTo = { name: 'Bengaluru Traders', phone: '9000000002', email: 'accounts@traders.test', addressLine1: '1 MG Road', city: 'Bengaluru', state: 'Karnataka', postalCode: '560001' }
+    const res = await PATCH(makeReq('PATCH', { ...VALID_PATCH_BODY, buyerGstin: '29AAAPS1234S1ZH', billTo }), { params: Promise.resolve({ id: DRAFT_ID }) })
+    expect(res.status).toBe(200)
+    const calls = client.query.mock.calls as any[][]
+    expect(calls.find(a => String(a[0]).includes('UPDATE orders SET'))![1].slice(0, 5)).toEqual([
+      'Bengaluru Traders', '9000000002', 'accounts@traders.test', '29AAAPS1234S1ZH', true,
+    ])
+    expect(calls.find(a => String(a[0]).includes('SET billing_address_snapshot = n.j'))![1]).toEqual([
+      'Bengaluru Traders', '9000000002', '1 MG Road', null, 'Bengaluru', 'Karnataka', '560001', DRAFT_ID, null, null,
+    ])
+    expect(calls.find(a => String(a[0]).includes('SET shipping_address_snapshot = n.j'))![1][7]).toBe('9876543210')
+
+    client.query.mockClear()
+    await PATCH(makeReq('PATCH', { ...VALID_PATCH_BODY, billTo: null }), { params: Promise.resolve({ id: DRAFT_ID }) })
+    expect((client.query.mock.calls as any[][]).filter(a => String(a[0]).includes('SET billing_address_id = o.shipping_address_id'))).toHaveLength(1)
+    client.query.mockClear()
+    await PATCH(makeReq('PATCH', VALID_PATCH_BODY), { params: Promise.resolve({ id: DRAFT_ID }) })
+    expect((client.query.mock.calls as any[][]).filter(a => /UPDATE orders o SET billing_address|WITH made AS/.test(String(a[0])))).toHaveLength(0)
   })
 
   it('returns 500 on transaction failure', async () => {

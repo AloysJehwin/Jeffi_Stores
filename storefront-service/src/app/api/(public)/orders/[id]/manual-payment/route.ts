@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { authenticateAnyUser } from '@/lib/auth/jwt'
+import { fromPortal } from '@/lib/orders/order-owner'
 import { handleManualPayGet, handleManualPayPost } from '@/lib/payments/manual-methods/handlers'
 
 export const dynamic = 'force-dynamic'
@@ -14,11 +15,11 @@ async function unauthorized() {
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await authenticateAnyUser(request)
   if (!user) return unauthorized()
-  return handleManualPayGet((await params).id, user.userId)
+  return handleManualPayGet((await params).id, user.userId, fromPortal(user, request))
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await authenticateAnyUser(request)
   if (!user) return unauthorized()
-  return handleManualPayPost(request, (await params).id, user.userId)
+  return handleManualPayPost(request, (await params).id, user.userId, fromPortal(user, request))
 }

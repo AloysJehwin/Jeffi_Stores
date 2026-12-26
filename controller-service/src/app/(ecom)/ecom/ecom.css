@@ -270,3 +270,7 @@ html:has(.ecom-scope) body {
   .ecom-lift, .ecom-lift:hover { transition: none; transform: none; }
   .ecom-sheen::after { display: none; }
 }
+
+/* Visitors outside India (VisitorMark sets this from the browser clock after mount): India-only tool entries leave the
+   menus. CSS only, so every link stays in the page. */
+html[data-ecom-visitor='abroad'] .ecom-india-only { display: none; }

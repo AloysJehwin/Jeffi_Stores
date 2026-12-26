@@ -4,6 +4,9 @@ import { useState } from 'react'
 import { Eye, FileText, Printer, Truck } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
+import Ltr from '@/components/ui/Ltr'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { useAp } from '@/contexts/AdminHostContext'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
@@ -11,7 +14,8 @@ import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import SubscriptionOrderBadge from '@/components/admin/SubscriptionOrderBadge'
 import { Badge, StatusBadge } from '@/components/admin/kit'
-import { inr, orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from './status-maps'
+import { orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from './status-maps'
+import { useOrderMoney } from './order-money'
 
 interface Props {
   orders: any[]
@@ -37,7 +41,11 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 export default function OrdersMobileList({ orders, backUrl }: Props) {
   const ap = useAp()
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
+  // DATE columns come as the server's midnight: India's zone keeps their day in any store.
+  const dateCol = createFormatters(useLocale())
+  const money = useOrderMoney()
   const guest = t('orders.guest')
   const orderStatuses = orderStatusMap(t)
   const paymentStatuses = paymentStatusMap(t)
@@ -63,7 +71,8 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
         onSelect: () => window.open(`/api/admin/packing-slips/${order.id}`, '_blank', 'noopener,noreferrer'),
       })
     }
-    if (order.awb_number) {
+    // The label is the booked courier's: none for the store's own carrier.
+    if (india && order.awb_number && order.shipping_provider !== 'manual') {
       actions.push({
         key: 'label',
         label: t('orders.mobile.shippingLabel'),
@@ -94,15 +103,12 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
               name={`#${order.order_number || order.id.slice(0, 8)}`}
               onTap={() => setSelected(order)}
             >
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-sm font-semibold text-foreground truncate" title={`#${order.order_number || order.id.slice(0, 8)}`}>
-                    #{order.order_number || order.id.slice(0, 8)}
-                  </span>
-                  <span className="shrink-0"><Badge tone={sourceTone(order.source)}>{sourceLabel(order.source, t)}</Badge></span>
-                  <SubscriptionOrderBadge subscriptionId={order.subscription_id} cycle={order.subscription_cycle} />
-                </div>
-                <span className="shrink-0">
+              <div className="flex items-start justify-between gap-2 mb-2">
+                {/* Never shortened: it tells two orders apart. */}
+                <span className="min-w-0 text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
+                  <Ltr>#{order.order_number || order.id.slice(0, 8)}</Ltr>
+                </span>
+                <span className="flex shrink-0">
                   <StatusBadge status={order.status} map={orderStatuses} />
                 </span>
               </div>
@@ -110,11 +116,13 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
               {order.ajio_invoice && <div className="-mt-1 mb-2 truncate font-mono text-xs text-foreground-muted">{t('orders.list.ajioInvoiceNumber', { number: String(order.invoice_number ?? '') })}</div>}
               <div className="flex items-center justify-between gap-2 mb-1">
                 <span className="text-sm text-foreground truncate" title={customerName(order, guest)}>{customerName(order, guest)}</span>
-                <span className="text-sm font-semibold tabular-nums text-foreground shrink-0">{inr(order.total_amount)}</span>
+                <span className="text-sm font-semibold tabular-nums text-foreground shrink-0">{money(order.total_amount, order.currency)}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-foreground-muted">
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground-muted">
                   {shortDate(order.created_at)}
+                  <Badge tone={sourceTone(order.source)}>{sourceLabel(order.source, t)}</Badge>
+                  <SubscriptionOrderBadge subscriptionId={order.subscription_id} cycle={order.subscription_cycle} />
                 </span>
                 <StatusBadge status={order.payment_status} map={paymentStatuses} />
               </div>
@@ -145,17 +153,17 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
                 </div>
                 <div>
                   <p className="text-xs text-foreground-muted uppercase tracking-wide mb-1">{t('orders.columns.total')}</p>
-                  <p className="text-xl font-bold tabular-nums text-foreground">{inr(selected.total_amount)}</p>
+                  <p className="text-xl font-bold tabular-nums text-foreground">{money(selected.total_amount, selected.currency)}</p>
                 </div>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-default pt-4">
                   <Field label={t('orders.columns.customer')} value={customerName(selected, guest)} />
-                  <Field label={t('orders.mobile.contact')} value={selected.users?.email || selected.billing_email || '—'} />
+                  <Field label={t('orders.mobile.contact')} value={selected.users?.email || selected.customer_email || '—'} />
                   <Field label={t('orders.columns.date')} value={shortDate(selected.created_at)} />
                   <Field
                     label={t('orders.columns.edd')}
                     value={
                       selected.estimated_delivery_date
-                        ? f.date(selected.estimated_delivery_date, {
+                        ? dateCol.date(selected.estimated_delivery_date, {
                             day: '2-digit',
                             month: 'short',
                             year: 'numeric',
@@ -163,7 +171,7 @@ export default function OrdersMobileList({ orders, backUrl }: Props) {
                         : '—'
                     }
                   />
-                  <Field label="AWB" value={selected.awb_number || '—'} />
+                  <Field label={india ? 'AWB' : t('invoices.detail.tracking')} value={selected.awb_number || '—'} />
                   <Field label={selected.ajio_invoice ? t('orders.list.ajioInvoice') : t('orders.mobile.invoice')} value={selected.invoice_number || '—'} />
                 </div>
               </div>

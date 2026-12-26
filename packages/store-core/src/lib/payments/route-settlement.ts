@@ -1,4 +1,7 @@
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
 import { getCentralRazorpay } from '@/lib/payments/razorpay'
+import { moneyCurrency } from '@/lib/orders/store-money'
+import { paidDirectly } from '@/lib/payments/external-refund'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { loadMargins, withPlatformMargin } from '@/lib/billing/margins'
 import {
@@ -280,6 +283,8 @@ export async function recordCapturedPayment(opts: {
   orderId?: string
   paymentId: string
   grossInr: number
+  /** The order's currency, which grossInr is in; rupees when left out. */
+  currency?: string | null
   collectedOn: CollectedOn
   isCod?: boolean
   /** Snapshot taken at subscription creation; otherwise resolved from the control plane. */
@@ -293,14 +298,17 @@ export async function recordCapturedPayment(opts: {
     const pool = await cpPool()
     const own = opts.collectedOn === 'own'
     const gateway = opts.gateway ?? (own ? 'razorpay_own' : 'razorpay_route')
+    // A rupee row leaves the currency to the column's default, so its insert reads as before.
+    const currency = moneyCurrency(opts.currency)
+    const tagged = currency !== DEFAULT_CURRENCY
     const ins = await pool.query(
       `INSERT INTO tenant_transactions
          (tenant_id, order_ref, gross_amount, tenant_share, platform_commission, gateway_fee, gateway, is_cod,
-          gateway_txn_id, payment_id, status, occurred_at)
-       VALUES ($1, $2, $3, $3, 0, 0, $4, $5, $6, $6, 'captured', now())
+          gateway_txn_id, payment_id, status, occurred_at${tagged ? ', currency' : ''})
+       VALUES ($1, $2, $3, $3, 0, 0, $4, $5, $6, $6, 'captured', now()${tagged ? ', $7' : ''})
        ON CONFLICT DO NOTHING
        RETURNING ${TXN_COLS}`,
-      [opts.tenantId, opts.orderRef, opts.grossInr, gateway, !!opts.isCod, opts.paymentId]
+      [opts.tenantId, opts.orderRef, opts.grossInr, gateway, !!opts.isCod, opts.paymentId, ...(tagged ? [currency] : [])]
     )
     const row = ins.rows?.[0] as TxnRow | undefined
     if (!row) return 'duplicate'
@@ -523,6 +531,23 @@ export interface RefundOutcome extends ReversalSync {
   status: 'no_txn' | 'duplicate' | 'recorded'
 }
 
+/** Adds a refund to its row, once per id. What the row has refunded now; null when it had this one already. */
+async function bookRefund(pool: any, rowId: string, amount: number, refundId: string): Promise<{ refunded_amount: string | number } | null> {
+  const upd = await pool
+    .query(
+      `UPDATE tenant_transactions
+          SET refunded_amount = LEAST(gross_amount, refunded_amount + $2),
+              refund_ids = array_append(refund_ids, $3::text),
+              status = CASE WHEN LEAST(gross_amount, refunded_amount + $2) >= gross_amount THEN 'refunded'
+                            ELSE 'partially_refunded' END
+        WHERE id = $1 AND NOT ($3::text = ANY(refund_ids))
+        RETURNING refunded_amount`,
+      [rowId, amount, refundId]
+    )
+    .catch(() => null)
+  return upd?.rows?.[0] ?? null
+}
+
 /**
  * Account for one Razorpay refund. Safe to call from every refund path and the refund webhooks:
  * the refund id is recorded on the row, so it counts once however many times it arrives.
@@ -547,19 +572,7 @@ export async function applyRouteRefund(opts: {
       await pool.query(`UPDATE tenant_transactions SET payment_id = $2 WHERE id = $1 AND payment_id IS NULL`, [row.id, opts.paymentId]).catch(() => {})
     }
 
-    const upd = await pool
-      .query(
-        `UPDATE tenant_transactions
-            SET refunded_amount = LEAST(gross_amount, refunded_amount + $2),
-                refund_ids = array_append(refund_ids, $3::text),
-                status = CASE WHEN LEAST(gross_amount, refunded_amount + $2) >= gross_amount THEN 'refunded'
-                              ELSE 'partially_refunded' END
-          WHERE id = $1 AND NOT ($3::text = ANY(refund_ids))
-          RETURNING refunded_amount`,
-        [row.id, toInr(opts.refundPaise), opts.refundId]
-      )
-      .catch(() => null)
-    const after = upd?.rows?.[0]
+    const after = await bookRefund(pool, row.id, toInr(opts.refundPaise), opts.refundId)
     const routed = row.gateway === 'razorpay_route' && !!transferIdOf(row)
 
     if (after && routed) {
@@ -582,6 +595,31 @@ export async function applyRouteRefund(opts: {
   } catch (e: any) {
     console.error('[route-settlement] applyRouteRefund failed', opts.paymentId, e?.message)
     return none
+  }
+}
+
+/**
+ * A refund staff recorded of money paid straight to the store (paidDirectly): the owner's row says refunded, as after a
+ * gateway's. A row a gateway collected is left alone, since its own notice of the refund would count it again. Never throws.
+ */
+export async function applyDirectRefund(opts: {
+  /** Needed: a bank's reference is no id of ours, another store may have the same. */
+  tenantId?: string | null
+  paymentId: string
+  /** Its own in the store's records, so it counts once. */
+  refundId: string
+  /** In the payment's currency. */
+  amount: number
+  orderRef?: string | null
+}): Promise<boolean> {
+  try {
+    if (!opts.tenantId || !opts.paymentId || !opts.refundId || !(opts.amount > 0)) return false
+    const row = await findTenantTransaction({ tenantId: opts.tenantId, paymentId: opts.paymentId, orderRef: opts.orderRef })
+    if (!row || row.is_cod || !paidDirectly(row.gateway) || (row.payment_id && row.payment_id !== opts.paymentId)) return false
+    return !!(await bookRefund(await cpPool(), row.id, opts.amount, `hand:${opts.refundId}`))
+  } catch (e: any) {
+    console.error('[route-settlement] applyDirectRefund failed', opts.orderRef, e?.message)
+    return false
   }
 }
 

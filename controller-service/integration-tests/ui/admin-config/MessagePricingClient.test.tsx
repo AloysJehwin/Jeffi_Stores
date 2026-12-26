@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import { ToastProvider } from '@/contexts/ToastContext'
 
 let canWrite = true
@@ -11,6 +11,7 @@ const sheet = () => ({
   marginPct: 20,
   mediaInr: 0.5,
   rates: { 'twilio:sms': { costInr: 1, feeInr: 0.1, exact: false }, 'aws:sms': { costInr: 0.5, feeInr: 0, exact: false } },
+  abroad: { DE: { smsUsd: 0.1, whatsappUsd: 0.05 }, AU: { smsUsd: 0.04, whatsappUsd: 0.03 } },
 })
 const view = (over: Record<string, unknown> = {}) => ({
   sheet: sheet(),
@@ -102,6 +103,23 @@ describe('Admin MessagePricingClient', () => {
     fireEvent.click(screen.getByRole('button', { name: /Defaults/ }))
     expect(margin.value).toBe('25')
     expect(screen.getByRole('button', { name: 'Save pricing' })).toBeEnabled()
+  })
+
+  it('shows the prices of other countries in dollars and what a store there pays in rupees, and saves a changed one', async () => {
+    const f = mockFetch(view())
+    renderIt()
+    await screen.findByText('Other countries')
+    const rows = screen.getAllByRole('row').filter(r => /Germany|Australia/.test(r.textContent ?? ''))
+    expect(rows.map(r => r.textContent)).toEqual([expect.stringContaining('Australia AU'), expect.stringContaining('Germany DE')])
+    // $0.10 × 84.5 × 1.2, and ($0.05 + Amazon's $0.005) × 84.5 × 1.2
+    expect(within(rows[1]).getByText('₹10.14')).toBeInTheDocument()
+    expect(within(rows[1]).getByText('₹5.58')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Germany SMS'), { target: { value: '0.2' } })
+    expect(within(rows[1]).getByText('₹20.28')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save pricing' }))
+    await vi.waitFor(() => expect(f.mock.calls.some(c => c[1]?.method === 'PUT')).toBe(true))
+    const body = JSON.parse(f.mock.calls.find(c => c[1]?.method === 'PUT')![1].body)
+    expect(body.abroad).toEqual({ DE: { smsUsd: 0.2, whatsappUsd: 0.05 }, AU: { smsUsd: 0.04, whatsappUsd: 0.03 } })
   })
 
   it('without write access the fields are disabled and there are no action buttons', async () => {

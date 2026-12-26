@@ -1,3 +1,4 @@
+import { recordId } from '@/lib/admin/record-id'
 import { redirect, notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
@@ -11,6 +12,7 @@ import MobileEditBlock from '@/components/admin/MobileEditBlock'
 import { updateProduct } from './actions'
 import { initialDraftLock } from '@/lib/admin/draft-locks'
 import { draftBehindFor } from '@/lib/catalog/product-draft-id'
+import { loadProductUnits } from '@/lib/catalog/unit-factor'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
 import RecordTabs from '@/components/admin/translations/RecordTabs'
 import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
@@ -22,7 +24,7 @@ export default async function EditProductPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ [key: string]: string | undefined }>
 }) {
-  const { id } = await params
+  const id = recordId((await params).id)
   const { back, draft } = await searchParams
   const host = await getHost()
   const t = await getTranslations('admin.commerce')
@@ -61,6 +63,8 @@ export default async function EditProductPage({
   const hasReturns = await hasPlanScope(session?.role ?? '', session?.scopes ?? [], 'returns:read')
   const { getFeatureFlags } = await import('@/lib/catalog/site-controls')
   const flags = await getFeatureFlags()
+  const { takesOnlinePayment } = await import('@/lib/catalog/online-payment')
+  const onlinePaymentReady = flags.digitalProductsEnabled ? await takesOnlinePayment(flags) : true
 
   // Several drafts can be open on a product: ?draft=<id> picks one, else open your own.
   const draftRow = await queryOne<{
@@ -253,6 +257,7 @@ export default async function EditProductPage({
   }
   const { loadProductFaqs, loadProductMedia, getMediaLimits } = await import('@/lib/catalog/product-media')
   const stagedFaqs = staged('_faqs')
+  const productUnits = await loadProductUnits(id)
   const initialFaqs = Array.isArray(stagedFaqs) ? stagedFaqs : await loadProductFaqs(id)
   const stagedMedia = staged('_media')
   const initialMedia =
@@ -281,7 +286,7 @@ export default async function EditProductPage({
           draftId={draftRow?.id ?? null}
           categories={categories || []}
           brands={brands || []}
-          product={productForForm}
+          product={{ ...productForForm, product_units: productUnits }}
           productId={id}
           action={updateProduct.bind(null, id)}
           backUrl={backUrl}
@@ -294,6 +299,7 @@ export default async function EditProductPage({
           hasReturns={hasReturns}
           subscriptionsEnabled={flags.subscriptionsEnabled}
           digitalProductsEnabled={flags.digitalProductsEnabled}
+          onlinePaymentReady={onlinePaymentReady}
         />
       </RecordTabs>
     </FormPage>

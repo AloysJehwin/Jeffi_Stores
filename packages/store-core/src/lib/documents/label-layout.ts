@@ -1,5 +1,7 @@
 // Client-safe label layout, drawn as is by both the PDF renderer and the on-screen preview.
 // Units are dots of a 203 dpi thermal head, so bars and QR modules are whole dots and print crisp.
+import { currencyDigits } from '@jeffi/i18n'
+import { INDIA_REGION } from '@/lib/region/store-region'
 import { code128Widths, qrMatrix, type Ecc, type QrMatrix } from '@/lib/documents/label-codes'
 import { ellipsize, textWidthPt, wrapText } from '@/lib/documents/label-text'
 
@@ -34,6 +36,8 @@ export interface LabelPrice {
   price: number
   mrp: number | null
   exGst: number | null
+  /** ISO 4217 code of the amounts; rupees when unset. */
+  currency?: string
 }
 
 export interface LabelContent {
@@ -70,7 +74,8 @@ export interface LabelLayout {
 
 const round2 = (v: number) => Math.round(v * 100) / 100
 const positive = (v: unknown) => (Number(v) > 0 ? Number(v) : 0)
-const money = (v: number) => `Rs. ${v.toFixed(2)}`
+const isRupees = (currency?: string) => !currency || currency === INDIA_REGION.currency
+const money = (v: number, currency?: string) => (isRupees(currency) ? `Rs. ${v.toFixed(2)}` : `${currency} ${v.toFixed(currencyDigits(currency!))}`)
 
 /** MRP and base_price are GST-inclusive; price_ex_gst is the same price without GST. */
 export function labelPrice(p: {
@@ -78,6 +83,7 @@ export function labelPrice(p: {
   base_price?: unknown
   price_ex_gst?: unknown
   gst_percentage?: unknown
+  currency?: string | null
 }): LabelPrice | null {
   const gst = positive(p.gst_percentage)
   const stored = positive(p.price_ex_gst)
@@ -86,7 +92,7 @@ export function labelPrice(p: {
   const storedAgrees = stored > 0 && Math.abs(stored * (1 + gst / 100) - price) <= 0.05
   const exGst = gst ? (storedAgrees ? stored : round2(price / (1 + gst / 100))) : null
   const mrp = positive(p.mrp) >= price ? positive(p.mrp) : null
-  return { price, mrp, exGst }
+  return p.currency ? { price, mrp, exGst, currency: p.currency } : { price, mrp, exGst }
 }
 
 // ── Text blocks ─────────────────────────────────────────────────────────────
@@ -141,28 +147,35 @@ function shrink(text: string, pt: number, maxDots: number, bold: boolean, min = 
 }
 
 function priceBlock(price: LabelPrice, width: number, s: number, inline: boolean, withExGst: boolean): Block {
-  const old = price.mrp != null && price.mrp > price.price ? money(price.mrp) : null
-  const struck = old && widthOf(`MRP ${old}`, MIN_PT) <= width ? old : null
-  const small = shrink(`MRP ${struck ?? ''}`, Math.max(MIN_PT, 5 * s), width, false)
-  const main = price.mrp === price.price ? `MRP ${money(price.price)}` : money(price.price)
+  // "MRP", "incl. of all taxes" and "ex. GST" are India's label words; elsewhere the amounts stand alone.
+  const india = isRupees(price.currency)
+  const tag = india ? 'MRP ' : ''
+  const amount = (v: number) => money(v, price.currency)
+  const old = price.mrp != null && price.mrp > price.price ? amount(price.mrp) : null
+  const struck = old && widthOf(`${tag}${old}`, MIN_PT) <= width ? old : null
+  const small = shrink(`${tag}${struck ?? ''}`, Math.max(MIN_PT, 5 * s), width, false)
+  const main = india && price.mrp === price.price ? `MRP ${amount(price.price)}` : amount(price.price)
   const mainPt = shrink(main, Math.max(6, 8.5 * s), width, true, 4.5)
-  const note = price.exGst
-    ? `ex. GST ${money(price.exGst)}`
-    : price.mrp === price.price
-      ? 'incl. of all taxes'
-      : null
+  const note = !india
+    ? null
+    : price.exGst
+      ? `ex. GST ${amount(price.exGst)}`
+      : price.mrp === price.price
+        ? 'incl. of all taxes'
+        : null
 
   // "MRP " followed by the old amount, struck through.
   const mrp: Block = struck
     ? {
         height: Math.round(em(small) * 1.14),
-        width: widthOf(`MRP ${struck}`, small),
+        width: widthOf(`${tag}${struck}`, small),
         draw: (x, y) => {
           const baseline = y + Math.round(em(small) * 0.82)
-          const lead = widthOf('MRP ', small)
+          const lead = widthOf(tag, small)
           const w = widthOf(struck, small)
+          const label: LabelOp[] = tag ? [{ type: 'text', x, y: baseline, w: widthOf('MRP', small), sizePt: small, text: 'MRP' }] : []
           return [
-            { type: 'text', x, y: baseline, w: widthOf('MRP', small), sizePt: small, text: 'MRP' },
+            ...label,
             { type: 'text', x: x + lead, y: baseline, w, sizePt: small, text: struck },
             {
               type: 'rect',
@@ -178,11 +191,11 @@ function priceBlock(price: LabelPrice, width: number, s: number, inline: boolean
 
   const mainBlock = textBlock([main], mainPt, true)
   const beside = widthOf(main, mainPt, true) + em(small) * 0.6
-  const fitsBeside = inline && struck && beside + widthOf(`MRP ${struck}`, small) <= width
+  const fitsBeside = inline && struck && beside + widthOf(`${tag}${struck}`, small) <= width
   const head: Block = fitsBeside
     ? {
         height: mainBlock.height,
-        width: beside + widthOf(`MRP ${struck}`, small),
+        width: beside + widthOf(`${tag}${struck}`, small),
         draw: (x, y) => [
           ...mainBlock.draw(x, y),
           ...mrp.draw(x + beside, y + Math.round((em(mainPt) - em(small)) * 0.82)),

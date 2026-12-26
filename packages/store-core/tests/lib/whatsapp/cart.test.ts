@@ -6,7 +6,10 @@ vi.mock('@/lib/shared/customer-links', () => ({ customerBaseUrl: async () => 'ht
 
 import { catalogByRetailerId, resolveCart } from '@/lib/whatsapp/cart'
 
-beforeEach(() => vi.resetAllMocks())
+beforeEach(() => {
+  vi.resetAllMocks()
+  m.queryMany.mockResolvedValue([])
+})
 
 const item = (retailerId: string, quantity: number, price: number | null) => ({ retailerId, quantity, price, currency: 'INR', productId: null, variantId: null, name: null, sku: null, imageUrl: null })
 
@@ -27,6 +30,18 @@ describe('cart resolution', () => {
     expect(out.items[0]).toMatchObject({ productId: 'p1', variantId: 'v1', name: 'Nail 1 kg', sku: 'V-1', imageUrl: 'i.jpg' })
     expect(out.items[1]).toMatchObject({ productId: null, name: null })
     expect(out.total).toBe(110)
+  })
+
+  it('counts a pack sold from five up as the five its price is for', async () => {
+    const product = (id: string, sku: string) => ({ product_id: id, name: sku, slug: sku, sku, price: '23.60', mrp: null, stock_status: null, qty: null, unit: null, image_url: null })
+    const unit = (id: string, name: string, factor: string, min_qty: string, is_base = true) => ({ product_id: id, variant_id: null, sub_variant_id: null, unit: name, factor, dimension: 'count', min_qty, qty_step: '1', is_base })
+    m.queryMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([product('p1', 'FIVES'), product('p2', 'BOX'), product('p3', 'LOOSE')])
+      .mockResolvedValueOnce([unit('p1', 'pack', '4', '5'), unit('p2', 'box', '10', '1'), unit('p3', 'box', '10', '1'), unit('p3', 'pc', '1', '1', false)])
+    const cart = await resolveCart({ type: 'cart', catalogId: 'c', note: null, total: null, currency: 'INR', items: [item('FIVES', 2, 472), item('BOX', 3, 236), item('LOOSE', 1, 23.6)] })
+    expect(cart.items.map(i => i.each)).toEqual([5, undefined, undefined])
+    expect(cart.total).toBe(1675.6)
   })
 
   it('no prices means no total', async () => {

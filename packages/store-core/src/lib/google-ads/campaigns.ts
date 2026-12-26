@@ -3,6 +3,7 @@ import { googleAdsClientFor } from './credentials'
 import type { CampaignSpec } from './campaign-spec'
 import { FEED_TYPES, IMAGE_AD_TYPES, filled, usesLanguageCriteria } from './campaign-spec'
 import { cleanAdText } from './limits'
+import { INDIA_FEED } from '@/lib/merchant/feed-target'
 import {
   AdsMutationError,
   OpList,
@@ -88,7 +89,7 @@ export function buildCampaign(spec: CampaignSpec, ctx: BuildContext): CampaignBu
   const budget = rn.budget(cid, budgetTempId)
   const campaign = rn.campaign(cid, campaignTempId)
   const manual = spec.bidding.strategy === 'MANUAL_CPC'
-  const feed = { merchantId: ctx.merchantId ?? undefined, feedLabel: ctx.feedLabel ?? 'IN' }
+  const feed = { merchantId: ctx.merchantId ?? undefined, feedLabel: ctx.feedLabel ?? INDIA_FEED.feedLabel }
   const feedless = !!ctx.feedless && spec.type === 'PERFORMANCE_MAX'
   if (FEED_TYPES.includes(spec.type) && !ctx.merchantId && !feedless) throw new AdsMutationError('Link a Merchant Center account first', 'validate', [], 400)
 

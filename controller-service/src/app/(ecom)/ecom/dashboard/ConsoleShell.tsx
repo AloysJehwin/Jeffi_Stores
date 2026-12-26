@@ -11,6 +11,7 @@ import TenantSwitcher from './TenantSwitcher'
 import ConsoleFrame, { ConsoleBrand, ConsoleOwner } from './_components/ConsoleFrame'
 import { ConsolePath } from './_components/Crumbs'
 import AnchorProvider from '@/components/admin/anchors/AnchorProvider'
+import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
 
 interface TenantLite {
   slug: string
@@ -84,9 +85,9 @@ function RailNav({ groups, isActive, folded, onToggle, close, drawer }: {
                 aria-expanded={!shut}
                 aria-controls={listId}
                 onClick={() => onToggle(g.title!)}
-                className="org-square ecom-focus mb-0.5 flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1 max-lg:min-h-11 text-[11px] font-semibold uppercase tracking-widest text-foreground-muted transition-colors hover:text-foreground"
+                className="org-square ecom-focus mb-0.5 flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1 max-md:min-h-control max-lg:min-h-11 text-[11px] font-semibold uppercase tracking-widest text-foreground-muted transition-colors hover:text-foreground"
               >
-                <span className="min-w-0 break-words text-left">{t(g.title)}</span>
+                <span className="min-w-0 break-words text-start">{t(g.title)}</span>
                 <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform duration-300 motion-reduce:transition-none ${shut ? '-rotate-90' : ''}`} aria-hidden />
               </button>
             )}
@@ -114,7 +115,7 @@ function RailNav({ groups, isActive, folded, onToggle, close, drawer }: {
                         href={item.href}
                         onClick={close}
                         aria-current={active ? 'page' : undefined}
-                        className={`ecom-focus group relative flex items-center gap-3 px-3 py-2 max-lg:min-h-11 rounded-xl text-sm transition-colors ${
+                        className={`ecom-focus group relative flex items-center gap-3 px-3 py-2 max-md:min-h-control max-lg:min-h-11 rounded-xl text-sm transition-colors ${
                           active ? 'text-foreground font-semibold' : 'text-foreground-secondary ecom-hover hover:text-foreground'
                         }`}
                       >
@@ -126,10 +127,10 @@ function RailNav({ groups, isActive, folded, onToggle, close, drawer }: {
                             style={{ borderRadius: 12 }}
                             transition={{ duration: reduce ? 0 : 0.45, ease: EASE }}
                           >
-                            <span className="org-burgundy-bg absolute inset-y-2 left-0 w-[3px] rounded-full" />
+                            <span className="org-burgundy-bg absolute inset-y-2 start-0 w-[3px] rounded-full" />
                           </motion.span>
                         )}
-                        <Icon className={`relative z-10 w-4 h-4 flex-shrink-0 transition-transform duration-200 motion-reduce:transform-none ${active ? 'org-burgundy-text' : 'group-hover:translate-x-0.5'}`} />
+                        <Icon className={`relative z-10 w-4 h-4 flex-shrink-0 transition-transform duration-200 motion-reduce:transform-none ${active ? 'org-burgundy-text' : 'group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5'}`} />
                         <span className="relative z-10 min-w-0 break-words">{t(item.label)}</span>
                       </Link>
                     </motion.li>
@@ -150,7 +151,8 @@ export default function ConsoleShell({ owner, tenants, current, flags = [], chil
   const router = useRouter()
   const [switching, setSwitching] = useState(false)
   const storeUrl = `https://${current.slug}.jeffistores.in`
-  const groups = navFor(current.service_types, flags)
+  const india = useIndiaStore()
+  const groups = navFor(current.service_types, flags, india)
   const hasStore = current.service_types.includes('store')
   const isActive = (item: NavItem) => (item.exact ? pathname === item.href : pathname.startsWith(item.href))
   const { folded, toggle } = useFolded(groups.find(g => g.items.some(isActive))?.title)
@@ -181,7 +183,7 @@ export default function ConsoleShell({ owner, tenants, current, flags = [], chil
             href={storeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="ecom-sheen flex items-center justify-center gap-2 w-full px-3 py-2 max-lg:min-h-11 rounded-full ecom-accent-bg text-white text-sm font-semibold"
+            className="ecom-sheen flex items-center justify-center gap-2 w-full px-3 py-2 max-md:min-h-control max-lg:min-h-11 rounded-full ecom-accent-bg text-white text-sm font-semibold"
           >
             <span className="min-w-0 truncate" title={t('console.openStore')}>{t('console.openStore')}</span>
             <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden />

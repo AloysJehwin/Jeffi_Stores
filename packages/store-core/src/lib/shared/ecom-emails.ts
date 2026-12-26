@@ -3,8 +3,9 @@ import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { platformAdminEmail, tenantNoReplyAddress, tenantCampaignAddress } from '@/lib/catalog/brand'
 import { mailShell } from '@/lib/shared/mail-template'
 import { mailFor, type Mail } from '@/lib/email/recipient'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { getTranslator } from '@jeffi/i18n/load'
-import type { Locale, Translate } from '@jeffi/i18n'
+import { TIME_ZONE, type Locale, type Translate } from '@jeffi/i18n'
 
 // Ecom onboarding transactional email.
 // Platform sender: ecommerce@jeffistores.in — every platform/tenant communication.
@@ -87,8 +88,8 @@ async function wordsFor(namespace: string, kind: 'owner' | 'controller', email: 
 
 const greeting = ({ chrome }: Words, name: string | null) => (name == null ? chrome('greetingThere') : chrome('greeting', { name }))
 
-// English keeps the server's own clock format.
-const received = (m: Mail) => (m.locale === 'en' ? new Date().toLocaleString('en-IN') : m.f.dateTime(new Date()))
+// For staff, so on India's clock (the server's is UTC). English keeps its own format.
+const received = (m: Mail) => (m.locale === 'en' ? new Date().toLocaleString('en-IN', { timeZone: TIME_ZONE }) : m.f.dateTime(new Date()))
 
 /** Preheader = the preview line clients show next to the subject. */
 function baseHtml({ m, chrome }: Words, preheader: string, title: string, body: string): string {
@@ -117,11 +118,14 @@ function toText(html: string): string {
   const breaks = stripAll(html, /<style[\s\S]*?<\/style>/gi)
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|tr|h1|h2|div|table)>/gi, '\n')
+    .replace(/<\/th>/gi, ': ')
   return stripAll(breaks, /<[^>]+>/g)
     .replace(/&middot;/g, '·')
     .replace(/&nbsp;/g, ' ')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
     .replace(/&amp;/g, '&')
     .replace(/\n{3,}/g, '\n\n')
     .split('\n')
@@ -206,8 +210,9 @@ export async function sendOwnerOTPEmail(email: string, otp: string, name?: strin
   }
 }
 
-// Sent before approval, so it assumes payment: the administrator picks Mandatory or Optional at approval.
-export async function sendKycSubmittedEmail(owner: { email: string; name: string | null }) {
+// Sent before approval, so it assumes payment: the administrator picks Mandatory or Optional at approval. A store abroad
+// starts Optional.
+export async function sendKycSubmittedEmail(owner: { email: string; name: string | null }, abroad = false) {
   const w = await wordsFor('email.owner.kycSubmitted', 'owner', owner.email)
   const html = baseHtml(
     w,
@@ -216,7 +221,7 @@ export async function sendKycSubmittedEmail(owner: { email: string; name: string
     `
     <p style="margin:0 0 14px;">${greeting(w, owner.name)}</p>
     <p style="margin:0 0 14px;">${w.m.t('thanks', { brand: PLATFORM_BRAND })}</p>
-    ${notice(w.m.t.markup('timing', { strong }))}
+    ${notice(abroad ? w.m.t.markup('timingAbroad', { strong }) : w.m.t.markup('timing', { strong }))}
     <p style="margin:0;">${w.m.t('next')}</p>
   `
   )
@@ -240,10 +245,32 @@ export async function sendKycSubmittedEmail(owner: { email: string; name: string
 }
 
 /** checkoutUrl null = an Optional store: approval starts the build directly. */
+/** A plan coupon's months paid at once (billing_subscriptions.coupon.first): the approval mail says what the first payment covers. */
+export interface FirstPaymentWords {
+  code: string
+  months: number
+  firstPaise: number
+  /** Each charge after it (yearly: the year's). */
+  thenPaise: number
+  yearly: boolean
+  startsAt: string | null
+}
+
+/** An add-on a first checkout charges and gives back after its charges, with its coupon. */
+export interface AddonBackWords {
+  addon: string
+  code: string
+  months: number
+  backPaise: number
+  yearly: boolean
+}
+
 export async function sendKycApprovedEmail(
   owner: { email: string; name: string | null },
   tenant: { display_name: string; slug: string },
-  checkoutUrl: string | null
+  checkoutUrl: string | null,
+  firstPayment: FirstPaymentWords | null = null,
+  addonBacks: AddonBackWords[] = []
 ) {
   const w = await wordsFor('email.owner.kycApproved', 'owner', owner.email)
   const verified = w.m.t.markup('verified', { store: tenant.display_name, strong })
@@ -276,11 +303,31 @@ export async function sendKycApprovedEmail(
     <p style="margin:0 0 14px;">${verified}</p>
     ${detailTable(storeRows)}
     <p style="margin:0 0 14px;">${w.m.t('payment.instructions')}</p>
+    ${firstPayment ? `<p style="margin:0 0 14px;">${firstPaymentLine(w.m, firstPayment)}</p>` : ''}
+    ${addonBacks.map(b => `<p style="margin:0 0 14px;">${addonBackLine(w.m, b, !!firstPayment)}</p>`).join('')}
     ${button(checkoutUrl, w.m.t('payment.cta'))}
     <p class="muted" style="margin:0;">${w.m.t('payment.afterwards')}</p>
   `
   )
   await send(w.m, owner.email, w.m.t('payment.subject'), html)
+}
+
+function firstPaymentLine(m: Mail, p: FirstPaymentWords): string {
+  const money = (paise: number) => escHtml(formatPlatformMoney(paise / 100, { locale: m.locale, ...(paise % 100 === 0 ? { fractionDigits: 0 } : {}) }))
+  const code = escHtml(p.code)
+  const first =
+    p.firstPaise === 0
+      ? m.t.markup(p.yearly ? 'payment.coupon.freeYear' : 'payment.coupon.free', { code, months: p.months, strong })
+      : m.t.markup(p.yearly ? 'payment.coupon.firstYear' : 'payment.coupon.first', { code, months: p.months, first: money(p.firstPaise), strong })
+  const then = p.startsAt ? m.t.markup(p.yearly ? 'payment.coupon.thenYear' : 'payment.coupon.then', { then: money(p.thenPaise), date: escHtml(m.f.date(new Date(p.startsAt), { day: 'numeric', month: 'long', year: 'numeric' })), strong }) : ''
+  return [first, then].filter(Boolean).join(' ')
+}
+
+/** An add-on charged at its price and given back after charges with its coupon (after a first payment: the next ones). */
+function addonBackLine(m: Mail, b: AddonBackWords, afterFirst: boolean): string {
+  const key = b.yearly ? (afterFirst ? 'payment.coupon.addonBackYearThen' : 'payment.coupon.addonBackYear') : afterFirst ? 'payment.coupon.addonBackThen' : 'payment.coupon.addonBack'
+  const amount = escHtml(formatPlatformMoney(b.backPaise / 100, { locale: m.locale, ...(b.backPaise % 100 === 0 ? { fractionDigits: 0 } : {}) }))
+  return m.t.markup(key, { addon: escHtml(b.addon), amount, code: escHtml(b.code), months: b.months, strong })
 }
 
 export async function sendKycRejectedEmail(owner: { email: string; name: string | null }, reason: string) {
@@ -357,17 +404,17 @@ export async function sendStoreLiveEmail(
 
 const inr = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
-/** Jeffi's tax invoice for a plan charge or wallet top-up, PDF attached. */
+/** Jeffi's tax invoice for a plan charge, wallet top-up or site design, PDF attached. */
 export async function sendPlatformInvoiceEmail(
   to: string,
-  inv: { kind: 'subscription' | 'wallet_topup'; number: string; store: string; description: string; taxable: number; gst: number; total: number; credited?: number; viewUrl: string },
+  inv: { kind: 'subscription' | 'wallet_topup' | 'site_design'; number: string; store: string; description: string; taxable: number; gst: number; total: number; credited?: number; viewUrl: string },
   pdf: Buffer
 ) {
   const w = await wordsFor('email.owner.platformInvoice', 'owner', to)
   const values = { number: inv.number, store: inv.store }
   const html = baseHtml(
     w,
-    w.m.t(inv.kind === 'wallet_topup' ? 'preheaderTopup' : 'preheaderSubscription', values),
+    w.m.t(inv.kind === 'wallet_topup' ? 'preheaderTopup' : inv.kind === 'site_design' ? 'preheaderSiteDesign' : 'preheaderSubscription', values),
     w.m.t('title'),
     `
     <p style="margin:0 0 14px;">${w.m.t.markup('thanks', { store: inv.store, strong })}</p>
@@ -375,8 +422,8 @@ export async function sendPlatformInvoiceEmail(
       { label: w.chrome('row.invoice'), value: inv.number },
       { label: w.chrome('row.invoiceFor'), value: inv.description },
       ...(inv.credited != null ? [{ label: w.chrome('row.walletCredit'), value: inr(inv.credited) }] : []),
-      { label: w.chrome('row.taxableValue'), value: inr(inv.taxable) },
-      { label: w.chrome('row.gst'), value: inr(inv.gst) },
+      // An export invoice carries no GST: the total says it all.
+      ...(inv.gst > 0 ? [{ label: w.chrome('row.taxableValue'), value: inr(inv.taxable) }, { label: w.chrome('row.gst'), value: inr(inv.gst) }] : []),
       { label: w.chrome('row.totalPaid'), value: inr(inv.total) },
     ])}
     ${button(inv.viewUrl, w.m.t('cta'))}
@@ -497,7 +544,7 @@ export async function sendDomainEmail(
   const w = await wordsFor('email.platform', 'owner', owner.email, mail.locale)
   const html = baseHtml(
     w,
-    mail.lines[0] ?? mail.title,
+    toText(mail.lines[0] ?? '') || mail.title, // the preview line is text, the lines are HTML
     mail.title,
     `
     <p style="margin:0 0 14px;">${greeting(w, owner.name == null ? null : escHtml(owner.name))}</p>

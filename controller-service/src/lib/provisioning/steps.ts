@@ -831,18 +831,19 @@ async function seedProducts(tenantId: string, slug: string, res: Record<string, 
   try {
     const { seedTenantData, seedStudioCatalog } = await import('./seed')
     const auth = jobDbAuth(slug, res)
+    const { currency } = await (await import('@controller/lib/region/tenant-region')).readTenantRegion(tenantId)
     const studio = await import('@controller/lib/site-studio/sessions')
       .then(m => m.studioSiteForTenant(tenantId))
       .catch(() => null)
     const catalog = studio?.catalog as SampleCatalog | null | undefined
     if (catalog?.products?.length) {
       const n = auth
-        ? await seedStudioCatalog(res.endpoint, res.dbName ?? TENANT_DB, catalog, profile, auth)
-        : await seedStudioCatalog(res.endpoint, res.dbName ?? TENANT_DB, catalog, profile)
+        ? await seedStudioCatalog(res.endpoint, res.dbName ?? TENANT_DB, catalog, profile, currency, auth)
+        : await seedStudioCatalog(res.endpoint, res.dbName ?? TENANT_DB, catalog, profile, currency)
       res.seeded = `studio: ${n.products} products, ${n.images} pictures, ${n.categories} categories`
     } else {
-      if (auth) await seedTenantData(res.endpoint, res.dbName ?? TENANT_DB, profile, auth)
-      else await seedTenantData(res.endpoint, res.dbName ?? TENANT_DB, profile)
+      if (auth) await seedTenantData(res.endpoint, res.dbName ?? TENANT_DB, profile, currency, auth)
+      else await seedTenantData(res.endpoint, res.dbName ?? TENANT_DB, profile, currency)
       res.seeded = profile
     }
     delete res.seedError
@@ -927,13 +928,16 @@ async function onboardingSite(tenantId: string): Promise<OnboardingSite> {
   const { studioSiteForTenant } = await import('@controller/lib/site-studio/sessions')
   const studio = await studioSiteForTenant(tenantId).catch(() => null)
   if (studio) return studioSite(studio, tenantId)
+  const { savedDesign, setupSiteAllowed } = await import('@controller/lib/site-studio/setup')
   if (mode !== 'theme') {
-    const { savedDesign } = await import('@controller/lib/site-studio/setup')
     const session = await savedDesign(tenantId).catch(() => null)
     if (session) return { kind: 'design', session }
   }
+  // A site design is paid for in Your site; without one the owner builds the site in Site Builder.
+  const allowed = await setupSiteAllowed(ownerId, tenantId)
+  if (!allowed) return null
   const description = String(site?.description ?? '').trim()
-  if (site && mode !== 'theme' && description.length >= 10) {
+  if (allowed === 'any' && site && mode !== 'theme' && description.length >= 10) {
     const { SITE_STYLE_IDS } = await import('@/lib/site/styles')
     return {
       kind: 'brief',

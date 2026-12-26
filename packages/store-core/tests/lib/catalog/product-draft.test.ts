@@ -8,7 +8,8 @@ vi.mock('@/lib/shared/db', () => ({
   withTransaction: vi.fn(),
 }))
 vi.mock('@/lib/orders/inventory', () => ({ recomputeStockStatusForProduct: vi.fn() }))
-vi.mock('@/lib/catalog/selling-unit', () => ({
+vi.mock('@/lib/catalog/selling-unit', async original => ({
+  isPackCalledUnit: (await original<typeof import('@/lib/catalog/selling-unit')>()).isPackCalledUnit,
   assertUnitChangeAllowed: vi.fn(),
   changedUnitFields: vi.fn(() => ({})),
 }))
@@ -65,6 +66,7 @@ import {
   publishProductDraft,
   OpenOrdersBlockError,
   UnitChangeBlockedError,
+  subVariantsUnderOwnIds,
 } from '@/lib/catalog/product-draft'
 import { query, queryOne, queryMany } from '@/lib/shared/db'
 import { liveProductSnapshot } from '@/lib/catalog/product-draft-merge'
@@ -180,6 +182,16 @@ describe('publishProductDraft — early guards', () => {
     expect(mAssertUnit).toHaveBeenCalled()
   })
 
+  it('refuses a pack called "unit", which carts take for a single piece', async () => {
+    mQueryOne.mockResolvedValueOnce({
+      id: 'd1', product_id: 'p1', fields: {}, variants: [], images: [], sub_variants: [], variant_images: [],
+      units: [{ unit: 'pc', factor: '1', is_base: true }, { unit: 'unit', factor: '10', is_base: false }],
+    } as any)
+    mQueryMany.mockResolvedValueOnce([] as any) // open orders
+    mQueryOne.mockResolvedValueOnce({ perishable: false, serialized: false, has_variants: false, sku: 'SKU1' } as any) // liveFlags
+    await expect(publishProductDraft('p1')).rejects.toThrow(/single piece/)
+  })
+
   it('passes the unit guard when no live base unit exists for the scope', async () => {
     // Drives assertStagedUnitChangesAllowed's `if (!live) return` and then fails later
     // (skuConflict/validation is mocked to pass; the publish proceeds into withTransaction
@@ -246,5 +258,25 @@ describe('publishProductDraft — early guards', () => {
         expect.objectContaining({ variantId: null, subVariantId: 'sv1', label: 'strip' }),
       ])
     )
+  })
+})
+
+describe('sub-variants of an option new in the draft', () => {
+  it('take the id the option gets when it is published; those of an option gone from the draft are dropped', () => {
+    const red = '11111111-1111-4111-8111-111111111111'
+    const out = subVariantsUnderOwnIds(
+      [
+        { id: 'draft-sv-1', variant_id: 'temp-red', sub_variant_name: 'Ruled' },
+        { id: 'draft-sv-2', variant_id: 'temp-gone', sub_variant_name: 'Dotted' },
+        { id: 'sv-1', variant_id: 'v-1', sub_variant_name: 'Plain' },
+        { _cleared: true, variant_id: null, original_id: 'sv-2' },
+      ],
+      new Map([['temp-red', red]])
+    )
+    expect(out.map(sv => [sv.sub_variant_name, sv.variant_id])).toEqual([
+      ['Ruled', red],
+      ['Plain', 'v-1'],
+      [undefined, null],
+    ])
   })
 })

@@ -1,6 +1,7 @@
 import { createHash, createSign } from 'crypto'
 import { resolveGoogleMerchantCreds, googleOAuthAccessToken } from '@/lib/integrations/resolve'
 import { CONTENT_LANGUAGE, FEED_LABEL } from './mapper'
+import { INDIA_FEED, type FeedTarget } from './feed-target'
 import { resilientFetch } from '@jeffi/resilience'
 
 // When true (set on local dev), pushes to Google Merchant Center are refused so
@@ -175,9 +176,9 @@ function accountPath(merchantId: string): string {
 }
 
 // Product input / product resource id: base64url (unpadded) of contentLanguage~feedLabel~offerId,
-// so offer ids with '/', '%' or '~' stay valid in the path.
-export function productResourceId(offerId: string): string {
-  return Buffer.from(`${CONTENT_LANGUAGE}~${FEED_LABEL}~${offerId}`, 'utf8').toString('base64url')
+// so offer ids with '/', '%' or '~' stay valid in the path. The feed label is the store's country.
+export function productResourceId(offerId: string, target: FeedTarget = INDIA_FEED): string {
+  return Buffer.from(`${CONTENT_LANGUAGE}~${target.feedLabel}~${offerId}`, 'utf8').toString('base64url')
 }
 
 // --- Data source -----------------------------------------------------------------------------
@@ -189,21 +190,22 @@ function normalizeDataSource(merchantId: string, value: string): string {
   return v.startsWith('accounts/') ? v : `${accountPath(merchantId)}/dataSources/${v}`
 }
 
-function isUsableApiSource(ds: any): boolean {
+function isUsableApiSource(ds: any, target: FeedTarget): boolean {
   const p = ds?.primaryProductDataSource
   if (ds?.input !== 'API' || !p) return false
   // Unset feedLabel/contentLanguage accept any; set ones must match what we send.
-  return (!p.feedLabel || p.feedLabel === FEED_LABEL) && (!p.contentLanguage || p.contentLanguage === CONTENT_LANGUAGE)
+  return (!p.feedLabel || p.feedLabel === target.feedLabel) && (!p.contentLanguage || p.contentLanguage === CONTENT_LANGUAGE)
 }
 
 /**
  * Primary API data source products are inserted into: the configured one (GMC_DATA_SOURCE or the
- * tenant's data_source), else an existing primary API source, else one created for the store.
+ * tenant's data_source), else an existing primary API source, else one created for the store's country.
  */
-export async function resolveDataSource(): Promise<string> {
+export async function resolveDataSource(target: FeedTarget = INDIA_FEED): Promise<string> {
   const creds = await resolveGoogleMerchantCreds()
   if (creds.dataSource) return normalizeDataSource(creds.merchantId, creds.dataSource)
-  const cached = dataSourceCache.get(creds.merchantId)
+  const key = `${creds.merchantId}~${target.feedLabel}`
+  const cached = dataSourceCache.get(key)
   if (cached) return cached
 
   const base = `/datasources/v1/${accountPath(creds.merchantId)}/dataSources`
@@ -214,7 +216,7 @@ export async function resolveDataSource(): Promise<string> {
       const qs = new URLSearchParams({ pageSize: '1000' })
       if (pageToken) qs.set('pageToken', pageToken)
       const res = await merchantApiRequest('GET', `${base}?${qs}`)
-      found.push(...(res?.dataSources || []).filter(isUsableApiSource))
+      found.push(...(res?.dataSources || []).filter((ds: any) => isUsableApiSource(ds, target)))
       pageToken = res?.nextPageToken
     } while (pageToken)
 
@@ -224,13 +226,13 @@ export async function resolveDataSource(): Promise<string> {
       const created = await merchantApiRequest('POST', base, {
         body: {
           displayName: DATA_SOURCE_DISPLAY_NAME,
-          primaryProductDataSource: { contentLanguage: CONTENT_LANGUAGE, feedLabel: FEED_LABEL, countries: ['IN'] },
+          primaryProductDataSource: { contentLanguage: CONTENT_LANGUAGE, feedLabel: target.feedLabel, countries: [target.country] },
         },
       })
       name = created?.name
     }
     if (!name) throw new Error('Google returned no data source name')
-    dataSourceCache.set(creds.merchantId, name)
+    dataSourceCache.set(key, name)
     return name
   } catch (err: any) {
     throw new Error(`Could not find or create the Merchant API data source: ${err?.message || err}`)
@@ -257,12 +259,12 @@ export async function insertProductInput(input: unknown, opts: { dataSource?: st
 export const upsertProduct = (input: unknown) => insertProductInput(input)
 
 /** Remove our product input; a product already gone (404) is not an error. */
-export async function deleteProductByOfferId(offerId: string, dataSource?: string): Promise<void> {
+export async function deleteProductByOfferId(offerId: string, dataSource?: string, target: FeedTarget = INDIA_FEED): Promise<void> {
   const merchantId = await getMerchantId()
-  const qs = new URLSearchParams({ dataSource: dataSource ?? (await resolveDataSource()) })
+  const qs = new URLSearchParams({ dataSource: dataSource ?? (await resolveDataSource(target)) })
   await merchantApiRequest(
     'DELETE',
-    `/products/v1/${accountPath(merchantId)}/productInputs/${productResourceId(offerId)}?${qs}`,
+    `/products/v1/${accountPath(merchantId)}/productInputs/${productResourceId(offerId, target)}?${qs}`,
     { allow404: true }
   )
 }
@@ -276,9 +278,9 @@ export async function listProducts(pageToken?: string): Promise<{ products?: any
 }
 
 /** One processed product with its status, or null when Google has no such product. */
-export async function getProduct(offerId: string): Promise<any | null> {
+export async function getProduct(offerId: string, target: FeedTarget = INDIA_FEED): Promise<any | null> {
   const merchantId = await getMerchantId()
-  return merchantApiRequest('GET', `/products/v1/${accountPath(merchantId)}/products/${productResourceId(offerId)}`, {
+  return merchantApiRequest('GET', `/products/v1/${accountPath(merchantId)}/products/${productResourceId(offerId, target)}`, {
     allow404: true,
   })
 }

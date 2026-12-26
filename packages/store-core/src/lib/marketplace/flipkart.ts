@@ -335,6 +335,12 @@ function listingUpdate(r: ListingRow, live: Obj, locationId: string): Obj {
   }
 }
 
+/** The same listing off sale: everything stays as it is on Flipkart, with no stock. */
+const listingOff = (sku: string, live: Obj, locationId: string): Obj => {
+  const same = listingUpdate({ sku, attributes: {} }, live, locationId)
+  return { ...same, listing_status: 'INACTIVE', locations: same.locations.map((l: Obj) => ({ ...l, inventory: 0 })) }
+}
+
 async function mergePdfs(docs: MarketplaceDocument[], filename: string): Promise<MarketplaceDocument> {
   if (docs.length === 1) return { ...docs[0], filename }
   const { PDFDocument } = await import('pdf-lib')
@@ -722,6 +728,20 @@ export function flipkartAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields' 
       // Rejected SKUs are marked ("!sku~code") so the task never reports an older listing as this one.
       const entry = (r: ListingRow) => (rejected.includes(r) ? `!${r.sku}~${pickStr(arr(res[r.sku]?.errors)[0], ['code']) ?? ''}` : r.sku)
       return { taskId: `fk:${rows.map(entry).join(',')}` }
+    },
+    async deactivateListings(skus) {
+      const out: InventoryResult[] = []
+      for (const batch of chunk(skus, ep.batch.listings)) {
+        const live = await listings(batch)
+        const active = batch.filter(sku => live[sku] && pickStr(live[sku], ['listing_status']) !== 'INACTIVE')
+        const res = active.length ? await post(`${endpointUrl(ep, 'listings')}/update`, Object.fromEntries(active.map(sku => [sku, listingOff(sku, live[sku], locationId)]))) : {}
+        for (const sku of batch) {
+          const hit = isObj(res) ? res[sku] : null
+          const ok = !hit || !failedRow(hit)
+          out.push({ sku, ok, error: ok ? undefined : errorsOf(hit) || 'Rejected by Flipkart' })
+        }
+      }
+      return out
     },
     async listingTask(taskId): Promise<ListingTaskResult> {
       const entries = taskId

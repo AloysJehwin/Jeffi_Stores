@@ -1,8 +1,14 @@
 import 'server-only'
-import { queryOne } from '@/lib/shared/db'
-import { checkPincodeServiceability } from '@/lib/shipping/delhivery'
+import { orderAddressSql } from '@jeffi/gst'
+import { queryMany, queryOne } from '@/lib/shared/db'
+import { zoneServiceability } from '@/lib/shipping/zone-check'
+import { addressCountryCode } from '@/lib/shared/address-formats'
 import { logActivity } from '@/lib/shared/activity'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { zoneCharge, zoneFor, type ZoneCharge } from '@/lib/shipping/zones'
+import { loadShippingZones } from '@/lib/shipping/zones-load'
 import { addressChangeBlockReason, snapshotAddress, sameAddress, ADDRESS_SNAPSHOT_COLUMNS, type AddressSnapshot } from './address-change'
 
 // A customer's request to deliver a confirmed order to another saved address (storefront route and
@@ -15,11 +21,40 @@ export type AddressChangeSubmit =
 export const ORDER_ADDRESS_SELECT = `
   SELECT o.id, o.order_number, o.user_id, o.status, o.awb_number, o.irn, o.irn_status, o.eway_bill_no,
          o.payment_mode, o.payment_status, o.shipping_address_id, o.customer_name,
-         COALESCE(
-           o.shipping_address_snapshot,
-           (SELECT to_jsonb(a) FROM (SELECT ${ADDRESS_SNAPSHOT_COLUMNS} FROM addresses WHERE id = o.shipping_address_id) a)
-         ) AS current_address
+         ${orderAddressSql('o')} AS current_address
     FROM orders o`
+
+// Abroad, the order's parcel as checkout weighed it, for the new zone's weight bands; null when it can't be told. The
+// rate module loads the carriers, so it is imported only here.
+async function orderParcelGrams(orderId: string): Promise<number | null> {
+  try {
+    const lines = await queryMany<{ product_id: string; variant_id: string | null; sub_variant_id: string | null; quantity: string | number; buy_unit: string | null }>(
+      `SELECT product_id, variant_id, sub_variant_id, quantity, buy_unit FROM order_items WHERE order_id = $1 AND is_digital IS NOT TRUE`,
+      [orderId]
+    )
+    if (!lines?.length) return null
+    const [{ zoneParcelGrams }, { getBusinessValues }] = await Promise.all([import('@/lib/shipping/shipping-rate'), import('@/lib/catalog/site-controls')])
+    return await zoneParcelGrams(
+      lines.map(l => ({ productId: l.product_id, variantId: l.variant_id, subVariantId: l.sub_variant_id, quantity: Number(l.quantity), buyUnit: l.buy_unit })),
+      await getBusinessValues()
+    )
+  } catch {
+    return null
+  }
+}
+
+/** Outside India: what the zone that takes the address would charge for the order's parcel, in the store's currency,
+ *  for staff to set beside what the order paid (the order keeps that price). Null in India, or when no zone takes the
+ *  address or a parcel this heavy. */
+export async function addressZoneCharge(orderId: string, address: unknown, subtotal: number): Promise<ZoneCharge | null> {
+  const region = await getStoreRegion().catch(() => INDIA_REGION)
+  if (region.isIndia) return null
+  const postcode = String((address as { postal_code?: unknown } | null)?.postal_code ?? '')
+  const found = zoneFor(await loadShippingZones(), addressCountryCode(address, region.country), postcode)
+  if (!found.zone) return null
+  const grams = await orderParcelGrams(orderId)
+  return zoneCharge(found.zone, { weightGrams: grams ?? 0, subtotal, currency: region.currency })
+}
 
 export async function submitAddressChange(order: any, addressId: string, userId: string): Promise<AddressChangeSubmit> {
   const blocked = addressChangeBlockReason(order)
@@ -33,14 +68,26 @@ export async function submitAddressChange(order: any, addressId: string, userId:
     return { ok: false, status: 400, error: 'This is already the delivery address for this order.' }
   }
 
-  // Same gate checkout applies, so an address change cannot route around it.
-  if (String(newAddress.postal_code) !== String(order.current_address?.postal_code ?? '')) {
-    const service = await checkPincodeServiceability(newAddress.postal_code)
-    if (!service.serviceable) {
+  // Same gate checkout applies, so an address change cannot route around it. Outside India the store's zones answer,
+  // for a new country as well as a new postcode, and the new zone must take the order's weight; in India the store's
+  // carrier answers for a new pincode, and without one the staff who approve the change decide. The price stays as it is.
+  const pinChanged = String(newAddress.postal_code) !== String(order.current_address?.postal_code ?? '')
+  const zoned =
+    pinChanged || String(newAddress.country ?? '') !== String(order.current_address?.country ?? '')
+      ? await zoneServiceability(String(newAddress.postal_code ?? ''), addressCountryCode(address, '') || null, () => orderParcelGrams(order.id))
+      : null
+  if (zoned && !zoned.serviceable) {
+    return { ok: false, status: 422, error: 'Delivery is not available to this address.', unserviceable: true }
+  }
+  if (!zoned && pinChanged) {
+    const isCod = order.payment_mode === 'cod' || String(order.payment_status || '').startsWith('cod')
+    // Loads the carriers, so only here.
+    const { checkoutServiceability } = await import('@/lib/shipping/serviceability')
+    const service = await checkoutServiceability(String(newAddress.postal_code ?? ''), { cod: isCod })
+    if (!service.serviceable && !service.unconfigured) {
       return { ok: false, status: 422, error: service.error || 'Delivery is not available to this pincode.', unserviceable: true }
     }
-    const isCod = order.payment_mode === 'cod' || String(order.payment_status || '').startsWith('cod')
-    if (isCod && !service.cod) return { ok: false, status: 422, error: 'Cash on delivery is not available to this pincode.' }
+    if (service.serviceable && isCod && !service.cod) return { ok: false, status: 422, error: 'Cash on delivery is not available to this pincode.' }
   }
 
   let created: { id: string; created_at: string } | null

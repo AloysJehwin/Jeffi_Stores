@@ -87,4 +87,24 @@ describe.skipIf(!API_DB_ENABLED)('admin categories google-taxonomy API (real DB)
     expect(typeof body.match.path).toBe('string')
     expect(body.match.path.toLowerCase()).toContain('pet')
   })
+
+  it('POST abroad: no match by one shared word, the entry of the same name all the same', async () => {
+    const { invalidateStoreRegionCache } = await import('@/lib/region/store-region-server')
+    const match = async (name: string) => {
+      const res = await POST(await apiRequest('POST', 'http://localhost/api/admin/categories/google-taxonomy', { sid: writeSid, body: { name } }) as any)
+      expect(res.status).toBe(200)
+      return (await res.json()).match?.path ?? null
+    }
+    const before = (await db.queryOne<{ value: string }>(`SELECT value FROM site_settings WHERE key = 'store_country'`))?.value ?? null
+    await db.query(`INSERT INTO site_settings (key, value) VALUES ('store_country', 'DE') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`)
+    invalidateStoreRegionCache()
+    try {
+      expect(await match('Kaffee & Tee')).toBeNull()
+      expect(await match('Coffee')).toBe('Food, Beverages & Tobacco > Beverages > Coffee')
+    } finally {
+      if (before === null) await db.query(`DELETE FROM site_settings WHERE key = 'store_country'`)
+      else await db.query(`UPDATE site_settings SET value = $1 WHERE key = 'store_country'`, [before])
+      invalidateStoreRegionCache()
+    }
+  })
 })

@@ -2,9 +2,11 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { ltrText } from '@jeffi/i18n'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { badgeCls, type Tone } from '@/components/admin/kit/tones'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useOwnCard } from '@/components/admin/kit/own-card'
 
 interface HealthBreakdown {
   score: number
@@ -41,7 +43,7 @@ function Bar({ label, value, weight }: { label: string; value: number; weight: n
         <span className="text-foreground-secondary">{label}</span>
         <span className="text-foreground-muted">
           <span className="font-semibold text-foreground">{value}</span>
-          <span className="text-[10px] ml-1">×{weight}%</span>
+          <span className="text-[10px] ms-1">×{weight}%</span>
         </span>
       </div>
       <div className="h-1.5 bg-surface-secondary rounded-full mt-1 overflow-hidden">
@@ -60,8 +62,10 @@ export default function HealthScoreCard({
 }) {
   const t = useTranslations('admin.customers')
   const locale = useLocale()
+  const sf = useStoreFormatters()
   const [health, setHealth] = useState<HealthBreakdown | null>(initial)
   const [busy, setBusy] = useState(false)
+  const { attrs, note, titleIcon } = useOwnCard()
   // A server refresh brings a newer score.
   const [seen, setSeen] = useState(initial)
   if (seen !== initial) {
@@ -87,8 +91,12 @@ export default function HealthScoreCard({
 
   if (!health) {
     return (
-      <div>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">{t('customers.health.title')}</h2>
+      <div {...attrs}>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-3">
+          {titleIcon}
+          {t('customers.health.title')}
+          {note}
+        </h2>
         <p className="text-sm text-foreground-muted">{t('customers.health.none')}</p>
         <RequireWrite scope="customers:write">
           <button
@@ -118,9 +126,13 @@ export default function HealthScoreCard({
         : 'text-foreground-muted'
 
   return (
-    <div>
+    <div {...attrs}>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('customers.health.title')}</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">
+          {titleIcon}
+          {t('customers.health.title')}
+          {note}
+        </h2>
         <RequireWrite scope="customers:write">
           <button
             type="button"
@@ -158,12 +170,12 @@ export default function HealthScoreCard({
         <div className="flex-1 min-w-0">
           <span className={badgeCls(risk.tone)}>{t(`customers.health.${risk.key}`)}</span>
           <p className={`mt-2 text-xs ${arrowColor}`}>
-            <span className="font-bold">{arrow}</span> {t('customers.health.days30', { delta: signed(health.trend_delta_30d) })}
+            <span className="font-bold">{arrow}</span> {t('customers.health.days30', { delta: ltrText(signed(health.trend_delta_30d), locale) })}
             {' · '}
-            {t('customers.health.days7', { delta: signed(health.trend_delta_7d) })}
+            {t('customers.health.days7', { delta: ltrText(signed(health.trend_delta_7d), locale) })}
           </p>
           <p className="text-[10px] text-foreground-muted mt-1">
-            {t('customers.health.updated', { date: formatDate(health.last_computed_at, locale, { dateStyle: 'medium', timeStyle: 'short' }) })}
+            {t('customers.health.updated', { date: sf.date(health.last_computed_at, { dateStyle: 'medium', timeStyle: 'short' }) })}
           </p>
         </div>
       </div>

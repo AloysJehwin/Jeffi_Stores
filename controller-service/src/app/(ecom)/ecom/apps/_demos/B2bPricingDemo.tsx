@@ -84,7 +84,7 @@ export default function B2bPricingDemo() {
               <div className="w-full max-w-xs rounded-[2rem] org-sand p-4">
                 <div className="relative grid h-36 place-items-center rounded-2xl org-rose">
                   <Art kind="lamp" className="h-28 w-28" />
-                  <Stamp when={beat >= 2} className="absolute right-2 top-2"><Chip tone="bad">{distributor}</Chip></Stamp>
+                  <Stamp when={beat >= 2} className="absolute end-2 top-2"><Chip tone="bad">{distributor}</Chip></Stamp>
                 </div>
                 <p className="mt-3 font-display text-lg font-black leading-tight text-foreground">{item('lamp')}</p>
                 <div className="mt-1 flex flex-wrap items-baseline gap-x-2">

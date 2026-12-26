@@ -7,6 +7,7 @@ import { platformNumberMap } from '@controller/lib/messaging/number-roles-map'
 import ProviderTabs from '@controller/components/controller/numbers/ProviderTabs'
 import NumberRolesMap from '@controller/components/controller/numbers/NumberRolesMap'
 import FlagshipNumbers from '@controller/components/controller/FlagshipNumbers'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,7 +24,9 @@ export default async function ProviderNumbersPage() {
     <PageBody>
       <PageHeader title={t('nav.providers')} description={t('numbers.description')} />
       <ProviderTabs value="numbers" />
-      <NumberRolesMap map={map} />
+      <WidgetArea area="console.providers.numbers.map" kind="blocks" cols={1}>
+        <NumberRolesMap key="number_roles" map={map} />
+      </WidgetArea>
       <FlagshipNumbers senders={senders} storeName={storeName} dltHeaders={dlt?.senderIds ?? []} />
     </PageBody>
   )

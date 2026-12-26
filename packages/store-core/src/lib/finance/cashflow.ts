@@ -1,13 +1,19 @@
 import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { round2 } from '@/lib/catalog/gst'
 import { bucketFor, previousPeriod, type Bucket, type Period } from '@/lib/overview/period'
 import { fillSeries } from './overview-period'
 import { getCashflow, type CashflowMonth } from '@/lib/payments/financial'
 import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
+import { SALES_REFUNDS } from './money-back'
+import { moneyIn } from './money-in'
+import { beforeStoreDay, inStoreDays, storeDay } from './store-days'
 
 // Cashflow overview matching FinanceOverviewContract. Current + previous period totals, bucketed
 // trend (cash_in/cash_out/net), by-source and by-destination mix rows, and the monthly rollup
-// for the drill-down table. Writes (payables/wallet) are untouched.
+// for the drill-down table. Writes (payables/wallet) are untouched. Days are the store's, in its own zone. Cash in is the
+// money that came in on sales, on the day it came in (money-in.ts); cash out is supplier payments and the refunds that
+// went back, on the day they went back.
 
 const n = (v: unknown) => (v == null ? 0 : Number(v) || 0)
 
@@ -42,22 +48,10 @@ type PeriodTotals = {
 }
 
 async function periodTotals(p: Period): Promise<PeriodTotals> {
-  const toTs = p.to + ' 23:59:59'
   const [inRows, poRow, refRow] = await Promise.all([
     queryMany<{ source: string; amount: string }>(
-      `SELECT o.source AS source, COALESCE(SUM(o.total_amount), 0) AS amount
-       FROM orders o
-       WHERE o.payment_status = 'paid'
-         AND o.status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')
-         AND COALESCE(o.invoice_date, o.created_at) >= $1
-         AND COALESCE(o.invoice_date, o.created_at) <= $2
-       GROUP BY 1
-       UNION ALL
-       SELECT 'cash_sale' AS source, COALESCE(SUM(cs.total_amount), 0) AS amount
-       FROM cash_sales cs
-       WHERE cs.payment_status = 'paid'
-         AND cs.created_at >= $1 AND cs.created_at <= $2`,
-      [p.from, toTs]
+      `SELECT x.source, COALESCE(SUM(x.amount), 0) AS amount FROM (${moneyIn()}) x WHERE ${inStoreDays('x.at', '$1', '$2')} GROUP BY 1`,
+      [p.from, p.to]
     ).catch(() => [] as { source: string; amount: string }[]),
     queryOne<{ v: string }>(
       `SELECT COALESCE(SUM(amount), 0) AS v
@@ -66,12 +60,8 @@ async function periodTotals(p: Period): Promise<PeriodTotals> {
       [p.from, p.to]
     ).catch(() => null),
     queryOne<{ v: string }>(
-      `SELECT COALESCE(SUM(total_amount), 0) AS v
-       FROM orders
-       WHERE status IN ('cancelled', 'returned')
-         AND payment_status = 'paid'
-         AND updated_at >= $1 AND updated_at <= $2`,
-      [p.from, toTs]
+      `SELECT COALESCE(SUM(r.amount), 0) AS v FROM (${SALES_REFUNDS}) r WHERE ${inStoreDays('r.at', '$1', '$2')}`,
+      [p.from, p.to]
     ).catch(() => null),
   ])
 
@@ -96,18 +86,10 @@ async function periodTotals(p: Period): Promise<PeriodTotals> {
 async function openingBalance(from: string): Promise<number> {
   const row = await queryOne<{ v: string }>(
     `SELECT (
-       COALESCE((SELECT SUM(total_amount) FROM orders
-         WHERE payment_status = 'paid'
-           AND status NOT IN ('cancelled','returned','draft','cancel_rejected')
-           AND COALESCE(invoice_date, created_at) < $1), 0)
-       + COALESCE((SELECT SUM(total_amount) FROM cash_sales
-           WHERE payment_status = 'paid' AND created_at < $1), 0)
+       COALESCE((SELECT SUM(x.amount) FROM (${moneyIn()}) x WHERE ${beforeStoreDay('x.at', '$1')}), 0)
        - COALESCE((SELECT SUM(amount) FROM expense_payments
            WHERE payment_date < $1::date), 0)
-       - COALESCE((SELECT SUM(total_amount) FROM orders
-           WHERE status IN ('cancelled','returned')
-             AND payment_status = 'paid'
-             AND updated_at < $1), 0)
+       - COALESCE((SELECT SUM(r.amount) FROM (${SALES_REFUNDS}) r WHERE ${beforeStoreDay('r.at', '$1')}), 0)
      ) AS v`,
     [from]
   ).catch(() => null)
@@ -117,26 +99,12 @@ async function openingBalance(from: string): Promise<number> {
 type SeriesRow = { b: string; k: 'cash_in' | 'cash_out'; v: number }
 
 async function bucketedSeries(p: Period, bucket: Bucket): Promise<SeriesRow[]> {
-  const toTs = p.to + ' 23:59:59'
-  const [ordIn, saleIn, poOut, refOut] = await Promise.all([
+  const [cashIn, poOut, refOut] = await Promise.all([
     queryMany<{ b: string; v: string }>(
-      `SELECT date_trunc($3::text, (COALESCE(invoice_date, created_at))::date)::date::text AS b,
-         COALESCE(SUM(total_amount), 0) AS v
-       FROM orders
-       WHERE payment_status = 'paid'
-         AND status NOT IN ('cancelled','returned','draft','cancel_rejected')
-         AND COALESCE(invoice_date, created_at) >= $1
-         AND COALESCE(invoice_date, created_at) <= $2
+      `SELECT date_trunc($3::text, ${storeDay('x.at')})::date::text AS b, COALESCE(SUM(x.amount), 0) AS v
+       FROM (${moneyIn()}) x WHERE ${inStoreDays('x.at', '$1', '$2')}
        GROUP BY 1`,
-      [p.from, toTs, bucket]
-    ).catch(() => [] as { b: string; v: string }[]),
-    queryMany<{ b: string; v: string }>(
-      `SELECT date_trunc($3::text, created_at::date)::date::text AS b,
-         COALESCE(SUM(total_amount), 0) AS v
-       FROM cash_sales
-       WHERE payment_status = 'paid' AND created_at >= $1 AND created_at <= $2
-       GROUP BY 1`,
-      [p.from, toTs, bucket]
+      [p.from, p.to, bucket]
     ).catch(() => [] as { b: string; v: string }[]),
     queryMany<{ b: string; v: string }>(
       `SELECT date_trunc($3::text, payment_date)::date::text AS b,
@@ -147,20 +115,15 @@ async function bucketedSeries(p: Period, bucket: Bucket): Promise<SeriesRow[]> {
       [p.from, p.to, bucket]
     ).catch(() => [] as { b: string; v: string }[]),
     queryMany<{ b: string; v: string }>(
-      `SELECT date_trunc($3::text, updated_at::date)::date::text AS b,
-         COALESCE(SUM(total_amount), 0) AS v
-       FROM orders
-       WHERE status IN ('cancelled','returned')
-         AND payment_status = 'paid'
-         AND updated_at >= $1 AND updated_at <= $2
+      `SELECT date_trunc($3::text, ${storeDay('r.at')})::date::text AS b, COALESCE(SUM(r.amount), 0) AS v
+       FROM (${SALES_REFUNDS}) r WHERE ${inStoreDays('r.at', '$1', '$2')}
        GROUP BY 1`,
-      [p.from, toTs, bucket]
+      [p.from, p.to, bucket]
     ).catch(() => [] as { b: string; v: string }[]),
   ])
 
   const flat: SeriesRow[] = []
-  for (const r of ordIn) flat.push({ b: r.b, k: 'cash_in', v: n(r.v) })
-  for (const r of saleIn) flat.push({ b: r.b, k: 'cash_in', v: n(r.v) })
+  for (const r of cashIn) flat.push({ b: r.b, k: 'cash_in', v: n(r.v) })
   for (const r of poOut) flat.push({ b: r.b, k: 'cash_out', v: n(r.v) })
   for (const r of refOut) flat.push({ b: r.b, k: 'cash_out', v: n(r.v) })
   return flat
@@ -169,7 +132,7 @@ async function bucketedSeries(p: Period, bucket: Bucket): Promise<SeriesRow[]> {
 export async function getCashflowOverview(p: Period) {
   const prev = previousPeriod(p)
   const bucket = bucketFor(p)
-  const [cur, prv, opening, rawSeries, monthly] = await Promise.all([
+  const [cur, prv, opening, rawSeries, months] = await Promise.all([
     periodTotals(p),
     periodTotals(prev),
     openingBalance(p.from),
@@ -195,6 +158,9 @@ export async function getCashflowOverview(p: Period) {
   // Fill buckets for cash_in / cash_out, then derive net per bucket.
   const filled = fillSeries(p, bucket, ['cash_in', 'cash_out'] as const, rawSeries)
   const series = filled.map(pt => ({ ...pt, net: pt.cash_in - pt.cash_out }))
+
+  // The months' balance goes on from the opening one, so the last month's is the closing one.
+  const monthly = months.map(m => ({ ...m, running_balance: round2(opening + m.running_balance) }))
 
   const by_dim = cur.by_source
   const by_dim2: CashflowDimRow[] = [

@@ -6,6 +6,7 @@ import {
   defaultCondition,
   describeScenarioSpec,
   normalizeScenarioSpec,
+  onStoreClock,
 } from '@/lib/campaigns/scenario-builder'
 import { validateScenarioSql } from '@/lib/campaigns/sql-safety'
 
@@ -80,5 +81,26 @@ describe('scenario-builder', () => {
       products: { pick: 'bestsellers', limit: 4, bestsellerDays: 14 },
     })).toBe('Customers who spent at least ₹5,000 and not (bought from Drills in the last 90 days). The email shows 4 bestsellers of the last 14 days.')
     expect(describeScenarioSpec({})).toBe('Every customer who accepts marketing.')
+  })
+
+  it('words amounts in the currency of a store abroad', () => {
+    const spent = { groups: [{ match: 'all', conditions: [filled('total_spent')] }] }
+    expect(describeScenarioSpec(spent, 'EUR')).toContain('spent at least €5,000.00')
+    expect(compileScenarioSpec(spent, 'EUR').summary).toContain('spent at least €5,000.00')
+    expect(compileScenarioSpec(spent).summary).toContain('spent at least ₹5,000')
+  })
+
+  it('matches the start of a postcode with letters, however it is spaced', () => {
+    const r = one({ field: 'location', postcodePrefix: "sw1a 1'; --" })
+    expect(r.sql).toContain(`regexp_replace(upper(a.postal_code), '[^A-Z0-9]', '', 'g') LIKE 'SW1A1%'`)
+    expect(validateScenarioSql(r.sql, 'audience')).toMatchObject({ ok: true })
+    expect(r.summary).toBe('Customers who have an address in postcode SW1A1….')
+  })
+
+  it('runs saved SQL on the clock of a store abroad', () => {
+    const sql = "SELECT u.id FROM users u WHERE to_char(NOW() AT TIME ZONE 'Asia/Kolkata', 'MM-DD') = '01-01'"
+    expect(onStoreClock(sql, 'Asia/Kolkata')).toBe(sql)
+    expect(onStoreClock(sql, 'Europe/Berlin')).toBe(sql.replace("'Asia/Kolkata'", "'Europe/Berlin'"))
+    expect(onStoreClock(sql, "x'; DROP TABLE users; --")).toBe(sql)
   })
 })

@@ -121,8 +121,18 @@ describe('POST /api/admin/invoices/[id]/resend-email', () => {
       1200,
       'ORD-001',
       expect.stringContaining('view-token-abc'),
-      null
+      null,
+      { paid: false }
     )
+  })
+
+  it('tells the mail a paid invoice is paid', async () => {
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue({ ...sampleOrder, payment_status: 'paid' })
+    mockSendEmail.mockResolvedValue(undefined as any)
+    expect((await POST(makeRequest(), { params: Promise.resolve({ id: 'order-1' }) })).status).toBe(200)
+    expect(mockSendEmail.mock.calls[0][7]).toEqual({ paid: true })
   })
 
   it('returns 500 on email send failure', async () => {

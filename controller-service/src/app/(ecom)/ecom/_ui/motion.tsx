@@ -2,6 +2,8 @@
 
 import { Children, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { animate, motion, useInView, useReducedMotion, type Variants } from 'motion/react'
+import { formatNumber } from '@jeffi/i18n'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 
 // The ecom host's motion kit: everything rises softly into view once, numbers count to their value, and nothing moves
 // under prefers-reduced-motion. CSS-only effects (zari thread, float, marquee, shimmer, live dot, lift, sheen) are in ecom.css.
@@ -46,16 +48,19 @@ export function Stagger({ children, className, as = 'div' }: { children: ReactNo
   )
 }
 
-export function StaggerItem({ children, className, as = 'div' }: { children: ReactNode; className?: string; as?: 'div' | 'li' }) {
+/** `listCard`: a row of a list inside a card, which drops its frame on phones (`data-list-card`). */
+export function StaggerItem({ children, className, as = 'div', listCard }: { children: ReactNode; className?: string; as?: 'div' | 'li'; listCard?: boolean }) {
   const reduce = useReducedMotion()
   const Tag = motion[as] as typeof motion.div
-  return <Tag className={`${STILL} ${className ?? ''}`} variants={reduce ? itemStill : item}>{children}</Tag>
+  return <Tag data-list-card={listCard ? '' : undefined} className={`${STILL} ${className ?? ''}`} variants={reduce ? itemStill : item}>{children}</Tag>
 }
 
+// 'inr': rupees (Jeffi's prices, and the Indian sample stores in the app demos).
 type Format = 'inr' | 'number' | 'percent'
 const fmt = (n: number, format: Format, decimals: number) => {
-  const v = n.toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
-  return format === 'inr' ? `₹${v}` : format === 'percent' ? `${v}%` : v
+  if (format === 'inr') return formatPlatformMoney(n, { fractionDigits: decimals })
+  const v = formatNumber(n, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+  return format === 'percent' ? `${v}%` : v
 }
 
 /** A number that counts up when it comes into view and glides to a new value when it changes (a price on a toggle).

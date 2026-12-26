@@ -10,9 +10,9 @@ export default function ReviewFormFormLoading() {
   const t = useTranslations('admin.customers')
   const fields = [t('reviewForms.form.titleRequired'), t('reviewForms.form.slugRequired'), t('reviewForms.form.googleUrlRequired'), t('reviewForms.form.rewardCoupon')]
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <div>
             <p className={label}>{t('reviewForms.form.templateRequired')}</p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

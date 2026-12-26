@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { ToastProvider } from '@/contexts/ToastContext'
 
+import { StoreRegionProvider } from '@controller/components/ecom/StoreRegion'
 import ApiKeysClient from '@controller/app/(ecom)/ecom/dashboard/api-keys/ApiKeysClient'
 
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }))
@@ -101,6 +102,22 @@ describe('ApiKeysClient', () => {
     expect(JSON.parse(post[1].body)).toEqual({ name: 'CI', scopes: ['messages:send', 'templates:read', 'templates:write'] })
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     expect(screen.queryByText('jk_live_SECRET')).toBeNull()
+  })
+
+  it("writes a store abroad's samples with a number of its country and no Indian state", async () => {
+    mockApi([])
+    const { container } = render(
+      <StoreRegionProvider country="DE" currency="EUR">
+        <ToastProvider>
+          <ApiKeysClient services={{ messaging: true, documents: true }} approved docsUrl="https://api.jeffistores.in" />
+        </ToastProvider>
+      </StoreRegionProvider>,
+    )
+    await screen.findByText('No keys yet')
+    expect(container.textContent).toContain('"to":"+4915123456789"')
+    fireEvent.click(screen.getByRole('tab', { name: '/v1/documents/invoice' }))
+    expect(container.textContent).toContain('"buyer":{"name":"Alex Morgan"}')
+    expect(container.textContent).not.toMatch(/\+91|Karnataka|Tamil Nadu/)
   })
 
   it('toasts the API error when the key cannot be created', async () => {

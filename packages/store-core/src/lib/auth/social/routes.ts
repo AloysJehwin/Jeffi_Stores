@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
+import { splitLocalePrefix } from '@jeffi/i18n'
 import { credentialOwnerId } from '@/lib/integrations/owner'
 import { bp, isBusinessHost } from '@/lib/shared/business-path'
 import { isSafeTargetPath } from '@/lib/vault/sso'
@@ -47,10 +48,14 @@ export function socialRedirectUri(host: string, provider: SocialProvider): strin
 const portalOf = (v: string | null, host: string): SocialPortal =>
   v === 'business' || v === 'store' ? v : isBusinessHost(host) ? 'business' : 'store'
 
-function pages(portal: SocialPortal, host: string) {
-  return portal === 'business'
-    ? { login: bp('/business/signin', host), signup: bp('/business/signup', host), home: bp('/business', host), pending: bp('/business/pending', host) }
-    : { login: '/login', signup: '/signup', home: '/', pending: '/' }
+// `r`: where they go afterwards; its language prefix is that of the shop page they left.
+function pages(portal: SocialPortal, host: string, r = '/') {
+  if (portal === 'business') {
+    return { login: bp('/business/signin', host), signup: bp('/business/signup', host), home: bp('/business', host), pending: bp('/business/pending', host) }
+  }
+  const { locale } = splitLocalePrefix(r.split(/[?#]/)[0])
+  const prefix = locale ? `/${locale}` : ''
+  return { login: `${prefix}/login`, signup: `${prefix}/signup`, home: '/', pending: '/' }
 }
 
 const withQuery = (path: string, q: Record<string, string | undefined>) => {
@@ -71,7 +76,7 @@ function go(path: string, viaPage = false): NextResponse {
 }
 
 function fail(portal: SocialPortal, host: string, code: string, r?: string, viaPage = false): NextResponse {
-  const p = pages(portal, host)
+  const p = pages(portal, host, r)
   return go(withQuery(p.login, { oauth_error: code, redirect: r && r !== p.home ? r : undefined }), viaPage)
 }
 
@@ -124,7 +129,7 @@ async function callback(req: NextRequest, ctx: Ctx, params: URLSearchParams, via
   const portal = state?.portal ?? portalOf(null, host)
   if (!state || !isSocialProvider(provider) || state.p !== provider) return fail(portal, host, 'expired', undefined, viaPage)
   const r = isSafeTargetPath(state.r) ? state.r : pages(portal, host).home
-  const p = pages(portal, host)
+  const p = pages(portal, host, r)
 
   const jar = await cookies()
   const tx = verifySocialToken<TxToken>('tx', jar.get(TX_COOKIE)?.value)

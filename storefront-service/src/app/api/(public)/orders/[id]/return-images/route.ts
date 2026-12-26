@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
+import { fromPortal } from '@/lib/orders/order-owner'
 import { queryOne } from '@/lib/shared/db'
 import { staticAwsCredentials } from '@/lib/shared/aws-credentials'
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
@@ -30,10 +32,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const authUser = await authenticateUser(request)
     if (!authUser) return NextResponse.json({ error: t('errors.orders.unauthorized') }, { status: 401 })
 
-    const order = await queryOne(`SELECT id FROM orders WHERE id = $1 AND user_id = $2 AND status = 'delivered'`, [
-      id,
-      authUser.userId,
-    ])
+    const mine = ownOrderSql('orders', '$2', fromPortal(authUser, request))
+    const order = await queryOne(`SELECT id FROM orders WHERE id = $1 AND ${mine} AND status = 'delivered'`, [id, authUser.userId])
     if (!order) return NextResponse.json({ error: t('errors.orders.notEligible') }, { status: 404 })
 
     const formData = await request.formData()

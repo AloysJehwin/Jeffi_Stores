@@ -60,14 +60,15 @@ if [ ! -e $ETC/tls/ca.key ]; then
     -addext 'basicConstraints=critical,CA:TRUE,pathlen:0' -addext 'keyUsage=critical,keyCertSign,cRLSign' -keyout $ETC/tls/ca.key -out $ETC/tls/ca.pem 2>/dev/null
 fi
 cert() { # <path without extension> <DNS names>
-  [ -e "$1.pem" ] && openssl x509 -in "$1.pem" -noout -checkend 2592000 >/dev/null && return
+  [ -e "$1.pem" ] && openssl x509 -in "$1.pem" -noout -checkend 2592000 >/dev/null &&
+    [ "$(openssl x509 -in "$1.pem" -noout -ext subjectAltName | tail -1 | tr -d ' ')" = "$2" ] && return
   local csr ext; csr=$(mktemp); ext=$(mktemp)
   printf 'subjectAltName=%s\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n' "$2" > "$ext"
   openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj '/CN=jeffi-test' -keyout "$1.key" -out "$csr" 2>/dev/null
   openssl x509 -req -in "$csr" -CA $ETC/tls/ca.pem -CAkey $ETC/tls/ca.key -CAcreateserial -days 1825 -extfile "$ext" -out "$1.pem" 2>/dev/null
   rm -f "$csr" "$ext"
 }
-cert $ETC/tls/pg/pg "DNS:platform-db,DNS:store-db,DNS:$SLUG-postgres.tenant-$SLUG.svc.cluster.local"
+cert $ETC/tls/pg/pg "DNS:platform-db,DNS:store-db,DNS:$SLUG-postgres.tenant-$SLUG.svc.cluster.local,DNS:$SLUG-de-postgres.tenant-$SLUG-de.svc.cluster.local"
 cert $ETC/tls/mail/mail 'DNS:email-smtp.us-east-1.amazonaws.com'
 chmod 644 $ETC/tls/ca.pem $ETC/tls/pg/pg.pem $ETC/tls/mail/mail.pem
 chown 0:999 $ETC/tls/pg/pg.key; chmod 640 $ETC/tls/pg/pg.key

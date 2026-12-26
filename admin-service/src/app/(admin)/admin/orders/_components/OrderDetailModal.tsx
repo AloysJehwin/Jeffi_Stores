@@ -4,20 +4,29 @@ import { useEffect, useCallback, useState } from 'react'
 import Link from 'next/link'
 import { Calendar, FileText, Printer, Truck } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import type { Formatters } from '@jeffi/i18n'
+import Ltr from '@/components/ui/Ltr'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { addressInOneLine } from '@/lib/site/address-lines'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import { ap } from '@/lib/shared/admin-path'
 import CopySku from '@/components/ui/CopySku'
 import { fmtQty } from '@/lib/shared/number-display'
+import { soldUnitPrice } from '@/lib/orders/unit-price'
+import { lineSku } from '@/lib/catalog/product-label'
 import { Badge, Dialog, Field, Fields, StatusBadge } from '@/components/admin/kit'
-import { inr, orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from './status-maps'
+import { orderStatusMap, paymentStatusMap, sourceLabel, sourceTone } from './status-maps'
+import { useOrderMoney } from './order-money'
 
 // The stored EDD is the only source: computeEdd at order time, then courier/admin updates.
-function resolveOrderEdd(o: any, f: ReturnType<typeof createFormatters>): string | null {
+function resolveOrderEdd(o: any, f: Formatters): string | null {
   const raw = o.estimated_delivery_date
   if (!raw) return null
-  return f.date(String(raw).slice(0, 10) + 'T00:00:00+05:30', {
+  // A calendar day, so it reads the same in every zone.
+  return f.date(String(raw).slice(0, 10), {
     day: 'numeric',
     month: 'short',
   })
@@ -32,7 +41,11 @@ const linkBtn = 'control-md border border-border-default bg-surface-secondary fo
 
 export default function OrderDetailModal({ order, onClose }: Props) {
   const t = useTranslations('admin.commerce')
-  const f = createFormatters(useLocale())
+  const locale = useLocale()
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const region = useStoreConfig().region
+  const money = useOrderMoney()
   const canPackingSlips = useHasScope('packing_slips:read')
   const [detail, setDetail] = useState<{ order: any; items: any[] } | null>(null)
   const [loading, setLoading] = useState(false)
@@ -71,7 +84,7 @@ export default function OrderDetailModal({ order, onClose }: Props) {
       onClose={onClose}
       size="xl"
       zIndex="z-[300]"
-      title={<span className="font-mono">#{orderNum}</span>}
+      title={<Ltr className="font-mono">#{orderNum}</Ltr>}
       description={
         o &&
         `${f.date(o.created_at, { day: 'numeric', month: 'short', year: 'numeric' })} · ${f.date(o.created_at, { hour: '2-digit', minute: '2-digit' })}`
@@ -84,7 +97,7 @@ export default function OrderDetailModal({ order, onClose }: Props) {
                 <Printer className="h-3.5 w-3.5" /> {t('orders.actions.packingSlip')}
               </a>
             )}
-            {o?.awb_number && (
+            {india && o?.awb_number && o.shipping_provider !== 'manual' && (
               <a href={`/api/admin/orders/${order.id}/shipping-label?size=4R&print=1`} target="_blank" rel="noopener noreferrer" className={linkBtn}>
                 <Truck className="h-3.5 w-3.5" /> {t('orders.actions.shippingLabel')}
               </a>
@@ -126,8 +139,8 @@ export default function OrderDetailModal({ order, onClose }: Props) {
               value={
                 <div>
                   <p className="font-semibold">{customer}</p>
-                  {(o.users?.email || o.billing_email) && <p className="text-xs text-foreground-secondary">{o.users?.email || o.billing_email}</p>}
-                  {(o.users?.phone || o.billing_address?.phone) && <p className="text-xs text-foreground-secondary">{o.users?.phone || o.billing_address?.phone}</p>}
+                  {(o.users?.email || o.customer_email) && <p className="text-xs text-foreground-secondary">{o.users?.email || o.customer_email}</p>}
+                  {(o.users?.phone || o.customer_phone || o.billing_address?.phone) && <p className="text-xs text-foreground-secondary">{o.users?.phone || o.customer_phone || o.billing_address?.phone}</p>}
                   {o.users?.id && (
                     <Link href={ap(`/admin/customers/${o.users.id}/view`)} className="mt-1 inline-block text-xs text-accent-500 hover:underline">
                       {t('orders.detail.viewCustomer')}
@@ -138,36 +151,36 @@ export default function OrderDetailModal({ order, onClose }: Props) {
             />
             <Field
               label={t('orders.detail.shippingAddress')}
-              value={addr ? [addr.address_line1, addr.address_line2, addr.city, addr.state, addr.pincode].filter(Boolean).join(', ') : null}
+              value={!addr ? null : india || !region ? [addr.address_line1, addr.address_line2, addr.city, addr.state, addr.postal_code].filter(Boolean).join(', ') : addressInOneLine({ ...addr, line1: addr.address_line1, line2: addr.address_line2 }, region.country, locale)}
             />
           </Fields>
 
           <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-secondary p-3 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1 sm:grid-cols-4">
             <div>
               <p className="text-xs text-foreground-muted">{t('orders.amounts.subtotal')}</p>
-              <p className="text-sm font-semibold tabular-nums text-foreground">{inr(o.subtotal)}</p>
+              <p className="text-sm font-semibold tabular-nums text-foreground">{money(o.subtotal, o.currency)}</p>
             </div>
             {Number(o.discount_amount) > 0 && (
               <div>
                 <p className="text-xs text-foreground-muted">{t('orders.amounts.discount')}</p>
-                <p className="text-sm font-semibold tabular-nums text-red-500">-{inr(o.discount_amount)}</p>
+                <p className="text-sm font-semibold tabular-nums text-red-500">-{money(o.discount_amount, o.currency)}</p>
               </div>
             )}
             {Number(o.business_discount_amount) > 0 && (
               <div>
                 <p className="text-xs text-foreground-muted">{t('orders.amounts.businessDiscount')}</p>
-                <p className="text-sm font-semibold tabular-nums text-red-500">-{inr(o.business_discount_amount)}</p>
+                <p className="text-sm font-semibold tabular-nums text-red-500">-{money(o.business_discount_amount, o.currency)}</p>
               </div>
             )}
             {Number(o.shipping_amount) > 0 && (
               <div>
                 <p className="text-xs text-foreground-muted">{t('orders.amounts.shipping')}</p>
-                <p className="text-sm font-semibold tabular-nums text-foreground">{inr(o.shipping_amount)}</p>
+                <p className="text-sm font-semibold tabular-nums text-foreground">{money(o.shipping_amount, o.currency)}</p>
               </div>
             )}
             <div>
               <p className="text-xs text-foreground-muted">{t('orders.columns.total')}</p>
-              <p className="text-sm font-bold tabular-nums text-foreground">{inr(o.total_amount)}</p>
+              <p className="text-sm font-bold tabular-nums text-foreground">{money(o.total_amount, o.currency)}</p>
             </div>
           </div>
 
@@ -178,12 +191,12 @@ export default function OrderDetailModal({ order, onClose }: Props) {
                 <table className="table-stack w-full min-w-[540px] table-fixed text-sm sm:min-w-0">
                   <thead>
                     <tr className="border-b border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                      <th className="w-[45%] px-3 py-2 text-left font-medium">{t('orders.items.product')}</th>
+                      <th className="w-[45%] px-3 py-2 text-start font-medium">{t('orders.items.product')}</th>
                       {/* i18n-ignore */}
-                      <th className="w-[15%] px-3 py-2 text-left font-medium">SKU</th>
-                      <th className="w-[12%] px-3 py-2 text-right font-medium">{t('orders.items.qty')}</th>
-                      <th className="w-[14%] px-3 py-2 text-right font-medium">{t('orders.items.unit')}</th>
-                      <th className="w-[14%] px-3 py-2 text-right font-medium">{t('orders.columns.total')}</th>
+                      <th className="w-[15%] px-3 py-2 text-start font-medium">SKU</th>
+                      <th className="w-[12%] px-3 py-2 text-end font-medium">{t('orders.items.qty')}</th>
+                      <th className="w-[14%] px-3 py-2 text-end font-medium">{t('orders.items.unit')}</th>
+                      <th className="w-[14%] px-3 py-2 text-end font-medium">{t('orders.columns.total')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -201,15 +214,15 @@ export default function OrderDetailModal({ order, onClose }: Props) {
                             </span>
                           )}
                         </td>
-                        <td data-label="SKU" className="truncate px-3 py-2 text-xs text-foreground-muted" title={item.product_sku || undefined}>
+                        <td data-label="SKU" className="truncate px-3 py-2 text-xs text-foreground-muted" title={lineSku(item) || undefined}>
                           <span className="inline-flex items-center gap-1">
-                            {item.product_sku || '-'}
-                            {item.product_sku && <CopySku sku={item.product_sku} />}
+                            {lineSku(item) || '-'}
+                            <CopySku sku={lineSku(item)} />
                           </span>
                         </td>
-                        <td data-label={t('orders.items.qty')} className="px-3 py-2 text-right tabular-nums text-foreground">{fmtQty(item.quantity)}</td>
-                        <td data-label={t('orders.items.unit')} className="px-3 py-2 text-right tabular-nums text-foreground">₹{f.number(Number(item.unit_price))}</td>
-                        <td data-label={t('orders.columns.total')} className="px-3 py-2 text-right font-semibold tabular-nums text-foreground">₹{f.number(Number(item.total_price))}</td>
+                        <td data-label={t('orders.items.qty')} className="px-3 py-2 text-end tabular-nums text-foreground">{fmtQty(item.quantity)}</td>
+                        <td data-label={t('orders.items.unit')} className="px-3 py-2 text-end tabular-nums text-foreground">{india ? <>₹{f.number(soldUnitPrice(item))}</> : money(soldUnitPrice(item), o.currency)}</td>
+                        <td data-label={t('orders.columns.total')} className="px-3 py-2 text-end font-semibold tabular-nums text-foreground">{india ? <>₹{f.number(Number(item.total_price))}</> : money(item.total_price, o.currency)}</td>
                       </tr>
                     ))}
                   </tbody>

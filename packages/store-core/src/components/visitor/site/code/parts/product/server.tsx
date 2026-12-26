@@ -14,6 +14,9 @@ import SectionCarousel from '@/components/visitor/SectionCarousel'
 import PriorPriceNote from '@/components/shared/PriorPrice'
 import { siteCard } from '@/lib/site/card'
 import { priorText } from '@/lib/site/data/prior-text'
+import { siteFormat } from '@/lib/site/data/site-format'
+import { getAppRegion, getStoreFormatters } from '@/lib/i18n/store-formatters'
+import { isEuropeanStore } from '@/lib/legals/europe'
 import type { RenderCtx } from '@/lib/site/code/registry'
 import type { ProductDetailView, ProductView, SiteData } from '@/lib/site/data/types'
 import { productParts } from './context'
@@ -28,9 +31,10 @@ const views = new WeakMap<object, ProductDetailView>()
 export async function currentProduct(ctx: RenderCtx): Promise<ProductDetailView | null> {
   const parts = productParts()
   if (parts) {
-    const [t, pt] = await Promise.all([getTranslations('storefront.siteProduct'), priorText()])
+    const [t, f] = await Promise.all([getTranslations('storefront.siteProduct'), siteFormat()])
+    const pt = await priorText(f.timeZone)
     let v = views.get(parts)
-    if (!v) views.set(parts, (v = detailView(parts.product, parts.gstEnabled, parts.reviewSummary, t, pt)))
+    if (!v) views.set(parts, (v = detailView(parts.product, parts.gstEnabled, parts.reviewSummary, t, pt, f)))
     return v
   }
   const [first] = await ctx.data.products({ sort: 'featured', limit: 1 })
@@ -174,7 +178,7 @@ export async function renderRelated(ctx: RenderCtx, props: Record<string, unknow
 
 // Off a product page the interactive parts have no product to act on; the preview shows what they look like.
 
-const PREVIEW_BTN = 'ui-btn w-full px-6 py-4 rounded-lg font-semibold flex items-center justify-center gap-2 text-white'
+const PREVIEW_BTN = 'ui-btn w-full px-6 py-4 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold flex items-center justify-center gap-2 text-white'
 
 export async function renderPreview(name: string, ctx: RenderCtx, props: Record<string, unknown>): Promise<ReactNode> {
   const p = await currentProduct(ctx)
@@ -242,11 +246,11 @@ export async function renderPreview(name: string, ctx: RenderCtx, props: Record<
         </div>
       )
     case 'ProductAddons': {
-      const ta = await getTranslations('storefront.product.addons')
+      const [ta, fmt] = await Promise.all([getTranslations('storefront.product.addons'), getStoreFormatters()])
       const layout = props.layout === 'chips' || props.layout === 'list' ? props.layout : 'cards'
       const rows = [
-        { kind: 'service', title: ta('services'), name: t('preview.addonService'), price: '+₹499.00', note: ta('perUnit') },
-        { kind: 'warranty', title: ta('warranty'), name: t('preview.addonWarranty'), price: '+₹999.00', note: ta('warrantyFor', { cover: ta('coverYears', { count: 2 }) }) },
+        { kind: 'service', title: ta('services'), name: t('preview.addonService'), price: `+${fmt.money(499)}`, note: ta('perUnit') },
+        { kind: 'warranty', title: ta('warranty'), name: t('preview.addonWarranty'), price: `+${fmt.money(999)}`, note: ta('warrantyFor', { cover: ta('coverYears', { count: 2 }) }) },
       ].filter(r => !props.show || props.show === 'all' || props.show === r.kind)
       return (
         <div role="presentation" className={cx('space-y-4', className)}>
@@ -288,12 +292,15 @@ export async function renderPreview(name: string, ctx: RenderCtx, props: Record<
           )}
         </div>
       )
-    case 'DeliveryCheck':
+    case 'DeliveryCheck': {
+      const { isIndia, country } = await getAppRegion()
+      // As on the product page itself (DeliveryInfo): nobody has set "genuine" in Europe.
+      const tiles = isEuropeanStore(country) ? POLICY_TILES.filter(tile => tile.key !== 'genuine') : POLICY_TILES
       return (
         <div role="presentation" className={cx('space-y-3', className)}>
           {props.policies !== false && (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {POLICY_TILES.map(({ Icon, key }) => (
+            <div className={cx('grid grid-cols-2 gap-2', tiles.length < 4 ? 'sm:grid-cols-3' : 'sm:grid-cols-4')}>
+              {tiles.map(({ Icon, key }) => (
                 <span key={key} className="ui-btn flex flex-col items-center gap-1 rounded-lg border border-border-default bg-surface-elevated px-2 py-3 text-center text-xs text-foreground-secondary">
                   <Icon aria-hidden className="h-5 w-5 text-accent-600" />
                   {t(`preview.policy.${key}`)}
@@ -301,12 +308,15 @@ export async function renderPreview(name: string, ctx: RenderCtx, props: Record<
               ))}
             </div>
           )}
-          <div className="flex gap-2">
-            <span className="ui-input flex h-11 flex-1 items-center rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground-muted">{t('preview.enterPincode')}</span>
-            <span className="ui-btn flex h-11 items-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white">{t('preview.check')}</span>
-          </div>
+          {isIndia && (
+            <div className="flex gap-2">
+              <span className="ui-input flex h-11 flex-1 items-center rounded-lg border border-border-secondary bg-surface px-3 text-sm text-foreground-muted">{t('preview.enterPincode')}</span>
+              <span className="ui-btn flex h-11 items-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white">{t('preview.check')}</span>
+            </div>
+          )}
         </div>
       )
+    }
     default:
       return null
   }

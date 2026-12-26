@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { useTranslations } from 'next-intl'
-import { getLocale, getTranslations } from 'next-intl/server'
-import { createFormatters } from '@jeffi/i18n'
+import { getTranslations } from 'next-intl/server'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { hasFilters, normalizeQuery, type FilterQuery } from '@jeffi/list-filters'
 import { listKey } from '@/lib/admin/list-key'
@@ -13,7 +13,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { hasScope } from '@/lib/auth/scopes'
 import { getFilteredCategories } from '@/lib/queries'
-import { getCategoriesSummary, queryCategoryTree } from '@/lib/queries/category-list'
+import { categoryProductCounts, getCategoriesSummary, queryCategoryTree } from '@/lib/queries/category-list'
 import { CATEGORIES_ENTITY } from '@/lib/filters/entities/categories'
 import { CATEGORY_ALIASES, CATEGORY_FIELDS, CATEGORY_SEARCH } from '@/lib/filters/fields/categories'
 import { queryMany } from '@/lib/shared/db'
@@ -50,7 +50,7 @@ async function CategoriesStats({ q }: { q: FilterQuery }) {
   ])
 
   const t = await getTranslations('admin.commerce')
-  const f = createFormatters(await getLocale())
+  const f = await getStoreFormatters()
   const allCategories = categories || []
   const mainCategoriesCount = summary.main
   const totalCategories = summary.total
@@ -167,22 +167,13 @@ async function CategoryPendingDrafts() {
 
 async function CategoriesListContent({ resolvedSearchParams }: { resolvedSearchParams: SP }) {
   const q = normalizeQuery(CATEGORIES_ENTITY, resolvedSearchParams)
-  const [categories, productCountRows] = await Promise.all([
-    queryCategoryTree(q),
-    queryMany<{ category_id: string; count: string }>(
-      'SELECT category_id, COUNT(*) as count FROM products WHERE is_active = true GROUP BY category_id'
-    ),
-  ])
-
-  const productCounts: Record<string, number> = {}
-  productCountRows.forEach(r => {
-    productCounts[r.category_id] = parseInt(r.count, 10)
-  })
+  const [categories, { productCounts, onSale }] = await Promise.all([queryCategoryTree(q), categoryProductCounts()])
 
   return (
     <CategoriesClient
       initialCategories={await localizeForStaff(categories || [], STAFF_CATEGORY_ROW)}
       productCounts={productCounts}
+      onSale={onSale}
       initialSearch={q.search || ''}
       initialType={q.level || ''}
       filtered={hasFilters(CATEGORIES_ENTITY, q)}
@@ -202,7 +193,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
     <PageBody>
       <PageHeader title={t('categories.title')} description={t('categories.description')} />
 
-      <TabActionsHost>
+      <TabActionsHost keepLine={tab === 'list'}>
       <div data-tour="categories.tabs">
       <TabLinks
         tabs={[

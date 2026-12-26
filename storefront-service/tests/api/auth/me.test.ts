@@ -22,6 +22,7 @@ vi.mock('@/lib/auth/jwt', () => ({
 
 vi.mock('@/lib/shared/db', () => ({
   queryOne: vi.fn(),
+  queryMany: vi.fn().mockResolvedValue([]),
   query: vi.fn().mockResolvedValue({ rows: [] }),
 }))
 
@@ -41,10 +42,14 @@ vi.mock('next/headers', () => ({
   cookies: vi.fn().mockResolvedValue(mockCookieStore),
 }))
 
+vi.mock('@/lib/messaging/abroad', () => ({ orderUpdates: vi.fn() }))
+
+import { orderUpdates } from '@/lib/messaging/abroad'
 import { GET } from '@storefront/app/api/(public)/auth/me/route'
 import { POST as logoutPOST } from '@storefront/app/api/(public)/auth/logout/route'
 import * as jwtLib from '@/lib/auth/jwt'
 import * as db from '@/lib/shared/db'
+import { invalidateStoreRegionCache } from '@/lib/region/store-region-server'
 
 function meRequest(cookieValue?: string) {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
@@ -103,6 +108,28 @@ describe('GET /api/auth/me', () => {
     expect(body.user).toBeNull()
   })
 
+  it('answers 500, not signed out, when the session or the user cannot be read', async () => {
+    vi.mocked(jwtLib.authenticateAnyUser).mockRejectedValueOnce(new Error('db down'))
+    expect((await GET(meRequest('valid-token') as any)).status).toBe(500)
+
+    vi.mocked(jwtLib.authenticateAnyUser).mockResolvedValue(USER_PAYLOAD)
+    vi.mocked(db.queryOne).mockRejectedValueOnce(new Error('db down'))
+    expect((await GET(meRequest('valid-token') as any)).status).toBe(500)
+  })
+
+  it('tells a shopper of a store abroad how order updates reach them, and says nothing of it in India', async () => {
+    vi.mocked(jwtLib.authenticateAnyUser).mockResolvedValue(USER_PAYLOAD)
+    vi.mocked(db.queryOne).mockResolvedValue({ ...USER_ROW, notification_channel: 'sms' })
+    invalidateStoreRegionCache()
+    expect((await (await GET(meRequest('valid-token') as any)).json()).user).not.toHaveProperty('orderUpdates')
+    const updates = { channel: 'sms', offered: ['sms'], reachable: ['sms'] }
+    vi.mocked(orderUpdates).mockResolvedValue(updates as any)
+    vi.mocked(db.queryMany).mockResolvedValueOnce([{ key: 'store_country', value: 'DE' }] as any)
+    invalidateStoreRegionCache()
+    expect((await (await GET(meRequest('valid-token') as any)).json()).user.orderUpdates).toEqual(updates)
+    invalidateStoreRegionCache()
+  })
+
   it('returns 200 with full user object for valid token', async () => {
     vi.mocked(jwtLib.authenticateAnyUser).mockResolvedValue(USER_PAYLOAD)
     vi.mocked(db.queryOne).mockResolvedValue(USER_ROW)
@@ -134,6 +161,19 @@ describe('GET /api/auth/me', () => {
     const res = await GET(meRequest('valid-token') as any)
     const body = await res.json()
     expect(body.user.requiresPolicyAcceptance).toBe(true)
+  })
+
+  it('asks for a missing birth date, except in a store in Europe', async () => {
+    vi.mocked(jwtLib.authenticateAnyUser).mockResolvedValue(USER_PAYLOAD)
+    vi.mocked(db.queryOne).mockResolvedValue(USER_ROW)
+    const asked = async () => (await (await GET(meRequest('valid-token') as any)).json()).user.requiresDob
+    invalidateStoreRegionCache()
+    expect(await asked()).toBe(true)
+
+    invalidateStoreRegionCache()
+    vi.mocked(db.queryMany).mockResolvedValueOnce([{ key: 'store_country', value: 'DE' }])
+    expect(await asked()).toBe(false)
+    invalidateStoreRegionCache()
   })
 
   it('queries DB with correct userId from token', async () => {

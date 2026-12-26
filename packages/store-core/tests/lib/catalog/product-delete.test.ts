@@ -62,6 +62,8 @@ describe('retireProduct', () => {
     expect(r).toBe('deactivated')
     const update = mQuery.mock.calls[1]
     expect(String(update[0])).toContain('UPDATE products SET is_active = false')
+    // Not its category's or brand's to bring back (on-sale-switch.ts).
+    expect(String(update[0])).toContain('off_with = NULL')
     expect(update[1]).toEqual(['p1'])
     expect(mTx).not.toHaveBeenCalled()
   })

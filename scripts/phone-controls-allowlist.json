@@ -1,0 +1,13 @@
+{
+  "admin-service/src/app/(admin)/admin/setup/_components/SetupGuideClient.tsx": 2,
+  "controller-service/src/app/(ecom)/ecom/dashboard/_components/Pager.tsx": 5,
+  "controller-service/src/components/admin/ecom/PurgeCustomerButton.tsx": 1,
+  "controller-service/src/components/outreach/workflows/items/ExpressionModal.tsx": 1,
+  "packages/store-core/src/components/admin/BaseUnitForm.tsx": 8,
+  "packages/store-core/src/components/admin/campaigns/WaParamsForm.tsx": 1,
+  "packages/store-core/src/components/admin/messaging-templates/ResetToPlatformDialog.tsx": 2,
+  "packages/store-core/src/components/admin/product-preview/ProductPreview.tsx": 1,
+  "packages/store-core/src/components/admin/site-builder/CodeContentFields.tsx": 1,
+  "packages/store-core/src/components/visitor/CookieConsentBanner.tsx": 1,
+  "packages/store-core/src/components/visitor/PoweredByLine.tsx": 1
+}

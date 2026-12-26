@@ -1,11 +1,21 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Check } from 'lucide-react'
 
 // Onboarding's own motion pieces; the shared kit is in ../_ui/motion.
 export const EASE = [0.2, 0.7, 0.2, 1] as const
+
+/** Another step starts at its top, not where the last one was scrolled to. The first one stays where the browser put it. */
+export function useStartAtTop(step: unknown) {
+  const last = useRef(step)
+  useEffect(() => {
+    if (last.current === step) return
+    last.current = step
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [step])
+}
 
 /** A step change: forward slides left, back slides right. It settles at `transform: none`, so fixed overlays inside still work. */
 export function StepSlide({ index, children, room = '-mx-3 px-3' }: { index: number; children: ReactNode; room?: string }) {

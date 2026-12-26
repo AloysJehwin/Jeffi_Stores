@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import Link from 'next/link'
 import AdminTypeahead from '@/components/admin/AdminTypeahead'
 import AdminSelect from '@/components/admin/AdminSelect'
@@ -14,7 +15,6 @@ import { ap } from '@/lib/shared/admin-path'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { PageHeader } from '@/components/admin/kit/layout'
-import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { Badge } from '@/components/admin/kit/core'
 import { FormButton, FormField, FormFooter, FormGrid, FormSection, TextInput, fieldInputCls } from '@/components/admin/kit/form'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -29,9 +29,13 @@ import { DraftLockBanner, LockedFieldset } from '@/components/admin/kit/draft-lo
 import { assertDraftResponse, lockHeaders } from '@/lib/client/draft-lock-client'
 import { useAutosaveDraft } from '@/hooks/useAutosaveDraft'
 import { resnapshotPurchaseOrderSession } from './actions'
-import { catalogueLine, exGstCost, expectedDate, lineTotal, poLeafKey, repriceLine } from '@/lib/purchasing/prefill'
+import { linesProblem, refusal } from './problems'
+import { catalogueLine, exGstCost, expectedDate, lineTotal, poLeafKey, readPoSuggestion, repriceLine } from '@/lib/purchasing/prefill'
+import CategoryProductPicker, { type PickerProduct } from './_components/CategoryProductPicker'
 import SupplierProductsPanel, { type CataloguePick } from './_components/SupplierProductsPanel'
 import { PURCHASE_UNITS } from '@/lib/purchasing/purchase-units'
+import { ALLOWED_GST_RATES, gstRateValue } from '@/lib/catalog/gst-rates'
+import Ltr from '@/components/ui/Ltr'
 
 const inputCls = fieldInputCls
 const labelCls = 'block text-xs font-medium text-foreground-secondary mb-1'
@@ -40,7 +44,7 @@ const btnPrimary =
 const btnSecondary =
   'control-sm border border-border-default bg-surface hover:bg-surface-secondary text-foreground font-medium transition-colors'
 
-type Supplier = { id: string; name: string }
+type Supplier = { id: string; name: string; inter_state?: boolean }
 type POSearchMode = 'name' | 'sku' | 'category' | 'scanner'
 
 type POLineItem = {
@@ -67,21 +71,6 @@ type POLineItem = {
   lead_time_days?: number | null
 }
 
-type PickerProduct = {
-  product_id: string
-  variant_id: string | null
-  sub_variant_id: string | null
-  name: string
-  variant_name: string | null
-  sku: string
-  base_price: number | null
-  gst_percentage: number | null
-  hsn_code: string | null
-  mrp: number | null
-  sell_unit_label: string | null
-  sell_unit_dimension: string | null
-}
-
 function newPOLineItem(): POLineItem {
   return {
     id: Math.random().toString(36).slice(2),
@@ -103,20 +92,13 @@ function newPOLineItem(): POLineItem {
   }
 }
 
-function decodePOLineItemId(encoded: string) {
-  // po_line_items suggest encoding (src/app/api/admin/suggest/route.ts):
-  // [0]product_id [1]variant_id [2]base_price [3]gst [4]hsn [5]mrp [6]inventory [7]sub_variant_id [8]discount
-  const parts = encoded.split('|')
-  return {
-    product_id: parts[0],
-    variant_id: parts[1] || '',
-    sub_variant_id: parts[7] || '',
-    tax_rate: parts[3] ? String(Math.round(parseFloat(parts[3]))) : '0',
-    hsn_code: parts[4] || '',
-    sell_unit_label: '',
-    sell_unit_dimension: '',
-  }
-}
+const emptyForm = { supplier_id: '', order_date: '', expected_date: '', notes: '', status: 'draft' }
+
+const leafOf = (l: { product_id: string; variant_id: string; sub_variant_id: string }) => poLeafKey(l.product_id, l.variant_id, l.sub_variant_id)
+
+/** A product picked again adds to the line it is on, at the supplier's price. */
+const plusLine = (it: POLineItem, more: POLineItem) =>
+  repriceLine({ ...it, quantity: String(round3((parseFloat(it.quantity) || 0) + (parseFloat(more.quantity) || 1))) })
 
 /** Stock is always in pc for count-dimension products; use sell_unit_label for others */
 function poLineBaseLabel(
@@ -130,9 +112,12 @@ function poLineBaseLabel(
 export default function NewPOPage() {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const fmt = createFormatters(useLocale())
-  const formatINR = (n: number) => fmt.money(n, { fractionDigits: 0 })
+  const fmt = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const money0 = (n: number) => fmt.money(n, { fractionDigits: 0 })
   const fmtINR2 = (n: number) => fmt.number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  // India keeps its rupee figures; abroad the store's currency.
+  const money2 = (n: number) => (india ? `₹${fmtINR2(n)}` : fmt.money(n))
   // i18n-keys: admin.commerce.purchaseOrders.form.purchaseUnits.*
   const purchaseUnitOptions = PURCHASE_UNITS.map(u => ({ value: u.value, label: t(`purchaseOrders.form.purchaseUnits.${u.key}`) }))
   const router = useRouter()
@@ -141,8 +126,12 @@ export default function NewPOPage() {
   const confirm = useConfirm()
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
-  const [form, setForm] = useState({ supplier_id: '', order_date: '', expected_date: '', notes: '', status: 'draft' })
+  const [form, setForm] = useState(emptyForm)
   const [lineItems, setLineItems] = useState<POLineItem[]>([newPOLineItem()])
+  // No tax abroad: a line that comes in with a product's rate is repriced at 0%.
+  useEffect(() => {
+    if (!india && lineItems.some(it => it.tax_rate !== '0')) setLineItems(items => items.map(it => (it.tax_rate === '0' ? it : repriceLine({ ...it, tax_rate: '0' }))))
+  }, [india, lineItems])
 
   // Deep-link preseed (scan → New PO): ?product=<id> seeds the first PO line.
   // Best-effort via the shared scan resolver; silent no-op if it can't resolve.
@@ -172,7 +161,7 @@ export default function NewPOPage() {
           sub_variant_id: it.sub_variant_id || '',
           product_name: it.variant_name ? `${it.name} — ${it.variant_name}` : it.name,
           sku: it.sku || '',
-          tax_rate: it.gst_percentage != null ? String(Math.round(Number(it.gst_percentage))) : '0',
+          tax_rate: it.gst_percentage != null ? gstRateValue(Number(it.gst_percentage)) : '0',
           hsn_code: it.hsn_code || '',
           mrp: Number(it.mrp) || 0,
           sell_unit_label: it.sell_unit_label || '',
@@ -195,9 +184,6 @@ export default function NewPOPage() {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [pickerItemId, setPickerItemId] = useState<string | null>(null)
   const [pickerCatId, setPickerCatId] = useState('')
-  const [pickerSearch, setPickerSearch] = useState('')
-  const [pickerResults, setPickerResults] = useState<PickerProduct[]>([])
-  const [pickerLoading, setPickerLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const toast = useActionToast()
   const setError = (text: string) => text && toast.error(text)
@@ -215,15 +201,15 @@ export default function NewPOPage() {
 
   // Lines already on the PO, by leaf, for the supplier's product panel.
   const onPo = useMemo(
-    () => new Set(lineItems.filter(it => it.product_id).map(it => poLeafKey(it.product_id, it.variant_id, it.sub_variant_id))),
+    () => new Set(lineItems.filter(it => it.product_id).map(leafOf)),
     [lineItems]
   )
   function addFromCatalogue(picks: CataloguePick[]) {
     const kept = lineItemsRef.current.filter(it => it.product_id)
-    const have = new Set(kept.map(it => poLeafKey(it.product_id, it.variant_id, it.sub_variant_id)))
+    const have = new Set(kept.map(leafOf))
     const fresh = picks
       .map(p => ({ ...newPOLineItem(), ...catalogueLine(p.row, p.qty), lead_time_days: p.row.lead_time_days }))
-      .filter(l => !have.has(poLeafKey(l.product_id, l.variant_id, l.sub_variant_id)))
+      .filter(l => !have.has(leafOf(l)))
     if (!fresh.length) return
     setLineItems([...kept, ...fresh])
     toast.success(t('purchaseOrders.supplierProducts.addedToast', { count: fresh.length }))
@@ -271,7 +257,8 @@ export default function NewPOPage() {
           status: draft.status || 'draft',
         })
         if (Array.isArray(draft.line_items) && draft.line_items.length > 0) {
-          setLineItems(draft.line_items as POLineItem[])
+          // An older draft can hold a unit's kind where the sub-option's id belongs: the order then goes by the SKU.
+          setLineItems((draft.line_items as POLineItem[]).map(l => ({ ...l, sub_variant_id: /^[0-9a-f-]{36}$/i.test(l.sub_variant_id) ? l.sub_variant_id : '' })))
         }
         return true
       } catch {
@@ -356,6 +343,31 @@ export default function NewPOPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftLoaded])
 
+  // ?supplier=<id> alone (from the supplier's page) opens the order for them. A draft holding another supplier's lines
+  // is only started over after confirming.
+  const supplierRef = useRef(false)
+  useEffect(() => {
+    if (!draftLoaded || supplierRef.current || searchParams.get('duplicate') || searchParams.get('lines')) return
+    const wanted = suppliers.find(s => s.id === searchParams.get('supplier'))
+    if (!wanted) return
+    supplierRef.current = true
+    if (form.supplier_id === wanted.id) return
+    ;(async () => {
+      if (form.supplier_id && lineItemsRef.current.some(it => it.product_id)) {
+        const ok = await confirm({
+          title: t('purchaseOrders.form.replaceTitle'),
+          message: t('purchaseOrders.form.otherSupplierMessage', { current: suppliers.find(s => s.id === form.supplier_id)?.name ?? t('financial.overview.unknownSupplier'), supplier: wanted.name }),
+          confirmLabel: t('purchaseOrders.form.replace'),
+          cancelLabel: t('purchaseOrders.form.keepDraft'),
+        })
+        if (!ok) return
+        setLineItems([newPOLineItem()])
+        setForm({ ...emptyForm, supplier_id: wanted.id })
+      } else setForm(f => ({ ...f, supplier_id: wanted.id }))
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftLoaded, suppliers])
+
   // The draft belongs to the admin editing it; others (or a handed-over creator) see it read-only.
   const lock = useDraftLock({ resourceType: 'po_new', resourceId: draftId })
   const edit = useEditSession({
@@ -414,54 +426,22 @@ export default function NewPOPage() {
       .then(d => setCategories((d.categories || d || []).map((c: any) => ({ id: c.id, name: c.name }))))
   }, [])
 
-  async function loadPickerProducts(catId: string, q: string) {
-    if (!catId) return
-    setPickerLoading(true)
-    try {
-      const params = new URLSearchParams({ limit: '10000', category_id: catId })
-      if (q.trim()) params.set('q', q.trim())
-      const res = await fetch(`/api/admin/labels/products?${params}`, { credentials: 'include' })
-      const json = await res.json()
-      setPickerResults(json?.products || [])
-    } catch {
-      setPickerResults([])
-    } finally {
-      setPickerLoading(false)
-    }
-  }
-
   function openPicker(itemId: string, catId: string) {
     setPickerItemId(itemId)
     setPickerCatId(catId)
-    setPickerSearch('')
-    setPickerResults([])
     setPickerOpen(true)
-    loadPickerProducts(catId, '')
   }
 
   function mergeOrReplaceLineItem(targetItemId: string, populated: POLineItem): POLineItem[] {
     if (!populated.product_id) {
       return lineItems.map(it => (it.id === targetItemId ? populated : it))
     }
-    const dupIdx = lineItems.findIndex(
-      it =>
-        it.id !== targetItemId &&
-        it.product_id === populated.product_id &&
-        (it.variant_id || '') === (populated.variant_id || '')
-    )
+    const leaf = leafOf(populated)
+    const dupIdx = lineItems.findIndex(it => it.id !== targetItemId && leafOf(it) === leaf)
     if (dupIdx === -1) {
       return lineItems.map(it => (it.id === targetItemId ? populated : it))
     }
-    const addQty = parseFloat(String(populated.quantity)) || 1
-    return lineItems
-      .map((it, i) => {
-        if (i === dupIdx) {
-          const existing = parseFloat(String(it.quantity)) || 0
-          return { ...it, quantity: String(round3(existing + addQty)) }
-        }
-        return it
-      })
-      .filter(it => it.id !== targetItemId)
+    return lineItems.map((it, i) => (i === dupIdx ? plusLine(it, populated) : it)).filter(it => it.id !== targetItemId)
   }
 
   // ── Barcode scan (SKU / barcode / GTIN / serial / lot → add PO line) ────────
@@ -502,7 +482,7 @@ export default function NewPOPage() {
         sku: s.sku || s.variant_sku || s.product_sku || '',
         variant_id: s.variant_id || '',
         sub_variant_id: s.sub_variant_id || '',
-        tax_rate: s.gst_percentage != null ? String(Math.round(Number(s.gst_percentage))) : target.tax_rate || '0',
+        tax_rate: s.gst_percentage != null ? gstRateValue(Number(s.gst_percentage)) : target.tax_rate || '0',
         hsn_code: s.hsn_code || target.hsn_code || '',
         mrp: Number(s.mrp) || target.mrp || 0,
         sell_unit_label: s.sell_unit_label || target.sell_unit_label || '',
@@ -510,24 +490,10 @@ export default function NewPOPage() {
       }
       if (!populated.product_id) return
       // Always increment on duplicate (PO orders quantities; no serial uniqueness).
-      const dupIdx = base.findIndex(
-        it =>
-          it.id !== targetId &&
-          it.product_id === populated.product_id &&
-          (it.variant_id || '') === (populated.variant_id || '')
-      )
-      if (dupIdx === -1) {
-        setLineItems(base.map(it => (it.id === targetId ? populated : it)))
-      } else {
-        const addQty = parseFloat(String(populated.quantity)) || 1
-        setLineItems(
-          base
-            .map((it, i) =>
-              i === dupIdx ? { ...it, quantity: String(round3((parseFloat(String(it.quantity)) || 0) + addQty)) } : it
-            )
-            .filter(it => it.id !== targetId)
-        )
-      }
+      const leaf = leafOf(populated)
+      const dupIdx = base.findIndex(it => it.id !== targetId && leafOf(it) === leaf)
+      if (dupIdx === -1) setLineItems(base.map(it => (it.id === targetId ? populated : it)))
+      else setLineItems(base.map((it, i) => (i === dupIdx ? plusLine(it, populated) : it)).filter(it => it.id !== targetId))
       setScanMsg({ text: `✓ ${displayName}`, kind: 'ok' })
     } catch {
       setScanMsg({ text: t('purchaseOrders.form.scanFailed'), kind: 'err' })
@@ -572,7 +538,7 @@ export default function NewPOPage() {
         sku: s.sku || s.variant_sku || s.product_sku || '',
         variant_id: s.variant_id || '',
         sub_variant_id: s.sub_variant_id || '',
-        tax_rate: s.gst_percentage != null ? String(Math.round(Number(s.gst_percentage))) : target.tax_rate || '0',
+        tax_rate: s.gst_percentage != null ? gstRateValue(Number(s.gst_percentage)) : target.tax_rate || '0',
         hsn_code: s.hsn_code || target.hsn_code || '',
         mrp: Number(s.mrp) || target.mrp || 0,
         sell_unit_label: s.sell_unit_label || target.sell_unit_label || '',
@@ -619,7 +585,7 @@ export default function NewPOPage() {
           if (r.id !== itemId) return r
           let next = r
           // base unit: fill when the line hasn't got one yet
-          if (b && b.unit && !r.sell_unit_label) {
+          if (b && b.unit && !(r.sell_unit_label && r.sell_unit_dimension)) {
             next = { ...next, sell_unit_label: b.label || b.unit, sell_unit_dimension: b.dimension || 'count' }
           }
           // purchase-unit conversion: fill when still at default
@@ -659,7 +625,7 @@ export default function NewPOPage() {
       sku: p.sku || '',
       variant_id: p.variant_id || '',
       sub_variant_id: p.sub_variant_id || '',
-      tax_rate: p.gst_percentage != null ? String(Math.round(Number(p.gst_percentage))) : '0',
+      tax_rate: p.gst_percentage != null ? gstRateValue(Number(p.gst_percentage)) : '0',
       hsn_code: p.hsn_code || '',
       mrp: Number(p.mrp) || 0,
       sell_unit_label: p.sell_unit_label || '',
@@ -683,6 +649,7 @@ export default function NewPOPage() {
               product_name: '',
               sku: '',
               variant_id: '',
+              sub_variant_id: '',
               tax_rate: '0',
               hsn_code: '',
               mrp: 0,
@@ -770,10 +737,14 @@ export default function NewPOPage() {
       setError(t('purchaseOrders.form.supplierRequired'))
       return
     }
-    setError('')
+    const problem = linesProblem(lineItems, t)
+    if (problem) {
+      setError(problem)
+      return
+    }
     setSaving(true)
-    const items = lineItems
-      .filter(it => it.product_id && parseFloat(it.quantity) > 0)
+    const sent = lineItems.filter(it => it.product_id)
+    const items = sent
       .map(it => ({
         product_id: it.product_id,
         variant_id: it.variant_id || null,
@@ -806,18 +777,20 @@ export default function NewPOPage() {
       })
       const json = await res.json()
       if (!res.ok) {
-        showToast(json.error || t('purchaseOrders.form.createFailed'), 'error')
+        const refused = refusal(json.fields, sent.map(it => lineItems.indexOf(it) + 1), t)
+        showToast(json.code === 'po_option_missing' ? t('purchaseOrders.form.optionMissing', { product: json.product }) : refused || json.error || t('purchaseOrders.form.createFailed'), 'error')
         setSaving(false)
         return
       }
-      // Clean up the draft + close the session as 'save' (no cancel-rollback).
+      // Clean up the draft. Publishing it closed its lock and the edit session with it: closing again answers 404.
       if (draftIdRef.current) {
         await fetch(`/api/admin/inventory/po/draft/${draftIdRef.current}`, {
           method: 'DELETE',
           credentials: 'include',
         }).catch(() => {})
       }
-      await edit.save().catch(() => false)
+      // Made as sent: sent either way; say so when the supplier's mail did not go.
+      if (json.emailed === false) showToast(t('purchaseOrders.send.notEmailed', { reason: String(json.emailError || '') }), 'warning')
       router.push(ap('/admin/purchase-orders?tab=orders'))
     } catch {
       showToast(t('purchaseOrders.form.createOrderFailed'), 'error')
@@ -830,22 +803,25 @@ export default function NewPOPage() {
     const inclGst = parseFloat(it.line_total_incl_gst) || 0
     return s + (it.gst_inclusive ? inclGst / (1 + gstRate / 100) : inclGst)
   }, 0)
-  const cgst = lineItems.reduce((s, it) => {
+  const gstTotal = lineItems.reduce((s, it) => {
     const gstRate = parseFloat(it.tax_rate) || 0
     const inclGst = parseFloat(it.line_total_incl_gst) || 0
     const exGst = it.gst_inclusive ? inclGst / (1 + gstRate / 100) : inclGst
-    return s + (exGst * gstRate) / 200
+    return s + (exGst * gstRate) / 100
   }, 0)
-  const sgst = cgst
-  const rawTotal = taxableValue + cgst + sgst
-  const poTotal = Math.round(rawTotal)
+  // A supplier in another state charges IGST; one in the store's state, CGST and SGST in halves.
+  const interState = !!suppliers.find(s => s.id === form.supplier_id)?.inter_state
+  const taxRows: Array<[string, number]> = interState ? [['IGST', gstTotal]] : [['CGST', gstTotal / 2], ['SGST', gstTotal / 2]]
+  const rawTotal = taxableValue + gstTotal
+  // Orders in rupees are rounded off to the rupee; other currencies keep their cents, as the saved order does.
+  const poTotal = india ? Math.round(rawTotal) : rawTotal
   const roundOff = poTotal - rawTotal
 
   const hasDraftContent = !!(form.supplier_id || form.notes || form.order_date || form.expected_date) || lineItems.some(it => it.product_id)
 
   return (
     <MobileEditBlock>
-      <div className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5">
+      <div className="p-4 sm:p-6 pb-28 lg:pb-6 space-y-5 max-md:space-y-4">
         <PageHeader
           back={{ href: listHref, label: t('purchaseOrders.tabs.orders') }}
           title={t('purchaseOrders.orderForm.title')}
@@ -854,7 +830,7 @@ export default function NewPOPage() {
         />
         <DraftLockBanner lock={lock} scope="inventory:write" />
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-5 max-md:space-y-4">
           <LockedFieldset readOnly={lock.readOnly}>
             <FormSection title={t('purchaseOrders.orderForm.details')}>
               <FormGrid cols={3}>
@@ -904,6 +880,7 @@ export default function NewPOPage() {
           {form.supplier_id && (
             <LockedFieldset readOnly={lock.readOnly}>
               <SupplierProductsPanel
+                key={form.supplier_id}
                 supplierId={form.supplier_id}
                 supplierName={suppliers.find(s => s.id === form.supplier_id)?.name || ''}
                 onPo={onPo}
@@ -982,7 +959,7 @@ export default function NewPOPage() {
                               <p className="text-sm font-medium text-foreground truncate" title={it.product_name}>{it.product_name}</p>
                               {it.sku && (
                                 <p className="text-xs text-foreground-muted mt-0.5 font-mono inline-flex max-w-full items-center gap-1">
-                                  <span className="min-w-0 break-all">{it.sku}</span>
+                                  <span className="min-w-0 break-all"><Ltr>{it.sku}</Ltr></span>
                                   <CopySku sku={it.sku} />
                                 </p>
                               )}
@@ -1023,7 +1000,7 @@ export default function NewPOPage() {
                                       return n
                                     })
                                   }}
-                                  className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${mode === m ? 'bg-accent-500 text-white shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}
+                                  className={`px-3 py-1 max-md:min-h-control rounded-md text-xs font-medium transition-colors ${mode === m ? 'bg-accent-500 text-white shadow-sm' : 'text-foreground-secondary hover:text-foreground'}`}
                                 >
                                   {m === 'name'
                                     ? t('purchaseOrders.form.modeName')
@@ -1042,20 +1019,9 @@ export default function NewPOPage() {
                                 value={nameInputs[it.id] ?? ''}
                                 onChange={v => setNameInputs(p => ({ ...p, [it.id]: v }))}
                                 onSelect={s => {
-                                  const d = decodePOLineItemId(s.id)
+                                  const d = readPoSuggestion(s.id)
                                   const sku = s.sublabel?.split(' · ')[0] ?? ''
-                                  const populated: POLineItem = {
-                                    ...it,
-                                    product_id: d.product_id,
-                                    product_name: s.label,
-                                    sku,
-                                    variant_id: d.variant_id,
-                                    sub_variant_id: d.sub_variant_id,
-                                    tax_rate: d.tax_rate,
-                                    hsn_code: d.hsn_code,
-                                    sell_unit_label: d.sell_unit_label,
-                                    sell_unit_dimension: d.sell_unit_dimension,
-                                  }
+                                  const populated: POLineItem = { ...it, ...d, product_name: s.label, sku }
                                   setLineItems(mergeOrReplaceLineItem(it.id, populated))
                                   prefillPurchaseUnit(it.id, d.product_id, d.variant_id, d.sub_variant_id)
                                 }}
@@ -1069,20 +1035,9 @@ export default function NewPOPage() {
                                 value={skuInputs[it.id] ?? ''}
                                 onChange={v => setSkuInputs(p => ({ ...p, [it.id]: v }))}
                                 onSelect={s => {
-                                  const d = decodePOLineItemId(s.id)
+                                  const d = readPoSuggestion(s.id)
                                   const sku = s.sublabel?.split(' · ')[0] ?? ''
-                                  const populated: POLineItem = {
-                                    ...it,
-                                    product_id: d.product_id,
-                                    product_name: s.label,
-                                    sku,
-                                    variant_id: d.variant_id,
-                                    sub_variant_id: d.sub_variant_id,
-                                    tax_rate: d.tax_rate,
-                                    hsn_code: d.hsn_code,
-                                    sell_unit_label: d.sell_unit_label,
-                                    sell_unit_dimension: d.sell_unit_dimension,
-                                  }
+                                  const populated: POLineItem = { ...it, ...d, product_name: s.label, sku }
                                   setLineItems(mergeOrReplaceLineItem(it.id, populated))
                                   prefillPurchaseUnit(it.id, d.product_id, d.variant_id, d.sub_variant_id)
                                 }}
@@ -1150,6 +1105,7 @@ export default function NewPOPage() {
                         )}
 
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                          {india && (
                           <div>
                             <label className={labelCls}>{t('purchaseOrders.form.hsnCode')}</label>
                             <input
@@ -1164,6 +1120,8 @@ export default function NewPOPage() {
                               placeholder="9999"
                             />
                           </div>
+                          )}
+                          {india && (
                           <div>
                             <label className={labelCls}>{t('purchaseOrders.detail.taxPct')}</label>
                             <AdminSelect
@@ -1172,15 +1130,10 @@ export default function NewPOPage() {
                               onChange={v =>
                                 setLineItems(items => items.map(r => (r.id !== it.id ? r : repriceLine({ ...r, tax_rate: v }))))
                               }
-                              options={[
-                                { value: '0', label: '0%' },
-                                { value: '5', label: '5%' },
-                                { value: '12', label: '12%' },
-                                { value: '18', label: '18%' },
-                                { value: '28', label: '28%' },
-                              ]}
+                              options={ALLOWED_GST_RATES.map(r => ({ value: String(r), label: `${r}%` }))}
                             />
                           </div>
+                          )}
                           <div>
                             <label className={labelCls}>
                               {t('purchaseOrders.form.qtyUnit', { unit: it.purchase_unit || poLineBaseLabel(it, t) })} <span className="text-red-500">*</span>
@@ -1253,7 +1206,7 @@ export default function NewPOPage() {
                                     <p className="mt-1 text-xs text-foreground-muted">
                                       1 {it.purchase_unit} = {factor} {poLineBaseLabel(it, t)}
                                       {qty > 0 && (
-                                        <span className="ml-1 text-foreground-secondary">
+                                        <span className="ms-1 text-foreground-secondary">
                                           {t('purchaseOrders.form.totalQty', { qty: fmt.number(qty * factor), unit: poLineBaseLabel(it, t) })}
                                         </span>
                                       )}
@@ -1262,10 +1215,12 @@ export default function NewPOPage() {
                                 </div>
                                 <div>
                                   <label className={labelCls}>
-                                    {t('purchaseOrders.form.lineTotal')} <span className="text-red-500">*</span>
-                                    <span className="ml-1 text-foreground-muted normal-case font-normal">
+                                    {india ? t('purchaseOrders.form.lineTotal') : t('purchaseOrders.abroad.lineTotal')} <span className="text-red-500">*</span>
+                                    {india && (
+                                    <span className="ms-1 text-foreground-muted normal-case font-normal">
                                       {it.gst_inclusive ? t('purchaseOrders.form.inclGst') : t('purchaseOrders.form.exclGst')}
                                     </span>
+                                    )}
                                   </label>
                                   <input
                                     type="number"
@@ -1285,6 +1240,7 @@ export default function NewPOPage() {
                                 </div>
                               </div>
 
+                              {india && (
                               <div className="flex items-center gap-2">
                                 <button
                                   type="button"
@@ -1298,11 +1254,12 @@ export default function NewPOPage() {
                                   aria-checked={it.gst_inclusive}
                                 >
                                   <span
-                                    className={`pointer-events-none inline-block h-3 w-3 rounded-full bg-white shadow ring-0 transition-transform duration-200 ${it.gst_inclusive ? 'translate-x-3' : 'translate-x-0'}`}
+                                    className={`pointer-events-none inline-block h-3 w-3 rounded-full bg-white shadow ring-0 transition-transform duration-200 ${it.gst_inclusive ? 'translate-x-3 rtl:-translate-x-3' : 'translate-x-0'}`}
                                   />
                                 </button>
                                 <span className="text-xs text-foreground-secondary">{t('purchaseOrders.form.amountInclGst')}</span>
                               </div>
+                              )}
 
                               {perPc > 0 && (
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-border-default text-xs tabular-nums">
@@ -1313,21 +1270,23 @@ export default function NewPOPage() {
                                     </div>
                                   </div>
                                   <div className="text-center p-2 bg-surface rounded-lg border border-border-default">
-                                    <div className="text-foreground-muted mb-0.5">{t('purchaseOrders.form.exGstTotal')}</div>
-                                    <div className="font-semibold text-foreground">₹{fmtINR2(totalExGst)}</div>
+                                    <div className="text-foreground-muted mb-0.5">{india ? t('purchaseOrders.form.exGstTotal') : t('purchaseOrders.mobile.total')}</div>
+                                    <div className="font-semibold text-foreground">{money2(totalExGst)}</div>
                                   </div>
                                   <div className="text-center p-2 bg-surface rounded-lg border border-border-default">
                                     <div className="text-foreground-muted mb-0.5">
-                                      {t('purchaseOrders.form.perUnitExGst', { unit: poLineBaseLabel(it, t) })}
+                                      {india ? t('purchaseOrders.form.perUnitExGst', { unit: poLineBaseLabel(it, t) }) : t('purchaseOrders.abroad.perUnit', { unit: poLineBaseLabel(it, t) })}
                                     </div>
                                     <div className="font-semibold text-foreground-secondary">
-                                      ₹{fmtINR2(perPc)}
+                                      {money2(perPc)}
                                     </div>
                                   </div>
+                                  {india && (
                                   <div className="text-center p-2 bg-surface rounded-lg border border-border-default">
                                     <div className="text-foreground-muted mb-0.5">GST ({it.tax_rate}%)</div>
                                     <div className="font-semibold text-foreground">₹{fmtINR2(gstAmt)}</div>
                                   </div>
+                                  )}
                                 </div>
                               )}
                             </div>
@@ -1355,32 +1314,33 @@ export default function NewPOPage() {
 
             {lineItems.some(it => it.line_total_incl_gst) && (
               <div className="border-t border-border-default pt-3 mt-3 flex justify-end">
-                <div className="text-right tabular-nums space-y-1 w-full sm:w-auto sm:min-w-[220px]">
+                <div className="text-end tabular-nums space-y-1 w-full sm:w-auto sm:min-w-[220px]">
+                  {india && (
+                  <>
                   <div className="flex justify-between text-xs text-foreground-secondary">
                     <span>{t('purchaseOrders.form.taxableValue')}</span>
                     <span>₹{fmtINR2(taxableValue)}</span>
                   </div>
-                  <div className="flex justify-between text-xs text-foreground-secondary">
-                    {/* i18n-ignore */}
-                    <span>CGST</span>
-                    <span>₹{fmtINR2(cgst)}</span>
-                  </div>
-                  <div className="flex justify-between text-xs text-foreground-secondary">
-                    {/* i18n-ignore */}
-                    <span>SGST</span>
-                    <span>₹{fmtINR2(sgst)}</span>
-                  </div>
+                  {taxRows.map(([label, amount]) => (
+                    <div key={label} className="flex justify-between text-xs text-foreground-secondary">
+                      {/* i18n-ignore */}
+                      <span>{label}</span>
+                      <span>₹{fmtINR2(amount)}</span>
+                    </div>
+                  ))}
+                  </>
+                  )}
                   {Math.abs(roundOff) >= 0.005 && (
                     <div className="flex justify-between text-xs text-foreground-secondary">
                       <span>{t('purchaseOrders.form.roundOff')}</span>
                       <span>
-                        {roundOff > 0 ? '+' : ''}₹{fmtINR2(roundOff)}
+                        {roundOff > 0 ? '+' : ''}{money2(roundOff)}
                       </span>
                     </div>
                   )}
                   <div className="flex justify-between text-sm font-bold text-foreground border-t border-border-default pt-1 mt-1">
                     <span>{t('purchaseOrders.mobile.total')}</span>
-                    <span>{formatINR(poTotal)}</span>
+                    <span>{india ? money0(poTotal) : money2(poTotal)}</span>
                   </div>
                 </div>
               </div>
@@ -1419,99 +1379,7 @@ export default function NewPOPage() {
         </form>
 
         <Dialog open={pickerOpen} onClose={() => setPickerOpen(false)} title={t('purchaseOrders.form.selectProduct')} description={categories.find(c => c.id === pickerCatId)?.name || t('purchaseOrders.form.allProducts')} size="lg" zIndex="z-[300]">
-          <div className="-m-5 flex min-h-0 flex-col">
-                <div className="px-5 py-3 border-b border-border-default shrink-0">
-                  <input
-                    type="text"
-                    value={pickerSearch}
-                    onChange={e => {
-                      setPickerSearch(e.target.value)
-                      loadPickerProducts(pickerCatId, e.target.value)
-                    }}
-                    className={inputCls}
-                    placeholder={t('purchaseOrders.form.filterPlaceholder')}
-                    autoFocus
-                  />
-                </div>
-                <div className="overflow-y-auto flex-1">
-                  {pickerLoading ? (
-                    <div className="p-4">
-                      <LoadingLines lines={6} />
-                    </div>
-                  ) : pickerResults.length === 0 ? (
-                    <div className="p-8 text-center text-foreground-muted text-sm">
-                      {t('purchaseOrders.form.noProducts')}
-                    </div>
-                  ) : (
-                    (() => {
-                      const groups: { productId: string; name: string; items: PickerProduct[] }[] = []
-                      for (const p of pickerResults) {
-                        const g = groups.find(g => g.productId === p.product_id)
-                        if (g) g.items.push(p)
-                        else groups.push({ productId: p.product_id, name: p.name, items: [p] })
-                      }
-                      return (
-                        <table className="w-full text-sm">
-                          <thead className="sticky top-0 bg-surface-secondary border-b border-border-default">
-                            <tr>
-                              <th className="px-4 py-2.5 text-left text-xs font-semibold text-foreground-secondary">
-                                {t('purchaseOrders.form.productVariant')}
-                              </th>
-                              <th className="px-4 py-2.5 text-left text-xs font-semibold text-foreground-secondary">
-                                {/* i18n-ignore */}
-                                SKU
-                              </th>
-                              <th className="px-4 py-2.5 text-right text-xs font-semibold text-foreground-secondary">
-                                {t('purchaseOrders.form.price')}
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {groups.map(g => (
-                              <>
-                                {g.items.length > 1 && (
-                                  <tr key={`${g.productId}-header`}>
-                                    <td
-                                      colSpan={3}
-                                      className="px-4 pt-3 pb-1 text-xs font-semibold text-foreground-muted uppercase tracking-wider bg-surface-secondary"
-                                    >
-                                      {g.name}
-                                    </td>
-                                  </tr>
-                                )}
-                                {g.items.map(p => (
-                                  <tr
-                                    key={`${p.product_id}-${p.variant_id || ''}`}
-                                    onClick={() => applyPickerProduct(p)}
-                                    className="border-t border-border-default hover:bg-surface-secondary cursor-pointer transition-colors"
-                                  >
-                                    <td className="px-4 py-2.5">
-                                      {g.items.length > 1 ? (
-                                        <span className="text-foreground pl-2">{p.variant_name || p.name}</span>
-                                      ) : (
-                                        <span className="font-medium text-foreground">{p.name}</span>
-                                      )}
-                                    </td>
-                                    <td className="px-4 py-2.5 font-mono text-xs text-foreground-muted">
-                                      <span className="inline-flex items-center gap-1">
-                                        {p.sku}
-                                        {p.sku && <CopySku sku={p.sku} />}
-                                      </span>
-                                    </td>
-                                    <td className="px-4 py-2.5 text-right tabular-nums font-medium text-foreground">
-                                      {p.base_price != null ? `₹${p.base_price}` : '—'}
-                                    </td>
-                                  </tr>
-                                ))}
-                              </>
-                            ))}
-                          </tbody>
-                        </table>
-                      )
-                    })()
-                  )}
-                </div>
-          </div>
+          <CategoryProductPicker categoryId={pickerCatId} onPick={applyPickerProduct} />
         </Dialog>
       </div>
     </MobileEditBlock>

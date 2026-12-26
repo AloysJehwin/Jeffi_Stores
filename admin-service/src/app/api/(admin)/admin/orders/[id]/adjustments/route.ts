@@ -12,6 +12,8 @@ import { logActivity } from '@/lib/shared/activity'
 import { openReplyContextSafe } from '@/lib/replies/context'
 import { withReplyContext } from '@/lib/replies/scope'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
+import { moneyText } from '@/lib/orders/store-money'
+import { isPaid } from '@/lib/orders/unpaid'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,9 +23,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const admin = await authenticateAdmin(request)
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!hasScope(admin.role, admin.scopes, 'orders:read')) return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
-  const [adjustments, legacy] = await Promise.all([
+  const [adjustments, legacy, order] = await Promise.all([
     queryMany<any>(
-      `SELECT a.id, a.status, a.settlement_type, a.net_diff, a.new_total, a.settle_payment, a.admin_notes, a.created_at, a.applied_at, a.refund_status,
+      `SELECT a.id, a.status, a.settlement_type, a.net_diff, a.old_total, a.new_total, a.settle_payment, a.admin_notes, a.created_at, a.applied_at, a.refund_status,
               COALESCE(json_agg(json_build_object('action', l.action, 'old', l.old_snapshot, 'new', l.new_line) ORDER BY l.created_at)
                 FILTER (WHERE l.id IS NOT NULL), '[]') AS lines
          FROM order_adjustments a LEFT JOIN order_adjustment_lines l ON l.adjustment_id = a.id
@@ -38,8 +40,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
          FROM variant_change_requests vcr WHERE vcr.order_id = $1 ORDER BY vcr.created_at DESC`,
       [orderId]
     ),
+    queryOne<{ payment_status: string | null }>(`SELECT payment_status FROM orders WHERE id = $1`, [orderId]),
   ])
-  const history = [...adjustments, ...legacy.map(l => ({ ...l, legacy: true }))].sort(
+  // Not paid: the customer pays the new total, nothing is refunded or collected.
+  const unpaid = (a: any) => a.settlement_type === 'cod_adjust' || (a.settlement_type === 'none' && !isPaid(order?.payment_status))
+  const history = [...adjustments.map(a => ({ ...a, unpaid: unpaid(a) })), ...legacy.map(l => ({ ...l, legacy: true }))].sort(
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   )
   return NextResponse.json({ history })
@@ -83,7 +88,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const order = await queryOne<any>(
       `SELECT o.order_number, o.user_id, o.customer_email, o.customer_name, u.email AS user_email, u.first_name, u.last_name,
-              COALESCE(NULLIF(u.phone, ''), o.customer_phone) AS phone
+              COALESCE(NULLIF(u.phone, ''), o.customer_phone) AS phone, COALESCE(o.currency, (SELECT public.store_currency())) AS currency
          FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = $1`,
       [orderId]
     )
@@ -106,6 +111,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           netDiff: preview.netDiff,
           settlementType: preview.settlementType,
           newTotal: preview.newTotal,
+          oldTotal: preview.oldTotal,
+          unpaid: preview.unpaid,
+          guest: !order.user_id,
         }).catch(() => {})
       }
       if (order) notifyVariantChangeRequested(order.user_id, order.order_number, await orderUrlById(orderId)).catch(() => {})
@@ -117,7 +125,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         kind: 'order_adjustment',
         referenceId: orderId,
         referenceType: 'orders',
-        summary: `Product adjustment requested on #${order.order_number} (${preview.settlementType} ₹${Math.abs(preview.netDiff).toFixed(2)})`,
+        summary: `Product adjustment requested on #${order.order_number} (${preview.settlementType} ${moneyText(Math.abs(preview.netDiff), order.currency, Math.abs(preview.netDiff).toFixed(2))})`,
         metadata: { adjustmentId: id, netDiff: preview.netDiff },
       }).catch(() => {})
     }

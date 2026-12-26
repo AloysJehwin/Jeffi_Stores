@@ -1,22 +1,27 @@
 'use client'
 
-import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE, TIME_ZONE, intlTag, numberTagFor } from '@jeffi/i18n'
 import { AlertCircle, CheckCircle2, MoreHorizontal, TrendingDown, TrendingUp } from 'lucide-react'
 import AdminSelect from '@/components/admin/AdminSelect'
 import AnchorLink from '@/components/admin/anchors/AnchorLink'
+import { CardSlotContext, cardProps, tintOf, useCardSlot } from './card-slot'
+import { NoteMark, TitleIcon, figureFit, figureStep, sizeOf } from './own-card'
 import { badgeCls, type Tone } from './tones'
 import { Pager, usePagedRows, EMBEDDED_PAGE_SIZE } from './pager'
 import { useListLinkPending } from './list-busy'
 import { SortArrow, naturalDir, type SortType } from './list-sort'
+import { forward, scrolled } from '@/lib/shared/reading-direction'
 
 // Core admin kit: cards, KPIs, badges, tabs, the client table, fetch and number helpers.
 // Originally the channel consoles' building blocks (channels/ui re-exports this),
 // in the Google Ads console's style.
 
+// phone-controls: keep (also on textareas; admin inputs get the control height from globals.css)
 export const inputCls =
   'w-full rounded-lg border border-border-default bg-surface px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent-500/40'
 export const btnPrimary =
@@ -25,16 +30,19 @@ export const btnGhost =
   'inline-flex h-control items-center justify-center gap-2 rounded-lg border border-border-default px-3 text-sm text-foreground hover:bg-surface-secondary disabled:opacity-50 whitespace-nowrap'
 
 export function Section({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
+  const slot = useCardSlot()
   return (
-    <div data-anchor="section" className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 sm:p-5">
-      <div className="group/anchor flex items-center justify-between mb-4 gap-3 flex-wrap">
+    <div data-anchor="section" data-card="" {...cardProps(slot)} className="min-w-0 bg-surface-elevated border border-border-default rounded-xl p-4 md:p-5" style={tintOf(slot?.look)}>
+      <div className="group/anchor flex items-center justify-between mb-4 gap-3 flex-wrap max-md:[&>a]:relative max-md:[&>a]:hit-44 max-md:[&>div>a]:relative max-md:[&>div>a]:hit-44">
         <h2 className="min-w-0 break-words text-sm font-semibold text-foreground uppercase tracking-wide">
+          <TitleIcon look={slot?.look} />
           {title}
+          {slot?.look?.note && <NoteMark text={slot.look.note} />}
           <AnchorLink label={title} />
         </h2>
         {action}
       </div>
-      {children}
+      <CardSlotContext.Provider value={null}>{children}</CardSlotContext.Provider>
     </div>
   )
 }
@@ -44,10 +52,21 @@ export function Empty({ msg }: { msg?: string }) {
   return <p className="text-sm text-foreground-muted text-center py-8">{msg ?? tc('empty.title')}</p>
 }
 
+// A value in the look's size (S, M, L); a long figure a size or two smaller.
+const VALUE_SIZES = [
+  ['text-base [--kpi:1rem]', 'text-lg [--kpi:1.125rem]', 'text-2xl [--kpi:1.5rem]'],
+  ['text-sm [--kpi:0.875rem]', 'text-base [--kpi:1rem]', 'text-xl [--kpi:1.25rem]'],
+  ['text-[13px] [--kpi:13px]', 'text-sm [--kpi:0.875rem]', 'text-lg [--kpi:1.125rem]'],
+] as const
+
+/** One number with its sign, currency or unit. A name, a period or "3 of 5" may wrap between its words. */
+const isFigure = (value: string) => value.split(' ').filter(w => /\d/.test(w)).length === 1 && value.replace(/\P{L}/gu, '').length <= 4
+
 export function Kpi({
   label,
   value,
   delta,
+  deltaText,
   invert,
   sub,
   highlight,
@@ -57,6 +76,8 @@ export function Kpi({
   label: string
   value: string
   delta?: number | null
+  /** Beside the arrow instead of the percentage. */
+  deltaText?: string
   invert?: boolean
   sub?: string
   highlight?: boolean
@@ -66,38 +87,58 @@ export function Kpi({
   icon?: React.ReactNode
 }) {
   const t = useTranslations('admin.kit')
+  const slot = useCardSlot()
+  const look = slot?.look
+  if (look?.hideDelta) delta = null
+  if (look?.hideSub) sub = undefined
+  if (look) icon = look.hideIcon ? null : (look.icon ?? icon)
+  href = look?.href ?? href
   const good = delta == null ? null : invert ? delta < 0 : delta > 0
-  const cls = `kpi-card min-w-0 bg-surface-elevated border rounded-xl px-3 py-2.5 sm:px-4 flex flex-col gap-0.5 ${highlight ? 'border-accent-500/50' : 'border-border-default'} ${href ? 'hover:border-accent-400 transition-colors' : ''}`
+  const cls = `kpi-card min-w-0 bg-surface-elevated border rounded-xl px-3 py-2.5 sm:px-4 max-md:px-4 flex flex-col gap-0.5 ${highlight ? 'border-accent-500/50' : 'border-border-default'} ${href ? 'hover:border-accent-400 transition-colors' : ''}`
+  const figure = isFigure(value)
+  const text = sizeOf(look, VALUE_SIZES[figure ? figureStep(value) : 0])
+  const lead = sizeOf(look, ['leading-6', 'leading-7', 'leading-8'])
   const inner = (
     <>
       <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 text-xs text-foreground-muted uppercase tracking-wide font-medium leading-tight break-words">{label}</p>
+        <p className="min-w-0 text-xs text-foreground-muted uppercase tracking-wide font-medium leading-tight break-words">
+          {label}
+          {look?.note && <NoteMark text={look.note} />}
+        </p>
         {icon && <span className="shrink-0 text-foreground-muted [&_svg]:w-4 [&_svg]:h-4">{icon}</span>}
       </div>
-      <p className={`text-lg font-bold leading-7 tabular-nums [overflow-wrap:anywhere] ${highlight ? 'text-accent-500' : 'text-foreground'}`}>{value}</p>
+      <div className="[container-type:inline-size]">
+        <p
+          className={`${text} font-bold ${lead} tabular-nums ${figure ? 'whitespace-nowrap' : '[overflow-wrap:anywhere]'} ${highlight ? 'text-accent-500' : 'text-foreground'}`}
+          style={{ ...(figure && figureFit(value)), ...(look?.color && { color: look.color }) }}
+        >
+          {value}
+        </p>
+      </div>
       {(delta != null || sub) && (
         <p className="kpi-extra flex min-w-0 flex-wrap items-start gap-x-1.5 gap-y-0.5 text-xs leading-4 text-foreground-muted">
           {delta != null && (
             <span className={`flex shrink-0 items-center gap-1 ${good ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>
               {delta >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-              {(delta * 100).toFixed(1)}%
+              {deltaText ?? <>{(delta * 100).toFixed(1)}%</>}
             </span>
           )}
           {/* Shortened in a narrow card rather than spilling out of it. */}
           {delta != null && !sub && <span className="min-w-0 truncate">{t('stats.vsPrevious')}</span>}
           {/* Up to two lines, not cut to one: a narrow card still says what the number is. With under ~6rem left
               beside the delta it moves to its own line. */}
-          {sub && <span className="min-w-0 grow basis-24 line-clamp-2 break-words" title={sub}>{sub}</span>}
+          {sub && <span className="min-w-0 grow basis-24 line-clamp-2 max-md:line-clamp-3 break-words" title={sub}>{sub}</span>}
         </p>
       )}
+      {look?.after}
     </>
   )
   return href ? (
-    <Link href={href} className={cls}>
+    <Link href={href} {...cardProps(slot)} data-list-card="" className={cls} style={tintOf(look)}>
       {inner}
     </Link>
   ) : (
-    <div className={cls}>{inner}</div>
+    <div {...cardProps(slot)} data-list-card="" className={cls} style={tintOf(look)}>{inner}</div>
   )
 }
 
@@ -126,33 +167,75 @@ export function Banner({ ok, children }: { ok: boolean; children: React.ReactNod
   )
 }
 
-const TabSlotCtx = createContext<{ el: HTMLElement | null; setEl: React.Dispatch<React.SetStateAction<HTMLElement | null>> } | null>(null)
+const TabSlotCtx = createContext<{ el: HTMLElement | null; setEl: React.Dispatch<React.SetStateAction<HTMLElement | null>>; keepLine: boolean } | null>(null)
 
-/** Wrap a tab bar and its content so the content can put its actions on the tab line (TabActionsPortal). */
-export function TabActionsHost({ children }: { children: React.ReactNode }) {
+/** Wrap a tab bar and its content so the content can put its actions on the tab line (TabActionsPortal). `keepLine`: the
+ * open tab draws something above its period (a list's numbers), so on phones the line under the tabs is kept for it. */
+export function TabActionsHost({ keepLine = false, children }: { keepLine?: boolean; children: React.ReactNode }) {
   const [el, setEl] = useState<HTMLElement | null>(null)
-  const value = useMemo(() => ({ el, setEl }), [el])
+  const value = useMemo(() => ({ el, setEl, keepLine }), [el, keepLine])
   return <TabSlotCtx.Provider value={value}>{children}</TabSlotCtx.Provider>
 }
 
-/** Renders its children on the enclosing host's tab line; inline when there is no host. */
+const PHONE = '(max-width: 767.98px)'
+const isPhone = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(PHONE).matches
+
+/** Below md, after mount (false on the server and in the hydration pass). */
+function usePhone() {
+  const [phone, setPhone] = useState(false)
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia(PHONE)
+    const on = () => setPhone(mq.matches)
+    on()
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return phone
+}
+
+/** Renders its children on the enclosing host's tab line; inline when there is no host. Phones keep them in place, the
+ * tools line under the tabs (docs/MOBILE_UI.md): server-rendered, so the page doesn't jump when it arrives. A host with
+ * `keepLine` has that line free under its tabs, and they go there. */
 export function TabActionsPortal({ children }: { children: React.ReactNode }) {
   const ctx = useContext(TabSlotCtx)
-  // The server renders nothing here, and so must this component's own hydration pass: content streamed in later
-  // (a Suspense boundary) hydrates after the tab line has set its slot, and a portal then would not match.
+  // The server and this component's own hydration pass render the in-place copy: content streamed in later (a Suspense
+  // boundary) hydrates after the tab line has set its slot, and a portal then would not match. It is `hidden` (out of
+  // space-y-* spacing too); globals.css shows it on phones.
   const [mounted, setMounted] = useState(false)
+  const phone = usePhone()
   useEffect(() => setMounted(true), [])
   if (!ctx) return <>{children}</>
+  if (!ctx.keepLine && (!mounted || phone))
+    return (
+      <div hidden data-tab-tools-inline="">
+        {children}
+      </div>
+    )
   return mounted && ctx.el ? createPortal(children, ctx.el) : null
 }
 
-/** Tab bar with its actions (and any TabActionsPortal content, e.g. the period) on the same line. Tabs
- * scroll sideways when they overflow (no scrollbar, edge fades show there is more; a mouse wheel scrolls
- * them too); actions stay pinned on the right and only drop above the tabs when they alone fill the line.
- * Phones: the tabs keep their own width, so actions that would squeeze them drop above instead. */
+/** Brings the open tab into the line's view. Only the line scrolls, never the page. */
+function showOpenTab(line: HTMLElement) {
+  const tab = line.querySelector('[aria-selected="true"]')?.getBoundingClientRect()
+  if (!tab) return
+  const box = line.getBoundingClientRect()
+  if (tab.left < box.left) line.scrollLeft += tab.left - box.left
+  else if (tab.right > box.right) line.scrollLeft += tab.right - box.right
+}
+
+// The kept line has its height before the period is there (globals.css takes an empty tools box away). The period stands
+// at its start, the bar's own actions at its end; alone, it is as far from the tabs as one that stays in place.
+const KEPT_BOX = 'max-md:!flex'
+const KEPT_SLOT = 'max-md:order-first max-md:flex max-md:min-h-control max-md:flex-auto max-md:flex-wrap max-md:items-center max-md:gap-1.5 max-md:only:mt-2'
+
+/** Tab bar with its actions (and any TabActionsPortal content, e.g. the period) at the end of the same line. The tabs
+ * keep their full width: where both don't fit, the tabs stand on a line of their own under the actions. Wider than the
+ * page, they scroll sideways (no scrollbar, edge fades show there is more; a mouse wheel scrolls them too).
+ * Phones: the tabs fill their own line and the actions take a line under them. */
 export function TabStrip({ selected, actions, children }: { selected: string; actions?: React.ReactNode; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [edges, setEdges] = useState({ left: false, right: false })
+  const [edges, setEdges] = useState({ start: false, end: false })
   const n = React.Children.count(children)
   const slot = useContext(TabSlotCtx)
   // The first bar inside a host takes the slot; nested bars keep their own actions only.
@@ -172,15 +255,22 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
     },
     [setSlot]
   )
+  const kept = !!slot?.keepLine && (!slot.el || slot.el === ownSlot.current)
   const measure = () => {
     const el = ref.current
-    if (el) setEdges({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 })
+    if (el) setEdges({ start: scrolled(el) > 2, end: scrolled(el) + el.clientWidth < el.scrollWidth - 2 })
   }
   useEffect(() => {
     measure()
     const el = ref.current
     if (!el || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(measure)
+    let width = -1
+    const ro = new ResizeObserver(() => {
+      // Actions that arrive late, or a narrower window, can push the open tab out of view.
+      if (el.clientWidth !== width) showOpenTab(el)
+      width = el.clientWidth
+      measure()
+    })
     ro.observe(el)
     return () => ro.disconnect()
   }, [n])
@@ -190,7 +280,7 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
     const onWheel = (e: WheelEvent) => {
       if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
       const before = el.scrollLeft
-      el.scrollLeft += e.deltaY
+      el.scrollLeft += e.deltaY * forward(el)
       if (el.scrollLeft !== before) e.preventDefault()
     }
     el.addEventListener('wheel', onWheel, { passive: false })
@@ -201,8 +291,8 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
     if (t && typeof t.scrollIntoView === 'function') t.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [selected])
   return (
-    <div className="flex flex-wrap-reverse items-end justify-end gap-x-3 border-b border-border-default max-md:gap-x-2">
-      <div className="relative min-w-[min(100%,7rem)] flex-1 max-md:min-w-0 max-md:max-w-full max-md:flex-auto">
+    <div className="flex flex-wrap-reverse items-end justify-end gap-x-3 border-b border-border-default max-md:flex-wrap max-md:gap-x-2 max-md:border-b-0">
+      <div className="relative min-w-0 max-w-full flex-1 md:flex-[1_0_auto] max-md:basis-full max-md:border-b max-md:border-border-default">
         <div
           ref={ref}
           onScroll={measure}
@@ -211,13 +301,13 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
         >
           {children}
         </div>
-        {edges.left && <div className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-surface-secondary to-transparent" />}
-        {edges.right && <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-surface-secondary to-transparent" />}
+        {edges.start && <div className="pointer-events-none absolute inset-y-0 start-0 w-8 bg-gradient-to-r rtl:bg-gradient-to-l from-surface-secondary to-transparent" />}
+        {edges.end && <div className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l rtl:bg-gradient-to-r from-surface-secondary to-transparent" />}
       </div>
       {(actions || slot) && (
-        <div className="ml-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5 pb-1.5">
+        <div data-tab-tools="" className={`ms-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5 pb-1.5 max-md:basis-full max-md:pb-0 max-md:pt-2 ${kept ? KEPT_BOX : ''}`}>
           {actions}
-          {slot && <span ref={slotRef} className="contents" />}
+          {slot && <span ref={slotRef} className={`contents ${kept ? KEPT_SLOT : ''}`} />}
         </div>
       )}
     </div>
@@ -225,7 +315,7 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
 }
 
 export const tabCls = (active: boolean) =>
-  `inline-flex items-center gap-1.5 px-3 py-2 max-md:py-3 text-sm whitespace-nowrap -mb-px border-b-2 shrink-0 transition-colors ${
+  `inline-flex items-center gap-1.5 px-3 py-2 max-md:h-control max-md:min-w-control max-md:justify-center max-md:py-0 text-sm whitespace-nowrap -mb-px border-b-2 shrink-0 transition-colors ${
     active ? 'border-accent-500 text-foreground font-medium' : 'border-transparent text-foreground-muted hover:text-foreground'
   }`
 
@@ -320,7 +410,8 @@ export function TabLinks<T extends string>({
   )
 }
 
-// The page header's top-right corner (PageActionsTarget); the latest mounted header wins.
+// The page header's top-right corner (PageActionsTarget); the latest mounted header wins. TabActions render in its
+// primary slot, outside the fold.
 const corners: HTMLElement[] = []
 const cornerSubs = new Set<() => void>()
 const onCorner = (f: () => void) => {
@@ -330,121 +421,286 @@ const onCorner = (f: () => void) => {
 const corner = () => corners[corners.length - 1] ?? null
 const cornersChanged = () => cornerSubs.forEach(f => f())
 
-const PHONE = '(max-width: 767.98px)'
-const FOLDED = 'data-folded'
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
+const CONTROL = 'a[href],button,[role="button"]'
+const ITEM = '[data-fold-item]'
+// A customise action (KPI cards, a dashboard's settings): on a phone it never stands as a button of its own.
+const ALWAYS = '[data-fold-always]'
+// A popup a row opened: its control expanded, or a dialog, menu or list rendered in place (not portalled).
+const POPUP = `${ITEM}[aria-expanded="true"], [role="dialog"], [aria-modal="true"], [role="menu"], [role="listbox"]`
+const popupIn = (p: HTMLElement | null) => Array.from(p?.querySelectorAll<HTMLElement>(POPUP) ?? []).some(el => el.matches(ITEM) || el.getClientRects().length > 0)
 
-/** Below md, the corner's actions that would start a second line are folded behind a More toggle, which shows them all in
- * place. Folded first: [data-action-low] (Share), then from the end; never [data-action-primary] (TabAction). Nothing is
- * moved in the DOM; folded children only get an attribute the corner's CSS hides. */
-function useFold(box: React.RefObject<HTMLElement | null>, more: React.RefObject<HTMLElement | null>, open: boolean) {
-  const [over, setOver] = useState(false)
+/** The boxes a fold holds: its children, through display:contents wrappers (a component's group of buttons), the visible
+ * ones that hold a control. Read by computed display, since a closed menu hides the panel itself. */
+function foldBoxes(panel: HTMLElement): HTMLElement[] {
+  const boxes = (k: Element): HTMLElement[] => {
+    const d = getComputedStyle(k).display
+    if (d === 'none') return []
+    if (d === 'contents') return Array.from(k.children).flatMap(boxes)
+    return [k as HTMLElement]
+  }
+  return Array.from(panel.children).flatMap(boxes).filter(b => b.matches(CONTROL) || !!b.querySelector(CONTROL))
+}
+
+/** A box's rows: the box itself, a pair of controls side by side (view and download), else the first control inside. */
+function rowsOf(b: HTMLElement): HTMLElement[] {
+  if (b.matches(CONTROL)) return [b]
+  const own = (Array.from(b.children) as HTMLElement[]).filter(c => c.matches(CONTROL))
+  if (own.length > 1) return own
+  const first = b.querySelector<HTMLElement>(CONTROL)
+  return first ? [first] : []
+}
+
+type Marked = { role: string | null; tabindex: string | null; box: HTMLElement }
+
+function unmarkItem(el: HTMLElement, m: Marked) {
+  for (const [k, v] of [['role', m.role], ['tabindex', m.tabindex]] as const) {
+    if (v === null) el.removeAttribute(k)
+    else el.setAttribute(k, v)
+  }
+  el.removeAttribute('data-fold-item')
+  el.removeAttribute('data-fold-name')
+  m.box.removeAttribute('data-fold-box')
+}
+
+/** Phones (docs/MOBILE_UI.md): two or more actions fold behind "…", a menu whose rows show each action's icon and name;
+ * a single one shows as it is, unless it is marked data-fold-always. The children stay mounted where they are (a Share
+ * popover keeps its button): the menu is their own box, restyled by globals.css. Before the script runs, CSS folds a
+ * panel with two children (or a data-fold-always one), so the server's first paint already has the final height. From md
+ * up nothing changes: the panel is display:contents. */
+function useFoldMenu(box: React.RefObject<HTMLDivElement | null>, panel: React.RefObject<HTMLDivElement | null>, more: React.RefObject<HTMLButtonElement | null>) {
+  const [mode, setMode] = useState<'menu' | 'inline'>()
+  const [open, setOpen] = useState(false)
+  const marked = useRef(new Map<HTMLElement, Marked>())
+  const focusOnOpen = useRef<'first' | 'last' | null>(null)
+  const childOpen = useRef(false)
+
   const measure = useCallback(() => {
-    const el = box.current
-    if (!el) return
-    const m = more.current
-    // A display:contents wrapper (a component's group of buttons) lends its children to the row.
-    const kids = (k: Element): HTMLElement[] => (getComputedStyle(k).display === 'contents' ? Array.from(k.children).flatMap(kids) : [k as HTMLElement])
-    const items = Array.from(el.children).filter(k => k !== m).flatMap(kids)
-    items.forEach(i => i.removeAttribute(FOLDED))
-    if (!window.matchMedia(PHONE).matches) return setOver(false)
-    const shown = () => items.filter(i => !i.hasAttribute(FOLDED) && i.getClientRects().length > 0)
-    const wraps = (withMore: boolean) => {
-      const boxes = withMore && m ? [...shown(), m] : shown()
-      if (boxes.length < 2) return false
-      const top = Math.min(...boxes.map(b => b.offsetTop))
-      return boxes.some(b => b.offsetTop > top + 4)
-    }
-    if (m) m.style.display = 'none'
-    const needs = wraps(false)
-    if (m) m.style.display = ''
-    setOver(needs)
-    if (!needs || open || !m) return
-    const low = shown().filter(i => i.matches('[data-action-low]'))
-    const rest = shown().filter(i => !i.matches('[data-action-low],[data-action-primary]')).reverse()
-    for (const i of [...low, ...rest]) {
-      if (!wraps(true)) break
-      i.setAttribute(FOLDED, '')
-    }
-  }, [box, more, open])
-  useIsoLayoutEffect(measure, [measure, over])
+    const p = panel.current
+    if (!p) return
+    const boxes = foldBoxes(p)
+    const menu = isPhone() && (boxes.length >= 2 || boxes.some(b => b.matches(ALWAYS) || !!b.querySelector(ALWAYS)))
+    setMode(menu ? 'menu' : 'inline')
+    const keep = new Set<HTMLElement>()
+    if (menu) {
+      for (const b of boxes) {
+        for (const ctl of rowsOf(b)) {
+          keep.add(ctl)
+          if (marked.current.has(ctl)) continue
+          marked.current.set(ctl, { role: ctl.getAttribute('role'), tabindex: ctl.getAttribute('tabindex'), box: b })
+          ctl.setAttribute('role', 'menuitem')
+          ctl.setAttribute('tabindex', '-1')
+          ctl.setAttribute('data-fold-item', '')
+        }
+      }
+    } else setOpen(false)
+    // Gone, hidden or back inline: what was theirs goes back.
+    marked.current.forEach((m, el) => {
+      if (keep.has(el)) return
+      unmarkItem(el, m)
+      marked.current.delete(el)
+    })
+    // Last: two rows can share a box, and one of them may just have gone.
+    marked.current.forEach((m, el) => {
+      if (m.box !== el) m.box.setAttribute('data-fold-box', '')
+    })
+  }, [panel])
+
+  useIsoLayoutEffect(measure)
   useEffect(() => {
-    const el = box.current
-    if (!el || typeof ResizeObserver === 'undefined') return
+    const b = box.current
+    const p = panel.current
+    if (!b || !p) return
     let raf = 0
     const later = () => {
       cancelAnimationFrame(raf)
       raf = requestAnimationFrame(measure)
     }
-    let width = -1
-    const ro = new ResizeObserver(entries => {
-      const w = Math.round(entries[0]?.contentRect.width ?? 0)
-      if (w !== width) {
-        width = w
-        later()
-      }
-    })
-    ro.observe(el.parentElement ?? el)
-    // Portalled TabActions and client buttons that change their label.
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later)
+    ro?.observe(b.parentElement ?? b)
+    // Client buttons that arrive later, or show and hide.
     const mo = new MutationObserver(later)
-    mo.observe(el, { childList: true, subtree: true, characterData: true })
-    const mq = window.matchMedia(PHONE)
-    mq.addEventListener('change', later)
+    mo.observe(p, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] })
+    const mq = typeof window.matchMedia === 'function' ? window.matchMedia(PHONE) : null
+    mq?.addEventListener('change', later)
     return () => {
       cancelAnimationFrame(raf)
-      ro.disconnect()
+      ro?.disconnect()
       mo.disconnect()
-      mq.removeEventListener('change', later)
+      mq?.removeEventListener('change', later)
     }
-  }, [box, measure])
-  return over
+  }, [box, panel, measure])
+
+  const items = () => Array.from(panel.current?.querySelectorAll<HTMLElement>(ITEM) ?? []).filter(el => el.getClientRects().length > 0)
+
+  // Rows that show only an icon are named from their label, read while the menu is open (a hidden label has no text then).
+  useIsoLayoutEffect(() => {
+    if (!open || !panel.current) return
+    for (const el of Array.from(panel.current.querySelectorAll<HTMLElement>(ITEM))) {
+      const text = (el.innerText ?? el.textContent ?? '').trim()
+      const name = el.getAttribute('aria-label') || el.getAttribute('title') || ''
+      if (!text && name) el.setAttribute('data-fold-name', name)
+      else el.removeAttribute('data-fold-name')
+    }
+    // Opened near the lower edge of the screen, the menu scrolls into it.
+    panel.current.scrollIntoView?.({ block: 'nearest' })
+    const f = focusOnOpen.current
+    focusOnOpen.current = null
+    const list = items()
+    if (f) (f === 'first' ? list[0] : list[list.length - 1])?.focus()
+  }, [open])
+
+  const close = useCallback(
+    (focusMore: boolean) => {
+      setOpen(false)
+      childOpen.current = false
+      if (focusMore) more.current?.focus()
+    },
+    [more]
+  )
+
+  // A row that opened a popup of its own (Share, a settings dialog) keeps the menu open, so the popup keeps its anchor
+  // and stays shown; the popup closing closes the menu. A tap outside closes it otherwise.
+  useEffect(() => {
+    const p = panel.current
+    const b = box.current
+    if (!open || !p || !b) return
+    const popup = () => popupIn(p)
+    childOpen.current = popup()
+    const mo = new MutationObserver(() => {
+      const now = popup()
+      if (childOpen.current && !now) close(false)
+      childOpen.current = now
+    })
+    mo.observe(p, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-expanded', 'aria-modal', 'role'] })
+    const outside = (e: PointerEvent) => {
+      if (!childOpen.current && !b.contains(e.target as Node)) close(false)
+    }
+    document.addEventListener('pointerdown', outside)
+    return () => {
+      mo.disconnect()
+      document.removeEventListener('pointerdown', outside)
+    }
+  }, [open, panel, box, close])
+
+  const onMoreClick = (e: React.MouseEvent) => {
+    if (open) return close(false)
+    // Enter or Space (a click without a pointer) moves into the menu; a tap leaves focus on "…".
+    focusOnOpen.current = e.detail === 0 ? 'first' : null
+    setOpen(true)
+  }
+  const onMoreKey = (e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+    e.preventDefault()
+    const first = e.key === 'ArrowDown'
+    if (open) {
+      const list = items()
+      const to = first ? list[0] : list[list.length - 1]
+      to?.focus()
+      return
+    }
+    focusOnOpen.current = first ? 'first' : 'last'
+    setOpen(true)
+  }
+  const onPanelKey = (e: React.KeyboardEvent) => {
+    // Keys inside a popup a row opened (a form in a dialog) are the popup's own.
+    if (mode !== 'menu' || !open || !(e.target as Element).matches?.(ITEM)) return
+    const list = items()
+    const i = list.indexOf(document.activeElement as HTMLElement)
+    const go = (n: number) => {
+      e.preventDefault()
+      list[(n + list.length) % list.length]?.focus()
+    }
+    if (e.key === 'ArrowDown') go(i + 1)
+    else if (e.key === 'ArrowUp') go(i < 0 ? -1 : i - 1)
+    else if (e.key === 'Home') go(0)
+    else if (e.key === 'End') go(-1)
+    else if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      close(true)
+    } else if (e.key === 'Tab') close(false)
+  }
+  const onPanelClick = (e: React.MouseEvent) => {
+    if (mode !== 'menu' || !open) return
+    const ctl = (e.target as Element).closest?.(ITEM)
+    if (!ctl) return
+    // After the row's own handler has run: a row that opened a popup of its own keeps the menu.
+    setTimeout(() => {
+      if (!popupIn(panel.current)) close(false)
+    }, 0)
+  }
+  return { mode, open, onMoreClick, onMoreKey, onPanelKey, onPanelClick }
 }
 
-/** An action row that folds on phones (useFold); `action-corner` grows its buttons' tap areas to 44px tall. */
-export function ActionCorner({ children, className, register }: { children?: React.ReactNode; className: string; register?: (node: HTMLDivElement | null) => void }) {
+/** An action row that folds behind "…" on phones (useFoldMenu). `primary`, and whatever renders into the slot `register`
+ * receives (the page's TabAction), stays out of the fold: on phones the row is at most the main action and "…". */
+export function ActionCorner({
+  children,
+  className,
+  register,
+  primary,
+}: {
+  children?: React.ReactNode
+  className: string
+  register?: (node: HTMLSpanElement | null) => void
+  primary?: React.ReactNode
+}) {
   const t = useTranslations('admin.kit')
   const box = useRef<HTMLDivElement | null>(null)
+  const panel = useRef<HTMLDivElement | null>(null)
   const more = useRef<HTMLButtonElement | null>(null)
-  const [open, setOpen] = useState(false)
-  const over = useFold(box, more, open)
-  const ref = useCallback(
-    (node: HTMLDivElement | null) => {
-      box.current = node
-      register?.(node)
-    },
-    [register]
-  )
+  const id = useId()
+  const fold = useFoldMenu(box, panel, more)
+  const menu = fold.mode === 'menu'
   return (
-    <div ref={ref} className={`action-corner [&_[data-folded]]:hidden ${className}`}>
-      {children}
-      {over && (
-        <button
-          ref={more}
-          type="button"
-          aria-expanded={open}
-          aria-label={t('actions.more')}
-          title={t('actions.more')}
-          onClick={() => setOpen(o => !o)}
-          className={`control-md control-icon order-last border border-border-default text-foreground-muted hover:bg-surface-secondary hover:text-foreground md:hidden ${open ? 'bg-surface-secondary text-foreground' : 'bg-surface-elevated'}`}
-        >
-          <MoreHorizontal className="h-4 w-4" aria-hidden />
-        </button>
+    <div ref={box} className={`action-corner ${className}`} data-fold={fold.mode} data-open={fold.open ? '' : undefined}>
+      <div
+        ref={panel}
+        id={id}
+        data-fold-panel=""
+        role={menu ? 'menu' : undefined}
+        aria-label={menu ? t('actions.more') : undefined}
+        onKeyDown={fold.onPanelKey}
+        onClick={fold.onPanelClick}
+      >
+        {children}
+      </div>
+      {(register || primary) && (
+        <span ref={register} data-fold-primary="" className="contents">
+          {primary}
+        </span>
       )}
+      <button
+        ref={more}
+        type="button"
+        data-fold-more=""
+        aria-haspopup="menu"
+        aria-expanded={fold.open}
+        aria-controls={id}
+        aria-label={t('actions.more')}
+        title={t('actions.more')}
+        onClick={fold.onMoreClick}
+        onKeyDown={fold.onMoreKey}
+        className={`control-md control-icon shrink-0 border border-border-default text-foreground-muted hover:bg-surface-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${fold.open ? 'bg-surface-secondary text-foreground' : 'bg-surface-elevated'}`}
+      >
+        <MoreHorizontal className="h-4 w-4" aria-hidden />
+      </button>
     </div>
   )
 }
 
-/** The page header's action corner: every TabAction on the page renders here. PageHeader passes its layout (header-layout.ts);
- * the default keeps it beside the title, at most 60% of the row on phones. */
+/** The page header's action corner: every TabAction on the page renders in its primary slot. PageHeader passes its layout
+ * (header-layout.ts); the default keeps it beside the title. */
 export function PageActionsTarget({
   children,
-  className = 'flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden max-md:max-w-[60%] max-md:gap-1.5',
+  className = 'flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 max-md:flex-nowrap max-md:gap-1.5',
 }: {
   children?: React.ReactNode
   className?: string
 }) {
   const mine = useRef<HTMLElement | null>(null)
-  const ref = useCallback((node: HTMLDivElement | null) => {
+  const ref = useCallback((node: HTMLSpanElement | null) => {
     const i = mine.current ? corners.indexOf(mine.current) : -1
     if (i >= 0) corners.splice(i, 1)
     mine.current = node
@@ -459,8 +715,8 @@ export function PageActionsTarget({
 }
 
 /** A page's primary action (Add, New…). It sits in the page header's top-right corner, inline where the page has no
- * header (or with `inline`, e.g. an empty state's button); icon only below sm. Away from its place, nothing renders
- * before mount, so the server and hydration agree. */
+ * header (or with `inline`, e.g. an empty state's button); in the corner it is icon only below md (a 44px square), else
+ * below sm. Away from its place, nothing renders before mount, so the server and hydration agree. */
 export function TabAction({
   href,
   onClick,
@@ -482,12 +738,12 @@ export function TabAction({
   const at = useSyncExternalStore(onCorner, corner, () => null)
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
-  const cls =
-    'inline-flex h-control items-center gap-1.5 rounded-lg bg-accent-500 px-2 sm:px-3 text-sm font-medium text-white hover:bg-accent-600 disabled:opacity-50 whitespace-nowrap'
+  const inCorner = !inline && !!at
+  const cls = `inline-flex h-control items-center gap-1.5 rounded-lg bg-accent-500 text-sm font-medium text-white hover:bg-accent-600 disabled:opacity-50 whitespace-nowrap ${inCorner ? 'px-3 max-md:w-control max-md:justify-center max-md:px-0' : 'px-3 max-sm:w-control max-sm:justify-center max-sm:px-0'}`
   const inner = (
     <>
       {icon}
-      <span className="hidden sm:inline">{label}</span>
+      <span className={inCorner ? 'hidden md:inline' : 'hidden sm:inline'}>{label}</span>
     </>
   )
   const el = href ? (
@@ -502,6 +758,16 @@ export function TabAction({
   if (inline) return el
   if (!mounted) return null
   return at ? createPortal(el, at) : el
+}
+
+/** A page's main action that is not a TabAction (an ActionButton, an outside link) in the same slot: beside "…" on
+ * phones, after the other actions from md up; inline where the page has no header. Nothing renders before mount. */
+export function PrimarySlot({ children }: { children: React.ReactNode }) {
+  const at = useSyncExternalStore(onCorner, corner, () => null)
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  if (!mounted) return null
+  return at ? createPortal(children, at) : <>{children}</>
 }
 
 export interface Col<T> {
@@ -553,7 +819,7 @@ export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_S
               {cols.map(c => (
                 <th
                   key={c.key}
-                  className={`py-2 px-2 font-medium whitespace-nowrap ${c.hideUnder ? HIDE_UNDER[c.hideUnder] : ''} ${c.num ? 'text-right' : 'text-left'} ${c.sort ? 'cursor-pointer select-none hover:text-foreground' : ''}`}
+                  className={`py-2 px-2 font-medium whitespace-nowrap ${c.hideUnder ? HIDE_UNDER[c.hideUnder] : ''} ${c.num ? 'text-end' : 'text-start'} ${c.sort ? 'cursor-pointer select-none hover:text-foreground' : ''}`}
                   onClick={() => {
                     if (!c.sort) return
                     // Same cycle as list headers: natural direction → flipped → cleared.
@@ -577,7 +843,7 @@ export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_S
             {shown.map(r => (
               <tr key={rowKey(r)} className="border-b border-border-default/60 last:border-0">
                 {cols.map(c => (
-                  <td key={c.key} className={`py-2 px-2 align-top ${colCls(c)} ${c.num ? 'text-right tabular-nums' : ''}`}>
+                  <td key={c.key} className={`py-2 px-2 align-top ${colCls(c)} ${c.num ? 'text-end tabular-nums' : ''}`}>
                     {c.render(r)}
                   </td>
                 ))}
@@ -591,8 +857,9 @@ export function Table<T>({ rows, cols, rowKey, empty, pageSize = EMBEDDED_PAGE_S
   )
 }
 
-export const when = (v: string | null | undefined) =>
-  v ? new Date(v).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : '-'
+/** A moment on the clock of `region`, the store's, in its country's English (India's by default, as for the platform). */
+export const when = (v: string | null | undefined, region?: { timeZone: string; country: string } | null) =>
+  v ? new Date(v).toLocaleString(intlTag('en', region?.country), { timeZone: region?.timeZone ?? TIME_ZONE, dateStyle: 'medium', timeStyle: 'short' }) : '-'
 
 export async function api<T = any>(url: string, init?: RequestInit & { json?: unknown }): Promise<{ ok: boolean; data: T & { error?: string } }> {
   const { json, ...rest } = init ?? {}
@@ -650,10 +917,12 @@ export function RangePresets({ value, onChange, presets = [7, 14, 30, 90], endOf
   )
 }
 
-export const money = (v: number | null | undefined, digits = 0) =>
+/** An amount in `currency` (rupees by default), grouped as that currency's amounts are. */
+export const money = (v: number | null | undefined, digits = 0, currency: string = DEFAULT_CURRENCY) =>
   v == null || !Number.isFinite(v)
     ? '-'
-    : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: digits, minimumFractionDigits: digits }).format(v)
-export const count = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '-' : Math.round(v).toLocaleString('en-IN'))
+    : new Intl.NumberFormat(numberTagFor(currency, DEFAULT_LOCALE), { style: 'currency', currency, maximumFractionDigits: digits, minimumFractionDigits: digits }).format(v)
+export const count = (v: number | null | undefined, currency: string = DEFAULT_CURRENCY) =>
+  v == null || !Number.isFinite(v) ? '-' : Math.round(v).toLocaleString(numberTagFor(currency, DEFAULT_LOCALE))
 export const pct = (v: number | null | undefined, d = 1) => (v == null || !Number.isFinite(v) ? '-' : `${(v * 100).toFixed(d)}%`)
 export const change = (cur: number, prev: number) => (prev ? (cur - prev) / Math.abs(prev) : null)

@@ -65,6 +65,13 @@ describe('POST /api/admin/orders/[id]/tracking-updates', () => {
     expect(recordTrackingUpdate).toHaveBeenCalledWith('order-1', { ...BODY, source: 'merchant', createdByAdminId: 'admin-1' })
   })
 
+  it('records an exception kept at its status, marked for attention', async () => {
+    const body = { ...BODY, note: 'Held at customs: invoice missing', needsAttention: true }
+    expect((await POST(req(body), PARAMS)).status).toBe(200)
+    expect(recordTrackingUpdate).toHaveBeenCalledWith('order-1', { ...body, source: 'merchant', createdByAdminId: 'admin-1' })
+    expect((await POST(req({ ...BODY, needsAttention: 'yes' }), PARAMS)).status).toBe(400)
+  })
+
   it('passes the lib refusal through', async () => {
     vi.mocked(recordTrackingUpdate).mockResolvedValue({ ok: false, status: 409, key: 'ownCarrier.noTrackingYet' })
     const res = await POST(req(BODY), PARAMS)

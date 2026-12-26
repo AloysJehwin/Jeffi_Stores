@@ -1,0 +1,263 @@
+{
+  "qty": "الكمية: {qty}",
+  "fallback": {
+    "name": "عزيزي العميل",
+    "courier": "شركة الشحن"
+  },
+  "headline": {
+    "offer": "عرض خاص لك",
+    "winback": "افتقدناك!",
+    "birthday": "عيد ميلاد سعيد من فريقنا بأكمله",
+    "firstOrder": "مرحبًا بك! إليك هدية صغيرة لطلبك الأول",
+    "nextOrder": "عُد إلينا للمزيد",
+    "anniversary": "ذكرى سنوية سعيدة معنا",
+    "points": "لديك {points} نقطة لاستخدامها",
+    "tier": "لقد وصلت إلى {tier}!",
+    "referral": "ادعُ صديقًا واكسب {points} نقطة: {url}",
+    "priceDrop": "{product} الآن بسعر {price}",
+    "priceDropFrom": "{product} الآن بسعر يبدأ من {price}"
+  },
+  "campaignSms": {
+    "cartLeft": "تركت {items} في سلة التسوق. أكمل طلبك قبل نفاد الكمية.",
+    "stillThinking": "هل ما زلت تفكر في {items}؟ ألقِ نظرة أخرى قبل نفاد الكمية.",
+    "cartPriceDrop": "خبر سار: انخفض سعر {items} الموجود في سلة التسوق.",
+    "runningLow": "هل أوشك {items} على النفاد؟ أعد الطلب بنقرة واحدة.",
+    "backInStock": "{product} متوفر مجددًا. احصل عليه قبل نفاده.",
+    "reviewPhoto": "أضف صورة إلى تقييمك لـ {product} وساعد المتسوقين الآخرين.",
+    "offer": "{headline}، استخدم الرمز {code}.",
+    "offerWithDiscount": "{headline}، استخدم الرمز {code} للحصول على {discount}.",
+    "percentOff": "خصم {percent}%",
+    "amountOff": "خصم {amount}",
+    "reviewRequest": "ما رأيك في الطلب {orderNumber}؟ شاركنا تقييمًا سريعًا: {url}"
+  },
+  "outreach": {
+    "missing": {
+      "whatTheyDo": "ما يقدّمه نشاطك التجاري",
+      "audience": "من هم عملاؤك",
+      "highlights": "ما الذي يميزك",
+      "contact": "رقم هاتف أو بريد إلكتروني للعملاء",
+      "hours": "ساعات العمل",
+      "address": "عنوانك",
+      "style": "الشكل الذي تفضّله",
+      "language": "لغة الموقع الإلكتروني"
+    },
+    "moreDetails": "بعض التفاصيل الإضافية",
+    "list": "{start} و{last}"
+  },
+  "stock": {
+    "backInStock": "خبر سار: {product} متوفر مجددًا."
+  },
+  "optOut": {
+    "unsubscribed": "{brand}: تم إلغاء اشتراكك في الرسائل الترويجية. أرسل START لإعادة الاشتراك.",
+    "resubscribed": "{brand}: تمت إعادة اشتراكك. أرسل STOP لإلغاء الاشتراك في أي وقت."
+  },
+  "staffOnly": {
+    "theStore": "المتجر",
+    "ourNumber": "الرقم الموجود على موقعنا الإلكتروني",
+    "reply": "هذا الرقم مخصص لموظفي {brand} فقط. للطلبات والمساعدة، راسلنا على {where}."
+  },
+  "push": {
+    "order": {
+      "confirmed": {
+        "title": "تم تأكيد الطلب",
+        "body": "تم تأكيد الطلب {orderNumber} بقيمة {total}. سنُعلمك عند شحنه."
+      },
+      "shipped": {
+        "title": "تم شحن طلبك",
+        "body": "{known, select, both {الطلب {orderNumber} في طريقه إليك مع {courier} (رقم التتبع {trackingId}).} courier {الطلب {orderNumber} في طريقه إليك مع {courier}.} tracking {الطلب {orderNumber} في طريقه إليك (رقم التتبع {trackingId}).} other {الطلب {orderNumber} في طريقه إليك.}}"
+      },
+      "delivered": {
+        "title": "تم التوصيل",
+        "body": "تم توصيل الطلب {orderNumber}. نتمنى أن ينال إعجابك!"
+      },
+      "accessGranted": {
+        "title": "منتجاتك الرقمية جاهزة",
+        "body": "الطلب {orderNumber}: افتح طلبك لعرضها أو تنزيلها."
+      },
+      "cancelled": {
+        "title": "تم إلغاء الطلب",
+        "body": "تم إلغاء الطلب {orderNumber}."
+      },
+      "outForDelivery": {
+        "title": "خرج للتوصيل",
+        "body": "الطلب {orderNumber} في طريقه إليك اليوم مع مندوب التوصيل."
+      },
+      "paymentFailed": {
+        "title": "فشل الدفع",
+        "body": "تعذّر إتمام الدفع للطلب {orderNumber}. يمكنك المحاولة مرة أخرى من صفحة طلبك."
+      },
+      "changeRequested": {
+        "title": "وافق على تعديل في طلبك",
+        "body": "اقترحنا تعديلًا على الطلب {orderNumber}. راجعه للمتابعة."
+      },
+      "promise": "{speed}: يصل بحلول {when}.",
+      "speedSameDay": "التوصيل في اليوم نفسه",
+      "speedNextDay": "التوصيل في اليوم التالي"
+    },
+    "support": {
+      "joined": "انضم {agent} إلى محادثة الدعم",
+      "replied": "ردّ {agent}",
+      "openChat": "افتح المحادثة للمتابعة."
+    },
+    "scenario": {
+      "abandonedCart": {
+        "title": "لا يزال في سلة التسوق",
+        "body": "{items} {coupon, select, yes {— استخدم {couponCode} لتحصل على خصم {discountPercent}%. } other {}}أكمل طلبك قبل نفاد الكمية."
+      },
+      "backInStockWishlist": {
+        "title": "متوفر مجددًا",
+        "body": "{productName} من قائمة الأمنيات متوفر مجددًا. احصل عليه قبل أن ينفد مرة أخرى."
+      },
+      "priceDrop": {
+        "title": "انخفاض في السعر في قائمة الأمنيات",
+        "body": "{headline}{coupon, select, yes { — وتمنحك {couponCode} خصمًا إضافيًا بنسبة {discountPercent}%} other {}}."
+      },
+      "birthday": {
+        "title": "عيد ميلاد سعيد، {firstName}!",
+        "body": "{coupon, select, yes {هدية منا: استخدم {couponCode} لتحصل على خصم {discountPercent}% هذا الأسبوع.} other {نتمنى لك يومًا رائعًا من جميعنا.}}"
+      },
+      "reviewRequest": {
+        "title": "ما رأيك في طلبك؟",
+        "body": "أخبرنا برأيك في الطلب {orderNumber}. لن يستغرق الأمر سوى دقيقة."
+      },
+      "winback90": {
+        "title": "اشتقنا إليك، {firstName}",
+        "body": "{coupon, select, yes {عُد واحصل على خصم {discountPercent}% باستخدام {couponCode}.} other {اكتشف الجديد في المتجر.}}"
+      },
+      "winback180": {
+        "title": "مر وقت طويل، {firstName}",
+        "body": "{coupon, select, yes {إليك خصم {discountPercent}% باستخدام {couponCode}.} other {اكتشف الجديد في المتجر.}}"
+      },
+      "abandonedCheckout": {
+        "title": "طلبك بانتظارك",
+        "body": "{items} — تابع من حيث توقفت وأكمل طلبك."
+      },
+      "highValueCart": {
+        "title": "تم حفظ سلة التسوق",
+        "body": "{items} — كل شيء لا يزال في سلة التسوق. أكمل طلبك عندما تكون مستعدًا."
+      },
+      "cartPriceDrop": {
+        "title": "انخفاض في السعر في سلة التسوق",
+        "body": "أصبح سعر {items} أقل الآن. أتمّ الشراء قبل أن يتغير السعر."
+      },
+      "wishlistReminder": {
+        "title": "لا يزال محفوظًا لك",
+        "body": "{items} — اطلب قبل نفاد المخزون."
+      },
+      "restock": {
+        "title": "متوفر مجددًا",
+        "body": "{productName} متوفر مجددًا. اطلبه قبل أن ينفد مرة أخرى."
+      },
+      "viewedProduct": {
+        "title": "هل ما زلت تفكر في الأمر؟",
+        "body": "{items} لا يزال متاحًا. ألقِ نظرة أخرى."
+      },
+      "viewedCategory": {
+        "title": "هل ما زلت تتصفح {items}؟",
+        "body": "ألقِ نظرة أخرى على ما يتوفر في {items}."
+      },
+      "replenishment": {
+        "title": "هل حان وقت إعادة الشراء؟",
+        "body": "هل أوشك {items} على النفاد؟ أعد طلبه بنقرة واحدة."
+      },
+      "subscriptionRenewal": {
+        "title": "سيتجدد اشتراكك قريبًا",
+        "body": "اقترب موعد تجديد {items}. راجعه قبل الطلب التالي."
+      },
+      "firstPurchaseNudge": {
+        "title": "هدية ترحيب، {firstName}",
+        "body": "{coupon, select, yes {استخدم {couponCode} لتحصل على خصم {discountPercent}% على طلبك الأول.} other {طلبك الأول بانتظارك. اكتشف ما يقدمه المتجر.}}"
+      },
+      "secondPurchaseNudge": {
+        "title": "هل أنت مستعد لطلبك التالي؟",
+        "body": "{coupon, select, yes {استخدم {couponCode} لتحصل على خصم {discountPercent}%.} other {اكتشف الجديد منذ طلبك الأخير.}}"
+      },
+      "signupAnniversary": {
+        "title": "ذكرى سنوية سعيدة، {firstName}!",
+        "body": "{coupon, select, yes {شكرًا لتسوقك معنا. استخدم {couponCode} لتحصل على خصم {discountPercent}%.} other {شكرًا لتسوقك معنا.}}"
+      },
+      "loyaltyTierUpgrade": {
+        "title": "{headline}",
+        "body": "{coupon, select, yes {احتفل بخصم {discountPercent}%: استخدم {couponCode}.} other {استمتع بمزايا مستواك الجديد في طلبك التالي.}}"
+      },
+      "loyaltyPointsReminder": {
+        "title": "{headline}",
+        "body": "{coupon, select, yes {استبدلها في طلبك التالي، وتمنحك {couponCode} خصمًا إضافيًا بنسبة {discountPercent}%.} other {استبدلها في طلبك التالي.}}"
+      },
+      "referralInvite": {
+        "title": "ادعُ صديقًا واربح المكافآت",
+        "body": "شارك رابط الإحالة الخاص بك واكسب نقاطًا عندما يقدّم أحد أصدقائك طلبًا."
+      },
+      "reviewReminder": {
+        "title": "لا يزال هناك وقت لتقييمك",
+        "body": "تقييمك للطلب {orderNumber} يساعد المتسوقين الآخرين. لن يستغرق سوى دقيقة."
+      },
+      "postPurchase": {
+        "title": "شكرًا لك على طلبك",
+        "body": "ما رأيك في منتجات الطلب {orderNumber}؟ أخبرنا برأيك."
+      },
+      "reviewPhotoFollowup": {
+        "title": "أضف صورة إلى تقييمك",
+        "body": "أرِ المتسوقين الآخرين كيف يبدو {productName}. أضف صورة إلى تقييمك."
+      }
+    }
+  },
+  "items": {
+    "more": "{list} و{count} أخرى"
+  },
+  "workflow": {
+    "tomorrow": "غدًا، {when}",
+    "inAnHour": "خلال ساعة",
+    "yourItems": "منتجاتك"
+  },
+  "support": {
+    "assistantUnavailable": "المساعد غير متاح حاليًا، لذا أُرسلت رسالتك إلى فريقنا. سيرد عليك أحد أعضاء الفريق هنا.",
+    "handingOver": "سأستعين بمختص من فريقنا. سينضم إلى هذه المحادثة قريبًا، ويمكنك متابعة الكتابة هنا في الأثناء.",
+    "bot": {
+      "noOrders": "لم تقدّم أي طلبات بعد.",
+      "lastOrders": "{count, plural, zero {ليس لديك أي طلبات سابقة} one {إليك آخر طلب لك} two {إليك آخر طلبين لك} few {إليك آخر {count} طلبات لك} many {إليك آخر {count} طلبًا لك} other {إليك آخر {count} طلب لك}}. انقر على أحدها لعرض التفاصيل.",
+      "digitalOrder": "الطلب رقم {number} طلب رقمي. تم منح الوصول بالفعل، لذا لا يوجد ما يُشحن أو يُتتبع.",
+      "whichTrack": "أي طلب تريد تتبّعه؟",
+      "whichPayment": "لأي طلب تحتاج إلى تفاصيل الدفع؟",
+      "noneCancellable": "لا يوجد بين طلباتك الأخيرة طلب يمكن إلغاؤه. لا يمكن إلغاء الطلبات إلا قبل شحنها.",
+      "whichCancel": "أي طلب تريد إلغاءه؟",
+      "noneReturnable": "ليس لديك حاليًا أي طلبات تم توصيلها ومؤهلة للإرجاع.",
+      "whichReturn": "أي طلب تريد إرجاعه؟ يُعاد المبلغ المسترد إلى طريقة الدفع الأصلية خلال 5–7 أيام عمل.",
+      "deliveryTime": "تعتمد مدة التوصيل على عنوانك وخيار الشحن الذي تختاره عند إتمام الشراء.",
+      "accountLinks": "إليك ما يمكنك إدارته في حسابك:",
+      "addressLinks": "يمكنك إدارة عناوين التوصيل الخاصة بك من هنا:",
+      "products": "تصفّح كتالوج المنتجات من هنا. إذا نفد منتج من المخزون، يمكن لموظفي الدعم مساعدتك في معرفة موعد توفره.",
+      "connectAgent": "بالتأكيد! سأوصلك بموظف دعم مباشر.",
+      "greeting": "مرحبًا! أنا {name}. كيف يمكنني مساعدتك اليوم؟",
+      "fallback": "وصلتنا رسالتك! سيرد عليك فريقنا قريبًا. هل يمكنني مساعدتك في أي مما يلي في الأثناء؟",
+      "orderNumber": "الطلب #{number}",
+      "connecting": "جارٍ توصيلك بأحد أعضاء فريقنا. سيرد عليك هنا قريبًا.",
+      "assistantName": "مساعد {brand}",
+      "theAssistant": "المساعد",
+      "action": {
+        "browseProducts": "تصفح المنتجات",
+        "viewOrder": "عرض الطلب",
+        "viewOrders": "عرض الطلبات",
+        "myOrders": "طلباتي",
+        "trackShipment": "تتبّع الشحنة",
+        "trackMyOrder": "تتبّع طلبي",
+        "viewInvoice": "عرض الفاتورة",
+        "allTransactions": "جميع المعاملات",
+        "transactions": "المعاملات",
+        "paymentStatus": "حالة الدفع",
+        "requestCancellation": "اطلب الإلغاء",
+        "cancelOrder": "إلغاء الطلب",
+        "requestReturn": "طلب الإرجاع",
+        "returnOrder": "إرجاع الطلب",
+        "returnRefund": "الإرجاع / استرداد المبلغ",
+        "checkPincode": "التحقق من الرمز البريدي",
+        "addresses": "العناوين",
+        "manageAddresses": "إدارة العناوين",
+        "accountSettings": "إعدادات الحساب",
+        "contactAgent": "التواصل مع موظف الدعم",
+        "talkToAgent": "تحدث إلى موظف الدعم",
+        "connectToAgent": "اتصل بموظف الدعم"
+      }
+    }
+  }
+}

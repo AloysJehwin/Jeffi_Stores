@@ -71,7 +71,7 @@ export default function StaffNotesFormMobile({
               key={tag}
               type="button"
               onClick={() => d.toggleTag(tag)}
-              className={`min-h-11 px-3 py-1.5 rounded-full text-xs font-medium border ${d.tags.includes(tag) ? 'bg-accent-500 text-white border-accent-500' : 'bg-surface border-border-secondary text-foreground-secondary'}`}
+              className={`min-h-11 max-md:min-h-control px-3 py-1.5 rounded-full text-xs font-medium border ${d.tags.includes(tag) ? 'bg-accent-500 text-white border-accent-500' : 'bg-surface border-border-secondary text-foreground-secondary'}`}
             >
               {d.tagLabel(tag)}
             </button>
@@ -100,7 +100,7 @@ export default function StaffNotesFormMobile({
           type="button"
           onClick={d.submit}
           disabled={d.submitting || !d.canSubmit}
-          className="w-full py-3.5 rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-semibold text-base disabled:opacity-50"
+          className="w-full py-3.5 max-md:min-h-control rounded-xl bg-accent-500 hover:bg-accent-600 text-white font-semibold text-base disabled:opacity-50"
         >
           {d.submitting ? t('saving') : t('save')}
         </button>

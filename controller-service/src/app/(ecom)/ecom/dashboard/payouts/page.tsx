@@ -1,6 +1,9 @@
 import { getLocale, getTranslations } from 'next-intl/server'
+import { TIME_ZONE } from '@jeffi/i18n'
 import { loadOwnerContext } from '@controller/lib/ecom/owner-context'
+import { requireIndia } from '@controller/lib/ecom/require-store'
 import { getOwnerBankWithRoute, listLinkedPayouts } from '@/lib/tenant-registry'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { Landmark } from 'lucide-react'
 import PageHeader from '../_components/PageHeader'
 import { Card } from '../_components/Card'
@@ -27,6 +30,7 @@ const STEPS = ['sale', 'split', 'bank'] as const
 
 export default async function PayoutsPage() {
   const { owner, tenant } = await loadOwnerContext()
+  await requireIndia(tenant)
   const hasStore = (tenant.service_types ?? ['store']).includes('store')
   const [bank, payouts] = await Promise.all([
     getOwnerBankWithRoute(owner.id).catch(() => null),
@@ -55,22 +59,24 @@ export default async function PayoutsPage() {
   return (
     <>
       <PageHeader eyebrow={t('payouts.eyebrow')} title={t('payouts.title')} description={t('payouts.description')} />
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         {paid.length > 0 && (
-          <MoneyHero>
-            <HeroLabel>{t('payouts.summary.label')}</HeroLabel>
-            <p className={`mt-2 ${heroFigure}`}><Money value={sum('amount')} /></p>
-            <p className="mt-2 text-sm opacity-75">{t('payouts.summary.note', { count: paid.length })}</p>
-            <HeroStats>
-              <HeroStat label={t('payouts.col.fees')}><Money value={sum('fees')} /></HeroStat>
-              {latest?.settled_at && (
-                <HeroStat label={t('payouts.summary.latest')}>
-                  <Money value={Number(latest.amount)} />
-                  <span className="mt-1 block font-sans text-xs font-normal opacity-75">{fmtDate(latest.settled_at, locale)}</span>
-                </HeroStat>
-              )}
-            </HeroStats>
-          </MoneyHero>
+          <WidgetArea area="portal.payouts.summary" kind="blocks" cols={1} className="max-md:space-y-4">
+            <MoneyHero key="paid">
+              <HeroLabel>{t('payouts.summary.label')}</HeroLabel>
+              <p className={`mt-2 ${heroFigure}`}><Money value={sum('amount')} /></p>
+              <p className="mt-2 text-sm opacity-75">{t('payouts.summary.note', { count: paid.length })}</p>
+              <HeroStats>
+                <HeroStat label={t('payouts.col.fees')}><Money value={sum('fees')} /></HeroStat>
+                {latest?.settled_at && (
+                  <HeroStat label={t('payouts.summary.latest')}>
+                    <Money value={Number(latest.amount)} />
+                    <span className="mt-1 block font-sans text-xs font-normal opacity-75">{fmtDate(latest.settled_at, locale, TIME_ZONE)}</span>
+                  </HeroStat>
+                )}
+              </HeroStats>
+            </MoneyHero>
+          </WidgetArea>
         )}
         <PayoutsClient initial={initial} hasStore={hasStore} />
         <Card title={t('payouts.recent')}>
@@ -93,10 +99,10 @@ export default async function PayoutsPage() {
                   body: (
                     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground">{p.settled_at ? fmtDate(p.settled_at, locale) : '-'}</p>
+                        <p className="text-sm font-medium text-foreground">{p.settled_at ? fmtDate(p.settled_at, locale, TIME_ZONE) : '-'}</p>
                         <p className="mt-0.5 break-all text-xs text-foreground-muted">{t('payouts.col.utr')}: <span className="font-mono">{p.utr || '-'}</span></p>
                       </div>
-                      <div className="ml-auto text-right">
+                      <div className="ms-auto text-end">
                         <p className="font-display text-lg font-black tabular-nums org-sage-text">{fmt(Number(p.amount))}</p>
                         <p className="text-xs tabular-nums text-foreground-muted">{t('payouts.col.fees')}: {fmt(Number(p.fees))}</p>
                         {p.status && <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${status?.color ?? 'org-sand text-foreground-secondary'}`}>{status ? t(status.key) : p.status}</span>}
@@ -113,7 +119,7 @@ export default async function PayoutsPage() {
             <ol className="grid gap-3 sm:grid-cols-3">
               {/* i18n-keys: controller.ecom.payouts.how.* */}
               {STEPS.map((step, i) => (
-                <Rise as="li" key={step} i={i * 3} className="ecom-lift min-w-0 break-words rounded-2xl org-sand p-4">
+                <Rise as="li" key={step} i={i * 3} listCard className="ecom-lift min-w-0 break-words rounded-2xl org-sand p-4">
                   <span aria-hidden className="org-burgundy-bg flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold">{i + 1}</span>
                   <p className="mt-3 text-sm font-semibold text-foreground">{t(`payouts.how.${step}Title`)}</p>
                   <p className="mt-1 text-xs text-foreground-secondary">{t(`payouts.how.${step}`)}</p>

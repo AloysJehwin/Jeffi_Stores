@@ -16,9 +16,18 @@ import {
 } from './registry'
 import { listPlatformProgress, listStoreProgress, mergeStatus, type ManualProgress } from './progress'
 import { HOW_TO, type HowTo } from './how-to'
+import { HOW_TO_ABROAD } from './how-to-abroad'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { isGstin } from '@jeffi/gst'
+import { moneyText } from '@/lib/orders/store-money'
 import { MESSAGING_LOCK_HINT, type MessagingLocks } from '@/lib/billing/messaging-locks'
 import { INDIA_ONLY_SETUP_STEPS } from '@/lib/region/country-policy'
+import { needsStore, sourceName } from '@/lib/enquiries/sources'
+import { legalPhone } from '@/lib/legals/eu-phone'
+import { isEuMember, isEuropeanStore } from '@/lib/legals/europe'
+import { MANUAL_METHODS_KEY, MANUAL_PAYMENTS_SWITCH, parseManualMethods, usableManualMethods } from '@/lib/payments/manual-methods/catalog'
 import type { StoreRegion } from '@/lib/region/store-region'
+import { sharedRouteSpecs } from '@/lib/marketplace/channels'
 
 // Step status from real state. Each resolver reads the facts it needs from a memoised context, so the
 // resolvers run in parallel and share queries. Detected states are cached ~30 s per store; manual
@@ -46,7 +55,7 @@ export interface StatusContext {
   pickupLocations(): Promise<number>
   codEnabled(): Promise<boolean>
   messagingLocks(): Promise<MessagingLocks>
-  wallet(): Promise<{ balance: number; minBalance: number } | null>
+  wallet(): Promise<{ balance: number; minBalance: number; currency?: string } | null>
   domains(): Promise<{ domain: string; status: string }[]>
   activeAdmins(): Promise<number>
   categories(): Promise<{ description: string | null }[]>
@@ -58,6 +67,8 @@ export interface StatusContext {
   merchant(): Promise<{ connected: boolean; lastStatus: string | null }>
   amazon(): Promise<boolean>
   marketplace(c: MarketChannel): Promise<{ mode: string } | null>
+  /** The sites enquiries come from that are connected. */
+  enquirySources(): Promise<{ name: string; problem: string | null; heard: boolean }[]>
   lastImport(c: 'myntra_ads' | 'ajio_ads' | 'flipkart_ads'): Promise<string | null>
   googleAds(): Promise<{ connected: boolean; pendingAccount: boolean }>
   amazonAds(): Promise<{ profileId: string | null } | null>
@@ -66,6 +77,12 @@ export interface StatusContext {
   alerts(c: AlertChannel): Promise<{ severity: string; status: string; title: string }[]>
   serviceAccounts(): Promise<number>
   cliTokens(): Promise<number>
+  /** None reads India. */
+  region?: Pick<StoreRegion, 'isIndia'> & Partial<Pick<StoreRegion, 'country'>>
+  /** Active zones that list a country; read only outside India. */
+  activeZones?(): Promise<number>
+  /** Whether the platform holds its own Delhivery key: a store on the platform account books with it. */
+  platformDelhivery?(): Promise<boolean>
 }
 
 // Provisioning seeds a starter category (this description), products with no images and hero slides
@@ -73,7 +90,6 @@ export interface StatusContext {
 export const STARTER_CATEGORY_PREFIX = 'Starter category for '
 export const isStarterCategory = (c: { description: string | null }) => !!c.description?.startsWith(STARTER_CATEGORY_PREFIX)
 
-const GSTIN_RE = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/
 export const WHATSAPP_CORE_TEMPLATES = ['order/out-of-stock', 'order/payment-reminder', 'order/address-confirm']
 const EXPIRY_WARN_DAYS = 7
 
@@ -88,7 +104,12 @@ const missingList = (pairs: [string, boolean][]) => {
   return m.length ? `Missing: ${m.join(', ')}` : undefined
 }
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+// A wallet balance in its own currency, the minus before the sign ("-₹2", not "₹-2"); India keeps whole rupees.
+const balanceText = (n: number, currency: string = DEFAULT_CURRENCY) => {
+  const india = currency === DEFAULT_CURRENCY
+  const v = india ? Math.round(n) : n
+  return `${v < 0 ? '-' : ''}${moneyText(Math.abs(v), currency, india ? { maximumFractionDigits: 0 } : undefined)}`
+}
 
 async function criticalAlert(ctx: StatusContext, c: AlertChannel): Promise<Detected | null> {
   const a = (await ctx.alerts(c)).find(x => x.status === 'open' && x.severity === 'critical')
@@ -153,6 +174,10 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
       ['legal name', has(s.business_legal_name)],
       ['address', has(s.business_address)],
     ]
+    // What a legal notice in Europe must name: the store's own email, and in the EU a phone number.
+    const country = ctx.region?.country
+    if (isEuropeanStore(country)) pairs.push(['email', has(s.business_email)])
+    if (isEuMember(country)) pairs.push(['phone number', !!legalPhone(s.business_phone, country)])
     if (ctx.tenantId) pairs.push(['accepted legal terms', !!(await ctx.kyc())?.legals_accepted_version])
     return pairs.every(([, ok]) => ok) ? done() : todo(missingList(pairs))
   },
@@ -160,7 +185,7 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
     const s = await ctx.settings()
     const g = (s.business_gstin ?? '').trim().toUpperCase()
     if (!g) return todo()
-    if (!GSTIN_RE.test(g)) return attention('The GSTIN does not look valid. Check it.')
+    if (!isGstin(g)) return attention('The GSTIN does not look valid. Check it.')
     return on(s.feature_gst_enabled) ? done(g) : todo('GST is turned off in Payments & tax')
   },
   async 'invoice-setup'(ctx) {
@@ -168,8 +193,9 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
     const pairs: [string, boolean][] = [
       ['invoice prefix', has(s.invoice_prefix)],
       ['seal', has(s.business_seal_url)],
-      ['bank account', has(s.bank_account) && has(s.bank_ifsc)],
     ]
+    // Abroad a bank account on the invoice is optional.
+    if (ctx.region?.isIndia !== false) pairs.push(['bank account', has(s.bank_account) && has(s.bank_ifsc)])
     return pairs.every(([, ok]) => ok) ? done() : todo(missingList(pairs))
   },
   async 'custom-domain'(ctx) {
@@ -201,6 +227,14 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
     return r.lastWebhookAt ? done(`Last webhook ${fmtDate(r.lastWebhookAt)}`) : attention('No webhook received yet. Check the webhook URL and secret.')
   },
   async 'kyc-bank'(ctx) {
+    // Abroad: no KYC or payout account. Customers pay the store by a manual method, read as checkout reads them
+    // (lib/catalog/site-controls.ts), so done means checkout offers at least one.
+    if (ctx.region?.isIndia === false) {
+      const s = await ctx.settings()
+      const ready = usableManualMethods(parseManualMethods(s[MANUAL_METHODS_KEY])).length > 0
+      if (ready && on(s[MANUAL_PAYMENTS_SWITCH]?.toLowerCase())) return done()
+      return todo(ready ? 'Turn on "Offer these methods at checkout": customers can’t pay until you do' : 'Add a way to pay: checkout offers none until you do')
+    }
     const [kyc, bank, t] = await Promise.all([ctx.kyc(), ctx.bank(), ctx.tenantRow()])
     if (!kyc) return todo('Submit KYC in the owner portal')
     if (kyc.status === 'rejected') return attention('KYC was rejected. See the reviewer note in the owner portal.')
@@ -214,6 +248,9 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
   async delhivery(ctx) {
     const sh = await ctx.shipping()
     if (!sh.ok) return attention(sh.error ?? 'Delivery account needs attention')
+    if (sh.mode === 'platform' && ctx.platformDelhivery && !(await ctx.platformDelhivery())) {
+      return todo("Connect your own Delhivery account: the platform account can't book deliveries yet")
+    }
     const n = await ctx.pickupLocations()
     if (!n) return todo('Add a pickup location')
     return done(sh.mode === 'own' ? 'Your own Delhivery account' : sh.mode === 'platform' ? 'Platform Delhivery account' : undefined)
@@ -222,6 +259,10 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
     return (await ctx.codEnabled()) ? done('On') : todo('Off: customers can only pay online')
   },
   async 'shipping-rates'(ctx) {
+    // Outside India the zones page prices delivery: without an active zone checkout refuses every address.
+    if (ctx.region?.isIndia === false) {
+      return (await ctx.activeZones?.()) ? done() : todo('Add a shipping zone: checkout refuses every address until you do')
+    }
     const s = await ctx.settings()
     const set = ['delivery_charges_enabled', 'delivery_free_threshold', 'delivery_rate_per_kg'].some(k => has(s[k]))
     return set ? done() : todo('Using the default shipping charges')
@@ -229,8 +270,8 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
   async wallet(ctx) {
     const w = await ctx.wallet()
     if (!w) return todo('Top up your wallet')
-    if (w.balance <= Math.max(0, w.minBalance)) return attention(`Balance ${inr(w.balance)}. Top up to keep shipping and messaging running.`)
-    return done(`Balance ${inr(w.balance)}`)
+    if (w.balance <= Math.max(0, w.minBalance)) return attention(`Balance ${balanceText(w.balance, w.currency)}. Top up to keep ${ctx.region?.isIndia === false ? 'AI' : 'shipping'} and messaging running.`)
+    return done(`Balance ${balanceText(w.balance, w.currency)}`)
   },
 
   async categories(ctx) {
@@ -274,7 +315,8 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
     return attention(t.approved ? `${t.approved} of ${t.total} key templates approved by Meta` : 'Templates not approved by Meta yet; messages go out as plain text')
   },
   async push(ctx) {
-    if ((await ctx.messagingLocks()).push) return todo(MESSAGING_LOCK_HINT.app)
+    // Site Controls' hint points at the build ID field above it; the guide has none.
+    if ((await ctx.messagingLocks()).push) return todo('Needs your store’s own mobile app, which it doesn’t have yet')
     return on((await ctx.settings()).feature_push_enabled) ? done() : todo()
   },
 
@@ -289,9 +331,19 @@ export const RESOLVERS: Record<string, (ctx: StatusContext) => Promise<Detected>
     if (!(await ctx.amazon())) return todo()
     return (await criticalAlert(ctx, 'amazon')) ?? done()
   },
+  async enquiries(ctx) {
+    const sites = await ctx.enquirySources()
+    if (!sites.length) return todo()
+    const broken = sites.find(s => needsStore(s.problem))
+    if (broken) return attention(`${broken.name} does not take the key or the details you entered`)
+    const names = (list: typeof sites) => list.map(s => s.name).join(', ')
+    const heard = sites.filter(s => s.heard)
+    return heard.length ? done(names(heard)) : waiting(`${names(sites)}: waiting for the first enquiry`)
+  },
   myntra: ctx => marketplaceStep(ctx, 'myntra'),
   ajio: ctx => marketplaceStep(ctx, 'ajio'),
   flipkart: ctx => marketplaceStep(ctx, 'flipkart'),
+  ...Object.fromEntries(sharedRouteSpecs().map(c => [c.id, (ctx: StatusContext) => marketplaceStep(ctx, c.id as MarketChannel)])),
 
   async 'google-ads'(ctx) {
     const g = await ctx.googleAds()
@@ -368,7 +420,7 @@ function memoBy<K extends string, T>(fn: (k: K) => Promise<T>): (k: K) => Promis
   }
 }
 
-export async function buildContext(tenantId: string | null): Promise<StatusContext> {
+export async function buildContext(tenantId: string | null, region?: StatusContext['region']): Promise<StatusContext> {
   const [{ queryMany, queryOne }, reg, { PLATFORM_TENANT_ID }] = await Promise.all([
     import('@/lib/shared/db'),
     import('@/lib/tenant-registry'),
@@ -411,6 +463,10 @@ export async function buildContext(tenantId: string | null): Promise<StatusConte
       const { resolveShippingAccount } = await import('@/lib/shipping/delhivery-account')
       return resolveShippingAccount(tenantId)
     }),
+    platformDelhivery: memo(async () => {
+      const { centralDelhivery } = await import('@/lib/integrations/central')
+      return !!(await centralDelhivery())
+    }),
     pickupLocations: memo(async () => {
       const r = await queryOne<{ n: string }>(
         `SELECT count(*) AS n FROM delhivery_pickup_locations
@@ -429,9 +485,9 @@ export async function buildContext(tenantId: string | null): Promise<StatusConte
     }),
     wallet: memo(async () => {
       if (!tenantId) return null
-      const r = await reg.controlPlanePool().query(`SELECT balance, min_balance FROM tenant_wallets WHERE tenant_id = $1`, [tenantId])
+      const r = await reg.controlPlanePool().query(`SELECT balance, min_balance, currency FROM tenant_wallets WHERE tenant_id = $1`, [tenantId])
       const row = r.rows[0]
-      return row ? { balance: num(row.balance), minBalance: num(row.min_balance) } : null
+      return row ? { balance: num(row.balance), minBalance: num(row.min_balance), currency: row.currency ? String(row.currency).trim() : undefined } : null
     }),
     domains: memo(async () => (tenantId ? await reg.listCustomDomains(tenantId) : [])),
     activeAdmins: memo(async () => {
@@ -484,6 +540,10 @@ export async function buildContext(tenantId: string | null): Promise<StatusConte
       const creds = await resolveMarketplaceCreds(c, credKey).catch(() => null)
       return creds ? { mode: creds.mode } : null
     }),
+    enquirySources: memo(async () => {
+      const { sourceStates } = await import('@/lib/enquiries/state')
+      return [...(await sourceStates()).values()].map(s => ({ name: sourceName(s.source), problem: s.lastError, heard: !!(s.lastPushAt || s.lastOkAt) }))
+    }),
     lastImport: memoBy(async (c: 'myntra_ads' | 'ajio_ads' | 'flipkart_ads') => {
       const r = await queryOne<{ at: string | null }>(
         `SELECT max(finished_at)::text AS at FROM channel_sync_log WHERE channel = $1 AND status IN ('success','partial')`,
@@ -525,6 +585,12 @@ export async function buildContext(tenantId: string | null): Promise<StatusConte
       )
       return num(r.rows[0]?.n)
     }),
+    region,
+    // The zones checkout can use (zoneFor): active, with at least one country.
+    activeZones: memo(async () => {
+      const r = await queryOne<{ n: string }>(`SELECT count(*) AS n FROM shipping_zones WHERE is_active IS NOT FALSE AND cardinality(countries) > 0`)
+      return num(r?.n)
+    }),
   }
 }
 
@@ -549,6 +615,8 @@ export interface ResolvedOwnCredentials {
 }
 export interface ResolvedStep {
   id: string
+  /** Names its title and why in the catalog when they are not the id's. */
+  textId?: string
   section: string
   title: string
   why: string
@@ -674,14 +742,15 @@ export function countStatuses(statuses: StepStatus[]): StatusCounts {
 }
 
 /** Steps this store sees: plan sells the step's scope; tenant-only steps hidden on the flagship; India-only steps
- *  hidden outside India (no region reads India). */
+ *  hidden outside India (no region reads India), where a step with an abroad variant shows that instead. */
 export function visibleSteps(tenantId: string | null, planScopes: Set<string> | null, region?: Pick<StoreRegion, 'isIndia'>): SetupStep[] {
+  const abroad = region?.isIndia === false
   return STEPS.filter(s => {
     if (s.tenantOnly && !tenantId) return false
-    if (region?.isIndia === false && INDIA_ONLY_SETUP_STEPS.includes(s.id)) return false
+    if (abroad && INDIA_ONLY_SETUP_STEPS.includes(s.id)) return false
     const gate = s.planScope ?? s.scope
     return !gate || !planScopes || planScopes.has(gate)
-  })
+  }).map(s => (abroad && s.abroad ? { ...s, ...s.abroad } : s))
 }
 
 const TTL_MS = 30_000
@@ -705,7 +774,7 @@ export async function getSetupGuide(admin: { role: string; scopes: string[] }, t
   const key = tenantId ?? 'platform'
   let hit = cache.get(key)
   if (!hit || Date.now() - hit.at > TTL_MS) {
-    hit = { at: Date.now(), detected: await detectAll(await buildContext(tenantId), steps) }
+    hit = { at: Date.now(), detected: await detectAll(await buildContext(tenantId, region), steps) }
     cache.set(key, hit)
   }
   const detected = hit.detected
@@ -716,6 +785,7 @@ export async function getSetupGuide(admin: { role: string; scopes: string[] }, t
     const link = resolveHref(s.href, urls)
     return {
       id: s.id,
+      textId: s.textId,
       section: s.section,
       title: s.title,
       why: s.why,
@@ -729,7 +799,7 @@ export async function getSetupGuide(admin: { role: string; scopes: string[] }, t
       detail: d.detail ?? null,
       manual: m,
       ownCredentials: resolveOwn(s.ownCredentials, urls),
-      howTo: resolveHowTo(HOW_TO[s.id]),
+      howTo: resolveHowTo((region?.isIndia === false ? HOW_TO_ABROAD[s.id] : undefined) ?? HOW_TO[s.id]),
     }
   })
   return {

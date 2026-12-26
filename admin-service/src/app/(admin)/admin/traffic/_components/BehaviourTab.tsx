@@ -1,7 +1,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Empty, Section, count, money, type Col } from '@/components/admin/channels/ui'
+import { Empty, Section, type Col } from '@/components/admin/channels/ui'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { BehaviourData, PageRow } from '@/lib/traffic/types'
 import { Donut, HBars, Heatmap, PALETTE } from '@/components/admin/traffic/charts'
@@ -12,6 +14,8 @@ type Landing = BehaviourData['landing'][number]
 
 export default function BehaviourTab({ data }: { data: BehaviourData }) {
   const t = useTranslations('admin.marketing')
+  const india = useStoreIsIndia()
+  const { count, money } = useStoreKpiFormats()
   if (!data.pages.length) return <Empty msg={t('traffic.behaviour.empty')} />
 
   const pageCols: Col<PageRow>[] = [
@@ -32,7 +36,8 @@ export default function BehaviourTab({ data }: { data: BehaviourData }) {
   const totalViews = data.pageTypes.reduce((s, r) => s + r.views, 0)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
+      <WidgetArea area="traffic.behaviour.pages" kind="blocks" cols={1} className="space-y-5 max-md:space-y-4" outside>
       <Section title={t('traffic.sections.topPages')}>
         <Table rows={data.pages} cols={pageCols} rowKey={r => r.path} />
       </Section>
@@ -40,8 +45,9 @@ export default function BehaviourTab({ data }: { data: BehaviourData }) {
       <Section title={t('traffic.sections.landingPages')}>
         <Table rows={data.landing} cols={landingCols} rowKey={r => r.path} empty={t('traffic.noSessionsYet')} />
       </Section>
+      </WidgetArea>
 
-      <WidgetArea area="traffic.behaviour.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <WidgetArea area="traffic.behaviour.charts" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-md:gap-4">
         <Section title={t('traffic.sections.viewsByPageType')}>
           <Donut
             segments={data.pageTypes.map((p, i) => ({
@@ -61,9 +67,11 @@ export default function BehaviourTab({ data }: { data: BehaviourData }) {
         </Section>
       </WidgetArea>
 
-      <Section title={t('traffic.sections.heatmap')}>
+      <WidgetArea area="traffic.behaviour.heatmap" kind="blocks" cols={1}>
+      <Section title={india ? t('traffic.sections.heatmap') : t('traffic.abroad.heatmap')}>
         <Heatmap cells={data.heatmap} />
       </Section>
+      </WidgetArea>
 
       <Note>
         {t('traffic.behaviour.note')}

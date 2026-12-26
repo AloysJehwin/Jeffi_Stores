@@ -8,8 +8,9 @@ import { SURFACES, type IntlApp } from './surfaces'
 
 export function requestConfig(app: IntlApp) {
   return getRequestConfig(async () => {
-    const locale = await resolveRequestLocale(app)
-    const [messages, region] = await Promise.all([loadMessages(locale, SURFACES[app].namespaces), getAppRegion(app)])
+    const [locale, region] = await Promise.all([resolveRequestLocale(app), getAppRegion(app)])
+    // A store abroad reads the neutral overlay; India and the platform apps read the catalogs as they are.
+    const messages = await loadMessages(locale, SURFACES[app].namespaces, region)
     return {
       locale,
       messages,

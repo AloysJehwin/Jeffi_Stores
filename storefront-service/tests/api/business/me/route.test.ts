@@ -124,11 +124,11 @@ describe('GET /api/business/me', () => {
     expect(body.user.approvalStatus).toBe('pending')
   })
 
-  it('returns {user:null} on exception', async () => {
+  it('answers 500, not signed out, on exception', async () => {
     mockAuthenticateBusiness.mockResolvedValue(AUTH_PAYLOAD)
     mockQueryOne.mockRejectedValue(new Error('db down'))
     const res = await GET(makeGet() as any)
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(500)
     const body = await res.json()
     expect(body.user).toBeNull()
   })

@@ -3,17 +3,18 @@
 // no sort param = Featured (the server's default order).
 
 export type ProductSortDir = 'asc' | 'desc'
-export type ProductSortId = 'featured' | 'newest' | 'price_asc' | 'price_desc' | 'name_asc'
+export type ProductSortId = 'featured' | 'best_sellers' | 'newest' | 'price_asc' | 'price_desc' | 'name_asc'
 
 export interface ProductSortOption {
   id: ProductSortId
   label: string
-  sort?: 'created_at' | 'price' | 'name'
+  sort?: 'best_sellers' | 'created_at' | 'price' | 'name'
   dir?: ProductSortDir
 }
 
 export const PRODUCT_SORTS: readonly ProductSortOption[] = [
   { id: 'featured', label: 'Featured' },
+  { id: 'best_sellers', label: 'Best sellers', sort: 'best_sellers', dir: 'desc' },
   { id: 'newest', label: 'Newest first', sort: 'created_at', dir: 'desc' },
   { id: 'price_asc', label: 'Price: low to high', sort: 'price', dir: 'asc' },
   { id: 'price_desc', label: 'Price: high to low', sort: 'price', dir: 'desc' },
@@ -25,8 +26,12 @@ export const DEFAULT_PRODUCT_SORT: ProductSortId = 'featured'
 // hasOwnProperty, not Object.hasOwn: this file also runs on the app's JS engine.
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k)
 
-const SORT_ALIASES: Record<string, string> = { base_price: 'price', newest: 'created_at', popular: '', featured: '' }
-const DEFAULT_DIR: Record<string, ProductSortDir> = { created_at: 'desc', price: 'asc', name: 'asc' }
+// `new`: the themes' own word for it, still in the links of stores that use one.
+const SORT_ALIASES: Record<string, string> = { base_price: 'price', newest: 'created_at', new: 'created_at', popular: '', featured: '' }
+const DEFAULT_DIR: Record<string, ProductSortDir> = { best_sellers: 'desc', created_at: 'desc', price: 'asc', name: 'asc' }
+
+/** Whether a yes/no filter of the list (?onSale, ?inStock) is on: `1`, or `true` as some links write it. */
+export const filterOn = (v: unknown): boolean => v === '1' || v === 'true'
 
 /** A sort URL key normalised: `base_price` → `price`, `newest` → `created_at`; '' for featured/unknown aliases. */
 export function normalizeProductSort(sort: string | null | undefined): string {

@@ -12,7 +12,7 @@ import {
   usePeriod,
   type AttentionItem,
 } from '@/components/admin/overview/kit'
-import { Badge, Banner, Kpi, Section, count, money, pct } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, Section, pct } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { DonutSplit, TrendChart, type SeriesDef } from '@/components/admin/dashboard/Charts'
 import { delta, type Bucket } from '@/lib/overview/period'
@@ -23,6 +23,7 @@ import { ProgramsOverviewLoading } from './ProgramsLoading'
 import { SplitRow } from '@/components/admin/kit'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 
 interface Person {
   id: string
@@ -89,6 +90,7 @@ export default function ProgramsOverview() {
 
 function Body({ data }: { data: Data }) {
   const t = useTranslations('admin.customers')
+  const { money, count } = useStoreKpiFormats()
   // i18n-keys: admin.customers.programs.tiers.*
   const tierLabel = (key: string) => t(`programs.tiers.${TIER_KEYS[tierRank(key)]}`)
   const series: SeriesDef[] = SERIES.map(s => ({
@@ -141,7 +143,9 @@ function Body({ data }: { data: Data }) {
         />
       </WidgetArea>
 
+      <WidgetArea area="customer_programs.overview.attention" kind="blocks" cols={1}>
       <AttentionList items={data.attention.map(a => ({ ...a, href: a.href && ap(a.href) }))} />
+      </WidgetArea>
 
       <WidgetArea area="customer_programs.overview.charts" kind="blocks" cols={1}>
       <SplitRow
@@ -168,6 +172,7 @@ function Body({ data }: { data: Data }) {
       />
       </WidgetArea>
 
+      <WidgetArea area="customer_programs.overview.top_earners" kind="blocks" cols={1}>
       <Section
         title={t('programs.overview.topEarners')}
         action={
@@ -192,6 +197,7 @@ function Body({ data }: { data: Data }) {
           ]}
         />
       </Section>
+      </WidgetArea>
 
       <div className="flex items-center gap-2 pt-2">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground">{t('programs.tabs.referrals')}</h2>
@@ -226,6 +232,7 @@ function Body({ data }: { data: Data }) {
         />
       </WidgetArea>
 
+      <WidgetArea area="customer_programs.overview.top_referrers" kind="blocks" cols={1}>
       <Section
         title={t('programs.overview.topReferrers')}
         action={
@@ -255,6 +262,7 @@ function Body({ data }: { data: Data }) {
           ]}
         />
       </Section>
+      </WidgetArea>
     </>
   )
 }

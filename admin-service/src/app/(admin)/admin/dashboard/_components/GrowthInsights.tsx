@@ -4,18 +4,27 @@ import { useTranslations } from 'next-intl'
 import { useHasScope } from '@/contexts/AdminScopesContext'
 import { ap } from '@/lib/shared/admin-path'
 import type { DashboardAnalytics } from '@/lib/queries'
-import { Section, DonutSplit, RankedBars, HourBars, CompactStat, MiniStat, rs, rsCompact, pctStr, numStr, delta } from '@/components/admin/kit'
+import { Section, DonutSplit, RankedBars, HourBars, CompactStat, MiniStat, pctStr, delta } from '@/components/admin/kit'
 import { SectionLink } from './SectionLink'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { addressHasRegion } from '@/lib/shared/address-formats'
+import { MARKETPLACE_LABELS } from '@/lib/marketplace/sources'
+import { useDashMoney } from './dash-money'
 
 export default function GrowthInsights({ data, host }: { data: DashboardAnalytics; host: string }) {
   const t = useTranslations('admin.core')
+  const tc = useTranslations('admin.customers')
+  const { rs, rsCompact, numStr } = useDashMoney()
+  // GST and cash on delivery are for stores in India.
+  const india = useStoreIsIndia()
   const sourceLabels: Record<string, string> = {
     online: t('dashboard.growth.sources.online'),
     offline: t('dashboard.growth.sources.offline'),
     pos: t('dashboard.growth.sources.pos'),
     business: t('dashboard.growth.sources.business'),
-    amazon: 'Amazon',
+    ...MARKETPLACE_LABELS,
   }
   const sourceLabel = (s: string) => sourceLabels[s] || s.replace(/_/g, ' ')
   const {
@@ -30,7 +39,14 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
     trafficByHour,
     bySource,
     topStates,
+    topCities,
   } = data.insights
+  // A country whose addresses name no state (most of Europe) ranks its towns.
+  const region = useStoreConfig().region
+  const byTown = !!region && !addressHasRegion(region.country)
+  const places = byTown
+    ? (topCities ?? []).map(c => ({ name: c.city, orders: c.orders, revenue: c.revenue }))
+    : topStates.map(s => ({ name: s.state, orders: s.orders, revenue: s.revenue }))
   const canCustomers = useHasScope('customers:read')
   const canCoupons = useHasScope('coupons:read')
   const canFinancial = useHasScope('financial:read')
@@ -187,15 +203,15 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
               <MiniStat key={s.source} label={sourceLabel(s.source)} value={numStr(s.orders)} sub={rs(s.revenue)} />
             ))}
           </div>
-          {topStates.length > 0 && (
+          {places.length > 0 && (
             <div className="mt-3 pt-3 border-t border-border-default">
               <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium mb-2">
-                {t('dashboard.growth.topStates')}
+                {byTown ? tc('crm.geography.topCities') : t('dashboard.growth.topStates')}
               </p>
               <RankedBars
                 barClass="bg-sky-500"
-                items={topStates.map(s => ({
-                  name: s.state,
+                items={places.map(s => ({
+                  name: s.name,
                   value: s.orders,
                   sub: t('dashboard.growth.stateOrders', { count: s.orders, amount: rsCompact(s.revenue) }),
                 }))}
@@ -208,7 +224,7 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
           <div className="space-y-0.5">
             {canFinancial && (
               <>
-                <MiniStat label={t('dashboard.growth.gst')} value={rs(cash.gstCollected)} href={ap('/admin/gst', host)} />
+                {india && <MiniStat label={t('dashboard.growth.gst')} value={rs(cash.gstCollected)} href={ap('/admin/gst', host)} />}
                 <MiniStat
                   label={t('dashboard.growth.shippingVsCost')}
                   value={`${rsCompact(cash.shippingCharged)} / ${rsCompact(cash.shippingCost)}`}
@@ -219,7 +235,7 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
                       : undefined
                   }
                 />
-                <MiniStat label={t('dashboard.growth.codFees')} value={rs(cash.codFees)} />
+                {india && <MiniStat label={t('dashboard.growth.codFees')} value={rs(cash.codFees)} />}
                 {canInvoices && (
                   <MiniStat
                     label={t('dashboard.growth.cashSales')}
@@ -259,7 +275,7 @@ export default function GrowthInsights({ data, host }: { data: DashboardAnalytic
                 label={t('dashboard.growth.openPos')}
                 value={numStr(cash.openPos)}
                 sub={cash.openPos ? rsCompact(cash.openPosValue) : undefined}
-                href={ap('/admin/inventory/po', host)}
+                href={ap('/admin/purchase-orders?tab=orders', host)}
               />
             )}
           </div>

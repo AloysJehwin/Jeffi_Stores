@@ -1,6 +1,8 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { STORE_TZ } from '@/lib/filters/entities/shared'
 import type { ReturnDecision } from './adapter'
 import { returnDecisions } from './returns'
+import { salesChannel } from './channels'
 import type { Logistics, MarketplaceMode, MarketStatus, OrderChannel, ReturnStatus } from './types'
 import type { ChannelCounts, FulfilmentAction, MarketplaceOrderDetail } from './fulfilment-contract'
 import { actionSpecs } from './order-actions'
@@ -68,7 +70,7 @@ export async function marketplaceOverview(channel: OrderChannel): Promise<Market
   const [k, returns, events, recentEvents, counts] = await Promise.all([
     queryOne<Record<string, string>>(
       `SELECT
-         count(*) FILTER (WHERE COALESCE(placed_at, created_at) >= (date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')) AS today,
+         count(*) FILTER (WHERE COALESCE(placed_at, created_at) >= (date_trunc('day', now() AT TIME ZONE ${STORE_TZ}) AT TIME ZONE ${STORE_TZ})) AS today,
          count(*) FILTER (WHERE COALESCE(placed_at, created_at) >= now() - interval '7 days') AS week,
          COALESCE(sum(order_total) FILTER (WHERE COALESCE(placed_at, created_at) >= now() - interval '7 days' AND status NOT IN ('cancelled', 'rejected')), 0) AS sales,
          count(*) FILTER (WHERE status = 'created') AS awaiting,
@@ -209,13 +211,22 @@ export interface ReturnRow {
   decision: ReturnDecision | null
   /** Approve, reject or pickup, where the marketplace takes them. */
   decisions: ReturnDecision[]
+  /** What came back per line, to check piece by piece: the return's own pieces, else every unit of its lines. */
+  pieces: { lineId: string; label: string; quantity: number }[] | null
 }
 
 export async function listReturns(channel: OrderChannel, scope: 'open' | 'all' = 'open', limit = 300): Promise<ReturnRow[]> {
   const rows = await queryMany<Omit<ReturnRow, 'decisions'>>(
     `SELECT r.id, r.external_return_id, r.return_type, r.status, r.reason, r.line_ids, r.refund_amount, r.tracking_number, r.restocked, r.restocked_at,
             r.created_at, r.updated_at, r.marketplace_order_id, mo.external_order_id, r.order_id, o.order_number, mo.stock_state,
-            mo.logistics, r.raw->'decision'->>'action' AS decision
+            mo.logistics, r.raw->'decision'->>'action' AS decision,
+            (SELECT jsonb_agg(jsonb_build_object('lineId', u.line_id, 'label', COALESCE(u.sku, u.line_id),
+                      'quantity', LEAST(u.n, COALESCE((r.raw->'pieces'->>u.line_id)::int, u.n))) ORDER BY u.line_id)
+               FROM (SELECT external_line_id AS line_id, max(sku) AS sku, count(*)::int AS n FROM marketplace_order_items
+                      WHERE marketplace_order_id = r.marketplace_order_id AND COALESCE(status, '') NOT IN ('cancelled', 'rejected')
+                      GROUP BY 1) u
+              WHERE CASE WHEN jsonb_typeof(r.raw->'pieces') = 'object' THEN r.raw->'pieces' ? u.line_id
+                         ELSE cardinality(r.line_ids) = 0 OR u.line_id = ANY(r.line_ids) END) AS pieces
        FROM marketplace_returns r
        LEFT JOIN marketplace_orders mo ON mo.id = r.marketplace_order_id
        LEFT JOIN orders o ON o.id = r.order_id
@@ -233,6 +244,9 @@ const PORTAL_URL: Partial<Record<OrderChannel, (id: string) => string>> = {
   myntra: () => 'https://partners.myntra.com',
   ajio: () => 'https://seller.ajio.com',
 }
+
+// A channel of the description: its order page, {orderId} filled in.
+const orderPortalUrl = (channel: string, id: string): string | null => salesChannel(channel)?.orderUrl?.replace('{orderId}', encodeURIComponent(id)) ?? null
 
 interface DetailRow {
   id: string
@@ -334,7 +348,7 @@ export async function marketplaceOrderDetail(orderId: string, mode: MarketplaceM
       : null,
     returns: returns.map(r => ({ id: r.id, externalReturnId: r.external_return_id, type: r.return_type, status: r.status, reason: r.reason, refundAmount: r.refund_amount, restocked: r.restocked })),
     recentEvents: events.map(e => ({ receivedAt: iso(e.received_at)!, type: e.event_type, status: e.status, lastError: e.last_error })),
-    portalUrl: PORTAL_URL[row.channel]?.(row.external_order_id) ?? null,
+    portalUrl: PORTAL_URL[row.channel]?.(row.external_order_id) ?? orderPortalUrl(row.channel, row.external_order_id),
   }
 }
 

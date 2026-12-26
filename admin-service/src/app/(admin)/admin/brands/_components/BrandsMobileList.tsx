@@ -8,10 +8,12 @@ import { useAp } from '@/contexts/AdminHostContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useHasScope } from '@/contexts/AdminScopesContext'
+import { useOffSaleConfirm } from '@/hooks/useOffSaleConfirm'
 import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { badgeCls } from '@/components/admin/kit/tones'
+import Ltr from '@/components/ui/Ltr'
 
 interface Props {
   brands: any[]
@@ -23,6 +25,7 @@ export default function BrandsMobileList({ brands, backUrl }: Props) {
   const router = useRouter()
   const { showToast } = useToast()
   const confirm = useConfirm()
+  const confirmOffSale = useOffSaleConfirm()
   const canWrite = useHasScope('brands:write')
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
@@ -36,24 +39,14 @@ export default function BrandsMobileList({ brands, backUrl }: Props) {
 
   async function toggleActive(brand: any) {
     if (busy) return
-    setBusy(true)
     const next = !(brand.is_active as boolean)
+    if (!next && !(await confirmOffSale(brand.name, brand.on_sale ?? 0))) return
+    setBusy(true)
     try {
       const res = await fetch(`/api/admin/brands/${brand.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: brand.name,
-          slug: brand.slug,
-          description: brand.description ?? null,
-          website: brand.website ?? null,
-          logo_url: null,
-          is_active: next,
-          return_allowed: brand.return_allowed,
-          return_window_days: brand.return_window_days,
-          replacement_allowed: brand.replacement_allowed,
-          replacement_window_days: brand.replacement_window_days,
-        }),
+        body: JSON.stringify({ is_active: next }),
       })
       if (!res.ok) {
         showToast(t('brands.toasts.statusFailed'), 'error')
@@ -132,7 +125,7 @@ export default function BrandsMobileList({ brands, backUrl }: Props) {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold text-foreground truncate" title={brand.name}>{brand.name}</div>
-                <div className="text-xs text-foreground-muted truncate" title={brand.slug}>{brand.slug}</div>
+                <div className="text-xs text-foreground-muted truncate" title={brand.slug}><Ltr>{brand.slug}</Ltr></div>
               </div>
               <span className={`flex-shrink-0 ${badgeCls(brand.is_active ? 'green' : 'muted')}`}>
                 {brand.is_active ? tc('status.active') : tc('status.inactive')}
@@ -154,7 +147,7 @@ export default function BrandsMobileList({ brands, backUrl }: Props) {
           <button
             type="button"
             onClick={() => setActionsOpen(true)}
-            className="w-full bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
+            className="w-full bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold py-3 max-md:min-h-control rounded-lg transition-colors"
           >
             {t('categories.labels.actions')}
           </button>

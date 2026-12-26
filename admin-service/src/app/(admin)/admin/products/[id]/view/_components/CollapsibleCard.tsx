@@ -16,7 +16,7 @@ export function CollapsibleCard({ title, children, onOpen, defaultOpen = false }
           if (!open) onOpen?.()
           setOpen(!open)
         }}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left sm:px-5 transition-colors hover:bg-surface-secondary/40"
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start sm:px-5 transition-colors hover:bg-surface-secondary/40"
       >
         <span className="text-sm font-semibold uppercase tracking-wide text-foreground">{title}</span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-foreground-muted transition-transform ${open ? 'rotate-180' : ''}`} />

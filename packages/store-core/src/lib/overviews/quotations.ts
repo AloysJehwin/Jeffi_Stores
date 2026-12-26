@@ -2,7 +2,8 @@ import { QUOTE_STALE_DRAFT_DAYS, QUOTE_VALID_DAYS as VALID_DAYS, type FilterScop
 import type { Bucket, Period } from '@/lib/overview/period'
 import type { AttentionItem } from '@/lib/overview/attention'
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { BOUNDS, TODAY_IST, bucketsCte, byPeriod, num, numOrNull, periodArgs, str, type Row } from './sales-documents'
+import { BOUNDS, TODAY, bucketsCte, byPeriod, num, numOrNull, periodArgs, str, type Row } from './sales-documents'
+import { CURRENCY_COL, amountParam, billsInRupees, wholeMoney } from './store-figures'
 
 // A quotation is "sent" once finalized (status 'final'), dated by quote_date, and "accepted" once
 // converted to an invoice (converted_order_id). No validity date is stored, so a quote is treated
@@ -12,7 +13,7 @@ export const QUOTE_VALID_DAYS = VALID_DAYS
 export const STALE_DRAFT_DAYS = QUOTE_STALE_DRAFT_DAYS
 
 const CUSTOMER = `COALESCE(NULLIF(TRIM(CASE WHEN q.buyer_same THEN q.consignee_name ELSE q.buyer_name END), ''), 'Unnamed')`
-const AGE = `(${TODAY_IST} - q.quote_date)`
+const AGE = `(${TODAY} - q.quote_date)`
 const OPEN = `q.status = 'final' AND q.converted_order_id IS NULL`
 
 /** `a` is the list's filters bound after the three period args, `z` the same bound from $1. */
@@ -44,7 +45,8 @@ const quotationSql = (a: string, z: string) => ({
       COALESCE(SUM(q.total_amount) FILTER (WHERE ${OPEN} AND ${AGE} BETWEEN ${QUOTE_VALID_DAYS - 7} AND ${QUOTE_VALID_DAYS}), 0) AS expiring_value,
       COUNT(*) FILTER (WHERE ${OPEN} AND ${AGE} > ${QUOTE_VALID_DAYS}) AS lapsed,
       COALESCE(SUM(q.total_amount) FILTER (WHERE ${OPEN} AND ${AGE} > ${QUOTE_VALID_DAYS}), 0) AS lapsed_value,
-      COUNT(*) FILTER (WHERE q.status = 'draft' AND q.created_at < now() - INTERVAL '${STALE_DRAFT_DAYS} days') AS stale_drafts
+      COUNT(*) FILTER (WHERE q.status = 'draft' AND q.created_at < now() - INTERVAL '${STALE_DRAFT_DAYS} days') AS stale_drafts,
+      ${CURRENCY_COL}
     FROM quotations q${z && ` WHERE TRUE${z}`}`,
   expiring: `SELECT q.id, q.quote_number, ${CUSTOMER} AS customer, q.total_amount, q.quote_date,
            (${QUOTE_VALID_DAYS} - ${AGE})::int AS days_left
@@ -107,19 +109,25 @@ const listHref = (pipeline: string, query = '') => {
   return `/admin/quotations?tab=list&${q}`
 }
 
+/** `p.currency`: the store's, INR when not given. */
 export function quotationAttention(
-  p: { expiring: number; expiringValue: number; lapsed: number; lapsedValue: number; staleDrafts: number },
+  p: { expiring: number; expiringValue: number; lapsed: number; lapsedValue: number; staleDrafts: number; currency?: string | null },
   query?: string
 ): AttentionItem[] {
   const out: AttentionItem[] = []
-  const rs = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`
+  const rupee = billsInRupees(p.currency)
+  const rs = (v: number) => wholeMoney(v, p.currency)
   if (p.expiring)
     out.push({
       key: 'expiring',
       severity: 'warning',
       title: `${p.expiring} open quotation${p.expiring === 1 ? '' : 's'} expiring this week`,
       sub: `${rs(p.expiringValue)} to follow up before day ${QUOTE_VALID_DAYS}`,
-      i18n: { title: 'quotations.expiring.title', sub: 'quotations.expiring.sub', params: { count: p.expiring, amount: Math.round(p.expiringValue).toLocaleString('en-IN'), days: QUOTE_VALID_DAYS } },
+      i18n: {
+        title: 'quotations.expiring.title',
+        sub: rupee ? 'quotations.expiring.sub' : 'quotations.expiring.subAbroad',
+        params: { count: p.expiring, amount: amountParam(p.expiringValue, p.currency), days: QUOTE_VALID_DAYS },
+      },
       href: listHref('expiring', query),
     })
   if (p.staleDrafts)
@@ -137,7 +145,11 @@ export function quotationAttention(
       severity: 'info',
       title: `${p.lapsed} quotation${p.lapsed === 1 ? '' : 's'} past ${QUOTE_VALID_DAYS} days without an order`,
       sub: `${rs(p.lapsedValue)} quoted; re-quote or close`,
-      i18n: { title: 'quotations.lapsed.title', sub: 'quotations.lapsed.sub', params: { count: p.lapsed, days: QUOTE_VALID_DAYS, amount: Math.round(p.lapsedValue).toLocaleString('en-IN') } },
+      i18n: {
+        title: 'quotations.lapsed.title',
+        sub: rupee ? 'quotations.lapsed.sub' : 'quotations.lapsed.subAbroad',
+        params: { count: p.lapsed, days: QUOTE_VALID_DAYS, amount: amountParam(p.lapsedValue, p.currency) },
+      },
       href: listHref('lapsed', query),
     })
   return out
@@ -201,7 +213,7 @@ export async function loadQuotationOverview(period: Period, scope?: FilterScope,
       sentValue: num(r.sent_value),
       accepted: num(r.accepted),
     })),
-    attention: quotationAttention(pipeline, query),
+    attention: quotationAttention({ ...pipeline, currency: str(pipe?.currency) }, query),
     filtered: !!a.sql,
   }
 }

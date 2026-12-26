@@ -31,8 +31,9 @@ export async function getStoreRegion(): Promise<StoreRegion> {
     cache.set(key, { value, expiresAt: Date.now() + TTL_MS })
     return value
   } catch {
-    // A failed read answers India, uncached, so the next request tries again.
-    return INDIA_REGION
+    // A failed read keeps the last region known here, so an order abroad is not saved in rupees; India when none is.
+    // Not cached: the next request tries again.
+    return hit?.value ?? INDIA_REGION
   }
 }
 

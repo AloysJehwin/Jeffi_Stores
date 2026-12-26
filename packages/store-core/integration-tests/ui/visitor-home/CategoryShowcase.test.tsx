@@ -34,7 +34,7 @@ describe('CategoryShowcase', () => {
     expect(screen.queryByText('Fifth')).toBeNull()
     expect(screen.getByText('₹1,500')).toBeInTheDocument()
     expect(screen.getByText('₹1,694')).toBeInTheDocument() // GST off: ex-GST price when present
-    expect(screen.getByText('₹999')).toBeInTheDocument() // variant minimum wins
+    expect(screen.getByText('From ₹999')).toBeInTheDocument() // variant minimum wins
     expect(screen.getByAltText('Drill')).toHaveAttribute('src', '/d-t.jpg')
     expect(container.querySelectorAll('img')).toHaveLength(1)
     expect(screen.getByRole('link', { name: /All categories/ })).toHaveAttribute('href', '/categories')
@@ -44,6 +44,12 @@ describe('CategoryShowcase', () => {
     render(<CategoryShowcase items={[item()]} gstEnabled />)
     expect(screen.getByText('₹2,000')).toBeInTheDocument()
     expect(screen.queryByText('₹1,694')).toBeNull()
+  })
+
+  it('names the pack a price is for', () => {
+    const pack = { unit: 'box', display_label: null, dimension: 'count', factor: 10, min_qty: 1, qty_step: 1 }
+    render(<CategoryShowcase items={[item({ products: [{ id: 'p1', slug: 'nut', name: 'Nut', base_price: 236, pack, product_images: [] }] })]} gstEnabled />)
+    expect(screen.getByText('₹236 / box')).toBeInTheDocument()
   })
 
   it('renders in a carousel with custom copy and a thumbnail aspect', () => {

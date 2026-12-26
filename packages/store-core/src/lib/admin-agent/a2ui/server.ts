@@ -1,10 +1,16 @@
 // What a turn streams and stores: blocks converted to surfaces, each validated before it leaves.
 
+import { drawnIn, type DrawRegion } from '@/lib/admin-agent/format'
 import { toDisplayBlocks, type DisplayBlock } from './from-blocks'
 import { isA2uiBlock, type A2uiBlock, type SurfaceOrigin } from './protocol'
 import { validateSurface } from './validate'
 
-export function checkedBlocks(blocks: unknown[], origin: SurfaceOrigin, sources?: string): { blocks: DisplayBlock[]; errors: string[] } {
+/** `region`: the store's, so amounts and dates read in its currency and zone; India's when absent. */
+export function checkedBlocks(blocks: unknown[], origin: SurfaceOrigin, sources?: string, region?: DrawRegion | null): { blocks: DisplayBlock[]; errors: string[] } {
+  return drawnIn(region, () => checked(blocks, origin, sources))
+}
+
+function checked(blocks: unknown[], origin: SurfaceOrigin, sources?: string): { blocks: DisplayBlock[]; errors: string[] } {
   const errors: string[] = []
   const passes = (b: DisplayBlock) => {
     if (!isA2uiBlock(b)) return true
@@ -27,8 +33,8 @@ export function checkedBlocks(blocks: unknown[], origin: SurfaceOrigin, sources?
 }
 
 /** The preview a proposing tool returned, as surfaces to draw inside its confirmation card. */
-export function previewBlocks(out: unknown): A2uiBlock[] {
+export function previewBlocks(out: unknown, region?: DrawRegion | null): A2uiBlock[] {
   const o = (out ?? {}) as { ui_blocks?: unknown; uiBlocks?: unknown }
   const raw = o.ui_blocks ?? o.uiBlocks
-  return Array.isArray(raw) ? checkedBlocks(raw, 'server').blocks.filter(isA2uiBlock) : []
+  return Array.isArray(raw) ? checkedBlocks(raw, 'server', undefined, region).blocks.filter(isA2uiBlock) : []
 }

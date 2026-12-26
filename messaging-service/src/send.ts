@@ -4,12 +4,14 @@ import { mediaPriceInr, messagePriceInr } from '@jeffi/pricing'
 import * as wallet from '@jeffi/wallet'
 import { db, one } from './db.js'
 import { signLink } from '@jeffi/tenancy'
-import { createFormatters, pickTemplateVariant, resolveRecipientLocale, type Locale } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, createFormatters, pickTemplateVariant, resolveRecipientLocale, type Locale, type StoreRegion } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
 import * as tpl from './templates-v2.js'
 import { poolsForTenant } from './pools.js'
 import * as gov from './governance.js'
-import { render, missingKeys, type Vars } from './render.js'
+import { currencyPrefix, render, missingKeys, smsAbroad, withStoreCurrency, type Vars } from './render.js'
+import { storeRegion, storeSettings } from './store-settings.js'
+import { abroadCharge, countriesOf, isServiceMessage } from './abroad.js'
 import * as aws from './providers/aws.js'
 import { messagingProvider, type MessagingProvider } from './providers/policy.js'
 import { tenantSender, SenderError, type SenderAudience } from './providers/senders.js'
@@ -207,11 +209,11 @@ async function actionVars(ctx: Ctx, blocks: any, plan: WaSlotPlan, vars: Vars, r
   return { vars: out, mediaHosted }
 }
 
-// Their words in the recipient's language, over the English ones.
-async function languageVars(locale: Locale): Promise<Vars> {
+// Their words in the recipient's language, over the English ones; a store abroad reads the neutral overlay.
+async function languageVars(locale: Locale, region: StoreRegion): Promise<Vars> {
   if (locale === 'en') return {}
-  const t = await getTranslator(locale, 'messaging')
-  const date = createFormatters(locale).date(new Date(), { day: 'numeric', month: 'long', year: 'numeric' })
+  const t = await getTranslator(locale, 'messaging', region)
+  const date = createFormatters(locale, { currency: region.currency, timeZone: region.timeZone, country: region.country }).date(new Date(), { day: 'numeric', month: 'long', year: 'numeric' })
   return { date, customer_first_name: t('fallback.name'), customer_name: t('fallback.name') }
 }
 
@@ -227,12 +229,13 @@ export async function systemVars(tenantId: string): Promise<Vars> {
   const own = !!found && (tenantId === tpl.PLATFORM_TENANT_ID || found.pool !== db)
   // Missing tables / DB hiccup: fall back to the defaults rather than failing the send.
   const q = async <T>(sql: string, args: unknown[] = []) => { if (!own) return [] as T[]; try { return (await found!.pools.tenant.query(sql, args)).rows as T[] } catch { return [] as T[] } }
-  const [settings, custom, tenant] = await Promise.all([
+  const [settings, custom, tenant, region] = await Promise.all([
     q<{ key: string; value: string }>(`SELECT key, value FROM site_settings WHERE key IN ('business_name','business_email','business_phone','business_web')`),
     q<{ key: string; value: string }>(`SELECT key, value FROM template_variables WHERE is_enabled`),
     tenantId === tpl.PLATFORM_TENANT_ID
       ? undefined
       : db.query<{ display_name: string; slug: string }>(`SELECT display_name, slug FROM tenants WHERE id=$1`, [tenantId]).then(r => r.rows[0]).catch(() => undefined),
+    storeRegion(tenantId),
   ])
   const set = Object.fromEntries(settings.map(r => [r.key, r.value]))
   const name = set.business_name || tenant?.display_name || ''
@@ -244,7 +247,8 @@ export async function systemVars(tenantId: string): Promise<Vars> {
     store_phone: set.business_phone || '',
     store_web: set.business_web || (tenant?.slug && tenantId !== tpl.PLATFORM_TENANT_ID ? `${tenant.slug}.${PLATFORM_DOMAIN}` : ''),
     current_year: String(new Date().getFullYear()),
-    date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }),
+    // Today in the store's own zone.
+    date: createFormatters('en', { currency: region.currency, timeZone: region.timeZone, country: region.country }).date(new Date(), { day: 'numeric', month: 'long', year: 'numeric' }),
     customer_first_name: 'there',
     customer_name: 'there',
     customer_last_name: '',
@@ -284,6 +288,8 @@ async function categoryOf(tenantId: string, slug: string, locale: string, meta: 
 }
 
 const notUtility = (what: string) => new SendError(422, 'not_utility', `${what}; this send allows utility templates only`)
+const labelOf = (channel: string) => (channel === 'sms' ? 'SMS' : 'WhatsApp')
+const noMarketingAbroad = (channel: string) => new SendError(422, 'marketing_not_allowed', `A store outside India sends order updates, codes and answers by ${labelOf(channel)}, no marketing`)
 
 /** Resolve template + variables into the final subject/body. */
 function sendVars(req: SendMessageRequest, defaults: Vars, locale: Locale): Vars {
@@ -297,7 +303,12 @@ function sendVars(req: SendMessageRequest, defaults: Vars, locale: Locale): Vars
   }
 }
 
-async function compose(ctx: Ctx, req: SendMessageRequest) {
+// As long as what it hides, so a masked text still fits its column.
+const dots = (s: string) => '•'.repeat(s.length)
+const maskCode = (vars: Vars): Vars =>
+  Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, v != null && (/code|otp|pin|pass/i.test(k) || /^\d{4,8}$/.test(String(v))) ? dots(String(v)) : v]))
+
+async function compose(ctx: Ctx, req: SendMessageRequest, region: StoreRegion) {
   const system = await systemVars(ctx.tenantId)
   let vars = sendVars(req, system, 'en')
   // The language it goes out in: a template's picked copy, else what the caller says its own text is in.
@@ -315,8 +326,12 @@ async function compose(ctx: Ctx, req: SendMessageRequest) {
   let waHeader: string | undefined
   let metaHeader: { url: string; filename?: string } | undefined
   const utilityOnly = req.channel === 'whatsapp' && !!req.requireUtility
+  const abroad = !region.isIndia
   // A raw reference could name any template, so its category cannot be checked.
   if (utilityOnly && req.provider_ref) throw notUtility('A raw template reference cannot be checked')
+  if (abroad && req.channel === 'whatsapp' && req.provider_ref) throw noMarketingAbroad(req.channel)
+  // A message sent as a campaign says so itself, whatever its words or template.
+  if (abroad && req.channel !== 'email' && !isServiceMessage('sms', String(req.metadata?.kind ?? ''))) throw noMarketingAbroad(req.channel)
   if (req.template) {
     // The provider that will actually send picks the ref: the store's own sender's, else the tenant's policy.
     const waProvider: MessagingProvider = req.channel !== 'whatsapp' ? 'twilio'
@@ -329,16 +344,21 @@ async function compose(ctx: Ctx, req: SendMessageRequest) {
       fallbackFrom = resolveRecipientLocale({ override: req.locale })
       console.warn(`[i18n] ${req.channel} ${req.template}: no approved ${fallbackFrom} copy, sending ${t.locale} (tenant ${ctx.tenantId})`)
     }
-    if (t.locale !== 'en') vars = sendVars(req, { ...system, ...(await languageVars(t.locale)) }, t.locale)
+    if (t.locale !== 'en') vars = sendVars(req, { ...system, ...(await languageVars(t.locale, region)) }, t.locale)
     const missing = missingKeys(t.body + ' ' + (t.subject ?? '') + ' ' + (t.preheader ?? ''), vars)
     if (missing.length) throw new SendError(422, 'missing_variables', `Template needs: ${missing.join(', ')}`, { missing })
-    subject = subject ?? t.subject
-    body = t.body
-    preheader = t.preheader
+    // The shared standard templates write the rupee sign before an amount; a store abroad reads its own currency's.
+    subject = subject ?? withStoreCurrency(t.subject, region.currency)
+    body = abroad && req.channel === 'sms' ? smsAbroad(t.body, region.currency) : withStoreCurrency(t.body, region.currency)
+    preheader = withStoreCurrency(t.preheader, region.currency)
     providerRef = providerRef ?? t.provider_ref ?? undefined
-    if (utilityOnly) {
+    if (abroad && req.channel === 'sms' && !isServiceMessage('sms', t.category)) throw noMarketingAbroad(req.channel)
+    if (utilityOnly || (abroad && req.channel === 'whatsapp')) {
       const category = await categoryOf(ctx.tenantId, t.metaSlug ?? req.template, t.locale, waProvider === 'meta', t.meta_category)
-      if (!isUtility(category)) throw notUtility(category ? `'${req.template}' is a ${category.toLowerCase()} template` : `'${req.template}' is not a known utility template`)
+      if (abroad && !isServiceMessage('whatsapp', category)) throw noMarketingAbroad(req.channel)
+      // WhatsApp sends the text it approved, so an amount would go out in rupees.
+      if (abroad && t.body.includes(currencyPrefix(DEFAULT_CURRENCY))) throw new SendError(422, 'template_in_rupees', `'${req.template}' is approved with amounts in rupees`)
+      if (utilityOnly && !isUtility(category)) throw notUtility(category ? `'${req.template}' is a ${category.toLowerCase()} template` : `'${req.template}' is not a known utility template`)
     }
     if (req.channel === 'whatsapp' && waProvider === 'meta') providerRef = await approvedMetaRef(ctx.tenantId, t.metaSlug ?? req.template, t.locale)
     // Twilio / AWS without an approved ref would send the body as free text, which fails outside the 24h window.
@@ -369,28 +389,10 @@ async function compose(ctx: Ctx, req: SendMessageRequest) {
   }
   const html = req.channel === 'email'
   const rendered = render(body, vars, html)
-  return { subject: subject ? render(subject, vars) : null, preheader: preheader ? render(preheader, vars) : null, body: waBodyVars ? fillSlots(rendered, waBodyVars) : rendered, providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted, locale, fallbackFrom }
-}
-
-// The store's Site Controls switches (feature_sms_enabled / feature_whatsapp_enabled) have the last word on
-// its own SMS and WhatsApp, whichever service sent them. API customers (space 'api') answer to their API
-// settings instead; a workspace without its own store DB has no switches. An unset switch is on.
-const switchCache = new Map<string, { at: number; off: Set<string> }>()
-async function channelsOff(tenantId: string): Promise<Set<string>> {
-  const hit = switchCache.get(tenantId)
-  if (hit && Date.now() - hit.at < 30_000) return hit.off
-  const found = await poolsForTenant(tenantId).catch(() => null)
-  const store = found?.pools?.tenant
-  const own = !!store && (tenantId === tpl.PLATFORM_TENANT_ID || found!.pool !== db)
-  const rows = own
-    ? await Promise.resolve()
-        .then(() => store!.query<{ key: string; value: string | null }>(`SELECT key, value FROM site_settings WHERE key IN ('feature_sms_enabled','feature_whatsapp_enabled')`))
-        .then(r => r.rows)
-        .catch(() => [])
-    : []
-  const off = new Set(rows.filter(r => r.value && r.value.toLowerCase() !== 'true').map(r => (r.key === 'feature_sms_enabled' ? 'sms' : 'whatsapp')))
-  switchCache.set(tenantId, { at: Date.now(), off })
-  return off
+  // The row of an otp/ message keeps its words, the code masked. A subject of the caller's own may hold it as plain text.
+  const hidden = req.template?.startsWith('otp/') ? maskCode(vars) : null
+  const kept = hidden && { subject: subject ? render(subject, hidden).replace(/(?<!\d)\d{4,8}(?!\d)/g, dots) : null, body: render(body, hidden, html) }
+  return { subject: subject ? render(subject, vars) : null, preheader: preheader ? render(preheader, vars) : null, body: waBodyVars ? fillSlots(rendered, waBodyVars) : rendered, kept, providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted, locale, fallbackFrom }
 }
 
 // The SMS & WhatsApp add-on (docs/plans/UPI_AND_MESSAGING_ADDON.md §2.3): a tenant's channel stays locked until
@@ -434,13 +436,21 @@ export async function channelLocks(tenantId: string): Promise<Locks> {
   return locks
 }
 
+// The store's Site Controls switches (store-settings.ts) have the last word on its own SMS and WhatsApp, whichever
+// service sent them; API customers (space 'api') answer to their API settings instead. The platform's senders are
+// Indian, so a store outside India, an API workspace with its own store DB included, needs a number of its own that
+// reaches other countries (abroad.ts).
 export async function assertChannelOn(tenantId: string, channel: string, space: tpl.Space = 'store', audience?: SenderAudience) {
-  if (channel === 'email' || space === 'api') return
-  const label = channel === 'sms' ? 'SMS' : 'WhatsApp'
+  if (channel === 'email') return
+  const label = labelOf(channel)
+  const { off, region } = await storeSettings(tenantId)
+  if (!region.isIndia && !countriesOf(await tenantSender(tenantId, channel as 'sms' | 'whatsapp', audience).catch(() => null)).length)
+    throw new SendError(409, 'channel_disabled', `This store has no ${label} number that reaches other countries: send email instead`)
+  if (space === 'api') return
   // The store's own inbox number pays Meta directly: its chats need no add-on. The app's messages always do.
   const lock = audience === 'inbox' ? undefined : (await channelLocks(tenantId))[channel as 'sms' | 'whatsapp']
   if (lock) throw new SendError(409, 'channel_locked', `${label} is not enabled for this store — ${lock === 'addon' ? 'add the SMS & WhatsApp add-on in the ecom portal' : 'waiting for your number to be assigned'}`)
-  if ((await channelsOff(tenantId)).has(channel)) throw new SendError(409, 'channel_disabled', `${label} is turned off in Site Controls`)
+  if (off.has(channel)) throw new SendError(409, 'channel_disabled', `${label} is turned off in Site Controls`)
 }
 
 // The tenant's own number for the audience, else its customer number. A platform send for a store (its staff's
@@ -496,10 +506,18 @@ export async function sendMessage(ctx: Ctx, req: SendMessageRequest): Promise<Me
   }
 }
 
+/** Who a mail is from when the caller doesn't say: the store by name, at the noreply- address its order mails use. */
+function mailSender(slug: string | null | undefined, brand: unknown): string {
+  const name = String(brand ?? '').replace(/["\\\s]+/g, ' ').trim().slice(0, 100) || (slug ? `${slug} Store` : '')
+  const address = `${slug && slug !== 'platform' ? `noreply-${slug}` : 'noreply'}@${PLATFORM_DOMAIN}`
+  return name ? `"${name}" <${address}>` : address
+}
+
 async function chargeAndSend(ctx: Ctx, req: SendMessageRequest, id: string, claim: Claim | null, retry: boolean): Promise<MessageRow> {
   await assertChannelOn(ctx.tenantId, req.channel, ctx.space, req.audience)
   await ensurePricing()
-  const { subject, preheader, body, providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted, locale, fallbackFrom } = await compose(ctx, req)
+  const region = await storeRegion(ctx.tenantId)
+  const { subject, preheader, body, kept, providerRef, dlt, vars, waVars, waHeader, metaHeader, layout, mediaHosted, locale, fallbackFrom } = await compose(ctx, req, region)
   if (req.channel === 'email' && !subject) throw new SendError(422, 'subject_required', 'Email needs a subject')
   // A sender row (number + credentials) when one applies; the platform env otherwise.
   const sender = req.channel === 'email'
@@ -512,14 +530,18 @@ async function chargeAndSend(ctx: Ctx, req: SendMessageRequest, id: string, clai
   const payer = staffCode ? ctx.senderTenant! : ctx.tenantId
   // Priced by provider and channel from the pricing sheet: the store's own sender's provider, else the policy's.
   const priceProvider = req.channel === 'email' ? 'ses' : sender?.provider ?? (await messagingProvider(ctx.tenantId, req.channel).catch((): MessagingProvider => 'twilio'))
-  const priceInr = messagePriceInr(req.channel, priceProvider)
+  // A store outside India pays the destination's price.
+  const fromAbroad = !region.isIndia && req.channel !== 'email'
+  const abroad = fromAbroad ? abroadCharge(sender, req.to, body, region.country) : null
+  if (fromAbroad && !abroad) throw new SendError(422, 'country_not_served', `This store's ${labelOf(req.channel)} number does not send to that country`)
+  const priceInr = abroad?.priceInr ?? messagePriceInr(req.channel, priceProvider)
   const from =
-    req.from ?? (req.channel === 'email' ? `${ctx.tenantSlug ?? 'noreply'}@${PLATFORM_DOMAIN}` : sender?.sender ?? null)
+    req.from ?? (req.channel === 'email' ? mailSender(ctx.tenantSlug, req.brand ?? vars.brand_name) : sender?.sender ?? null)
 
   await db.query(
     `INSERT INTO messages (id, tenant_id, api_key_id, batch_id, channel, to_address, from_address, template_slug, subject, body, price_inr, reference, metadata)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
-    [id, ctx.tenantId, ctx.apiKeyId ?? null, ctx.batchId ?? null, req.channel, req.to, from, req.template ?? null, subject, body, priceInr, req.reference ?? null, { ...(req.metadata ?? {}), internal: !!ctx.internal, pricing_provider: priceProvider, ...(staffCode ? { billed_to: payer } : {}), ...(locale ? { locale } : {}), ...(fallbackFrom ? { locale_fallback_from: fallbackFrom } : {}) }]
+    [id, ctx.tenantId, ctx.apiKeyId ?? null, ctx.batchId ?? null, req.channel, req.to, from, req.template ?? null, kept ? kept.subject : subject, kept ? kept.body : body, priceInr, req.reference ?? null, { ...(req.metadata ?? {}), internal: !!ctx.internal, pricing_provider: priceProvider, ...(abroad ? { country: abroad.country, parts: abroad.parts } : {}), ...(staffCode ? { billed_to: payer } : {}), ...(locale ? { locale } : {}), ...(fallbackFrom ? { locale_fallback_from: fallbackFrom } : {}) }]
   )
 
   // Wallet gate — debit before the provider call; idempotent on the message id.
@@ -540,12 +562,12 @@ async function chargeAndSend(ctx: Ctx, req: SendMessageRequest, id: string, clai
 
   const job: SendJob = {
     id, tenantId: ctx.tenantId, payer, channel: req.channel, to: req.to, from, template: req.template, subject, body, preheader, layout,
-    brand: req.brand, kicker: req.kicker, lang: locale ?? null, footerContact: req.footer_contact, accent: req.accent, replyTo: req.reply_to, inReplyTo: req.in_reply_to,
+    brand: req.brand, kicker: req.kicker, lang: locale ?? null, footerContact: req.footer_contact, footerAddress: req.footer_address, accent: req.accent, replyTo: req.reply_to, inReplyTo: req.in_reply_to,
     bulk: !!ctx.batchId || ['campaign', 'automation'].includes(String(req.metadata?.kind)),
     providerRef, dlt, waHeader, metaHeader, space: ctx.space, audience: req.audience ?? 'customer',
     // A raw content SID (no template) gets the caller's numbered variables as given.
     variables: waVars ?? Object.fromEntries(Object.entries(vars).filter(([k]) => /^\d+$/.test(k)).map(([k, v]) => [k, String(v ?? '')])),
-    priceInr, priceProvider, internal: ctx.internal, charged: !!debit.charged, mediaHosted,
+    priceInr, priceProvider, internal: ctx.internal, charged: !!debit.charged, mediaHosted, country: region.country,
   }
 
   let accepted = false

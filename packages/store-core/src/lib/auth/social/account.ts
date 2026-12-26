@@ -8,11 +8,17 @@ import { logActivity } from '@/lib/shared/activity'
 import { uploadAvatarImage } from '@/lib/shared/s3'
 import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { POLICY_VERSION } from '@/lib/legals/policies'
-import { formatDob, normalizeDob } from '@/lib/shared/format'
+import { formatDob } from '@/lib/shared/format'
+import { signupBirthDate } from '@/lib/auth/signup-dob'
+import { GSTIN_INVALID, signupTaxId } from '@/lib/auth/signup-tax-id'
 import { deleteOTP, isOTPVerified } from '@/lib/auth/otp'
 import { shopCodeKey } from '@/lib/auth/shop-code-key'
 import { attributeReferral } from '@/lib/referrals/attribute'
 import { clearReferralCookie, readReferralCookie } from '@/lib/referrals/cookie'
+import { storedPhone } from '@/lib/shared/phone'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { optOutFragments } from '@/lib/auth/marketing-opt-out'
+import { localeFragments, pageLocale } from '@/lib/i18n/page-locale'
 import { SOCIAL_LABEL, type SocialPortal, type SocialProfile, type SocialProvider } from './types'
 
 // Account side of customer social sign-in. Mirrors /api/auth/google and /api/business/google:
@@ -177,14 +183,17 @@ export async function completeSocialSignup(
   const gstNumber = text(input.gstNumber)
   const businessAddress = text(input.businessAddress)
   const industry = text(input.industry)
-  if (business && (!companyName || !gstNumber || !businessAddress || !industry)) return fail(400, 'All business fields are required')
+  const region = await getStoreRegion()
+  if (business && (!companyName || (region.isIndia && !gstNumber) || !businessAddress || !industry)) return fail(400, 'All business fields are required')
+  const taxId = business ? signupTaxId(gstNumber, region.isIndia) : ''
+  if (taxId === null) return fail(400, GSTIN_INVALID)
 
-  const digits = String(input.phone || '').replace(/\D/g, '')
-  const cleanedPhone = digits.startsWith('91') && digits.length === 12 ? digits.slice(2) : digits
-  if (cleanedPhone.length !== 10) return fail(400, 'Enter a valid 10-digit mobile number')
+  // Saved as storedPhone() keeps it: an Indian store's 10 digits, E.164 elsewhere.
+  const cleanedPhone = storedPhone(String(input.phone || ''), region.country)
+  if (!cleanedPhone) return fail(400, region.isIndia ? 'Enter a valid 10-digit mobile number' : 'Enter a valid mobile number')
 
-  const normalizedDob = normalizeDob(input.dateOfBirth)
-  if (!normalizedDob) return fail(400, 'Enter a valid date of birth')
+  const normalizedDob = signupBirthDate(input.dateOfBirth, region.country)
+  if (normalizedDob === undefined) return fail(400, 'Enter a valid date of birth')
 
   // An address the provider did not vouch for is typed in and proven by email OTP; it never links.
   const vouched = linkEmail(profile)
@@ -206,12 +215,14 @@ export async function completeSocialSignup(
     return fail(409, business ? 'A business account with this email already exists' : 'An account with this email already exists. Please sign in.')
   }
 
+  const optOut = optOutFragments(region.country)
+  const own = localeFragments(await pageLocale(request, business), 10)
   let user: any
   try {
     user = await queryOne<any>(
       `INSERT INTO users (email, first_name, last_name, phone, is_active, auth_provider, google_id, user_type,
-                          last_login, policies_accepted_version, policies_accepted_at, date_of_birth)
-       VALUES ($1, $2, $3, $4, true, $5, $6, $7, NOW(), $8, NOW(), $9)
+                          last_login, policies_accepted_version, policies_accepted_at, date_of_birth${optOut.column}${own.column})
+       VALUES ($1, $2, $3, $4, true, $5, $6, $7, NOW(), $8, NOW(), $9${optOut.value}${own.value})
        RETURNING *`,
       [
         email,
@@ -223,6 +234,7 @@ export async function completeSocialSignup(
         business ? 'business' : 'customer',
         POLICY_VERSION,
         normalizedDob,
+        ...own.params,
       ]
     )
   } catch (err: any) {
@@ -237,7 +249,7 @@ export async function completeSocialSignup(
     await query(
       `INSERT INTO business_profiles (user_id, company_name, gst_number, business_address, industry)
        VALUES ($1, $2, $3, $4, $5)`,
-      [user.id, companyName, gstNumber.toUpperCase(), businessAddress, industry]
+      [user.id, companyName, taxId, businessAddress, industry]
     )
     logActivity({
       userId: user.id,

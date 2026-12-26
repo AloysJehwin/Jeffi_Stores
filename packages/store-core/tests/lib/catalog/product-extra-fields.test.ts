@@ -4,6 +4,7 @@ import {
   EXTRA_FIELD_KEYS,
   EXTRA_GROUP_LABEL,
   extraFieldInput,
+  extraGroupLabel,
   normalizeExtraFields,
   extraFieldsSetSql,
 } from '@/lib/catalog/product-extra-fields'
@@ -12,6 +13,14 @@ describe('metadata', () => {
   it('EXTRA_FIELD_KEYS matches the field list and a label exists per group', () => {
     expect(EXTRA_FIELD_KEYS).toEqual(EXTRA_FIELDS.map(f => f.key))
     for (const f of EXTRA_FIELDS) expect(EXTRA_GROUP_LABEL[f.group]).toBeTruthy()
+  })
+})
+
+describe('extraGroupLabel', () => {
+  it("names India's law over the declarations in India only", () => {
+    expect(extraGroupLabel('legal', true)).toBe('Legal Metrology declarations')
+    expect(extraGroupLabel('legal', false)).toBe('Product declarations')
+    expect(extraGroupLabel('usage', false)).toBe(EXTRA_GROUP_LABEL.usage)
   })
 })
 

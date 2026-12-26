@@ -13,6 +13,8 @@ import { countSyncErrorItems, type MerchantSyncError } from '@/lib/merchant/sync
 import { groupAmazonSyncErrors } from '@/lib/amazon/sync-errors'
 import { DataTable, ListFilters, fetchJson, useFilterQuery, useInfiniteList, useListSort, Kpi, LoadingKpis, StatusBadge, btnGhost, btnPrimary, count, type DataCol, type StatusMap } from '@/components/admin/kit'
 import { AMAZON_LISTING_FIELDS, AMAZON_LISTING_SEARCH } from '@/lib/filters/fields/amazon-listings'
+import Ltr from '@/components/ui/Ltr'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
 interface Summary {
   last_refreshed_at: string | null
@@ -277,12 +279,12 @@ export default function AmazonMerchantPanel() {
         {list.loading && !summary ? (
           <LoadingKpis labels={[t('amazon.listings.totalListings'), t('amazon.listings.approved'), t('amazon.listings.pending'), t('amazon.listings.blocked')]} />
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <WidgetArea area="amazon.listings.kpis" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <Kpi label={t('amazon.listings.totalListings')} value={count(summary?.total ?? 0)} />
             <Kpi label={t('amazon.listings.approved')} value={count(summary?.approved ?? 0)} />
             <Kpi label={t('amazon.listings.pending')} value={count(summary?.pending ?? 0)} />
             <Kpi label={t('amazon.listings.blocked')} value={count(summary?.disapproved ?? 0)} />
-          </div>
+          </WidgetArea>
         )}
 
         <ListFilters
@@ -302,10 +304,10 @@ export default function AmazonMerchantPanel() {
           exportKey="amazon.listings"
           empty={summary?.last_refreshed_at ? t('amazon.listings.noMatch') : t('amazon.listings.noData')}
           mobileCard={r => (
-            <div className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
+            <div data-list-card="" className="rounded-xl border border-border-default bg-surface-elevated p-3 space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex min-w-0 items-center gap-1 font-mono text-xs text-foreground">
-                  <span className="truncate" title={r.sku}>{r.sku}</span>
+                  <span className="truncate" title={r.sku}><Ltr>{r.sku}</Ltr></span>
                   {r.sku && <CopySku sku={r.sku} />}
                 </span>
                 <StatusBadge status={(r.status || 'unknown').toLowerCase()} map={statuses} />

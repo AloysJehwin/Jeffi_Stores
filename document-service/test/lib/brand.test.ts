@@ -153,7 +153,13 @@ describe('storeMailTheme', () => {
 describe('storeContactLine', () => {
   it('joins phone and email', async () => {
     vi.mocked(getStoreIdentity).mockResolvedValue({ phone: ' 123 ', email: ' a@b.com ' } as any)
-    expect(await storeContactLine()).toBe('123 | a@b.com')
+    expect(await storeContactLine({ phone: true })).toBe('123 | a@b.com')
+  })
+  it("gives a shopper's mail the email only", async () => {
+    vi.mocked(getStoreIdentity).mockResolvedValue({ phone: ' 123 ', email: ' a@b.com ' } as any)
+    expect(await storeContactLine()).toBe('a@b.com')
+    vi.mocked(getStoreIdentity).mockResolvedValue({ phone: '123', email: '' } as any)
+    expect(await storeContactLine()).toBe('')
   })
   it('drops blanks', async () => {
     vi.mocked(getStoreIdentity).mockResolvedValue({ phone: '', email: 'a@b.com' } as any)

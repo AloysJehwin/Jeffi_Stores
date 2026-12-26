@@ -1,8 +1,9 @@
 import { queryOne, query, getClient } from '@/lib/shared/db'
-import { attachPriorPrices } from '@/lib/catalog/prior-price'
 import { productToGmcItems, gmcItemProblem } from './mapper'
 import { fetchProductsForPush, fetchProduct } from './product-fetch'
+import { feedRows } from './feed-rows'
 import { loadBrandGate, type PushScope } from '@/lib/channels/brand-approvals'
+import { listedPart, loadProductGate } from '@/lib/channels/product-choice'
 import { loadSalesVelocity } from './sales-velocity'
 import {
   insertProductInput,
@@ -13,6 +14,8 @@ import {
   GMC_PUSH_DISABLED,
 } from './client'
 import { catalogBaseUrl } from '@/lib/shared/customer-links'
+import { loadFeedPlan } from './feed-plan'
+import type { FeedPlan } from './feed-target'
 import { SYNC_IN_PROGRESS_MESSAGE, groupSyncErrors, countSyncErrorItems, type MerchantSyncError } from './sync-errors'
 import { isReviewRequest } from '@/lib/auth/review-request'
 
@@ -24,6 +27,11 @@ const CONCURRENCY = 5
 const SYNC_LOCK_KEY = 84219573
 // Consecutive whole-chunk failures with the same message before the rest of the run is skipped.
 const MAX_REPEATED_BATCH_FAILURES = 3
+
+// Abroad the items, their ids and the data source follow the store's country. India's calls keep the arguments they
+// always had, so nothing about its products changes.
+const planOpts = (plan: FeedPlan) => (plan.abroad ? { plan } : {})
+const targetArgs = (plan: FeedPlan): [] | [FeedPlan['target']] => (plan.abroad ? [plan.target] : [])
 
 export class MerchantSyncInProgressError extends Error {
   constructor() {
@@ -93,7 +101,7 @@ async function saveSyncStatus(
   } catch (_) {}
 }
 
-/** Push the catalogue (or, with a scope, only some brands/categories) to Google Merchant Center. */
+/** Push the catalogue (or, with a scope, only some brands, categories or products) to Google Merchant Center. */
 export async function syncAllProductsToMerchant(scope: PushScope | null = null): Promise<SyncResult> {
   if (GMC_PUSH_DISABLED) {
     const now = new Date().toISOString()
@@ -154,6 +162,22 @@ export async function isMerchantSyncRunning(): Promise<boolean> {
   }
 }
 
+/** The store's lists follow what was sent and taken down; the next status refresh brings Google's own word. */
+async function noteSent(items: any[]): Promise<void> {
+  if (!items.length || (await isReviewRequest())) return
+  await query(
+    `INSERT INTO merchant_gmc_status (offer_id, title, status, item_group_id, link)
+     SELECT DISTINCT ON (offer_id) offer_id, title, 'pending', item_group_id, link FROM jsonb_to_recordset($1::jsonb) AS i(offer_id text, title text, item_group_id text, link text)
+     ON CONFLICT (offer_id) DO NOTHING`,
+    [JSON.stringify(items.map(i => ({ offer_id: i.offerId, title: i.productAttributes?.title, item_group_id: i.productAttributes?.itemGroupId, link: i.productAttributes?.link })))]
+  ).catch(() => {})
+}
+
+async function noteGone(offerId: string): Promise<void> {
+  if (await isReviewRequest()) return
+  await query(`DELETE FROM merchant_gmc_status WHERE offer_id = $1`, [offerId]).catch(() => {})
+}
+
 async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
   const startedAt = new Date().toISOString()
   const errors: MerchantSyncError[] = []
@@ -167,30 +191,36 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
     return result
   }
 
+  const plan = await loadFeedPlan()
   let dataSource: string
   try {
-    dataSource = await resolveDataSource()
+    dataSource = await resolveDataSource(...targetArgs(plan))
   } catch (err: any) {
     errors.push({ sku: '__datasource__', error: err?.message || 'Merchant API data source unavailable' })
     return finish()
   }
 
   const baseUrl = await catalogBaseUrl()
-  const products = await attachPriorPrices(await fetchProductsForPush(scope))
+  const products = await feedRows(await fetchProductsForPush(scope))
   const velocity = await loadSalesVelocity()
   const gate = await loadBrandGate('gmc')
+  const choice = await loadProductGate('gmc')
   const allItems: any[] = []
   const activeOfferIds = new Set<string>()
-  // Offers of products whose brand isn't allowed: never pushed, and taken down if Google has them.
+  // Offers of products (or options) whose brand isn't allowed, or that the store doesn't list on Google: never pushed,
+  // and taken down if Google has them.
   const blockedOfferIds = new Set<string>()
 
   for (const product of products) {
     try {
-      const items = productToGmcItems(product, baseUrl, { velocity })
-      if (!gate.allows(product.brand_id)) {
-        skipped++
-        for (const item of items) if (item.offerId) blockedOfferIds.add(item.offerId)
-        continue
+      const all = productToGmcItems(product, baseUrl, { velocity, ...planOpts(plan) })
+      const allowed = gate.allows(product.brand_id)
+      if (!allowed) skipped++
+      const listed = allowed ? listedPart(product, choice) : null
+      const items = listed === product ? all : listed ? productToGmcItems(listed, baseUrl, { velocity, ...planOpts(plan) }) : []
+      if (listed !== product) {
+        const sent = new Set(items.map(i => i.offerId))
+        for (const item of all) if (item.offerId && !sent.has(item.offerId)) blockedOfferIds.add(item.offerId)
       }
       for (const item of items) {
         activeOfferIds.add(item.offerId)
@@ -225,6 +255,7 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
     })
     const failed = outcomes.filter((o): o is string => o !== null)
     synced += batch.length - failed.length
+    await noteSent(batch.filter((_, idx) => outcomes[idx] === null))
     // A chunk where every insert failed for the same reason (auth, quota, outage) is one entry.
     if (failed.length === batch.length && new Set(failed).size === 1) {
       repeatedFailures = failed[0] === lastBatchError ? repeatedFailures + 1 : 1
@@ -238,14 +269,17 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
     })
   }
 
+  // Nothing to take down: no need to ask for every offer Google has.
+  if (scope && !blockedOfferIds.size) return finish()
   try {
     const existingIds = await getExistingGmcOfferIds(dataSource)
     for (const offerId of existingIds) {
-      // A brand/category push only takes down its own held-back offers; a full push also removes
-      // offers for products that are gone.
+      // A push of some brands, categories or products only takes down its own held-back offers; a full push also
+      // removes offers for products that are gone.
       if (scope ? blockedOfferIds.has(offerId) : !activeOfferIds.has(offerId)) {
         try {
-          await deleteProductByOfferId(offerId, dataSource)
+          await deleteProductByOfferId(offerId, dataSource, ...targetArgs(plan))
+          await noteGone(offerId)
           deleted++
         } catch (err: any) {
           errors.push({ sku: offerId, error: err.message })
@@ -261,18 +295,23 @@ async function runFullSync(scope: PushScope | null): Promise<SyncResult> {
 
 export async function syncProductToMerchant(productId: string): Promise<void> {
   if (GMC_PUSH_DISABLED || !(await merchantConfigured())) return
-  const product = await fetchProduct(productId)
+  const row = await fetchProduct(productId)
 
+  if (!row) return
+  if (!(await loadBrandGate('gmc')).allows(row.brand_id)) return
+  const product = listedPart(row, await loadProductGate('gmc', [productId]))
   if (!product) return
-  if (!(await loadBrandGate('gmc')).allows(product.brand_id)) return
 
   // Inactive products stay in the feed as out_of_stock (handled by productToGmcItems),
   // so we upsert them rather than delete.
-  await attachPriorPrices([product])
-  const items = productToGmcItems(product, await catalogBaseUrl(), { velocity: await loadSalesVelocity() })
+  const [priced] = await feedRows([product])
+  const plan = await loadFeedPlan()
+  const items = productToGmcItems(priced, await catalogBaseUrl(), { velocity: await loadSalesVelocity(), ...planOpts(plan) })
+  const dataSource = plan.abroad ? await resolveDataSource(plan.target) : null
   for (const item of items) {
     if (gmcItemProblem(item)) continue
-    await insertProductInput(item)
+    await (dataSource ? insertProductInput(item, { dataSource }) : insertProductInput(item))
+    await noteSent([item])
   }
 }
 

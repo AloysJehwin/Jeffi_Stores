@@ -390,3 +390,5 @@ ALTER TABLE ONLY public.order_item_addons
     ADD CONSTRAINT order_item_addons_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY public.order_item_addons
     ADD CONSTRAINT order_item_addons_kind_check CHECK (kind IN ('service','warranty'));
+ALTER TABLE ONLY public.withdrawal_requests
+    ADD CONSTRAINT withdrawal_requests_pkey PRIMARY KEY (id);

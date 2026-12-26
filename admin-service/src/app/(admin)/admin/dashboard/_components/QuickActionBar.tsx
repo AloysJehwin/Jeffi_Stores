@@ -52,7 +52,7 @@ export default function QuickActionBar({ primary, more, host }: { primary: Actio
   const actions = expanded ? [...primary, ...more] : primary
 
   return (
-    <div data-tour="dashboard.quick" className="bg-surface-elevated rounded-xl border border-border-default p-2">
+    <div data-tour="dashboard.quick" className="bg-surface-elevated rounded-xl border border-border-default p-2 max-md:p-4">
       <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-1">
         {actions.map(a => (
           <Tile key={a.path} {...a} host={host} />
@@ -67,7 +67,7 @@ export default function QuickActionBar({ primary, more, host }: { primary: Actio
             aria-expanded={expanded}
             aria-label={expanded ? t('dashboard.quickBar.fewer') : t('dashboard.quickBar.more')}
             title={expanded ? t('dashboard.quickBar.fewer') : t('dashboard.quickBar.more')}
-            className="relative hit-44 flex items-center gap-1 px-3 py-1 text-xs text-foreground-muted hover:text-foreground transition-colors rounded-full hover:bg-surface-secondary"
+            className="relative hit-44 flex items-center gap-1 px-3 py-1 max-md:size-control max-md:justify-center max-md:px-0 text-xs text-foreground-muted hover:text-foreground transition-colors rounded-full hover:bg-surface-secondary"
           >
             <ChevronDown aria-hidden className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
           </button>

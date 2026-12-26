@@ -68,13 +68,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       ),
     ])
 
-    // Sort current suppliers by price ascending, then compute the cheapest per leaf.
+    // Sort current suppliers by price ascending, then compute the cheapest per leaf. One added by hand has no price (0) yet.
     suppliers.sort((a, b) => Number(a.unit_cost) - Number(b.unit_cost))
     const NIL = '00000000-0000-0000-0000-000000000000'
     const bestByLeaf: Record<string, string> = {}
     for (const r of suppliers) {
       const k = `${r.variant_id || NIL}:${r.sub_variant_id || NIL}`
-      if (!(k in bestByLeaf)) bestByLeaf[k] = r.supplier_id
+      if (Number(r.unit_cost) > 0 && !(k in bestByLeaf)) bestByLeaf[k] = r.supplier_id
     }
 
     // Compute last purchase + lowest-ever price PER LEAF so the UI can show

@@ -81,7 +81,7 @@ describe('PushFields', () => {
     fireEvent.change(screen.getByLabelText('image'), { target: { value: '' } })
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ image_url: undefined }))
     fireEvent.click(screen.getByRole('button', { name: 'Offers' }))
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ link: '/products?onSale=true' }))
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ link: '/products?onSale=1' }))
   })
 
   it('hides the image field for scenarios', () => {

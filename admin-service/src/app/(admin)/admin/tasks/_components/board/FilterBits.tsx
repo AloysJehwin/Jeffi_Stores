@@ -40,7 +40,7 @@ export function PeopleFilter({ cards, people: known = [], chips, onToggle }: { c
   if (nobody) list.push(null)
   if (!list.length) return null
   return (
-    <div role="group" aria-label={t('board.filter.people')} className="flex max-w-full items-center gap-1.5 overflow-x-auto p-1">
+    <div role="group" aria-label={t('board.filter.people')} className="flex max-w-full items-center gap-1.5 overflow-x-auto p-1 max-md:gap-3 max-md:p-1.5">
       {list.map(p => {
         const chip = `assignee:${p?.id ?? 'none'}`
         const on = chips.includes(chip)
@@ -53,7 +53,7 @@ export function PeopleFilter({ cards, people: known = [], chips, onToggle }: { c
             aria-label={t('board.filter.person', { name })}
             title={name}
             onClick={() => onToggle(chip)}
-            className={`shrink-0 rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${on ? 'ring-2 ring-accent-500 ring-offset-1' : 'opacity-75 hover:opacity-100'}`}
+            className={`shrink-0 rounded-full transition max-md:relative max-md:hit-44 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${on ? 'ring-2 ring-accent-500 ring-offset-1' : 'opacity-75 hover:opacity-100'}`}
           >
             <Avatar person={p} size="h-8 w-8 text-[11px]" />
           </button>

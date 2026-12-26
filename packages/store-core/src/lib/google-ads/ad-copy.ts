@@ -2,6 +2,8 @@ import { aiChat, type AiChatRequest, type AiChatResponse } from '@/lib/shared/ai
 import { parseAiJson } from '@/lib/auth/ai-scope'
 import { COUNTS, LIMITS, adTextLength, clipAtWord, cleanAdText, enforceTexts } from './limits'
 import { AD_CRAFT } from '@/lib/ai/copy-craft'
+import { countryInfo } from '@jeffi/i18n'
+import { storeRegion } from './account-region'
 
 // "Write with AI" for ad copy. The model is asked for Google's limits, and every line is checked
 // again here: cleaned, clipped at a word when that still reads, or dropped.
@@ -50,8 +52,14 @@ export interface CopyVoice {
   angles?: string
 }
 
-function systemPrompt(kind: CopyKind, store: string, voice?: CopyVoice): string {
-  return `You write Google Ads copy for ${voice?.advertiser ?? store}, for ${voice?.audience ?? 'shoppers in India'}, in English.
+/** Who the ads speak to: shoppers in the store's own country. */
+async function shoppersIn(): Promise<string> {
+  const name = countryInfo((await storeRegion()).country)?.english
+  return name ? `shoppers in ${name}` : 'shoppers'
+}
+
+function systemPrompt(kind: CopyKind, store: string, voice?: CopyVoice, shoppers = 'shoppers'): string {
+  return `You write Google Ads copy for ${voice?.advertiser ?? store}, for ${voice?.audience ?? shoppers}, in English.
 Return ONLY valid JSON in this shape:
 ${SHAPES[kind]}
 
@@ -124,6 +132,7 @@ export async function writeAdCopy(
   opts: { voice?: CopyVoice; request?: Pick<AiChatRequest, 'feature' | 'cacheNamespace'> } = {}
 ): Promise<CopyResult> {
   const store = opts.voice ? '' : await (await import('@/lib/catalog/brand')).storeDescriptorForPrompt()
+  const shoppers = opts.voice ? undefined : await shoppersIn()
   const res = await ai({
     ...opts.request,
     modelHint: 'copy',
@@ -131,7 +140,7 @@ export async function writeAdCopy(
     temperature: 0.7,
     maxTokens: 900,
     messages: [
-      { role: 'system', content: systemPrompt(kind, store, opts.voice) },
+      { role: 'system', content: systemPrompt(kind, store, opts.voice, shoppers) },
       { role: 'user', content: userPrompt({ ...ctx, notes: ctx.notes ? cleanAdText(ctx.notes) : null }) },
     ],
   })

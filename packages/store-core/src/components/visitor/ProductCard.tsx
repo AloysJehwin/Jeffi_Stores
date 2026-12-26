@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate, formatMoney } from '@jeffi/i18n'
+import { formatDate } from '@jeffi/i18n'
 import Link from '@/components/i18n/LocaleLink'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
@@ -20,6 +20,10 @@ import { announcesReduction, type ShownPrior } from '@/lib/catalog/prior-price-s
 import { bp } from '@/lib/shared/business-path'
 import { ribbonPillCls } from '@/components/shared/ribbon-styles'
 import type { Ribbon } from '@/lib/catalog/ribbon'
+import { useShopperPrices } from './useShopperPrices'
+import { TaxNote } from '@/components/shared/CheckoutTax'
+import type { SoldPack } from '@jeffi/api-contracts/src/sold-as'
+import PackNote, { useCardPrice } from './PackNote'
 
 interface ProductCardProps {
   id: string
@@ -27,6 +31,8 @@ interface ProductCardProps {
   slug: string
   hasVariants: boolean
   displayPrice: number
+  /** The pack displayPrice is for, where only packs can be bought. */
+  pack?: SoldPack | null
   mrp: number | null
   mrpDiscount: number
   /** Rule 4(13) prior price, shown with any reduction. */
@@ -59,8 +65,8 @@ const CARD_SIZES = '(min-width: 1280px) 30vw, (min-width: 768px) 40vw, 50vw'
 // an auto one is worked out from the minimum height and runs past a narrow card.
 const IMAGE_BOX = 'ui-media w-full border-2 border-border-default overflow-hidden rounded-lg max-sm:min-h-24'
 // On the narrowest phones a step smaller, to end before the heart button.
-const BADGE = 'px-2 max-[389px]:px-1 py-0.5 rounded-full text-xs max-[389px]:text-[10px] font-semibold'
-// Buttons over the picture: 32px faces 12px apart, so their 44px hit areas don't overlap.
+const BADGE = 'px-2 max-[389px]:px-1 py-0.5 rounded-full text-xs max-[389px]:text-[11px] font-semibold'
+// Buttons over the picture: 32px faces 12px apart, so their 44px hit areas don't overlap (phone-controls: keep).
 const CORNER_BTN = 'ui-btn hit-44 relative w-8 h-8 rounded-full bg-surface-elevated border border-border-default shadow-sm flex items-center justify-center text-foreground-muted transition-all hover:scale-110 active:scale-95'
 
 export default function ProductCard({
@@ -69,6 +75,7 @@ export default function ProductCard({
   slug,
   hasVariants,
   displayPrice,
+  pack,
   mrp,
   mrpDiscount,
   priorPrice,
@@ -93,6 +100,8 @@ export default function ProductCard({
   const router = useLocaleRouter()
   const t = useTranslations('storefront')
   const locale = useLocale()
+  const prices = useShopperPrices()
+  const cardPrice = useCardPrice()
   const { user } = useAuth()
   const { gstEnabled, digitalProductsEnabled } = useStoreConfig().flags
   const digital = digitalActive(digitalProductsEnabled, isDigital)
@@ -179,7 +188,7 @@ export default function ProductCard({
 
   const eddLabel =
     edd && !digital && inStock
-      ? formatDate(`${edd}T12:00:00+05:30`, locale, { day: 'numeric', month: 'short' })
+      ? formatDate(`${edd}T12:00:00Z`, locale, { day: 'numeric', month: 'short' }, 'UTC')
       : null
 
   return (
@@ -246,7 +255,7 @@ export default function ProductCard({
             )}
 
             {((ribbon === undefined ? bizDiscountPct > 0 || shownMrpDiscount > 0 || discountPct > 0 : !!ribbon) || badge || digital) && (
-              <div className="absolute top-2 left-2 max-[389px]:left-1 flex flex-col items-start gap-1">
+              <div className="absolute top-2 start-2 max-[389px]:left-1 flex flex-col items-start gap-1">
                 {/* The owner's ribbon replaces the offer label. A business offer is the only automatic one; SALE only when no % pill says it already. */}
                 {ribbon !== undefined ? (
                   ribbon && <div className={`${ribbonPillCls(ribbon)} ${BADGE}`}>{ribbon.text}</div>
@@ -276,11 +285,11 @@ export default function ProductCard({
               </div>
             )}
 
-            <div className="absolute bottom-2 left-2 flex flex-col gap-0.5">
+            <div className="absolute bottom-2 start-2 flex flex-col gap-0.5">
               <ProductWarningBadges fragile={fragile} hazardous={hazardous} flammable={flammable} size="xs" />
             </div>
           </div>
-          <div className="absolute top-2 right-2 z-10 flex items-center gap-3">
+          <div className="absolute top-2 end-2 z-10 flex items-center gap-3">
             {!isBusiness && (
               <button
                 onClick={handleWishlist}
@@ -305,7 +314,7 @@ export default function ProductCard({
               </svg>
             </button>
           </div>
-          <div className="absolute bottom-2 right-2 z-10">
+          <div className="absolute bottom-2 end-2 z-10">
             <QuickAddButton
               productId={id}
               productName={name}
@@ -316,6 +325,7 @@ export default function ProductCard({
               brandName={brandName}
               categoryName={categoryName}
               displayPrice={shownPrice}
+              pack={pack}
               mrp={mrp}
               discountPct={bizDiscountPct > 0 ? shownMrpDiscount : (discountPct ?? mrpDiscount)}
               priorPrice={isBusiness ? undefined : priorPrice}
@@ -349,20 +359,19 @@ export default function ProductCard({
           <div className="mt-auto">
             <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2 mb-0.5 sm:mb-1">
               <span className="text-base sm:text-xl font-bold text-primary-600 dark:text-primary-400 leading-tight">
-                {hasVariants
-                  ? t('product.bundle.from', { price: formatMoney(Number(shownPrice)) })
-                  : formatMoney(Number(shownPrice))}
+                {cardPrice(prices.money(Number(shownPrice)), { hasVariants, pack })}
               </span>
               {businessPrice ? (
                 <span className="text-xs sm:text-sm text-foreground-muted line-through leading-tight">
-                  {formatMoney(Number(displayPrice))}
+                  {prices.money(Number(displayPrice))}
                 </span>
               ) : mrp && mrp > Number(displayPrice) ? (
                 <span className="text-xs sm:text-sm text-foreground-muted line-through leading-tight">
-                  {formatMoney(mrp)}
+                  {prices.money(mrp)}
                 </span>
               ) : null}
             </div>
+            <PackNote pack={pack} className="mb-0.5" />
             {!isBusiness && announcesReduction(displayPrice, mrp, discountPct) && (
               <PriorPriceNote compact prior={priorPrice} className="mb-0.5" />
             )}
@@ -372,13 +381,14 @@ export default function ProductCard({
             {gstEnabled && (
               <p className="text-[11px] sm:text-[10px] text-foreground-muted mb-2 sm:mb-3">{t('product.price.inclTaxes')}</p>
             )}
+            <TaxNote plain digital={isDigital} className="text-[11px] sm:text-[10px] text-foreground-muted mb-2 sm:mb-3" />
             {/* Wraps: "Instant access" (digital) plus View Details overflow a narrow card on one line. */}
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 mt-1 sm:mt-0">
               <span className={`text-xs font-medium whitespace-nowrap ${inStock ? 'text-green-700 dark:text-green-400' : 'text-red-600'}`}>
                 {digital ? t('card.instantAccess') : inStock ? t('product.stock.inStock') : t('product.stock.outOfStock')}
               </span>
-              <span className="text-accent-500 group-hover:text-accent-600 font-semibold text-xs sm:text-sm whitespace-nowrap transition-all group-hover:translate-x-1">
-                {t('card.viewDetails')} &#x2192;
+              <span className="text-accent-500 group-hover:text-accent-600 font-semibold text-xs sm:text-sm whitespace-nowrap transition-all group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
+                {t('card.viewDetails')} <span aria-hidden="true" className="inline-block rtl:-scale-x-100">&#x2192;</span>
               </span>
             </div>
             {eddLabel && (

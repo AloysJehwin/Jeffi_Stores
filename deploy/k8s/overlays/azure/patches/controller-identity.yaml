@@ -36,10 +36,15 @@ spec:
             - { name: DB_IAM_AUTH, value: 'false' }
             - { name: RDS_IAM_AUTH, value: 'false' }
             - { name: CONTROL_PLANE_IAM_AUTH, value: 'false' }
-            # The flagship's certificate is checked against the databases' CA (db-tls.yaml); ca.crt is public.
+            # The flagship's certificate is checked against the databases' CA (db-tls.yaml) and Azure's roots
+            # (azure-db-roots.crt, for the managed server once switched: deploy/azure/postgres); both public. The
+            # parts come first: $(VAR) only expands variables defined above it.
             - { name: DB_SSL, value: verify }
-            - name: DB_SSL_CA
+            - name: DB_SSL_CA_CLUSTER
               valueFrom: { secretKeyRef: { name: flagship-postgres-tls, key: ca.crt } }
+            - name: DB_SSL_CA_AZURE
+              valueFrom: { configMapKeyRef: { name: azure-db-roots, key: ca.crt } }
+            - { name: DB_SSL_CA, value: "$(DB_SSL_CA_CLUSTER)\n$(DB_SSL_CA_AZURE)" }
           volumeMounts:
             - { name: aws-iam-token, mountPath: /var/run/secrets/aws, readOnly: true }
             - { name: azure-identity-token, mountPath: /var/run/secrets/azure/tokens, readOnly: true }

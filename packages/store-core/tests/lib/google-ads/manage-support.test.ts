@@ -59,7 +59,7 @@ describe('asset suggestions from store data', () => {
     h.queryMany.mockImplementation(async (sql: string) => {
       if (sql.includes('FROM categories c')) return [{ name: 'Power Tools', slug: 'power-tools' }, { name: 'Hand Tools', slug: 'hand-tools' }, { name: 'Fasteners and Fixings Warehouse', slug: 'fasteners' }]
       if (sql.includes('FROM coupons')) return [{ code: 'WELCOME10', discount_type: 'percentage', discount_value: '10.00', min_purchase_amount: '1000', valid_until: '2026-12-31T00:00:00Z' }]
-      if (sql.includes('FROM order_items')) return [1, 2, 3].map(i => ({ name: `Drill ${i}`, slug: `drill-${i}`, base_price: '2499.00', brand: 'Bosch', category: 'Power Tools', units: '5' }))
+      if (sql.includes('FROM order_items')) return [1, 2, 3, 4].map(i => ({ name: `Drill ${i}`, slug: `drill-${i}`, price: i === 4 ? '0' : '2499.00', varies: i === 2, brand: 'Bosch', category: 'Power Tools', units: '5' }))
       if (sql.includes('FROM brands')) return [{ name: 'Bosch' }, { name: 'Makita' }, { name: 'Stanley' }]
       return []
     })
@@ -71,9 +71,30 @@ describe('asset suggestions from store data', () => {
     expect(s.promotions[0]).toMatchObject({ target: 'Sitewide', percentOff: 10, amountOff: null, code: 'WELCOME10', endDate: '2026-12-31', finalUrl: 'https://acme.in' })
     expect(s.promotions[0].source).toMatch(/min order ₹1000/)
     expect(s.promotions[1]).toMatchObject({ target: 'HDFC Bank cards', percentOff: 10, endDate: '2026-11-30' })
+    // Drill 2 has options that cost differently, so the list says "From"; Drill 4 has no price.
+    expect(s.prices[0].qualifier).toBe('FROM')
     expect(s.prices[0].offerings).toHaveLength(3)
     expect(s.prices[0].offerings[0]).toEqual({ header: 'Drill 1', description: 'Bosch', price: 2499, finalUrl: 'https://acme.in/products/drill-1' })
     expect(s.snippets.map(x => x.header)).toEqual(['Brands', 'Types'])
+  })
+
+  it('names the pack a price is for in a price list, before the brand and without it where both do not fit', async () => {
+    const sold = [
+      { name: 'Nails', pack: 'box', brand: 'Bosch' },
+      { name: 'Screws', pack: 'Carton of 100', brand: 'Black and Decker' },
+      { name: 'Tiles', pack: 'Unopened pallet of 48 boxes', brand: null },
+      { name: 'Cup', pack: null, brand: null },
+    ].map(p => ({ slug: 'x', price: '236.00', varies: false, category: 'Fasteners', units: '5', ...p }))
+    let asked = ''
+    h.queryMany.mockImplementation(async (sql: string) => {
+      if (!sql.includes('FROM order_items')) return []
+      asked = sql
+      return sold
+    })
+    const lines = (await assetSuggestions()).prices[0].offerings.map(o => o.description)
+    expect(lines).toEqual(['Per box, Bosch', 'Per Carton of 100', 'Per Unopened pallet of 48', 'Fasteners'])
+    expect(lines.every(l => l.length <= 25)).toBe(true)
+    expect(asked).toContain('AS pack')
   })
 })
 

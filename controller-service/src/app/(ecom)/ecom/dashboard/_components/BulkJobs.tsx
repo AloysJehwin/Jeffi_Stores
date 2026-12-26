@@ -6,6 +6,7 @@ import { ArrowLeft, Ban, Download, Loader2, RotateCcw } from 'lucide-react'
 import { Card } from './Card'
 import { SandTableLoading } from './Skeleton'
 import Pager from './Pager'
+import { useStoreZone } from '@controller/components/ecom/StoreRegion'
 import { STATUS_PILL, fmt, fmtDate } from './finance'
 import { RISE, rise } from './rise'
 import { useToast } from '@/contexts/ToastContext'
@@ -61,6 +62,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
 }) {
   const t = useTranslations('controller.ecom')
   const locale = useLocale()
+  const zone = useStoreZone()
   const { showToast } = useToast()
   const phone = useIsMobile()
   const [jobs, setJobs] = useState<BulkJob[] | null>(null)
@@ -94,7 +96,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
     : t('bulkJobs.progress', { done: j.succeeded, failed: j.failed, total: j.total })
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       {form}
       <div className={RISE} style={rise(80)}>
       <div className="mb-3 flex flex-wrap items-center gap-3">
@@ -106,18 +108,18 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
         )}
       </div>
       <Card>
-        {jobs === null ? <SandTableLoading columns={headers} rows={4} edge="-m-6" minWidth="min-w-[720px]" /> : jobs.length === 0 ? (
+        {jobs === null ? <SandTableLoading columns={headers} rows={4} edge="-m-6 max-md:-m-4" minWidth="min-w-[720px]" /> : jobs.length === 0 ? (
           <p className="text-sm text-foreground-secondary">{t('bulkJobs.empty')}</p>
         ) : (
           phone ? (
-          <ul className="-m-6 divide-y divide-border-default overflow-hidden rounded-2xl">
+          <ul className="-m-6 max-md:-m-4 divide-y divide-border-default overflow-hidden rounded-2xl">
             {jobs.map((j, i) => (
               <li key={j.id} className={RISE} style={rise(Math.min(i, 10) * 40)}>
-                <button type="button" onClick={() => setOpen(j)} className="block w-full px-6 py-3 text-left ecom-hover ecom-focus">
+                <button type="button" onClick={() => setOpen(j)} className="block w-full px-6 max-md:px-4 py-3 text-start ecom-hover ecom-focus">
                   <span className="flex items-start justify-between gap-3">
                     <span className="min-w-0">
                       <span className="block text-sm [overflow-wrap:anywhere]">{j.reference ?? <span className="font-mono text-foreground-muted">{j.id.slice(0, 8)}</span>}</span>
-                      <span className="block text-xs text-foreground-muted">{fmtDate(j.created_at, locale)} · {fmt(j.spent_inr)}</span>
+                      <span className="block text-xs text-foreground-muted">{fmtDate(j.created_at, locale, zone)} · {fmt(j.spent_inr)}</span>
                     </span>
                     <Pill s={j.status} />
                   </span>
@@ -128,13 +130,13 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
             ))}
           </ul>
           ) : (
-          <div className="-m-6 overflow-x-auto rounded-2xl">
+          <div className="-m-6 max-md:-m-4 overflow-x-auto rounded-2xl">
             <table className="w-full min-w-[720px] text-sm">
-              <thead className="org-sand text-foreground-secondary"><tr>{headers.map(h => <th key={h} className="px-6 py-2 text-left text-xs font-semibold">{h}</th>)}</tr></thead>
+              <thead className="org-sand text-foreground-secondary"><tr>{headers.map(h => <th key={h} className="px-6 py-2 text-start text-xs font-semibold">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-border-default">
                 {jobs.map((j, i) => (
                   <tr key={j.id} onClick={() => setOpen(j)} className={`cursor-pointer ecom-hover transition-colors ${RISE}`} style={rise(Math.min(i, 10) * 40)}>
-                    <td className="whitespace-nowrap px-6 py-2.5 text-foreground-secondary">{fmtDate(j.created_at, locale)}</td>
+                    <td className="whitespace-nowrap px-6 py-2.5 text-foreground-secondary">{fmtDate(j.created_at, locale, zone)}</td>
                     <td className="max-w-[16rem] px-6 py-2.5 text-xs [overflow-wrap:anywhere]">{j.reference ?? <span className="font-mono text-foreground-muted">{j.id.slice(0, 8)}</span>}</td>
                     <td className="px-6 py-2.5"><Pill s={j.status} /></td>
                     <td className="w-56 px-6 py-2.5">
@@ -142,7 +144,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
                       <div className="mt-1 text-[11px] tabular-nums text-foreground-muted">{progress(j)}</div>
                     </td>
                     <td className="px-6 py-2.5 tabular-nums">{fmt(j.spent_inr)}</td>
-                    <td className="px-6 py-2.5 text-right text-xs font-semibold org-brown">{t('bulkJobs.open')}</td>
+                    <td className="px-6 py-2.5 text-end text-xs font-semibold org-brown">{t('bulkJobs.open')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -188,7 +190,7 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
     setPage(p)
   }
   const filter = (s: string) => { setStatus(s); setPage(1); setCursors([null]); setData(null) }
-  const btn = 'inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-3 py-1.5 max-sm:min-h-11 text-xs font-semibold transition-colors ecom-hover'
+  const btn = 'inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-3 py-1.5 max-md:min-h-control text-xs font-semibold transition-colors ecom-hover'
 
   return (
     <div className={`space-y-4 ${RISE}`} style={rise()}>
@@ -197,7 +199,7 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
         <Pill s={job.status} />
         {LIVE.has(job.status) && <Loader2 className="w-4 h-4 animate-spin text-foreground-muted" />}
         <span className="min-w-0 text-sm text-foreground-secondary [overflow-wrap:anywhere]">{job.reference ?? job.id}</span>
-        <div className="ml-auto flex flex-wrap gap-2">
+        <div className="ms-auto flex flex-wrap gap-2">
           {job.zip_url && job.succeeded > 0 && <a href={`${base}/${job.id}/zip`} className={btn}><Download className="w-3.5 h-3.5" /> {t('bulkJobs.downloadZip')}</a>}
           {['partial', 'failed', 'cancelled'].includes(job.status) && job.failed + job.skipped > 0 && <button type="button" onClick={() => onAct(job, 'retry')} className={btn}><RotateCcw className="w-3.5 h-3.5" /> {t('bulkJobs.retryCount', { count: job.failed + job.skipped })}</button>}
           {LIVE.has(job.status) && <button type="button" onClick={() => onAct(job, 'cancel')} className={btn}><Ban className="w-3.5 h-3.5" /> {tc('actions.cancel')}</button>}
@@ -217,11 +219,11 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
         options={['all', 'done', 'failed', 'skipped', 'pending'].map(k => ({ value: k === 'all' ? '' : k, label: t(`bulkJobs.label.${k}`) }))} />
       <Card>
         <ListBusy nav={false} busy={loadedKey !== reqKey} dim={data !== null}>
-        {data === null ? <SandTableLoading columns={['#', ...columns, t('bulkJobs.columns.status')]} rows={6} edge="-m-6" minWidth="min-w-[720px]" /> : data.items.length === 0 ? <p className="text-sm text-foreground-secondary">{t('bulkJobs.nothing')}</p> : (
+        {data === null ? <SandTableLoading columns={['#', ...columns, t('bulkJobs.columns.status')]} rows={6} edge="-m-6 max-md:-m-4" minWidth="min-w-[720px]" /> : data.items.length === 0 ? <p className="text-sm text-foreground-secondary">{t('bulkJobs.nothing')}</p> : (
           phone ? (
-          <ul className="-m-6 divide-y divide-border-default">
+          <ul className="-m-6 max-md:-m-4 divide-y divide-border-default">
             {data.items.map(it => (
-              <li key={it.seq} className="px-6 py-3">
+              <li key={it.seq} className="px-6 max-md:px-4 py-3">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-xs tabular-nums text-foreground-muted">#{it.seq}</span>
                   <Pill s={it.status} />
@@ -230,7 +232,7 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
                   {row(it).map((c, i) => (
                     <div key={i} className="flex min-w-0 items-baseline justify-between gap-3">
                       <dt className="shrink-0 text-xs text-foreground-muted">{columns[i]}</dt>
-                      <dd className="min-w-0 text-right [overflow-wrap:anywhere]">{c}</dd>
+                      <dd className="min-w-0 text-end [overflow-wrap:anywhere]">{c}</dd>
                     </div>
                   ))}
                 </dl>
@@ -239,9 +241,9 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
             ))}
           </ul>
           ) : (
-          <div className="-m-6 overflow-x-auto">
+          <div className="-m-6 max-md:-m-4 overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
-              <thead className="org-sand text-foreground-secondary"><tr>{['#', ...columns, t('bulkJobs.columns.status')].map(h => <th key={h} className="px-6 py-2 text-left text-xs font-semibold">{h}</th>)}</tr></thead>
+              <thead className="org-sand text-foreground-secondary"><tr>{['#', ...columns, t('bulkJobs.columns.status')].map(h => <th key={h} className="px-6 py-2 text-start text-xs font-semibold">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-border-default">
                 {data.items.map(it => (
                   <tr key={it.seq}>

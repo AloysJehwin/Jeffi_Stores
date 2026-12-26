@@ -17,11 +17,13 @@
     "code": "Code",
     "stateName": "State Name",
     "phone": "Phone",
+    "taxId": "Tax ID",
     "placeOfSupply": "Place of Supply",
     "contact": "Contact",
     "email": "E-Mail",
     "whatsapp": "Chat on WhatsApp",
     "invoiceNo": "Invoice No.",
+    "quoteNo": "Quotation No.",
     "dated": "Dated",
     "deliveryNote": "Delivery Note",
     "paymentTerms": "Mode/Terms of Payment",
@@ -36,6 +38,12 @@
     "termsOfDelivery": "Terms of Delivery",
     "expectedDelivery": "Expected Delivery: {date}",
     "ewayBillNo": "E-Way Bill No",
+    "export": {
+      "country": "Country of Destination",
+      "lutNo": "LUT No",
+      "shippingBill": "Shipping Bill",
+      "foreignValue": "Value in the buyer's currency"
+    },
     "ewayBill": "e-Way Bill No.",
     "consignee": "Consignee (Ship to)",
     "buyer": "Buyer (Bill to)",
@@ -64,18 +72,28 @@
     "taxInWords": "Tax Amount (in words) :",
     "declaration": "Declaration",
     "declarationText": "We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.",
+    "quoteDeclarationText": "We declare that this quotation shows the actual price of the goods described and that all particulars are true and correct.",
     "bankDetails": "Company's Bank Details",
     "accountHolder": "A/c Holder's Name",
     "bankName": "Bank Name",
     "accountNo": "A/c No.",
     "branchIfsc": "Branch & IFS Code",
+    "branchBic": "Branch & BIC",
     "customerSeal": "Customer's Seal and Signature",
     "forName": "for {name}",
     "signatory": "Authorised Signatory",
     "jurisdiction": "SUBJECT TO {place} JURISDICTION",
     "computerInvoice": "This is a Computer Generated Invoice",
+    "computerQuote": "This is a computer generated quotation",
     "scanVerify": "Scan & Verify (NIC)",
-    "payNow": "Pay Now"
+    "payNow": "Pay Now",
+    "paymentMode": {
+      "cod": "Cash on Delivery",
+      "bankTransfer": "Bank Transfer",
+      "cheque": "Cheque",
+      "credit": "Credit"
+    },
+    "codFee": "COD HANDLING FEE"
   },
   "receipt": {
     "phone": "Ph",
@@ -90,12 +108,20 @@
     "rate": "Rate",
     "amount": "Amt",
     "mrpDiscount": "MRP {mrp}  Disc {discount}",
+    "priceDiscount": "Price {price}  Disc {discount}",
     "taxableAmount": "Taxable Amount",
     "total": "TOTAL",
     "amountInWords": "Amount in words: {words}",
     "notes": "Notes: {notes}",
     "thanks": "Thank you for your purchase!",
-    "computerGenerated": "This is a computer-generated receipt."
+    "computerGenerated": "This is a computer-generated receipt.",
+    "mode": {
+      "card": "Card",
+      "upi": "UPI",
+      "upiQr": "UPI (QR)"
+    },
+    "lineGst": "GST {rate}%",
+    "lineGstHsn": "GST {rate}%  HSN/SAC {hsn}"
   },
   "packingSlip": {
     "title": "PACKING SLIP",
@@ -106,6 +132,8 @@
     "near": "Near: {landmark}",
     "pin": "PIN: {code}",
     "noAddress": "No shipping address on file",
+    "shipToReference": "Reference: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "ORDER ITEMS",
     "product": "PRODUCT",
     "qty": "QTY",
@@ -190,6 +218,7 @@
       "label": "Scan or open to view this shipping label online",
       "purchase_order": "Scan or open to view this purchase order online"
     },
+    "scanInvoice": "Scan or open to view this invoice online",
     "order": "Order",
     "items": "Items",
     "numberShort": "No.",
@@ -224,10 +253,15 @@
       "purchaseorder": "Purchase Order"
     },
     "paymentStatus": {
-      "paid": "paid",
-      "pending": "pending",
-      "failed": "failed",
-      "refunded": "refunded"
+      "paid": "Paid",
+      "pending": "Pending",
+      "failed": "Failed",
+      "refunded": "Refunded",
+      "unpaid": "Unpaid",
+      "partial": "Partial",
+      "cancelled": "Cancelled",
+      "codPending": "COD pending",
+      "codCollected": "COD collected"
     },
     "cashReceiptTitle": "CASH SALE RECEIPT",
     "taxInvoiceTitle": "TAX INVOICE",
@@ -238,6 +272,7 @@
     "download": "Download PDF",
     "from": "From",
     "phone": "Ph: {phone}",
+    "taxId": "Tax ID: {id}",
     "customer": "Customer",
     "billTo": "Bill To",
     "paymentDetails": "Payment Details",
@@ -251,13 +286,13 @@
     "rate": "Rate",
     "discPctDot": "Disc.%",
     "amount": "Amount",
-    "couponDiscount": "Coupon Discount",
     "businessDiscount": "Business Discount",
     "taxableAmount": "Taxable Amount",
     "shipping": "Shipping",
     "total": "Total",
     "bankDetails": "Bank Details",
     "accountHolder": "A/c Holder",
+    "holder": "Account holder",
     "bank": "Bank",
     "accountNo": "Account No.",
     "branch": "Branch",
@@ -282,15 +317,15 @@
     "purchaseQty": "Purchase Qty",
     "sellingUnits": "Selling Units",
     "unitCost": "Unit Cost",
-    "unit": "unit",
-    "units": "units",
     "inclGst": "incl. GST",
-    "incl": "(incl.)",
     "subtotalExclGst": "Subtotal (excl. GST)",
+    "taxAt": "Tax @ {rate}%",
     "receiptHistory": "Receipt History",
     "itemNumber": "Item #{number}",
     "footerPurchaseOrder": "This is a computer-generated purchase order. For queries contact {contact}.",
-    "supplierCode": "Supplier code: {code}"
+    "supplierCode": "Supplier code: {code}",
+    "codFee": "COD handling fee",
+    "pieces": "pcs"
   },
   "mail": {
     "dear": "Dear {name},",
@@ -307,6 +342,7 @@
     "qty": "Qty",
     "unitCost": "Unit Cost",
     "amountDue": "Amount Due:",
+    "amountPaid": "Amount paid:",
     "grnNumber": "GRN Number:",
     "status": "Status:",
     "qtyReceived": "Qty Received",
@@ -344,16 +380,20 @@
       "thanks": "Thank you for your supply.",
       "subject": "Goods Receipt Confirmation — PO {number} ({status})"
     },
-    "rfq": {
-      "kicker": "Business Portal",
-      "title": "Quotation {number} ready",
-      "intro": "Your RFQ {rfq} has been reviewed and a quotation has been prepared for you.",
-      "review": "Please review the quotation. If you have any questions, just reply to this email.",
-      "subject": "Quotation {number} ready — {brand}"
-    },
     "supplierCode": "Supplier code: {code}"
   },
   "platform": {
-    "invoiceNote": "Paid online via Razorpay (payment {payment}). Thank you for choosing Jeffi Commerce."
+    "invoiceNote": "Paid online via Razorpay (payment {payment}). Thank you for choosing Jeffi Commerce.",
+    "placeOfSupply": "Place of supply: outside India. Country of destination: {country}.",
+    "inDollars": "{amount} is about {usd} at {rate} to the US dollar."
+  },
+  "paperTax": {
+    "tax": "Tax",
+    "net": "Net amount",
+    "amount": "Tax amount",
+    "including": "Including {tax}"
+  },
+  "correction": {
+    "correctedOn": "Corrected on {date}"
   }
 }

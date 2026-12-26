@@ -47,19 +47,21 @@ interface LocaleState {
   /** Null until the store has said (or on a backend that doesn't): every language is allowed. */
   offered: OfferedLocales | null
   hydrated: boolean
-  choose: (locale: Locale) => void
+  /** Resolves once the choice is kept on the phone. */
+  choose: (locale: Locale) => Promise<void>
   offer: (offered: OfferedLocales) => void
   hydrate: () => Promise<void>
 }
 
 export const useLocaleStore = create<LocaleState>((set, get) => ({
-  locale: deviceLocale(),
+  // Until the store has said, a beta phone language reads English (effectiveLocale).
+  locale: effectiveLocale(null, null),
   choice: null,
   offered: null,
   hydrated: false,
   choose: locale => {
     set({ choice: locale, locale: effectiveLocale(locale, get().offered) })
-    AsyncStorage.setItem(KEY, locale).catch(() => {})
+    return AsyncStorage.setItem(KEY, locale).catch(() => {})
   },
   offer: offered => {
     set({ offered, locale: effectiveLocale(get().choice, offered) })

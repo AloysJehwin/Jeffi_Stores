@@ -94,12 +94,12 @@ export function InfiniteFooter({ shown, control, noun, className = '' }: { shown
                 e.preventDefault()
                 loadMore()
               }}
-              className="control-sm max-md:h-11 border border-border-default text-foreground-secondary hover:bg-surface-secondary"
+              className="control-sm max-md:h-control border border-border-default text-foreground-secondary hover:bg-surface-secondary"
             >
               {loadMoreLabel}
             </a>
           ) : (
-            <button type="button" onClick={loadMore} className="control-sm max-md:h-11 border border-border-default text-foreground-secondary hover:bg-surface-secondary">
+            <button type="button" onClick={loadMore} className="control-sm max-md:h-control border border-border-default text-foreground-secondary hover:bg-surface-secondary">
               {loadMoreLabel}
             </button>
           )}

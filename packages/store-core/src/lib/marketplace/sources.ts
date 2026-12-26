@@ -1,8 +1,14 @@
-// Order sources that are marketplace sales (client-safe: no imports).
-export const MARKETPLACE_SOURCES = ['amazon', 'myntra', 'ajio', 'flipkart'] as const
-export type MarketplaceSource = (typeof MARKETPLACE_SOURCES)[number]
+// Order sources that are marketplace sales (client-safe: reads only channels.ts).
+import { salesChannels, type SalesChannelId } from './channels'
 
-export const MARKETPLACE_LABELS: Record<MarketplaceSource, string> = { amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart' }
+/** A payout's factor to the store's currency: 1 in it, by breakdown.store_net in another, NULL (left out) without that. */
+export const payoutStoreFactor = (a: string, storeCurrency = 'public.store_currency()') =>
+  `CASE WHEN ${a}.currency IS NULL OR upper(${a}.currency) = upper(${storeCurrency}) THEN 1 ELSE (${a}.breakdown->>'store_net')::numeric / NULLIF(${a}.net_amount, 0) END`
+
+export type MarketplaceSource = SalesChannelId
+export const MARKETPLACE_SOURCES: readonly MarketplaceSource[] = salesChannels().map(c => c.id as MarketplaceSource)
+
+export const MARKETPLACE_LABELS = Object.fromEntries(salesChannels().map(c => [c.id, c.name])) as Record<MarketplaceSource, string>
 
 export function isMarketplaceSource(s: string | null | undefined): s is MarketplaceSource {
   return !!s && (MARKETPLACE_SOURCES as readonly string[]).includes(s)

@@ -41,7 +41,8 @@ export type ConditionBody =
   | { field: 'account_type'; values: string[] }
   | { field: 'customer_type'; values: string[] }
   | { field: 'phone_verified'; value: boolean }
-  | { field: 'location'; states?: string[]; city?: string; pincodePrefix?: string }
+  // India picks states and PIN digits; a store abroad has postcodePrefix, since postcodes can hold letters.
+  | { field: 'location'; states?: string[]; city?: string; pincodePrefix?: string; postcodePrefix?: string }
   | { field: 'order_count'; num: NumberRule; within?: number }
   | { field: 'total_spent'; num: NumberRule; within?: number }
   | { field: 'avg_order_value'; num: NumberRule; within?: number }
@@ -167,6 +168,8 @@ const strList = (v: unknown, max = MAX_IDS) => (Array.isArray(v) ? v.filter((x):
 const idList = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && UUID.test(x)).map(s => s.toLowerCase()))].slice(0, MAX_IDS) : [])
 const cleanText = (v: unknown, max: number) => (typeof v === 'string' ? v.normalize('NFC').replace(/[^\p{L}\p{N} .,'&()-]/gu, '').trim().slice(0, max) : '')
 const within = (v: unknown) => optInt(v, 1, 3650)
+/** The start of a postcode as addresses are compared: capitals and digits only, so "sw1a 1" is "SW1A1". */
+export const postcodeStart = (v: unknown) => (typeof v === 'string' ? v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10) : '')
 
 function dateRule(v: unknown, allow: Array<DateRule['op']>): DateRule {
   const r = isObj(v) ? v : {}
@@ -215,7 +218,8 @@ function normalizeCondition(v: unknown): Condition | null {
       const states = pickList(v.states, INDIAN_STATES)
       const city = cleanText(v.city, 60)
       const pincodePrefix = typeof v.pincodePrefix === 'string' ? v.pincodePrefix.replace(/\D/g, '').slice(0, 6) : ''
-      return { ...base, field, states, ...(city ? { city } : {}), ...(pincodePrefix ? { pincodePrefix } : {}) }
+      const postcodePrefix = postcodeStart(v.postcodePrefix)
+      return { ...base, field, states, ...(city ? { city } : {}), ...(pincodePrefix ? { pincodePrefix } : {}), ...(postcodePrefix ? { postcodePrefix } : {}) }
     }
     case 'order_count': return { ...base, field, num: numberRule(v.num, 100000, 1), ...(within(v.within) ? { within: within(v.within) } : {}) }
     case 'total_spent': case 'avg_order_value': return { ...base, field, num: numberRule(v.num, 1e9, 1000), ...(within(v.within) ? { within: within(v.within) } : {}) }

@@ -14,7 +14,7 @@ import { razorpayAccountFor } from './rzp-account'
 const STATE_KEY = 'razorpay_settlement_sync'
 const BACKFILL_DAYS = 92
 const UUID = `'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'`
-const BILLING_PURPOSES = `('wallet_topup','plan','billing')`
+const BILLING_PURPOSES = `('wallet_topup','plan','billing','site_design')`
 
 interface SyncState {
   backfilled?: boolean
@@ -157,6 +157,7 @@ async function matchLines(ids: string[], flagship: boolean): Promise<number> {
       WHERE ${unmatched} AND o.id = CASE WHEN i.notes->>'order_id' ~* ${UUID} THEN (i.notes->>'order_id')::uuid END`
   )
 
+  if (flagship) matched += await matchDesignOrders(ids)
   if (flagship) matched += await matchOtherStores(ids)
 
   await run(
@@ -165,6 +166,31 @@ async function matchLines(ids: string[], flagship: boolean): Promise<number> {
   )
   await run(`UPDATE razorpay_settlement_items i SET scope = 'adjustment' WHERE ${unmatched} AND i.type NOT IN ('payment', 'refund', 'transfer')`)
   return matched
+}
+
+/** Site designs paid for in Your site: the purpose may stand on the order only, so the design's record names the order. */
+async function matchDesignOrders(ids: string[]): Promise<number> {
+  const lines = await queryMany<{ rzp_order_id: string }>(
+    `SELECT DISTINCT rzp_order_id FROM razorpay_settlement_items
+      WHERE settlement_id = ANY($1) AND scope = 'unmatched' AND rzp_order_id IS NOT NULL`,
+    [ids]
+  )
+  if (!lines.length) return 0
+  const orders = await controlPlanePool()
+    .query<{ order_id: string }>(
+      `SELECT p.e->>'order' AS order_id FROM site_studio_sessions s CROSS JOIN LATERAL jsonb_array_elements(s.design_payments) AS p(e)
+        WHERE p.e->>'order' = ANY($1::text[])`,
+      [lines.map(l => l.rzp_order_id)]
+    )
+    .then(r => r.rows.map(x => x.order_id).filter(Boolean))
+    .catch(() => [] as string[])
+  if (!orders.length) return 0
+  const r = await query(
+    `UPDATE razorpay_settlement_items i SET scope = 'platform_billing'
+      WHERE i.settlement_id = ANY($1) AND i.scope = 'unmatched' AND i.rzp_order_id = ANY($2::text[])`,
+    [ids, orders]
+  )
+  return r.rowCount ?? 0
 }
 
 /** The platform account also collects Route stores' sales and pays them out by transfer. */

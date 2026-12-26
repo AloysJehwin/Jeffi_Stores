@@ -1,17 +1,18 @@
 import { cellValue, savedTemplateMappings, type TemplateMapping, type UnitRows } from '@/lib/marketplace/catalog-export'
 import { loadSellableUnits, type SellableUnit } from '@/lib/marketplace/catalog-load'
-import type { MarketplaceChannel } from '@/lib/marketplace/types'
-import type { StandardIssue } from '../types'
+import { CHANNEL_LABEL, type MarketplaceChannel } from '@/lib/marketplace/types'
+import { isStandardChannel, type StandardIssue } from '../types'
 import { resolveRows } from './maps'
 import { loadStoredRows } from './store'
 
 // Flipkart, Myntra and AJIO: the right column is the category template's headers; a unit missing a header the
 // template marks mandatory is held back from the export.
 
-const LABEL: Record<MarketplaceChannel, string> = { flipkart: 'Flipkart', myntra: 'Myntra', ajio: 'AJIO' }
+const LABEL: Record<MarketplaceChannel, string> = CHANNEL_LABEL
 
 /** The store's rows for a template category, per unit (its own category chain decides overrides). */
 export async function templateRowsFor(channel: MarketplaceChannel, category: string): Promise<UnitRows | undefined> {
+  if (!isStandardChannel(channel)) return undefined
   const stored = await loadStoredRows(channel, category).catch(() => [])
   if (!stored.length) return undefined
   return u => resolveRows(stored, channel, category, u.standard?.categoryIds ?? [])
@@ -37,7 +38,7 @@ export const gapMessage = (channel: MarketplaceChannel, missing: string[]) =>
 
 /** The product form's check: the template saved for the product's marketplace category, if it marks mandatory columns. */
 export async function templateMapIssues(channel: MarketplaceChannel, productId: string, category: string | null): Promise<StandardIssue[]> {
-  if (!category) return []
+  if (!category || !isStandardChannel(channel)) return []
   try {
     const saved = (await savedTemplateMappings(channel))[category]
     if (!saved?.required?.length) return []

@@ -10,7 +10,7 @@ import ConnectionsGear, { NotConnectedState, type ConnectionState } from '@/comp
 import MetaAppCard from '@/components/admin/MetaAppCard'
 import { ap } from '@/lib/shared/admin-path'
 import { oauthNetworkName } from '@/lib/integrations/oauth-networks'
-import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { TrendChart, type SeriesDef } from '@/components/admin/kit/charts'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { ErrorState } from '@/components/admin/kit/states'
@@ -32,16 +32,15 @@ import {
   btnGhost,
   btnPrimary,
   change,
-  count,
   inputCls,
   lastDays,
-  money,
   pct,
-  when,
 } from '@/components/admin/channels/ui'
+import { useStoreKpiFormats, type StoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { MadsTab } from '@/lib/meta-ads/console'
 import BrandApprovalsPanel from '@/components/admin/channels/BrandApprovalsPanel'
+import ChannelProducts from '@/components/admin/channels/ChannelProducts'
 import PageDrafts, { DraftsTabLabel } from '@/components/admin/drafts/PageDrafts'
 import WizardDrafts from '@/components/admin/drafts/WizardDrafts'
 import { ChangeImageDialog, NewAdDialog } from './AdCreativeDialogs'
@@ -50,13 +49,15 @@ import ManageControls from './ManageControls'
 import { MetaAdsBodyLoading, MetaAdsTabLoading } from './skeletons'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 
-// 'brands' and 'drafts' are rendered here, not loaded from the console API.
-type Tab = MadsTab | 'brands' | 'drafts'
+// 'products', 'brands' and 'drafts' are rendered here, not loaded from the console API.
+type Tab = MadsTab | 'products' | 'brands' | 'drafts'
 
 type T = ReturnType<typeof useTranslations>
 
-const TABS: Tab[] = ['overview', 'campaigns', 'adsets', 'ads', 'breakdowns', 'capi', 'brands', 'alerts', 'changes', 'runs', 'drafts']
+const TABS: Tab[] = ['overview', 'campaigns', 'adsets', 'ads', 'breakdowns', 'capi', 'products', 'brands', 'alerts', 'changes', 'runs', 'drafts']
 const DATA_TABS = new Set<Tab>(['overview', 'campaigns', 'adsets', 'ads', 'breakdowns', 'capi'])
+/** The tabs whose figures follow the period; breakdowns and purchases always cover Meta's last 30 days. */
+const RANGED = new Set<Tab>(['overview', 'campaigns', 'adsets', 'ads'])
 const ACTIONS = '/api/admin/meta-ads/console/actions'
 const ALERT_PARAMS = ['minRoas', 'minSpend', 'days']
 const series = (t: T): SeriesDef[] => [
@@ -80,12 +81,15 @@ function failureText(t: T, name: string, error: string | null) {
 }
 
 export default function MetaAdsConsole() {
+  const { when } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
   const router = useRouter()
   const sp = useSearchParams()
   const tabParam = sp.get('tab') as Tab | null
-  const [tab, setTabState] = useState<Tab>(tabParam && TABS.includes(tabParam) ? tabParam : 'overview')
+  const seesProducts = useHasScope('products:read')
+  const tabs = TABS.filter(id => id !== 'products' || seesProducts)
+  const [tab, setTabState] = useState<Tab>(tabParam && tabs.includes(tabParam) ? tabParam : 'overview')
   const [status, setStatus] = useState<any>(null)
   const [range, setRange] = useState(() => lastDays(30))
   const [loaded, setLoaded] = useState<{ tab: string; data: any } | null>(null)
@@ -139,7 +143,8 @@ export default function MetaAdsConsole() {
 
   function setTab(next: Tab) {
     setTabState(next)
-    const params = new URLSearchParams(sp.toString())
+    // The product list's filters are in the address too; to another tab they say something else.
+    const params = new URLSearchParams(tab === 'products' || next === 'products' ? '' : sp.toString())
     params.set('tab', next)
     router.push(`${ap('/admin/meta-ads')}?${params.toString()}`, { scroll: false })
   }
@@ -173,7 +178,7 @@ export default function MetaAdsConsole() {
   const state: ConnectionState = status?.connected ? 'connected' : status?.pending ? 'pending' : 'none'
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <PageHeader
         // i18n-ignore
         title="Meta Ads"
@@ -194,9 +199,12 @@ export default function MetaAdsConsole() {
       />
 
       {!status ? (
-        error ? <ErrorState body={error} /> : <MetaAdsBodyLoading tab={tab} />
+        error ? <ErrorState body={error} /> : <MetaAdsBodyLoading tab={tab} ranged={RANGED.has(tab)} />
       ) : !status.connected ? (
-        <div data-tour="metaAds.notConnected"><NotConnectedState provider="Meta Ads" onOpen={() => setGearOpen(true)} /></div>
+        <>
+          <div data-tour="metaAds.notConnected"><NotConnectedState provider="Meta Ads" onOpen={() => setGearOpen(true)} /></div>
+          {seesProducts && <ChannelProducts channel="meta_ads" tab="products" />}
+        </>
       ) : (
         <TabActionsHost>
           <div className="space-y-1">
@@ -213,7 +221,7 @@ export default function MetaAdsConsole() {
           {/* i18n-keys: admin.marketing.metaAds.tabs.* */}
           <div data-tour="metaAds.tabs">
           <Tabs
-            tabs={TABS.map(id => ({ id, label: id === 'drafts' ? <DraftsTabLabel type="meta_ads_campaign" label={t('metaAds.tabs.drafts')} /> : t(`metaAds.tabs.${id}`) }))}
+            tabs={tabs.map(id => ({ id, label: id === 'drafts' ? <DraftsTabLabel type="meta_ads_campaign" label={t('metaAds.tabs.drafts')} /> : t(`metaAds.tabs.${id}`) }))}
             value={tab}
             onChange={setTab}
             actions={
@@ -244,11 +252,13 @@ export default function MetaAdsConsole() {
             }
           />
           </div>
-          <TabActionsPortal>
-            <div className="shrink-0">
-              <RangePresets value={range} onChange={setRange} />
-            </div>
-          </TabActionsPortal>
+          {RANGED.has(tab) && (
+            <TabActionsPortal>
+              <div className="shrink-0">
+                <RangePresets value={range} onChange={setRange} />
+              </div>
+            </TabActionsPortal>
+          )}
           {newAd && canManage && (
             <NewAdDialog
               onClose={() => setNewAd(false)}
@@ -258,7 +268,9 @@ export default function MetaAdsConsole() {
               }}
             />
           )}
-          {tab === 'brands' ? (
+          {tab === 'products' ? (
+            <ChannelProducts channel="meta_ads" tab="products" />
+          ) : tab === 'brands' ? (
             <BrandApprovalsPanel channel="meta_ads" />
           ) : tab === 'drafts' ? (
             <PageDrafts type="meta_ads_campaign">
@@ -314,6 +326,7 @@ function ConnectPanel({
   canWrite: boolean
   onChanged: (msg?: string) => void
 }) {
+  const { when } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   const [manual, setManual] = useState({ accessToken: '', adAccountId: '' })
   const [msg, setMsg] = useState<string | null>(null)
@@ -336,7 +349,7 @@ function ConnectPanel({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {status.connected && (
         <div className="rounded-xl border border-border-default p-4 space-y-1">
           <p className="text-sm font-medium text-foreground">
@@ -396,7 +409,7 @@ function ConnectPanel({
             </a>
             {!oauthOk && (
               <p className="text-xs text-foreground-muted">
-                {t.rich('metaAds.connect.notSetUp', { code: c => <code className="break-all">{c}</code>, uri: status.oauth?.redirectUri ?? '' })}
+                {t.rich('metaAds.connect.notSetUp', { code: c => <code dir="ltr" className="break-all">{c}</code>, uri: status.oauth?.redirectUri ?? '' })}
               </p>
             )}
           </div>
@@ -451,7 +464,7 @@ const statusTone = (s: string | null) =>
       : s === 'DISAPPROVED'
         ? 'red'
         : 'muted'
-const kpiCols = (t: T) => [
+const kpiCols = (t: T, { money, price, count }: Pick<StoreKpiFormats, 'money' | 'price' | 'count'>) => [
   { key: 'spend', label: t('metaAds.cols.spend'), num: true, render: (r: any) => money(r.spend), sort: (r: any) => r.spend },
   {
     key: 'purchases',
@@ -472,7 +485,7 @@ const kpiCols = (t: T) => [
     key: 'cpa',
     label: t('metaAds.cols.costPerPurchase'),
     num: true,
-    render: (r: any) => money(r.cpa),
+    render: (r: any) => price(r.cpa),
     sort: (r: any) => r.cpa ?? 1e12,
   },
   {
@@ -486,6 +499,7 @@ const kpiCols = (t: T) => [
 ]
 
 function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; status: any; range: { from: string; to: string }; onChanged: () => void }) {
+  const { money, price, count } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   const canManage = useCanWrite('meta_ads_campaigns')
   const [pending, setPending] = useState<Record<string, unknown> | null>(null)
@@ -504,7 +518,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
       const k = d.kpis
       const p = d.previous
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           <WidgetArea area="meta_ads.console.kpis">
             <Kpi label={t('metaAds.cols.spend')} value={money(k.spend)} delta={change(k.spend, p.spend)} invert />
             <Kpi
@@ -521,7 +535,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
               highlight
             />
             <Kpi label={t('metaAds.overview.reach')} value={count(k.reach)} sub={t('metaAds.overview.impressionsSub', { impressions: count(k.impressions) })} />
-            <Kpi label={t('metaAds.cols.costPerPurchase')} value={money(k.cpa)} sub={t('metaAds.overview.cpcSub', { cpc: money(k.cpc, 2) })} />
+            <Kpi label={t('metaAds.cols.costPerPurchase')} value={price(k.cpa)} sub={t('metaAds.overview.cpcSub', { cpc: money(k.cpc, 2) })} />
           </WidgetArea>
           <WidgetArea area="meta_ads.console.trend" kind="blocks" cols={1}>
           <Section title={t('metaAds.overview.byDay')}>
@@ -594,9 +608,9 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
                   ]
                 : []),
               ...(level !== 'ad'
-                ? [{ key: 'budget', label: t('metaAds.cols.dailyBudget'), num: true, render: (r: any) => money(r.dailyBudget) }]
+                ? [{ key: 'budget', label: t('metaAds.cols.dailyBudget'), num: true, render: (r: any) => price(r.dailyBudget) }]
                 : []),
-              ...kpiCols(t),
+              ...kpiCols(t, { money, price, count }),
               ...(canManage
                 ? [
                     {
@@ -642,14 +656,14 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
     case 'breakdowns': {
       const titles: Record<string, string> = { age_gender: t('metaAds.breakdowns.ageGender'), placement: t('metaAds.breakdowns.placement'), region: t('metaAds.breakdowns.region') }
       return (
-        <div className="space-y-5">
+        <div className="space-y-5 max-md:space-y-4">
           {Object.keys(titles).map(dim => (
             <Section key={dim} title={t('metaAds.breakdowns.title', { breakdown: titles[dim] })}>
               <Table
                 rows={d.breakdowns[dim] ?? []}
                 rowKey={(r: any) => r.key}
                 empty={t('metaAds.breakdowns.empty')}
-                cols={[{ key: 'key', label: titles[dim], render: (r: any) => r.key }, ...kpiCols(t)]}
+                cols={[{ key: 'key', label: titles[dim], render: (r: any) => r.key }, ...kpiCols(t, { money, price, count })]}
               />
             </Section>
           ))}
@@ -669,6 +683,7 @@ function Body({ tab, d, status, range, onChanged }: { tab: MadsTab; d: any; stat
 }
 
 function CapiView({ d, status, onChanged }: { d: any; status: any; onChanged: () => void }) {
+  const { money, count, when } = useStoreKpiFormats()
   const t = useTranslations('admin.marketing')
   const tc = useTranslations('common')
   // i18n-keys: admin.marketing.metaAds.capi.status.*
@@ -681,7 +696,7 @@ function CapiView({ d, status, onChanged }: { d: any; status: any; onChanged: ()
   const keys = d.matchedKeys ?? {}
   const sent = Number(c.sent ?? 0)
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <WidgetArea area="meta_ads.console.kpis_2">
         <Kpi label={t('metaAds.capi.sent30')} value={count(sent)} highlight />
         <Kpi label={t('metaAds.capi.failed')} value={count(Number(c.failed ?? 0))} />

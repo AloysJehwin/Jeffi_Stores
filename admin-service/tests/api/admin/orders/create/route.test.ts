@@ -17,7 +17,6 @@ vi.mock('@/lib/shared/db', () => ({
   withTransaction: vi.fn(),
 }))
 vi.mock('@/lib/catalog/gst', () => ({
-  isInterState: vi.fn(),
   calculateGST: vi.fn(),
   getFinancialYear: vi.fn(),
   generateInvoiceNumber: vi.fn(),
@@ -66,7 +65,6 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { withTransaction } from '@/lib/shared/db'
 import {
-  isInterState,
   calculateGST,
   getFinancialYear,
   generateInvoiceNumber,
@@ -82,7 +80,6 @@ import { findDigitalProductIds } from '@/lib/catalog/digital-guard'
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
 const mockWithTx = vi.mocked(withTransaction)
-const mockIsInterState = vi.mocked(isInterState)
 const mockCalculateGST = vi.mocked(calculateGST)
 const mockGetFY = vi.mocked(getFinancialYear)
 const mockGenInvNum = vi.mocked(generateInvoiceNumber)
@@ -144,8 +141,7 @@ const parsedOrderData = {
   items: validOrderBody.items,
 }
 
-function setupGstMocks(igst = false) {
-  mockIsInterState.mockReturnValue(igst)
+function setupGstMocks() {
   mockCalculateGST.mockReturnValue({ taxableAmount: 100, cgst: 9, sgst: 9, igst: 0, totalTax: 18 })
   mockLineItem.mockReturnValue(118)
   mockGetFY.mockReturnValue('2024-25')
@@ -335,15 +331,17 @@ describe('POST /api/admin/orders/create', () => {
     mockAuth.mockResolvedValue(admin as any)
     mockHasScope.mockReturnValue(true)
     mockParseBody.mockReturnValue({ ok: true, data: igstBody } as any)
-    setupGstMocks(true)
+    setupGstMocks()
     mockCalculateGST.mockReturnValue({ taxableAmount: 100, cgst: 0, sgst: 0, igst: 18, totalTax: 18 })
 
     const client = buildMockTxClient()
     mockWithTx.mockImplementation(async (fn: any) => fn(client))
 
+    process.env.ENABLE_GST = 'true'
     const res = await POST(makePost(validOrderBody))
+    delete process.env.ENABLE_GST
     expect(res.status).toBe(200)
-    expect(mockIsInterState).toHaveBeenCalled()
+    expect(mockCalculateGST.mock.calls.at(-1)?.[2]).toBe(true)
   })
 
   it('generates invoice number when GST is enabled', async () => {

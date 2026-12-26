@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
@@ -5,9 +6,13 @@ vi.mock('@/lib/shared/db', () => ({
   query: vi.fn(),
   queryOne: vi.fn(),
 }))
+vi.mock('@/lib/catalog/site-controls', async importOriginal => ({ ...(await importOriginal<object>()), getSiteControls: vi.fn() }))
+vi.mock('@/lib/i18n/store-formatters', async importOriginal => ({ ...(await importOriginal<object>()), getAppRegion: vi.fn() }))
 
 import { GET, POST } from '@storefront/app/api/(public)/unsubscribe/route'
 import * as db from '@/lib/shared/db'
+import { getSiteControls } from '@/lib/catalog/site-controls'
+import { getAppRegion } from '@/lib/i18n/store-formatters'
 
 function makeGet(search = '') {
   return new NextRequest(`http://localhost/api/unsubscribe${search}`)
@@ -69,6 +74,32 @@ describe('GET /api/unsubscribe', () => {
     const res = await GET(makeGet('?token=valid-token') as any)
     expect(res.status).toBe(200)
     expect(db.query).not.toHaveBeenCalled()
+  })
+
+  describe("the store's Google tag", () => {
+    const TAG = 'googletagmanager.com/gtag/js?id=G-ABC1234'
+    const page = (cookie?: string) =>
+      GET(new NextRequest('http://localhost/api/unsubscribe?token=t', cookie ? { headers: { cookie } } : {}) as any).then(r => r.text())
+
+    beforeEach(() => {
+      vi.mocked(db.queryOne).mockResolvedValue({ id: 'u1', email: 'u@example.com' } as any)
+      vi.mocked(getSiteControls).mockResolvedValue({
+        marketing: { googleTagId: 'G-ABC1234', googleAdsConversionId: '', googleAdsConversionLabel: '' },
+      } as any)
+    })
+
+    it('an Indian store adds it as before, choice or not', async () => {
+      vi.mocked(getAppRegion).mockResolvedValue({ country: 'IN' } as any)
+      expect(await page()).toContain(TAG)
+    })
+
+    it('a European store adds it only when the consent cookie allows analytics or ads', async () => {
+      vi.mocked(getAppRegion).mockResolvedValue({ country: 'DE' } as any)
+      expect(await page()).not.toContain('googletagmanager')
+      expect(await page('jeffi_consent=v1.0.0')).not.toContain('googletagmanager')
+      expect(await page('jeffi_consent=v1.1.0')).toContain(TAG)
+      expect(await page('a=1; jeffi_consent=v1.0.1')).toContain(TAG)
+    })
   })
 })
 

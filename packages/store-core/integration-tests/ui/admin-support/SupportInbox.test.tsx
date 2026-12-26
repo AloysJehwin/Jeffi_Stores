@@ -15,6 +15,8 @@ vi.mock('@/components/admin/support/SupportConversation', () => ({
   CHANNEL_LABEL: { web: 'Website', app: 'App', whatsapp: 'WhatsApp', email: 'Email' },
 }))
 vi.mock('@/components/chat/PresenceBadge', () => ({ default: () => <i>presence</i> }))
+let isIndia = true
+vi.mock('@/hooks/useStoreIsIndia', () => ({ useStoreIsIndia: () => isIndia }))
 vi.mock('@/components/admin/support/SupportInfoPane', () => ({ default: ({ session, onClose }: any) => <div data-testid="info">{session.customer.name}<button onClick={onClose}>close-info</button></div> }))
 
 import SupportInbox from '@/components/admin/support/SupportInbox'
@@ -40,6 +42,7 @@ describe('SupportInbox', () => {
     fetchMock = vi.fn<(...a: any[]) => any>()
     vi.stubGlobal('fetch', fetchMock)
     vi.stubGlobal('EventSource', FakeES)
+    isIndia = true
   })
 
   it('shows a loading state, then conversations with status chips', async () => {
@@ -63,6 +66,24 @@ describe('SupportInbox', () => {
     render(<AdminScopesProvider role="member" scopes={['whatsapp:read']}><SupportInbox me="admin1" initialFilter="open" /></AdminScopesProvider>)
     await screen.findByText('Cust a')
     expect(screen.queryByRole('link', { name: /Open WhatsApp/ })).not.toBeInTheDocument()
+  })
+
+  it('abroad, where WhatsApp is off, offers no WhatsApp link, new chat by number or WhatsApp channel', async () => {
+    const scopes = ['whatsapp:read', 'customers:write']
+    fetchMock.mockImplementation((url: string) => (url === '/api/admin/whatsapp' ? Promise.resolve({ ok: true, json: async () => ({ connection: { connected: { number: '+91' } } }) }) : Promise.resolve(list([session('a')], { open: 1 }))))
+    const india = render(<AdminScopesProvider role="member" scopes={scopes}><SupportInbox me="admin1" initialFilter="open" /></AdminScopesProvider>)
+    expect(await screen.findByRole('link', { name: /Open WhatsApp/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New WhatsApp chat' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'WhatsApp' })).toBeInTheDocument()
+    india.unmount()
+
+    isIndia = false
+    render(<AdminScopesProvider role="member" scopes={scopes}><SupportInbox me="admin1" initialFilter="open" /></AdminScopesProvider>)
+    await screen.findByText('Cust a')
+    expect(screen.queryByRole('link', { name: /Open WhatsApp/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New WhatsApp chat' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'WhatsApp' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Email' })).toBeInTheDocument()
   })
 
   it('shows the empty state', async () => {

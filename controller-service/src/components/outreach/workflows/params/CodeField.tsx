@@ -24,8 +24,8 @@ export default function CodeField({ spec, label, value, onChange, disabled }: {
     requestAnimationFrame(() => el.setSelectionRange(a + 2, a + 2))
   }
   return (
-    <div className="flex overflow-hidden rounded-lg border border-border-secondary bg-surface focus-within:ring-2 focus-within:ring-accent-500" data-testid="code-field" data-language={spec.language ?? 'javascript'}>
-      <div ref={gutter} aria-hidden className="select-none overflow-hidden bg-surface-secondary px-2 py-2 text-right font-mono text-[11px] leading-5 text-foreground-muted">
+    <div dir="ltr" className="flex overflow-hidden rounded-lg border border-border-secondary bg-surface focus-within:ring-2 focus-within:ring-accent-500" data-testid="code-field" data-language={spec.language ?? 'javascript'}>
+      <div ref={gutter} aria-hidden className="select-none overflow-hidden bg-surface-secondary px-2 py-2 text-end font-mono text-[11px] leading-5 text-foreground-muted">
         {Array.from({ length: lines }, (_, i) => <div key={i}>{i + 1}</div>)}
       </div>
       <textarea

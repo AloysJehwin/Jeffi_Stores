@@ -241,7 +241,7 @@ export default function ConversionsPanel({ channel }: { channel: StandardChannel
   if (!data) return <Section title={t('channels.conversions.title')}><LoadingLines lines={6} /></Section>
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-4">
       <Section title={t('channels.conversions.title')}>
         <div className="space-y-4">
           <p className="text-xs text-foreground-muted">

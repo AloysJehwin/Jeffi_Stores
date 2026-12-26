@@ -39,7 +39,7 @@ export default function TeamTabs({ children }: { children: React.ReactNode }) {
   }
   return (
     <TabActionsHost>
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <Tabs
           tabs={[
             { id: 'overview' as View, label: tk('team.tabs.overview') },

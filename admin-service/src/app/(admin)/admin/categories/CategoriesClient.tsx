@@ -24,11 +24,14 @@ import CategoryIcon from '@/components/visitor/CategoryIcon'
 import HoverCard from '@/components/ui/HoverCard'
 import Toggle from '@/components/ui/Toggle'
 import { ap } from '@/lib/shared/admin-path'
+import { categoryUrl } from '@/lib/social/product-url'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 import { ACTIVE_STATUS, Dialog, EmptyState, Field, Fields, StatusBadge, badgeCls, useActionToast } from '@/components/admin/kit'
 import { InfiniteFooter } from '@/components/admin/kit/infinite'
 import { useLiveHold } from '@/lib/client/live-refresh'
+import { useOffSaleConfirm } from '@/hooks/useOffSaleConfirm'
+import Ltr from '@/components/ui/Ltr'
 
 interface Category {
   id: string
@@ -75,11 +78,11 @@ function ViewModal({
           {category.name}
         </span>
       }
-      description={<span className="font-mono">{category.slug}</span>}
+      description={<span className="font-mono"><Ltr>{category.slug}</Ltr></span>}
       footer={
         <>
           <a
-            href={`/categories/${category.slug}`}
+            href={categoryUrl(category.slug)}
             target="_blank"
             rel="noreferrer"
             className="control-md border border-border-default text-foreground-secondary hover:bg-surface-secondary"
@@ -96,7 +99,7 @@ function ViewModal({
         </>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <Fields>
           <Field label={t('categories.labels.status')} value={<StatusBadge status={String(!!category.is_active)} map={ACTIVE_STATUS} />} />
           <Field label={t('categories.labels.displayOrder')} value={String(category.display_order)} />
@@ -265,7 +268,7 @@ function PolicyExpandRow({
             </>
           )}
 
-          <div className="flex items-center gap-2 ml-auto">
+          <div className="flex items-center gap-2 ms-auto">
             <button
               onClick={onClose}
               className="control-sm border border-border-secondary text-foreground-secondary hover:bg-surface"
@@ -350,7 +353,7 @@ function SortableRow({
       onClick={onView}
     >
       <td className="px-4 py-3 whitespace-nowrap">
-        <div className={`flex items-center gap-2 ${isSubcat ? 'ml-8' : ''}`}>
+        <div className={`flex items-center gap-2 ${isSubcat ? 'ms-8' : ''}`}>
           <RequireWrite scope="categories:write">
             <button
               {...attributes}
@@ -358,6 +361,7 @@ function SortableRow({
               suppressHydrationWarning
               className="cursor-grab active:cursor-grabbing text-foreground-muted hover:text-foreground p-1 rounded touch-none"
               title={t('categories.row.drag')}
+              aria-label={t('categories.row.drag')}
               onClick={e => e.stopPropagation()}
             >
               <GripVertical aria-hidden className="w-4 h-4" />
@@ -371,11 +375,12 @@ function SortableRow({
               }}
               className="text-foreground-muted hover:text-foreground p-0.5 rounded transition-transform"
               title={collapsed ? t('categories.row.expand') : t('categories.row.collapse')}
+              aria-label={collapsed ? t('categories.row.expand') : t('categories.row.collapse')}
             >
               <ChevronRight aria-hidden className={`w-4 h-4 transition-transform ${collapsed ? '' : 'rotate-90'}`} />
             </button>
           )}
-          {isSubcat && <span className="text-foreground-muted text-sm mr-1">└</span>}
+          {isSubcat && <span className="text-foreground-muted text-sm me-1">└</span>}
           <div
             className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${isSubcat ? 'bg-surface-secondary' : 'bg-accent-500/10'}`}
           >
@@ -422,7 +427,7 @@ function SortableRow({
               )}
               <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
                 <span className="text-foreground-muted">{t('categories.labels.slug')}</span>
-                <span className="text-foreground font-mono break-all">{category.slug}</span>
+                <span className="text-foreground font-mono break-all"><Ltr>{category.slug}</Ltr></span>
                 <span className="text-foreground-muted">{t('categories.labels.status')}</span>
                 <span className={category.is_active ? 'text-green-600 dark:text-green-400' : 'text-foreground-muted'}>
                   {category.is_active ? tc('status.active') : tc('status.inactive')}
@@ -457,7 +462,7 @@ function SortableRow({
                 </span>
               </div>
               <a
-                href={`/categories/${category.slug}`}
+                href={categoryUrl(category.slug)}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center gap-1 text-xs text-accent-500 hover:text-accent-600 pt-1"
@@ -476,9 +481,9 @@ function SortableRow({
         </div>
       </td>
       <td className="hidden lg:table-cell px-4 py-3 whitespace-nowrap text-sm text-foreground-secondary">
-        <span className="block max-w-[200px] truncate" title={category.slug}>{category.slug}</span>
+        <span className="block max-w-[200px] truncate" title={category.slug}><Ltr>{category.slug}</Ltr></span>
       </td>
-      <td className="px-4 py-3 whitespace-nowrap text-right text-sm tabular-nums text-foreground">{category.display_order}</td>
+      <td className="px-4 py-3 whitespace-nowrap text-end text-sm tabular-nums text-foreground">{category.display_order}</td>
       <td className="px-4 py-3 whitespace-nowrap">
         <RequireWrite
           scope="categories:write"
@@ -501,7 +506,7 @@ function SortableRow({
           </button>
         </RequireWrite>
       </td>
-      <td className="px-4 py-3 whitespace-nowrap text-right text-sm font-medium" onClick={e => e.stopPropagation()}>
+      <td className="px-4 py-3 whitespace-nowrap text-end text-sm font-medium" onClick={e => e.stopPropagation()}>
         <RequireWrite scope="categories:write">
           <RowActions
             className="inline-flex"
@@ -555,6 +560,7 @@ function SortableRow({
 export default function CategoriesClient({
   initialCategories,
   productCounts = {},
+  onSale = {},
   initialSearch = '',
   initialType = '',
   filtered = false,
@@ -562,6 +568,8 @@ export default function CategoriesClient({
 }: {
   initialCategories: Category[]
   productCounts?: Record<string, number>
+  /** Products on sale in each category and its sub-categories. */
+  onSale?: Record<string, number>
   initialSearch?: string
   initialType?: string
   /** Only some categories are loaded: reordering would renumber them against the hidden ones. */
@@ -585,6 +593,7 @@ export default function CategoriesClient({
   const router = useRouter()
   const searchParams = useSearchParams()
   const toast = useActionToast()
+  const confirmOffSale = useOffSaleConfirm()
   const t = useTranslations('admin.commerce')
 
   const search = searchParams.get('search') || ''
@@ -741,6 +750,7 @@ export default function CategoriesClient({
 
   const handleToggleStatus = async (cat: Category) => {
     const next = !cat.is_active
+    if (!next && !(await confirmOffSale(cat.name, onSale[cat.id] ?? 0))) return
     setCategories(prev => prev.map(c => (c.id === cat.id ? { ...c, is_active: next } : c)))
     try {
       const res = await fetch(`/api/admin/categories/${cat.id}`, {
@@ -751,7 +761,10 @@ export default function CategoriesClient({
       if (!res.ok) {
         setCategories(prev => prev.map(c => (c.id === cat.id ? { ...c, is_active: !next } : c)))
         toast.error(t('categories.toasts.statusFailed'))
+        return
       }
+      // Its sub-categories were switched with it.
+      router.refresh()
     } catch {
       setCategories(prev => prev.map(c => (c.id === cat.id ? { ...c, is_active: !next } : c)))
       toast.error(t('categories.toasts.statusFailed'))
@@ -763,7 +776,7 @@ export default function CategoriesClient({
   return (
     <div className="relative">
       {saving && (
-        <div className="fixed bottom-4 right-4 z-50 control-md bg-surface-elevated border border-border-default text-foreground shadow-lg">
+        <div className="fixed bottom-4 end-4 z-50 control-md bg-surface-elevated border border-border-default text-foreground shadow-lg">
           <Loader2 aria-hidden className="w-4 h-4 animate-spin" />
           {t('categories.list.savingOrder')}
         </div>
@@ -790,19 +803,19 @@ export default function CategoriesClient({
               <table className="w-full text-sm">
                 <thead className="border-b border-border-default bg-surface-secondary/50">
                   <tr>
-                    <th className="px-4 py-2.5 text-left text-xs font-medium text-foreground-muted">
+                    <th className="px-4 py-2.5 text-start text-xs font-medium text-foreground-muted">
                       {t('categories.labels.category')}
                     </th>
-                    <th className="hidden lg:table-cell px-4 py-2.5 text-left text-xs font-medium text-foreground-muted">
+                    <th className="hidden lg:table-cell px-4 py-2.5 text-start text-xs font-medium text-foreground-muted">
                       {t('categories.labels.slug')}
                     </th>
-                    <th className="px-4 py-2.5 text-right text-xs font-medium text-foreground-muted">
+                    <th className="px-4 py-2.5 text-end text-xs font-medium text-foreground-muted">
                       {t('categories.labels.order')}
                     </th>
-                    <th className="px-4 py-2.5 text-left text-xs font-medium text-foreground-muted">
+                    <th className="px-4 py-2.5 text-start text-xs font-medium text-foreground-muted">
                       {t('categories.labels.status')}
                     </th>
-                    <th className="px-4 py-2.5 text-right text-xs font-medium text-foreground-muted">
+                    <th className="px-4 py-2.5 text-end text-xs font-medium text-foreground-muted">
                       {t('categories.labels.actions')}
                     </th>
                   </tr>

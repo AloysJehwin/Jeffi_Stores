@@ -5,7 +5,7 @@ import { tenant360 } from './tenant360-fixtures'
 import TenantInfoPane from '@controller/components/controller/support/TenantInfoPane'
 import type { OwnerConversation } from '@controller/lib/owner-support/types'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }), useSearchParams: () => new URLSearchParams() }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => createElement('a', { href, ...rest }, children) }))
 
 const now = new Date().toISOString()

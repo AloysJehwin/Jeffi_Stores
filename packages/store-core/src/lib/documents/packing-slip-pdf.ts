@@ -1,10 +1,18 @@
 import 'server-only'
+import { paperTax } from '@jeffi/gst'
+import { DATE_FORMAT, formatDate, paperPercent, taxLineName } from '@jeffi/i18n'
 import { queryMany } from '@/lib/shared/db'
 import { getStoreIdentity } from '@/lib/catalog/site-controls'
+import { INDIA_REGION } from '@/lib/region/store-region'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { addressCountryCode } from '@/lib/shared/address-formats'
+import { countryLine, localityLine } from '@/lib/site/address-lines'
+import { chargesGst, documentDay, fittedSize, numberLocale, paperUnit, priceText, quantityFormat, storeAddressText, unitIn, type DocumentRegion } from '@/lib/documents/doc-region'
 import { tenantLogoBuffer } from '@/lib/documents/store-logo'
 import { asJpegOrPng } from '@/lib/shared/image-compat'
 import { unitConversion } from '@/lib/orders/unit-conversion'
 import { nameTranslations, withLocalName } from '@/lib/documents/item-names'
+import { withSlipExtras } from '@/lib/documents/packing-slip-extras'
 import { docText, documentLocale, type DocText, type LocaleFields } from '@jeffi/i18n/documents'
 import { applyScriptFonts, drawableLocale, scriptFonts, scriptsIn, type ScriptFont } from '@jeffi/i18n/pdf-fonts'
 
@@ -31,22 +39,27 @@ export interface PackingSlipItem {
   sgst_amount?: number | null
   igst_amount?: number | null
   image_url?: string | null
+  /** A paid service or warranty: nothing to pick, so no picture and a bare count. */
+  is_service?: boolean
 }
 
-function conversionText(item: PackingSlipItem, t: DocText['t']): string | null {
-  const c = unitConversion(item.quantity, item.sell_unit || item.buy_unit, item.sell_unit_factor)
+function conversionText(item: PackingSlipItem, t: DocText['t'], write: Parameters<typeof unitConversion>[3]): string | null {
+  const c = unitConversion(item.quantity, item.sell_unit || item.buy_unit, item.sell_unit_factor, write)
   return c ? t('packingSlip.toPack', { perUnit: c.perUnit, total: c.total }) : null
 }
 
+/** A marketplace order's holds the town at most. */
 export interface PackingSlipAddress {
-  full_name: string
-  address_line1: string
+  full_name?: string | null
+  address_line1?: string | null
   address_line2?: string | null
   landmark?: string | null
-  city: string
-  state: string
-  postal_code: string
+  city?: string | null
+  state?: string | null
+  postal_code?: string | null
   phone?: string | null
+  country?: string | null
+  country_code?: string | null
 }
 
 export interface PackingSlipOrder extends LocaleFields {
@@ -62,11 +75,21 @@ export interface PackingSlipOrder extends LocaleFields {
   discount_amount?: number
   business_discount_amount?: number
   shipping_amount?: number
+  cod_fee_amount?: number
   taxable_amount?: number
   cgst_amount?: number
   sgst_amount?: number
   igst_amount?: number
   is_igst?: boolean
+  /** ISO 4217 code of every amount; the store's currency when unset. */
+  currency?: string | null
+  /** The order's own columns: the tax of a store abroad that charges one. */
+  tax_lines?: unknown
+  prices_include_tax?: boolean | null
+  /** Numbers customs needs on the parcel (an eBay sale abroad: IOSS, UK VAT, …). */
+  customs_refs?: { name: string; value: string }[] | null
+  /** The marketplace's warehouse reference to print with the address (eBay International Shipping). */
+  ship_to_reference?: string | null
 }
 
 export interface StoreSettings {
@@ -77,13 +100,15 @@ export interface StoreSettings {
   email: string
   gstin: string
   web: string
+  /** The store's country, currency, zone and tax regime; India's when unset. */
+  region?: DocumentRegion
 }
 
 export async function loadStoreSettings(): Promise<StoreSettings> {
   const rows = await queryMany("SELECT key, value FROM site_settings WHERE key LIKE 'business_%'", [])
   const s: Record<string, string> = {}
   for (const row of rows || []) s[row.key] = row.value || ''
-  const identity = await getStoreIdentity()
+  const [identity, region] = await Promise.all([getStoreIdentity(), getStoreRegion()])
 
   return {
     name: s.business_trade_name || s.business_legal_name || identity.name,
@@ -93,6 +118,7 @@ export async function loadStoreSettings(): Promise<StoreSettings> {
     email: s.business_email || '',
     gstin: s.business_gstin || '',
     web: s.business_web || identity.web,
+    region,
   }
 }
 
@@ -132,14 +158,6 @@ async function generateBarcodeBuffer(orderNumber: string): Promise<Buffer> {
   })
 }
 
-function rs(n: number) {
-  return 'Rs.' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
-function fmtDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
 function hRule(doc: any, x1: number, y: number, x2: number, color = RULE_COLOR, w = 0.5) {
   doc.moveTo(x1, y).lineTo(x2, y).lineWidth(w).strokeColor(color).stroke()
 }
@@ -161,6 +179,20 @@ async function fetchImageBuffer(url: string): Promise<Buffer | null> {
 
 async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSettings, text: DocText): Promise<void> {
   const { t } = text
+  // Outside Indian GST: no GSTIN, HSN or GST columns, no tax rows; amounts in the order's currency.
+  const region = store.region ?? INDIA_REGION
+  const gst = chargesGst(region)
+  const india = region.country === INDIA_REGION.country
+  const currency = order.currency || region.currency
+  // Amounts, units and the country in the paper's language, as on the invoice; English and Indian slips as they were.
+  const numbers = numberLocale(text.locale, region.country)
+  const units = numbers === 'en' ? null : text.units
+  const quantity = quantityFormat(currency, numbers)
+  const conversionWords = units ? { unit: (u: string) => unitIn(u, units), number: (n: number) => quantity(n) } : undefined
+  const rs = priceText(currency, 'Rs.', numbers)
+  // The order's moment shows the day it fell on in the store's zone.
+  const placed = documentDay(order.created_at, region.timeZone)
+  const storeAddress = storeAddressText(store, region.country, numbers)
   let qrBuf: Buffer | null = null
   let barBuf: Buffer | null = null
   try {
@@ -198,9 +230,8 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
 
   doc.font('Helvetica').fontSize(7.5).fillColor(TEXT_LIGHT)
   let hy = 38
-  const addrLine = [store.address, store.city].filter(Boolean).join(', ')
-  if (addrLine) {
-    doc.text(addrLine, textX, hy, { width: textZoneW, lineBreak: false })
+  if (storeAddress) {
+    doc.text(storeAddress, textX, hy, { width: textZoneW, lineBreak: false })
     hy += 11
   }
   const contactParts = [store.phone && t('packingSlip.phone', { phone: store.phone }), store.email].filter(Boolean)
@@ -227,8 +258,8 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   doc.font('Helvetica-Bold').fontSize(8).fillColor(GREEN_DARK)
   doc.text(t('packingSlip.order', { number: order.order_number }), ML + 8, y + 8, { lineBreak: false })
   doc.font('Helvetica').fontSize(8).fillColor(TEXT_MID)
-  doc.text(t('packingSlip.date', { date: text.date(order.created_at, () => fmtDate(order.created_at)) }), ML + 8 + 200, y + 8, { lineBreak: false })
-  if (store.gstin) {
+  doc.text(t('packingSlip.date', { date: text.date(placed, () => formatDate(placed, 'en', DATE_FORMAT, region.timeZone)) }), ML + 8 + 200, y + 8, { lineBreak: false })
+  if (gst && store.gstin) {
     doc.text(`GSTIN: ${store.gstin}`, ML + 8 + 350, y + 8, { width: CW - 362, align: 'right', lineBreak: false })
   }
   y += 24 + 8
@@ -237,19 +268,35 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   const HDR_ROW_H = 20
 
   // ── SHIP TO section (full width) ────────────────────────────────────────────
-  const addr = order.shipping_address
+  const kept = order.shipping_address
+  const addr = kept && [kept.address_line1, kept.city, kept.state, kept.postal_code].some(Boolean) ? kept : null
+  // City, state and PIN for an Indian address (and India, from a store abroad); abroad the country's own locality line, then the country.
+  const where = addr ? addressCountryCode(addr, region.country) : region.country
+  const placeLines = !addr
+    ? []
+    : where === INDIA_REGION.country
+      ? [
+          [addr.city, addr.state].filter(Boolean).join(', '),
+          addr.postal_code ? t('packingSlip.pin', { code: addr.postal_code }) : '',
+          where === region.country ? '' : countryLine({ ...addr, country_code: where }, text.locale),
+        ].filter(Boolean)
+      : [localityLine({ ...addr, country_code: where }), countryLine({ ...addr, country_code: where }, text.locale)]
   let addrContentH = 0
   if (addr) {
     addrContentH += 14 // name
-    addrContentH += 12 // line1
+    if (addr.address_line1) addrContentH += 12
     if (addr.address_line2) addrContentH += 12
     if (addr.landmark) addrContentH += 12
-    addrContentH += 12 // city, state
-    addrContentH += 12 // PIN
+    addrContentH += 12 * placeLines.length // city and state, PIN (or the locality line), the country
     if (addr.phone || order.customer_phone) addrContentH += 13
   } else {
     addrContentH = 12
   }
+  const parcelLines = [
+    ...(order.ship_to_reference ? [t('packingSlip.shipToReference', { reference: order.ship_to_reference })] : []),
+    ...(order.customs_refs ?? []).filter(c => c?.name && c?.value).map(c => t('packingSlip.customsRef', { name: c.name, value: c.value })),
+  ]
+  addrContentH += 12 * parcelLines.length
   const ADDR_SECTION_H = HDR_ROW_H + INNER_PAD + addrContentH + INNER_PAD
 
   doc.rect(ML, y, CW, ADDR_SECTION_H).lineWidth(0.5).strokeColor(RULE_COLOR).stroke()
@@ -261,13 +308,14 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   let addrY = y + HDR_ROW_H + INNER_PAD
   if (addr) {
     doc.font('Helvetica-Bold').fontSize(9.5).fillColor(TEXT_DARK)
-    doc.text(addr.full_name, ML + 8, addrY, { width: CW - 16, lineBreak: false })
+    doc.text(addr.full_name || order.customer_name, ML + 8, addrY, { width: CW - 16, lineBreak: false })
     addrY += 14
 
     doc.font('Helvetica').fontSize(8.5).fillColor('#333333')
-    doc.text(addr.address_line1, ML + 8, addrY, { width: CW - 16, lineBreak: false })
-    addrY += 12
-
+    if (addr.address_line1) {
+      doc.text(addr.address_line1, ML + 8, addrY, { width: CW - 16, lineBreak: false })
+      addrY += 12
+    }
     if (addr.address_line2) {
       doc.text(addr.address_line2, ML + 8, addrY, { width: CW - 16, lineBreak: false })
       addrY += 12
@@ -278,19 +326,26 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
       addrY += 12
       doc.fillColor('#333333')
     }
-    doc.text(`${addr.city}, ${addr.state}`, ML + 8, addrY, { width: CW - 16, lineBreak: false })
-    addrY += 12
-    doc.text(t('packingSlip.pin', { code: addr.postal_code }), ML + 8, addrY, { width: CW - 16, lineBreak: false })
-    addrY += 12
+    for (const line of placeLines) {
+      doc.text(line, ML + 8, addrY, { width: CW - 16, lineBreak: false })
+      addrY += 12
+    }
 
     const phone = addr.phone || order.customer_phone
     if (phone) {
       doc.font('Helvetica-Bold').fontSize(8.5).fillColor(GREEN_DARK)
       doc.text(t('packingSlip.phone', { phone }), ML + 8, addrY, { width: CW - 16, lineBreak: false })
+      addrY += 13
     }
   } else {
     doc.font('Helvetica').fontSize(8.5).fillColor('#999999')
     doc.text(t('packingSlip.noAddress'), ML + 8, addrY, { width: CW - 16, lineBreak: false })
+    addrY += 12
+  }
+  doc.font('Helvetica-Bold').fontSize(8.5).fillColor(TEXT_DARK)
+  for (const line of parcelLines) {
+    doc.text(line, ML + 8, addrY, { width: CW - 16, lineBreak: false })
+    addrY += 12
   }
 
   y += ADDR_SECTION_H + 10
@@ -298,8 +353,8 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   // ── ORDER ITEMS section (full width) ────────────────────────────────────────
   const IMG_SIZE = 30
   const COL_IMG = IMG_SIZE + 6 // 36
-  const COL_HSN = 52
-  const COL_GST = 34
+  const COL_HSN = gst ? 52 : 0
+  const COL_GST = gst ? 34 : 0
   const COL_QTY = 52
   const COL_RATE = 54
   const COL_DISC = 38
@@ -322,23 +377,29 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
     const nameH = doc.font('Helvetica').fontSize(8).heightOfString(item.product_name, { width: nameColW })
     let contentH = nameH + ROW_V_PAD
     if (item.variant_name) contentH += varLineH + 2
-    if (conversionText(item, t)) contentH += varLineH + 2
-    return Math.max(contentH, IMG_SIZE + ROW_V_PAD)
+    if (conversionText(item, t, conversionWords)) contentH += varLineH + 2
+    return item.is_service ? contentH + 4 : Math.max(contentH, IMG_SIZE + ROW_V_PAD)
   })
 
   const TOTAL_BAR_H = 22
 
   // Summary rows below items
   const isIgst = !!order.is_igst
-  const hasTax = (order.cgst_amount || 0) + (order.sgst_amount || 0) + (order.igst_amount || 0) > 0
+  const hasTax = gst && (order.cgst_amount || 0) + (order.sgst_amount || 0) + (order.igst_amount || 0) > 0
   const hasOrderDiscount = (order.discount_amount || 0) > 0
   const hasBizDiscount = (order.business_discount_amount || 0) > 0
   const hasShipping = (order.shipping_amount || 0) > 0
+  const hasCodFee = (order.cod_fee_amount || 0) > 0
+  // A tax on top of the prices (US, Canada) stands above the total, line by line, as on the invoice.
+  const tax = gst ? null : paperTax(order)
+  const taxOnTop = tax && !tax.included ? tax.lines : []
   const summaryRowH = 14
   let summaryRowCount = hasTax ? (isIgst ? 2 : 3) : 1 // taxable + igst OR cgst+sgst
   if (hasOrderDiscount) summaryRowCount++
   if (hasBizDiscount) summaryRowCount++
   if (hasShipping) summaryRowCount++
+  if (hasCodFee) summaryRowCount++
+  summaryRowCount += taxOnTop.length
   const SUMMARY_H = summaryRowCount * summaryRowH + TOTAL_BAR_H
 
   // Bottom limit for flowing content: leave room for the seller/footer/barcode zones.
@@ -346,6 +407,13 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   const BAR_ZONE_H = 52
   const SELLER_BLOCK_H = 90 // seller details + handling instructions + rule/padding
   const CONTENT_BOTTOM = PAGE_H - FOOTER_H - BAR_ZONE_H - SELLER_BLOCK_H
+
+  // Abroad a figure too long for its column prints smaller instead of breaking onto a second line.
+  function figure(value: string, x: number, atY: number, width: number, size: number, align: 'center' | 'right') {
+    if (!india) doc.fontSize(fittedSize(doc, value, width, size))
+    doc.text(value, x, atY, { width, align, lineBreak: false })
+    doc.fontSize(size)
+  }
 
   // Two-line column header — repeated at the top of the items table on every page.
   function drawItemsHeader(atY: number): number {
@@ -355,8 +423,10 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
     const hdrY2 = atY + 12
     // row 1
     doc.text(t('packingSlip.product'), tblX + COL_IMG, hdrY1, { width: COL_PROD, lineBreak: false })
-    doc.text('HSN/', tblX + COL_IMG + COL_PROD, hdrY1, { width: COL_HSN, align: 'center', lineBreak: false })
-    doc.text('GST', tblX + COL_IMG + COL_PROD + COL_HSN, hdrY1, { width: COL_GST, align: 'center', lineBreak: false })
+    if (gst) {
+      doc.text('HSN/', tblX + COL_IMG + COL_PROD, hdrY1, { width: COL_HSN, align: 'center', lineBreak: false })
+      doc.text('GST', tblX + COL_IMG + COL_PROD + COL_HSN, hdrY1, { width: COL_GST, align: 'center', lineBreak: false })
+    }
     doc.text(t('packingSlip.qty'), tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST, hdrY1, {
       width: COL_QTY,
       align: 'center',
@@ -377,19 +447,21 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
       align: 'right',
       lineBreak: false,
     })
-    doc.text(t('packingSlip.inclTax'), tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY + COL_RATE + COL_DISC, hdrY2, {
-      width: COL_AMT,
-      align: 'right',
-      lineBreak: false,
-    })
-    // row 2
-    doc.text('SAC', tblX + COL_IMG + COL_PROD, hdrY2, { width: COL_HSN, align: 'center', lineBreak: false })
-    doc.text('%', tblX + COL_IMG + COL_PROD + COL_HSN, hdrY2, { width: COL_GST, align: 'center', lineBreak: false })
-    doc.text(t('packingSlip.inclTax'), tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY, hdrY2, {
-      width: COL_RATE,
-      align: 'right',
-      lineBreak: false,
-    })
+    // row 2: without GST a price has no tax to include
+    if (gst) {
+      doc.text(t('packingSlip.inclTax'), tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY + COL_RATE + COL_DISC, hdrY2, {
+        width: COL_AMT,
+        align: 'right',
+        lineBreak: false,
+      })
+      doc.text('SAC', tblX + COL_IMG + COL_PROD, hdrY2, { width: COL_HSN, align: 'center', lineBreak: false })
+      doc.text('%', tblX + COL_IMG + COL_PROD + COL_HSN, hdrY2, { width: COL_GST, align: 'center', lineBreak: false })
+      doc.text(t('packingSlip.inclTax'), tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY, hdrY2, {
+        width: COL_RATE,
+        align: 'right',
+        lineBreak: false,
+      })
+    }
     doc.text('%', tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY + COL_RATE, hdrY2, {
       width: COL_DISC,
       align: 'center',
@@ -434,10 +506,13 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
     }
 
     const isWL = item.buy_mode === 'weight' || item.buy_mode === 'length'
-    const unitLabel = item.buy_unit ? item.buy_unit.toUpperCase() : 'NOS'
-    const qtyStr = isWL
-      ? `${Number(item.quantity).toFixed(3)} ${unitLabel}`
-      : `${Math.round(Number(item.quantity))} ${unitLabel}`
+    const unitLabel = paperUnit(item.buy_unit, india, units)
+    const count = Number(item.quantity)
+    const qtyStr = item.is_service
+      ? units ? quantity(count) : String(count)
+      : isWL
+        ? `${units ? quantity(count, 3) : count.toFixed(3)} ${unitLabel}`
+        : `${units ? quantity(Math.round(count)) : Math.round(count)} ${unitLabel}`
 
     // MRP is per piece while quantity is in selling units (a set of 10 → factor 10).
     const factor = !isWL && Number(item.sell_unit_factor) > 0 ? Number(item.sell_unit_factor) : 1
@@ -451,7 +526,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
       discPct = gross > 0 ? (item.discount_amount / gross) * 100 : 0
     }
     // An MRP with no markdown is a real 0% — show it rather than leave the column looking unfilled.
-    const discStr = discPct >= 0.01 ? `${discPct.toFixed(1)}%` : hasMrp || item.discount_amount != null ? '0%' : ''
+    const discStr = discPct >= 0.01 ? paperPercent(discPct, 1, numbers) : hasMrp || item.discount_amount != null ? paperPercent(0, 0, numbers) : ''
 
     // Rate per selling unit, before discount.
     const rateInclTax = hasMrp
@@ -468,7 +543,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
       } catch {
         /* image render failed */
       }
-    } else {
+    } else if (!item.is_service) {
       doc
         .rect(tblX, iy + 4, IMG_SIZE, IMG_SIZE)
         .lineWidth(0.3)
@@ -486,7 +561,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
       doc.text(item.variant_name, tblX + COL_IMG + 4, afterName, { width: COL_PROD - 4, lineBreak: false })
     }
 
-    const conv = conversionText(item, t)
+    const conv = conversionText(item, t, conversionWords)
     if (conv) {
       const afterPrev = doc.y + 2
       doc.font('Helvetica-Bold').fontSize(7).fillColor(TEXT_DARK)
@@ -496,27 +571,21 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
     // Right-side columns — vertically centred
     const midY = iy + Math.floor(rowH / 2) - 5
     doc.font('Helvetica').fontSize(7.5).fillColor(TEXT_DARK)
-    doc.text(item.hsn_code || '', tblX + COL_IMG + COL_PROD, midY, {
-      width: COL_HSN,
-      align: 'center',
-      lineBreak: false,
-    })
-    doc.text(gstStr, tblX + COL_IMG + COL_PROD + COL_HSN, midY, { width: COL_GST, align: 'center', lineBreak: false })
-    doc.text(qtyStr, tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST, midY, {
-      width: COL_QTY,
-      align: 'center',
-      lineBreak: false,
-    })
+    if (gst) {
+      doc.text(item.hsn_code || '', tblX + COL_IMG + COL_PROD, midY, {
+        width: COL_HSN,
+        align: 'center',
+        lineBreak: false,
+      })
+      doc.text(gstStr, tblX + COL_IMG + COL_PROD + COL_HSN, midY, { width: COL_GST, align: 'center', lineBreak: false })
+    }
+    figure(qtyStr, tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST, midY, COL_QTY, 7.5, 'center')
     // Rate per piece (the unit stock is counted in); the note below gives the total pieces.
-    doc.text(rs(rateInclTax / factor), tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY, midY, {
-      width: COL_RATE,
-      align: 'right',
-      lineBreak: false,
-    })
+    figure(rs(rateInclTax / factor), tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY, midY, COL_RATE, 7.5, 'right')
     // What the rate is for: pieces in a set/box (with the per-piece rate), or the length/weight unit.
     const rateNote =
       factor > 1
-        ? t('packingSlip.pieces', { count: String(Number((Number(item.quantity) * factor).toFixed(3))) })
+        ? t('packingSlip.pieces', { count: units ? quantity(count * factor) : String(Number((count * factor).toFixed(3))) })
         : isWL
           ? t('packingSlip.per', { unit: unitLabel })
           : ''
@@ -531,12 +600,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
       lineBreak: false,
     })
     doc.font('Helvetica-Bold').fontSize(7.5)
-    doc.text(
-      rs(item.total_price),
-      tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY + COL_RATE + COL_DISC,
-      midY,
-      { width: COL_AMT, align: 'right', lineBreak: false }
-    )
+    figure(rs(item.total_price), tblX + COL_IMG + COL_PROD + COL_HSN + COL_GST + COL_QTY + COL_RATE + COL_DISC, midY, COL_AMT, 7.5, 'right')
 
     iy += rowH
     hRule(doc, tblX, iy, tblX + CW - 16, '#eeeeee', 0.3)
@@ -565,7 +629,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
       .fontSize(7.5)
       .fillColor(color)
     doc.text(label, summaryLabelX, iy + 3, { width: summaryLabelW, align: 'right', lineBreak: false })
-    doc.text(value, summaryAmtX, iy + 3, { width: summaryAmtW, align: 'right', lineBreak: false })
+    figure(value, summaryAmtX, iy + 3, summaryAmtW, 7.5, 'right')
     iy += summaryRowH
   }
 
@@ -582,13 +646,15 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   if (hasOrderDiscount) summaryRow(t('packingSlip.discount'), `-${rs(order.discount_amount!)}`, false, '#166534')
   if (hasBizDiscount) summaryRow(t('packingSlip.businessDiscount'), `-${rs(order.business_discount_amount!)}`, false, '#166534')
   if (hasShipping) summaryRow(t('packingSlip.delivery'), rs(order.shipping_amount!))
+  if (hasCodFee) summaryRow(t('page.codFee'), rs(order.cod_fee_amount!))
+  for (const l of taxOnTop) summaryRow(taxLineName(l, text.locale), rs(l.amount))
 
   // Total bar (flows right after the summary rows)
   const totalBarY = iy
   box(doc, ML + 1, totalBarY, CW - 2, TOTAL_BAR_H, GREEN_MAIN)
   doc.font('Helvetica-Bold').fontSize(9).fillColor('#ffffff')
   doc.text(t('packingSlip.total'), tblX, totalBarY + 7, { width: CW - 16 - COL_AMT - 4, align: 'right', lineBreak: false })
-  doc.text(rs(order.total_amount), summaryAmtX, totalBarY + 7, { width: summaryAmtW, align: 'right', lineBreak: false })
+  figure(rs(order.total_amount), summaryAmtX, totalBarY + 7, summaryAmtW, 9, 'right')
   iy += TOTAL_BAR_H
 
   // Close the final page's table border around all rows + summary on this page.
@@ -613,9 +679,8 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
     doc.text(store.name, ML, y, { width: INFO_COL_W, lineBreak: false })
     y += 10
   }
-  if (store.address || store.city) {
-    const addrStr = [store.address, store.city].filter(Boolean).join(', ')
-    doc.text(addrStr, ML, y, { width: INFO_COL_W })
+  if (storeAddress) {
+    doc.text(storeAddress, ML, y, { width: INFO_COL_W })
     y = doc.y + 2
   }
   if (store.phone) {
@@ -624,7 +689,7 @@ async function renderPage(doc: any, order: PackingSlipOrder, store: StoreSetting
   }
   const sellerLine2Parts: string[] = []
   if (store.email) sellerLine2Parts.push(t('packingSlip.email', { email: store.email }))
-  if (store.gstin) sellerLine2Parts.push(`GSTIN: ${store.gstin}`)
+  if (gst && store.gstin) sellerLine2Parts.push(`GSTIN: ${store.gstin}`)
   if (sellerLine2Parts.length) {
     doc.text(sellerLine2Parts.join('   |   '), ML, y, { width: INFO_COL_W, lineBreak: false })
   }
@@ -678,7 +743,9 @@ async function prepare(order: PackingSlipOrder, fonts: ScriptFont[]): Promise<{ 
 const fontsFor = (orders: PackingSlipOrder[], store: StoreSettings) =>
   scriptFonts([...new Set(orders.flatMap(o => scriptsIn(documentLocale(o), [o, store])))])
 
-export async function generatePackingSlipPDF(order: PackingSlipOrder, store: StoreSettings): Promise<Buffer> {
+// The fonts are chosen from the slip as printed: a paid service's name can be the only text in its script.
+export async function generatePackingSlipPDF(row: PackingSlipOrder, store: StoreSettings): Promise<Buffer> {
+  const order = await withSlipExtras(row)
   const fonts = await fontsFor([order], store)
   const page = await prepare(order, fonts)
   return new Promise((resolve, reject) => {
@@ -694,7 +761,9 @@ export async function generatePackingSlipPDF(order: PackingSlipOrder, store: Sto
   })
 }
 
-export async function generateBulkPackingSlipPDF(orders: PackingSlipOrder[], store: StoreSettings): Promise<Buffer> {
+export async function generateBulkPackingSlipPDF(rows: PackingSlipOrder[], store: StoreSettings): Promise<Buffer> {
+  const orders: PackingSlipOrder[] = []
+  for (const row of rows) orders.push(await withSlipExtras(row))
   const fonts = await fontsFor(orders, store)
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: false })

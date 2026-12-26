@@ -92,9 +92,9 @@ describe('Profitability loading', () => {
     expect(screen.getByText('Overview').className).not.toContain('border-accent-500')
   })
 
-  it('shimmers the store picker on the tab line', () => {
-    const { container } = render(<Loading />)
-    expect(container.querySelector('.absolute.right-0 .h-control')).not.toBeNull()
+  it('shimmers the store picker and the period on the tab line', () => {
+    render(<Loading />)
+    expect(screen.getByText('Profitability').parentElement!.nextElementSibling!.querySelectorAll('.h-control')).toHaveLength(2)
   })
 
   it('shows the body skeleton including the per-store card', () => {

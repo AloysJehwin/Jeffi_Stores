@@ -1,0 +1,5 @@
+# Cards that stay outside an adjustable area (scripts/check-adjustable-cards.mjs): <path> <Component|*> # why.
+# Shrink only: --prune drops a line once its cards stand in an area.
+packages/store-core/src/components/admin/dashboard/ProductShippedTable.tsx ProductShippedTable # bars in a table's rows, not cards
+packages/store-core/src/components/admin/kit/layout.tsx EntityPage # no record page passes attention; its cards stand in its kpis area
+controller-service/src/app/(controller)/controller/_components/overview/OverviewBody.tsx OverviewBody # the activity card or its error note, never both

@@ -2,7 +2,8 @@
 
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import { useState, useEffect } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, RequireWrite } from '@/contexts/AdminScopesContext'
@@ -16,6 +17,7 @@ import { approvalStatus, fmtDay } from '../../_status'
 import { ChangeLog } from '@/components/admin/change-log'
 import DetailLoading from './view/loading'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 interface Customer {
   id: string
@@ -47,7 +49,10 @@ interface Category {
 
 export default function BusinessCustomerDetailClient({ id }: { id: string }) {
   const t = useTranslations('admin.customers')
-  const locale = useLocale()
+  // Abroad a buyer's tax ID is not a GST number.
+  const india = useStoreIsIndia()
+  const taxLabel = india ? t('business.gstNumber') : t('business.abroad.taxId')
+  const sf = useStoreFormatters()
   const canWrite = useCanWrite('business_customers:write')
   const confirm = useConfirm()
   const [customer, setCustomer] = useState<Customer | null>(null)
@@ -191,13 +196,13 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
         multiline
         context={`Sent to ${customer.company_name || contact} explaining why their business account application was declined. Polite, brief, factual.`}
       >
-        <TextArea value={rejectionNote} onChange={e => setRejectionNote(e.target.value)} placeholder={t('business.customers.detail.rejectionPlaceholder')} rows={3} className="resize-none pr-8" />
+        <TextArea value={rejectionNote} onChange={e => setRejectionNote(e.target.value)} placeholder={t('business.customers.detail.rejectionPlaceholder')} rows={3} className="resize-none pe-8" />
       </AIEnrichButton>
-      <div className="flex gap-2">
-        <button onClick={handleReject} disabled={actionLoading} className="control-md flex-1 bg-red-600 font-semibold text-white hover:bg-red-700 disabled:opacity-60">
+      <div className="flex flex-wrap gap-2">
+        <button onClick={handleReject} disabled={actionLoading} className="control-md grow whitespace-nowrap bg-red-600 font-semibold text-white hover:bg-red-700 disabled:opacity-60">
           {t('business.confirmReject')}
         </button>
-        <button onClick={() => setShowRejectForm(false)} className="control-md border border-border-default text-foreground hover:bg-surface-secondary">
+        <button onClick={() => setShowRejectForm(false)} className="control-md grow whitespace-nowrap border border-border-default text-foreground hover:bg-surface-secondary">
           {t('business.cancel')}
         </button>
       </div>
@@ -224,8 +229,8 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
           status={<StatusBadge status={customer.approval_status} map={approvalStatus(t)} />}
           subtitle={customer.email}
           identifiers={[
-            ...(customer.phone ? [{ label: t('business.col.phone'), value: `+91 ${customer.phone}` }] : []),
-            { label: t('business.col.joined'), value: fmtDay(customer.created_at, locale) },
+            ...(customer.phone ? [{ label: t('business.col.phone'), value: india ? `+91 ${customer.phone}` : customer.phone }] : []),
+            { label: t('business.col.joined'), value: fmtDay(customer.created_at, sf) },
           ]}
 
           actions={<ShareMenu record={{ kind: 'customer', id: customer.id }} title={customer.company_name} />}
@@ -233,7 +238,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
       }
       kpis={
         <WidgetArea area="business.customers.detail.kpis">
-          <Kpi label={t('business.gstNumber')} value={customer.gst_number || '-'} />
+          <Kpi label={taxLabel} value={customer.gst_number || '-'} />
           <Kpi label={t('business.col.industry')} value={customer.industry || '-'} />
           <Kpi label={t('business.col.contact')} value={contact || '-'} />
           <Kpi label={t('business.customers.detail.discountsSet')} value={String(discounts.length)} highlight={discounts.length > 0} />
@@ -244,9 +249,9 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
           <Card title={t('business.customers.detail.profile')}>
             <Fields>
               <Field label={t('business.customers.detail.companyName')} value={customer.company_name} />
-              <Field label={t('business.gstNumber')} value={customer.gst_number} mono copy={customer.gst_number || undefined} />
+              <Field label={taxLabel} value={customer.gst_number} mono copy={customer.gst_number || undefined} />
               <Field label={t('business.col.industry')} value={customer.industry} />
-              <Field label={t('business.col.phone')} value={customer.phone ? `+91 ${customer.phone}` : null} />
+              <Field label={t('business.col.phone')} value={customer.phone ? (india ? `+91 ${customer.phone}` : customer.phone) : null} />
               <Field label={t('business.col.email')} value={customer.email} />
               <Field label={t('business.customers.detail.contactPerson')} value={contact} />
               <Field span={2} label={t('business.customers.detail.businessAddress')} value={customer.business_address} />
@@ -273,7 +278,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
                           if (isNaN(val) || val === d.discount_pct) return
                           if (!(await handleDiscountChange(d.category_id, val))) field.value = String(d.discount_pct)
                         }}
-                        className={`${fieldInputCls} w-20 text-right tabular-nums`}
+                        className={`${fieldInputCls} w-20 text-end tabular-nums`}
                       />
                       <span className="text-sm text-foreground-secondary">%</span>
                       {savingDiscount === d.category_id && <span className="text-xs text-accent-500">{t('business.customers.detail.saving')}</span>}
@@ -317,7 +322,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
                         min={0}
                         max={100}
                         step={0.5}
-                        className={`${fieldInputCls} text-right tabular-nums`}
+                        className={`${fieldInputCls} text-end tabular-nums`}
                       />
                     </div>
                     <button onClick={handleAddDiscount} disabled={!newCategoryId || !newDiscountPct} className="control-md flex-1 self-end bg-accent-500 font-semibold text-white hover:bg-accent-600 disabled:opacity-50 sm:flex-none">
@@ -346,7 +351,7 @@ export default function BusinessCustomerDetailClient({ id }: { id: string }) {
           {customer.approval_status === 'approved' && (
             <div className="space-y-3">
               <div className="rounded-lg border border-green-500/40 bg-green-500/5 p-3 text-sm text-green-700 dark:text-green-400">
-                {customer.approved_at ? t('business.customers.detail.approvedOn', { date: fmtDay(customer.approved_at, locale) }) : t('business.status.approved')}
+                {customer.approved_at ? t('business.customers.detail.approvedOn', { date: fmtDay(customer.approved_at, sf) }) : t('business.status.approved')}
               </div>
               <RequireWrite scope="business_customers:write">{!showRejectForm ? rejectButton(t('business.customers.detail.revokeReject')) : rejectForm}</RequireWrite>
             </div>

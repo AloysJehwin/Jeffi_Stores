@@ -73,7 +73,7 @@ export async function finishDispatch(c: Claim, status: 'sent' | 'failed' | 'dead
   await db
     .query(
       `UPDATE message_dispatch SET status = $4, last_error = $5, locked_until = NULL, next_attempt_at = NULL,
-              job = CASE WHEN $4 = 'dead' THEN job END, updated_at = now() ${HELD}`,
+              job = CASE WHEN $4::varchar = 'dead' THEN job END, updated_at = now() ${HELD}`,
       [...held(c), status, error]
     )
     .catch(e => console.error('send dedupe not settled:', errorText(e)))

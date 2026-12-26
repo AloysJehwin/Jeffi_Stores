@@ -11,6 +11,8 @@ import { instanceStateLabel, isDeployed, placementLabel } from '../detail/labels
 import { ADDON_INFO, isAddonId } from '@/lib/billing/addons'
 import { dateIn, dateTimeIn, known } from './tabs-text'
 import RegionCard from './RegionCard'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
+import Ltr from '@/components/ui/Ltr'
 
 // i18n-keys: controller.console.tenantTabs.overview.*
 
@@ -49,25 +51,26 @@ export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners
   if (!d.isStore) return <ApiOverview tenant={t} owners={owners} approvals={d.approvals} />
 
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
       <ServingBanner t={t} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
-        <RunningNow d={d} />
-        <CostSummary d={d} />
-      </div>
+      <WidgetArea area="console.tenant.overview.top" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 max-md:gap-4">
+        <RunningNow key="running" d={d} />
+        <CostSummary key="cost" d={d} />
+      </WidgetArea>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
-        <Section title={tr('tenantTabs.overview.store')}>
+      <WidgetArea area="console.tenant.overview.details" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 max-md:gap-4">
+        <Section key="store" title={tr('tenantTabs.overview.store')}>
           <FieldGrid>
             <Field label={tr('tenantTabs.overview.subdomain')} value={<Mono>{t.slug}.jeffistores.in</Mono>} />
-            <Field label={tr('tenantTabs.overview.customDomain')} value={t.custom_domain ? <span className="break-all">{t.custom_domain}</span> : '—'} />
+            <Field label={tr('tenantTabs.overview.customDomain')} value={t.custom_domain ? <span className="break-all"><Ltr>{t.custom_domain}</Ltr></span> : '—'} />
             <Field label={tr('tenantTabs.overview.plan')} value={<span className="capitalize">{t.plan || '—'}</span>} />
             <Field label={tr('tenantTabs.overview.planFee')} value={t.monthly_price_inr ? tr('tenantTabs.overview.perMonth', { amount: inr(t.monthly_price_inr) }) : '—'} />
             <Field label={tr('tenantTabs.overview.billing')} value={<span className="capitalize">{known(tr, 'tenantTabs.overview.billingInterval', t.billing_interval) ?? t.billing_interval}</span>} />
             <Field label={tr('tenantTabs.overview.payout')} value={t.daily_payout ? tr('tenantTabs.overview.payoutDaily') : tr('tenantTabs.overview.payoutWeekly')} />
             <Field label={tr('tenantTabs.overview.subscription')} value={<span className="capitalize">{known(tr, 'tenantTabs.overview.subscriptionStatus', t.subscription_status) ?? t.subscription_status}</span>} />
             <Field label={tr('tenantTabs.overview.created')} value={dateIn(f, t.created_at)} />
+            {t.closes_at && !t.payment_required && <Field label={tr('tenantTabs.overview.closesOn')} value={dateIn(f, t.closes_at)} />}
             {!!t.requested_addons?.length && (
               <Field
                 wide
@@ -78,7 +81,7 @@ export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners
           </FieldGrid>
         </Section>
 
-        <Section title={tr('tenantTabs.overview.health')}>
+        <Section key="health" title={tr('tenantTabs.overview.health')}>
           <FieldGrid>
             <Field label={tr('tenantTabs.overview.instanceState')} value={instanceStateLabel(t, job, tr)} />
             <Field label={tr('tenantTabs.overview.database')} value={t.rds_endpoint || isDeployed(t) ? tr('tenantTabs.overview.provisioned') : NOT_PROVISIONED} />
@@ -91,7 +94,7 @@ export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners
             <Field wide label={tr('tenantTabs.overview.notificationEmail')} value={<Mono>{t.noreply_email}</Mono>} />
           </FieldGrid>
         </Section>
-      </div>
+      </WidgetArea>
 
       <RegionCard tenantId={t.id} />
       <Owners owners={owners} />
@@ -106,16 +109,16 @@ export function Surfaces({ t }: { t: TenantDetail }) {
   const serving = isServing(t)
   return (
     <Section title={tr('tenantTabs.overview.surfaces')}>
-      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-md:gap-0">
         {surfaces(t.slug, t.plan, t.kind).map(host => (
           <li key={host} className="flex items-center gap-2 text-sm min-w-0">
             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${serving ? 'bg-green-500' : 'bg-foreground-muted'}`} />
             {serving ? (
-              <a href={`https://${host}`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-accent-600 hover:underline break-all">
+              <a href={`https://${host}`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-accent-600 hover:underline break-all max-md:flex max-md:min-h-control max-md:items-center">
                 {host} ↗
               </a>
             ) : (
-              <span className="font-mono text-xs text-foreground-muted break-all">{host}</span>
+              <span dir="ltr" className="font-mono text-xs text-foreground-muted break-all">{host}</span>
             )}
           </li>
         ))}
@@ -137,9 +140,9 @@ function Owners({ owners }: { owners: TenantOwner[] }) {
             <li key={o.id} className="flex items-start justify-between gap-3 min-w-0">
               <div className="min-w-0">
                 <div className="text-sm text-foreground break-all">{o.name || o.email}</div>
-                {o.name && <div className="text-xs text-foreground-muted break-all">{o.email}</div>}
+                {o.name && <div className="text-xs text-foreground-muted break-all"><Ltr>{o.email}</Ltr></div>}
               </div>
-              <div className="text-right shrink-0">
+              <div className="text-end shrink-0">
                 <div className="text-xs capitalize text-foreground-secondary">{known(tr, 'tenantTabs.overview.ownerRole', o.role) ?? o.role}</div>
                 <div className="text-xs text-foreground-muted">{tr('tenantTabs.overview.since', { date: dateIn(f, o.linked_at) })}</div>
               </div>
@@ -160,14 +163,14 @@ export function ApiOverview({ tenant: t, owners, approvals }: { tenant: TenantDe
   const services = (t.service_types ?? []).filter(s => s !== 'store')
   const statusOf = (s: string) => approvals.find(a => a.service === s)?.status ?? 'approved'
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
       <div className="rounded-xl border border-sky-500/40 bg-sky-500/5 p-4 sm:p-5">
         <span className="font-semibold text-foreground">{tr('tenantTabs.overview.apiWorkspace')}</span>
-        <span className="ml-2 text-sm text-foreground-muted">
+        <span className="ms-2 text-sm text-foreground-muted">
           {tr('tenantTabs.overview.apiWorkspaceNote')}
         </span>
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 max-md:gap-4">
         <Section title={tr('tenantTabs.overview.workspace')}>
           <FieldGrid>
             <Field label={tr('tenantTabs.overview.consoleSlug')} value={<Mono>{t.slug}</Mono>} />

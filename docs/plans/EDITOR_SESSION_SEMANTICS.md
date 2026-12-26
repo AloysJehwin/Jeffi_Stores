@@ -25,7 +25,7 @@ Named operations the editor can invoke:
 - **Save as Draft** — flush any pending autosave; **snapshot <- draft** (resnapshot); keep the session open. This is the only in-session action that moves the snapshot.
 - **Update & Publish** — flush autosave; apply draft -> live per the entity's publish rules (products also purge inactive variants and sub-variants); delete the draft; close the session; redirect to view.
 - **Discard draft** — delete the whole draft; close the session; redirect to view.
-- **Cancel session** — block further autosaves, wait for in-flight; restore the draft from the snapshot; close the session; redirect to view.
+- **Cancel session** — block further autosaves, wait for in-flight; restore the draft from the snapshot; close the session; redirect to view. A snapshot without a change in it (the copy of live that Edit just made, an empty new purchase order) isn't put back: the draft goes and its lock closes. One with a title stays (`lib/admin/untouched-draft.ts`).
 - **Leave and return** — navigating away without pressing anything leaves the session open. The next open resumes the same session with the same snapshot. Cancel still reverts to the point this session started (unless a Save as Draft moved the snapshot since).
 
 ### Cancel example (user's A1 -> A2 -> A3 -> Cancel -> A2)

@@ -43,8 +43,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   }
   if (settings && (selectable || draft)) feed = <FeedPreview settings={settings} />
 
+  // The home page is the store's own design (components/visitor/home): it keeps its look on phones.
   return (
-    <div className="bg-surface">
+    <div className="bg-surface" data-site-design>
       {body}
       {feed}
       <ReviewCouponPopup />

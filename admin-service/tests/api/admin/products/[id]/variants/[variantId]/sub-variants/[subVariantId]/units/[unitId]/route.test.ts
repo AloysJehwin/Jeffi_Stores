@@ -103,6 +103,17 @@ describe('PATCH /api/admin/products/[id]/variants/[variantId]/sub-variants/[subV
     expect(body.error).toMatch(/unit/)
   })
 
+  it('refuses "unit" as the name of a pack, whichever of the two changes', async () => {
+    mockAuth.mockResolvedValue(admin)
+    mockHasScope.mockReturnValue(true)
+    for (const [now, change] of [[{ unit: 'box', factor: '10' }, { unit: 'unit' }], [{ unit: 'unit', factor: '1' }, { factor: 10 }]]) {
+      mockQueryOne.mockResolvedValueOnce({ id: 'unit-1', is_base: false, ...now })
+      const res = await PATCH(makePatchReq(change), { params })
+      expect(res.status).toBe(400)
+      expect((await res.json()).error).toMatch(/single piece/)
+    }
+  })
+
   it('returns 400 when factor is zero', async () => {
     mockAuth.mockResolvedValue(admin)
     mockHasScope.mockReturnValue(true)

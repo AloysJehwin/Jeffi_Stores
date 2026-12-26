@@ -1,9 +1,9 @@
 'use client'
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react'
 import type { SiteChrome } from '@/lib/site/chrome-types'
 import type { PublicManualMethod } from '@/lib/payments/manual-methods/catalog'
-import type { StoreRegion } from '@/lib/region/store-region'
+import type { ReturnsRegion } from '@/lib/export/region'
 
 export interface StoreConfig {
   /** Tenant slug, or null on the platform/flagship host. Used to namespace on-device AI (#489). */
@@ -54,7 +54,9 @@ export interface StoreConfig {
   /** Manual payment methods checkout offers (PayPal, Wise…), with the payee details; empty when off. */
   manualMethods?: PublicManualMethod[]
   /** Country, currency, time zone, tax regime and financial-year month: India's on the platform; absent reads India. */
-  region?: StoreRegion
+  region?: ReturnsRegion
+  /** A store in Europe that can charge for delivery: its prices say that delivery is extra. */
+  deliveryExtra?: boolean
 }
 
 // The server (app/layout.tsx → getSiteControls) always supplies initialConfig from the
@@ -137,7 +139,9 @@ export function StoreConfigProvider({ children, initialConfig }: { children: Rea
             ecomOrigin: prev.ecomOrigin,
             storefrontOrigin: prev.storefrontOrigin,
             manualMethods: Array.isArray(data.manualMethods) ? data.manualMethods : prev.manualMethods,
-            region: data.region && typeof data.region.currency === 'string' ? data.region : prev.region,
+            // The public answer doesn't say whether the admin hears of parcels on their way back; the page did.
+            region: data.region && typeof data.region.currency === 'string' ? { ...data.region, ...(prev.region?.returnLegs ? { returnLegs: true } : {}) } : prev.region,
+            deliveryExtra: data.deliveryExtra ?? prev.deliveryExtra,
           }
           // Only replace state if something actually changed — avoids a needless
           // re-render (and any flicker) when SSR and the API agree.
@@ -154,6 +158,12 @@ export function StoreConfigProvider({ children, initialConfig }: { children: Rea
   }, [])
 
   return <StoreConfigContext.Provider value={{ config, loaded }}>{children}</StoreConfigContext.Provider>
+}
+
+/** The platform's preview of a store that doesn't run yet: the defaults in that store's region, nothing fetched. */
+export function StorePreviewConfig({ region, children }: { region: NonNullable<StoreConfig['region']>; children: ReactNode }) {
+  const value = useMemo(() => ({ config: { ...DEFAULT_CONFIG, region }, loaded: true }), [region])
+  return <StoreConfigContext.Provider value={value}>{children}</StoreConfigContext.Provider>
 }
 
 export function useStoreConfig(): StoreConfig {

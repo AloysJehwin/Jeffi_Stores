@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, ArrowRight, Copy, Link2, Loader2, Star, Trash2, Upload, Images as ImagesIcon, X } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -39,7 +39,7 @@ export interface MediaVariant {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const btn =
-  'inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border-secondary bg-surface text-xs font-medium text-foreground hover:bg-surface-secondary disabled:opacity-50'
+  'inline-flex items-center gap-1.5 h-control px-3 rounded-lg border border-border-secondary bg-surface text-xs font-medium text-foreground hover:bg-surface-secondary disabled:opacity-50'
 const inputCls =
   'field-normal w-full border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent'
 
@@ -544,7 +544,7 @@ export default function MediaManager({
                 {t('productMedia.spinSet')}
               </button>
               {!readOnly && room() > 0 && (
-                <>
+                <Fragment key={key}>
                   <AiMediaButton
                     feature="product_image"
                     scope="products"
@@ -555,9 +555,8 @@ export default function MediaManager({
                     saveToGallery
                     label={t('productMedia.generateWithAi')}
                     triggerClassName={btn}
-                    onPick={img => {
-                      if (img.galleryId) addFromGallery([{ id: img.galleryId } as GalleryImage])
-                    }}
+                    max={room()}
+                    onPickMany={imgs => addFromGallery(imgs.flatMap(i => (i.galleryId ? [{ id: i.galleryId } as GalleryImage] : [])))}
                   />
                   <AiVideoButton
                     scope="products"
@@ -577,7 +576,7 @@ export default function MediaManager({
                       })
                     }
                   />
-                </>
+                </Fragment>
               )}
               <button type="button" className={btn} disabled={readOnly || scoped.length === 0} onClick={() => setCopyOpen(true)}>
                 <Copy className="h-3.5 w-3.5" /> {selected.size ? t('productMedia.copySelected', { count: selected.size }) : t('productMedia.copyAll')}
@@ -630,7 +629,7 @@ export default function MediaManager({
                     key={g}
                     type="button"
                     onClick={() => setFilter(g)}
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${filter === g ? 'bg-accent-500 text-white' : 'bg-surface-secondary text-foreground-secondary hover:bg-surface-secondary/70'}`}
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium max-md:relative max-md:hit-44 ${filter === g ? 'bg-accent-500 text-white' : 'bg-surface-secondary text-foreground-secondary hover:bg-surface-secondary/70'}`}
                   >
                     {g === 'all' ? t('productMedia.allCount', { count: scoped.length }) : `${MEDIA_GROUP_LABEL[g]} ${scoped.filter(m => mediaGroup(m.kind) === g).length}`}
                   </button>
@@ -655,10 +654,10 @@ export default function MediaManager({
                     }}
                     className={`group relative overflow-hidden rounded-lg border-2 ${openId === m.id ? 'border-accent-500' : 'border-border-default'}`}
                   >
-                    <button type="button" onClick={() => setOpenId(m.id)} className="block aspect-square w-full" title={KIND_LABEL[m.kind]}>
+                    <button type="button" onClick={() => setOpenId(m.id)} className="block aspect-square w-full" title={KIND_LABEL[m.kind]} aria-label={KIND_LABEL[m.kind]}>
                       <MediaThumb m={m} />
                     </button>
-                    <span className="absolute left-1 top-1 inline-flex items-center gap-0.5 rounded bg-black/60 px-1 py-0.5 text-[10px] text-white">
+                    <span className="absolute start-1 top-1 inline-flex items-center gap-0.5 rounded bg-black/60 px-1 py-0.5 text-[10px] text-white">
                       <Icon className="h-3 w-3" />
                       {KIND_LABEL[m.kind]}
                     </span>
@@ -674,28 +673,28 @@ export default function MediaManager({
                           return n
                         })
                       }
-                      className="absolute right-1 top-1"
+                      className="absolute end-1 top-1"
                     />
                     <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/50 px-1 py-0.5 text-white opacity-0 max-md:opacity-100 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                      <button type="button" title={t('productMedia.moveEarlier')} disabled={readOnly || idx === 0} onClick={() => reorder(m.id, idx - 1)}>
+                      <button type="button" title={t('productMedia.moveEarlier')} aria-label={t('productMedia.moveEarlier')} disabled={readOnly || idx === 0} onClick={() => reorder(m.id, idx - 1)}>
                         <ArrowLeft className="h-3.5 w-3.5" />
                       </button>
-                      <button type="button" title={t('productMedia.primary')} disabled={readOnly} onClick={() => setPrimary(m.id)}>
+                      <button type="button" title={t('productMedia.primary')} aria-label={t('productMedia.primary')} disabled={readOnly} onClick={() => setPrimary(m.id)}>
                         <Star className={`h-3.5 w-3.5 ${m.is_primary ? 'fill-yellow-400 text-yellow-400' : ''}`} />
                       </button>
-                      <button type="button" title={tc('actions.remove')} disabled={readOnly} onClick={() => remove(m.id)}>
+                      <button type="button" title={tc('actions.remove')} aria-label={tc('actions.remove')} disabled={readOnly} onClick={() => remove(m.id)}>
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
-                      <button type="button" title={t('productMedia.moveLater')} disabled={readOnly || idx === scoped.length - 1} onClick={() => reorder(m.id, idx + 1)}>
+                      <button type="button" title={t('productMedia.moveLater')} aria-label={t('productMedia.moveLater')} disabled={readOnly || idx === scoped.length - 1} onClick={() => reorder(m.id, idx + 1)}>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                    {m.is_primary && <Star className="absolute bottom-1 left-1 h-3.5 w-3.5 fill-yellow-400 text-yellow-400 group-hover:hidden" />}
+                    {m.is_primary && <Star className="absolute bottom-1 start-1 h-3.5 w-3.5 fill-yellow-400 text-yellow-400 group-hover:hidden" />}
                   </div>
                 )
               })}
               {visible.length === 0 && (
-                <div className="col-span-full rounded-xl border border-dashed border-border-secondary p-6 text-center text-xs text-foreground-muted">
+                <div className="col-span-full rounded-xl border border-dashed border-border-secondary p-6 max-md:p-4 text-center text-xs text-foreground-muted">
                   {t('productMedia.empty')}
                 </div>
               )}
@@ -765,7 +764,7 @@ function ScopeButton({
       type="button"
       onClick={onClick}
       aria-current={active ? 'true' : undefined}
-      className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left ${nested ? 'pl-6 text-xs' : ''} ${active ? 'bg-accent-500/10 text-accent-700 dark:text-accent-400 font-medium' : 'text-foreground hover:bg-surface-secondary'}`}
+      className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 max-md:min-h-control text-start ${nested ? 'ps-6 text-xs' : ''} ${active ? 'bg-accent-500/10 text-accent-700 dark:text-accent-400 font-medium' : 'text-foreground hover:bg-surface-secondary'}`}
     >
       <span className="min-w-0 truncate" title={label}>{label}</span>
       <span className="shrink-0 text-[11px] text-foreground-muted">{own ? count : t('productMedia.inherits')}</span>
@@ -827,7 +826,7 @@ function CopyDialog({
             ) : null
           })}
           {all.map(x => (
-            <label key={x.key} className={`flex items-center gap-2 py-0.5 max-md:min-h-11 text-sm ${x.nested ? 'pl-5' : ''}`}>
+            <label key={x.key} className={`flex items-center gap-2 py-0.5 max-md:min-h-11 text-sm ${x.nested ? 'ps-5' : ''}`}>
               <input type="checkbox" className="shrink-0" checked={picked.has(x.key)} onChange={e => toggle(x.key, e.target.checked)} />
               <span className="min-w-0 [overflow-wrap:anywhere]">{x.label}</span>
             </label>
@@ -839,7 +838,7 @@ function CopyDialog({
           </button>
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-accent-500 bg-accent-500 text-xs font-medium text-white hover:bg-accent-600 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 h-control px-3 rounded-lg border border-accent-500 bg-accent-500 text-xs font-medium text-white hover:bg-accent-600 disabled:opacity-50"
             disabled={picked.size === 0}
             onClick={() => onCopy(all.filter(x => picked.has(x.key)).map(x => x.scope))}
           >
@@ -918,7 +917,7 @@ function ItemEditor({
               disabled={readOnly}
               value={m.alt ?? ''}
               onChange={e => onPatch({ alt: e.target.value || null })}
-              className={`${inputCls} pr-8`}
+              className={`${inputCls} pe-8`}
               placeholder={t('productMedia.altPlaceholder')}
             />
           </AIEnrichButton>
@@ -955,7 +954,7 @@ function ItemEditor({
           </div>
         )}
         {(m.kind === 'model_3d' || m.kind === 'video' || m.kind === 'audio') && (
-          <label className={`${btn} mr-2`}>
+          <label className={`${btn} me-2`}>
             {m.thumbnail_url ? t('productMedia.replacePoster') : t('productMedia.addPoster')}
             <input
               type="file"

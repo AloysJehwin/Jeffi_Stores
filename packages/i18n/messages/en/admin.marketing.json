@@ -266,6 +266,9 @@
       "noViews": "No page views in this period",
       "heatCell": "{day} {hour}:00 · {views} views",
       "swipe": "Swipe for more hours →"
+    },
+    "abroad": {
+      "heatmap": "Page views by weekday and hour"
     }
   },
   "insights": {
@@ -1446,7 +1449,6 @@
       "refreshFailed": "Refresh failed",
       "refreshedWithProblems": "Refreshed with problems: {errors}",
       "refreshed": "Metrics and inbox refreshed.",
-      "days": "{count}d",
       "refreshing": "Refreshing...",
       "refreshNow": "Refresh now",
       "engagementSub": "likes, comments, shares, saves",
@@ -1556,6 +1558,9 @@
       },
       "posted": "Posted",
       "queuedAgain": "Queued again",
+      "queuedAgainFor": "Queued again for {time}",
+      "waitsForApproval": "It waits for approval before it publishes.",
+      "savedWaiting": "Saved. It waits for approval before it publishes.",
       "scheduled": "Scheduled",
       "reconnectToDelete": "Reconnect Facebook in Accounts to allow deleting Instagram posts",
       "deleteFailed": "Could not delete from Instagram",
@@ -2059,7 +2064,7 @@
       "order_history": "order history",
       "segment": "segment",
       "tag": "tag",
-      "specific_user": "specific user",
+      "specific_user": "one customer",
       "app_users": "app users",
       "app_installs": "app installs",
       "customer_type": "customer type"
@@ -2076,10 +2081,9 @@
       "deleteMessage": "Delete campaign \"{title}\"? This action cannot be undone.",
       "resumeDraft": "Resume draft",
       "viewCampaign": "View campaign",
-      "dispatchNow": "Dispatch now",
       "deleteCampaign": "Delete campaign",
       "open": "Open {title}",
-      "recipients": "{count} recipients"
+      "recipients": "{count, plural, one {{count} recipient} other {{count} recipients}}"
     },
     "insights": {
       "title": "Messages sent",
@@ -2293,12 +2297,13 @@
       "schedule": {
         "label": "Schedule (optional — leave blank to send now or save as draft)",
         "placeholder": "Leave blank to send now",
-        "sendingAt": "Sending at {date}"
+        "sendingAt": "Sending at {date}",
+        "over": "This time is over. Pick a later one."
       },
       "optOutNote": "Customers who opted out of marketing are never messaged.",
       "pushNote": "App pushes go to installs that allow offers. A phone in quiet hours (00:00–09:00 its time) gets it when they end, and nobody gets more than 2 offer pushes a day across messages and campaigns.",
-      "rateSeconds": "Email goes out at about {rate} a second to stay inside your Amazon SES limit — {shown} emails take about {seconds} seconds.",
-      "rateMinutes": "Email goes out at about {rate} a second to stay inside your Amazon SES limit — {shown} emails take about {minutes} minutes.",
+      "rateSeconds": "Emails to send: {shown}. At about {rate} a second, to stay inside your Amazon SES limit, that takes about {seconds, plural, one {{seconds} second} other {{seconds} seconds}}.",
+      "rateMinutes": "Emails to send: {shown}. At about {rate} a second, to stay inside your Amazon SES limit, that takes about {minutes, plural, one {{minutes} minute} other {{minutes} minutes}}.",
       "reach": {
         "email": "{shown} email",
         "phone": "{shown} with a phone",
@@ -2340,6 +2345,16 @@
         "send": "Failed to send message"
       },
       "retry": "Retry"
+    },
+    "abroad": {
+      "europeOptIn": "In Europe customers start opted out of marketing, so only those who opted in are counted and messaged.",
+      "amountOff": "{code} · {amount} off",
+      "vip": "VIP ({amount}+ lifetime)",
+      "loyal": "Loyal (5+ paid, {amount}+)"
+    },
+    "send": {
+      "title": "Send “{title}” now?",
+      "message": "Recipients: {count}. It goes out at once and can’t be called back."
     }
   },
   "messagingTemplates": {
@@ -2655,6 +2670,56 @@
             "label": "Location ID",
             "placeholder": "LOC…"
           }
+        },
+        "ebay": {
+          "client_id": {
+            "label": "App ID (Client ID)",
+            "placeholder": "eBay developer account › Application keys"
+          },
+          "client_secret": {
+            "label": "Cert ID (Client Secret)"
+          },
+          "ru_name": {
+            "label": "RuName (eBay Redirect URL name)",
+            "placeholder": "User Tokens › Get a Token from eBay via Your Application"
+          },
+          "sites": {
+            "label": "eBay sites",
+            "placeholder": "EBAY_US,EBAY_GB,EBAY_DE"
+          },
+          "location_key": {
+            "label": "Ship-from location name",
+            "placeholder": "Created on eBay when you first list; letters and digits"
+          }
+        },
+        "jiomart": {
+          "connect_via": {
+            "label": "How to connect",
+            "options": {
+              "konnect": "By itself, through Fynd Konnect",
+              "files": "With files from the JioMart seller portal"
+            }
+          },
+          "konnect_username": {
+            "label": "Konnect user name",
+            "placeholder": "Konnect extension › Settings, or the selling location › Show Token"
+          },
+          "konnect_password": {
+            "label": "Konnect password"
+          },
+          "warehouse_ids": {
+            "label": "Selling location IDs",
+            "placeholder": "Comma-separated; the first gets your stock, the others 0"
+          },
+          "konnect_host": {
+            "label": "Konnect address",
+            "placeholder": "Only if Fynd gave you an address of your own",
+            "live": "Ask Fynd for your Konnect address and type it here."
+          },
+          "seller_id": {
+            "label": "JioMart seller ID",
+            "placeholder": "As on the seller portal; nothing is checked with JioMart"
+          }
         }
       },
       "template": {
@@ -2952,6 +3017,7 @@
     },
     "tabs": {
       "overview": "Overview",
+      "products": "Products",
       "import": "Import reports",
       "orders": "Orders",
       "returns": "Returns",
@@ -2967,14 +3033,34 @@
     "info": {
       "myntra": {
         "description": "Orders, returns, packing, stock, payouts and listing sheets through the Seller API",
-        "loadingDescription": "Orders pushed by Myntra, listings, stock, returns and settlements"
+        "loadingDescription": "Orders pushed by Myntra, listings, stock, returns and settlements",
+        "needs": "A Myntra seller account with Seller API access: the merchant ID and secret key Myntra issues, and your store (warehouse) codes."
       },
       "ajio": {
-        "description": "Orders and returns from AJIO reports, the stock file, listings and settlements"
+        "description": "Orders and returns from AJIO reports, the stock file, listings and settlements",
+        "needs": "An AJIO dropship account and its POB ID. Orders, returns and payments come from the reports you download from AJIO."
       },
       "flipkart": {
-        "description": "Flipkart shipments, labels and dispatch, listings, stock, returns and settlements"
+        "description": "Flipkart shipments, labels and dispatch, listings, stock, returns and settlements",
+        "needs": "A Flipkart seller account with developer access: the application ID and secret from Seller Hub, and your location ID."
+      },
+      "jiomart": {
+        "description": "JioMart orders, labels and dispatch through Fynd Konnect or the portal's files, listings, stock, returns and payouts",
+        "needs": "A JioMart seller account. To work by itself: a Fynd Konnect account, its user name and password, the Konnect address Fynd gives you, and your selling location IDs. Otherwise only the files from the JioMart seller portal."
+      },
+      "amazon": {
+        "needs": "An Amazon Seller Central account and an SP-API app of your own: its LWA client ID and secret, and the app ID."
+      },
+      "ebay": {
+        "description": "eBay orders from every site you sell on, prices in each site's currency, tracking, returns and payouts",
+        "needs": "An eBay seller account and a developer app of your own at developer.ebay.com: its App ID, Cert ID and RuName."
       }
+    },
+    "offers": {
+      "description": "Every marketplace this store can sell on. A new one joins the menu once you open or connect it.",
+      "needs": "What you need",
+      "none": "No marketplace is offered for stores in your country yet.",
+      "open": "Open"
     },
     "console": {
       "connected": "{channel} connected.",
@@ -3036,6 +3122,102 @@
       "test": "Test",
       "saveAndConnect": "Save and connect",
       "disconnect": "Disconnect",
+      "ebay": {
+        "title": "How eBay connects",
+        "keys": "In your <link>eBay developer account</link>, open Application keys and make a Production keyset (Sandbox to try first). Type its App ID and Cert ID above.",
+        "deletion": "Under Alerts & Notifications, choose Marketplace account deletion and enter this address and token. eBay checks the address at once; live keys work only after it answers.",
+        "deletionAddress": "Deletion notices address",
+        "copyDeletionAddress": "Copy the deletion notices address",
+        "token": "Verification token",
+        "copyToken": "Copy the verification token",
+        "tokenAfterSave": "Save the keys first: the token appears here.",
+        "ruName": "Under User Tokens, add an eBay Redirect URL (RuName). Set its accepted URL to this address, then type the RuName above.",
+        "callback": "Accepted URL",
+        "copyCallback": "Copy the accepted URL",
+        "signIn": "Save, then sign in with eBay. The sign-in lasts about 18 months; you are reminded 30 days before it ends.",
+        "signInButton": "Sign in with eBay",
+        "signInAgain": "Sign in with eBay again",
+        "saveFirst": "Save the keys before signing in.",
+        "choose": "Choose the products that go to eBay. Nothing is listed until you choose.",
+        "signedIn": "Signed in with eBay.",
+        "signedInUntil": "Signed in with eBay until {date}.",
+        "categories": {
+          "title": "eBay categories",
+          "none": "Choose products for eBay first: their categories appear here.",
+          "uncategorised": "Without a category",
+          "notChosen": "Not chosen yet: products of this category are not listed on this site.",
+          "find": "Find eBay's category",
+          "change": "Change",
+          "noSuggestions": "eBay suggests nothing for these words."
+        },
+        "pricing": {
+          "title": "Prices per site",
+          "hint": "Each site's price is the store price in its currency at the day's rate, plus your percentage, rounded to the ending you choose. A typed rate is used on days without a daily rate, for prices and for orders.",
+          "percent": "Add (%)",
+          "ending": "Prices end in",
+          "noRounding": "No rounding",
+          "typedRate": "1 {currency} = … {store}",
+          "typedOn": "Typed on {date}",
+          "dailyRate": "Today's rate: {rate}",
+          "noRate": "No daily rate: type one, or orders in this currency wait",
+          "save": "Save",
+          "saved": "Saved"
+        },
+        "prices": {
+          "title": "eBay prices",
+          "site": "Site",
+          "none": "No product is listed on this site yet.",
+          "byRule": "By the rule: {price} {currency}",
+          "typed": "Typed price ({currency})",
+          "save": "Save",
+          "useRule": "Use the rule"
+        },
+        "refund": {
+          "title": "Refund a return",
+          "return": "Return",
+          "choose": "Choose a return",
+          "withhold": "Hold back (%)",
+          "why": "Why",
+          "reasons": {
+            "RETURNED_ITEM_DAMAGED": "Came back damaged",
+            "RETURNED_ITEM_USED": "Came back used",
+            "RETURNED_ITEM_MISSING_PARTS": "Parts missing",
+            "OTHER": "Other"
+          },
+          "ask": "Refund…",
+          "confirmTitle": "Send this refund?",
+          "confirm": "The buyer gets {amount} {currency} back (about {store} {storeCurrency}). eBay sends it at once; it cannot be taken back.",
+          "confirmNoRate": "The buyer gets {amount} {currency} back. eBay sends it at once; it cannot be taken back.",
+          "send": "Send refund",
+          "sent": "Refund sent to eBay"
+        },
+        "cancel": {
+          "title": "Cancel an eBay order",
+          "order": "Order",
+          "choose": "Choose an order",
+          "reason": "Reason",
+          "chooseReason": "Choose a reason",
+          "reasons": {
+            "BUYER_REQUESTED": "The buyer asked",
+            "OUT_OF_STOCK": "Out of stock",
+            "SHIPPING_ADDRESS_ISSUES": "Address problem",
+            "UNPAID_CONTRACT": "Not paid"
+          },
+          "outOfStock": "Out of stock counts against your eBay seller standing.",
+          "button": "Cancel order",
+          "confirm": "eBay cancels the order and refunds the buyer. This cannot be undone.",
+          "done": "Cancelled at eBay"
+        },
+        "limit": {
+          "title": "Selling limit",
+          "none": "eBay sets no monthly selling limit on this account.",
+          "items": "Items left this month",
+          "ofItems": "of {count}",
+          "value": "Value left ({currency})",
+          "ofValue": "of {amount} {currency}",
+          "reached": "The limit is reached: eBay refuses new listings until next month or a higher limit."
+        }
+      },
       "ajio": {
         "title": "How AJIO connects",
         "intro": "AJIO gives sellers no API, so nothing is sent to or fetched from AJIO. You work with the files in AJIO Seller Central.",
@@ -3065,6 +3247,15 @@
         "live": "Once registered, new {channel} orders arrive here on their own.",
         "tryTest": "Send a test order to try the flow; the last event time below updates when it arrives.",
         "switchLive": "Switch the mode to Live after a successful test."
+      },
+      "jiomart": {
+        "filesTitle": "JioMart with files",
+        "report": "Download the Order & Return Report from the JioMart seller portal and read it on the Import tab: orders and returns come in.",
+        "stock": "Download the price and stock file from the portal, fill it on the Import tab and upload the copy there.",
+        "payouts": "Read the payout (disbursement) file on the Settlements tab: payments go to Finance.",
+        "noticeAddress": "Notice address for Fynd Konnect (holds the token)",
+        "copyNoticeAddress": "Copy the notice address",
+        "steps": "Paste the notice address as the webhook in Fynd Konnect. A notice only makes us read that order again; orders are also read every 10 minutes."
       }
     },
     "queue": {
@@ -3524,11 +3715,68 @@
       "brand": "Brand",
       "products": "Products",
       "set": "Set"
+    },
+    "channelFiles": {
+      "leftOut": "{count} orders placed before you changed the way of connecting were left out: they are only updated, never added anew.",
+      "title": "Files from the seller portal",
+      "needsAccess": "Reading and filling files needs write access to this channel.",
+      "readFailed": "Could not read the file",
+      "fillFailed": "Could not fill the file",
+      "filled": "Filled {count} row(s).",
+      "unmatched": "{count} left unchanged (no mapped listing).",
+      "aboveMrp": "Price kept where it was above the MRP: {skus}.",
+      "marked": "Marked {count} listing(s) as rejected, with the reasons.",
+      "imported": "Read in: {imported} new or changed, {unchanged} already known, {failed} failed.",
+      "importFailed": "Not all read in: {imported} done, {failed} failed, {pending} still waiting.",
+      "download": "Download filled file",
+      "read": "Read {count} record(s)",
+      "kinds": {
+        "order_report": {
+          "title": "Order & Return Report",
+          "intro": "The report from the JioMart seller portal: orders, cancellations and returns come in as if JioMart had sent them."
+        },
+        "qc_log": {
+          "title": "QC log",
+          "intro": "The QC log after a category file: each rejected product is marked with JioMart's reasons on the Listings tab."
+        },
+        "stock_file": {
+          "title": "Price and stock file",
+          "intro": "The price and stock file you downloaded from the portal, filled with our stock and prices in its own columns. Upload the copy there."
+        }
+      }
+    },
+    "listingState": {
+      "title": "On JioMart",
+      "intro": "Each mapped product as Fynd Konnect shows it, with what to do.",
+      "refresh": "Ask again",
+      "product": "Product",
+      "sku": "SKU",
+      "stateLabel": "State",
+      "todo": "What to do",
+      "empty": "No product is mapped to this channel yet.",
+      "state": {
+        "active": "Active",
+        "inactive": "Off",
+        "unmatched": "Not matched",
+        "unknown": "Unknown"
+      }
+    },
+    "returnPieces": {
+      "title": "Check the pieces",
+      "intro": "Count each piece that came back. The good ones go back into stock, the bad ones don't, in one step.",
+      "good": "Good",
+      "bad": "Bad",
+      "remarks": "Remarks",
+      "tooMany": "More pieces than the return holds.",
+      "saveGood": "All good: pass QC",
+      "saveBad": "Record the check: good pieces back in stock",
+      "saved": "The check is recorded."
     }
   },
   "amazon": {
     "tabs": {
       "overview": "Overview",
+      "products": "Products",
       "sales": "Sales & payouts",
       "orders": "Orders & stock",
       "returns": "Returns",
@@ -4001,6 +4249,7 @@
       "ads": "Ads",
       "breakdowns": "Audience & placement",
       "capi": "Conversions API",
+      "products": "Catalogue products",
       "brands": "Catalogue brands",
       "alerts": "Alerts",
       "changes": "Change history",
@@ -4358,7 +4607,8 @@
     },
     "tabs": {
       "overview": "Overview",
-      "products": "Products & sync",
+      "choice": "Products",
+      "products": "Listings & push",
       "issues": "Issues",
       "performance": "Performance",
       "competitiveness": "Price competitiveness",
@@ -4663,7 +4913,7 @@
     },
     "bar": {
       "languages": "Languages to add",
-      "summary": "{templates, plural, one {{templates} template} other {{templates} templates}} \u00d7 {languages, plural, one {{languages} language} other {{languages} languages}}",
+      "summary": "{templates, plural, one {{templates} template} other {{templates} templates}} × {languages, plural, one {{languages} language} other {{languages} languages}}",
       "add": "Add",
       "adding": "Adding...",
       "remove": "Remove from queue",
@@ -4675,6 +4925,86 @@
       "addedSkipped": "{queued, plural, one {{queued} template copy added to the queue} other {{queued} template copies added to the queue}}, {skipped} skipped.",
       "removed": "{count, plural, one {{count} template copy taken out of the queue.} other {{count} template copies taken out of the queue.}}",
       "failed": "Could not update the library: {reason}"
+    }
+  },
+  "channelProducts": {
+    "noun": "products",
+    "empty": "No products match these filters",
+    "notConnected": "You can choose the products already. They go to {channel} once the account is connected.",
+    "atOnce": "A switch works at once, without saving the product.",
+    "on": "On {channel}",
+    "onChannel": "{product} on {channel}",
+    "options": "{listed} of {all} options",
+    "notListed": "Not listed",
+    "inactive": "The product is inactive.",
+    "send": "Send to {channel}",
+    "sendNow": "Send now",
+    "cards": {
+      "chosen": "Chosen",
+      "chosenOf": "{chosen} of {all}",
+      "live": "Live",
+      "problem": "Problems",
+      "waiting": "Waiting to be sent"
+    },
+    "state": {
+      "live": "Live",
+      "sent": "Sent",
+      "problem": "Problem",
+      "not_sent": "Not sent yet",
+      "blocked": "Can't be sent"
+    },
+    "still": "Still on sale there",
+    "off": {
+      "stock": "The stock there goes to 0 with the next stock push.",
+      "inactive": "With the next stock push the stock there goes to 0 and the listing is switched off.",
+      "file": "The next stock file sets the stock there to 0.",
+      "feed": "With the next push the offers there are taken down."
+    },
+    "theirs": "{count, plural, one {{shown} of them is stored and shipped by {channel}. Its stock there can't be set to 0 from here.} other {{shown} of them are stored and shipped by {channel}. Their stock there can't be set to 0 from here.}}",
+    "theirsOptions": "{count, plural, one {{shown} option is stored and shipped by {channel}. Its stock there can't be set to 0 from here.} other {{shown} options are stored and shipped by {channel}. Their stock there can't be set to 0 from here.}}",
+    "theirsOne": "{channel} stores and ships it, so its stock there can't be set to 0 from here.",
+    "next": {
+      "connect": "Nothing is sent before the account is connected.",
+      "push": "The next push sends what is new.",
+      "send": "Nothing is sent until you press Send.",
+      "export": "The next export in the tab Listings has what is new."
+    },
+    "pick": {
+      "product": "Select {product}",
+      "matching": "Select all {count} that match the filters",
+      "all": "All {count} that match the filters are selected",
+      "on": "List on {channel}",
+      "off": "Take off {channel}"
+    },
+    "question": {
+      "title": "{count, plural, one {Take {shown} product off {channel}?} other {Take {shown} products off {channel}?}}",
+      "titleOne": "Take {product} off {channel}?",
+      "there": "{count, plural, one {{shown} of them is on {channel} now.} other {{shown} of them are on {channel} now.}}",
+      "thereOne": "It is on {channel} now.",
+      "atOnce": "Send now does it at once.",
+      "after": "Nothing more is sent until you choose it again. Orders that still come in are taken as usual.",
+      "remove": "Also delete the listing at {channel}",
+      "removeHint": "Without this the listing stays there with stock 0, and is on sale again once you choose the product."
+    },
+    "done": {
+      "on": "{count, plural, one {{shown} product is chosen for {channel}.} other {{shown} products are chosen for {channel}.}}",
+      "onOne": "{product} is chosen for {channel}.",
+      "off": "{count, plural, one {{shown} product is taken off {channel}.} other {{shown} products are taken off {channel}.}}",
+      "offOne": "{product} is taken off {channel}.",
+      "same": "Nothing changed.",
+      "sending": "Sending to {channel}…",
+      "sent": "{count, plural, one {{shown} listing sent to {channel}.} other {{shown} listings sent to {channel}.}}",
+      "gone": "{count, plural, one {{shown} listing is off sale there.} other {{shown} listings are off sale there.}}",
+      "upToDate": "{channel} has everything already.",
+      "failed": "{count, plural, one {{shown} couldn't be sent. {reason}} other {{shown} couldn't be sent. {reason}}}",
+      "started": "{count, plural, one {{shown} product is being sent. The change history shows the result.} other {{shown} products are being sent. The change history shows the result.}}"
+    },
+    "rule": {
+      "title": "New products",
+      "toggle": "Choose new products by themselves",
+      "on": "Products you add to the store are chosen for {channel} by themselves.",
+      "off": "Products you add to the store wait until you choose them. What is chosen today stays chosen.",
+      "undecided": "{count, plural, one {Switching this on also chooses {shown} product nobody has decided about.} other {Switching this on also chooses {shown} products nobody has decided about.}}"
     }
   }
 }

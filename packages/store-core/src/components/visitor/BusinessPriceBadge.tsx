@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { formatNumber } from '@jeffi/i18n'
+import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import { useAuth } from '@/contexts/AuthContext'
 import { applyDiscount } from '@/lib/catalog/pricing'
 
@@ -13,6 +13,7 @@ interface Props {
 export default function BusinessPriceBadge({ price, categoryId }: Props) {
   const { user } = useAuth()
   const t = useTranslations('storefront')
+  const prices = useShopperPrices()
 
   if (!user?.isBusiness || user.approvalStatus !== 'approved' || !categoryId) return null
   if (!user.businessDiscountMap) return null
@@ -29,7 +30,7 @@ export default function BusinessPriceBadge({ price, categoryId }: Props) {
           {t('product.price.businessOff', { percent: discountPct })}
         </span>
         <span className="text-lg font-bold text-accent-600 dark:text-accent-400">
-          {t('product.price.rupees', { amount: formatNumber(discountedPrice, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
+          {prices.amount(discountedPrice, amount => t('product.price.rupees', { amount }))}
         </span>
       </div>
       <span className="text-xs text-foreground-muted">{t('product.price.businessNote')}</span>

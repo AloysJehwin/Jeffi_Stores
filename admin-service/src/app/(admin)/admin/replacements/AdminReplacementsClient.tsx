@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { CheckCircle2 } from 'lucide-react'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useExportRows } from '@/components/admin/export/export-rows'
@@ -28,6 +28,7 @@ import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { fmtQty } from '@/lib/shared/number-display'
 import { REPLACEMENT_FIELDS, REQUEST_SEARCH } from '@/lib/filters/fields/returns'
 import RequestCardsLoading from '../returns/_components/RequestCardsLoading'
+import Ltr from '@/components/ui/Ltr'
 
 interface ReplacementRow {
   id: string
@@ -56,6 +57,7 @@ interface ReplacementRow {
   last_name?: string | null
   user_email?: string | null
   total_amount?: number | null
+  currency?: string | null
   items: Array<{
     id: string
     order_item_id: string
@@ -109,7 +111,8 @@ function customerName(row: ReplacementRow, unknown: string) {
 function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated: () => void }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const money = (n: number) => f.money(n, row.currency ? { currency: row.currency } : undefined)
   const canWrite = useCanWrite('replacements:write')
   const [condition, setCondition] = useState<string>('')
   const [notes, setNotes] = useState('')
@@ -187,7 +190,7 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
           {row.rvp_awb_number && (
             <div>
               <p className="text-foreground-secondary text-xs mb-0.5">RVP AWB</p>{/* i18n-ignore */}
-              <p className="font-mono text-sm text-foreground break-all">{row.rvp_awb_number}</p>
+              <p className="font-mono text-sm text-foreground break-all"><Ltr>{row.rvp_awb_number}</Ltr></p>
               {row.rvp_created_at && (
                 <p className="text-xs text-foreground-muted">
                   {f.date(row.rvp_created_at, DMY)}
@@ -198,7 +201,7 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
           {row.return_tracking_number && (
             <div>
               <p className="text-foreground-secondary text-xs mb-0.5">{t('returns.card.returnTracking')}</p>
-              <p className="font-mono text-sm text-foreground break-words">{row.return_tracking_number}</p>
+              <p className="font-mono text-sm text-foreground break-words"><Ltr>{row.return_tracking_number}</Ltr></p>
             </div>
           )}
           {row.received_at && (
@@ -226,7 +229,7 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
             <p className="text-xs text-foreground-secondary mb-2">
               {t.rich('replacements.card.items', {
                 count: row.items.length,
-                amount: `₹${row.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0).toFixed(0)}`,
+                amount: money(row.items.reduce((s, i) => s + parseFloat(String(i.refund_amount)), 0)),
                 total: chunks => <span className="font-medium text-foreground">{chunks}</span>,
               })}
             </p>
@@ -237,11 +240,11 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
                     <p className="font-medium text-foreground truncate" title={item.product_name ?? undefined}>{item.product_name}</p>
                     {item.variant_name && <p className="text-xs text-foreground-secondary">{item.variant_name}</p>}
                   </div>
-                  <div className="text-right tabular-nums flex-shrink-0 ml-4 max-w-[45%]">
+                  <div className="text-end tabular-nums flex-shrink-0 ms-4 max-w-[45%]">
                     <p className="text-foreground-secondary text-xs">
-                      {t('returns.card.qtyLine', { qty: String(fmtQty(item.quantity)), price: `₹${parseFloat(String(item.unit_price)).toFixed(0)}` })}
+                      {t('returns.card.qtyLine', { qty: String(fmtQty(item.quantity)), price: money(parseFloat(String(item.unit_price))) })}
                     </p>
-                    <p className="font-medium text-foreground">₹{parseFloat(String(item.refund_amount)).toFixed(0)}</p>
+                    <p className="font-medium text-foreground">{money(parseFloat(String(item.refund_amount)))}</p>
                   </div>
                 </div>
               ))}
@@ -310,13 +313,13 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
               <div className="flex items-center gap-2 rounded-lg border border-green-500/40 bg-green-500/5 px-3 py-2 text-sm">
                 <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-green-600" />
                 <span className="text-foreground">
-                  {t.rich(row.valuation_condition === 'good' ? 'replacements.card.completeCanSend' : 'replacements.card.completeCannotSend', {
+                  {t.rich(row.valuation_condition === 'good' ? 'returns.card.completeRestock' : 'returns.card.completeNoRestock', {
                     // i18n-keys: admin.commerce.returns.condition.*
                     condition: CONDITION_OPTIONS.some(o => o.value === row.valuation_condition) ? t(`returns.condition.${row.valuation_condition}`) : (row.valuation_condition ?? ''),
                     b: chunks => <strong className="capitalize">{chunks}</strong>,
                   })}
                   {row.valuated_at && (
-                    <span className="ml-1 text-foreground-muted">
+                    <span className="ms-1 text-foreground-muted">
                       · {f.date(row.valuated_at, DMY)}
                     </span>
                   )}
@@ -332,7 +335,7 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
                       key={opt.value}
                       type="button"
                       onClick={() => setCondition(opt.value)}
-                      className={`px-3 py-2.5 rounded-lg text-sm font-medium border text-left transition-colors ${
+                      className={`px-3 py-2.5 max-md:min-h-control rounded-lg text-sm font-medium border text-start transition-colors ${
                         condition === opt.value
                           ? opt.color === 'green'
                             ? 'border-green-600 bg-green-600 text-white'
@@ -340,9 +343,9 @@ function ReplacementCard({ row, onValuated }: { row: ReplacementRow; onValuated:
                           : 'border-border-secondary bg-surface text-foreground-secondary hover:border-accent-500'
                       }`}
                     >
-                      {/* i18n-keys: admin.commerce.returns.options.*, admin.commerce.replacements.optionHint.* */}
+                      {/* i18n-keys: admin.commerce.returns.options.* */}
                       <span className="block">{t(`returns.options.${opt.value}.label`)}</span>
-                      <span className="block text-xs mt-0.5 opacity-75">{t(`replacements.optionHint.${opt.value}`)}</span>
+                      <span className="block text-xs mt-0.5 opacity-75">{t(`returns.options.${opt.value}.description`)}</span>
                     </button>
                   ))}
                 </div>
@@ -465,7 +468,7 @@ export default function AdminReplacementsClient() {
         )}
       </div>
 
-      <div data-tour="replacements.filters"><ListFilters entity="replacements" fields={REPLACEMENT_FIELDS} search={REQUEST_SEARCH} noun={t('replacements.title')} tab="list" exportable /></div>
+      <div data-tour="replacements.filters"><ListFilters entity="replacements" cards="replacements.list.kpis" fields={REPLACEMENT_FIELDS} search={REQUEST_SEARCH} noun={t('replacements.title')} tab="list" exportable /></div>
 
       <ListBusy busy={list.loading} dim={!list.loading}>
       {list.loading ? (

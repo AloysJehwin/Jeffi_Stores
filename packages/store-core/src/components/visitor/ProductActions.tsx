@@ -4,7 +4,7 @@ import PriorPriceNote from '@/components/shared/PriorPrice'
 import { announcesReduction, priorKey, shownPrior, type PriorPrice } from '@/lib/catalog/prior-price-shared'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { TIME_ZONE, calendarDay, formatDate, ownWayText, zonedToday } from '@jeffi/i18n'
 import { useLocalizedHref, useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { useCart } from '@/contexts/CartContext'
 import { useFlyToCart } from '@/contexts/FlyToCartContext'
@@ -19,6 +19,7 @@ import { inCartQuantity, pickerQtyCap } from '@/lib/catalog/cart-unit-cap'
 import { round2 } from '@/lib/catalog/gst'
 import { trackAddToCart, trackViewItem } from '@/lib/client/analytics'
 import { resolveEdd } from '@/lib/shipping/edd-cache'
+import { addressCountry, localityLine } from '@/lib/site/address-lines'
 import { optionDelivery } from '@/lib/shipping/option-delivery'
 import { OptionDeliveryNote } from '@/components/shared/DeliverySpeed'
 import StickyAddToCartBar from './pdp/StickyAddToCartBar'
@@ -28,7 +29,10 @@ import UnitLabel from '@/components/shared/UnitLabel'
 import { addonChargedPrice, offersFor, type PricedOffer, type ProductAddon } from '@/lib/catalog/product-addons-shared'
 import AddonChoices from '@/components/shared/AddonChoices'
 import type { AddonLayout, AddonShow } from '@/components/shared/addon-choice-styles'
-import { unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
+import { contentLabel, sellingUnitPrice, unitInForce, unitsInForce } from '@jeffi/api-contracts/src/selling-units'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useShopperPrices } from './useShopperPrices'
+import { TaxNote } from '@/components/shared/CheckoutTax'
 
 interface VariantImage {
   id: string
@@ -116,6 +120,8 @@ interface ProductActionsProps {
   isCodAllowed?: boolean | null
   stickyImage?: string | null
   digital?: boolean
+  /** False for a digital product, also while the store's switch for them is off (`digital` follows the switch). */
+  delivered?: boolean
   alreadyOwned?: boolean
   vaultUrl?: string | null
   isSubscription?: boolean
@@ -137,7 +143,7 @@ const MODE_LABELS: Record<string, string> = {
   length: 'modes.length',
 }
 
-function getPerUnitRate(price: number, numeric_value: number, unit: string): string {
+function getPerUnitRate(price: number, numeric_value: number, unit: string, money: (n: number) => string): string {
   if (!price || !numeric_value || numeric_value === 0) return ''
   let rate = price / numeric_value
   let label = `/${unit}`
@@ -145,8 +151,11 @@ function getPerUnitRate(price: number, numeric_value: number, unit: string): str
     rate = (price / numeric_value) * 100
     label = '/100g'
   }
-  return `₹${rate.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${label}`
+  return `${money(rate)}${label}`
 }
+
+/** The first option that can be bought, else the first. */
+const firstBuyable = <T extends { stock_status?: string | null }>(list: T[]) => list.find(v => v.stock_status !== 'Out of Stock') ?? list[0]
 
 export function useProductPurchase({
   productId,
@@ -174,6 +183,7 @@ export function useProductPurchase({
   isCodAllowed,
   stickyImage,
   digital = false,
+  delivered = true,
   alreadyOwned = false,
   vaultUrl = null,
   isSubscription = false,
@@ -182,11 +192,13 @@ export function useProductPurchase({
   addonsPlaced = false,
   priorPrices,
 }: ProductActionsProps) {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const isPreLaunch = !!launchDate && new Date(launchDate) > today
-  const isDiscontinued = !!discontinueDate && new Date(discontinueDate) <= today
-  const gstEnabled = useStoreConfig().flags.gstEnabled
+  const { region, flags } = useStoreConfig()
+  // Calendar days against the store's own today, as the cart API reads them.
+  const today = zonedToday(region?.timeZone ?? TIME_ZONE)
+  const isPreLaunch = !!launchDate && calendarDay(launchDate) > today
+  const isDiscontinued = !!discontinueDate && calendarDay(discontinueDate) <= today
+  const gstEnabled = flags.gstEnabled
+  const prices = useShopperPrices()
   const { addToCart, cartItems } = useCart()
   const fly = useFlyToCart()
   const { showToast } = useToast()
@@ -202,6 +214,8 @@ export function useProductPurchase({
   const [showAddressPicker, setShowAddressPicker] = useState(false)
   // The Change button the address list hangs from.
   const addressPickerRef = useRef<HTMLButtonElement>(null)
+  // Abroad the zone that dates an address is found by its country.
+  const abroad = region?.isIndia === false
   useEffect(() => {
     if (!user) {
       resolveEdd(false, handlingDays, eddDaysRef.current).then(v => {
@@ -216,7 +230,7 @@ export function useProductPurchase({
         setAddresses(list)
         const pin = list.find((a: any) => a.is_default)?.postal_code ?? list[0]?.postal_code ?? null
         setSelectedPin(pin)
-        return resolveEdd(true, handlingDays, eddDaysRef.current)
+        return resolveEdd(true, handlingDays, eddDaysRef.current, undefined, abroad)
       })
       .then(v => {
         if (v) setEdd(v)
@@ -226,8 +240,10 @@ export function useProductPurchase({
   function pickAddress(pin: string) {
     setSelectedPin(pin)
     setShowAddressPicker(false)
+    const picked = abroad ? addresses.find((a: any) => a.postal_code === pin) : null
+    const where = picked ? `pin=${encodeURIComponent(pin)}&country=${addressCountry(picked)}` : `pin=${pin}`
     fetch(
-      `/api/products/edd?pin=${pin}&handlingDays=${handlingDays}${eddDaysRef.current > 0 ? '&extraDays=' + eddDaysRef.current : ''}`
+      `/api/products/edd?${where}&handlingDays=${handlingDays}${eddDaysRef.current > 0 ? '&extraDays=' + eddDaysRef.current : ''}`
     )
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
@@ -266,7 +282,7 @@ export function useProductPurchase({
       const subMatch = variants.find(v => v.sub_variants?.some(sv => sv.sku === initialSkuParam))
       if (subMatch) return subMatch.id
     }
-    return modeVariants[0]?.id ?? variants[0].id
+    return (firstBuyable(modeVariants) ?? variants[0]).id
   })
   const [selectedSubVariantId, setSelectedSubVariantId] = useState<string | null>(() => {
     if (initialSkuParam) {
@@ -280,7 +296,7 @@ export function useProductPurchase({
         if (initialSkuParam && v.sku === initialSkuParam) return true
         return false
       }) ||
-      variants.filter(v => (v.pricing_type || 'unit') === (variants[0]?.pricing_type || 'unit'))[0] ||
+      firstBuyable(variants.filter(v => (v.pricing_type || 'unit') === (variants[0]?.pricing_type || 'unit'))) ||
       variants[0]
     const subs = initialVariant?.sub_variants || []
     if (subs.length > 0) {
@@ -303,7 +319,7 @@ export function useProductPurchase({
       modeInitDone.current = true
       return
     }
-    const first = variants.filter(v => (v.pricing_type || 'unit') === selectedMode)[0]
+    const first = firstBuyable(variants.filter(v => (v.pricing_type || 'unit') === selectedMode))
     if (first) setSelectedVariantId(first.id)
   }, [selectedMode])
 
@@ -355,7 +371,7 @@ export function useProductPurchase({
       return
     }
     if (selectedPin) pickAddress(selectedPin)
-    else resolveEdd(!!user, handlingDays, eddDaysRef.current).then(v => v && setEdd(v)).catch(() => {})
+    else resolveEdd(!!user, handlingDays, eddDaysRef.current, undefined, abroad).then(v => v && setEdd(v)).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [optionExtra.extraDays])
 
@@ -427,7 +443,7 @@ export function useProductPurchase({
     selectedVariant.pricing_type !== 'unit' &&
     selectedVariant.numeric_value &&
     selectedVariant.unit
-      ? getPerUnitRate(effectivePrice, selectedVariant.numeric_value, selectedVariant.unit)
+      ? getPerUnitRate(effectivePrice, selectedVariant.numeric_value, selectedVariant.unit, prices.money)
       : null
 
   const productUnits = digital ? [] : (productUnitsProp ?? [])
@@ -462,17 +478,14 @@ export function useProductPurchase({
   }, [addonOffers])
   const toggleAddon = (id: string) => setSelectedAddonIds(ids => (ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]))
   const addonMeasured = isContinuous
-  // baseUnit = the factor-1 unit that is distinct from the sell unit (e.g. "pc" when selling by "pair")
-  const baseUnit = unitSet.find(u => Number(u.factor) === 1 && u.unit !== (sellUnit?.unit ?? '')) ?? null
-  const baseUnitLabel =
-    baseUnit?.display_label ?? baseUnit?.unit ?? (unitFactor !== 1 && sellUnit?.dimension === 'count' ? 'pc' : null)
+  const baseUnitLabel = contentLabel(unitSet, sellUnit)
   const showPerBasePrice = unitFactor !== 1
   // The label shown after "Rs. X /". Hide the whole "/ unit" suffix when there
   // is no meaningful per-unit label (generic pieces/units) so we never render a
-  // dangling "/".
-  const perUnitLabel = showPerBasePrice ? (baseUnitLabel ?? effectiveUnitLabel) : effectiveUnitLabel
+  // dangling "/". Sold in packs, the price of one says so: "/ pc".
+  const perUnitLabel = baseUnitLabel ?? effectiveUnitLabel
   const GENERIC_UNITS = new Set(['unit', 'units', 'pc', 'pcs', 'piece', 'pieces', 'nos', 'no', 'each'])
-  const showPerUnit = !!perUnitLabel && !GENERIC_UNITS.has(String(perUnitLabel).trim().toLowerCase())
+  const showPerUnit = showPerBasePrice || (!!perUnitLabel && !GENERIC_UNITS.has(String(perUnitLabel).trim().toLowerCase()))
   const qtyStep =
     sellUnit?.dimension === 'count'
       ? 1
@@ -522,8 +535,8 @@ export function useProductPurchase({
   useEffect(() => {
     if (!displaySku || viewedSku.current === displaySku) return
     viewedSku.current = displaySku
-    trackViewItem({ sku: displaySku, name: productName, price: effectivePrice, variant: selectedOptionName })
-  }, [displaySku, productName, effectivePrice, selectedOptionName])
+    trackViewItem({ sku: displaySku, name: productName, price: effectivePrice, variant: selectedOptionName }, region?.currency)
+  }, [displaySku, productName, effectivePrice, selectedOptionName, region?.currency])
 
   const handleAddToCart = async (origin?: HTMLElement | null) => {
     if (addBlocked) {
@@ -552,7 +565,7 @@ export function useProductPurchase({
         price: effectivePrice,
         quantity,
         variant: selectedOptionName,
-      })
+      }, region?.currency)
       showToast(t('actions.added'), 'success')
     } catch (error: any) {
       showToast(error.message || t('actions.addFailed'), 'error')
@@ -653,6 +666,7 @@ export function useProductPurchase({
     pickAddress,
     isCodAllowed,
     digital,
+    delivered,
     alreadyOwned,
     vaultUrl,
     isSubscription,
@@ -682,7 +696,7 @@ export type ProductPurchase = ReturnType<typeof useProductPurchase>
 export type VariantPickerStyle = 'buttons' | 'swatches' | 'dropdown'
 
 const OPTION_CLS = (selected: boolean, inStock: boolean) =>
-  `ui-btn min-h-11 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
+  `ui-btn min-h-11 max-md:min-h-control px-4 py-2 max-md:py-1.5 rounded-lg text-sm font-medium border transition-colors ${
     selected
       ? 'bg-accent-500 text-white border-accent-500'
       : inStock
@@ -691,12 +705,12 @@ const OPTION_CLS = (selected: boolean, inStock: boolean) =>
   }`
 
 const SWATCH_CLS = (selected: boolean, inStock: boolean) =>
-  `ui-btn inline-flex items-center gap-2 min-h-[44px] pl-1 pr-3 py-1 rounded-full text-sm font-medium border-2 transition-colors ${
+  `ui-btn inline-flex items-center gap-2 min-h-[44px] max-md:min-h-control ps-1 pe-3 py-1 rounded-full text-sm font-medium border-2 transition-colors ${
     selected ? 'border-accent-500 text-foreground' : 'border-border-default text-foreground-secondary hover:border-accent-400'
   } ${inStock ? '' : 'opacity-60'}`
 
 const SELECT_CLS =
-  'w-full sm:w-auto min-w-[12rem] min-h-[44px] px-3 py-2 rounded-lg border border-border-default bg-surface-elevated text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary-500'
+  'w-full sm:w-auto min-w-[12rem] min-h-[44px] max-md:min-h-control px-3 py-2 rounded-lg border border-border-default bg-surface-elevated text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary-500'
 
 interface OptionItem {
   id: string
@@ -724,12 +738,14 @@ function OptionChoices({
   setShowAll: (fn: (s: boolean) => boolean) => void
 }) {
   const t = useTranslations('storefront.product.options')
+  const locale = useLocale()
+  const soldOut = (name: string) => t('nameOutOfStock', { name: ownWayText(name, locale) })
   if (style === 'dropdown') {
     return (
       <select aria-label={label} value={selectedId ?? ''} onChange={e => onSelect(e.target.value)} className={`ui-input ${SELECT_CLS}`}>
         {items.map(o => (
           <option key={o.id} value={o.id}>
-            {o.inStock ? o.name : t('nameOutOfStock', { name: o.name })}
+            {o.inStock ? o.name : soldOut(o.name)}
           </option>
         ))}
       </select>
@@ -744,6 +760,7 @@ function OptionChoices({
       <div className="flex flex-wrap gap-2">
         {visible.map(o =>
           style === 'swatches' ? (
+            // phone-controls: keep (SWATCH_CLS has the size)
             <button
               key={o.id}
               type="button"
@@ -759,12 +776,13 @@ function OptionChoices({
                   {o.name.slice(0, 2)}
                 </span>
               )}
-              {o.name}
+              <bdi>{o.name}</bdi>
               {!o.inStock && <span className="sr-only">{` ${t('outOfStockTag')}`}</span>}
             </button>
           ) : (
+            // phone-controls: keep (OPTION_CLS has the size)
             <button key={o.id} type="button" onClick={() => onSelect(o.id)} className={OPTION_CLS(selectedId === o.id, o.inStock)}>
-              {o.inStock ? o.name : t('nameOutOfStock', { name: o.name })}
+              {o.inStock ? <bdi>{o.name}</bdi> : soldOut(o.name)}
             </button>
           )
         )}
@@ -773,7 +791,7 @@ function OptionChoices({
         <button
           type="button"
           onClick={() => setShowAll(s => !s)}
-          className="mt-2 inline-flex items-center gap-1 min-h-11 sm:min-h-0 text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700 transition-colors"
+          className="mt-2 inline-flex items-center gap-1 min-h-11 md:min-h-0 text-sm font-medium text-accent-600 dark:text-accent-400 hover:text-accent-700 transition-colors"
         >
           {showAll ? t('showFewer') : t('showAll', { count: items.length })}
           <svg
@@ -817,7 +835,7 @@ export function PurchaseOptions({ s, style = 'buttons' }: { s: ProductPurchase; 
                 key={pt}
                 type="button"
                 onClick={() => s.setSelectedMode(pt)}
-                className={`ui-btn min-h-11 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
+                className={`ui-btn min-h-11 max-md:min-h-control px-4 py-2 max-md:py-1.5 rounded-lg text-sm font-semibold border transition-colors ${
                   selectedMode === pt
                     ? 'bg-primary-600 text-white border-primary-600'
                     : 'bg-surface-elevated text-foreground-secondary border-border-secondary hover:border-primary-400'
@@ -866,22 +884,25 @@ export function PurchaseOptions({ s, style = 'buttons' }: { s: ProductPurchase; 
   )
 }
 
-const rs = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-
-/** The live price for the selection; `compact` is the price line alone, without the total and savings. */
+/** The live price for the selection; `compact` is the price and what a pack holds, without the total and savings. */
 export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; compact?: boolean }) {
   const t = useTranslations('storefront.product.price')
+  const tp = useTranslations('storefront.product')
+  const prices = useShopperPrices()
+  const priceText = (n: number) => prices.amount(n, amount => t('rupees', { amount }))
+  const { deliveryExtra } = useStoreConfig()
   const { effectivePrice, effectiveMrp, effectiveUnitLabel, unitFactor, quantity, mrpDiscount } = s
+  const packPrice = sellingUnitPrice(effectivePrice, unitFactor)
   const priceLine = (
     <div className={compact ? 'flex items-baseline gap-2 flex-wrap' : 'flex items-baseline gap-2 flex-wrap mb-1'}>
-      <span className="text-4xl font-bold text-primary-600 dark:text-primary-400">{t('rupees', { amount: rs(effectivePrice) })}</span>
+      <span className="text-4xl font-bold text-primary-600 dark:text-primary-400">{priceText(effectivePrice)}</span>
       {s.showPerUnit && (
         <span className="text-sm text-foreground-secondary">
           / <UnitLabel label={s.perUnitLabel} />
         </span>
       )}
       {effectiveMrp && effectiveMrp > effectivePrice && (
-        <span className="text-xl text-foreground-muted line-through">{t('rupees', { amount: rs(effectiveMrp) })}</span>
+        <span className="text-xl text-foreground-muted line-through">{priceText(effectiveMrp)}</span>
       )}
       {compact && mrpDiscount > 0 && (
         <span className="ui-badge bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 px-3 py-1 rounded-full text-sm font-semibold">
@@ -893,33 +914,47 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
   const prior = announcesReduction(effectivePrice, effectiveMrp, s.discountPct) ? (
     <PriorPriceNote prior={s.priorPrice} className={compact ? 'mt-1' : 'mb-2'} />
   ) : null
-  if (compact) return prior ? <div>{priceLine}{prior}</div> : priceLine
+  // Selling unit price (e.g. per pair/box) and what the unit holds, on its own line
+  const pack = s.showPerBasePrice ? (
+    <div className={compact ? 'mt-1' : 'mb-1'}>
+      <span className="text-base font-semibold text-foreground">
+        {priceText(packPrice)}{' '}
+        / <UnitLabel label={effectiveUnitLabel} />
+      </span>
+      <span className="text-xs text-foreground-muted ms-2">
+        (1 <UnitLabel label={effectiveUnitLabel} /> = {prices.number(unitFactor, { maximumFractionDigits: 6 })}{' '}
+        <UnitLabel label={s.baseUnitLabel ?? effectiveUnitLabel} /> × {priceText(effectivePrice)})
+      </span>
+    </div>
+  ) : null
+  if (compact) {
+    if (!prior && !pack && !deliveryExtra) return priceLine
+    return (
+      <div>
+        {priceLine}
+        {prior}
+        {pack}
+        {deliveryExtra && <TaxNote onTop digital={!s.delivered} className="mt-1 text-xs text-foreground-muted" />}
+      </div>
+    )
+  }
   return (
     <div className="ui-card bg-surface rounded-lg p-6">
       {/* Big orange = base unit price (per m, per kg, per pc etc.) */}
       {priceLine}
       {prior}
-      {/* Selling unit price (e.g. per pair/box) on its own line */}
-      {s.showPerBasePrice && (
-        <div className="mb-1">
-          <span className="text-base font-semibold text-foreground">
-            {t('rupees', { amount: rs(effectivePrice * unitFactor) })}{' '}
-            / <UnitLabel label={effectiveUnitLabel} />
-          </span>
-          <span className="text-xs text-foreground-muted ml-2">
-            (1 <UnitLabel label={effectiveUnitLabel} /> = {unitFactor}{' '}
-            <UnitLabel label={s.baseUnitLabel ?? effectiveUnitLabel} /> × {t('rupees', { amount: rs(effectivePrice) })})
-          </span>
-        </div>
-      )}
+      {pack}
 
       {/* Total = selling unit price × qty */}
       <div className="flex items-center gap-2 mb-2">
         <span className="text-sm text-foreground-secondary">
-          {t.rich('total', { quantity, unit: () => <UnitLabel label={effectiveUnitLabel} /> })}
+          {/* Without a selling unit the count is of items: the unit's place would stay empty. */}
+          {effectiveUnitLabel
+            ? t.rich('total', { quantity, unit: () => <UnitLabel label={effectiveUnitLabel} /> })
+            : tp('bundle.total', { count: quantity })}
         </span>
         <span className="text-base font-semibold text-foreground">
-          {t('rupees', { amount: rs(effectivePrice * unitFactor * quantity) })}
+          {priceText(packPrice * quantity)}
         </span>
       </div>
 
@@ -929,7 +964,7 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
             {t('off', { percent: mrpDiscount })}
           </span>
           <span className="text-sm text-foreground-secondary">
-            {t('youSave', { amount: rs((effectiveMrp! - effectivePrice) * unitFactor * quantity) })}
+            {prices.amount(sellingUnitPrice(effectiveMrp! - effectivePrice, unitFactor) * quantity, amount => t('youSave', { amount }), amount => t('youSaveAmount', { amount }))}
           </span>
         </div>
       )}
@@ -938,6 +973,7 @@ export function PurchasePrice({ s, compact = false }: { s: ProductPurchase; comp
           {s.gstPercentage ? t('inclTaxesRate', { rate: s.gstPercentage }) : t('inclTaxes')}
         </p>
       )}
+      <TaxNote onTop digital={!s.delivered} className="text-xs text-foreground-muted" />
     </div>
   )
 }
@@ -962,7 +998,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
           )}
         </label>
         {stock && (
-          <div className="ml-auto min-w-0 max-w-full text-right">
+          <div className="ms-auto min-w-0 max-w-full text-end">
             {effectiveStock > 0 ? (
               <div className="flex items-center justify-end gap-2 flex-wrap">
                 <div className="flex items-center gap-1.5">
@@ -998,7 +1034,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                 <p className="text-xs text-foreground-secondary">
                   <span className="whitespace-nowrap">
                     {t.rich('delivery.deliverBy', {
-                      date: formatDate(`${edd}T12:00:00+05:30`, locale, { day: 'numeric', month: 'short' }),
+                      date: formatDate(`${edd}T12:00:00Z`, locale, { day: 'numeric', month: 'short' }, 'UTC'),
                       b: chunks => <span className="font-medium text-foreground">{chunks}</span>,
                     })}
                   </span>
@@ -1011,7 +1047,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                           ref={s.addressPickerRef}
                           type="button"
                           onClick={() => s.setShowAddressPicker(v => !v)}
-                          className="ml-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
+                          className="ms-1 text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline"
                         >
                           {t('delivery.change')}
                         </button>
@@ -1031,11 +1067,11 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
                         key={i}
                         type="button"
                         onClick={() => s.pickAddress(a.postal_code)}
-                        className="w-full min-h-11 sm:min-h-0 text-left px-3 py-2 hover:bg-surface-secondary text-xs break-words"
+                        className="w-full min-h-11 md:min-h-0 text-start px-3 py-2 hover:bg-surface-secondary text-xs break-words"
                       >
                         <span className="font-medium block">{a.full_name}</span>
                         <span className="text-foreground-secondary">
-                          {a.city}, {a.state} – {a.postal_code}
+                          <bdi>{addressCountry(a) === 'IN' ? <>{a.city}, {a.state} – {a.postal_code}</> : localityLine(a)}</bdi>
                         </span>
                       </button>
                     ))}
@@ -1045,7 +1081,7 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
           </div>
         )}
       </div>
-      {stock && effectiveStock > 0 && !s.digital && <OptionDeliveryNote days={s.optionExtra.extraDays} charge={s.optionExtra.extraCharge} className="-mt-1 mb-2 space-y-0.5 text-right text-xs text-foreground-secondary" />}
+      {stock && effectiveStock > 0 && !s.digital && <OptionDeliveryNote days={s.optionExtra.extraDays} charge={s.optionExtra.extraCharge} className="-mt-1 mb-2 space-y-0.5 text-end text-xs text-foreground-secondary" />}
       {!s.subscribing && !s.digital && (
         <QuantityInput
           dimension={s.sellUnit?.dimension ?? 'count'}
@@ -1071,12 +1107,12 @@ export function PurchaseQuantity({ s, stock = true }: { s: ProductPurchase; stoc
 /** Coming-soon and discontinued notices. */
 export function PurchaseNotices({ s }: { s: ProductPurchase }) {
   const t = useTranslations('storefront.product.notices')
-  const locale = useLocale()
+  const fmt = useStoreFormatters()
   return (
     <>
       {s.isPreLaunch && s.launchDate && (
         <div className="text-sm text-amber-600 dark:text-amber-400 font-medium py-2 px-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg">
-          {t('comingSoon', { date: formatDate(s.launchDate, locale, { day: 'numeric', month: 'short', year: 'numeric' }) })}
+          {t('comingSoon', { date: fmt.date(calendarDay(s.launchDate), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) })}
         </div>
       )}
       {s.isDiscontinued && (
@@ -1149,9 +1185,9 @@ export function PurchaseSubscribe({ s }: { s: ProductPurchase }) {
 }
 
 const BUY_CLS =
-  'ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg'
+  'ui-btn w-full bg-accent-500 hover:bg-accent-600 text-white px-6 py-4 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg'
 const ADD_CLS =
-  'ui-btn w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg'
+  'ui-btn w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] hover:shadow-lg'
 const CART_PATH =
   'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z'
 
@@ -1211,7 +1247,7 @@ export function ViewCartLink() {
   return (
     <a
       href={localize('/cart')}
-      className="ui-btn w-full border border-primary-600 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+      className="ui-btn w-full border border-primary-600 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 px-6 py-4 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
     >
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={CART_PATH} />
@@ -1247,7 +1283,7 @@ export function PurchaseButtons({
           href={s.vaultUrl || '/api/vault/handoff'}
           target="_blank"
           rel="noopener noreferrer"
-          className="ui-btn w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+          className="ui-btn w-full bg-primary-600 hover:bg-primary-700 text-white px-6 py-4 max-md:min-h-control max-md:py-1.5 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
         >
           {t('openVault')}
         </a>

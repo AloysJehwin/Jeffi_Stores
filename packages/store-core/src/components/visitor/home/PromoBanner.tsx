@@ -97,7 +97,7 @@ export default function PromoBanner({
                   className="ui-btn shape-shorter-hide inline-flex self-start items-center gap-2 mt-2 bg-white group-hover:bg-white/90 text-[#0d0d0d] px-6 py-3 rounded-xl font-bold transition-all shadow-lg text-sm md:text-base"
                 >
                   {ctaLabel}
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                  <svg className="w-4 h-4 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                   </svg>
                 </span>

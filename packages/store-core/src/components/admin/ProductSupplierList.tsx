@@ -2,6 +2,9 @@
 
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
+import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { signOf } from '@/components/admin/kit/format'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Trash2, Plus, Star } from 'lucide-react'
 
@@ -22,7 +25,7 @@ interface Props {
   note?: string
 }
 
-export function emptySupplierRow(): SupplierRow {
+export function emptySupplierRow(currency: string = DEFAULT_CURRENCY): SupplierRow {
   return {
     supplier_id: '',
     unit_cost: '',
@@ -30,12 +33,13 @@ export function emptySupplierRow(): SupplierRow {
     moq: '',
     lead_time_days: '',
     notes: '',
-    currency: 'INR',
+    currency,
   }
 }
 
 export default function ProductSupplierList({ suppliers, value, onChange, note }: Props) {
   const t = useTranslations('admin.commerce')
+  const currency = useStoreConfig().region?.currency ?? DEFAULT_CURRENCY
   const rows = value
 
   // Index of the cheapest row with a valid price → highlighted as "best price".
@@ -62,7 +66,7 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
   }
 
   const remove = (i: number) => onChange(rows.filter((_, idx) => idx !== i))
-  const add = () => onChange([...rows, emptySupplierRow()])
+  const add = () => onChange([...rows, emptySupplierRow(currency)])
 
   // Suppliers already chosen (to disable duplicates in each row's dropdown).
   const chosen = new Set(rows.map(r => r.supplier_id).filter(Boolean))
@@ -103,7 +107,7 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                   </div>
                   <div className="w-28">
                     <div className="relative">
-                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">₹</span>
+                      <span className="absolute start-2 top-1/2 -translate-y-1/2 text-xs text-foreground-muted">{signOf(currency)}</span>
                       <input
                         type="number"
                         step="0.01"
@@ -111,7 +115,7 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                         value={row.unit_cost}
                         onChange={e => update(i, { unit_cost: e.target.value })}
                         placeholder={t('productSuppliers.buyPrice')}
-                        className="w-full pl-5 pr-2 h-control-sm text-sm rounded border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
+                        className="w-full ps-5 pe-2 h-control-sm text-sm rounded border border-border-secondary bg-surface text-foreground focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                       />
                     </div>
                   </div>
@@ -119,6 +123,7 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                     type="button"
                     onClick={() => setPreferred(i)}
                     title={row.is_preferred ? t('productSuppliers.preferred') : t('productSuppliers.setPreferred')}
+                    aria-label={row.is_preferred ? t('productSuppliers.preferred') : t('productSuppliers.setPreferred')}
                     className={`inline-flex h-control w-8 shrink-0 items-center justify-center rounded border transition-colors ${row.is_preferred ? 'border-amber-400 text-amber-500 bg-amber-50 dark:bg-amber-900/20' : 'border-border-secondary text-foreground-muted hover:text-amber-500'}`}
                   >
                     <Star className="w-4 h-4" fill={row.is_preferred ? 'currentColor' : 'none'} />
@@ -132,12 +137,13 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                     type="button"
                     onClick={() => remove(i)}
                     title={t('productSuppliers.removeSupplier')}
+                    aria-label={t('productSuppliers.removeSupplier')}
                     className="inline-flex h-control w-8 shrink-0 items-center justify-center rounded border border-border-secondary text-foreground-muted hover:text-red-500 hover:border-red-300"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 mt-1.5 pl-0.5">
+                <div className="flex flex-wrap items-center gap-2 mt-1.5 ps-0.5">
                   <input
                     type="number"
                     step="0.01"
@@ -146,7 +152,7 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                     onChange={e => update(i, { moq: e.target.value })}
                     // i18n-ignore
                     placeholder="MOQ"
-                    className="w-24 px-2 py-1 text-xs rounded border border-border-secondary bg-surface text-foreground"
+                    className="w-24 px-2 py-1 max-md:h-control text-xs rounded border border-border-secondary bg-surface text-foreground"
                   />
                   <input
                     type="number"
@@ -155,14 +161,14 @@ export default function ProductSupplierList({ suppliers, value, onChange, note }
                     value={row.lead_time_days || ''}
                     onChange={e => update(i, { lead_time_days: e.target.value })}
                     placeholder={t('productSuppliers.leadDays')}
-                    className="w-24 px-2 py-1 text-xs rounded border border-border-secondary bg-surface text-foreground"
+                    className="w-24 px-2 py-1 max-md:h-control text-xs rounded border border-border-secondary bg-surface text-foreground"
                   />
                   <input
                     type="text"
                     value={row.notes || ''}
                     onChange={e => update(i, { notes: e.target.value })}
                     placeholder={t('productSuppliers.notes')}
-                    className="flex-1 min-w-[100px] px-2 py-1 text-xs rounded border border-border-secondary bg-surface text-foreground"
+                    className="flex-1 min-w-[100px] px-2 py-1 max-md:h-control text-xs rounded border border-border-secondary bg-surface text-foreground"
                   />
                 </div>
               </div>

@@ -206,6 +206,52 @@ describe.skipIf(!API_DB_ENABLED)('admin inventory API (real DB)', () => {
       expect(Array.isArray(body.transactions)).toBe(true)
       expect(body).toHaveProperty('total')
     })
+    it('names a counter sale by its number in the ledger and the overview, and finds it as one', async () => {
+      // The counter takes its stock as an order does: reference_type 'order', the sale's id.
+      const sale = (await db.queryOne<{ id: string }>(`INSERT INTO cash_sales (sale_number, invoice_number, subtotal, total_amount) VALUES ('LEDGER-1', 'TS/LEDGER/1', 10, 10) RETURNING id`))!.id
+      await db.query(
+        `INSERT INTO inventory_transactions (product_id, transaction_type, quantity_change, quantity_after, reference_type, reference_id) VALUES ($1, 'sale', -1, 9, 'order', $2)`,
+        [FIXTURES.product1, sale]
+      )
+      try {
+        const get = async (route: any, address: string) => (await route.GET(await apiRequest('GET', address, { sid: fullSid }))).json()
+        const mine = (rows: any[]) => rows.filter(r => r.reference_id === sale).map(r => [r.reference_type, r.reference_label])
+        expect(mine((await get(stock, `${url}?limit=50`)).transactions)).toEqual([['cash_sale', 'TS/LEDGER/1']])
+        expect(mine((await get(stock, `${url}?limit=50&reference=cash_sale`)).transactions)).toHaveLength(1)
+        expect(mine((await get(stock, `${url}?limit=50&reference=order`)).transactions)).toHaveLength(0)
+        const { recent } = await get(overview, 'http://localhost/api/admin/inventory/overview')
+        expect(recent).toContainEqual(expect.objectContaining({ reference_type: 'cash_sale', reference_label: 'TS/LEDGER/1' }))
+      } finally {
+        await db.query(`DELETE FROM inventory_transactions WHERE reference_id = $1`, [sale])
+        await db.query(`DELETE FROM cash_sales WHERE id = $1`, [sale])
+      }
+    })
+    it('names an order by its invoice, and by its own number until it has one, in the ledger, its export and the overview', async () => {
+      const order = async (n: string, invoice: string | null) => {
+        const id = (await db.queryOne<{ id: string }>(`INSERT INTO orders (order_number, invoice_number, status, subtotal, total_amount) VALUES ($1, $2, 'processing', 10, 10) RETURNING id`, [n, invoice]))!.id
+        const tx = (await db.queryOne<{ id: string }>(
+          `INSERT INTO inventory_transactions (product_id, transaction_type, quantity_change, quantity_after, reference_type, reference_id) VALUES ($1, 'sale', -1, 9, 'order', $2) RETURNING id`,
+          [FIXTURES.product1, id]
+        ))!.id
+        return { id, tx }
+      }
+      const orders = [await order('TS-LEDGER-2', null), await order('TS-LEDGER-3', 'TS/LEDGER/3')]
+      const names = ['TS-LEDGER-2', 'TS/LEDGER/3']
+      try {
+        const get = async (route: any, address: string) => (await route.GET(await apiRequest('GET', address, { sid: fullSid }))).json()
+        const { transactions } = await get(stock, `${url}?limit=50`)
+        expect(orders.map(o => transactions.find((r: any) => r.id === o.tx)?.reference_label)).toEqual(names)
+        const { recent } = await get(overview, 'http://localhost/api/admin/inventory/overview')
+        expect(orders.map(o => recent.find((r: any) => r.key.startsWith(o.id))?.reference_label)).toEqual(names)
+        const { exportQuery, normalizeQuery } = await import('@jeffi/list-filters')
+        const ledger = (await import('@/lib/filters/registry')).getEntity('inventory.ledger')!
+        const q = exportQuery(ledger, normalizeQuery(ledger, new URLSearchParams()), { limit: 10, ids: orders.map(o => o.tx) })!
+        expect((await db.queryMany<{ reference: string }>(q.sql, q.params))!.map(r => r.reference).sort()).toEqual(names)
+      } finally {
+        await db.query(`DELETE FROM inventory_transactions WHERE reference_id = ANY($1::uuid[])`, [orders.map(o => o.id)])
+        await db.query(`DELETE FROM orders WHERE id = ANY($1::uuid[])`, [orders.map(o => o.id)])
+      }
+    })
     it('GET 200 valuation view', async () => {
       const res = await stock.GET(await apiRequest('GET', `${url}?view=valuation&limit=5`, { sid: fullSid }))
       expect(res.status).toBe(200)
@@ -394,6 +440,34 @@ describe.skipIf(!API_DB_ENABLED)('admin inventory API (real DB)', () => {
       expect(res.status).toBe(200)
       const body = await res.json()
       expect(body).toEqual({ items: [], serialized_items: [] })
+    })
+    it('200 lists the tracked lines of an order, and none once the order has taken its stock', async () => {
+      const name = `pick-${crypto.randomUUID()}`
+      const product = await db.queryOne<{ id: string }>(
+        `INSERT INTO products (sku, name, slug, base_price, perishable) VALUES ($1, $1, $1, 10, true) RETURNING id`,
+        [name]
+      )
+      const order = await db.queryOne<{ id: string }>(`INSERT INTO orders (order_number, subtotal, total_amount) VALUES ($1, 10, 10) RETURNING id`, [name])
+      const lines = async () => {
+        const res = await batchesAvailable.GET(await apiRequest('GET', `${url}?order_id=${order!.id}`, { sid: fullSid }))
+        return (await res.json()).items.length
+      }
+      try {
+        await db.query(
+          `INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price, total_price) VALUES ($1, $2, 'Pick', 1, 10, 10)`,
+          [order!.id, product!.id]
+        )
+        expect(await lines()).toBe(1)
+        await db.query(
+          `INSERT INTO inventory_transactions (product_id, transaction_type, quantity_change, quantity_after, reference_type, reference_id)
+           VALUES ($1, 'sale', -1, 0, 'order', $2)`,
+          [product!.id, order!.id]
+        )
+        expect(await lines()).toBe(0)
+      } finally {
+        await db.query(`DELETE FROM orders WHERE id = $1`, [order!.id])
+        await db.query(`DELETE FROM products WHERE id = $1`, [product!.id])
+      }
     })
   })
 

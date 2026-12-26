@@ -58,10 +58,10 @@ export default function ReferralSettingsForm({ initial }: { initial: ReferralSet
   }
 
   return (
-    <form onSubmit={save} className="space-y-6">
+    <form onSubmit={save} className="space-y-6 max-md:space-y-4">
       <div className={cardClass}>
         <h2 className={headingClass}>{t('programs.referralForm.rewards')}</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 max-md:gap-4">
           <div>
             <label htmlFor="referral-points" className={labelClass}>
               {t('programs.referralForm.rewardPoints')}

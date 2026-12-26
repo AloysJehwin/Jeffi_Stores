@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { PasskeyCancelled, createPasskey, defaultPasskeyName, getPasskeyAssertion, passkeysSupported, postJson } from '@/lib/client/webauthn'
 import { consumeGoogleRedirect, openGoogleOAuthPopup } from '@/lib/client/google-oauth-popup'
 import { clientError } from '@controller/components/controller/client-errors'
+import Ltr from '@/components/ui/Ltr'
 
 type Method = 'passkey' | 'totp' | 'recovery_code'
 type Step = 'name' | 'passkey' | 'totp' | 'recovery' | 'terms'
@@ -27,8 +28,8 @@ type Result = {
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''
 
-const BTN = 'control-md max-md:h-11 w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors'
-const GHOST = 'control-md max-md:h-11 w-full gap-2 border border-border-default bg-surface-elevated hover:bg-surface-secondary transition-colors font-medium text-foreground disabled:opacity-60 disabled:cursor-not-allowed'
+const BTN = 'control-md max-md:h-control w-full bg-accent-500 hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors'
+const GHOST = 'control-md max-md:h-control w-full gap-2 border border-border-default bg-surface-elevated hover:bg-surface-secondary transition-colors font-medium text-foreground disabled:opacity-60 disabled:cursor-not-allowed'
 const FIELD = 'field-md w-full border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent transition-colors'
 const LINK = 'text-foreground-muted hover:text-foreground disabled:opacity-50 max-md:min-h-11'
 const CODE_FIELD = `${FIELD} tracking-widest text-center text-xl`
@@ -309,7 +310,7 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
           {view === 'onboarding' && ob && (
             <>
               <h1 className="text-2xl font-bold text-foreground mb-1">{t('login.setupTitle')}</h1>
-              <p className="text-sm text-foreground-muted mb-4">{ob.email}</p>
+              <p className="text-sm text-foreground-muted mb-4"><Ltr>{ob.email}</Ltr></p>
               <ol aria-label={t('login.stepsLabel')} className="mb-6 flex flex-wrap gap-x-3 gap-y-1 text-xs">
                 {STEPS.map((s, i) => (
                   <li
@@ -535,7 +536,7 @@ export default function ControllerLoginClient({ next, invite }: { next: string; 
                 <div className="space-y-4">
                   <div className="rounded-lg border border-border-default bg-surface-elevated p-4 text-sm text-foreground-muted space-y-2">
                     <p className="font-semibold text-foreground">{t('login.terms.title')}</p>
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className="list-disc ps-5 space-y-1">
                       {TERMS.map(k => <li key={k}>{t(`login.terms.${k}`)}</li>)}
                     </ul>
                     <p className="text-xs">{t('login.terms.version', { version: ob.termsVersion })}</p>

@@ -3,9 +3,9 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
-let canWrite = true
+let canWrite: boolean | string = true
 vi.mock('@/contexts/AdminScopesContext', () => ({
-  RequireWrite: ({ children }: any) => (canWrite ? <>{children}</> : null),
+  RequireWrite: ({ scope, children }: any) => (canWrite === true || canWrite === scope ? <>{children}</> : null),
 }))
 vi.mock('@/components/ui/CopySku', () => ({ default: ({ sku }: any) => <i data-testid="copy">{sku}</i> }))
 
@@ -87,6 +87,27 @@ describe('DraftConfirmModal', () => {
     expect(push).toHaveBeenCalledWith('/back')
   })
 
+  it('is a dialog named by its title that takes focus, and Escape leaves it like Cancel', async () => {
+    const onClose = vi.fn()
+    setup({ onClose })
+    const dialog = await screen.findByRole('dialog', { name: 'Create draft to edit' })
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+    expect(dialog).toHaveAccessibleDescription('Edits are staged as a draft')
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it("is the kit's dialog: its buttons sit in the dialog's foot, and a click beside it leaves like Cancel", async () => {
+    const onClose = vi.fn()
+    setup({ onClose })
+    const cancel = await screen.findByRole('button', { name: 'Cancel' })
+    expect(cancel.closest('.dialog-footer')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Create Draft & Edit' }).closest('.dialog-footer')).not.toBeNull()
+    fireEvent.click(document.querySelector('.bg-black\\/50') as HTMLElement)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   describe('draft held by someone else (423)', () => {
     beforeEach(() => {
       fetchMock.mockImplementation((url: string, init?: any) => {
@@ -109,6 +130,14 @@ describe('DraftConfirmModal', () => {
       expect(screen.getByRole('button', { name: 'Open read-only' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Request access' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Take over' })).toBeInTheDocument()
+    })
+
+    it('has no Cancel there, so its X leaves the way Cancel does', async () => {
+      await openHeld()
+      expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+      push.mockClear()
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      expect(push).toHaveBeenCalledWith('/admin/products')
     })
 
     it('requests access with a note and shows a notice', async () => {
@@ -175,6 +204,12 @@ describe('DraftConfirmModal', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Create Draft & Edit' }))
     await screen.findByText(/Draft by Ravi/)
     expect(fetchMock.mock.calls.some(c => c[0] === '/api/admin/draft-locks/product/p1')).toBe(true)
+  })
+
+  it('asks for the permission to write what is edited, not orders', async () => {
+    canWrite = 'coupons:write'
+    setup({ entity: 'coupons' })
+    expect(await screen.findByRole('button', { name: 'Create Draft & Edit' })).toBeInTheDocument()
   })
 
   it('hides the create button without write permission', async () => {

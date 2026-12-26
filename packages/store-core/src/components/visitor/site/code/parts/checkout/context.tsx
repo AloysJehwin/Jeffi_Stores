@@ -17,7 +17,15 @@ import { manualChoice, manualMethodIdOf, type PublicManualMethod } from '@/lib/p
 import { watchBankTransfer } from '@/components/payments/razorpay-bank'
 import { useFastDelivery } from '@/components/shared/DeliverySpeed'
 import { orderOptionCharge } from '@/lib/shipping/option-delivery'
+import { crossesCustoms, type ShippingRefusal } from '@/lib/shipping/zones'
+import { addressCountry } from '@/lib/site/address-lines'
 import type { ShownPrior } from '@/lib/catalog/prior-price-shared'
+import { roundStoreCents, roundStoreLine } from '@/lib/orders/store-money'
+import { cartLineTotal } from '@/lib/orders/cart-line-price'
+import { useCheckoutTax, type CheckoutTax } from '@/components/shared/CheckoutTax'
+import { openStripeCheckout, useStripeAvailable } from '@/components/shared/StripePayRow'
+import { openPaypalCheckout, usePaypalAvailable } from '@/components/shared/PaypalPayRow'
+import { isHosted, type HostedChoice } from '@/components/shared/hosted-pay'
 
 // The checkout page's state and the whole payment flow, shared by the built-in checkout and the AI-placed checkout
 // parts. Moved unchanged from the old CheckoutClient: intent and buy-now loading, address and shipping rates, coupon,
@@ -79,9 +87,17 @@ export interface CheckoutParts {
   fast: ReturnType<typeof useFastDelivery>
   codFee: number
   serviceable: boolean
+  /** Why the address can't be delivered to; abroad it names the zones' reason, never a pincode. */
+  notServiceableText?: string
+  /** Abroad, a delivery across a customs border: duties may be collected on delivery (DAP). */
+  dutyNotice?: boolean
   hasDigital: boolean
-  paymentMethod: PaymentChoice
-  choosePayment: (v: PaymentChoice) => void
+  paymentMethod: PaymentChoice | HostedChoice
+  choosePayment: (v: PaymentChoice | HostedChoice) => void
+  /** Card through the store's own Stripe account (abroad only, off unless switched on). */
+  stripeOn: boolean
+  /** The store's own PayPal account (abroad only, off unless switched on). */
+  paypalOn: boolean
   isRazorpayEnabled: boolean
   upiEnabled: boolean
   upi: ReturnType<typeof useUpiPayment>
@@ -97,6 +113,8 @@ export interface CheckoutParts {
   effectiveCodFee: number
   /** Services and warranty, on top of the goods. */
   addonsTotal: number
+  /** The tax a store abroad charges; nothing for an Indian store. */
+  storeTax?: CheckoutTax
   finalTotal: number
   codAvailable: boolean
   bankAvailable: boolean
@@ -126,7 +144,7 @@ export function CheckoutProvider({ children, builtInPayment = true }: { children
 function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; builtInPayment: boolean }) {
   const t = useTranslations('checkout')
   const localizedHref = useLocalizedHref()
-  const { cartItems, cartCount, getCartTotal, getCartTax, getAddonsTotal, clearCart, isLoading: cartLoading } = useCart()
+  const { cartItems, cartCount, getCartTotal, getCartTax, getAddonsTotal, clearCart, refreshCart, isLoading: cartLoading } = useCart()
   const { user, isLoading: authLoading } = useAuth()
   const { showToast } = useToast()
   const isRazorpayEnabled = useStoreConfig().flags.razorpayEnabled
@@ -137,6 +155,8 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const storeManualMethods = useStoreConfig().manualMethods
   const storeIdentity = useStoreConfig().identity
   const gstEnabled = useStoreConfig().flags.gstEnabled
+  // A fractional buy-now quantity is whole yen in a JPY store, as the order takes it; INR keeps the plain product.
+  const currency = useStoreConfig().region?.currency
   const upiEnabled = upiFlag(useStoreConfig().flags)
   const router = useLocaleRouter()
   const searchParams = useSearchParams()
@@ -164,6 +184,8 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const [shippingCharge, setShippingCharge] = useState<number | null>(null)
   const [codFee, setCodFee] = useState<number>(0)
   const [serviceable, setServiceable] = useState<boolean>(true)
+  const [noCourier, setNoCourier] = useState(false)
+  const [refusal, setRefusal] = useState<ShippingRefusal | null>(null)
   const [rateDigital, setRateDigital] = useState<{ hasDigital: boolean; digitalOnly: boolean } | null>(null)
 
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -171,7 +193,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const [address, setAddress] = useState<any>(null)
   const [isLoadingAddress, setIsLoadingAddress] = useState(true)
   const [notes, setNotes] = useState('')
-  const [paymentMethod, setPaymentMethod] = useState<PaymentChoice>(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : 'cod')
+  const [paymentMethod, setPaymentMethod] = useState<PaymentChoice | HostedChoice>(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : 'cod')
   // Once the customer picks a method the UPI default stops re-applying.
   const payTouched = useRef(false)
   const upi = useUpiPayment({ returnTo: '/account/orders' })
@@ -426,7 +448,16 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
           .map(i => ({ variantId: i.variant_id, subVariantId: i.sub_variant_id, option: { extraDays: 0, extraCharge: Number(i.option_extra_charge ?? 0) } }))
       )
 
-  const fetchShipping = (postalCode: string) => {
+  // Outside India the store's shipping zones price delivery, found by the address's country.
+  const storeRegion = useStoreConfig().region
+  const abroad = storeRegion?.isIndia === false
+  const stripeOn = useStripeAvailable(abroad)
+  const paypalOn = usePaypalAvailable(abroad)
+  const hostedFirst: HostedChoice | null = stripeOn ? 'stripe' : paypalOn ? 'paypal' : null
+  const hostedOff = (paymentMethod === 'stripe' && !stripeOn) || (paymentMethod === 'paypal' && !paypalOn)
+  const rateCountryOf = (a: any): string => (abroad && a ? addressCountry(a) : '')
+
+  const fetchShipping = (postalCode: string, country = '') => {
     if (isBuyNow && !buyNowItem) return
     if (!isBuyNow && allDigital) {
       setShippingCharge(0)
@@ -435,19 +466,19 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       return
     }
     const subtotal = isBuyNow
-      ? buyNowItem!.price * buyNowItem!.qty
+      ? roundStoreLine(buyNowItem!.price * buyNowItem!.qty, currency)
       : Math.max(0, getCartTotal() - digitalLinesSubtotal(cartItems as any[], gstEnabled))
     const items = isBuyNow
-      ? [{ productId: buyNowItem!.productId, variantId: buyNowItem!.variantId || null, subVariantId: buyNowItem!.subVariantId || null, quantity: buyNowItem!.qty }]
+      ? [{ productId: buyNowItem!.productId, variantId: buyNowItem!.variantId || null, subVariantId: buyNowItem!.subVariantId || null, quantity: buyNowItem!.qty, buyUnit: buyNowItem!.buyUnit }]
       : cartItems
           .filter((i: any) => !isDigitalLine(i))
-          .map(i => ({ productId: i.product_id, variantId: i.variant_id || null, subVariantId: i.sub_variant_id || null, quantity: Number(i.quantity) }))
+          .map(i => ({ productId: i.product_id, variantId: i.variant_id || null, subVariantId: i.sub_variant_id || null, quantity: Number(i.quantity), buyUnit: i.buy_unit || null }))
     if (items.length === 0) return
     fetch('/api/shipping/rate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ destinationPin: postalCode, cartItems: items, subtotal, isCod: paymentMethod === 'cod' }),
+      body: JSON.stringify({ destinationPin: postalCode, cartItems: items, subtotal, isCod: paymentMethod === 'cod', ...(country ? { country } : {}) }),
     })
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
@@ -455,9 +486,19 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         if (d?.charge != null) setShippingCharge(Number(d.charge))
         setCodFee(d?.codFee != null ? Number(d.codFee) : 0)
         setServiceable(d?.serviceable !== false)
+        setNoCourier(d?.serviceable === false && d?.source === 'no_courier')
+        setRefusal(d?.serviceable === false ? (d.refusal ?? 'country') : null)
       })
       .catch(() => {})
   }
+  const notServiceableText = !abroad
+    ? t(noCourier ? 'checkoutScreen.noCourier' : 'checkoutScreen.notServiceable')
+    : refusal === 'weight'
+      ? t('zones.tooHeavy')
+      : refusal === 'area'
+        ? t('zones.areaNotServed')
+        : t('zones.countryNotServed')
+  const dutyNotice = abroad && serviceable && !!address && !allDigital && crossesCustoms(storeRegion?.country ?? '', addressCountry(address))
 
   const fetchAddress = async (addressId: string, skipShipping = false) => {
     try {
@@ -471,7 +512,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         const selectedAddr = data.addresses.find((a: any) => a.id === addressId)
         if (selectedAddr) {
           setAddress(selectedAddr)
-          if (!skipShipping) fetchShipping(selectedAddr.postal_code)
+          if (!skipShipping) fetchShipping(selectedAddr.postal_code, rateCountryOf(selectedAddr))
         } else {
           router.push(reviewPath)
         }
@@ -487,16 +528,16 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
 
   // Re-fetch shipping when cart items change after address is already loaded
   useEffect(() => {
-    if (!address?.postal_code) return
-    fetchShipping(address.postal_code)
+    if (!address?.postal_code && !rateCountryOf(address)) return
+    fetchShipping(address.postal_code, rateCountryOf(address))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cartItems])
 
   // Re-fetch shipping when the payment method changes — the COD handling fee
   // only applies to COD orders, so switching to/from COD changes the total.
   useEffect(() => {
-    if (!address?.postal_code) return
-    fetchShipping(address.postal_code)
+    if (!address?.postal_code && !rateCountryOf(address)) return
+    fetchShipping(address.postal_code, rateCountryOf(address))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paymentMethod])
 
@@ -509,15 +550,19 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
       (isBuyNow || (cartItems.length > 0 && cartItems.every((i: any) => i.products?.is_cod_allowed !== false)))
     const methods = isManualSiteEnabled && !hasDigital ? (storeManualMethods ?? []) : []
     const offline = codOk ? 'cod' : isBankSiteEnabled && !hasDigital ? 'bank_transfer' : methods[0] ? manualChoice(methods[0].id) : null
+    const card = hostedFirst
     const manualId = manualMethodIdOf(paymentMethod)
-    if (paymentMethod === 'upi' && !upiEnabled) setPaymentMethod(isRazorpayEnabled ? 'razorpay' : (offline ?? 'upi'))
+    if (hostedOff) setPaymentMethod(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : (card ?? offline ?? paymentMethod))
+    else if (paymentMethod === 'upi' && !upiEnabled) setPaymentMethod(isRazorpayEnabled ? 'razorpay' : (offline ?? 'upi'))
     else if (paymentMethod === 'razorpay' && !isRazorpayEnabled) setPaymentMethod(upiEnabled ? 'upi' : (offline ?? 'razorpay'))
     else if (paymentMethod === 'cod' && !codOk) setPaymentMethod(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : (offline ?? 'cod'))
     else if (paymentMethod === 'bank_transfer' && !(isBankSiteEnabled && !hasDigital)) setPaymentMethod(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : (offline ?? 'bank_transfer'))
     else if (manualId && !methods.some(m => m.id === manualId)) setPaymentMethod(upiEnabled ? 'upi' : isRazorpayEnabled ? 'razorpay' : (offline ?? paymentMethod))
     // UPI is the default; adopt it when the flag arrives after first render, unless the customer already chose.
     else if (upiEnabled && paymentMethod !== 'upi' && !payTouched.current) setPaymentMethod('upi')
-  }, [paymentMethod, isRazorpayEnabled, isCodSiteEnabled, isBankSiteEnabled, isBuyNow, cartItems, hasDigital, upiEnabled, isManualSiteEnabled, storeManualMethods])
+    // Abroad with no other online method, the card is the default until the customer chooses.
+    else if (card && !upiEnabled && !isRazorpayEnabled && !isHosted(paymentMethod) && !payTouched.current) setPaymentMethod(card)
+  }, [paymentMethod, isRazorpayEnabled, isCodSiteEnabled, isBankSiteEnabled, isBuyNow, cartItems, hasDigital, upiEnabled, isManualSiteEnabled, storeManualMethods, stripeOn, paypalOn])
 
   // Start errors surface as toasts; the manual dialog shows its own confirm errors.
   useEffect(() => {
@@ -530,7 +575,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
 
   useEffect(() => {
     if (!couponId) return
-    const subtotal = isBuyNow ? (buyNowItem ? buyNowItem.price * buyNowItem.qty : 0) : getCartTotal()
+    const subtotal = isBuyNow ? (buyNowItem ? roundStoreLine(buyNowItem.price * buyNowItem.qty, currency) : 0) : getCartTotal()
     if (subtotal === 0) return
     fetch('/api/coupons/apply', {
       method: 'POST',
@@ -563,7 +608,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
           quantity: buyNowItem.qty,
           variant: buyNowItem.subVariantName || buyNowItem.variantName,
         },
-      ])
+      ], currency)
       return
     }
     if (cartLoading || cartItems.length === 0) return
@@ -579,9 +624,10 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         ),
         quantity: Number(i.quantity) || 1,
         variant: i.sub_variant?.sub_variant_name || i.variant?.variant_name || null,
-      }))
+      })),
+      currency
     )
-  }, [isBuyNow, buyNowItem, cartLoading, cartItems, intentToken, intentMode])
+  }, [isBuyNow, buyNowItem, cartLoading, cartItems, intentToken, intentMode, currency])
 
   const verifyPayment = async (
     razorpay_order_id: string,
@@ -798,13 +844,14 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     }
 
     if (!serviceable) {
-      setError(t('checkoutScreen.notServiceable'))
+      setError(notServiceableText)
       setIsSubmitting(false)
       return
     }
 
     if (
       noPaymentMethod ||
+      hostedOff ||
       (paymentMethod === 'upi' && !upiEnabled) ||
       (paymentMethod === 'razorpay' && !isRazorpayEnabled) ||
       (paymentMethod === 'cod' && !codAvailable) ||
@@ -817,7 +864,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     }
 
     try {
-      if (paymentMethod === 'razorpay' || paymentMethod === 'upi') {
+      if (paymentMethod === 'razorpay' || paymentMethod === 'upi' || isHosted(paymentMethod)) {
         const draftBody: any = {
           mode: isBuyNow ? 'buyNow' : 'cart',
           addressId: searchParams.get('addressId'),
@@ -859,8 +906,23 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
           setIsSubmitting(false)
           return
         }
+        if (draftData.code === 'CART_CHANGED') void refreshCart()
         if (!draftRes.ok) throw new Error(draftData.error || t('checkoutScreen.toast.startFailed'))
 
+        if (isHosted(paymentMethod)) {
+          // Leaves for Stripe's or PayPal's page; the order is made once the company confirms the payment.
+          const failed = await (paymentMethod === 'stripe' ? openStripeCheckout : openPaypalCheckout)({
+            draftToken: draftData.draftToken,
+            ordersPath: localizedHref('/account/orders'),
+            cancelPath: `${window.location.pathname}${window.location.search}`,
+            locale: document.documentElement.lang || undefined,
+          })
+          if (failed != null) {
+            setError(failed || t('checkoutScreen.toast.startFailed'))
+            setIsSubmitting(false)
+          }
+          return
+        }
         if (paymentMethod === 'upi') {
           // PhonePe leaves the page; manual opens the UTR dialog (the draft commits on confirm).
           const started = await upi.start({ purpose: 'order_draft', draftToken: draftData.draftToken })
@@ -928,6 +990,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
         return
       }
 
+      if (data.code === 'CART_CHANGED') void refreshCart()
       if (!response.ok) {
         throw new Error(data.error || t('checkoutScreen.toast.createFailed'))
       }
@@ -942,13 +1005,27 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     }
   }
 
-  const subtotal = isBuyNow ? (buyNowItem ? buyNowItem.price * buyNowItem.qty : 0) : getCartTotal()
+  const subtotal = isBuyNow ? (buyNowItem ? roundStoreLine(buyNowItem.price * buyNowItem.qty, currency) : 0) : getCartTotal()
   const tax = isBuyNow ? 0 : getCartTax()
   const effectiveCodFee = paymentMethod === 'cod' ? codFee : 0
   const addonsTotal = isBuyNow
-    ? Math.round((buyNowItem?.addons ?? []).reduce((s, a) => s + Number(a.total || 0), 0) * 100) / 100
+    ? roundStoreCents((buyNowItem?.addons ?? []).reduce((s, a) => s + Number(a.total || 0), 0), currency)
     : getAddonsTotal()
-  const finalTotal = Math.max(0, subtotal - discountAmount + (deliveryCharge ?? 0) + effectiveCodFee) + addonsTotal
+  const addonLine = (a: { total?: number | string | null }) => ({ amount: Number(a.total || 0) })
+  const storeTax = useCheckoutTax(
+    abroad && address && (allDigital || deliveryCharge != null)
+      ? {
+          lines: isBuyNow
+            ? [{ productId: buyNowItem?.productId, amount: subtotal }, ...(buyNowItem?.addons ?? []).map(addonLine)]
+            : cartItems.flatMap(i => [{ productId: i.product_id, amount: cartLineTotal(i, gstEnabled, currency) }, ...(i.addons ?? []).map(addonLine)]),
+          discount: discountAmount,
+          shipping: deliveryCharge ?? 0,
+          country: addressCountry(address),
+          state: address.state,
+        }
+      : null
+  )
+  const finalTotal = Math.max(0, subtotal - discountAmount + (deliveryCharge ?? 0) + effectiveCodFee) + addonsTotal + storeTax.added
 
   // COD is available only when enabled at BOTH the site level AND for every item in the order.
   const codAvailable =
@@ -962,11 +1039,13 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
   const manualMethods = isManualSiteEnabled && !hasDigital ? (storeManualMethods ?? []) : []
   const chosenManualId = manualMethodIdOf(paymentMethod)
   const chosenManual = chosenManualId ? (manualMethods.find(m => m.id === chosenManualId) ?? null) : null
-  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !upiEnabled && manualMethods.length === 0
-  const isOnlinePay = paymentMethod === 'razorpay' || paymentMethod === 'upi'
+  const noPaymentMethod = !isRazorpayEnabled && !codAvailable && !bankAvailable && !upiEnabled && manualMethods.length === 0 && !hostedFirst
+  const isOnlinePay = paymentMethod === 'razorpay' || paymentMethod === 'upi' || isHosted(paymentMethod)
   const submitDisabled =
     isSubmitting ||
     !serviceable ||
+    storeTax.pending ||
+    hostedOff ||
     (paymentMethod === 'upi' && !upiEnabled) ||
     (paymentMethod === 'razorpay' && (!isRazorpayEnabled || !razorpayLoaded)) ||
     (paymentMethod === 'cod' && !codAvailable) ||
@@ -987,7 +1066,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     }).finally(() => setPendingVerify(null))
   }
 
-  const choosePayment = (v: PaymentChoice) => {
+  const choosePayment = (v: PaymentChoice | HostedChoice) => {
     payTouched.current = true
     setPaymentMethod(v)
   }
@@ -1014,9 +1093,13 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     fast,
     codFee,
     serviceable,
+    notServiceableText,
+    dutyNotice,
     hasDigital,
     paymentMethod,
     choosePayment,
+    stripeOn,
+    paypalOn,
     isRazorpayEnabled,
     upiEnabled,
     upi,
@@ -1031,6 +1114,7 @@ function CheckoutRoot({ children, builtInPayment }: { children: ReactNode; built
     tax,
     effectiveCodFee,
     addonsTotal,
+    storeTax,
     finalTotal,
     codAvailable,
     bankAvailable,

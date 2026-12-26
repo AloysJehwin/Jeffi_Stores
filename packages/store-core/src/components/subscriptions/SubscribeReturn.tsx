@@ -61,7 +61,7 @@ export function SubscribeReturn({ isBusiness }: { isBusiness: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subId, phase, attempt])
 
-  const btn = 'ui-btn inline-flex h-11 w-full items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 sm:w-auto'
+  const btn = 'ui-btn inline-flex h-11 max-md:h-control w-full items-center justify-center rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white hover:bg-accent-600 sm:w-auto'
 
   let icon = <Loader2 className="h-6 w-6 animate-spin text-accent-500" aria-hidden />
   let title = t('subscribeReturn.confirmingTitle')
@@ -96,7 +96,7 @@ export function SubscribeReturn({ isBusiness }: { isBusiness: boolean }) {
         >
           {t('upi.checkAgain')}
         </button>
-        <LocaleLink href={subscriptionsPath} className="ui-btn inline-flex h-11 whitespace-nowrap items-center justify-center rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary">
+        <LocaleLink href={subscriptionsPath} className="ui-btn inline-flex h-11 max-md:h-control whitespace-nowrap items-center justify-center rounded-lg border border-border-default px-4 text-sm font-medium text-foreground hover:bg-surface-secondary">
           {t('subscribeReturn.mySubscriptions')}
         </LocaleLink>
       </div>

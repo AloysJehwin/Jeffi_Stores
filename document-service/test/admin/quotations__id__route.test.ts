@@ -14,7 +14,11 @@ vi.mock('@/lib/shared/db', () => ({
 }))
 vi.mock('@/lib/email', () => ({ sendQuotationFinalizedEmail: vi.fn() }))
 vi.mock('../../src/lib/reply-context', () => ({ quotationReply: async () => null, recordEmailSend: async () => {} }))
-vi.mock('@/lib/catalog/site-controls', () => ({ getFeatureFlags: async () => ({ gstEnabled: true }) }))
+vi.mock('@/lib/catalog/site-controls', () => ({
+  getFeatureFlags: async () => ({ gstEnabled: true }),
+  getBusinessValues: async () => ({ businessStateCode: '33' }),
+  getSiteControls: vi.fn(),
+}))
 vi.mock('@/lib/shared/customer-links', () => ({ documentUrl: async (_k: string, t: string) => `https://x/${t}` }))
 
 // ── Imports ───────────────────────────────────────────────────────────────────
@@ -24,6 +28,8 @@ import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { query, queryMany, queryOne, withTransaction } from '@/lib/shared/db'
 import { sendQuotationFinalizedEmail } from '@/lib/email'
+import { getSiteControls } from '@/lib/catalog/site-controls'
+import { TAXED_US, taxReads } from './_taxed'
 
 const mockAuth = vi.mocked(authenticateAdmin)
 const mockHasScope = vi.mocked(hasScope)
@@ -210,6 +216,23 @@ describe('PATCH /api/admin/quotations/[id]', () => {
     expect(update[1]).toEqual(expect.arrayContaining([125, 9, 143]))
   })
 
+  it('works the tax of an American store out again when the lines change, not on another change', async () => {
+    mockAuth.mockResolvedValue(ADMIN as any)
+    mockHasScope.mockReturnValue(true)
+    vi.mocked(getSiteControls).mockResolvedValue({ region: TAXED_US } as any)
+    const query = taxReads(sql => (sql.includes('UPDATE quotations') ? { rows: [{ ...draftQt }] } : undefined))
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn({ query }))
+    const change = async (body: any) => {
+      mockQueryOne.mockResolvedValueOnce(draftQt)
+      query.mockClear()
+      const { quotation } = await (await PATCH(makePatchReq(body), PARAMS)).json()
+      return [Number(quotation.total_amount), query.mock.calls.some(c => c[0].includes('FROM tax_rates'))]
+    }
+    expect(await change({ items: [{ description: 'Bench', quantity: 1, rate: 100, unit: 'PCS' }] })).toEqual([107.25, true])
+    expect((await change({ consignee_state: 'Texas' }))[1]).toBe(true)
+    expect((await change({ notes: 'x' }))[1]).toBe(false)
+  })
+
   it('returns 400 with field messages for an invalid line and touches nothing', async () => {
     mockAuth.mockResolvedValue(ADMIN as any)
     mockHasScope.mockReturnValue(true)
@@ -249,6 +272,33 @@ describe('PATCH /api/admin/quotations/[id]', () => {
     expect(mockQueryMany).toHaveBeenCalledTimes(2)
     const update = txQuery.mock.calls.find(([sql]) => String(sql).includes('UPDATE quotations'))!
     expect(update[1]).toEqual(expect.arrayContaining([800, 52.5, 905]))
+  })
+
+  // The UPDATE's cgst, sgst, igst and total, for a PATCH of a quotation to a consignee in Tamil Nadu, the store's own state.
+  const split = async (body: object, lines: object[] = [{ amount: 1000, gst_rate: 18 }]) => {
+    mockAuth.mockResolvedValue(ADMIN as any)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValueOnce({ ...draftQt, consignee_state: 'Tamil Nadu', buyer_same: true })
+    mockQueryMany.mockResolvedValueOnce(lines as any).mockResolvedValueOnce([])
+    txQuery.mockClear()
+    txReturns(draftQt)
+    expect((await PATCH(makePatchReq(body), PARAMS)).status).toBe(200)
+    const sql = txQuery.mock.calls.find(([q]) => String(q).includes('UPDATE quotations'))!
+    const at = (col: string) => sql[1][Number(new RegExp(`${col} = \\$(\\d+)`).exec(String(sql[0]))![1]) - 1]
+    return ['cgst_amount', 'sgst_amount', 'igst_amount', 'total_amount'].map(at)
+  }
+  const BUYER = { buyer_same: false, buyer_name: 'Bengaluru Traders', buyer_state: 'Karnataka' }
+
+  it("re-splits the tax by the one rule when the parties change, the total the same", async () => {
+    expect(await split({ consignee_state: 'Karnataka' })).toEqual([0, 0, 180, 1180])
+    expect(await split({ ...BUYER, buyer_gstin: '29AAAPS1234S1ZH' })).toEqual([0, 0, 180, 1180])
+    expect(await split(BUYER)).toEqual([90, 90, 0, 1180])
+  })
+
+  it('splits new lines by the same rule, and leaves the split alone on any other change', async () => {
+    const line = { description: 'Bolt M6', quantity: 10, rate: 100, discount_pct: 0, gst_rate: 18 }
+    expect(await split({ consignee_state: 'Karnataka', items: [line] }, [])).toEqual([0, 0, 180, 1180])
+    expect(await split({ notes: 'call first' })).toEqual(['100', '100', undefined, '1200'])
   })
 
   it('sends finalization email when status=final and consignee_email present', async () => {

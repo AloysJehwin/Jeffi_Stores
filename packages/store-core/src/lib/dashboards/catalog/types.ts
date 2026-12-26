@@ -5,13 +5,15 @@ import type { Format } from '../types'
 
 export interface TimeCol {
   sql: string
-  /** 'date' columns compare as IST days already; timestamps convert to IST first. */
+  /** 'date' columns compare as the store's days already; timestamps convert to the store's clock first. */
   type: 'ts' | 'date'
 }
 
 export interface Dim {
   /** Grouping and filter expression. */
   sql: string
+  /** The expression for a store outside India, where it differs. */
+  abroad?: string
   kind: 'enum' | 'text' | 'bool' | 'number' | 'date'
   /** i18n key under admin.analytics.dims (shared by cubes that mean the same thing). */
   label: string
@@ -59,4 +61,5 @@ export interface Catalog {
   measures: Record<string, Measure>
 }
 
-export const IST = `'Asia/Kolkata'`
+/** The store's clock in SQL, read once a query ('Asia/Kolkata' for an Indian store). */
+export const STORE_TZ = '(SELECT public.store_tz())'

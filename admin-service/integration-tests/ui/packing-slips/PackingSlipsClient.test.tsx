@@ -2,22 +2,29 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { asAdmin, asMember } from '../_support'
 
+let sp = new URLSearchParams()
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => '/admin/packing-slips',
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => sp,
 }))
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
-vi.mock('@/components/admin/kit/list-filters', async orig => ({ ...(await orig<any>()), ListFilters: () => <div>filters</div> }))
+let region: any
+vi.mock('@/contexts/StoreConfigContext', async orig => {
+  const actual = await orig<typeof import('@/contexts/StoreConfigContext')>()
+  return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
+})
+vi.mock('@/components/admin/kit/list-filters', async orig => ({ ...(await orig<any>()), ListFilters: ({ windowDays }: any) => <div data-window={windowDays}>filters</div> }))
 vi.mock('@admin/app/(admin)/admin/packing-slips/_components/PackingSlipsMobileList', () => ({ default: () => <div>mobile-list</div> }))
 
 const downloadDocuments = vi.fn()
 vi.mock('@admin/app/(admin)/admin/packing-slips/_components/order-documents', () => ({
-  DOC_ORDER: ['packing_slip', 'invoice'],
+  DOC_ORDER: ['packing_slip', 'invoice', 'label'],
   DOC_META: {
     packing_slip: { label: 'Packing slip', unavailable: 'No slip', icon: 'M0' },
     invoice: { label: 'Invoice', unavailable: 'No invoice yet', icon: 'M1' },
+    label: { label: 'Shipping label', unavailable: 'No AWB yet', icon: 'M3' },
   },
   DOWNLOAD_ICON: 'M2',
   Icon: () => <i />,
@@ -36,10 +43,14 @@ const orders = [
 ]
 const json = (ok: boolean, body: unknown = {}) => ({ ok, json: async () => body })
 const fetchMock = vi.fn()
+// The page's own requests, without the saved card layouts its list's KPI cards ask for.
+const listCalls = () => fetchMock.mock.calls.map(c => String(c[0])).filter(u => !u.includes('/analytics/layouts'))
 
 describe('PackingSlipsClient', () => {
   beforeEach(() => {
     vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
+    region = undefined
+    sp = new URLSearchParams()
     downloadDocuments.mockReset()
     downloadDocuments.mockResolvedValue(0)
     fetchMock.mockReset()
@@ -51,11 +62,20 @@ describe('PackingSlipsClient', () => {
     render(asAdmin(<PackingSlipsClient header={<h1>Packing</h1>} />, ['orders:read']))
     expect(screen.getByText('Packing')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: '#ORD-1' })).toHaveAttribute('href', expect.stringContaining('/admin/orders/o1/view'))
-    expect(String(fetchMock.mock.calls[0][0])).toContain('/api/admin/packing-slips/list?')
+    expect(listCalls()[0]).toContain('/api/admin/packing-slips/list?')
     expect(screen.getByText('Asha Rao')).toBeInTheDocument()
     expect(screen.getByText('Shipped')).toBeInTheDocument()
     expect(screen.getByText('₹1,999.50')).toBeInTheDocument()
     expect(screen.getByText(/Showing orders from the last \d+ days/)).toBeInTheDocument()
+    expect(screen.getByText('filters')).toHaveAttribute('data-window', '30')
+  })
+
+  it('a search looks at every order, so no last days are named', async () => {
+    sp = new URLSearchParams('search=ORD-1')
+    render(asAdmin(<PackingSlipsClient />))
+    expect(await screen.findByRole('link', { name: '#ORD-1' })).toBeInTheDocument()
+    expect(screen.queryByText(/Showing orders from the last/)).toBeNull()
+    expect(screen.getByText('filters')).not.toHaveAttribute('data-window')
   })
 
   it('shows the empty state', async () => {
@@ -101,6 +121,16 @@ describe('PackingSlipsClient', () => {
     fireEvent.click(screen.getByLabelText('Select all loaded orders'))
     fireEvent.click(screen.getByRole('button', { name: 'Download Selected (2)' }))
     await waitFor(() => expect(downloadDocuments).toHaveBeenCalledWith({ orderIds: ['o1', 'o2'] }, { docs: ['packing_slip'] }))
+  })
+
+  it('offers the courier label in India only', async () => {
+    const { unmount } = render(asAdmin(<PackingSlipsClient />, ['orders:read']))
+    expect(await screen.findByRole('button', { name: 'Shipping label for #ORD-1' })).toBeInTheDocument()
+    unmount()
+    region = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', isIndia: false }
+    render(asAdmin(<PackingSlipsClient />, ['orders:read']))
+    expect(await screen.findByRole('button', { name: 'Invoice for #ORD-1' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Shipping label for #ORD-1' })).not.toBeInTheDocument()
   })
 
   it('hides bulk download without packing_slips write and only offers the packing slip without orders read', async () => {

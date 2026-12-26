@@ -4,7 +4,7 @@ import { totalVsPartSection } from '@/components/admin/insights-pages/sections'
 import { partStats } from '@/components/admin/insights-pages/stats'
 
 // Failed is the last series on every channel: email has sent + failed, WhatsApp and SMS delivered + awaiting + failed.
-export function messagingInsights(t: ReturnType<typeof useTranslations>): InsightsConfig {
+export function messagingInsights(t: ReturnType<typeof useTranslations>, india = true): InsightsConfig {
   const totalLabel = t('messaging.columns.messages')
   const partLabel = t('messaging.columns.failed')
   return {
@@ -14,8 +14,7 @@ export function messagingInsights(t: ReturnType<typeof useTranslations>): Insigh
     filter: {
       label: t('messaging.columns.channel'),
       options: [
-        { value: 'whatsapp', label: t('messaging.channels.whatsapp') },
-        { value: 'sms', label: t('messaging.channels.sms') },
+        ...(india ? [{ value: 'whatsapp', label: t('messaging.channels.whatsapp') }, { value: 'sms', label: t('messaging.channels.sms') }] : []),
         { value: 'email', label: t('messaging.insights.emailBroadcasts') },
       ],
     },

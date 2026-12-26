@@ -3,7 +3,10 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters } from '@jeffi/i18n'
+import { TIME_ZONE, createFormatters, zonedToday } from '@jeffi/i18n'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { ap } from '@/lib/shared/admin-path'
 import { poDaysLate } from '@/lib/purchasing/po-status'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -11,6 +14,7 @@ import MobileListCard from '@/components/admin/mobile/MobileListCard'
 import MobileDetailSheet from '@/components/admin/mobile/MobileDetailSheet'
 import MobileActionSheet, { type MobileAction } from '@/components/admin/mobile/MobileActionSheet'
 import { DraftLockBadge } from '@/components/admin/kit/draft-lock'
+import Ltr from '@/components/ui/Ltr'
 
 type PO = {
   id: string
@@ -48,8 +52,13 @@ export default function PurchaseOrdersMobileList({
   onCancel,
 }: Props) {
   const t = useTranslations('admin.commerce')
+  // order_date and expected_date are DATE columns: India's zone keeps their day in any store.
   const fmt = createFormatters(useLocale())
-  const formatINR = (n: number) => fmt.money(n, { fractionDigits: 0 })
+  const sf = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const storeDay = zonedToday(useStoreConfig().region?.timeZone || TIME_ZONE)
+  // India keeps its whole rupees; abroad the total keeps its cents.
+  const exact = (n: number) => (india ? sf.money(n, { fractionDigits: 0 }) : sf.money(n))
   const formatDate = (s: string) => (s ? fmt.date(s) || '—' : '—')
   const statusLabels: Record<string, string> = {
     draft: t('purchaseOrders.status.draft'),
@@ -114,7 +123,7 @@ export default function PurchaseOrdersMobileList({
         <MobileListCard key={po.id} ariaLabel={t('purchaseOrders.mobile.open', { number: po.po_number })} onTap={() => setActive(po)}>
           <div className="min-w-0 space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono font-medium text-foreground text-sm truncate" title={po.po_number}>{po.po_number}</span>
+              <span className="min-w-0 font-mono font-medium text-foreground text-sm [overflow-wrap:anywhere]"><Ltr>{po.po_number}</Ltr></span>
               <span
                 className={`shrink-0 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium capitalize ${statusBadge[po.status] || ''}`}
               >
@@ -126,9 +135,9 @@ export default function PurchaseOrdersMobileList({
             <div className="flex items-center justify-between gap-2 text-xs text-foreground-secondary">
               <span>
                 {formatDate(po.order_date)}
-                {poDaysLate(po) > 0 && <span className="ml-1.5 text-red-500 font-medium">{t('purchaseOrders.mobile.daysLate', { days: poDaysLate(po) })}</span>}
+                {poDaysLate(po, storeDay) > 0 && <span className="ms-1.5 text-red-500 font-medium">{t('purchaseOrders.mobile.daysLate', { days: poDaysLate(po, storeDay) })}</span>}
               </span>
-              <span className="font-semibold tabular-nums text-foreground">{formatINR(parseFloat(po.total_amount))}</span>
+              <span className="font-semibold tabular-nums text-foreground">{exact(parseFloat(po.total_amount))}</span>
             </div>
           </div>
         </MobileListCard>
@@ -144,7 +153,7 @@ export default function PurchaseOrdersMobileList({
             <button
               type="button"
               onClick={() => setActionsOpen(true)}
-              className="w-full bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold py-3 rounded-lg transition-colors"
+              className="w-full bg-secondary-500 hover:bg-secondary-600 text-white text-sm font-semibold py-3 max-md:min-h-control rounded-lg transition-colors"
             >
               {t('purchaseOrders.mobile.actions')}
             </button>
@@ -173,7 +182,7 @@ export default function PurchaseOrdersMobileList({
             </div>
             <div className="flex justify-between">
               <span className="text-foreground-secondary">{t('purchaseOrders.mobile.total')}</span>
-              <span className="text-foreground font-semibold tabular-nums">{formatINR(parseFloat(active.total_amount))}</span>
+              <span className="text-foreground font-semibold tabular-nums">{exact(parseFloat(active.total_amount))}</span>
             </div>
           </div>
         )}

@@ -23,10 +23,12 @@ vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn() }))
 vi.mock('@/lib/catalog/hero-slides', () => ({ heroSlideHref: vi.fn(() => '/hero') }))
 vi.mock('@/lib/queries', () => ({
   VARIANT_MIN_PRICE_INCL_GST_SQL: 'incl',
+  soldAsSql: () => 'NULL',
   VARIANT_MIN_PRICE_EX_GST_SQL: 'excl',
   VARIANT_MIN_MRP_SQL: 'mrp',
   VARIANT_STOCK_TOTAL_SQL: 'stock',
   PRIOR_PRICE_SQL: 'NULL',
+  UNITS_SOLD_SQL: 'units_sold',
 }))
 vi.mock('@/lib/tenancy/get-host', () => ({ getHost: vi.fn(async () => 'shop.example.com') }))
 vi.mock('@/lib/catalog/site-controls', () => ({
@@ -57,11 +59,17 @@ vi.mock('@/lib/site/store', () => ({ siteLayoutState: vi.fn(async () => null) })
 vi.mock('@/lib/tenancy/tenant-context', () => ({ resolveTenantId: vi.fn(async () => 't1'), FLAGSHIP_TENANT_ID: 'flagship-id' }))
 vi.mock('@/lib/tenancy/forms-host', () => ({ businessHostForHost: vi.fn(() => 'acme.business.example.com') }))
 vi.mock('@/lib/shipping/delivery-settings', () => ({ getDeliverySettings: vi.fn(async () => ({ freeThreshold: 999 })) }))
+vi.mock('@/lib/region/store-region-server', async () => {
+  const { INDIA_REGION } = await import('@/lib/region/store-region')
+  return { getStoreRegion: vi.fn(async () => INDIA_REGION) }
+})
 // The built-in About copy comes from the catalog: the key shows which line was asked for.
 vi.mock('next-intl/server', () => ({
   getTranslations: vi.fn(async (ns: string) => (key: string, v?: Record<string, unknown>) => `${ns}.${key}${v?.storeName ? `(${v.storeName})` : ''}`),
 }))
 
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { defaultsForCountry } from '@/lib/region/store-region'
 import {
   resolvePageSections,
   getPageSections,
@@ -243,6 +251,14 @@ describe('loadSectionData in the visitor language', () => {
       { value: '1000+', label: 'storefront.home.about.customers' },
     ])
     expect(data.aboutCopy).toBe('storefront.home.about.story(My Store)')
+    vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    expect((await loadSectionData([section({ type: 'about' })])).aboutCopy).toBe('storefront.home.about.abroad.story(My Store)')
+  })
+
+  it('carries whether the store is in India, for the default tiles', async () => {
+    expect((await loadSectionData([section({ type: 'about' })])).isIndia).toBe(true)
+    vi.mocked(getStoreRegion).mockResolvedValueOnce({ country: 'DE', isIndia: false, ...defaultsForCountry('DE') })
+    expect((await loadSectionData([section({ type: 'about' })])).isIndia).toBe(false)
   })
 
   it("keeps a store's own figures and story, and gives a tenant without any no flagship figures", async () => {

@@ -2,7 +2,9 @@
 
 import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
+import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { Segmented } from '../../_ui'
 import { ComputeConfigurator, type ComputeChoice } from '../../_compute/ComputeConfigurator'
 import { specSummary as summary } from '../../_compute/labels'
@@ -10,17 +12,21 @@ import { describeChange } from '@controller/lib/compute/changes'
 import { specKey } from '@/lib/compute/presets'
 import { LIMITS } from '@/lib/compute/validate'
 import type { ComputeSpec } from '@/lib/compute/spec'
+import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
+import { usdText } from '@controller/lib/ecom/usd'
 import { Card } from '../_components/Card'
 import { primaryBtn } from '../../onboard/ui'
 import { CountUp } from '../../_ui/motion'
 import MoneyHero, { HeroLabel, HeroStat, HeroStats } from '../wallet/MoneyHero'
 import Meter from '../billing/Meter'
+import { PlanCouponLine } from '../../_ui/CouponBill'
+import type { QuoteCoupon } from '@controller/lib/billing/coupon-preview'
 type ComparisonRow = { group: string; label: string; scopeKey: string | null }
 
 type ApplyMode = 'window' | 'now'
 type Interval = 'monthly' | 'yearly'
 
-const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: 0 })
 
 const STATUSES = ['pending', 'applying', 'failed', 'paused', 'scheduled']
 
@@ -54,6 +60,7 @@ export default function ComputeClient({
   featureMatrix,
   comparisonRows,
   yearlyMonths = 10,
+  usdRate = null,
 }: {
   tenantId: string
   planSlug: string
@@ -70,10 +77,16 @@ export default function ComputeClient({
   comparisonRows: ComparisonRow[]
   /** Months a yearly subscription bills (lib/billing/lines YEARLY_MULTIPLIER, which is server-only). */
   yearlyMonths?: number
+  /** Rupees to the dollar: abroad the new price also reads in dollars, as a guide. */
+  usdRate?: number | null
 }) {
   const router = useRouter()
   const t = useTranslations('controller.ecom')
+  const locale = useLocale()
+  const india = useIndiaStore()
   const [choice, setChoice] = useState<ComputeChoice | null>(null)
+  // What the plan's coupon gives back at the new price (server's numbers).
+  const [coupon, setCoupon] = useState<QuoteCoupon | null>(null)
   const [nextPlan, setNextPlan] = useState<string>(planSlug)
   const [interval, setInterval] = useState<Interval>(billingInterval)
   const [applyMode, setApplyMode] = useState<ApplyMode>(change?.applyMode ?? 'window')
@@ -119,35 +132,41 @@ export default function ComputeClient({
   }
 
   return (
-    <div className="space-y-6">
-      <MoneyHero>
-        <HeroLabel as="h2">{t('compute.running')}</HeroLabel>
-        <div className="mt-3 font-display text-3xl font-black [overflow-wrap:anywhere]">{planName(planSlug)}</div>
-        <p className="mt-1 break-words text-sm opacity-75">{summary(t, current)}</p>
-        <HeroStats>
-          <HeroStat label={t('compute.row.billing')}>
-            <span className="font-sans text-base font-semibold capitalize">{intervalWord(billingInterval)}</span>
-          </HeroStat>
-          {priceInrMonth != null && (
-            <HeroStat label={t('compute.row.cost')}>
-              <span className="font-sans text-base font-semibold">
-                {billingInterval === 'yearly'
-                  ? t('compute.cost.withYearly', { price: inr(priceInrMonth), yearly: inr(priceInrMonth * yearlyMonths) })
-                  : t('compute.cost.monthly', { price: inr(priceInrMonth) })}
-              </span>
+    <div className="space-y-6 max-md:space-y-4">
+      <WidgetArea area="portal.compute.summary" kind="blocks" cols={1} className="max-md:space-y-4">
+        <MoneyHero key="running">
+          <HeroLabel as="h2">{t('compute.running')}</HeroLabel>
+          <div className="mt-3 font-display text-3xl font-black [overflow-wrap:anywhere]">{planName(planSlug)}</div>
+          <p className="mt-1 break-words text-sm opacity-75">{summary(t, current)}</p>
+          <HeroStats>
+            <HeroStat label={t('compute.row.billing')}>
+              <span className="font-sans text-base font-semibold capitalize">{intervalWord(billingInterval)}</span>
             </HeroStat>
+            {priceInrMonth != null && (
+              <HeroStat label={t('compute.row.cost')}>
+                <span className="font-sans text-base font-semibold">
+                  {billingInterval === 'yearly'
+                    ? india
+                      ? t('compute.cost.withYearly', { price: inr(priceInrMonth), yearly: inr(priceInrMonth * yearlyMonths) })
+                      : t('compute.cost.withYearlyAbroad', { price: inr(priceInrMonth), yearly: inr(priceInrMonth * yearlyMonths) })
+                    : india
+                      ? t('compute.cost.monthly', { price: inr(priceInrMonth) })
+                      : t('billing.priceMonth', { amount: inr(priceInrMonth) })}
+                </span>
+              </HeroStat>
+            )}
+          </HeroStats>
+          {change && (
+            <p className="mt-4 text-sm [overflow-wrap:anywhere]">
+              <span className="opacity-75">{t('compute.row.change')}: </span>
+              <span className={change.status === 'failed' ? 'org-rose org-burgundy-text rounded px-1.5' : undefined}>
+                {statusLabel(change.status)}: {summary(t, change.desired)}
+                {change.error ? ` (${change.error})` : ''}
+              </span>
+            </p>
           )}
-        </HeroStats>
-        {change && (
-          <p className="mt-4 text-sm [overflow-wrap:anywhere]">
-            <span className="opacity-75">{t('compute.row.change')}: </span>
-            <span className={change.status === 'failed' ? 'org-rose org-burgundy-text rounded px-1.5' : undefined}>
-              {statusLabel(change.status)}: {summary(t, change.desired)}
-              {change.error ? ` (${change.error})` : ''}
-            </span>
-          </p>
-        )}
-      </MoneyHero>
+        </MoneyHero>
+      </WidgetArea>
 
       <Card title={t('compute.changeTitle')}>
         {paused ? (
@@ -155,29 +174,32 @@ export default function ComputeClient({
         ) : busy ? (
           <p className="text-sm text-foreground-secondary">{t('compute.busy')}</p>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-6 max-md:space-y-4">
             <ComputeConfigurator
               planSlug={nextPlan}
               onPlanChange={setNextPlan}
               value={choice?.spec ?? change?.desired ?? current}
               onChange={setChoice}
               current={current}
+              coupon={{ interval, tenantId, onCoupon: setCoupon }}
             />
             {next && storefront && (
-              <div className="grid gap-6 rounded-2xl border border-border-default bg-surface p-5 sm:grid-cols-2">
+              <div data-card="" className="grid gap-6 max-md:gap-4 rounded-2xl border border-border-default bg-surface p-5 max-md:p-4 sm:grid-cols-2">
                 {total != null && (
                   <div aria-live="polite" className="min-w-0">
                     <p className={label}>{t('compute.live.title')}</p>
                     <p className="org-burgundy-text mt-2 font-display text-3xl font-black tabular-nums [overflow-wrap:anywhere] min-[400px]:text-4xl"><CountUp value={total} format="inr" duration={0.6} /></p>
                     <p className="text-xs text-foreground-muted">
-                      {t('compute.live.perMonth')}
+                      {india ? t('compute.live.perMonth') : t('compute.live.perMonthAbroad')}
                       {interval === 'yearly' && ` · ${t('compute.live.yearly', { price: inr(total * yearlyMonths) })}`}
+                      {!india && !!usdRate && ` · ${t('pricing.usd.approx', { amount: usdText(total, usdRate, locale) })}`}
                     </p>
                     {dearer != null && (
                       <p className={`mt-2 text-sm font-medium ${dearer > 0 ? 'org-burgundy-text' : 'org-sage-text'}`}>
                         {dearer === 0 ? t('compute.live.same') : t(dearer > 0 ? 'compute.live.more' : 'compute.live.less', { amount: inr(Math.abs(dearer)) })}
                       </p>
                     )}
+                    <PlanCouponLine coupon={coupon} className="mt-2 text-foreground-secondary" />
                   </div>
                 )}
                 <div className="min-w-0 space-y-3">
@@ -216,7 +238,7 @@ export default function ComputeClient({
                 {delta.gained.length > 0 && (
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('compute.diff.gained')}</p>
-                    <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-foreground-secondary">
+                    <ul className="mt-1 list-disc space-y-0.5 ps-5 text-sm text-foreground-secondary">
                       {delta.gained.map(f => <li key={`g:${f}`}>{f}</li>)}
                     </ul>
                   </div>
@@ -224,13 +246,13 @@ export default function ComputeClient({
                 {delta.lost.length > 0 && (
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('compute.diff.lost')}</p>
-                    <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-foreground-secondary">
+                    <ul className="mt-1 list-disc space-y-0.5 ps-5 text-sm text-foreground-secondary">
                       {delta.lost.map(f => <li key={`l:${f}`}>{f}</li>)}
                     </ul>
                   </div>
                 )}
                 {what?.notes.length ? (
-                  <ul className="list-disc space-y-1 pl-5 text-sm text-foreground-secondary">
+                  <ul className="list-disc space-y-1 ps-5 text-sm text-foreground-secondary">
                     {what.notes.map(n => <li key={n}>{n}</li>)}
                   </ul>
                 ) : null}

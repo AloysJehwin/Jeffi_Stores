@@ -5,14 +5,20 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { productLabel, variantLabel } from '@/lib/catalog/product-label'
 import { round2 } from '@/lib/catalog/gst'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { createFormatters, formatNumber } from '@jeffi/i18n'
+import { useTranslations } from 'next-intl'
+import { formatNumber } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { moneyText } from '@/lib/orders/store-money'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { ArrowLeft, FileText, ExternalLink, Plus, X } from 'lucide-react'
 import { Badge, Dialog, EmptyState, Field, Fields, InfiniteFooter, ListBusy, ListFilters, SortTh, badgeCls, fetchJson, useActionToast, useFilterQuery, useInfiniteList, useListSort, type SortCol, type StatusMap } from '@/components/admin/kit'
 import { TabAction, TabActionsPortal } from '@/components/admin/channels/ui'
+import { TaxRows, type CheckoutTax } from '@/components/shared/CheckoutTax'
+import { orderTax } from '@/lib/shared/order-tax'
 import LineItemsSection, { newLineItem, fetchSeedLineItem, isBlankLine, validateDraftLines, type LineItem } from '@/components/admin/LineItemsSection'
 import { useDraftLock } from '@/hooks/useDraftLock'
 import { useAutosaveDraft } from '@/hooks/useAutosaveDraft'
@@ -33,6 +39,7 @@ import CashSaleMobileList from './_components/CashSaleMobileList'
 import { CASH_SALE_ALIASES, CASH_SALE_FIELDS, CASH_SALE_SEARCH } from '@/lib/filters/fields/cash-sale'
 import { LoadingTable } from '@/components/admin/kit/skeleton'
 import { useExportRows } from '@/components/admin/export/export-rows'
+import Ltr from '@/components/ui/Ltr'
 
 interface CashSale {
   id: string
@@ -56,11 +63,14 @@ interface Receipt {
   saleId: string
   invoiceUrl: string | null
   items: LineItem[]
+  /** Each line after its discount as the server saved it; null from a server that does not say. */
+  lineTotals: number[] | null
   paymentMode: string
   notes: string
   subtotal: number
   tax: number
   total: number
+  storeTax: CheckoutTax | null
 }
 
 export type View = 'list' | 'new' | 'receipt'
@@ -83,13 +93,19 @@ function fmt(n: number) {
   return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-function calcTotals(items: LineItem[]) {
+// A typed 0 stays 0 and an empty rate reads 18. Under any regime but Indian GST every rate reads 0, as on the server.
+function lineRate(v: string | number | null | undefined, takesGst = true): number {
+  if (!takesGst) return 0
+  return v === '' || v == null ? 18 : parseFloat(String(v)) || 0
+}
+
+function calcTotals(items: LineItem[], takesGst = true) {
   let subtotal = 0
   let totalTax = 0
   items.forEach(it => {
     const unitPrice = parseFloat(String(it.unit_price || 0))
     const rawQty = parseFloat(String(it.quantity || 0))
-    const gstRate = parseFloat(String(it.gst_rate || 18))
+    const gstRate = lineRate(it.gst_rate, takesGst)
     const discPct = parseFloat(String(it.discount_pct || 0))
     const factor = it.sell_unit_dimension === 'count' && it.sell_unit_factor > 1 ? it.sell_unit_factor : 1
     const effectiveQty = rawQty * factor
@@ -102,12 +118,29 @@ function calcTotals(items: LineItem[]) {
   return { subtotal: round2(subtotal), tax: round2(totalTax) }
 }
 
+// A line after `discount` per cent, its own unless given, tax included, as calcTotals adds it up.
+function lineAmount(it: LineItem, discount = parseFloat(String(it.discount_pct || 0))): number {
+  const factor = it.sell_unit_dimension === 'count' && it.sell_unit_factor > 1 ? it.sell_unit_factor : 1
+  return round2(parseFloat(String(it.quantity || 0)) * factor * parseFloat(String(it.unit_price || 0)) * (1 - discount / 100))
+}
+
+// One rate on every line names it; a sale with several says GST alone.
+function gstLabel(items: LineItem[]): string {
+  const rates = [...new Set(items.map(it => lineRate(it.gst_rate)))]
+  return rates.length === 1 ? `GST (${rates[0]}%)` : 'GST'
+}
+
 // onViewChange lets the tabs wrapper drop the page title and tabs while a sale / receipt is open.
 export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: View) => void } = {}) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
   const fmtDate = (s: string) => (s ? f.date(s) : '')
+  // HSN and the GST lines are India's; amounts in the store's currency, India keeping its rupee text.
+  const india = useStoreIsIndia()
+  const region = useStoreConfig().region
+  const takesGst = (region?.taxRegime ?? 'in_gst') === 'in_gst'
+  const cur = (n: number) => moneyText(n, region?.currency, fmt(n))
   const sortCols: SortCol[] = [
     { key: 'invoice_number', label: t('cashSale.columns.receiptNo') },
     { key: 'invoice_date', label: t('cashSale.columns.date'), type: 'date' },
@@ -115,15 +148,21 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
     { key: 'total_amount', label: t('cashSale.columns.amount'), type: 'number' },
     { key: 'payment_status', label: t('cashSale.columns.payment') },
   ]
-  const paymentModes = [
-    { value: 'cash', label: t('cashSale.modes.cash') },
-    { value: 'upi', label: 'UPI' },
-    { value: 'upi_qr', label: t('cashSale.modes.upiQr') },
-  ]
+  // Abroad: cash, or card on the shop's own terminal (we don't process it); UPI and its QR are India's.
+  const paymentModes = india
+    ? [
+        { value: 'cash', label: t('cashSale.modes.cash') },
+        { value: 'upi', label: 'UPI' },
+        { value: 'upi_qr', label: t('cashSale.modes.upiQr') },
+      ]
+    : [
+        { value: 'cash', label: t('cashSale.modes.cash') },
+        { value: 'card', label: t('cashSale.modes.card') },
+      ]
   // i18n-keys: admin.commerce.cashSale.paymentStatus.*
   const statusWord = (s: string) => (CASH_PAYMENT_STATUS[s] ? t(`cashSale.paymentStatus.${s}`) : s)
   const modeWord = (m: string) =>
-    m === 'cash' ? t('cashSale.receiptModes.cash') : m === 'upi' ? t('cashSale.receiptModes.upi') : m === 'upi_qr' ? t('cashSale.receiptModes.upiQr') : m.replace(/_/g, ' ')
+    m === 'cash' ? t('cashSale.receiptModes.cash') : m === 'upi' ? t('cashSale.receiptModes.upi') : m === 'upi_qr' ? t('cashSale.receiptModes.upiQr') : m === 'card' ? t('cashSale.receiptModes.card') : m.replace(/_/g, ' ')
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('invoices')
@@ -142,14 +181,14 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
 
   const [paymentMode, setPaymentMode] = useState('cash')
   const [notes, setNotes] = useState('')
-  const [items, setItems] = useState<LineItem[]>([newLineItem()])
+  const [items, setItems] = useState<LineItem[]>([newLineItem(india)])
 
   useEffect(() => {
     const pid = searchParams.get('product')
     if (!pid) return
     const vid = searchParams.get('variant')
     let cancelled = false
-    fetchSeedLineItem(pid, vid).then(seed => {
+    fetchSeedLineItem(pid, vid, india).then(seed => {
       if (cancelled || !seed) return
       setItems(prev => (prev.length === 1 && !prev[0].product_id ? [seed] : [seed, ...prev]))
     })
@@ -164,6 +203,8 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
   // Validation and submit failures are toasts; '' clears nothing.
   const setFormError = (m: string) => m && actionToast.error(m)
   const [receipt, setReceipt] = useState<Receipt | null>(null)
+  // The tax of a store abroad on the lines being typed; none in India.
+  const [storeTax, setStoreTax] = useState<CheckoutTax | null>(null)
 
   // Batch/serial assignment for perishable and serialized products
   const [batchPickerItem, setBatchPickerItem] = useState<BatchPickerItem | null>(null)
@@ -197,11 +238,11 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
   function billBody() {
     return {
       label: billLabel.trim() || null,
-      payment_mode: paymentMode as 'cash' | 'upi' | 'upi_qr',
+      payment_mode: paymentMode as 'cash' | 'upi' | 'upi_qr' | 'card',
       notes: notes || null,
       items: items.filter(it => !isBlankLine(it)),
       assignments: { batches: batchAssignments, batch_labels: assignedBatchLabels, serials: serialAssignments },
-      total_estimate: calcTotals(items).subtotal,
+      total_estimate: calcTotals(items, takesGst).subtotal + (storeTax?.added ?? 0),
     }
   }
 
@@ -255,11 +296,11 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
         return
       }
       const d = j.draft
-      const lines: LineItem[] = Array.isArray(d.items) && d.items.length ? d.items : [newLineItem()]
+      const lines: LineItem[] = Array.isArray(d.items) && d.items.length ? d.items : [newLineItem(india)]
       skipSaveRef.current = true
       completingRef.current = false
       setItems(lines)
-      setPaymentMode(d.payment_mode || 'cash')
+      setPaymentMode(paymentModes.some(m => m.value === d.payment_mode) ? d.payment_mode : 'cash')
       setNotes(d.notes || '')
       setBillLabel(d.label || '')
       setBatchAssignments(d.assignments?.batches || {})
@@ -269,7 +310,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
       setView('new')
       const fresh = await Promise.all(
         lines.map(it =>
-          it.product_id && !it.sub_variant_id ? fetchSeedLineItem(it.product_id, it.variant_id).then(seed => [it.id, seed] as const) : null
+          it.product_id && !it.sub_variant_id ? fetchSeedLineItem(it.product_id, it.variant_id, india).then(seed => [it.id, seed] as const) : null
         )
       )
       if (cancelled) return
@@ -407,7 +448,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
   function resetForm() {
     setPaymentMode('cash')
     setNotes('')
-    setItems([newLineItem()])
+    setItems([newLineItem(india)])
     setFormError('')
     setBatchAssignments({})
     setAssignedBatchLabels({})
@@ -619,17 +660,21 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
         setFormError(data.error || t('cashSale.errors.create'))
         return
       }
-      const { subtotal, tax } = calcTotals(items)
+      const { subtotal, tax } = calcTotals(items, takesGst)
+      // The lines and the tax as the server saved them for the paper; the preview's from a server that does not say.
+      const lineTotals = Array.isArray(data.lineTotals) && data.lineTotals.length === items.length ? data.lineTotals.map(Number) : null
       setReceipt({
         invoiceNumber: data.invoiceNumber,
         saleId: data.saleId,
         invoiceUrl: data.invoiceUrl,
         items: [...items],
+        lineTotals,
         paymentMode,
         notes,
         subtotal,
-        tax,
-        total: subtotal,
+        tax: data.taxAmount != null ? Number(data.taxAmount) : tax,
+        total: india ? subtotal : Number(data.totalAmount ?? subtotal),
+        storeTax: 'taxLines' in data ? orderTax(data.taxLines, data.pricesIncludeTax) : storeTax,
       })
       showToast(data.invoiceNumber ? t('cashSale.toast.receiptCreated', { number: String(data.invoiceNumber) }) : t('cashSale.toast.recorded'), 'success')
       resetForm()
@@ -668,7 +713,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
 
   if (view === 'receipt' && receipt) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 max-md:space-y-4">
         <div className="flex items-center gap-3">
           <button
             onClick={() => {
@@ -687,7 +732,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 max-md:gap-4">
           <div className="lg:col-span-2 bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
             <div className="px-4 sm:px-5 py-4 border-b border-border-default flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
@@ -696,7 +741,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                   {receipt.invoiceNumber || tc('status.pending')}
                 </p>
               </div>
-              <div className="text-right">
+              <div className="text-end">
                 <p className="text-xs text-foreground-muted uppercase tracking-wide">{t('cashSale.columns.customer')}</p>
                 <p className="text-sm font-semibold text-foreground mt-0.5">{t('cashSale.walkInCustomer')}</p>
                 <div className="flex flex-wrap gap-1.5 justify-end mt-1.5">
@@ -712,28 +757,32 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
               <table className="table-stack w-full text-sm">
                 <thead>
                   <tr className="border-b border-border-default bg-surface-secondary/50 text-xs text-foreground-muted">
-                    <th className="px-5 py-2.5 text-left font-medium">{t('cashSale.detail.item')}</th>
-                    <th className="px-4 py-2.5 text-right font-medium">{t('cashSale.detail.qty')}</th>
-                    <th className="px-4 py-2.5 text-right font-medium">{t('cashSale.receipt.rate')}</th>
-                    <th className="px-5 py-2.5 text-right font-medium">{t('cashSale.columns.amount')}</th>
+                    <th className="px-5 py-2.5 text-start font-medium">{t('cashSale.detail.item')}</th>
+                    <th className="px-4 py-2.5 text-end font-medium">{t('cashSale.detail.qty')}</th>
+                    <th className="px-4 py-2.5 text-end font-medium">{t('cashSale.receipt.rate')}</th>
+                    <th className="px-5 py-2.5 text-end font-medium">{t('cashSale.columns.amount')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {receipt.items.map((item, i) => {
                     const qty = parseFloat(String(item.quantity || 0))
                     const price = parseFloat(String(item.unit_price || 0))
+                    const amount = receipt.lineTotals?.[i] ?? lineAmount(item)
+                    // As the paper names it: what the discount took off the line.
+                    const off = Number(item.discount_pct) > 0 ? round2(lineAmount(item, 0) - amount) : 0
                     return (
                       <tr key={i} className="border-b border-border-default last:border-0">
                         <td className="px-5 py-3">
                           <p className="font-medium text-foreground break-words">{item.product_name}</p>
-                          {item.variant_name && (
+                          {variantLabel(item) && (
                             <p className="text-xs text-foreground-muted mt-0.5">{variantLabel(item)}</p>
                           )}
-                          {item.hsn_code && <p className="text-xs text-foreground-muted">HSN: {item.hsn_code}</p>}
+                          {india && item.hsn_code && <p className="text-xs text-foreground-muted">HSN: {item.hsn_code}</p>}
+                          {off > 0 && <p className="text-xs tabular-nums text-foreground-muted mt-0.5">{t('orders.amounts.discount')} -{cur(off)}</p>}
                         </td>
-                        <td data-label={t('cashSale.detail.qty')} className="px-4 py-3 text-right tabular-nums text-foreground-secondary">{qty}</td>
-                        <td data-label={t('cashSale.receipt.rate')} className="px-4 py-3 text-right tabular-nums text-foreground-secondary">₹{fmt(price)}</td>
-                        <td data-label={t('cashSale.columns.amount')} className="px-5 py-3 text-right font-semibold tabular-nums text-foreground">₹{fmt(qty * price)}</td>
+                        <td data-label={t('cashSale.detail.qty')} className="px-4 py-3 text-end tabular-nums text-foreground-secondary">{qty}</td>
+                        <td data-label={t('cashSale.receipt.rate')} className="px-4 py-3 text-end tabular-nums text-foreground-secondary">{cur(price)}</td>
+                        <td data-label={t('cashSale.columns.amount')} className="px-5 py-3 text-end font-semibold tabular-nums text-foreground">{cur(amount)}</td>
                       </tr>
                     )
                   })}
@@ -754,17 +803,20 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
               <div className="space-y-2 text-sm tabular-nums">
                 <div className="flex justify-between text-foreground-secondary">
                   <span>{t('cashSale.receipt.subtotalInclTax')}</span>
-                  <span>₹{fmt(receipt.subtotal)}</span>
+                  <span>{cur(receipt.subtotal)}</span>
                 </div>
-                <div className="flex justify-between text-foreground-secondary">
-                  {/* i18n-ignore */}
-                  <span>GST (18%)</span>
-                  <span>₹{fmt(receipt.tax)}</span>
-                </div>
+                {india && (
+                  <div className="flex justify-between text-foreground-secondary">
+                    <span>{gstLabel(receipt.items)}</span>
+                    <span>{cur(receipt.tax)}</span>
+                  </div>
+                )}
+                <TaxRows tax={receipt.storeTax} place="above" />
                 <div className="flex justify-between font-bold text-foreground text-base border-t border-border-default pt-2 mt-2">
                   <span>{t('cashSale.fields.total')}</span>
-                  <span>₹{fmt(receipt.total)}</span>
+                  <span>{cur(receipt.total)}</span>
                 </div>
+                <TaxRows tax={receipt.storeTax} place="below" />
               </div>
             </div>
 
@@ -774,7 +826,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                   href={receipt.invoiceUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-600"
+                  className="flex min-h-10 max-md:min-h-control items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-600"
                 >
                   <FileText className="h-4 w-4" />
                   {t('cashSale.receipt.print')}
@@ -794,7 +846,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                   setReceipt(null)
                   setView('list')
                 }}
-                className="min-h-10 rounded-lg border border-border-default px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-secondary"
+                className="min-h-10 max-md:min-h-control rounded-lg border border-border-default px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-secondary"
               >
                 {t('cashSale.receipt.viewAll')}
               </button>
@@ -806,7 +858,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
   }
 
   if (view === 'new') {
-    const { subtotal: liveSubtotal, tax: liveTax } = calcTotals(items)
+    const { subtotal: liveSubtotal, tax: liveTax } = calcTotals(items, takesGst)
     return (
       <div className="space-y-4">
         {batchPickerItem && (
@@ -903,6 +955,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                   writeScope="invoices:write"
                   items={items}
                   onChange={setItems}
+                  onStoreTax={setStoreTax}
                   onStockBadgeClick={handleStockBadgeClick}
                   assignedBatchLabels={assignedBatchLabels}
                   onSerialScanned={handleSerialScanned}
@@ -947,7 +1000,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                   {paymentModes.map(m => (
                     <label
                       key={m.value}
-                      className={`flex min-h-10 flex-1 min-w-[7rem] cursor-pointer items-center gap-2 rounded-lg border px-4 transition-colors ${
+                      className={`flex min-h-10 max-md:min-h-control flex-1 min-w-[7rem] cursor-pointer items-center gap-2 rounded-lg border px-4 transition-colors ${
                         paymentMode === m.value ? 'border-accent-500 bg-accent-500/10 text-foreground' : 'border-border-default bg-surface-secondary text-foreground-secondary hover:border-accent-500/50'
                       }`}
                     >
@@ -983,16 +1036,20 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                 <div className="space-y-2 text-sm mb-4 tabular-nums">
                   <div className="flex justify-between text-foreground-secondary">
                     <span>{t('cashSale.editor.itemsCount', { count: items.filter(it => it.product_name).length })}</span>
-                    <span>₹{fmt(liveSubtotal)}</span>
+                    <span>{cur(liveSubtotal)}</span>
                   </div>
-                  <div className="flex justify-between text-foreground-secondary">
-                    <span>{t('cashSale.editor.gstEstimate')}</span>
-                    <span>₹{fmt(liveTax)}</span>
-                  </div>
+                  {india && (
+                    <div className="flex justify-between text-foreground-secondary">
+                      <span>{t('cashSale.editor.gstEstimate')}</span>
+                      <span>{cur(liveTax)}</span>
+                    </div>
+                  )}
+                  <TaxRows tax={storeTax} place="above" />
                   <div className="flex justify-between font-bold text-foreground text-lg border-t border-border-default pt-3 mt-2">
                     <span>{t('cashSale.fields.total')}</span>
-                    <span>₹{fmt(liveSubtotal)}</span>
+                    <span>{storeTax?.pending ? '…' : cur(liveSubtotal + (storeTax?.added ?? 0))}</span>
                   </div>
+                  <TaxRows tax={storeTax} place="below" />
                 </div>
                 <div className="pt-2 border-t border-border-default">
                   <div className="flex items-center gap-2 mb-3">
@@ -1013,7 +1070,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                         type="submit"
                         data-tour="cashSale.complete"
                         disabled={submitting || holding}
-                        className="w-full rounded-xl bg-accent-500 py-3 text-sm font-bold text-white transition-colors hover:bg-accent-600 disabled:opacity-50"
+                        className="w-full rounded-xl bg-accent-500 py-3 max-md:min-h-control text-sm font-bold text-white transition-colors hover:bg-accent-600 disabled:opacity-50"
                       >
                         {submitting ? t('cashSale.editor.processing') : paymentMode === 'upi_qr' ? t('cashSale.editor.showQr') : t('cashSale.editor.completeSale')}
                       </button>
@@ -1022,7 +1079,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                         onClick={holdBill}
                         disabled={submitting || holding}
                         title={t('cashSale.editor.holdHint')}
-                        className="mt-2 w-full rounded-xl border border-border-default py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary disabled:opacity-50"
+                        className="mt-2 w-full rounded-xl border border-border-default py-2.5 max-md:py-1.5 max-md:min-h-control text-sm font-semibold text-foreground transition-colors hover:bg-surface-secondary disabled:opacity-50"
                       >
                         {holding ? t('cashSale.editor.holding') : t('cashSale.editor.holdBill')}
                       </button>
@@ -1031,7 +1088,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                           type="button"
                           onClick={discardBill}
                           disabled={submitting || holding}
-                          className="mt-2 w-full py-1.5 max-md:py-3 text-xs font-medium text-red-600 hover:underline disabled:opacity-50 dark:text-red-400"
+                          className="mt-2 w-full py-1.5 max-md:min-h-control max-md:py-3 text-xs font-medium text-red-600 hover:underline disabled:opacity-50 dark:text-red-400"
                         >
                           {t('cashSale.editor.discardBill')}
                         </button>
@@ -1065,7 +1122,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
       )}
 
       <ListFilters
-        entity="cash_sale"
+        entity="cash_sale" cards="cash_sale.list.kpis"
         fields={CASH_SALE_FIELDS}
         aliases={CASH_SALE_ALIASES}
         search={CASH_SALE_SEARCH}
@@ -1075,7 +1132,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
       />
 
       <ListBusy busy={loading} dim={!loading}>
-      <div data-tour="cashSale.table" className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
+      <div data-tour="cashSale.table" data-card="" className="bg-surface-elevated border border-border-default rounded-xl overflow-hidden">
         {loading ? (
           <LoadingTable bare columns={[...sortCols.map(c => c.label), t('cashSale.columns.actions')]} />
         ) : sales.length === 0 ? (
@@ -1089,7 +1146,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                     {sortCols.map(c => (
                       <SortTh key={c.key} col={c} align={c.type === 'number' ? 'right' : 'left'} className={`px-4 py-3 text-xs font-semibold text-foreground-secondary ${c.key === 'customer_name' ? 'hidden xl:table-cell' : ''}`} />
                     ))}
-                    <th className="px-4 py-3 text-right text-xs font-semibold text-foreground-secondary">{t('cashSale.columns.actions')}</th>
+                    <th className="px-4 py-3 text-end text-xs font-semibold text-foreground-secondary">{t('cashSale.columns.actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1130,7 +1187,7 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                               <span className="text-foreground">{fmtDate(sale.invoice_date)}</span>
                               <span className="text-foreground-muted">{t('cashSale.fields.total')}</span>
                               <span className="text-foreground font-semibold">
-                                ₹{fmt(parseFloat(sale.total_amount))}
+                                {cur(parseFloat(sale.total_amount))}
                               </span>
                               <span className="text-foreground-muted">{t('cashSale.columns.payment')}</span>
                               <span
@@ -1141,26 +1198,25 @@ export default function CashSaleClient({ onViewChange }: { onViewChange?: (v: Vi
                             </div>
                           </div>
                         </HoverCard>
-                        <div className="text-xs text-foreground-muted mt-0.5 font-mono">{sale.order_number}</div>
+                        <div className="text-xs text-foreground-muted mt-0.5 font-mono"><Ltr>{sale.order_number}</Ltr></div>
                       </td>
                       <td className="px-4 py-3 text-foreground-secondary whitespace-nowrap text-sm">
                         {fmtDate(sale.invoice_date)}
                       </td>
                       <td className="hidden xl:table-cell px-4 py-3 text-sm text-foreground">{t('cashSale.walkInCustomer')}</td>
-                      <td className="px-4 py-3 whitespace-nowrap text-right tabular-nums">
+                      <td className="px-4 py-3 whitespace-nowrap text-end tabular-nums">
                         <div className="font-semibold text-foreground text-sm">
-                          ₹
-                          {fmt(parseFloat(sale.total_amount))}
+                          {cur(parseFloat(sale.total_amount))}
                         </div>
-                        {parseFloat(sale.taxable_amount) > 0 && (
+                        {india && parseFloat(sale.taxable_amount) > 0 && (
                           <div className="text-xs text-foreground-muted mt-0.5">
-                            {t('cashSale.list.taxableAmount', { amount: `₹${fmt(parseFloat(sale.taxable_amount))}` })}
+                            {t('cashSale.list.taxableAmount', { amount: cur(parseFloat(sale.taxable_amount)) })}
                           </div>
                         )}
                       </td>
                       <td className="px-4 py-3">
                         <span className={payCls(sale.payment_status)}>{statusWord(sale.payment_status)}</span>
-                        {sale.status === 'cancelled' && <span className={`ml-1 ${badgeCls('red')}`}>{tc('status.cancelled')}</span>}
+                        {sale.status === 'cancelled' && <span className={`ms-1 ${badgeCls('red')}`}>{tc('status.cancelled')}</span>}
                       </td>
                       <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                         <RowActions
@@ -1241,7 +1297,9 @@ function SaleDetailModal({
 }) {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
-  const f = createFormatters(useLocale())
+  const f = useStoreFormatters()
+  const india = useStoreIsIndia()
+  const currency = useStoreConfig().region?.currency
   const { showToast } = useToast()
   const confirm = useConfirm()
   const canWrite = useCanWrite('invoices')
@@ -1281,7 +1339,7 @@ function SaleDetailModal({
   const isCancelled = sale.status === 'cancelled'
   // i18n-keys: admin.commerce.cashSale.paymentStatus.*
   const modalStatus = CASH_PAYMENT_STATUS[sale.payment_status] ? t(`cashSale.paymentStatus.${sale.payment_status}`) : sale.payment_status
-  const inr2 = (v: string) => fmt(parseFloat(v))
+  const money = (v: string) => moneyText(parseFloat(v), currency, fmt(parseFloat(v)))
   const linkCls = 'control-md border border-border-default text-foreground hover:bg-surface-secondary'
   return (
     <Dialog
@@ -1306,7 +1364,7 @@ function SaleDetailModal({
               type="button"
               onClick={handleCancel}
               disabled={cancelling}
-              className="control-md mr-auto border border-red-500/40 text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400 sm:order-first"
+              className="control-md me-auto border border-red-500/40 text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400 sm:order-first"
             >
               <X className="h-4 w-4" />
               {cancelling ? t('cashSale.cancel.cancelling') : t('cashSale.cancel.confirm')}
@@ -1315,7 +1373,7 @@ function SaleDetailModal({
         </>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-5 max-md:space-y-4">
         <div className="flex flex-wrap gap-2">
           <span className={payCls(sale.payment_status)}>{modalStatus}</span>
           <Badge>{t('cashSale.badge')}</Badge>
@@ -1326,9 +1384,9 @@ function SaleDetailModal({
           <Field label={t('cashSale.fields.order')} value={sale.order_number} mono />
         </Fields>
         <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-secondary p-3 tabular-nums sm:grid-cols-4 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
-          <Field label={t('cashSale.detail.taxable')} value={`₹${inr2(sale.taxable_amount)}`} />
-          {parseFloat(sale.cgst_amount) > 0 && <Field label="CGST + SGST" value={`₹${inr2(sale.cgst_amount)} + ₹${inr2(sale.sgst_amount)}`} />}
-          <Field label={t('cashSale.fields.total')} value={<span className="font-bold">₹{inr2(sale.total_amount)}</span>} />
+          {india && <Field label={t('cashSale.detail.taxable')} value={money(sale.taxable_amount)} />}
+          {india && parseFloat(sale.cgst_amount) > 0 && <Field label="CGST + SGST" value={`${money(sale.cgst_amount)} + ${money(sale.sgst_amount)}`} />}
+          <Field label={t('cashSale.fields.total')} value={<span className="font-bold">{money(sale.total_amount)}</span>} />
         </div>
         {sale.notes && (
           <Fields cols={1}>

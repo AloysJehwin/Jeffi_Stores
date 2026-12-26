@@ -62,7 +62,8 @@ const PLATFORM_SQL: Record<PlatformKind, string> = {
      ORDER BY o.created_at`,
   leads: `
     SELECT o.name AS "Name", o.email AS "Email", o.phone AS "Phone", COALESCE(d.current_step, 0)::text AS "Onboarding step",
-           COALESCE(d.status, 'not started') AS "Onboarding status", ${day('o.created_at')} AS "Signed up",
+           COALESCE(d.status, 'not started') AS "Onboarding status", COALESCE(d.data->'region'->>'country', '') AS "Country",
+           CASE WHEN d.data->'region'->>'waitlist' = 'true' THEN 'yes' ELSE '' END AS "Waiting list", ${day('o.created_at')} AS "Signed up",
            ${day('COALESCE(d.updated_at, o.updated_at)')} AS "Last active"
       FROM owners o
       LEFT JOIN LATERAL (SELECT * FROM onboarding_drafts d WHERE d.owner_id = o.id ORDER BY d.updated_at DESC LIMIT 1) d ON true

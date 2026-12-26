@@ -1,6 +1,7 @@
 import { api } from './client'
 import type { Product } from '../types'
 import type { CardProduct } from '../types/home'
+import type { SoldPack } from '../../../../packages/api-contracts/src/sold-as'
 
 /** A raw /api/products row: p.* plus categories, brands, product_images and the variant aggregates. */
 export type ProductRow = Product & Record<string, any>
@@ -118,7 +119,11 @@ export interface ProductSearchResult {
   id: string
   name: string
   slug: string
+  has_variants?: boolean
   price: number
+  /** What a shopper pays: the lowest option's, a pack's where only packs are sold. Absent from a store not yet updated. */
+  shown_price?: number
+  pack?: SoldPack
   mrp: number | null
   image_url: string | null
   thumbnail_url: string | null

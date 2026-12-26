@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
 import { z } from 'zod'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { generateEWayBill, EWayBillPayload } from '@/lib/shipping/ewaybill'
+import { orderSupplyParties } from '@/lib/shipping/buyer-state'
 import { GstApiNotConnectedError } from '@/lib/shipping/gst-api-creds'
 import { parseBody } from '@/lib/shared/validate'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
@@ -34,10 +36,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const order = await queryOne(
       `
       SELECT o.*,
-        a.full_name, a.address_line1, a.city, a.state, a.postal_code, a.state_code,
+        a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.phone AS address_phone,
+        ${orderAddressSql('o', 'billing')} AS billing_address,
         i.invoice_number
       FROM orders o
-      LEFT JOIN addresses a ON o.shipping_address_id = a.id
+      ${orderAddressJoinSql('a', 'o')}
       LEFT JOIN invoices i ON i.order_id = o.id
       WHERE o.id = $1
     `,
@@ -50,7 +53,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'E-way bill already generated', ewbNo: order.eway_bill_no }, { status: 409 })
     }
 
-    const items = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at', [id])
+    const items = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at, id', [id])
 
     const settingsRows = await queryMany("SELECT key, value FROM site_settings WHERE key LIKE 'business_%'", [])
     const s: Record<string, string> = {}
@@ -66,6 +69,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const mm = String(invoiceDate.getMonth() + 1).padStart(2, '0')
     const yyyy = invoiceDate.getFullYear()
 
+    // Billed apart: to* names the buyer and the place of supply, the address is where the goods go (bill to - ship to).
+    const { buyer, consignee, pos } = orderSupplyParties(order, s.business_state_code || '')
+    const goesTo = consignee ?? buyer
     const payload: EWayBillPayload = {
       supplyType: 'O',
       subSupplyType: '1',
@@ -79,11 +85,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       fromPincode: parseInt(s.business_pincode || '600001'),
       fromStateCode: parseInt(s.business_state_code || '33'),
       toGstin: order.buyer_gstin || 'URP',
-      toTrdName: order.full_name || order.customer_name,
-      toAddr1: order.address_line1 || '',
-      toPlace: order.city || '',
-      toPincode: parseInt(order.postal_code || '600001'),
-      toStateCode: parseInt(order.state_code || '33'),
+      toTrdName: buyer.name,
+      toAddr1: goesTo.line1,
+      toPlace: goesTo.city,
+      toPincode: parseInt(goesTo.postalCode || '600001'),
+      toStateCode: parseInt((consignee ? pos : goesTo.stateCode) || '33'),
+      ...(consignee ? { transactionType: 2 as const, actToStateCode: parseInt(consignee.stateCode || pos || '33') } : {}),
       totalValue: parseFloat(order.total_amount),
       cgstValue: parseFloat(order.cgst_amount || '0'),
       sgstValue: parseFloat(order.sgst_amount || '0'),

@@ -8,6 +8,7 @@ import type { AttachmentKind, RecordRef } from '@/lib/team-hub/types'
 import { useTeamFeatures } from './hooks'
 import MessageAttachments from './MessageAttachments'
 import { RecordCardView } from './RecordCards'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import type { MemberLite } from './shared'
 
 export interface ThreadAttachment {
@@ -98,8 +99,8 @@ export interface MessageBubbleProps {
   highlight?: boolean
 }
 
-const tool = 'flex h-7 w-7 items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary [@media(hover:none)]:h-11 [@media(hover:none)]:w-11'
-const item = 'flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm text-foreground hover:bg-surface-secondary focus-visible:bg-surface-secondary focus-visible:outline-none'
+const tool = 'flex h-7 max-md:h-control w-7 max-md:w-control items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-secondary [@media(hover:none)]:h-11 [@media(hover:none)]:w-11'
+const item = 'flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 max-md:min-h-control text-start text-sm text-foreground hover:bg-surface-secondary focus-visible:bg-surface-secondary focus-visible:outline-none'
 
 /** The "More" menu of a message: pin, forward, make task, edit, delete. */
 function MoreMenu({ items, end, onOpen }: { items: { label: string; aria: string; icon: ReactNode; danger?: boolean; run: () => void }[]; end: boolean; onOpen: (open: boolean) => void }) {
@@ -158,6 +159,7 @@ function MoreMenu({ items, end, onOpen }: { items: { label: string; aria: string
 }
 
 export default function MessageBubble({ m, me, members, first, showName, onReact, onThread, onEdit, onDelete, onPin, onForward, onTask, highlight = false }: MessageBubbleProps) {
+  const timeZone = useStoreConfig().region?.timeZone
   const mine = m.authorId === me
   const features = useTeamFeatures()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -178,7 +180,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
   const endPress = () => press.current && clearTimeout(press.current)
   const reactions = Object.entries(m.reactions).filter(([, who]) => who.length)
   const side = mine ? 'justify-end' : 'justify-start'
-  const tail = first ? (mine ? 'rounded-tr-md' : 'rounded-tl-md') : ''
+  const tail = first ? (mine ? 'rounded-se-md' : 'rounded-ss-md') : ''
   const surface = mine ? 'bg-primary-100 dark:bg-primary-900/40' : 'border border-border-default bg-surface-elevated'
 
   const save = async () => {
@@ -193,7 +195,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
           <p className="flex items-center gap-1.5 text-sm italic text-foreground-muted">
             <Ban className="h-3.5 w-3.5" aria-hidden /> This message was deleted
           </p>
-          <p className="text-right text-[10px] tabular-nums text-foreground-muted" title={fullTimeLabel(m.createdAt)}>{timeLabel(m.createdAt)}</p>
+          <p className="text-end text-[10px] tabular-nums text-foreground-muted" title={fullTimeLabel(m.createdAt, 'en', timeZone)}>{timeLabel(m.createdAt, 'en', timeZone)}</p>
         </div>
       </div>
     )
@@ -215,7 +217,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
       <div tabIndex={-1} className={`flex min-w-0 max-w-[82%] flex-col outline-none sm:max-w-[70%] ${mine ? 'items-end' : 'items-start'}`}>
       <div
         ref={box}
-        className={`relative min-w-0 max-w-full ${reactions.length ? 'mb-3' : ''}`}
+        className={`relative min-w-0 max-w-full ${reactions.length ? 'mb-3 max-md:mb-5' : ''}`}
         onTouchStart={() => {
           press.current = setTimeout(() => setTouched(true), 450)
         }}
@@ -223,7 +225,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
         onTouchMove={endPress}
       >
         {/* Hidden, it sits over the message above: it takes no taps until shown. */}
-        <div className={`absolute -top-8 z-10 flex items-center gap-0.5 rounded-full border border-border-default bg-surface-elevated px-1 py-0.5 shadow-md transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:-top-14 ${menuOpen || touched ? 'opacity-100' : 'pointer-events-none opacity-0 focus-within:pointer-events-auto group-hover:pointer-events-auto'} ${mine ? 'right-2' : 'left-2'}`}>
+        <div className={`absolute -top-8 z-10 flex items-center gap-0.5 rounded-full border border-border-default bg-surface-elevated px-1 py-0.5 shadow-md transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:-top-14 ${menuOpen || touched ? 'opacity-100' : 'pointer-events-none opacity-0 focus-within:pointer-events-auto group-hover:pointer-events-auto'} ${mine ? 'end-2' : 'start-2'}`}>
           {QUICK.map(e => (
             <button key={e} type="button" aria-label={`React ${e}`} className={`${tool} text-sm`} onClick={() => onReact(m.id, e)}>
               {e}
@@ -259,7 +261,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
                   if (e.key === 'Enter') void save()
                   if (e.key === 'Escape') setEditing(false)
                 }}
-                className="h-8 min-w-0 flex-1 rounded-lg border border-border-default bg-surface px-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400"
+                className="h-control min-w-0 flex-1 rounded-lg border border-border-default bg-surface px-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary-400"
               />
               <button type="button" aria-label="Save" className={tool} onClick={() => void save()}>
                 <Check className="h-4 w-4" />
@@ -274,11 +276,11 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
           <div className="-mb-0.5 flex items-center justify-end gap-1">
             {pinned && <Pin className="h-2.5 w-2.5 text-foreground-muted" aria-label="Pinned" />}
             {m.editedAt && <span className="text-[10px] text-foreground-muted">edited</span>}
-            <span title={fullTimeLabel(m.createdAt)} className="text-[10px] tabular-nums text-foreground-muted">{timeLabel(m.createdAt)}</span>
+            <span title={fullTimeLabel(m.createdAt, 'en', timeZone)} className="text-[10px] tabular-nums text-foreground-muted">{timeLabel(m.createdAt, 'en', timeZone)}</span>
           </div>
         </div>
         {reactions.length > 0 && (
-          <div className={`absolute -bottom-3 flex gap-1 ${mine ? 'right-2' : 'left-2'}`}>
+          <div className={`absolute -bottom-3 flex gap-1 max-md:gap-2.5 ${mine ? 'end-2' : 'start-2'}`}>
             {reactions.map(([emoji, who]) => (
               <button
                 key={emoji}
@@ -286,7 +288,7 @@ export default function MessageBubble({ m, me, members, first, showName, onReact
                 aria-pressed={who.includes(me)}
                 aria-label={`${emoji} ${who.length}`}
                 onClick={() => onReact(m.id, emoji)}
-                className={`inline-flex h-6 items-center gap-0.5 rounded-full border px-1.5 text-xs shadow-sm ${who.includes(me) ? 'border-primary-400 bg-primary-50 dark:bg-primary-900/40' : 'border-border-default bg-surface-elevated'}`}
+                className={`inline-flex h-6 max-md:relative max-md:hit-44 items-center gap-0.5 rounded-full border px-1.5 text-xs shadow-sm ${who.includes(me) ? 'border-primary-400 bg-primary-50 dark:bg-primary-900/40' : 'border-border-default bg-surface-elevated'}`}
               >
                 {emoji}
                 {who.length > 1 && <span className="text-[10px] tabular-nums text-foreground-secondary">{who.length}</span>}

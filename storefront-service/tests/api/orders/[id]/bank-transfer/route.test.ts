@@ -9,7 +9,7 @@ import { GET, POST } from '@storefront/app/api/(public)/orders/[id]/bank-transfe
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { handleBankTransferGet, handleBankTransferPost } from '@/lib/payments/bank-transfer/handlers'
 
-const req = (method = 'GET') => new NextRequest('http://localhost/api/orders/o1/bank-transfer', { method })
+const req = (method = 'GET', headers = {}) => new NextRequest('http://localhost/api/orders/o1/bank-transfer', { method, headers })
 const ctx = { params: Promise.resolve({ id: 'o1' }) }
 
 describe('/api/orders/[id]/bank-transfer', () => {
@@ -27,7 +27,9 @@ describe('/api/orders/[id]/bank-transfer', () => {
     vi.mocked(authenticateAnyUser).mockResolvedValue({ userId: 'u1' } as never)
     vi.mocked(handleBankTransferGet).mockResolvedValue(NextResponse.json({ canSubmit: true }))
     expect(await (await GET(req(), ctx)).json()).toEqual({ canSubmit: true })
-    expect(handleBankTransferGet).toHaveBeenCalledWith('o1', 'u1')
+    expect(handleBankTransferGet).toHaveBeenLastCalledWith('o1', 'u1', false)
+    await GET(req('GET', { 'x-auth-portal': 'business' }), ctx)
+    expect(handleBankTransferGet).toHaveBeenLastCalledWith('o1', 'u1', true)
   })
 
   it('submits a proof as the signed-in buyer', async () => {
@@ -35,6 +37,6 @@ describe('/api/orders/[id]/bank-transfer', () => {
     vi.mocked(handleBankTransferPost).mockResolvedValue(NextResponse.json({ success: true }, { status: 201 }))
     const request = req('POST')
     expect((await POST(request, ctx)).status).toBe(201)
-    expect(handleBankTransferPost).toHaveBeenCalledWith(request, 'o1', 'u1')
+    expect(handleBankTransferPost).toHaveBeenCalledWith(request, 'o1', 'u1', false)
   })
 })

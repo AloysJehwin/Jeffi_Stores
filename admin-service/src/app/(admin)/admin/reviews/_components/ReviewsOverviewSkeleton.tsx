@@ -20,7 +20,7 @@ export default function ReviewsOverviewSkeleton() {
       />
       <LoadingChart title={t('reviews.overview.ratingTrend')} height="h-44" />
       <LoadingSection title={t('reviews.overview.requests')} lines={3} />
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 max-md:gap-4 md:grid-cols-2 xl:grid-cols-3">
         <LoadingSection title={t('reviews.overview.topRated')} lines={5} />
         <LoadingSection title={t('reviews.overview.lowestRated')} lines={5} />
         <LoadingSection title={t('reviews.overview.mostNegative')} lines={5} />

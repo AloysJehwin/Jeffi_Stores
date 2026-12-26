@@ -31,6 +31,14 @@ describe('SegmentedControl', () => {
     expect(onChange).toHaveBeenCalledWith('list')
   })
 
+  it('can be held while a load runs', () => {
+    const onChange = vi.fn()
+    render(<SegmentedControl options={options} value="3d" onChange={onChange} disabled />)
+    fireEvent.click(screen.getByRole('button', { name: 'List' }))
+    expect(onChange).not.toHaveBeenCalled()
+    for (const b of screen.getAllByRole('button')) expect(b).toBeDisabled()
+  })
+
   it('arrow keys, Home and End move focus without selecting', () => {
     const onChange = vi.fn()
     render(<SegmentedControl options={options} value="3d" onChange={onChange} />)
@@ -48,5 +56,23 @@ describe('SegmentedControl', () => {
     expect(a).toHaveFocus()
     fireEvent.keyDown(a, { key: 'Enter' })
     expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('takes ArrowLeft as next when the page reads right to left', () => {
+    render(<SegmentedControl options={options} value="3d" onChange={vi.fn()} />)
+    const [a, b] = screen.getAllByRole('button')
+    a.focus()
+    const real = window.getComputedStyle.bind(window)
+    const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) =>
+      new Proxy(real(el, pseudo), {
+        get: (s, k) => {
+          if (k === 'direction') return 'rtl'
+          const v = Reflect.get(s, k)
+          return typeof v === 'function' ? v.bind(s) : v
+        },
+      }))
+    fireEvent.keyDown(a, { key: 'ArrowLeft' })
+    spy.mockRestore()
+    expect(b).toHaveFocus()
   })
 })

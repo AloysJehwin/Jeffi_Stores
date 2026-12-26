@@ -7,10 +7,14 @@ import { ScannerViewport } from '@/components/admin/scan/CameraScanner'
 import { toResolvableCode } from '@/lib/admin/scan-code'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { fmtQty } from '@/lib/shared/number-display'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
+import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import { Sheet, TextInput, useActionToast } from '@/components/admin/kit'
 import { badgeCls } from '@/components/admin/kit/tones'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
+import { TrackingDialog } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
 import { Check, ChevronLeft, ScanLine, TriangleAlert, X } from 'lucide-react'
+import Ltr from '@/components/ui/Ltr'
 
 interface OrderInfo {
   id: string
@@ -18,6 +22,7 @@ interface OrderInfo {
   status: string
   payment_status: string
   customer_name: string
+  awb_number?: string | null
 }
 
 interface ProductInfo {
@@ -31,6 +36,8 @@ interface ProductInfo {
   mrp: number
   price_ex_gst: number | null
   base_price: number
+  /** Its options cost differently: the price is the lowest of them. */
+  price_varies?: boolean
   gst_percentage: number
   brand_name: string | null
   category_name: string | null
@@ -99,14 +106,18 @@ function titleCase(s: string) {
   return s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }
 
-function fmt2(n: number | null) {
+// India keeps its Rs. figures; abroad `money` formats them in the store's currency.
+function fmt2(n: number | null, money?: (n: number) => string) {
   if (!n) return ''
-  return `Rs. ${Number(n).toFixed(2)}`
+  return money ? money(Number(n)) : `Rs. ${Number(n).toFixed(2)}`
 }
 
 export default function ScanClient() {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
+  const india = useStoreIsIndia()
+  const f = useStoreFormatters()
+  const price = (n: number | null) => fmt2(n, india ? undefined : v => f.money(v))
   // i18n-keys: admin.commerce.scan.status.*
   const statusLabel = (s: string) => (STATUS_KEYS[s] ? t(`scan.status.${STATUS_KEYS[s]}`) : titleCase(s))
   const [stage, setStage] = useState<Stage>('idle')
@@ -195,14 +206,16 @@ export default function ScanClient() {
 
   async function selectStatus(s: NextStatus) {
     setSelectedStatus(s)
-    if (s === 'shipped') {
+    // Abroad a parcel that has its tracking number already needs no form.
+    if (s === 'shipped' && (india || !order!.awb_number)) {
       setTrackingUrl('')
       setStage('shipping')
       return
     }
     setStage('updating')
     try {
-      const body: Record<string, string> = { status: s, payment_status: order!.payment_status }
+      // No payment status: sent back as it was scanned, it could undo a payment that came in since.
+      const body: Record<string, string> = { status: s }
       const res = await fetch(`/api/orders/${order!.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -231,7 +244,6 @@ export default function ScanClient() {
     try {
       const body: Record<string, string> = {
         status: 'shipped',
-        payment_status: order.payment_status,
       }
       if (trackingUrl.trim()) body.tracking_url = trackingUrl.trim()
       const res = await fetch(`/api/orders/${order.id}`, {
@@ -268,30 +280,29 @@ export default function ScanClient() {
 
   const nextStatuses = order ? (VALID_TRANSITIONS[order.status] ?? []) : []
 
-  const incGst = product
-    ? Number(((product.base_price || 0) * (1 + (product.gst_percentage || 0) / 100)).toFixed(2))
-    : 0
-  const mrpIncGst =
-    product && product.mrp > 0 ? Number((product.mrp * (1 + (product.gst_percentage || 0) / 100)).toFixed(2)) : null
+  // A product's prices hold the tax already.
+  const selling = Number(product?.base_price || 0)
+  const mrp = Number(product?.mrp || 0)
+  const exGst = Number(product?.price_ex_gst) || selling / (1 + Number(product?.gst_percentage || 0) / 100)
 
   return (
     <div className="h-full bg-surface text-foreground flex flex-col">
       {stage === 'idle' && (
-        <div className="flex flex-col items-center justify-center flex-1 gap-6 p-8">
+        <div className="flex flex-col items-center justify-center flex-1 gap-6 max-md:gap-4 p-8">
           <div className="w-20 h-20 rounded-2xl bg-secondary-500/20 flex items-center justify-center">
             <ScanLine aria-hidden className="w-10 h-10 text-secondary-400" />
           </div>
           <button
             onClick={startCamera}
             data-tour="scan.start"
-            className="w-full max-w-xs py-4 bg-secondary-500 hover:bg-secondary-600 active:bg-secondary-700 text-white font-semibold rounded-2xl text-lg transition-colors"
+            className="w-full max-w-xs py-4 max-md:py-0 max-md:h-control bg-secondary-500 hover:bg-secondary-600 active:bg-secondary-700 text-white font-semibold rounded-2xl text-lg transition-colors"
           >
             {t('scan.start')}
           </button>
           <button
             onClick={() => setStage('unsupported')}
             data-tour="scan.manual"
-            className="text-sm text-foreground-muted hover:text-foreground transition-colors"
+            className="text-sm text-foreground-muted hover:text-foreground transition-colors max-md:relative max-md:hit-44"
           >
             {t('scan.enterManually')}
           </button>
@@ -300,7 +311,7 @@ export default function ScanClient() {
 
       {stage === 'scanning' && (
         <div className="relative flex flex-1 flex-col bg-black">
-          <button onClick={reset} aria-label={t('scan.closeScanner')} title={t('scan.closeScanner')} className="absolute right-3 top-3 z-10 inline-flex h-8 w-8 hit-44 items-center justify-center rounded-full bg-black/60 text-white">
+          <button onClick={reset} aria-label={t('scan.closeScanner')} title={t('scan.closeScanner')} className="absolute end-3 top-3 z-10 inline-flex h-8 w-8 hit-44 items-center justify-center rounded-full bg-black/60 text-white">
             <X aria-hidden className="w-4 h-4" />
           </button>
           <ScannerViewport onCode={handleScanResult} className="min-h-[60dvh] flex-1" hint={t('scan.hint')} />
@@ -317,7 +328,7 @@ export default function ScanClient() {
       {stage === 'unsupported' && (
         <div className="flex flex-col flex-1 p-4 sm:p-6 gap-4">
           <div className="flex items-center gap-3 mb-2">
-            <button onClick={reset} aria-label={tc('actions.back')} title={tc('actions.back')} className="relative hit-44 -ml-2 p-2 text-foreground-muted hover:text-foreground">
+            <button onClick={reset} aria-label={tc('actions.back')} title={tc('actions.back')} className="relative hit-44 -ms-2 p-2 text-foreground-muted hover:text-foreground">
               <ChevronLeft aria-hidden className="w-6 h-6" />
             </button>
             <h2 className="text-lg font-semibold">{t('scan.manual.title')}</h2>
@@ -335,7 +346,7 @@ export default function ScanClient() {
           <button
             onClick={() => lookupOrder(manualInput)}
             disabled={!manualInput.trim()}
-            className="w-full py-3.5 bg-secondary-500 hover:bg-secondary-600 disabled:opacity-40 text-white font-semibold rounded-xl transition-colors"
+            className="w-full py-3.5 max-md:min-h-control bg-secondary-500 hover:bg-secondary-600 disabled:opacity-40 text-white font-semibold rounded-xl transition-colors"
           >
             {t('scan.manual.lookUp')}
           </button>
@@ -343,7 +354,7 @@ export default function ScanClient() {
       )}
 
       {stage === 'not_found' && (
-        <div className="flex flex-col items-center justify-center flex-1 gap-5 p-8 text-center">
+        <div className="flex flex-col items-center justify-center flex-1 gap-5 max-md:gap-4 p-8 text-center">
           <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center">
             <TriangleAlert aria-hidden className="w-8 h-8 text-red-600 dark:text-red-400" />
           </div>
@@ -353,7 +364,7 @@ export default function ScanClient() {
           </div>
           <button
             onClick={reset}
-            className="w-full max-w-xs py-3.5 bg-surface-secondary hover:bg-border-default text-foreground font-semibold rounded-xl transition-colors"
+            className="w-full max-w-xs py-3.5 max-md:min-h-control bg-surface-secondary hover:bg-border-default text-foreground font-semibold rounded-xl transition-colors"
           >
             {t('scan.tryAgain')}
           </button>
@@ -361,9 +372,9 @@ export default function ScanClient() {
       )}
 
       {stage === 'found_order' && order && (
-        <div className="flex flex-col flex-1 p-4 sm:p-6 gap-5 overflow-y-auto">
+        <div className="flex flex-col flex-1 p-4 sm:p-6 gap-5 max-md:gap-4 overflow-y-auto">
           <div className="flex items-center gap-3">
-            <button onClick={reset} aria-label={tc('actions.back')} title={tc('actions.back')} className="relative hit-44 -ml-2 p-2 text-foreground-muted hover:text-foreground">
+            <button onClick={reset} aria-label={tc('actions.back')} title={tc('actions.back')} className="relative hit-44 -ms-2 p-2 text-foreground-muted hover:text-foreground">
               <ChevronLeft aria-hidden className="w-6 h-6" />
             </button>
             <h2 className="text-lg font-semibold">{t('scan.order.found')}</h2>
@@ -373,7 +384,7 @@ export default function ScanClient() {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-xs text-foreground-muted mb-0.5">{t('scan.order.number')}</p>
-                <p className="font-mono font-semibold text-foreground [overflow-wrap:anywhere]">#{order.order_number}</p>
+                <p className="font-mono font-semibold text-foreground [overflow-wrap:anywhere]"><Ltr>#{order.order_number}</Ltr></p>
               </div>
               <span
                 className={`shrink-0 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${STATUS_COLORS[order.status] || 'bg-surface-secondary text-foreground-secondary'}`}
@@ -398,7 +409,7 @@ export default function ScanClient() {
                 <button
                   key={s}
                   onClick={() => selectStatus(s)}
-                  className={`w-full py-4 rounded-2xl font-semibold transition-colors text-base ${
+                  className={`w-full py-4 max-md:min-h-control rounded-2xl font-semibold transition-colors text-base ${
                     selectedStatus === s
                       ? 'bg-secondary-500 text-white ring-2 ring-secondary-400'
                       : 'bg-surface-secondary text-foreground hover:bg-border-default active:bg-border-secondary'
@@ -414,9 +425,9 @@ export default function ScanClient() {
       )}
 
       {stage === 'found_product' && product && (
-        <div className="flex flex-col flex-1 p-4 sm:p-6 gap-5 overflow-y-auto">
+        <div className="flex flex-col flex-1 p-4 sm:p-6 gap-5 max-md:gap-4 overflow-y-auto">
           <div className="flex items-center gap-3">
-            <button onClick={reset} aria-label={tc('actions.back')} title={tc('actions.back')} className="relative hit-44 -ml-2 p-2 text-foreground-muted hover:text-foreground">
+            <button onClick={reset} aria-label={tc('actions.back')} title={tc('actions.back')} className="relative hit-44 -ms-2 p-2 text-foreground-muted hover:text-foreground">
               <ChevronLeft aria-hidden className="w-6 h-6" />
             </button>
             <h2 className="text-lg font-semibold">{t('scan.product.title')}</h2>
@@ -466,22 +477,22 @@ export default function ScanClient() {
               </div>
 
               <div className="bg-surface-secondary rounded-xl p-3 space-y-1.5">
-                <p className="text-xs text-foreground-muted mb-1">{t('scan.product.pricing')}</p>
-                {mrpIncGst && mrpIncGst !== incGst && (
+                <p className="text-xs text-foreground-muted mb-1">{india ? t('scan.product.pricing') : t('scan.abroad.pricing')}</p>
+                {mrp > 0 && mrp !== selling && (
                   <div className="flex justify-between items-center">
                     {/* i18n-ignore */}
-                    <span className="text-xs text-foreground-muted">MRP</span>
-                    <span className="text-sm text-foreground-muted line-through">{fmt2(mrpIncGst)}</span>
+                    <span className="text-xs text-foreground-muted">{india ? 'MRP' : t('scan.abroad.listPrice')}</span>
+                    <span className="text-sm text-foreground-muted line-through">{price(mrp)}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center">
                   <span className="text-xs text-foreground-muted">{t('scan.product.sellingPrice')}</span>
-                  <span className="text-base font-bold text-secondary-400">{fmt2(incGst)}</span>
+                  <span className="text-base font-bold text-secondary-400">{product.price_varies ? t('products.abroad.fromPrice', { price: price(selling) }) : price(selling)}</span>
                 </div>
-                {product.gst_percentage > 0 && (
+                {india && product.gst_percentage > 0 && (
                   <div className="flex justify-between items-center border-t border-border-default pt-1.5">
                     <span className="text-xs text-foreground-muted">{t('scan.product.exGst', { rate: product.gst_percentage })}</span>
-                    <span className="text-xs text-foreground-muted">{fmt2(product.base_price)}</span>
+                    <span className="text-xs text-foreground-muted">{price(exGst)}</span>
                   </div>
                 )}
               </div>
@@ -521,7 +532,7 @@ export default function ScanClient() {
                         key={l.location_display_code}
                         className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-surface text-xs"
                       >
-                        <span className="font-mono text-foreground">{l.location_display_code}</span>
+                        <span className="font-mono text-foreground"><Ltr>{l.location_display_code}</Ltr></span>
                         <span className="text-foreground-muted">·</span>
                         <span className="font-semibold text-secondary-400">{fmtQty(l.quantity)}</span>
                       </div>
@@ -534,15 +545,28 @@ export default function ScanClient() {
 
           <button
             onClick={startCamera}
-            className="w-full py-4 bg-secondary-500 hover:bg-secondary-600 active:bg-secondary-700 text-white font-semibold rounded-2xl text-base transition-colors"
+            className="w-full py-4 max-md:min-h-control bg-secondary-500 hover:bg-secondary-600 active:bg-secondary-700 text-white font-semibold rounded-2xl text-base transition-colors"
           >
             {t('scan.scanNext')}
           </button>
         </div>
       )}
 
+      {/* Abroad every parcel goes with the store's own carrier: the order page's form asks for it. */}
+      {!india && stage === 'shipping' && order && (
+        <TrackingDialog
+          orderId={order.id}
+          shipment={null}
+          onClose={() => setStage('found_order')}
+          onSaved={() => {
+            setDoneStatus('shipped')
+            setStage('done')
+          }}
+        />
+      )}
+
       <Sheet
-        open={stage === 'shipping' && !!order}
+        open={india && stage === 'shipping' && !!order}
         onClose={() => setStage('found_order')}
         title={t('scan.markAs.shipped')}
         description={order ? `#${order.order_number}` : undefined}
@@ -574,14 +598,14 @@ export default function ScanClient() {
       )}
 
       {stage === 'done' && order && (
-        <div className="flex flex-col items-center justify-center flex-1 gap-6 p-8 text-center">
+        <div className="flex flex-col items-center justify-center flex-1 gap-6 max-md:gap-4 p-8 text-center">
           <div className="w-20 h-20 rounded-full bg-green-500/20 flex items-center justify-center">
             <Check aria-hidden className="w-10 h-10 text-green-600 dark:text-green-400" />
           </div>
           <div>
             <p className="text-2xl font-bold text-foreground">{t('scan.done')}</p>
             <p className="text-foreground-secondary mt-2 [overflow-wrap:anywhere]">
-              <span className="font-mono">#{order.order_number}</span>
+              <span className="font-mono"><Ltr>#{order.order_number}</Ltr></span>
             </p>
             <p className="text-foreground-muted text-sm mt-1">
               {/* i18n-keys: admin.commerce.scan.updatedTo.* */}
@@ -593,7 +617,7 @@ export default function ScanClient() {
           </div>
           <button
             onClick={reset}
-            className="w-full max-w-xs py-4 bg-secondary-500 hover:bg-secondary-600 text-white font-semibold rounded-2xl text-lg transition-colors"
+            className="w-full max-w-xs py-4 max-md:py-0 max-md:h-control bg-secondary-500 hover:bg-secondary-600 text-white font-semibold rounded-2xl text-lg transition-colors"
           >
             {t('scan.scanNext')}
           </button>
@@ -601,7 +625,7 @@ export default function ScanClient() {
       )}
 
       {stage === 'error' && (
-        <div className="flex flex-col items-center justify-center flex-1 gap-5 p-8 text-center">
+        <div className="flex flex-col items-center justify-center flex-1 gap-5 max-md:gap-4 p-8 text-center">
           <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center">
             <TriangleAlert aria-hidden className="w-8 h-8 text-red-600 dark:text-red-400" />
           </div>
@@ -611,7 +635,7 @@ export default function ScanClient() {
           </div>
           <button
             onClick={reset}
-            className="w-full max-w-xs py-3.5 bg-surface-secondary hover:bg-border-default text-foreground font-semibold rounded-xl transition-colors"
+            className="w-full max-w-xs py-3.5 max-md:min-h-control bg-surface-secondary hover:bg-border-default text-foreground font-semibold rounded-xl transition-colors"
           >
             {t('scan.tryAgain')}
           </button>

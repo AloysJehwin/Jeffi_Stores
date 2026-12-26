@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
     const report = await getGstr1(from, to, parseSources(searchParams.get('sources')))
 
     if (format === 'csv') {
-      const csv = buildGSTR1CSV([...report.b2b, ...report.b2c].sort((a, b) => String(a.invoice_date).localeCompare(String(b.invoice_date))))
+      const csv = buildGSTR1CSV([...report.b2b, ...report.b2c, ...report.exports].sort((a, b) => String(a.invoice_date).localeCompare(String(b.invoice_date))))
       return new NextResponse(csv, {
         headers: {
           'Content-Type': 'text/csv',
@@ -46,6 +46,8 @@ export async function GET(request: NextRequest) {
 }
 
 function buildGSTR1CSV(rows: GstInvoice[]): string {
+  // What table 6A asks for beyond the rest, in a period with exports.
+  const abroad = rows.some(r => r.export_type)
   const headers = [
     'Invoice No',
     'Invoice Date',
@@ -60,6 +62,7 @@ function buildGSTR1CSV(rows: GstInvoice[]): string {
     'Invoice Value',
     'IRN',
     'IRN Ack No',
+    ...(abroad ? ['Export Type', 'Port Code', 'Shipping Bill No', 'Shipping Bill Date'] : []),
   ]
   const lines = [headers.join(',')]
   for (const r of rows) {
@@ -69,7 +72,7 @@ function buildGSTR1CSV(rows: GstInvoice[]): string {
         r.invoice_date ? new Date(r.invoice_date).toLocaleDateString('en-IN') : '',
         `"${r.customer_name}"`,
         r.buyer_gstin || '',
-        r.buyer_gstin ? 'B2B' : 'B2C',
+        r.export_type ? 'Export' : r.buyer_gstin ? 'B2B' : 'B2C',
         r.taxable_amount,
         r.cgst_amount,
         r.sgst_amount,
@@ -78,6 +81,14 @@ function buildGSTR1CSV(rows: GstInvoice[]): string {
         r.total_amount,
         r.irn || '',
         r.irn_ack_no || '',
+        ...(abroad
+          ? [
+              r.export_type ? (r.export_type === 'lut' ? 'WOPAY' : 'WPAY') : '',
+              r.export_port_code || '',
+              r.export_shipping_bill_no || '',
+              r.export_shipping_bill_date ? new Date(r.export_shipping_bill_date).toLocaleDateString('en-IN') : '',
+            ]
+          : []),
       ].join(',')
     )
   }

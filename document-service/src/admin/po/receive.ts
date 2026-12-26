@@ -4,13 +4,48 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, getClient } from '@jeffi/tenancy'
 import { announceLock, assertHolder, closeLock, draftLockResponse, epochFrom } from '../../lib/draft-locks'
-import { round2 } from '../../lib/gst'
+import { roundStoreMoney } from '../../lib/doc-region'
 import { logStockMovement, updateWeightedAvgCost, recomputeStockStatusForProduct } from '../../lib/inventory'
 import { adjustStock, syncPerishableStock, getOrCreateOpenShelf } from '../../lib/shelf'
 import { sendPOReceiveNotificationEmail } from '../../lib/mail'
+import { mailOutcome } from '../../lib/mail-outcome'
+import { purchaseOrderLines } from '../../lib/po-lines'
 import { z } from 'zod'
 import { parseBody, zUuid } from '../../lib/validate'
+import { getStoreRegion } from '../../lib/store-region'
+import { zonedToday } from '@jeffi/i18n'
 
+
+interface BillLine { tax_rate: string; quantity: string; ordered_cost: string; total_cost: string; quantity_received: string; unit_cost: string }
+
+/** What the received goods cost. At the order's own price a line counts by its share of the order's total, since the
+ *  price of one piece is saved rounded: 20 pieces for ₹1,600.00 are not 20 times ₹67.80 plus tax. */
+const supplierBill = (rows: BillLine[]) =>
+  rows.reduce((sum, r) => {
+    const got = Number(r.quantity_received)
+    const withTax = 1 + (Number(r.tax_rate) || 0) / 100
+    const atOrderPrice = r.unit_cost === r.ordered_cost && Number(r.quantity) > 0
+    const total = atOrderPrice ? (Number(r.total_cost) * got) / Number(r.quantity) : got * Number(r.unit_cost) * withTax
+    return { net: sum.net + total / withTax, total: sum.total + total }
+  }, { net: 0, total: 0 })
+
+type ShelfMiss = { item: { po_item_id: string; product_id: string }; error?: string }
+
+// Each line by its name on the PO; its product id only if the line can't be read.
+async function shelfWarningText(misses: ShelfMiss[]): Promise<string[]> {
+  if (!misses.length) return []
+  const rows = await queryMany<{ id: string; name: string }>(
+    `SELECT id::text AS id, product_name AS name FROM purchase_order_items WHERE id = ANY($1::uuid[])`,
+    [misses.map(m => m.item.po_item_id)]
+  ).catch(() => null)
+  const names = new Map((rows ?? []).map(r => [r.id, r.name]))
+  return misses.map(({ item, error }) => {
+    const name = names.get(item.po_item_id) || `product ${item.product_id}`
+    return error ? `Shelf update failed for ${name}: ${error}` : `No shelf location for ${name} — stock added but not placed on a shelf.`
+  })
+}
+
+const NO_COST = 'Unit cost is required'
 
 const postSchema = z.object({
   warehouse_id: zUuid.nullish(),
@@ -22,7 +57,8 @@ const postSchema = z.object({
         variant_id: zUuid.nullish(),
         sub_variant_id: zUuid.nullish(),
         quantity_received: z.coerce.number().positive(),
-        unit_cost: z.coerce.number().min(0),
+        // An emptied field arrives as null, which would coerce to 0 and drag the cost price down; free goods say 0.
+        unit_cost: z.union([z.number(), z.string().trim().min(1, NO_COST)], { error: NO_COST }).pipe(z.coerce.number<string | number>().min(0)),
         purchase_unit_factor: z.coerce.number().positive().default(1),
         lot_number: z.string().nullish(),
         manufacture_date: z
@@ -87,7 +123,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'Cannot receive against a cancelled PO' }, { status: 400 })
     }
 
-    const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+    // The GRN number's day and a missing received date are the store's day.
+    const today = zonedToday((await getStoreRegion()).timeZone)
+    const datePart = today.replace(/-/g, '')
     const countRow = await queryOne<{ cnt: number }>(`SELECT COUNT(*)::int AS cnt FROM grns WHERE grn_number LIKE $1`, [
       `GRN-${datePart}-%`,
     ])
@@ -109,10 +147,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const grnRow = await client.query<{ id: string }>(
         `INSERT INTO grns (grn_number, po_id, supplier_id, received_date, notes)
          VALUES ($1,$2,$3,$4,$5) RETURNING id`,
-        [grnNumber, id, po.supplier_id, received_date || new Date().toISOString().slice(0, 10), notes || null]
+        [grnNumber, id, po.supplier_id, received_date || today, notes || null]
       )
       const grnId = grnRow.rows[0].id
       const batchTrackedProductIds = new Set<string>()
+      const typedSerials = new Set<string>()
       // Collected for the label-printing popup: batches created + serials received.
       const createdBatchIds: string[] = []
       const createdSerials: string[] = []
@@ -138,8 +177,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         await updateWeightedAvgCost(client, { productId, variantId, subVariantId, qtyReceived, unitCost })
 
         // Fetch perishable + serialized flags
-        const productRow = await client.query<{ perishable: boolean; serialized: boolean; is_digital: boolean }>(
-          'SELECT perishable, serialized, is_digital FROM products WHERE id = $1',
+        const productRow = await client.query<{ name: string; perishable: boolean; serialized: boolean; is_digital: boolean }>(
+          'SELECT name, perishable, serialized, is_digital FROM products WHERE id = $1',
           [productId]
         )
         if (productRow.rows[0]?.is_digital)
@@ -165,13 +204,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           const expectedSerials = Math.round(qtyReceived / (qtyStep > 0 ? qtyStep : 1))
           if (serials.filter(Boolean).length !== expectedSerials) {
             throw new Error(
-              `Product ${productId} is serialized — expected ${expectedSerials} serial number(s) ` +
-                `(${qtyReceived} base units ÷ ${qtyStep} qty_step), got ${serials.filter(Boolean).length}`
+              `Serial numbers for "${productRow.rows[0].name}" — expected ${expectedSerials} serial number(s), got ${serials.filter(Boolean).length}`
             )
+          }
+          for (const s of serials.filter(Boolean)) {
+            if (typedSerials.has(s)) throw new Error(`Serial number ${s} is entered twice`)
+            typedSerials.add(s)
           }
           if (serials.length > 0) {
             const dupeCheck = await client.query<{ serial_number: string }>(
-              `SELECT serial_number FROM product_serials WHERE product_id = $1 AND serial_number = ANY($2) AND status != 'sold'`,
+              `SELECT serial_number FROM product_serials
+               WHERE serial_number = ANY($2) AND (status = 'in_stock' OR (product_id = $1 AND status != 'sold'))`,
               [productId, serials]
             )
             if (dupeCheck.rows.length > 0) {
@@ -223,9 +266,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               [subVariantId]
             )
             stockBefore = parseFloat(row.rows[0]?.inventory_quantity ?? '0') || 0
+            // A sub-variant received onto a shelf goes back on sale, even when its status is set by hand.
             await client.query(
-              `UPDATE product_sub_variants SET inventory_quantity = COALESCE(inventory_quantity,0) + $1 WHERE id = $2`,
-              [qtyReceived, subVariantId]
+              `UPDATE product_sub_variants
+               SET inventory_quantity = COALESCE(inventory_quantity,0) + $1,
+                   stock_status = CASE WHEN $3::boolean THEN 'In Stock' ELSE stock_status END
+               WHERE id = $2`,
+              [qtyReceived, subVariantId, !!item.location_id]
             )
           } else if (variantId) {
             const row = await client.query<{ inventory_quantity: string }>(
@@ -310,6 +357,24 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
       await client.query(`UPDATE purchase_orders SET status = $1, updated_at = NOW() WHERE id = $2`, [newStatus, id])
 
+      // A variant's or sub-variant's new units count in the totals above it too. For tracked items syncPerishableStock
+      // sees to that.
+      const raised = items.filter(i => i.variant_id && !batchTrackedProductIds.has(i.product_id))
+      await client.query(
+        `UPDATE product_variants pv SET inventory_quantity = s.total, updated_at = NOW()
+         FROM (SELECT variant_id, SUM(inventory_quantity) AS total FROM product_sub_variants
+               WHERE variant_id = ANY($1::uuid[]) AND is_active = true GROUP BY variant_id) s
+         WHERE pv.id = s.variant_id`,
+        [raised.filter(i => i.sub_variant_id).map(i => i.variant_id)]
+      )
+      await client.query(
+        `UPDATE products p SET inventory_quantity = v.total
+         FROM (SELECT product_id, SUM(inventory_quantity) AS total FROM product_variants
+               WHERE product_id = ANY($1::uuid[]) AND is_active = true GROUP BY product_id) v
+         WHERE p.id = v.product_id`,
+        [raised.map(i => i.product_id)]
+      )
+
       // If inventory_sync is ON, derive stock_status from the received quantities,
       // in-transaction (deduped per product). No-op when OFF. Covers the
       // non-perishable direct bumps (incl. the no-shelf-location case). Perishable
@@ -334,7 +399,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       // Batch-tracked (perishable or serialized): recompute shelf_stock from
       // product_batches then sync inventory_quantity. Plain: adjustStock directly.
       const syncedPerishable = new Set<string>()
-      const shelfWarnings: string[] = []
+      const shelfMisses: ShelfMiss[] = []
       for (const item of items) {
         const factor = item.purchase_unit_factor ?? 1
         const qtyReceived = item.quantity_received * factor
@@ -346,6 +411,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               syncedPerishable.add(key)
               await syncPerishableStock(null, item.product_id, item.variant_id || null, item.sub_variant_id || null)
             }
+            if (!item.location_id) shelfMisses.push({ item })
           } else if (item.location_id) {
             await adjustStock(
               item.location_id,
@@ -359,33 +425,32 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           } else {
             // Non-perishable with no shelf location: inventory_quantity was bumped but
             // shelf_stock cannot be — flag so the divergence is visible, not silent.
-            shelfWarnings.push(
-              `No shelf location for product ${item.product_id} — stock added but not placed on a shelf.`
-            )
+            shelfMisses.push({ item })
           }
         } catch (err: any) {
-          shelfWarnings.push(`Shelf update failed for product ${item.product_id}: ${err?.message || 'unknown error'}`)
+          shelfMisses.push({ item, error: err?.message || 'unknown error' })
         }
       }
+      const shelfWarnings = await shelfWarningText(shelfMisses)
 
       if (receivedAmount > 0) {
         const expClient = await getClient()
         try {
           await expClient.query('BEGIN')
-          const taxResult = await expClient.query<{ tax_rate: string; quantity_received: string; unit_cost: string }>(
-            `SELECT poi.tax_rate, gi.quantity_received, gi.unit_cost
+          const received = await expClient.query<BillLine>(
+            `SELECT poi.tax_rate, poi.quantity, poi.unit_cost AS ordered_cost, poi.total_cost, gi.quantity_received, gi.unit_cost
              FROM grn_items gi
              JOIN purchase_order_items poi ON poi.id = gi.po_item_id
              WHERE gi.grn_id = $1`,
             [grnId]
           )
-          const receivedTax = taxResult.rows.reduce(
-            (s, r) => s + (parseFloat(r.quantity_received) * parseFloat(r.unit_cost) * parseFloat(r.tax_rate)) / 100,
-            0
-          )
+          // The bill is in the PO's own currency, its amounts at that currency's minor unit.
+          const bill = supplierBill(received.rows)
+          const billNet = roundStoreMoney(bill.net, po.currency)
+          const billTotal = roundStoreMoney(bill.total, po.currency)
           const expSeq = await expClient.query<{ count: string }>('SELECT COUNT(*)::int AS count FROM expenses')
           const expenseNumber = `EXP-${String(parseInt(expSeq.rows[0]?.count || '0') + 1).padStart(4, '0')}`
-          const receiveDate = received_date || new Date().toISOString().slice(0, 10)
+          const receiveDate = received_date || today
           await expClient.query(
             `INSERT INTO expenses (expense_number, supplier_name, description, amount, tax_amount, total_amount, expense_date, status, po_id, grn_id, due_date)
              VALUES ($1,$2,$3,$4,$5,$6,$7,'unpaid',$8,$9,$10)`,
@@ -393,9 +458,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               expenseNumber,
               po.supplier_name,
               `GRN ${grnNumber} — PO ${po.po_number}`,
-              round2(receivedAmount),
-              round2(receivedTax),
-              round2(receivedAmount + receivedTax),
+              billNet,
+              roundStoreMoney(billTotal - billNet, po.currency),
+              billTotal,
               receiveDate,
               id,
               grnId,
@@ -410,35 +475,26 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         }
       }
 
-      if (po?.supplier_email) {
-        try {
-          const grnItemsForEmail = await queryMany<any>(
-            `SELECT gi.quantity_received, gi.unit_cost,
-                    COALESCE(poi.product_name, p.name) AS product_name,
-                    pv.variant_name
-             FROM grn_items gi
-             JOIN purchase_order_items poi ON poi.id = gi.po_item_id
-             LEFT JOIN products p ON p.id = gi.product_id
-             LEFT JOIN product_variants pv ON pv.id = gi.variant_id
-             WHERE gi.grn_id = $1`,
-            [grnId]
-          )
-          await sendPOReceiveNotificationEmail(
+      // The goods are in either way; the answer says whether the supplier's notice went.
+      const mail = po?.supplier_email
+        ? await mailOutcome(async () => {
+          const lines = await purchaseOrderLines(id)
+          const received = await queryMany<any>(`SELECT po_item_id, quantity_received, unit_cost FROM grn_items WHERE grn_id = $1`, [grnId])
+          return sendPOReceiveNotificationEmail(
             po.supplier_email,
             po.contact_name || '',
             po.supplier_name,
             po.po_number,
             grnNumber,
             newStatus,
-            (grnItemsForEmail || []).map((it: any) => ({
-              product_name: it.product_name,
-              variant_name: it.variant_name,
+            (received || []).map((it: any) => ({
+              ...lines.find((l: any) => l.id === it.po_item_id),
               quantity_received: parseFloat(it.quantity_received),
               unit_cost: parseFloat(it.unit_cost),
             }))
           )
-        } catch (_) {}
-      }
+        })
+        : null
 
       return NextResponse.json({
         success: true,
@@ -447,6 +503,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         batch_ids: createdBatchIds,
         serial_numbers: createdSerials,
         ...(shelfWarnings.length ? { warnings: shelfWarnings } : {}),
+        ...mail,
       })
     } catch (err) {
       await client.query('ROLLBACK')

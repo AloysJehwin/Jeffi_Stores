@@ -21,7 +21,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
   { id: 'approvals', label: 'Open approvals', href: '/approvals', scope: 'tenants:read', keywords: ['kyc', 'review', 'pending'] },
   { id: 'edit-pricing', label: 'Edit pricing', href: '/pricing', scope: 'pricing:write', keywords: ['plans', 'margin', 'rates'] },
   { id: 'request-access', label: 'Request cloud access', href: '/team?tab=grants', scope: 'team:write', keywords: ['aws', 'azure', 'grant'] },
-  { id: 'support-inbox', label: 'Open the support inbox', href: '/support', scope: 'support:read', keywords: ['conversations', 'owners', 'help'] },
+  { id: 'support-inbox', label: 'Open the support inbox', href: '/support', scope: 'support:read', keywords: ['conversations', 'owners', 'leads', 'team whatsapp', 'help'] },
   { id: 'new-canned', label: 'New canned reply', href: '/support?tab=canned', scope: 'support:write', keywords: ['template', 'saved reply'] },
   { id: 'provisioning', label: 'Check provisioning jobs', href: '/infrastructure?tab=provisioning', scope: 'infrastructure:read', keywords: ['builds', 'queue', 'failed'] },
   { id: 'add-passkey', label: 'Add a passkey', href: '/settings?tab=security', keywords: ['security', 'sign-in'] },

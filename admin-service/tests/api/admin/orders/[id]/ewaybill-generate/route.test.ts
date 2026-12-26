@@ -57,7 +57,6 @@ const BASE_ORDER = {
   city: 'Chennai',
   state: 'Tamil Nadu',
   postal_code: '600001',
-  state_code: '33',
   awb_number: null,
 }
 
@@ -191,6 +190,40 @@ describe('POST /api/admin/orders/[id]/ewaybill-generate', () => {
     expect(payload.items[0].igstRate).toBe(18)
     expect(payload.items[0].cgstRate).toBe(0)
     expect(payload.items[0].sgstRate).toBe(0)
+  })
+
+  it("names the buyer's state, not the store's", async () => {
+    vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
+    vi.mocked(hasScope).mockReturnValue(true)
+    vi.mocked(queryOne)
+      .mockResolvedValueOnce({ ...BASE_ORDER, city: 'Bengaluru', state: 'Karnataka', postal_code: '560001' } as any)
+      .mockResolvedValueOnce(undefined as any)
+    vi.mocked(queryMany).mockResolvedValueOnce(ORDER_ITEMS as any).mockResolvedValueOnce(SETTINGS_ROWS as any)
+    vi.mocked(parseBody).mockReturnValue({ ok: true, data: {} } as any)
+    vi.mocked(generateEWayBill).mockResolvedValue(EWB_RESULT as any)
+    expect((await POST(makePost(), PARAMS)).status).toBe(200)
+    expect(vi.mocked(generateEWayBill).mock.calls[0][0]).toMatchObject({ fromStateCode: 33, toStateCode: 29 })
+    expect(vi.mocked(generateEWayBill).mock.calls[0][0]).not.toHaveProperty('transactionType')
+  })
+
+  it.each([
+    ['with a GSTIN: its name and state', '29AAAPS1234S1ZH', 29],
+    ['without one: its name, and the state the goods go to', null, 33],
+  ])('bills to a buyer apart and ships to the consignee, %s', async (_how, gstin, toState) => {
+    vi.mocked(authenticateAdmin).mockResolvedValue(ADMIN as any)
+    vi.mocked(hasScope).mockReturnValue(true)
+    const billing = { full_name: 'Bengaluru Traders', address_line1: '7 MG Road', city: 'Bengaluru', state: 'Karnataka', postal_code: '560001', phone: '' }
+    vi.mocked(queryOne)
+      .mockResolvedValueOnce({ ...BASE_ORDER, buyer_gstin: gstin, billing_address: billing } as any)
+      .mockResolvedValueOnce(undefined as any)
+    vi.mocked(queryMany).mockResolvedValueOnce(ORDER_ITEMS as any).mockResolvedValueOnce(SETTINGS_ROWS as any)
+    vi.mocked(parseBody).mockReturnValue({ ok: true, data: {} } as any)
+    vi.mocked(generateEWayBill).mockResolvedValue(EWB_RESULT as any)
+    expect((await POST(makePost(), PARAMS)).status).toBe(200)
+    expect(vi.mocked(generateEWayBill).mock.calls[0][0]).toMatchObject({
+      toGstin: gstin ?? 'URP', toTrdName: 'Bengaluru Traders', toStateCode: toState,
+      toAddr1: '123 Main St', toPlace: 'Chennai', toPincode: 600001, actToStateCode: 33, transactionType: 2,
+    })
   })
 
   it('returns 500 on unexpected error', async () => {

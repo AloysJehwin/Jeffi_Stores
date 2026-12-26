@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { formatMoney } from '@jeffi/i18n'
 import { z } from 'zod'
 import { queryOne } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { parseBody, zNonEmpty, zCurrency } from '@/lib/shared/validate'
-import { round2 } from '@/lib/catalog/gst'
 import { contentLocaleForRequest, localizeOne } from '@/lib/i18n/content/overlay'
 import { COUPON } from '@/lib/i18n/content/entities/commerce'
 import { REWARD_GAME_CAMPAIGN_PREFIX, wonCouponDescriptions } from '@/lib/rewards/game'
 import { withApiErrors } from '@storefront/lib/api-messages'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { roundStoreMoney } from '@/lib/orders/store-money'
 
 const ApplyCouponSchema = z.union([
   z.object({ code: zNonEmpty, subtotal: zCurrency, couponId: z.string().uuid().optional() }),
@@ -21,7 +22,7 @@ async function post(request: NextRequest) {
   try {
     const authUser = await authenticateUser(request)
     if (!authUser) {
-      return NextResponse.json({ error: t('errors.checkout.unauthorized') }, { status: 401 })
+      return NextResponse.json({ error: t('errors.coupon.signIn') }, { status: 401 })
     }
 
     const body = await request.json()
@@ -99,10 +100,11 @@ async function post(request: NextRequest) {
     }
 
     const orderSubtotal = typeof subtotal === 'number' ? subtotal : 0
+    const { currency } = await getStoreRegion()
 
     if (coupon.min_purchase_amount !== null && orderSubtotal < coupon.min_purchase_amount) {
       const min = Number(coupon.min_purchase_amount)
-      const amount = formatMoney(min, { fractionDigits: Number.isInteger(min) ? 0 : 2 })
+      const amount = formatMoney(min, { currency, fractionDigits: Number.isInteger(min) ? 0 : 2, locale: await getLocale().catch(() => undefined) })
       return NextResponse.json({ error: t('errors.coupon.minPurchase', { amount }) }, { status: 400 })
     }
 
@@ -117,7 +119,8 @@ async function post(request: NextRequest) {
     }
 
     discountAmount = Math.min(discountAmount, orderSubtotal)
-    discountAmount = round2(discountAmount)
+    // Whole yen in a JPY store: the order takes the same amount (validateCouponForUser).
+    discountAmount = roundStoreMoney(discountAmount, currency)
 
     const locale = await contentLocaleForRequest(new URL(request.url).searchParams.get('locale'))
     // A game win's line is built from the catalog around the translated prize; other coupons through the overlay.
