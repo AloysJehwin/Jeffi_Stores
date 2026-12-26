@@ -8,6 +8,7 @@ import { codeLibrary } from '@/lib/site/code/library'
 import { siteData, type SiteData } from '@/lib/site/data'
 import { placeholderRows } from '@/lib/site/code/placeholders'
 import { introduces, makeEnv, renderNode, scanData, scanIds, type Anchors, type Taxonomy } from './interpret'
+import { wordsOverNothing } from './over-nothing'
 import { CardSamples } from './common/SiteCard'
 
 /** One answer per distinct call while the section renders, so counting the data first costs no extra queries. */
@@ -67,8 +68,18 @@ async function emptyData(found: Found, data: SiteData): Promise<Set<unknown>> {
   return new Set<unknown>(found.data.filter((_, i) => counts[i] === 0))
 }
 
-/** A section of only store data that is all empty draws nothing. */
-const hides = (found: Found, empty: Set<unknown>) => found.data.length > 0 && !found.other && empty.size === found.data.length
+/**
+ * What of a section has nothing to show: its empty data (`data`), and with it the words that stand over it (`empty`).
+ * `all`: nothing is left of the section, as when it holds only store data that is all empty; drawn anyway, it keeps
+ * its words.
+ */
+async function nothingIn(ast: CodeNode, src: SiteData): Promise<{ data: Set<unknown>; empty: Set<unknown>; all: boolean }> {
+  const found = scanData(ast)
+  const data = await emptyData(found, src)
+  const words = new Set(data)
+  const all = wordsOverNothing(ast, words) || (found.data.length > 0 && !found.other && data.size === found.data.length)
+  return { data, empty: all ? data : words, all }
+}
 
 function hasTag(n: unknown, tag: string, depth = 0): boolean {
   if (!n || typeof n !== 'object' || depth > 200) return false
@@ -97,9 +108,8 @@ export async function planSections(sections: (CompiledSection | null | undefined
   const plans = await Promise.all(
     sections.map(async (s, i) => {
       if (!s || typeof s !== 'object' || !s.ast || typeof s.ast !== 'object') return null
-      const found = scanData(s.ast)
-      const empty = await emptyData(found, src)
-      return { ast: s.ast, empty, shows: always[i] || !hides(found, empty) }
+      const { empty, all } = await nothingIn(s.ast, src)
+      return { ast: s.ast, empty, shows: always[i] || !all }
     })
   )
   for (const p of plans) if (p) scanIds(p.ast, p.empty, anchors, p.shows)
@@ -146,8 +156,8 @@ async function taxonomyFor(ast: unknown, data: SiteData): Promise<Taxonomy | nul
  * `id` (the block id) becomes the wrapper's DOM id. The CSS scope is always the compiled section's own id.
  *
  * Written once, shown on a store whose catalogue keeps changing: a section of only store data that is all empty
- * (a new store) draws nothing, unless `always` (the page's first block, the Site Builder editor); tabs of only empty data are left out; links to a category or
- * brand the store does not have go to all products.
+ * (a new store) draws nothing, unless `always` (the page's first block, the Site Builder editor); tabs of only empty data are left out,
+ * and so are the words over an empty list (over-nothing.ts); links to a category or brand the store does not have go to all products.
  */
 export default async function CodeSection({
   section,
@@ -187,9 +197,10 @@ export default async function CodeSection({
         <CardSamples card={{ id, ast: s.ast, css: currentCss(s.css, id) }} data={src} />
       </div>
     )
-  const found = scanData(s.ast)
-  const [empty, taxonomy] = await Promise.all([emptyData(found, src), taxonomyFor(s.ast, src)])
-  if (!always && hides(found, empty)) return null
+  const [nothing, taxonomy] = await Promise.all([nothingIn(s.ast, src), taxonomyFor(s.ast, src)])
+  if (!always && nothing.all) return null
+  // The editor's canvas shows every word there is to edit.
+  const empty = preview ? nothing.data : nothing.empty
   // CSS saved in an earlier format gets this section's mark here, once per process.
   const css = inertCss(currentCss(s.css, id))
   const rows = page === 'showcase' ? placeholderRows(s.ast) : null
