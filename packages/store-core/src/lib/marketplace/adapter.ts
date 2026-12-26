@@ -112,6 +112,8 @@ export interface SettlementRow {
   taxWithheld: number
   net: number
   postedOn?: string | null
+  /** The payout's currency when it is not the store's (eBay pays in the site's or the seller's currency). */
+  currency?: string | null
   raw?: unknown
 }
 

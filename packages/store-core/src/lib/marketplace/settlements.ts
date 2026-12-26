@@ -264,6 +264,8 @@ export async function importSettlementLines(
         [channel, p.ref, p.periodStart, p.periodEnd, p.gross, p.commission, p.fees, p.taxWithheld, p.refunds, p.adjustments, p.net, meta.source, meta.fileName?.slice(0, 200) ?? null, JSON.stringify({ lines: p.lines })]
       )
       const id = s.rows[0].id
+      const currency = lines.find(l => l.settlementRef === p.ref && l.currency)?.currency
+      if (currency) await db.query(`UPDATE marketplace_settlements SET currency = $2 WHERE id = $1`, [id, currency.slice(0, 3).toUpperCase()])
       await db.query(`DELETE FROM marketplace_settlement_lines WHERE settlement_id = $1`, [id])
       const mine = lines.filter(l => l.settlementRef === p.ref)
       const res = await db.query<{ matched: string }>(
