@@ -1,4 +1,4 @@
-import { runChannelAlerts } from '@/lib/channels/alerts-engine'
+import { runChannelAlerts, type Finding } from '@/lib/channels/alerts-engine'
 import { errorText, withChannelLock } from '@/lib/channels/sync-run'
 import { resolveMarketplaceCreds } from '@/lib/integrations/resolve'
 import { queryOne } from '@/lib/shared/db'
@@ -64,5 +64,14 @@ export async function runMarketplaceSync(channel: MarketplaceChannel) {
   } catch (e) {
     stock = { error: errorText(e) }
   }
-  return { status: sync.status, counts: sync.counts, errors: sync.errors.length, stock, alerts: await runChannelAlerts(marketplaceRules(channel)) }
+  let own: { counts?: Record<string, number>; findings?: Finding[] } | { error: string } | null = null
+  if (adapter.afterSync) {
+    try {
+      own = await adapter.afterSync()
+    } catch (e) {
+      own = { error: errorText(e) }
+    }
+  }
+  const extra = own && 'findings' in own ? (own.findings ?? []) : []
+  return { status: sync.status, counts: sync.counts, errors: sync.errors.length, stock, own, alerts: await runChannelAlerts(marketplaceRules(channel), undefined, extra) }
 }
