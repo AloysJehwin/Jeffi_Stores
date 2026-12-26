@@ -55,6 +55,16 @@ describe('an Arabic page', () => {
 })
 
 // Browsers centre a <th> whose parent has the initial text-align, which `start` is and `left` was not.
+describe('a message on a phone', () => {
+  it("stands above an open sheet's buttons in the admin, two lines of them or one", () => {
+    const css = read('packages/store-core/src/styles/globals.css')
+    const phone = css.slice(css.indexOf('/* Full-width toasts, kept above a sticky form footer. */'))
+    expect(phone).toMatch(/body:has\(\.admin-shell\):has\(\[role='dialog'\] \.dialog-footer\) \[data-toast\] \{\s*margin-bottom: calc\(7\.5rem/)
+    expect(phone).toMatch(/body:has\(\.admin-shell\):has\(\[role='dialog'\] \.dialog-footer > :only-child\) \[data-toast\] \{\s*margin-bottom: calc\(4\.5rem/)
+    expect(phone.indexOf('7.5rem')).toBeLessThan(phone.indexOf('@media'))
+  })
+})
+
 describe('a table whose row says text-start', () => {
   it('keeps its headings over their columns, with a rule any class on a heading beats', () => {
     const css = read('packages/store-core/src/styles/globals.css')

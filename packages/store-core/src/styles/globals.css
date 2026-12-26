@@ -447,6 +447,13 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   body:has(.admin-shell [data-form-footer]) [data-toast] {
     margin-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   }
+  /* And above an open sheet's buttons: two lines of them, or one when there is one button. */
+  body:has(.admin-shell):has([role='dialog'] .dialog-footer) [data-toast] {
+    margin-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  body:has(.admin-shell):has([role='dialog'] .dialog-footer > :only-child) [data-toast] {
+    margin-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (max-width: 639px) {
