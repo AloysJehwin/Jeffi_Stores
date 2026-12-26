@@ -136,6 +136,8 @@ export const draftInvoiceSchema = z.object({
   postalCode: z.string().nullish(),
   buyerGstin: z.string().nullish(),
   billTo: billToSchema.nullish(),
+  /** The account staff picked as the order's customer (TYPED_ORDER_ACCOUNT). */
+  customerId: z.string().uuid().nullish(),
   paymentMode: z.string().nullish(),
   invoiceDate: z.string().nullish(),
   notes: z.string().nullish(),

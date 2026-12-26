@@ -1,6 +1,7 @@
 import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { queryMany, queryOne, resolveRequestTenant } from '@/lib/shared/db'
 import { parseBody, zNonEmpty } from '@/lib/shared/validate'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
@@ -103,20 +104,10 @@ async function planDraft(token: string, userId: string): Promise<Plan> {
 
 /** An existing unpaid order, with the same ownership rule as create-order. */
 async function planOrder(orderId: string, userId: string, isBusiness: boolean): Promise<Plan> {
-  let order: any
-  if (isBusiness) {
-    const u = await queryOne<{ email: string; phone: string | null }>('SELECT email, phone FROM users WHERE id = $1', [userId])
-    order = await queryOne(
-      `SELECT id, order_number, user_id, total_amount, payment_status, status FROM orders
-       WHERE id = $1 AND (
-         user_id = $2 OR
-         (source = 'business' AND (customer_email = $3 OR ($4::text IS NOT NULL AND customer_phone = $4)))
-       )`,
-      [orderId, userId, u?.email || '', u?.phone || null]
-    )
-  } else {
-    order = await queryOne('SELECT id, order_number, user_id, total_amount, payment_status, status FROM orders WHERE id = $1 AND user_id = $2', [orderId, userId])
-  }
+  const order = await queryOne(
+    `SELECT id, order_number, user_id, total_amount, payment_status, status FROM orders WHERE id = $1 AND ${ownOrderSql('orders', '$2', isBusiness)}`,
+    [orderId, userId]
+  )
   if (!order) return err('Order not found', 404)
   if (order.payment_status === 'paid') return err('Order is already paid', 400)
   if (order.status === 'cancelled') return err('This order was cancelled and can no longer be paid', 400)

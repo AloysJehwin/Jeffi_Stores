@@ -133,6 +133,7 @@ async function invoiceData(session: SessionRow, lines: CartLine[], paymentMode: 
     customerName: customer.name,
     customerPhone: phone,
     customerEmail: customer.email ?? '',
+    customerId: customer.id,
     addressLine1: addr?.address_line1 ?? '',
     addressLine2: addr?.address_line2 ?? null,
     city: addr?.city ?? '',

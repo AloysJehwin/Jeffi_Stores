@@ -9,6 +9,7 @@ vi.mock('@/lib/auth/jwt', () => ({ authenticateAnyUser }))
 vi.mock('@/lib/shared/db', () => ({ queryOne }))
 vi.mock('@/lib/orders/address-change-request', () => ({ ORDER_ADDRESS_SELECT: 'SELECT o.* FROM orders o', submitAddressChange }))
 
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { POST, DELETE } from '@storefront/app/api/(public)/orders/[id]/address-change/route'
 
 const ADDR = '11111111-1111-4111-8111-111111111111'
@@ -53,14 +54,15 @@ describe('POST /api/orders/[id]/address-change', () => {
     expect(submitAddressChange).toHaveBeenCalledWith({ id: 'o1' }, ADDR, 'u1')
   })
 
-  it('also matches business-sourced orders by contact for the business portal', async () => {
-    queryOne.mockImplementation(async (sql: string) =>
-      sql.includes('FROM users') ? { email: 'b@x.test', phone: '99' } : { id: 'o1' }
-    )
-    await post({ addressId: ADDR }, { 'x-auth-portal': 'business' })
-    const [sql, args] = queryOne.mock.calls[1]
-    expect(sql).toContain("o.source = 'business'")
-    expect(args).toEqual(['o1', 'u1', 'b@x.test', '99'])
+  it('is open for the orders the business portal lists, asked from there', async () => {
+    queryOne.mockResolvedValue({ id: 'o1' })
+    for (const portal of [false, true]) {
+      queryOne.mockClear()
+      await post({ addressId: ADDR }, portal ? { 'x-auth-portal': 'business' } : undefined)
+      const [sql, args] = queryOne.mock.calls[0]
+      expect(sql).toContain(ownOrderSql('o', '$2', portal))
+      expect(args).toEqual(['o1', 'u1'])
+    }
   })
 
   it('passes the service refusal through, flagging an unserviceable pincode', async () => {

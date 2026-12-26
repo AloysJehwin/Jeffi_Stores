@@ -138,7 +138,7 @@ describe('qrFirstSale', () => {
     const r = await qrFirstSale(ctx(), { items: [{ productId: P1, qty: 3 }] })
     const arg = m.createQrIntent.mock.calls[0][0]
     expect(arg).toMatchObject({ kind: 'invoice', actor: { adminId: 'a1' } })
-    expect(arg.payload).toMatchObject({ waChatId: 's1', paymentMode: 'upi_qr', customerName: 'Ravi' })
+    expect(arg.payload).toMatchObject({ waChatId: 's1', paymentMode: 'upi_qr', customerName: 'Ravi', customerId: 'u1' })
     expect(m.storeChatFile).toHaveBeenCalledWith(expect.anything(), 'a1', expect.objectContaining({ mime: 'image/png', bytes: expect.any(Buffer) }))
     expect(m.postMessage).toHaveBeenCalledWith(expect.objectContaining({ entityType: 'payment_intent', entityId: QR.intentId, text: expect.stringContaining('₹300') }))
     expect(r.intentId).toBe(QR.intentId)

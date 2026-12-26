@@ -580,7 +580,7 @@ export async function getCustomerCreditStatus(userId: string): Promise<CustomerC
       `
       SELECT COALESCE(SUM(total_amount), 0) AS outstanding
       FROM orders
-      WHERE user_id = $1 AND payment_status IN ('unpaid', 'partial')
+      WHERE user_id = $1 AND payment_status IN ('unpaid', 'partial') AND status NOT IN ('draft', 'cancelled', 'cancel_rejected', 'returned')
     `,
       [userId]
     ),

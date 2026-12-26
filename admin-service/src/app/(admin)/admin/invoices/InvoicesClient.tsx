@@ -281,6 +281,10 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
 
   // Buyer (Bill to) — separate from consignee
   const [buyerSame, setBuyerSame] = useState(true)
+  // The accounts picked from the customer search; the order keeps its customer's while it carries their mail or phone.
+  const [pickedCustomer, setPickedCustomer] = useState<string | null>(null)
+  const [pickedBuyer, setPickedBuyer] = useState<string | null>(null)
+  const customerId = buyerSame ? pickedCustomer : pickedBuyer
   const [buyerSearch, setBuyerSearch] = useState('')
   const [buyerResults, setBuyerResults] = useState<any[]>([])
   const [showBuyerDrop, setShowBuyerDrop] = useState(false)
@@ -577,6 +581,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   }
 
   function selectCustomer(c: any) {
+    setPickedCustomer(c.id)
     setCustomerName(c.addr_name || c.full_name || '')
     setCustomerPhone(loadedPhone(c.phone || ''))
     setCustomerEmail(c.email || '')
@@ -608,6 +613,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   }
 
   function selectBuyer(c: any) {
+    setPickedBuyer(c.id)
     setBuyerName(c.addr_name || c.full_name || '')
     setBuyerPhone(loadedPhone(c.phone || ''))
     setBuyerEmail(c.email || '')
@@ -623,6 +629,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   }
 
   function resetForm() {
+    setPickedCustomer(null)
+    setPickedBuyer(null)
     setCustomerName('')
     setCustomerPhone('')
     setCustomerEmail('')
@@ -676,6 +684,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
       const orderItems: any[] = data.items || []
 
       setEditId(id)
+      setPickedCustomer(null)
+      setPickedBuyer(null)
       setCustomerName(order.customer_name || '')
       setCustomerPhone(loadedPhone(order.customer_phone || ''))
       setCustomerEmail(order.customer_email || '')
@@ -817,6 +827,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
       postalCode,
       buyerGstin: invoiceGstin,
       billTo,
+      customerId,
       paymentMode,
       invoiceDate,
       notes,
@@ -1019,6 +1030,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
         postalCode,
         buyerGstin: invoiceGstin,
         billTo,
+        customerId,
         paymentMode,
         notes,
         items: items.filter(it => !isBlankLine(it)).map(lineItemPayload),
@@ -1120,6 +1132,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
           postalCode,
           buyerGstin: invoiceGstin,
           billTo,
+          customerId,
           paymentMode,
           invoiceDate,
           notes,
@@ -1286,6 +1299,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
           postalCode,
           buyerGstin: invoiceGstin,
           billTo,
+          customerId,
           paymentMode,
           invoiceDate,
           notes,

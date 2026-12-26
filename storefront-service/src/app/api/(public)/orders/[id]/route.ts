@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { orderAddressSql } from '@jeffi/gst'
 import { contentLocaleForRequest } from '@/lib/i18n/content/overlay'
 import { localizeOrderLines } from '@/lib/i18n/content/entities/catalog-read'
@@ -22,6 +23,7 @@ import { cancelOrderAwb } from '@/lib/shipping/cancel-awb'
 import { logActivity } from '@/lib/shared/activity'
 import { deductOrderStock } from '@/lib/orders/inventory-deduct'
 import { orderCustomer } from '@/lib/orders/order-customer'
+import { fromPortal } from '@/lib/orders/order-owner'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 import { soldUnitPriceSql } from '@/lib/orders/unit-price'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
@@ -101,47 +103,24 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
     }
 
     const orderId = id
-    const isBusiness = authUser.isBusiness === true || request.headers.get('x-auth-portal') === 'business'
+    const isBusiness = fromPortal(authUser, request)
 
     // Plan gate: Basic plan has no returns module — hide return/replacement UI.
     const { currentTenantPlanGate } = await import('@/lib/auth/plan-gate')
     const returnsEnabled = (await currentTenantPlanGate('returns:read')).allowed
 
-    let order: any
-    if (isBusiness) {
-      const bizUser = await queryOne<{ email: string; phone: string | null }>(
-        'SELECT email, phone FROM users WHERE id = $1',
-        [authUser.userId]
-      )
-      const email = bizUser?.email || ''
-      const phone = bizUser?.phone || null
-      order = await queryOne(
-        `
+    // Every order "My Orders" lists opens.
+    const order = await queryOne(
+      `
         SELECT o.*,
           ${orderAddressSql('o')} AS shipping_address,
           orig.order_number AS original_order_number
         FROM orders o
         LEFT JOIN orders orig ON orig.id = o.original_order_id
-        WHERE o.id = $1 AND o.status != 'draft' AND (
-          o.user_id = $2 OR
-          (o.source = 'business' AND (o.customer_email = $3 OR ($4::text IS NOT NULL AND o.customer_phone = $4)))
-        )
+        WHERE o.id = $1 AND ${ownOrderSql('o', '$2', isBusiness)}
       `,
-        [orderId, authUser.userId, email, phone]
-      )
-    } else {
-      order = await queryOne(
-        `
-        SELECT o.*,
-          ${orderAddressSql('o')} AS shipping_address,
-          orig.order_number AS original_order_number
-        FROM orders o
-        LEFT JOIN orders orig ON orig.id = o.original_order_id
-        WHERE o.id = $1 AND o.status != 'draft' AND o.user_id = $2
-      `,
-        [orderId, authUser.userId]
-      )
-    }
+      [orderId, authUser.userId]
+    )
 
     if (!order) {
       return NextResponse.json({ error: t('errors.orders.notFound') }, { status: 404 })
@@ -806,7 +785,7 @@ async function handleDelete(request: NextRequest, { params }: { params: Promise<
       `SELECT o.id, o.status, o.payment_status,
         (SELECT COUNT(*) FROM payments p WHERE p.order_id = o.id AND p.status NOT IN ('pending', 'failed'))::int AS committed_payment_count
        FROM orders o
-       WHERE o.id = $1 AND o.user_id = $2`,
+       WHERE o.id = $1 AND ${ownOrderSql('o', '$2', fromPortal(authUser, request))}`,
       [id, authUser.userId]
     )
 
@@ -868,7 +847,7 @@ async function handleDelete(request: NextRequest, { params }: { params: Promise<
       }
     }
 
-    await query('DELETE FROM orders WHERE id = $1 AND user_id = $2', [id, authUser.userId])
+    await query('DELETE FROM orders WHERE id = $1', [id])
 
     const notice = await cartFitNotice(cartFit)
     return NextResponse.json({ success: true, deleted: true, ...(notice ? { notice, leftOut: cartFit.names } : {}) })

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { query, queryOne, resolveRequestTenant } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { getRazorpayInstanceFor, isRazorpayEnabled } from '@/lib/payments/razorpay'
@@ -155,28 +156,10 @@ async function handleDraftToken(token: string, userId: string) {
 }
 
 async function handleLegacyOrderId(orderId: string, userId: string, isBusiness: boolean = false) {
-  let order: any
-  if (isBusiness) {
-    const bizUser = await queryOne<{ email: string; phone: string | null }>(
-      'SELECT email, phone FROM users WHERE id = $1',
-      [userId]
-    )
-    const email = bizUser?.email || ''
-    const phone = bizUser?.phone || null
-    order = await queryOne(
-      `SELECT id, order_number, user_id, total_amount, payment_status, status FROM orders
-       WHERE id = $1 AND (
-         user_id = $2 OR
-         (source = 'business' AND (customer_email = $3 OR ($4::text IS NOT NULL AND customer_phone = $4)))
-       )`,
-      [orderId, userId, email, phone]
-    )
-  } else {
-    order = await queryOne(
-      'SELECT id, order_number, user_id, total_amount, payment_status, status FROM orders WHERE id = $1 AND user_id = $2',
-      [orderId, userId]
-    )
-  }
+  const order = await queryOne(
+    `SELECT id, order_number, user_id, total_amount, payment_status, status FROM orders WHERE id = $1 AND ${ownOrderSql('orders', '$2', isBusiness)}`,
+    [orderId, userId]
+  )
 
   if (!order) {
     return NextResponse.json({ error: 'Order not found' }, { status: 404 })

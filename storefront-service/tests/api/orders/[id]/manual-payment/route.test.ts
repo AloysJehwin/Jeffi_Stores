@@ -9,7 +9,7 @@ import { GET, POST } from '@storefront/app/api/(public)/orders/[id]/manual-payme
 import { authenticateAnyUser } from '@/lib/auth/jwt'
 import { handleManualPayGet, handleManualPayPost } from '@/lib/payments/manual-methods/handlers'
 
-const req = (method = 'GET') => new NextRequest('http://localhost/api/orders/o1/manual-payment', { method })
+const req = (method = 'GET', headers = {}) => new NextRequest('http://localhost/api/orders/o1/manual-payment', { method, headers })
 const ctx = { params: Promise.resolve({ id: 'o1' }) }
 
 describe('/api/orders/[id]/manual-payment', () => {
@@ -27,7 +27,9 @@ describe('/api/orders/[id]/manual-payment', () => {
     vi.mocked(authenticateAnyUser).mockResolvedValue({ userId: 'u1' } as never)
     vi.mocked(handleManualPayGet).mockResolvedValue(NextResponse.json({ canSubmit: true }))
     expect(await (await GET(req(), ctx)).json()).toEqual({ canSubmit: true })
-    expect(handleManualPayGet).toHaveBeenCalledWith('o1', 'u1')
+    expect(handleManualPayGet).toHaveBeenLastCalledWith('o1', 'u1', false)
+    await GET(req('GET', { 'x-auth-portal': 'business' }), ctx)
+    expect(handleManualPayGet).toHaveBeenLastCalledWith('o1', 'u1', true)
   })
 
   it('records a payment as the signed-in buyer', async () => {
@@ -35,6 +37,6 @@ describe('/api/orders/[id]/manual-payment', () => {
     vi.mocked(handleManualPayPost).mockResolvedValue(NextResponse.json({ success: true }, { status: 201 }))
     const request = req('POST')
     expect((await POST(request, ctx)).status).toBe(201)
-    expect(handleManualPayPost).toHaveBeenCalledWith(request, 'o1', 'u1')
+    expect(handleManualPayPost).toHaveBeenCalledWith(request, 'o1', 'u1', false)
   })
 })

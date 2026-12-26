@@ -2,6 +2,7 @@ import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { queryOne, resolveRequestTenant } from '@/lib/shared/db'
 import { readForm } from '@/lib/shared/form-file'
 import { parseBody } from '@/lib/shared/validate'
@@ -29,11 +30,11 @@ const customerRefusal = (e: unknown) => refused('checkout', 'bankTransfer.errors
 const adminRefusal = (e: unknown) => refused('admin.commerce', 'financial.bankProofs.errors', e)
 
 /** GET: what the customer needs to transfer, and where their proof stands. */
-export async function handleBankTransferGet(orderId: string, userId: string): Promise<NextResponse> {
+export async function handleBankTransferGet(orderId: string, userId: string, portal = false): Promise<NextResponse> {
   try {
     if (!isUuid(orderId)) throw new BankProofError('orderNotFound', 404)
     const order = await queryOne<{ order_number: string; total_amount: string; payment_mode: string | null; payment_status: string; status: string }>(
-      `SELECT order_number, total_amount, payment_mode, payment_status, status FROM orders WHERE id = $1 AND user_id = $2`,
+      `SELECT order_number, total_amount, payment_mode, payment_status, status FROM orders WHERE id = $1 AND ${ownOrderSql('orders', '$2', portal)}`,
       [orderId, userId]
     )
     if (!order) throw new BankProofError('orderNotFound', 404)
@@ -71,7 +72,7 @@ export async function handleBankTransferGet(orderId: string, userId: string): Pr
 }
 
 /** POST multipart: files (one or more), utr, amount, paidOn. */
-export async function handleBankTransferPost(request: NextRequest, orderId: string, userId: string): Promise<NextResponse> {
+export async function handleBankTransferPost(request: NextRequest, orderId: string, userId: string, portal = false): Promise<NextResponse> {
   try {
     if (!isUuid(orderId)) throw new BankProofError('orderNotFound', 404)
     if (Number(request.headers.get('content-length')) > MAX_PROOF_BYTES + 64 * 1024) throw new BankProofError('fileSize', 413)
@@ -89,6 +90,7 @@ export async function handleBankTransferPost(request: NextRequest, orderId: stri
     const proof = await submitBankProof({
       orderId,
       userId,
+      portal,
       utr: text('utr'),
       amount: await paidAmount(text('amount')),
       paidOn: text('paidOn'),

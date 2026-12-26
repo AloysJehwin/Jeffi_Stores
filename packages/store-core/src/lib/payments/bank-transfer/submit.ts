@@ -2,6 +2,7 @@ import 'server-only'
 import { randomUUID } from 'crypto'
 import { after } from 'next/server'
 import { getLocale } from 'next-intl/server'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { readTypedAmount } from '@jeffi/i18n'
 import { queryOne } from '@/lib/shared/db'
 import { deleteObjectKey, putObjectBuffer } from '@/lib/shared/s3'
@@ -53,6 +54,8 @@ async function inBackground(job: () => Promise<unknown>) {
 export interface ProofInput {
   orderId: string
   userId: string
+  /** Asked from the business portal (ownOrderSql). */
+  portal?: boolean
   utr: string
   amount: number
   paidOn: string
@@ -93,7 +96,8 @@ async function submitProof(input: ProofInput, mode: 'bank_transfer' | typeof MAN
     customer_email: string | null
     customer_name: string | null
   }>(
-    `SELECT order_number, total_amount, currency, payment_mode, payment_status, status, customer_email, customer_name FROM orders WHERE id = $1 AND user_id = $2`,
+    `SELECT order_number, total_amount, currency, payment_mode, payment_status, status, customer_email, customer_name FROM orders
+      WHERE id = $1 AND ${ownOrderSql('orders', '$2', input.portal === true)}`,
     [input.orderId, input.userId]
   )
   if (!order) throw new BankProofError('orderNotFound', 404)

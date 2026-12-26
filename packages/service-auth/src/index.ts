@@ -10,6 +10,7 @@ export interface ServiceClaims {
   internal?: boolean // platform-originated send: charged at provider cost, no public margin
   adminId?: string // admin-session-originated call (proxied from the monolith)
   userId?: string // customer-session-originated call (proxied from the monolith)
+  portal?: boolean // with userId: asked from the business portal
   role?: string
   scopes?: string[]
   space?: 'store' | 'api' // which template copies the caller reads/edits (default by service)

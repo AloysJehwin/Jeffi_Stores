@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryMany, withTransaction } from '@jeffi/tenancy'
+import { TYPED_ORDER_ACCOUNT } from '@jeffi/api-contracts'
 import { isInterStateSupply, taxOrderRows, writeOrderBilling } from '@jeffi/gst'
 import { roundStoreMoney } from '../../lib/doc-region'
 import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
@@ -193,6 +194,7 @@ export async function POST(request: NextRequest) {
         ]
       )
       const orderId = orderResult.rows[0].id
+      await client.query(TYPED_ORDER_ACCOUNT, [orderId, parsed.data.customerId ?? null, buyer.email, buyer.phone])
       if (billTo) await writeOrderBilling(client, orderId, billingOf(billTo))
 
       for (const item of processedItems) {

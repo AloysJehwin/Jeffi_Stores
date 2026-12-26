@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, query, withTransaction } from '@jeffi/tenancy'
+import { TYPED_ORDER_ACCOUNT } from '@jeffi/api-contracts'
 import { halveTaxes, isInterStateSupply, quotationParties, taxOrderRows, writeOrderBilling } from '@jeffi/gst'
 import {
   generateInvoiceNumber,
@@ -314,6 +315,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         ]
       )
       const newOrder = orderResult.rows[0]
+      await client.query(TYPED_ORDER_ACCOUNT, [newOrder.id, null, customerEmail, customerPhone])
       if (apart)
         await writeOrderBilling(client, newOrder.id, {
           name: customerName, phone: quotation.buyer_phone || '', line1: quotation.buyer_addr1, line2: quotation.buyer_addr2,

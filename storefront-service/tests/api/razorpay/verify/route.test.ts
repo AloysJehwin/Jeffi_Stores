@@ -538,9 +538,7 @@ describe('POST /api/razorpay/verify', () => {
 
   it('markLegacyOrderPaid: uses business query when x-auth-portal header present', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue({ ...AUTH_USER, isBusiness: false } as any)
-    // isBusiness branch: bizUser lookup, then order lookup
     vi.mocked(db.queryOne)
-      .mockResolvedValueOnce({ email: AUTH_USER.email, phone: null }) // bizUser
       .mockResolvedValueOnce(MOCK_ORDER) // order
       .mockResolvedValueOnce(MOCK_USER) // user post-transaction
       .mockResolvedValueOnce(MOCK_ORDER) // updatedOrder
@@ -1247,7 +1245,6 @@ describe('POST /api/razorpay/verify', () => {
   it('markLegacyOrderPaid: isBusiness=true uses business order lookup, user null skips notifications', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue({ ...AUTH_USER, isBusiness: true } as any)
     vi.mocked(db.queryOne)
-      .mockResolvedValueOnce({ email: 'biz@example.com', phone: '8888888888' }) // bizUser
       .mockResolvedValueOnce(MOCK_ORDER) // order
       .mockResolvedValueOnce({ id: 'pay-pending' }) // the Razorpay order's pending payment row
       .mockResolvedValueOnce(null) // user null post-tx
@@ -1271,10 +1268,9 @@ describe('POST /api/razorpay/verify', () => {
     expect(body.success).toBe(true)
   })
 
-  it('markLegacyOrderPaid: bizUser null yields empty email/phone fallbacks', async () => {
+  it('markLegacyOrderPaid: a buyer without a name', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue({ ...AUTH_USER, isBusiness: true } as any)
     vi.mocked(db.queryOne)
-      .mockResolvedValueOnce(null) // bizUser null → '' email, null phone
       .mockResolvedValueOnce(MOCK_ORDER) // order
       .mockResolvedValueOnce({ ...MOCK_USER, first_name: null, last_name: null }) // user w/o names → 'Customer'
       .mockResolvedValueOnce(null) // updatedOrder null → falls back to order

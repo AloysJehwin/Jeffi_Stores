@@ -437,6 +437,24 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
       return { id: order.id as string, number }
     }
 
+    it('is in its customer’s list and opens there, by mail address and phone together', async () => {
+      const list = (await import('@storefront/app/api/(public)/orders/route')).GET
+      const page = (await import('@storefront/app/api/(public)/orders/[id]/route')).GET
+      const ask = async (route: (req: any, ctx?: any) => Promise<Response>, id = '') => {
+        const res = await runWithTenantContext({ ...store }, async () => route(await apiRequest('GET', 'http://localhost/api/test', { sid }), { params: Promise.resolve({ id }) }))
+        return { status: res.status, body: await res.json() }
+      }
+      const phone = `+4930${parseInt(sfx.slice(0, 7), 16)}`
+      await db.query(`UPDATE users SET phone = $2 WHERE id = $1`, [userId, phone])
+      const both = await typed('both', { customer_email: email, customer_phone: phone })
+      const one = await typed('one', { customer_email: email, customer_phone: '+493055500000' })
+      const listed = (await ask(list)).body.orders.map((o: any) => o.id)
+      expect([listed.includes(both.id), listed.includes(one.id)]).toEqual([true, false])
+      expect((await ask(page, both.id)).body.order).toMatchObject({ id: both.id, totalAmount: 20 })
+      expect((await ask(page, one.id)).status).toBe(404)
+      await db.query(`UPDATE users SET phone = NULL WHERE id = $1`, [userId])
+    })
+
     it('is paid by the way and on the day staff name, and Finance counts it there', async () => {
       const change = (await import('@storefront/app/api/(public)/orders/[id]/route')).PATCH
       const { getTransactionsOverview } = await import('@/lib/finance/transactions')

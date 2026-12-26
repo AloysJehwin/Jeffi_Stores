@@ -1,3 +1,4 @@
+import { TYPED_ORDER_ACCOUNT } from '@jeffi/api-contracts'
 import { isInterStateSupply, taxOrderRows, writeOrderBilling } from '@jeffi/gst'
 import { invoiceUrlForOrder } from '@/lib/shared/customer-links'
 import { productLabel } from '@/lib/catalog/product-label'
@@ -47,6 +48,8 @@ export const createOrderSchema = z.object({
   postalCode: z.string().nullish(),
   buyerGstin: z.string().nullish(),
   billTo: billToSchema.nullish(),
+  /** The account staff picked as the order's customer (TYPED_ORDER_ACCOUNT). */
+  customerId: z.string().uuid().nullish(),
   notes: z.string().nullish(),
   items: z.array(invoiceLineSchema).min(1, 'Add at least one line item'),
   paymentMode: z.string().nullish(),
@@ -228,6 +231,7 @@ export async function createOfflineInvoice(
       )
       const orderId = orderResult.rows[0].id
       const finalOrderNumber = orderResult.rows[0].order_number
+      await client.query(TYPED_ORDER_ACCOUNT, [orderId, data.customerId ?? null, buyer.email, buyer.phone])
       if (billTo) await writeOrderBilling(client, orderId, billingOf(billTo))
 
       // Map each item's client-side temp_id to its persisted order_items row id

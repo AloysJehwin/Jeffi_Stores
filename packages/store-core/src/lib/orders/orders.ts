@@ -1,3 +1,4 @@
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { queryOne, queryMany, query } from '@/lib/shared/db'
 import { sendOrderAutoCancelledEmail, sendOrderAutoCancelledAdminNotification, sendOrderStatusUpdate } from '@/lib/email'
 import { createAutoTask } from '@/lib/shared/auto-tasks'
@@ -19,29 +20,32 @@ export type CancelResult =
 interface CancelOptions {
   reason: CancelReason
   restoreToCart?: boolean
+  /** The customer asking: only an order of theirs (ownOrderSql), with `portal` as the business portal lists them. */
   expectedUserId?: string
+  portal?: boolean
 }
 
 export async function cancelOrder(orderId: string, opts: CancelOptions): Promise<CancelResult> {
   const order = await queryOne<any>(
     `
     SELECT o.id, o.order_number, o.status, o.payment_status, o.user_id, o.order_type, o.source,
-      o.customer_name, o.customer_email, o.total_amount, o.currency,
+      o.customer_name, o.customer_email, o.total_amount, o.currency, ${ownOrderSql('o', '$2', opts.portal === true)} AS mine,
       json_build_object('email', u.email, 'first_name', u.first_name, 'last_name', u.last_name) AS users
     FROM orders o
     LEFT JOIN users u ON o.user_id = u.id
     WHERE o.id = $1
   `,
-    [orderId]
+    [orderId, opts.expectedUserId ?? null]
   )
 
   if (!order) {
     return { success: false, error: 'Order not found', status: 404 }
   }
 
-  if (opts.expectedUserId && order.user_id !== opts.expectedUserId) {
+  if (opts.expectedUserId && order.user_id !== opts.expectedUserId && !order.mine) {
     return { success: false, error: 'Order not found', status: 404 }
   }
+  const customerId = opts.expectedUserId ?? order.user_id
 
   if (!CANCELLABLE_STATUSES.includes(order.status)) {
     return {
@@ -79,13 +83,13 @@ export async function cancelOrder(orderId: string, opts: CancelOptions): Promise
 
     let cartFit: CartFit | undefined
     if (restoreToCart) {
-      cartFit = await fitToCart(order.user_id, orderItems)
+      cartFit = await fitToCart(customerId, orderItems)
       for (const item of orderItems) {
         if (cartFit.skip.has(cartItemKey(item))) continue
         const existingCartItem = await queryOne<any>(
           `SELECT * FROM cart_items WHERE user_id = $1 AND product_id = $2 AND variant_id IS NOT DISTINCT FROM $3
               AND sub_variant_id IS NOT DISTINCT FROM $4 AND buy_mode = $5`,
-          [order.user_id, item.product_id, item.variant_id || null, item.sub_variant_id || null, item.buy_mode || 'unit']
+          [customerId, item.product_id, item.variant_id || null, item.sub_variant_id || null, item.buy_mode || 'unit']
         )
         if (existingCartItem) {
           await query('UPDATE cart_items SET quantity = cart_items.quantity + $1, updated_at = NOW() WHERE id = $2', [
@@ -97,7 +101,7 @@ export async function cancelOrder(orderId: string, opts: CancelOptions): Promise
             `INSERT INTO cart_items (user_id, product_id, variant_id, sub_variant_id, quantity, price_at_addition, buy_mode, buy_unit)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
             [
-              order.user_id,
+              customerId,
               item.product_id,
               item.variant_id || null,
               item.sub_variant_id || null,
@@ -159,9 +163,9 @@ export async function cancelOrder(orderId: string, opts: CancelOptions): Promise
       }
     }
 
-    if (order.user_id) {
+    if (customerId) {
       logActivity({
-        userId: order.user_id,
+        userId: customerId,
         kind: 'order_status',
         referenceId: orderId,
         referenceType: 'orders',
@@ -178,9 +182,9 @@ export async function cancelOrder(orderId: string, opts: CancelOptions): Promise
 
   await query(`UPDATE orders SET status = 'cancel_requested', updated_at = NOW() WHERE id = $1`, [orderId])
 
-  if (order.user_id) {
+  if (customerId) {
     logActivity({
-      userId: order.user_id,
+      userId: customerId,
       kind: 'order_status',
       referenceId: orderId,
       referenceType: 'orders',

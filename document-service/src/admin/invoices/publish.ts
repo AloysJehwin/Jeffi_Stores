@@ -98,6 +98,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           customer_name         = $11,
           customer_phone        = $12,
           customer_email        = $13,
+          user_id               = $17,
           buyer_gstin           = $14,
           is_igst               = $15,
           (tax_lines, prices_include_tax) = (SELECT d.tax_lines, d.prices_include_tax FROM orders d WHERE d.id = $16),
@@ -126,6 +127,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           draft.buyer_gstin,
           draft.is_igst,
           id,
+          draft.user_id,
         ]
       )
 

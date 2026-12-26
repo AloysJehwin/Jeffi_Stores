@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from '../../next'
 import { queryOne, queryMany, query, withTransaction } from '@jeffi/tenancy'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
 import { authenticateAnyUser as authenticateUser, authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
@@ -45,18 +46,19 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       `SELECT o.*,
         a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.country_code, a.phone AS address_phone,
         ${orderAddressSql('o', 'billing')} AS billing_address,
-        ${localeColumns('users.id = o.user_id')}, ${correctedAtSql('o')} AS corrected_at
+        ${localeColumns('users.id = o.user_id')}, ${correctedAtSql('o')} AS corrected_at,
+        ${ownOrderSql('o', '$2', userAuth?.portal === true)} AS mine
        FROM orders o
        ${orderAddressJoinSql('a', 'o')}
        WHERE o.id = $1`,
-      [orderId]
+      [orderId, userAuth?.userId ?? null]
     )
 
     if (!order) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 })
     }
 
-    if (userAuth && !adminAuth && order.user_id !== userAuth.userId) {
+    if (userAuth && !adminAuth && order.user_id !== userAuth.userId && !order.mine) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
