@@ -2,6 +2,7 @@
 //
 // DB-backed (jeffi_test): a cost price is the cost of one piece, so the cost of a line sold in packs counts its pieces,
 // the same in every report. One paid order of March 2019, a month no other test sells in, and one box of it back.
+// Below it: goods sold at the counter, and goods bought on a purchase order, which come off the profit once.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../db/harness'
 import { endPool } from '../db/helpers'
@@ -48,7 +49,6 @@ describe.skipIf(!API_DB_ENABLED)('cost of goods sold in packs (real DB)', () => 
     await db.query(`DELETE FROM inventory_transactions WHERE reference_id = $1`, [order])
     await db.query(`DELETE FROM orders WHERE id = $1`, [order])
     await db.query(`DELETE FROM products WHERE id = $1`, [product])
-    await endPool()
   })
 
   it('is ten rupees for each of the 50 pieces on the finance overview, and a returned box takes its 100 off', async () => {
@@ -99,5 +99,104 @@ describe.skipIf(!API_DB_ENABLED)('cost of goods sold in packs (real DB)', () => 
     const { OPERATIONS_TOOLS } = await import('@/lib/admin-agent/tools/operations')
     const summary = OPERATIONS_TOOLS.find(t => t.name === 'get_pl_summary')!
     expect(await summary.handler({ month: '2019-03' })).toMatchObject({ revenue: 1000, cogs: 500 })
+  })
+})
+
+describe.skipIf(!API_DB_ENABLED)('what goods and bills take off the profit (real DB)', () => {
+  let db: typeof import('@/lib/shared/db')
+  const tag = uniqueSuffix()
+  const made: Record<string, string[]> = { orders: [], cash_sales: [], expenses: [], purchase_orders: [], products: [] }
+
+  const row = async (table: string, sql: string, args: unknown[]) => {
+    const id = (await db.queryOne<{ id: string }>(`INSERT INTO ${table} ${sql} RETURNING id`, args))!.id
+    made[table]?.push(id)
+    return id
+  }
+  const product = (cost: number) =>
+    row('products', `(name, slug, sku, base_price, cost_price) VALUES ($1, $1, $1, 1500, $2)`, [`profit-${tag}-${made.products.length}`, cost])
+  const bill = (paid: number, day: string, { po = null as string | null, payout = null as string | null } = {}) =>
+    row('expenses', `(expense_number, supplier_name, amount, total_amount, expense_date, po_id, status) VALUES ($1, 'Supplier', $2, $2, $3, $4, 'paid')`, [`P-${tag}-${made.expenses.length}`, paid, day, po]).then(id =>
+      db.query(`INSERT INTO expense_payments (expense_id, amount, payment_date, payment_method, payout_status) VALUES ($1, $2, $3, 'bank_transfer', $4)`, [id, paid, day, payout])
+    )
+  type Line = { product?: string; variant?: string; qty: number; unit?: string; cost?: number }
+  const sell = async (at: string, total: number, lines: Line[]) => {
+    const sale = await row('cash_sales', `(sale_number, subtotal, total_amount, created_at) VALUES ($1, $2, $2, $3)`, [`P-${tag}-${made.cash_sales.length}`, total, at])
+    for (const l of lines)
+      await db.query(
+        `INSERT INTO cash_sale_items (sale_id, product_id, variant_id, product_name, quantity, unit_price, total_price, buy_unit, cost_amount) VALUES ($1, $2, $3, 'x', $4, 1, 1, $5, $6)`,
+        [sale, l.product ?? null, l.variant ?? null, l.qty, l.unit ?? null, l.cost ?? null]
+      )
+    return sale
+  }
+  /** The month in the P&L, on the overview's cards and in its chart, and as the assistant tells it. */
+  const month = async (m: string) => {
+    const range = { from: `${m}-01`, to: `${m}-30` }
+    const { getPLReport } = await import('@/lib/payments/financial')
+    const { getFinanceOverview } = await import('@/lib/finance/overview')
+    const { OPERATIONS_TOOLS } = await import('@/lib/admin-agent/tools/operations')
+    const [pl, overview, told] = [
+      (await getPLReport(range.from, range.to)).totals,
+      await getFinanceOverview(range, { withGst: false }),
+      (await OPERATIONS_TOOLS.find(t => t.name === 'get_pl_summary')!.handler({ month: m })) as Record<string, number>,
+    ]
+    const { revenue, cogs, gross_profit, operating_expenses, operating_profit } = pl
+    expect(overview.current).toMatchObject({ revenue, cogs, gross_profit })
+    expect(overview.series.reduce((sum, p) => sum + p.cogs, 0)).toBe(cogs)
+    expect(told).toMatchObject({ revenue, cogs, gross_profit, operating_expenses, operating_profit })
+    return { revenue, cogs, gross_profit, operating_expenses, operating_profit }
+  }
+
+  beforeAll(async () => {
+    requireTestDb()
+    db = await import('@/lib/shared/db')
+  })
+  afterAll(async () => {
+    for (const [table, ids] of Object.entries(made)) await db.query(`DELETE FROM ${table} WHERE id = ANY($1::uuid[])`, [ids])
+    await endPool()
+  })
+
+  it('takes goods bought for 1,00,000 off once: a tenth of them sold costs a tenth, the rent is the only running cost', async () => {
+    const steel = await product(1000)
+    const po = await row('purchase_orders', `(po_number) VALUES ($1)`, [`P-${tag}`])
+    await bill(100000, '2019-06-05', { po })
+    await bill(3000, '2019-06-20')
+    const order = await row('orders', `(order_number, status, payment_status, subtotal, total_amount, created_at) VALUES ($1, 'delivered', 'paid', 15000, 15000, '2019-06-10T10:00:00Z')`, [`P-${tag}`])
+    await db.query(`INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price, total_price) VALUES ($1, $2, 'x', 10, 1500, 15000)`, [order, steel])
+
+    expect(await month('2019-06')).toEqual({ revenue: 15000, cogs: 10000, gross_profit: 5000, operating_expenses: 3000, operating_profit: 2000 })
+
+    // The money still left the store.
+    const june = { from: '2019-06-01', to: '2019-06-30' }
+    const { getCashflowOverview } = await import('@/lib/finance/cashflow')
+    const { getTransactionsOverview } = await import('@/lib/finance/transactions')
+    const { getFinanceOverview } = await import('@/lib/finance/overview')
+    expect((await getCashflowOverview(june)).current).toMatchObject({ cash_out: 103000 })
+    expect((await getTransactionsOverview(june.from, june.to)).current).toMatchObject({ outflow: 103000 })
+    expect((await getFinanceOverview(june, { withGst: false })).current).toMatchObject({ supplier_payments: 103000, outflow: 103000 })
+  })
+
+  it('counts no running cost for a payment the bank sent back', async () => {
+    await bill(700, '2019-07-05', { payout: 'failed' })
+    await bill(800, '2019-07-06', { payout: 'reversed' })
+    await bill(900, '2019-07-07', { payout: 'processed' })
+    expect(await month('2019-07')).toMatchObject({ operating_expenses: 900, operating_profit: -900 })
+  })
+
+  it('gives goods sold at the counter their cost, by the piece, and takes it back with a cancelled sale', async () => {
+    const bolt = await product(10)
+    await db.query(`INSERT INTO product_units (product_id, unit, factor, is_base) VALUES ($1, 'piece', 1, true), ($1, 'box', 12, false)`, [bolt])
+    const long = (await db.queryOne<{ id: string }>(`INSERT INTO product_variants (product_id, sku, variant_name, cost_price) VALUES ($1, $2, 'Long', 25) RETURNING id`, [bolt, `profit-${tag}-long`]))!.id
+
+    // Lines from before the cost was kept: a box of 12, 3 pieces, 2 of the variant with a cost of its own, and a charge without a product.
+    await sell('2019-09-10T10:00:00Z', 900, [{ product: bolt, qty: 1, unit: 'box' }, { product: bolt, qty: 3 }, { product: bolt, variant: long, qty: 2, unit: 'unit' }, { qty: 1, unit: 'JOB' }])
+    expect(await month('2019-09')).toMatchObject({ revenue: 900, cogs: 120 + 30 + 50, gross_profit: 700 })
+
+    // A line that kept its cost keeps it when the cost price goes up; the older lines follow the product, as orders do.
+    await sell('2019-09-11T10:00:00Z', 200, [{ product: bolt, qty: 1, unit: 'box', cost: 120 }])
+    const cancelled = await sell('2019-09-12T10:00:00Z', 500, [{ product: bolt, qty: 4, unit: 'box', cost: 480 }])
+    expect((await month('2019-09')).cogs).toBe(200 + 120 + 480)
+    await db.query(`UPDATE cash_sales SET status = 'cancelled', payment_status = 'cancelled' WHERE id = $1`, [cancelled])
+    await db.query(`UPDATE products SET cost_price = 20 WHERE id = $1`, [bolt])
+    expect(await month('2019-09')).toMatchObject({ revenue: 1100, cogs: 240 + 60 + 50 + 120, gross_profit: 630 })
   })
 })

@@ -1,5 +1,5 @@
 // Selling-unit → piece conversion for order lines (stock is always tracked in pieces).
-import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
+import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
 /** SQL: pieces per selling unit for an order_items row (NULL when it is not a count unit of the set in force). */
 export function orderItemFactorSql(oi = 'oi'): string {
@@ -14,6 +14,15 @@ export function orderItemFactorSql(oi = 'oi'): string {
 /** SQL: the pieces an order_items row took, for whatever is kept per piece: stock, weight, cost. */
 export function orderItemPiecesSql(oi = 'oi'): string {
   return `COALESCE(${oi}.base_quantity, ${oi}.quantity * COALESCE(${orderItemFactorSql(oi)}, 1))`
+}
+
+/** SQL: the pieces a cash_sale_items row took: its unit in the set in force (none named, the set's default), as the sale did. */
+export function saleItemPiecesSql(ci = 'ci'): string {
+  return `${ci}.quantity * COALESCE((
+    SELECT CASE WHEN pu.dimension = 'count' THEN pu.factor END FROM product_units pu
+    WHERE ${unitScopeSql('pu', `${ci}.product_id`, `${ci}.variant_id`, `${ci}.sub_variant_id`)}
+      AND (lower(pu.unit) = lower(${ci}.buy_unit) OR lower(COALESCE(${ci}.buy_unit, '')) IN ('', 'unit'))
+    ORDER BY ${unitDefaultOrderSql('pu')} LIMIT 1), 1)`
 }
 
 /** SQL: the selling-unit name for an order_items row. */

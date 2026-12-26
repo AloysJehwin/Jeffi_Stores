@@ -157,7 +157,7 @@ function Body({ d }: { d: PL }) {
           value={money(c.operating_expenses)}
           delta={delta(c.operating_expenses, p.operating_expenses)}
           invert
-          sub={t('financial.overview.supplierPoPayments')}
+          sub={t('suppliers.detail.tabs.bills')}
         />
         <Kpi
           label={t('financial.kpi.opProfit')}

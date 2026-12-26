@@ -73,7 +73,7 @@ vi.mock('@/lib/shared/validate', () => {
 import { POST } from '@/app/api/(admin)/admin/invoices/cash-sale/route'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
-import { withTransaction } from '@/lib/shared/db'
+import { queryMany, withTransaction } from '@/lib/shared/db'
 import { calculateGST, getFinancialYear, generateInvoiceNumber, getNextInvoiceSequence } from '@/lib/catalog/gst'
 import { lineItemFromMrpIncl, lineItemExGst } from '@/lib/catalog/pricing'
 import { logStockMovement } from '@/lib/orders/inventory'
@@ -511,6 +511,28 @@ describe('POST /api/admin/invoices/cash-sale', () => {
     expect(itemInsert?.[1][1]).toBeNull() // product_id
     expect(itemInsert?.[1][11]).toBe('HR') // buy_unit
     expect(logStockMovement).not.toHaveBeenCalled()
+  })
+
+  it('keeps with each line what its goods cost: their pieces at the cost price of the day', async () => {
+    // The first line's unit is a box of 12.
+    vi.mocked(queryMany).mockResolvedValue([{ idx: 0, factor: '12', dimension: 'count' }] as any)
+    const client = makeDefaultClient()
+    client.query.mockResolvedValue({ rows: [] })
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+    const product = '111e4567-e89b-12d3-a456-426614174001'
+    const items = [
+      { ...VALID_BODY.items[0], product_id: product, buy_unit: 'box', quantity: 2 },
+      { ...VALID_BODY.items[0], product_id: product, quantity: 3 },
+    ]
+    for (const gst of ['true', 'false']) {
+      process.env.ENABLE_GST = gst
+      client.query.mockClear()
+      client.query.mockResolvedValueOnce({ rows: [{ value: 'JS' }] }).mockResolvedValueOnce({ rows: [{ id: 'sale-1', sale_number: 'CS-1' }] })
+      expect((await POST(postReq({ ...VALID_BODY, items }))).status).toBe(200)
+      const inserts = client.query.mock.calls.filter((c: any[]) => String(c[0]).includes('INSERT INTO cash_sale_items'))
+      expect(inserts.map((c: any[]) => c[1][21])).toEqual([24, 3])
+      expect(inserts[0][0]).toMatch(/igst_amount, cost_amount, id\s+\) VALUES .*NULLIF\(COALESCE\(pv\.cost_price, p\.cost_price, 0\), 0\) \* \$22::numeric/s)
+    }
   })
 
   it('sells the serial number picked for a line, and ties it to the saved row instead of the screen’s line id', async () => {
