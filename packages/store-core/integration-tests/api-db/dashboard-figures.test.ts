@@ -144,6 +144,14 @@ describe.skipIf(!API_DB_ENABLED)('the dashboard figures (real DB)', () => {
         expect((await q.getDashboardAnalytics('year')).trend).toHaveLength(12)
       })
 
+      it('compares each week with the same days 90 days before: an order a day all along makes two equal lines', async () => {
+        await sql(`INSERT INTO orders (order_number, status, payment_status, subtotal, total_amount, source, created_at)
+                   SELECT 'DASH-${tag}-d' || d, 'confirmed', 'paid', 100, 100, 'online', ${storeTime(0)} - d * INTERVAL '1 day' FROM generate_series(0, 179) d`)
+        const { trend, trendPrev } = await q.getDashboardAnalytics('90d')
+        expect(trendPrev.map(p => p.orders)).toEqual(trend.map(p => p.orders))
+        expect(trend.reduce((n, p) => n + p.orders, 0)).toBe(90)
+      })
+
       it('leaves drafts out of every figure, and cancelled orders out of what was sold', async () => {
         const sold = await order(-1, '10:00:00', { total: 300 })
         const product = await item(sold, 3)

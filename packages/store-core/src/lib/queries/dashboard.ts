@@ -366,6 +366,9 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
   // One period on. A month by its days: a calendar month on, the last days of a longer one would all land on the 28th or 30th.
   const onePeriod = range === 'month' ? `(${cut(`(${startExpr})`)} - ${cut(`(${prevStartExpr})`)})` : `INTERVAL '${interval}'`
 
+  // Moved on first, then cut: 90 days are no whole weeks, and a week cut first would land in the one before.
+  const later = `date_trunc('${bucket}', (created_at AT TIME ZONE ${TZ}) + ${onePeriod})`
+
   const kpiPromise = queryOne<Record<string, string>>(`
       SELECT
         COALESCE(SUM(total_amount) FILTER (WHERE created_at >= ${startExpr} AND payment_status = 'paid'), 0) AS rev,
@@ -508,8 +511,8 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
       getDashboardInsights({ startExpr, prevStartExpr, prevEndExpr }, paidRevenue),
       // Previous-period trend, shifted forward by one period so each row lands on the current bucket it compares to.
       queryMany<Record<string, string>>(`
-      SELECT ${name(`date_trunc('${bucket}', ${cut('created_at')} + ${onePeriod})`)} AS bucket,
-             ${name(`MIN(${cut('created_at')})`)} AS prev_bucket,
+      SELECT ${name(later)} AS bucket,
+             ${name(`MIN(${later} - ${onePeriod})`)} AS prev_bucket,
              COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid'), 0) AS revenue,
              COUNT(*) AS orders
       FROM orders WHERE created_at >= ${prevStartExpr} AND created_at < ${prevEndExpr} AND ${NOT_DRAFT}
