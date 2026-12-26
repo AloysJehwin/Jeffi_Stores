@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 const m = vi.hoisted(() => ({ ownerApi: vi.fn(), picks: vi.fn(), use: vi.fn() }))
 vi.mock('@controller/lib/ecom/owner-api', () => ({ ownerApi: m.ownerApi }))
-vi.mock('@controller/lib/billing/coupon-apply', () => ({ siteCouponPicks: m.picks, useAddonCoupon: m.use }))
+vi.mock('@controller/lib/billing/coupon-apply', () => ({ siteCouponPicks: m.picks, takeAddonCoupon: m.use }))
 vi.mock('@/lib/i18n/api-text', () => ({ controllerApi: async (k: string) => k }))
 
 import { POST } from '@controller/app/api/(ecom)/ecom/billing/coupon-site/route'

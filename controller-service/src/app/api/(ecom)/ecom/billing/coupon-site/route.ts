@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { ownerApi } from '@controller/lib/ecom/owner-api'
-import { siteCouponPicks, useAddonCoupon } from '@controller/lib/billing/coupon-apply'
+import { siteCouponPicks, takeAddonCoupon } from '@controller/lib/billing/coupon-apply'
 import { controllerApi } from '@/lib/i18n/api-text'
 
 export const dynamic = 'force-dynamic'
@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
   const { claimId, index, siteId } = parsed.data
   const pick = (await siteCouponPicks(ctx.tenant.id)).find(p => p.claimId === claimId && p.index === index)
   if (!pick || !pick.sites.some(s => s.id === siteId)) return NextResponse.json({ ok: false }, { status: 409 })
-  const ok = await useAddonCoupon(ctx.tenant.id, { kind: pick.kind, ref: siteId }, { claimId, index }).catch(e => {
+  const ok = await takeAddonCoupon(ctx.tenant.id, { kind: pick.kind, ref: siteId }, { claimId, index }).catch(e => {
     console.error('[billing:coupon-site]', e)
     return false
   })

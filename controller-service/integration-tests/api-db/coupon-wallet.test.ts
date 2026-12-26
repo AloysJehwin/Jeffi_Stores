@@ -53,7 +53,7 @@ describe.skipIf(!API_DB_ENABLED)('coupon wallet credit (real DB)', () => {
     const { startStore } = await import('@controller/lib/provisioning/start-store')
     await startStore({ id: tenantId })
     for (let i = 0; i < 50 && !(await ledger()).length; i++) await new Promise(r => setTimeout(r, 100))
-    expect((await ledger()).map(r => [Number(r.amount), r.external_ref])).toEqual([[500, expect.stringMatching(/^coupon:/)]])
+    expect((await ledger()).map((r: any) => [Number(r.amount), r.external_ref])).toEqual([[500, expect.stringMatching(/^coupon:/)]])
     // The store runs; the daily sweep has nothing more to give.
     await cp.query(`UPDATE tenants SET status = 'active' WHERE id = $1`, [tenantId])
     const { sweepWalletCoupons } = await import('@controller/lib/platform-coupons/claims')

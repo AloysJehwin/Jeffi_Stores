@@ -43,7 +43,7 @@ vi.mock('@/lib/shared/ecom-emails', async orig => {
   return Object.fromEntries(Object.entries(mod).map(([k, v]) => [k, typeof v === 'function' ? vi.fn().mockResolvedValue(undefined) : v]))
 })
 vi.mock('@controller/lib/provisioning/trigger', () => ({ triggerProvisioning: vi.fn().mockResolvedValue({ ok: true }), resolveRestoreKey: vi.fn() }))
-const store = vi.hoisted(() => ({ startStoreIfReady: vi.fn(async () => true), startStore: vi.fn() }))
+const store = vi.hoisted(() => ({ startStoreIfReady: vi.fn(async (_tenantId: string) => true), startStore: vi.fn() }))
 vi.mock('@controller/lib/provisioning/start-store', () => store)
 
 const SECRET = 'test-webhook-secret'
@@ -224,7 +224,7 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     const period = { current_start: Math.floor(new Date(sub.start_at).getTime() / 1000), current_end: Math.floor(math.addMonths(new Date(sub.start_at).getTime(), 1) / 1000) }
     await hook('subscription.charged', c.id, cycle, period, later)
     await hook('subscription.charged', c.id, cycle, period, later + 5_000)
-    expect((await charges(s.tenantId)).map(x => x.amount_paise)).toEqual([111750, 223500])
+    expect((await charges(s.tenantId)).map((x: any) => x.amount_paise)).toEqual([111750, 223500])
     expect(invoicedFor(cycle.id)).toEqual([expect.objectContaining({ amountInr: 2235, description: expect.not.stringContaining('coupon') })])
     expect(rz.refunds.filter(r => r.id === cycle.id)).toEqual([])
   })
@@ -287,7 +287,7 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     rz.invoices[c.id] = [{ id: `inv_cpn_s_${tag}`, status: 'paid', payment_id: `pay_cpn_s_${tag}`, amount: 3 * 173500, paid_at: Math.floor(Date.now() / 1000) }]
     await sweep.runBillingSweep()
     await sweep.runBillingSweep()
-    expect((await charges(s.tenantId)).map(x => x.amount_paise)).toEqual([520500])
+    expect((await charges(s.tenantId)).map((x: any) => x.amount_paise)).toEqual([520500])
     expect(await uses(s.ownerId)).toEqual([expect.objectContaining({ state: 'used', ref: sub.id })])
     expect(store.startStoreIfReady.mock.calls.filter(x => x[0] === s.tenantId)).toHaveLength(1)
   })
@@ -352,7 +352,7 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     const late = await give(s.ownerId, [{ kind: 'addon', addon: 'ad_free', months: 2 }])
     expect(await apply.applyOwnerCoupons(s.ownerId)).toBe(1)
     expect(rz.created.length).toBe(before)
-    const ad = (await lines(s.tenantId)).find(l => l.kind === 'ad_free')
+    const ad = (await lines(s.tenantId)).find((l: any) => l.kind === 'ad_free')
     expect(ad).toMatchObject({ status: 'trial', coupon: expect.objectContaining({ code: late.code, freeUntil: expect.any(String) }) })
     const until = Date.parse(ad.coupon.freeUntil)
     expect(Math.abs(until - math.addMonths(Date.now(), 2))).toBeLessThan(10_000)
@@ -373,7 +373,7 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     // Its end: the line ends, nothing was charged.
     await cp.query(`UPDATE billing_lines SET trial_ends_at = now() - interval '1 minute' WHERE tenant_id = $1 AND kind = 'ad_free'`, [s.tenantId])
     await sweep.runBillingSweep()
-    expect((await lines(s.tenantId)).find(l => l.kind === 'ad_free')).toBeUndefined()
+    expect((await lines(s.tenantId)).find((l: any) => l.kind === 'ad_free')).toBeUndefined()
     expect(rz.created.length).toBe(before)
   })
 
@@ -392,7 +392,7 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     const p1 = await cycle(s, 1, 273500)
     expect(await chargeOf(p1)).toMatchObject({ refunded_paise: 50000, coupon: expect.objectContaining({ paise: 50000 }) })
     expect(invoicedFor(p1)).toEqual([expect.objectContaining({ amountInr: 2235 })])
-    expect((await lines(s.tenantId)).find(l => l.kind === 'ad_free').coupon).toBeNull()
+    expect((await lines(s.tenantId)).find((l: any) => l.kind === 'ad_free').coupon).toBeNull()
   })
 
   it('an add-on ticked at sign-up with a coupon is left out of the first payment for the months inside it; the rest come back after the next charges, once each', async () => {
@@ -406,7 +406,7 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     // The first month: half the plan, the add-on not charged; from then on both at their prices.
     expect(c.addons).toEqual([{ item: { name: `First month with coupon ${s.code}`, amount: 111750, currency: 'INR' } }])
     expect(sub).toMatchObject({ amount_paise: 273500, upfront_paise: 111750 })
-    expect((await lines(s.tenantId)).find(l => l.kind === 'ad_free').coupon).toMatchObject({ code: ads.code, monthsLeft: 2 })
+    expect((await lines(s.tenantId)).find((l: any) => l.kind === 'ad_free').coupon).toMatchObject({ code: ads.code, monthsLeft: 2 })
     const preview = await import('@controller/lib/billing/coupon-preview')
     // The payment page and the approval mail say what comes back after the first payment.
     expect(await preview.checkoutAddonBacks(s.tenantId)).toEqual([{ id: 'ad_free', code: ads.code, months: 2, backPaise: 50000, yearly: false }])
@@ -422,11 +422,11 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     expect(rz.refunds.filter(r => r.id === p0)).toEqual([expect.objectContaining({ amount: 50000 })])
     const p1 = await cycle(s2, 1, 273500, math.addMonths(s2.start, 1) + 60_000)
     expect(await chargeOf(p1)).toMatchObject({ refunded_paise: 50000 })
-    expect((await lines(s.tenantId)).find(l => l.kind === 'ad_free').coupon).toBeNull()
+    expect((await lines(s.tenantId)).find((l: any) => l.kind === 'ad_free').coupon).toBeNull()
     expect(await preview.checkoutAddonBacks(s.tenantId)).toEqual([])
     const p2 = await cycle(s2, 2, 273500, math.addMonths(s2.start, 2) + 60_000)
     expect(await chargeOf(p2)).toMatchObject({ refunded_paise: 0, coupon: null })
-    expect((await uses(s.ownerId)).map(u => u.state)).toEqual(['used', 'used'])
+    expect((await uses(s.ownerId)).map((u: any) => u.state)).toEqual(['used', 'used'])
   })
 
   it('an add-on coupon at sign-up without a plan coupon: the add-on is charged with the plan and comes back after each charge of its months, once each', async () => {
@@ -438,7 +438,7 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     expect(c.addons ?? []).toEqual([])
     const sub = await current(s.tenantId)
     expect(sub).toMatchObject({ amount_paise: 273500 })
-    expect((await lines(s.tenantId)).find(l => l.kind === 'ad_free').coupon).toMatchObject({ code: ads.code, monthsLeft: 2 })
+    expect((await lines(s.tenantId)).find((l: any) => l.kind === 'ad_free').coupon).toMatchObject({ code: ads.code, monthsLeft: 2 })
     const preview = await import('@controller/lib/billing/coupon-preview')
     expect(await preview.checkoutAddonBacks(s.tenantId)).toEqual([{ id: 'ad_free', code: ads.code, months: 2, backPaise: 50000, yearly: false }])
     await cp.query(`UPDATE billing_subscriptions SET billing_interval = 'yearly' WHERE id = $1`, [sub.id])
@@ -452,10 +452,10 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     expect(rz.refunds.filter(r => r.id === p0)).toEqual([expect.objectContaining({ amount: 50000 })])
     const p1 = await cycle(s2, 1, 273500)
     expect(await chargeOf(p1)).toMatchObject({ refunded_paise: 50000 })
-    expect((await lines(s.tenantId)).find(l => l.kind === 'ad_free').coupon).toBeNull()
+    expect((await lines(s.tenantId)).find((l: any) => l.kind === 'ad_free').coupon).toBeNull()
     const p2 = await cycle(s2, 2, 273500)
     expect(await chargeOf(p2)).toMatchObject({ refunded_paise: 0, coupon: null })
-    expect((await uses(s.ownerId)).map(u => u.state)).toEqual(['used'])
+    expect((await uses(s.ownerId)).map((u: any) => u.state)).toEqual(['used'])
   })
 
   it('a new first checkout takes the coupon over; one that ends unpaid gives it back', async () => {
@@ -535,13 +535,13 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     expect(await apply.siteCouponPicks(s.tenantId)).toEqual([
       { claimId: late.claimId, index: 0, code: late.code, kind: 'showcase_site', months: 2, sites: [{ id: siteA, name: 'Bakery' }, { id: siteB, name: `cpn-b-${tag.toLowerCase()}` }] },
     ])
-    expect(await apply.useAddonCoupon(s.tenantId, { kind: 'showcase_site', ref: siteA }, { claimId: late.claimId, index: 0 })).toBe(true)
-    expect(await apply.useAddonCoupon(s.tenantId, { kind: 'showcase_site', ref: siteA }, { claimId: late.claimId, index: 0 })).toBe(false)
-    expect(await apply.useAddonCoupon(s.tenantId, { kind: 'showcase_site', ref: siteB }, { claimId: late.claimId, index: 0 })).toBe(false)
+    expect(await apply.takeAddonCoupon(s.tenantId, { kind: 'showcase_site', ref: siteA }, { claimId: late.claimId, index: 0 })).toBe(true)
+    expect(await apply.takeAddonCoupon(s.tenantId, { kind: 'showcase_site', ref: siteA }, { claimId: late.claimId, index: 0 })).toBe(false)
+    expect(await apply.takeAddonCoupon(s.tenantId, { kind: 'showcase_site', ref: siteB }, { claimId: late.claimId, index: 0 })).toBe(false)
     expect(await apply.siteCouponPicks(s.tenantId)).toEqual([])
     expect(await uses(s.ownerId)).toEqual([expect.objectContaining({ state: 'used' })])
 
-    const line = (await lines(s.tenantId)).find(l => l.kind === 'showcase_site')
+    const line = (await lines(s.tenantId)).find((l: any) => l.kind === 'showcase_site')
     expect(line).toMatchObject({ ref: siteA, status: 'trial', coupon: expect.objectContaining({ code: late.code }) })
     const until = Date.parse(line.coupon.freeUntil)
     expect(Math.abs(until - math.addMonths(Date.now(), 2))).toBeLessThan(10_000)

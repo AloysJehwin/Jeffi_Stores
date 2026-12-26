@@ -141,7 +141,7 @@ describe.skipIf(!API_DB_ENABLED)('what goods and bills take off the profit (real
     ]
     const { revenue, cogs, gross_profit, operating_expenses, operating_profit } = pl
     expect(overview.current).toMatchObject({ revenue, cogs, gross_profit })
-    expect(overview.series.reduce((sum, p) => sum + p.cogs, 0)).toBe(cogs)
+    expect(overview.series!.reduce((sum, p) => sum + Number(p.cogs), 0)).toBe(cogs)
     expect(told).toMatchObject({ revenue, cogs, gross_profit, operating_expenses, operating_profit })
     return { revenue, cogs, gross_profit, operating_expenses, operating_profit }
   }

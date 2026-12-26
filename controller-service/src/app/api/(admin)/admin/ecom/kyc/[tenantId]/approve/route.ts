@@ -302,7 +302,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const first = current?.coupon?.first
     const firstWords: FirstPaymentWords | null = current && first ? { code: first.code, months: first.months, firstPaise: first.paise, thenPaise: current.amountPaise, yearly: current.interval === 'yearly', startsAt: current.startAt } : null
     const backs: AddonBackWords[] = (current ? await checkoutAddonBacks(tenantId).catch(() => []) : []).map(b => ({ addon: ADDON_INFO[b.id].name, code: b.code, months: b.months, backPaise: b.backPaise, yearly: b.yearly }))
-    const coupon: [FirstPaymentWords | null, AddonBackWords[]] | [FirstPaymentWords] | [] = backs.length ? [firstWords, backs] : firstWords ? [firstWords] : []
+    const coupon: [(FirstPaymentWords | null)?, AddonBackWords[]?] = backs.length ? [firstWords, backs] : firstWords ? [firstWords] : []
     sendKycApprovedEmail(
       { email: owner.email, name: owner.name },
       { display_name: tenant.display_name, slug: tenant.slug },

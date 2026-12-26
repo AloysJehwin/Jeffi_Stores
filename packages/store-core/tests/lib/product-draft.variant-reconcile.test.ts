@@ -245,10 +245,10 @@ describe('publishProductDraft — the order options were entered in', () => {
     await publishProductDraft('prod-1')
 
     const calls = mockClientQuery.mock.calls.map((c: any[]) => ({ sql: String(c[0]), params: c[1] as unknown[] }))
-    const options = calls.find(c => c.sql.includes('INSERT INTO product_variants'))!
+    const options = calls.find((c: { sql: string }) => c.sql.includes('INSERT INTO product_variants'))!
     expect(options.sql).toMatch(/WITH ORDINALITY/)
     expect(options.sql).toMatch(/NOW\(\) \+ [^,]*microsecond/)
-    const subs = calls.filter(c => c.sql.includes('INSERT INTO product_sub_variants'))
-    expect(subs.map(c => c.params.at(-1))).toEqual([0, 1])
+    const subs = calls.filter((c: { sql: string }) => c.sql.includes('INSERT INTO product_sub_variants'))
+    expect(subs.map((c: { params: unknown[] }) => c.params.at(-1))).toEqual([0, 1])
   })
 })

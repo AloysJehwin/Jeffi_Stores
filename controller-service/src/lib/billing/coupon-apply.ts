@@ -100,7 +100,7 @@ async function pickBenefit(ownerId: string, pick: { claimId: string; index: numb
  * otherwise a free trial. Multilingual has no trial (it needs a paid subscription to run): its coupon waits until the
  * owner turns it on. False when nothing fits or the line is waiting for a payment.
  */
-export async function useAddonCoupon(tenantId: string, target: { kind: LineKind; ref: string }, pick?: { claimId: string; index: number }): Promise<boolean> {
+export async function takeAddonCoupon(tenantId: string, target: { kind: LineKind; ref: string }, pick?: { claimId: string; index: number }): Promise<boolean> {
   const ownerId = await workspaceOwner(tenantId)
   if (!ownerId || !isCouponAddon(target.kind) || (await platformPay(tenantId)) === 'ask') return false
   const line = await getOpenLine(tenantId, target.kind, target.ref)
@@ -150,11 +150,11 @@ export async function applyCoupons(tenantId: string): Promise<number> {
   if (plan && store?.status === 'active' && !store.store_request) {
     for (const kind of ['ad_free', 'messaging_addon'] as const) {
       const have = lines.find(l => l.kind === kind)
-      if (await useAddonCoupon(tenantId, { kind, ref: have?.ref ?? (kind === 'messaging_addon' ? 'both' : '') })) n++
+      if (await takeAddonCoupon(tenantId, { kind, ref: have?.ref ?? (kind === 'messaging_addon' ? 'both' : '') })) n++
     }
   }
   const sites = (await controlPlanePool().query<{ id: string }>(`SELECT id::text FROM showcase_sites WHERE tenant_id = $1`, [tenantId]).catch(() => ({ rows: [] }))).rows
-  if (sites.length === 1) for (const kind of SITE_KINDS) if (await useAddonCoupon(tenantId, { kind, ref: sites[0].id })) n++
+  if (sites.length === 1) for (const kind of SITE_KINDS) if (await takeAddonCoupon(tenantId, { kind, ref: sites[0].id })) n++
   return n
 }
 
