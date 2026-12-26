@@ -3813,6 +3813,7 @@
       "status": "સ્થિતિ",
       "itemsReturned": "પરત કરાતી વસ્તુઓ",
       "refundTotal": "{amount} રિફંડ",
+      "refundLessCharge": "રિફંડ: {gross} માંથી {charge} રિટર્ન ચાર્જ બાદ કરીને {net}",
       "qtyPrice": "જથ્થો {qty} × {price}",
       "description": "ગ્રાહકનું વર્ણન",
       "adminNotes": "એડમિન નોંધ",

@@ -63,7 +63,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           notes, admin_notes,
           taxable_amount, cgst_amount, sgst_amount, igst_amount, is_igst,
           buyer_gstin,
-          source, order_type, payment_mode,
+          source, order_type, payment_mode, paid_via,
           needs_delivery, business_discount_amount, cod_fee_amount, addons_amount,
           shipping_address_snapshot, billing_address_snapshot,
           invoice_number, invoice_date,
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           $15, $16,
           $17, $18, $19, $20, $21,
           $22,
-          $23, $24, $25,
+          $23, $24, $25, $33,
           $26, $27, $31, $32,
           $28, $29,
           NULL, NULL,
@@ -119,6 +119,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           id,
           original.cod_fee_amount ?? 0,
           original.addons_amount ?? 0,
+          original.paid_via ?? null,
         ]
       )
 

@@ -3813,6 +3813,7 @@
       "status": "स्थिति",
       "itemsReturned": "लौटाए जा रहे आइटम",
       "refundTotal": "{amount} रिफ़ंड",
+      "refundLessCharge": "रिफ़ंड: {gross} में से {charge} रिटर्न शुल्क घटाकर {net}",
       "qtyPrice": "मात्रा {qty} × {price}",
       "description": "ग्राहक का विवरण",
       "adminNotes": "एडमिन नोट",

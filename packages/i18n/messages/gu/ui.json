@@ -681,7 +681,9 @@
       "card": "કાર્ડ",
       "netbanking": "નેટ બૅન્કિંગ",
       "wallet": "વૉલેટ",
-      "emi": "EMI"
+      "emi": "EMI",
+      "cash": "રોકડ",
+      "cheque": "ચેક"
     },
     "loadFailed": "વ્યવહારો લોડ થઈ શક્યા નહીં",
     "all": "બધા",

@@ -78,6 +78,15 @@ describe('AdminReturnsClient', () => {
     expect(screen.getByText('₹5,686.45', { selector: 'p' })).toBeInTheDocument()
   })
 
+  it('names the refund less the return charge, as the shopper reads it', async () => {
+    const mouse = { ...row().items[0], quantity: '1.000', unit_price: '899.00', refund_amount: '899.00' }
+    fetchMock.mockImplementation(async () => json(true, { returns: [row({ total_amount: '948.00', currency: 'INR', return_charge: 100, items: [mouse] })], total: 1 }))
+    render(asAdmin(<AdminReturnsClient />))
+    const refund = await screen.findByText('Refund: ₹899.00 less a return charge of ₹100.00: ₹799.00')
+    expect(refund.parentElement!.textContent).toBe('Items being returned (1) · Refund: ₹899.00 less a return charge of ₹100.00: ₹799.00')
+    expect(screen.queryByText(/Total refund/)).not.toBeInTheDocument()
+  })
+
   it('names a withdrawal asked on the order page', async () => {
     fetchMock.mockImplementation(async () => json(true, { returns: [row({ reason: 'withdrawal' })], total: 1 }))
     render(asAdmin(<AdminReturnsClient />))

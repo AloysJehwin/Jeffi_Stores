@@ -1,4 +1,4 @@
-import { amountFormat, paperMoney, zonedToday } from '@jeffi/i18n'
+import { addressLine, amountFormat, paperMoney, zonedToday } from '@jeffi/i18n'
 import { INDIA_REGION, type StoreRegion } from '@/lib/region/store-region'
 
 // What a store's paper takes from its region: the day it shows, how its amounts print and whether Indian GST prints.
@@ -27,6 +27,15 @@ export function priceText(currency: string, rupees: string, locale = 'en'): (n: 
   if (currency !== INDIA_REGION.currency) return paperMoney(currency, currency, locale)
   const amount = amountFormat(currency)
   return n => `${rupees}${amount(n)}`
+}
+
+/** The store's address in one line with its state (`city`), said once: an address saved whole holds it, abroad with its country. */
+export function storeAddressText(store: { address: string; city: string }, country: string, locale = 'en'): string {
+  const whole = country !== INDIA_REGION.country && !!store.address && addressLine(store.address, country) === store.address
+  const state = ` ${store.city.trim().toLowerCase()}`
+  // It ends a part of the address, with or without the PIN behind it: "Karnataka 560001", not "Karnataka Bank Road".
+  const named = store.address.split(',').some(part => ` ${part.replace(/[\d\s.–-]+$/, '').trim().toLowerCase()}`.endsWith(state))
+  return addressLine([store.address, whole || named ? '' : store.city].filter(Boolean).join(', '), country, locale)
 }
 
 /** The company behind the shop's name, for a paper abroad; '' where both are one name, and in India. */

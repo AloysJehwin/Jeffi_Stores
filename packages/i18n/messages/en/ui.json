@@ -681,7 +681,9 @@
       "card": "Card",
       "netbanking": "Net banking",
       "wallet": "Wallet",
-      "emi": "EMI"
+      "emi": "EMI",
+      "cash": "Cash",
+      "cheque": "Cheque"
     },
     "loadFailed": "Could not load transactions",
     "all": "All",

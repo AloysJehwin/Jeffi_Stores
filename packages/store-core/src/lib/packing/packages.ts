@@ -1,7 +1,7 @@
 import { query, withTransaction } from '@/lib/shared/db'
 import { completeAutoTask } from '@/lib/shared/auto-tasks'
 import { logMilestone } from './events'
-import { expectedWeightGrams, sealProblems } from './logic'
+import { benchSealProblems } from './logic'
 import { getSession, isOpen, requireStatus } from './session-core'
 import { loadBench, sessionPackages } from './sessions'
 import { PackingError, type PackageRow, type SealProblem, type SessionRow } from './types'
@@ -60,11 +60,7 @@ export async function sealSession(sessionId: string, adminId: string): Promise<{
   if (s.status === 'on_hold') throw new PackingError('Release the hold first', 409)
   requireStatus(s, 'packing')
   const b = await loadBench(sessionId)
-  const box = b.boxes.find(x => x.id === b.packages[0]?.boxId) ?? null
-  const problems = sealProblems(
-    { tally: b.tally, packages: b.packages, photoCount: b.photos.length, expectedGrams: expectedWeightGrams(b.items, b.tally, box) },
-    b.settings
-  )
+  const problems = benchSealProblems(b)
   const blocking = problems.filter(p => p.severity === 'block')
   if (blocking.length) throw new PackingError('The box is not ready to seal', 422, { problems: blocking.map(p => p.code) })
   await withTransaction(async c => {

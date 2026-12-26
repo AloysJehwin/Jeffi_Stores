@@ -681,7 +681,9 @@
       "card": "Cartão",
       "netbanking": "Internet banking",
       "wallet": "Carteira digital",
-      "emi": "EMI"
+      "emi": "EMI",
+      "cash": "Dinheiro",
+      "cheque": "Cheque"
     },
     "loadFailed": "Não foi possível carregar as transações",
     "all": "Todos",

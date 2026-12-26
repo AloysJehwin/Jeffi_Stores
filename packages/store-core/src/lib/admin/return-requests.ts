@@ -1,6 +1,7 @@
 import { buildWhere, normalizeQuery } from '@jeffi/list-filters'
 import { queryMany } from '@/lib/shared/db'
 import { presignStoredUrl } from '@/lib/shared/s3'
+import { returnChargeFor } from '@/lib/orders/return-charge'
 import { wholeWithdrawal } from '@/lib/payments/refund'
 import { REPLACEMENTS_ENTITY, RETURNS_ENTITY } from '@/lib/filters/entities/returns'
 
@@ -86,7 +87,9 @@ export async function listReturnRequests(type: 'refund' | 'replacement', searchP
       // What goes back after a withdrawal from the whole order, as on the order page.
       const order = { id: rest.order_id, original_order_id, total_amount: rest.total_amount, currency: rest.currency }
       const withdrawal = withdrew ? await wholeWithdrawal(order, { id: rest.id, created_at: rest.created_at }).catch(() => null) : null
-      return withdrawal ? { ...rest, withdrawal } : rest
+      if (withdrawal) return { ...rest, withdrawal }
+      const charge = replacement ? 0 : await returnChargeFor(rest.order_id).catch(() => 0)
+      return charge > 0 ? { ...rest, return_charge: charge } : rest
     })
   )
   const t = rows?.[0]?.total_count

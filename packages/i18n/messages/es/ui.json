@@ -681,7 +681,9 @@
       "card": "Tarjeta",
       "netbanking": "Banca en línea",
       "wallet": "Monedero",
-      "emi": "EMI"
+      "emi": "EMI",
+      "cash": "Efectivo",
+      "cheque": "Cheque"
     },
     "loadFailed": "No se pudieron cargar las transacciones",
     "all": "Todo",

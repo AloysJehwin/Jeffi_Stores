@@ -681,7 +681,9 @@
       "card": "Karte",
       "netbanking": "Onlinebanking",
       "wallet": "Wallet",
-      "emi": "Ratenzahlung (EMI)"
+      "emi": "Ratenzahlung (EMI)",
+      "cash": "Bar",
+      "cheque": "Scheck"
     },
     "loadFailed": "Transaktionen konnten nicht geladen werden",
     "all": "Alle",

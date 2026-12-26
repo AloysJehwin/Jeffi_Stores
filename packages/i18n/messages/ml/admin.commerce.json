@@ -3813,6 +3813,7 @@
       "status": "നില",
       "itemsReturned": "തിരികെ നൽകുന്ന സാധനങ്ങൾ",
       "refundTotal": "{amount} റീഫണ്ട്",
+      "refundLessCharge": "റീഫണ്ട്: {gross}-ൽ നിന്ന് {charge} റിട്ടേൺ ചാർജ് കുറച്ച് {net}",
       "qtyPrice": "അളവ് {qty} × {price}",
       "description": "ഉപഭോക്താവിന്റെ വിവരണം",
       "adminNotes": "അഡ്മിൻ കുറിപ്പുകൾ",

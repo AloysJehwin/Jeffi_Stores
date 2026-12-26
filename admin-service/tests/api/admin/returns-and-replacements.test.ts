@@ -4,6 +4,7 @@ import { NextRequest } from 'next/server'
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAdmin: vi.fn() }))
 vi.mock('@/lib/auth/scopes', () => ({ hasScope: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ queryMany: vi.fn() }))
+vi.mock('@/lib/orders/return-charge', () => ({ returnChargeFor: async () => 0 }))
 
 import { GET as getReturns } from '@admin/app/api/(admin)/admin/returns/route'
 import { GET as getReplacements } from '@admin/app/api/(admin)/admin/replacements/route'

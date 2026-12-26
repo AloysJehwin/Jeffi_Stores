@@ -681,7 +681,9 @@
       "card": "कार्ड",
       "netbanking": "नेट बैंकिंग",
       "wallet": "वॉलेट",
-      "emi": "EMI"
+      "emi": "EMI",
+      "cash": "नकद",
+      "cheque": "चेक"
     },
     "loadFailed": "लेन-देन लोड नहीं हो सके",
     "all": "सभी",

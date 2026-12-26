@@ -3813,6 +3813,7 @@
       "status": "స్థితి",
       "itemsReturned": "తిరిగి ఇస్తున్న వస్తువులు",
       "refundTotal": "{amount} రీఫండ్",
+      "refundLessCharge": "రీఫండ్: {gross} నుంచి {charge} రిటర్న్ ఛార్జీ తీసివేసి {net}",
       "qtyPrice": "పరిమాణం {qty} × {price}",
       "description": "కస్టమర్ వివరణ",
       "adminNotes": "అడ్మిన్ గమనికలు",

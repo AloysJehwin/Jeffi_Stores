@@ -681,7 +681,9 @@
       "card": "Kartu",
       "netbanking": "Net banking",
       "wallet": "Dompet digital",
-      "emi": "Cicilan"
+      "emi": "Cicilan",
+      "cash": "Tunai",
+      "cheque": "Cek"
     },
     "loadFailed": "Tidak dapat memuat transaksi",
     "all": "Semua",

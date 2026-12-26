@@ -287,6 +287,21 @@ describe('LineItemsSection', () => {
     expect(screen.getByText('Line total:').parentElement).toHaveTextContent('₹236.00')
   })
 
+  it('SGST is what CGST leaves of the tax, so the parts add up to the total as on the paper', () => {
+    const lines = [
+      line({ quantity: 2, unit_price: 899, mrp: 899 }),
+      line({ product_id: 'p2', product_name: 'Mug', gst_rate: '12', quantity: 1, unit_price: 291.2, mrp: 291.2 }),
+    ]
+    const { unmount } = mount(lines)
+    expect(screen.getByText('Taxable Value').nextSibling).toHaveTextContent('₹1,783.73')
+    expect(screen.getByText('CGST').nextSibling).toHaveTextContent('₹152.74')
+    expect(screen.getByText('SGST').nextSibling).toHaveTextContent('₹152.73')
+    expect(screen.getByText('Total (incl. GST)').nextSibling).toHaveTextContent('₹2,089.20')
+    unmount()
+    mount(lines, { taxState: 'Karnataka', storeStateCode: '33' })
+    expect(screen.getByText('IGST').nextSibling).toHaveTextContent('₹305.47')
+  })
+
   it('shows IGST for goods to another state, GSTIN or not, and CGST/SGST within the store state', () => {
     const { unmount } = mount([line({ quantity: 2 })], { taxState: 'Karnataka', storeStateCode: '33' })
     expect(screen.getByText('IGST').nextSibling).toHaveTextContent('₹36.00')

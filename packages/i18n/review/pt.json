@@ -7921,5 +7921,7 @@
   "documents.page.paymentStatus.partial": "claude (session translation)",
   "documents.page.paymentStatus.cancelled": "claude (session translation)",
   "documents.page.paymentStatus.codPending": "claude (session translation)",
-  "documents.page.paymentStatus.codCollected": "claude (session translation)"
+  "documents.page.paymentStatus.codCollected": "claude (session translation)",
+  "ui.transactions.method.cash": "claude (session translation)",
+  "ui.transactions.method.cheque": "claude (session translation)"
 }

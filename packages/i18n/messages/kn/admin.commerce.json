@@ -3813,6 +3813,7 @@
       "status": "ಸ್ಥಿತಿ",
       "itemsReturned": "ಹಿಂತಿರುಗಿಸುತ್ತಿರುವ ವಸ್ತುಗಳು",
       "refundTotal": "{amount} ಮರುಪಾವತಿ",
+      "refundLessCharge": "ರೀಫಂಡ್: {gross} ರಲ್ಲಿ {charge} ರಿಟರ್ನ್ ಶುಲ್ಕ ಕಳೆದು {net}",
       "qtyPrice": "ಪ್ರಮಾಣ {qty} × {price}",
       "description": "ಗ್ರಾಹಕರ ವಿವರಣೆ",
       "adminNotes": "ಅಡ್ಮಿನ್ ಟಿಪ್ಪಣಿಗಳು",

@@ -733,6 +733,37 @@ describe('invoice-pdf', () => {
     })
   })
 
+  it('sums the tax in a row per HSN and rate, goods without a code too; the total stays', async () => {
+    const table = async (igst: boolean) => {
+      vi.mocked(PDFDocument).mockClear()
+      const line = (hsn_code: string | null, gst_rate: number, taxable: number): InvoiceOrderItem => {
+        const tax = (taxable * gst_rate) / 100
+        return { ...mockItems[0], hsn_code, gst_rate, taxable_amount: taxable, total_price: taxable + tax, cgst_amount: igst ? 0 : tax / 2, sgst_amount: igst ? 0 : tax / 2, igst_amount: igst ? tax : 0 }
+      }
+      const items = [line(null, 18, 1000), line('6109', 5, 400), line(null, 5, 200), line('6109', 18, 1200), line(null, 18, 100)]
+      const sums = igst ? { is_igst: true, igst_amount: 444, cgst_amount: 0, sgst_amount: 0 } : { cgst_amount: 222, sgst_amount: 222 }
+      await generateInvoicePDF({ ...mockOrder, taxable_amount: 2900, total_amount: 3344, ...sums }, items, mockBusiness, mockBuyer)
+      const lines = vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any)?.text?.mock.calls ?? []).map((c: any[]) => String(c[0])))
+      const width = igst ? 5 : 7
+      const from = lines.findIndex((s, i) => s === 'N/A' && lines[i + 1] === '1,100.00')
+      return Array.from({ length: 4 }, (_, i) => lines.slice(from + i * width, from + (i + 1) * width)).concat([lines.slice(from + 4 * width, from + 4 * width + (igst ? 4 : 5))])
+    }
+    expect(await table(false)).toEqual([
+      ['N/A', '1,100.00', '9%', '99.00', '9%', '99.00', '198.00'],
+      ['6109', '400.00', '2.5%', '10.00', '2.5%', '10.00', '20.00'],
+      ['N/A', '200.00', '2.5%', '5.00', '2.5%', '5.00', '10.00'],
+      ['6109', '1,200.00', '9%', '108.00', '9%', '108.00', '216.00'],
+      ['Total', '2,900.00', '222.00', '222.00', '444.00'],
+    ])
+    expect(await table(true)).toEqual([
+      ['N/A', '1,100.00', '18%', '198.00', '198.00'],
+      ['6109', '400.00', '5%', '20.00', '20.00'],
+      ['N/A', '200.00', '5%', '10.00', '10.00'],
+      ['6109', '1,200.00', '18%', '216.00', '216.00'],
+      ['Total', '2,900.00', '444.00', '444.00'],
+    ])
+  })
+
   it("prints a pack's price beside the pack, not the price of one piece", async () => {
     await generateInvoicePDF({ ...mockOrder, total_amount: 10620 }, [{ ...mockItems[0], quantity: 2, mrp: 118, unit_price: 106.2, total_price: 10620, taxable_amount: 9000, cgst_amount: 810, sgst_amount: 810, buy_unit: 'box', sold_unit_factor: 50 }], mockBusiness, mockBuyer)
     const lines = vi.mocked(PDFDocument).mock.results.flatMap(r => ((r.value as any)?.text?.mock.calls ?? []).map((c: any[]) => String(c[0])))

@@ -3990,6 +3990,7 @@
       "status": "Status",
       "itemsReturned": "Barang yang dikembalikan",
       "refundTotal": "Pengembalian dana {amount}",
+      "refundLessCharge": "Pengembalian dana: {gross} dikurangi biaya pengembalian barang sebesar {charge}: {net}",
       "qtyPrice": "Jml {qty} × {price}",
       "description": "Deskripsi pelanggan",
       "adminNotes": "Catatan admin",

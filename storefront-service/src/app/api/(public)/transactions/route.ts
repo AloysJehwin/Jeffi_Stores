@@ -1,18 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ownOrderSql } from '@jeffi/api-contracts'
 import { queryMany, queryCount } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { moneyBack } from '@/lib/finance/money-back'
+import { paidWithoutPayment } from '@/lib/finance/money-in'
+import { fromPortal } from '@/lib/orders/order-owner'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
 const PAGE_SIZE = 10
 
-// What went back on a payment (a change's refund, a returned line) as rows of their own while part of it stays with the
-// store, also when the payment is closed; one refunded in full shows as refunded itself. A refund recorded another way
-// keeps its staff reference to itself.
-const ROWS = `WITH mine AS (
+// The payments of the shopper's own orders ("My Orders" asks the same). What went back on a payment (a change's refund, a
+// returned line) as rows of their own while part of it stays with the store, also when the payment is closed; one refunded
+// in full shows as refunded itself. A refund recorded another way keeps its staff reference to itself. An order paid
+// without a payment of ours (set to paid by staff, cash at the door) has a row all the same, instead of one still waiting.
+const rowsOf = (own: string) => `WITH hand AS (${paidWithoutPayment(own)}
+  ), mine AS (
     SELECT p.id, p.transaction_id, p.payment_method, p.payment_gateway, p.amount, p.status, p.created_at, p.updated_at,
            o.id AS order_id, o.order_number
-      FROM payments p JOIN orders o ON p.order_id = o.id WHERE o.user_id = $1
+      FROM payments p JOIN orders o ON p.order_id = o.id
+     WHERE ${own} AND NOT (p.status = 'pending' AND EXISTS (SELECT 1 FROM hand h WHERE h.order_id = o.id))
   ), back AS (
     SELECT mb.payment_id, mb.amount, mb.at, mb.ref, ROW_NUMBER() OVER (PARTITION BY mb.payment_id ORDER BY mb.at, mb.ref, mb.amount) AS n
       FROM (SELECT DISTINCT order_id FROM mine) mo CROSS JOIN LATERAL (${moneyBack('mo.order_id')}) mb
@@ -30,6 +36,9 @@ const ROWS = `WITH mine AS (
            b.amount, 'refunded', b.at, b.at, m.order_id, m.order_number, true
       FROM paid m JOIN back b ON b.payment_id = m.id
      WHERE NOT m.whole
+    UNION ALL
+    SELECT 'order:' || h.order_id, NULL, h.method, NULL, h.amount, CASE WHEN h.refunded THEN 'refunded' ELSE 'completed' END, h.at, h.at, h.order_id, h.order_number, false
+      FROM hand h
   )`
 
 async function get(request: NextRequest) {
@@ -45,9 +54,10 @@ async function get(request: NextRequest) {
     const limit = PAGE_SIZE
     const offset = (page - 1) * limit
 
+    const rows = rowsOf(ownOrderSql('o', '$1', fromPortal(user, request)))
     const [transactions, total] = await Promise.all([
-      queryMany(`${ROWS} SELECT * FROM all_rows ORDER BY created_at DESC, id LIMIT $2 OFFSET $3`, [userId, limit, offset]),
-      queryCount(`${ROWS} SELECT COUNT(*) FROM all_rows`, [userId]),
+      queryMany(`${rows} SELECT * FROM all_rows ORDER BY created_at DESC, id LIMIT $2 OFFSET $3`, [userId, limit, offset]),
+      queryCount(`${rows} SELECT COUNT(*) FROM all_rows`, [userId]),
     ])
 
     return NextResponse.json({

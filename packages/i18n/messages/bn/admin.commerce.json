@@ -3813,6 +3813,7 @@
       "status": "অবস্থা",
       "itemsReturned": "ফেরত আসা পণ্য",
       "refundTotal": "{amount} রিফান্ড",
+      "refundLessCharge": "রিফান্ড: {gross} থেকে {charge} রিটার্ন চার্জ বাদ দিয়ে {net}",
       "qtyPrice": "পরিমাণ {qty} × {price}",
       "description": "গ্রাহকের বিবরণ",
       "adminNotes": "অ্যাডমিন নোট",

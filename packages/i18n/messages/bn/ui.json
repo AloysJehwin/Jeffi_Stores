@@ -681,7 +681,9 @@
       "card": "কার্ড",
       "netbanking": "নেট ব্যাঙ্কিং",
       "wallet": "ওয়ালেট",
-      "emi": "EMI"
+      "emi": "EMI",
+      "cash": "নগদ",
+      "cheque": "চেক"
     },
     "loadFailed": "লেনদেন লোড করা যায়নি",
     "all": "সব",

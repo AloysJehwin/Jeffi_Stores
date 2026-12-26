@@ -681,7 +681,9 @@
       "card": "Carte",
       "netbanking": "Banque en ligne",
       "wallet": "Portefeuille électronique",
-      "emi": "Paiement échelonné"
+      "emi": "Paiement échelonné",
+      "cash": "Espèces",
+      "cheque": "Chèque"
     },
     "loadFailed": "Impossible de charger les transactions",
     "all": "Tout",

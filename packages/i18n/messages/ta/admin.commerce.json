@@ -3813,6 +3813,7 @@
       "status": "நிலை",
       "itemsReturned": "திரும்பும் பொருட்கள்",
       "refundTotal": "{amount} ரீஃபண்ட்",
+      "refundLessCharge": "ரீஃபண்ட்: {gross}-இலிருந்து {charge} ரிட்டர்ன் கட்டணம் கழித்து {net}",
       "qtyPrice": "அளவு {qty} × {price}",
       "description": "வாடிக்கையாளர் விவரிப்பு",
       "adminNotes": "நிர்வாகக் குறிப்புகள்",

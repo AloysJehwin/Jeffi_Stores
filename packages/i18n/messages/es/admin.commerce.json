@@ -3990,6 +3990,7 @@
       "status": "Estado",
       "itemsReturned": "Artículos en devolución",
       "refundTotal": "Reembolso de {amount}",
+      "refundLessCharge": "Reembolso: {gross} menos un cargo por devolución de {charge}: {net}",
       "qtyPrice": "Cant. {qty} × {price}",
       "description": "Descripción del cliente",
       "adminNotes": "Notas del administrador",
