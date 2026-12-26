@@ -8,6 +8,7 @@ import { ConfirmDialog } from '@/components/admin/kit/dialog'
 import { FormButton, FormField, MoneyInput, NumberInput } from '@/components/admin/kit/form'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 // eBay's own panels in the console: each site's price rule and typed rate (in the setup card), the price per option and
 // site beside the rule's (listings), the refund with its question (returns), cancelling with a reason (orders) and the
@@ -18,7 +19,12 @@ const ENDINGS = ['none', '.00', '.95', '.99'] as const
 const CANCEL = ['BUYER_REQUESTED', 'OUT_OF_STOCK', 'SHIPPING_ADDRESS_ISSUES', 'UNPAID_CONTRACT'] as const
 const WITHHOLD = ['RETURNED_ITEM_DAMAGED', 'RETURNED_ITEM_USED', 'RETURNED_ITEM_MISSING_PARTS', 'OTHER'] as const
 const num = (v: string) => (v.trim() === '' ? null : Number(v))
-const fixed = (n: number) => n.toFixed(2)
+
+/** A sum grouped, with two decimals; its currency stands in the text beside it. */
+function useFixed() {
+  const f = useStoreFormatters()
+  return (n: number) => f.number(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
 
 interface SiteRow {
   site: string
@@ -32,6 +38,8 @@ interface SiteRow {
 /** Per ticked site: the price rule and, for a currency other than the store's, the rate typed for days without one. */
 export function EbaySitePricing() {
   const t = useTranslations('admin.marketing')
+  const f = useStoreFormatters()
+  const fixed = useFixed()
   const toast = useActionToast()
   const canWrite = useCanWrite('ebay')
   const [data, setData] = useState<{ storeCurrency: string; sites: SiteRow[] } | null>(null)
@@ -86,7 +94,7 @@ export function EbaySitePricing() {
                 <FormField
                   label={t('marketplace.connect.ebay.pricing.typedRate', { currency: s.currency, store: data.storeCurrency })}
                   htmlFor={`rate-${s.site}`}
-                  hint={s.typedRate?.on ? t('marketplace.connect.ebay.pricing.typedOn', { date: s.typedRate.on }) : s.rate ? t('marketplace.connect.ebay.pricing.dailyRate', { rate: fixed(s.rate) }) : t('marketplace.connect.ebay.pricing.noRate')}
+                  hint={s.typedRate?.on ? t('marketplace.connect.ebay.pricing.typedOn', { date: f.date(s.typedRate.on) }) : s.rate ? t('marketplace.connect.ebay.pricing.dailyRate', { rate: fixed(s.rate) }) : t('marketplace.connect.ebay.pricing.noRate')}
                 >
                   <MoneyInput id={`rate-${s.site}`} value={d.rate} disabled={!canWrite} onChange={e => setDraft(x => ({ ...x, [s.site]: { ...d, rate: e.target.value } }))} />
                 </FormField>
@@ -115,6 +123,7 @@ interface PriceRow {
 /** Above the listings: each option's price on one site by its rule, beside a price typed for it. */
 export function EbayListingPrices() {
   const t = useTranslations('admin.marketing')
+  const fixed = useFixed()
   const toast = useActionToast()
   const canWrite = useCanWrite('ebay')
   const [sites, setSites] = useState<SiteRow[]>([])
@@ -195,6 +204,7 @@ interface Quote {
 /** Above the returns: a refund is sent only after the question that names its sum, in the buyer's currency and the store's. */
 export function EbayRefunds() {
   const t = useTranslations('admin.marketing')
+  const fixed = useFixed()
   const toast = useActionToast()
   const canWrite = useCanWrite('ebay_orders')
   const [rows, setRows] = useState<{ returnId: string; orderNumber: string | null; status: string }[] | null>(null)
@@ -333,6 +343,7 @@ interface LimitView {
 /** On the overview: eBay's monthly selling limit and what is left of it. */
 export function EbayLimit() {
   const t = useTranslations('admin.marketing')
+  const fixed = useFixed()
   const [v, setV] = useState<LimitView | null>(null)
   useEffect(() => {
     api<LimitView>(`${URL}?view=limit`).then(r => setV(r.ok ? r.data : null))

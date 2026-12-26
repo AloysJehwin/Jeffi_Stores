@@ -13,7 +13,7 @@ type Unit = Pick<SellableUnit, 'productId' | 'variantId' | 'subVariantId' | 'our
 const stock = (q: number | null | undefined) => Math.max(0, Math.floor(Number(q) || 0))
 
 /** One product's units (the product itself, or each option) as eBay's listing input, priced for a site. */
-export function productInput(units: Unit[], price: (u: Unit) => { value: number; currency: string }): EbayProductInput {
+export function productInput<U extends Unit>(units: U[], price: (u: U) => { value: number; currency: string }): EbayProductInput {
   const first = units[0]
   const withOptions = units.length > 1 || !!(first.variantId || first.subVariantId)
   const options: EbayOptionInput[] = units

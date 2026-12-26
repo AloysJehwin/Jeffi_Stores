@@ -41,7 +41,7 @@ function withFinances(fake: FakeEbay) {
 describe('eBay payouts and fees', () => {
   it('a payout comes in with its lines, fees split, the currency kept, sums to the cent', async () => {
     const fake = withFinances(withTokens(fakeEbay()))
-    const rows = await adapter().settlements({ from: '2027-01-01T00:00:00.000Z', to: '2027-01-31T23:59:59.000Z' })
+    const rows: any[] = await adapter().settlements({ from: '2027-01-01T00:00:00.000Z', to: '2027-01-31T23:59:59.000Z' })
     expect(rows.map(r => [r.lineType, r.externalOrderId, r.gross, r.commission, r.fees, r.net, r.currency])).toEqual([
       ['sale', '12-34567-89012', 61.8, 8.35, 1.05, 52.4, 'USD'],
       ['fee', null, 0, 0, 2.15, -2.15, 'USD'],

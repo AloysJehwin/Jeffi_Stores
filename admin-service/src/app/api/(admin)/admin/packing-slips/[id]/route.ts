@@ -10,7 +10,7 @@ import { adminApi } from '@/lib/i18n/api-text'
 import { localeColumns } from '@jeffi/i18n/documents'
 
 async function fetchOrder(id: string): Promise<PackingSlipOrder | null> {
-  const row = await queryOne(
+  const row = await queryOne<PackingSlipOrder & { ebay_address?: unknown }>(
     `SELECT o.id, o.order_number, o.created_at, o.customer_name, o.customer_phone,
             o.total_amount, o.discount_amount, o.business_discount_amount, o.shipping_amount,
             o.taxable_amount, o.cgst_amount, o.sgst_amount, o.igst_amount, o.is_igst,

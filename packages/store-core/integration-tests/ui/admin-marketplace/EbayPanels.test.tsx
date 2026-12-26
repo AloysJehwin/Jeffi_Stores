@@ -18,12 +18,12 @@ describe('eBay panels', () => {
       [/console$/, res({ ok: true })],
     ])
     renderAs(<EbaySitePricing />)
-    expect(await screen.findByText('Typed on 2026-12-20')).toBeInTheDocument()
+    expect(await screen.findByText('Typed on 20 Dec 2026')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Add (%)'), { target: { value: '15' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(bodyOf(fetch, /console$/)).toEqual({ action: 'site', site: 'EBAY_US', percent: 15, ending: '.99', typedRate: 84 }))
 
-    renderAs(<EbayListingPrices channel="ebay" />)
+    renderAs(<EbayListingPrices />)
     expect(await screen.findByText('By the rule: 12.99 USD')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Typed price (USD)'), { target: { value: '14.5' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Save' }).at(-1)!)
@@ -36,12 +36,12 @@ describe('eBay panels', () => {
       [/view=refund/, res({ quote: { currency: 'USD', amount: 20, withheld: 0 }, store: { amount: 1700, currency: 'INR' } })],
       [/console$/, res({ ok: true })],
     ])
-    renderAs(<EbayRefunds channel="ebay" />)
+    renderAs(<EbayRefunds />)
     const pick = await screen.findByLabelText('Return')
     fireEvent.click(pick)
     fireEvent.click(await screen.findByText('5000012345 · ORD-1'))
     fireEvent.click(screen.getByRole('button', { name: 'Refund…' }))
-    expect(await screen.findByText(/The buyer gets 20.00 USD back \(about 1700.00 INR\)/)).toBeInTheDocument()
+    expect(await screen.findByText(/The buyer gets 20.00 USD back \(about 1,700.00 INR\)/)).toBeInTheDocument()
     expect(callsTo(fetch, /console$/)).toHaveLength(0)
     fireEvent.click(screen.getByRole('button', { name: 'Send refund' }))
     await waitFor(() => expect(bodyOf(fetch, /console$/)).toEqual({ action: 'refund', returnId: '5000012345', confirmedAmount: 20, withholdPercent: 0 }))
@@ -52,10 +52,10 @@ describe('eBay panels', () => {
       [/view=orders/, res({ rows: [{ externalOrderId: '12-34567-89012', orderNumber: 'ORD-2' }] })],
       [/view=limit/, res({ limit: { quantity: 100, amount: 5000, currency: 'USD' }, used: { quantity: 40, amount: 1200 }, left: { quantity: 60, amount: 3800, reached: false } })],
     ])
-    renderAs(<EbayCancel channel="ebay" />, 'reader')
-    renderAs(<EbayLimit channel="ebay" />, 'reader')
+    renderAs(<EbayCancel />, 'reader')
+    renderAs(<EbayLimit />, 'reader')
     expect(await screen.findByText('of 100')).toBeInTheDocument()
-    expect(screen.getByText('3800.00')).toBeInTheDocument()
+    expect(screen.getByText('3,800.00')).toBeInTheDocument()
     expect(screen.queryByText('Cancel an eBay order')).toBeNull()
   })
 })

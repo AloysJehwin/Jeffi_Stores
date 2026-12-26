@@ -127,7 +127,7 @@ describe('eBay connect and deletion addresses', () => {
     withTokens(fakeEbay())
     const now = Date.parse('2026-12-26T00:00:00Z')
     const { refresh_token: _r, refresh_token_expires_at: _e, ...fields } = connectedFields()
-    const done = await finishConnect({ mode: 'live', fields }, 'v%5E1.1%23code', now)
+    const done: any = await finishConnect({ mode: 'live', fields }, 'v%5E1.1%23code', now)
     expect(done.fields.refresh_token).toBe('v^1.1#refresh')
     expect(done.fields.refresh_token_expires_at).toBe(new Date(now + 47304000 * 1000).toISOString())
     expect(isVerificationToken(done.fields.verification_token)).toBe(true)

@@ -409,12 +409,12 @@ describe.skipIf(!API_DB_ENABLED)('eBay end to end (real DB, fake eBay)', () => {
       .on('GET', `/sell/fulfillment/v1/order/${US_ID}/shipping_fulfillment`, () => ({ total: 0, fulfillments: [] }))
       .on('POST', `/sell/fulfillment/v1/order/${US_ID}/shipping_fulfillment`, () => ({ status: 201, body: null, headers: { location: `https://api.ebay.com/sell/fulfillment/v1/order/${US_ID}/shipping_fulfillment/F-1` } }))
     const a = await adapter()
-    const shipped = await a.shipOrder!({ externalOrderId: US_ID, tracking: { courier: 'FedEx', trackingNumber: '771234567890' } })
+    const shipped = await a.shipOrder!({ externalOrderId: US_ID, tracking: { courier: 'FedEx', trackingNumber: '771234567890' } } as any)
     expect(shipped).toMatchObject({ ok: true, status: 'shipped', shipment: { packetId: 'F-1', trackingNumber: '771234567890', lineIds: ['10001'] } })
     expect(fake.callsTo('POST', `/sell/fulfillment/v1/order/${US_ID}/shipping_fulfillment`)[0].body).toMatchObject({ shippingCarrierCode: 'FedEx', trackingNumber: '771234567890', lineItems: [{ lineItemId: '10001', quantity: 2 }] })
 
     const unpaid = orderFake({ [US_ID]: () => us({ orderPaymentStatus: 'PENDING' }) })
-    expect((await (await adapter()).shipOrder!({ externalOrderId: US_ID, tracking: { courier: 'FedEx', trackingNumber: '1' } })).ok).toBe(false)
+    expect((await (await adapter()).shipOrder!({ externalOrderId: US_ID, tracking: { courier: 'FedEx', trackingNumber: '1' } } as any)).ok).toBe(false)
     expect(unpaid.callsTo('POST', /shipping_fulfillment/)).toHaveLength(0)
 
     const gql = withTokens(fakeEbay()).on('POST', '/graphql', c => {

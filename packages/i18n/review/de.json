@@ -7909,5 +7909,7 @@
   "email.enquiry.noProduct": "claude (session translation)",
   "email.enquiry.more": "claude (session translation)",
   "email.enquiry.open": "claude (session translation)",
-  "email.enquiry.openMany": "claude (session translation)"
+  "email.enquiry.openMany": "claude (session translation)",
+  "documents.packingSlip.shipToReference": "claude (session translation)",
+  "documents.packingSlip.customsRef": "claude (session translation)"
 }

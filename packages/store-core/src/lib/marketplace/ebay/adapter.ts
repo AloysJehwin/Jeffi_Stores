@@ -1,6 +1,7 @@
 import type { MarketplaceCreds } from '@/lib/integrations/resolve'
 import type { DeliverOrderInput, DocumentKind, InventoryResult, InventoryUpdate, MarketplaceAdapter, MarketplaceDocument, OrderActionInput, OrderActionResult, PushEvent, ReturnActionInput, ShipOrderInput } from '../adapter'
 import { eventKey } from '../adapter'
+import type { NormalizedOrder } from '../types'
 import { ebayEnvOf, ebayKeys, ebayAppToken, ebayUserToken } from './auth'
 import { ebayTaskResult, submitToEbay } from './submit'
 import { EbayError, ebayClient, type EbayClient } from './client'
@@ -54,7 +55,7 @@ export type EbayAdapter = Omit<MarketplaceAdapter, 'channel' | 'normalize' | 'af
   /** Calls made with the store's app alone (categories, notices' keys). */
   readonly appClient: EbayClient
   normalize(event: PushEvent): EbayNormalizedOrder | null
-  afterOrder(orderId: string, order: Pick<EbayNormalizedOrder, 'ebay'>): Promise<void>
+  afterOrder(orderId: string, order: NormalizedOrder & Partial<Pick<EbayNormalizedOrder, 'ebay'>>): Promise<void>
   /** The signature of a notice, checked against eBay's public key (kept an hour). */
   verifyNotice(rawBody: string, signatureHeader: string | null): Promise<boolean>
   /** Cancellations and returns on a site (the store's first site when none is named). */
@@ -313,7 +314,7 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
     },
 
     async afterOrder(orderId, order) {
-      if (order?.ebay) await (await import('./store')).recordOrderExtras(orderId, order)
+      if (order?.ebay) await (await import('./store')).recordOrderExtras(orderId, { ebay: order.ebay })
     },
 
     async verifyNotice(rawBody, signatureHeader) {

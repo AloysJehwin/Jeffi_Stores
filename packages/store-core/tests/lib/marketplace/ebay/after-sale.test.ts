@@ -74,7 +74,7 @@ describe('eBay returns', () => {
     expect(returnStatusOf('CLOSED')).toBe('closed')
     const { returnPollFindings } = await import('@/lib/marketplace/ebay/job')
     expect(returnPollFindings({ EBAY_DE: 'eBay is down' })).toMatchObject([{ rule: 'ebay_returns_poll', key: 'ebay_returns_poll:EBAY_DE', severity: 'warning' }])
-    const failed = vi.fn(async () => {})
+    const failed = vi.fn(async (..._: any[]) => {})
     const broken = withTokens(fakeEbay())
     broken.on('GET', '/sell/fulfillment/v1/order', () => ({ total: 0, orders: [] }))
     broken.on('POST', '/graphql', () => ({ errors: [{ message: 'down' }] }))
