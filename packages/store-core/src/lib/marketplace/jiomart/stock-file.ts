@@ -14,7 +14,7 @@ export const JIOMART_FILE_FIELDS: { key: JiomartFileField; label: string; requir
   { key: 'quantity', label: 'Stock column', hint: 'Gets your stock less open orders and the buffer' },
   { key: 'price', label: 'Selling price column', hint: 'Gets your JioMart price, never above the MRP' },
   { key: 'mrp', label: 'MRP column', hint: 'Read to keep the price at or below it' },
-  { key: 'location', label: 'Location column', hint: 'Optional: only rows of your first selling location are filled' },
+  { key: 'location', label: 'Location column', hint: 'Optional: your first selling location (else the first in the file) gets your stock, the others 0' },
 ]
 
 // The price is never picked for the owner: it changes what buyers pay.
@@ -77,7 +77,8 @@ export async function inspectJiomartFile(buf: Buffer): Promise<{ headers: string
   return { headers: headers.filter(Boolean), rows, samples }
 }
 
-/** `units` is keyed by lower-cased SKU. `location` limits the fill to that location's rows when the file has them. */
+/** `units` is keyed by lower-cased SKU. One location carries the stock: `location`, else the first in the file; the
+ * other locations' rows get 0, so the same pieces are never offered twice. */
 export async function fillJiomartFile(buf: Buffer, mapping: JiomartFileMapping, units: Map<string, JiomartUnit>, location?: string | null): Promise<JiomartFill> {
   const wb = new ExcelJS.Workbook()
   try {
@@ -95,10 +96,18 @@ export async function fillJiomartFile(buf: Buffer, mapping: JiomartFileMapping, 
   const c = { sku: col(mapping.sku), quantity: col(mapping.quantity), price: col(mapping.price), mrp: col(mapping.mrp), location: col(mapping.location) }
   const text = (r: number, cc: number) => String(ws.getRow(r).getCell(cc).text ?? '').trim()
   const out: Omit<JiomartFill, 'buffer'> = { rows: 0, filled: 0, unmatched: 0, aboveMrp: [] }
+  let carrier = c.location ? location || null : null
+  if (c.location && !carrier) for (let r = headerRow + 1; r <= ws.rowCount && !carrier; r++) if (text(r, c.sku)) carrier = text(r, c.location) || null
   for (let r = headerRow + 1; r <= ws.rowCount; r++) {
     const sku = text(r, c.sku)
     if (!sku) continue
-    if (c.location && location && text(r, c.location) && text(r, c.location) !== location) continue
+    if (c.location && carrier && text(r, c.location) && text(r, c.location) !== carrier) {
+      if (c.quantity) {
+        ws.getRow(r).getCell(c.quantity).value = 0
+        ws.getRow(r).commit()
+      }
+      continue
+    }
     out.rows++
     const unit = units.get(sku.toLowerCase())
     if (!unit) {

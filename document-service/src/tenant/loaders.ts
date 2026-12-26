@@ -1,6 +1,6 @@
 import { queryMany, queryOne } from '@jeffi/tenancy'
 import { orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
-import { ajioInvoiceSql } from '../lib/marketplace-guard'
+import { theirInvoiceSql } from '../lib/marketplace-guard'
 import { generateInvoicePDF, type InvoiceBusinessSettings } from '../lib/invoice-pdf'
 import { invoiceAddressesOf, invoiceLineOf, invoiceOrderOf } from '../lib/invoice-order'
 import { generateReceiptPDF, type ReceiptBusinessSettings, type ReceiptOrder, type ReceiptItem } from '../lib/receipt-pdf'
@@ -43,7 +43,7 @@ export async function loadInvoice(token: string) {
        ${localeColumns('users.id = o.user_id')}, ${correctedAtSql('o')} AS corrected_at
      FROM orders o ${orderAddressJoinSql('a', 'o')}
      WHERE o.view_token = $1 AND o.invoice_number IS NOT NULL
-       AND NOT ${ajioInvoiceSql('o')}`,
+       AND NOT ${theirInvoiceSql('o')}`,
     [token]
   )
   if (!order) return null

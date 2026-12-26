@@ -252,6 +252,14 @@ export function jiomartAdapter(creds: Creds, opts: JiomartAdapterOptions = {}): 
     },
     async shipOrder(input) {
       try {
+        // A self-shipped order JioMart did not invoice gets ours, like every order, before it leaves.
+        const rec = await readKonnectOrder(client, input.externalOrderId, '')
+        if (rec && !konnectInvoice(rec) && opts.invoiceFor) {
+          const ours = await opts.invoiceFor(input.externalOrderId)
+          if (!ours) return { ok: false, message: 'Number the invoice of this order first; JioMart needs it before the parcel leaves.' }
+          const sent = await one(client.invoiceUpdate([{ orderId: input.externalOrderId, invoiceNumber: ours.number, invoiceType: 'sale', orderItems: itemsOf(rec, input.lineIds) }]), 'packed')
+          if (!sent.ok) return sent
+        }
         const t = input.tracking
         return await one(client.ownCourier([{ orderId: input.externalOrderId, awbNumber: t.trackingNumber, courierName: t.courier, autoDispatch: true }]), 'shipped', {
           shipment: { packetId: input.externalOrderId, trackingNumber: t.trackingNumber, courier: t.courier, trackingUrl: t.trackingUrl ?? null },

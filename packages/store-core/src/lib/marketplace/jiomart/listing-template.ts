@@ -97,6 +97,8 @@ const QC_SYNONYMS = {
   status: ['qc status', 'status'],
 }
 
+const QC_REFUSED = /reject|fail|not\s*approved|disapproved|declined/i
+
 export interface QcRejection {
   sku: string
   reasons: string[]
@@ -112,8 +114,9 @@ export function readJiomartQcLog(buf: Buffer): { rejected: QcRejection[]; proble
     for (const r of s.rows) {
       const sku = cellText(r[cols.sku])
       if (!sku) continue
+      // Only words of refusal refuse; passed, active, live, approved and every word not known leave the listing (and its stock) be.
       const status = cols.status ? (cellText(r[cols.status]) ?? '') : ''
-      if (status && /^(pass|passed|approved|live|ok|success)$/i.test(status)) continue
+      if (status && !QC_REFUSED.test(status)) continue
       const reason = cellText(r[cols.reason])
       const list = by.get(sku) ?? []
       if (reason && !list.includes(reason)) list.push(reason)

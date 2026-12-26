@@ -100,6 +100,16 @@ describe('JioMart through Fynd Konnect: stock and price', () => {
 })
 
 describe('JioMart through Fynd Konnect: an order', () => {
+  it('a self-shipped order JioMart did not invoice leaves under our invoice number', async () => {
+    api.add({ id: 'S1', is_self_ship: true, orderStatus: 'CONFIRMED' })
+    const invoiceFor = vi.fn(async () => ({ number: 'JS/26-27/0077' }))
+    const a = jiomartAdapter(creds(), { invoiceFor })
+    const r = await a.shipOrder!({ externalOrderId: 'S1', logistics: 'self', tracking: { trackingNumber: 'DLV-1', courier: 'Delhivery' } } as any)
+    expect(r.ok).toBe(true)
+    expect(invoiceFor).toHaveBeenCalledWith('S1')
+    expect(api.path('/oms/v3/shipment/invoiceUpdate')[0].body[0]).toMatchObject({ orderId: 'S1', invoiceNumber: 'JS/26-27/0077', invoiceType: 'sale' })
+  })
+
   it('comes in by polling, is accepted, invoiced with our number, packed, labelled and dispatched', async () => {
     api.add({ id: 'K1' })
     api.add({ id: 'A1', orderingChannel: 'AJIO_VMS' })
@@ -178,6 +188,16 @@ describe('JioMart through Fynd Konnect: an order', () => {
     const late = await a.orderAction({ action: 'cancel', externalOrderId: 'K7' })
     expect(late.ok).toBe(false)
     expect(late.message).toMatch(/only before the invoice/)
+  })
+
+  it('keeps a state nobody knows, saying so, and reads a refused parcel as coming back', async () => {
+    const a = jiomartAdapter(creds())
+    api.add({ id: 'K9', orderStatus: 'LOST_IN_SPACE' })
+    const [odd] = konnectEvents({ data: [api.orders.get('K9')] }, 'poll')
+    expect(() => a.normalize(odd)).toThrow(/state \("LOST_IN_SPACE"\) this store doesn't know yet; it is kept and read again later/)
+    api.add({ id: 'K10', orderStatus: 'RTO' })
+    const [rto] = konnectEvents({ data: [api.orders.get('K10')] }, 'poll')
+    expect(a.normalize(rto)).toMatchObject({ status: 'returned', returnInfo: { type: 'rto', status: 'in_transit' } })
   })
 
   it('is returned with one piece bad', async () => {

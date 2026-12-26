@@ -1,4 +1,5 @@
 import { queryOne } from '@/lib/shared/db'
+import { salesChannel } from './channels'
 import { CHANNEL_LABEL, isOrderChannel } from './types'
 
 // Amazon, Myntra, AJIO and Flipkart orders are fulfilled from the order's marketplace panel: the marketplace's courier ships them, so
@@ -48,7 +49,8 @@ const AJIO_EINVOICE = "This is an AJIO order: its e-invoice (IRN) isn't handled 
 export function marketplaceRefusal(source: string | null | undefined, kind: RefusalKind): string | null {
   if (!isOrderChannel(source)) return null
   const name = CHANNEL_LABEL[source]
-  if (kind === 'invoice' && source === 'ajio') return null
+  // Our invoice like every order's; a number the marketplace issued is guarded where invoices are made.
+  if (kind === 'invoice' && salesChannel(source)?.issuesInvoiceNumbers) return null
   if (kind === 'einvoice' && source === 'ajio') return AJIO_EINVOICE
   const what = STOREFRONT_ONLY[kind]
   if (what) return `This is a ${name} order: ${name} handles ${what}, so this isn't available here. Use the order's marketplace panel or the ${name} page.`

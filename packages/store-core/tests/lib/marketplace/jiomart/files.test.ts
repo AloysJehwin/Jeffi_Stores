@@ -123,4 +123,13 @@ describe('JioMart price and stock file', () => {
     expect([ws.getRow(3).getCell(5).value, ws.getRow(3).getCell(6).value]).toEqual([280, 2])
     expect(ws.getRow(4).getCell(6).value).toBe(0)
   })
+
+  it('with files and no location set, the first location in the file gets the stock and the others 0', async () => {
+    const mapping = { sku: 'Seller SKU ID', quantity: 'Stock', location: 'Location ID' }
+    const out = await fillJiomartFile(await download(), mapping, new Map([['drill-500', { quantity: 10, price: null }]]), null)
+    const wb = new ExcelJS.Workbook()
+    await wb.xlsx.load(out.buffer as any)
+    const ws = wb.getWorksheet('Inventory')!
+    expect([ws.getRow(2).getCell(6).value, ws.getRow(4).getCell(6).value]).toEqual([10, 0])
+  })
 })

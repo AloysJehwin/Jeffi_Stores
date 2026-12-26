@@ -3,6 +3,7 @@ import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { withTransaction } from '@/lib/shared/db'
 import { AJIO_MAP } from './ajio'
 import { pickIso, pickStr } from './mapping'
+import { salesChannel } from './channels'
 import { CHANNEL_LABEL, type NormalizedOrder, type OrderChannel } from './types'
 import type { UpsertOutcome } from './upsert'
 
@@ -89,7 +90,8 @@ const GONE = new Set(['cancelled', 'rejected', 'returned'])
 /** A cancel or return of an invoiced AJIO order needs a credit note, which we do not store: note it on
  * the order and tell staff, once. */
 export async function flagAjioCreditNote(order: Pick<NormalizedOrder, 'channel' | 'lines'>, outcome: UpsertOutcome): Promise<void> {
-  if (order.channel !== 'ajio' || !outcome.applied) return
+  // Every channel that invoices its own orders (AJIO, JioMart): the same notice.
+  if (!salesChannel(order.channel)?.issuesInvoiceNumbers || !outcome.applied) return
   const whole = GONE.has(outcome.status)
   const lines = whole ? [] : order.lines.filter(l => l.status && GONE.has(l.status)).map(l => l.sku || l.lineId)
   if (!whole && !lines.length) return

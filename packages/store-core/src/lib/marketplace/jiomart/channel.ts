@@ -35,7 +35,7 @@ export const JIOMART_FIELDS: JiomartField[] = [
   },
   { key: 'konnect_username', label: 'Konnect user name', only: 'konnect', placeholder: 'Konnect extension › Settings, or the selling location › Show Token' },
   { key: 'konnect_password', label: 'Konnect password', secret: true, only: 'konnect' },
-  { key: 'warehouse_ids', label: 'Selling location IDs', only: 'konnect', placeholder: 'Comma-separated; the first carries the stock' },
+  { key: 'warehouse_ids', label: 'Selling location IDs', only: 'konnect', placeholder: 'Comma-separated; the first gets your stock, the others 0' },
   { key: 'konnect_host', label: 'Konnect address', optional: true, only: 'konnect', placeholder: 'Only if Fynd gave you an address of your own' },
   { key: 'seller_id', label: 'JioMart seller ID', optional: true, only: 'files', placeholder: 'As on the seller portal; nothing is checked with JioMart' },
 ]

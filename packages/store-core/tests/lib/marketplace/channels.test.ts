@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { CHANNEL_ID, channelPagePath, channelScopes, marketplaceSpecs, salesChannels } from '@/lib/marketplace/channels'
+import { CHANNEL_ID, channelPagePath, channelScopes, invoiceIssuingChannels, marketplaceSpecs, salesChannels } from '@/lib/marketplace/channels'
+import { theirInvoiceSql } from '@/lib/marketplace/ajio-invoice'
+import { marketplaceRefusal } from '@/lib/marketplace/order-guard'
 import { CHANNEL_LABEL, MARKETPLACE_CHANNELS, ORDER_CHANNELS, ORDER_PREFIX } from '@/lib/marketplace/types'
 import { MARKETPLACE_SOURCES } from '@/lib/marketplace/sources'
 import { CHANNELS, CHANNEL_INFO, CHANNEL_LOCKS } from '@/lib/channels/types'
@@ -25,6 +27,16 @@ const guard = read('document-service/src/lib/marketplace-guard.ts')
 const noStockCheck = read('document-service/src/lib/invoice-stock.ts').match(/\[([^\]]*)\]\.includes\(o\.source\)/)?.[1] ?? ''
 
 describe('the sales channel description', () => {
+  it('names one rule for an invoice number the marketplace issued, here and in document-service', () => {
+    expect(invoiceIssuingChannels()).toEqual(['ajio', 'jiomart'])
+    expect(theirInvoiceSql('o')).toContain(`o.source IN ('ajio', 'jiomart')`)
+    const theirs = [...(guard.match(/THEIR_INVOICE[^=]*=\s*\{([\s\S]*?)\n\}/)?.[1] ?? '').matchAll(/^\s*(\w+): \{/gm)].map(m => m[1])
+    expect(theirs).toEqual(invoiceIssuingChannels())
+    // Every order gets an invoice of ours where the marketplace issued none: making one is not refused.
+    for (const c of invoiceIssuingChannels()) expect(marketplaceRefusal(c, 'invoice')).toBeNull()
+    expect(marketplaceRefusal('flipkart', 'invoice')).toBeTruthy()
+  })
+
   it('has unique ids the database takes, prefixes and providers', () => {
     const all = salesChannels()
     for (const key of ['id', 'orderPrefix', 'provider'] as const) expect(new Set(all.map(c => c[key])).size).toBe(all.length)

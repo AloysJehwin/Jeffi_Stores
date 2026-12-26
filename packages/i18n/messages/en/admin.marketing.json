@@ -2689,7 +2689,7 @@
           },
           "warehouse_ids": {
             "label": "Selling location IDs",
-            "placeholder": "Comma-separated; the first carries the stock"
+            "placeholder": "Comma-separated; the first gets your stock, the others 0"
           },
           "konnect_host": {
             "label": "Konnect address",

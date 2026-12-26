@@ -111,6 +111,11 @@ describe('JioMart category file', () => {
       ['SAW-1', 'Rejected', 'Image below 1000 px'],
       ['SAW-1', 'Rejected', 'EAN invalid'],
       ['TAP-1', 'Rejected', ''],
+      ['LIVE-1', 'Active', ''],
+      ['WAIT-1', 'In review', ''],
+      ['OK-1', 'QC Passed', ''],
+      ['BAD-1', 'QC Failed', 'Blurred image'],
+      ['NO-1', 'Not Approved', 'Brand not approved'],
     ])
     const wb = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(wb, ws, 'QC Log')
@@ -118,6 +123,8 @@ describe('JioMart category file', () => {
     expect(res.rejected).toEqual([
       { sku: 'SAW-1', reasons: ['Image below 1000 px', 'EAN invalid'] },
       { sku: 'TAP-1', reasons: ['Rejected without a reason; open the row on the seller portal.'] },
+      { sku: 'BAD-1', reasons: ['Blurred image'] },
+      { sku: 'NO-1', reasons: ['Brand not approved'] },
     ])
   })
 })
