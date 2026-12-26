@@ -137,6 +137,10 @@ function baseConfig({ app, headers = [] }) {
       middlewareClientMaxBodySize: UPLOAD_BUFFER_BYTES,
       // Loading every admin page at start takes 950 MB, more than a store's admin pod has (compute/presets.ts).
       preloadEntriesOnStart: app !== 'admin',
+      // The admin's build passed 8 GB of heap. Each compiler gets a process of its own, as Next does by itself where no
+      // webpack() is set (ours keeps nothing between them), and equal strings are held once.
+      webpackBuildWorker: true,
+      webpackMemoryOptimizations: true,
     },
     env: { JEFFI_APP: app },
     // /_next/ is the storefront's on every host; the other apps load their build output under /_<app>, which
