@@ -24,7 +24,8 @@ const CATEGORY = uid(1)
 const slug = `by-price-${tag}`
 
 // Prices with 18% GST. The card says: ₹100 (MRP 120), ₹40, ₹236 a box (MRP 300), then the lowest options: ₹50 (MRP 80), ₹30 (MRP 60),
-// ₹70 of a sub-option, ₹45 beside a cheaper one that is switched off, and ₹100 at its full MRP.
+// ₹70 of a sub-option, ₹45 beside a cheaper one that is switched off, and ₹100 at its full MRP. The one at ₹40 has a discount of 5%
+// but no MRP, so its card says "Sale" without a number.
 const NAMES = ['plain', 'cheap', 'boxed', 'options', 'stale', 'subs', 'gone', 'full'] as const
 type Name = (typeof NAMES)[number]
 const id = (name: Name) => uid(11 + NAMES.indexOf(name))
@@ -61,6 +62,7 @@ describe.skipIf(!API_DB_ENABLED)('the shop by the price on its cards (real DB)',
          VALUES ($1::uuid, 'BYPRICE-' || $1::text, $2, 'by-price-' || $1::text, $3, $4, $5, $6, 18, $7, TRUE, 'In Stock')`,
         [id(n), n, CATEGORY, ...own[n]]
       )
+    await db.query('UPDATE products SET discount_pct = 5 WHERE id = $1', [id('cheap')])
     let k = 30
     const option = async (of: Name, price: number, mrp: number | null, active = true) => {
       const v = uid(k++)
@@ -101,6 +103,7 @@ describe.skipIf(!API_DB_ENABLED)('the shop by the price on its cards (real DB)',
   })
 
   const CHEAPEST_FIRST = ['stale', 'cheap', 'gone', 'options', 'subs']
+  const ON_SALE = ['boxed', 'cheap', 'options', 'plain', 'stale']
 
   it('sorts the list by it, up and down, and by how much is off', async () => {
     const up = await listed({ sort: 'price' })
@@ -120,12 +123,12 @@ describe.skipIf(!API_DB_ENABLED)('the shop by the price on its cards (real DB)',
     expect(await listed({ sort: 'price', minPrice: '40', maxPrice: '50' })).toEqual(['options'])
   })
 
-  it('the filter panel offers the cheapest to the dearest card, and counts options below their MRP as on sale', async () => {
+  it('the filter panel offers the cheapest to the dearest card, and counts as on sale what its card says is', async () => {
     const { getFilterFacets } = await import('@/lib/catalog/product-filters')
     const facets = (gst: boolean) => getFilterFacets(['p.category_id = $1::uuid'], [CATEGORY], gst)
-    expect(await facets(true)).toMatchObject({ priceMin: 30, priceMax: 236, onSaleCount: 2, inStockCount: 8 })
-    expect(await facets(false)).toMatchObject({ priceMin: 25.42, priceMax: 200, onSaleCount: 2 })
-    expect((await listed({ onSale: '1' })).sort()).toEqual(['options', 'stale'])
+    expect(await facets(true)).toMatchObject({ priceMin: 30, priceMax: 236, onSaleCount: 5, inStockCount: 8 })
+    expect(await facets(false)).toMatchObject({ priceMin: 25.42, priceMax: 200, onSaleCount: 5 })
+    expect((await listed({ onSale: '1' })).sort()).toEqual(ON_SALE)
   })
 
   it('a designed site sorts, filters and picks what is on sale by it', async () => {
@@ -135,7 +138,7 @@ describe.skipIf(!API_DB_ENABLED)('the shop by the price on its cards (real DB)',
     expect((await designed({ minPrice: 101 })).sort()).toEqual(['boxed'])
     // ₹64 on a box, ₹30, ₹30, ₹20
     const onSale = await designed({ onSale: true, sort: 'discount' })
-    expect([onSale[0], onSale.slice(1, 3).sort(), onSale.slice(3)]).toEqual(['boxed', ['options', 'stale'], ['plain']])
+    expect([onSale[0], onSale.slice(1, 3).sort(), onSale.slice(3)]).toEqual(['boxed', ['options', 'stale'], ['plain', 'cheap']])
   })
 
   it("the homepage's row of offers holds options below their MRP, not one that only lacks a price of its own", async () => {
@@ -143,7 +146,7 @@ describe.skipIf(!API_DB_ENABLED)('the shop by the price on its cards (real DB)',
     const deps = { minPriceSql: 'NULL', soldAsSql: 'NULL', variantStockTotalSql: '0', variantMinMrpSql: 'NULL', totalSoldSql: '0' }
     const sql = buildProductRowSql('on_sale', null, deps).replace('WHERE p.is_active = true', `WHERE p.category_id = '${CATEGORY}' AND p.is_active = true`)
     const rows = names((await db.queryMany<{ id: string }>(sql, [50])).map(r => r.id))
-    expect([rows[0], rows.slice(1, 3).sort(), rows.slice(3)]).toEqual(['boxed', ['options', 'stale'], ['plain']])
+    expect([rows[0], rows.slice(1, 3).sort(), rows.slice(3)]).toEqual(['boxed', ['options', 'stale'], ['plain', 'cheap']])
   })
 
   it('the endless feed fills its price and offer rows by it', async () => {
@@ -154,7 +157,7 @@ describe.skipIf(!API_DB_ENABLED)('the shop by the price on its cards (real DB)',
       return names((page.rows as unknown as { products: { id: string }[] }[]).flatMap(r => r.products.map(p => p.id))).sort()
     }
     expect(await row('price')).toEqual(['cheap', 'gone', 'options', 'stale'])
-    expect(await row('deals')).toEqual(['boxed', 'options', 'plain', 'stale'])
+    expect(await row('deals')).toEqual(ON_SALE)
   })
 
   it('add-ons beside a product cost no more than it does', async () => {
@@ -167,6 +170,6 @@ describe.skipIf(!API_DB_ENABLED)('the shop by the price on its cards (real DB)',
     expect(all).toHaveLength(NAMES.length)
     const stats = await site.DATA_TOOLS.store_stats()
     expect(stats.min_price).toBeGreaterThan(0)
-    expect(stats.on_sale).toBeGreaterThanOrEqual(4)
+    expect(stats.on_sale).toBeGreaterThanOrEqual(ON_SALE.length)
   })
 })

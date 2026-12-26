@@ -169,6 +169,9 @@ export const shownWithinSql = (gstEnabled: boolean, from: string | null, to: str
 /** What product `p` costs less than its MRP, 0 without one; both with GST. */
 export const SHOWN_SAVING_SQL = shownSql(true, (price, mrp, pieces) => `GREATEST(${mrp} - ${price}, 0) * ${pieces}`)
 
+/** Product `p` is on sale: its card says "% off", or "Sale" for a discount of its own. */
+export const ON_SALE_SQL = `(COALESCE(p.discount_pct, 0) > 0 OR ${SHOWN_SAVING_SQL} > 0)`
+
 /** The same as a share of the MRP, the "% off" of a card. */
 export const shownOffSql = (gstEnabled: boolean) => shownSql(gstEnabled, (price, mrp) => `GREATEST(1 - ${price} / NULLIF(${mrp}, 0), 0)`)
 

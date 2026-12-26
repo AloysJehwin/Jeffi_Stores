@@ -2,7 +2,7 @@ import { queryMany, queryOne } from '@/lib/shared/db'
 import { getProductCards } from '@/lib/catalog/product-cards'
 import { listActiveOffers } from '@/lib/catalog/product-offers'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
-import { SHOWN_SAVING_SQL, VARIANT_STOCK_TOTAL_SQL, shownPriceSql, shownWithinSql } from '@/lib/queries/shared'
+import { ON_SALE_SQL, SHOWN_SAVING_SQL, VARIANT_STOCK_TOTAL_SQL, shownPriceSql, shownWithinSql } from '@/lib/queries/shared'
 import { walkTree, type ComposedNode, type NodeOf, type ProductQuery } from './composed'
 import type { Locale } from '@jeffi/i18n'
 import { CATEGORY, PRODUCT_CARD, contentLocaleForRequest, localizeRows, type LocalizeSpec } from '@/lib/i18n/content/overlay'
@@ -13,8 +13,6 @@ import { localizeReviews, readerLocale, withLinkSlugs } from '@/lib/i18n/content
 // language with bound parameters; nothing the AI or owner writes reaches SQL as text. Also the AI's read-only tools.
 
 const IN_STOCK_SQL = `((p.has_variants AND (${VARIANT_STOCK_TOTAL_SQL}) > 0) OR (NOT p.has_variants AND p.stock_status IS DISTINCT FROM 'Out of Stock'))`
-
-const ON_SALE_SQL = `(COALESCE(p.discount_pct, 0) > 0 OR ${SHOWN_SAVING_SQL} > 0)`
 
 const sorts = (gstEnabled: boolean): Record<ProductQuery['sort'], string> => ({
   featured: 'p.is_featured DESC, p.created_at DESC',

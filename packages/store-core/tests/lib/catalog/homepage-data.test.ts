@@ -28,7 +28,7 @@ import {
   planDataNeeds,
 } from '@/lib/catalog/homepage-data'
 import { queryMany } from '@/lib/shared/db'
-import { SHOWN_SAVING_SQL } from '@/lib/queries/shared'
+import { ON_SALE_SQL, SHOWN_SAVING_SQL } from '@/lib/queries/shared'
 
 const deps = { minPriceSql: 'MIN', soldAsSql: 'PACK', variantStockTotalSql: 'STK', variantMinMrpSql: 'MRP', totalSoldSql: 'SOLD' }
 
@@ -133,7 +133,7 @@ describe('buildProductRowSql — source clauses', () => {
   })
   it('on_sale', () => {
     const sql = buildProductRowSql('on_sale', null, deps)
-    expect(sql).toContain(`p.is_active = true AND ${SHOWN_SAVING_SQL} > 0`)
+    expect(sql).toContain(`p.is_active = true AND ${ON_SALE_SQL}`)
     expect(sql).toContain(`ORDER BY ${SHOWN_SAVING_SQL} DESC`)
   })
   it('category with slug vs without', () => {
