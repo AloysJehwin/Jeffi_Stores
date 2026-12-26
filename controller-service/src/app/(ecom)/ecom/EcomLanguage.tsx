@@ -27,7 +27,7 @@ export default function EcomLanguage({ className = '', inline = false }: { class
     <details className={`group relative ${className}`}>
       <summary
         aria-label={t('language')}
-        className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-full px-2 text-foreground-secondary hover:text-foreground [&::-webkit-details-marker]:hidden"
+        className="inline-flex h-9 max-md:h-control cursor-pointer list-none items-center gap-1.5 rounded-full px-2 text-foreground-secondary hover:text-foreground [&::-webkit-details-marker]:hidden"
       >
         <Languages className="h-4 w-4" aria-hidden />
         <span lang={current}>{LOCALE_INFO[current as Locale]?.label ?? current}</span>

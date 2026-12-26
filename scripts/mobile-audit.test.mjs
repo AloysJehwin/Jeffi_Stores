@@ -3,11 +3,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { applyExceptions, audit, compare, exitCode, findings, nextLimits, overLimits, parseExceptions } from './mobile-audit.mjs'
 
-const control = o => ({ kind: 'button', h: 36, w: 120, x: 16, right: 239, y: 700, tap: [120, 36], font: 16, text: 'Save', boxed: true, layer: 'page', cls: '', at: 'main > form', inline: false, disabled: false, ...o })
+const control = o => ({ kind: 'button', h: 32, w: 120, x: 16, right: 239, y: 700, tap: [120, 32], font: 16, text: 'Save', boxed: true, layer: 'page', cls: '', at: 'main > form', inline: false, disabled: false, ...o })
 const block = o => ({ x: 16, right: 16, top: 200, bottom: 300, pad: [16, 16, 16], radius: 12, nested: 0, cls: 'card', text: 'Orders', ...o })
-const share = control({ kind: 'icon', w: 36, x: 279, right: 60, y: 60, tap: [36, 36], text: 'Share' })
-const exporter = control({ kind: 'icon', w: 36, x: 323, right: 16, y: 60, tap: [36, 36], text: 'Export' })
-const search = control({ kind: 'field', w: 255, x: 16, right: 104, y: 140, tap: [255, 36], text: 'Search orders' })
+const share = control({ kind: 'icon', w: 32, x: 279, right: 60, y: 60, tap: [32, 32], text: 'Share' })
+const exporter = control({ kind: 'icon', w: 32, x: 323, right: 16, y: 60, tap: [32, 32], text: 'Export' })
+const search = control({ kind: 'field', w: 263, x: 16, right: 96, y: 140, tap: [263, 32], text: 'Search orders' })
 const terms = control({ kind: 'link', boxed: false, inline: true, h: 18, w: 60, tap: [60, 18], text: 'terms', y: 900 })
 
 // A page that keeps every rule: a title after its icon, two header buttons centred on its line, a search field that
@@ -17,7 +17,7 @@ const page = (audit = {}, result = {}) => ({
   audit: {
     vw: 375, height: 1400, h1: { x: 68, y: 64, size: 20, text: 'Orders' },
     controls: [share, exporter, search, terms],
-    rows: [{ y: 140, layer: 'page', h: [36, 36], text: ['Search orders', 'Filter'], right: 16, left: 16, at: 'main > div' }],
+    rows: [{ y: 140, layer: 'page', h: [32, 32], text: ['Search orders', 'Filter'], right: 16, left: 16, at: 'main > div' }],
     blocks: [block(), block({ top: 316, bottom: 500, text: 'Totals' })],
     cards: [], bare: [], small: { 11: 4 }, bars: [], ...audit,
   },
@@ -32,10 +32,10 @@ test('a page that keeps the standard has no findings', () => {
 
 test('each rule catches its own break and nothing else', () => {
   const cases = {
-    height: plus('controls', control({ h: 32, tap: [120, 32] })),
+    height: plus('controls', control({ h: 36, tap: [120, 36] })),
     tap: plus('controls', control({ kind: 'link', boxed: false, h: 20, w: 60, tap: [60, 20], text: 'Help' })),
     cut: plus('controls', control({ cut: 41 })),
-    row: plus('rows', { y: 700, layer: 'page', h: [44, 36], text: ['Save', 'Cancel'], right: 16, left: 16, at: 'main > form' }),
+    row: plus('rows', { y: 700, layer: 'page', h: [44, 32], text: ['Save', 'Cancel'], right: 16, left: 16, at: 'main > form' }),
     edge: page({ blocks: [block({ x: 12 }), clean.audit.blocks[1]] }),
     gap: page({ blocks: [block(), block({ top: 324, bottom: 500 })] }),
     radius: page({ blocks: [block({ radius: 8 }), clean.audit.blocks[1]] }),
@@ -43,7 +43,7 @@ test('each rule catches its own break and nothing else', () => {
     nested: page({ blocks: [block({ nested: 1 }), clean.audit.blocks[1]] }),
     text: page({ small: { 0: 2, 10: 3, 11: 4 } }),
     'field-text': plus('controls', control({ kind: 'field', w: 343, font: 14, text: 'Name' })),
-    'header-buttons': plus('controls', control({ kind: 'icon', w: 36, x: 235, right: 104, y: 60, tap: [36, 36], text: 'Print' })),
+    'header-buttons': plus('controls', control({ kind: 'icon', w: 32, x: 235, right: 104, y: 60, tap: [32, 32], text: 'Print' })),
     'header-centre': page({ controls: [{ ...share, y: 66 }, exporter, search, terms] }),
     'header-icon': page({ h1: { x: 16, y: 64, size: 20, text: 'Orders' } }),
     search: page({ controls: [share, exporter, { ...search, w: 200, text: 'Find a customer' }, terms] }),
@@ -56,15 +56,15 @@ test('each rule catches its own break and nothing else', () => {
 })
 
 test('one pixel either way passes, two do not', () => {
-  assert.deepEqual(rules(plus('controls', control({ h: 35.6 }))), [])
+  assert.deepEqual(rules(plus('controls', control({ h: 31.6 }))), [])
   assert.deepEqual(rules(plus('controls', control({ h: 34 }))), ['height'])
-  assert.deepEqual(rules(plus('controls', control({ kind: 'chip', h: 28, tap: [80, 35] }))), [])
+  assert.deepEqual(rules(plus('controls', control({ kind: 'chip', h: 28, tap: [80, 31] }))), [])
   assert.deepEqual(rules(page({ blocks: [block({ x: 17, radius: 11 }), block({ top: 315, bottom: 500 })] })), [])
 })
 
 test('a closed drawer is left out', () => {
   assert.deepEqual(rules(plus('controls', control({ layer: 'drawer', h: 20, tap: [100, 20] }))), [])
-  assert.deepEqual(rules(plus('rows', { y: 300, layer: 'drawer', h: [36, 20], text: ['a', 'b'], right: 0, left: 0, at: 'nav' })), [])
+  assert.deepEqual(rules(plus('rows', { y: 300, layer: 'drawer', h: [32, 20], text: ['a', 'b'], right: 0, left: 0, at: 'nav' })), [])
 })
 
 test('an exception may name the block above a gap', () => {
@@ -95,7 +95,7 @@ test('a link inside a sentence needs no tap area', () => {
 })
 
 test('a control that fails its height is not reported under tap too, unless its height is excused', () => {
-  const small = control({ h: 32, w: 80, tap: [80, 32] })
+  const small = control({ h: 28, w: 80, tap: [80, 28] })
   assert.deepEqual(findings(plus('controls', small)).map(f => [f.rule, f.text]), [['height', 'Save']])
   const handle = control({ kind: 'icon', w: 16, h: 16, tap: [44, 44], text: 'Move Hero' })
   const excused = [{ rule: 'height', text: '^Move ' }]
@@ -121,11 +121,11 @@ test('cards of one list may stand 12 apart, other blocks 16', () => {
   assert.deepEqual(rules(page({ blocks: [card({ cls: 'rounded-xl border-2 p-4' }), card({ top: 312, bottom: 400 })] })), ['gap'])
 })
 
-test('a segmented option of 30 passes inside a 36 frame, not inside a smaller one', () => {
-  const option = o => control({ kind: 'tab', h: 30, w: 80, tap: [80, 30], text: 'Week', boxed: false, frame: 36, ...o })
+test('a segmented option of 26 passes inside a 32 frame, not inside a smaller one', () => {
+  const option = o => control({ kind: 'tab', h: 26, w: 80, tap: [80, 26], text: 'Week', boxed: false, frame: 32, ...o })
   assert.deepEqual(rules(plus('controls', option(), option({ text: 'Month', kind: 'link' }))), [])
-  assert.deepEqual(rules(plus('controls', option({ frame: 32 }))), ['height'])
-  assert.deepEqual(rules(plus('controls', option({ h: 26, tap: [80, 26] }))), ['height'])
+  assert.deepEqual(rules(plus('controls', option({ frame: 28 }))), ['height'])
+  assert.deepEqual(rules(plus('controls', option({ h: 22, tap: [80, 22] }))), ['height'])
   assert.deepEqual(rules(plus('controls', option({ frame: undefined }))), ['height'])
 })
 
@@ -136,21 +136,21 @@ test('a band from edge to edge is not judged as a card', () => {
 
 test('a picture link is not an icon button', () => {
   assert.deepEqual(rules(plus('controls', control({ kind: 'icon', text: '', w: 343, h: 429, tap: [343, 429] }))), [])
-  assert.deepEqual(rules(plus('controls', control({ kind: 'icon', text: 'Download', w: 36, h: 128, tap: [36, 128] }))), ['height'])
+  assert.deepEqual(rules(plus('controls', control({ kind: 'icon', text: 'Download', w: 32, h: 128, tap: [32, 128] }))), ['height'])
 })
 
 test('an icon cell wider than tall, in a bar of icons, is judged by its height', () => {
-  assert.deepEqual(rules(plus('controls', control({ kind: 'icon', text: 'Profile', w: 52, h: 36, tap: [52, 36] }))), [])
+  assert.deepEqual(rules(plus('controls', control({ kind: 'icon', text: 'Profile', w: 52, h: 32, tap: [52, 32] }))), [])
   assert.deepEqual(rules(plus('controls', control({ kind: 'icon', text: 'Profile', w: 52, h: 50, tap: [52, 50] }))), ['height'])
   assert.deepEqual(rules(plus('controls', control({ kind: 'icon', text: 'Close', w: 48, h: 48, tap: [48, 48] }))), ['height'])
 })
 
-test('a bare icon may be 36 to 44, a drawn one is 36', () => {
+test('a bare icon may be 32 to 44, a drawn one is 32', () => {
   const icon = (n, boxed) => control({ kind: 'icon', text: 'Close', w: n, h: n, tap: [n, n], boxed })
-  for (const n of [36, 40, 44]) assert.deepEqual(rules(plus('controls', icon(n, false))), [], n)
-  for (const n of [30, 48]) assert.deepEqual(rules(plus('controls', icon(n, false))), ['height'], n)
+  for (const n of [32, 40, 44]) assert.deepEqual(rules(plus('controls', icon(n, false))), [], n)
+  for (const n of [26, 48]) assert.deepEqual(rules(plus('controls', icon(n, false))), ['height'], n)
   assert.deepEqual(rules(plus('controls', icon(44, true))), ['height'])
-  assert.match(findings(plus('controls', icon(44, true)))[0].detail, /want 36×36/)
+  assert.match(findings(plus('controls', icon(44, true)))[0].detail, /want 32×32/)
 })
 
 test('nothing is judged at desktop width', () => {
@@ -164,7 +164,7 @@ test('a page shot without --audit can still scroll sideways', () => {
 })
 
 test('an accepted entry needs its rule and every regex it gives to match, and a reason', () => {
-  const f = (rule, path, text) => ({ rule, path, width: 375, text, at: 'div.row', detail: '16×16, want 36×36' })
+  const f = (rule, path, text) => ({ rule, path, width: 375, text, at: 'div.row', detail: '16×16, want 32×32' })
   const found = [f('height', '/settings/homepage', 'Move Hero slides'), f('height', '/settings/homepage', 'Save'), f('height', '/settings/other', 'Move X'), f('tap', '/settings/homepage', 'Move Y')]
   const { accepted } = parseExceptions({ accepted: [{ rule: 'height', path: '^/settings/homepage$', text: '^Move ', detail: '^16×16', reason: 'drag handles keep a 16 px grip' }] })
   assert.deepEqual(applyExceptions(found, accepted).map(x => x.text), ['Save', 'Move X', 'Move Y'])
@@ -178,7 +178,7 @@ test('an accepted entry needs its rule and every regex it gives to match, and a 
 
 test('the totals leave accepted findings out, count them apart, and skip desktop pages', () => {
   const handle = control({ kind: 'icon', w: 16, h: 16, tap: [44, 44], text: 'Move Hero' })
-  const home = page({ controls: [...clean.audit.controls, handle, control({ h: 32, tap: [120, 32] })] }, { path: '/settings/homepage' })
+  const home = page({ controls: [...clean.audit.controls, handle, control({ h: 36, tap: [120, 36] })] }, { path: '/settings/homepage' })
   const desk = page({ vw: 1280, controls: [control({ h: 20 })] }, { path: '/desk', width: 1280 })
   const exceptions = parseExceptions({ accepted: [{ rule: 'height', path: '^/settings/homepage$', text: '^Move ', reason: 'drag handle' }], limits: { height: 0 } })
   const r = audit([{ app: 'admin', results: [home, desk, clean] }], { exceptions })
@@ -208,7 +208,7 @@ test('compare reports a moved control and an added one, and leaves unchanged pag
   const at = (path, controls) => page({ vw: 1280, controls }, { path, width: 1280 })
   const save = control(), cancel = control({ text: 'Cancel', x: 150 })
   const before = { results: [at('/a', [save, cancel]), at('/b', [save]), at('/gone', [])] }
-  const after = { results: [at('/a', [{ ...save, y: 720 }, cancel, control({ text: 'Delete' })]), at('/b', [{ ...save, h: 36.8 }]), at('/new', [])] }
+  const after = { results: [at('/a', [{ ...save, y: 720 }, cancel, control({ text: 'Delete' })]), at('/b', [{ ...save, h: 32.8 }]), at('/new', [])] }
   const { pages, totals } = compare(before, after)
   const a = pages.find(p => p.path === '/a')
   assert.equal(a.status, 'changed')

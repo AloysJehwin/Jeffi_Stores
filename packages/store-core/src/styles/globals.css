@@ -120,8 +120,8 @@
 }
 
 /* ── Control size tiers ───────────────────────────────────────────────────
-   One control size (docs/MOBILE_UI.md): --control-h is 36px on phones (below md, 768px) and 32px from md up
-   (tailwind.preset.ts). Every button, field, select trigger and tab reads it; controls side by side share it.
+   One control size (docs/MOBILE_UI.md): --control-h, 32px on phones and computers alike (tailwind.preset.ts).
+   Every button, field, select trigger and tab reads it; controls side by side share it.
 
    Heights are PINNED, not left to padding. With border-box, a pinned height is
    the same whether or not the element has a border; padding alone is not, so a
@@ -129,12 +129,12 @@
 
      .field-md / .control-md   --control-h   AdminSelect default + md
      .field-sm / .control-sm   --control-h   AdminSelect sm (same height, tighter padding)
-     .field-xs / .control-xs   26px          AdminSelect xs; 36px on phones
-     .control-lg               40px          36px on phones
+     .field-xs / .control-xs   26px          AdminSelect xs; --control-h on phones
+     .control-lg               40px          --control-h on phones
 
    field-* on inputs and textareas, control-* on buttons and links styled as
    buttons. They are the same size; the two names just read correctly in place.
-   On phones there is no second size: xs and lg are 36px too, and fields hold 16px text (iOS zooms into less).
+   On phones there is no second size: xs and lg are --control-h too, and fields hold 16px text (iOS zooms into less).
 
    Height-only form: h-control / h-control-sm, w-control, min-h-control, size-control (all --control-h).
    ──────────────────────────────────────────────────────────────────────── */
@@ -197,6 +197,19 @@
     .field-xs {
       font-size: 16px;
     }
+  }
+}
+
+/* Phones: a control that may take a second line (min-h-control) has the one height while it has one line. Its padding is
+   what a line, or a 20px icon, leaves of that height, whatever py- it carries; tiles and rows of several lines keep
+   theirs. A browser without `lh` keeps every py-. */
+@media (max-width: 767.98px) {
+  :is(a, button, summary, [role='button'], [role='tab'], [role='radio']):is(.min-h-control, .max-md\:min-h-control):not(.flex-col, .items-start) {
+    padding-block: calc((var(--control-h) - max(1lh, 1.25rem)) / 2 - 1px) !important;
+  }
+  /* A field centres its text itself; padding would only cut into it. */
+  :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), select)[class*='h-control'] {
+    padding-block: 0 !important;
   }
 }
 

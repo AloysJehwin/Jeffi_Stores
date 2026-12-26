@@ -67,10 +67,10 @@ export function MediaViewer({ view, onClose, onChange, inline }: { view: MediaVi
         )}
         {many && (
           <>
-            <button type="button" onClick={() => step(-1)} aria-label={t('waThread.media.previousImage')} className="absolute start-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-surface-elevated text-foreground shadow flex items-center justify-center max-md:hit-44">
+            <button type="button" onClick={() => step(-1)} aria-label={t('waThread.media.previousImage')} className="absolute start-2 top-1/2 -translate-y-1/2 h-9 w-9 max-md:size-control rounded-full bg-surface-elevated text-foreground shadow flex items-center justify-center max-md:hit-44">
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <button type="button" onClick={() => step(1)} aria-label={t('waThread.media.nextImage')} className="absolute end-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-surface-elevated text-foreground shadow flex items-center justify-center max-md:hit-44">
+            <button type="button" onClick={() => step(1)} aria-label={t('waThread.media.nextImage')} className="absolute end-2 top-1/2 -translate-y-1/2 h-9 w-9 max-md:size-control rounded-full bg-surface-elevated text-foreground shadow flex items-center justify-center max-md:hit-44">
               <ChevronRight className="w-5 h-5" />
             </button>
           </>

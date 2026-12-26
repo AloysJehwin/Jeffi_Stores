@@ -91,7 +91,7 @@ export function phoneFacts() {
     // Words taller than the pinned box they stand in (a label that wraps in a one-line button) are cut or run over its edge.
     const high = /^(button|tab|link)$/.test(kind) && el.clientHeight ? wordsHigh(el) : 0
     const cut = high - el.clientHeight > 2 ? { cut: high } : {}
-    // An option of a segmented bar: the bar around it is the box that has to be 36.
+    // An option of a segmented bar: the bar around it is the box that has the control height.
     const bar = el.parentElement?.matches('[role="group"], [role="radiogroup"], [role="tablist"]') ? el.parentElement.getBoundingClientRect() : null
     controls.push({ kind, h: round(r.height * 10) / 10, w: round(r.width), x: round(r.left), right: round(vw - r.right), y: round(r.top + scrollY), tap: [tw, th], font: parseFloat(s.fontSize), text: label(el), boxed: boxed(el), layer: layer(el), cls: cls(el), at: place(el), inline: s.display === 'inline', disabled: !!el.disabled || el.getAttribute('aria-disabled') === 'true', ...cut, ...(bar && bar.height > r.height + 1 ? { frame: round(bar.height * 10) / 10 } : {}) })
   }

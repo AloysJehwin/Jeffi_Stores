@@ -344,6 +344,15 @@ const DETAIL = {
 const detailOf = app => (app === 'admin' ? DETAIL.admin : app === 'storefront' || app === 'business' ? DETAIL.shop : {})
 const LIST_API = new RegExp(`^/api/(?:admin/|business/)?(${ENTITIES})/?$`)
 // A path without the app's own prefix (/admin/orders → /orders); string work, so --app never becomes a pattern.
+// --css: a stylesheet laid over every page, to see and measure a change of style before anything is built.
+function dress(css) {
+  addEventListener('DOMContentLoaded', () => {
+    const s = document.createElement('style')
+    s.textContent = css
+    document.body.append(s)
+  })
+}
+
 // --mirrored: the page a second time with <html dir="rtl">, set before the first paint, and what did not mirror.
 function turnAround() {
   const turn = () => { const h = document.documentElement; if (h && h.dir !== 'rtl') h.dir = 'rtl' }
@@ -491,7 +500,8 @@ export async function cmdShots(a) {
     }
     for (const w of widths) {
       const state = await signedIn(w)
-      const ctx = await (await browserFor(w)).newContext({ ...device(w), storageState: state })
+      const ctx = await (await browserFor(w)).newContext({ ...device(w), storageState: state, bypassCSP: !!o.css })
+      if (o.css) await ctx.addInitScript(dress, Buffer.from(o.css, 'base64').toString())
       // The admin's first-visit tour covers half a phone page: told not to start (in this browser only), unless --tour.
       if (!o.tour) await ctx.route(/\/api\/admin\/tours(\?|$)/, r => r.request().method() === 'GET'
         ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ progress: {}, autoStart: false }) }) : r.continue())

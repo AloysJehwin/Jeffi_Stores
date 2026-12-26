@@ -14,11 +14,11 @@ export const RULES = Object.freeze(['height', 'tap', 'cut', 'row', 'edge', 'gap'
 
 const PHONE = 768 // the standard holds below this width
 const TOL = 1 // positions are rounded and heights measured to 0.1 px
-const SIZE = 36 // control height, an icon button's width, the least a finger gets
+const SIZE = 32 // control height, an icon button's width, the least a finger gets
 const MARK = 44 // a bare icon may be this big: without a box its size isn't seen
 const EDGE = 16 // page edge, block padding, gap between blocks
 const LIST_GAP = 12 // between cards of one list
-const SEGMENT = 30 // a segmented bar's option: 36 less its 3 px frame
+const SEGMENT = SIZE - 6 // a segmented bar's option: the height less its 3 px frame
 const RADIUS = 12
 const SECTION = 40 // a gap this wide is a break between sections, not the step between blocks
 const SMALL = 11
@@ -42,7 +42,7 @@ const bleeds = b => b.x === 0 && b.right === 0
 // A highlighted card (a coloured edge or fill) is still one of its list: colours don't make blocks unalike.
 const shape = cls => (cls ?? '').split(/\s+/).filter(c => !/^(?:[\w-]+:)*(?:border|bg|text|ring)-(?![0-9]|[xytrblse](?:-|$))/.test(c)).join(' ')
 const alike = (p, b) => p.x === b.x && p.right === b.right && p.radius === b.radius && shape(p.cls) === shape(b.cls)
-// The option of a segmented bar whose frame is 36: the design's own 30.
+// The option of a segmented bar whose frame has the control height.
 const segment = c => c.frame != null && !off(c.frame, SIZE) && !off(c.h, SEGMENT)
 // Hidden until it has the focus (a keyboard's skip or "adjust" button): a finger never meets it.
 const focusOnly = c => /(^|\s)sr-only(\s|$)/.test(c.cls ?? '') && /(^|\s)focus(-visible|-within)?:not-sr-only(\s|$)/.test(c.cls ?? '')
@@ -75,7 +75,7 @@ export function findings(result, accepted = [], { app = '' } = {}) {
 
   for (const c of controls) {
     if (segment(c)) continue
-    // An icon button is 36×36, a bare icon up to 44; one wider than tall (a cell of a bar of icons) is judged by its height alone.
+    // An icon button is SIZE×SIZE, a bare icon up to 44; one wider than tall (a cell of a bar of icons) is judged by its height alone.
     const wrong = v => (c.kind === 'icon' && !c.boxed ? v < SIZE - TOL || v > MARK + TOL : off(v, SIZE))
     const cell = c.kind === 'icon' && c.w > c.h + TOL && c.w > SIZE + TOL
     const narrow = c.kind === 'icon' && !cell && wrong(c.w)

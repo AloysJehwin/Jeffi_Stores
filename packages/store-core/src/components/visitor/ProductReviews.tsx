@@ -164,7 +164,7 @@ function RatingBar({
     <button
       type="button"
       onClick={onClick}
-      className={`ui-btn w-full flex items-center gap-2 text-xs px-1 py-0.5 min-h-9 sm:min-h-0 rounded transition-colors ${isActive ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'} ${count === 0 ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+      className={`ui-btn w-full flex items-center gap-2 text-xs px-1 py-0.5 min-h-control md:min-h-0 rounded transition-colors ${isActive ? 'bg-accent-50 dark:bg-accent-900/20' : 'hover:bg-surface-secondary'} ${count === 0 ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
       disabled={count === 0}
     >
       <span
@@ -1338,7 +1338,7 @@ export default function ProductReviews({ productId, productName }: ProductReview
           <button
             type="button"
             onClick={() => setLightboxUrl(null)}
-            className="ui-btn hit-44 absolute top-4 end-4 w-9 h-9 flex items-center justify-center bg-black/60 text-white rounded-full hover:bg-black/80 text-xl leading-none"
+            className="ui-btn hit-44 absolute top-4 end-4 w-9 h-9 max-md:size-control flex items-center justify-center bg-black/60 text-white rounded-full hover:bg-black/80 text-xl leading-none"
             aria-label={tCommon('close')}
           >
             ×

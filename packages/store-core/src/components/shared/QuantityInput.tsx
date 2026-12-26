@@ -98,7 +98,7 @@ function CountStepper({
               const clamped = isNaN(v) || v < qtyMin ? qtyMin : Math.min(ceiling, v)
               onChange(clamped, String(clamped))
             }}
-            className="ui-input w-12 min-h-[36px] text-center font-semibold bg-transparent text-foreground focus:outline-none text-base tabular-nums"
+            className="ui-input w-12 min-h-[36px] max-md:min-h-control text-center font-semibold bg-transparent text-foreground focus:outline-none text-base tabular-nums"
           />
           <RoundStep
             label={t('increase')}
@@ -547,7 +547,7 @@ function SliderInput({
               clamped = Math.max(qtyMin, Math.min(ceiling, parseFloat(clamped.toFixed(6))))
               onChange(clamped, fmtQty(clamped))
             }}
-            className="ui-input w-16 min-h-[36px] text-center font-semibold bg-transparent text-foreground focus:outline-none text-base tabular-nums"
+            className="ui-input w-16 min-h-[36px] max-md:min-h-control text-center font-semibold bg-transparent text-foreground focus:outline-none text-base tabular-nums"
           />
           <RoundStep label={t('increase')} disabled={quantity >= ceiling} onClick={inc}>
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -24,7 +24,7 @@ const USAGE = `usage: node scripts/razer/run.mjs <command> …   (box: ${HOST}, 
                  [--integration [apps]] [--rtl [apps]] [--db [apps]] [--conventions] [--i18n] [--ratchets] [--ci]
                  [--verbose]                      CI's commands; prints a summary and the tail of what failed
   shots --app storefront|admin|business|controller --paths /a,/b|--paths-from '<list shot dir>[#orders:2,products]' [--widths 375,360,412,768]
-        [--base <url>|preview:<branch>] [--as <email>] [--guest] [--abroad] [--fresh-login] [--deployed-api] [--tour] [--no-full] [--mirrored] [--audit] [--no-pictures] [--wait <ms>] --out <laptop dir>
+        [--base <url>|preview:<branch>] [--as <email>] [--guest] [--abroad] [--fresh-login] [--deployed-api] [--tour] [--no-full] [--mirrored] [--audit] [--css <file>] [--no-pictures] [--wait <ms>] --out <laptop dir>
   preview <branch> --app storefront|admin|business|controller [--restart|--stop]   |   preview --list
   status                                          copies, slots, previews, disk and memory on the box
   log <box log path> [--tail N] [--grep <text>]   a check's full log
@@ -54,6 +54,8 @@ if (args[0] === 'shots') {
   if (i < 0 || !args[i + 1]) { console.error('shots needs --out <laptop dir>'); process.exit(2) }
   out = path.resolve(args[i + 1])
   args.splice(i, 2)
+  const css = args.indexOf('--css') // the laptop's file: its text travels with the call
+  if (css > 0) args[css + 1] = fs.readFileSync(args[css + 1]).toString('base64')
   // --paths-from <a list shot's --out, or its shots.json>[#orders:2,products]: the detail pages it recorded, one per
   // entity unless :n says more.
   const f = args.indexOf('--paths-from')

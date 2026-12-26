@@ -4,20 +4,21 @@ Below 768 px every page of the admin, the staff console, the owner portal, the b
 components has one control size and one page order. From 768 px up nothing changes: tablets and desktops keep the sizes
 shops use every day. A store's own site design (`components/visitor/{site,home,slides,brand}`, `lib/site`) keeps its look.
 
-Why: 36 px is the height the search bars always had: a page stays compact and a button is still easy to hit (WCAG 2.5.8
-asks for 24). One size and one order mean a person who knows one page knows them all. iOS zooms into a field whose text is under 16 px. Text under 11 px is
+Why: 32 px is the height of the fields and buttons on a computer, so a page looks the same on both, stays compact, and a
+button is still easy to hit (WCAG 2.5.8 asks for 24). One size and one order mean a person who knows one page knows them all. iOS zooms into a field whose text is under 16 px. Text under 11 px is
 not read.
 
 ## Sizes
 
-**One height: 36 px** for everything drawn as a box: button, icon button (36 × 36), field, select, tab, segmented bar
-(the outer box; its options are 30 inside a 3 px frame), stepper, pager button and main action. There is no small or
+**One height: 32 px** for everything drawn as a box: button, icon button (32 × 32), field, select, tab, segmented bar
+(the outer box; its options are 26 inside a 3 px frame, `h-segment`), stepper, pager button and main action. There is no small or
 large size on phones. The number stands once, in `packages/store-core/tailwind.preset.ts`.
 
-- Use the shared classes. They read `--control-h`, which is 32 px from md up and 36 below:
+- Use the shared classes. They read `--control-h`:
   - buttons: `control-md`, `control-sm`, `control-xs`, `control-lg`, with `control-icon` for a square;
   - inputs and selects: `field-md`, `field-sm`, `field-xs`;
-  - anything else: `h-control`, `w-control`, `size-control`, `min-h-control`.
+  - anything else: `h-control`, `w-control`, `size-control`, `min-h-control`. With `min-h-control` a long text may take a
+    second line; a rule in `globals.css` fits the padding of a one-line one to the height.
   
   The kit's controls already use them (`AdminSelect`, `FormButton`, `SegmentedControl`, `Tabs`, `ActionButton`,
   `Dialog`…).
@@ -28,7 +29,7 @@ large size on phones. The number stands once, in `packages/store-core/tailwind.p
   `max-md:`. A phone size that holds only under 640 (`max-sm:h-10`, or `min-h-11 sm:min-h-0`) moves to md:
   `max-md:h-control`, `min-h-control md:min-h-0`.
 - Never write 44 for a box (`h-11`, `min-h-[44px]`): give it `max-md:h-control` beside it, or the shared class alone.
-- What has no box may be taller, because its height isn't seen: bare icons 36 to 44, menu and list rows and text links on
+- What has no box may be taller, because its height isn't seen: bare icons 32 to 44, menu and list rows and text links on
   a line of their own 44 (`min-h-11`).
 - Small marks keep their look and get a 44 px tap area: `hit-44`, or `max-md:hit-44`. It needs a
   position (`relative`, or `max-md:relative`; without one its area covers everything around it, and the check
@@ -53,7 +54,7 @@ large size on phones. The number stands once, in `packages/store-core/tailwind.p
 
 1. **Top bar.** Its icon buttons are bare and 44. Where a page has a sticky bar of its own (the sign-up wizard's step bar), the
    site header scrolls away on phones and only that bar stays.
-2. **Header line**, at least 36: icon, title, and at most two buttons, the main action (icon-only when it has an icon)
+2. **Header line**, at least 32: icon, title, and at most two buttons, the main action (icon-only when it has an icon)
    and "…". `PageHeader` and `DetailHeader` fold their other actions behind "…" (`ActionCorner`), a menu that works by
    keyboard. The main action takes the header's primary slot (`TabAction`, or `PrimarySlot` around an `ActionButton` or
    an outside link), so it is never folded; from md up it stands after Share.

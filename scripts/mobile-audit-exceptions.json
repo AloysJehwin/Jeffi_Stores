@@ -11,7 +11,7 @@
       "rule": "height",
       "text": "^Copy( SKU \\S+)?$",
       "detail": "^14×14, ",
-      "reason": "the copy glyph sits in the line of the value it copies (order number, SKU, phone); at 36 px every such line would be 36 tall, so it stays 14 px and hit-44 gives it a 44×44 tap area, which the tap rule still checks"
+      "reason": "the copy glyph sits in the line of the value it copies (order number, SKU, phone); at 32 px every such line would be 32 tall, so it stays 14 px and hit-44 gives it a 44×44 tap area, which the tap rule still checks"
     },
     {
       "rule": "height",
@@ -23,7 +23,7 @@
       "rule": "height",
       "text": "^(Quick add|Choose options for) ",
       "detail": "^28×28, ",
-      "reason": "the quick-add mark (or \"Choose options\", where a product has some) sits on the product picture's corner; a 36 px box would cover the picture on a two-column phone grid, so it keeps its 28 px face and hit-44 gives it a 44×44 tap area, which the tap rule still checks"
+      "reason": "the quick-add mark (or \"Choose options\", where a product has some) sits on the product picture's corner; a 32 px box would cover the picture on a two-column phone grid, so it keeps its 28 px face and hit-44 gives it a 44×44 tap area, which the tap rule still checks"
     },
     {
       "rule": "height",
@@ -49,14 +49,14 @@
       "path": "^/account$",
       "at": "from-accent-600\\.to-accent-500",
       "detail": "^h 64,",
-      "reason": "the account hero's photo (or initial) is a 64 px picture you tap to change, not a box control; its tap area is larger than 36"
+      "reason": "the account hero's photo (or initial) is a 64 px picture you tap to change, not a box control; its tap area is larger than 32"
     },
     {
       "rule": "row",
       "path": "^/account$",
       "at": "from-accent-600\\.to-accent-500",
-      "detail": "^h 64 / 36 in one line$",
-      "reason": "the hero's 64 px photo beside the 36 px sign-out button; the photo is a picture, so the line keeps both"
+      "detail": "^h 64 / 32 in one line$",
+      "reason": "the hero's 64 px photo beside the 32 px sign-out button; the photo is a picture, so the line keeps both"
     },
     {
       "rule": "tap",
@@ -66,18 +66,18 @@
     {
       "rule": "radius",
       "at": "inline-flex w-fit h-control max-w-full overflow-x-auto gap-0\\.5 p-0\\.5",
-      "reason": "the frame of the kit's SegmentedControl, not a card: its options are the controls (30 inside the 36 frame, which the segment check takes)"
+      "reason": "the frame of the kit's SegmentedControl, not a card: its options are the controls (26 inside the 32 frame, which the segment check takes)"
     },
     {
       "rule": "pad",
       "at": "inline-flex w-fit h-control max-w-full overflow-x-auto gap-0\\.5 p-0\\.5",
-      "reason": "the frame of the kit's SegmentedControl, not a card: its 3 px inset holds the 30 px options inside the 36 px frame"
+      "reason": "the frame of the kit's SegmentedControl, not a card: its 3 px inset holds the 26 px options inside the 32 px frame"
     },
     {
       "rule": "height",
       "path": "^/$",
       "at": "snap-x\\.snap-mandatory\\.scroll-px-3",
-      "reason": "the console assistant's suggestions are cards of a question and a line under it, side by side in a scroller; two lines do not fit the one-line 36"
+      "reason": "the console assistant's suggestions are cards of a question and a line under it, side by side in a scroller; two lines do not fit the one-line 32"
     },
     {
       "rule": "radius",
@@ -189,7 +189,7 @@
       "rule": "height",
       "text": "^(Pending|Processing|Shipped|Out for Delivery|Delivered|Cancelled): \\d+( \\(\\d+%\\))?$",
       "at": "div\\.gap-1\\.h-2\\.5$",
-      "reason": "the order-flow bar on the dashboard is a chart: each segment is a mark as wide as its stage's share of the orders, so a 36 px box would break the bar; the same links stand, named and taller than 36, as the stage tiles under it"
+      "reason": "the order-flow bar on the dashboard is a chart: each segment is a mark as wide as its stage's share of the orders, so a 32 px box would break the bar; the same links stand, named and taller than 32, as the stage tiles under it"
     },
     {
       "rule": "tap",
@@ -201,7 +201,7 @@
       "rule": "height",
       "path": "^/home",
       "at": "div\\.snap-x\\.snap-mandatory\\.scroll-px-3$",
-      "reason": "the assistant's suggestions on the home page are cards of two lines (the question and what it shows), so they stand taller than 36, never shorter"
+      "reason": "the assistant's suggestions on the home page are cards of two lines (the question and what it shows), so they stand taller than 32, never shorter"
     },
     {
       "rule": "header-icon",
@@ -224,13 +224,13 @@
       "rule": "height",
       "text": "^(Decrease|Increase) quantity ",
       "at": "max-md:h-control\\.border",
-      "reason": "minus and plus stand in one frame of 36 px: 34 and its border"
+      "reason": "minus and plus stand in one frame of 32 px: 30 and its border"
     },
     {
       "rule": "tap",
       "text": "^(Decrease|Increase) quantity ",
       "at": "max-md:h-control\\.border",
-      "reason": "the same two buttons: the frame around them is the 36 px a finger gets"
+      "reason": "the same two buttons: the frame around them is the 32 px a finger gets"
     },
     {
       "rule": "height",

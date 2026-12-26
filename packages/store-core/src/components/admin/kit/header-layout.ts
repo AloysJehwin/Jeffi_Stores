@@ -1,6 +1,7 @@
 // No 'use client': PageHeader (server) and DetailHeader (client) share these.
-// Phones (docs/MOBILE_UI.md): the back link on a line of its own, then one line of icon, title and at most two 36px
-// buttons (the main action and "…"), all centred on the title's first line (4px + a 28px line = the button's middle).
+// Phones (docs/MOBILE_UI.md): the back link on a line of its own, then one line of icon, title and at most two
+// buttons of the control height (the main action and "…"), all centred on the title's first line (2px + a 28px line = the
+// middle of a 32px button).
 
 export const headerRow = 'flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5'
 
@@ -9,13 +10,13 @@ export const headerBack = 'flex min-h-8 min-w-0 basis-full items-center self-cen
 export const headerTitle = (_back?: boolean) => 'flex min-w-0 items-start gap-3 md:items-center max-md:flex-1'
 
 /** The block beside the icon: on phones at least the control height, its first line level with the buttons. */
-export const headerText = 'min-w-0 flex-1 max-md:min-h-control max-md:py-1'
+export const headerText = 'min-w-0 flex-1 max-md:min-h-control max-md:py-0.5'
 
 export const headerH1 = 'min-w-0 break-words text-2xl font-bold text-foreground max-md:line-clamp-2 max-md:text-xl max-md:leading-7'
 
 /** The leading icon, logo or avatar: as given from md up; on phones a 28px box (a 24px glyph) on the title's first line. */
 export const headerMedia =
-  'contents max-md:mt-1 max-md:grid max-md:size-7 max-md:shrink-0 max-md:place-items-center max-md:overflow-hidden max-md:rounded-lg max-md:empty:hidden max-md:[&>svg]:!size-6 max-md:[&>:not(svg)]:!size-7 max-md:[&>:not(svg)]:!rounded-lg'
+  'contents max-md:mt-0.5 max-md:grid max-md:size-7 max-md:shrink-0 max-md:place-items-center max-md:overflow-hidden max-md:rounded-lg max-md:empty:hidden max-md:[&>svg]:!size-6 max-md:[&>:not(svg)]:!size-7 max-md:[&>:not(svg)]:!rounded-lg'
 
 /** The action row with the page's states on the line below it, both at the end side. On phones the two are lines of the
  * header itself: the buttons beside the title, the states across the page under it. */
