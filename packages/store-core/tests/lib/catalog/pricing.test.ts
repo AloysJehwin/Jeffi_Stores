@@ -6,6 +6,7 @@ import {
   lineItemInclGst,
   lineItemFromMrpIncl,
   mrpDiscountPct,
+  pickedLinePrice,
   pickUnitPrice,
   resolveLineUnitPrice,
   ownUnitPrice,
@@ -62,6 +63,18 @@ describe('mrpDiscountPct', () => {
     expect(mrpDiscountPct(0, 70)).toBe(0)
     expect(mrpDiscountPct(50, 70)).toBe(0)
     expect(mrpDiscountPct(70, 70)).toBe(0)
+  })
+})
+
+describe('pickedLinePrice', () => {
+  it('starts at the MRP with the discount to come off, the stored one or the one the two prices make', () => {
+    expect(pickedLinePrice(200, 118, 41)).toEqual({ unit_price: 200, discount_pct: 41 })
+    expect(pickedLinePrice(200, 150)).toEqual({ unit_price: 200, discount_pct: 25 })
+    expect(pickedLinePrice(118, 118, '0.00')).toEqual({ unit_price: 118, discount_pct: 0 })
+  })
+  it('without an MRP is the selling price, which holds the tax and the discount already', () => {
+    expect(pickedLinePrice(0, 118, 10)).toEqual({ unit_price: 118, discount_pct: 0 })
+    expect(pickedLinePrice(0, 0)).toEqual({ unit_price: 0, discount_pct: 0 })
   })
 })
 

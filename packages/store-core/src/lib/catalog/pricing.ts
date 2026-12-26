@@ -49,6 +49,15 @@ export function mrpDiscountPct(mrp: number | null | undefined, price: number): n
 }
 
 /**
+ * What a picked product's line starts at, GST included: its MRP with its own discount to come off, or without an MRP
+ * the selling price as it is, which has that discount in it already.
+ */
+export function pickedLinePrice(mrp: number, price: number, discountPct?: number | string | null): { unit_price: number; discount_pct: number } {
+  if (!(mrp > 0)) return { unit_price: price, discount_pct: 0 }
+  return { unit_price: mrp, discount_pct: discountPct != null ? Number(discountPct) : mrpDiscountPct(mrp, price) }
+}
+
+/**
  * Choose the unit price for a line based on the GST feature flag.
  *
  * Product prices are stored GST-INCLUSIVE. When GST is enabled we charge that
