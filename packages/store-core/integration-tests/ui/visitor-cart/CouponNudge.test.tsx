@@ -43,11 +43,13 @@ describe('CouponNudge', () => {
     expect(onApply).toHaveBeenCalledWith('FLAT10')
   })
 
-  it('shows a login link instead of Apply when not signed in', async () => {
-    mockNudge({ code: 'FLAT10', saving: 10, shortfall: 0 })
+  it('leads a guest to sign in and back to the cart with the coupon', async () => {
+    mockNudge({ code: 'FLAT&10%', saving: 10, shortfall: 0 })
     render(<CouponNudge subtotal={500} signedIn={false} applying={false} onApply={() => {}} />)
     const link = await screen.findByRole('link', { name: 'Log in to apply' })
-    expect(link).toHaveAttribute('href', '/login?redirect=/cart')
+    const back = new URL(link.getAttribute('href')!, 'https://shop.test').searchParams.get('redirect')!
+    expect(back).toBe('/cart?coupon=FLAT%2610%25')
+    expect(new URL(back, 'https://shop.test').searchParams.get('coupon')).toBe('FLAT&10%')
   })
 
   it('disables the Apply button and shows Applying… while applying', async () => {
