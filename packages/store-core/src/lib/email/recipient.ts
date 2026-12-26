@@ -25,6 +25,8 @@ export type MailRecipient = {
   email?: string | null
   /** The saved language when the caller has already read it (null: never chose). Left out: looked up. */
   preferred?: string | null
+  /** The language of the page they asked from (pageLocale), for whoever has none saved: no account yet, never chose. */
+  page?: string | null
   /** Chosen for this one send. */
   override?: string | null
 }
@@ -101,7 +103,7 @@ export async function recipientLocale(r: MailRecipient): Promise<MailLocale> {
     platform ? DEFAULT_LOCALE : storeDefaultLocale(),
   ])
   return {
-    locale: resolveRecipientLocale({ override: r.override, preferred, storeDefault: platform ? null : defaultLocale }),
+    locale: resolveRecipientLocale({ override: r.override, preferred: preferred || r.page, storeDefault: platform ? null : defaultLocale }),
     defaultLocale,
     ...(platform ? { region: null } : {}),
   }

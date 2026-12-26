@@ -16,12 +16,12 @@ import { mailFor } from './recipient'
 const otpText = async (locale: string, otp: string, lead: string) =>
   `${lead}\n\n${otp}\n\n${(await getTranslator(locale, 'email.otpText'))('expiry')}`
 
-export async function sendOTPEmail(email: string, otp: string, name?: string) {
+export async function sendOTPEmail(email: string, otp: string, name?: string, page?: string | null) {
   const contactLine = await storeContactLine()
   const from = await customerMailFromAsync()
   const brand = await currentBrandNameAsync()
   const address = await storeAddressLine()
-  const m = await mailFor('email.otp', { kind: 'customer', email })
+  const m = await mailFor('email.otp', { kind: 'customer', email, page })
   const { t } = m
   const subject = t('subject', { otp, brand })
   const html = mailShell({

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('@/lib/auth/jwt', () => ({ authenticateAnyUser: vi.fn() }))
-vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn() }))
+vi.mock('@/lib/shared/db', () => ({ queryOne: vi.fn(), query: vi.fn() }))
 vi.mock('@/lib/subscriptions/offer', () => ({ deriveSubscriptionOffer: vi.fn() }))
 vi.mock('@/lib/subscriptions/create', () => ({ createCustomerSubscription: vi.fn() }))
 vi.mock('@/lib/subscriptions/verify', () => ({ verifySubscriptionPayment: vi.fn() }))
@@ -18,7 +18,7 @@ vi.mock('@/lib/subscriptions/service', async () => {
 })
 
 import { authenticateAnyUser } from '@/lib/auth/jwt'
-import { queryOne } from '@/lib/shared/db'
+import { query, queryOne } from '@/lib/shared/db'
 import { deriveSubscriptionOffer } from '@/lib/subscriptions/offer'
 import { createCustomerSubscription } from '@/lib/subscriptions/create'
 import { cancelSubscription } from '@/lib/subscriptions/service'
@@ -30,7 +30,8 @@ import { POST as action } from '@storefront/app/api/(public)/user/subscriptions/
 const PID = '11111111-1111-4111-8111-111111111111'
 const AID = '22222222-2222-4222-8222-222222222222'
 const SID = '33333333-3333-4333-8333-333333333333'
-const post = (body: unknown) => new Request('http://localhost/x', { method: 'POST', body: JSON.stringify(body) }) as any
+const post = (body: unknown, headers: Record<string, string> = {}) =>
+  new Request('http://localhost/x', { method: 'POST', headers, body: JSON.stringify(body) }) as any
 
 describe('customer subscription routes', () => {
   beforeEach(() => {
@@ -82,6 +83,12 @@ describe('customer subscription routes', () => {
     vi.mocked(createCustomerSubscription).mockResolvedValue({ localId: 'L1' } as any)
     await create(post({ productId: PID, interval: 'monthly', quantity: 1, addressId: AID, consent: true, amount: 1 }))
     expect(createCustomerSubscription).toHaveBeenCalledWith(expect.not.objectContaining({ amount: expect.anything() }))
+  })
+
+  it('create saves the language of the page, for the mails of every renewal', async () => {
+    vi.mocked(createCustomerSubscription).mockResolvedValue({ localId: 'L1' } as any)
+    await create(post({ productId: PID, interval: 'monthly', quantity: 1, addressId: AID, consent: true }, { 'x-jeffi-locale': 'de' }))
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('AND preferred_locale IS NULL'), ['u1', 'de'])
   })
 
   it('self-service action 404s a subscription the caller does not own', async () => {

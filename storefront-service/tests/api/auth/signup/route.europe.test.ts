@@ -27,11 +27,11 @@ vi.mock('next/headers', () => ({ cookies: vi.fn(async () => m.cookies) }))
 import { POST } from '@storefront/app/api/(public)/auth/signup/route'
 import * as db from '@/lib/shared/db'
 
-const signUp = (phone: string, dateOfBirth: string | undefined = '1990-05-15') =>
+const signUp = (phone: string, dateOfBirth: string | undefined = '1990-05-15', headers: Record<string, string> = {}) =>
   POST(
     new NextRequest('http://localhost/api/auth/signup', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify({ email: 'new@example.com', firstName: 'Jane', lastName: 'Doe', phone, dateOfBirth }),
     }) as any
   )
@@ -60,6 +60,30 @@ describe('POST /api/auth/signup marketing default', () => {
     expect(insertSql()).not.toContain('marketing_opt_out')
     expect(insertSql()).toMatch(/date_of_birth\)/)
     expect(insertSql()).toMatch(/\$8\)/)
+  })
+})
+
+describe('POST /api/auth/signup language', () => {
+  it('saves the language of the page on the new account, before the welcome mail reads it', async () => {
+    m.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    expect((await signUp('+49 151 12345678', '1990-05-15', { 'x-jeffi-locale': 'de' })).status).toBe(200)
+    expect(insertSql()).toMatch(/marketing_opt_out, preferred_locale\)/)
+    expect(insertSql()).toMatch(/\$8, true, \$9\)/)
+    expect((insert()?.[1] as unknown[])[8]).toBe('de')
+
+    vi.mocked(db.queryOne).mockClear()
+    m.region = INDIA_REGION
+    await signUp('9876543210', '1990-05-15', { 'x-jeffi-locale': 'hi' })
+    expect(insertSql()).toMatch(/date_of_birth, preferred_locale\)/)
+    expect(insertSql()).toMatch(/\$8, \$9\)/)
+    expect((insert()?.[1] as unknown[])[8]).toBe('hi')
+  })
+
+  it('writes the account as before on the pages in the first language of the store', async () => {
+    m.region = INDIA_REGION
+    await signUp('9876543210', '1990-05-15', { 'accept-language': 'hi-IN' })
+    expect(insertSql()).not.toContain('preferred_locale')
+    expect(insert()?.[1]).toHaveLength(8)
   })
 })
 

@@ -127,10 +127,10 @@ const VALID_BODY = {
   item: VALID_ITEM,
 }
 
-function makeRequest(body: unknown = VALID_BODY) {
+function makeRequest(body: unknown = VALID_BODY, headers: Record<string, string> = {}) {
   return new Request('http://localhost/api/orders/create-direct', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   })
 }
@@ -227,6 +227,22 @@ describe('POST /api/orders/create-direct', () => {
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.requiresPayment).toBe(true)
+  })
+
+  it('saves the language of the page on an account with none before the first mail goes out', async () => {
+    const { sendOrderConfirmationEmail } = await import('@/lib/email')
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
+    vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_USER).mockResolvedValueOnce(null).mockResolvedValueOnce(MOCK_PRODUCT)
+    vi.mocked(orderCommit.resolveBuyNowItem).mockResolvedValue({
+      ok: true,
+      item: { productId: 'prod-1', variantId: null, subVariantId: null, qty: 2, price: 500 },
+    } as any)
+    const res = await POST(makeRequest(VALID_BODY, { 'x-jeffi-locale': 'hi' }) as any)
+    expect(res.status).toBe(200)
+    const saved = vi.mocked(db.query).mock.calls.findIndex(c => String(c[0]).includes('SET preferred_locale'))
+    expect(vi.mocked(db.query).mock.calls[saved]).toEqual([expect.stringContaining('AND preferred_locale IS NULL'), ['user-1', 'hi']])
+    await vi.waitFor(() => expect(sendOrderConfirmationEmail).toHaveBeenCalled())
+    expect(vi.mocked(db.query).mock.invocationCallOrder[saved]).toBeLessThan(vi.mocked(sendOrderConfirmationEmail).mock.invocationCallOrder[0])
   })
 
   it('returns 500 on unexpected error', async () => {

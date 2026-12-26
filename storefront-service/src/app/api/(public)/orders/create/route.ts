@@ -31,6 +31,7 @@ import { getPublicManualMethods } from '@/lib/payments/manual-methods/settings'
 import { cartLineAddonInput, insertOrderAddons, resolveLineAddons } from '@/lib/catalog/product-addons'
 import { recordDeliverySpeed, sameDayForOrder } from '@/lib/shipping/same-day'
 import { getStoreRegion } from '@/lib/region/store-region-server'
+import { keepPageLocale } from '@/lib/i18n/page-locale'
 import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
 import { taxOrder } from '@/lib/tax/order-tax'
@@ -656,6 +657,7 @@ async function post(request: NextRequest) {
       }
     })
 
+    await keepPageLocale(userId, request)
     if (isCod || isBank || isManualMethod) {
       // COD and bank transfer start where Site Controls says: pending, or confirmed (then processing when that's the default).
       const placed = await placedOrderStatus()

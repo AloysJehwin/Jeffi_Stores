@@ -17,6 +17,7 @@ import { clearReferralCookie, readReferralCookie } from '@/lib/referrals/cookie'
 import { storedPhone } from '@/lib/shared/phone'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { optOutFragments } from '@/lib/auth/marketing-opt-out'
+import { localeFragments, pageLocale } from '@/lib/i18n/page-locale'
 import { SOCIAL_LABEL, type SocialPortal, type SocialProfile, type SocialProvider } from './types'
 
 // Account side of customer social sign-in. Mirrors /api/auth/google and /api/business/google:
@@ -212,12 +213,13 @@ export async function completeSocialSignup(
   }
 
   const optOut = optOutFragments(region.country)
+  const own = localeFragments(await pageLocale(request, business), 10)
   let user: any
   try {
     user = await queryOne<any>(
       `INSERT INTO users (email, first_name, last_name, phone, is_active, auth_provider, google_id, user_type,
-                          last_login, policies_accepted_version, policies_accepted_at, date_of_birth${optOut.column})
-       VALUES ($1, $2, $3, $4, true, $5, $6, $7, NOW(), $8, NOW(), $9${optOut.value})
+                          last_login, policies_accepted_version, policies_accepted_at, date_of_birth${optOut.column}${own.column})
+       VALUES ($1, $2, $3, $4, true, $5, $6, $7, NOW(), $8, NOW(), $9${optOut.value}${own.value})
        RETURNING *`,
       [
         email,
@@ -229,6 +231,7 @@ export async function completeSocialSignup(
         business ? 'business' : 'customer',
         POLICY_VERSION,
         normalizedDob,
+        ...own.params,
       ]
     )
   } catch (err: any) {

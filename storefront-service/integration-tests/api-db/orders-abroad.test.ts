@@ -46,7 +46,8 @@ const SETTINGS: Record<string, string> = {
 const GERMANY = { store_country: 'DE', store_currency: 'EUR', store_time_zone: 'Europe/Berlin' }
 const JAPAN = { store_country: 'JP', store_currency: 'JPY', store_time_zone: 'Asia/Tokyo' }
 const AMERICA = { store_country: 'US', store_currency: 'USD', store_time_zone: 'America/Los_Angeles' }
-const KEYS = [...Object.keys({ ...SETTINGS, ...GERMANY }), 'tax_regime']
+const LANGUAGES = { locale_default: 'en', locales_enabled: 'en,de' }
+const KEYS = [...Object.keys({ ...SETTINGS, ...GERMANY, ...LANGUAGES }), 'tax_regime']
 
 // As the checkout page sends a saved address.
 const BERLIN = {
@@ -110,8 +111,8 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
   const putInCart = (productId: string, quantity: number) =>
     db.query(`INSERT INTO cart_items (user_id, product_id, quantity, price_at_addition, buy_mode) VALUES ($1, $2, $3, 0, 'unit')`, [userId, productId, quantity])
 
-  async function post(store: TenantContext, route: keyof typeof routes, body: unknown) {
-    const req = await apiRequest('POST', 'http://localhost/api/test', { sid, body })
+  async function post(store: TenantContext, route: keyof typeof routes, body: unknown, headers?: Record<string, string>) {
+    const req = await apiRequest('POST', 'http://localhost/api/test', { sid, body, headers })
     const res = await runWithTenantContext({ ...store }, () => routes[route](req))
     return { status: res.status, body: await res.json() }
   }
@@ -302,6 +303,38 @@ describe.skipIf(!API_DB_ENABLED)('orders of stores outside India (real DB)', () 
       expect(await mailed('withdrawal_confirmation', orderNumber)).toContain(sent.body.received)
       expect(await mailed('withdrawal_staff', orderNumber)).toContain('1 Blue mug')
     })
+  })
+
+  describe('read in German', () => {
+    const chosen = async () => (await rows(`SELECT preferred_locale FROM users WHERE id = $1`, [userId]))[0].preferred_locale
+    async function order(mug: string, store: TenantContext, language: string) {
+      const { body: signed } = await post(store, 'intent', { productId: mug, qty: 1 })
+      const placed = await post(
+        store, 'buyNowOrder', { paymentMethod: 'manual_method', manualMethodId: PAYPAL.id, intent: signed.intent, shippingAddress: BERLIN },
+        { 'x-jeffi-locale': language }
+      )
+      expect(placed.status).toBe(200)
+      return mailed('order_confirmation', placed.body.order.orderNumber)
+    }
+
+    it('mails the order with its contract in the language of the page, unless the shopper chose another', async () => {
+      const store = await openStore({ ...GERMANY, ...LANGUAGES })
+      const mug = await addProduct(39.95, 800)
+      const choose = (locale: string | null) => db.query(`UPDATE users SET preferred_locale = $2 WHERE id = $1`, [userId, locale])
+      try {
+        expect(await chosen()).toBeNull()
+        const german = await order(mug, store, 'de')
+        expect(await chosen()).toBe('de')
+        for (const text of ['<html lang="de"', '/de/account/orders/', 'Ihr Vertrag']) expect(german).toContain(text)
+
+        await choose('en')
+        const english = await order(mug, store, 'de')
+        expect(await chosen()).toBe('en')
+        expect(english).toContain('Your contract')
+      } finally {
+        await choose(null)
+      }
+    }, 30_000)
   })
 
   describe('in Japan', () => {
