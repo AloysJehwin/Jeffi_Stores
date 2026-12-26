@@ -11,9 +11,13 @@ export type NewProductsRule = 'list' | 'wait'
 
 const newProductsKey = (channel: ProductChannel) => `${channel}_new_products`
 
+type Asks = (productId: string, variantId?: string | null, subVariantId?: string | null) => boolean
+
 export interface ProductGate {
   /** Whether the channel lists this product, option or sub-option. */
-  allows(productId: string, variantId?: string | null, subVariantId?: string | null): boolean
+  allows: Asks
+  /** Somebody said it isn't listed there; false for what only waits by the rule for new products. */
+  takenOff: Asks
   /** Nothing is left out. */
   all: boolean
 }
@@ -32,8 +36,11 @@ export async function loadProductGate(channel: ProductChannel, productIds?: stri
   )
   const chosen = new Map(rows.filter(r => r.product_id).map(r => [keyOf(r.product_id!, r.variant_id, r.sub_variant_id), r.listed]))
   const newProducts = rows.find(r => !r.product_id)?.listed ?? true
+  const decided = (p: string, v?: string | null, s?: string | null) =>
+    (s ? chosen.get(keyOf(p, v, s)) : undefined) ?? (v ? chosen.get(keyOf(p, v)) : undefined) ?? chosen.get(keyOf(p))
   return {
-    allows: (p, v, s) => (s ? chosen.get(keyOf(p, v, s)) : undefined) ?? (v ? chosen.get(keyOf(p, v)) : undefined) ?? chosen.get(keyOf(p)) ?? newProducts,
+    allows: (p, v, s) => decided(p, v, s) ?? newProducts,
+    takenOff: (p, v, s) => decided(p, v, s) === false,
     all: newProducts && ![...chosen.values()].includes(false),
   }
 }
@@ -54,19 +61,26 @@ const ruleSql = (channel: ProductChannel) => `((SELECT st.value FROM site_settin
 
 /**
  * SQL: what the channel sells of the outer query's product `p`: one row per option (v) or sub-option (sv), or a single
- * row without them. `listed` and `sku` read such a row.
+ * row without them. The other fields read such a row. Google and Meta go by the product's "has options" (mapper.ts).
  */
-export function unitsSql(channel: ProductChannel): { from: string; listed: string; sku: string } {
+export function unitsSql(channel: ProductChannel) {
   const subs = productChannel(channel).subOptions
+  /** A column of the row itself: the sub-option's, the option's or the product's (which may call it by another name). */
+  const own = (column: string, ofProduct = column) =>
+    `(CASE ${subs ? `WHEN sv.id IS NOT NULL THEN sv.${column} ` : ''}WHEN v.id IS NOT NULL THEN v.${column} ELSE p.${ofProduct} END)`
   return {
     from: `(SELECT 1) one
-      LEFT JOIN product_variants v ON v.product_id = p.id AND COALESCE(v.is_active, true)
+      LEFT JOIN product_variants v ON v.product_id = p.id AND COALESCE(v.is_active, true)${subs ? '' : ' AND p.has_variants'}
       ${subs ? 'LEFT JOIN product_sub_variants sv ON sv.variant_id = v.id AND COALESCE(sv.is_active, true)' : ''}
       LEFT JOIN channel_products cp ON cp.channel = '${channel}' AND cp.product_id = p.id AND cp.variant_id IS NULL
       LEFT JOIN channel_products cv ON cv.channel = '${channel}' AND cv.variant_id = v.id AND cv.sub_variant_id IS NULL
       ${subs ? `LEFT JOIN channel_products cs ON cs.channel = '${channel}' AND cs.variant_id = v.id AND cs.sub_variant_id = sv.id` : ''}`,
     listed: `COALESCE(${subs ? 'cs.listed, ' : ''}cv.listed, cp.listed, ${ruleSql(channel)})`,
-    sku: `COALESCE(${subs ? 'sv.sku, ' : ''}v.sku, p.sku)`,
+    variantId: 'v.id',
+    subVariantId: subs ? 'sv.id' : 'NULL::uuid',
+    own,
+    sku: own('sku'),
+    price: own('price', 'base_price'),
   }
 }
 
@@ -75,6 +89,13 @@ export function listedSql(channel: ProductChannel): string {
   const u = unitsSql(channel)
   return `EXISTS (SELECT 1 FROM ${u.from} WHERE ${u.listed})`
 }
+
+/** SQL: whether the channel lists one unit, by the ids another query holds it with ("l.product_id", …). */
+export const unitListedSql = (channel: ProductChannel, productId: string, variantId: string, subVariantId: string) =>
+  `COALESCE((SELECT c.listed FROM channel_products c
+      WHERE c.channel = '${channel}' AND c.product_id = ${productId} AND (c.variant_id IS NULL OR c.variant_id = ${variantId})
+        AND (c.sub_variant_id IS NULL OR c.sub_variant_id = ${subVariantId})
+      ORDER BY c.sub_variant_id NULLS LAST, c.variant_id NULLS LAST LIMIT 1), ${ruleSql(channel)})`
 
 // ── Choosing ────────────────────────────────────────────────────────────────
 
@@ -93,6 +114,12 @@ export interface ChoiceResult {
   /** Of these, how many were on the other side before. */
   changed: number
   /** Names the changed ones for batchProducts ("Send now"). */
+  batch: string
+}
+
+/** What an earlier choice changed, by its batch. */
+export interface Moved {
+  channel: ProductChannel
   batch: string
 }
 
@@ -139,12 +166,14 @@ async function apply(channel: ProductChannel, target: ChoiceTarget, listed: bool
         WHERE c.channel = $${n + 1}::varchar AND c.product_id = was.id
           AND (CASE WHEN was.variant_id IS NULL THEN c.variant_id IS NOT NULL
                     ELSE was.sub_variant_id IS NULL AND c.variant_id = was.variant_id AND c.sub_variant_id IS NOT NULL END)),
-     -- Rows the choice changes nothing for keep out of the batch.
+     -- Rows the choice changes nothing for keep out of the batch, and stay in the one they are in.
      put AS (
        INSERT INTO channel_products (channel, product_id, variant_id, sub_variant_id, listed, updated_by, updated_at)
        SELECT $${n + 1}::varchar, id, variant_id, sub_variant_id, $${n + 2}, $${n + 3}, CASE WHEN changes THEN now() ELSE now() - interval '1 second' END FROM was
        ON CONFLICT (channel, product_id, COALESCE(variant_id, ${ZERO}), COALESCE(sub_variant_id, ${ZERO}))
-         DO UPDATE SET listed = EXCLUDED.listed, updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at
+         DO UPDATE SET listed = EXCLUDED.listed,
+           updated_by = CASE WHEN EXCLUDED.updated_at = now() THEN EXCLUDED.updated_by ELSE channel_products.updated_by END,
+           updated_at = CASE WHEN EXCLUDED.updated_at = now() THEN EXCLUDED.updated_at ELSE channel_products.updated_at END
        RETURNING updated_at)
      SELECT count(*)::int AS chosen, count(*) FILTER (WHERE updated_at = now())::int AS changed, now()::text AS batch FROM put`,
     [...t.params, channel, listed, by]
@@ -177,6 +206,22 @@ export async function setListed(channel: ProductChannel, target: ChoiceTarget, l
   // Nothing moves: the choice is kept (it outlives a change of the rule), but there is nothing to log.
   if (!changed) return { ok: true, preview: false, summary: spec.summary, problems: [], result: await spec.apply() }
   return runChange(spec, actor, false)
+}
+
+/**
+ * Units somebody linked to a listing the marketplace has already (`linked`: a query of their ids) are chosen by that:
+ * under "wait until I choose them" they would otherwise lose their stock there. A decision that exists stays.
+ */
+export async function chooseLinked(db: { query(sql: string, params: unknown[]): Promise<unknown> }, channel: ProductChannel, linked: string, params: unknown[]): Promise<void> {
+  await db.query(
+    `INSERT INTO channel_products (channel, product_id, variant_id, sub_variant_id, listed)
+     SELECT '${channel}', k.product_id, k.variant_id, k.sub_variant_id, true FROM (${linked}) k
+      WHERE NOT ${ruleSql(channel)}
+        AND NOT EXISTS (SELECT 1 FROM channel_products c WHERE c.channel = '${channel}' AND c.product_id = k.product_id
+              AND (c.variant_id IS NULL OR c.variant_id = k.variant_id) AND (c.sub_variant_id IS NULL OR c.sub_variant_id = k.sub_variant_id))
+     ON CONFLICT DO NOTHING`,
+    params
+  )
 }
 
 /** The products a choice changed, by its batch. */

@@ -181,12 +181,24 @@
     "shippedInFuture": "La hora de envío no puede ser futura.",
     "orderChanged": "El pedido cambió mientras tanto. Vuelve a cargarlo e inténtalo de nuevo."
   },
+  "packing": {
+    "awaitsPayment": "Este pedido aún está pendiente de pago. Aprueba primero el pago en la página del pedido y después embálalo."
+  },
   "topUpInConsole": "El propietario de la tienda añade saldo en la consola de Jeffi.",
   "startProcessing": {
     "address": "El cliente ha pedido otra dirección de entrega. Primero apruébala o recházala y después envía el pedido.",
     "serials": "Este pedido tiene productos con número de serie. Ponlo primero «En proceso» y elige los números que salen.",
+    "serialsNotTaken": "Este pedido tiene productos con número de serie que nunca salieron del stock. Vuelve a ponerlo en «Confirmado» con «Forzar estado», después «En proceso», y elige los números que salen.",
     "stock": "No hay suficiente stock para este pedido: {items}. Añade primero el stock y después envía el pedido."
   },
   "messageNoChannel": "Este mensaje aún no tiene nada que enviar. Elige primero un canal y su texto.",
-  "scheduleTimeOver": "Esa hora ya pasó. Elige una posterior."
+  "scheduleTimeOver": "Esa hora ya pasó. Elige una posterior.",
+  "enquiryKeysMissing": "Faltan algunos datos. Cópialos todos desde {source}.",
+  "enquirySourceNoKey": "No hay ninguna clave de {source} que probar.",
+  "enquirySourceNotConnected": "Primero conecta {source}.",
+  "enquiryPerson": "Elige a alguien que pueda ver las consultas",
+  "enquiryNoMail": "Esta consulta no tiene dirección de correo electrónico",
+  "enquiryWhatsAppFailed": "No se pudo conectar con WhatsApp. Inténtalo de nuevo.",
+  "enquiryFollowUp": "Dar seguimiento a la consulta de {source}",
+  "enquiryFollowUpProduct": "Dar seguimiento a la consulta de {source}: {product}"
 }

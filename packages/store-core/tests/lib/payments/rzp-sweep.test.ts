@@ -109,21 +109,23 @@ describe('razorpayPaidBeforeCancel', () => {
   })
 
   it('applies a captured order payment', async () => {
-    inst.orders.fetchPayments.mockResolvedValue({ items: [{ id: 'pay_1', status: 'captured' }] })
+    inst.orders.fetchPayments.mockResolvedValue({ items: [{ id: 'pay_1', status: 'captured', created_at: 1798000000 }] })
     vi.mocked(applyCapturedPayment).mockResolvedValue('paid' as any)
     await expect(razorpayPaidBeforeCancel({ rzp_order_id: 'order_1', payment_link_id: null, razorpay_qr_id: null })).resolves.toBe('paid')
+    // Paid when Razorpay took the money, not when it is found.
+    expect(vi.mocked(applyCapturedPayment).mock.calls[0][2]).toEqual(new Date(1798000000 * 1000))
   })
 
   it('applies a paid link or QR, and is unknown when Razorpay cannot be asked', async () => {
     inst.paymentLink.fetch.mockResolvedValue({ status: 'paid', payments: [{ payment_id: 'pay_2', status: 'captured' }] })
-    inst.payments.fetch.mockResolvedValue({ id: 'pay_2' })
+    inst.payments.fetch.mockResolvedValue({ id: 'pay_2', created_at: 1798000001 })
     await expect(razorpayPaidBeforeCancel({ rzp_order_id: null, payment_link_id: 'plink_1', razorpay_qr_id: null })).resolves.toBe('paid')
-    expect(applyLinkPayment).toHaveBeenCalled()
+    expect(vi.mocked(applyLinkPayment).mock.calls[0][3]).toEqual(new Date(1798000001 * 1000))
 
     inst.qrCode.fetchAllPayments.mockResolvedValue({ items: [{ id: 'pay_3', status: 'captured' }] })
     inst.qrCode.fetch.mockResolvedValue({ id: 'qr_1' })
     await expect(razorpayPaidBeforeCancel({ rzp_order_id: null, payment_link_id: null, razorpay_qr_id: 'qr_1' })).resolves.toBe('paid')
-    expect(applyQrPayment).toHaveBeenCalled()
+    expect(vi.mocked(applyQrPayment).mock.calls[0][3]).toBeNull()
 
     inst.orders.fetchPayments.mockRejectedValue(new Error('down'))
     await expect(razorpayPaidBeforeCancel({ rzp_order_id: 'order_1', payment_link_id: null, razorpay_qr_id: null })).resolves.toBe('unknown')

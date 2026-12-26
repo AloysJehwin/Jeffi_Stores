@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { orderAddressSql } from '@jeffi/gst'
+import { isPortCode, orderAddressSql } from '@jeffi/gst'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
@@ -34,6 +34,10 @@ const patchSchema = z
       .optional(),
     // COD remittance: true = mark cash received from Delhivery now, false = clear it.
     cod_remitted: z.boolean().optional(),
+    // An export's shipping bill, known once customs has the parcel; '' clears a part.
+    export_shipping_bill_no: z.string().trim().max(20).optional(),
+    export_shipping_bill_date: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, 'Must be YYYY-MM-DD').optional(),
+    export_port_code: z.string().trim().toUpperCase().refine(c => !c || isPortCode(c), 'Must be the six characters of a port code').optional(),
   })
   .refine(d => Object.values(d).some(v => v !== undefined), {
     message: 'At least one field is required',
@@ -194,6 +198,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       // true → stamp now; false → clear. No param needed (NOW()/NULL are literals).
       setClauses.push(d.cod_remitted ? `cod_remitted_at = NOW()` : `cod_remitted_at = NULL`)
     }
+    const bill = (['export_shipping_bill_no', 'export_shipping_bill_date', 'export_port_code'] as const).filter(key => d[key] !== undefined)
+    for (const key of bill) {
+      setClauses.push(`${key} = $${values.length + 1}`)
+      values.push(d[key] || null)
+    }
 
     values.push(id)
     const updated = await queryOne<{ gclid: string | null; gbraid: string | null; wbraid: string | null }>(
@@ -201,6 +210,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       values
     )
     if (d.status !== undefined && updated) await queueAdsConversion(id, updated)
+    // The stored PDF has the old shipping bill; the next download draws it anew.
+    if (bill.length) await queryOne(`UPDATE invoices SET pdf_url = NULL WHERE order_id = $1`, [id])
     // A parcel of the store's own carrier is delivered with its order.
     if (d.status === 'delivered' && updated) {
       await (await import('@/lib/shipping/manual-tracking')).markManualDelivered(id, admin.adminId).catch(() => {})

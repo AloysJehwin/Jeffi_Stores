@@ -60,6 +60,8 @@ export function marketplaceRefusal(source: string | null | undefined, kind: Refu
 }
 
 export async function marketplaceRefusalFor(orderId: string, kind: RefusalKind): Promise<string | null> {
-  const row = await queryOne<{ source: string | null }>(`SELECT source FROM orders WHERE id = $1`, [orderId]).catch(() => null)
+  const row = await queryOne<{ source: string | null; export_type?: string | null }>(`SELECT source, export_type FROM orders WHERE id = $1`, [orderId]).catch(() => null)
+  // A sale abroad: the seller is the exporter, its invoice and IRN are the store's own.
+  if (row?.export_type && (kind === 'invoice' || kind === 'einvoice')) return null
   return marketplaceRefusal(row?.source, kind)
 }

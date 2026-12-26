@@ -6,11 +6,12 @@ import { useTranslations } from 'next-intl'
 import { FileBarChart, RefreshCw } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { ap } from '@/lib/shared/admin-path'
-import { useCanWrite } from '@/contexts/AdminScopesContext'
+import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
 import { Banner, RangePresets, TabActionsHost, TabActionsPortal, Tabs, api, lastDays } from '@/components/admin/channels/ui'
 import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { ChangeHistory, ChannelAlerts, JobRuns } from '@/components/admin/channels/ChannelPanels'
+import ChannelProducts from '@/components/admin/channels/ChannelProducts'
 import type { MerchantTab } from '@/lib/merchant/console-data'
 import GoogleMerchantPanel from './GoogleMerchantPanel'
 import { MERCHANT_TABS, MerchantTabLoading } from './skeletons'
@@ -28,7 +29,9 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const tabParam = searchParams.get('tab') as MerchantTab | null
-  const [tab, setTabState] = useState<MerchantTab>(tabParam && MERCHANT_TABS.includes(tabParam) ? tabParam : 'overview')
+  const seesProducts = useHasScope('products:read')
+  const tabs = MERCHANT_TABS.filter(id => id !== 'choice' || seesProducts)
+  const [tab, setTabState] = useState<MerchantTab>(tabParam && tabs.includes(tabParam) ? tabParam : 'overview')
   const [range, setRange] = useState(() => lastDays(30, 1))
   const [loaded, setLoaded] = useState<{ tab: string; data: any } | null>(null)
   const data = loaded?.tab === tab ? loaded.data : null
@@ -40,9 +43,9 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
   const canWrite = useCanWrite('merchant_sync')
 
   useEffect(() => {
+    setError(null)
     if (!connected || !DATA_TABS.has(tab)) return
     let live = true
-    setError(null)
     const qs = new URLSearchParams({ tab, from: range.from, to: range.to })
     api(`/api/admin/merchant/console?${qs}`).then(r => live && (r.ok ? setLoaded({ tab, data: r.data.data }) : setError(r.data.error || t('merchant.console.failedToLoad'))))
     return () => {
@@ -52,7 +55,8 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
 
   function setTab(next: MerchantTab) {
     setTabState(next)
-    const params = new URLSearchParams(searchParams.toString())
+    // The product list's filters are in the address too; to another tab they say something else.
+    const params = new URLSearchParams(tab === 'choice' || next === 'choice' ? '' : searchParams.toString())
     params.set('tab', next)
     router.push(`${ap('/admin/merchant')}?${params.toString()}`, { scroll: false })
   }
@@ -74,10 +78,13 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
 
   if (!connected) {
     return (
+      <div className="space-y-4">
       <div data-tour="merchant.notConnected">
       <Banner ok={false}>
         {t('merchant.console.notConnected')}
       </Banner>
+      </div>
+      {seesProducts && <ChannelProducts channel="gmc" tab="choice" />}
       </div>
     )
   }
@@ -88,7 +95,7 @@ export default function MerchantConsole({ connected }: { connected: boolean }) {
       {/* i18n-keys: admin.marketing.merchant.tabs.* */}
       <div data-tour="merchant.tabs">
       <Tabs
-        tabs={MERCHANT_TABS.map(id => ({ id, label: t(`merchant.tabs.${id}`) }))}
+        tabs={tabs.map(id => ({ id, label: t(`merchant.tabs.${id}`) }))}
         value={tab}
         onChange={setTab}
         actions={
@@ -127,6 +134,8 @@ function Body({ tab, data, range, onChanged }: { tab: MerchantTab; data: any; ra
   switch (tab) {
     case 'overview':
       return <OverviewView d={data} />
+    case 'choice':
+      return <ChannelProducts channel="gmc" tab="choice" />
     case 'products':
       return <GoogleMerchantPanel />
     case 'issues':

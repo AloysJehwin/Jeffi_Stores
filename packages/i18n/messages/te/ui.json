@@ -894,7 +894,11 @@
     "set": "సెట్",
     "pair": "జత",
     "roll": "రోల్",
-    "dozen": "డజను"
+    "dozen": "డజను",
+    "sheet": "షీట్",
+    "bundle": "బండిల్",
+    "case": "కేస్",
+    "kit": "కిట్"
   },
   "languagePicker": {
     "search": "భాషలను వెతకండి",

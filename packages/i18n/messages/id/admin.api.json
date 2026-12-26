@@ -181,12 +181,24 @@
     "shippedInFuture": "Waktu pengiriman tidak boleh di masa mendatang.",
     "orderChanged": "Pesanan telah berubah sementara itu. Muat ulang dan coba lagi."
   },
+  "packing": {
+    "awaitsPayment": "Pesanan ini masih menunggu pembayaran. Setujui dulu pembayarannya di halaman pesanan, lalu kemas."
+  },
   "topUpInConsole": "Pemilik toko menambahkan saldo di konsol Jeffi.",
   "startProcessing": {
     "address": "Pelanggan meminta alamat pengiriman lain. Setujui atau tolak dulu, lalu kirim pesanan.",
     "serials": "Pesanan ini berisi produk dengan nomor seri. Ubah dulu ke “Diproses” dan pilih nomor yang dikirim.",
+    "serialsNotTaken": "Pesanan ini berisi produk dengan nomor seri yang belum pernah keluar dari stok. Kembalikan ke “Dikonfirmasi” dengan “Timpa status”, lalu ke “Diproses”, dan pilih nomor yang dikirim.",
     "stock": "Stok untuk pesanan ini tidak cukup: {items}. Tambahkan stoknya dulu, lalu kirim pesanan."
   },
   "messageNoChannel": "Pesan ini belum berisi apa pun untuk dikirim. Pilih dulu saluran dan teksnya.",
-  "scheduleTimeOver": "Waktu ini sudah lewat. Pilih waktu yang lebih akhir."
+  "scheduleTimeOver": "Waktu ini sudah lewat. Pilih waktu yang lebih akhir.",
+  "enquiryKeysMissing": "Beberapa nilai belum diisi. Salin semuanya dari {source}.",
+  "enquirySourceNoKey": "Tidak ada kunci {source} untuk diuji.",
+  "enquirySourceNotConnected": "Hubungkan {source} terlebih dahulu.",
+  "enquiryPerson": "Pilih seseorang yang dapat melihat pertanyaan",
+  "enquiryNoMail": "Pertanyaan ini tidak memiliki alamat email",
+  "enquiryWhatsAppFailed": "WhatsApp tidak dapat dijangkau. Coba lagi.",
+  "enquiryFollowUp": "Tindak lanjuti pertanyaan {source}",
+  "enquiryFollowUpProduct": "Tindak lanjuti pertanyaan {source}: {product}"
 }

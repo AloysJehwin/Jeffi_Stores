@@ -60,12 +60,12 @@ describe.skipIf(!API_DB_ENABLED)('payments shoppers recorded (real DB)', () => {
     before = (await db.query(`SELECT key, value FROM site_settings WHERE key = ANY($1)`, [Object.keys(INDIA)])).rows as typeof before
 
     orderId = (await db.queryOne<{ id: string }>(
-      `INSERT INTO orders (order_number, user_id, customer_name, customer_email, status, payment_status, payment_mode, subtotal, total_amount, currency)
-       VALUES ($1, $2, 'Lena Vogel', 'lena@jeffi.test', 'confirmed', 'pending', 'manual_method', 79.9, 87.4, 'EUR') RETURNING id`,
+      `INSERT INTO orders (order_number, user_id, customer_name, customer_email, status, payment_status, payment_mode, subtotal, total_amount, currency, created_at)
+       VALUES ($1, $2, 'Lena Vogel', 'lena@jeffi.test', 'confirmed', 'pending', 'manual_method', 79.9, 87.4, 'EUR', now() - interval '5 days') RETURNING id`,
       [`REC-${sfx}`, FIXTURES.customerId]
     ))!.id
     proofId = (await db.queryOne<{ id: string }>(
-      `INSERT INTO bank_transfer_proofs (order_id, utr, amount, paid_on, method, currency) VALUES ($1, $2, 87.4, CURRENT_DATE, $3, 'EUR') RETURNING id`,
+      `INSERT INTO bank_transfer_proofs (order_id, utr, amount, paid_on, method, currency) VALUES ($1, $2, 87.4, CURRENT_DATE - 2, $3, 'EUR') RETURNING id`,
       [orderId, `REF${sfx}`, JSON.stringify(PAYPAL)]
     ))!.id
   })
@@ -98,7 +98,10 @@ describe.skipIf(!API_DB_ENABLED)('payments shoppers recorded (real DB)', () => {
     expect((await call(store, ['orders:read'], { action: 'approve' })).status).toBe(403)
 
     expect(await call(store, ['orders:write'], { action: 'approve' })).toEqual({ status: 200, body: { success: true, status: 'approved' } })
-    expect(await db.queryOne(`SELECT payment_status FROM orders WHERE id = $1`, [orderId])).toEqual({ payment_status: 'paid' })
+    // Its money came in on the day the customer paid, two days before it was confirmed.
+    expect(await db.queryOne(
+      `SELECT o.payment_status, (o.paid_at AT TIME ZONE 'Europe/Berlin')::date = p.paid_on AS on_the_day FROM orders o JOIN bank_transfer_proofs p ON p.order_id = o.id WHERE o.id = $1`, [orderId]
+    )).toEqual({ payment_status: 'paid', on_the_day: true })
     expect(await db.queryOne(`SELECT currency, amount::float8 AS amount, status FROM payments WHERE order_id = $1`, [orderId])).toEqual({ currency: 'EUR', amount: 87.4, status: 'completed' })
   }, 30_000)
 })

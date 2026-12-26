@@ -136,6 +136,7 @@ export async function exportGstr1(action: AgentAction, cookieHeader: string): Pr
       summary: data?.summary,
       b2bCount: data?.b2b?.length || 0,
       b2cCount: data?.b2c?.length || 0,
+      exportCount: data?.exports?.length || 0,
       hsnSummary: data?.hsnSummary,
     },
     error: null,

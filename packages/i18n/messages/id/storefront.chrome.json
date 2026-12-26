@@ -47,5 +47,8 @@
     "poweredBy": "Dibuat dengan Jeffi Commerce · Buat toko Anda",
     "accessibility": "Aksesibilitas"
   },
-  "skipToContent": "Langsung ke konten"
+  "skipToContent": "Langsung ke konten",
+  "meta": {
+    "description": "Belanja online di {name}."
+  }
 }

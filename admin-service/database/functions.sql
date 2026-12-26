@@ -455,6 +455,36 @@ $$;
 
 
 --
+-- Name: order_paid_day(); Type: FUNCTION; Schema: public; Owner: -
+-- The day an order's money came in, for every place that marks one paid: now, or the time the writer gave. An invoice
+-- typed as paid goes by its own day and a marketplace order as before (NULL); any other order made as paid was paid then,
+-- a quotation turned into an order to deliver too. A refund keeps the day, one that failed sets no new one, and an order
+-- that is no longer paid has none.
+--
+
+CREATE FUNCTION public.order_paid_day() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF NEW.payment_status IS NULL OR NEW.payment_status NOT IN ('paid', 'refunded') THEN
+    NEW.paid_at := NULL;
+    NEW.paid_via := NULL;
+  ELSIF NEW.payment_status = 'paid' AND NEW.paid_at IS NULL AND NEW.status IS DISTINCT FROM 'draft' AND NEW.payment_mode <> 'marketplace' THEN
+    IF TG_OP = 'INSERT' THEN
+      IF (NEW.source <> 'offline' OR NEW.status = 'processing') AND NEW.invoice_date IS NULL THEN
+        NEW.paid_at := COALESCE(NEW.created_at, now());
+      END IF;
+    ELSIF COALESCE(OLD.payment_status, '') NOT IN ('paid', 'refunded') AND OLD.status IS DISTINCT FROM 'draft' THEN
+      NEW.paid_at := now();
+    END IF;
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+
+
+--
 -- Name: update_product_search_vector(); Type: FUNCTION; Schema: public; Owner: -
 -- Brand, category and parent category names are indexed too, so "taparia spanner" finds the products.
 --

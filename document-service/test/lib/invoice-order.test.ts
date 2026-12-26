@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { placeOfSupplyOf } from '../../src/lib/invoice-order'
+import { placeOfSupplyBlock, placeOfSupplyOf } from '../../src/lib/invoice-order'
 
 // An order row as the paper loads it: the delivery address as columns, the billing address as JSON.
 const ship = { full_name: 'Ravi Kumar', address_line1: '4 Lake View Road', address_line2: null, city: 'Mysuru', state: 'Karnataka', postal_code: '570001', address_phone: '9000000001' }
@@ -15,5 +15,10 @@ describe('the place of supply an invoice prints', () => {
     expect(placeOfSupplyOf({ ...ship, billing_address: bill, buyer_gstin: '33AAAPS1234S1ZH' })).toBe('Tamil Nadu')
     expect(placeOfSupplyOf({ ...ship, billing_address: bill, buyer_gstin: null })).toBe('Karnataka')
     expect(placeOfSupplyOf({ ...ship, billing_address: bill, buyer_gstin: '01AAAPS1234S1ZH' })).toBe('Jammu and Kashmir')
+  })
+
+  it("stands in the buyer's block when the buyer's GSTIN decided it, else in the consignee's", () => {
+    expect(placeOfSupplyBlock({ ...ship, billing_address: bill, buyer_gstin: '33AAAPS1234S1ZH' })).toBe('buyer')
+    expect(placeOfSupplyBlock({ ...ship, billing_address: bill, buyer_gstin: null })).toBe('consignee')
   })
 })

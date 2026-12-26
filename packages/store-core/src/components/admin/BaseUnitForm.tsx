@@ -6,12 +6,15 @@ import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import AdminSelect from '@/components/admin/AdminSelect'
 import IconButton from '@/components/ui/IconButton'
 import { badgeCls } from '@/components/admin/kit/tones'
+import { useUnitWords } from '@/hooks/useUnitWords'
 import { Dimension, DIMENSION_LABEL, UNITS } from '@/lib/catalog/units'
+import { sellingUnitPrice } from '@jeffi/api-contracts/src/selling-units'
 
 // ── Read-only base unit row ──
 
 export interface BaseUnitRowProps {
   unit: ProductUnit
+  /** For one piece, metre, m², litre or kg, as typed. */
   basePrice?: number | string | null
   isVariantScope: boolean
   isSubVariantScope: boolean
@@ -35,6 +38,8 @@ export function BaseUnitRow({
   const india = useStoreIsIndia()
   const tc = useTranslations('common')
   const f = useStoreFormatters()
+  const each = useUnitWords().price(unit, Number(basePrice)).one
+  const price = sellingUnitPrice(Number(basePrice), unit.factor)
   const valueTag = (chunks: ReactNode) => <span className="text-foreground">{chunks}</span>
   const siLabel =
     unit.dimension === 'area' ? 'm²' : unit.dimension === 'volume' ? 'L' : unit.dimension === 'weight' ? 'kg' : 'm'
@@ -103,10 +108,11 @@ export function BaseUnitRow({
               }
             >
               {t.rich(india ? 'baseUnit.price' : 'baseUnit.abroad.price', {
-                price: india ? f.number(Number(basePrice), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : f.money(Number(basePrice)),
+                price: india ? f.number(price, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : f.money(price),
                 unit: unit.unit,
                 v: chunks => <span className="text-foreground font-medium">{chunks}</span>,
               })}
+              {each && ` · ${each}`}
             </span>
           </>
         )}

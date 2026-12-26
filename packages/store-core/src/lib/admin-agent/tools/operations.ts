@@ -1,6 +1,9 @@
 import { orderAddressJoinSql } from '@jeffi/gst'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { round2 } from '@/lib/catalog/gst'
+import { SALES_REFUNDS } from '@/lib/finance/money-back'
+import { moneyIn } from '@/lib/finance/money-in'
+import { itcLines } from '@/lib/gst/input-tax'
 import { gstInvoices } from '@/lib/gst/invoice-set'
 import { getPLReport } from '@/lib/payments/financial'
 import type { ToolDef } from '../tools'
@@ -249,7 +252,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
   {
     name: 'get_cashflow_summary',
     description:
-      'Receipts (paid orders + cash sales) vs payments (vendor payouts) over a daysBack window. Returns daily and aggregate totals.',
+      'Receipts (money that came in on orders and cash sales, on the day it came in) vs payments (vendor payouts and refunds) over a daysBack window, as in Finance > Cashflow. Returns aggregate totals.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -260,16 +263,16 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
     handler: async ({ daysBack }) => {
       const d = clamp(typeof daysBack === 'number' ? daysBack : 30, 1, 365)
       const inflow = await queryOne<{ amt: string; cnt: number }>(
-        `SELECT COALESCE(SUM(amt), 0)::text AS amt, COUNT(*)::int AS cnt FROM (
-           SELECT total_amount AS amt FROM orders WHERE payment_status = 'paid' AND created_at > NOW() - ($1 || ' days')::interval
-           UNION ALL
-           SELECT total_amount AS amt FROM cash_sales WHERE payment_status = 'paid' AND created_at > NOW() - ($1 || ' days')::interval
-         ) src`,
+        `SELECT COALESCE(SUM(m.amount), 0)::text AS amt, COUNT(*)::int AS cnt
+         FROM (${moneyIn()}) m WHERE m.at > NOW() - ($1 || ' days')::interval`,
         [d]
       )
       const outflow = await queryOne<{ amt: string; cnt: number }>(
-        `SELECT COALESCE(SUM(amount), 0)::text AS amt, COUNT(*)::int AS cnt
-         FROM expense_payments WHERE payment_date::timestamp > NOW() - ($1 || ' days')::interval`,
+        `SELECT COALESCE(SUM(x.amount), 0)::text AS amt, COUNT(*)::int AS cnt FROM (
+           SELECT amount FROM expense_payments WHERE payment_date::timestamp > NOW() - ($1 || ' days')::interval
+           UNION ALL
+           SELECT r.amount FROM (${SALES_REFUNDS}) r WHERE r.at > NOW() - ($1 || ' days')::interval
+         ) x`,
         [d]
       )
       const inAmt = parseFloat(inflow?.amt || '0')
@@ -317,7 +320,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
   {
     name: 'get_gst_summary',
     description:
-      'GST output (sales) and input (purchase ITC) totals for a calendar month, counted as the GST returns count them: every numbered invoice, paid or not, counter sales included. Use as a quick sanity check before exporting GSTR-1 / GSTR-3B. Defaults to current month.',
+      'GST output (sales) and input (purchase ITC) totals for a calendar month, counted as the GST returns count them: every numbered invoice, paid or not, counter sales included. Input tax is that of the goods received in the month; suppliers without a GSTIN stand apart, theirs cannot be claimed. Use as a quick sanity check before exporting GSTR-1 / GSTR-3B. Defaults to current month.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -338,14 +341,14 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
          FROM (${gstInvoices('$1', '$2')}) g`,
         [from, to]
       )
-      const itc = await queryOne<{ taxable: string; tax: string; lines: number }>(
-        `SELECT COALESCE(SUM(poi.quantity * poi.unit_cost), 0)::text AS taxable,
-                COALESCE(SUM(poi.quantity * poi.unit_cost * COALESCE(poi.tax_rate, 0) / 100), 0)::text AS tax,
-                COUNT(*)::int AS lines
-         FROM purchase_order_items poi
-         JOIN purchase_orders po ON po.id = poi.po_id
-         WHERE po.order_date >= $1 AND po.order_date < ($2::date + interval '1 day')
-           AND po.status IN ('received','partial')`,
+      const itc = await queryOne<{ taxable: string; tax: string; lines: number; no_gstin_taxable: string; no_gstin_tax: string; no_gstin_lines: number }>(
+        `SELECT COALESCE(SUM(i.taxable) FILTER (WHERE i.claimable), 0)::text     AS taxable,
+                COALESCE(SUM(i.tax) FILTER (WHERE i.claimable), 0)::text         AS tax,
+                COUNT(*) FILTER (WHERE i.claimable)::int                         AS lines,
+                COALESCE(SUM(i.taxable) FILTER (WHERE NOT i.claimable), 0)::text AS no_gstin_taxable,
+                COALESCE(SUM(i.tax) FILTER (WHERE NOT i.claimable), 0)::text     AS no_gstin_tax,
+                COUNT(*) FILTER (WHERE NOT i.claimable)::int                     AS no_gstin_lines
+         FROM (${itcLines('$1', '$2')}) i`,
         [from, to]
       )
       const totalOutTax = parseFloat(out?.cgst || '0') + parseFloat(out?.sgst || '0') + parseFloat(out?.igst || '0')
@@ -367,6 +370,11 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
           taxable: round2(parseFloat(itc?.taxable || '0')),
           tax: round2(itcTax),
           line_count: itc?.lines || 0,
+          not_claimable_supplier_without_gstin: {
+            taxable: round2(parseFloat(itc?.no_gstin_taxable || '0')),
+            tax: round2(parseFloat(itc?.no_gstin_tax || '0')),
+            line_count: itc?.no_gstin_lines || 0,
+          },
         },
         net_tax_payable: round2(totalOutTax - itcTax),
       }
@@ -375,7 +383,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
   {
     name: 'list_recent_transactions',
     description:
-      'Most recent financial transactions across paid orders, cash sales, and vendor payouts. Sorted by date desc.',
+      'Most recent financial transactions: money that came in on orders and cash sales, refunds and vendor payouts, each on its own day. Sorted by date desc.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -387,15 +395,16 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
       const lim = clamp(typeof limit === 'number' ? limit : 20, 1, 100)
       const rows = await queryMany(
         `SELECT * FROM (
-           SELECT 'inflow'  AS direction, o.id::text AS id, o.created_at AS ts,
-                  o.total_amount::text AS amount, o.customer_name AS party,
-                  COALESCE(o.invoice_number, o.order_number) AS reference, 'order' AS kind
-             FROM orders o WHERE o.payment_status = 'paid'
+           SELECT 'inflow'  AS direction, COALESCE(m.order_id, m.sale_id)::text AS id, m.at AS ts,
+                  m.amount::text AS amount, COALESCE(o.customer_name, cs.customer_name) AS party,
+                  COALESCE(o.invoice_number, o.order_number, cs.invoice_number, cs.sale_number) AS reference,
+                  CASE WHEN m.sale_id IS NULL THEN 'order' ELSE 'cash_sale' END AS kind
+             FROM (${moneyIn()}) m LEFT JOIN orders o ON o.id = m.order_id LEFT JOIN cash_sales cs ON cs.id = m.sale_id
            UNION ALL
-           SELECT 'inflow'  AS direction, cs.id::text AS id, cs.created_at AS ts,
-                  cs.total_amount::text AS amount, cs.customer_name AS party,
-                  COALESCE(cs.invoice_number, cs.sale_number) AS reference, 'cash_sale' AS kind
-             FROM cash_sales cs WHERE cs.payment_status = 'paid'
+           SELECT 'outflow' AS direction, o.id::text AS id, r.at AS ts,
+                  r.amount::text AS amount, o.customer_name AS party,
+                  COALESCE(o.invoice_number, o.order_number) AS reference, 'refund' AS kind
+             FROM (${SALES_REFUNDS}) r JOIN orders o ON o.id = r.order_id
            UNION ALL
            SELECT 'outflow' AS direction, ep.id::text AS id, ep.payment_date::timestamp AS ts,
                   ep.amount::text AS amount, e.supplier_name AS party,
@@ -688,16 +697,16 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
       if (!['json', 'csv'].includes(fmt)) throw new Error('format must be json or csv')
       const { from, to } = monthBounds(monthStr)
 
-      const counts = await queryOne<{ rows: number; b2b: number; b2c: number; total: string }>(
+      // The invoices of the file itself (lib/gst/returns.ts): paid or not, counter sales included.
+      const counts = await queryOne<{ rows: number; b2b: number; b2c: number; exports: number; total: string }>(
         `SELECT COUNT(*)::int AS rows,
-                COUNT(*) FILTER (WHERE buyer_gstin IS NOT NULL)::int AS b2b,
-                COUNT(*) FILTER (WHERE buyer_gstin IS NULL)::int     AS b2c,
-                COALESCE(SUM(total_amount), 0)::text                 AS total
-         FROM orders
-         WHERE invoice_date >= $1
-           AND invoice_date < ($2::date + interval '1 day')
-           AND invoice_number IS NOT NULL
-           AND payment_status = 'paid'`,
+                COUNT(*) FILTER (WHERE TRIM(o.buyer_gstin) <> '' AND o.export_type IS NULL)::int               AS b2b,
+                COUNT(*) FILTER (WHERE COALESCE(TRIM(o.buyer_gstin), '') = '' AND o.export_type IS NULL)::int AS b2c,
+                COUNT(o.export_type)::int                                                                     AS exports,
+                COALESCE(SUM(COALESCE(o.total_amount, cs.total_amount)), 0)::text                             AS total
+         FROM (${gstInvoices('$1', '$2')}) g
+         LEFT JOIN orders o ON g.kind = 'order' AND o.id = g.id
+         LEFT JOIN cash_sales cs ON g.kind = 'cash_sale' AND cs.id = g.id`,
         [from, to]
       )
       if (!counts || counts.rows === 0) {
@@ -727,6 +736,7 @@ export const OPERATIONS_TOOLS: ToolDef[] = [
               { key: 'Invoices', value: String(counts.rows) },
               { key: 'B2B', value: String(counts.b2b) },
               { key: 'B2C', value: String(counts.b2c) },
+              ...(counts.exports ? [{ key: 'Exports', value: String(counts.exports) }] : []),
               { key: 'Invoice value', value: `₹${fmtAmount(counts.total)}` },
             ],
           },

@@ -648,6 +648,7 @@
       "reviews": "Ulasan",
       "businessCustomers": "Pelanggan bisnis",
       "businessRfqs": "RFQ bisnis",
+      "enquiries": "Pertanyaan",
       "support": "Bantuan",
       "campaigns": "Kampanye",
       "programs": "Program",
@@ -904,6 +905,7 @@
       "cashSales": "Penjualan tunai",
       "quotations": "Penawaran harga",
       "businessRfqs": "RFQ bisnis",
+      "enquiries": "Pertanyaan",
       "purchaseOrders": "Pesanan pembelian",
       "suppliers": "Pemasok",
       "categories": "Kategori",
@@ -915,7 +917,8 @@
       "products": "Cari produk untuk “{q}”",
       "customers": "Cari pelanggan untuk “{q}”",
       "invoices": "Cari faktur untuk “{q}”",
-      "quotations": "Cari penawaran harga untuk “{q}”"
+      "quotations": "Cari penawaran harga untuk “{q}”",
+      "enquiries": "Cari pertanyaan untuk “{q}”"
     }
   },
   "layout": {
@@ -1028,6 +1031,10 @@
       "businessRfqs": {
         "b1": "Terima dan tanggapi permintaan penawaran harga dari pembeli bisnis"
       },
+      "enquiries": {
+        "b1": "Pertanyaan dari IndiaMART, TradeIndia, dan JustDial masuk secara otomatis",
+        "b2": "Ubah pertanyaan menjadi penawaran harga atau balasan dengan satu klik"
+      },
       "traffic": {
         "b1": "Lalu lintas etalase dan analitik pengunjung"
       }
@@ -1121,6 +1128,7 @@
       "product": "produk",
       "customer": "pelanggan",
       "rfq": "RFQ",
+      "enquiry": "pertanyaan",
       "task": "tugas"
     },
     "onEntity": "Pada {kind} {id}",
@@ -1866,6 +1874,7 @@
       "aiAgent": "Agen AI",
       "traffic": "Lalu lintas",
       "rfqs": "RFQ",
+      "enquiries": "Pertanyaan",
       "delhivery": "Delhivery",
       "settings": "Pengaturan"
     },
@@ -1891,6 +1900,7 @@
       "overdueTasks": "{count} tugas lewat tenggat",
       "churnHigh": "{count} risiko churn tinggi",
       "pendingRfqs": "{count} RFQ tertunda",
+      "waitingEnquiries": "{count, plural, other {{count} pertanyaan}} menunggu lebih dari sehari",
       "overdueBills": "{count} tagihan lewat jatuh tempo"
     },
     "alertGroups": {
@@ -2070,6 +2080,8 @@
       "brand": "Merek",
       "brands": "Merek",
       "business_rfqs": "RFQ bisnis",
+      "channel_enquiries": "Pertanyaan",
+      "enquiry_source": "Sumber pertanyaan",
       "campaign": "Kampanye",
       "campaigns": "Kampanye",
       "cash_sale": "Penjualan tunai",
@@ -2141,6 +2153,7 @@
       "order_delivered": "Pesanan terkirim",
       "order_shipped": "Pesanan dikirim",
       "order_cancelled": "Pesanan dibatalkan",
+      "edd_update": "Pembaruan tanggal pengantaran",
       "inbound": "Masuk",
       "provisioning_alert": "Peringatan penyiapan",
       "automation": "Otomatisasi",
@@ -2154,7 +2167,19 @@
       "address_change_approved": "Perubahan alamat disetujui",
       "merchant_sync_report": "Laporan sinkronisasi Merchant",
       "amazon_alert": "Peringatan Amazon",
-      "abandoned_cart": "Keranjang yang ditinggalkan"
+      "abandoned_cart": "Keranjang yang ditinggalkan",
+      "admin_otp": "Kode masuk admin",
+      "admin_cert_invite": "Undangan sertifikat admin",
+      "admin_cert_downloaded": "Sertifikat admin diunduh",
+      "order_confirmation": "Konfirmasi pesanan",
+      "order_status_update": "Pembaruan status pesanan",
+      "order_adjustment_requested": "Perubahan pesanan diminta",
+      "payment_status": "Status pembayaran",
+      "return_status": "Status pengembalian barang",
+      "invoice_finalized": "Faktur difinalisasi",
+      "quotation_finalized": "Penawaran harga difinalisasi",
+      "new_order_admin": "Pesanan baru (tim)",
+      "restock": "Tersedia kembali"
     },
     "summary": {
       "anotherAdmin": "admin lain",
@@ -2181,6 +2206,7 @@
       "importQueued": "Impor massal produk dimasukkan ke antrean ({rows, plural, other {{rows} baris}})",
       "stockAdjusted": "Menyesuaikan stok \"{product}\" dari {before} menjadi {after}{entered, select, none {} other { (dimasukkan {entered})}}{scope, select, sub { (sub-varian)} variant { (varian)} other {}}",
       "invoiceCancelled": "Faktur {number} dibatalkan",
+      "orderChangeAgreed": "Pelanggan menyetujui perubahan pada pesanan {number}",
       "paymentStatus": "{override, select, yes {Penimpaan status pembayaran pada {number}: {before} → {after}} other {Status pembayaran pada {number}: {before} → {after}}}",
       "vaultAccess": "{action, select, grant {Memberikan kembali} other {Mencabut}} akses vault pada {number} ({count, plural, other {{count} baris}})",
       "deliveryCharge": "Biaya pengantaran {kind, select, corrected {dikoreksi} other {ditetapkan}} menjadi ₹{total} (penawaran ₹{quoted}) — {basis, select, entered {dimasukkan} other {dihitung untuk {kg} kg}}",
@@ -2704,6 +2730,10 @@
       "flipkart": {
         "title": "Flipkart",
         "why": "Menarik pengiriman Flipkart, mencetak label, menandainya siap dikirim, dan menjaga stok tetap sinkron."
+      },
+      "enquiries": {
+        "title": "IndiaMART, TradeIndia, dan JustDial",
+        "why": "Mengumpulkan permintaan pembeli di sana ke dalam satu daftar, tempat pertanyaan menjadi balasan atau penawaran harga."
       },
       "googleAds": {
         "title": "Google Ads",
@@ -3269,6 +3299,14 @@
     "businessRfqsWrite": {
       "label": "RFQ Bisnis (Tulis)",
       "description": "Tanggapi dan kelola permintaan RFQ dari mitra bisnis"
+    },
+    "enquiriesRead": {
+      "label": "Pertanyaan (Baca)",
+      "description": "Lihat pertanyaan yang dikirim pembeli di IndiaMART, TradeIndia, dan JustDial"
+    },
+    "enquiriesWrite": {
+      "label": "Pertanyaan (Tulis)",
+      "description": "Jawab, tetapkan, dan beri penawaran untuk pertanyaan, serta hubungkan situs asalnya"
     },
     "inflationRead": {
       "label": "Inflasi / Harga (Baca)",
@@ -4690,6 +4728,13 @@
       "state": "Negara bagian",
       "stateCode": "Kode negara bagian",
       "stateCodeHint": "Kode negara bagian GST (misalnya 22 = Chhattisgarh). Digunakan untuk menentukan CGST/SGST atau IGST.",
+      "lutNumber": "Surat kesanggupan (LUT)",
+      "lutNumberHint": "Nomornya (ARN) dari portal GST, formulir RFD-11. Dengan surat ini, ekspor tidak dikenai GST.",
+      "lutYear": "LUT berlaku untuk",
+      "lutYearHint": "Tahun buku, sampai 31 Maret.",
+      "lutNoYear": "Pilih juga tahunnya. Sampai saat itu, ekspor dikenai IGST.",
+      "lutRanOut": "Surat ini sudah kedaluwarsa. Ekspor dikenai IGST sampai Anda memasukkan nomor dan tahun surat yang baru.",
+      "lutNotYet": "Surat ini belum berlaku. Ekspor dikenai IGST sampai tahunnya dimulai pada 1 April.",
       "invoicePrefix": "Prefiks nomor faktur",
       "sealAlt": "Stempel",
       "seal": "URL stempel / tanda tangan",
@@ -6217,6 +6262,11 @@
     "cashSale": {
       "cancelled": {
         "subAbroad": "{amount} dibatalkan"
+      }
+    },
+    "returns": {
+      "withdrawals": {
+        "title": "{count, plural, other {{count} pembatalan menunggu, terlama {oldest}}}"
       }
     },
     "invoices": {

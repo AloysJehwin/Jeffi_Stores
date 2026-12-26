@@ -640,6 +640,7 @@
       "reviews": "રિવ્યૂ",
       "businessCustomers": "બિઝનેસ ગ્રાહકો",
       "businessRfqs": "બિઝનેસ RFQ",
+      "enquiries": "પૂછપરછ",
       "support": "સહાય",
       "campaigns": "કેમ્પેઇન",
       "programs": "પ્રોગ્રામ",
@@ -895,6 +896,7 @@
       "cashSales": "રોકડ વેચાણ",
       "quotations": "ક્વોટેશન",
       "businessRfqs": "બિઝનેસ RFQ",
+      "enquiries": "પૂછપરછ",
       "purchaseOrders": "પરચેઝ ઑર્ડર",
       "suppliers": "સપ્લાયર",
       "categories": "શ્રેણીઓ",
@@ -906,7 +908,8 @@
       "products": "પ્રોડક્ટમાં “{q}” શોધો",
       "customers": "ગ્રાહકોમાં “{q}” શોધો",
       "invoices": "ઇન્વૉઇસમાં “{q}” શોધો",
-      "quotations": "ક્વોટેશનમાં “{q}” શોધો"
+      "quotations": "ક્વોટેશનમાં “{q}” શોધો",
+      "enquiries": "પૂછપરછમાં “{q}” શોધો"
     }
   },
   "layout": {
@@ -1019,6 +1022,10 @@
       "businessRfqs": {
         "b1": "બિઝનેસ ખરીદદારોની ક્વોટેશન વિનંતીઓ મેળવો અને જવાબ આપો"
       },
+      "enquiries": {
+        "b1": "IndiaMART, TradeIndia અને JustDial ની પૂછપરછ આપમેળે આવે છે",
+        "b2": "એક ક્લિકમાં પૂછપરછ પરથી ક્વોટેશન કે જવાબ બનાવો"
+      },
       "traffic": {
         "b1": "સ્ટોરફ્રન્ટ ટ્રાફિક અને મુલાકાતી એનાલિટિક્સ"
       }
@@ -1112,6 +1119,7 @@
       "product": "પ્રોડક્ટ",
       "customer": "ગ્રાહક",
       "rfq": "RFQ",
+      "enquiry": "પૂછપરછ",
       "task": "કાર્ય"
     },
     "onEntity": "{kind} {id} પર",
@@ -1856,6 +1864,7 @@
       "aiAgent": "AI એજન્ટ",
       "traffic": "ટ્રાફિક",
       "rfqs": "RFQ",
+      "enquiries": "પૂછપરછ",
       "delhivery": "Delhivery",
       "settings": "સેટિંગ્સ"
     },
@@ -1881,6 +1890,7 @@
       "overdueTasks": "{count} મુદત વીતેલા ટાસ્ક",
       "churnHigh": "{count} ને છોડી જવાનું ઊંચું જોખમ",
       "pendingRfqs": "{count} બાકી RFQ",
+      "waitingEnquiries": "{count, plural, one {{count} પૂછપરછ} other {{count} પૂછપરછ}} એક દિવસથી વધુ સમયથી રાહમાં",
       "overdueBills": "{count} મુદત વીતેલા બિલ"
     },
     "alertGroups": {
@@ -2060,6 +2070,8 @@
       "brand": "બ્રાન્ડ",
       "brands": "બ્રાન્ડ",
       "business_rfqs": "બિઝનેસ RFQ",
+      "channel_enquiries": "પૂછપરછ",
+      "enquiry_source": "પૂછપરછનો સ્રોત",
       "campaign": "કેમ્પેઇન",
       "campaigns": "કેમ્પેઇન",
       "cash_sale": "રોકડ વેચાણ",
@@ -2131,6 +2143,7 @@
       "order_delivered": "ઑર્ડર ડિલિવર થયો",
       "order_shipped": "ઑર્ડર મોકલાયો",
       "order_cancelled": "ઑર્ડર રદ થયો",
+      "edd_update": "ડિલિવરી તારીખ અપડેટ",
       "inbound": "ઇનબાઉન્ડ",
       "provisioning_alert": "સેટઅપ એલર્ટ",
       "automation": "ઑટોમેશન",
@@ -2144,7 +2157,19 @@
       "address_change_approved": "સરનામાનો ફેરફાર મંજૂર",
       "merchant_sync_report": "Merchant સિંક રિપોર્ટ",
       "amazon_alert": "Amazon એલર્ટ",
-      "abandoned_cart": "છોડેલી કાર્ટ"
+      "abandoned_cart": "છોડેલી કાર્ટ",
+      "admin_otp": "એડમિન સાઇન-ઇન કોડ",
+      "admin_cert_invite": "એડમિન સર્ટિફિકેટનું આમંત્રણ",
+      "admin_cert_downloaded": "એડમિન સર્ટિફિકેટ ડાઉનલોડ થયું",
+      "order_confirmation": "ઑર્ડરની પુષ્ટિ",
+      "order_status_update": "ઑર્ડર સ્ટેટસ અપડેટ",
+      "order_adjustment_requested": "ઑર્ડર બદલવાની વિનંતી",
+      "payment_status": "પેમેન્ટ સ્ટેટસ",
+      "return_status": "રિટર્ન સ્ટેટસ",
+      "invoice_finalized": "ઇન્વૉઇસ ફાઇનલ થયું",
+      "quotation_finalized": "ક્વોટેશન ફાઇનલ થયું",
+      "new_order_admin": "નવો ઑર્ડર (ટીમ)",
+      "restock": "ફરી સ્ટોકમાં"
     },
     "summary": {
       "anotherAdmin": "બીજો એડમિન",
@@ -2171,6 +2196,7 @@
       "importQueued": "ઉત્પાદનોની બલ્ક આયાત કતારમાં ({rows, plural, one {{rows} પંક્તિ} other {{rows} પંક્તિઓ}})",
       "stockAdjusted": "\"{product}\" નો સ્ટૉક {before} થી {after} કર્યો{entered, select, none {} other { (દાખલ કરેલ: {entered})}}{scope, select, sub { (સબ-વેરિઅન્ટ)} variant { (વેરિઅન્ટ)} other {}}",
       "invoiceCancelled": "ઇન્વૉઇસ {number} રદ કર્યું",
+      "orderChangeAgreed": "ગ્રાહક ઑર્ડર {number} ના ફેરફારો માટે સંમત થયા",
       "paymentStatus": "{override, select, yes {{number} પર પેમેન્ટ સ્ટેટસ ઓવરરાઇડ: {before} → {after}} other {{number} નું પેમેન્ટ સ્ટેટસ: {before} → {after}}}",
       "vaultAccess": "{number} પર વૉલ્ટ એક્સેસ {action, select, grant {ફરી આપ્યો} other {રદ કર્યો}} ({count, plural, one {{count} લાઇન} other {{count} લાઇન}})",
       "deliveryCharge": "ડિલિવરી ચાર્જ {kind, select, corrected {સુધારવામાં આવ્યો} other {નક્કી કરવામાં આવ્યો}}: ₹{total} (ઉલ્લેખિત ₹{quoted}) — {basis, select, entered {દાખલ કરેલ} other {{kg} કિગ્રા માટે ગણતરી કરેલ}}",
@@ -2694,6 +2720,10 @@
       "flipkart": {
         "title": "Flipkart",
         "why": "Flipkart ના શિપમેન્ટ અહીં લાવે છે, લેબલ છાપે છે, તેમને ડિસ્પેચ માટે તૈયાર માર્ક કરે છે અને સ્ટોક સિંકમાં રાખે છે."
+      },
+      "enquiries": {
+        "title": "IndiaMART, TradeIndia અને JustDial",
+        "why": "ખરીદદારો ત્યાં જે પૂછે છે તે એક યાદીમાં આવે છે, જ્યાં પૂછપરછ પરથી જવાબ કે ક્વોટેશન બને છે."
       },
       "googleAds": {
         "title": "Google Ads",
@@ -3259,6 +3289,14 @@
     "businessRfqsWrite": {
       "label": "બિઝનેસ RFQ (લખવા)",
       "description": "બિઝનેસ પાર્ટનરની RFQ વિનંતીઓનો જવાબ આપો અને મેનેજ કરો"
+    },
+    "enquiriesRead": {
+      "label": "પૂછપરછ (વાંચવા)",
+      "description": "IndiaMART, TradeIndia અને JustDial પર ખરીદદારોએ મોકલેલી પૂછપરછ જુઓ"
+    },
+    "enquiriesWrite": {
+      "label": "પૂછપરછ (લખવા)",
+      "description": "પૂછપરછનો જવાબ આપો, તેને સોંપો, ક્વોટેશન બનાવો અને તે જ્યાંથી આવે છે તે સાઇટ કનેક્ટ કરો"
     },
     "inflationRead": {
       "label": "મોંઘવારી / પ્રાઇસિંગ (વાંચવા)",
@@ -4648,6 +4686,13 @@
       "state": "રાજ્ય",
       "stateCode": "રાજ્ય કોડ",
       "stateCodeHint": "GST રાજ્ય કોડ (દા.ત. 22 = છત્તીસગઢ). CGST/SGST લાગશે કે IGST તે નક્કી કરવા માટે વપરાય છે.",
+      "lutNumber": "બાંહેધરી પત્ર (LUT)",
+      "lutNumberHint": "GST પોર્ટલ પરના RFD-11 ફોર્મનો નંબર (ARN). LUT હોય તો નિકાસ પર GST લાગતો નથી.",
+      "lutYear": "LUT કયા વર્ષ માટે માન્ય",
+      "lutYearHint": "નાણાકીય વર્ષ, 31 માર્ચ સુધી.",
+      "lutNoYear": "વર્ષ પણ પસંદ કરો. ત્યાં સુધી નિકાસ પર IGST લાગશે.",
+      "lutRanOut": "આ LUT ની મુદત પૂરી થઈ ગઈ છે. નવા LUT નો નંબર અને વર્ષ દાખલ કરો ત્યાં સુધી નિકાસ પર IGST લાગશે.",
+      "lutNotYet": "આ LUT હજી માન્ય નથી. 1 એપ્રિલે તેનું વર્ષ શરૂ થાય ત્યાં સુધી નિકાસ પર IGST લાગશે.",
       "invoicePrefix": "ઇન્વૉઇસ નંબરનો પ્રીફિક્સ",
       "sealAlt": "સિક્કો",
       "seal": "સિક્કા / સહીનું URL",
@@ -7568,6 +7613,9 @@
       }
     },
     "returns": {
+      "withdrawals": {
+        "title": "{count, plural, one {કરારમાંથી ખસી જવાની {count} જાણ રાહમાં, સૌથી જૂની {oldest} ની} other {કરારમાંથી ખસી જવાની {count} જાણ રાહમાં, સૌથી જૂની {oldest} ની}}"
+      },
       "approvalStale": {
         "title": "{count, plural, one {{count} રિટર્ન 2 દિવસથી વધુ સમયથી નિર્ણયની રાહ જુએ છે} other {{count} રિટર્ન 2 દિવસથી વધુ સમયથી નિર્ણયની રાહ જુએ છે}}"
       },

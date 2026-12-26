@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { contentLabel, unitSymbol } from '@jeffi/api-contracts'
 import {
   UNITS,
   ALL_DIMENSIONS,
@@ -36,6 +37,10 @@ describe('siBaseUnit', () => {
   it('count base is pc; custom has none', () => {
     expect(siBaseUnit('count')?.key).toBe('pc')
     expect(siBaseUnit('custom')).toBeUndefined()
+  })
+  it('is what a measured unit holds, by the same symbol, in the shop', () => {
+    for (const d of ['length', 'area', 'volume', 'weight'] as const)
+      expect(contentLabel([], { unit: 'sheet', factor: 2, dimension: d })).toBe(unitSymbol(siBaseUnit(d)!.key, d))
   })
 })
 

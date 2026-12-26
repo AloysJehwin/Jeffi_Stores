@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, query, withTransaction } from '@jeffi/tenancy'
-import { isInterStateSupply, quotationParties, taxOrderRows, writeOrderBilling } from '@jeffi/gst'
+import { halveTaxes, isInterStateSupply, quotationParties, taxOrderRows, writeOrderBilling } from '@jeffi/gst'
 import {
   generateInvoiceNumber,
   getNextInvoiceSequence,
@@ -154,7 +154,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       // so the invoice line is priced on baseQty too — quote total == invoice total.
       const baseQty = isCountWithFactor ? rawQty * factor : rawQty
       const rate = parseFloat(item.rate)
-      const exGstLineTotal = roundStoreLine(lineItemExGst(baseQty, rate, parseFloat(item.discount_pct) || 0), currency)
+      const priced = lineItemExGst(baseQty, rate, parseFloat(item.discount_pct) || 0)
+      // The line's own amount where its rate, kept to four places, can't give it back (a price agreed per unit): the quote's total is charged.
+      const stored = parseFloat(item.amount)
+      const exGstLineTotal = roundStoreLine(Math.abs(stored - priced) >= 0.0001 ? stored : priced, currency)
       const gstRate = gstEnabled && chargesGst(region) ? lineGstRate(item.gst_rate) : 0
 
       let cgst = 0,
@@ -209,8 +212,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         unit_price: gstEnabled ? money(discountedRate * (1 + gstRate / 100)) : money(discountedRate),
         total_price: money(incGstLineTotal),
         taxable_amount: money(exGstLineTotal),
-        cgst_amount: money(cgst),
-        sgst_amount: money(sgst),
+        cgst_amount: 0, // both below
+        sgst_amount: 0,
         igst_amount: money(igst),
         tax_amount: money(lineTax),
       }
@@ -219,6 +222,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const taxAmount = money(totalCgst + totalSgst + totalIgst)
     // Same formula as the quotation total (subtotal + unrounded tax, rounded once).
     const totalAmount = money(subtotal + totalCgst + totalSgst + totalIgst)
+    // CGST and SGST as halves of the rounded tax: rounded each on its own, the two miss it by a paisa.
+    halveTaxes(processedItems.map(i => i.tax_amount - i.igst_amount)).forEach((h, k) =>
+      Object.assign(processedItems[k], { cgst_amount: h.cgst, sgst_amount: h.sgst })
+    )
+    const [half] = halveTaxes([taxAmount - money(totalIgst)])
     if (qr) {
       const mismatch = amountMismatch(totalAmount, qr)
       if (mismatch) return mismatch
@@ -295,11 +303,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           buyerGstin || null,
           orderIsIgst,
           addressId,
-          subtotal,
+          // Its goods with their GST, as every order's subtotal; nothing added or taken off, that is the quote's total.
+          totalAmount,
           taxAmount,
           money(totalTaxable),
-          money(totalCgst),
-          money(totalSgst),
+          half.cgst,
+          half.sgst,
           money(totalIgst),
           totalAmount,
           enableDelivery,
@@ -458,7 +467,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
                   result.order_number,
                   result.total,
                   invoiceViewUrl,
-                  reply
+                  reply,
+                  { paid: isPaid }
                 )
               : sendInvoiceFinalizedEmail(
                   customerEmail,
@@ -467,7 +477,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
                   result.total,
                   result.order_number,
                   invoiceViewUrl,
-                  reply
+                  reply,
+                  { paid: isPaid }
                 )
           })
         : null

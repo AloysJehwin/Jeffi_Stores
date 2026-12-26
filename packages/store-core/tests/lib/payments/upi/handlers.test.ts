@@ -181,6 +181,9 @@ describe('handleUpiStart — plan paths', () => {
     const r = await handleUpiStart(post({ purpose: 'variant_change', requestId: 'v1' }), cust)
     expect(r.status).toBe(200)
     expect(vi.mocked(startUpiPayment).mock.calls[0][0].amountPaise).toBe(700)
+    queryOne.mockResolvedValueOnce({ id: 'v1', order_id: 'o9', user_id: null, order_status: 'confirmed', awb_number: null, settlement_type: 'collect', price_diff: 7 })
+    vi.mocked(canAnswerForOrder).mockResolvedValueOnce(false)
+    expect((await handleUpiStart(post({ purpose: 'variant_change', requestId: 'v1' }), cust)).status).toBe(403)
   })
 })
 

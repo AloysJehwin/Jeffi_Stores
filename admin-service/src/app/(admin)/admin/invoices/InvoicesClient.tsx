@@ -132,6 +132,15 @@ const PAYMENT_MODES_ABROAD = [
   { value: 'credit', key: 'credit', paid: false },
 ]
 
+// i18n-keys: admin.commerce.financial.payMethod.*
+// Ways a paid invoice may have been marked paid by that the form does not offer: shown as one more choice, so a save keeps it.
+const KEPT_WAYS: Record<string, string> = {
+  bank_transfer: 'financial.payMethod.bankTransfer',
+  cheque: 'financial.payMethod.cheque',
+  card: 'invoices.paymentModes.card',
+  upi: 'invoices.paymentModes.upi',
+}
+
 // Order source -> catalog key.
 const SOURCE_KEY: Record<string, string> = { online: 'online', offline: 'offline', cash_sale: 'offline', business: 'business' }
 
@@ -166,7 +175,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   const currency = region?.currency
   // Abroad the state field takes the country's region label and the GSTIN field is an optional tax ID.
   const stateLabel = india ? t('invoices.form.state') : ta(`addressFormat.region.${addressFormat(region?.country ?? 'IN').regionLabel}`)
-  const paymentModes = india ? PAYMENT_MODES : PAYMENT_MODES_ABROAD
+  const offeredModes = india ? PAYMENT_MODES : PAYMENT_MODES_ABROAD
   // A loaded phone: India keeps its 10 digits, abroad the saved E.164 number stays whole.
   // Abroad a saved number loads whole, in its saved (E.164) form.
   const loadedPhone = (raw: string) => (india ? raw.replace(/^\+?91/, '').replace(/\D/g, '').slice(-10) : storedPhone(raw, region?.country ?? 'IN') ?? raw)
@@ -264,6 +273,10 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   const [postalCode, setPostalCode] = useState('')
   const [buyerGstin, setBuyerGstin] = useState('')
   const [paymentMode, setPaymentMode] = useState('cash')
+  const [keptWay, setKeptWay] = useState('')
+  const paymentModes = keptWay && !offeredModes.some(m => m.value === keptWay) ? [...offeredModes, { value: keptWay, key: '', paid: true }] : offeredModes
+  const modeText = (m: { value: string; key: string }) =>
+    m.key ? t(`invoices.paymentModes.${m.key}`) : KEPT_WAYS[m.value] ? t(KEPT_WAYS[m.value]) : m.value.charAt(0).toUpperCase() + m.value.slice(1).replace(/_/g, ' ')
   const [qrIntent, setQrIntent] = useState<QrIntent | null>(null)
 
   // Buyer (Bill to) — separate from consignee
@@ -620,6 +633,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
     setPostalCode('')
     setBuyerGstin('')
     setPaymentMode('cash')
+    setKeptWay('')
     setInvoiceDate('')
     setNotes('')
     setItems([newLineItem(india)])
@@ -666,7 +680,11 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
       setCustomerPhone(loadedPhone(order.customer_phone || ''))
       setCustomerEmail(order.customer_email || '')
       setBuyerGstin(order.buyer_gstin || '')
-      setPaymentMode(order.payment_status === 'paid' ? 'cash' : 'credit')
+      // The way it was paid; one whose QR is paid already shows UPI, as the QR choice asks for a new payment.
+      const byQr = order.payment_mode === 'upi_qr' && (order.paid_via || 'upi_qr') === 'upi_qr'
+      const way = order.payment_status !== 'paid' ? '' : byQr ? 'upi' : order.paid_via || 'cash'
+      setKeptWay(way)
+      setPaymentMode(way || 'credit')
       // An amendment keeps the day of the invoice it corrects.
       const dated = order.invoice_date ?? order.amends?.invoice_date
       setInvoiceDate(dated ? istToday(new Date(dated), region?.timeZone) : '')
@@ -1470,7 +1488,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                           onChange={() => setPaymentMode(m.value)}
                           className="accent-accent-500 shrink-0"
                         />
-                        <span className="min-w-0 truncate text-sm font-medium" title={t(`invoices.paymentModes.${m.key}`)}>{t(`invoices.paymentModes.${m.key}`)}</span>
+                        <span className="min-w-0 truncate text-sm font-medium" title={modeText(m)}>{modeText(m)}</span>
                       </label>
                     ))}
                   </div>

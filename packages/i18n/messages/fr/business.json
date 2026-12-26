@@ -49,6 +49,8 @@
       "nonReplaceableTitle": "Non remplaçable",
       "replacementSub": "Garantie de {days} jours",
       "nonReplaceableSub": "Ce produit ne peut pas être remplacé",
+      "faultyTitle": "En cas de défaut",
+      "faultySub": "La boutique le répare ou le remplace. Vos droits légaux en cas de produit défectueux s'appliquent.",
       "genuineTitle": "100 % authentique",
       "genuineSub": "Produits authentiques vérifiés"
     },
@@ -150,6 +152,7 @@
     "additionalNotesHint": "— livraison, urgence, contexte du projet",
     "additionalPlaceholder": "Toute autre exigence ou information concernant ce devis…",
     "overLimit": "Le prix cible dépasse la limite de remise de {percent} % — veuillez l'ajuster avant l'envoi.",
+    "badPrice": "{item} : saisissez le prix sous forme de montant, par exemple {example}, ou laissez ce champ vide.",
     "submitting": "Envoi en cours…",
     "submit": "Envoyer la demande de devis",
     "submitMany": "{count, plural, one {Envoyer la demande de devis ({count} article)} many {Envoyer la demande de devis ({count} articles)} other {Envoyer la demande de devis ({count} articles)}}"

@@ -483,7 +483,9 @@
     "refund": "Nous vous <strong>rembourserons {amount}</strong> sur votre moyen de paiement d'origine dès votre confirmation.",
     "collect": "Un montant supplémentaire de <strong>{amount}</strong> est à régler. Vous le paierez de manière sécurisée lors de votre confirmation.",
     "codAdjust": "Le total de votre commande passe à <strong>{amount}</strong>, payable à la livraison.",
+    "unpaidPays": "Vous payez <strong>{amount}</strong> au lieu de {before}.",
     "noChange": "Le montant à payer reste inchangé.",
+    "answerNoAccount": "Pour donner votre réponse, il suffit de répondre à cet e-mail (« oui, allez-y » ou « non merci » suffit) ou de nous appeler. Rien ne change tant que vous n'avez pas donné votre accord.",
     "later": "Rien ne change tant que vous n'avez pas confirmé. Vous pouvez également refuser, ou simplement répondre à cet e-mail : « oui, allez-y » ou « non merci » suffit."
   },
   "opsReport": {
@@ -593,7 +595,8 @@
       "wrong_item": "Mauvais article envoyé",
       "not_as_described": "Non conforme à la description",
       "damaged": "Endommagé pendant la livraison",
-      "other": "Autre"
+      "other": "Autre",
+      "withdrawal": "Rétractation, sans motif indiqué"
     },
     "closedUnpaid": {
       "subject": "Votre retour est terminé — Commande n° {number}",
@@ -753,7 +756,19 @@
         "subject": "Demande approuvée : effectuez votre paiement pour lancer votre boutique",
         "instructions": "Effectuez le paiement de votre abonnement pour lancer votre boutique. Vous serez redirigé vers la page sécurisée de validation de la commande de Razorpay.",
         "cta": "Effectuer le paiement",
-        "afterwards": "Votre boutique est configurée automatiquement dès la confirmation du paiement et est généralement prête en quelques minutes."
+        "afterwards": "Votre boutique est configurée automatiquement dès la confirmation du paiement et est généralement prête en quelques minutes.",
+        "coupon": {
+          "first": "Votre premier paiement est de <strong>{first}</strong> : {months, plural, one {il couvre le premier mois avec le bon de réduction <strong>{code}</strong>.} many {il couvre les {months} premiers mois avec le bon de réduction <strong>{code}</strong>.} other {il couvre les {months} premiers mois avec le bon de réduction <strong>{code}</strong>.}}",
+          "firstYear": "Votre premier paiement est de <strong>{first}</strong> : il couvre la première année avec le bon de réduction <strong>{code}</strong>.",
+          "free": "{months, plural, one {Votre premier mois est offert avec le bon de réduction <strong>{code}</strong> : il vous suffit maintenant d'approuver le paiement automatique.} other {Vos {months, plural, one {{months} premier mois} many {{months} premiers mois} other {{months} premiers mois}} sont offerts avec le bon de réduction <strong>{code}</strong> : il vous suffit maintenant d'approuver le paiement automatique.}}",
+          "freeYear": "Votre première année est offerte avec le bon de réduction <strong>{code}</strong> : il vous suffit maintenant d'approuver le paiement automatique.",
+          "then": "Ensuite, <strong>{then}</strong> par mois à partir du {date}.",
+          "thenYear": "Ensuite, <strong>{then}</strong> par an à partir du {date}.",
+          "addonBack": "{addon} : <strong>{amount}</strong> vous sont remboursés {months, plural, one {après votre premier prélèvement avec le bon de réduction <strong>{code}</strong>.} many {après chacun de vos {months} premiers prélèvements avec le bon de réduction <strong>{code}</strong>.} other {après chacun de vos {months} premiers prélèvements avec le bon de réduction <strong>{code}</strong>.}}",
+          "addonBackThen": "{addon} : <strong>{amount}</strong> vous sont ensuite remboursés {months, plural, one {après votre prochain prélèvement avec le bon de réduction <strong>{code}</strong>.} many {après chacun de vos {months} prochains prélèvements avec le bon de réduction <strong>{code}</strong>.} other {après chacun de vos {months} prochains prélèvements avec le bon de réduction <strong>{code}</strong>.}}",
+          "addonBackYear": "{addon} : <strong>{amount}</strong> vous sont remboursés après votre premier prélèvement annuel avec le bon de réduction <strong>{code}</strong>.",
+          "addonBackYearThen": "{addon} : <strong>{amount}</strong> vous sont ensuite remboursés après votre prochain prélèvement annuel avec le bon de réduction <strong>{code}</strong>."
+        }
       }
     },
     "kycRejected": {
@@ -1491,5 +1506,21 @@
       "paidOn": "Date du paiement",
       "open": "Ouvrir la commande"
     }
+  },
+  "enquiry": {
+    "subject": "Nouvelle demande via {source} : {what}",
+    "subjectMany": "{count, plural, one {{count} nouvelle demande} many {{count} nouvelles demandes} other {{count} nouvelles demandes}} via {source}",
+    "title": "Un acheteur demande un devis",
+    "titleMany": "Des acheteurs demandent des devis",
+    "intro": "Une nouvelle demande est arrivée via {source}. Les acheteurs y sollicitent en général plusieurs vendeurs : une réponse rapide compte.",
+    "introMany": "{count, plural, one {{count} nouvelle demande est arrivée} many {{count} nouvelles demandes sont arrivées} other {{count} nouvelles demandes sont arrivées}} via {source}. Les acheteurs y sollicitent en général plusieurs vendeurs : une réponse rapide compte.",
+    "product": "Produit demandé",
+    "quantity": "Quantité",
+    "place": "Lieu",
+    "received": "Reçu",
+    "noProduct": "Aucun produit indiqué",
+    "more": "{count, plural, one {{count} autre se trouve} many {{count} autres se trouvent} other {{count} autres se trouvent}} dans la liste.",
+    "open": "Ouvrir la demande",
+    "openMany": "Ouvrir les demandes"
   }
 }

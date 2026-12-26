@@ -2,6 +2,10 @@ import { paramNamesOf, type Clauses, type FilterEntity, type FilterQuery } from 
 import { buildProductSearchClause } from '@/lib/catalog/search'
 import { buildAttributeFilterClauses, getAttributeValues } from '@/lib/catalog/product-attribute-filters'
 import { ADMIN_PRODUCT_FILTER_FIELDS, specKeyFromParam } from '@/lib/catalog/product-attribute-filters-shared'
+import { PRODUCT_CHANNELS } from '@/lib/channels/product-channels'
+import { listedSql } from '@/lib/channels/product-choice'
+import { SELLABLE } from '@/lib/channels/product-state'
+import { onChannelParam } from '../fields/channel-products'
 import { PRODUCT_QUICK_PARAMS } from '../fields/products'
 import { PRODUCT_QTY_SQL } from './inventory'
 import { localTime } from './shared'
@@ -10,7 +14,8 @@ import { localTime } from './shared'
 // the product list gets the shared toolbar, saved views, export and overview scoping.
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const PARAMS = new Set<string>([...PRODUCT_QUICK_PARAMS, ...ADMIN_PRODUCT_FILTER_FIELDS.flatMap(paramNamesOf)])
+const ON_CHANNEL = new Set(PRODUCT_CHANNELS.map(onChannelParam))
+const PARAMS = new Set<string>([...PRODUCT_QUICK_PARAMS, ...ADMIN_PRODUCT_FILTER_FIELDS.flatMap(paramNamesOf), ...ON_CHANNEL])
 const MAX_RAW = 4000
 const VALUES_PAGE = 50
 
@@ -47,12 +52,20 @@ export function productQuickClauses(
   return { conditions, params, nextIdx: i }
 }
 
+/** Listed on a sales channel, or not (as a digital product never is). */
+export const onChannelConditions = (f: Record<string, unknown>): string[] =>
+  PRODUCT_CHANNELS.flatMap(c => {
+    const wanted = f[onChannelParam(c)]
+    const on = `(${[...SELLABLE, listedSql(c)].join(' AND ')})`
+    return wanted === 'true' ? on : wanted === 'false' ? `NOT ${on}` : []
+  })
+
 function normalize(params: URLSearchParams): FilterQuery {
   const q: FilterQuery = {}
   for (const [k, raw] of params) {
     if (q[k] || (!PARAMS.has(k) && !specKeyFromParam(k))) continue
     const v = raw.trim().slice(0, MAX_RAW)
-    if (!v || ((k === 'category_id' || k === 'brand_id') && !UUID_RE.test(v))) continue
+    if (!v || ((k === 'category_id' || k === 'brand_id') && !UUID_RE.test(v)) || (ON_CHANNEL.has(k) && v !== 'true' && v !== 'false')) continue
     q[k] = v
   }
   return q
@@ -62,7 +75,7 @@ function clauses(q: FilterQuery, startIdx: number): Clauses {
   const quick = productQuickClauses(q, startIdx)
   const attr = buildAttributeFilterClauses(q, quick.nextIdx)
   return {
-    conditions: [...quick.conditions, ...attr.conditions],
+    conditions: [...quick.conditions, ...attr.conditions, ...onChannelConditions(q)],
     params: [...quick.params, ...attr.params],
     nextIdx: attr.nextIdx,
   }

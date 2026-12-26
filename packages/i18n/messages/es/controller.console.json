@@ -179,5 +179,11 @@
         "saved": "Guardado"
       }
     }
+  },
+  "coupons": {
+    "view": {
+      "pause": "Pausar",
+      "resume": "Reanudar"
+    }
   }
 }

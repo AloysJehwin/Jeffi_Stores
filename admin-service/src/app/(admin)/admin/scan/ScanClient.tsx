@@ -278,11 +278,10 @@ export default function ScanClient() {
 
   const nextStatuses = order ? (VALID_TRANSITIONS[order.status] ?? []) : []
 
-  const incGst = product
-    ? Number(((product.base_price || 0) * (1 + (product.gst_percentage || 0) / 100)).toFixed(2))
-    : 0
-  const mrpIncGst =
-    product && product.mrp > 0 ? Number((product.mrp * (1 + (product.gst_percentage || 0) / 100)).toFixed(2)) : null
+  // A product's prices hold the tax already.
+  const selling = Number(product?.base_price || 0)
+  const mrp = Number(product?.mrp || 0)
+  const exGst = Number(product?.price_ex_gst) || selling / (1 + Number(product?.gst_percentage || 0) / 100)
 
   return (
     <div className="h-full bg-surface text-foreground flex flex-col">
@@ -477,21 +476,21 @@ export default function ScanClient() {
 
               <div className="bg-surface-secondary rounded-xl p-3 space-y-1.5">
                 <p className="text-xs text-foreground-muted mb-1">{india ? t('scan.product.pricing') : t('scan.abroad.pricing')}</p>
-                {mrpIncGst && mrpIncGst !== incGst && (
+                {mrp > 0 && mrp !== selling && (
                   <div className="flex justify-between items-center">
                     {/* i18n-ignore */}
                     <span className="text-xs text-foreground-muted">{india ? 'MRP' : t('scan.abroad.listPrice')}</span>
-                    <span className="text-sm text-foreground-muted line-through">{price(mrpIncGst)}</span>
+                    <span className="text-sm text-foreground-muted line-through">{price(mrp)}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center">
                   <span className="text-xs text-foreground-muted">{t('scan.product.sellingPrice')}</span>
-                  <span className="text-base font-bold text-secondary-400">{price(incGst)}</span>
+                  <span className="text-base font-bold text-secondary-400">{price(selling)}</span>
                 </div>
                 {india && product.gst_percentage > 0 && (
                   <div className="flex justify-between items-center border-t border-border-default pt-1.5">
                     <span className="text-xs text-foreground-muted">{t('scan.product.exGst', { rate: product.gst_percentage })}</span>
-                    <span className="text-xs text-foreground-muted">{price(product.base_price)}</span>
+                    <span className="text-xs text-foreground-muted">{price(exGst)}</span>
                   </div>
                 )}
               </div>

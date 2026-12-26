@@ -1,6 +1,8 @@
 import { createHash } from 'crypto'
 import type { PoolClient } from 'pg'
+import { exportRate, type ExportType } from '@jeffi/gst'
 import { withTransaction } from '@/lib/shared/db'
+import { exportTermsFor, taxExportRows, writeExport } from '@/lib/gst/export-type'
 import { deductOrderStock, InsufficientStockError } from '@/lib/orders/inventory-deduct'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { newOrderNumber } from '@/lib/orders/order-number'
@@ -220,8 +222,10 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
   for (const id of [ext, alt].filter((v): v is string => !!v).sort()) await db.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`marketplace_order:${channel}:${id}`])
   const ids = alt ? [ext, alt] : [ext]
   const prior = (
-    await db.query<{ id: string; external_order_id: string; order_id: string | null; status: MarketStatus; event_at: string | Date | null; stock_state: StockState; logistics: Logistics; buyer_cancel_requested: boolean }>(
-      `SELECT id, external_order_id, order_id, status, event_at, stock_state, logistics, buyer_cancel_requested FROM marketplace_orders
+    await db.query<{ id: string; external_order_id: string; order_id: string | null; status: MarketStatus; event_at: string | Date | null; stock_state: StockState; logistics: Logistics; buyer_cancel_requested: boolean; export_type: ExportType | null }>(
+      `SELECT id, external_order_id, order_id, status, event_at, stock_state, logistics, buyer_cancel_requested,
+              (SELECT o.export_type FROM orders o WHERE o.id = marketplace_orders.order_id) AS export_type
+         FROM marketplace_orders
         WHERE channel = $1 AND (external_order_id = ANY($2::text[]) OR alt_order_id = ANY($2::text[]))
         ORDER BY (external_order_id = $3) DESC, created_at LIMIT 1 FOR UPDATE`,
       [channel, ids, ext]
@@ -248,8 +252,13 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
   const matches = await matchSkus(db, channel, o.lines.map(l => l.sku))
   // Marketplace prices include GST: work it out from the product when no tax is sent.
   const gstOn = o.lines.length ? (await getFeatureFlags()).gstEnabled : false
+  // An export keeps the terms and the value it came in with: the letter of undertaking may run out, the rate of exchange moves.
+  const terms = prior?.order_id ? null : await exportTermsFor(o.shipping)
+  const exported = prior?.order_id ? (prior.export_type ?? null) : (terms?.type ?? null)
   const taxed = (l: NormalizedLine): NormalizedLine => {
     const rate = Number(matches.get(l.sku.trim())?.gst_rate) || 0
+    // A tax sent with an export is the buyer's country's, never IGST.
+    if (exported) return { ...l, unitTax: r2(l.unitPrice - l.unitPrice / (1 + exportRate(exported, rate) / 100)) }
     return l.unitTax != null || !gstOn || rate <= 0 ? l : { ...l, unitTax: r2(l.unitPrice - l.unitPrice / (1 + rate / 100)) }
   }
   const lines = o.lines.map(taxed)
@@ -324,6 +333,7 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
     orderId = ins.rows[0].id
     created = true
     await insertOrderItems(db, orderId, valued, matches, { on: gstOn, isIgst: gst.isIgst })
+    if (terms) await writeExport(db, orderId, { terms, country: o.shipping?.country, goods: itemsTotal, total: total ?? itemsTotal })
   } else {
     if (!orderNumber) orderNumber = await orderNumberOf(db, orderId, legacyNumber)
     await db.query(`UPDATE orders SET external_order_id = COALESCE(external_order_id, $2), is_test = is_test OR $3 WHERE id = $1 AND (external_order_id IS NULL OR (is_test = false AND $3))`, [orderId, ext, isTestOrder(ext)])
@@ -336,12 +346,15 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
            delivered_at = COALESCE(delivered_at, $6::timestamptz), cancelled_at = COALESCE(cancelled_at, $7::timestamptz),
            total_amount = COALESCE($8, total_amount), updated_at = now()
          WHERE id = $1`,
-        [orderId, ourOrderStatus(t.status), keepPayment ? null : paymentStatusFor(t.status), st.confirmed, st.shipped, st.delivered, st.cancelled, total == null ? null : r2(total)]
+        [orderId, ourOrderStatus(t.status), keepPayment ? null : paymentStatusFor(t.status), st.confirmed, st.shipped, st.delivered, st.cancelled, total == null || exported ? null : r2(total)]
       )
     }
     if (o.lines.length && !plan.partial) {
       const has = await db.query(`SELECT 1 FROM order_items WHERE order_id = $1 LIMIT 1`, [orderId])
-      if (!has.rows.length) await insertOrderItems(db, orderId, valued, matches, { on: gstOn, isIgst: (await gstSplit(o.shipping?.state, taxTotal)).isIgst })
+      if (!has.rows.length) {
+        await insertOrderItems(db, orderId, valued, matches, { on: gstOn, isIgst: (await gstSplit(o.shipping?.state, taxTotal)).isIgst })
+        if (exported) await taxExportRows(db, orderId, itemsTotal)
+      }
     }
   }
 
@@ -416,7 +429,8 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
       `UPDATE orders SET total_amount = $2, tax_amount = $3, subtotal = $4, taxable_amount = $4, cgst_amount = $5, sgst_amount = $6, igst_amount = $7, updated_at = now() WHERE id = $1`,
       [orderId, r2(left.total), r2(left.tax), r2(left.total - left.tax), gst.cgst, gst.sgst, gst.igst]
     )
-    await db.query(`UPDATE marketplace_orders SET order_total = $2 WHERE id = $1`, [marketplaceOrderId, r2(left.total)])
+    const kept = exported ? await taxExportRows(db, orderId, left.total) : left.total
+    await db.query(`UPDATE marketplace_orders SET order_total = $2 WHERE id = $1`, [marketplaceOrderId, r2(kept)])
   }
 
   let action = stockAction(t.status, priorState, logistics)

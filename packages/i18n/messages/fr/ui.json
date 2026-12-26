@@ -894,7 +894,11 @@
     "set": "lot",
     "pair": "paire",
     "roll": "rouleau",
-    "dozen": "douzaine"
+    "dozen": "douzaine",
+    "sheet": "feuille",
+    "bundle": "lot",
+    "case": "caisse",
+    "kit": "kit"
   },
   "languagePicker": {
     "search": "Rechercher une langue",

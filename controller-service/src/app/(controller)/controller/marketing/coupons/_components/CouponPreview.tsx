@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { TIME_ZONE, formatDate } from '@jeffi/i18n'
 import { AlertTriangle, TicketPercent } from 'lucide-react'
 import { FormSection, count } from '@/components/admin/kit'
-import { AI_DESIGN_COST_INR, freeAiDesign, mostOffInr, mostOwners, type CouponPrices } from '@controller/lib/platform-coupons/cost'
+import { AI_DESIGN_COST_INR, dearestPlan, freeAiDesign, mostOffInr, mostOwners, type CouponPrices } from '@controller/lib/platform-coupons/cost'
 import { benefitWords } from '@controller/lib/platform-coupons/terms'
 import type { CouponBenefit } from '@controller/lib/platform-coupons/types'
 import { useRupees } from './shared'
@@ -44,6 +44,8 @@ export function CouponCost({ benefits, maxClaims, emails, prices }: { benefits: 
   const rupees = useRupees()
   const each = benefits.reduce((n, b) => n + mostOffInr(b, prices), 0)
   const owners = mostOwners({ maxClaims, emails })
+  // A share comes off plan and servers; an amount is what it says.
+  const plan = benefits.map(b => (b.kind === 'plan' && b.percentOff ? dearestPlan(b, prices) : null)).find(Boolean)
   return (
     <FormSection title={t('coupons.cost.title')}>
       <p className="break-words text-sm text-foreground">
@@ -53,6 +55,7 @@ export function CouponCost({ benefits, maxClaims, emails, prices }: { benefits: 
             ? t('coupons.cost.each', { amount: rupees(each) })
             : t('coupons.cost.all', { count: owners, owners: count(owners), amount: rupees(each * owners) })}
       </p>
+      {plan?.servers && <p className="break-words text-sm text-foreground-muted">{t('coupons.cost.planAndServers', { plan: plan.name, amount: rupees(plan.monthlyInr) })}</p>}
       {owners == null && benefits.some(freeAiDesign) && (
         <p role="status" className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm text-foreground">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden />

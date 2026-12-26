@@ -8166,6 +8166,37 @@
       "region": "Kupon ini bukan untuk toko di negara Anda.",
       "taken": "Anda sudah memakai kupon ini.",
       "tooManyTries": "Terlalu banyak percobaan. Tunggu satu menit lalu coba lagi."
+    },
+    "bill": {
+      "planFirst": "{months, plural, other {Kupon {code}: {first} untuk {months} bulan pertama, lalu {then} per bulan}}",
+      "planFree": "{months, plural, other {Kupon {code}: {months} bulan pertama gratis, lalu {then} per bulan}}",
+      "planFirstYear": "Kupon {code}: {first} untuk tahun pertama ({months, plural, other {{months} bulan}} di antaranya dengan harga lebih murah), lalu {then} per tahun",
+      "planFreeYear": "Kupon {code}: tahun pertama gratis, lalu {then} per tahun",
+      "planBack": "Kupon {code}: {off} dikembalikan setelah tiap tagihan untuk {months, plural, other {{months} tagihan berikutnya}}",
+      "planBackYear": "Kupon {code}: {off} dikembalikan setelah tagihan tahunan berikutnya",
+      "planNotFor": "Kupon {code} bukan untuk paket ini: tidak ada yang dikembalikan selama Anda menggunakan paket ini.",
+      "prepaid": "Bulan-bulan dengan kupon Anda sudah dibayar sampai {date}. Sampai saat itu, harga yang lebih tinggi hanya menambah selisihnya; harga yang lebih rendah mulai berlaku pada {date}.",
+      "addonFree": "Gratis selama {months, plural, other {{months} bulan}} dengan kupon {code}",
+      "freeUntil": "Gratis dengan kupon {code} sampai {date}",
+      "freeNext": "Gratis dengan kupon {code} untuk {months, plural, other {{months} tagihan berikutnya}}",
+      "freeNextYear": "{months, plural, other {Kupon {code}: {months} bulan dari tagihan tahunan berikutnya dikembalikan setelah ditagih}}",
+      "nextBack": "{amount} di antaranya dikembalikan dengan kupon {codes}",
+      "paidUntil": "Sudah dibayar dengan kupon {code} sampai {date}",
+      "payFirst": "{months, plural, other {Pembayaran pertama Anda sebesar {first} mencakup {months} bulan pertama (kupon {code}).}}",
+      "payFirstYear": "Pembayaran pertama Anda sebesar {first} mencakup tahun pertama (kupon {code}).",
+      "payFree": "{months, plural, other {{months} bulan pertama Anda gratis dengan kupon {code}: sekarang Anda hanya perlu menyetujui pembayaran otomatis.}}",
+      "payFreeYear": "Tahun pertama Anda gratis dengan kupon {code}: sekarang Anda hanya perlu menyetujui pembayaran otomatis.",
+      "payThen": "Setelah itu, {then} per bulan mulai {date}.",
+      "payThenYear": "Setelah itu, {then} per tahun mulai {date}.",
+      "payAddonBack": "{months, plural, other {{addon}: {amount} dikembalikan setelah tiap tagihan untuk {months} tagihan pertama Anda dengan kupon {code}.}}",
+      "payAddonBackThen": "{months, plural, other {{addon}: lalu {amount} dikembalikan setelah tiap tagihan untuk {months} tagihan berikutnya dengan kupon {code}.}}",
+      "payAddonBackYear": "{addon}: {amount} dikembalikan setelah tagihan tahunan pertama Anda dengan kupon {code}.",
+      "payAddonBackYearThen": "{addon}: lalu {amount} dikembalikan setelah tagihan tahunan berikutnya dengan kupon {code}.",
+      "pickSite": "Kupon {code} membuat satu situs Showcase gratis selama {months, plural, other {{months} bulan}}. Pilih situsnya:",
+      "pickMultilingual": "Kupon {code} membuat bahasa tambahan Showcase gratis selama {months, plural, other {{months} bulan}}. Pilih situsnya:",
+      "pickSiteLabel": "Situs untuk kupon {code}",
+      "useOnSite": "Gunakan kupon",
+      "pickFailed": "Kupon tidak dapat digunakan di situs ini. Coba lagi."
     }
   }
 }

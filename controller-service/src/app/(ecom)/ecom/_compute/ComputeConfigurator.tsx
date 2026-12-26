@@ -8,7 +8,7 @@ import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { ChoiceCards, Segmented, fieldCls } from '../_ui'
 import { fieldRow } from '../onboard/ui'
 import { BASIC_DB_CLASSES, DEDICATED_PRESETS, PRESET_DB_CLASS, TRAFFIC_BANDS, presetOf, presetSpec, recommendedPresetKey, specKey, withDedicatedDb, withHighAvailability } from '@/lib/compute/presets'
-import { linesInclGst, monthlyTotal, quoteSpec, type Quote } from '@controller/lib/compute/pricing'
+import { linesInclGst, monthlyTotal, planMonth, quoteSpec, type Quote } from '@controller/lib/compute/pricing'
 import { LIMITS, PRESET_RANK, fitOf, fittingServers, nodeTier, planCompatibilityError, serverFitErrors, validateSpec, type Fit, type Validation } from '@/lib/compute/validate'
 import { activeServices, cloneSpec, type Catalog, type ComputeSpec, type PodSize, type PresetKey, type ServiceName } from '@/lib/compute/spec'
 import { useIndiaStore } from '@controller/components/ecom/StoreRegion'
@@ -317,11 +317,7 @@ export function ComputeConfigurator({
     set(next)
   }
   const priceFor = (key: PresetKey, p: ComputePlan) => quoteSpec(presetSpec(key), catalog, p).inrMonth
-  const planFloorPrice = (p: ComputePlan) => {
-    const k = (p.minPreset ?? p.defaultPreset ?? (p.minPlacement === 'pool' ? 'shared' : 'small')) as PresetKey
-    const base = quoteSpec(presetSpec(k), catalog, p)
-    return monthlyTotal(base, p.monthlyPriceInr, catalog.settings.gstRate).total
-  }
+  const planFloorPrice = (p: ComputePlan) => planMonth(p, catalog).total
   const ec2 = catalog.prices.filter(p => p.kind === 'ec2' && p.sellable)
   const rds = catalog.prices.filter(p => p.kind === 'rds' && p.sellable)
   let fit: Fit | null = null

@@ -6,6 +6,7 @@ import { isStandardChannel } from '@/lib/channel-standard/types'
 import { unitValues } from '@/lib/channel-standard/field-maps/fields'
 import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { loadBrandGate } from '@/lib/channels/brand-approvals'
+import { unitListedSql } from '@/lib/channels/product-choice'
 import { queryMany } from '@/lib/shared/db'
 import type { MarketplaceChannel } from './types'
 
@@ -45,6 +46,8 @@ export interface SellableUnit {
   brandId: string | null
   /** The brand isn't approved for this marketplace (Brand approvals): never exported or submitted. */
   brandBlocked: boolean
+  /** The store lists it on this marketplace (channels/product-choice.ts); if not, it is never exported or submitted. */
+  listed: boolean
   category: string | null
   description: string | null
   shortDescription: string | null
@@ -147,8 +150,9 @@ export function sizeAndColour(r: {
 }
 
 const DETAIL_COLS = DETAIL_FIELDS.map(f => `p.${f}`).join(', ')
+const LISTED = (channel: MarketplaceChannel) => unitListedSql(channel, 'u.product_id', 'u.variant_id', 'u.sub_variant_id')
 
-const UNITS_SQL = `
+const unitsSql = (channel: MarketplaceChannel) => `
   WITH u AS (
     SELECT 'sub_variant' AS level, p.id AS product_id, v.id AS variant_id, sv.id AS sub_variant_id, sv.sku AS our_sku,
            v.variant_name, sv.sub_variant_name, COALESCE(sv.price, v.price, p.base_price) AS price, COALESCE(sv.mrp, v.mrp, p.mrp) AS mrp,
@@ -178,25 +182,26 @@ const UNITS_SQL = `
          p.color AS product_color, p.specifications AS p_specs, ${DETAIL_COLS},
          b.name AS brand, p.brand_id::text AS brand_id, c.name AS category,
          l.id AS listing_id, l.marketplace_sku, l.style_id, l.status AS listing_status, l.issues, l.category AS listing_category,
-         l.listing_ref, l.listed_price, l.listed_mrp, l.last_task_id, l.synced_at
+         l.listing_ref, l.listed_price, l.listed_mrp, l.last_task_id, l.synced_at,
+         ${LISTED(channel)} AS listed
     FROM u JOIN products p ON p.id = u.product_id
     LEFT JOIN brands b ON b.id = p.brand_id
     LEFT JOIN categories c ON c.id = p.category_id
     LEFT JOIN marketplace_listings l ON l.channel = $1 AND l.product_id = u.product_id
          AND l.variant_id IS NOT DISTINCT FROM u.variant_id AND l.sub_variant_id IS NOT DISTINCT FROM u.sub_variant_id
-   WHERE ($2::uuid[] IS NULL OR u.product_id = ANY($2::uuid[]))
+   WHERE ($2::uuid[] IS NULL OR u.product_id = ANY($2::uuid[])) AND ($4::boolean IS NOT TRUE OR ${LISTED(channel)})
    ORDER BY p.name, u.variant_name NULLS FIRST, u.sub_variant_name NULLS FIRST
    LIMIT $3`
 
 export const MAX_UNITS = 5000
 
-/** Units for a channel, optionally only some products. Images are attached when `images` is set; with
- * `standard`, each unit also carries how the channel product standard converts it and what blocks it. */
+/** Units for a channel, optionally only some products, or only those the store lists there (`listed`). Images are attached
+ * when `images` is set; with `standard`, each unit also carries how the channel product standard converts it and what blocks it. */
 export async function loadSellableUnits(
   channel: MarketplaceChannel,
-  opts: { productIds?: string[]; images?: boolean; limit?: number; standard?: boolean } = {}
+  opts: { productIds?: string[]; listed?: boolean; images?: boolean; limit?: number; standard?: boolean } = {}
 ): Promise<SellableUnit[]> {
-  const rows = await queryMany<any>(UNITS_SQL, [channel, opts.productIds?.length ? opts.productIds : null, Math.min(opts.limit ?? MAX_UNITS, MAX_UNITS)])
+  const rows = await queryMany<any>(unitsSql(channel), [channel, opts.productIds?.length ? opts.productIds : null, Math.min(opts.limit ?? MAX_UNITS, MAX_UNITS), opts.listed ?? false])
   const images = opts.images === false ? null : await loadImages(rows)
   const gate = await loadBrandGate(channel)
   const units: SellableUnit[] = rows.map(r => {
@@ -224,6 +229,7 @@ export async function loadSellableUnits(
       brand: r.brand ?? null,
       brandId: r.brand_id ?? null,
       brandBlocked: !gate.allows(r.brand_id),
+      listed: r.listed !== false,
       category: r.category ?? null,
       description: r.description ?? null,
       shortDescription: r.short_description ?? null,

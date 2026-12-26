@@ -470,6 +470,16 @@ describe('requireAdminScope', () => {
     expect(result.status).toBe(403)
   })
 
+  it('needs every one of several scopes', async () => {
+    const as = (scopes: string[]) => {
+      mockResolveSession.mockResolvedValueOnce(resolved({ principalType: 'admin', principalId: 'a1', role: 'admin', scopes }))
+      return requireAdminScope(makeRequest({ authHeader: 'Bearer token' }), ['amazon:read', 'products:read']) as Promise<any>
+    }
+    expect((await as(['amazon:read'])).status).toBe(403)
+    expect((await as(['products:read'])).status).toBe(403)
+    expect((await as(['amazon:read', 'products:read'])).adminId).toBe('a1')
+  })
+
   it('super_admin bypasses scope check', async () => {
     mockResolveSession.mockResolvedValueOnce(
       resolved({ principalType: 'admin', principalId: 'a1', role: 'super_admin', scopes: ['products'] })

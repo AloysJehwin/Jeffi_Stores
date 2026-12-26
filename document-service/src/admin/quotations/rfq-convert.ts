@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from '../../next'
 import { requireAdminScope } from '../../auth'
 import { queryOne, queryMany, query } from '@jeffi/tenancy'
-import { isInterStateSupply, taxPaperRows } from '@jeffi/gst'
+import { gstinOf, isInterStateSupply, taxPaperRows } from '@jeffi/gst'
 import { stackDiscounts, applyDiscount, lineItemExGst } from '../../lib/pricing'
 import { roundStoreLine, roundStoreMoney } from '../../lib/doc-region'
 import { lockNewDraft } from '../../lib/draft-locks'
@@ -179,21 +179,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const effectivePriceInclGst =
       negotiatedPriceMap[item.id] ?? (item.requested_price ? Number(item.requested_price) : null)
 
-    if (effectivePriceInclGst != null) {
-      // Price is incl-GST — convert to ex-GST for quotation line item calculation.
-      const effectiveExGst = effectivePriceInclGst / (1 + gstRate / 100)
-
-      if (baseRateExGst > 0 && effectiveExGst < baseRateExGst) {
-        // Negotiated price is below MRP — back-calculate the discount %
-        discountPct = Math.round((1 - effectiveExGst / baseRateExGst) * 100 * 100) / 100
-      } else if (baseRateExGst > 0) {
-        // Negotiated price is at or above MRP — use MRP as rate, show business discount
-        discountPct = businessDiscPct
-      } else {
-        // No MRP on file — use effective price as rate, show business discount
-        baseRateExGst = effectiveExGst
-        discountPct = businessDiscPct
-      }
+    // A price agreed (incl. GST, per selling unit) is the rate itself, charged to the paisa: below the MRP, at or above it, or with none, no discount on top.
+    const agreedExGst = effectivePriceInclGst != null ? effectivePriceInclGst / (1 + gstRate / 100) : null
+    if (agreedExGst != null) {
+      baseRateExGst = agreedExGst
+      discountPct = 0
     } else {
       discountPct = businessDiscPct
       // No list price and no price asked for: what the shop sells it at, less the buyer's own discount.
@@ -210,8 +200,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // Stored as every quotation line is, a pack's rate per piece and its factor: the invoice multiplies by the factor.
     const pack = unitFactor > 1 && (item.unit_dimension ?? 'count') === 'count' ? unitFactor : 1
     const rate = pack > 1 ? Math.round((baseRateExGst / pack) * 10000) / 10000 : baseRateExGst
-    // Whole yen in a JPY store, as the quote's own lines and the invoice it converts to.
-    const amount = roundStoreLine(lineItemExGst(qty * pack, rate, discountPct), region.currency)
+    // Whole yen in a JPY store, as the quote's own lines and the invoice it converts to; a price agreed as agreed, not as its piece rate kept to four places.
+    const amount = roundStoreLine(agreedExGst != null ? lineItemExGst(qty, agreedExGst, 0) : lineItemExGst(qty * pack, rate, discountPct), region.currency)
     const itemCgst = (amount * (gstRate / 2)) / 100
     const itemSgst = (amount * (gstRate / 2)) / 100
 
@@ -250,6 +240,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const igst = taxed && isInterStateSupply({ shipTo: addr.state, store: (await getBusinessValues()).businessStateCode }) ? cgst + sgst : 0
   if (igst) cgst = sgst = 0
 
+  // The invoice takes it from here: in India only what is written as a GSTIN, as on the buyer's own orders.
+  const buyerTaxId = region.isIndia ? gstinOf(rfq.gst_number) : rfq.gst_number || null
+
   const qt = await queryOne<any>(
     `INSERT INTO quotations (
       quote_number, quote_date, status,
@@ -270,7 +263,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       addr.city,
       addr.state,
       addr.pincode,
-      rfq.gst_number || null,
+      buyerTaxId,
       rfq.email,
       rfq.phone || null,
       // Printed on the quotation: the customer's own words, and which request it answers.

@@ -93,6 +93,7 @@ export async function markInvoicePaid(action: AgentAction, cookieHeader: string)
   const r = await callInternalApi(cookieHeader, 'PATCH', `/api/admin/orders/${encodeURIComponent(orderId)}/payment-status`, {
     payment_status: 'paid',
     payment_mode: paymentMode,
+    ...(paidAt ? { paid_on: paidAt } : {}),
     note: `Marked paid via ${paymentMode} on ${on} (admin agent)`,
   })
   if (!r.ok) return { result: null, error: failure(r) }

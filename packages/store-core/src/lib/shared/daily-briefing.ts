@@ -7,7 +7,7 @@ import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { aiChat, AiClientError } from '@/lib/shared/ai-client'
 import { mailShell, escapeHtml } from '@/lib/shared/mail-template'
-import { NEEDS_SHIP_SQL } from '@/lib/overviews/orders'
+import { TO_SHIP_SQL } from '@/lib/overviews/orders'
 import { DEFAULT_OPS_SUBJECT, defaultOpsEmail, OPS_SECTIONS, sectionOn, type OpsEmailConfig, type OpsSection } from '@/lib/shared/ops-email-config'
 
 export interface OrderSummary {
@@ -245,7 +245,7 @@ export async function collectBriefingData(cfg: OpsEmailConfig = defaultOpsEmail(
              COUNT(*) OVER ()::text AS total,
              COUNT(*) FILTER (WHERE COALESCE(o.confirmed_at, o.created_at) < NOW() - make_interval(days => $1::int)) OVER ()::text AS late
       FROM orders o
-      WHERE o.status IN ('confirmed', 'processing') AND o.shipped_at IS NULL AND ${NEEDS_SHIP_SQL}
+      WHERE ${TO_SHIP_SQL}
       ORDER BY COALESCE(o.confirmed_at, o.created_at) ASC
       LIMIT 100
     `,

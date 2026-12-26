@@ -16,6 +16,9 @@ const FAIL_WINDOW_S = 15 * 60
 const MAX_FAILS = 5
 const LOGOUT = new Set(['LOGOUT', 'LOG OUT', 'SIGN OUT', 'SIGNOUT'])
 
+/** Six digits alone are a sign-in code. */
+export const isSignInCode = (text: string) => /^\d{6}$/.test(text)
+
 export type GateResult = { pass: true; resume: string | null; notice: string | null } | { pass: false; reply: string }
 
 interface Challenge {
@@ -64,7 +67,7 @@ export async function whatsappAdminGate(i: { storeKey: string; storeName: string
   const raw = await redis.get(challengeKey)
   const challenge: Challenge | null = raw ? JSON.parse(raw) : null
 
-  if (challenge && /^\d{6}$/.test(text)) {
+  if (challenge && isSignInCode(text)) {
     let ok = false
     if (admin.mfa_enabled && admin.mfa_secret_enc) {
       try {
@@ -84,7 +87,7 @@ export async function whatsappAdminGate(i: { storeKey: string; storeName: string
     return { pass: true, resume: challenge.pending, notice: `Signed in to ${i.storeName} for 8 hours. Send LOGOUT to sign out.` }
   }
 
-  const pending = /^\d{6}$/.test(text) ? challenge?.pending ?? null : text || challenge?.pending || null
+  const pending = isSignInCode(text) ? challenge?.pending ?? null : text || challenge?.pending || null
   if (admin.mfa_enabled && admin.mfa_secret_enc) {
     await redis.set(challengeKey, JSON.stringify({ pending } satisfies Challenge), 'EX', CHALLENGE_S)
     return { pass: false, reply: `To use the ${i.storeName} admin assistant here, send the 6-digit code from your authenticator app. You stay signed in for 8 hours.` }

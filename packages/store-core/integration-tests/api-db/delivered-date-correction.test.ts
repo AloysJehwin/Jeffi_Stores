@@ -37,7 +37,7 @@ describe.skipIf(!API_DB_ENABLED)('a corrected delivery day (real DB)', () => {
   const insert = async (sql: string, params: unknown[]) => (await db.queryOne<{ id: string }>(`${sql} RETURNING id`, params as any[]))!.id
   /** An order in processing sent with the store's own carrier three days ago; a product with seven days to return. */
   const shipped = async () => {
-    const productId = await insert(`INSERT INTO products (sku, name, slug, base_price, return_window_days) VALUES ($1, $1, $1, 10, 7)`, [`dd-${tag}-${productIds.length}`])
+    const productId = await insert(`INSERT INTO products (sku, name, slug, base_price, return_window_days, inventory_quantity) VALUES ($1, $1, $1, 10, 7, 5)`, [`dd-${tag}-${productIds.length}`])
     productIds.push(productId)
     const orderId = await insert(
       `INSERT INTO orders (order_number, status, payment_status, source, subtotal, total_amount, user_id, customer_name, customer_email)

@@ -120,6 +120,7 @@
   "fromAndToDateParamsRequiredYyyy": "from and to date params required (YYYY-MM-DD)",
   "aRefreshIsAlreadyInProgress": "A refresh is already in progress",
   "invoiceNotGeneratedYet": "Invoice not generated yet",
+  "einvoiceNeedsGstin": "The buyer has no GSTIN. An e-invoice is made only for a buyer with a GSTIN or for an export.",
   "noOrdersMatchTheseFilters": "No orders match these filters.",
   "chooseAtLeastOneDocument": "Choose at least one document",
   "orderIdsRequired": "order_ids required",
@@ -180,6 +181,9 @@
     "notShippable": "This order cannot be marked shipped in its current status.",
     "shippedInFuture": "The shipping time cannot be in the future.",
     "orderChanged": "The order changed meanwhile. Reload it and try again."
+  },
+  "packing": {
+    "awaitsPayment": "This order is still waiting for its payment. Approve the payment on the order's page first, then pack it."
   },
   "topUpInConsole": "The store's owner adds balance in the Jeffi console.",
   "startProcessing": {

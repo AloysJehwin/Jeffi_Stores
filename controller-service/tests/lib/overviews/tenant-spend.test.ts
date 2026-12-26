@@ -129,6 +129,9 @@ describe('loadTenantSpend', () => {
     expect(item(s, FLAG, 'sends:email')).toMatchObject({ cur: 0.5, basis: 'estimated' })
     const q = f.calls.find(c => /FROM message_logs ml/.test(c.sql))!
     expect(q.params.slice(4)).toEqual([0.2, 0.8, 0.05, 1 / 1.4])
+    // messaging-service's sends are already its wallet's debits.
+    expect(q.sql).toContain("ml.provider IS DISTINCT FROM 'messaging'")
+    expect(q.sql).toContain("(e.metadata->>'via') IS DISTINCT FROM 'messaging-service'")
   })
 
   it('keeps a messaging bill that names no store apart, not spread over sends', async () => {

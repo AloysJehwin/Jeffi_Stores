@@ -49,6 +49,17 @@ describe('marking an invoice paid', () => {
     expect(r.payload.paidAt).toBeNull()
   })
 
+  it('takes the day the money came in, up to today there, and says what Finance does with it', async () => {
+    db.queryOne.mockResolvedValue(invoice())
+    const on = async (paidAt: string) => (await markPaid.handler({ invoiceNumber: 'INV-1', paymentMode: 'bank_transfer', paidAt })) as any
+    const r = await on('2026-12-20')
+    expect(r.payload.paidAt).toBe('2026-12-20')
+    expect(JSON.stringify(r.ui_blocks)).toContain('Finance counts the money on 2026-12-20 by bank transfer')
+    expect((await on('2026-12-25')).payload.paidAt).toBe('2026-12-25')
+    for (const bad of ['2026-12-26', '2026-02-30', 'yesterday']) expect((await on(bad)).summary).toBe('paidAt must be a YYYY-MM-DD date, today or earlier')
+    db.queryOne.mockReset()
+  })
+
   it('takes UPI in India only', async () => {
     db.queryOne.mockResolvedValueOnce(invoice())
     expect(((await markPaid.handler({ invoiceNumber: 'INV-1', paymentMode: 'upi' })) as any).payload.paymentMode).toBe('upi')

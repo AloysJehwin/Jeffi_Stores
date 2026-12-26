@@ -1,6 +1,6 @@
 import type { PoolClient } from 'pg'
 import { queryMany, queryOne, withTransaction } from '@/lib/shared/db'
-import { isInterState, calculateGST, round2 } from '@/lib/catalog/gst'
+import { calculateGST, round2 } from '@/lib/catalog/gst'
 import { ownUnitPrice } from '@/lib/catalog/pricing'
 import { CATEGORY_HSN_SQL } from '@/lib/catalog/catalog-defaults'
 import { createDraftInvoice } from '@/lib/documents/invoice'
@@ -19,7 +19,7 @@ import { attachMetaClickIds, attachOrderAttribution } from '@/lib/orders/attribu
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import type { Attribution } from '@/lib/shared/attribution'
 import { cartLineAddonInput, insertOrderAddons, resolveLineAddons, type ResolvedAddon } from '@/lib/catalog/product-addons'
-import { unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
+import { sellingUnitPrice, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { moneyCurrency, roundStoreLine, roundStoreMoney } from '@/lib/orders/store-money'
@@ -27,6 +27,7 @@ import { currencyDigits, fromMinorUnits } from '@jeffi/i18n'
 import { taxOrder } from '@/lib/tax/order-tax'
 import { recordBuyerTaxId } from '@/lib/orders/business-buyer'
 import { ShippingRefused } from '@/lib/shipping/zones'
+import { isInterStateOrder } from '@/lib/shipping/buyer-state'
 import { cartLineTotal, cartLineUnitPrice } from '@/lib/orders/cart-line-price'
 import { addressCountryCode } from '@/lib/shared/address-formats'
 
@@ -286,7 +287,7 @@ export async function resolveBuyNowItem(input: {
       [input.productId, buyMode, effectiveVariantId, effectiveSubVariantId]
     )
     if (unitRow) {
-      price = roundStoreMoney(price * Number(unitRow.factor), currency)
+      price = roundStoreMoney(sellingUnitPrice(price, unitRow.factor), currency)
     }
   }
   if (!Number.isFinite(price) || price <= 0) return { ok: false, error: 'Could not resolve price for this product' }
@@ -634,7 +635,7 @@ export async function commitOrder(input: CartCommitInput | BuyNowCommitInput, ho
     const customerName = `${input.user.first_name || ''} ${input.user.last_name || ''}`.trim() || 'Customer'
     const isGSTEnabled = (await getFeatureFlags()).gstEnabled
     const sellerStateCode = bv.businessStateCode
-    const isIGST = isGSTEnabled ? isInterState(address.state || '', sellerStateCode) : false
+    const isIGST = isGSTEnabled ? isInterStateOrder(address, sellerStateCode) : false
 
     let orderTaxableAmount = 0
     let orderCgst = 0

@@ -276,6 +276,13 @@ describe('buildClauses — field conditions', () => {
     expect(buildClauses(e, {}, 5, { only: ['x'] }).conditions).toEqual([])
   })
 
+  it('custom entity: its clauses get what the context loaded', () => {
+    const clauses = (_q: unknown, s: number, ctx?: { ids?: string[] }) => (ctx?.ids ? { conditions: ['t.id = ANY($' + s + ')'], params: [ctx.ids], nextIdx: s + 1 } : { conditions: [], params: [], nextIdx: s })
+    const e = { ...ENTITY, custom: { normalize: () => ({}), clauses } } as unknown as FilterEntity
+    expect(buildClauses(e, {}, 2, { ctx: { ids: ['a'] } })).toMatchObject({ conditions: ['t.id = ANY($2)'], params: [['a']], nextIdx: 3 })
+    expect(hasFilters(e, {})).toBe(false)
+  })
+
   it('branch opt delegates to branchOf', () => {
     expect(buildClauses(UNION, { status: 'open' }, 1, { branch: 'a' }).conditions).toEqual(['a.status IN ($1)'])
   })

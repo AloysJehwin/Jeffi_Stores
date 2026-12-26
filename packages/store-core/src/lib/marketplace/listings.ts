@@ -1,3 +1,4 @@
+import { chooseLinked } from '@/lib/channels/product-choice'
 import { query, queryMany, withTransaction } from '@/lib/shared/db'
 import type { ListingRow, ListingTaskResult, MarketplaceAdapter } from './adapter'
 import { loadSellableUnits, parseUnitKey, unitLabel, type SellableUnit } from './catalog-load'
@@ -94,6 +95,14 @@ export async function saveListingMappings(channel: MarketplaceChannel, inputs: M
          listed_mrp = COALESCE(EXCLUDED.listed_mrp, marketplace_listings.listed_mrp),
          status = CASE WHEN EXCLUDED.marketplace_sku IS NULL THEN 'unmapped' WHEN marketplace_listings.status = 'unmapped' THEN 'mapped' ELSE marketplace_listings.status END,
          updated_at = now()`,
+      [channel, JSON.stringify(rows)]
+    )
+    await chooseLinked(
+      db,
+      channel,
+      `SELECT l.product_id, l.variant_id, l.sub_variant_id FROM marketplace_listings l JOIN ${recordset}
+           ON l.product_id = r.product_id AND l.variant_id IS NOT DISTINCT FROM r.variant_id AND l.sub_variant_id IS NOT DISTINCT FROM r.sub_variant_id
+        WHERE l.channel = $1 AND l.marketplace_sku IS NOT NULL`,
       [channel, JSON.stringify(rows)]
     )
   })
@@ -273,6 +282,7 @@ export async function submitUnits(
   const skipped: SubmitOutcome['skipped'] = []
   const ready = units.filter(u => {
     if (!u.listing?.marketplaceSku && !u.ourSku) skipped.push({ key: u.key, reason: 'No SKU' })
+    else if (!u.listed) skipped.push({ key: u.key, reason: `Your store does not list it on ${CHANNEL_LABEL[channel]}` })
     else if (u.brandBlocked) skipped.push({ key: u.key, reason: `Brand not approved for ${CHANNEL_LABEL[channel]}` })
     else if (u.listing?.status === 'submitted') skipped.push({ key: u.key, reason: 'Already submitted; waiting for the result' })
     else if (u.standard?.errors.length) skipped.push({ key: u.key, reason: u.standard.errors.join(' ').slice(0, 300) })

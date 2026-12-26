@@ -8208,6 +8208,37 @@
       "region": "આ કૂપન તમારા દેશના સ્ટોર માટે નથી.",
       "taken": "તમે આ કૂપન વાપરી ચૂક્યા છો.",
       "tooManyTries": "ઘણા પ્રયાસ થયા. એક મિનિટ રાહ જુઓ અને ફરી પ્રયાસ કરો."
+    },
+    "bill": {
+      "planFirst": "{months, plural, one {કૂપન {code}: પહેલા મહિના માટે {first}, પછી મહિને {then}} other {કૂપન {code}: પહેલા {months} મહિના માટે {first}, પછી મહિને {then}}}",
+      "planFree": "{months, plural, one {કૂપન {code}: પહેલો મહિનો મફત, પછી મહિને {then}} other {કૂપન {code}: પહેલા {months} મહિના મફત, પછી મહિને {then}}}",
+      "planFirstYear": "કૂપન {code}: પહેલા વર્ષ માટે {first} (તેમાંથી {months, plural, one {{months} મહિનો} other {{months} મહિના}} ઓછા ભાવે), પછી વર્ષે {then}",
+      "planFreeYear": "કૂપન {code}: પહેલું વર્ષ મફત, પછી વર્ષે {then}",
+      "planBack": "કૂપન {code}: {months, plural, one {આગલા ચાર્જ પછી {off} પાછા} other {આગલા {months} ચાર્જમાંથી દરેક પછી {off} પાછા}}",
+      "planBackYear": "કૂપન {code}: આગલા વાર્ષિક ચાર્જ પછી {off} પાછા",
+      "planNotFor": "કૂપન {code} આ પ્લાન માટે નથી: તમે આ પ્લાન પર હો ત્યાં સુધી તેનાથી કંઈ પાછું મળતું નથી.",
+      "prepaid": "તમારા કૂપનના મહિનાની ચુકવણી {date} સુધી થઈ ગઈ છે. ત્યાં સુધી વધુ ભાવ માટે ફક્ત તફાવત ચૂકવવાનો રહેશે; ઓછો ભાવ {date} થી શરૂ થશે.",
+      "addonFree": "કૂપન {code} સાથે {months, plural, one {{months} મહિના} other {{months} મહિના}} માટે મફત",
+      "freeUntil": "કૂપન {code} સાથે {date} સુધી મફત",
+      "freeNext": "કૂપન {code} સાથે {months, plural, one {આગલા ચાર્જ} other {આગલા {months} ચાર્જ}} માટે મફત",
+      "freeNextYear": "{months, plural, one {કૂપન {code}: આગલા વાર્ષિક ચાર્જ પછી તેમાંથી {months} મહિનાના પૈસા પાછા મળશે} other {કૂપન {code}: આગલા વાર્ષિક ચાર્જ પછી તેમાંથી {months} મહિનાના પૈસા પાછા મળશે}}",
+      "nextBack": "કૂપન {codes} થી તેમાંથી {amount} પાછા મળશે",
+      "paidUntil": "કૂપન {code} સાથે {date} સુધીની ચુકવણી થઈ ગઈ છે",
+      "payFirst": "{months, plural, one {તમારી {first} ની પહેલી ચુકવણી પહેલા મહિના માટે છે (કૂપન {code}).} other {તમારી {first} ની પહેલી ચુકવણી પહેલા {months} મહિના માટે છે (કૂપન {code}).}}",
+      "payFirstYear": "તમારી {first} ની પહેલી ચુકવણી પહેલા વર્ષ માટે છે (કૂપન {code}).",
+      "payFree": "{months, plural, one {કૂપન {code} સાથે તમારો પહેલો મહિનો મફત છે: અત્યારે તમારે ફક્ત ઑટોપે મંજૂર કરવાનું છે.} other {કૂપન {code} સાથે તમારા પહેલા {months} મહિના મફત છે: અત્યારે તમારે ફક્ત ઑટોપે મંજૂર કરવાનું છે.}}",
+      "payFreeYear": "કૂપન {code} સાથે તમારું પહેલું વર્ષ મફત છે: અત્યારે તમારે ફક્ત ઑટોપે મંજૂર કરવાનું છે.",
+      "payThen": "તે પછી, {date} થી મહિને {then}.",
+      "payThenYear": "તે પછી, {date} થી વર્ષે {then}.",
+      "payAddonBack": "{months, plural, one {{addon}: કૂપન {code} સાથે પહેલા ચાર્જ પછી {amount} પાછા મળશે.} other {{addon}: કૂપન {code} સાથે પહેલા {months} ચાર્જમાંથી દરેક પછી {amount} પાછા મળશે.}}",
+      "payAddonBackThen": "{months, plural, one {{addon}: ત્યાર બાદ કૂપન {code} સાથે આગલા ચાર્જ પછી {amount} પાછા મળશે.} other {{addon}: ત્યાર બાદ કૂપન {code} સાથે આગલા {months} ચાર્જમાંથી દરેક પછી {amount} પાછા મળશે.}}",
+      "payAddonBackYear": "{addon}: કૂપન {code} સાથે પહેલા વાર્ષિક ચાર્જ પછી {amount} પાછા મળશે.",
+      "payAddonBackYearThen": "{addon}: ત્યાર બાદ કૂપન {code} સાથે આગલા વાર્ષિક ચાર્જ પછી {amount} પાછા મળશે.",
+      "pickSite": "કૂપન {code} થી એક Showcase સાઇટ {months, plural, one {{months} મહિના} other {{months} મહિના}} માટે મફત મળે છે. સાઇટ પસંદ કરો:",
+      "pickMultilingual": "કૂપન {code} થી Showcase ની વધુ ભાષાઓ {months, plural, one {{months} મહિના} other {{months} મહિના}} માટે મફત મળે છે. સાઇટ પસંદ કરો:",
+      "pickSiteLabel": "કૂપન {code} માટે સાઇટ",
+      "useOnSite": "કૂપન વાપરો",
+      "pickFailed": "આ સાઇટ પર કૂપન વાપરી શકાયું નહીં. ફરી પ્રયાસ કરો."
     }
   }
 }

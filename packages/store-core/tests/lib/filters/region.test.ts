@@ -5,7 +5,7 @@ import { INDIA_REGION, defaultsForCountry, type StoreRegion } from '@/lib/region
 import { MONEY_UNIT, priceUnits, regionFields, regionPlaceholder } from '@/lib/filters/region'
 import { AGENT_LOG_FIELDS } from '@/lib/filters/fields/agent'
 import { AUDIT_FIELDS } from '@/lib/filters/fields/audit'
-import { LEDGER_FIELDS } from '@/lib/filters/fields/inventory'
+import { LEDGER_FIELDS, VALUATION_FIELDS } from '@/lib/filters/fields/inventory'
 import { ORDER_FIELDS } from '@/lib/filters/fields/orders'
 import type { ReturnsRegion } from '@/lib/export/region'
 
@@ -99,6 +99,13 @@ describe('regionFields', () => {
     const hints = (region: StoreRegion) => lists.flatMap(fields => regionFields(fields, region).map(f => f.placeholder ?? ''))
     expect(hints(DE).filter(h => /pin ?code|gstin|\bmrp\b|\bawb\b/i.test(h))).toEqual([])
     expect(hints(INDIA_REGION)).toEqual(lists.flatMap(fields => fields.map(f => f.placeholder ?? '')))
+  })
+
+  it('names the value of the stock as its page and its export do', () => {
+    const value = (region: StoreRegion) => regionFields(VALUATION_FIELDS, region).find(f => f.key === 'value')!.label
+    expect(value(INDIA_REGION)).toBe('Stock value (ex-GST)')
+    expect(value(DE)).toBe('Stock value at price')
+    expect(value({ ...DE, taxRegime: 'simple', pricesIncludeTax: true })).toBe('Stock value at price (excl. tax)')
   })
 
   it('knows the words of a label inside a hint, whatever their case', () => {

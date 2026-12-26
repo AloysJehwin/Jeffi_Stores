@@ -381,6 +381,33 @@ describe('POST /api/admin/business/rfqs/[id]/convert-to-quotation', () => {
     expect(saved.slice(12, 16)).toEqual(['559.3200', '50.3388', '50.3388', '660.0000'])
   })
 
+  it('charges a price agreed to the paisa: below the MRP, at it, above it, and with none on file and a business discount', async () => {
+    const quote = async (item: object, offered?: number) => {
+      vi.mocked(query).mockClear()
+      vi.mocked(lineItemExGst).mockImplementation((qty, rate, pct) => qty * rate * (1 - pct / 100))
+      vi.mocked(queryOne).mockReset()
+      vi.mocked(queryOne).mockResolvedValueOnce(BASE_RFQ as any)
+        .mockResolvedValueOnce((offered == null ? null : { counter_items: [{ rfq_item_id: 'riq-1', offered_price: offered }] }) as any)
+        .mockResolvedValueOnce({ max_seq: '0' } as any).mockResolvedValueOnce(QUOTATION_ROW as any)
+      vi.mocked(queryMany).mockReset()
+      vi.mocked(queryMany).mockResolvedValueOnce(BUSINESS_DISCOUNTS as any).mockResolvedValueOnce([{ ...RFQ_ITEMS[0], requested_price: null, ...item }] as any)
+      expect((await POST(postReq(), { params: Promise.resolve({ id: RFQ_ID }) })).status).toBe(200)
+      const line = vi.mocked(query).mock.calls.find(c => String(c[0]).includes('INSERT INTO quotation_items'))![1] as unknown[]
+      const saved = vi.mocked(queryOne).mock.calls.find(c => String(c[0]).includes('INSERT INTO quotations'))![1] as unknown[]
+      return { rate: Math.round(Number(line[9]) * 100) / 100, discount: line[10], total: saved[15] }
+    }
+    const radio = { quantity: '2', product_mrp: '1180', product_price: '1000' }
+    // Three at 218.77 below an MRP of 236.00: 656.31, not 200.00 less 7.3 % (656.32).
+    expect(await quote({ quantity: '3', product_mrp: '236', product_price: '200' }, 218.77)).toEqual({ rate: 185.4, discount: 0, total: '656.3100' })
+    // Two asked for at 1,000.00: 2,000.00, not 1,000.00 less 15.25 % (2,000.10).
+    expect(await quote({ ...radio, requested_price: '1000' })).toEqual({ rate: 847.46, discount: 0, total: '2000.0000' })
+    // At the MRP and above it, not the MRP less the buyer's 10 %.
+    expect(await quote(radio, 1180)).toEqual({ rate: 1000, discount: 0, total: '2360.0000' })
+    expect(await quote(radio, 1200)).toEqual({ rate: 1016.95, discount: 0, total: '2400.0000' })
+    // No MRP on file: a hundred at 811.11, without the 10 % taken off again.
+    expect(await quote({ quantity: '100', product_mrp: null, product_price: null }, 811.11)).toEqual({ rate: 687.38, discount: 0, total: '81111.0000' })
+  })
+
   it('handles address without pincode', async () => {
     vi.mocked(queryOne).mockReset()
     vi.mocked(queryOne)

@@ -167,6 +167,9 @@
     "including": "{tax} உட்பட",
     "included": "வரி உட்பட",
     "atCheckout": "செக்அவுட்டில் வரி சேர்க்கப்படும்",
+    "includedDelivery": "வரி உட்பட, <link>டெலிவரி கட்டணம்</link> தனி",
+    "atCheckoutDelivery": "செக்அவுட்டில் வரியும் <link>டெலிவரி கட்டணமும்</link> சேர்க்கப்படும்",
+    "delivery": "<link>டெலிவரி கட்டணம்</link> தனி",
     "working": "வரி கணக்கிடப்படுகிறது…"
   }
 }

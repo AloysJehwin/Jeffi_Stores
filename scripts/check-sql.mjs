@@ -5,7 +5,8 @@
 //   DATABASE_URL=postgresql://localhost:5432/jeffi_test node scripts/check-sql.mjs [--list]
 //
 // The database needs the current schema (scripts/setup-test-db.sh). Of a statement put together at run time only the known
-// parts are looked at: parameters used as two types, columns written that don't exist. --list names those statements.
+// parts are looked at: parameters used as two types, columns written that don't exist, a filter glued to the word before it.
+// --list names those statements.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
@@ -148,6 +149,13 @@ const starts = n => {
 }
 
 const both = (f, n, fill) => new Set([true, false].map(side => text(f, n, { side, fill })))
+// A filter's `WHERE …` (buildWhere) glued to the word before it: `FROM brands b${w.where}`. No list with a filter opens then.
+const glued = n => {
+  if (!ts.isTemplateExpression(n)) return null
+  const before = [n.head.text, ...n.templateSpans.map(p => p.literal.text)]
+  const at = n.templateSpans.findIndex((p, i) => /\w$/.test(before[i]) && ts.isPropertyAccessExpression(p.expression) && p.expression.name.text === 'where')
+  return at < 0 ? null : `a space is missing before \${${n.templateSpans[at].expression.getText()}}`
+}
 const refusal = (db, s) =>
   db.query(`PREPARE checked AS ${s.replace(/;\s*$/, '')}`).then(
     () => db.query('DEALLOCATE checked').then(() => null),
@@ -178,6 +186,8 @@ async function main() {
           }
           if (said.has(null) && SQL.test(starts(n.arguments[0]))) {
             open.push(at)
+            const slip = glued(n.arguments[0])
+            if (slip) bad.push(`${at}  ${slip}`)
             const tries = []
             for (const fill of ['NULL', '', 'TRUE']) for (const s of both(f, n.arguments[0], fill)) if (s != null) tries.push(await refusal(db, s))
             const sure = tries.filter(e => e && (e.code === '42P08' || (e.code === '42703' && /of relation/.test(e.message))))

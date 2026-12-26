@@ -3,7 +3,7 @@ import { readSetting } from '@/lib/google-ads/notify'
 import { withChannelLock, errorText, type RunResult } from '@/lib/channels/sync-run'
 import { AMAZON_PUSH_DISABLED, patchListingsItem } from './client'
 import { submissionProblems } from './submission'
-import { stillOnSale, takenOffAmazon } from './taken-off'
+import { stillOnSale, unlistedOnAmazon } from './taken-off'
 
 // Merchant-fulfilled stock to Amazon. Our catalogue is the source of truth: what Amazon shows is
 // our available quantity minus units sold on any marketplace but not yet deducted, minus a safety
@@ -71,12 +71,14 @@ export async function stockDue(): Promise<boolean> {
 export async function pushAmazonStock(): Promise<RunResult> {
   return withChannelLock('amazon', 'amazon_stock', 'stock', async ({ step }) => {
     const { enabled, buffer } = await stockSettings()
-    const off = await takenOffAmazon()
-    const zero = new Set(off.map(r => r.sku))
-    const tracked = enabled ? await stockRows() : []
+    const unlisted = await unlistedOnAmazon()
+    const zero = new Set(unlisted.filter(r => r.takenOff).map(r => r.sku))
+    const waiting = new Set(unlisted.filter(r => !r.takenOff).map(r => r.sku))
+    const tracked = enabled ? (await stockRows()).filter(r => !waiting.has(r.sku)) : []
     const known = new Set(tracked.map(r => r.sku))
+    // What was taken off goes first: a run pushes only so many.
     const rows: StockRow[] = [
-      ...off.filter(r => r.mfn && r.pushed_qty !== 0 && !known.has(r.sku)).map(r => ({ ...r, available: null, reserved: '0' })),
+      ...unlisted.filter(r => zero.has(r.sku) && r.mfn && r.pushed_qty !== 0 && !known.has(r.sku)).map(r => ({ ...r, available: null, reserved: '0' })),
       ...tracked.sort((a, b) => Number(zero.has(b.sku)) - Number(zero.has(a.sku))),
     ]
     let pushes = 0

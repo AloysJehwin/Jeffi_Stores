@@ -38,8 +38,8 @@ export interface ExportDialogProps {
   query?: string
   /** The page's own period, when it keeps one outside the URL. */
   range?: DateRange
-  /** Include/exclude values the page already narrowed (e.g. the GST page's ticked sources). */
-  filters?: FilterValues
+  /** Include/exclude values as the page has them (e.g. the GST page's ticked sources); undefined for a key: all of them. */
+  filters?: Partial<FilterValues>
   /** Data the page already holds, for `clientRows` exports. */
   rows?: unknown[]
 }
@@ -100,7 +100,9 @@ export function ExportDialog({ open, onClose, exportKey, query = '', range, filt
   /** A preset (or the defaults) with the page's own period, filters and scope applied over it. */
   const withPage = useCallback(
     (s: ExportSchema, o: ExportOptions): ExportOptions => {
-      const next = sanitizeOptions(s, { ...o, range: range ?? s.range ?? s.defaults.range, filters: { ...o.filters, ...(filters ?? {}) } })
+      // What the page chose is taken as it is: a value that is new since the last export is not added to it.
+      const offered = Object.fromEntries(Object.entries(o.offered ?? {}).filter(([k]) => !filters || !(k in filters)))
+      const next = sanitizeOptions(s, { ...o, offered, range: range ?? s.range ?? s.defaults.range, filters: { ...o.filters, ...filters } as FilterValues })
       if (!s.scopes.includes(next.scope) || !available(next.scope)) next.scope = s.scopes.includes('filtered') ? 'filtered' : s.scopes[0]
       if (rows.selected?.length && s.scopes.includes('selected')) next.scope = 'selected'
       return next

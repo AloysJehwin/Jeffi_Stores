@@ -47,5 +47,8 @@
     "poweredBy": "Feito com Jeffi Commerce · Crie sua loja",
     "accessibility": "Acessibilidade"
   },
-  "skipToContent": "Pular para o conteúdo"
+  "skipToContent": "Pular para o conteúdo",
+  "meta": {
+    "description": "Compre on-line em {name}."
+  }
 }

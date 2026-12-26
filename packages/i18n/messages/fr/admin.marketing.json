@@ -737,6 +737,8 @@
       "schedule": {
         "over": "Cette heure est passée. Choisissez-en une plus tardive."
       },
+      "rateSeconds": "E-mails à envoyer : {shown}. À environ {rate} par seconde, pour rester dans votre limite Amazon SES, cela prend environ {seconds, plural, one {{seconds} seconde} many {{seconds} secondes} other {{seconds} secondes}}.",
+      "rateMinutes": "E-mails à envoyer : {shown}. À environ {rate} par seconde, pour rester dans votre limite Amazon SES, cela prend environ {minutes, plural, one {{minutes} minute} many {{minutes} minutes} other {{minutes} minutes}}.",
       "badge": {
         "optedOutLabel": "Désinscrit"
       },

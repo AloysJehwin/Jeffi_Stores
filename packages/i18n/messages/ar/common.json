@@ -167,6 +167,9 @@
     "including": "شاملًا {tax}",
     "included": "شامل الضريبة",
     "atCheckout": "تُضاف الضريبة عند إتمام الشراء",
+    "includedDelivery": "شامل الضريبة وغير شامل <link>رسوم الشحن</link>",
+    "atCheckoutDelivery": "تُضاف الضريبة و<link>رسوم الشحن</link> عند إتمام الشراء",
+    "delivery": "غير شامل <link>رسوم الشحن</link>",
     "working": "جارٍ حساب الضريبة…"
   }
 }

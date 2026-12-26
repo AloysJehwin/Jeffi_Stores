@@ -13,13 +13,14 @@ import { updateBrand } from './actions'
 import { initialDraftLock } from '@/lib/admin/draft-locks'
 import { draftBehind, draftsOf, getDraftRow } from '@/lib/admin/draft-branches'
 import { brandDrafts } from '@/lib/catalog/brand-draft'
+import { BRAND_PRODUCTS_SQL } from '@/lib/filters/entities/brands'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
 import MergeOnLoad from '@/components/admin/drafts/MergeOnLoad'
 import RecordTabs from '@/components/admin/translations/RecordTabs'
 import TranslationsPanel from '@/components/admin/translations/TranslationsPanel'
 
 async function getBrand(id: string) {
-  const data = await queryOne('SELECT * FROM brands WHERE id = $1', [id])
+  const data = await queryOne(`SELECT b.*, ${BRAND_PRODUCTS_SQL}::int AS on_sale FROM brands b WHERE b.id = $1`, [id])
   if (!data) throw new Error('Brand not found')
   return data
 }
@@ -91,6 +92,7 @@ export default async function EditBrandPage({
             initialLock={initialLock}
             lockId={lockId}
             brand={brandForForm}
+            onSale={brand.is_active ? brand.on_sale : 0}
             action={updateBrand.bind(null, id, isDraft ? lockId : null)}
             backUrl={backUrl}
             isDraft={isDraft || isCreateDraft}

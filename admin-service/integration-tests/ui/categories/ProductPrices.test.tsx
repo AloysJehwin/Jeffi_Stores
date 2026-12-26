@@ -65,9 +65,9 @@ describe.each([
     expect(screen.queryAllByText(/0\.00/).length).toBe(0)
   })
 
-  it('does so in an Indian store', async () => {
+  it('does so in an Indian store, with paise', async () => {
     await show(Page)
-    expect(screen.getAllByText('From ₹10.9').length).toBe(times)
-    expect(screen.getAllByText('₹3.5').length).toBe(times)
+    expect(screen.getAllByText('From ₹10.90').length).toBe(times)
+    expect(screen.getAllByText('₹3.50').length).toBe(times)
   })
 })

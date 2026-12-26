@@ -47,6 +47,7 @@ type Tone = 'ok' | 'warn' | 'error'
 
 export default function BenchView({ warehouseId, registerScan, openOrderId, onOpened, onOrderChange, linkFor }: Props) {
   const t = useTranslations('admin.packing')
+  const kt = useTranslations('admin.kit')
   const canWrite = useCanWrite('packing:write')
   const india = useStoreIsIndia()
   // Abroad nothing is booked: the order page's tracking dialog, which needs order access.
@@ -345,6 +346,7 @@ export default function BenchView({ warehouseId, registerScan, openOrderId, onOp
                     </button>
                   )}
                   {bench.order.isCod && <span className={headChip('amber')}>{t('badge.codAmount', { amount: bench.order.codAmount })}</span>}
+                  {bench.order.unpaid && <span className={headChip('amber')}>{kt('status.payment.unpaid')}</span>}
                   {bench.order.hasGift && <span className={headChip('green')}>{t('badge.gift')}</span>}
                   <span className={headChip(bench.session.status === 'on_hold' ? 'amber' : bench.session.status === 'packing' ? 'blue' : 'green')}>{t(`status.${bench.session.status}`)}</span>
                 </div>

@@ -483,7 +483,9 @@
     "refund": "سنُجري <strong>استرداد مبلغ {amount}</strong> إلى وسيلة الدفع الأصلية بعد تأكيدك.",
     "collect": "يتوجب دفع مبلغ إضافي قدره <strong>{amount}</strong>، وستدفعه بأمان عند التأكيد.",
     "codAdjust": "يصبح إجمالي طلبك <strong>{amount}</strong>، ويُدفع عند التوصيل.",
+    "unpaidPays": "تدفع <strong>{amount}</strong> بدلًا من {before}.",
     "noChange": "لا يوجد أي تغيير على المبلغ الذي تدفعه.",
+    "answerNoAccount": "للإجابة، ما عليك سوى الرد على هذه الرسالة بعبارة \"نعم، تابِعوا\" أو \"لا، شكرًا\"، أو الاتصال بنا. لن يتغير شيء حتى توافق.",
     "later": "لن يتغير شيء حتى تؤكد. ويمكنك أيضًا الرفض، أو ببساطة الرد على هذه الرسالة بعبارة \"نعم، تابِعوا\" أو \"لا، شكرًا\"."
   },
   "opsReport": {
@@ -593,7 +595,8 @@
       "wrong_item": "تم إرسال منتج خاطئ",
       "not_as_described": "غير مطابق للوصف",
       "damaged": "تلف أثناء الشحن",
-      "other": "أخرى"
+      "other": "أخرى",
+      "withdrawal": "عدول عن الشراء، دون ذكر السبب"
     },
     "closedUnpaid": {
       "subject": "اكتمل الإرجاع — الطلب رقم {number}",
@@ -753,7 +756,19 @@
         "subject": "تمت الموافقة: أكمل الدفع لإطلاق متجرك",
         "instructions": "أكمل دفع الاشتراك لإطلاق متجرك. سيتم توجيهك إلى صفحة إتمام الشراء الآمنة من Razorpay.",
         "cta": "أكمل الدفع",
-        "afterwards": "يتم تجهيز متجرك تلقائيًا فور تأكيد الدفع، ويكون جاهزًا عادةً خلال بضع دقائق."
+        "afterwards": "يتم تجهيز متجرك تلقائيًا فور تأكيد الدفع، ويكون جاهزًا عادةً خلال بضع دقائق.",
+        "coupon": {
+          "first": "{months, plural, one {دفعتك الأولى هي <strong>{first}</strong>: تغطي شهرك الأول بالقسيمة <strong>{code}</strong>.} other {دفعتك الأولى هي <strong>{first}</strong>: تغطي {months, plural, zero {أول {months} شهر} one {شهرك الأول} two {أول شهرين} few {أول {months} أشهر} many {أول {months} شهرًا} other {أول {months} شهر}} بالقسيمة <strong>{code}</strong>.}}",
+          "firstYear": "دفعتك الأولى هي <strong>{first}</strong>: تغطي سنتك الأولى بالقسيمة <strong>{code}</strong>.",
+          "free": "{months, plural, one {شهرك الأول مجاني بالقسيمة <strong>{code}</strong>: ما عليك الآن سوى الموافقة على الدفع التلقائي.} other {{months, plural, zero {أول {months} شهر مجانية} one {شهرك الأول مجاني} two {أول شهرين مجانيان} few {أول {months} أشهر مجانية} many {أول {months} شهرًا مجانية} other {أول {months} شهر مجانية}} بالقسيمة <strong>{code}</strong>: ما عليك الآن سوى الموافقة على الدفع التلقائي.}}",
+          "freeYear": "سنتك الأولى مجانية بالقسيمة <strong>{code}</strong>: ما عليك الآن سوى الموافقة على الدفع التلقائي.",
+          "then": "بعد ذلك، <strong>{then}</strong> شهريًا ابتداءً من {date}.",
+          "thenYear": "بعد ذلك، <strong>{then}</strong> سنويًا ابتداءً من {date}.",
+          "addonBack": "{months, plural, one {{addon}: يُعاد إليك <strong>{amount}</strong> بعد أول عملية خصم بالقسيمة <strong>{code}</strong>.} other {{addon}: يُعاد إليك <strong>{amount}</strong> بعد كل عملية خصم من {months, plural, zero {أول {months} عملية} one {العملية الأولى} two {أول عمليتين} few {أول {months} عمليات} many {أول {months} عملية} other {أول {months} عملية}} بالقسيمة <strong>{code}</strong>.}}",
+          "addonBackThen": "{months, plural, one {{addon}: بعد ذلك يُعاد إليك <strong>{amount}</strong> بعد عملية الخصم التالية بالقسيمة <strong>{code}</strong>.} other {{addon}: بعد ذلك يُعاد إليك <strong>{amount}</strong> بعد كل عملية خصم من {months, plural, zero {العمليات الـ{months} التالية} one {العملية التالية} two {العمليتين التاليتين} few {العمليات الـ{months} التالية} many {العمليات الـ{months} التالية} other {العمليات الـ{months} التالية}} بالقسيمة <strong>{code}</strong>.}}",
+          "addonBackYear": "{addon}: يُعاد إليك <strong>{amount}</strong> بعد أول عملية خصم سنوية بالقسيمة <strong>{code}</strong>.",
+          "addonBackYearThen": "{addon}: بعد ذلك يُعاد إليك <strong>{amount}</strong> بعد عملية الخصم السنوية التالية بالقسيمة <strong>{code}</strong>."
+        }
       }
     },
     "kycRejected": {
@@ -1491,5 +1506,21 @@
       "paidOn": "تاريخ الدفع",
       "open": "فتح الطلب"
     }
+  },
+  "enquiry": {
+    "subject": "استفسار جديد من {source}: {what}",
+    "subjectMany": "{count, plural, zero {{count} استفسار جديد} one {استفسار جديد واحد} two {استفساران جديدان} few {{count} استفسارات جديدة} many {{count} استفسارًا جديدًا} other {{count} استفسار جديد}} من {source}",
+    "title": "مشترٍ يطلب عرض سعر",
+    "titleMany": "مشترون يطلبون عروض أسعار",
+    "intro": "وصل استفسار جديد من {source}. عادةً ما يسأل المشترون هناك عدة بائعين، لذا فإن سرعة الرد مهمة.",
+    "introMany": "{count, plural, zero {وصل {count} استفسار جديد} one {وصل استفسار جديد واحد} two {وصل استفساران جديدان} few {وصلت {count} استفسارات جديدة} many {وصل {count} استفسارًا جديدًا} other {وصل {count} استفسار جديد}} من {source}. عادةً ما يسأل المشترون هناك عدة بائعين، لذا فإن سرعة الرد مهمة.",
+    "product": "المطلوب",
+    "quantity": "الكمية",
+    "place": "المكان",
+    "received": "تم الاستلام",
+    "noProduct": "لم يُذكر أي منتج",
+    "more": "في القائمة {count, plural, zero {{count} استفسار آخر} one {استفسار آخر} two {استفساران آخران} few {{count} استفسارات أخرى} many {{count} استفسارًا آخر} other {{count} استفسار آخر}}.",
+    "open": "افتح الاستفسار",
+    "openMany": "افتح الاستفسارات"
   }
 }

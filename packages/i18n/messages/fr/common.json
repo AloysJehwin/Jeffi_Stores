@@ -167,6 +167,9 @@
     "including": "{tax} incluse",
     "included": "Taxe incluse",
     "atCheckout": "La taxe est ajoutée lors de la validation de la commande",
+    "includedDelivery": "Taxe incluse, hors <link>frais de livraison</link>",
+    "atCheckoutDelivery": "La taxe et les <link>frais de livraison</link> sont ajoutés lors de la validation de la commande",
+    "delivery": "Hors <link>frais de livraison</link>",
     "working": "Calcul de la taxe…"
   }
 }

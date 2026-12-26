@@ -465,6 +465,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         gtin: hasVariants ? null : gtin,
         ...details.columns,
         ...details.stock,
+        ...details.channel,
         ...extraFields,
         ...ribbon?.value,
         _faqs: formData.get('_faqs') ?? undefined,
@@ -644,6 +645,7 @@ export async function updateProduct(productId: string, formData: FormData): Prom
         params.push(mpn, gtin)
       }
       pushColumnSets(setClauses, params, details.columns)
+      pushColumnSets(setClauses, params, details.channel)
 
       // Create-draft edited in place: Publish clears is_draft (and is_active = true above); a draft
       // save keeps it a draft and inactive.

@@ -6,6 +6,7 @@ export type ChannelFeed = 'push' | 'poll'
 export type ChannelCourier = 'marketplace' | 'self'
 export type ConsoleTab =
   | 'overview'
+  | 'products'
   | 'orders'
   | 'returns'
   | 'listings'
@@ -64,7 +65,7 @@ export interface SalesChannelSpec {
   portalName?: string
 }
 
-const CONSOLE: readonly ConsoleTab[] = ['overview', 'orders', 'returns', 'listings', 'conversions', 'brands', 'inventory', 'settlements', 'alerts', 'changes', 'runs']
+const CONSOLE: readonly ConsoleTab[] = ['overview', 'products', 'orders', 'returns', 'listings', 'conversions', 'brands', 'inventory', 'settlements', 'alerts', 'changes', 'runs']
 
 const BUILT_IN = [
   {
@@ -111,7 +112,7 @@ const BUILT_IN = [
     subOptions: true,
     couriers: ['marketplace'],
     orders: ['push'],
-    tabs: ['overview', 'import', ...CONSOLE.slice(1)],
+    tabs: ['overview', 'products', 'import', ...CONSOLE.slice(2)],
     plans: ['pro', 'enterprise'],
     mark: { letters: 'AJ', color: '#2C4152' },
     own: true,

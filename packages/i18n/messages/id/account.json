@@ -132,6 +132,7 @@
       "refund": "Kami akan melakukan <b>pengembalian dana sebesar {amount}</b> ke metode pembayaran awal Anda.",
       "collect": "Terdapat biaya tambahan sebesar <b>{amount}</b> — Anda akan membayarnya dengan aman saat konfirmasi.",
       "codTotal": "Total baru Anda adalah <b>{amount}</b>, dibayar saat pengantaran.",
+      "unpaidPays": "Anda membayar <b>{amount}</b>, bukan {before}.",
       "nonePay": "Tidak ada perubahan pada jumlah yang Anda bayar."
     },
     "processingShort": "Memproses…",
@@ -177,6 +178,8 @@
       "itemLine": "Jumlah: {quantity} · {price}",
       "refundTotal": "Pengembalian dana: {amount}",
       "refundLessCharge": "Pengembalian dana: {gross} dikurangi biaya pengembalian barang sebesar {charge}: {net}",
+      "wholeWithdrawal": "Anda membatalkan seluruh pesanan, jadi semua yang Anda bayar dikembalikan, termasuk biaya pengantaran.",
+      "withdrawalNote": "Dalam jangka waktu 14 hari, Anda dapat membatalkan pembelian tanpa memberikan alasan atau menambahkan foto. Anda juga dapat menggunakan <link>formulir pembatalan</link> kami.",
       "reason": "Alasan",
       "reasonPlaceholder": "Pilih alasan…",
       "reasons": {
@@ -184,7 +187,8 @@
         "wrongItem": "Barang yang dikirim salah",
         "notAsDescribed": "Tidak sesuai deskripsi",
         "damaged": "Rusak selama pengiriman",
-        "other": "Lainnya"
+        "other": "Lainnya",
+        "withdrawal": "Pembatalan, tanpa alasan"
       },
       "description": "Deskripsi",
       "optional": "(opsional)",
@@ -194,6 +198,7 @@
       "add": "Tambah",
       "uploading": "Mengunggah foto...",
       "submit": "Kirim Permintaan",
+      "photoMissing": "Tambahkan foto barang untuk mengirim",
       "cancel": "Batal",
       "removePhoto": "Hapus foto"
     },
@@ -321,6 +326,7 @@
       "notYourOrder": "Pesanan ini bukan milik Anda.",
       "changeClosed": "Perubahan ini sudah tidak dapat diproses.",
       "movedToFulfilment": "Pesanan ini sudah tidak dapat diubah (sudah masuk tahap pemenuhan).",
+      "changeOutOfStock": "Stok untuk perubahan ini sudah tidak cukup. Silakan hubungi toko.",
       "applyChangeFailed": "Tidak dapat menerapkan perubahan: {reason}",
       "gatewayNotConfigured": "Gateway pembayaran belum dikonfigurasi.",
       "confirmChangeFailed": "Gagal mengonfirmasi perubahan",

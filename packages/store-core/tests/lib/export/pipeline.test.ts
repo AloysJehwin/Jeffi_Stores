@@ -15,12 +15,13 @@ vi.mock('@/lib/export/branding', () => ({
   loadBrand: vi.fn(async () => ({ name: 'Test Store', legalName: 'Test Traders', gstin: '22AAAAA0000A1Z5', address: 'Station Road, Raipur', phone: '', email: '', logo: null })),
   adminDisplayName: vi.fn(async () => 'Asha Admin'),
 }))
-const reports = vi.hoisted(() => ({ pl: vi.fn(), cashflow: vi.fn(), receivables: vi.fn(), overview: vi.fn(), payables: vi.fn(), itc: vi.fn() }))
+const reports = vi.hoisted(() => ({ pl: vi.fn(), cashflow: vi.fn(), receivables: vi.fn(), overview: vi.fn(), payables: vi.fn(), itc: vi.fn(), ai: vi.fn() }))
 vi.mock('@/lib/payments/financial', async importOriginal => ({ ...(await importOriginal<any>()), getPLReport: reports.pl }))
 vi.mock('@/lib/finance/cashflow', async importOriginal => ({ ...(await importOriginal<any>()), getCashflowOverview: reports.cashflow }))
 vi.mock('@/lib/finance/receivables', async importOriginal => ({ ...(await importOriginal<any>()), getReceivablesOverview: reports.receivables }))
 vi.mock('@/lib/finance/overview', async importOriginal => ({ ...(await importOriginal<any>()), getFinanceOverview: reports.overview }))
 vi.mock('@/lib/finance/payables', async importOriginal => ({ ...(await importOriginal<any>()), getPayablesOverview: reports.payables }))
+vi.mock('@/lib/finance/ai-costs', async importOriginal => ({ ...(await importOriginal<any>()), getAiCosts: reports.ai }))
 vi.mock('@/lib/gst/returns', async importOriginal => ({ ...(await importOriginal<any>()), loadItcRows: reports.itc }))
 const store = vi.hoisted(() => ({ region: null as unknown }))
 vi.mock('@/lib/region/store-region-server', async importOriginal => ({ ...(await importOriginal<any>()), getStoreRegion: vi.fn(async () => store.region) }))
@@ -243,6 +244,22 @@ describe('runExport', () => {
     expect(pptx.subarray(0, 2).toString()).toBe('PK')
   }, 30_000)
 
+  it("prints a section's note under its table in every format, with the key figures or without them", async () => {
+    const NOTE = `The input tax stands in the ledger. ${'Check it with the supplier. '.repeat(4)}End.`
+    const noted = defineExport({ ...def, sections: async ctx => (await def.sections(ctx)).map(s => ({ ...s, note: NOTE })) })
+    for (const summary of [true, false]) {
+      const file = async (format: 'csv' | 'xlsx' | 'pdf' | 'pptx') => bytes((await runExport(noted, admin, { options: opts({ format, branding: { ...DEFAULT_BRANDING, summary } }) })).body)
+      expect((await file('csv')).toString('utf8').trimEnd().split('\r\n').slice(-2)).toEqual(['', NOTE])
+      const sheet = Object.values(XLSX.read(await file('xlsx'), { type: 'buffer' }).Sheets)[0]
+      expect(sheet[`A${XLSX.utils.decode_range(sheet['!ref']!).e.r + 1}`].v).toBe(NOTE)
+      expect((await file('pdf')).toString('latin1').match(/\/Type \/Page\b(?!s)/g)).toHaveLength(1)
+      // On the slide of the table, not on the summary.
+      const deck = XLSX.CFB.read(await file('pptx'), { type: 'buffer' })
+      const slides = (deck.FullPaths as string[]).flatMap((path, i) => (/ppt\/slides\/slide\d+\.xml$/.test(path) ? [Buffer.from(deck.FileIndex[i].content as Uint8Array).toString('utf8')] : []))
+      expect(slides.filter(s => s.includes(NOTE)).map(s => s.includes('Invoice No'))).toEqual([true])
+    }
+  }, 30_000)
+
   it('pulls streamed rows inside the request tenant', async () => {
     const tc = await import('@/lib/tenancy/tenant-context')
     let current: string | null = null
@@ -365,12 +382,15 @@ describe('a store outside India', () => {
     ]
     expect(regionColumns(cols, INDIA_REGION)).toBe(cols)
     expect(regionColumns(cols, GERMANY).map(c => c.label)).toEqual([
-      'Invoice no.', 'Buyer tax ID', 'Price', 'Stock value', 'List price', 'Postal code', 'Tracking number', 'Pickup tracking number', 'Added (Berlin time)', 'Subtotal €',
+      'Invoice no.', 'Buyer tax ID', 'Price', 'Stock value at price', 'List price', 'Postal code', 'Tracking number', 'Pickup tracking number', 'Added (Berlin time)', 'Subtotal €',
     ])
     expect(regionColumns(cols, GERMANY).find(c => c.label === 'Price')?.key).toBe('price')
     expect(regionLabel('Amount (INR)', GERMANY)).toBe('Amount (INR)')
     // One that charges its own tax keeps the taxable value, in the words of its papers.
     expect(regionColumns(cols, { ...GERMANY, taxRegime: 'simple' }).map(c => c.label).slice(0, 4)).toEqual(['Invoice no.', 'Buyer tax ID', 'Net amount €', 'Price'])
+    // The valuation leaves that tax out of the prices that hold it, and says so.
+    expect(regionLabel('Stock value (ex-GST)', { ...GERMANY, taxRegime: 'simple', pricesIncludeTax: true })).toBe('Stock value at price (excl. tax)')
+    expect(regionLabel('Stock value (ex-GST)', { ...GERMANY, taxRegime: 'simple', pricesIncludeTax: false })).toBe('Stock value at price')
   })
 
   it('exports in euros and Berlin time, with a currency column', async () => {
@@ -500,6 +520,38 @@ describe('a store outside India', () => {
     expect(await pages(['no', ...wide.map(c => c.key)])).toBe(2)
   }, 20_000)
 
+  it('leaves neither a heading nor the closing sums of a PDF alone on a page', async () => {
+    const { pdfText } = await import('@/lib/admin-agent/pdf')
+    const rows = (name: string, n: number) => batches(Array.from({ length: n }, (_, i) => ({ no: `${name}${i + 1};`, amount: 1 })))
+    /** What stands on each page when `first` rows come before a table of `second` rows, two sums and a note. */
+    const pages = async (first: number, second: number) => {
+      const list = defineExport({
+        ...def,
+        sections: async () => [
+          { key: 'a', title: 'Heading A', rows: rows('A', first) },
+          { key: 'b', title: 'Heading B', rows: rows('B', second), summary: [{ label: 'Sum one', value: 1, type: 'int' }, { label: 'Sum two', value: 2, type: 'int' }], note: 'Note below. '.repeat(50) },
+        ],
+      })
+      const { text } = await pdfText(await bytes((await runExport(list, admin, { options: opts({ format: 'pdf', columns: ['no', 'amount'] }) })).body))
+      return text.split(/Page \d+ of \d+/).slice(0, -1).map(t => ({
+        rows: (t.match(/B\d+;/g) ?? []).map(r => parseInt(r.slice(1), 10)),
+        heading: t.includes('Heading B'),
+        closing: ['Sum one', 'Sum two', 'Note below'].filter(s => t.includes(s)).length,
+      }))
+    }
+    const all = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
+    for (const first of [24, 28, 31, 33, 35, 37]) {
+      // A short table stays whole, with its heading and its sums.
+      const short = await pages(first, 5)
+      expect(short.filter(p => p.rows.length || p.heading || p.closing)).toEqual([{ rows: all(5), heading: true, closing: 3 }])
+      const long = await pages(first, 14)
+      expect(long.flatMap(p => p.rows)).toEqual(all(14))
+      expect(long.find(p => p.heading)!.rows.slice(0, 3)).toEqual([1, 2, 3])
+      expect(long.at(-1)!.closing).toBe(3)
+      expect(long.at(-1)!.rows.slice(-2)).toEqual([13, 14])
+    }
+  }, 60_000)
+
   it('renders a PDF in euros', async () => {
     store.region = GERMANY
     const pdf = await bytes((await runExport(def, admin, { options: opts({ format: 'pdf' }) })).body)
@@ -574,13 +626,20 @@ describe('the finance exports of a store abroad', () => {
     expect(reports.receivables).toHaveBeenLastCalledWith({ from: '2026-11-26', to: '2026-12-25' })
   }, 20_000)
 
+  it('names every AI provider and offers it as a filter', async () => {
+    const { AI_COSTS_EXPORT } = await load()
+    const row = (key: string) => ({ key, calls: 1, price_inr: 2, failed: 0 })
+    reports.ai.mockResolvedValue({ by_feature: [], by_provider: ['azure', 'sarvam', 'platform', 'auto'].map(row), by_capability: [], top_refs: [], current: { calls: 4, price_inr: 8, failed: 0, unpaid: 0 } })
+    expect(await file(AI_COSTS_EXPORT, ['label'], { providers: ['azure', 'sarvam', 'platform', 'auto'] })).toContain('Azure,1,2.00,0\r\nSarvam,1,2.00,0\r\nFixed price,1,2.00,0\r\nUnknown,1,2.00,0\r\n')
+  }, 20_000)
+
   it("writes a supplier bill's and a purchase order's status in words", async () => {
     const { PAYABLES_EXPORT } = await load()
     const bill = (expense_number: string, status: string) => ({ expense_number, supplier_name: 'Acme', due_date: null, status, total_amount: 100, paid_amount: 40, days_overdue: 0 })
     reports.payables.mockResolvedValue({ top: [bill('EXP-1', 'partial'), bill('EXP-2', 'unpaid')], by_dim: [], by_dim2: [], current: {} })
     store.region = GERMANY
     const bills = await file(PAYABLES_EXPORT, ['expense_number', 'status'], { status: ['unpaid', 'partial'] })
-    expect(bills).toContain('EXP-1,Partly paid\r\n')
+    expect(bills).toContain('EXP-1,Partially paid\r\n')
     expect(bills).toContain('EXP-2,Unpaid\r\n')
 
     const { ITC_EXPORT } = await import('@/lib/export/definitions/gst')
@@ -596,25 +655,32 @@ describe('the finance exports of a store abroad', () => {
     const { OVERVIEW_EXPORT } = await load()
     reports.overview.mockResolvedValue({
       current: { revenue: 500, net_sales: 480, gross_profit: 200, inflow: 500, outflow: 120, net_cash: 380, refunds_issued: 20 },
-      by_method: [{ key: 'card', amount: 500, count: 5 }],
+      by_method: [{ key: 'card', amount: 400, count: 4 }, { key: 'bank_transfer', amount: 75, count: 1 }, { key: 'gift_card', amount: 25, count: 1 }],
       by_channel: [{ key: 'website', amount: 300, count: 3 }, { key: 'amazon', amount: 200, count: 2 }],
     })
     const overview = (channels: string[], methods: string[]) => file(OVERVIEW_EXPORT, ['label', 'amount'], { channels, methods })
 
     store.region = GERMANY
-    const all = await overview(['website', 'store', 'b2b'], ['online', 'credit', 'cash', 'card'])
+    const ways = ['bank_transfer', 'manual_method', 'cash', 'cheque', 'card', 'online', 'credit', 'wallet', 'unknown']
+    const all = await overview(['website', 'store', 'b2b'], ways)
     expect(reports.overview).toHaveBeenLastCalledWith({ from: '2026-11-25', to: '2026-12-24' }, expect.anything())
     expect(all).toContain('Amazon,200.00')
     expect(all).toContain('Revenue,500.00,EUR')
-    const website = await overview(['website'], ['online', 'credit', 'cash', 'card'])
+    // Every way of paying by its name, a transfer not under cash.
+    expect(all).toContain('Payment method,Inflow')
+    expect(all).toContain('Card,400.00,EUR\r\nBank transfer,75.00,EUR\r\nGift Card,25.00,EUR\r\n')
+    const website = await overview(['website'], ways)
     expect(website).toContain('Website,300.00')
     expect(website).not.toContain('Amazon')
     expect(website).not.toContain('Revenue,')
 
     store.region = INDIA_REGION
-    expect(await overview(['website', 'amazon', 'myntra', 'ajio', 'flipkart', 'store', 'b2b'], ['online', 'cod', 'marketplace', 'upi', 'credit', 'cash', 'card'])).toContain('Revenue,500.00')
+    expect(await overview(['website', 'amazon', 'myntra', 'ajio', 'flipkart', 'store', 'b2b'], [...ways, 'cod', 'marketplace', 'upi'])).toContain('Revenue,500.00')
     expect(reports.overview).toHaveBeenLastCalledWith({ from: '2026-11-26', to: '2026-12-25' }, expect.anything())
-    expect(await overview(['website', 'store', 'b2b'], ['online', 'credit', 'cash', 'card'])).not.toContain('Amazon')
+    const transfers = await overview(['website', 'store', 'b2b'], ['bank_transfer'])
+    expect(transfers).not.toContain('Amazon')
+    expect(transfers).toContain('Bank transfer,75.00')
+    expect(transfers).not.toContain('Card,')
   }, 20_000)
 
   it('has no payouts of the Indian marketplaces', async () => {

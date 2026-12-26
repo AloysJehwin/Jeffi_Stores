@@ -1,4 +1,5 @@
-import { HOURS_PER_MONTH, ec2Code, priceOf, rdsCode, type Catalog, type ComputeSpec } from '@/lib/compute/spec'
+import { HOURS_PER_MONTH, ec2Code, priceOf, rdsCode, type Catalog, type ComputeSpec, type PlanCompute, type PresetKey } from '@/lib/compute/spec'
+import { presetSpec } from '@/lib/compute/presets'
 
 // What a store's compute costs: AWS on-demand price × USD→INR × (1 + the plan's margin), per month
 // and per hour. GST is not in these figures: monthlyTotal adds it on the infra (the plan fee already includes it).
@@ -133,6 +134,14 @@ export function monthlyTotal(quote: Quote, planFeeInr: number, gstRate: number) 
   const gst = round2(quote.inrMonth * gstRate)
   return { planFee: round2(planFeeInr), infra: quote.inrMonth, gstOnInfra: gst, total: round2(planFeeInr + quote.inrMonth + gst) }
 }
+
+/** The servers a plan comes with, unless the owner chooses others. */
+export const planPreset = (p: Pick<PlanCompute, 'minPreset' | 'defaultPreset' | 'minPlacement'>): PresetKey =>
+  p.minPreset ?? p.defaultPreset ?? (p.minPlacement === 'pool' ? 'shared' : 'small')
+
+/** A plan's month with those servers: the price on its card in the plan step. */
+export const planMonth = (p: PlanCompute & PlanMargins & { monthlyPriceInr: number }, catalog: Catalog) =>
+  monthlyTotal(quoteSpec(presetSpec(planPreset(p)), catalog, p), p.monthlyPriceInr, catalog.settings.gstRate)
 
 /** The server rows for a store abroad, which is shown no GST row: each carries its share, in whole rupees that add up to the total. */
 export function linesInclGst(quote: Quote, sum: ReturnType<typeof monthlyTotal>): QuoteLine[] {

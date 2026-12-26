@@ -140,7 +140,7 @@ async function planAdjustment(adjId: string, orderId: string | null | undefined,
 }
 
 /** The extra owed on an accepted variant change (variant-change/confirm's collect branch). */
-async function planVariantChange(requestId: string | null | undefined, orderId: string | null | undefined, userId: string): Promise<Plan> {
+async function planVariantChange(requestId: string | null | undefined, orderId: string | null | undefined, userId: string, isBusiness: boolean): Promise<Plan> {
   const vcr = await queryOne<any>(
     `SELECT vcr.*, o.order_number, o.user_id, o.status AS order_status, o.awb_number
        FROM variant_change_requests vcr JOIN orders o ON o.id = vcr.order_id
@@ -150,7 +150,7 @@ async function planVariantChange(requestId: string | null | undefined, orderId: 
     [requestId ?? null, orderId ?? null]
   )
   if (!vcr) return err('No pending variant change request for this order.', 404)
-  if (vcr.user_id && vcr.user_id !== userId) return err('This order does not belong to you.', 403)
+  if (!(await canAnswerForOrder(vcr.order_id, userId, isBusiness))) return err('This order does not belong to you.', 403)
   if (vcr.order_status !== 'confirmed' || vcr.awb_number) return err('This order can no longer be changed (it has moved to fulfilment).', 400)
   if (vcr.settlement_type !== 'collect') return err('Nothing to collect for this change.', 400)
   const amountPaise = Math.round(Math.abs(Number(vcr.price_diff)) * 100)
@@ -187,7 +187,7 @@ export async function handleUpiStart(request: NextRequest, auth: UpiAuth, opts: 
         plan = await planAdjustment(body.adjustmentId, body.orderId, auth.userId, auth.isBusiness === true)
       } else {
         if (!body.requestId && !body.orderId) return err('requestId or orderId is required', 400)
-        plan = await planVariantChange(body.requestId, body.orderId, auth.userId)
+        plan = await planVariantChange(body.requestId, body.orderId, auth.userId, auth.isBusiness === true)
       }
       if (!(plan instanceof NextResponse)) plan.returnTo = `${prefix}${plan.returnTo}`
     } else {

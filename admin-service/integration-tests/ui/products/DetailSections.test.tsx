@@ -1,7 +1,5 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-
-vi.mock('@/components/admin/UnitsManager', () => ({ default: () => <div>units</div> }))
 
 import { DetailSections } from '@admin/app/(admin)/admin/products/[id]/view/_components/DetailSections'
 
@@ -35,6 +33,18 @@ describe('the cards of a product', () => {
     render(<DetailSections p={{ id: 'p2', has_variants: false, base_price: '3.50', variant_min_price: null }} variants={[]} />)
     openCard('Pricing & Finance')
     expect(valueOf('Selling Price')).toBe('₹3.50')
+  })
+
+  it('name the country of origin and the month of manufacture in words', () => {
+    const { unmount } = render(<DetailSections p={{ id: 'p1', country_of_origin: 'IN', mfg_month_year: '2026-06' }} variants={[]} />)
+    openCard('Legal Metrology')
+    expect(valueOf('Country of Origin')).toBe('India')
+    expect(valueOf('Mfg. Month/Year')).toBe('June 2026')
+    unmount()
+    render(<DetailSections p={{ id: 'p2', country_of_origin: 'XQ', mfg_month_year: '06/2026' }} variants={[]} />)
+    openCard('Legal Metrology')
+    expect(valueOf('Country of Origin')).toBe('XQ')
+    expect(valueOf('Mfg. Month/Year')).toBe('06/2026')
   })
 
   it("keep a package code of the store's own as typed, and leave out what is not set", () => {

@@ -14,6 +14,7 @@ import { query, queryOne, queryMany, withTransaction } from '@/lib/shared/db'
 import { authenticateAnyUser as authenticateUser, requireAdminScope } from '@/lib/auth/jwt'
 import { listSharedNotesForOrder } from '@/lib/shared/customer-notes'
 import { addressChangeBlockReason, hasPendingAddressChange } from '@/lib/orders/address-change'
+import { afterPaidByHand } from '@/lib/orders/awaits-payment'
 import { sendOrderStatusUpdate, sendPaymentStatusUpdate } from '@/lib/email'
 import { generateOrderInvoice, assignInvoiceNumber } from '@/lib/documents/invoice'
 import { cancelOrderAwb } from '@/lib/shipping/cancel-awb'
@@ -74,6 +75,16 @@ const OrderPatchSchema = z.object({
   override: z.boolean().nullish(),
   override_reason: z.string().trim().min(10).max(500).nullish(),
 })
+
+// An order made from a quotation once kept its subtotal without GST: GST inside its prices, nothing added or taken off,
+// and subtotal and GST making up the total. Its goods with GST are its total.
+function shownSubtotal(o: any): number {
+  const n = (v: unknown) => Number(v) || 0
+  const extras = n(o.discount_amount) + n(o.business_discount_amount) + n(o.shipping_amount) + n(o.cod_fee_amount) + n(o.addons_amount)
+  const withoutGst = (o.source === 'business' || o.source === 'offline') && o.prices_include_tax !== false && !o.tax_lines &&
+    n(o.tax_amount) > 0 && extras === 0 && Math.abs(n(o.subtotal) + n(o.tax_amount) - n(o.total_amount)) < 0.015
+  return withoutGst ? n(o.total_amount) : parseFloat(o.subtotal || o.total_amount)
+}
 
 async function handleGet(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -237,7 +248,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
       invoiceNumber: order.invoice_number || null,
       viewToken: order.view_token || null,
       totalAmount: parseFloat(order.total_amount),
-      subtotal: parseFloat(order.subtotal || order.total_amount),
+      subtotal: shownSubtotal(order),
       taxAmount: parseFloat(order.tax_amount || '0'),
       // The tax a store abroad charged, line by line; null for an Indian order, whose tax is GST.
       taxLines: order.tax_lines ?? null,
@@ -391,7 +402,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
     const currentOrder = await queryOne(
       `
       SELECT
-        o.order_number, o.status, o.payment_status, o.total_amount, o.currency, o.source,
+        o.order_number, o.status, o.payment_status, o.payment_mode, o.total_amount, o.currency, o.source,
         o.user_id, o.customer_name, o.customer_email, o.gclid, o.gbraid, o.wbraid,
         json_build_object('email', u.email, 'first_name', u.first_name, 'last_name', u.last_name) AS users
       FROM orders o
@@ -664,6 +675,7 @@ async function patch(request: NextRequest, { params }: { params: Promise<{ id: s
     }
     // "Create the shipment automatically" (Site Controls): register the AWB now; a failure leaves a task.
     const shipment = statusChanged && status === 'processing' ? await afterProcessing(orderId) : null
+    if (paymentStatusChanged && payment_status === 'paid' && !statusChanged) await afterPaidByHand(orderId, currentOrder)
 
     const response = NextResponse.json({ success: true, ...(shipment ? { shipment } : {}) })
 

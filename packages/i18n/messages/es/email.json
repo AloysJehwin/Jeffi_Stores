@@ -483,7 +483,9 @@
     "refund": "Te <strong>reembolsaremos {amount}</strong> en tu método de pago original cuando lo confirmes.",
     "collect": "Hay un importe adicional de <strong>{amount}</strong> por pagar; lo pagarás de forma segura al confirmar.",
     "codAdjust": "El total de tu pedido pasa a ser <strong>{amount}</strong>, con pago a la entrega.",
+    "unpaidPays": "Pagas <strong>{amount}</strong> en lugar de {before}.",
     "noChange": "Lo que pagas no cambia.",
+    "answerNoAccount": "Para responder, basta con contestar a este correo con \"sí, adelante\" o \"no, gracias\", o llamarnos. No se cambia nada hasta que estés de acuerdo.",
     "later": "No se cambia nada hasta que lo confirmes. También puedes rechazarlo o simplemente responder a este correo con \"sí, adelante\" o \"no, gracias\"."
   },
   "opsReport": {
@@ -593,7 +595,8 @@
       "wrong_item": "Se envió un artículo equivocado",
       "not_as_described": "No es como se describe",
       "damaged": "Dañado durante el transporte",
-      "other": "Otros"
+      "other": "Otros",
+      "withdrawal": "Desistimiento, sin indicar motivo"
     },
     "closedUnpaid": {
       "subject": "Tu devolución está completa — Pedido #{number}",
@@ -753,7 +756,19 @@
         "subject": "Aprobada: completa el pago para lanzar tu tienda",
         "instructions": "Completa el pago de tu suscripción para lanzar tu tienda. Se te redirigirá a la página segura de finalizar compra de Razorpay.",
         "cta": "Completar pago",
-        "afterwards": "Tu tienda se configura automáticamente una vez confirmado el pago y suele estar lista en unos minutos."
+        "afterwards": "Tu tienda se configura automáticamente una vez confirmado el pago y suele estar lista en unos minutos.",
+        "coupon": {
+          "first": "Tu primer pago es de <strong>{first}</strong>: {months, plural, one {cubre el primer mes con el cupón <strong>{code}</strong>.} many {cubre los primeros {months} meses con el cupón <strong>{code}</strong>.} other {cubre los primeros {months} meses con el cupón <strong>{code}</strong>.}}",
+          "firstYear": "Tu primer pago es de <strong>{first}</strong>: cubre el primer año con el cupón <strong>{code}</strong>.",
+          "free": "{months, plural, one {Tu primer mes es gratis con el cupón <strong>{code}</strong>: ahora solo tienes que aprobar el pago automático.} other {Tus primeros {months, plural, one {{months} mes} many {{months} meses} other {{months} meses}} son gratis con el cupón <strong>{code}</strong>: ahora solo tienes que aprobar el pago automático.}}",
+          "freeYear": "Tu primer año es gratis con el cupón <strong>{code}</strong>: ahora solo tienes que aprobar el pago automático.",
+          "then": "Después, <strong>{then}</strong> al mes a partir del {date}.",
+          "thenYear": "Después, <strong>{then}</strong> al año a partir del {date}.",
+          "addonBack": "{addon}: se te devuelven <strong>{amount}</strong> {months, plural, one {después de tu primer cargo con el cupón <strong>{code}</strong>.} many {después de cada uno de tus primeros {months} cargos con el cupón <strong>{code}</strong>.} other {después de cada uno de tus primeros {months} cargos con el cupón <strong>{code}</strong>.}}",
+          "addonBackThen": "{addon}: luego se te devuelven <strong>{amount}</strong> {months, plural, one {después de tu próximo cargo con el cupón <strong>{code}</strong>.} many {después de cada uno de tus próximos {months} cargos con el cupón <strong>{code}</strong>.} other {después de cada uno de tus próximos {months} cargos con el cupón <strong>{code}</strong>.}}",
+          "addonBackYear": "{addon}: se te devuelven <strong>{amount}</strong> después de tu primer cargo anual con el cupón <strong>{code}</strong>.",
+          "addonBackYearThen": "{addon}: luego se te devuelven <strong>{amount}</strong> después de tu próximo cargo anual con el cupón <strong>{code}</strong>."
+        }
       }
     },
     "kycRejected": {
@@ -1491,5 +1506,21 @@
       "paidOn": "Fecha de pago",
       "open": "Abrir el pedido"
     }
+  },
+  "enquiry": {
+    "subject": "Nueva consulta de {source}: {what}",
+    "subjectMany": "{count, plural, one {{count} consulta nueva} many {{count} consultas nuevas} other {{count} consultas nuevas}} de {source}",
+    "title": "Un comprador pide un presupuesto",
+    "titleMany": "Varios compradores piden presupuesto",
+    "intro": "Ha llegado una nueva consulta de {source}. Allí los compradores suelen preguntar a varios vendedores, así que una respuesta rápida cuenta.",
+    "introMany": "{count, plural, one {Ha llegado {count} consulta nueva} many {Han llegado {count} consultas nuevas} other {Han llegado {count} consultas nuevas}} de {source}. Allí los compradores suelen preguntar a varios vendedores, así que una respuesta rápida cuenta.",
+    "product": "Producto solicitado",
+    "quantity": "Cantidad",
+    "place": "Lugar",
+    "received": "Recibido",
+    "noProduct": "Ningún producto indicado",
+    "more": "Hay {count, plural, one {{count} más} many {{count} más} other {{count} más}} en la lista.",
+    "open": "Abrir la consulta",
+    "openMany": "Abrir las consultas"
   }
 }

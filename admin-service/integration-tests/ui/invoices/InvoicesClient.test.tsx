@@ -172,6 +172,26 @@ describe('InvoicesClient', () => {
     expect(back).not.toHaveBeenCalled()
   })
 
+  it('opens a paid invoice with the way it was paid, one the form does not offer too', async () => {
+    const lists = fetchMock.getMockImplementation()!
+    const picked = async (order: object, way: string | RegExp) => {
+      fetchMock.mockImplementation(async (url: string, init?: any) =>
+        url.startsWith('/api/admin/orders/i1') ? json(true, { order: { customer_name: 'Biz', status: 'delivered', ...order }, items: [] }) : lists(url, init)
+      )
+      sp = new URLSearchParams('view=edit&edit=i1')
+      const page = render(asAdmin(<InvoicesClient canWrite />))
+      await screen.findByDisplayValue('Biz')
+      expect(page.container.ownerDocument.querySelector('input[name="paymentMode"]:checked')?.closest('label')).toHaveTextContent(way)
+      page.unmount()
+    }
+    await picked({ payment_status: 'paid', paid_via: 'bank_transfer' }, 'Bank Transfer')
+    await picked({ payment_status: 'paid', paid_via: 'upi' }, 'UPI')
+    // Its QR is paid: the QR choice would ask for the money again.
+    await picked({ payment_status: 'paid', payment_mode: 'upi_qr', paid_via: 'upi_qr' }, /^UPI$/)
+    await picked({ payment_status: 'paid', payment_mode: 'cash' }, 'Cash')
+    await picked({ payment_status: 'unpaid' }, 'Credit')
+  })
+
   it('an offline invoice registered for e-invoicing offers no Edit', async () => {
     invoices = [inv({ irn: 'IRN1', irn_status: 'generated' })]
     render(asAdmin(<InvoicesClient canWrite />))

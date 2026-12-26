@@ -33,6 +33,7 @@ import { adminCookieName } from '@/lib/auth/admin-cookie'
 import { getSpecFilterFields } from '@/lib/catalog/product-attribute-filters'
 import { PRODUCTS_ENTITY } from '@/lib/filters/entities/products'
 import { PRODUCT_SEARCH, productFields } from '@/lib/filters/fields/products'
+import { PRODUCT_CHANNELS, productChannel } from '@/lib/channels/product-channels'
 import { resolveListTab } from '@/lib/overviews/catalog'
 import ProductsOverview from './_components/ProductsOverview'
 import { TabLinks, TabMemory } from './_components/catalog-overview'
@@ -314,7 +315,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     categoryOptions,
     (brands || []).map((b: any) => ({ value: b.id, label: b.name })),
     specFields,
-    region.isIndia
+    region.isIndia,
+    PRODUCT_CHANNELS.filter(c => hasScope(role, scopes, productChannel(c).readScope))
   )
   const q = normalizeQuery(PRODUCTS_ENTITY, sp)
   const t = await getTranslations('admin.commerce')

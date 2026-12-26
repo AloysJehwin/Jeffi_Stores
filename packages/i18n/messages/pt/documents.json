@@ -38,6 +38,12 @@
     "termsOfDelivery": "Condições de entrega",
     "expectedDelivery": "Entrega prevista: {date}",
     "ewayBillNo": "Nº do E-Way Bill",
+    "export": {
+      "country": "País de destino",
+      "lutNo": "Nº da LUT",
+      "shippingBill": "Declaração de exportação (Shipping Bill)",
+      "foreignValue": "Valor na moeda do comprador"
+    },
     "ewayBill": "Nº do e-Way Bill",
     "consignee": "Destinatário (entregar a)",
     "buyer": "Comprador (faturar a)",
@@ -329,6 +335,7 @@
     "qty": "Qtd.",
     "unitCost": "Custo unitário",
     "amountDue": "Valor devido:",
+    "amountPaid": "Valor pago:",
     "grnNumber": "Nº do recebimento:",
     "status": "Status:",
     "qtyReceived": "Qtd. recebida",

@@ -4,21 +4,21 @@
 // tests/helpers) against a fake seller API, through the shared routes. Connect, list, stock and prices, an order by
 // push and one by poll, both take stock, one ships with the channel's label and one with the store's courier, both
 // are delivered, one comes back, and the payout lands on both.
-import '../../tests/helpers/demo-channel'
+import '../../../packages/store-core/tests/helpers/demo-channel'
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
-import { API_DB_ENABLED, FIXTURES, requireTestDb, uniqueSuffix } from '../db/harness'
-import { apiRequest, endPool, makeAdminSession } from '../db/helpers'
-import { DEMO_APP, registerDemoKit, startDemoServer, type DemoOrder, type DemoServer } from '../../tests/helpers/demo-market'
+import { API_DB_ENABLED, FIXTURES, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
+import { apiRequest, endPool, makeAdminSession } from '../../../packages/store-core/integration-tests/db/helpers'
+import { DEMO_APP, registerDemoKit, startDemoServer, type DemoOrder, type DemoServer } from '../../../packages/store-core/tests/helpers/demo-market'
 
 const m = vi.hoisted(() => ({ later: [] as (() => Promise<unknown>)[] }))
 // A stand-in may be built before this file's imports run: it registers the channel before loading what reads it.
 vi.mock('@/lib/auth/plan-gate', async importOriginal => {
-  await import('../../tests/helpers/demo-channel')
+  await import('../../../packages/store-core/tests/helpers/demo-channel')
   return { ...(await importOriginal<object>()), currentTenantPlanGate: async () => ({ allowed: true, plan: 'pro', upgradeRequired: null }) }
 })
 // The stock push an order event sets off runs in the background; the test pushes when it wants to.
 vi.mock('@/lib/marketplace/stock', async importOriginal => {
-  await import('../../tests/helpers/demo-channel')
+  await import('../../../packages/store-core/tests/helpers/demo-channel')
   return { ...(await importOriginal<object>()), pushStockAfterOrderEvent: vi.fn() }
 })
 vi.mock('next/server', async importOriginal => ({ ...(await importOriginal<object>()), after: (job: () => Promise<unknown>) => void m.later.push(job) }))
@@ -87,7 +87,9 @@ describe.skipIf(!API_DB_ENABLED)('a new sales channel end to end (real DB, fake 
     r['returns/action'] = await import('@admin/app/api/(admin)/admin/marketplaces/[channel]/returns/action/route')
     r['settlements/pull'] = await import('@admin/app/api/(admin)/admin/marketplaces/[channel]/settlements/pull/route')
     r.cron = await import('@admin/app/api/(internal)/cron/marketplace-sync/[channel]/route')
-    r.webhook = await import('@storefront/app/api/(public)/webhooks/marketplaces/[channel]/route')
+    // The shop's webhook route hands its request to this and nothing more (storefront-service/tests has its own test).
+    const { handleMarketplacePush } = await import('@/lib/marketplace/push-handler')
+    r.webhook = { POST: req => handleMarketplacePush('demo' as never, req as Request, { later: job => void m.later.push(job as () => Promise<unknown>) }) }
     ;({ sid } = await makeAdminSession(auth, FIXTURES.adminId, ['demo:read', 'demo:write', 'demo_orders:write'], 'admin'))
     ids.product = (await db.queryOne<{ id: string }>(
       `INSERT INTO products (sku, name, slug, base_price, mrp, inventory_quantity, description) VALUES ($1, 'Demo tee', $1, 500, 700, 10, 'A plain tee') RETURNING id::text`,
@@ -145,6 +147,15 @@ describe.skipIf(!API_DB_ENABLED)('a new sales channel end to end (real DB, fake 
     expect(await db.queryOne(`SELECT listed_price::float8 AS price, listed_mrp::float8 AS mrp FROM marketplace_listings WHERE channel = 'demo' AND product_id = $1`, [ids.product])).toEqual({ price: 450, mrp: 700 })
     await admin('POST', 'prices')
     expect(api.callsTo('/v1/prices')).toHaveLength(1)
+  })
+
+  it('sends no price for a product the store took off the channel', async () => {
+    await db.query(`INSERT INTO channel_products (channel, product_id, listed) VALUES ('demo', $1, false)`, [ids.product])
+    await db.query(`UPDATE products SET base_price = 460 WHERE id = $1`, [ids.product])
+    expect((await admin('POST', 'prices')).status).toBe(200)
+    expect(api.callsTo('/v1/prices')).toHaveLength(1)
+    await db.query(`DELETE FROM channel_products WHERE channel = 'demo' AND product_id = $1`, [ids.product])
+    await db.query(`UPDATE products SET base_price = 450 WHERE id = $1`, [ids.product])
   })
 
   it('takes an order by push and one by poll, acknowledges the polled one, and both take stock once accepted', async () => {

@@ -113,6 +113,20 @@ describe('AnalyticsDashboardClient', () => {
     expect(curve.parentElement!.className).toMatch(/flex-wrap.*\[container-type:inline-size\]/)
   })
 
+  it('says on the margin card what it counts, and on how many units sold the cost is known', () => {
+    const card = (over: Record<string, unknown>) => {
+      const { insights } = analytics()
+      const { unmount } = renderIt(['financial:read'], { insights: { ...insights, money: { ...insights.money, ...over } } })
+      const text = screen.getByText('Gross margin').parentElement!.textContent
+      unmount()
+      return text
+    }
+    expect(card({ costCoveragePct: 40 })).toMatch(/· 36\.0% ex-GST, costed lines · Cost price is set on 40% of units sold$/)
+    expect(card({ costCoveragePct: 100 })).toMatch(/· 36\.0% ex-GST, costed lines$/)
+    expect(card({ gross: 0, marginPct: null, costCoveragePct: 0 })).toBe('Gross margin n/a · Cost price is set on 0% of units sold')
+    expect(card({ gross: 0, marginPct: null, costCoveragePct: null })).toMatch(/· No paid revenue yet$/)
+  })
+
   it('computes the repeat rate from new vs returning buyers', () => {
     renderIt([])
     expect(screen.getByText(/30 returning of 40 buyers/)).toBeInTheDocument()

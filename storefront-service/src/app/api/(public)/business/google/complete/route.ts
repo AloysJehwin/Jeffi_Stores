@@ -9,6 +9,7 @@ import { cookieDomainOption } from '@/lib/auth/cookie-domain'
 import { POLICY_VERSION } from '@/lib/legals/policies'
 import { verifyGoogleCredential } from '@/lib/auth/google-verify'
 import { signupBirthDate } from '@/lib/auth/signup-dob'
+import { GSTIN_INVALID, signupTaxId } from '@/lib/auth/signup-tax-id'
 import { withApiErrors } from '@storefront/lib/api-messages'
 import { storedPhone } from '@/lib/shared/phone'
 import { getStoreRegion } from '@/lib/region/store-region-server'
@@ -47,6 +48,8 @@ async function post(request: NextRequest) {
     if (!companyName || (region.isIndia && !gstNumber) || !businessAddress || !industry) {
       return NextResponse.json({ error: 'All business fields are required' }, { status: 400 })
     }
+    const taxId = signupTaxId(gstNumber, region.isIndia)
+    if (taxId === null) return NextResponse.json({ error: GSTIN_INVALID }, { status: 400 })
 
     // An Indian store keeps 10 digits; a store abroad saves E.164.
     const cleanedPhone = storedPhone(String(phone || ''), region.country)
@@ -92,7 +95,7 @@ async function post(request: NextRequest) {
     await query(
       `INSERT INTO business_profiles (user_id, company_name, gst_number, business_address, industry)
        VALUES ($1, $2, $3, $4, $5)`,
-      [newUser.id, companyName.trim(), String(gstNumber ?? '').trim().toUpperCase(), businessAddress.trim(), industry.trim()]
+      [newUser.id, companyName.trim(), taxId, businessAddress.trim(), industry.trim()]
     )
 
     logActivity({

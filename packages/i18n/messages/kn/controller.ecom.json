@@ -8208,6 +8208,37 @@
       "region": "ಈ ಕೂಪನ್ ನಿಮ್ಮ ದೇಶದ ಸ್ಟೋರ್‌ಗಳಿಗೆ ಅಲ್ಲ.",
       "taken": "ನೀವು ಈ ಕೂಪನ್ ಅನ್ನು ಈಗಾಗಲೇ ಬಳಸಿದ್ದೀರಿ.",
       "tooManyTries": "ತುಂಬಾ ಸಲ ಪ್ರಯತ್ನಿಸಲಾಗಿದೆ. ಒಂದು ನಿಮಿಷ ಕಾದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+    },
+    "bill": {
+      "planFirst": "{months, plural, one {ಕೂಪನ್ {code}: ಮೊದಲ ತಿಂಗಳಿಗೆ {first}, ನಂತರ ತಿಂಗಳಿಗೆ {then}} other {ಕೂಪನ್ {code}: ಮೊದಲ {months} ತಿಂಗಳುಗಳಿಗೆ {first}, ನಂತರ ತಿಂಗಳಿಗೆ {then}}}",
+      "planFree": "{months, plural, one {ಕೂಪನ್ {code}: ಮೊದಲ ತಿಂಗಳು ಉಚಿತ, ನಂತರ ತಿಂಗಳಿಗೆ {then}} other {ಕೂಪನ್ {code}: ಮೊದಲ {months} ತಿಂಗಳು ಉಚಿತ, ನಂತರ ತಿಂಗಳಿಗೆ {then}}}",
+      "planFirstYear": "ಕೂಪನ್ {code}: ಮೊದಲ ವರ್ಷಕ್ಕೆ {first} (ಅದರಲ್ಲಿ {months, plural, one {{months} ತಿಂಗಳು} other {{months} ತಿಂಗಳು}} ಕಡಿಮೆ ಬೆಲೆಗೆ), ನಂತರ ವರ್ಷಕ್ಕೆ {then}",
+      "planFreeYear": "ಕೂಪನ್ {code}: ಮೊದಲ ವರ್ಷ ಉಚಿತ, ನಂತರ ವರ್ಷಕ್ಕೆ {then}",
+      "planBack": "ಕೂಪನ್ {code}: {months, plural, one {ಮುಂದಿನ ಶುಲ್ಕದ ನಂತರ {off} ಹಿಂತಿರುಗುತ್ತದೆ} other {ಮುಂದಿನ {months} ಶುಲ್ಕಗಳಲ್ಲಿ ಪ್ರತಿಯೊಂದರ ನಂತರ {off} ಹಿಂತಿರುಗುತ್ತದೆ}}",
+      "planBackYear": "ಕೂಪನ್ {code}: ಮುಂದಿನ ವಾರ್ಷಿಕ ಶುಲ್ಕದ ನಂತರ {off} ಹಿಂತಿರುಗುತ್ತದೆ",
+      "planNotFor": "{code} ಕೂಪನ್ ಈ ಪ್ಲಾನ್‌ಗೆ ಅಲ್ಲ: ನೀವು ಈ ಪ್ಲಾನ್‌ನಲ್ಲಿ ಇರುವವರೆಗೆ ಇದರಿಂದ ಏನೂ ಹಿಂತಿರುಗುವುದಿಲ್ಲ.",
+      "prepaid": "ನಿಮ್ಮ ಕೂಪನ್ ತಿಂಗಳುಗಳಿಗೆ {date} ರವರೆಗೆ ಪಾವತಿಯಾಗಿದೆ. ಅಲ್ಲಿಯವರೆಗೆ ಹೆಚ್ಚಿನ ಬೆಲೆಗೆ ವ್ಯತ್ಯಾಸವನ್ನು ಮಾತ್ರ ಪಾವತಿಸಬೇಕು; ಕಡಿಮೆ ಬೆಲೆ {date} ರಿಂದ ಆರಂಭವಾಗುತ್ತದೆ.",
+      "addonFree": "{code} ಕೂಪನ್‌ನೊಂದಿಗೆ {months, plural, one {{months} ತಿಂಗಳು} other {{months} ತಿಂಗಳು}} ಉಚಿತ",
+      "freeUntil": "{code} ಕೂಪನ್‌ನೊಂದಿಗೆ {date} ರವರೆಗೆ ಉಚಿತ",
+      "freeNext": "{code} ಕೂಪನ್‌ನೊಂದಿಗೆ {months, plural, one {ಮುಂದಿನ ಶುಲ್ಕಕ್ಕೆ} other {ಮುಂದಿನ {months} ಶುಲ್ಕಗಳಿಗೆ}} ಉಚಿತ",
+      "freeNextYear": "{months, plural, one {ಕೂಪನ್ {code}: ಮುಂದಿನ ವಾರ್ಷಿಕ ಶುಲ್ಕದ ನಂತರ ಅದರಲ್ಲಿ {months} ತಿಂಗಳ ಮೊತ್ತ ಹಿಂತಿರುಗುತ್ತದೆ} other {ಕೂಪನ್ {code}: ಮುಂದಿನ ವಾರ್ಷಿಕ ಶುಲ್ಕದ ನಂತರ ಅದರಲ್ಲಿ {months} ತಿಂಗಳುಗಳ ಮೊತ್ತ ಹಿಂತಿರುಗುತ್ತದೆ}}",
+      "nextBack": "{codes} ಕೂಪನ್‌ನಿಂದ ಇದರಲ್ಲಿ {amount} ಹಿಂತಿರುಗುತ್ತದೆ",
+      "paidUntil": "{code} ಕೂಪನ್‌ನೊಂದಿಗೆ {date} ರವರೆಗೆ ಪಾವತಿಯಾಗಿದೆ",
+      "payFirst": "{months, plural, one {ನಿಮ್ಮ ಮೊದಲ ಪಾವತಿ {first} ಮೊದಲ ತಿಂಗಳಿಗೆ ಅನ್ವಯಿಸುತ್ತದೆ (ಕೂಪನ್ {code}).} other {ನಿಮ್ಮ ಮೊದಲ ಪಾವತಿ {first} ಮೊದಲ {months} ತಿಂಗಳುಗಳಿಗೆ ಅನ್ವಯಿಸುತ್ತದೆ (ಕೂಪನ್ {code}).}}",
+      "payFirstYear": "ನಿಮ್ಮ ಮೊದಲ ಪಾವತಿ {first} ಮೊದಲ ವರ್ಷಕ್ಕೆ ಅನ್ವಯಿಸುತ್ತದೆ (ಕೂಪನ್ {code}).",
+      "payFree": "{months, plural, one {{code} ಕೂಪನ್‌ನೊಂದಿಗೆ ನಿಮ್ಮ ಮೊದಲ ತಿಂಗಳು ಉಚಿತ: ಈಗ ಆಟೋಪೇ ಅನುಮೋದಿಸಿದರೆ ಸಾಕು.} other {{code} ಕೂಪನ್‌ನೊಂದಿಗೆ ನಿಮ್ಮ ಮೊದಲ {months} ತಿಂಗಳು ಉಚಿತ: ಈಗ ಆಟೋಪೇ ಅನುಮೋದಿಸಿದರೆ ಸಾಕು.}}",
+      "payFreeYear": "{code} ಕೂಪನ್‌ನೊಂದಿಗೆ ನಿಮ್ಮ ಮೊದಲ ವರ್ಷ ಉಚಿತ: ಈಗ ಆಟೋಪೇ ಅನುಮೋದಿಸಿದರೆ ಸಾಕು.",
+      "payThen": "ಆ ನಂತರ, {date} ರಿಂದ ತಿಂಗಳಿಗೆ {then}.",
+      "payThenYear": "ಆ ನಂತರ, {date} ರಿಂದ ವರ್ಷಕ್ಕೆ {then}.",
+      "payAddonBack": "{months, plural, one {{addon}: {code} ಕೂಪನ್‌ನೊಂದಿಗೆ ಮೊದಲ ಶುಲ್ಕದ ನಂತರ {amount} ಹಿಂತಿರುಗುತ್ತದೆ.} other {{addon}: {code} ಕೂಪನ್‌ನೊಂದಿಗೆ ಮೊದಲ {months} ಶುಲ್ಕಗಳಲ್ಲಿ ಪ್ರತಿಯೊಂದರ ನಂತರ {amount} ಹಿಂತಿರುಗುತ್ತದೆ.}}",
+      "payAddonBackThen": "{months, plural, one {{addon}: ಆಮೇಲೆ {code} ಕೂಪನ್‌ನೊಂದಿಗೆ ಮುಂದಿನ ಶುಲ್ಕದ ನಂತರ {amount} ಹಿಂತಿರುಗುತ್ತದೆ.} other {{addon}: ಆಮೇಲೆ {code} ಕೂಪನ್‌ನೊಂದಿಗೆ ಮುಂದಿನ {months} ಶುಲ್ಕಗಳಲ್ಲಿ ಪ್ರತಿಯೊಂದರ ನಂತರ {amount} ಹಿಂತಿರುಗುತ್ತದೆ.}}",
+      "payAddonBackYear": "{addon}: {code} ಕೂಪನ್‌ನೊಂದಿಗೆ ಮೊದಲ ವಾರ್ಷಿಕ ಶುಲ್ಕದ ನಂತರ {amount} ಹಿಂತಿರುಗುತ್ತದೆ.",
+      "payAddonBackYearThen": "{addon}: ಆಮೇಲೆ {code} ಕೂಪನ್‌ನೊಂದಿಗೆ ಮುಂದಿನ ವಾರ್ಷಿಕ ಶುಲ್ಕದ ನಂತರ {amount} ಹಿಂತಿರುಗುತ್ತದೆ.",
+      "pickSite": "{code} ಕೂಪನ್‌ನಿಂದ ಒಂದು Showcase ಸೈಟ್ {months, plural, one {{months} ತಿಂಗಳು} other {{months} ತಿಂಗಳು}} ಉಚಿತ. ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ:",
+      "pickMultilingual": "{code} ಕೂಪನ್‌ನಿಂದ Showcase ಇನ್ನಷ್ಟು ಭಾಷೆಗಳು {months, plural, one {{months} ತಿಂಗಳು} other {{months} ತಿಂಗಳು}} ಉಚಿತ. ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ:",
+      "pickSiteLabel": "{code} ಕೂಪನ್‌ಗಾಗಿ ಸೈಟ್",
+      "useOnSite": "ಕೂಪನ್ ಬಳಸಿ",
+      "pickFailed": "ಈ ಸೈಟ್‌ನಲ್ಲಿ ಕೂಪನ್ ಬಳಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
     }
   }
 }

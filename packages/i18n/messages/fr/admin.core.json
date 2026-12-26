@@ -648,6 +648,7 @@
       "reviews": "Avis",
       "businessCustomers": "Clients professionnels",
       "businessRfqs": "Demandes de devis professionnelles",
+      "enquiries": "Demandes",
       "support": "Assistance",
       "campaigns": "Campagnes",
       "programs": "Programmes",
@@ -904,6 +905,7 @@
       "cashSales": "Ventes en espèces",
       "quotations": "Devis",
       "businessRfqs": "Demandes de devis professionnelles",
+      "enquiries": "Demandes",
       "purchaseOrders": "Bons de commande",
       "suppliers": "Fournisseurs",
       "categories": "Catégories",
@@ -915,7 +917,8 @@
       "products": "Rechercher « {q} » dans les produits",
       "customers": "Rechercher « {q} » dans les clients",
       "invoices": "Rechercher « {q} » dans les factures",
-      "quotations": "Rechercher « {q} » dans les devis"
+      "quotations": "Rechercher « {q} » dans les devis",
+      "enquiries": "Rechercher « {q} » dans les demandes"
     }
   },
   "layout": {
@@ -1028,6 +1031,10 @@
       "businessRfqs": {
         "b1": "Recevez les demandes de devis des acheteurs professionnels et répondez-y"
       },
+      "enquiries": {
+        "b1": "Les demandes d'IndiaMART, de TradeIndia et de JustDial arrivent automatiquement",
+        "b2": "Transformez une demande en devis ou en réponse en un clic"
+      },
       "traffic": {
         "b1": "Trafic de la boutique et statistiques des visiteurs"
       }
@@ -1121,6 +1128,7 @@
       "product": "produit",
       "customer": "client",
       "rfq": "demande de devis",
+      "enquiry": "demande",
       "task": "tâche"
     },
     "onEntity": "Sur {kind} {id}",
@@ -1866,6 +1874,7 @@
       "aiAgent": "Agent IA",
       "traffic": "Trafic",
       "rfqs": "Demandes de devis",
+      "enquiries": "Demandes",
       "delhivery": "Delhivery",
       "settings": "Paramètres"
     },
@@ -1891,6 +1900,7 @@
       "overdueTasks": "{count, plural, one {{count} tâche en retard} many {{count} tâches en retard} other {{count} tâches en retard}}",
       "churnHigh": "{count, plural, one {{count} client à risque élevé de départ} many {{count} clients à risque élevé de départ} other {{count} clients à risque élevé de départ}}",
       "pendingRfqs": "{count, plural, one {{count} demande de devis en attente} many {{count} demandes de devis en attente} other {{count} demandes de devis en attente}}",
+      "waitingEnquiries": "{count, plural, one {{count} demande} many {{count} demandes} other {{count} demandes}} en attente depuis plus d'un jour",
       "overdueBills": "{count, plural, one {{count} facture en retard} many {{count} factures en retard} other {{count} factures en retard}}"
     },
     "alertGroups": {
@@ -2070,6 +2080,8 @@
       "brand": "Marque",
       "brands": "Marques",
       "business_rfqs": "Demandes de devis professionnelles",
+      "channel_enquiries": "Demandes",
+      "enquiry_source": "Source de demandes",
       "campaign": "Campagne",
       "campaigns": "Campagnes",
       "cash_sale": "Vente au comptant",
@@ -2141,6 +2153,7 @@
       "order_delivered": "Commande livrée",
       "order_shipped": "Commande expédiée",
       "order_cancelled": "Commande annulée",
+      "edd_update": "Mise à jour de la date de livraison",
       "inbound": "Entrant",
       "provisioning_alert": "Alerte de configuration",
       "automation": "Automatisation",
@@ -2154,7 +2167,19 @@
       "address_change_approved": "Changement d'adresse approuvé",
       "merchant_sync_report": "Rapport de synchronisation Merchant",
       "amazon_alert": "Alerte Amazon",
-      "abandoned_cart": "Panier abandonné"
+      "abandoned_cart": "Panier abandonné",
+      "admin_otp": "Code de connexion administrateur",
+      "admin_cert_invite": "Invitation au certificat administrateur",
+      "admin_cert_downloaded": "Certificat administrateur téléchargé",
+      "order_confirmation": "Confirmation de commande",
+      "order_status_update": "Mise à jour du statut de la commande",
+      "order_adjustment_requested": "Modification de commande demandée",
+      "payment_status": "Statut du paiement",
+      "return_status": "Statut du retour",
+      "invoice_finalized": "Facture finalisée",
+      "quotation_finalized": "Devis finalisé",
+      "new_order_admin": "Nouvelle commande (équipe)",
+      "restock": "De nouveau en stock"
     },
     "summary": {
       "anotherAdmin": "un autre administrateur",
@@ -2181,6 +2206,7 @@
       "importQueued": "Importation groupée de produits mise en file d'attente ({rows, plural, one {{rows} ligne} many {{rows} lignes} other {{rows} lignes}})",
       "stockAdjusted": "Stock de « {product} » ajusté de {before} à {after}{entered, select, none {} other { (saisi : {entered})}}{scope, select, sub { (sous-variante)} variant { (variante)} other {}}",
       "invoiceCancelled": "Facture {number} annulée",
+      "orderChangeAgreed": "Le client a accepté les modifications de la commande {number}",
       "paymentStatus": "{override, select, yes {Forçage du statut de paiement sur {number} : {before} → {after}} other {Statut de paiement sur {number} : {before} → {after}}}",
       "vaultAccess": "Accès au coffre {action, select, grant {rétabli} other {révoqué}} sur {number} ({count, plural, one {{count} ligne} many {{count} lignes} other {{count} lignes}})",
       "deliveryCharge": "Frais de livraison {kind, select, corrected {corrigés} other {fixés}} à ₹{total} (devis : ₹{quoted}) — {basis, select, entered {saisis} other {calculés pour {kg} kg}}",
@@ -2704,6 +2730,10 @@
       "flipkart": {
         "title": "Flipkart",
         "why": "Importe les expéditions Flipkart, imprime les étiquettes, les marque comme prêtes à expédier et synchronise les stocks."
+      },
+      "enquiries": {
+        "title": "IndiaMART, TradeIndia et JustDial",
+        "why": "Rassemble dans une seule liste ce que les acheteurs y demandent, et chaque demande devient une réponse ou un devis."
       },
       "googleAds": {
         "title": "Google Ads",
@@ -3269,6 +3299,14 @@
     "businessRfqsWrite": {
       "label": "Demandes de devis professionnelles (écriture)",
       "description": "Répondre aux demandes de devis des partenaires professionnels et les gérer"
+    },
+    "enquiriesRead": {
+      "label": "Demandes (lecture)",
+      "description": "Consulter les demandes que les acheteurs envoient sur IndiaMART, TradeIndia et JustDial"
+    },
+    "enquiriesWrite": {
+      "label": "Demandes (écriture)",
+      "description": "Répondre aux demandes, les attribuer, établir des devis et connecter les sites dont elles proviennent"
     },
     "inflationRead": {
       "label": "Inflation / Tarification (lecture)",
@@ -4690,6 +4728,13 @@
       "state": "État",
       "stateCode": "Code d'État",
       "stateCodeHint": "Code d'État GST (par ex. 22 = Chhattisgarh). Sert à déterminer l'application de la CGST/SGST ou de l'IGST.",
+      "lutNumber": "Lettre d'engagement (LUT)",
+      "lutNumberHint": "Son numéro (ARN) sur le portail GST, formulaire RFD-11. Avec elle, les exportations ne sont pas soumises à la GST.",
+      "lutYear": "LUT valable pour",
+      "lutYearHint": "L'exercice fiscal, jusqu'au 31 mars.",
+      "lutNoYear": "Choisissez aussi l'année. D'ici là, l'IGST s'applique aux exportations.",
+      "lutRanOut": "Cette lettre a expiré. L'IGST s'applique aux exportations tant que vous n'avez pas saisi le numéro et l'année de la nouvelle.",
+      "lutNotYet": "Cette lettre n'est pas encore valable. L'IGST s'applique aux exportations jusqu'au début de son année, le 1er avril.",
       "invoicePrefix": "Préfixe des numéros de facture",
       "sealAlt": "Cachet",
       "seal": "URL du cachet / de la signature",
@@ -6415,6 +6460,11 @@
     "cashSale": {
       "cancelled": {
         "subAbroad": "{amount} annulé"
+      }
+    },
+    "returns": {
+      "withdrawals": {
+        "title": "{count, plural, one {{count} rétractation en attente, la plus ancienne du {oldest}} many {{count} rétractations en attente, la plus ancienne du {oldest}} other {{count} rétractations en attente, la plus ancienne du {oldest}}}"
       }
     },
     "invoices": {

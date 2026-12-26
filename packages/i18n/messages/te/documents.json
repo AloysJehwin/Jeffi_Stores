@@ -38,6 +38,12 @@
     "termsOfDelivery": "డెలివరీ నిబంధనలు",
     "expectedDelivery": "అంచనా డెలివరీ: {date}",
     "ewayBillNo": "ఈ-వే బిల్ నం.",
+    "export": {
+      "country": "గమ్యస్థాన దేశం",
+      "lutNo": "LUT నంబర్",
+      "shippingBill": "షిప్పింగ్ బిల్",
+      "foreignValue": "కొనుగోలుదారు కరెన్సీలో విలువ"
+    },
     "ewayBill": "ఈ-వే బిల్ నం.",
     "consignee": "సరుకు గ్రహీత (షిప్పింగ్)",
     "buyer": "కొనుగోలుదారు (బిల్ గ్రహీత)",
@@ -329,6 +335,7 @@
     "qty": "సంఖ్య",
     "unitCost": "యూనిట్ ధర",
     "amountDue": "చెల్లించవలసిన మొత్తం:",
+    "amountPaid": "చెల్లించిన మొత్తం:",
     "grnNumber": "GRN నంబర్:",
     "status": "స్థితి:",
     "qtyReceived": "అందిన పరిమాణం",

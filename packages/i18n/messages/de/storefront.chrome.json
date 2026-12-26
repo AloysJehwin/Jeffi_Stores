@@ -47,5 +47,8 @@
     "poweredBy": "Erstellt mit Jeffi Commerce · Erstellen Sie Ihren Shop",
     "accessibility": "Barrierefreiheit"
   },
-  "skipToContent": "Zum Inhalt springen"
+  "skipToContent": "Zum Inhalt springen",
+  "meta": {
+    "description": "Online einkaufen bei {name}."
+  }
 }

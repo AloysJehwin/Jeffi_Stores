@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl'
 import { LoadingFacts, LoadingSection, PageLoading, Sk } from '@/components/admin/kit/skeleton'
 
 const card = 'rounded-xl border border-border-default bg-surface-elevated'
-/** The product view page (image and pricing aside, the collapsed detail cards) while the product loads. */
+/** The product view page (image and pricing aside, the selling units, the collapsed detail cards) while the product loads. */
 export default function ProductViewLoading({ india = true }: { india?: boolean }) {
   const t = useTranslations('admin.commerce')
   // Details and Stock & Shipping start open; the rest are collapsed headers.
@@ -24,7 +24,6 @@ export default function ProductViewLoading({ india = true }: { india?: boolean }
   ]
   const collapsed = [
     t('products.view.sections.pricingFinance'),
-    t('products.view.sections.sellingUnits'),
     t('products.view.sections.physicalCompliance'),
     t('products.view.sections.lifecycle'),
     t('products.view.sections.seoAudience'),
@@ -45,7 +44,8 @@ export default function ProductViewLoading({ india = true }: { india?: boolean }
             </div>
           </LoadingSection>
         </div>
-        <div className="min-w-0 lg:col-span-2 xl:col-span-3">
+        <div className="min-w-0 space-y-4 lg:col-span-2 xl:col-span-3">
+          <LoadingSection title={t('products.view.sections.sellingUnits')} lines={1} />
           <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
             {open.map(s => (
               <div key={s.title} className={card}>

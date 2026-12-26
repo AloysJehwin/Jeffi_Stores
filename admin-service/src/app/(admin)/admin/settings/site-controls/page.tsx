@@ -18,6 +18,7 @@ import {
   TextAreaControl,
   NumberControl,
   ToggleControl,
+  SelectControl,
   FullSpan,
 } from '@/components/admin/site-controls/controls'
 import AbroadChannels from '@/components/admin/site-controls/AbroadChannels'
@@ -52,7 +53,8 @@ import { getProviderPolicy } from '@/lib/providers/policy'
 import { getReferralSettings } from '@/lib/referrals/settings'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { getStoreRegion } from '@/lib/region/store-region-server'
-import { currencySymbol } from '@jeffi/i18n'
+import { lutHolds, lutRanOut, lutYearsAround } from '@jeffi/gst'
+import { currencySymbol, zonedToday } from '@jeffi/i18n'
 import { addressFormat, countryNames, postcodeLabel } from '@/lib/shared/address-formats'
 import { isEuMember, isEuropeanStore } from '@/lib/legals/europe'
 import { legalPhone } from '@/lib/legals/eu-phone'
@@ -131,6 +133,8 @@ export default async function SiteControlsPage({
   // Outside India SMS and WhatsApp go out only from a number the store has of its own, to the countries it serves.
   const numbers = india ? null : await billingTenantId().then(customerReach).catch(() => null)
   const inv = await loadInvoiceKeys()
+  const today = zonedToday(region.timeZone)
+  const lut = { number: inv.business_lut_number, year: inv.business_lut_year }
   const [signInMethods, signInUris] = await Promise.all([
     listSignInMethodsAdmin(await credentialOwnerId()).catch(() => []),
     signInHosts().then(signInRedirectUris),
@@ -301,7 +305,37 @@ export default async function SiteControlsPage({
                         initial={inv.business_trade_name || ''}
                       />
                       {india ? (
-                        <TextControl settingKey="business_gstin" label="GSTIN" initial={inv.business_gstin || ''} />
+                        <>
+                          <TextControl settingKey="business_gstin" label="GSTIN" initial={inv.business_gstin || ''} />
+                          <TextControl
+                            settingKey="business_lut_number"
+                            label={t('siteControls.legal.lutNumber')}
+                            hint={t('siteControls.legal.lutNumberHint')}
+                            initial={lut.number || ''}
+                            refreshOnSave
+                          />
+                          <WithNote
+                            note={
+                              !lut.number?.trim() || lutHolds(lut, today)
+                                ? undefined
+                                : !lut.year
+                                  ? t('siteControls.legal.lutNoYear')
+                                  : lutRanOut(lut, today)
+                                    ? t('siteControls.legal.lutRanOut')
+                                    : t('siteControls.legal.lutNotYet')
+                            }
+                          >
+                            <SelectControl
+                              stacked
+                              settingKey="business_lut_year"
+                              label={t('siteControls.legal.lutYear')}
+                              hint={t('siteControls.legal.lutYearHint')}
+                              initial={lut.year || ''}
+                              options={[...new Set([lut.year, ...lutYearsAround(today)])].flatMap(y => (y ? [{ value: y, label: y }] : []))}
+                              refreshOnSave
+                            />
+                          </WithNote>
+                        </>
                       ) : (
                         <TextControl
                           settingKey="business_vat_id"

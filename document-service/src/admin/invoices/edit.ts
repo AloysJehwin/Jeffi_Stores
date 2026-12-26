@@ -14,7 +14,7 @@ import { resolveLineUnit } from '../../lib/inventory-deduct'
 import { availableToInvoice, bookStockCorrection, piecesOnLines, stockCorrectionRefusal } from '../../lib/invoice-stock'
 import { getFeatureFlags, getBusinessValues } from '../../lib/site-controls'
 import { parseBody } from '../../lib/validate'
-import { productLabel } from '../../lib/product-label'
+import { poLineName } from '../../lib/po-paper'
 import {
   billingOf,
   customerOf,
@@ -97,7 +97,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         const { unit, baseQty, factor } = await resolveLineUnit(client, line, { defaultUnitFallback: true })
         if (baseQty <= 1e-6) continue
         const available = await availableToInvoice(client, id, line)
-        const s = buildShortfall(productLabel(item), unit?.unit ?? item.buy_unit, factor, baseQty, available)
+        // The option once: the saved name ("Mug — Blue") may hold it already.
+        const s = buildShortfall(poLineName(item), unit?.unit ?? item.buy_unit, factor, baseQty, available)
         if (s) shortfalls.push(s)
       }
       const insufficientItems = shortfalls.map(formatShortfall)
@@ -114,6 +115,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           invoice_date = $14, notes = $15,
           status = $16, invoice_number = $17,
           invoice_corrected_at = CASE WHEN $19::boolean THEN NOW() END,
+          paid_via = CASE WHEN $20::text = 'cash' AND payment_status = 'paid' AND paid_via IS NULL THEN NULL ELSE $20 END,
           updated_at = NOW()
         WHERE id = $18`,
         [
@@ -136,6 +138,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           moveToDraft ? null : order.invoice_number,
           id,
           !moveToDraft && !!order.invoice_number,
+          // The form shows cash for a paid invoice that says no way: saving it says none either.
+          paymentMode === 'credit' ? null : paymentMode,
         ]
       )
 
@@ -229,7 +233,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
               result.total,
               undefined,
               await invoiceUrlForOrder(id),
-              await invoiceReply(id)
+              await invoiceReply(id),
+              { paid: isPaid }
             )
           )
         : null

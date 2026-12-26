@@ -132,6 +132,7 @@ export async function getOrder(id: string) {
     `
     SELECT
       o.*,
+      o.export_shipping_bill_date::text AS export_shipping_bill_date,
       ${theirInvoiceSql('o')} AS ajio_invoice,
       json_build_object(
         'id', u.id, 'email', u.email, 'first_name', u.first_name,

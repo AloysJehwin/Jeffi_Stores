@@ -3,6 +3,7 @@ import { ORDER_STATUSES, PAYMENT_STATUSES } from '@/lib/orders/status-flow'
 import { STORE_TZ, type Cube, type Measure } from './types'
 import { MARKETPLACE_SOURCES } from '@/lib/marketplace/sources'
 import { gstLeftOut } from '@/lib/gst/invoice-set'
+import { awaitsPayment } from '@/lib/orders/awaits-payment'
 import { orderItemPiecesSql } from '@/lib/orders/unit-conversion'
 
 // Orders, order lines and marketplace orders. The order definitions follow lib/overviews/orders
@@ -122,7 +123,7 @@ export const orderMeasures: Measure[] = [
     'delivered'
   ),
   o('to_confirm', 'fulfilment', `COUNT(*) FILTER (WHERE o.status = 'pending')`, 'count', null, { better: 'down' }),
-  o('to_ship', 'fulfilment', `COUNT(*) FILTER (WHERE o.status IN ('confirmed', 'processing') AND o.shipped_at IS NULL AND (o.source = 'online' OR o.needs_delivery))`, 'count', null, { better: 'down' }),
+  o('to_ship', 'fulfilment', `COUNT(*) FILTER (WHERE o.status IN ('confirmed', 'processing') AND o.shipped_at IS NULL AND NOT ${awaitsPayment()} AND (o.source = 'online' OR o.needs_delivery))`, 'count', null, { better: 'down' }),
   o('in_transit', 'fulfilment', `COUNT(*) FILTER (WHERE o.status IN ('shipped', 'out_for_delivery'))`, 'count', null),
   o('courier_cost', 'fulfilment', `COALESCE(SUM(o.delhivery_billed_amount), 0)`, 'money', 'shipped', { scope: 'delhivery:read', better: 'down' }),
   o('buyers', 'customers', `COUNT(DISTINCT ${BUYER}) FILTER (WHERE ${LIVE})`, 'count'),

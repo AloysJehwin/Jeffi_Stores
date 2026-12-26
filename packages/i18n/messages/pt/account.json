@@ -132,6 +132,7 @@
       "refund": "Faremos o <b>reembolso de {amount}</b> na sua forma de pagamento original.",
       "collect": "Há um valor adicional de <b>{amount}</b> a pagar — você fará o pagamento com segurança ao confirmar.",
       "codTotal": "Seu novo total é <b>{amount}</b>, a ser pago na entrega.",
+      "unpaidPays": "Você paga <b>{amount}</b> em vez de {before}.",
       "nonePay": "Não há alteração no valor que você paga."
     },
     "processingShort": "Processando…",
@@ -177,6 +178,8 @@
       "itemLine": "Qtd.: {quantity} · {price}",
       "refundTotal": "Reembolso: {amount}",
       "refundLessCharge": "Reembolso: {gross} menos uma taxa de devolução de {charge}: {net}",
+      "wholeWithdrawal": "Você está desistindo do pedido inteiro, então receberá de volta tudo o que pagou, inclusive a taxa de entrega.",
+      "withdrawalNote": "Dentro do prazo de 14 dias, você pode desistir da compra sem informar um motivo nem adicionar uma foto. Você também pode usar nosso <link>formulário de arrependimento</link>.",
       "reason": "Motivo",
       "reasonPlaceholder": "Selecione um motivo…",
       "reasons": {
@@ -184,7 +187,8 @@
         "wrongItem": "Item errado enviado",
         "notAsDescribed": "Não corresponde à descrição",
         "damaged": "Danificado no transporte",
-        "other": "Outros"
+        "other": "Outros",
+        "withdrawal": "Arrependimento, sem motivo informado"
       },
       "description": "Descrição",
       "optional": "(opcional)",
@@ -194,6 +198,7 @@
       "add": "Adicionar",
       "uploading": "Enviando fotos...",
       "submit": "Enviar solicitação",
+      "photoMissing": "Adicione uma foto do item para enviar",
       "cancel": "Cancelar",
       "removePhoto": "Remover foto"
     },
@@ -321,6 +326,7 @@
       "notYourOrder": "Este pedido não pertence a você.",
       "changeClosed": "Esta alteração não está mais aberta.",
       "movedToFulfilment": "Este pedido não pode mais ser alterado (ele já foi para a fase de processamento e envio).",
+      "changeOutOfStock": "Não há mais estoque suficiente para esta alteração. Entre em contato com a loja.",
       "applyChangeFailed": "Não foi possível aplicar a alteração: {reason}",
       "gatewayNotConfigured": "Gateway de pagamento não configurado.",
       "confirmChangeFailed": "Falha ao confirmar a alteração",

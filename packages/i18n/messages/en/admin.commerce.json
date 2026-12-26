@@ -565,7 +565,10 @@
       "subVariantsEditedNamed": "Sub-variants ({type}) are edited in the Sub-variants tab.",
       "editSubVariants": "Edit sub-variants",
       "saveFirstForUnits": "Save the product first to configure selling units for this variant.",
-      "unitRoleNote": "Used by any sub-variant that has no unit of its own."
+      "unitRoleNote": "Used by any sub-variant that has no unit of its own.",
+      "sellsInProduct": "Sells in the product's units",
+      "sellsInVariant": "Sells in the variant's units",
+      "setOwnUnits": "Set its own units"
     },
     "subVariantList": {
       "perBaseUnit": "Prices are per base unit <b>{unit}</b>. Pricing, stock and shipping are set per sub-variant.",
@@ -584,7 +587,7 @@
     },
     "units": {
       "title": "Selling Units & Conversions",
-      "intro": "Configure alternate units (e.g. box of 100, sheet of 4'×8', tin of 5 L). The pricing engine multiplies the base price by the factor automatically. Stock always lives in the BASE unit. Units configured here apply to <b>every variant</b> by default — open a variant to override per-variant. For bulk discounts, attach a tiered_price rule to the unit instead of overriding the price."
+      "intro": "What customers buy in, e.g. a box of 100, a sheet of 4'×8' or a tin of 5 L. Prices are typed for one piece (or one metre, m², litre, kg): a unit that holds more costs that many times as much. Stock of boxes and packs is counted in pieces. These units apply to <b>every variant</b> that has none of its own."
     },
     "confirm": {
       "digitalTitle": "Convert to a digital product?",
@@ -1101,6 +1104,7 @@
       "printLabel": "Print label",
       "deleteProduct": "Delete product",
       "openProduct": "Open {name}",
+      "differentUnits": "The variants sell in different units",
       "actions": "Actions",
       "inv": "Inv",
       "listed": "Listed"
@@ -1373,6 +1377,10 @@
         "shelf": "Shelf",
         "matchedVia": "matched via {source}",
         "seeSubVariants": "see sub-variants"
+      },
+      "units": {
+        "same": "{count, plural, one {Applies to its one variant} other {Same for all {count} variants}}",
+        "different": "Sold in different units: see the variants below"
       },
       "stockNotAssigned": "Product published, but existing stock was not assigned: {error} You can re-open the product edit form and assign the stock again.",
       "ai": {
@@ -3032,6 +3040,9 @@
     "abroad": {
       "cost": "Cost",
       "stockValue": "Stock value",
+      "valueAtPrice": "Stock value at price",
+      "valueAtPriceExclTax": "Stock value at price (excl. tax)",
+      "priceExclTax": "Price (excl. tax)",
       "noCostDetail": "Valued at the selling price instead ({value} of stock value), which overstates value and hides margin. Set a cost price on the product."
     }
   },
@@ -4171,6 +4182,16 @@
     "bankProof": {
       "title": "Bank transfer",
       "waiting": "Waiting for the customer to send proof of the transfer."
+    },
+    "export": {
+      "title": "Export",
+      "billNo": "Shipping bill number",
+      "billHint": "From customs, once the parcel has left. GSTR-1 names it in table 6A.",
+      "billDate": "Shipping bill date",
+      "portCode": "Port code",
+      "portHint": "Six characters, for example INMAA4.",
+      "badPort": "A port code has six letters and digits.",
+      "saved": "Shipping bill saved"
     },
     "tracking": {
       "addTracking": "Add tracking",
@@ -5717,7 +5738,8 @@
       "shortWallet": "Ran with a short wallet",
       "unpaidBanner": "{count} AI calls ran while the wallet could not cover them. Top up the wallet to keep AI features running.",
       "noUsage": "No AI usage in this period.",
-      "topReferences": "Top references"
+      "topReferences": "Top references",
+      "fixedPrice": "Fixed price"
     },
     "disputes": {
       "status": {
@@ -6208,6 +6230,7 @@
     "kpi": {
       "invoices": "Invoices",
       "b2bB2c": "{b2b} B2B · {b2c} B2C",
+      "exports": "{count, plural, one {{count} export} other {{count} exports}}",
       "taxableValue": "Taxable Value",
       "totalTax": "Total Tax",
       "integratedTax": "Integrated Tax (IGST)",
@@ -6221,7 +6244,8 @@
       "fromReceivedPos": "From received POs",
       "totalTaxablePurchases": "Total Taxable Purchases",
       "totalItc": "Total ITC Claimable",
-      "verifySupplier": "Verify with supplier invoices"
+      "verifySupplier": "Verify with supplier invoices",
+      "noGstin": "Without GSTIN, not claimable"
     },
     "selectRange": "Select a date range and click Fetch Report.",
     "b2bInvoices": "B2B Invoices ({count})",
@@ -6230,11 +6254,18 @@
     "b2cInvoicesTitle": "B2C Invoices",
     "noB2b": "No B2B invoices in this period.",
     "noB2c": "No B2C invoices in this period.",
+    "exports": {
+      "title": "Exports, table 6A ({count})",
+      "withTax": "With IGST (WPAY)",
+      "withoutTax": "Under LUT, no tax (WOPAY)",
+      "billLater": "A shipping bill that comes after the return goes in as an amendment."
+    },
     "hsnSummary": "HSN Summary",
     "noHsn": "No HSN lines in this period.",
     "gstr3bSummary": "GSTR-3B Summary",
     "entity": "Entity",
     "outwardSupplies": "3.1 Details of Outward Supplies",
+    "zeroRated": "3.1(b) Zero-rated supplies (exports)",
     "byRate": "Tax Breakup by GST Rate",
     "noTaxLines": "No tax lines in this period.",
     "paymentOfTax": "6. Payment of Tax",
@@ -6253,6 +6284,7 @@
     "bySupplier": "By Supplier",
     "noSuppliers": "No suppliers in this period.",
     "lineDetail": "Line-level Detail",
+    "notClaimable": "Not claimable",
     "noReceivedPos": "No received purchase orders in this period.",
     "noteLabel": "Note:",
     "itcNote": "ITC is claimable only from suppliers with valid GSTIN. Verify all amounts against supplier tax invoices before filing GSTR-3B Table 4.",
@@ -6275,6 +6307,7 @@
       "status": "Status",
       "supplier": "Supplier",
       "noGstin": "No GSTIN",
+      "badGstin": "Not a valid GSTIN",
       "pos": "POs",
       "itcTax": "ITC (Tax)",
       "poNo": "PO No",
@@ -6282,11 +6315,15 @@
       "qty": "Qty",
       "unitCost": "Unit Cost",
       "gstPct": "GST %",
-      "refundedOn": "Refunded on"
+      "refundedOn": "Refunded on",
+      "receivedOn": "Received on",
+      "shippingBill": "Shipping bill",
+      "invoiceValue": "Invoice value"
     },
     "supply": {
       "inter": "Inter-State",
-      "intra": "Intra-State"
+      "intra": "Intra-State",
+      "export": "Export"
     },
     "cred": {
       "title": "E-way bill and e-invoice API",
@@ -6321,6 +6358,8 @@
       "title": "Refunded in this period ({count})",
       "note": "Refunds are not taken off above. Your accountant enters a credit note for each.",
       "full": "Refunded in full",
+      "allUnpaid": "All goods came back unpaid",
+      "partUnpaid": "Some goods came back unpaid",
       "notInTotals": "The invoice is not in the totals"
     }
   },
@@ -8032,7 +8071,7 @@
       "subVariantOwn": "Sub-variant-specific unit.",
       "variantInherited": "Click Override to set a variant-specific unit.",
       "variantOwn": "Variant-specific unit.",
-      "product": "The unit stock and base price are measured in."
+      "product": "The unit customers buy in."
     },
     "noUnit": "No unit set",
     "inheritsFrom": {
@@ -8070,6 +8109,40 @@
     "qtyStepLocked": "Qty step (locked to 1)",
     "saving": "Saving…",
     "update": "Update"
+  },
+  "unitWords": {
+    "of": "{name} of {content}",
+    "per": "Per {unit}",
+    "piece": "piece",
+    "metre": "metre",
+    "litre": "litre",
+    "counted": {
+      "pc": "{count, plural, one {{quantity} piece} other {{quantity} pieces}}",
+      "box": "{count, plural, one {{quantity} box} other {{quantity} boxes}}",
+      "pack": "{count, plural, one {{quantity} pack} other {{quantity} packs}}",
+      "set": "{count, plural, one {{quantity} set} other {{quantity} sets}}",
+      "pair": "{count, plural, one {{quantity} pair} other {{quantity} pairs}}",
+      "roll": "{count, plural, one {{quantity} roll} other {{quantity} rolls}}",
+      "sheet": "{count, plural, one {{quantity} sheet} other {{quantity} sheets}}",
+      "bundle": "{count, plural, one {{quantity} bundle} other {{quantity} bundles}}",
+      "case": "{count, plural, one {{quantity} case} other {{quantity} cases}}",
+      "kit": "{count, plural, one {{quantity} kit} other {{quantity} kits}}",
+      "dozen": "{count, plural, one {{quantity} dozen} other {{quantity} dozen}}",
+      "other": "{quantity} × {unit}"
+    },
+    "price": "{price} per {unit}",
+    "atLeast": "At least {amount}",
+    "atMost": "At most {amount}",
+    "steps": "In steps of {amount}",
+    "shopDefault": "Default in the shop",
+    "purchaseDefault": "Default on purchase orders",
+    "inStock": "In stock: {amount}",
+    "rest": "{packs} and {pieces}",
+    "lessThanOne": "less than 1 {unit}",
+    "tier": "From {amount}: {price}",
+    "tierExGst": "From {amount}: {price}, before GST",
+    "bonus": "Buy {buy}, get {extra} more free",
+    "rulesUnused": "Not used in orders yet"
   },
   "unitRules": {
     "minQtyPositive": "Min qty must be > 0",

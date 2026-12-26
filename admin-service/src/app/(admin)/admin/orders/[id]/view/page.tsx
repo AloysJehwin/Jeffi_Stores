@@ -69,6 +69,7 @@ import { isOrderChannel, type OrderChannel } from '@/lib/marketplace/types'
 import { marketplaceOrderSummary } from '@/lib/marketplace/console'
 import { MARKET_STATUS } from '@/components/admin/marketplace/status'
 import MarketplaceFulfilmentCard from '@admin/app/(admin)/admin/orders/[id]/_components/MarketplaceFulfilmentCard'
+import ExportPapers from '@admin/app/(admin)/admin/orders/[id]/_components/ExportPapers'
 import OrderWarehouseCard from '@admin/app/(admin)/admin/orders/[id]/_components/OrderWarehouseCard'
 import PackingProofCard from '@admin/app/(admin)/admin/orders/[id]/_components/PackingProofCard'
 import { ManualTrackingActions, ManualTrackingUpdates } from '@admin/app/(admin)/admin/orders/[id]/_components/ManualTracking'
@@ -354,7 +355,7 @@ export default async function OrderDetailsPage({
   // Paid, or on its way: a cash or credit order gets its number at Processing.
   const canGenerateInvoice =
     canWrite &&
-    (!marketplace || order.source === 'ajio') &&
+    (!marketplace || order.source === 'ajio' || order.export_type) &&
     ((order.payment_status === 'paid' && !['pending', 'cancelled'].includes(order.status)) ||
       ['processing', 'shipped', 'out_for_delivery', 'delivered'].includes(order.status))
 
@@ -867,6 +868,16 @@ export default async function OrderDetailsPage({
             ))}
 
           {marketplace && <MarketplaceFulfilmentCard orderId={order.id} canWrite={canFulfilMarketplace} />}
+
+          {order.export_type && (
+            <ExportPapers
+              orderId={order.id}
+              type={order.export_type}
+              lutNo={order.export_lut_no}
+              saved={{ no: order.export_shipping_bill_no ?? '', date: order.export_shipping_bill_date ?? '', port: order.export_port_code ?? '' }}
+              canWrite={canWrite}
+            />
+          )}
 
           {!marketplace && order.status !== 'cancelled' && (!isReturnStatus || order.status === 'return_rejected') && (
             <div data-tour="orderDetail.status"><Card title={t('orders.view.updateStatus')}>

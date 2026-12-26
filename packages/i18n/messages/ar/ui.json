@@ -894,7 +894,11 @@
     "set": "طقم",
     "pair": "زوج",
     "roll": "لفة",
-    "dozen": "دزينة"
+    "dozen": "دزينة",
+    "sheet": "لوح",
+    "bundle": "حزمة",
+    "case": "صندوق",
+    "kit": "مجموعة"
   },
   "languagePicker": {
     "search": "بحث في اللغات",

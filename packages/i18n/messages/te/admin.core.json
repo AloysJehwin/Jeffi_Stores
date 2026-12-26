@@ -640,6 +640,7 @@
       "reviews": "రివ్యూలు",
       "businessCustomers": "బిజినెస్ కస్టమర్లు",
       "businessRfqs": "బిజినెస్ RFQ లు",
+      "enquiries": "విచారణలు",
       "support": "సపోర్ట్",
       "campaigns": "క్యాంపెయిన్‌లు",
       "programs": "ప్రోగ్రామ్‌లు",
@@ -895,6 +896,7 @@
       "cashSales": "నగదు అమ్మకాలు",
       "quotations": "కొటేషన్లు",
       "businessRfqs": "బిజినెస్ RFQలు",
+      "enquiries": "విచారణలు",
       "purchaseOrders": "పర్చేస్ ఆర్డర్లు",
       "suppliers": "సప్లయర్లు",
       "categories": "వర్గాలు",
@@ -906,7 +908,8 @@
       "products": "“{q}” కోసం ఉత్పత్తుల్లో వెతకండి",
       "customers": "“{q}” కోసం కస్టమర్లలో వెతకండి",
       "invoices": "“{q}” కోసం ఇన్వాయిస్‌లలో వెతకండి",
-      "quotations": "“{q}” కోసం కొటేషన్లలో వెతకండి"
+      "quotations": "“{q}” కోసం కొటేషన్లలో వెతకండి",
+      "enquiries": "“{q}” కోసం విచారణల్లో వెతకండి"
     }
   },
   "layout": {
@@ -1019,6 +1022,10 @@
       "businessRfqs": {
         "b1": "బిజినెస్ కొనుగోలుదారుల నుండి కొటేషన్ అభ్యర్థనలను స్వీకరించి సమాధానం ఇవ్వండి"
       },
+      "enquiries": {
+        "b1": "IndiaMART, TradeIndia, JustDial విచారణలు ఆటోమేటిక్‌గా వస్తాయి",
+        "b2": "ఒక్క క్లిక్‌లో విచారణ నుండి కొటేషన్ లేదా సమాధానం తయారు చేయండి"
+      },
       "traffic": {
         "b1": "స్టోర్‌ఫ్రంట్ ట్రాఫిక్ మరియు విజిటర్ అనలిటిక్స్"
       }
@@ -1112,6 +1119,7 @@
       "product": "ఉత్పత్తి",
       "customer": "కస్టమర్",
       "rfq": "RFQ",
+      "enquiry": "విచారణ",
       "task": "పని"
     },
     "onEntity": "{kind} {id} లో",
@@ -1856,6 +1864,7 @@
       "aiAgent": "AI ఏజెంట్",
       "traffic": "ట్రాఫిక్",
       "rfqs": "RFQ లు",
+      "enquiries": "విచారణలు",
       "delhivery": "Delhivery",
       "settings": "సెట్టింగ్‌లు"
     },
@@ -1881,6 +1890,7 @@
       "overdueTasks": "{count} గడువు దాటిన టాస్క్‌లు",
       "churnHigh": "{count} వెళ్లిపోయే అధిక ప్రమాదం",
       "pendingRfqs": "{count} పెండింగ్ RFQ లు",
+      "waitingEnquiries": "{count, plural, one {{count} విచారణ ఒక రోజుకు పైగా వేచి ఉంది} other {{count} విచారణలు ఒక రోజుకు పైగా వేచి ఉన్నాయి}}",
       "overdueBills": "{count} గడువు దాటిన బిల్లులు"
     },
     "alertGroups": {
@@ -2060,6 +2070,8 @@
       "brand": "బ్రాండ్",
       "brands": "బ్రాండ్‌లు",
       "business_rfqs": "బిజినెస్ RFQ లు",
+      "channel_enquiries": "విచారణలు",
+      "enquiry_source": "విచారణ మూలం",
       "campaign": "క్యాంపెయిన్",
       "campaigns": "క్యాంపెయిన్‌లు",
       "cash_sale": "నగదు అమ్మకం",
@@ -2131,6 +2143,7 @@
       "order_delivered": "ఆర్డర్ డెలివరీ అయింది",
       "order_shipped": "ఆర్డర్ పంపబడింది",
       "order_cancelled": "ఆర్డర్ రద్దయింది",
+      "edd_update": "డెలివరీ తేదీ అప్‌డేట్",
       "inbound": "ఇన్‌బౌండ్",
       "provisioning_alert": "సెటప్ అలర్ట్",
       "automation": "ఆటోమేషన్",
@@ -2144,7 +2157,19 @@
       "address_change_approved": "చిరునామా మార్పు ఆమోదించబడింది",
       "merchant_sync_report": "Merchant సింక్ రిపోర్ట్",
       "amazon_alert": "Amazon అలర్ట్",
-      "abandoned_cart": "వదిలేసిన కార్ట్"
+      "abandoned_cart": "వదిలేసిన కార్ట్",
+      "admin_otp": "అడ్మిన్ సైన్-ఇన్ కోడ్",
+      "admin_cert_invite": "అడ్మిన్ సర్టిఫికెట్ ఆహ్వానం",
+      "admin_cert_downloaded": "అడ్మిన్ సర్టిఫికెట్ డౌన్‌లోడ్ అయింది",
+      "order_confirmation": "ఆర్డర్ నిర్ధారణ",
+      "order_status_update": "ఆర్డర్ స్థితి అప్‌డేట్",
+      "order_adjustment_requested": "ఆర్డర్ మార్పు కోరబడింది",
+      "payment_status": "చెల్లింపు స్థితి",
+      "return_status": "రిటర్న్ స్థితి",
+      "invoice_finalized": "ఇన్‌వాయిస్ ఖరారైంది",
+      "quotation_finalized": "కొటేషన్ ఖరారైంది",
+      "new_order_admin": "కొత్త ఆర్డర్ (టీమ్)",
+      "restock": "మళ్లీ స్టాక్‌లో"
     },
     "summary": {
       "anotherAdmin": "మరొక అడ్మిన్",
@@ -2171,6 +2196,7 @@
       "importQueued": "ఉత్పత్తుల బల్క్ దిగుమతి క్యూలో చేర్చారు ({rows, plural, one {{rows} వరుస} other {{rows} వరుసలు}})",
       "stockAdjusted": "\"{product}\" స్టాక్ {before} నుండి {after}కు సర్దుబాటు చేశారు{entered, select, none {} other { (నమోదు చేసినది: {entered})}}{scope, select, sub { (సబ్-వేరియంట్)} variant { (వేరియంట్)} other {}}",
       "invoiceCancelled": "ఇన్‌వాయిస్ {number} రద్దు చేయబడింది",
+      "orderChangeAgreed": "ఆర్డర్ {number} మార్పులకు కస్టమర్ అంగీకరించారు",
       "paymentStatus": "{override, select, yes {{number}పై చెల్లింపు స్థితి ఓవర్‌రైడ్: {before} → {after}} other {{number}పై చెల్లింపు స్థితి: {before} → {after}}}",
       "vaultAccess": "{number}పై వాల్ట్ యాక్సెస్ {action, select, grant {మళ్లీ ఇచ్చారు} other {రద్దు చేశారు}} ({count, plural, one {{count} లైన్} other {{count} లైన్లు}})",
       "deliveryCharge": "డెలివరీ ఛార్జ్ {kind, select, corrected {సరిదిద్దారు} other {నిర్ణయించారు}}: ₹{total} (కోట్ చేసినది ₹{quoted}) — {basis, select, entered {నమోదు చేసినది} other {{kg} కిలోలకు లెక్కించినది}}",
@@ -2694,6 +2720,10 @@
       "flipkart": {
         "title": "Flipkart",
         "why": "Flipkart షిప్‌మెంట్‌లను తెస్తుంది, లేబుల్‌లు ప్రింట్ చేస్తుంది, డిస్పాచ్‌కు సిద్ధమని గుర్తిస్తుంది, స్టాక్‌ను సింక్‌లో ఉంచుతుంది."
+      },
+      "enquiries": {
+        "title": "IndiaMART, TradeIndia మరియు JustDial",
+        "why": "కొనుగోలుదారులు అక్కడ అడిగేవన్నీ ఒకే జాబితాలోకి వస్తాయి, అందులో విచారణ నుండి సమాధానం లేదా కొటేషన్ తయారవుతుంది."
       },
       "googleAds": {
         "title": "Google Ads",
@@ -3259,6 +3289,14 @@
     "businessRfqsWrite": {
       "label": "బిజినెస్ RFQ లు (మార్చడం)",
       "description": "బిజినెస్ భాగస్వాముల RFQ అభ్యర్థనలకు స్పందించడం, నిర్వహించడం"
+    },
+    "enquiriesRead": {
+      "label": "విచారణలు (చూడటం)",
+      "description": "IndiaMART, TradeIndia, JustDialలో కొనుగోలుదారులు పంపే విచారణలను చూడటం"
+    },
+    "enquiriesWrite": {
+      "label": "విచారణలు (మార్చడం)",
+      "description": "విచారణలకు సమాధానం ఇవ్వడం, కేటాయించడం, కొటేషన్ సృష్టించడం, అవి వచ్చే సైట్‌లను కనెక్ట్ చేయడం"
     },
     "inflationRead": {
       "label": "ఇన్‌ఫ్లేషన్ / ధరలు (చూడటం)",
@@ -4648,6 +4686,13 @@
       "state": "రాష్ట్రం",
       "stateCode": "స్టేట్ కోడ్",
       "stateCodeHint": "GST స్టేట్ కోడ్ (ఉదా. 22 = ఛత్తీస్‌గఢ్). CGST/SGSTనా లేక IGSTనా అని నిర్ణయించడానికి వాడతారు.",
+      "lutNumber": "హామీ పత్రం (LUT)",
+      "lutNumberHint": "GST పోర్టల్‌లోని RFD-11 ఫారమ్ నంబర్ (ARN). LUT ఉంటే ఎగుమతులకు GST ఉండదు.",
+      "lutYear": "LUT చెల్లుబాటు అయ్యే సంవత్సరం",
+      "lutYearHint": "ఆర్థిక సంవత్సరం, మార్చి 31 వరకు.",
+      "lutNoYear": "సంవత్సరాన్ని కూడా ఎంచుకోండి. అప్పటి వరకు ఎగుమతులకు IGST వసూలు అవుతుంది.",
+      "lutRanOut": "ఈ LUT గడువు ముగిసింది. కొత్త LUT నంబర్, సంవత్సరం నమోదు చేసే వరకు ఎగుమతులకు IGST వసూలు అవుతుంది.",
+      "lutNotYet": "ఈ LUT ఇంకా చెల్లుబాటులోకి రాలేదు. ఏప్రిల్ 1న దాని సంవత్సరం మొదలయ్యే వరకు ఎగుమతులకు IGST వసూలు అవుతుంది.",
       "invoicePrefix": "ఇన్‌వాయిస్ నంబర్ ప్రిఫిక్స్",
       "sealAlt": "సీల్",
       "seal": "సీల్ / సంతకం URL",
@@ -7568,6 +7613,9 @@
       }
     },
     "returns": {
+      "withdrawals": {
+        "title": "{count, plural, one {ఒప్పందం నుండి వైదొలగే {count} ప్రకటన వేచి ఉంది, అత్యంత పాతది {oldest}} other {ఒప్పందం నుండి వైదొలగే {count} ప్రకటనలు వేచి ఉన్నాయి, అత్యంత పాతది {oldest}}}"
+      },
       "approvalStale": {
         "title": "{count, plural, one {{count} రిటర్న్‌లు 2 రోజులకు మించి నిర్ణయం కోసం వేచి ఉన్నాయి} other {{count} రిటర్న్‌లు 2 రోజులకు మించి నిర్ణయం కోసం వేచి ఉన్నాయి}}"
       },

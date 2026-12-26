@@ -29,7 +29,7 @@ Security: each request is held to the definition's read scope (`exportScope ?? s
 
 ## Adding Export to a page
 
-**A list in the filter registry** (`packages/store-core/src/lib/filters/registry.ts`) already has an export: `<ListFilters … exportable />` shows the button. Tune it in `definitions/entities.ts` (column types, `id` columns, totals, `include` enum fields). For "this page" and "selected rows", give the page's `DataTable` an `exportKey` equal to the entity key (its `rowKey` must be the record id), or call `useExportRows(key, pageIds, selectedIds)`.
+**A list in the filter registry** (`packages/store-core/src/lib/filters/registry.ts`) already has an export: `<ListFilters … exportable />` shows the button. Tune it in `definitions/entities.ts` (column types, `id` columns, totals, `include` enum fields). For "this page" and "selected rows", give the page's `DataTable` an `exportKey` equal to the entity key (its `rowKey` must be the record id), or call `useExportRows(key, pageIds, selectedIds)`. When everything that matches is picked, leave `selectedIds` out (`DataTable` does so with `selection.all`): the loaded rows are not all of them.
 
 **Any other page** gets a report definition:
 
@@ -58,7 +58,7 @@ Rules that keep totals equal to the page:
 
 - Call the **same function** the page's API route calls, with the same period and filters. Never re-implement the query.
 - Apply include/exclude choices (`narrowed(filter, ctx.filters)` returns the ticked values, or null for "all") before computing totals, so they are recomputed.
-- Totals: give columns `total: 'sum'` (or `'count'`/`'avg'`) and they are computed from the exported rows; or return a section's own `totals` row; add key figures as `summary`.
+- Totals: give columns `total: 'sum'` (or `'count'`/`'avg'`) and they are computed from the exported rows; or return a section's own `totals` row; add key figures as `summary`. A sentence the reader needs goes in the section's `note`, printed under the table in every format.
 - A section without `columns` uses the columns the user picked; extra fixed tables (an HSN summary) pass their own `columns`.
 
 Then put `<ExportButton exportKey="financial.pl" range={{ from, to }} />` at the top right of that data (the `PageHeader` `actions` slot, or the `Card` `action` slot when a page has several datasets).
@@ -71,8 +71,8 @@ A detail page passes its record in `query` (`product=<id>`, `form=<id>`, `job=<i
 
 | Area | Export keys |
 |---|---|
-| Registry lists (automatic via `ListFilters exportable`) | `orders`, `returns`, `replacements`, `packing_slips`, `cash_sale`, `invoices`, `quotations`, `purchase-orders`, `customers`, `business_customers`, `business_rfqs`, `enquiries`, `products`, `brands`, `categories`, `coupons`, `subscriptions`, `reviews`, `review_forms`, `suppliers`, `tasks`, `wallet`, `inventory.ledger`, `inventory.valuation`, `messaging`, `amazon.listings`, `audit`, `logs.email`, `logs.sms`, `logs.whatsapp`, `agent.actions` |
-| GST | `gst.gstr1`, `gst.gstr3b`, `gst.irn`, `gst.itc` (revenue-source exclusion recomputes every table) |
+| Registry lists (automatic via `ListFilters exportable`) | `orders`, `returns`, `replacements`, `packing_slips`, `cash_sale`, `invoices`, `quotations`, `purchase-orders`, `customers`, `business_customers`, `business_rfqs`, `products`, `brands`, `categories`, `coupons`, `subscriptions`, `reviews`, `review_forms`, `suppliers`, `tasks`, `wallet`, `inventory.ledger`, `inventory.valuation`, `messaging`, `amazon.listings`, `audit`, `logs.email`, `logs.sms`, `logs.whatsapp`, `agent.actions`, `{amazon,flipkart,myntra,ajio,gmc,meta_ads}.products`, `enquiries` |
+| GST | `gst.gstr1`, `gst.gstr3b`, `gst.irn`, `gst.itc` (revenue-source exclusion recomputes every table; sales abroad stand in table 6A and 3.1(b) alone) |
 | Finance | `financial.overview`, `.pl`, `.cashflow`, `.receivables`, `.transactions`, `.payables`, `.cod-remittance`, `.disputes`, `.razorpay-settlements`, `.route-payouts`, `.marketplace-settlements`, `.ai-costs`, `.messaging-spend` |
 | Marketing | `campaigns.list`, `campaigns.performance`, `campaigns.sends`, `loyalty.members`, `loyalty.top-earners`, `referrals.list`, `referrals.top-referrers`, `offers.list`, `offers.bank`, `offers.ranking`, `social-posts.posts`, `traffic.{sources,pages,products,search,audience}`, `crm.watchlist`, `crm.top-customers`, `crm.cohorts`, `catalog-enrichment.proposals`, `merchant.{products,performance,issues}` |
 | Ads | `google-ads.{campaigns,products,search-terms}`, `meta-ads.{campaigns,adsets,ads}`, `amazon-ads.{campaigns,keywords,search-terms,products}`, `{myntra,ajio,flipkart}-ads.{campaigns,products}` |

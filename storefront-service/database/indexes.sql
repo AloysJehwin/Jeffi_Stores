@@ -490,3 +490,4 @@ CREATE INDEX idx_withdrawal_requests_order ON public.withdrawal_requests USING b
 CREATE INDEX idx_withdrawal_requests_user ON public.withdrawal_requests USING btree (user_id);
 CREATE INDEX idx_withdrawal_requests_email ON public.withdrawal_requests USING btree (lower(email));
 CREATE INDEX idx_withdrawal_requests_open ON public.withdrawal_requests USING btree (received_at) WHERE handled_at IS NULL;
+CREATE INDEX idx_return_request_items_request ON public.return_request_items USING btree (return_request_id);

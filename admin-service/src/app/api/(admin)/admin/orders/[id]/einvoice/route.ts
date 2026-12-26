@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
+import { EXPORT_PIN, EXPORT_STATE_CODE, isExportType, orderAddressJoinSql, orderAddressSql } from '@jeffi/gst'
+import { INDIA_REGION, zonedToday } from '@jeffi/i18n'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
 import { queryOne, queryMany } from '@/lib/shared/db'
-import { generateIRN, cancelIRN, EInvoicePayload, EInvoiceItem } from '@/lib/shipping/einvoice'
+import { loadInvoiceLines } from '@/lib/gst/returns'
+import { generateIRN, cancelIRN, EInvoicePayload } from '@/lib/shipping/einvoice'
+import { einvoiceLine, einvoiceTotals } from '@/lib/shipping/einvoice-sums'
 import { orderSupplyParties } from '@/lib/shipping/buyer-state'
 import { GstApiNotConnectedError } from '@/lib/shipping/gst-api-creds'
 import { marketplaceRefusalFor } from '@/lib/marketplace/order-guard'
@@ -37,8 +40,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const order = await queryOne(
       `
       SELECT o.*,
-        a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.phone AS address_phone,
+        a.full_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.country_code, a.phone AS address_phone,
         ${orderAddressSql('o', 'billing')} AS billing_address,
+        o.export_shipping_bill_date::text AS export_shipping_bill_date,
         i.invoice_number
       FROM orders o
       ${orderAddressJoinSql('a', 'o')}
@@ -53,61 +57,39 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (order.irn && order.irn_status === 'generated') {
       return NextResponse.json({ error: 'IRN already generated', irn: order.irn }, { status: 409 })
     }
+    const abroad = isExportType(order.export_type) ? order.export_type : null
+    // The portal has no type of supply for a sale at home to a buyer without one.
+    if (!abroad && !order.buyer_gstin) return NextResponse.json({ error: await adminApi('einvoiceNeedsGstin') }, { status: 422 })
 
-    const items = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at, id', [id])
+    const items = (await loadInvoiceLines(id)).map(einvoiceLine)
 
     const settingsRows = await queryMany("SELECT key, value FROM site_settings WHERE key LIKE 'business_%'", [])
     const s: Record<string, string> = {}
     for (const row of settingsRows) s[row.key] = row.value || ''
 
-    const invoiceDate = new Date(order.invoice_date || order.created_at)
-    const dd = String(invoiceDate.getDate()).padStart(2, '0')
-    const mm = String(invoiceDate.getMonth() + 1).padStart(2, '0')
-    const yyyy = invoiceDate.getFullYear()
+    // The invoice's own day, in India, as dd/mm/yyyy.
+    const day = zonedToday(INDIA_REGION.timeZone, new Date(order.invoice_date || order.created_at))
 
-    const einvoiceItems: EInvoiceItem[] = items.map((item: any, idx: number) => {
-      const taxable = parseFloat(item.taxable_amount || '0')
-      const cgst = parseFloat(item.cgst_amount || '0')
-      const sgst = parseFloat(item.sgst_amount || '0')
-      const igst = parseFloat(item.igst_amount || '0')
-      return {
-        slNo: String(idx + 1),
-        productDesc: item.product_name,
-        // Digital lines are supplies of services; hsn_code carries their SAC.
-        isService: (item.is_digital ? 'Y' : 'N') as 'Y' | 'N',
-        hsnCode: item.hsn_code || '9999',
-        qty: item.quantity,
-        unit: item.is_digital ? 'OTH' : 'NOS',
-        unitPrice: parseFloat(item.unit_price),
-        totalAmount: parseFloat(item.total_price),
-        assAmt: taxable,
-        gstRate: parseFloat(item.gst_rate || '18'),
-        igstAmt: igst,
-        cgstAmt: cgst,
-        sgstAmt: sgst,
-        totalItemVal: taxable + cgst + sgst + igst,
-      }
-    })
-
+    const amounts = (...columns: string[]) => columns.reduce((sum, c) => sum + (parseFloat(order[c]) || 0), 0)
     const { buyer, consignee, pos } = orderSupplyParties(order, s.business_state_code || '')
     const payload: EInvoicePayload = {
       invoiceNumber: order.invoice_number,
-      invoiceDate: `${dd}/${mm}/${yyyy}`,
-      supplyType: order.buyer_gstin ? 'B2B' : 'B2C',
+      invoiceDate: day.split('-').reverse().join('/'),
+      supplyType: 'B2B',
       sellerGstin: s.business_gstin || '',
       sellerLegalName: s.business_legal_name || '',
       sellerAddress1: s.business_address || '',
       sellerCity: s.business_city || '',
       sellerStateCode: s.business_state_code || '33',
       sellerPincode: parseInt(s.business_pincode || '600001'),
-      buyerGstin: order.buyer_gstin || '',
+      buyerGstin: order.buyer_gstin,
       buyerLegalName: buyer.name,
       buyerAddress1: buyer.line1,
       buyerCity: buyer.city,
       buyerStateCode: buyer.stateCode || '33',
       buyerPincode: parseInt(buyer.postalCode || '600001'),
       buyerPos: pos || '33',
-      ...(consignee
+      ...(consignee && !abroad
         ? {
             consignee: {
               legalName: consignee.name,
@@ -118,12 +100,28 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             },
           }
         : {}),
-      items: einvoiceItems,
-      assVal: parseFloat(order.taxable_amount || '0'),
-      cgstVal: parseFloat(order.cgst_amount || '0'),
-      sgstVal: parseFloat(order.sgst_amount || '0'),
-      igstVal: parseFloat(order.igst_amount || '0'),
-      totalInvVal: parseFloat(order.total_amount),
+      items,
+      // An export's lines bear its delivery charge and discounts; at home they stand on the order alone.
+      ...einvoiceTotals(items, {
+        total: amounts('total_amount'),
+        charges: abroad ? 0 : amounts('shipping_amount', 'cod_fee_amount'),
+        discounts: abroad ? 0 : amounts('discount_amount', 'business_discount_amount'),
+      }),
+      // Abroad: a buyer without a GSTIN (URP), state and place of supply 96, PIN 999999.
+      ...(abroad && {
+        supplyType: abroad === 'lut' ? 'EXPWOP' : 'EXPWP',
+        buyerGstin: '',
+        buyerStateCode: EXPORT_STATE_CODE,
+        buyerPos: EXPORT_STATE_CODE,
+        buyerPincode: EXPORT_PIN,
+        exported: {
+          country: order.country_code,
+          shippingBillNo: order.export_shipping_bill_no,
+          shippingBillDate: order.export_shipping_bill_date?.split('-').reverse().join('/'),
+          portCode: order.export_port_code,
+          currency: order.foreign_currency,
+        },
+      }),
     }
 
     const result = await generateIRN(payload)

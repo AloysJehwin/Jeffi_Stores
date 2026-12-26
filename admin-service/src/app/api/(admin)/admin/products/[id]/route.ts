@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getProduct } from '@/lib/queries'
 import { query, withTransaction } from '@/lib/shared/db'
 import { deleteProductCascadeTx, productHasHistory } from '@/lib/catalog/product-delete'
+import { loadProductUnits } from '@/lib/catalog/unit-factor'
 import { authenticateAdmin } from '@/lib/auth/jwt'
 import { hasScope, isPlatformOwner } from '@/lib/auth/scopes'
 import { revalidatePath } from 'next/cache'
@@ -32,10 +33,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   try {
     const product = await getProduct(id)
     const { loadProductFaqs, loadProductMedia } = await import('@/lib/catalog/product-media')
-    const [media, faqs] = await Promise.all([loadProductMedia(id), loadProductFaqs(id)])
+    const [media, faqs, product_units] = await Promise.all([loadProductMedia(id), loadProductFaqs(id), loadProductUnits(id)])
     // ?view=1 is the read-only view: texts in the staff member's language. Forms and composers read the source.
     const shown = req.nextUrl.searchParams.get('view') === '1' ? (await localizeForStaff([product], STAFF_PRODUCT_VIEW))[0] : product
-    return NextResponse.json({ ...shown, media, faqs })
+    return NextResponse.json({ ...shown, media, faqs, product_units })
   } catch (err: any) {
     if (err.message === 'Product not found') return NextResponse.json({ error: await adminApi('notFound') }, { status: 404 })
     return NextResponse.json({ error: 'Server error' }, { status: 500 })

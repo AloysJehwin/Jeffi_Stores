@@ -4622,6 +4622,7 @@
       "nothing": "Add what it gives to see what it can cost.",
       "each": "Each owner who uses it: up to {amount} less income. Any number of owners can take it.",
       "all": "{count, plural, one {If the owner uses it: up to {amount} less income.} other {If all {owners} owners use it: up to {amount} less income.}}",
+      "planAndServers": "This counts plan and servers: {plan} costs {amount} a month, GST included.",
       "aiDesign": "Each free AI design costs us about {from} to {to} in AI. Set how many owners can take it."
     },
     "problems": {

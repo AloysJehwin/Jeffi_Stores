@@ -10,6 +10,9 @@ global.fetch = vi.fn()
 
 import { generateIRN, cancelIRN, isEInvoiceConfigured, __resetTokenCacheForTests } from '@/lib/shipping/einvoice'
 import type { EInvoicePayload } from '@/lib/shipping/einvoice'
+import { einvoiceLine, einvoiceTotals } from '@/lib/shipping/einvoice-sums'
+import type { GstItem } from '@/lib/gst/returns'
+import { portalErrors, type SentInvoice } from '../helpers/einvoice-rules'
 
 const MOCK_PAYLOAD: EInvoicePayload = {
   invoiceNumber: 'INV-2024-001',
@@ -374,6 +377,26 @@ describe('generateIRN – additional branches', () => {
     expect(body.ShipDtls).toEqual({ LglNm: 'Ravi Kumar', TrdNm: 'Ravi Kumar', Addr1: '4 Lake View Road', Loc: 'Mysuru', Pin: 570001, Stcd: '29' })
   })
 
+  it('sends an export with the country it goes to, and its shipping bill once there is one', async () => {
+    setEnvVars()
+    const mockFetch = vi.mocked(global.fetch)
+    const ok = (Data: object) => ({ ok: true, json: async () => ({ Data }) }) as Response
+    const irn = { Irn: 'irn-x', AckNo: 'ack-x', AckDt: '01/01/2024', SignedQRCode: '' }
+    const abroad: EInvoicePayload = { ...MOCK_PAYLOAD, supplyType: 'EXPWP', buyerGstin: '', buyerStateCode: '96', buyerPos: '96', buyerPincode: 999999 }
+    const sent = () => JSON.parse(mockFetch.mock.lastCall![1]!.body as string)
+    mockFetch.mockResolvedValueOnce(ok({ AuthToken: 'tok' })).mockResolvedValueOnce(ok(irn))
+    await generateIRN({ ...abroad, exported: { country: 'US', shippingBillNo: '1234567', shippingBillDate: '06/03/2025', portCode: 'INMAA1', currency: 'USD' } })
+    expect(sent()).toMatchObject({ TranDtls: { SupTyp: 'EXPWP' }, BuyerDtls: { Gstin: 'URP', Pos: '96', Stcd: '96', Pin: 999999 } })
+    expect(sent().ExpDtls).toEqual({ CntCode: 'US', ShipBNo: '1234567', ShipBDt: '06/03/2025', Port: 'INMAA1', ForCur: 'USD' })
+    mockFetch.mockResolvedValueOnce(ok(irn))
+    await generateIRN({ ...abroad, supplyType: 'EXPWOP', exported: { country: 'DE', shippingBillNo: null } })
+    expect(sent().TranDtls.SupTyp).toBe('EXPWOP')
+    expect(sent().ExpDtls).toEqual({ CntCode: 'DE' })
+    mockFetch.mockResolvedValueOnce(ok(irn))
+    await generateIRN(MOCK_PAYLOAD)
+    expect(sent()).not.toHaveProperty('ExpDtls')
+  })
+
   it('uses EINVOICE_BASE_URL when set', async () => {
     setEnvVars()
     process.env.EINVOICE_BASE_URL = 'https://custom-irp.example.com'
@@ -394,5 +417,64 @@ describe('generateIRN – additional branches', () => {
     const authCall = mockFetch.mock.calls[0]
     expect(authCall[0] as string).toContain('https://custom-irp.example.com')
     delete process.env.EINVOICE_BASE_URL
+  })
+})
+
+// The orders themselves: admin-service/integration-tests/api-db/einvoice-sums.test.ts.
+describe('what the portal adds up', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    __resetTokenCacheForTests()
+    setEnvVars()
+  })
+  afterEach(clearEnvVars)
+
+  const LINE = { product_name: 'Washer', hsn_code: '7318', uqc: 'NOS', gst_rate: '18', quantity: '1', taxable_amount: '1000.00', cgst_amount: '90.00', sgst_amount: '90.00', igst_amount: '0.00', total_price: '1180.00' }
+  const sent = async (lines: Partial<GstItem>[], total: number, charges = 0, discounts = 0): Promise<SentInvoice> => {
+    const ok = (Data: object) => ({ ok: true, json: async () => ({ Data }) }) as Response
+    vi.mocked(global.fetch).mockResolvedValueOnce(ok({ AuthToken: 'tok' })).mockResolvedValueOnce(ok({ Irn: 'i', AckNo: 'a', AckDt: 'd', SignedQRCode: '' }))
+    const items = lines.map((l, k) => einvoiceLine({ ...LINE, ...l }, k))
+    await generateIRN({ ...MOCK_PAYLOAD, buyerPos: '22', items, ...einvoiceTotals(items, { total, charges, discounts }) })
+    return JSON.parse(vi.mocked(global.fetch).mock.lastCall![1]!.body as string)
+  }
+
+  it('a price of three places over ten thousand pieces: rounded up, less the difference', async () => {
+    const b = await sent([{ quantity: '10000', taxable_amount: '706.78', cgst_amount: '63.61', sgst_amount: '63.61', total_price: '834.00' }], 834)
+    expect(b.ItemList[0]).toMatchObject({ Qty: 10000, UnitPrice: 0.071, TotAmt: 710, Discount: 3.22, AssAmt: 706.78 })
+    expect(portalErrors(b)).toEqual([])
+  })
+
+  it('goods by the metre in their own unit, a digital product and a SAC as services', async () => {
+    const b = await sent([{ uqc: 'mtr', quantity: '2.500', pieces: '2.500' }, { service: true, hsn_code: '4901' }, { uqc: 'NA', hsn_code: '998719' }], 3540)
+    expect(b.ItemList.map(i => [i.Qty, i.Unit, i.UnitPrice, i.IsServc])).toEqual([[2.5, 'MTR', 400, 'N'], [1, 'OTH', 1000, 'Y'], [1, 'OTH', 1000, 'Y']])
+    expect(portalErrors(b)).toEqual([])
+  })
+
+  it.each([
+    ['delivery and a coupon by their names', 1130, 50, 100, { OthChrg: 50, Discount: 100, RndOffAmt: 0 }],
+    ['paise as rounding', 1179.6, 0, 0, { OthChrg: 0, Discount: 0, RndOffAmt: -0.4 }],
+    ['more, which the order does not name, as another charge', 1250.5, 50, 0, { OthChrg: 70.5, Discount: 0, RndOffAmt: 0 }],
+    ['less, as a discount', 1000, 0, 80, { OthChrg: 0, Discount: 180, RndOffAmt: 0 }],
+  ])('tells what lies between the lines and the total: %s', async (_what, total, charges, discounts, told) => {
+    const b = await sent([{}], total, charges, discounts)
+    expect(b.ValDtls).toMatchObject({ AssVal: 1000, CgstVal: 90, SgstVal: 90, TotInvVal: total, ...told })
+    expect(portalErrors(b)).toEqual([])
+  })
+
+  it.each([
+    ['2192 line 1', (b: SentInvoice) => (b.ItemList[0].UnitPrice = 1180)],
+    ['2193 line 1', (b: SentInvoice) => (b.ItemList[0].TotAmt = 1000.5)],
+    ['2194 line 1', (b: SentInvoice) => (b.ItemList[0].OthChrg = 2)],
+    ['2227 line 1', (b: SentInvoice) => (b.ItemList[0].SgstAmt = 90.01)],
+    ['2234 line 1', (b: SentInvoice) => (b.ItemList[0].GstRt = 28)],
+    ['2235 line 1', (b: SentInvoice) => (b.BuyerDtls.Pos = '27')],
+    ['2182', (b: SentInvoice) => (b.ValDtls.AssVal = 1180)],
+    ['2184', (b: SentInvoice) => (b.ValDtls.CgstVal = 90.01)],
+    ['2189', (b: SentInvoice) => (b.ValDtls.TotInvVal = 1182)],
+  ])('is checked here as there: %s', async (code, spoil) => {
+    const b = await sent([{}], 1180)
+    expect(portalErrors(b)).toEqual([])
+    spoil(b)
+    expect(portalErrors(b)).toContain(code)
   })
 })

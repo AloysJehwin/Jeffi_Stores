@@ -1,4 +1,4 @@
-import { generateInvoiceNumber, getFinancialYear, stateFromCode } from '@jeffi/gst'
+import { EXPORT_ENDORSEMENT as EXPORT_WORDS, generateInvoiceNumber, getFinancialYear, stateFromCode } from '@jeffi/gst'
 import { countryInfo, formatMoney, resolveRecipientLocale } from '@jeffi/i18n'
 import { getTranslator } from '@jeffi/i18n/load'
 import { controlPlanePool } from '@/lib/tenant-registry'
@@ -24,7 +24,7 @@ export interface PlatformCharge {
 
 /** What rule 46 of the CGST Rules wants on an export invoice under a letter of undertaking. Confirm the wording and the
  * undertaking with the tax adviser before INTL_BILLING_ENABLED goes on. */
-export const EXPORT_ENDORSEMENT = 'SUPPLY MEANT FOR EXPORT UNDER BOND OR LETTER OF UNDERTAKING WITHOUT PAYMENT OF INTEGRATED TAX'
+export const EXPORT_ENDORSEMENT = EXPORT_WORDS.lut
 
 const FLAGSHIP = { id: FLAGSHIP_TENANT_ID, slug: 'platform' }
 const PREFIX = 'JC'

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Package, Star } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { formatNumber } from '@jeffi/i18n'
@@ -6,6 +7,8 @@ import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import ImgWithSkeleton from '@/components/ui/ImgWithSkeleton'
 import ProductWarningBadges from '@/components/shared/ProductWarningBadges'
 import { badgeCls } from '@/components/admin/kit'
+import { PreviewSellingUnits } from '@/components/admin/SellingUnits'
+import { shownVariants, soldLines, unitsOnPage } from '../[id]/view/_components/product-view'
 
 interface Props {
   product: any
@@ -18,6 +21,23 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
       <p className="text-sm text-foreground font-medium break-words">{value}</p>
     </div>
   )
+}
+
+/** The units it sells in, from the product itself: a row of the list doesn't carry them. */
+function Units({ productId }: { productId: string }) {
+  const t = useTranslations('admin.commerce')
+  const [full, setFull] = useState<any>(null)
+  useEffect(() => {
+    let current = true
+    fetch(`/api/admin/products/${productId}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => current && setFull(d))
+      .catch(() => {})
+    return () => {
+      current = false
+    }
+  }, [productId])
+  return full && <PreviewSellingUnits product={full} units={unitsOnPage(full)} lines={soldLines(shownVariants(full))} different={t('products.mobile.differentUnits')} />
 }
 
 export default function ProductMobileDetailBody({ product: p }: Props) {
@@ -83,6 +103,8 @@ export default function ProductMobileDetailBody({ product: p }: Props) {
           </div>
         )}
       </div>
+
+      <Units productId={p.id} />
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-default pt-4">
         <Field label={t('products.columns.category')} value={p.categories?.name || '—'} />

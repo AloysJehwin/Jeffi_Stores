@@ -238,6 +238,11 @@
         "warranty": "Defectos de fabricación cubiertos por la garantía de la marca",
         "contact": "Contáctanos en {email} si necesitas ayuda"
       },
+      "faulty": {
+        "label": "Si algo está defectuoso",
+        "sub": "Reparación o reemplazo",
+        "detail": "¿Llegó dañado o defectuoso? La tienda lo repara o lo reemplaza. Se aplican tus derechos legales sobre productos defectuosos."
+      },
       "genuine": {
         "label": "100 % original",
         "sub": "Productos auténticos verificados",

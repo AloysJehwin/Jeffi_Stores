@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
 // Focused harness: the form's hooks and heavy sub-components are mocked; validation, the save
 // request and the draft/lock notice are the real component.
@@ -17,6 +17,8 @@ vi.mock('@/contexts/AdminScopesContext', () => ({
   RequireAi: ({ children }: any) => <>{children}</>,
   useCanWrite: () => true,
   useHasScope: () => true,
+  // None to read: the product's list of sales channels has its own tests.
+  useHasScopes: () => ({}),
   useCanUseAi: () => true,
 }))
 let lockState: any
@@ -35,7 +37,22 @@ vi.mock('@/components/admin/ImageUpload', () => ({ default: () => <div data-test
 vi.mock('@/components/admin/ImageGalleryEditor', () => ({ default: () => null }))
 vi.mock('@/components/admin/GalleryPicker', () => ({ default: () => null }))
 vi.mock('@/components/admin/ProductSupplierList', () => ({ default: () => null }))
-vi.mock('@/components/admin/UnitsManager', () => ({ default: () => null }))
+// The units part of each variant and sub-variant hands over the set given here for its id.
+const unitSets = vi.hoisted(() => ({ of: {} as Record<string, any> }))
+vi.mock('@/components/admin/UnitsManager', async () => {
+  const { useEffect } = await import('react')
+  return {
+    default: ({ variantId, subVariantId, onLoaded }: any) => {
+      const id = subVariantId ?? variantId
+      useEffect(() => {
+        if (unitSets.of[id]) onLoaded(unitSets.of[id])
+      }, [id])
+      return id ? <div>units part of {id}</div> : null
+    },
+  }
+})
+const screenIs = vi.hoisted(() => ({ phone: false }))
+vi.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => screenIs.phone }))
 vi.mock('@/components/admin/DigitalFilesPanel', () => ({ default: () => null }))
 vi.mock('@/components/admin/ai/AiMediaButton', () => ({ default: () => null }))
 vi.mock('@/components/admin/drafts/MergeDialog', () => ({ default: () => null }))
@@ -161,6 +178,27 @@ describe('ProductForm', () => {
     expect(editSave).not.toHaveBeenCalled()
   })
 
+  it('what is typed under Channels goes out with the save, an empty tab posts nothing', async () => {
+    const action = vi.fn().mockResolvedValue({ error: 'not now' })
+    render(<ProductForm {...base} action={action} />)
+    const save = async (times: number): Promise<FormData> => {
+      fireEvent.click(screen.getByRole('button', { name: /Draft/i }))
+      await waitFor(() => expect(action).toHaveBeenCalledTimes(times))
+      return action.mock.calls[times - 1][0]
+    }
+    const keys = ['standard_attributes', 'variant_axis', 'sub_variant_axis']
+    const empty = await save(1)
+    expect(keys.map(k => empty.has(k))).toEqual([false, false, false])
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Channels' }))
+    if (!document.getElementById('pf_attr_handle_material')) fireEvent.click(screen.getByRole('button', { name: /more/i }))
+    fireEvent.change(document.getElementById('pf_attr_item_type_keyword')!, { target: { value: 'sharpener' } })
+    fireEvent.change(document.getElementById('pf_attr_handle_material')!, { target: { value: 'steel' } })
+    const typed = await save(2)
+    expect(JSON.parse(String(typed.get('standard_attributes')))).toEqual({ item_type_keyword: 'sharpener', handle_material: 'steel' })
+    expect([typed.get('variant_axis'), typed.get('sub_variant_axis')]).toEqual(['', ''])
+  })
+
   it('shows the server error from the action and re-enables the buttons', async () => {
     const action = vi.fn().mockResolvedValue({ error: 'SKU already exists', details: [] })
     render(<ProductForm {...base} action={action} />)
@@ -205,6 +243,203 @@ describe('ProductForm draft and lock notices', () => {
   })
 })
 
+describe("ProductForm: what a variant's card says about its units", () => {
+  const row = (o: any) => ({ stock_status: 'In Stock', pricing_type: 'unit', price: 23.6, price_ex_gst: 20, mrp: 23.6, mrp_ex_gst: 20, is_active: true, sub_variants: [], ...o })
+  const subs = [
+    { id: 's1', sub_variant_name: '20 mm', price: 5, mrp: 5, stock_status: 'In Stock' },
+    { id: 's2', sub_variant_name: '40 mm', price: 6, mrp: 6, stock_status: 'In Stock' },
+  ]
+  const product = {
+    name: 'Hex bolt', sku: 'HB-1', base_price: 23.6, gst_percentage: '18', has_variants: true,
+    product_variants: [row({ id: 'v1', sku: 'HB-M6', variant_name: 'M6' }), row({ id: 'v2', sku: 'HB-M8', variant_name: 'M8' }), row({ id: 'v3', sku: 'HB-M10', variant_name: 'M10', sub_variant_type: 'Length', sub_variants: subs })],
+  }
+  const unit = (o: any = {}) => ({ id: 'u1', unit: 'box', factor: '10.000000', dimension: 'count', is_base: true, display_label: null, conversion_meta: null, min_qty: 1, max_qty: null, qty_step: 1, ...o })
+  let wentTo: string | null
+
+  beforeEach(() => {
+    wentTo = null
+    unitSets.of = {
+      v1: { from: 'product', units: [unit()] },
+      v2: { from: 'own', units: [unit({ factor: 25 }), unit({ id: 'u2', unit: 'dozen', factor: 12, is_base: false })] },
+      v3: { from: 'product', units: [unit()] },
+      s1: { from: 'variant', units: [unit()] },
+      s2: { from: 'own', units: [unit({ unit: 'm', factor: 1, dimension: 'length' })] },
+    }
+    fetchMock.mockImplementation(async (url: string) => ({ ok: true, json: async () => (/sub-variants$/.test(url) ? { sub_variants: url.includes('/v3/') ? subs : [] } : { suppliers: [], locations: [], images: [] }) }))
+    Element.prototype.scrollIntoView = function () {
+      wentTo = this.getAttribute('data-units-of')
+    }
+  })
+  afterEach(() => {
+    screenIs.phone = false
+  })
+
+  const open = (tab = 'Variants') => {
+    render(<ProductForm {...base} action={vi.fn()} productId="p1" product={product} />)
+    fireEvent.click(screen.getByRole('tab', { name: new RegExp(`^${tab}`) }))
+  }
+  const card = (id: string) => within(document.querySelector<HTMLElement>(`[data-variant-card="${id}"]`)!)
+  const subCard = (id: string) => within(document.querySelector<HTMLElement>(`[data-sub-variant-card="${id}"]`)!)
+
+  it("a variant without units of its own sells in the product's, and leads to where it gets its own", async () => {
+    open()
+    expect(await card('v1').findByText("Sells in the product's units · ₹236.00 per box · ₹23.60 per piece")).toBeInTheDocument()
+    fireEvent.click(card('v1').getByRole('button', { name: 'Set its own units' }))
+    expect(wentTo).toBe('v1')
+    expect(card('v1').getByText('units part of v1')).toBeInTheDocument()
+  })
+
+  it('a variant with units of its own names them, and says which price the typed one is', async () => {
+    open()
+    expect(await card('v2').findByText('Box of 25 pieces · Dozen (12 pieces) · ₹590.00 per box · ₹23.60 per piece')).toBeInTheDocument()
+    expect(card('v2').getByRole('button', { name: 'Edit unit' })).toBeInTheDocument()
+    // Typed for one piece, not for one box.
+    expect(card('v2').getByText('1 piece')).toBeInTheDocument()
+    expect(card('v2').queryByText('1 box')).toBeNull()
+  })
+
+  it('a sub-variant says it on its own card, also while it is being edited', async () => {
+    open('Sub-variants')
+    expect(await subCard('s1').findByText("Sells in the variant's units · ₹50.00 per box · ₹5.00 per piece")).toBeInTheDocument()
+    expect(await subCard('s2').findByText('Per metre')).toBeInTheDocument()
+    expect(subCard('s2').getByText('Per BASE unit (metre). Click Edit to change.')).toBeInTheDocument()
+    fireEvent.click(subCard('s2').getByRole('button', { name: 'Edit' }))
+    expect(subCard('s2').queryByText('units part of s2')).toBeNull()
+    expect(subCard('s2').getByText('Per metre')).toBeInTheDocument()
+  })
+
+  it('on a phone the card says it too, and its units open in place', async () => {
+    screenIs.phone = true
+    open()
+    const cards = within(document.querySelector<HTMLElement>('[data-pf-tab="variants"] .md\\:hidden')!)
+    expect(await cards.findByText("Sells in the product's units · ₹236.00 per box · ₹23.60 per piece")).toBeInTheDocument()
+    // Only the list on screen loads them.
+    expect(screen.getAllByText('units part of v1')).toHaveLength(1)
+    const part = cards.getByText('units part of v1').closest('[hidden]')!
+    const [set] = cards.getAllByRole('button', { name: 'Set its own units' })
+    expect(set).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(set)
+    expect(part).not.toHaveAttribute('hidden')
+    fireEvent.click(cards.getByRole('button', { name: 'Close' }))
+    expect(part).toHaveAttribute('hidden')
+  })
+
+  it('a variant that is not saved yet will sell in the units of the product', async () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: '+ Add variant' }))
+    const added = [...document.querySelectorAll<HTMLElement>('[data-variant-card]')].at(-1)!
+    expect(within(added).getByText("Sells in the product's units")).toBeInTheDocument()
+    expect(within(added).queryByRole('button', { name: 'Set its own units' })).toBeNull()
+  })
+})
+
+describe('ProductForm: a new GST rate', () => {
+  const type = (id: string, value: string) => fireEvent.change(document.getElementById(id)!, { target: { value } })
+  const prices = () => ['mrp_ex_gst', 'price_ex_gst', 'mrp', 'base_price'].map(id => (document.getElementById(id) as HTMLInputElement).valueAsNumber)
+  // The walk's own numbers: MRP 100 before GST, 10 % off.
+  const at18 = [100, 90, 118, 106.2]
+  const at5 = [100, 90, 105, 94.5]
+  const typePrices = () => {
+    type('mrp_ex_gst', '100')
+    type('discount_pct', '10')
+  }
+  const cats = [
+    { id: 'c5', name: 'Notebooks', parent_category_id: null, default_gst_rate: '5.00' },
+    { id: 'c18', name: 'Sharpeners', parent_category_id: null, default_gst_rate: '18.00' },
+  ]
+  const posted = async (action: any): Promise<FormData> => {
+    fireEvent.click(screen.getByRole('button', { name: /Draft/i }))
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1))
+    return action.mock.calls[0][0]
+  }
+
+  it('picked after the prices: those before GST stay as typed, those with GST follow, both ways', () => {
+    render(<ProductForm {...base} action={vi.fn()} />)
+    typePrices()
+    expect(prices()).toEqual(at18)
+    type('gst_percentage', '5')
+    expect(prices()).toEqual(at5)
+    type('gst_percentage', '18')
+    expect(prices()).toEqual(at18)
+  })
+
+  it('picked before the prices', () => {
+    for (const [rates, expected] of [[['5'], at5], [['5', '18'], at18]] as const) {
+      const { unmount } = render(<ProductForm {...base} action={vi.fn()} />)
+      for (const rate of rates) type('gst_percentage', rate)
+      typePrices()
+      expect(prices()).toEqual(expected)
+      unmount()
+    }
+  })
+
+  it('that comes with the category after the prices, both ways', () => {
+    render(<ProductForm {...base} categories={cats} action={vi.fn()} />)
+    typePrices()
+    type('category_id', 'c5')
+    expect(document.getElementById('gst_percentage')).toHaveValue('5')
+    expect(prices()).toEqual(at5)
+    type('category_id', 'c18')
+    expect(document.getElementById('gst_percentage')).toHaveValue('18')
+    expect(prices()).toEqual(at18)
+  })
+
+  const row = (o: any) => ({ stock_status: 'In Stock', pricing_type: 'unit', is_active: true, sub_variants: [], ...o })
+  const sub = { id: 's1', sub_variant_name: '20 mm', price: 53.1, price_ex_gst: 45, mrp: 59, mrp_ex_gst: 50, stock_status: 'In Stock' }
+  const saved = {
+    name: 'Hex bolt', sku: 'HB-1', category_id: 'c5', base_price: 106.2, price_ex_gst: 90, mrp: 118, mrp_ex_gst: 100, gst_percentage: '18', has_variants: true,
+    product_variants: [
+      row({ id: 'v1', sku: 'HB-M6', variant_name: 'M6', price: 21.24, price_ex_gst: 18, mrp: 23.6, mrp_ex_gst: 20 }),
+      row({ id: 'v2', sku: 'HB-M8', variant_name: 'M8', price: 53.1, price_ex_gst: 45, mrp: 59, mrp_ex_gst: 50, sub_variant_type: 'Length', sub_variants: [sub] }),
+    ],
+  }
+  const options = (fd: FormData) => JSON.parse(String(fd.get('variants_json'))).map((v: any) => [v.mrp_ex_gst, v.price_ex_gst, v.mrp, v.price].map(Number))
+  const subOptions = (fd: FormData) => JSON.parse(String(fd.get('sub_variant_subscription_prices')))
+
+  it('reaches the options and sub-options of a saved product, both ways', async () => {
+    const answer = async (url: string) => ({ ok: true, json: async () => (/sub-variants$/.test(url) ? { sub_variants: url.includes('/v2/') ? [sub] : [] } : { suppliers: [], locations: [], images: [] }) })
+    fetchMock.mockImplementation(answer)
+    const action = vi.fn().mockResolvedValue({ error: 'not now' })
+    render(<ProductForm {...base} categories={cats} action={action} productId="p1" draftId="d1" product={saved} />)
+    type('gst_percentage', '5')
+    let fd = await posted(action)
+    expect([fd.get('mrp_ex_gst'), fd.get('mrp')].map(Number)).toEqual([100, 105])
+    expect(options(fd)).toEqual([
+      [20, 18, 21, 18.9],
+      [50, 45, 52.5, 47.25],
+    ])
+    expect(subOptions(fd)).toEqual([expect.objectContaining({ variant_id: 'v2', id: 's1', mrp: '52.50', price: '47.25' })])
+
+    // The list of sub-variants loads the stored prices again: they come up at the new rate.
+    fireEvent.click(screen.getByRole('tab', { name: /^Sub-variants/ }))
+    await waitFor(() => expect(fetchMock.mock.calls.some(c => /v2\/sub-variants$/.test(String(c[0])))).toBe(true))
+    expect(await screen.findByText(/47\.25/)).toBeInTheDocument()
+
+    action.mockClear()
+    type('gst_percentage', '18')
+    fd = await posted(action)
+    expect(options(fd)).toEqual([
+      [20, 18, 23.6, 21.24],
+      [50, 45, 59, 53.1],
+    ])
+    expect(subOptions(fd)).toEqual([expect.objectContaining({ id: 's1', mrp: '59.00', price: '53.10' })])
+  })
+
+  it('opening and saving a product whose prices do not fit its rate changes none of them', async () => {
+    const action = vi.fn().mockResolvedValue({ error: 'not now' })
+    const odd = { ...saved, mrp: 105, base_price: 94.5, product_variants: saved.product_variants.map(v => ({ ...v, mrp: 21, price: 18.9 })) }
+    render(<ProductForm {...base} categories={cats} action={action} productId="p1" draftId="d1" product={odd} />)
+    expect(document.getElementById('gst_percentage')).toHaveValue('18')
+    const fd = await posted(action)
+    expect([fd.get('mrp_ex_gst'), fd.get('mrp')].map(Number)).toEqual([100, 105])
+    expect(options(fd).map((v: number[]) => v.slice(2))).toEqual([
+      [21, 18.9],
+      [21, 18.9],
+    ])
+    expect(subOptions(fd)[0]).not.toHaveProperty('price')
+  })
+})
+
 describe('ProductForm outside India', () => {
   beforeEach(() => {
     store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
@@ -227,6 +462,19 @@ describe('ProductForm outside India', () => {
     fireEvent.change(document.getElementById('discount_pct')!, { target: { value: '0' } })
     fireEvent.change(document.getElementById('mrp_ex_gst')!, { target: { value: '100' } })
     expect(document.getElementById('base_price')).toHaveValue(100)
+  })
+
+  it("a category's GST rate moves neither the price as typed nor its copy without tax", async () => {
+    const action = vi.fn().mockResolvedValue({ error: 'not now' })
+    const categories = [{ id: 'c5', name: 'Notizbücher', parent_category_id: null, default_gst_rate: '5.00' }]
+    render(<ProductForm {...base} categories={categories} action={action} />)
+    fireEvent.change(document.getElementById('mrp_ex_gst')!, { target: { value: '100' } })
+    fireEvent.change(document.getElementById('discount_pct')!, { target: { value: '10' } })
+    fireEvent.change(document.getElementById('category_id')!, { target: { value: 'c5' } })
+    fireEvent.click(screen.getByRole('button', { name: /Draft/i }))
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1))
+    const fd: FormData = action.mock.calls[0][0]
+    expect(['mrp', 'mrp_ex_gst', 'base_price', 'price_ex_gst', 'gst_percentage'].map(k => Number(fd.get(k)))).toEqual([100, 100, 90, 90, 0])
   })
 
   it('saves a rate of 0 and the stored HSN code whatever the product held', async () => {

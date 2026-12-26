@@ -13,12 +13,13 @@ import { getPayablesOverview } from '@/lib/finance/payables'
 import { getReceivablesOverview } from '@/lib/finance/receivables'
 import { getTransactionsOverview } from '@/lib/finance/transactions'
 import { hasScope } from '@/lib/auth/scopes'
-import { AI_CAPABILITY_LABEL, aiFeatureLabel } from '@/lib/ai/feature-labels'
+import { AI_CAPABILITY_LABEL, AI_PROVIDER_LABEL, aiFeatureLabel, aiProviderLabel } from '@/lib/ai/feature-labels'
 import { marketplaceSpecs } from '@/lib/marketplace/channels'
 import { loadMarketplaceSettlementsOverview } from '@/lib/marketplace/settlements'
 import { razorpayAccountFor } from '@/lib/payments/rzp-account'
 import { routeOverview } from '@/lib/payments/rzp-route-report'
 import { awaitingSettlement, settlementOverview } from '@/lib/payments/rzp-settlement-report'
+import { messageKindLabel } from '@/lib/shared/messaging/kind-labels'
 import { defineExport, formatRange, type ExportDefinition, type ExportRow, type ExportRunContext, type ExportSection } from '../define'
 import { narrowed, type DateRange, type ExportColumn, type ExportFilter } from '../types'
 
@@ -60,9 +61,24 @@ const NO_ROWS = (key: string, title: string): ExportSection => ({ key, title, ro
 // ── Overview ────────────────────────────────────────────────────────────────
 
 const OV_CHANNELS: Record<string, string> = { website: 'Website', amazon: 'Amazon', myntra: 'Myntra', ajio: 'AJIO', flipkart: 'Flipkart', store: 'Store / POS', b2b: 'B2B' }
-const OV_METHODS: Record<string, string> = { online: 'Online (prepaid)', cod: 'Cash on delivery', marketplace: 'Marketplace', upi: 'UPI QR', credit: 'Credit (B2B)', cash: 'Cash', card: 'Card' }
+// The ways money comes in and goes out (lib/finance/money-in.ts names them), the same in the overview and Transactions.
+const PAY_METHODS: Record<string, string> = {
+  bank_transfer: 'Bank transfer',
+  manual_method: 'Manual payment method',
+  upi: 'UPI',
+  cash: 'Cash',
+  cheque: 'Cheque',
+  card: 'Card',
+  online: 'Online',
+  cod: 'Cash on delivery',
+  marketplace: 'Marketplace',
+  credit: 'Credit',
+  wallet: 'Wallet',
+  unknown: 'Unknown',
+}
+const methodLabel = (m: string) => PAY_METHODS[m] ?? m.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 const OV_CHANNEL_FILTER = multi('channels', 'Sales channels', OV_CHANNELS, 'Untick a channel to leave it out of the sales-by-channel table and its total.')
-const OV_METHOD_FILTER = multi('methods', 'Payment methods', OV_METHODS, 'Untick a method to leave it out of the sales-by-method table and its total.')
+const OV_METHOD_FILTER = multi('methods', 'Payment methods', PAY_METHODS, 'Untick a method to leave it out of the sales-by-method table and its total.')
 
 const overviewRange = (ctx: ExportRunContext) => {
   const asked = { from: ctx.range.from ?? '', to: ctx.range.to ?? '' }
@@ -74,7 +90,7 @@ export const OVERVIEW_EXPORT = defineExport({
   title: 'Finance overview',
   noun: 'Rows',
   scope: SCOPE,
-  columns: [{ key: 'label', label: 'Payment method', id: true, width: 1.5 }, money('amount', 'Paid sales'), int('count', 'Sales')],
+  columns: [{ key: 'label', label: 'Payment method', id: true, width: 1.5 }, money('amount', 'Inflow'), int('count', 'Sales')],
   filters: [OV_CHANNEL_FILTER, OV_METHOD_FILTER],
   scopes: ['filtered'],
   dateRange: true,
@@ -85,15 +101,15 @@ export const OVERVIEW_EXPORT = defineExport({
     const d = await getFinanceOverview(range, { withGst: hasScope(ctx.admin.role, ctx.admin.scopes, 'gst:read') })
     const channels = narrowed(OV_CHANNEL_FILTER, ctx.filters)
     const methods = narrowed(OV_METHOD_FILTER, ctx.filters)
-    const row = (labels: Record<string, string>) => (r: { key: string; amount: number; count: number }): ExportRow => ({ label: labels[r.key] ?? r.key, amount: r.amount, count: r.count })
+    const row = (label: (key: string) => string) => (r: { key: string; amount: number; count: number }): ExportRow => ({ label: label(r.key), amount: r.amount, count: r.count })
     const c = d.current
     const out: ExportSection[] = [
-      { key: 'methods', title: 'Sales by payment method', rows: keep(d.by_method, methods, r => r.key).map(row(OV_METHODS)) },
+      { key: 'methods', title: 'Sales by payment method', rows: keep(d.by_method, methods, r => r.key).map(row(methodLabel)) },
       {
         key: 'channels',
         title: 'Sales by channel',
         columns: [{ key: 'label', label: 'Channel', id: true, width: 1.5 }, money('amount', 'Paid sales'), int('count', 'Sales')],
-        rows: keep(d.by_channel, channels, r => r.key).map(row(OV_CHANNELS)),
+        rows: keep(d.by_channel, channels, r => r.key).map(row(k => OV_CHANNELS[k] ?? k)),
       },
     ]
     // The key figures are the page's, for the whole period; leave them out once a table is narrowed.
@@ -283,7 +299,7 @@ export const CASHFLOW_EXPORT = defineExport({
 
 const AGING: Record<string, string> = { d0_30: '0-30 days', d31_60: '31-60 days', d60_plus: '60+ days' }
 const RCV_AGING_FILTER = multi('aging', 'Aging', AGING, 'Untick a bucket to leave its invoices out of the unpaid invoices list and the aging table.')
-const RCV_STATUS_FILTER = multi('status', 'Payment status', { unpaid: 'Unpaid', partial: 'Partly paid' }, 'Applies to the unpaid invoices list; the summaries cover every unpaid and partly paid invoice.')
+const RCV_STATUS_FILTER = multi('status', 'Payment status', { unpaid: 'Unpaid', partial: 'Partially paid' }, 'Applies to the unpaid invoices list; the summaries cover every unpaid and partially paid invoice.')
 
 export const RECEIVABLES_EXPORT = defineExport({
   key: 'financial.receivables',
@@ -355,22 +371,9 @@ export const RECEIVABLES_EXPORT = defineExport({
 
 // ── Transactions ────────────────────────────────────────────────────────────
 
-const TXN_METHODS: Record<string, string> = {
-  bank_transfer: 'Bank transfer',
-  manual_method: 'Manual payment method',
-  upi: 'UPI',
-  cash: 'Cash',
-  cheque: 'Cheque',
-  card: 'Card',
-  online: 'Online',
-  cod: 'Cash on delivery',
-  wallet: 'Wallet',
-  unknown: 'Unknown',
-}
 const TXN_KIND: Record<string, string> = { customer: 'Customer', supplier: 'Supplier', cash: 'Cash sale', order: 'Guest order' }
 const TXN_DIRECTION_FILTER = multi('directions', 'Direction', { inflow: 'Inflow (payments received)', outflow: 'Outflow (payments made)' })
-const TXN_METHOD_FILTER = multi('methods', 'Payment methods', TXN_METHODS, 'Untick a method to leave its transactions out of every figure.')
-const methodLabel = (m: string) => TXN_METHODS[m] ?? m.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+const TXN_METHOD_FILTER = multi('methods', 'Payment methods', PAY_METHODS, 'Untick a method to leave its transactions out of every figure.')
 
 export const TRANSACTIONS_EXPORT = defineExport({
   key: 'financial.transactions',
@@ -410,7 +413,7 @@ export const TRANSACTIONS_EXPORT = defineExport({
 
 // ── Payables ────────────────────────────────────────────────────────────────
 
-const PAY_STATUS: Record<string, string> = { unpaid: 'Unpaid', partial: 'Partly paid' }
+const PAY_STATUS: Record<string, string> = { unpaid: 'Unpaid', partial: 'Partially paid' }
 const PAY_STATUS_FILTER = multi('status', 'Bill status', PAY_STATUS, 'Applies to the open bills list; the supplier and aging tables cover every open bill.')
 const PAY_OVERDUE_FILTER: ExportFilter = { key: 'overdue', label: 'Overdue bills only', kind: 'toggle', help: 'Open bills list only.' }
 
@@ -761,8 +764,7 @@ export const MARKETPLACE_SETTLEMENTS_EXPORT = defineExport({
 
 // ── AI costs ────────────────────────────────────────────────────────────────
 
-const PROVIDERS: Record<string, string> = { anthropic: 'Anthropic (Claude)', ollama: 'Razer (Ollama)', razer: 'Razer (SD)', google: 'Google', replicate: 'Replicate', openai: 'OpenAI' }
-const AI_PROVIDER_FILTER = multi('providers', 'Providers', PROVIDERS, 'Narrowing providers leaves only the By provider table; the others cannot be split by provider.')
+const AI_PROVIDER_FILTER = multi('providers', 'Providers', AI_PROVIDER_LABEL, 'Narrowing providers leaves only the By provider table; the others cannot be split by provider.')
 
 export const AI_COSTS_EXPORT = defineExport({
   key: 'financial.ai-costs',
@@ -786,7 +788,7 @@ export const AI_COSTS_EXPORT = defineExport({
     const providers = keep(d.by_provider, picked, r => r.key)
     const out: ExportSection[] = []
     if (!picked) out.push({ key: 'features', title: 'By feature', rows: rowsOf(d.by_feature, aiFeatureLabel) })
-    out.push({ key: 'providers', title: 'By provider', columns: cols('Provider'), rows: rowsOf(providers, k => PROVIDERS[k] ?? k) })
+    out.push({ key: 'providers', title: 'By provider', columns: cols('Provider'), rows: rowsOf(providers, aiProviderLabel) })
     if (!picked) {
       out.push({ key: 'capabilities', title: 'By capability', columns: cols('Capability'), rows: rowsOf(d.by_capability, k => AI_CAPABILITY_LABEL[k] ?? k) })
       if (d.top_refs.length)
@@ -850,7 +852,7 @@ export const MESSAGING_SPEND_EXPORT = defineExport({
         key: 'templates',
         title: 'By template',
         columns: [{ key: 'slug', label: 'Template', id: true, width: 1.5 }, { key: 'channel', label: 'Channel' }, int('sends', 'Sends'), charge('spent', 'Spent')],
-        rows: named(d.by_template),
+        rows: named(d.by_template).map(r => ({ ...r, slug: messageKindLabel(r.slug) })),
       },
       {
         key: 'campaigns',

@@ -359,7 +359,7 @@ function ResultCard({
                 href={cartCount > 0 ? cartCouponHref(coupon.code) : '/products'}
                 className="ui-btn inline-flex items-center justify-center rounded-xl bg-accent-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-accent-600"
               >
-                {cartCount > 0 ? t('applyInCart') : th('shopNow')} &rarr;
+                <span>{cartCount > 0 ? t('applyInCart') : th('shopNow')} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span></span>
               </Link>
             )}
             <Link

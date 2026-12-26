@@ -6,7 +6,7 @@ import { ChannelPanelLoading, TableSectionLoading } from '@/components/admin/cha
 
 // i18n-keys: admin.marketing.amazon.tabs.*
 // i18n-keys: admin.marketing.amazon.cols.*
-export const AMAZON_TAB_KEYS = ['overview', 'sales', 'orders', 'listings', 'suppressed', 'buybox', 'fees', 'repricer', 'alerts', 'changes', 'runs']
+export const AMAZON_TAB_KEYS = ['overview', 'products', 'sales', 'orders', 'listings', 'suppressed', 'buybox', 'fees', 'repricer', 'alerts', 'changes', 'runs']
 
 export function AmazonOrdersLoading() {
   const t = useTranslations('admin.marketing')

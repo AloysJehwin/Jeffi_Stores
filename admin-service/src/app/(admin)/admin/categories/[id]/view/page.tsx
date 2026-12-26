@@ -3,8 +3,7 @@ import { notFound } from 'next/navigation'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
-import { getAppRegion, getStoreFormatters } from '@/lib/i18n/store-formatters'
-import { moneyText } from '@/lib/orders/store-money'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
@@ -124,11 +123,9 @@ export default async function CategoryViewPage({
 
   const t = await getTranslations('admin.commerce')
   const tc = await getTranslations('common')
-  const [f, region] = await Promise.all([getStoreFormatters(), getAppRegion()])
-  // India keeps its rupee figure; abroad a price keeps its cents.
-  const price = (v: number) => (region.isIndia ? moneyText(v, region.currency, f.number(v)) : f.money(v))
+  const f = await getStoreFormatters()
   // A product with options keeps its prices on them: the lowest, as the products list shows it.
-  const rowPrice = (p: ProductRow) => (p.has_variants ? t('products.abroad.fromPrice', { price: price(Number(p.variant_min_price)) }) : price(Number(p.base_price)))
+  const rowPrice = (p: ProductRow) => (p.has_variants ? t('products.abroad.fromPrice', { price: f.money(Number(p.variant_min_price)) }) : f.money(Number(p.base_price)))
   const created = f.date(new Date(category.created_at), { day: 'numeric', month: 'short', year: 'numeric' })
   const th = 'px-3 py-2.5 text-start font-medium'
   const statusChip = (active: boolean) => <StatusBadge status={String(active)} map={ACTIVE_STATUS} />

@@ -640,6 +640,7 @@
       "reviews": "റിവ്യൂകൾ",
       "businessCustomers": "ബിസിനസ് ഉപഭോക്താക്കൾ",
       "businessRfqs": "ബിസിനസ് RFQ-കൾ",
+      "enquiries": "അന്വേഷണങ്ങൾ",
       "support": "പിന്തുണ",
       "campaigns": "ക്യാമ്പെയ്‌നുകൾ",
       "programs": "പ്രോഗ്രാമുകൾ",
@@ -895,6 +896,7 @@
       "cashSales": "ക്യാഷ് വിൽപ്പനകൾ",
       "quotations": "ക്വട്ടേഷനുകൾ",
       "businessRfqs": "ബിസിനസ് RFQ-കൾ",
+      "enquiries": "അന്വേഷണങ്ങൾ",
       "purchaseOrders": "പർച്ചേസ് ഓർഡറുകൾ",
       "suppliers": "സപ്ലയർമാർ",
       "categories": "വിഭാഗങ്ങൾ",
@@ -906,7 +908,8 @@
       "products": "ഉൽപ്പന്നങ്ങളിൽ “{q}” തിരയുക",
       "customers": "ഉപഭോക്താക്കളിൽ “{q}” തിരയുക",
       "invoices": "ഇൻവോയ്സുകളിൽ “{q}” തിരയുക",
-      "quotations": "ക്വട്ടേഷനുകളിൽ “{q}” തിരയുക"
+      "quotations": "ക്വട്ടേഷനുകളിൽ “{q}” തിരയുക",
+      "enquiries": "അന്വേഷണങ്ങളിൽ “{q}” തിരയുക"
     }
   },
   "layout": {
@@ -1019,6 +1022,10 @@
       "businessRfqs": {
         "b1": "ബിസിനസ് വാങ്ങലുകാരിൽ നിന്നുള്ള ക്വട്ടേഷൻ അഭ്യർത്ഥനകൾ സ്വീകരിച്ച് മറുപടി നൽകാം"
       },
+      "enquiries": {
+        "b1": "IndiaMART, TradeIndia, JustDial എന്നിവയിലെ അന്വേഷണങ്ങൾ തനിയെ എത്തും",
+        "b2": "ഒറ്റ ക്ലിക്കിൽ അന്വേഷണം ക്വട്ടേഷനോ മറുപടിയോ ആക്കാം"
+      },
       "traffic": {
         "b1": "സ്റ്റോർഫ്രണ്ട് ട്രാഫിക്കും സന്ദർശക അനലിറ്റിക്സും"
       }
@@ -1112,6 +1119,7 @@
       "product": "ഉൽപ്പന്നം",
       "customer": "ഉപഭോക്താവ്",
       "rfq": "RFQ",
+      "enquiry": "അന്വേഷണം",
       "task": "ടാസ്ക്"
     },
     "onEntity": "{kind} {id} പേജിൽ",
@@ -1856,6 +1864,7 @@
       "aiAgent": "AI ഏജന്റ്",
       "traffic": "ട്രാഫിക്",
       "rfqs": "RFQ-കൾ",
+      "enquiries": "അന്വേഷണങ്ങൾ",
       "delhivery": "Delhivery",
       "settings": "ക്രമീകരണങ്ങൾ"
     },
@@ -1881,6 +1890,7 @@
       "overdueTasks": "{count} കാലാവധി കഴിഞ്ഞ ടാസ്‌ക്കുകൾ",
       "churnHigh": "{count} പേർ നഷ്ടപ്പെടാൻ ഉയർന്ന സാധ്യത",
       "pendingRfqs": "{count} തീർപ്പാക്കാനുള്ള RFQ-കൾ",
+      "waitingEnquiries": "{count, plural, one {{count} അന്വേഷണം} other {{count} അന്വേഷണങ്ങൾ}} ഒരു ദിവസത്തിലേറെയായി കാത്തിരിക്കുന്നു",
       "overdueBills": "{count} കാലാവധി കഴിഞ്ഞ ബില്ലുകൾ"
     },
     "alertGroups": {
@@ -2060,6 +2070,8 @@
       "brand": "ബ്രാൻഡ്",
       "brands": "ബ്രാൻഡുകൾ",
       "business_rfqs": "ബിസിനസ് RFQ-കൾ",
+      "channel_enquiries": "അന്വേഷണങ്ങൾ",
+      "enquiry_source": "അന്വേഷണത്തിന്റെ ഉറവിടം",
       "campaign": "ക്യാമ്പെയ്ൻ",
       "campaigns": "ക്യാമ്പെയ്‌നുകൾ",
       "cash_sale": "ക്യാഷ് സെയിൽ",
@@ -2131,6 +2143,7 @@
       "order_delivered": "ഓർഡർ ഡെലിവർ ചെയ്തു",
       "order_shipped": "ഓർഡർ അയച്ചു",
       "order_cancelled": "ഓർഡർ റദ്ദാക്കി",
+      "edd_update": "ഡെലിവറി തീയതി അപ്‌ഡേറ്റ്",
       "inbound": "ഇൻബൗണ്ട്",
       "provisioning_alert": "സജ്ജീകരണ അലർട്ട്",
       "automation": "ഓട്ടോമേഷൻ",
@@ -2144,7 +2157,19 @@
       "address_change_approved": "വിലാസം മാറ്റാൻ അംഗീകരിച്ചു",
       "merchant_sync_report": "Merchant സിങ്ക് റിപ്പോർട്ട്",
       "amazon_alert": "Amazon അലർട്ട്",
-      "abandoned_cart": "ഉപേക്ഷിച്ച കാർട്ട്"
+      "abandoned_cart": "ഉപേക്ഷിച്ച കാർട്ട്",
+      "admin_otp": "അഡ്മിൻ സൈൻ-ഇൻ കോഡ്",
+      "admin_cert_invite": "അഡ്മിൻ സർട്ടിഫിക്കറ്റ് ക്ഷണം",
+      "admin_cert_downloaded": "അഡ്മിൻ സർട്ടിഫിക്കറ്റ് ഡൗൺലോഡ് ചെയ്തു",
+      "order_confirmation": "ഓർഡർ സ്ഥിരീകരണം",
+      "order_status_update": "ഓർഡർ നില അപ്‌ഡേറ്റ്",
+      "order_adjustment_requested": "ഓർഡർ മാറ്റം അഭ്യർത്ഥിച്ചിരിക്കുന്നു",
+      "payment_status": "പേയ്‌മെന്റ് നില",
+      "return_status": "റിട്ടേൺ നില",
+      "invoice_finalized": "ഇൻവോയ്സ് അന്തിമമാക്കി",
+      "quotation_finalized": "ക്വട്ടേഷൻ അന്തിമമാക്കി",
+      "new_order_admin": "പുതിയ ഓർഡർ (ടീം)",
+      "restock": "വീണ്ടും സ്റ്റോക്കിൽ"
     },
     "summary": {
       "anotherAdmin": "മറ്റൊരു അഡ്മിൻ",
@@ -2171,6 +2196,7 @@
       "importQueued": "ഉൽപ്പന്നങ്ങളുടെ ബൾക്ക് ഇറക്കുമതി ക്യൂവിൽ ചേർത്തു ({rows, plural, one {{rows} വരി} other {{rows} വരികൾ}})",
       "stockAdjusted": "\"{product}\" സ്റ്റോക്ക് {before}-ൽ നിന്ന് {after} ആയി ക്രമീകരിച്ചു{entered, select, none {} other { (നൽകിയത്: {entered})}}{scope, select, sub { (സബ്-വേരിയന്റ്)} variant { (വേരിയന്റ്)} other {}}",
       "invoiceCancelled": "ഇൻവോയ്സ് {number} റദ്ദാക്കി",
+      "orderChangeAgreed": "ഓർഡർ {number}-ലെ മാറ്റങ്ങൾക്ക് ഉപഭോക്താവ് സമ്മതിച്ചു",
       "paymentStatus": "{override, select, yes {{number} പേയ്‌മെന്റ് നില ഓവർറൈഡ്: {before} → {after}} other {{number} പേയ്‌മെന്റ് നില: {before} → {after}}}",
       "vaultAccess": "{number}-ലെ വോൾട്ട് ആക്സസ് {action, select, grant {വീണ്ടും നൽകി} other {പിൻവലിച്ചു}} ({count, plural, one {{count} വരി} other {{count} വരികൾ}})",
       "deliveryCharge": "ഡെലിവറി ചാർജ് {kind, select, corrected {തിരുത്തി} other {നിശ്ചയിച്ചു}}: ₹{total} (ക്വോട്ട് ചെയ്തത് ₹{quoted}) — {basis, select, entered {നൽകിയത്} other {{kg} കിലോയ്ക്ക് കണക്കാക്കിയത്}}",
@@ -2694,6 +2720,10 @@
       "flipkart": {
         "title": "Flipkart",
         "why": "Flipkart ഷിപ്പ്‌മെന്റുകൾ കൊണ്ടുവരുന്നു, ലേബലുകൾ പ്രിന്റ് ചെയ്യുന്നു, അവ ഡിസ്പാച്ചിന് തയ്യാറെന്ന് അടയാളപ്പെടുത്തുന്നു, സ്റ്റോക്ക് സിങ്കിൽ നിലനിർത്തുന്നു."
+      },
+      "enquiries": {
+        "title": "IndiaMART, TradeIndia, JustDial",
+        "why": "വാങ്ങുന്നവർ അവിടെ ചോദിക്കുന്നതെല്ലാം ഒറ്റ ലിസ്റ്റിലെത്തും, അതിൽ ഓരോ അന്വേഷണവും മറുപടിയോ ക്വട്ടേഷനോ ആകും."
       },
       "googleAds": {
         "title": "Google Ads",
@@ -3259,6 +3289,14 @@
     "businessRfqsWrite": {
       "label": "ബിസിനസ് RFQ-കൾ (എഴുത്ത്)",
       "description": "ബിസിനസ് പങ്കാളികളുടെ RFQ അഭ്യർത്ഥനകൾക്ക് മറുപടി നൽകുക, അവ കൈകാര്യം ചെയ്യുക"
+    },
+    "enquiriesRead": {
+      "label": "അന്വേഷണങ്ങൾ (വായന)",
+      "description": "IndiaMART, TradeIndia, JustDial എന്നിവയിൽ വാങ്ങുന്നവർ അയയ്ക്കുന്ന അന്വേഷണങ്ങൾ കാണുക"
+    },
+    "enquiriesWrite": {
+      "label": "അന്വേഷണങ്ങൾ (എഴുത്ത്)",
+      "description": "അന്വേഷണങ്ങൾക്ക് മറുപടി നൽകുക, അവ ഏൽപ്പിക്കുക, ക്വട്ടേഷൻ സൃഷ്ടിക്കുക, അവ വരുന്ന സൈറ്റുകൾ കണക്റ്റ് ചെയ്യുക"
     },
     "inflationRead": {
       "label": "ഇൻഫ്ലേഷൻ / വിലനിർണ്ണയം (വായന)",
@@ -4648,6 +4686,13 @@
       "state": "സംസ്ഥാനം",
       "stateCode": "സംസ്ഥാന കോഡ്",
       "stateCodeHint": "GST സംസ്ഥാന കോഡ് (ഉദാ. 22 = Chhattisgarh). CGST/SGST ആണോ IGST ആണോ എന്ന് തീരുമാനിക്കാൻ ഉപയോഗിക്കുന്നു.",
+      "lutNumber": "ഉറപ്പുപത്രം (LUT)",
+      "lutNumberHint": "GST പോർട്ടലിലെ RFD-11 ഫോമിന്റെ നമ്പർ (ARN). LUT ഉണ്ടെങ്കിൽ കയറ്റുമതിക്ക് GST ഇല്ല.",
+      "lutYear": "LUT സാധുവായ വർഷം",
+      "lutYearHint": "സാമ്പത്തിക വർഷം, മാർച്ച് 31 വരെ.",
+      "lutNoYear": "വർഷവും തിരഞ്ഞെടുക്കുക. അതുവരെ കയറ്റുമതിക്ക് IGST ഈടാക്കും.",
+      "lutRanOut": "ഈ LUT-ന്റെ കാലാവധി കഴിഞ്ഞു. പുതിയ LUT-ന്റെ നമ്പറും വർഷവും നൽകുന്നതുവരെ കയറ്റുമതിക്ക് IGST ഈടാക്കും.",
+      "lutNotYet": "ഈ LUT ഇതുവരെ സാധുവായിട്ടില്ല. ഏപ്രിൽ 1-ന് അതിന്റെ വർഷം തുടങ്ങുന്നതുവരെ കയറ്റുമതിക്ക് IGST ഈടാക്കും.",
       "invoicePrefix": "ഇൻവോയ്സ് നമ്പർ പ്രിഫിക്സ്",
       "sealAlt": "സീൽ",
       "seal": "സീൽ / ഒപ്പ് URL",
@@ -7568,6 +7613,9 @@
       }
     },
     "returns": {
+      "withdrawals": {
+        "title": "{count, plural, one {{count} കരാർ പിന്മാറ്റം കാത്തിരിക്കുന്നു, ഏറ്റവും പഴയത് {oldest}} other {{count} കരാർ പിന്മാറ്റങ്ങൾ കാത്തിരിക്കുന്നു, ഏറ്റവും പഴയത് {oldest}}}"
+      },
       "approvalStale": {
         "title": "{count, plural, one {{count} റിട്ടേണുകൾ 2 ദിവസത്തിലധികമായി തീരുമാനത്തിനായി കാത്തിരിക്കുന്നു} other {{count} റിട്ടേണുകൾ 2 ദിവസത്തിലധികമായി തീരുമാനത്തിനായി കാത്തിരിക്കുന്നു}}"
       },

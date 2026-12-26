@@ -61,6 +61,7 @@ export async function myntraSheetSubmit(request: NextRequest, admin: AdminJWTPay
     const sheet = readCatalogueSheet(data, new Set(units.keys()))
     const listed = [...sheet.found].map(sku => units.get(sku)!)
     const blocked = listed.filter(u => u.brandBlocked)
+    const off = listed.filter(u => !u.listed)
     const outcome = await runChange(
       {
         channel: 'myntra',
@@ -73,6 +74,7 @@ export async function myntraSheetSubmit(request: NextRequest, admin: AdminJWTPay
           // Without a match the brand approval can't be checked.
           ...(listed.length ? [] : ['None of your SKUs are on this sheet. Fill it with "Fill a listing template" first.']),
           ...(blocked.length ? [`The brand is not approved for Myntra: remove ${blocked.slice(0, 5).map(skuOf).join(', ')}.`] : []),
+          ...(off.length ? [`Your store does not list ${off.slice(0, 5).map(skuOf).join(', ')} on Myntra: remove them, or switch them on under Products.`] : []),
         ],
         apply: async () => {
           const { taskId } = await adapter.submitSheet!({ name: file.name, data })

@@ -24,6 +24,8 @@ export interface ExportSection {
   totals?: 'auto' | ExportRow | null
   /** Key figures printed under the section (and on the PPTX summary slide). */
   summary?: { label: string; value: unknown; type?: ColumnType }[]
+  /** A sentence the reader needs, printed under the table whether or not the key figures are. */
+  note?: string
 }
 
 export interface ExportRunContext {
@@ -54,6 +56,8 @@ export interface ExportDefinition {
   /** Read scope of the page; exportScope overrides it for the export. '' = any signed-in admin (clientRows only). */
   scope: string
   exportScope?: string
+  /** Needed besides it. */
+  alsoScopes?: string[]
   /** Only an Indian store has this (Razorpay, Delhivery): refused elsewhere, like an export whose scope is India-only. */
   indiaOnly?: boolean
   columns: ExportColumn[]

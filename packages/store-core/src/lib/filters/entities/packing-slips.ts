@@ -1,6 +1,6 @@
 import { buildVectorSearchClause, type FieldKeys, type FieldSql, type FilterEntity } from '@jeffi/list-filters'
 import { orderAddressSql } from '@jeffi/gst'
-import { NEEDS_SHIP_SQL } from '@/lib/overviews/orders'
+import { TO_SHIP_SQL } from '@/lib/overviews/orders'
 import { PACKING_DEFAULT_DAYS, PACKING_FIELDS } from '../fields/packing-slips'
 import { localTime } from './shared'
 
@@ -23,7 +23,7 @@ const SQL: Record<PackingKey, FieldSql> = {
   shipment_status: { kind: 'enum', expr: 'o.shipment_status', virtual: { none: 'o.shipment_status IS NULL' } },
   late_to_ship: {
     kind: 'flag',
-    expr: (ctx, bind) => `o.status IN ('confirmed', 'processing') AND o.shipped_at IS NULL AND ${NEEDS_SHIP_SQL}
+    expr: (ctx, bind) => `${TO_SHIP_SQL}
       AND COALESCE(o.confirmed_at, o.created_at) < NOW() - make_interval(days => ${bind(Number(ctx.handlingDays ?? 3))}::int)`,
   },
   state: { kind: 'values', expr: shipTo('state') },

@@ -38,6 +38,12 @@
     "termsOfDelivery": "डिलीवरी की शर्तें",
     "expectedDelivery": "अनुमानित डिलीवरी: {date}",
     "ewayBillNo": "ई-वे बिल सं.",
+    "export": {
+      "country": "गंतव्य देश",
+      "lutNo": "LUT संख्या",
+      "shippingBill": "शिपिंग बिल",
+      "foreignValue": "खरीदार की मुद्रा में मूल्य"
+    },
     "ewayBill": "ई-वे बिल सं.",
     "consignee": "प्राप्तकर्ता (माल भेजने का पता)",
     "buyer": "खरीदार (बिल प्राप्तकर्ता)",
@@ -329,6 +335,7 @@
     "qty": "मात्रा",
     "unitCost": "इकाई दर",
     "amountDue": "देय राशि:",
+    "amountPaid": "चुकाई गई राशि:",
     "grnNumber": "GRN संख्या:",
     "status": "स्थिति:",
     "qtyReceived": "प्राप्त मात्रा",
