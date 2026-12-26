@@ -93,11 +93,23 @@ describe('getDashboardAnalytics: DashboardSeries fields', () => {
     setup({ trend })
     await getDashboardAnalytics('90d')
     const sql = mockQueryMany.mock.calls.map(c => String(c[0])).find(s => s.includes('prev_bucket'))!
-    expect(sql).toContain("date_trunc('week'")
-    const { startExpr, prevStartExpr } = dashboardWindow('90d')
-    expect(sql).toContain(`+ ((${startExpr}) - (${prevStartExpr}))`)
+    expect(sql).toContain("date_trunc('week', date_trunc('week', created_at AT TIME ZONE (SELECT public.store_tz())) + INTERVAL '90 days')")
     const r = await getDashboardAnalytics('year')
     expect(r.trendBucket).toBe('month')
+  })
+
+  it("cuts the trend, the period before and the conversion on the store's clock, named by its day", async () => {
+    setup({ trend })
+    await getDashboardAnalytics('today')
+    const sqls = mockQueryMany.mock.calls.map(c => String(c[0]))
+    for (const marker of ['WITH ord AS', 'prev_bucket', 'FROM page_events']) {
+      const sql = sqls.find(s => s.includes(marker))!
+      expect(sql).toContain("date_trunc('hour', created_at AT TIME ZONE (SELECT public.store_tz()))")
+      expect(sql).toContain(`'YYYY-MM-DD"T"HH24:MI')`)
+      expect(sql).not.toMatch(/date_trunc\('hour', (o\.)?created_at\)/)
+    }
+    await getDashboardAnalytics('30d')
+    expect(mockQueryMany.mock.calls.map(c => String(c[0])).filter(s => s.includes('WITH ord AS')).pop()).toContain("'YYYY-MM-DD')")
   })
 
   it('counts how far the orders placed in the range got', async () => {

@@ -90,6 +90,19 @@ describe.skipIf(!API_DB_ENABLED)('the dashboard figures (real DB)', () => {
         expect((await q.getDashboardAnalytics('7d')).kpis.orders).toBe(1)
         expect((await q.getDashboardAnalytics('30d')).kpis.orders).toBe(3)
       })
+
+      it("cuts the chart on the store's clock and names the store's day", async () => {
+        await order(-2, '00:30:00')
+        await order(-2, '23:30:00')
+        await order(0)
+        const [{ d2, d0 }] = await sql<{ d2: string; d0: string }>(
+          `SELECT to_char((NOW() AT TIME ZONE ${TZ})::date - 2, 'YYYY-MM-DD') AS d2, to_char((NOW() AT TIME ZONE ${TZ})::date, 'YYYY-MM-DD') AS d0`
+        )
+        const week = (await q.getDashboardAnalytics('7d')).trend.filter(p => p.orders)
+        expect(week.map(p => [p.label, p.orders])).toEqual([[d2, 2], [d0, 1]])
+        const today = (await q.getDashboardAnalytics('today')).trend.filter(p => p.orders)
+        expect(today.map(p => [p.label, p.orders])).toEqual([[`${d0}T00:00`, 1]])
+      })
     })
   }
 })

@@ -1,11 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 
 import {
   ChartCard, TrendLines, MixDonutCard, KeyedTrendCard, RankedBarsCard, TrendChart, DonutSplit, RankedBars, HourBars,
-  FunnelBar, LinkedLegend, GRAN_HINT, num, FUNNEL_STAGES,
+  FunnelBar, LinkedLegend, GRAN_HINT, num, FUNNEL_STAGES, formatBucket,
 } from '@/components/admin/kit/charts'
 
 let region: Record<string, unknown> | undefined
@@ -262,5 +262,33 @@ describe('FunnelBar / LinkedLegend', () => {
     render(<LinkedLegend items={[{ label: 'UPI', value: '60%', color: 'red', href: '/admin/orders?mode=upi' }]} />)
     expect(screen.getByRole('link', { name: /UPI/ })).toHaveAttribute('href', '/admin/orders?mode=upi')
     expect(screen.getByText('60%')).toBeInTheDocument()
+  })
+})
+
+describe('formatBucket', () => {
+  const zone = process.env.TZ
+  const inZone = (tz: string, fn: () => string) => {
+    process.env.TZ = tz
+    return fn()
+  }
+  afterEach(() => {
+    if (zone === undefined) delete process.env.TZ
+    else process.env.TZ = zone
+  })
+
+  it("names the store's day and hour alike in a browser in India, in Germany and in New York", () => {
+    const zones = ['Asia/Kolkata', 'Europe/Berlin', 'America/New_York']
+    const read = (fn: () => string) => zones.map(tz => inZone(tz, fn))
+    expect(read(() => formatBucket('2026-12-26', 'day', false))).toEqual(Array(3).fill(inZone('UTC', () => formatBucket('2026-12-26', 'day', false))))
+    expect(read(() => formatBucket('2026-12-26', 'day', false))[0]).toMatch(/26/)
+    expect(read(() => formatBucket('2026-12-26T00:00', 'hour', false))).toEqual(['00:00', '00:00', '00:00'])
+    expect(read(() => formatBucket('2026-12-26T15:00', 'hour', true)).every(s => s.includes('26') && s.endsWith('15:00'))).toBe(true)
+    expect(new Set(read(() => formatBucket('2026-12-01', 'month', true))).size).toBe(1)
+    expect(read(() => formatBucket('2026-12-01', 'month', true))[0]).toMatch(/Dec/)
+  })
+
+  it("keeps reading a moment with a zone on the browser's clock", () => {
+    expect(inZone('America/New_York', () => formatBucket('2026-12-26T02:00:00.000Z', 'day', false))).toMatch(/25/)
+    expect(inZone('Asia/Kolkata', () => formatBucket('2026-12-26T02:00:00.000Z', 'day', false))).toMatch(/26/)
   })
 })

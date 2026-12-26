@@ -352,8 +352,11 @@ export interface DashboardAnalytics extends DashboardSeries {
  * preceding equal-length window for deltas. All columns verified against schema.
  */
 export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Promise<DashboardAnalytics> {
-  const { bucket, label } = rangeConfig(range)
+  const { bucket, label, interval } = rangeConfig(range)
   const { startExpr, prevStartExpr, prevEndExpr } = dashboardWindow(range)
+  // Buckets are cut on the store's clock and named by its day ('2026-12-26', '2026-12-26T15:00' by the hour).
+  const cut = (col: string) => `date_trunc('${bucket}', ${col} AT TIME ZONE ${TZ})`
+  const name = (local: string) => `to_char(${local}, '${bucket === 'hour' ? 'YYYY-MM-DD"T"HH24:MI' : 'YYYY-MM-DD'}')`
 
   const kpiPromise = queryOne<Record<string, string>>(`
       SELECT
@@ -374,7 +377,7 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
       // order_items fan-out doesn't inflate order-level sums (revenue/counts).
       queryMany<Record<string, string>>(`
       WITH ord AS (
-        SELECT date_trunc('${bucket}', created_at) AS bucket,
+        SELECT ${cut('created_at')} AS bucket,
                COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid'), 0) AS revenue,
                COUNT(*) AS orders,
                COUNT(*) FILTER (WHERE payment_status = 'paid') AS paid_orders,
@@ -383,12 +386,12 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
         GROUP BY 1
       ),
       itm AS (
-        SELECT date_trunc('${bucket}', o.created_at) AS bucket, COALESCE(SUM(oi.quantity), 0) AS units
+        SELECT ${cut('o.created_at')} AS bucket, COALESCE(SUM(oi.quantity), 0) AS units
         FROM orders o JOIN order_items oi ON oi.order_id = o.id
         WHERE o.created_at >= ${startExpr}
         GROUP BY 1
       )
-      SELECT ord.bucket, ord.revenue, ord.orders, ord.paid_orders, ord.customers,
+      SELECT ${name('ord.bucket')} AS bucket, ord.revenue, ord.orders, ord.paid_orders, ord.customers,
              COALESCE(itm.units, 0) AS units
       FROM ord LEFT JOIN itm ON itm.bucket = ord.bucket
       ORDER BY ord.bucket ASC
@@ -492,8 +495,8 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
       getDashboardInsights({ startExpr, prevStartExpr, prevEndExpr, days: rangeDays(range) }, paidRevenue),
       // Previous-period trend, shifted forward by one period so each row lands on the current bucket it compares to.
       queryMany<Record<string, string>>(`
-      SELECT date_trunc('${bucket}', date_trunc('${bucket}', created_at) + ((${startExpr}) - (${prevStartExpr}))) AS bucket,
-             MIN(date_trunc('${bucket}', created_at)) AS prev_bucket,
+      SELECT ${name(`date_trunc('${bucket}', ${cut('created_at')} + INTERVAL '${interval}')`)} AS bucket,
+             ${name(`MIN(${cut('created_at')})`)} AS prev_bucket,
              COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid'), 0) AS revenue,
              COUNT(*) AS orders
       FROM orders WHERE created_at >= ${prevStartExpr} AND created_at < ${prevEndExpr}
@@ -502,14 +505,14 @@ export async function getDashboardAnalytics(range: AnalyticsRange = '30d'): Prom
       // Sessions and online paid orders per trend bucket, for the conversion sparkline (same formula as insights.conversion).
       queryMany<Record<string, string>>(`
       WITH s AS (
-        SELECT date_trunc('${bucket}', created_at) AS bucket, COUNT(DISTINCT session_id) AS sessions
+        SELECT ${cut('created_at')} AS bucket, COUNT(DISTINCT session_id) AS sessions
         FROM page_events WHERE created_at >= ${startExpr} GROUP BY 1
       ), o AS (
-        SELECT date_trunc('${bucket}', created_at) AS bucket, COUNT(*) AS online_paid
+        SELECT ${cut('created_at')} AS bucket, COUNT(*) AS online_paid
         FROM orders WHERE created_at >= ${startExpr} AND payment_status = 'paid' AND COALESCE(source, 'online') = 'online'
         GROUP BY 1
       )
-      SELECT COALESCE(s.bucket, o.bucket) AS bucket, COALESCE(s.sessions, 0) AS sessions, COALESCE(o.online_paid, 0) AS online_paid
+      SELECT ${name('COALESCE(s.bucket, o.bucket)')} AS bucket, COALESCE(s.sessions, 0) AS sessions, COALESCE(o.online_paid, 0) AS online_paid
       FROM s FULL JOIN o ON o.bucket = s.bucket
     `),
       // How far orders placed in the range got (each stage counts every order that reached it).
