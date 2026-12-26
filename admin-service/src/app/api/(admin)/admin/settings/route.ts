@@ -52,6 +52,9 @@ const EDITABLE_KEYS = [
   'social_pinterest',
   // Invoice / legal / bank identity (previously DB-seeded, now editable)
   'business_gstin',
+  // The letter of undertaking an Indian store exports under, and the financial year it holds for.
+  'business_lut_number',
+  'business_lut_year',
   // Outside India: what a European legal notice prints besides name and address (lib/legals/store-policies.ts)
   'business_vat_id',
   'business_representative',

@@ -421,13 +421,19 @@ export function SelectControl({
   hint,
   initial,
   options,
+  stacked,
+  refreshOnSave,
 }: {
   settingKey: string
   label: string
   hint?: string
   initial: string
   options: { value: string; label: string }[]
+  /** The label on the line above, as a text field beside it has it. */
+  stacked?: boolean
+  refreshOnSave?: boolean
 }) {
+  const router = useRouter()
   const { showToast } = useToast()
   const canWrite = useCanWrite('settings:write')
   const t = useTranslations('admin.core')
@@ -446,8 +452,20 @@ export function SelectControl({
       showToast(t('siteControls.toast.saveFailed'), 'error')
     } else {
       showToast(tc('status.saved'), 'success')
+      if (refreshOnSave) router.refresh()
     }
   }
+
+  if (stacked)
+    return (
+      <div data-anchor="field">
+        <div className="flex items-baseline gap-2 max-md:flex-wrap max-md:gap-y-0 [@media(hover:none)]:flex-wrap [@media(hover:none)]:gap-y-0 mb-1 min-w-0">
+          <span className="text-sm font-medium text-foreground shrink-0">{label}</span>
+          {hint && <span title={hint} className="text-xs text-foreground-muted truncate max-md:whitespace-normal [@media(hover:none)]:whitespace-normal">{hint}</span>}
+        </div>
+        <AdminSelect className="w-full" value={value} options={options} onChange={onChange} ariaLabel={label} disabled={saving || !canWrite} sm />
+      </div>
+    )
 
   return (
     <div
