@@ -269,7 +269,8 @@ export async function getFilteredProducts(filters: {
   params.push(...attr.params)
   i = attr.nextIdx
   if (filters.search) {
-    const sc = buildProductSearchClause(filters.search, 'p.name', 'p.sku', 'p.search_vector', i)
+    // As PRODUCTS_ENTITY searches: the counts, the export and "all that match" are the products of this list.
+    const sc = buildProductSearchClause(filters.search, 'p.name', 'p.sku', 'p.search_vector', i, { variantSkusOf: 'p.id' })
     conditions.push(sc.clause)
     params.push(...sc.params)
     i = sc.nextIdx

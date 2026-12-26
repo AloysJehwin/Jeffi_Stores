@@ -92,6 +92,8 @@ describe.skipIf(!API_DB_ENABLED)('the products of a sales channel (real DB)', ()
     const { getFilteredProducts } = await import('@/lib/queries/catalog')
     const { products, total } = await getFilteredProducts({ search: tag, sort: 'price', dir: 'desc', limit: 2 })
     expect([total, products.map((p: any) => p.id)]).toEqual([5, [ids.drill, ids.saw]])
+    // By an option's SKU too, as its counts and "all that match the filters" do.
+    expect((await getFilteredProducts({ search: sku('s') })).products.map((p: any) => p.id)).toEqual([ids.gloves])
   })
 
   it('the Products page filters by any channel, in its rows, its counts and its export alike', async () => {
