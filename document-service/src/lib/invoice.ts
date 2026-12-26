@@ -132,7 +132,7 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
 
   if (order.status === 'pending' || order.status === 'cancelled') return null
 
-  const orderItems = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at', [orderId])
+  const orderItems = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at, id', [orderId])
 
   const invoiceData = await withTransaction(async client => {
     const now = new Date()
@@ -266,7 +266,7 @@ export async function generateOrderInvoice(orderId: string): Promise<Buffer | nu
     region,
   }
 
-  const updatedItems = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at', [orderId])
+  const updatedItems = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at, id', [orderId])
 
   const paymentRecord = await queryOne(
     `SELECT transaction_id FROM payments WHERE order_id = $1 AND payment_gateway IN ('razorpay', 'stripe', 'paypal') AND status = 'completed' LIMIT 1`,

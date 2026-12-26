@@ -55,7 +55,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
               su.factor AS sell_unit_factor, su.dimension AS sell_unit_dimension
        FROM order_items oi
        ${lineUnitJoinSql('su', 'oi', ['oi.buy_unit'])}
-       WHERE oi.order_id = $1 ORDER BY oi.created_at`,
+       WHERE oi.order_id = $1 ORDER BY oi.created_at, oi.id`,
       [id]
     )
 

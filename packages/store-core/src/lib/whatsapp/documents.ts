@@ -108,7 +108,7 @@ export async function buildReceiptPdf(orderId: string): Promise<{ bytes: Buffer;
   if (!mayContactBuyer(o.source)) throw new InboxError(NO_BUYER_CONTACT, 409)
   if (o.payment_status !== 'paid') throw new InboxError('A receipt needs a paid order', 409)
   const [items, rows, region] = await Promise.all([
-    queryMany<any>(`SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at`, [orderId]),
+    queryMany<any>(`SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at, id`, [orderId]),
     queryMany<{ key: string; value: string }>(`SELECT key, value FROM site_settings WHERE key LIKE 'business_%'`),
     getStoreRegion(),
   ])

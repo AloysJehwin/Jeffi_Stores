@@ -52,7 +52,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'E-way bill already generated', ewbNo: order.eway_bill_no }, { status: 409 })
     }
 
-    const items = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at', [id])
+    const items = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at, id', [id])
 
     const settingsRows = await queryMany("SELECT key, value FROM site_settings WHERE key LIKE 'business_%'", [])
     const s: Record<string, string> = {}

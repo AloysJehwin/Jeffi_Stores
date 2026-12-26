@@ -47,7 +47,7 @@ export async function loadInvoice(token: string) {
     [token]
   )
   if (!order) return null
-  const items = await queryMany<any>(`SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at`, [order.id])
+  const items = await queryMany<any>(`SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at, id`, [order.id])
   const settings = await businessSettings()
   const region = await getStoreRegion()
   const payment_method_name = (await manualMethodName(order)) ?? (region.isIndia ? null : await gatewayMethodName(order))

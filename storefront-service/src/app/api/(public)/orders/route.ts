@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
                     '[]'::json
                   )
                 )
-              )
+              ) ORDER BY oi.created_at, oi.id
             )
             FROM order_items oi
             LEFT JOIN products pr ON oi.product_id = pr.id

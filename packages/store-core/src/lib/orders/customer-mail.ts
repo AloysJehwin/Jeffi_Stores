@@ -69,7 +69,7 @@ const loadOrder = (id: string) =>
 
 const loadItems = (id: string) =>
   queryMany<{ id: string; product_name: string; variant_name: string | null; quantity: number }>(
-    `SELECT id::text, product_name, variant_name, quantity FROM order_items WHERE order_id = $1 ORDER BY created_at`,
+    `SELECT id::text, product_name, variant_name, quantity FROM order_items WHERE order_id = $1 ORDER BY created_at, id`,
     [id]
   )
 

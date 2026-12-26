@@ -132,6 +132,26 @@ describe.skipIf(!API_DB_ENABLED)('admin orders read API (real DB)', () => {
       expect(Array.isArray(body.items)).toBe(true)
       expect(body.items.map((i: any) => i.id)).toContain(itemId)
     })
+    it('keeps the lines in the order the buyer had them, after a change to one of them too', async () => {
+      const names = ['Mouse', 'Stand', 'Charger', 'Cable', 'Bag']
+      const { rows } = await db.query(`INSERT INTO orders (order_number, status, payment_status, subtotal, total_amount) VALUES ($1, 'confirmed', 'paid', 50, 50) RETURNING id`, [`${orderNumber}-L`])
+      const id = rows[0].id as string
+      try {
+        // One statement, as a checkout writes them.
+        await db.query(
+          `INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price, total_price)
+           SELECT $1, $2, n, 1, 10, 10 FROM unnest($3::text[]) WITH ORDINALITY AS x(n, i) ORDER BY i`,
+          [id, FIXTURES.product1, names]
+        )
+        await db.query(`UPDATE order_items SET warehouse_id = NULL, sold_unit = 'pc' WHERE order_id = $1 AND product_name = 'Mouse'`, [id])
+        const { getOrder } = await import('@/lib/queries')
+        expect((await getOrder(id)).order_items.map((i: any) => i.product_name)).toEqual(names)
+        const res = await orderGET((await apiRequest('GET', `http://localhost/api/admin/orders/${id}`, { sid: fullSid })) as any, ctx(id))
+        expect((await res.json()).items.map((i: any) => i.product_name)).toEqual(names)
+      } finally {
+        await db.query(`DELETE FROM orders WHERE id = $1`, [id])
+      }
+    })
   })
 
   // ---- revenue-trend (GET, orders:read) ----

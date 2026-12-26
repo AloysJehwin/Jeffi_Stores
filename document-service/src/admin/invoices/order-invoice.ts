@@ -73,7 +73,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.redirect(await presignStoredUrl(invoiceRecord.pdf_url))
     }
 
-    const orderItems = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at', [orderId])
+    const orderItems = await queryMany('SELECT * FROM order_items WHERE order_id = $1 ORDER BY created_at, id', [orderId])
 
     const settingsRows = await queryMany(
       "SELECT key, value FROM site_settings WHERE key LIKE 'business_%' OR key LIKE 'bank_%' OR key = 'invoice_prefix'",

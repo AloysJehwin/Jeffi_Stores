@@ -224,7 +224,7 @@ export default async function OrderDetailsPage({
        FROM order_items oi
        LEFT JOIN vault_entitlements ve ON ve.order_item_id = oi.id
       WHERE oi.order_id = $1 AND oi.is_digital = TRUE
-      ORDER BY oi.created_at`,
+      ORDER BY oi.created_at, oi.id`,
     [id]
   ).catch(() => [])
   const digitalItemIds = new Set(digitalLines.map(l => l.order_item_id))

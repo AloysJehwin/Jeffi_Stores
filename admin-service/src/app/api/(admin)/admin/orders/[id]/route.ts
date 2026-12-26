@@ -86,7 +86,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       LEFT JOIN product_variants pv ON pv.id = oi.variant_id
       LEFT JOIN products p ON p.id = oi.product_id
       WHERE oi.order_id = $1
-      ORDER BY oi.created_at
+      ORDER BY oi.created_at, oi.id
     `,
       [id]
     )

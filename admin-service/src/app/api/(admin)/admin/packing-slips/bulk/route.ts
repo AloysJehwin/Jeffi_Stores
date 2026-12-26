@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
                 'sgst_amount', oi.sgst_amount,
                 'igst_amount', oi.igst_amount,
                 'image_url', pi.thumbnail_url
-              ) ORDER BY oi.created_at) AS items
+              ) ORDER BY oi.created_at, oi.id) AS items
        FROM orders o
        LEFT JOIN order_items oi ON oi.order_id = o.id AND oi.is_digital IS NOT TRUE
        LEFT JOIN products p ON p.id = oi.product_id

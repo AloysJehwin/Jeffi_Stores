@@ -68,7 +68,7 @@ CREATE TABLE public.order_items (
     discount_amount numeric(12,2) DEFAULT 0,
     tax_amount numeric(12,2) DEFAULT 0,
     total_price numeric(12,2) NOT NULL,
-    created_at timestamp with time zone DEFAULT now(),
+    created_at timestamp with time zone DEFAULT clock_timestamp(),
     hsn_code character varying(20),
     gst_rate numeric(5,2),
     taxable_amount numeric(12,2) DEFAULT 0,

@@ -53,7 +53,7 @@ async function loadOrders(userId: string | null, p10: string): Promise<OpsOrder[
   const rows = await queryMany<any>(
     `SELECT o.id::text, o.order_number, o.status, o.payment_status, o.total_amount::float AS total, o.created_at, o.invoice_number,
             COALESCE((SELECT sum(p.amount) FROM payments p WHERE p.order_id = o.id AND p.status = 'completed'), 0)::float AS paid,
-            (SELECT string_agg(oi.product_name, ', ' ORDER BY oi.created_at) FROM order_items oi WHERE oi.order_id = o.id) AS items
+            (SELECT string_agg(oi.product_name, ', ' ORDER BY oi.created_at, oi.id) FROM order_items oi WHERE oi.order_id = o.id) AS items
        FROM orders o
       WHERE o.draft_of_id IS NULL
         AND (($1::uuid IS NOT NULL AND o.user_id = $1::uuid) OR ($2 <> '' AND (${DIGITS('o.customer_phone')} = $2 OR o.user_id IN (SELECT id FROM users WHERE ${DIGITS('phone')} = $2))))

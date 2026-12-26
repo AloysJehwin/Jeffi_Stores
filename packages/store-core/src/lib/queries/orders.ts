@@ -175,7 +175,7 @@ export async function getOrder(id: string) {
                 'inventory_quantity', psv.inventory_quantity
               )
             ELSE NULL END
-          )
+          ) ORDER BY oi.created_at, oi.id
         )
         FROM order_items oi
         LEFT JOIN products pr ON oi.product_id = pr.id

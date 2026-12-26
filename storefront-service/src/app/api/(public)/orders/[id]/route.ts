@@ -159,6 +159,7 @@ async function handleGet(request: NextRequest, { params }: { params: Promise<{ i
       LEFT JOIN categories c ON p.category_id = c.id
       LEFT JOIN categories pc ON c.parent_category_id = pc.id
       WHERE oi.order_id = $1
+      ORDER BY oi.created_at, oi.id
     `,
       [orderId]
     )

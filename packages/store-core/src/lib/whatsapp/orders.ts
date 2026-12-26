@@ -91,7 +91,7 @@ export async function reorderPreview(session: SessionRow): Promise<CartPreview &
   )
   if (!last) throw new InboxError('This customer has no earlier order to repeat', 404)
   const rows = await queryMany<{ product_id: string | null; variant_id: string | null; quantity: string; product_name: string }>(
-    `SELECT product_id::text, variant_id::text, quantity::text, product_name FROM order_items WHERE order_id = $1 AND is_digital IS NOT TRUE ORDER BY created_at`,
+    `SELECT product_id::text, variant_id::text, quantity::text, product_name FROM order_items WHERE order_id = $1 AND is_digital IS NOT TRUE ORDER BY created_at, id`,
     [last.id]
   )
   const skippedCustom = rows.filter(r => !r.product_id).map(r => ({ name: r.product_name, reason: 'a custom line, add it by hand' }))
@@ -263,7 +263,7 @@ export async function orderActionInfo(session: SessionRow, orderId: string): Pro
   const o = await queryOne<any>(`SELECT id::text, order_number, status, payment_status, source, total_amount::float AS total, awb_number, tracking_url FROM orders WHERE id = $1`, [orderId])
   if (!o) throw new InboxError('Order not found', 404)
   const [items, addr, ret] = await Promise.all([
-    queryMany<any>(`SELECT id::text, product_id::text, product_name, variant_name, quantity::float AS qty FROM order_items WHERE order_id = $1 ORDER BY created_at`, [orderId]),
+    queryMany<any>(`SELECT id::text, product_id::text, product_name, variant_name, quantity::float AS qty FROM order_items WHERE order_id = $1 ORDER BY created_at, id`, [orderId]),
     queryOne<any>(`SELECT id::text, new_address_snapshot AS a FROM address_change_requests WHERE order_id = $1 AND status = 'pending' ORDER BY created_at DESC LIMIT 1`, [orderId]).catch(() => null),
     queryOne<any>(`SELECT id::text, status, type, rvp_awb_number FROM return_requests WHERE order_id = $1 AND status NOT IN ('rejected', 'completed') ORDER BY created_at DESC LIMIT 1`, [orderId]).catch(() => null),
   ])
