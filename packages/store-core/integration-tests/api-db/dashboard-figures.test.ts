@@ -169,6 +169,21 @@ describe.skipIf(!API_DB_ENABLED)('the dashboard figures (real DB)', () => {
         const { kpis } = await q.getDashboardAnalytics('7d')
         expect(kpis).toMatchObject({ revenue: 1911.5, orders: 3, aov: 956, revenuePrev: 800, ordersPrev: 2, aovPrev: 800 })
       })
+
+      it('counts the return rate over the orders delivered, returned ones included', async () => {
+        const delivered = async (status: string, returned?: string) => {
+          const id = await order(-2, '10:00:00', { status })
+          await sql(`UPDATE orders SET delivered_at = created_at + INTERVAL '1 day' WHERE id = $1`, [id])
+          if (returned) await sql(`INSERT INTO return_requests (order_id, type, reason, status) VALUES ($1, 'return', 'damaged', $2)`, [id, returned])
+          return id
+        }
+        await delivered('returned', 'completed')
+        await delivered('returned', 'completed')
+        expect((await q.getDashboardAnalytics('7d')).insights.fulfilment.returnRate).toBe(100)
+        await delivered('delivered', 'rejected')
+        const f = (await q.getDashboardAnalytics('7d')).insights.fulfilment
+        expect([f.returnRate, f.returnsInRange]).toEqual([66.7, 3])
+      })
     })
   }
 })

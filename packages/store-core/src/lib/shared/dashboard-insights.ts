@@ -2,6 +2,7 @@ import { queryOne, queryMany } from '@/lib/shared/db'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
 import { STORE_TODAY, storeDay } from '@/lib/finance/store-days'
 import { gstTotals } from '@/lib/gst/invoice-set'
+import { fulfilledSql } from '@/lib/orders/fulfilled-status'
 import type { AnalyticsRange } from '@/lib/queries'
 
 export interface RangeWindow {
@@ -134,6 +135,8 @@ export interface DashboardInsights {
 
 // Drafts are not orders (a NULL status still counts).
 const NOT_DRAFT = `status IS DISTINCT FROM 'draft'`
+// Reached its customer, though returned since: the base of the return rate, so it never passes what happened.
+const DELIVERED = `(delivered_at IS NOT NULL OR ${fulfilledSql('')})`
 
 const num = (v: unknown) => (v == null ? 0 : parseFloat(String(v)) || 0)
 const int = (v: unknown) => (v == null ? 0 : parseInt(String(v), 10) || 0)
@@ -243,7 +246,9 @@ export async function getDashboardInsights(
         COUNT(*) FILTER (WHERE created_at >= ${startExpr} AND status = 'cancelled') AS cancelled_cur,
         COUNT(*) FILTER (WHERE ${prevWindow}) AS orders_prev,
         COUNT(*) FILTER (WHERE ${prevWindow} AND status = 'cancelled') AS cancelled_prev,
-        COUNT(*) FILTER (WHERE created_at >= ${startExpr} AND status = 'delivered') AS delivered_cur,
+        COUNT(*) FILTER (WHERE created_at >= ${startExpr} AND ${DELIVERED}) AS delivered_cur,
+        COUNT(*) FILTER (WHERE created_at >= ${startExpr} AND ${DELIVERED} AND EXISTS (
+          SELECT 1 FROM return_requests rr WHERE rr.order_id = orders.id AND rr.status NOT IN ('rejected', 'cancelled'))) AS returned_cur,
         COUNT(*) FILTER (WHERE created_at >= ${startExpr} AND user_id IS NULL) AS guest_cur,
         COUNT(*) FILTER (WHERE status = 'pending' AND created_at < NOW() - INTERVAL '24 hours') AS pending_over_24h,
         COUNT(*) FILTER (WHERE status IN ('confirmed', 'processing') AND COALESCE(confirmed_at, created_at) < NOW() - INTERVAL '48 hours') AS unshipped_over_48h,
@@ -484,7 +489,7 @@ export async function getDashboardInsights(
       etaSample: int(ful?.eta_total),
       cancelRate: ratio(int(ful?.cancelled_cur), ordersCur),
       cancelRatePrev: ratio(int(ful?.cancelled_prev), ordersPrev),
-      returnRate: ratio(returnsInRange, deliveredCur > 0 ? deliveredCur : ordersCur),
+      returnRate: ratio(int(ful?.returned_cur), deliveredCur),
       returnsInRange,
       guestShare: ratio(int(ful?.guest_cur), ordersCur, 0),
     },
