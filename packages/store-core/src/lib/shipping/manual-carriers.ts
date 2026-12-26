@@ -43,6 +43,8 @@ export const MANUAL_CARRIERS: ManualCarrier[] = [
     },
   },
   { id: 'gls', name: 'GLS', url: 'https://gls-group.com/track/{number}' },
+  // Germany's Hermes (Evri in Britain): by name until its tracking link has been opened once, as the others were.
+  { id: 'hermes', name: 'Hermes' },
   // Asks for the postcode too.
   { id: 'postnl', name: 'PostNL', url: 'https://jouw.postnl.nl/track-and-trace/' },
   { id: 'deutsche_post', name: 'Deutsche Post', url: 'https://www.deutschepost.de/sendung/simpleQuery.html?piececode={number}' },
