@@ -105,7 +105,7 @@ describe('/admin/channels', () => {
   it('shows the enquiry sites beside the marketplaces in India, with their own words and settings', async () => {
     state.connected = ['indiamart_leads']
     let all = await lists()
-    expect(all.map(l => l.title)).toEqual(['Marketplaces', 'Sites enquiries come from'])
+    expect(all.map(l => l.title)).toEqual(['Marketplaces', 'Enquiries'])
     expect(all[1].rows.map(r => r.id)).toEqual(['indiamart', 'tradeindia', 'justdial'])
     expect(all[1].rows[0]).toMatchObject({ name: 'IndiaMART', mark: { letters: 'IM', color: null }, connected: true, href: null })
     expect(all[1].rows[0].line).toBe('Enquiries, buy leads and phone calls from your IndiaMART account')

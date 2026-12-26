@@ -51,7 +51,7 @@ export default async function SalesChannelsPage() {
     <PageBody>
       <PageHeader title={tc('nav.items.addASalesChannel')} description={t('marketplace.offers.description')} />
       {channels.length > 0 ? <ChannelOffers title={tc('search.tabs.marketplaces')} rows={channels} /> : <EmptyState title={t('marketplace.offers.none')} />}
-      {sources.length > 0 && <ChannelOffers title={tq('enquiries.sourcesLink')} rows={sources} />}
+      {sources.length > 0 && <ChannelOffers title={tq('enquiries.title')} rows={sources} />}
     </PageBody>
   )
 }
