@@ -14,6 +14,8 @@ const newProductsKey = (channel: ProductChannel) => `${channel}_new_products`
 export interface ProductGate {
   /** Whether the channel lists this product, option or sub-option. */
   allows(productId: string, variantId?: string | null, subVariantId?: string | null): boolean
+  /** Nothing is left out. */
+  all: boolean
 }
 
 const keyOf = (productId: string, variantId?: string | null, subVariantId?: string | null) => `${productId}:${variantId ?? ''}:${subVariantId ?? ''}`
@@ -32,6 +34,7 @@ export async function loadProductGate(channel: ProductChannel, productIds?: stri
   const newProducts = rows.find(r => !r.product_id)?.listed ?? true
   return {
     allows: (p, v, s) => (s ? chosen.get(keyOf(p, v, s)) : undefined) ?? (v ? chosen.get(keyOf(p, v)) : undefined) ?? chosen.get(keyOf(p)) ?? newProducts,
+    all: newProducts && ![...chosen.values()].includes(false),
   }
 }
 

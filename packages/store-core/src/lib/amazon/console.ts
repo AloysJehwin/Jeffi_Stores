@@ -8,6 +8,7 @@ import { loadFbaInventory } from './fba-inventory'
 import { loadAmazonFinances } from './finances'
 import { getFeeEstimates, getItemOffersBatch, patchPrice, submissionProblems } from './pricing-api'
 import { marginAt, marginFloor, propose, ruleFor, type PriceInputs, type Proposal, type RepricerRule } from './repricer'
+import { takenOffAmazon } from './taken-off'
 
 // Amazon console: hourly offers (Buy Box) refresh with the opt-in auto repricer, daily fee
 // estimates, and the read side of the console tabs.
@@ -102,9 +103,10 @@ export async function priceInputs(): Promise<(PriceInputs & { productType: strin
 }
 
 export async function repricerProposals(): Promise<Proposal[]> {
-  const [inputs, rules] = await Promise.all([priceInputs(), loadRules()])
+  const [inputs, rules, takenOff] = await Promise.all([priceInputs(), loadRules(), takenOffAmazon()])
+  const off = new Set(takenOff.map(r => r.sku))
   return inputs.flatMap(i => {
-    const rule = ruleFor(rules, i.sku)
+    const rule = off.has(i.sku) ? null : ruleFor(rules, i.sku)
     const p = rule ? propose(i, rule) : null
     return p ? [p] : []
   })
@@ -143,6 +145,7 @@ export async function changeAmazonPrice(sku: string, price: number, actor: Chang
       validate: async () => {
         if (AMAZON_PUSH_DISABLED) return ['Pushing to Amazon is turned off in this environment (AMAZON_PUSH_DISABLED).']
         if (!listing?.product_type) return ['This SKU is not listed on Amazon yet (refresh listing status first).']
+        if ((await takenOffAmazon()).some(r => r.sku === sku)) return ['Your store does not list this product on Amazon. Switch it on first.']
         if (floor != null && price < floor && !opts.allowBelowFloor) return [`That is below your floor of ${floor} (cost, Amazon fees and minimum margin).`]
         if (input && Math.abs(price - input.price) / input.price > 0.5) return ['That is more than a 50% change; check the price.']
         const mrp = await mrpOf(sku)
