@@ -4,7 +4,7 @@ import { ArrowUpDown, ChevronDown, ChevronUp, SlidersHorizontal } from 'lucide-r
 import { useTranslations } from 'use-intl'
 import { money, moneySign } from '../../lib/format'
 import { Button, Caption, Checkbox, Chip, ChipGroup, IconButton, ModalSheet, Radio, Subheading, Text, TextButton, TextField, cn, type IconComponent } from '../../ui'
-import { PRODUCT_SORTS, activeFilterCount, humanizeLabel, productSortKey, sortLabel, splitList, type ListingParams, type ProductSortId } from './listing'
+import { PRODUCT_SORTS, activeFilterCount, filterOn, humanizeLabel, productSortKey, sortLabel, splitList, type ListingParams, type ProductSortId } from './listing'
 import type { ListingFacetValue as FacetValue, ListingFacets as FilterFacets } from '../../api/products'
 
 type Category = { id: string; name: string; slug?: string; parent_category_id: string | null }
@@ -109,8 +109,8 @@ function fromParams(p: ListingParams): Pending {
     sortTouched: false,
     minPrice: p.minPrice ?? '',
     maxPrice: p.maxPrice ?? '',
-    inStock: p.inStock === '1',
-    onSale: p.onSale === '1',
+    inStock: filterOn(p.inStock),
+    onSale: filterOn(p.onSale),
     offer: p.offer ?? '',
     minRating: p.minRating ?? '',
     colors: splitList(p.color),

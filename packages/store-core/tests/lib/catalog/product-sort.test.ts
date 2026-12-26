@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { TOTAL_SOLD_SQL } from '@/lib/catalog/product-cards'
 import { positiveInt, FEATURED_ORDER_SQL, productPriceSql, productSortSql, productOrderBy } from '@/lib/catalog/product-sort'
 
 describe('positiveInt', () => {
@@ -55,6 +56,9 @@ describe('productSortSql', () => {
     const sql = productSortSql({ sort: 'stock' }, true)!
     expect(sql).toContain('stock_status')
     expect(sql).toMatch(/DESC NULLS LAST$/)
+  })
+  it('best sellers go by what sold, then the newest', () => {
+    expect(productSortSql({ sort: 'best_sellers' }, true)).toBe(`${TOTAL_SOLD_SQL} DESC, p.created_at DESC`)
   })
   it('order is accepted as an alias of dir', () => {
     expect(productSortSql({ sort: 'name', order: 'desc' }, true)).toBe('p.name DESC NULLS LAST')

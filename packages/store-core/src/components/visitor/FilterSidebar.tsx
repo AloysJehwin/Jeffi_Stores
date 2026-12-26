@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import { filterOn } from '@jeffi/api-contracts/src/product-sort'
 import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { humanizeLabel } from '@/lib/shared/format'
 import { countryName } from '@/components/visitor/pdp/spec-groups'
@@ -233,8 +234,8 @@ export default function FilterSidebar({
   }
 
   // ---- Current state reads ----
-  const inStockOnly = searchParams.get('inStock') === '1'
-  const onSaleActive = searchParams.get('onSale') === '1'
+  const inStockOnly = filterOn(searchParams.get('inStock'))
+  const onSaleActive = filterOn(searchParams.get('onSale'))
   const currentOffer = searchParams.get('offer') || ''
   const currentRating = searchParams.get('minRating') || ''
   const currentVariantType = searchParams.get('variantType') || ''

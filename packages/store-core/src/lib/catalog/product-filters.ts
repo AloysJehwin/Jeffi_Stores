@@ -1,3 +1,4 @@
+import { filterOn } from '@jeffi/api-contracts'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { specObjectSql } from '@/lib/catalog/product-specs'
 
@@ -58,8 +59,8 @@ export function buildProductFilterClauses(params: ProductFilterParams, paramInde
     bound.push(params.maxPrice)
     i++
   }
-  if (params.inStock === '1') conditions.push(`p.stock_status != 'Out of Stock'`)
-  if (params.onSale === '1') conditions.push(`p.discount_pct > 0`)
+  if (filterOn(params.inStock)) conditions.push(`p.stock_status != 'Out of Stock'`)
+  if (filterOn(params.onSale)) conditions.push(`p.discount_pct > 0`)
 
   if (params.brand) {
     const brandVals = params.brand

@@ -2,6 +2,7 @@
 
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { filterOn } from '@jeffi/api-contracts/src/product-sort'
 import Link from '@/components/i18n/LocaleLink'
 import FilterSidebar from '@/components/visitor/FilterSidebar'
 import MobileFilterSheet from '@/components/visitor/MobileFilterSheet'
@@ -15,7 +16,7 @@ type Cls = { className?: string }
 
 function QuickToggle({ param, label, count, basePath }: { param: string; label: string; count: number; basePath: string }) {
   const sp = useSearchParams()
-  const active = sp.get(param) === '1'
+  const active = filterOn(sp.get(param))
   if (!active && count <= 0) return null
   const q = new URLSearchParams(sp.toString())
   if (active) q.delete(param)

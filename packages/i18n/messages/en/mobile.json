@@ -541,6 +541,7 @@
     "allBrands": "All Brands",
     "sorts": {
       "featured": "Featured",
+      "bestSellers": "Best sellers",
       "newest": "Newest first",
       "priceAsc": "Price: low to high",
       "priceDesc": "Price: high to low",

@@ -24,6 +24,7 @@ import type { PageKey } from '@jeffi/site-blocks'
 import { LOCALE_HEADER, PATH_HEADER, isLocalizablePath } from '@jeffi/i18n'
 import { storefrontLocale, type StorefrontLocale } from './lib/i18n/middleware-locale'
 import { ecomLocale } from './lib/i18n/ecom-locale'
+import { movedPage } from './lib/edge/moved-pages'
 import { applyEdgeCache } from './lib/edge/page-cache'
 import { originLockRefuses } from './lib/edge/origin-lock'
 import { requestBodyLimit } from './lib/shared/upload-limits'
@@ -939,6 +940,11 @@ async function handle(request: NextRequest, i18n: StorefrontLocale | null) {
         NextResponse.rewrite(new URL(`/admin${slug}${search}`, request.url), { request: { headers: stripped } })
       )
     }
+  }
+
+  const moved = isAdminSubdomain ? null : movedPage(pathname, request.nextUrl.search)
+  if (moved && (request.method === 'GET' || request.method === 'HEAD')) {
+    return addSecurityHeaders(NextResponse.redirect(buildRedirectUrl(request, moved), 308))
   }
 
   const sitePageRedirect = SITE_PAGE_REDIRECTS[pathname]

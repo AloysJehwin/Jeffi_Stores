@@ -359,6 +359,18 @@ describe('middleware', () => {
       expect(res.headers.get('x-content-type-options')).toBe('nosniff')
       expect(res.headers.get('x-frame-options')).toBe('DENY')
     })
+
+    it('sends the addresses old themes link to on to their pages, for good', async () => {
+      const at = async (url: string) => {
+        const res = await middleware(makeNextRequest(url))
+        return [res.status, res.headers.get('location')]
+      }
+      expect(await at('http://localhost/offers?utm_source=mail')).toEqual([308, 'http://localhost/products?onSale=1&utm_source=mail'])
+      expect(await at('http://localhost/policies/shipping')).toEqual([308, 'http://localhost/legal/shipping-policy'])
+      expect(await at('http://localhost/policies/returns')).toEqual([308, 'http://localhost/return-policy'])
+      expect((await at('http://localhost/products?onSale=1'))[1]).toBeNull()
+      expect((await at('http://admin.localhost/offers'))[1]).not.toContain('/products')
+    })
   })
 
   // -------------------------------------------------------------------------

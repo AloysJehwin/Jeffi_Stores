@@ -32,6 +32,7 @@ describe('buildProductFilterClauses', () => {
 
   it('adds paramless in-stock and on-sale predicates only on "1"', () => {
     const r = buildProductFilterClauses({ inStock: '1', onSale: '1' }, 1)
+    expect(buildProductFilterClauses({ inStock: 'true', onSale: 'true' }, 1).conditions).toEqual(r.conditions)
     expect(r.conditions).toContain(`p.stock_status != 'Out of Stock'`)
     expect(r.conditions).toContain(`p.discount_pct > 0`)
     expect(r.params).toEqual([])
