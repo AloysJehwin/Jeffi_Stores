@@ -159,6 +159,28 @@ describe.skipIf(!API_DB_ENABLED)('the prices in the mails a store sends (real DB
     expect(await checkout(unpaid(await signDraftToken({ userId: user, mode: 'buyNow', addressId: ids.cup, buyNowItem } as any)))).toEqual({ nails: ['3 box', '₹236'] })
   })
 
+  it('pieces from before of goods sold by the pack: as many packs as the cart shows, at the price of one', async () => {
+    const { abandonedCart } = await import('@/lib/campaigns/scenarios/abandoned-cart')
+    const { highValueCart } = await import('@/lib/campaigns/scenarios/high-value-cart')
+    const { abandonedCheckout } = await import('@/lib/campaigns/scenarios/abandoned-checkout')
+    const { cartPriceDrop } = await import('@/lib/campaigns/scenarios/cart-price-drop')
+    const unpaid = { id: ids.cup, user_id: user, order_number: '', total_amount: '70.80', source: 'intent', razorpay_order_id: null, draft_token: null }
+    const everyMail = async () => [
+      await said('abandoned_cart', campaign => abandonedCart.send({ user_id: user, sequence: 1 } as any, { campaign, params: abandonedCart.defaultParams } as any)),
+      await said('high_value_cart', campaign => highValueCart.send({ user_id: user } as any, { campaign, params: highValueCart.defaultParams } as any)),
+      await said('abandoned_checkout', campaign => abandonedCheckout.send(unpaid as any, { campaign, params: abandonedCheckout.defaultParams } as any)),
+    ]
+    await inCart('cup', 3, 25)
+    await inCart('nails', 3, 23.6)
+    expect(await everyMail()).toEqual(Array(3).fill({ cup: ['3', '₹25'], nails: ['1 box', '₹236'] }))
+    await sql('UPDATE cart_items SET quantity = 11 WHERE user_id = $1 AND product_id = $2', [user, ids.nails])
+    expect(await everyMail()).toEqual(Array(3).fill({ cup: ['3', '₹25'], nails: ['2 box', '₹236'] }))
+
+    await sql('UPDATE products SET base_price = 20 WHERE id = $1', [ids.nails])
+    const params = cartPriceDrop.defaultParams
+    expect(await said('cart_price_drop', campaign => cartPriceDrop.send({ user_id: user } as any, { campaign, params } as any))).toEqual({ nails: [null, '₹200 / box'] })
+  })
+
   it('a cheaper cart: only when the unit in it costs less than when it was added', async () => {
     const { cartPriceDrop } = await import('@/lib/campaigns/scenarios/cart-price-drop')
     const params = { ...cartPriceDrop.defaultParams, maxRecipientsPerSweep: 100000 }

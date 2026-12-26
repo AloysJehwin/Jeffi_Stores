@@ -82,7 +82,7 @@ describe('cartPriceDrop scenario', () => {
     beforeEach(() => {
       mockFetchUser.mockResolvedValue({ first_name: 'Sam', baseUrl: 'https://shop.test', unsubscribe_token: 't' })
       mockQueryMany.mockResolvedValue([
-        { product_slug: 'tv', name: 'TV', old_price: 6000, new_price: 5000, image_url: 'img.jpg' },
+        { product_slug: 'tv', name: 'TV', price: 5000, buy_mode: 'pc', image_url: 'img.jpg' },
       ])
     })
 

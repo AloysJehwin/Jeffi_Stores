@@ -3,7 +3,7 @@ import { fetchUserContext, resolveCoupon, sendCampaignEmail, renderItemRows } fr
 import { sendCampaignWhatsApp } from '@/lib/campaigns/whatsapp-dispatch'
 import { sendCampaignPush } from '@/lib/campaigns/push-dispatch'
 import { customerLines } from '@/lib/messaging/content'
-import { LINE_PACK_SQL, LINE_PRICE_SQL } from './_cart-base'
+import { CART_LINE_COLS, linesInCart, type CartMailLine } from './_cart-base'
 import { days, minutes, hours, readDurationParam, cooldownMinutes } from '../duration'
 import type { ScenarioModule } from '../types'
 
@@ -261,21 +261,16 @@ export const abandonedCart: ScenarioModule<Params, Row> = {
 
   async send(row, { campaign, params }) {
     const sequence = row.sequence || 1
-    const items = await queryMany<{
-      product_id: string
+    const items = await linesInCart(await queryMany<CartMailLine & {
       product_slug: string | null
       name: string
-      quantity: number
-      pack: string | null
-      price: number
       image_url: string | null
     }>(
       `
       SELECT p.id::text AS product_id,
              p.slug AS product_slug,
              p.name,
-             ci.quantity::float AS quantity, ${LINE_PACK_SQL} AS pack,
-             ${LINE_PRICE_SQL}::float AS price,
+             ${CART_LINE_COLS},
              (SELECT image_url FROM product_images WHERE product_id = p.id ORDER BY display_order ASC LIMIT 1) AS image_url
       FROM cart_items ci
       JOIN products p ON p.id = ci.product_id
@@ -283,7 +278,7 @@ export const abandonedCart: ScenarioModule<Params, Row> = {
       LIMIT $2
     `,
       [row.user_id, params.maxItemsPerEmail]
-    )
+    ))
     if (items.length === 0) return { ok: false, reason: 'no_items' }
 
     const user = await fetchUserContext(row.user_id)
