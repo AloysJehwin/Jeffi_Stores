@@ -21,6 +21,7 @@ const SQL: Record<EnquiryKey, FieldSql> = {
   received: { kind: 'date', expr: 'e.received_at' },
   kind: { kind: 'enum', expr: 'e.kind' },
   waiting: { kind: 'flag', expr: ENQUIRY_WAITING },
+  changed: { kind: 'date', expr: 'e.status_at' },
   // "Mine" binds the signed-in admin (ctx.adminId); no admin matches nothing.
   whose: {
     kind: 'enum',

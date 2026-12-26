@@ -284,8 +284,13 @@ describe.skipIf(!API_DB_ENABLED)('working on enquiries (real DB)', () => {
     expect(await list.enquiryCounts({ state: 'Kerala' })).toEqual({ fresh: 0, waiting: 0, quoted: 0, won: 0 })
     await change.changeEnquiry(second, { status: 'won' }, FIXTURES.adminId)
     expect((await list.enquiryCounts({})).won).toBe(1)
+    // What the card "won this month" opens.
+    const { istToday } = await import('@/lib/overview/period')
+    const wonThisMonth = { status: 'won', changed_from: `${istToday().slice(0, 8)}01` }
+    expect(await found(wonThisMonth)).toEqual([second])
     await db.query(`UPDATE channel_enquiries SET status_at = now() - interval '40 days' WHERE id = $1`, [second])
     expect((await list.enquiryCounts({})).won).toBe(0)
+    expect(await found(wonThisMonth)).toEqual([])
     const { suggestEnquiries } = await import('@/lib/admin/suggest-queries')
     expect(await suggestEnquiries('98400 12345')).toEqual([{ id: second, label: 'Wood screws', sublabel: 'Asha Hardware · IndiaMART' }])
     const byBuyer = await list.listEnquiries({}, 1, 25, new URLSearchParams('sort=buyer&dir=asc'))

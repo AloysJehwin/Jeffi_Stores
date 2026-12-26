@@ -28,6 +28,7 @@ export const ENQUIRY_FIELDS = defineFields({
   received: { name: ['from', 'to'], label: 'Received on', type: 'date-range', section: 'Enquiry' },
   kind: { label: 'Type', type: 'multi-select', options: ENQUIRY_KIND_OPTIONS, section: 'Enquiry' },
   waiting: { label: 'New for more than a day', type: 'boolean', section: 'Enquiry' },
+  changed: { label: 'Status changed on', type: 'date-range', section: 'Enquiry' },
   whose: {
     label: 'Whose',
     type: 'select',
