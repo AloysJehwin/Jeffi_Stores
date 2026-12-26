@@ -76,7 +76,7 @@ export default function AccountCoupons({ coupons }: { coupons: AccountCoupon[] }
                   <p className="mt-0.5 text-xs text-foreground-secondary">{couponTerms(coupon, { expiry: false })}</p>
                   <p className="text-xs text-foreground-muted">
                     {/* i18n-keys: account.coupons.source.* */}
-                    {coupon.source === 'store' ? (coupon.label ?? t('coupons.source.store')) : t(`coupons.source.${coupon.source}`)}
+                    {coupon.source === 'store' ? (coupon.label ? <bdi>{coupon.label}</bdi> : t('coupons.source.store')) : t(`coupons.source.${coupon.source}`)}
                     {coupon.validUntil ? ` · ${validity(coupon.validUntil)}` : ''}
                   </p>
                 </div>

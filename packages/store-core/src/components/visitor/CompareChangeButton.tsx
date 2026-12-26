@@ -157,7 +157,7 @@ export default function CompareChangeButton({ productId, currentIds, categoryId 
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-foreground line-clamp-1">{r.name}</p>
                     <p className="text-xs text-foreground-muted">
-                      {r.brand_name && <span>{r.brand_name} · </span>}
+                      {r.brand_name && <span><bdi>{r.brand_name}</bdi> · </span>}
                       {prices.money(Number(r.price))}
                     </p>
                   </div>

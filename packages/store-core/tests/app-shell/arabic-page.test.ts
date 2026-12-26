@@ -43,7 +43,7 @@ describe('an Arabic page', () => {
     const at = css.indexOf("[dir='rtl'] [data-code-section]")
     expect(at).toBeGreaterThan(-1)
     const rule = css.slice(css.lastIndexOf('\n', at), css.indexOf('}', at))
-    expect(rule.trim()).toMatch(/^:where\(\[dir='rtl'\] \[data-code-section\] :is\(h1, h2, h3, h4, h5, h6, p, li, blockquote, dt, dd, figcaption, a > span, a:not\(:has\(\*\)\)\)\) \{/)
+    expect(rule.trim()).toMatch(/^:where\(\[dir='rtl'\] \[data-code-section\] :is\(h1, h2, h3, h4, h5, h6, p, li, blockquote, dt, dd, figcaption, a > span, a:not\(:has\(\*\)\)\):not\(:has\(bdi\)\)\) \{/)
     expect(rule).toContain('unicode-bidi: plaintext;')
     expect(rule).toContain('text-align: match-parent;')
     expect(rule).not.toMatch(/\b(button|th|td)\b/)

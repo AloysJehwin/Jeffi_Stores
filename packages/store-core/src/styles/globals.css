@@ -920,8 +920,8 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 }
 /* A text the store wrote in a designed section takes the direction of its first letter, so an English sentence ends
    with its own mark; alignment stays the page's. The words of a link too; not buttons or table cells, which align
-   themselves. */
-:where([dir='rtl'] [data-code-section] :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, dt, dd, figcaption, a > span, a:not(:has(*)))) {
+   themselves, nor the shop's own lines of several names: those hold a <bdi>, which a design cannot write. */
+:where([dir='rtl'] [data-code-section] :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, dt, dd, figcaption, a > span, a:not(:has(*))):not(:has(bdi))) {
   unicode-bidi: plaintext;
   text-align: -webkit-match-parent;
   text-align: match-parent;

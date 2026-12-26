@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { defaultsForCountry } from '@/lib/region/store-region'
@@ -61,6 +63,22 @@ describe('OrderChangeCard', () => {
     expect([...document.querySelectorAll('li bdi')].map(b => b.textContent)).toEqual(['Halo Speaker', '2', '1', 'Cable', 'Black Strap', 'Blue Strap', '1'])
     // Inside a sentence the quantity is only text: it carries the marks that keep "3 m" from reading "m 3".
     expect(screen.getAllByRole('listitem')[1].textContent).toBe('Remove Cable (\u20683 m\u2069)')
+  })
+
+  it("keeps the page's direction inside a designed section, where a text of the design takes its own", () => {
+    readerLocale('ar')
+    const css = readFileSync(join(__dirname, '../../../src/styles/globals.css'), 'utf8')
+    const ownWay = css.match(/\n:where\((\[dir='rtl'\] \[data-code-section\] .*)\) \{\n\s*unicode-bidi: plaintext;/)![1]
+    render(
+      <div dir="rtl">
+        <section data-code-section="s">
+          <p>Everything you do with us.</p>
+          <OrderChangeCard change={change()} busy={false} onConfirm={vi.fn()} onDecline={vi.fn()} />
+        </section>
+      </div>,
+    )
+    expect(screen.getByText('Everything you do with us.').matches(ownWay)).toBe(true)
+    for (const line of screen.getAllByRole('listitem')) expect(line.matches(ownWay)).toBe(false)
   })
 
   it('names what an order not paid yet now costs, and an extra to pay with the way to pay it', () => {

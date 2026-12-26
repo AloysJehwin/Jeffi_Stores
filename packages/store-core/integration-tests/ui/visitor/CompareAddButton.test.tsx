@@ -54,7 +54,7 @@ describe('CompareAddButton', () => {
     expect(url).toContain('categoryId=c1')
     expect(url).toContain('excludeId=a&excludeId=b')
     expect(screen.getByText('Gamma')).toBeInTheDocument()
-    expect(screen.getByText(/Halo ·/)).toBeInTheDocument()
+    expect(screen.getByText('Halo')).toBeInTheDocument()
     expect(screen.getAllByText(/1,500\.00/)).toHaveLength(2)
     expect(screen.getAllByText('Same cat')).toHaveLength(1)
   })

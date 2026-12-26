@@ -60,6 +60,13 @@ describe('AccountCoupons (render + branches + copy)', () => {
     expect(screen.getByText('Expired')).toBeInTheDocument()
   })
 
+  it("names a store's coupon by its own label, kept apart from the day it ends", () => {
+    render(<AccountCoupons coupons={[coupon({ source: 'store', label: 'Welcome back', validUntil: '2026-12-31T00:00:00Z' })]} />)
+    const label = screen.getByText('Welcome back')
+    expect(label.tagName).toBe('BDI')
+    expect(label.parentElement!.textContent).toBe('Welcome back · valid till 31 Dec 2026')
+  })
+
   it('copies the code to the clipboard and toasts success', async () => {
     const writeText = vi.fn<(...a: any[]) => any>(() => Promise.resolve())
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
