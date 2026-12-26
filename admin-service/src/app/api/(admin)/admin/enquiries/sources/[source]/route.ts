@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { channelAdmin } from '@/lib/channels/route'
+import { requireAdminScope } from '@/lib/auth/jwt'
+import { withPlan } from '@/lib/channels/route'
 import { disconnectSource, newAddress, saveSource, sourceStatus, testSource } from '@/lib/enquiries/connection'
 import { isEnquirySource, sourceName } from '@/lib/enquiries/sources'
 import { adminApi } from '@/lib/i18n/api-text'
@@ -19,7 +20,7 @@ const Fields = z.object({ fields: z.record(z.string().max(40), z.string().max(50
 
 /** Saves the store's own key, makes the address the site calls, and tries a new key at once. */
 export async function PUT(request: NextRequest, { params }: Ctx) {
-  const admin = await channelAdmin(request, 'enquiries:write', 'Enquiries')
+  const admin = await withPlan(await requireAdminScope(request, 'enquiries:write'), 'enquiries:write', 'Enquiries')
   if (admin instanceof NextResponse) return admin
   const { source } = await params
   if (!isEnquirySource(source)) return notFound()
@@ -42,7 +43,7 @@ const Action = z.discriminatedUnion('action', [z.object({ action: z.literal('tes
 
 /** Asks the site now, or makes a new address. */
 export async function POST(request: NextRequest, { params }: Ctx) {
-  const admin = await channelAdmin(request, 'enquiries:write', 'Enquiries')
+  const admin = await withPlan(await requireAdminScope(request, 'enquiries:write'), 'enquiries:write', 'Enquiries')
   if (admin instanceof NextResponse) return admin
   const { source } = await params
   if (!isEnquirySource(source)) return notFound()
@@ -67,7 +68,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
 
 /** The key and the address stop counting; enquiries that came in stay. */
 export async function DELETE(request: NextRequest, { params }: Ctx) {
-  const admin = await channelAdmin(request, 'enquiries:write', 'Enquiries')
+  const admin = await withPlan(await requireAdminScope(request, 'enquiries:write'), 'enquiries:write', 'Enquiries')
   if (admin instanceof NextResponse) return admin
   const { source } = await params
   if (!isEnquirySource(source)) return notFound()

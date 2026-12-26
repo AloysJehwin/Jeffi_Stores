@@ -35,6 +35,7 @@ const BENEFITS: Record<string, string[]> = {
   agent: ['An AI assistant that does admin work when you ask', 'You approve the actions it proposes'],
   business_customers: ['Business partner accounts with approvals and discounts'],
   business_rfqs: ['Receive and answer requests for quotation from business buyers'],
+  enquiries: ['Enquiries from IndiaMART, TradeIndia and JustDial come in by themselves', 'Turn one into a quotation or a reply with one press'],
   traffic: ['Storefront traffic and visitor analytics'],
 }
 

@@ -8,7 +8,7 @@ type BooleanFlag = { [K in keyof FeatureFlags]: FeatureFlags[K] extends boolean 
 
 // GST filings, Delhivery, the Indian marketplaces and their ads, and Razorpay subscriptions. delhivery:read stays out: it
 // also opens the store's platform wallet (/admin/wallet, /admin/pay). E-invoice and e-way bill sit under gst:*;
-// Razorpay settlements and Shiprocket have no scope of their own.
+// Razorpay settlements and Shiprocket have no scope of their own. Enquiries: IndiaMART, TradeIndia and JustDial.
 export const INDIA_ONLY_SCOPES: readonly string[] = Object.freeze([
   'gst:read', 'gst:write',
   'delhivery:write',
@@ -19,6 +19,7 @@ export const INDIA_ONLY_SCOPES: readonly string[] = Object.freeze([
   'amazon_ads:read', 'amazon_ads:write', 'flipkart_ads:read', 'flipkart_ads:write',
   'myntra_ads:read', 'myntra_ads:write', 'ajio_ads:read', 'ajio_ads:write',
   'subscriptions:read', 'subscriptions:write',
+  'enquiries:read', 'enquiries:write',
 ])
 
 // Built for India first and not yet ready elsewhere. Google Ads: the admin's account form and campaign wizard still default

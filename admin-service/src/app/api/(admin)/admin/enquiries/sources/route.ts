@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { channelAdmin } from '@/lib/channels/route'
+import { requireAdminScope } from '@/lib/auth/jwt'
 import { hasScope } from '@/lib/auth/scopes'
+import { channelAdmin, withPlan } from '@/lib/channels/route'
 import { sourceStatuses } from '@/lib/enquiries/connection'
 import { ENQUIRY_SETTING, enquirySwitches } from '@/lib/enquiries/notify'
 import { writeSettings } from '@/lib/google-ads/notify'
@@ -22,7 +23,7 @@ const Switches = z.object({ bell: z.boolean().optional(), mail: z.boolean().opti
 
 /** The switches of the bell and the mail. */
 export async function PATCH(request: NextRequest) {
-  const admin = await channelAdmin(request, 'enquiries:write', 'Enquiries')
+  const admin = await withPlan(await requireAdminScope(request, 'enquiries:write'), 'enquiries:write', 'Enquiries')
   if (admin instanceof NextResponse) return admin
   const parsed = parseBody(Switches, await request.json().catch(() => null))
   if (!parsed.ok) return parsed.response
