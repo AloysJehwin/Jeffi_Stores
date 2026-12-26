@@ -698,7 +698,7 @@ export function CheckoutCta({ c, label, className }: { c: CartParts; label?: str
           <p className="text-sm text-foreground-secondary text-center">
             {t.rich('parts.newCustomer', {
               link: chunks => (
-                <LocaleLink href="/signup" className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium">
+                <LocaleLink href="/signup?redirect=/checkout" className="text-accent-600 dark:text-accent-400 hover:text-accent-700 font-medium">
                   {chunks}
                 </LocaleLink>
               ),

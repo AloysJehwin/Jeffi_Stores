@@ -354,7 +354,7 @@ describe('CheckoutCta', () => {
   it('sends a guest to log in or sign up', () => {
     render(<CheckoutCta c={parts({ user: null })} />)
     expect(screen.getByRole('link', { name: /Login to Checkout/ })).toHaveAttribute('href', '/login?redirect=/checkout')
-    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signup')
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signup?redirect=/checkout')
   })
 
   it('lets a shopper proceed while nobody can say who is signed in', () => {
