@@ -19,6 +19,8 @@ export const ENTITY_LIST_PAGES: Record<string, { href: string; noun: string; sea
   customers: { href: '/admin/customers', noun: 'customers', searchable: true },
   invoices: { href: '/admin/invoices', noun: 'invoices', searchable: true },
   quotations: { href: '/admin/quotations', noun: 'quotations', searchable: true },
+  cash_sales: { href: '/admin/cash-sale', noun: 'cash sales' },
+  business_rfqs: { href: '/admin/business/rfqs', noun: 'business RFQs' },
   purchase_orders: { href: '/admin/purchase-orders', noun: 'purchase orders' },
   suppliers: { href: '/admin/suppliers', noun: 'suppliers' },
   categories: { href: '/admin/categories', noun: 'categories' },

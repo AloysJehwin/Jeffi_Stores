@@ -2,6 +2,8 @@ import { getScopeForPath, hasScope } from '@/lib/auth/scopes'
 import { queryOne } from '@/lib/shared/db'
 import {
   suggestBrands,
+  suggestBusinessRfqs,
+  suggestCashSales,
   suggestCategories,
   suggestCoupons,
   suggestCustomers,
@@ -33,7 +35,9 @@ export const ENTITY_SOURCES: EntitySource[] = [
   { type: 'products', label: 'Products', scope: 'products:read', run: suggestProducts, href: view('/admin/products') },
   { type: 'customers', label: 'Customers', scope: 'customers:read', run: suggestCustomers, href: view('/admin/customers') },
   { type: 'invoices', label: 'Invoices', scope: 'invoices:read', run: suggestInvoices, href: view('/admin/invoices') },
+  { type: 'cash_sales', label: 'Cash sales', scope: 'invoices:read', run: suggestCashSales, href: view('/admin/cash-sale') },
   { type: 'quotations', label: 'Quotations', scope: 'quotations:read', run: suggestQuotations, href: view('/admin/quotations') },
+  { type: 'business_rfqs', label: 'Business RFQs', scope: 'business_rfqs:read', run: suggestBusinessRfqs, href: view('/admin/business/rfqs') },
   {
     type: 'purchase_orders',
     label: 'Purchase orders',

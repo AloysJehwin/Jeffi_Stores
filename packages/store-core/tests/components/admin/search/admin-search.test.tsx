@@ -209,6 +209,29 @@ describe('AdminSearch on mobile', () => {
   })
 })
 
+describe('AdminSearch, what the phone shows', () => {
+  it('completes in the size of the typed text, which globals.css sets to 16px in a field', () => {
+    desktop = false
+    renderIt()
+    fireEvent.click(screen.getByRole('button', { name: 'Search the admin' }))
+    const input = screen.getAllByRole('combobox')[1]
+    fireEvent.change(input, { target: { value: 'Prod' } })
+    const ghost = input.parentElement!.querySelector('div[aria-hidden]')!
+    expect(ghost.textContent).toBe('Products')
+    expect(ghost.classList.contains('max-md:text-[16px]')).toBe(true)
+  })
+
+  it('names the counter sales and requests for quotation it found', async () => {
+    const items = [{ id: 'r1', label: 'No 1', href: '/admin/x' }]
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ groups: [{ type: 'cash_sales', label: '-', items }, { type: 'business_rfqs', label: '-', items }] }) })))
+    renderIt()
+    focusField()
+    type('no 1')
+    expect(await screen.findByRole('group', { name: 'Cash sales' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Business RFQs' })).toBeTruthy()
+  })
+})
+
 describe('formatCombo', () => {
   it('formats for Mac and others', () => {
     expect(formatCombo('mod+shift+p', true)).toEqual(['⌘', '⇧', 'P'])

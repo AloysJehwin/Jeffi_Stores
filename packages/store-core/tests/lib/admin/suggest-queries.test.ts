@@ -10,7 +10,7 @@ vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: vi.fn(async
 
 import { queryMany } from '@/lib/shared/db'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
-import { SUGGEST_HANDLERS, SUGGEST_TYPE_SCOPES, canSuggest, suggestCoupons, suggestOrderCustomers } from '@/lib/admin/suggest-queries'
+import { SUGGEST_HANDLERS, SUGGEST_TYPE_SCOPES, canSuggest, suggestCoupons, suggestOrderCustomers, suggestPurchaseOrders } from '@/lib/admin/suggest-queries'
 
 describe('suggest scope map', () => {
   it('covers exactly the handler types', () => {
@@ -73,5 +73,15 @@ describe('suggest sublabels', () => {
     vi.mocked(queryMany).mockResolvedValueOnce([{ id: '2', code: 'FLAT', discount_type: 'fixed', discount_value: '50' }] as never)
     store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
     expect((await suggestCoupons('c')).map(i => i.sublabel)).toEqual(['€50 off'])
+  })
+
+  it("writes a purchase order's amount with its decimals; whole rupees go without", async () => {
+    const amounts = async (country: string, ...totals: string[]) => {
+      store.region = country === 'IN' ? INDIA_REGION : { country, isIndia: false, ...defaultsForCountry(country) }
+      vi.mocked(queryMany).mockResolvedValueOnce(totals.map(total_amount => ({ id: total_amount, po_number: 'PO-1', supplier_name: 'Muster', total_amount })) as never)
+      return (await suggestPurchaseOrders('po')).map(i => i.sublabel)
+    }
+    expect(await amounts('DE', '940.2', '1940')).toEqual(['Muster · €940.20', 'Muster · €1,940.00'])
+    expect(await amounts('IN', '940.20', '194000.00')).toEqual(['Muster · ₹940.20', 'Muster · ₹1,94,000'])
   })
 })

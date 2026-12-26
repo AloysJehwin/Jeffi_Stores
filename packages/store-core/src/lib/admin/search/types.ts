@@ -12,6 +12,8 @@ export interface AdminPageTab {
   anyScope?: string[]
   /** A tab its page shows only to stores in India. */
   indiaOnly?: true
+  /** A tab its page shows only to stores in Europe (isEuropeanStore). */
+  europeOnly?: true
   keywords?: string[]
 }
 
