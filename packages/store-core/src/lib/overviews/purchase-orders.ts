@@ -214,7 +214,7 @@ SELECT l.product_id, l.variant_id, l.sub_variant_id, l.name, l.leaf_name, l.sku,
        l.qty, COALESCE(i.due, 0) AS inbound, l.qty + COALESCE(i.due, 0) AS effective_qty,
        s.sold, l.unit_cost, ps.lead_time_days, ps.moq, ps.purchase_unit_factor,
        COALESCE(ps.supplier_id, l.supplier_id) AS supplier_id, su.name AS supplier_name,
-       COALESCE(ps.unit_cost, l.unit_cost) AS buy_cost
+       COALESCE(NULLIF(ps.unit_cost, 0), l.unit_cost) AS buy_cost
 FROM priced l
 JOIN sales s ON s.product_id = l.product_id
   AND s.variant_id IS NOT DISTINCT FROM l.variant_id AND s.sub_variant_id IS NOT DISTINCT FROM l.sub_variant_id
@@ -225,7 +225,8 @@ LEFT JOIN LATERAL (
   WHERE ps.product_id = l.product_id AND ps.is_active = TRUE
     AND ps.variant_id IS NOT DISTINCT FROM (CASE WHEN l.sub_variant_id IS NULL THEN l.variant_id END)
     AND ps.sub_variant_id IS NOT DISTINCT FROM l.sub_variant_id
-  ORDER BY ps.is_preferred DESC, ps.effective_date DESC LIMIT 1
+  -- a product added to a supplier's list by hand has no price yet: one with a price goes first
+  ORDER BY ps.is_preferred DESC, (ps.unit_cost > 0) DESC, ps.effective_date DESC LIMIT 1
 ) ps ON TRUE
 LEFT JOIN suppliers su ON su.id = COALESCE(ps.supplier_id, l.supplier_id)
 WHERE s.sold > 0 AND (l.qty + COALESCE(i.due, 0)) * $3::numeric < s.sold * 90

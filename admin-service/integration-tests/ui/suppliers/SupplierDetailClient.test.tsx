@@ -143,6 +143,17 @@ describe('SupplierDetailClient', () => {
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
   })
 
+  it('starts a purchase order for the supplier while it is active', async () => {
+    const ui = asAdmin(<SupplierDetailClient id="s1" />, ['inventory:write'])
+    const { unmount } = render(ui)
+    await screen.findByText('Acme Supplies')
+    expect(screen.queryByRole('link', { name: 'New purchase order' })).not.toBeInTheDocument()
+    unmount()
+    fetchMock.mockResolvedValue({ json: async () => ({ ...data, supplier: { ...supplier, is_active: true } }) })
+    render(ui)
+    expect(await screen.findByRole('link', { name: 'New purchase order' })).toHaveAttribute('href', '/admin/purchase-orders/new?supplier=s1')
+  })
+
   it('shows not found with the API error and a way back', async () => {
     fetchMock.mockResolvedValue({ json: async () => ({ error: 'no such supplier' }) })
     render(asAdmin(<SupplierDetailClient id="x" />))

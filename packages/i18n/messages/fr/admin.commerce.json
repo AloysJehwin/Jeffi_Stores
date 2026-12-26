@@ -4537,7 +4537,11 @@
       "saveAsDraft": "Enregistrer comme brouillon",
       "saving": "Enregistrement…",
       "publishing": "Publication…",
-      "updatePublish": "Mettre à jour et publier"
+      "updatePublish": "Mettre à jour et publier",
+      "tabs": {
+        "details": "Détails",
+        "products": "Produits"
+      }
     },
     "catalogue": {
       "hint": "Les produits qu'il fournit, avec son prix et ses conditions. Un nouveau prix conserve l'ancien dans l'historique des prix.",
@@ -4634,6 +4638,35 @@
           "columns": "Colonnes : sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Chaque ligne doit contenir sku ou supplier_sku ; les nouvelles lignes doivent également contenir unit_cost."
         }
       }
+    },
+    "products": {
+      "hint": "Ce que ce fournisseur vous vend. Les produits que vous lui achetez arrivent ici automatiquement, vous ajoutez les autres. Les modifications faites ici sont enregistrées immédiatement, sans passer par le brouillon.",
+      "noun": "produits",
+      "colLastBought": "Dernier achat",
+      "colOrigin": "Ajout à la liste",
+      "origin": {
+        "bought": "Déjà acheté",
+        "ordered": "Via une commande",
+        "added": "Ajouté",
+        "price_list": "Liste de prix"
+      },
+      "notBought": "Pas encore acheté",
+      "noPrice": "Pas encore de prix",
+      "add": "Ajouter des produits",
+      "addHint": "Cherchez vos produits, cochez ceux que vend ce fournisseur et ajoutez-les en une fois.",
+      "pickSearch": "Rechercher par nom, marque ou SKU",
+      "onList": "Dans la liste",
+      "tickPage": "Tout cocher sur cette page",
+      "addCount": "{count, plural, =0 {Ajouter des produits} one {Ajouter {count} produit} many {Ajouter {count} produits} other {Ajouter {count} produits}}",
+      "addedToast": "{count, plural, =0 {Ils étaient déjà dans la liste} one {{count} produit ajouté à la liste} many {{count} produits ajoutés à la liste} other {{count} produits ajoutés à la liste}}",
+      "addFailed": "Impossible d'ajouter les produits",
+      "removeTitle": "Retirer ce produit de la liste ?",
+      "removeMessage": "{product} ne reviendra pas dans la liste de ce fournisseur, même si vous le rachetez, tant que personne ne l'ajoute de nouveau. Les bons de commande passés et l'historique des prix sont conservés.",
+      "removed": "Retiré de la liste",
+      "empty": "Aucun produit pour le moment",
+      "emptyHint": "Les produits que vous achetez à ce fournisseur apparaissent ici automatiquement. Vous pouvez aussi les ajouter dès maintenant.",
+      "noMatch": "Aucun produit de ce fournisseur ne correspond à votre recherche",
+      "pickNone": "Aucun produit ne correspond à votre recherche"
     }
   },
   "purchaseOrders": {
@@ -4885,6 +4918,7 @@
       "prefillFailed": "Impossible de préremplir le bon de commande",
       "replaceTitle": "Remplacer le bon de commande en cours ?",
       "replaceMessage": "Votre brouillon de bon de commande contient déjà des lignes. Voulez-vous les remplacer par les lignes préremplies ?",
+      "otherSupplierMessage": "Votre brouillon de bon de commande contient des lignes pour {current}. Voulez-vous le vider et commencer une commande pour {supplier} ?",
       "replace": "Remplacer",
       "keepDraft": "Conserver le brouillon",
       "noProduct": "Aucun produit trouvé pour « {code} »",
@@ -4961,13 +4995,14 @@
       "pack": "{unit} de {qty} {base}",
       "onOrder": "+{qty} en commande",
       "cover": "{days} jours de stock restants",
-      "added": "Sur le bon de commande",
+      "lastBought": "Dernier achat : {date}",
+      "added": "Dans cette commande",
       "qtyFor": "Quantité de {product}",
       "addOne": "Ajouter {product}",
       "add": "Ajouter",
       "hide": "Masquer les produits",
       "show": "Afficher les produits",
-      "addSelected": "Ajouter au bon de commande",
+      "addSelected": "Ajouter la sélection ({count})",
       "addSuggested": "Ajouter les suggestions ({count})",
       "empty": "Aucun produit dans le catalogue de ce fournisseur pour le moment",
       "emptyHint": "Ajoutez les produits qu'il fournit, avec le prix, la quantité minimale de commande et le délai d'approvisionnement, sur la page du fournisseur.",

@@ -239,6 +239,15 @@ CREATE INDEX shelf_stock_transactions_reference_idx ON public.shelf_stock_transa
 
 CREATE INDEX idx_poi_sub_variant ON public.purchase_order_items USING btree (sub_variant_id) WHERE (sub_variant_id IS NOT NULL);
 
+
+--
+-- Name: idx_poi_po; Type: INDEX; Schema: public; Owner: -
+-- An order's lines, and everything bought from one supplier.
+--
+
+CREATE INDEX idx_poi_po ON public.purchase_order_items USING btree (po_id);
+
+
 -- One open po_drafts row per admin — once promoted_po_id is set, the draft is
 -- "spent" and a new draft can be opened.
 CREATE UNIQUE INDEX idx_po_drafts_open

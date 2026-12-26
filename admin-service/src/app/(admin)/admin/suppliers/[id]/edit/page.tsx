@@ -8,6 +8,7 @@ import { initialDraftLock } from '@/lib/admin/draft-locks'
 import { getAdminSession } from '@/lib/auth/admin-auth'
 import { draftBehind, draftsOf, getDraftRow } from '@/lib/admin/draft-branches'
 import { supplierDrafts } from '@/lib/admin/supplier-drafts'
+import { supplierProductCount } from '@/lib/purchasing/supplier-products'
 import DraftBehindBanner from '@/components/admin/drafts/DraftBehindBanner'
 
 export const dynamic = 'force-dynamic'
@@ -20,7 +21,7 @@ export default async function EditSupplierPage({
   searchParams: Promise<{ [key: string]: string | undefined }>
 }) {
   const id = recordId((await params).id)
-  const { draft } = await searchParams
+  const { draft, tab } = await searchParams
   const host = await getHost()
   const t = await getTranslations('admin.commerce')
 
@@ -31,14 +32,17 @@ export default async function EditSupplierPage({
   if (!draftRow) {
     const session = await getAdminSession()
     const mine = session ? (await draftsOf(supplierDrafts, id)).find(d => d.authorId === session.adminId) : null
-    redirect(ap(mine ? `/admin/suppliers/${id}/edit?draft=${mine.id}` : `/admin/suppliers/${id}/view`, host))
+    const products = tab === 'products'
+    redirect(ap(mine ? `/admin/suppliers/${id}/edit?draft=${mine.id}${products ? '&tab=products' : ''}` : `/admin/suppliers/${id}/view${products ? '?tab=products' : ''}`, host))
   }
 
   const draftId = draftRow.id as string
-  const [initialLock, behind, siblings] = await Promise.all([
+  const [initialLock, behind, siblings, productCount] = await Promise.all([
     initialDraftLock('supplier', draftId),
     draftBehind(supplierDrafts, draftId),
     draftsOf(supplierDrafts, id).then(d => d.length - 1),
+    // Only the number on the tab.
+    supplierProductCount(id).catch(() => undefined),
   ])
 
   return (
@@ -47,6 +51,7 @@ export default async function EditSupplierPage({
       draftId={draftId}
       draftTitle={draftRow.title ?? null}
       initialLock={initialLock}
+      productCount={productCount}
       notice={<DraftBehindBanner info={behind} siblings={siblings} noun={t('suppliers.drafts.entity')} />}
     />
   )

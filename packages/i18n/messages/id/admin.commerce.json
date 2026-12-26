@@ -4537,7 +4537,11 @@
       "saveAsDraft": "Simpan sebagai Draf",
       "saving": "Menyimpan…",
       "publishing": "Memublikasikan…",
-      "updatePublish": "Perbarui & Publikasikan"
+      "updatePublish": "Perbarui & Publikasikan",
+      "tabs": {
+        "details": "Detail",
+        "products": "Produk"
+      }
     },
     "catalogue": {
       "hint": "Produk yang mereka pasok, beserta harga dan ketentuannya. Harga baru tetap menyimpan harga lama di riwayat harga.",
@@ -4634,6 +4638,35 @@
           "columns": "Kolom: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Setiap baris memerlukan sku atau supplier_sku; baris baru juga memerlukan unit_cost."
         }
       }
+    },
+    "products": {
+      "hint": "Yang dijual pemasok ini kepada Anda. Produk yang Anda beli dari mereka masuk ke sini secara otomatis, sisanya Anda tambahkan. Perubahan di sini langsung disimpan, tidak menunggu draf.",
+      "noun": "produk",
+      "colLastBought": "Terakhir dibeli",
+      "colOrigin": "Cara masuk daftar",
+      "origin": {
+        "bought": "Pernah dibeli",
+        "ordered": "Dari pesanan",
+        "added": "Ditambahkan",
+        "price_list": "Daftar harga"
+      },
+      "notBought": "Belum pernah dibeli",
+      "noPrice": "Belum ada harga",
+      "add": "Tambahkan produk",
+      "addHint": "Cari produk Anda, centang yang dijual pemasok ini, lalu tambahkan sekaligus.",
+      "pickSearch": "Cari berdasarkan nama, merek, atau SKU",
+      "onList": "Ada di daftar",
+      "tickPage": "Centang semua di halaman ini",
+      "addCount": "{count, plural, =0 {Tambahkan produk} other {Tambahkan {count} produk}}",
+      "addedToast": "{count, plural, =0 {Semuanya sudah ada di daftar} other {{count} produk ditambahkan ke daftar}}",
+      "addFailed": "Tidak dapat menambahkan produk",
+      "removeTitle": "Keluarkan produk ini dari daftar?",
+      "removeMessage": "{product} tidak akan masuk lagi ke daftar pemasok ini, meskipun Anda membelinya lagi, sampai ada yang menambahkannya kembali. Pesanan pembelian sebelumnya dan riwayat harga tetap tersimpan.",
+      "removed": "Dikeluarkan dari daftar",
+      "empty": "Belum ada produk",
+      "emptyHint": "Produk yang Anda beli dari pemasok ini muncul di sini secara otomatis. Anda juga bisa menambahkannya sekarang.",
+      "noMatch": "Tidak ada produk pemasok ini yang cocok dengan pencarian Anda",
+      "pickNone": "Tidak ada produk yang cocok dengan pencarian Anda"
     }
   },
   "purchaseOrders": {
@@ -4885,6 +4918,7 @@
       "prefillFailed": "Tidak dapat mengisi PO secara otomatis",
       "replaceTitle": "Ganti PO yang sedang diproses?",
       "replaceMessage": "Draf PO Anda yang terbuka sudah memiliki baris. Ganti dengan baris yang terisi otomatis?",
+      "otherSupplierMessage": "Draf PO Anda yang terbuka berisi baris untuk {current}. Kosongkan dan mulai pesanan ke {supplier}?",
       "replace": "Ganti",
       "keepDraft": "Simpan draf",
       "noProduct": "Tidak ada produk untuk \"{code}\"",
@@ -4961,13 +4995,14 @@
       "pack": "{unit} berisi {qty} {base}",
       "onOrder": "+{qty} sedang dipesan",
       "cover": "Stok tersisa untuk {days} hari",
-      "added": "Di PO",
+      "lastBought": "Terakhir dibeli {date}",
+      "added": "Ada di pesanan ini",
       "qtyFor": "Jumlah {product}",
       "addOne": "Tambahkan {product}",
       "add": "Tambah",
       "hide": "Sembunyikan produk",
       "show": "Tampilkan produk",
-      "addSelected": "Tambahkan ke PO",
+      "addSelected": "Tambahkan yang dipilih ({count})",
       "addSuggested": "Tambahkan yang disarankan ({count})",
       "empty": "Belum ada produk dalam katalog pemasok ini",
       "emptyHint": "Tambahkan produk yang mereka pasok, beserta harga, MOQ, dan waktu tunggu, di halaman pemasok.",

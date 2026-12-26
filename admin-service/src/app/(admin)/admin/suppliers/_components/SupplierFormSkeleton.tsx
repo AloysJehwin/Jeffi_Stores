@@ -1,15 +1,16 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { LoadingForm, PageLoading } from '@/components/admin/kit/skeleton'
+import { LoadingForm, LoadingTabs, PageLoading } from '@/components/admin/kit/skeleton'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 
 /** The supplier form (new or edit) while it loads. */
-export default function SupplierFormSkeleton({ title, description }: { title?: string; description: string }) {
+export default function SupplierFormSkeleton({ title, description, tabs }: { title?: string; description: string; tabs?: string[] }) {
   const t = useTranslations('admin.commerce')
   const india = useStoreIsIndia()
   return (
     <PageLoading back={t('suppliers.page.title')} title={title} description={description}>
+      {tabs && <LoadingTabs tabs={tabs} />}
       <LoadingForm
         sections={[
           {

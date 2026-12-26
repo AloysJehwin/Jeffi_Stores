@@ -51,6 +51,8 @@ describe('GET /api/admin/suppliers/[id]/catalogue/[psId]', () => {
     const body = await (await GET(req('GET'), params())).json()
     expect(body).toEqual({ prices: [{ id: PS, unit_cost: '40' }], purchases: [{ po_number: 'PO-9' }] })
     expect(vi.mocked(queryMany).mock.calls[1][1]).toEqual([PROD, null, SUB, SUP])
+    // A product added by hand has no price yet: that row is no history.
+    expect(String(vi.mocked(queryMany).mock.calls[0][0])).toContain('unit_cost > 0')
   })
 })
 
@@ -112,6 +114,8 @@ describe('DELETE /api/admin/suppliers/[id]/catalogue/[psId]', () => {
     expect(await (await DELETE(req('DELETE'), params())).json()).toEqual({ success: true })
     const sqls = client.query.mock.calls.map(c => String(c[0]))
     expect(sqls[0]).toContain('SET is_active = false')
+    // It stays off, also when an order writes the link again.
+    expect(sqls[0]).toContain('removed_at = NOW()')
     expect(sqls[1]).toContain('UPDATE product_sub_variants SET supplier_id = NULL')
   })
 })

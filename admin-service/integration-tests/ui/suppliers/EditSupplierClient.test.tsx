@@ -1,17 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { asAdmin } from '../_support'
+import { cleanup, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { asAdmin, asMember } from '../_support'
 
 const push = vi.fn()
+let sp = new URLSearchParams()
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn() }),
   usePathname: () => '/admin/suppliers/s1/edit',
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => sp,
 }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
-vi.mock('@/components/admin/MobileEditBlock', () => ({ default: ({ children }: any) => <>{children}</> }))
+const confirm = vi.fn()
+vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
 vi.mock('@/components/admin/AutosaveStatusPill', () => ({ default: ({ status }: any) => <span>autosave:{status}</span> }))
 vi.mock('@/components/admin/drafts/MergeDialog', () => ({
   default: ({ conflicts, onDone }: any) => (
@@ -40,6 +42,9 @@ vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
 const GERMANY = { country: 'DE', currency: 'EUR', timeZone: 'Europe/Berlin', taxRegime: 'none', fyStartMonth: 1, isIndia: false }
 
 import EditSupplierClient from '@admin/app/(admin)/admin/suppliers/[id]/edit/EditSupplierClient'
+import SupplierProductsTab from '@admin/app/(admin)/admin/suppliers/[id]/_components/SupplierProductsTab'
+import AddProductsDialog from '@admin/app/(admin)/admin/suppliers/[id]/_components/AddProductsDialog'
+import { ProductCell } from '@admin/app/(admin)/admin/suppliers/_components/SupplierProductParts'
 
 const supplier = {
   name: 'Acme Supplies', gstin: '29ABCDE1234F1Z5', contact_name: 'Ravi', phone: '+919876543210', email: 'ravi@acme.test',
@@ -49,7 +54,37 @@ const json = (ok: boolean, body: unknown = {}, status = ok ? 200 : 500) => ({ ok
 const fetchMock = vi.fn()
 let draftFields: any = null
 
+const listed = (over: Record<string, unknown> = {}): any => ({
+  product_id: 'p1', variant_id: null, sub_variant_id: null, product_name: 'Cordless drill', variant_name: null, sub_variant_name: null, sku: 'DR-18', supplier_sku: null,
+  image_url: null, live: true, origin: 'bought', last_bought_price: 900, last_bought_on: '2026-10-14', ...over,
+})
+const pickable = (over: Record<string, unknown>): any => ({ variant_id: null, sub_variant_id: null, variant_name: null, sub_variant_name: null, sku: null, image_url: null, listed: false, ...over })
+let onList: any[]
+let toPick: any[]
+let refusal: string | null
+
+/** The supplier's products as the API keeps them: pages of ten, a search by name, adding and removing. */
+function products(url: URL, init?: any) {
+  if (init?.method === 'DELETE') {
+    onList = onList.filter(p => p.product_id !== url.searchParams.get('product_id'))
+    return json(true, { success: true })
+  }
+  if (init?.method === 'POST') {
+    if (refusal) return json(false, { error: refusal })
+    const { items } = JSON.parse(init.body)
+    const added = toPick.filter(p => items.some((i: any) => i.product_id === p.product_id))
+    onList = [...onList, ...added.map(p => listed({ ...p, origin: 'added', last_bought_price: null, last_bought_on: null }))]
+    return json(true, { success: true, added: added.length })
+  }
+  const q = url.searchParams.get('q')!.toLowerCase()
+  const page = Number(url.searchParams.get('page'))
+  const all = (url.searchParams.get('pick') ? toPick : onList).filter(p => p.product_name.toLowerCase().includes(q))
+  return json(true, { rows: all.slice((page - 1) * 10, page * 10), total: all.length, days: 30 })
+}
+
 function route(url: string, init?: any) {
+  const u = new URL(url, 'http://localhost')
+  if (u.pathname === '/api/admin/suppliers/s1/products') return products(u, init)
   if (url === '/api/admin/suppliers/s1') return json(true, { supplier })
   if (url.startsWith('/api/admin/suppliers/s1/draft?draft=d1') && !init?.method) return json(true, { draft_fields: draftFields })
   return json(true)
@@ -60,6 +95,11 @@ describe('EditSupplierClient', () => {
     vi.clearAllMocks()
     draftFields = null
     region = undefined
+    sp = new URLSearchParams()
+    onList = [listed()]
+    toPick = []
+    refusal = null
+    confirm.mockResolvedValue(true)
     Object.assign(lockState, {
       lock: null, loaded: true, isMine: true, claimable: false, readOnly: false, closed: false, viewers: [], canTakeOver: false,
       canDiscard: true, busy: false, unsaved: null, setUnsaved: vi.fn(), release: vi.fn(), claim: vi.fn(), requestAccess: vi.fn(),
@@ -268,5 +308,144 @@ describe('EditSupplierClient', () => {
     expect(await screen.findByText('Live changed since you started')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save as Draft' })).not.toBeInTheDocument()
     expect(screen.getByText(/Read-only\./)).toBeInTheDocument()
+  })
+
+  describe('Products tab', () => {
+    const api = '/api/admin/suppliers/s1/products'
+    const row = (name: string) => screen.findByRole('row', { name: new RegExp(name) })
+    const sent = (method: string) => fetchMock.mock.calls.filter(c => c[1]?.method === method)
+
+    it('stands beside the details with its count, and the form keeps what was typed while it is open', async () => {
+      const page = () => asAdmin(<EditSupplierClient id="s1" draftId="d1" productCount={4} />)
+      const { rerender } = render(page())
+      fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Acme Two' } })
+      expect(screen.getByRole('tab', { name: 'Details' })).toHaveAttribute('aria-selected', 'true')
+      expect(screen.getByRole('tab', { name: 'Products (4)' })).toHaveAttribute('href', '/admin/suppliers/s1/edit?draft=d1&tab=products')
+      sp = new URLSearchParams('draft=d1&tab=products')
+      rerender(page())
+      const drill = await row('Cordless drill')
+      expect(screen.queryByLabelText(/^Name/)).not.toBeInTheDocument()
+      fireEvent.click(within(drill).getByRole('button', { name: 'Remove' }))
+      expect(await screen.findByRole('tab', { name: 'Products (3)' })).toHaveAttribute('aria-selected', 'true')
+      sp = new URLSearchParams('draft=d1')
+      rerender(page())
+      expect(screen.getByLabelText(/^Name/)).toHaveValue('Acme Two')
+    })
+
+    it('lists the last price and how each product got there, a page at a time and by search', async () => {
+      onList = [
+        listed(),
+        listed({ product_id: 'p2', variant_id: 'v8', product_name: 'Hex bolt', variant_name: 'M8', origin: 'added', last_bought_price: null, last_bought_on: null, live: false }),
+        ...Array.from({ length: 10 }, (_, i) => listed({ product_id: `n${i}`, product_name: `Nail ${i}`, origin: 'price_list' })),
+      ]
+      render(asAdmin(<SupplierProductsTab supplierId="s1" canWrite onCount={vi.fn()} />))
+      const drill = await row('Cordless drill')
+      for (const text of ['₹900.00', '14 Oct 2026 · ex-GST', 'Bought before', 'DR-18']) expect(drill).toHaveTextContent(text)
+      expect(within(drill).getByRole('link', { name: 'Cordless drill' })).toHaveAttribute('href', '/admin/products/p1')
+      const bolt = await row('Hex bolt')
+      for (const text of ['M8', 'Not bought yet', 'Added', 'Inactive']) expect(bolt).toHaveTextContent(text)
+      expect(await row('Nail 0')).toHaveTextContent('Price list')
+      expect(screen.queryByText('Nail 9')).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+      expect(await row('Nail 9')).toBeInTheDocument()
+      expect(screen.queryByText('Cordless drill')).not.toBeInTheDocument()
+      const search = screen.getByLabelText('Search product, SKU or supplier code')
+      fireEvent.change(search, { target: { value: ' bolt ' } })
+      expect(await row('Hex bolt')).toBeInTheDocument()
+      expect(fetchMock.mock.calls.map(c => c[0])).toEqual(['page=1&limit=10&q=', 'page=2&limit=10&q=', 'page=1&limit=10&q=bolt'].map(q => `${api}?${q}`))
+      fireEvent.change(search, { target: { value: 'saw' } })
+      expect(await screen.findByText('No product of this supplier matches your search')).toBeInTheDocument()
+    })
+
+    it('takes an option off the list only after a yes', async () => {
+      onList = [listed(), listed({ product_id: 'p2', variant_id: 'v8', product_name: 'Hex bolt', variant_name: 'M8' })]
+      const onCount = vi.fn()
+      render(asAdmin(<SupplierProductsTab supplierId="s1" canWrite onCount={onCount} />))
+      confirm.mockResolvedValueOnce(false)
+      const remove = async () => fireEvent.click(within(await row('Hex bolt')).getByRole('button', { name: 'Remove' }))
+      await remove()
+      await waitFor(() => expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Take this product off the list?', message: expect.stringContaining('Hex bolt / M8'), variant: 'danger' })))
+      expect(sent('DELETE')).toHaveLength(0)
+      await remove()
+      await waitFor(() => expect(showToast).toHaveBeenCalledWith('Taken off the list', 'success'))
+      expect(sent('DELETE').map(c => c[0])).toEqual([`${api}?product_id=p2&variant_id=v8`])
+      expect(onCount).toHaveBeenCalledWith(-1)
+      await waitFor(() => expect(screen.queryByText('Hex bolt')).not.toBeInTheDocument())
+      expect(await row('Cordless drill')).toBeInTheDocument()
+    })
+
+    it('says how products get on an empty list and adds the first from there', async () => {
+      onList = []
+      toPick = [pickable({ product_id: 'p3', product_name: 'Washer' })]
+      const onCount = vi.fn()
+      render(asAdmin(<SupplierProductsTab supplierId="s1" canWrite onCount={onCount} />))
+      expect(await screen.findByText('No products yet')).toBeInTheDocument()
+      fireEvent.click(screen.getAllByRole('button', { name: 'Add products' }).at(-1)!)
+      const dialog = await screen.findByRole('dialog', { name: 'Add products' })
+      fireEvent.click(await within(dialog).findByRole('checkbox', { name: /Washer/ }))
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Add 1 product' }))
+      expect(await row('Washer')).toHaveTextContent('Added')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(onCount).toHaveBeenCalledWith(1)
+    })
+
+    it('adds several products at once, ticked across searches, but none that is on the list already', async () => {
+      toPick = [
+        pickable({ product_id: 'p1', product_name: 'Cordless drill', listed: true }),
+        pickable({ product_id: 'p2', variant_id: 'v8', product_name: 'Hex bolt', variant_name: 'M8' }),
+        pickable({ product_id: 'p3', sub_variant_id: 's1', product_name: 'Washer', variant_name: 'Steel', sub_variant_name: 'Large' }),
+      ]
+      const onAdded = vi.fn()
+      render(asAdmin(<AddProductsDialog supplierId="s1" onClose={vi.fn()} onAdded={onAdded} />))
+      const drill = await screen.findByRole('checkbox', { name: /Cordless drill/ })
+      expect(drill).toBeDisabled()
+      expect(drill.closest('li')).toHaveTextContent('On the list')
+      expect(screen.getByRole('button', { name: 'Add products' })).toBeDisabled()
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Tick all on this page' }))
+      expect(screen.getByRole('button', { name: 'Add 2 products' })).toBeEnabled()
+      fireEvent.click(screen.getByRole('checkbox', { name: /Washer/ }))
+      expect(screen.getByRole('button', { name: 'Add 1 product' })).toBeEnabled()
+      fireEvent.change(screen.getByLabelText('Search by name, brand or SKU'), { target: { value: 'wash' } })
+      await waitFor(() => expect(screen.queryByText('Hex bolt')).not.toBeInTheDocument())
+      const washer = await screen.findByRole('checkbox', { name: /Washer/ })
+      expect(washer.closest('li')).toHaveTextContent('Steel / Large')
+      fireEvent.click(washer)
+      refusal = 'Not now'
+      fireEvent.click(screen.getByRole('button', { name: 'Add 2 products' }))
+      await waitFor(() => expect(showToast).toHaveBeenCalledWith('Not now', 'error'))
+      expect(onAdded).not.toHaveBeenCalled()
+      refusal = null
+      fireEvent.click(await screen.findByRole('button', { name: 'Add 2 products' }))
+      await waitFor(() => expect(onAdded).toHaveBeenCalledWith(2))
+      expect(showToast).toHaveBeenLastCalledWith('2 products added to the list', 'success')
+      expect(JSON.parse(sent('POST')[1][1].body)).toEqual({
+        items: [
+          { product_id: 'p2', variant_id: 'v8', sub_variant_id: null },
+          { product_id: 'p3', variant_id: null, sub_variant_id: 's1' },
+        ],
+      })
+    })
+
+    it('only shows the list to a member who may not change it', async () => {
+      sp = new URLSearchParams('tab=products')
+      render(asMember(<EditSupplierClient id="s1" draftId="d1" productCount={1} />, ['inventory:read']))
+      expect(await row('Cordless drill')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Add products' })).not.toBeInTheDocument()
+      cleanup()
+      toPick = [pickable({ product_id: 'p3', product_name: 'Washer' })]
+      render(asMember(<AddProductsDialog supplierId="s1" onClose={vi.fn()} onAdded={vi.fn()} />, ['inventory:read']))
+      fireEvent.click(await screen.findByRole('checkbox', { name: /Washer/ }))
+      expect(screen.getByRole('button', { name: 'Add 1 product' })).toBeDisabled()
+    })
+
+    it("names a product's option and the supplier's own code, as a link only where asked", () => {
+      const { rerender } = render(<ProductCell p={listed({ variant_name: 'Red', sub_variant_name: 'Large', supplier_sku: 'AC-7' })} />)
+      expect(screen.getByText('Red / Large')).toBeInTheDocument()
+      expect(screen.getByText('Supplier code AC-7')).toBeInTheDocument()
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+      rerender(<ProductCell p={listed()} link />)
+      expect(screen.getByRole('link', { name: 'Cordless drill' })).toBeInTheDocument()
+    })
   })
 })

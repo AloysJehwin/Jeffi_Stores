@@ -107,11 +107,11 @@ export default function CatalogueHistoryDialog({ supplierId, link, onClose }: { 
         <div className="space-y-5 max-md:space-y-4">
           <section className="space-y-2">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-secondary">{t('suppliers.catalogue.history.prices')}</h3>
-            <DataTable bare sortNs="hp" rows={data?.prices || []} cols={priceCols} rowKey={p => p.id} loading={!data} empty={t('suppliers.catalogue.history.noPrices')} />
+            <DataTable bare paged sortNs="hp" rows={data?.prices || []} cols={priceCols} rowKey={p => p.id} loading={!data} empty={t('suppliers.catalogue.history.noPrices')} />
           </section>
           <section className="space-y-2">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-secondary">{t('suppliers.catalogue.history.purchases')}</h3>
-            <DataTable bare sortNs="hpo" rows={data?.purchases || []} cols={poCols} rowKey={p => `${p.po_id}-${p.order_date}-${p.quantity}`} loading={!data} empty={t('suppliers.catalogue.history.noPurchases')} />
+            <DataTable bare paged sortNs="hpo" rows={data?.purchases || []} cols={poCols} rowKey={p => `${p.po_id}-${p.order_date}-${p.quantity}`} loading={!data} empty={t('suppliers.catalogue.history.noPurchases')} />
           </section>
         </div>
       )}

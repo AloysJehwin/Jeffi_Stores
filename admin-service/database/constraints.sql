@@ -1635,6 +1635,14 @@ ALTER TABLE public.product_suppliers
 
 
 --
+-- Name: product_suppliers product_suppliers_source_check; Type: CHECK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE public.product_suppliers
+    ADD CONSTRAINT product_suppliers_source_check CHECK (((source IS NULL) OR ((source)::text = ANY (ARRAY['manual'::text, 'price_list'::text]))));
+
+
+--
 -- Name: auth_sessions auth_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 

@@ -15,7 +15,6 @@ import { ap } from '@/lib/shared/admin-path'
 import { RequireWrite } from '@/contexts/AdminScopesContext'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { PageHeader } from '@/components/admin/kit/layout'
-import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { Badge } from '@/components/admin/kit/core'
 import { FormButton, FormField, FormFooter, FormGrid, FormSection, TextInput, fieldInputCls } from '@/components/admin/kit/form'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -32,6 +31,7 @@ import { useAutosaveDraft } from '@/hooks/useAutosaveDraft'
 import { resnapshotPurchaseOrderSession } from './actions'
 import { linesProblem, refusal } from './problems'
 import { catalogueLine, exGstCost, expectedDate, lineTotal, poLeafKey, readPoSuggestion, repriceLine } from '@/lib/purchasing/prefill'
+import CategoryProductPicker, { type PickerProduct } from './_components/CategoryProductPicker'
 import SupplierProductsPanel, { type CataloguePick } from './_components/SupplierProductsPanel'
 import { PURCHASE_UNITS } from '@/lib/purchasing/purchase-units'
 import { ALLOWED_GST_RATES, gstRateValue } from '@/lib/catalog/gst-rates'
@@ -71,21 +71,6 @@ type POLineItem = {
   lead_time_days?: number | null
 }
 
-type PickerProduct = {
-  product_id: string
-  variant_id: string | null
-  sub_variant_id: string | null
-  name: string
-  variant_name: string | null
-  sku: string
-  base_price: number | null
-  gst_percentage: number | null
-  hsn_code: string | null
-  mrp: number | null
-  sell_unit_label: string | null
-  sell_unit_dimension: string | null
-}
-
 function newPOLineItem(): POLineItem {
   return {
     id: Math.random().toString(36).slice(2),
@@ -106,6 +91,8 @@ function newPOLineItem(): POLineItem {
     gst_inclusive: true,
   }
 }
+
+const emptyForm = { supplier_id: '', order_date: '', expected_date: '', notes: '', status: 'draft' }
 
 const leafOf = (l: { product_id: string; variant_id: string; sub_variant_id: string }) => poLeafKey(l.product_id, l.variant_id, l.sub_variant_id)
 
@@ -139,7 +126,7 @@ export default function NewPOPage() {
   const confirm = useConfirm()
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
-  const [form, setForm] = useState({ supplier_id: '', order_date: '', expected_date: '', notes: '', status: 'draft' })
+  const [form, setForm] = useState(emptyForm)
   const [lineItems, setLineItems] = useState<POLineItem[]>([newPOLineItem()])
   // No tax abroad: a line that comes in with a product's rate is repriced at 0%.
   useEffect(() => {
@@ -197,9 +184,6 @@ export default function NewPOPage() {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [pickerItemId, setPickerItemId] = useState<string | null>(null)
   const [pickerCatId, setPickerCatId] = useState('')
-  const [pickerSearch, setPickerSearch] = useState('')
-  const [pickerResults, setPickerResults] = useState<PickerProduct[]>([])
-  const [pickerLoading, setPickerLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const toast = useActionToast()
   const setError = (text: string) => text && toast.error(text)
@@ -359,6 +343,31 @@ export default function NewPOPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftLoaded])
 
+  // ?supplier=<id> alone (from the supplier's page) opens the order for them. A draft holding another supplier's lines
+  // is only started over after confirming.
+  const supplierRef = useRef(false)
+  useEffect(() => {
+    if (!draftLoaded || supplierRef.current || searchParams.get('duplicate') || searchParams.get('lines')) return
+    const wanted = suppliers.find(s => s.id === searchParams.get('supplier'))
+    if (!wanted) return
+    supplierRef.current = true
+    if (form.supplier_id === wanted.id) return
+    ;(async () => {
+      if (form.supplier_id && lineItemsRef.current.some(it => it.product_id)) {
+        const ok = await confirm({
+          title: t('purchaseOrders.form.replaceTitle'),
+          message: t('purchaseOrders.form.otherSupplierMessage', { current: suppliers.find(s => s.id === form.supplier_id)?.name ?? t('financial.overview.unknownSupplier'), supplier: wanted.name }),
+          confirmLabel: t('purchaseOrders.form.replace'),
+          cancelLabel: t('purchaseOrders.form.keepDraft'),
+        })
+        if (!ok) return
+        setLineItems([newPOLineItem()])
+        setForm({ ...emptyForm, supplier_id: wanted.id })
+      } else setForm(f => ({ ...f, supplier_id: wanted.id }))
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftLoaded, suppliers])
+
   // The draft belongs to the admin editing it; others (or a handed-over creator) see it read-only.
   const lock = useDraftLock({ resourceType: 'po_new', resourceId: draftId })
   const edit = useEditSession({
@@ -417,29 +426,10 @@ export default function NewPOPage() {
       .then(d => setCategories((d.categories || d || []).map((c: any) => ({ id: c.id, name: c.name }))))
   }, [])
 
-  async function loadPickerProducts(catId: string, q: string) {
-    if (!catId) return
-    setPickerLoading(true)
-    try {
-      const params = new URLSearchParams({ limit: '10000', category_id: catId })
-      if (q.trim()) params.set('q', q.trim())
-      const res = await fetch(`/api/admin/labels/products?${params}`, { credentials: 'include' })
-      const json = await res.json()
-      setPickerResults(json?.products || [])
-    } catch {
-      setPickerResults([])
-    } finally {
-      setPickerLoading(false)
-    }
-  }
-
   function openPicker(itemId: string, catId: string) {
     setPickerItemId(itemId)
     setPickerCatId(catId)
-    setPickerSearch('')
-    setPickerResults([])
     setPickerOpen(true)
-    loadPickerProducts(catId, '')
   }
 
   function mergeOrReplaceLineItem(targetItemId: string, populated: POLineItem): POLineItem[] {
@@ -890,6 +880,7 @@ export default function NewPOPage() {
           {form.supplier_id && (
             <LockedFieldset readOnly={lock.readOnly}>
               <SupplierProductsPanel
+                key={form.supplier_id}
                 supplierId={form.supplier_id}
                 supplierName={suppliers.find(s => s.id === form.supplier_id)?.name || ''}
                 onPo={onPo}
@@ -1388,99 +1379,7 @@ export default function NewPOPage() {
         </form>
 
         <Dialog open={pickerOpen} onClose={() => setPickerOpen(false)} title={t('purchaseOrders.form.selectProduct')} description={categories.find(c => c.id === pickerCatId)?.name || t('purchaseOrders.form.allProducts')} size="lg" zIndex="z-[300]">
-          <div className="-m-5 flex min-h-0 flex-col">
-                <div className="px-5 py-3 border-b border-border-default shrink-0">
-                  <input
-                    type="text"
-                    value={pickerSearch}
-                    onChange={e => {
-                      setPickerSearch(e.target.value)
-                      loadPickerProducts(pickerCatId, e.target.value)
-                    }}
-                    className={inputCls}
-                    placeholder={t('purchaseOrders.form.filterPlaceholder')}
-                    autoFocus
-                  />
-                </div>
-                <div className="overflow-y-auto flex-1">
-                  {pickerLoading ? (
-                    <div className="p-4">
-                      <LoadingLines lines={6} />
-                    </div>
-                  ) : pickerResults.length === 0 ? (
-                    <div className="p-8 text-center text-foreground-muted text-sm">
-                      {t('purchaseOrders.form.noProducts')}
-                    </div>
-                  ) : (
-                    (() => {
-                      const groups: { productId: string; name: string; items: PickerProduct[] }[] = []
-                      for (const p of pickerResults) {
-                        const g = groups.find(g => g.productId === p.product_id)
-                        if (g) g.items.push(p)
-                        else groups.push({ productId: p.product_id, name: p.name, items: [p] })
-                      }
-                      return (
-                        <table className="w-full text-sm">
-                          <thead className="sticky top-0 bg-surface-secondary border-b border-border-default">
-                            <tr>
-                              <th className="px-4 py-2.5 text-start text-xs font-semibold text-foreground-secondary">
-                                {t('purchaseOrders.form.productVariant')}
-                              </th>
-                              <th className="px-4 py-2.5 text-start text-xs font-semibold text-foreground-secondary">
-                                {/* i18n-ignore */}
-                                SKU
-                              </th>
-                              <th className="px-4 py-2.5 text-end text-xs font-semibold text-foreground-secondary">
-                                {t('purchaseOrders.form.price')}
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {groups.map(g => (
-                              <>
-                                {g.items.length > 1 && (
-                                  <tr key={`${g.productId}-header`}>
-                                    <td
-                                      colSpan={3}
-                                      className="px-4 pt-3 pb-1 text-xs font-semibold text-foreground-muted uppercase tracking-wider bg-surface-secondary"
-                                    >
-                                      {g.name}
-                                    </td>
-                                  </tr>
-                                )}
-                                {g.items.map(p => (
-                                  <tr
-                                    key={`${p.product_id}-${p.variant_id || ''}`}
-                                    onClick={() => applyPickerProduct(p)}
-                                    className="border-t border-border-default hover:bg-surface-secondary cursor-pointer transition-colors"
-                                  >
-                                    <td className="px-4 py-2.5">
-                                      {g.items.length > 1 ? (
-                                        <span className="text-foreground ps-2">{p.variant_name || p.name}</span>
-                                      ) : (
-                                        <span className="font-medium text-foreground">{p.name}</span>
-                                      )}
-                                    </td>
-                                    <td className="px-4 py-2.5 font-mono text-xs text-foreground-muted">
-                                      <span className="inline-flex items-center gap-1">
-                                        {p.sku}
-                                        {p.sku && <CopySku sku={p.sku} />}
-                                      </span>
-                                    </td>
-                                    <td className="px-4 py-2.5 text-end tabular-nums font-medium text-foreground">
-                                      {p.base_price != null ? (india ? `₹${p.base_price}` : fmt.money(Number(p.base_price))) : '—'}
-                                    </td>
-                                  </tr>
-                                ))}
-                              </>
-                            ))}
-                          </tbody>
-                        </table>
-                      )
-                    })()
-                  )}
-                </div>
-          </div>
+          <CategoryProductPicker categoryId={pickerCatId} onPick={applyPickerProduct} />
         </Dialog>
       </div>
     </MobileEditBlock>

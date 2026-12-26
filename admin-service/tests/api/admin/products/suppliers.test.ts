@@ -70,13 +70,14 @@ describe('GET /api/admin/products/[id]/suppliers', () => {
       { id: 's2', supplier_id: 'sup-b', unit_cost: '50', variant_id: null, sub_variant_id: null },
       { id: 's1', supplier_id: 'sup-a', unit_cost: '10', variant_id: 'v1', sub_variant_id: null },
       { id: 's3', supplier_id: 'sup-c', unit_cost: '30', variant_id: 'v1', sub_variant_id: null },
+      { id: 's4', supplier_id: 'sup-d', unit_cost: '0.00', variant_id: 'v1', sub_variant_id: null },
     ])
     const res = await GET(req('GET'), { params: listParams })
     const data = await res.json()
     expect(res.status).toBe(200)
-    // sorted asc: 10, 30, 50
-    expect(data.suppliers.map((s: any) => s.unit_cost)).toEqual(['10', '30', '50'])
-    // leaf v1:NIL -> cheapest supplier sup-a; leaf NIL:NIL -> sup-b
+    // sorted asc; 0 = no price yet
+    expect(data.suppliers.map((s: any) => s.unit_cost)).toEqual(['0.00', '10', '30', '50'])
+    // leaf v1:NIL -> cheapest supplier with a price sup-a; leaf NIL:NIL -> sup-b
     expect(data.bestByLeaf['v1:00000000-0000-0000-0000-000000000000']).toBe('sup-a')
     expect(data.bestByLeaf['00000000-0000-0000-0000-000000000000:00000000-0000-0000-0000-000000000000']).toBe('sup-b')
   })

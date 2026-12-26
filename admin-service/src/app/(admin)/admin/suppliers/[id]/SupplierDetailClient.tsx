@@ -209,7 +209,10 @@ export default function SupplierDetailClient({
           </>
         }
         identifiers={s.gstin ? [{ label: india ? 'GSTIN' : t('suppliers.form.taxId'), value: s.gstin, copy: true }] : undefined}
-        secondary={[{ key: 'all', label: t('suppliers.detail.allSuppliers'), href: listHref }]}
+        secondary={[
+          { key: 'all', label: t('suppliers.detail.allSuppliers'), href: listHref },
+          ...(canInventoryWrite && s.is_active ? [{ key: 'po', label: t('purchaseOrders.newOrder'), href: ap(`/admin/purchase-orders/new?supplier=${id}`) }] : []),
+        ]}
         actions={
           <>
             <ShareMenu record={{ kind: 'supplier', id: s.id }} title={s.name} />

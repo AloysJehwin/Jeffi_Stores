@@ -4537,7 +4537,11 @@
       "saveAsDraft": "Guardar como borrador",
       "saving": "Guardando…",
       "publishing": "Publicando…",
-      "updatePublish": "Actualizar y publicar"
+      "updatePublish": "Actualizar y publicar",
+      "tabs": {
+        "details": "Detalles",
+        "products": "Productos"
+      }
     },
     "catalogue": {
       "hint": "Los productos que suministra, con su precio y sus condiciones. Al registrar un precio nuevo, el anterior se conserva en el historial de precios.",
@@ -4634,6 +4638,35 @@
           "columns": "Columnas: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Cada línea necesita sku o supplier_sku; las líneas nuevas también necesitan unit_cost."
         }
       }
+    },
+    "products": {
+      "hint": "Lo que te vende este proveedor. Los productos que le compras aparecen aquí solos y los demás los añades tú. Los cambios de aquí se guardan al momento, no con el borrador.",
+      "noun": "productos",
+      "colLastBought": "Última compra",
+      "colOrigin": "Cómo llegó a la lista",
+      "origin": {
+        "bought": "Ya comprado",
+        "ordered": "De una orden",
+        "added": "Añadido",
+        "price_list": "Lista de precios"
+      },
+      "notBought": "Aún sin comprar",
+      "noPrice": "Aún sin precio",
+      "add": "Añadir productos",
+      "addHint": "Busca tus productos, marca los que vende este proveedor y añádelos todos a la vez.",
+      "pickSearch": "Buscar por nombre, marca o SKU",
+      "onList": "En la lista",
+      "tickPage": "Marcar todos los de esta página",
+      "addCount": "{count, plural, =0 {Añadir productos} one {Añadir {count} producto} many {Añadir {count} productos} other {Añadir {count} productos}}",
+      "addedToast": "{count, plural, =0 {Ya estaban en la lista} one {{count} producto añadido a la lista} many {{count} productos añadidos a la lista} other {{count} productos añadidos a la lista}}",
+      "addFailed": "No se pudieron añadir los productos",
+      "removeTitle": "¿Quitar este producto de la lista?",
+      "removeMessage": "{product} no volverá a la lista de este proveedor, aunque lo compres de nuevo, hasta que alguien lo añada. Las órdenes de compra anteriores y el historial de precios se conservan.",
+      "removed": "Quitado de la lista",
+      "empty": "Aún no hay productos",
+      "emptyHint": "Los productos que compras a este proveedor aparecen aquí solos. También puedes añadirlos ahora.",
+      "noMatch": "Ningún producto de este proveedor coincide con tu búsqueda",
+      "pickNone": "Ningún producto coincide con tu búsqueda"
     }
   },
   "purchaseOrders": {
@@ -4885,6 +4918,7 @@
       "prefillFailed": "No se pudo rellenar la orden de compra",
       "replaceTitle": "¿Reemplazar la orden de compra en curso?",
       "replaceMessage": "Tu borrador de orden de compra abierto ya tiene líneas. ¿Quieres reemplazarlas por las rellenadas automáticamente?",
+      "otherSupplierMessage": "Tu borrador de orden de compra abierto tiene líneas para {current}. ¿Quieres vaciarlo y empezar una orden para {supplier}?",
       "replace": "Reemplazar",
       "keepDraft": "Conservar borrador",
       "noProduct": "No se encontró ningún producto para \"{code}\"",
@@ -4961,13 +4995,14 @@
       "pack": "{unit} de {qty} {base}",
       "onOrder": "+{qty} pedidos",
       "cover": "Quedan {days} días de stock",
-      "added": "En la orden de compra",
+      "lastBought": "Última compra: {date}",
+      "added": "En esta orden",
       "qtyFor": "Cantidad de {product}",
       "addOne": "Añadir {product}",
       "add": "Añadir",
       "hide": "Ocultar productos",
       "show": "Mostrar productos",
-      "addSelected": "Añadir a la orden de compra",
+      "addSelected": "Añadir seleccionados ({count})",
       "addSuggested": "Añadir sugeridos ({count})",
       "empty": "Aún no hay productos en el catálogo de este proveedor",
       "emptyHint": "Añade los productos que suministra, con precio, pedido mínimo y plazo de entrega, en la página del proveedor.",

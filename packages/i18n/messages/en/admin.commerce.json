@@ -4537,7 +4537,11 @@
       "saveAsDraft": "Save as Draft",
       "saving": "Saving…",
       "publishing": "Publishing…",
-      "updatePublish": "Update & Publish"
+      "updatePublish": "Update & Publish",
+      "tabs": {
+        "details": "Details",
+        "products": "Products"
+      }
     },
     "catalogue": {
       "hint": "The products they supply, at their price and terms. A new price keeps the old one in the price history.",
@@ -4634,6 +4638,35 @@
           "columns": "Columns: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Each line needs sku or supplier_sku; new lines also need unit_cost."
         }
       }
+    },
+    "products": {
+      "hint": "What this supplier sells you. Products you buy from them come here by themselves, the others you add. Changes here are saved right away, not with the draft.",
+      "noun": "products",
+      "colLastBought": "Last bought",
+      "colOrigin": "How it got here",
+      "origin": {
+        "bought": "Bought before",
+        "ordered": "From an order",
+        "added": "Added",
+        "price_list": "Price list"
+      },
+      "notBought": "Not bought yet",
+      "noPrice": "No price yet",
+      "add": "Add products",
+      "addHint": "Search your products, tick those this supplier sells and add them together.",
+      "pickSearch": "Search by name, brand or SKU",
+      "onList": "On the list",
+      "tickPage": "Tick all on this page",
+      "addCount": "{count, plural, =0 {Add products} one {Add {count} product} other {Add {count} products}}",
+      "addedToast": "{count, plural, =0 {They were on the list already} one {{count} product added to the list} other {{count} products added to the list}}",
+      "addFailed": "Could not add the products",
+      "removeTitle": "Take this product off the list?",
+      "removeMessage": "{product} stays off this supplier's list, also when you buy it again, until somebody adds it back. Past purchase orders and the price history stay.",
+      "removed": "Taken off the list",
+      "empty": "No products yet",
+      "emptyHint": "Products you buy from this supplier appear here by themselves. You can also add them now.",
+      "noMatch": "No product of this supplier matches your search",
+      "pickNone": "No product matches your search"
     }
   },
   "purchaseOrders": {
@@ -4885,6 +4918,7 @@
       "prefillFailed": "Could not prefill the PO",
       "replaceTitle": "Replace the PO in progress?",
       "replaceMessage": "Your open PO draft already has lines. Replace them with the prefilled ones?",
+      "otherSupplierMessage": "Your open PO draft has lines for {current}. Empty it and start an order to {supplier}?",
       "replace": "Replace",
       "keepDraft": "Keep draft",
       "noProduct": "No product found for \"{code}\"",
@@ -4961,13 +4995,14 @@
       "pack": "{unit} of {qty} {base}",
       "onOrder": "+{qty} on order",
       "cover": "{days} days of stock left",
-      "added": "On PO",
+      "lastBought": "Last bought {date}",
+      "added": "In this order",
       "qtyFor": "Quantity of {product}",
       "addOne": "Add {product}",
       "add": "Add",
       "hide": "Hide products",
       "show": "Show products",
-      "addSelected": "Add to PO",
+      "addSelected": "Add selected ({count})",
       "addSuggested": "Add suggested ({count})",
       "empty": "No products in this supplier's catalogue yet",
       "emptyHint": "Add the products they supply, with price, MOQ and lead time, on the supplier's page.",

@@ -69,13 +69,15 @@ describe('POST /api/admin/suppliers/[id]/catalogue/import', () => {
 
   it('applies the plan in one transaction', async () => {
     const client = {
-      query: vi.fn(async (sql: string) => ({ rows: sql.includes('INSERT INTO') ? [{ id: 'ps-new' }] : rowsFor(sql) })),
+      query: vi.fn(async (sql: string, _params?: unknown[]) => ({ rows: sql.includes('INSERT INTO') ? [{ id: 'ps-new' }] : rowsFor(sql) })),
     }
     vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
     const body = await (await post({ csv: CSV, apply: true })).json()
     expect(body).toMatchObject({ success: true, added: 1, updated: 1 })
     const inserts = client.query.mock.calls.filter(c => String(c[0]).includes('INSERT INTO product_suppliers'))
     expect(inserts).toHaveLength(2)
+    // The new link says where it came from; a new price keeps what its link said.
+    expect(inserts.filter(c => (c[1] as unknown[]).at(-1) === 'price_list')).toHaveLength(1)
   })
 
   it('returns 500 when the database fails', async () => {

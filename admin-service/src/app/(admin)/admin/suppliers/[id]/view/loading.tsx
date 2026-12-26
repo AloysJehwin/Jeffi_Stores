@@ -15,7 +15,7 @@ export default function Loading() {
     t('suppliers.detail.cols.amount'),
   ]
   return (
-    <PageLoading back={t('suppliers.page.title')} actions={2}>
+    <PageLoading back={t('suppliers.page.title')} actions={3}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
         <LoadingSection title={t('suppliers.detail.contact')}>
           <LoadingFacts labels={[t('suppliers.detail.contact'), t('suppliers.detail.phone'), t('suppliers.detail.email'), t('suppliers.detail.address')]} />

@@ -31,7 +31,7 @@ export async function GET(request: NextRequest, { params }: Params) {
                 purchase_unit_factor, supplier_sku
          FROM product_suppliers
          WHERE product_id = $1 AND variant_id IS NOT DISTINCT FROM $2::uuid AND sub_variant_id IS NOT DISTINCT FROM $3::uuid
-           AND supplier_id = $4
+           AND supplier_id = $4 AND unit_cost > 0
          ORDER BY effective_date DESC, created_at DESC LIMIT 50`,
         leaf
       ),

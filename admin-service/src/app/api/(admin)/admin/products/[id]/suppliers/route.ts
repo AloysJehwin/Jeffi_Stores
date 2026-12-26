@@ -47,12 +47,12 @@ export async function GET(request: NextRequest, { params }: Params) {
   )
   suppliers.sort((a, b) => Number(a.unit_cost) - Number(b.unit_cost))
 
-  // Cheapest supplier per leaf.
+  // Cheapest supplier per leaf; one added by hand has no price (0) yet.
   const bestByLeaf: Record<string, string> = {}
   const leafKey = (r: any) => `${r.variant_id || NIL}:${r.sub_variant_id || NIL}`
   for (const r of suppliers) {
     const k = leafKey(r)
-    if (!(k in bestByLeaf)) bestByLeaf[k] = r.supplier_id // suppliers already price-sorted asc
+    if (Number(r.unit_cost) > 0 && !(k in bestByLeaf)) bestByLeaf[k] = r.supplier_id // suppliers already price-sorted asc
   }
 
   return NextResponse.json({ suppliers, bestByLeaf })

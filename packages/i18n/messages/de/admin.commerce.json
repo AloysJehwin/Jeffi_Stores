@@ -4537,7 +4537,11 @@
       "saveAsDraft": "Als Entwurf speichern",
       "saving": "Wird gespeichert…",
       "publishing": "Wird veröffentlicht…",
-      "updatePublish": "Aktualisieren und veröffentlichen"
+      "updatePublish": "Aktualisieren und veröffentlichen",
+      "tabs": {
+        "details": "Details",
+        "products": "Produkte"
+      }
     },
     "catalogue": {
       "hint": "Die Produkte, die dieser Lieferant liefert, mit seinem Preis und seinen Konditionen. Bei einem neuen Preis bleibt der alte in der Preishistorie erhalten.",
@@ -4634,6 +4638,35 @@
           "columns": "Spalten: sku, supplier_sku, unit_cost, purchase_unit, purchase_unit_factor, moq, lead_time_days, preferred, notes. Jede Zeile benötigt sku oder supplier_sku; neue Zeilen benötigen außerdem unit_cost."
         }
       }
+    },
+    "products": {
+      "hint": "Was dieser Lieferant Ihnen verkauft. Produkte, die Sie bei ihm einkaufen, kommen von selbst hierher, die übrigen fügen Sie hinzu. Änderungen hier werden sofort gespeichert, nicht mit dem Entwurf.",
+      "noun": "Produkte",
+      "colLastBought": "Zuletzt gekauft",
+      "colOrigin": "Warum auf der Liste",
+      "origin": {
+        "bought": "Schon gekauft",
+        "ordered": "Aus einer Bestellung",
+        "added": "Hinzugefügt",
+        "price_list": "Preisliste"
+      },
+      "notBought": "Noch nicht gekauft",
+      "noPrice": "Noch kein Preis",
+      "add": "Produkte hinzufügen",
+      "addHint": "Suchen Sie Ihre Produkte, haken Sie an, was dieser Lieferant verkauft, und fügen Sie alles auf einmal hinzu.",
+      "pickSearch": "Nach Name, Marke oder SKU suchen",
+      "onList": "Auf der Liste",
+      "tickPage": "Alle auf dieser Seite anhaken",
+      "addCount": "{count, plural, =0 {Produkte hinzufügen} one {{count} Produkt hinzufügen} other {{count} Produkte hinzufügen}}",
+      "addedToast": "{count, plural, =0 {Sie waren schon auf der Liste} one {{count} Produkt zur Liste hinzugefügt} other {{count} Produkte zur Liste hinzugefügt}}",
+      "addFailed": "Die Produkte konnten nicht hinzugefügt werden",
+      "removeTitle": "Dieses Produkt von der Liste nehmen?",
+      "removeMessage": "{product} steht dann nicht mehr auf der Liste dieses Lieferanten, auch nicht nach einem neuen Einkauf, bis es jemand wieder hinzufügt. Frühere Einkaufsbestellungen und der Preisverlauf bleiben erhalten.",
+      "removed": "Von der Liste genommen",
+      "empty": "Noch keine Produkte",
+      "emptyHint": "Produkte, die Sie bei diesem Lieferanten kaufen, erscheinen hier von selbst. Sie können sie auch jetzt schon hinzufügen.",
+      "noMatch": "Kein Produkt dieses Lieferanten entspricht Ihrer Suche",
+      "pickNone": "Kein Produkt entspricht Ihrer Suche"
     }
   },
   "purchaseOrders": {
@@ -4885,6 +4918,7 @@
       "prefillFailed": "Die Einkaufsbestellung konnte nicht vorausgefüllt werden",
       "replaceTitle": "Laufende Einkaufsbestellung ersetzen?",
       "replaceMessage": "Ihr offener Entwurf der Einkaufsbestellung enthält bereits Positionen. Durch die vorausgefüllten ersetzen?",
+      "otherSupplierMessage": "Ihr offener Entwurf der Einkaufsbestellung enthält Positionen für {current}. Leeren und eine Bestellung an {supplier} beginnen?",
       "replace": "Ersetzen",
       "keepDraft": "Entwurf behalten",
       "noProduct": "Kein Produkt für „{code}“ gefunden",
@@ -4961,13 +4995,14 @@
       "pack": "{unit} mit {qty} {base}",
       "onOrder": "+{qty} bestellt",
       "cover": "Bestand reicht noch {days} Tage",
-      "added": "In Bestellung",
+      "lastBought": "Zuletzt gekauft am {date}",
+      "added": "In dieser Bestellung",
       "qtyFor": "Menge von {product}",
       "addOne": "{product} hinzufügen",
       "add": "Hinzufügen",
       "hide": "Produkte ausblenden",
       "show": "Produkte anzeigen",
-      "addSelected": "Zur Bestellung hinzufügen",
+      "addSelected": "Ausgewählte hinzufügen ({count})",
       "addSuggested": "Vorschläge hinzufügen ({count})",
       "empty": "Noch keine Produkte im Katalog dieses Lieferanten",
       "emptyHint": "Fügen Sie die gelieferten Produkte mit Preis, Mindestbestellmenge und Lieferzeit auf der Seite des Lieferanten hinzu.",
