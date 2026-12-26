@@ -35,6 +35,7 @@ const line = (over: Record<string, unknown> = {}) => ({
 })
 const blank = { product_id: '', product_name: '', sku: '', quantity: '1', line_total_incl_gst: '' }
 let draftLines: any[]
+let mail: object
 
 function route(url: string, init?: any) {
   const method = init?.method || 'GET'
@@ -43,7 +44,7 @@ function route(url: string, init?: any) {
   }
   if (url.startsWith('/api/admin/inventory/suppliers')) return json(true, { suppliers: [{ id: 'sup1', name: 'Acme Tools' }] })
   if (url === '/api/categories') return json(true, { categories: [] })
-  if (url === '/api/admin/inventory/po' && method === 'POST') return json(true, { success: true, id: 'po1', po_number: 'PO-1' })
+  if (url === '/api/admin/inventory/po' && method === 'POST') return json(true, { success: true, id: 'po1', po_number: 'PO-1', ...mail })
   return json(true)
 }
 
@@ -51,6 +52,7 @@ describe('new purchase order page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     draftLines = []
+    mail = {}
     Object.assign(lockState, {
       lock: null, loaded: true, isMine: true, claimable: false, readOnly: false, closed: false, viewers: [], canTakeOver: false,
       canDiscard: true, busy: false, unsaved: null, setUnsaved: vi.fn(), release: vi.fn(), claim: vi.fn(), requestAccess: vi.fn(),
@@ -109,6 +111,13 @@ describe('new purchase order page', () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith(expect.stringContaining('/purchase-orders?tab=orders')))
     expect(JSON.parse(posted()[0][1].body)).toMatchObject({ supplier_id: 'sup1', draft_id: 'd1', items: [{ product_id: 'p1', quantity: 2 }] })
     expect(editSession.save).not.toHaveBeenCalled()
+  })
+
+  it('says so when the order was made as sent and the mail to the supplier did not go', async () => {
+    mail = { emailed: false, emailError: 'Top up the wallet.' }
+    await submit(line())
+    await waitFor(() => expect(push).toHaveBeenCalled())
+    expect(showToast).toHaveBeenLastCalledWith(expect.stringContaining('Top up the wallet.'), 'warning')
   })
 
   it('orders the very sub-variant picked by name, two of one variant on two lines, and says which product still needs one', async () => {

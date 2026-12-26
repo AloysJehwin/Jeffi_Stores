@@ -1,12 +1,9 @@
-import { documentUrl } from '../../lib/customer-links'
 import { NextRequest, NextResponse } from '../../next'
 import { z } from 'zod'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, queryMany, withTransaction } from '@jeffi/tenancy'
-import { sendPurchaseOrderEmail } from '../../lib/mail'
-import { mailOutcome } from '../../lib/mail-outcome'
-import { purchaseOrderLines } from '../../lib/po-lines'
+import { mailSentPurchaseOrder } from '../../lib/po-mail'
 import { variantOnce } from '../../lib/po-paper'
 import { parseBody } from '../../lib/validate'
 import { lineUnitJoinSql } from '../../lib/selling-unit'
@@ -144,36 +141,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     })
     await announceLock(admin, 'purchase_order', id, lock)
 
-    // Sent stands either way (a paper can go by hand); the answer says whether the supplier's mail went.
-    let mail: Awaited<ReturnType<typeof mailOutcome>> | null = null
-    if (status === 'sent') {
-      try {
-        const po = await queryOne<any>(
-          `SELECT po.*, s.name AS supplier_name, s.contact_name, s.email AS supplier_email
-           FROM purchase_orders po
-           JOIN suppliers s ON s.id = po.supplier_id
-           WHERE po.id = $1`,
-          [id]
-        )
-        const poItems = await purchaseOrderLines(id)
-        if (po?.supplier_email) {
-          mail = await mailOutcome(async () =>
-            sendPurchaseOrderEmail(
-              po.supplier_email,
-              po.contact_name || '',
-              po.supplier_name,
-              po.po_number,
-              parseFloat(po.total_amount),
-              (poItems || []).map((it: any) => ({ ...it, quantity: parseFloat(it.quantity), unit_cost: parseFloat(it.unit_cost) })),
-              po.view_token ? await documentUrl('purchaseorder', po.view_token) : undefined
-            )
-          )
-        }
-      } catch (_) {
-        mail = { emailed: false, emailError: 'The email could not be sent.' }
-      }
-    }
-
+    const mail = status === 'sent' ? await mailSentPurchaseOrder(id) : null
     return NextResponse.json({ success: true, ...mail })
   } catch (err: any) {
     const locked = draftLockResponse(err)

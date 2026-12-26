@@ -250,6 +250,23 @@ describe('POST /api/admin/inventory/po', () => {
     expect(json.po_number).toMatch(/^PO-/)
   })
 
+  it('mails an order made as sent to its supplier, and says so when the mail did not go; a draft stays here', async () => {
+    const { sendPurchaseOrderEmail } = await import('@/lib/email')
+    const mail = vi.mocked(sendPurchaseOrderEmail)
+    mockQueryOne.mockResolvedValue({ cnt: 0, po_number: 'PO-7', total_amount: '1180', supplier_name: 'Supplier Co', contact_name: 'Sam', supplier_email: 'supplier@example.com', view_token: null } as any)
+    mockQueryMany.mockResolvedValue([])
+    mockParseBody.mockReturnValue({ ok: true, data: { supplier_id: SUPPLIER_UUID, items: [{ ...baseItem, line_total_incl_gst: null }] } })
+    const make = async (status?: string) => (await poRoutePOST(makePostReq({ status }))).json()
+
+    mail.mockResolvedValueOnce({ success: true, messageId: 'm-1' })
+    expect(await make('sent')).toMatchObject({ success: true, id: 'po-new', emailed: true })
+    expect(mail).toHaveBeenCalledWith('supplier@example.com', 'Sam', 'Supplier Co', 'PO-7', 1180, [], undefined)
+    mail.mockResolvedValueOnce({ success: false, error: 'Top up the wallet.', status: 402 })
+    expect(await make('sent')).toMatchObject({ success: true, emailed: false, emailError: 'Top up the wallet.' })
+    expect(await make()).not.toHaveProperty('emailed')
+    expect(mail).toHaveBeenCalledTimes(2)
+  })
+
   it('derives unit_cost from line_total_incl_gst when gst_inclusive=true', async () => {
     mockParseBody.mockReturnValue({
       ok: true,

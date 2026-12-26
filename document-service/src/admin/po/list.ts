@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { parseBody, zUuid, zCurrency } from '../../lib/validate'
 import { announceLock, assertHolder, closeLock, draftLockResponse, epochFrom, lockBadges, lockNewDraft } from '../../lib/draft-locks'
 import { getStoreRegion } from '../../lib/store-region'
+import { mailSentPurchaseOrder } from '../../lib/po-mail'
 import { zonedToday } from '@jeffi/i18n'
 
 
@@ -366,8 +367,10 @@ export async function POST(request: NextRequest) {
     })
     if (draftId) await announceLock(admin, 'po_new', draftId, po?.draftLock)
     if (status === 'draft' && po?.id) await lockNewDraft(admin, 'purchase_order', po.id)
+    // Made as sent, it goes to the supplier like one that is marked as sent later.
+    const mail = status === 'sent' && po?.id ? await mailSentPurchaseOrder(po.id) : null
 
-    return NextResponse.json({ success: true, id: po?.id, po_number: poNumber })
+    return NextResponse.json({ success: true, id: po?.id, po_number: poNumber, ...mail })
   } catch (err: any) {
     const locked = draftLockResponse(err)
     if (locked) return locked

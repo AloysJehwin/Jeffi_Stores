@@ -799,6 +799,8 @@ export default function NewPOPage() {
           credentials: 'include',
         }).catch(() => {})
       }
+      // Made as sent: sent either way; say so when the supplier's mail did not go.
+      if (json.emailed === false) showToast(t('purchaseOrders.send.notEmailed', { reason: String(json.emailError || '') }), 'warning')
       router.push(ap('/admin/purchase-orders?tab=orders'))
     } catch {
       showToast(t('purchaseOrders.form.createOrderFailed'), 'error')
