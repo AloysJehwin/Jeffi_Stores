@@ -4,16 +4,17 @@ import { bucketFor, previousPeriod, type Period } from '@/lib/overview/period'
 import { fillSeries } from './overview-period'
 
 // Receivables overview backing the Finance → Receivables tab. An order is a receivable while
-// payment_status is unpaid or partial and status is live. Aging runs off COALESCE(invoice_date,
-// created_at) against the store's today. Figures, aging, debtors and the list are what is owed today,
-// whatever the period; only the trend chart follows the period's invoice days.
+// payment_status is unpaid or partial and status is live, as after a refused cancellation. Aging
+// runs off COALESCE(invoice_date, created_at) against the store's today. Figures, aging, debtors and
+// the list are what is owed today, whatever the period; only the trend chart follows the period's
+// invoice days.
 
 // The store's own zone, read in SQL from its settings (India's when unset).
 const STORE_TZ = '(SELECT public.store_tz())'
 const TODAY = `(NOW() AT TIME ZONE ${STORE_TZ})::date`
 const INV = `COALESCE(o.invoice_date, o.created_at)`
 const IN_PERIOD = `${INV} >= ($1::date::timestamp AT TIME ZONE ${STORE_TZ}) AND ${INV} < (($2::date + 1)::timestamp AT TIME ZONE ${STORE_TZ})`
-const OPEN = `o.payment_status IN ('unpaid','partial') AND o.status NOT IN ('draft','cancelled','cancel_rejected','returned')`
+const OPEN = `o.payment_status IN ('unpaid','partial') AND o.status NOT IN ('draft','cancelled','returned')`
 
 /** An invoice's day in the store's zone, how many have passed since and its aging bucket. */
 const invoiceDays = () => {

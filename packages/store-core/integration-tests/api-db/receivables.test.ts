@@ -101,6 +101,20 @@ describe.skipIf(!API_DB_ENABLED)('receivables owed today (real DB)', () => {
     expect(old.series.every(p => p.d0_30 === 0 && p.d31_60 === 0 && p.d60_plus === 0)).toBe(true)
   })
 
+  it('keeps an unpaid order whose cancellation was refused, on the page and in the older list', async () => {
+    const { getReceivablesAging } = await import('@/lib/payments/financial')
+    const older = async () => (await getReceivablesAging({ pageSize: 100000 })).rows
+    const before = await overview({ from: '2001-01-01', to: '2001-01-31' })
+    await invoice('refused', 45, 250.25, 'unpaid', 'cancel_rejected')
+    await invoice('asked', 5, 99.75, 'unpaid', 'cancel_requested')
+    await invoice('cancelled', 5, 10, 'unpaid', 'cancelled')
+    const d = await overview({ from: '2001-01-01', to: '2001-01-31' })
+    const named = (rows: { order_number: string }[]) => mine(rows).map(r => r.order_number.split('-').pop())
+    expect(named(d.open_invoices)).toEqual(['refused', 'asked'])
+    expect(cents(d.current.outstanding - before.current.outstanding)).toBe(35000)
+    expect(named(await older())).toEqual(['refused', 'asked'])
+  })
+
   it('names who owes what today among the debtors, whatever the period', async () => {
     await invoice('a', 2, 40.4)
     await invoice('b', 70, 59.6)

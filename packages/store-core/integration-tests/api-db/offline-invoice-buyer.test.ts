@@ -229,6 +229,9 @@ describe.skipIf(!API_DB_ENABLED)('the buyer of an offline invoice (real DB)', ()
       await c.query(`UPDATE orders SET status = 'draft' WHERE id = $1`, [orders[1]])
       await c.query(`UPDATE orders SET status = 'returned' WHERE id = $1`, [orders[2]])
       expect(await getCustomerCreditStatus(customer)).toEqual({ credit_limit: 5000, outstanding: 2000, available: 3000, is_over_limit: false })
+      // The customer asked to cancel it and staff refused: the order goes on, and so does what is owed on it.
+      await c.query(`UPDATE orders SET status = 'cancel_rejected' WHERE id = $1`, [orders[0]])
+      expect((await getCustomerCreditStatus(customer)).outstanding).toBe(2000)
     })
 
     it('is no abandoned checkout when staff cancel the invoice within minutes', async () => {
