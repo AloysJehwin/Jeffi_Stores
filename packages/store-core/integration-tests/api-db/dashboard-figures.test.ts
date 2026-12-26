@@ -176,6 +176,33 @@ describe.skipIf(!API_DB_ENABLED)('the dashboard figures (real DB)', () => {
         expect((await q.getDashboardMetrics()).recentOrders.map((o: { id: string }) => o.id)).not.toContain(draft)
       })
 
+      it('takes the margin as the Products page does, and counts the units of the orders the revenue counts', async () => {
+        const made = async (name: string, cost: number | null) =>
+          (await sql<{ id: string }>(`INSERT INTO products (name, slug, sku, base_price, cost_price) VALUES ($1, $1, $1, 118, $2) RETURNING id`, [`dash-${tag}-${name}`, cost]))[0].id
+        const [costed, unknown] = [await made('costed', 60), await made('unknown', null)]
+        const sell = (orderId: string, id: string, qty: number) =>
+          sql(`INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price, total_price, gst_rate) VALUES ($1, $2, 'x', $3::int, 118, $3::int * 118, 18)`, [orderId, id, qty])
+        const paid = await order(-1, '10:00:00', { total: 472 })
+        await sell(paid, costed, 2)
+        await sell(paid, unknown, 2)
+        await sell(await order(-1, '11:00:00', { status: 'returned', total: 118 }), costed, 1)
+        await sell(await order(-1, '12:00:00', { status: 'pending', paid: false, total: 590 }), costed, 5)
+        await sell(await order(-8, '10:00:00', { total: 118 }), costed, 1)
+
+        const { insights, kpis } = await q.getDashboardAnalytics('7d')
+        expect(kpis.revenue).toBe(590)
+        expect(insights.money).toMatchObject({ gross: 80, grossPrev: 40, marginPct: 40, units: 5, unitsPrev: 1, costCoveragePct: 60 })
+        const byProduct = new Map(insights.marginByProduct.map(m => [m.id, m.marginPct]))
+        expect([byProduct.get(costed), byProduct.get(unknown)]).toEqual([40, null])
+
+        const { periodSql } = await import('@/lib/overviews/products')
+        const { margin } = await import('@/lib/overviews/catalog')
+        const day = `(NOW() AT TIME ZONE ${TZ})::date`
+        const [d] = await sql<Record<'a' | 'b' | 'c' | 'd', string>>(`SELECT (${day} - 6)::text AS a, (${day})::text AS b, (${day} - 13)::text AS c, (${day} - 7)::text AS d`)
+        const page = (await sql<{ cur: boolean; costed_net: string; cost: string }>(periodSql(), [d.a, d.b, d.c, d.d])).find(r => r.cur)!
+        expect(margin(Number(page.costed_net), Number(page.cost))).toBeCloseTo(insights.money.marginPct! / 100)
+      })
+
       it('averages the paid revenue over the paid orders, now and in the period before', async () => {
         await order(-1, '10:00:00', { total: 911.5 })
         await order(-1, '11:00:00', { total: 1000 })

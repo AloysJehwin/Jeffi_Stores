@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { useShopperPrices } from '@/components/visitor/useShopperPrices'
 import LocaleLink from '@/components/i18n/LocaleLink'
+import { cartCouponHref } from '@/components/visitor/coupons/terms'
 
 interface Nudge {
   code: string
@@ -73,7 +74,7 @@ export default function CouponNudge({ subtotal, signedIn, applying, onApply }: C
             </button>
           ) : (
             <LocaleLink
-              href="/login?redirect=/cart"
+              href={`/login?redirect=${encodeURIComponent(cartCouponHref(nudge.code))}`}
               className="relative hit-44 shrink-0 text-xs font-semibold text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 transition-colors"
             >
               {t('couponNudge.loginToApply')}

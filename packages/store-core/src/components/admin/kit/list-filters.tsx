@@ -173,7 +173,7 @@ export function ListFilters({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 max-md:[&>[data-tab-tools-inline]]:mb-2">
       {cards && <ListCards area={cards} opener={opener} period={shownPeriod} />}
       {basis && (
         <ListPeriodBar

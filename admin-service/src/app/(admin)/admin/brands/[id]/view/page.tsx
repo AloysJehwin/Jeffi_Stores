@@ -3,8 +3,7 @@ import { notFound } from 'next/navigation'
 import ShareMenu from '@/components/admin/share/ShareMenu'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
-import { getAppRegion, getStoreFormatters } from '@/lib/i18n/store-formatters'
-import { moneyText } from '@/lib/orders/store-money'
+import { getStoreFormatters } from '@/lib/i18n/store-formatters'
 import { ProductLink } from '@/components/admin/product-preview/ProductPreview'
 import CopySku from '@/components/ui/CopySku'
 import { ap } from '@/lib/shared/admin-path'
@@ -85,11 +84,9 @@ export default async function BrandViewPageDetail({
   const activeProducts = parseInt(counts?.active || '0', 10)
   const t = await getTranslations('admin.commerce')
   const tc = await getTranslations('common')
-  const [f, region] = await Promise.all([getStoreFormatters(), getAppRegion()])
-  // India keeps its rupee figure; abroad a price keeps its cents.
-  const price = (v: number) => (region.isIndia ? moneyText(v, region.currency, f.number(v)) : f.money(v))
+  const f = await getStoreFormatters()
   // A product with options keeps its prices on them: the lowest, as the products list shows it.
-  const rowPrice = (p: ProductRow) => (p.has_variants ? t('products.abroad.fromPrice', { price: price(Number(p.variant_min_price)) }) : price(Number(p.base_price)))
+  const rowPrice = (p: ProductRow) => (p.has_variants ? t('products.abroad.fromPrice', { price: f.money(Number(p.variant_min_price)) }) : f.money(Number(p.base_price)))
   const created = f.date(new Date(brand.created_at), { day: 'numeric', month: 'short', year: 'numeric' })
 
   return (

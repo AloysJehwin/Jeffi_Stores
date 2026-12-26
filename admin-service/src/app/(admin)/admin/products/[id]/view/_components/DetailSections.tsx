@@ -8,9 +8,13 @@ import { SubscriptionDetails } from './SubscriptionDetails'
 import { GREEN, ORANGE, RED, listOrNull } from './product-view'
 import { ownerRibbon } from '@/lib/catalog/ribbon'
 import { codeLabel, type CodeTranslator } from '@/lib/i18n/code-label'
+import { countryNameIn } from '@/lib/shared/address-formats'
 
 const money = (f: Formatters, v: unknown) => (v != null ? f.money(Number(v)) : null)
 const day = (f: Formatters, v: unknown) => (v ? f.date(v as string, { day: 'numeric', month: 'numeric', year: 'numeric' }) : null)
+/** "2026-06", as the form stores the month of manufacture, in words. */
+const month = (f: Formatters, v: string | null | undefined) =>
+  /^\d{4}-(0[1-9]|1[0-2])$/.test(v ?? '') ? f.date(`${v}-01`, { month: 'long', year: 'numeric' }) : v
 /** A stored code in the product form's word; the store's own package codes have none and stay as typed. */
 const word = (t: CodeTranslator, at: string, code: string | null | undefined, prefix = '') => (code ? codeLabel(t, `productForm.${at}`, prefix + code, code) : '')
 
@@ -43,6 +47,7 @@ function Details({ p }: { p: any }) {
 
 function StockShipping({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
+  const locale = useLocale()
   const inventoryQty = p.has_variants ? Number(p.variant_inventory_total || 0) : Number(p.inventory_quantity || 0)
   const listedQty = Number(p.variant_stock_total || 0)
   const stockColor = inventoryQty === 0 ? RED : p.stock_status === 'Low Stock' ? ORANGE : GREEN
@@ -81,7 +86,7 @@ function StockShipping({ p }: { p: any }) {
         <Row label={t('products.view.fields.shippingClass')} value={word(t, 'logistics', p.shipping_class)} />
         <Row label={t('products.view.fields.volumetricWeightG')} value={p.volumetric_weight_grams} />
         {p.is_oversized && <Row label={t('products.view.fields.oversized')} value={t('products.view.yes')} />}
-        <Row label={t('products.view.fields.countryOfOrigin')} value={p.country_of_origin} />
+        <Row label={t('products.view.fields.countryOfOrigin')} value={p.country_of_origin && countryNameIn(locale, p.country_of_origin)} />
       </FieldGrid>
     </CollapsibleCard>
   )
@@ -227,6 +232,7 @@ function Commercial({ p }: { p: any }) {
 
 function LegalMetrology({ p }: { p: any }) {
   const t = useTranslations('admin.commerce')
+  const f = useStoreFormatters()
   const keys = ['manufacturer_name', 'packer_name', 'importer_name', 'consumer_care', 'mfg_month_year', 'net_quantity', 'best_before']
   if (!keys.some(k => p[k] != null && p[k] !== '')) return null
   return (
@@ -239,7 +245,7 @@ function LegalMetrology({ p }: { p: any }) {
         <Row label={t('products.view.fields.importer')} value={p.importer_name} />
         <Row label={t('products.view.fields.importerAddress')} value={text(p.importer_address)} wide />
         <Row label={t('products.view.fields.netQuantity')} value={p.net_quantity != null ? `${Number(p.net_quantity)} ${p.net_quantity_unit ?? ''}`.trim() : null} />
-        <Row label={t('products.view.fields.mfgMonthYear')} value={p.mfg_month_year} />
+        <Row label={t('products.view.fields.mfgMonthYear')} value={month(f, p.mfg_month_year)} />
         <Row label={t('products.view.fields.bestBefore')} value={p.best_before} />
         <Row label={t('products.view.fields.consumerCare')} value={text(p.consumer_care)} wide />
       </FieldGrid>

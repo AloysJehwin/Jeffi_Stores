@@ -7,10 +7,12 @@ import { queryOne, queryMany, queryCount } from '@/lib/shared/db'
 import CouponForm from '../../CouponForm'
 import CouponEligibleUsersClient from './CouponEligibleUsersClient'
 import MobileEditBlock from '@/components/admin/MobileEditBlock'
+import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
 import { Badge, Card, FormPage, PageHeader } from '@/components/admin/kit'
 import { updateCoupon } from './actions'
 import { initialDraftLock } from '@/lib/admin/draft-locks'
 import { getAdminSession } from '@/lib/auth/admin-auth'
+import { hasScope } from '@/lib/auth/scopes'
 import { draftBehind, draftsOf, getDraftRow } from '@/lib/admin/draft-branches'
 import { couponDrafts } from '@/lib/catalog/coupon-draft'
 import { getStoreRegion } from '@/lib/region/store-region-server'
@@ -157,16 +159,18 @@ export default async function EditCouponPage({
             ),
           ])
 
-  // Editing ALWAYS goes through a draft (?draft=<id>). Without one, open the admin's own draft;
-  // otherwise the detail page lists the open drafts and starts a new one.
+  // Editing ALWAYS goes through a draft (?draft=<id>). Without one, open the admin's own draft; otherwise ask whether
+  // to start one, as the lists do. Who may not write sees the coupon's page.
   let draftRow = resolvedSearchParams.draft ? await getDraftRow(couponDrafts, resolvedSearchParams.draft) : null
   if (draftRow && draftRow.coupon_id !== coupon.id) draftRow = null
   const isDraft = !!draftRow
   if (!isDraft) {
     const session = await getAdminSession()
     const mine = session ? (await draftsOf(couponDrafts, id)).find(d => d.authorId === session.adminId) : null
-    const qs = new URLSearchParams({ ...(back ? { back } : {}), ...(mine ? { draft: mine.id } : {}) }).toString()
-    redirect(ap(mine ? `/admin/coupons/${id}/edit?${qs}` : `/admin/coupons/${id}/view${back ? `?back=${encodeURIComponent(backUrl)}` : ''}`, host))
+    if (mine) redirect(ap(`/admin/coupons/${id}/edit?${new URLSearchParams({ ...(back ? { back } : {}), draft: mine.id })}`, host))
+    if (!session || !hasScope(session.role, session.scopes, 'coupons:write'))
+      redirect(ap(`/admin/coupons/${id}/view${back ? `?back=${encodeURIComponent(backUrl)}` : ''}`, host))
+    return <DraftConfirmModal entity="coupons" productId={id} productName={coupon.code} productSku={null} existingDraftId={null} backUrl={backUrl} />
   }
   const df = (draftRow?.fields || {}) as any
   const zone = (await getStoreRegion()).timeZone

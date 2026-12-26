@@ -1,7 +1,7 @@
 import { recordId } from '@/lib/admin/record-id'
 import { notFound } from 'next/navigation'
 import ShareMenu from '@/components/admin/share/ShareMenu'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { formatNumber } from '@jeffi/i18n'
 import { queryOne, queryMany, queryCount } from '@/lib/shared/db'
 import { EMBEDDED_PAGE_SIZE } from '@/components/admin/kit/page-size'
@@ -102,6 +102,7 @@ export default async function CampaignDetailPage({
   if (!campaign) notFound()
   const t = await getTranslations('admin.marketing')
   const sf = await getStoreFormatters()
+  const locale = await getLocale()
 
   const back = resolvedSearchParams?.back
   const backUrl = back && back.startsWith('/admin/marketing/messaging') ? back : '/admin/marketing/messaging'
@@ -144,6 +145,10 @@ export default async function CampaignDetailPage({
   const medium = (v: string) => sf.date(v, { dateStyle: 'medium', timeStyle: 'short' })
   // i18n-keys: admin.marketing.messaging.view.skipReason.*
   const skipLabel = (code: string) => (SKIP_CODES.has(code) ? t(`messaging.view.skipReason.${code}`) : code)
+  // i18n-keys: admin.marketing.messaging.audienceCode.*
+  const audience = t.has(`messaging.audienceCode.${campaign.audience_type}`)
+    ? t(`messaging.audienceCode.${campaign.audience_type}`)
+    : campaign.audience_type.replace(/_/g, ' ')
   // i18n-keys: admin.marketing.messaging.view.logStatus.*
   const logStatus = (s: string) => (t.has(`messaging.view.logStatus.${s}`) ? t(`messaging.view.logStatus.${s}`) : s)
 
@@ -188,10 +193,7 @@ export default async function CampaignDetailPage({
             },
             {
               label: t('messaging.columns.audience'),
-              // i18n-keys: admin.marketing.messaging.audienceCode.*
-              value: t.has(`messaging.audienceCode.${campaign.audience_type}`)
-                ? t(`messaging.audienceCode.${campaign.audience_type}`)
-                : campaign.audience_type.replace(/_/g, ' '),
+              value: audience.charAt(0).toLocaleUpperCase(locale) + audience.slice(1),
             },
             { label: t('messaging.columns.recipients'), value: campaign.recipient_count ?? '—' },
             {

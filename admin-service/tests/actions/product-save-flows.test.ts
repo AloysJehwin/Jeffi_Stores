@@ -62,6 +62,20 @@ const col = (call: any, name: string) => {
   return call[1][cols.indexOf(name)]
 }
 
+// What the form posts from its Channels tab, with a key and an axis the standard does not know.
+const channels = {
+  standard_attributes: JSON.stringify({ item_type_keyword: ' eraser ', made_up: 'x' }),
+  variant_axis: 'size',
+  sub_variant_axis: 'nonsense',
+}
+const channelSets = () => {
+  for (const [sql, params] of vi.mocked(query).mock.calls as any[]) {
+    const m = String(sql).match(/UPDATE products SET[\s\S]*standard_attributes = \$(\d+)::jsonb, variant_axis = \$(\d+), sub_variant_axis = \$(\d+)/)
+    if (m) return m.slice(1).map((n: string) => params[Number(n) - 1])
+  }
+  return null
+}
+
 const complete = {
   name: 'Bosch Drill',
   category_id: CAT,
@@ -110,6 +124,17 @@ describe('createProduct', () => {
     const call = insertCall()!
     expect(col(call, 'is_draft')).toBe(false)
     expect(col(call, 'is_active')).toBe(true)
+  })
+
+  it('stores what was typed under Channels, as a draft and published, and nothing from an empty tab', async () => {
+    for (const intent of ['draft', 'publish']) {
+      vi.mocked(query).mockClear()
+      await expect(createProduct(form({ ...complete, ...channels, intent }))).rejects.toThrow('NEXT_REDIRECT')
+      expect(channelSets()).toEqual(['{"item_type_keyword":"eraser"}', 'size', null])
+    }
+    vi.mocked(query).mockClear()
+    await expect(createProduct(form({ ...complete, intent: 'publish' }))).rejects.toThrow('NEXT_REDIRECT')
+    expect(vi.mocked(query).mock.calls.some(c => /standard_attributes|variant_axis/.test(String(c[0])))).toBe(false)
   })
 
   it('publish requires name, category and a price', async () => {
@@ -259,6 +284,27 @@ describe('updateProduct', () => {
     expect(setVal('is_draft')).toBe(true)
     expect(setVal('name')).toBe('Untitled draft')
     expect(setVal('sku')).toBe('DR') // empty SKU keeps the current one
+  })
+
+  it('what was typed under Channels is saved into a create-draft and into the draft of a live product', async () => {
+    vi.mocked(queryOne).mockImplementation((async (sql: string) =>
+      liveRow({ sku: 'DR', is_draft: true }, false)(sql)) as any)
+    await expect(updateProduct(PID, form({ ...complete, ...channels, intent: 'publish' }))).rejects.toThrow('NEXT_REDIRECT')
+    expect(channelSets()).toEqual(['{"item_type_keyword":"eraser"}', 'size', null])
+    vi.mocked(query).mockClear()
+    // Not posted: the stored ones stay.
+    await expect(updateProduct(PID, form({ ...complete, intent: 'publish' }))).rejects.toThrow('NEXT_REDIRECT')
+    expect(vi.mocked(query).mock.calls.some(c => /standard_attributes|variant_axis/.test(String(c[0])))).toBe(false)
+
+    vi.mocked(queryOne).mockImplementation((async (sql: string) =>
+      liveRow({ sku: 'LIVE-SKU', is_draft: false }, true)(sql)) as any)
+    const draftFields = async (extra: Record<string, string>) => {
+      vi.mocked(query).mockClear()
+      await updateProduct(PID, form({ ...complete, ...extra, intent: 'publish', _no_redirect: '1' }))
+      return JSON.parse(String(vi.mocked(query).mock.calls.find(c => String(c[0]).includes('UPDATE product_drafts SET'))![1]![1]))
+    }
+    expect(await draftFields(channels)).toMatchObject({ standard_attributes: { item_type_keyword: 'eraser' }, variant_axis: 'size', sub_variant_axis: null })
+    expect(await draftFields({})).not.toHaveProperty('standard_attributes')
   })
 
   it('refuses a draft save that would write straight to a live product', async () => {

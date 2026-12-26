@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import HoverCard from '@/components/ui/HoverCard'
+import DraftConfirmModal from '@/components/admin/DraftConfirmModal'
 import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
@@ -78,6 +79,7 @@ export default function CouponsTable({
   const shortDate = (d: string) => f.date(d, { day: 'numeric', month: 'numeric', year: 'numeric' })
   const { showToast } = useToast()
   const [open, setOpen] = useState<CouponRow | null>(null)
+  const [editing, setEditing] = useState<CouponRow | null>(null)
   const viewHref = (c: CouponRow) => ap(`/admin/coupons/${c.id}?back=${encodeURIComponent(backUrl)}`)
 
   // Clone every param so advancing page keeps tab/filters/sort; otherwise the parent Suspense re-keys.
@@ -239,7 +241,7 @@ export default function CouponsTable({
             key: 'edit',
             kind: 'edit',
             label: t('coupons.table.edit'),
-            href: ap(`/admin/coupons/${c.id}/edit?back=${encodeURIComponent(backUrl)}`),
+            onSelect: () => setEditing(c),
             scope: 'coupons:write',
           },
           {
@@ -257,6 +259,18 @@ export default function CouponsTable({
           },
         ]}
       />
+
+      {editing && (
+        <DraftConfirmModal
+          entity="coupons"
+          productId={editing.id}
+          productName={editing.code}
+          productSku={null}
+          existingDraftId={null}
+          backUrl={backUrl}
+          onClose={() => setEditing(null)}
+        />
+      )}
 
       <Dialog
         open={!!open}
