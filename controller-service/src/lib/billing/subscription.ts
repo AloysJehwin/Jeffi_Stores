@@ -31,7 +31,7 @@ import {
   STORE_ONLY,
 } from './lines'
 import { extendEntitlements } from './entitlements'
-import type { SubscriptionCoupon } from './coupon-math'
+import { periodPaise, prepaidPeriod, type SubscriptionCoupon } from './coupon-math'
 import { CouponHoldLost, firstCheckoutCoupons, type CheckoutCoupons } from './coupons'
 import { holdBenefit, releaseBenefits } from '@controller/lib/platform-coupons/claims'
 import { PaymentAbroadOff, platformPay } from '@controller/lib/region/intl-billing'
@@ -220,8 +220,14 @@ export function planChange(tenantId: string, lines: readonly BillingLine[], curr
   const interval: BillingInterval = change.interval ?? current?.interval ?? 'monthly'
   let cycleEnd = paying ? ms(current!.currentEnd) : null
   let cycleStart = paying ? ms(current!.currentStart) : null
+  // A coupon's prepaid months: the change reckons over them, at the coupon's prices.
+  const prepaid = paying ? prepaidPeriod(current!, now) : null
+  if (prepaid) {
+    cycleStart = prepaid.from
+    cycleEnd = prepaid.until
+  }
   // Authorised but not charged yet (a trial start, or a replacement waiting for its start): its first charge ends the cycle.
-  if (paying && !(cycleEnd != null && cycleEnd > now) && (ms(current!.startAt) ?? 0) > now) {
+  else if (paying && !(cycleEnd != null && cycleEnd > now) && (ms(current!.startAt) ?? 0) > now) {
     cycleEnd = ms(current!.startAt)!
     cycleStart = cycleEnd - (current!.interval === 'yearly' ? 365 : 30) * DAY_MS
   }
@@ -323,9 +329,18 @@ export function planChange(tenantId: string, lines: readonly BillingLine[], curr
   if (paying && knownCycle && !change.immediate) {
     for (const l of live.filter(x => during(x, now))) {
       const was = before.find(b => sameLine(b, l))
+      const from = Math.max(now, ms(l.trialEndsAt) ?? now)
+      if (prepaid) {
+        // The difference of the whole prepaid period's price (the plan's with the coupon, which follows its price), for what is left of it.
+        const priced = (x: BillingLine, all: readonly BillingLine[], on: OnBill, slug?: string | null) =>
+          periodPaise({ interval: current!.interval, monthlyPaise: effectivePaise(x, all, now, on), months: prepaid.terms.months, terms: x.kind === 'store_plan' ? prepaid.terms : null, planSlug: slug })
+        const delta = priced(l, live, during, change.pendingChange?.plan?.slug) - (was ? priced(was, before, wasOn) : 0)
+        const left = Math.min(Math.max(cycleEnd! - from, 0), cycleEnd! - cycleStart!)
+        if (delta > 0) upfront += Math.round((delta * left) / (cycleEnd! - cycleStart!))
+        continue
+      }
       const delta = effectivePaise(l, live, now, during) - (was ? effectivePaise(was, before, now, wasOn) : 0)
       if (delta <= 0) continue
-      const from = Math.max(now, ms(l.trialEndsAt) ?? now)
       upfront += prorationPaise({ monthlyDeltaPaise: delta, interval: current!.interval, from, cycleStart: cycleStart!, cycleEnd: cycleEnd! })
     }
   }
@@ -480,6 +495,12 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
     p.kind === 'increase' || p.replaceNow ? { ...(full.pendingChange ?? {}), ...(amounts.length ? { amounts } : {}), ...(p.replaceNow ? { replaceNow: true } : {}) } : null
   const replaces = paying || current?.status === 'halted' ? current : null
   const isFirst = !replaces
+  // A replacement made during a coupon's prepaid months starts after them and keeps them for the next change.
+  const during = replaces ? prepaidPeriod(replaces, Date.now()) : null
+  const carried: SubscriptionCoupon | null = during
+    ? { codes: [], first: null, prepaid: { ...during.terms, planSlug: full.pendingChange?.plan?.slug ?? during.terms.planSlug, from: new Date(during.from).toISOString(), until: new Date(during.until).toISOString() } }
+    : null
+  const couponCol = coupons?.state ?? carried
 
   const id = (await pool.query<{ id: string }>(`SELECT public.uuid_generate_v4() AS id`)).rows[0].id
   const created = await createBillingSubscription({
@@ -501,13 +522,13 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
     }
     await client.query(
       `INSERT INTO billing_subscriptions (id, tenant_id, razorpay_subscription_id, razorpay_plan_id, mode, status, is_current, billing_interval,
-         amount_paise, upfront_paise, lines, pending_change, replaces_id, start_at, checkout_url${coupons ? ', coupon' : ''})
-       VALUES ($1, $2, $3, $4, $5, 'created', $6, $7, $8, $9, $10::jsonb, $11::jsonb, $12, $13, $14${coupons ? ', $15::jsonb' : ''})`,
+         amount_paise, upfront_paise, lines, pending_change, replaces_id, start_at, checkout_url${couponCol ? ', coupon' : ''})
+       VALUES ($1, $2, $3, $4, $5, 'created', $6, $7, $8, $9, $10::jsonb, $11::jsonb, $12, $13, $14${couponCol ? ', $15::jsonb' : ''})`,
       [
         id, tenantId, created.subscriptionId, created.planId, await centralRazorpayMode(), isFirst, p.interval, p.cyclePaise, p.upfrontPaise,
         JSON.stringify(snap), pendingChange ? JSON.stringify(pendingChange) : null, replaces?.id ?? null,
         p.startAt ? new Date(p.startAt).toISOString() : null, created.shortUrl || null,
-        ...(coupons ? [JSON.stringify(coupons.state)] : []),
+        ...(couponCol ? [JSON.stringify(couponCol)] : []),
       ]
     )
     await client.query(

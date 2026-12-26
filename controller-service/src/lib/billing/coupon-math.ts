@@ -57,6 +57,14 @@ export function addMonths(at: number, months: number): number {
   return d.getTime()
 }
 
+/** The prepaid first period a subscription is in at `now`: a coupon's months, or a replacement made during them. */
+export function prepaidPeriod(s: { coupon?: SubscriptionCoupon | null; startAt: string | null }, now: number): { from: number; until: number; terms: PrepaidTerms } | null {
+  const c = s.coupon
+  if (c?.first && c.startedAt && s.startAt && Date.parse(s.startAt) > now) return { from: Date.parse(c.startedAt), until: Date.parse(s.startAt), terms: c.first }
+  if (c?.prepaid && Date.parse(c.prepaid.until) > now) return { from: Date.parse(c.prepaid.from), until: Date.parse(c.prepaid.until), terms: c.prepaid }
+  return null
+}
+
 /** Paise of a line's price over a first period of `months` coupon months (yearly: its year), with the plan coupon if any. */
 export function periodPaise(o: { interval: BillingInterval; monthlyPaise: number; months: number; terms?: PrepaidTerms | null; planSlug?: string | null }): number {
   const t = o.terms

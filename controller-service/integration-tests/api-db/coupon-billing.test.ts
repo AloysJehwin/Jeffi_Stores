@@ -194,6 +194,29 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     expect(rz.refunds.filter(r => r.id === cycle.id)).toEqual([])
   })
 
+  it('an upgrade in the prepaid months pays the coupon price difference for the rest of them; the new plan starts after them', async () => {
+    const s = await storeWith([{ kind: 'plan', percentOff: 50, amountOffInr: null, months: 1, plans: null }])
+    rz.created.length = 0
+    await engine.startStoreSubscription(s.tenantId, s.payer, 2235)
+    const c = rz.created[0]
+    await hook('subscription.charged', c.id, { id: `pay_cpn_up_${tag}`, amount: 111750 })
+    const sub = await current(s.tenantId)
+    const r = await engine.changeStorePlan(s.tenantId, { planSlug: 'bigger', interval: 'monthly', priceInrMonth: 4470 }, s.payer)
+    expect(r.status).toBe('checkout')
+    const rep = rz.created[1]
+    expect(rep.start_at).toBe(Math.floor(new Date(sub.start_at).getTime() / 1000))
+    // Half of ₹4,470 less half of ₹2,235 for (nearly) the whole month left.
+    expect(Math.abs(rep.addons[0].item.amount - 111750)).toBeLessThan(100)
+    const row = (await cp.query(`SELECT amount_paise, coupon FROM billing_subscriptions WHERE razorpay_subscription_id = $1`, [rep.id])).rows[0]
+    expect(row.amount_paise).toBe(447000)
+    expect(row.coupon.prepaid).toMatchObject({ code: s.code, planSlug: 'bigger', until: new Date(sub.start_at).toISOString() })
+    // A downgrade instead: nothing to pay now, the lower price from the subscription's first charge.
+    const d = await engine.changeStorePlan(s.tenantId, { planSlug: 'smaller', interval: 'monthly', priceInrMonth: 1500 }, s.payer)
+    expect(d.status).toBe('scheduled')
+    expect(rz.created[2]).not.toHaveProperty('addons')
+    expect(rz.created[2].start_at).toBe(Math.floor(new Date(sub.start_at).getTime() / 1000))
+  })
+
   it('a first payment of ₹0 starts on the authorisation alone, once', async () => {
     const free: CouponBenefit = { kind: 'plan', percentOff: 100, amountOffInr: null, months: 2, plans: null }
     const s = await storeWith([free])
