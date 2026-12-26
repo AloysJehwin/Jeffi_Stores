@@ -482,7 +482,14 @@ describe('the finance exports of a store abroad', () => {
     expect(reports.pl).toHaveBeenLastCalledWith('2026-01-01', '2026-12-24', { gst: false })
     expect(await pl('online')).toContain('Nov 2026,600.00,500.00,EUR\r\n')
 
+    // A store that charges its own tax has its column too.
+    const tax = () => file(PL_EXPORT, ['month', 'tax_collected'], { sources: ['online'] })
+    expect(await tax()).not.toMatch(/collected/)
+    store.region = { ...GERMANY, taxRegime: 'simple' }
+    expect(await tax()).toContain('Month,Tax collected')
+
     store.region = INDIA_REGION
+    expect(await tax()).toContain('Month,GST collected')
     const india = await pl('online', 'business', 'cash_sale', 'marketplace', 'offline')
     expect(india).toContain('Nov 2026,1000.00,900.00\r\n')
     expect(india).toContain('Period,1 Apr 2026 – 25 Dec 2026\r\n')

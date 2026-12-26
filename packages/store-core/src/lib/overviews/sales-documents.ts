@@ -31,6 +31,10 @@ export function periodArgs(period: Period) {
 }
 
 export type Row = Record<string, unknown>
+/** The tax on order or counter sale `t`: its GST, or abroad the store's own, which leaves the GST columns empty. */
+export const taxOn = (t: string) =>
+  `CASE WHEN ${t}.tax_lines IS NULL THEN COALESCE(${t}.cgst_amount, 0) + COALESCE(${t}.sgst_amount, 0) + COALESCE(${t}.igst_amount, 0) ELSE COALESCE(${t}.tax_amount, 0) END`
+
 export const num = (v: unknown) => (v == null ? 0 : Number(v) || 0)
 export const numOrNull = (v: unknown) => (v == null ? null : Number.isFinite(Number(v)) ? Number(v) : null)
 export const str = (v: unknown, fallback = '') => (v == null ? fallback : String(v))

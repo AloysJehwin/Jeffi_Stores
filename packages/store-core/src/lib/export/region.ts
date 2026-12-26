@@ -22,6 +22,8 @@ const POSTCODE: Record<ReturnType<typeof postcodeLabel>, [string, string]> = {
 const QUALIFIER = String.raw`\s*\(?\b(?:ex|excl\.?|excluding|incl\.?|including)[- ]GST\b\)?`
 const INDIAN = /\b(?:[CSI]?GST|HSN|SAC|Taxable|IRN|E-way|COD|UPI|IFSC|Razorpay|Delhivery|Marketplace|Amazon)\b/i
 const TAXABLE = /\bTaxable(?: value| amount)?\b/gi
+// What the store charged in a period: abroad its own tax.
+const COLLECTED = /\bGST collected\b/gi
 const INDIA_SIGN = currencySymbol(DEFAULT_CURRENCY)
 
 const qualified = (label: string) => new RegExp(QUALIFIER, 'i').test(label)
@@ -54,6 +56,7 @@ export function regionLabel(label: string, region: StoreRegion): string {
   out = swap(out, /\bGSTIN\b/gi, 'Tax ID', 'tax ID')
   out = swap(out, /\bMRP\b/gi, 'List price')
   out = swap(out, TAXABLE, 'Net amount')
+  out = swap(out, COLLECTED, 'Tax collected')
   out = swap(out, /\bAWB numbers\b/gi, 'Tracking numbers')
   out = swap(out, /\bAWB(?: no\.| number| \/ tracking no\.)?(?!\w)/gi, 'Tracking number')
   out = swap(out, /\b[Pp]in ?code\b|\bPIN(?: code)?\b/g, ...POSTCODE[postcodeLabel(region.country)])
@@ -62,7 +65,7 @@ export function regionLabel(label: string, region: StoreRegion): string {
 
 /** True for a label that only an Indian store needs: its taxes, its ways to pay, the marketplaces it sells on. */
 export const indianLabel = (label: string, region?: Pick<StoreRegion, 'taxRegime'>) =>
-  INDIAN.test(region?.taxRegime === 'simple' ? unqualified(label).replace(TAXABLE, '') : unqualified(label))
+  INDIAN.test(region?.taxRegime === 'simple' ? unqualified(label).replace(TAXABLE, '').replace(COLLECTED, '') : unqualified(label))
 
 // Read in the payment and channel filters only: a brand or a tag may well be called "Amazon".
 const TRADE_FILTERS = new Set(['payment_mode', 'payment_status', 'payment_type', 'methods', 'source', 'sources', 'channels', 'marketplaces'])

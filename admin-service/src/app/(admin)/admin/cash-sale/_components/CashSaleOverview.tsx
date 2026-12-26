@@ -87,7 +87,7 @@ function Body({ d }: { d: Data }) {
           value={count(d.units.current.units)}
           delta={delta(d.units.current.units, d.units.previous.units)}
         />
-        {india && <Kpi label={t('cashSale.overview.gstCollected')} value={money(c.gst)} delta={delta(c.gst, p.gst)} />}
+        {(india || c.gst > 0 || p.gst > 0) && <Kpi label={india ? t('cashSale.overview.gstCollected') : t('invoices.abroad.taxCollected')} value={money(c.gst)} delta={delta(c.gst, p.gst)} />}
         <Kpi
           label={t('cashSale.overview.cancelled')}
           value={count(c.cancelled)}

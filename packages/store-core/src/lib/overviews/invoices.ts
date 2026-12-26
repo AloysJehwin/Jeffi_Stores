@@ -13,6 +13,7 @@ import {
   periodArgs,
   storeDay,
   str,
+  taxOn,
   type Row,
 } from './sales-documents'
 import { CURRENCY_COL, amountParam, billsInRupees, wholeMoney } from './store-figures'
@@ -41,18 +42,21 @@ const INV = (f: InvoiceScope) => `inv AS (
          COALESCE(NULLIF(o.customer_name, ''), 'Customer') AS customer,
          NULLIF(TRIM(o.buyer_gstin), '') AS gstin, o.total_amount AS amount,
          CASE WHEN ${gstLeftOut('o')} THEN 0 ELSE COALESCE(o.taxable_amount, 0) END AS taxable,
-         CASE WHEN ${gstLeftOut('o')} THEN 0 ELSE COALESCE(o.cgst_amount, 0) + COALESCE(o.sgst_amount, 0) + COALESCE(o.igst_amount, 0) END AS gst,
+         CASE WHEN ${gstLeftOut('o')} THEN 0 ELSE ${taxOn('o')} END AS gst,
          o.payment_status, COALESCE(o.status, '') AS status, o.status = 'cancelled' AS voided,
          o.source, o.irn_status
     FROM orders o
    WHERE o.invoice_number IS NOT NULL AND o.source <> 'cash_sale' AND o.invoice_date IS NOT NULL${f.o}
   UNION ALL
   SELECT 'cash_sale', cs.id, cs.invoice_number, cs.invoice_date, COALESCE(NULLIF(cs.customer_name, ''), 'Walk-in Customer'),
-         NULL, cs.total_amount, cs.taxable_amount, cs.cgst_amount + cs.sgst_amount + cs.igst_amount,
+         NULL, cs.total_amount, cs.taxable_amount, ${taxOn('cs')},
          cs.payment_status, cs.status, cs.status = 'cancelled', 'cash_sale', NULL
     FROM cash_sales cs
    WHERE cs.invoice_number IS NOT NULL AND cs.invoice_date IS NOT NULL${f.cs}
 )`
+
+// Abroad a paper keeps its tax by name and rate, the delivery's share in it; an Indian one is read from its lines.
+const TAX_LINES = (t: string) => `jsonb_to_recordset(${t}.tax_lines) AS l(name text, rate numeric, taxable numeric, amount numeric)`
 
 /** `a` scopes the queries bound after the three period args, `z` the ones without args. */
 const invoiceSql = (a: InvoiceScope, z: InvoiceScope) => ({
@@ -84,20 +88,30 @@ const invoiceSql = (a: InvoiceScope, z: InvoiceScope) => ({
       FROM inv WHERE ${RECEIVABLE}
      ORDER BY at ASC LIMIT 8`,
   byRate: `WITH ${BOUNDS},
-    lines AS (
-      SELECT oi.gst_rate AS rate, COALESCE(oi.taxable_amount, 0) AS taxable,
-             COALESCE(oi.cgst_amount, 0) + COALESCE(oi.sgst_amount, 0) + COALESCE(oi.igst_amount, 0) AS gst
-        FROM order_items oi JOIN orders o ON o.id = oi.order_id, b
+    ords AS (
+      SELECT o.id, o.tax_lines FROM orders o, b
        WHERE o.invoice_number IS NOT NULL AND o.source <> 'cash_sale' AND o.status <> 'cancelled' AND NOT ${gstLeftOut('o')}
          AND o.invoice_date >= b.c0 AND o.invoice_date < b.c1${a.o}
-      UNION ALL
-      SELECT csi.gst_rate, csi.taxable_amount, csi.cgst_amount + csi.sgst_amount + csi.igst_amount
-        FROM cash_sale_items csi JOIN cash_sales cs ON cs.id = csi.sale_id, b
+    ),
+    sales AS (
+      SELECT cs.id, cs.tax_lines FROM cash_sales cs, b
        WHERE cs.invoice_number IS NOT NULL AND cs.status <> 'cancelled'
          AND cs.invoice_date >= b.c0 AND cs.invoice_date < b.c1${a.cs}
+    ),
+    lines AS (
+      SELECT NULL::text AS name, oi.gst_rate AS rate, COALESCE(oi.taxable_amount, 0) AS taxable,
+             COALESCE(oi.cgst_amount, 0) + COALESCE(oi.sgst_amount, 0) + COALESCE(oi.igst_amount, 0) AS gst
+        FROM order_items oi JOIN ords ON ords.id = oi.order_id WHERE ords.tax_lines IS NULL
+      UNION ALL
+      SELECT NULL, csi.gst_rate, csi.taxable_amount, csi.cgst_amount + csi.sgst_amount + csi.igst_amount
+        FROM cash_sale_items csi JOIN sales ON sales.id = csi.sale_id WHERE sales.tax_lines IS NULL
+      UNION ALL
+      SELECT l.name, l.rate, l.taxable, l.amount FROM ords CROSS JOIN LATERAL ${TAX_LINES('ords')}
+      UNION ALL
+      SELECT l.name, l.rate, l.taxable, l.amount FROM sales CROSS JOIN LATERAL ${TAX_LINES('sales')}
     )
-    SELECT rate, COUNT(*) AS lines, SUM(taxable) AS taxable, SUM(gst) AS gst
-      FROM lines GROUP BY rate ORDER BY rate NULLS LAST`,
+    SELECT name, rate, COUNT(*) AS lines, SUM(taxable) AS taxable, SUM(gst) AS gst
+      FROM lines GROUP BY name, rate ORDER BY rate NULLS LAST, name`,
   bySource: `WITH ${BOUNDS}, ${INV(a)}
     SELECT source, COUNT(*) AS n, SUM(amount) AS amount
       FROM inv, b WHERE NOT voided AND at >= b.c0 AND at < b.c1
@@ -291,6 +305,8 @@ export async function loadInvoiceOverview(period: Period, scope?: FilterScope, q
       href: invoiceHref(str(r.kind), str(r.id)),
     })),
     byRate: rates.map(r => ({
+      /** The tax's name abroad; GST needs none. */
+      name: r.name == null ? null : str(r.name),
       rate: r.rate == null ? null : num(r.rate),
       lines: num(r.lines),
       taxable: num(r.taxable),

@@ -13,6 +13,7 @@ import {
   periodArgs,
   storeDay,
   str,
+  taxOn,
   type Row,
 } from './sales-documents'
 import { CURRENCY_COL, amountParam, billsInRupees, wholeMoney } from './store-figures'
@@ -32,7 +33,7 @@ export const cashSaleSql = (f = '', f1 = '') => ({
            COUNT(*) FILTER (WHERE ${LIVE}) AS bills,
            COALESCE(SUM(cs.total_amount) FILTER (WHERE ${LIVE}), 0) AS sales,
            COALESCE(SUM(cs.taxable_amount) FILTER (WHERE ${LIVE}), 0) AS taxable,
-           COALESCE(SUM(cs.cgst_amount + cs.sgst_amount + cs.igst_amount) FILTER (WHERE ${LIVE}), 0) AS gst,
+           COALESCE(SUM(${taxOn('cs')}) FILTER (WHERE ${LIVE}), 0) AS gst,
            COUNT(*) FILTER (WHERE NOT ${LIVE}) AS cancelled,
            COALESCE(SUM(cs.total_amount) FILTER (WHERE NOT ${LIVE}), 0) AS cancelled_value,
            COUNT(DISTINCT ${storeDay(AT)}) FILTER (WHERE ${LIVE}) AS trading_days

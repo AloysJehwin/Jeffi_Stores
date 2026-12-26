@@ -1,10 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { PageInsights } from '@/components/admin/insights'
 import { invoicesInsights } from './invoices-insights'
-import { DEFAULT_CURRENCY } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, taxLineName } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
@@ -75,6 +75,7 @@ export default function InvoicesOverview() {
 
 function Body({ d }: { d: InvoiceOverview }) {
   const t = useTranslations('admin.commerce')
+  const locale = useLocale()
   const india = useStoreIsIndia()
   const cur = useStoreConfig().region?.currency
   const c = d.kpis.current
@@ -194,13 +195,13 @@ function Body({ d }: { d: InvoiceOverview }) {
           <Section title={india ? t('invoices.overview.byGstRate') : t('invoices.abroad.byTaxRate')}>
             <Table
               rows={d.byRate}
-              rowKey={r => String(r.rate)}
+              rowKey={r => `${r.name ?? ''} ${r.rate}`}
               empty={t('invoices.overview.noLines')}
               cols={[
                 {
                   key: 'rate',
                   label: t('invoices.overview.rate'),
-                  render: r => (r.rate == null ? <Badge tone="amber">{t('invoices.overview.notSet')}</Badge> : `${r.rate}%`),
+                  render: r => (r.rate == null ? <Badge tone="amber">{t('invoices.overview.notSet')}</Badge> : r.name ? taxLineName({ name: r.name, rate: r.rate }, locale) : `${r.rate}%`),
                 },
                 { key: 'taxable', label: t('invoices.modal.taxable'), num: true, render: r => money(r.taxable, 0, cur) },
                 { key: 'gst', label: india ? 'GST' : t('invoices.abroad.tax'), num: true, render: r => money(r.gst, 0, cur) },
