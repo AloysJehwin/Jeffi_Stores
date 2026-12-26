@@ -454,7 +454,7 @@ export default function BillingClient({
           {!confirmCancel ? (
             <button
               onClick={() => setConfirmCancel(true)}
-              className={`org-burgundy-text px-5 py-2.5 max-md:min-h-control rounded-xl max-md:rounded-full border border-[var(--org-rose-deep)] hover:bg-[var(--org-rose)] text-sm font-semibold transition-colors ${focusRing}`}
+              className={`org-burgundy-text px-5 py-2.5 max-md:py-1.5 max-md:min-h-control rounded-xl max-md:rounded-full border border-[var(--org-rose-deep)] hover:bg-[var(--org-rose)] text-sm font-semibold transition-colors ${focusRing}`}
             >
               {closing.title}
             </button>
@@ -464,14 +464,14 @@ export default function BillingClient({
               <button
                 onClick={closing.run}
                 disabled={busy !== null}
-                className={`org-burgundy-bg border border-transparent px-4 py-2 max-md:min-h-control rounded-xl max-md:rounded-full hover:opacity-90 disabled:opacity-40 text-sm font-semibold transition-opacity ${focusRing}`}
+                className={`org-burgundy-bg border border-transparent px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-xl max-md:rounded-full hover:opacity-90 disabled:opacity-40 text-sm font-semibold transition-opacity ${focusRing}`}
               >
                 {busy === 'cancel' && !canCloseOptional ? t('billing.cancel.cancelling') : closing.yes}
               </button>
               <button
                 onClick={() => setConfirmCancel(false)}
                 disabled={busy !== null}
-                className="px-4 py-2 max-md:min-h-control rounded-xl max-md:rounded-full border border-border-default text-foreground-muted hover:bg-surface-secondary text-sm font-medium transition-colors"
+                className="px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-xl max-md:rounded-full border border-border-default text-foreground-muted hover:bg-surface-secondary text-sm font-medium transition-colors"
               >
                 {closing.keep}
               </button>

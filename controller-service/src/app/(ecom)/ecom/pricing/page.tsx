@@ -311,7 +311,7 @@ export default async function PricingPage() {
         <div className="text-center mt-8 sm:mt-10">
           <Link
             href="/signup"
-            className="ecom-accent-bg ecom-sheen block w-full sm:inline-block sm:w-auto px-8 py-4 rounded-full text-white font-display font-bold text-lg transition-colors max-md:min-h-control max-md:py-2.5 max-md:leading-6"
+            className="ecom-accent-bg ecom-sheen block w-full sm:inline-block sm:w-auto px-8 py-4 rounded-full text-white font-display font-bold text-lg transition-colors max-md:min-h-control max-md:py-1 max-md:leading-6"
           >
             {t('pricing.startStore')}
           </Link>
@@ -358,7 +358,7 @@ export default async function PricingPage() {
                 </p>
                 <Link
                   href={href}
-                  className="ecom-accent-bg ecom-sheen mt-6 self-stretch sm:self-start text-center px-6 py-3 sm:py-2.5 min-h-[44px] max-md:min-h-control rounded-full text-sm font-display font-bold text-white transition-colors"
+                  className="ecom-accent-bg ecom-sheen mt-6 self-stretch sm:self-start text-center px-6 py-3 max-md:py-2 sm:py-2.5 min-h-[44px] max-md:min-h-control rounded-full text-sm font-display font-bold text-white transition-colors"
                 >
                   {cta}
                 </Link>

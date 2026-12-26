@@ -43,7 +43,7 @@ const publishedLink = (href: string, children: ReactNode) => (
   </a>
 )
 
-const bandBtn = 'ecom-focus inline-flex min-h-11 max-md:min-h-control items-center justify-center rounded-full border border-[var(--org-gold)] px-6 py-2.5 text-center text-sm font-semibold text-[var(--org-band-text)]'
+const bandBtn = 'ecom-focus inline-flex min-h-11 max-md:min-h-control items-center justify-center rounded-full border border-[var(--org-gold)] px-6 py-2.5 max-md:py-1.5 text-center text-sm font-semibold text-[var(--org-band-text)]'
 
 export default function ShowcaseOnboard({
   owner,

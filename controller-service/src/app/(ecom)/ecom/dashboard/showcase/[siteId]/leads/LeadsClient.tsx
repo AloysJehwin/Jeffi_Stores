@@ -155,7 +155,7 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
             type="button"
             onClick={() => load({ unread: unreadOnly, offset: shown })}
             disabled={busy === 'load' || busy === 'filter'}
-            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-5 py-2 max-md:min-h-control text-sm font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-50"
+            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-default px-5 py-2 max-md:py-1.5 max-md:min-h-control text-sm font-semibold text-foreground hover:bg-surface-secondary disabled:opacity-50"
           >
             {busy === 'load' && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />} <Truncate>{t('showcase.leads.showMore', { count: Math.min(pageSize, (unreadOnly ? page.unread : page.total) - shown) })}</Truncate>
           </button>
