@@ -60,6 +60,7 @@ export default function EnquiryAsk({ e, canWrite, onSent }: { e: EnquiryDetail; 
         </p>
       )}
 
+      {/* One word each: on phones two of them share a line. */}
       {(tel || whatsapp || mail) && (
         <ButtonRow className="mt-4">
           {tel && (
@@ -71,13 +72,13 @@ export default function EnquiryAsk({ e, canWrite, onSent }: { e: EnquiryDetail; 
           {mail && (
             <button type="button" onClick={() => setOpen('mail')} className={btn}>
               <Mail className="h-4 w-4" />
-              {t('enquiries.reply.mail')}
+              {t('enquiries.detail.email')}
             </button>
           )}
           {whatsapp && (
             <button type="button" onClick={() => setOpen('whatsapp')} className={btn}>
               <MessageCircle className="h-4 w-4 text-green-600" />
-              {t('waApp.orderChat.button')}
+              {t('enquiries.kind.whatsapp')}
             </button>
           )}
         </ButtonRow>
