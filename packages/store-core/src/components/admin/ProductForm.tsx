@@ -3830,7 +3830,7 @@ export default function ProductForm({
             unitKey={popupUnitKey}
             packageTypes={packageTypeOptions}
             inherited={inheritedShippingFor(popupVariant)}
-            disabled={variantPopupId.startsWith('temp-')}
+            disabled={variantPopupId.startsWith('temp-') && !isDraft}
           />
         </div>
       </div>
