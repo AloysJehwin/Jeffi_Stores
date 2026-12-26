@@ -195,7 +195,7 @@ export const EBAY_ERRORS: Record<number, string> = {
 
 /** A listing block named only in words (missing GSTIN or IEC): code not published. */
 export const EBAY_TEXT_ERRORS: { match: RegExp; message: string }[] = [
-  { match: /GSTIN|IEC/i, message: 'eBay blocks listing until your GSTIN and IEC are in your eBay profile. Add them at eBay, then try again.' },
+  { match: /\bGSTIN\b|\bIEC\b/, message: 'eBay blocks listing until your GSTIN and IEC are in your eBay profile. Add them at eBay, then try again.' },
 ]
 
 /** One eBay SKU per site (our SKU + site letters). eBay's texts disagree whether one SKU can carry offers on

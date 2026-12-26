@@ -151,6 +151,34 @@ describe('eBay listing', () => {
     await expect(publishListing(client(), shirt('USD', 24.9), setup('EBAY_US'))).rejects.toThrow('eBay blocks listing until your GSTIN and IEC are in your eBay profile. Add them at eBay, then try again.')
   })
 
+  it('keeps a new offer before publishing, takes the one eBay already holds, and makes a gone one anew', async () => {
+    const fake = inventoryFake()
+    fake.on('POST', '/sell/inventory/v1/offer/publish_by_inventory_item_group', () => ({ status: 400, body: { errors: [{ errorId: 25002, message: 'You can\'t list, as you need to update your GSTIN and IEC on eBay' }] } }))
+    const kept: SkuRow[] = []
+    await publishListing(client(), shirt('USD', 24.9), setup('EBAY_US'), [], async r => { kept.push({ ...r }) }).catch(() => null)
+    expect(kept.map(r => [r.ebaySku, r.offerId])).toEqual([['SHIRTBLUELUS', 'OF1'], ['SHIRTBLUEMUS', 'OF2']])
+
+    // The next try after a lost id: eBay says the offer exists, and it is read by SKU and site.
+    fake.on('POST', '/sell/inventory/v1/bulk_create_offer', c => ({ status: 207, body: { responses: c.body.requests.map((r: any) => ({ statusCode: 400, sku: r.sku, errors: [{ errorId: 25002, message: 'Offer entity already exists.' }] })) } }))
+    fake.on('GET', '/sell/inventory/v1/offer', c => ({ offers: [{ offerId: `EX-${c.url.searchParams.get('sku')}`, marketplaceId: c.url.searchParams.get('marketplace_id') }] }))
+    fake.on('POST', '/sell/inventory/v1/offer/publish_by_inventory_item_group', () => ({ listingId: '110000000009' }))
+    const again = await publishListing(client(), shirt('USD', 24.9), setup('EBAY_US'))
+    expect(again.rows.map(r => r.offerId)).toEqual(['EX-SHIRTBLUELUS', 'EX-SHIRTBLUEMUS'])
+
+    // An offer gone at eBay (25713) is made anew.
+    fake.on('PUT', /\/offer\/GONE$/, () => ({ status: 404, body: { errors: [{ errorId: 25713, message: 'This Offer is not available' }] } }))
+    fake.on('POST', '/sell/inventory/v1/bulk_create_offer', c => ({ responses: c.body.requests.map((r: any) => ({ statusCode: 200, sku: r.sku, offerId: 'NEW1' })) }))
+    const known: SkuRow[] = [{ ourSku: 'SHIRT-BLUE-L', site: 'EBAY_US', ebaySku: 'SHIRTBLUELUS', offerId: 'GONE' }, { ourSku: 'SHIRT-BLUE-M', site: 'EBAY_US', ebaySku: 'SHIRTBLUEMUS', offerId: 'OF2' }]
+    const fresh = await publishListing(client(), shirt('USD', 24.9), setup('EBAY_US'), known)
+    expect(fresh.rows.map(r => r.offerId)).toEqual(['NEW1', 'OF2'])
+  })
+
+  it('names GSTIN and IEC only for eBay\'s error about them', async () => {
+    const { ebaySentence } = await import('@/lib/marketplace/ebay/client')
+    expect(ebaySentence({ code: null, message: 'Only one piece per listing is allowed' })).not.toMatch(/GSTIN/)
+    expect(ebaySentence({ code: null, message: 'Please update your GSTIN and IEC' })).toMatch(/GSTIN and IEC/)
+  })
+
   it('reads eBay\'s category suggestions for staff to confirm', async () => {
     fakeEbay().on('GET', '/commerce/taxonomy/v1/category_tree/0/get_category_suggestions', () => ({
       categorySuggestions: [

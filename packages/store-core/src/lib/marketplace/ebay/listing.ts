@@ -238,7 +238,16 @@ function rowWarnings(r: Obj): string[] {
 }
 
 /** Sends one product to one site and publishes it. `known` are the rows the SKU table already holds. */
-export async function publishListing(client: EbayClient, p: EbayProductInput, s: EbaySiteSetup, known: SkuRow[] = []): Promise<PublishResult> {
+/** The offer eBay already holds for this SKU on this site, after "already exists". */
+async function existingOffer(client: EbayClient, ebaySku: string, site: string): Promise<string | null> {
+  const r = await client.json({ api: 'inventory', path: '/sell/inventory/v1/offer', query: { sku: ebaySku, marketplace_id: site } }).catch(() => null)
+  const o = arr(r?.offers).find(x => String(x.marketplaceId ?? site) === site)
+  return o?.offerId ? String(o.offerId) : null
+}
+
+const alreadyExists = (errs: EbayRowError[]) => errs.some(e => /already exists/i.test(e.message))
+
+export async function publishListing(client: EbayClient, p: EbayProductInput, s: EbaySiteSetup, known: SkuRow[] = [], onOffer?: (row: SkuRow) => Promise<void>): Promise<PublishResult> {
   const check = checkListing(p, s)
   if (check.blocking.length) throw new EbayError(check.blocking.join(' '), 0)
   const lang = s.site.language
@@ -267,7 +276,13 @@ export async function publishListing(client: EbayClient, p: EbayProductInput, s:
 
   // Offers: existing ones are replaced whole, new ones made in bulk.
   for (const r of rows.filter(r => r.offerId)) {
-    await client.json({ api: 'inventory', path: `/sell/inventory/v1/offer/${encodeURIComponent(r.offerId!)}`, method: 'PUT', language: lang, body: offerBody(bySku.get(r.ebaySku)!.option, s, r.ebaySku) })
+    try {
+      await client.json({ api: 'inventory', path: `/sell/inventory/v1/offer/${encodeURIComponent(r.offerId!)}`, method: 'PUT', language: lang, body: offerBody(bySku.get(r.ebaySku)!.option, s, r.ebaySku) })
+    } catch (e) {
+      // Gone at eBay (25713): forgotten here and made anew below.
+      if (!(e instanceof EbayError) || !e.codes.includes(25713)) throw e
+      r.offerId = null
+    }
   }
   const fresh = rows.filter(r => !r.offerId)
   for (let i = 0; i < fresh.length; i += EBAY_LIMITS.bulk) {
@@ -275,8 +290,15 @@ export async function publishListing(client: EbayClient, p: EbayProductInput, s:
     const res = await client.raw({ api: 'inventory', path: '/sell/inventory/v1/bulk_create_offer', method: 'POST', language: lang, body: { requests: part.map(r => offerBody(bySku.get(r.ebaySku)!.option, s, r.ebaySku)) } })
     for (const x of arr(res.body?.responses)) {
       const row = bySku.get(String(x.sku))?.row
-      if (Number(x.statusCode) >= 300 || !x.offerId) throw new EbayError(rowErrors(x).map(ebaySentence).join(' ') || `eBay made no offer for ${row?.ourSku ?? x.sku}.`, res.status)
-      if (row) row.offerId = String(x.offerId)
+      let offerId = x.offerId ? String(x.offerId) : null
+      if ((Number(x.statusCode) >= 300 || !offerId) && row && alreadyExists(rowErrors(x))) offerId = await existingOffer(client, row.ebaySku, s.site.id)
+      else if (Number(x.statusCode) >= 300) offerId = null
+      if (!offerId) throw new EbayError(rowErrors(x).map(ebaySentence).join(' ') || `eBay made no offer for ${row?.ourSku ?? x.sku}.`, res.status)
+      if (row) {
+        row.offerId = offerId
+        // Kept at once, before publishing: eBay holds one offer per SKU and site.
+        if (onOffer) await onOffer(row)
+      }
       warnings.push(...rowWarnings(x))
     }
   }
