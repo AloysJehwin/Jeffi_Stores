@@ -9,15 +9,19 @@ interface Entry {
   writeScope: string
   /** It sells sub-options one by one; for the others a choice ends at the option. */
   subOptions: boolean
+  /** Files are carried to it by hand: what is matched with a listing there is live, and nothing is sent from here. */
+  byFile?: boolean
+  /** It doesn't tell the store what became of a product there. */
+  silent?: boolean
 }
 
 const ENTRIES = {
   amazon: { name: 'Amazon', writeScope: 'amazon:write', subOptions: true },
   flipkart: { name: 'Flipkart', writeScope: 'flipkart:write', subOptions: true },
   myntra: { name: 'Myntra', writeScope: 'myntra:write', subOptions: true },
-  ajio: { name: 'AJIO', writeScope: 'ajio:write', subOptions: true },
+  ajio: { name: 'AJIO', writeScope: 'ajio:write', subOptions: true, byFile: true },
   gmc: { name: 'Google', writeScope: 'merchant_sync:write', subOptions: false },
-  meta_ads: { name: 'Meta', writeScope: 'meta_ads:write', subOptions: false },
+  meta_ads: { name: 'Meta', writeScope: 'meta_ads:write', subOptions: false, silent: true },
 } as const satisfies Partial<Record<Channel, Entry>>
 
 export type ProductChannel = keyof typeof ENTRIES
@@ -31,3 +35,7 @@ export const productChannel = (channel: ProductChannel): Entry & { path: string;
   path: CHANNEL_INFO[channel].path,
   readScope: CHANNEL_INFO[channel].readScope,
 })
+
+/** Where something the store lists on a channel stands there: `not_sent` is on its way, `blocked` can't go yet. */
+export const PRODUCT_STATES = ['live', 'sent', 'problem', 'not_sent', 'blocked'] as const
+export type ProductState = (typeof PRODUCT_STATES)[number]

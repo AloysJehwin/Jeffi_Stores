@@ -1,4 +1,6 @@
 import 'server-only'
+import { PRODUCT_CHANNELS, productChannel } from '@/lib/channels/product-channels'
+import { channelProductsKey } from '@/lib/filters/fields/channel-products'
 import type { EntityExportOverrides } from '../entity'
 
 // Per-list export tweaks for filter-registry lists: column types and identifying columns, default
@@ -13,6 +15,21 @@ const QTY = { type: 'number', total: 'sum' } as const
 const INT = { type: 'int', total: 'sum' } as const
 const INT_SNAP = { type: 'int', total: null } as const
 const BOOL = { type: 'bool' } as const
+
+const PRODUCT_COLUMNS: EntityExportOverrides['columns'] = {
+  name: { id: true, width: 2.2 },
+  sku: { id: true },
+  active: BOOL,
+  featured: { ...BOOL, optional: true },
+  variants: { ...BOOL, optional: true },
+  price: MONEY_SNAP,
+  mrp: MONEY_SNAP,
+  cost: MONEY_SNAP,
+  gst: { type: 'percent', total: null },
+  hsn: { optional: true },
+  stock: QTY,
+  created: DT,
+}
 
 export const ENTITY_OVERRIDES: Record<string, EntityExportOverrides> = {
   orders: {
@@ -230,23 +247,17 @@ export const ENTITY_OVERRIDES: Record<string, EntityExportOverrides> = {
     include: ['status', 'user_type', 'health'],
     includeLabels: { status: 'Statuses', user_type: 'Account types', health: 'Health bands' },
   },
-  products: {
-    title: 'Products',
-    columns: {
-      name: { id: true, width: 2.2 },
-      sku: { id: true },
-      active: BOOL,
-      featured: { ...BOOL, optional: true },
-      variants: { ...BOOL, optional: true },
-      price: MONEY_SNAP,
-      mrp: MONEY_SNAP,
-      cost: MONEY_SNAP,
-      gst: { type: 'percent', total: null },
-      hsn: { optional: true },
-      stock: QTY,
-      created: DT,
-    },
-  },
+  products: { title: 'Products', columns: PRODUCT_COLUMNS },
+  ...Object.fromEntries(
+    PRODUCT_CHANNELS.map((c): [string, EntityExportOverrides] => [
+      channelProductsKey(c),
+      {
+        title: `Products on ${productChannel(c).name}`,
+        columns: { ...PRODUCT_COLUMNS, listed: BOOL, units: INT_SNAP, units_listed: INT_SNAP, state: { width: 1.2 }, problem: { width: 2.5 } },
+        order: ['name', 'sku', 'listed', 'state', 'problem', 'units_listed', 'units'],
+      },
+    ])
+  ),
   coupons: {
     title: 'Coupons',
     columns: {

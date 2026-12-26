@@ -35,6 +35,7 @@ describe.skipIf(!API_DB_ENABLED)('the products a channel lists (real DB)', () =>
     choice = await import('@/lib/channels/product-choice')
     ids.plain = await product('plain')
     ids.options = await product('options')
+    await db.query(`UPDATE products SET has_variants = true WHERE id = $1`, [ids.options])
     ids.digital = await product('digital', true)
     const option = (name: string) => id(`INSERT INTO product_variants (product_id, sku, variant_name) VALUES ($1, $2, $3)`, [ids.options, `${name}-${tag}`, name])
     ids.red = await option('red')

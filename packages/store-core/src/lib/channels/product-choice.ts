@@ -61,19 +61,26 @@ const ruleSql = (channel: ProductChannel) => `((SELECT st.value FROM site_settin
 
 /**
  * SQL: what the channel sells of the outer query's product `p`: one row per option (v) or sub-option (sv), or a single
- * row without them. `listed` and `sku` read such a row.
+ * row without them. The other fields read such a row. Google and Meta go by the product's "has options" (mapper.ts).
  */
-export function unitsSql(channel: ProductChannel): { from: string; listed: string; sku: string } {
+export function unitsSql(channel: ProductChannel) {
   const subs = productChannel(channel).subOptions
+  /** A column of the row itself: the sub-option's, the option's or the product's (which may call it by another name). */
+  const own = (column: string, ofProduct = column) =>
+    `(CASE ${subs ? `WHEN sv.id IS NOT NULL THEN sv.${column} ` : ''}WHEN v.id IS NOT NULL THEN v.${column} ELSE p.${ofProduct} END)`
   return {
     from: `(SELECT 1) one
-      LEFT JOIN product_variants v ON v.product_id = p.id AND COALESCE(v.is_active, true)
+      LEFT JOIN product_variants v ON v.product_id = p.id AND COALESCE(v.is_active, true)${subs ? '' : ' AND p.has_variants'}
       ${subs ? 'LEFT JOIN product_sub_variants sv ON sv.variant_id = v.id AND COALESCE(sv.is_active, true)' : ''}
       LEFT JOIN channel_products cp ON cp.channel = '${channel}' AND cp.product_id = p.id AND cp.variant_id IS NULL
       LEFT JOIN channel_products cv ON cv.channel = '${channel}' AND cv.variant_id = v.id AND cv.sub_variant_id IS NULL
       ${subs ? `LEFT JOIN channel_products cs ON cs.channel = '${channel}' AND cs.variant_id = v.id AND cs.sub_variant_id = sv.id` : ''}`,
     listed: `COALESCE(${subs ? 'cs.listed, ' : ''}cv.listed, cp.listed, ${ruleSql(channel)})`,
-    sku: `COALESCE(${subs ? 'sv.sku, ' : ''}v.sku, p.sku)`,
+    variantId: 'v.id',
+    subVariantId: subs ? 'sv.id' : 'NULL::uuid',
+    own,
+    sku: own('sku'),
+    price: own('price', 'base_price'),
   }
 }
 

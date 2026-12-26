@@ -48,6 +48,16 @@ describe('GET /api/admin/filters/[entity]/fields', () => {
     expect(getAllCategories).not.toHaveBeenCalled()
   })
 
+  it('leads the products of a sales channel with its own two filters, for who may read both', async () => {
+    auth.admin.scopes = ['products:read']
+    expect((await get('amazon.products')).status).toBe(403)
+    auth.admin.scopes = ['products:read', 'amazon:read']
+    const { fields } = await (await get('amazon.products')).json()
+    expect(fields.slice(0, 5).map((f: any) => f.name)).toEqual(['listed', 'state', 'category_id', 'brand_id', 'is_active'])
+    expect(fields[0].label).toBe('On Amazon')
+    expect((await get('razorpay.products')).status).toBe(404)
+  })
+
   it('signs the price ranges in the store currency and leaves the GST rate out abroad', async () => {
     let { fields } = await (await get('products')).json()
     expect(fields.find((f: any) => f.label === 'Price Range').unit).toBe('₹')

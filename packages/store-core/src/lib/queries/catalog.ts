@@ -202,6 +202,27 @@ export async function getBrandsWithProducts() {
   `)
 }
 
+/**
+ * The product list's order, over products `p`, categories `c` (parent `pc`) and brands `b`: an exact name or SKU and the
+ * best match first, then what is featured, the categories' own order and the newest.
+ */
+export function productListOrder(by: { search?: string; sort?: string; dir?: string }, startIdx: number): { orderBy: string; params: unknown[] } {
+  const order = (rank: string) =>
+    entityOrderBy(
+      PRODUCTS_ENTITY,
+      by.sort,
+      by.dir,
+      `${rank}, p.is_featured DESC, COALESCE(pc.display_order, c.display_order, 9999) ASC, c.display_order ASC, p.created_at DESC`
+    )
+  const term = by.search?.trim()
+  // Sorted by a column, the match has no say, and a value the statement doesn't use would fail it.
+  if (!term || (by.sort && Object.hasOwn(PRODUCTS_ENTITY.sorts ?? {}, by.sort))) return { orderBy: order('0::int'), params: [] }
+  const rk = buildProductSearchRank(term, 'p.name', 'p.search_vector', startIdx, 'p.sku')
+  const exact = `$${rk.nextIdx}`
+  // An exact name or SKU (what picking a suggestion searches for) always leads.
+  return { orderBy: order(`CASE WHEN lower(p.name) = lower(${exact}) OR lower(p.sku) = lower(${exact}) THEN 0 ELSE 1 END, ${rk.rank}`), params: [...rk.params, term] }
+}
+
 export async function getFilteredProducts(filters: {
   category_id?: string
   brand_id?: string
@@ -247,7 +268,6 @@ export async function getFilteredProducts(filters: {
   conditions.push(...attr.conditions)
   params.push(...attr.params)
   i = attr.nextIdx
-  let rankExpr = '0::int'
   if (filters.search) {
     const sc = buildProductSearchClause(filters.search, 'p.name', 'p.sku', 'p.search_vector', i)
     conditions.push(sc.clause)
@@ -258,24 +278,12 @@ export async function getFilteredProducts(filters: {
   const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
   const countParams = [...params]
 
-  if (filters.search) {
-    const rk = buildProductSearchRank(filters.search, 'p.name', 'p.search_vector', i, 'p.sku')
-    params.push(...rk.params)
-    i = rk.nextIdx
-    // An exact name or SKU (what picking a suggestion searches for) always leads.
-    params.push(filters.search.trim())
-    rankExpr = `CASE WHEN lower(p.name) = lower($${i}) OR lower(p.sku) = lower($${i}) THEN 0 ELSE 1 END, ${rk.rank}`
-    i++
-  }
+  const { orderBy, params: orderParams } = productListOrder(filters, i)
+  params.push(...orderParams)
+  i += orderParams.length
 
   const limit = filters.limit || 25
   const offset = ((filters.page || 1) - 1) * limit
-  const orderBy = entityOrderBy(
-    PRODUCTS_ENTITY,
-    filters.sort,
-    filters.dir,
-    `${rankExpr}, p.is_featured DESC, COALESCE(pc.display_order, c.display_order, 9999) ASC, c.display_order ASC, p.created_at DESC`
-  )
 
   const [products, total] = await Promise.all([
     queryMany(
