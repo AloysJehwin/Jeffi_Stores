@@ -199,6 +199,20 @@ describe.skipIf(!API_DB_ENABLED)('the products of a sales channel (real DB)', ()
     expect(await list.onSaleThere('amazon', { productIds: [ids.gloves, ids.drill] })).toEqual({ products: 2, there: 1, theirs: 1 })
   })
 
+  it('goes on with the products picked by a filter that the first choice took them out of', async () => {
+    await choice.setListed('amazon', { productIds: [ids.saw, ids.drill] }, false, actor)
+    const notOnAmazon = (channel: ProductChannel, moved?: { channel: ProductChannel; batch: string }[]) => list.filterTarget(channel, query(channel, { on_amazon: 'false' }), moved)
+    const on = (await choice.setListed('amazon', await notOnAmazon('amazon'), true, actor)).result!
+    expect(on).toMatchObject({ chosen: 2, changed: 2 })
+    expect(await list.targetIds(await notOnAmazon('flipkart'))).toEqual([])
+    const moved = [{ channel: 'amazon' as const, batch: on.batch }]
+    // The same choice again changes nothing, and the first one still names them.
+    expect((await choice.setListed('amazon', await notOnAmazon('amazon', moved), true, actor)).result).toMatchObject({ chosen: 2, changed: 0 })
+    expect(await list.onSaleThere('flipkart', await notOnAmazon('flipkart', moved))).toMatchObject({ products: 2 })
+    expect((await choice.setListed('flipkart', await notOnAmazon('flipkart', moved), false, actor)).result).toMatchObject({ chosen: 2, changed: 2 })
+    expect(await shown('flipkart', { listed: 'false' })).toEqual(['drill', 'saw'])
+  })
+
   it('Google: what can go and what cannot, each its own filter, and the numbers of the cards', async () => {
     await db.query(`INSERT INTO merchant_gmc_status (offer_id, status, item_issues) VALUES ($1, 'disapproved', $2::jsonb)`, [
       sku('saw'),

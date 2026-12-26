@@ -4,7 +4,7 @@ import { filterContext } from '@/lib/filters/run'
 import { productListOrder } from '@/lib/queries/catalog'
 import { OPTION_ORDER_SQL, SUB_OPTION_ORDER_SQL } from '@/lib/queries/shared'
 import { queryCount, queryMany, queryOne } from '@/lib/shared/db'
-import { newProductsRule, type ChoiceTarget, type NewProductsRule } from './product-choice'
+import { newProductsRule, type ChoiceTarget, type Moved, type NewProductsRule } from './product-choice'
 import { PRODUCT_STATES, productChannel, type ProductChannel, type ProductState } from './product-channels'
 import { heldBack, takesInactive } from './product-ready'
 import { SELLABLE, standingSql, unitStatesSql } from './product-state'
@@ -164,11 +164,13 @@ export async function channelProduct(channel: ProductChannel, id: string): Promi
   return ok ? (await loadProducts(channel, [id]))[0] ?? null : null
 }
 
-/** Every product the list's filters match, for a choice made for all of them. */
-export async function filterTarget(channel: ProductChannel, q: FilterQuery): Promise<{ query: { sql: string; params: unknown[] } }> {
+/** Every product the list's filters match, for a choice made for all of them; with what earlier choices `moved` out. */
+export async function filterTarget(channel: ProductChannel, q: FilterQuery, moved: Moved[] = []): Promise<{ query: { sql: string; params: unknown[] } }> {
   const entity = channelProductsEntity(channel)
   const w = buildWhere(entity, q, 1, { ctx: await filterContext(entity, q) })
-  return { query: { sql: `SELECT p.id FROM products p ${w.where}`, params: w.params } }
+  const at = w.params.length + 1
+  const also = moved.map((_, i) => ` UNION SELECT product_id FROM channel_products WHERE channel = $${at + 2 * i} AND updated_at = $${at + 2 * i + 1}::timestamptz`)
+  return { query: { sql: `SELECT p.id FROM products p ${w.where}${also.join('')}`, params: [...w.params, ...moved.flatMap(m => [m.channel, m.batch])] } }
 }
 
 /** The products such a choice names. */

@@ -9,15 +9,15 @@ import Toggle from '@/components/ui/Toggle'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { productChannel, type ProductChannel } from '@/lib/channels/product-channels'
-import type { ChoiceResult, UnitRef } from '@/lib/channels/product-choice'
+import type { ChoiceResult, Moved, UnitRef } from '@/lib/channels/product-choice'
 import type { ChannelProduct } from '@/lib/channels/product-list'
 import type { Reach, SendOutcome } from '@/lib/channels/product-send'
 
 // Putting products on a sales channel and taking them off it: the question before something that is there goes, what
 // came of it in a toast, and "Send now". For the channel's product list and the product's own page alike.
 
-/** Products, options, or every product a list's filters match. */
-export type Picked = { ids: string[] } | { units: UnitRef[] } | { filter: string }
+/** Products, options, or every product a list's filters match, with what the choices of just now `moved` out of them. */
+export type Picked = { ids: string[] } | { units: UnitRef[] } | { filter: string; moved?: Moved[] }
 
 /** What of it is at the channel, in products; with a `name` it is a single one, in options. */
 export interface Standing {
@@ -60,7 +60,7 @@ export interface ChannelChoice {
   dialog: ReactNode
 }
 
-export function useChannelChoice(channel: ProductChannel, reach: Reach | null, onChanged: () => void): ChannelChoice {
+export function useChannelChoice(channel: ProductChannel, reach: Reach | null, onChanged: (batch?: string) => void): ChannelChoice {
   const t = useTranslations('admin.marketing.channelProducts')
   const counted = useCounted()
   const toast = useActionToast()
@@ -122,7 +122,7 @@ export function useChannelChoice(channel: ProductChannel, reach: Reach | null, o
     }
     const r = await post<ChoiceResult>({ action: 'choose', listed, ...what })
     if (!r) return false
-    onChanged()
+    onChanged(r.changed ? r.batch : undefined)
     if (!r.changed) {
       toast.info(t('done.same'))
       return true

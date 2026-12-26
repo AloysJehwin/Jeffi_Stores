@@ -117,6 +117,12 @@ export interface ChoiceResult {
   batch: string
 }
 
+/** What an earlier choice changed, by its batch. */
+export interface Moved {
+  channel: ProductChannel
+  batch: string
+}
+
 const ZERO = `'00000000-0000-0000-0000-000000000000'::uuid`
 
 /** The statement's first part: `was`, one row per target with whether the choice changes anything there. */
@@ -160,12 +166,14 @@ async function apply(channel: ProductChannel, target: ChoiceTarget, listed: bool
         WHERE c.channel = $${n + 1}::varchar AND c.product_id = was.id
           AND (CASE WHEN was.variant_id IS NULL THEN c.variant_id IS NOT NULL
                     ELSE was.sub_variant_id IS NULL AND c.variant_id = was.variant_id AND c.sub_variant_id IS NOT NULL END)),
-     -- Rows the choice changes nothing for keep out of the batch.
+     -- Rows the choice changes nothing for keep out of the batch, and stay in the one they are in.
      put AS (
        INSERT INTO channel_products (channel, product_id, variant_id, sub_variant_id, listed, updated_by, updated_at)
        SELECT $${n + 1}::varchar, id, variant_id, sub_variant_id, $${n + 2}, $${n + 3}, CASE WHEN changes THEN now() ELSE now() - interval '1 second' END FROM was
        ON CONFLICT (channel, product_id, COALESCE(variant_id, ${ZERO}), COALESCE(sub_variant_id, ${ZERO}))
-         DO UPDATE SET listed = EXCLUDED.listed, updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at
+         DO UPDATE SET listed = EXCLUDED.listed,
+           updated_by = CASE WHEN EXCLUDED.updated_at = now() THEN EXCLUDED.updated_by ELSE channel_products.updated_by END,
+           updated_at = CASE WHEN EXCLUDED.updated_at = now() THEN EXCLUDED.updated_at ELSE channel_products.updated_at END
        RETURNING updated_at)
      SELECT count(*)::int AS chosen, count(*) FILTER (WHERE updated_at = now())::int AS changed, now()::text AS batch FROM put`,
     [...t.params, channel, listed, by]

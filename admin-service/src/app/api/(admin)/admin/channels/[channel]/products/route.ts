@@ -3,8 +3,8 @@ import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { normalizeQuery } from '@jeffi/list-filters'
 import { hasScope } from '@/lib/auth/scopes'
-import type { ProductChannel } from '@/lib/channels/product-channels'
-import { batchProducts, setListed, setNewProductsRule, type ChoiceTarget, type UnitRef } from '@/lib/channels/product-choice'
+import { PRODUCT_CHANNELS, type ProductChannel } from '@/lib/channels/product-channels'
+import { batchProducts, setListed, setNewProductsRule, type ChoiceTarget, type Moved, type UnitRef } from '@/lib/channels/product-choice'
 import { channelProducts, filterTarget, onSaleThere, targetIds } from '@/lib/channels/product-list'
 import { forgetWaiting } from '@/lib/channels/product-ready'
 import { productsAdmin } from '@/lib/channels/product-route'
@@ -54,23 +54,26 @@ const id = z.guid()
 const ids = z.array(id).min(1).max(MAX_PICKED).optional()
 const units = z.array(z.object({ productId: id, variantId: id, subVariantId: id.nullish() })).min(1).max(MAX_PICKED).optional()
 const filter = z.string().max(8000).optional()
+const batch = z.string().regex(/^[\d :.+-]{19,40}$/)
+// With a filter that asks for a choice ("Not listed on Amazon"): what the choices of just now took out of it.
+const moved = z.array(z.object({ channel: z.enum(PRODUCT_CHANNELS), batch })).max(100).optional()
 const Body = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('choose'), listed: z.boolean(), preview: z.boolean().optional(), ids, units, filter }),
-  z.object({ action: z.literal('send'), batch: z.string().regex(/^[\d :.+-]{19,40}$/).optional(), remove: z.boolean().optional(), ids, filter }),
+  z.object({ action: z.literal('choose'), listed: z.boolean(), preview: z.boolean().optional(), ids, units, filter, moved }),
+  z.object({ action: z.literal('send'), batch: batch.optional(), remove: z.boolean().optional(), ids, filter }),
   z.object({ action: z.literal('rule'), rule: z.enum(['list', 'wait']) }),
 ])
 
-async function targetOf(channel: ProductChannel, b: { ids?: string[]; units?: UnitRef[]; filter?: string }): Promise<ChoiceTarget | null> {
+async function targetOf(channel: ProductChannel, b: { ids?: string[]; units?: UnitRef[]; filter?: string; moved?: Moved[] }): Promise<ChoiceTarget | null> {
   if ([b.ids, b.units, b.filter].filter(x => x !== undefined).length !== 1) return null
   if (b.units) return { units: b.units }
   if (b.ids) return { productIds: b.ids }
-  return filterTarget(channel, normalizeQuery(channelProductsEntity(channel), new URLSearchParams(b.filter)))
+  return filterTarget(channel, normalizeQuery(channelProductsEntity(channel), new URLSearchParams(b.filter)), b.moved)
 }
 
 /**
  * What the store lists there:
- * { action: 'choose', listed, ids | units | filter } puts products or options on the channel or takes them off; with
- * `preview` it only answers how many are on sale there. { action: 'send', batch | ids | filter, remove? } brings a choice
+ * { action: 'choose', listed, ids | units | filter + moved? } puts products or options on the channel or takes them off;
+ * with `preview` it only answers how many are on sale there. { action: 'send', batch | ids | filter, remove? } brings a choice
  * (the `batch` it answered) to the channel at once. { action: 'rule', rule } is the rule for new products.
  */
 export async function POST(request: NextRequest, { params }: Ctx) {

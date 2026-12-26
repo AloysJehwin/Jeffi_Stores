@@ -6,6 +6,7 @@ import { Dialog } from '@/components/admin/kit/dialog'
 import { fetchJson } from '@/components/admin/kit/infinite'
 import { useHasScopes } from '@/contexts/AdminScopesContext'
 import { PRODUCT_CHANNELS, productChannel, type ProductChannel } from '@/lib/channels/product-channels'
+import type { Moved } from '@/lib/channels/product-choice'
 import type { Reach } from '@/lib/channels/product-send'
 import { useChannelChoice, type Picked } from './ChannelChoice'
 import { pickedCls } from './PickedBar'
@@ -24,6 +25,9 @@ export default function SalesChannelsDialog({ what, picked, onClose }: { what: P
   const channels = useMyChannels()
   const [reach, setReach] = useState<Partial<Record<ProductChannel, Reach>>>({})
   const [changed, setChanged] = useState(false)
+  // Filters may ask for just what is changed here ("Not listed on Amazon"): the picked products stay the same ones.
+  const [moved, setMoved] = useState<Moved[]>([])
+  const target: Picked = 'filter' in what && moved.length ? { ...what, moved } : what
 
   useEffect(() => {
     const c = new AbortController()
@@ -38,14 +42,23 @@ export default function SalesChannelsDialog({ what, picked, onClose }: { what: P
     <Dialog open onClose={() => onClose(changed)} size="lg" title={tc('nav.groups.salesChannels')} description={picked}>
       <ul className="-my-2 divide-y divide-border-default">
         {channels.map(c => (
-          <ChannelLine key={c} channel={c} reach={reach[c] ?? null} what={what} onChanged={() => setChanged(true)} />
+          <ChannelLine
+            key={c}
+            channel={c}
+            reach={reach[c] ?? null}
+            what={target}
+            onChanged={batch => {
+              setChanged(true)
+              if (batch) setMoved(all => [...all, { channel: c, batch }])
+            }}
+          />
         ))}
       </ul>
     </Dialog>
   )
 }
 
-function ChannelLine({ channel, reach, what, onChanged }: { channel: ProductChannel; reach: Reach | null; what: Picked; onChanged: () => void }) {
+function ChannelLine({ channel, reach, what, onChanged }: { channel: ProductChannel; reach: Reach | null; what: Picked; onChanged: (batch?: string) => void }) {
   const t = useTranslations('admin.marketing.channelProducts')
   const { name } = productChannel(channel)
   const choice = useChannelChoice(channel, reach, onChanged)

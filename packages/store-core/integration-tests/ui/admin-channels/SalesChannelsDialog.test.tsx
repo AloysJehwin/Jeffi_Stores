@@ -57,6 +57,22 @@ describe('many products on the sales channels', () => {
     expect(onClose).toHaveBeenLastCalledWith(true)
   })
 
+  it('goes on with the picked products after a choice that took them out of the filter', async () => {
+    const chosen = (batch: string, changed = 40) => res({ ok: true, chosen: 40, changed, batch })
+    const f = routeFetch([[AMAZON, chosen('A1')], ['/api/admin/channels/flipkart/products', chosen('F1', 0)], [REACH, res({ channels: [] })]])
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'List on Amazon' }))
+    await waitFor(() => expect(showToast).toHaveBeenCalledTimes(1))
+    fireEvent.click(screen.getByRole('button', { name: 'List on Flipkart' }))
+    await waitFor(() => expect(showToast).toHaveBeenLastCalledWith('Nothing changed.', 'info'))
+    fireEvent.click(screen.getByRole('button', { name: 'List on Amazon' }))
+    await waitFor(() => expect(callsTo(f, AMAZON)).toHaveLength(2))
+    const moved = [{ channel: 'amazon', batch: 'A1' }]
+    expect(bodyOf(f, AMAZON, 0)).toEqual({ action: 'choose', listed: true, filter: 'brand_id=b1' })
+    expect(bodyOf(f, '/api/admin/channels/flipkart/products', 0)).toEqual({ action: 'choose', listed: true, filter: 'brand_id=b1', moved })
+    expect(bodyOf(f, AMAZON, 1)).toEqual({ action: 'choose', listed: true, filter: 'brand_id=b1', moved })
+  })
+
   it('works without knowing what the channel can take, and says when a change was refused', async () => {
     routeFetch([[REACH, res({ error: 'no' }, false)], ['/api/admin/channels/flipkart/products', res({ error: 'Not now' }, false)]])
     show()

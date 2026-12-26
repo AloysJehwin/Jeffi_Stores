@@ -18,7 +18,7 @@ vi.mock('@/lib/auth/plan-gate', () => ({ currentTenantPlanGate: m.planGate }))
 vi.mock('@/lib/channels/product-list', () => ({
   channelProducts: m.products,
   onSaleThere: m.onSale,
-  filterTarget: async (channel: string, q: Record<string, string>) => ({ query: { sql: `every ${channel}`, params: [q] } }),
+  filterTarget: async (channel: string, q: Record<string, string>, moved?: object[]) => ({ query: { sql: `every ${channel}`, params: moved ? [q, ...moved] : [q] } }),
   targetIds: async (t: any) => t.productIds ?? Array.from({ length: 60 }, (_, i) => `p${i}`),
 }))
 vi.mock('@/lib/channels/product-choice', async importOriginal => ({
@@ -93,6 +93,14 @@ describe('the products of a sales channel', () => {
     expect(m.setListed).toHaveBeenLastCalledWith('amazon', { query: { sql: 'every amazon', params: [{ search: 'drill', stock: 'low' }] } }, true, ACTOR)
   })
 
+  it('takes along what the choice before moved out of the filter', async () => {
+    const moved = [{ channel: 'flipkart', batch: '2026-12-26 10:00:00.123456+00' }]
+    await post('amazon', { action: 'choose', listed: true, filter: 'on_flipkart=false', moved })
+    expect(m.setListed).toHaveBeenLastCalledWith('amazon', { query: { sql: 'every amazon', params: [{ on_flipkart: 'false' }, ...moved] } }, true, ACTOR)
+    await post('amazon', { action: 'choose', listed: false, preview: true, filter: 'on_flipkart=false', moved })
+    expect(m.onSale).toHaveBeenLastCalledWith('amazon', { query: { sql: 'every amazon', params: [{ on_flipkart: 'false' }, ...moved] } })
+  })
+
   it('a preview counts what is on sale there and changes nothing', async () => {
     expect(await (await post('amazon', { action: 'choose', listed: false, preview: true, ids: [P1, P2] })).json()).toEqual({ products: 2, there: 1, theirs: 0 })
     expect(m.onSale).toHaveBeenCalledWith('amazon', { productIds: [P1, P2] })
@@ -109,6 +117,8 @@ describe('the products of a sales channel', () => {
       { action: 'choose', listed: true, ids: Array(5001).fill(P1) },
       { action: 'choose', listed: true, ids: [P1], filter: '' },
       { action: 'choose', ids: [P1] },
+      { action: 'choose', listed: true, filter: '', moved: [{ channel: 'razorpay', batch: '2026-12-26 10:00:00.123456+00' }] },
+      { action: 'choose', listed: true, filter: '', moved: [{ channel: 'amazon', batch: 'yesterday' }] },
       { action: 'choose', listed: false, preview: true, units: [{ productId: P1, variantId: P2 }] },
       { action: 'send' },
       { action: 'send', batch: "'; drop table products" },
