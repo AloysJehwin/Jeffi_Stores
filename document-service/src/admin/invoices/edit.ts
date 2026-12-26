@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from '../../next'
 import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryOne, withTransaction } from '@jeffi/tenancy'
-import { isInterStateSupply, taxOrderRows, writeOrderAddress, writeOrderBilling } from '@jeffi/gst'
+import { isInterStateSupply, taxOrderRows, typedCountry, writeOrderAddress, writeOrderBilling } from '@jeffi/gst'
 import { OPEN_PAYMENT_FOLLOWS, TYPED_ORDER_ACCOUNT } from '@jeffi/api-contracts'
 import { dayAtNoon, roundStoreMoney } from '../../lib/doc-region'
 import { sendInvoiceFinalizedEmail } from '../../lib/mail'
@@ -152,12 +152,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         await client.query(`UPDATE invoices SET pdf_url = NULL WHERE order_id = $1`, [id])
       }
 
-      if (addressLine1) {
+      const country = typedCountry(region, parsed.data.country)
+      if (addressLine1 || country) {
         await writeOrderAddress(client, id, {
-          name: customerName, line1: addressLine1, line2: addressLine2, city, state, postalCode, phone: customerPhone || '',
+          name: customerName, line1: addressLine1, line2: addressLine2, city, state, postalCode, phone: customerPhone || '', country,
         })
       }
-      if (billTo !== undefined) await writeOrderBilling(client, id, billTo ? billingOf(billTo) : null)
+      if (billTo !== undefined) await writeOrderBilling(client, id, billTo ? billingOf(billTo, region) : null)
 
       await client.query(`DELETE FROM order_items WHERE order_id = $1`, [id])
 

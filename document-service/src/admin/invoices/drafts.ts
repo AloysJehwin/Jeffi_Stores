@@ -3,7 +3,7 @@ import { authenticateAdmin } from '../../auth'
 import { hasScope } from '../../lib/scopes'
 import { queryMany, withTransaction } from '@jeffi/tenancy'
 import { TYPED_ORDER_ACCOUNT } from '@jeffi/api-contracts'
-import { isInterStateSupply, taxOrderRows, writeOrderBilling } from '@jeffi/gst'
+import { isInterStateSupply, taxOrderRows, typedCountry, writeOrderBilling } from '@jeffi/gst'
 import { roundStoreMoney } from '../../lib/doc-region'
 import { getBusinessValues, getFeatureFlags } from '../../lib/site-controls'
 import { parseBody } from '../../lib/validate'
@@ -150,7 +150,7 @@ export async function POST(request: NextRequest) {
           state || '',
           postalCode || '',
           customerPhone || '',
-          ...addressCountry(region),
+          ...(typedCountry(region, parsed.data.country) ?? addressCountry(region)),
         ]
       )
       const addressId = addrResult.rows[0].id
@@ -195,7 +195,7 @@ export async function POST(request: NextRequest) {
       )
       const orderId = orderResult.rows[0].id
       await client.query(TYPED_ORDER_ACCOUNT, [orderId, parsed.data.customerId ?? null, buyer.email, buyer.phone])
-      if (billTo) await writeOrderBilling(client, orderId, billingOf(billTo))
+      if (billTo) await writeOrderBilling(client, orderId, billingOf(billTo, region))
 
       for (const item of processedItems) {
         await client.query(

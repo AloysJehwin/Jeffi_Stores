@@ -2,7 +2,8 @@ import { z } from 'zod'
 import { calculateGST } from './gst'
 import { roundStoreLine, roundStoreMoney } from './doc-region'
 import { lineItemExGst, lineItemFromMrpIncl } from './pricing'
-import type { TaxRegime } from '@jeffi/i18n'
+import { typedCountry } from '@jeffi/gst'
+import { countryInfo, type StoreRegion, type TaxRegime } from '@jeffi/i18n'
 
 /**
  * Shared line-item rules for quotations, invoices and cash sales.
@@ -100,6 +101,9 @@ export const draftInvoiceLineSchema = invoiceLine(true)
 
 export type InvoiceLineInput = z.infer<typeof invoiceLineSchema>
 
+/** An ISO code. Only the form of a store abroad sends one; in an Indian store it changes nothing. */
+const zCountry = z.string().trim().toUpperCase().refine(c => /^[A-Z]{2}$/.test(c) && !!countryInfo(c), 'Choose the country').nullish()
+
 /** The "Buyer (Bill to)" when it is not the consignee; its GSTIN is the invoice's buyerGstin. */
 export const billToSchema = z.object({
   name: z.string().trim().min(1, 'Buyer name is required'),
@@ -110,12 +114,14 @@ export const billToSchema = z.object({
   city: z.string().nullish(),
   state: z.string().nullish(),
   postalCode: z.string().nullish(),
+  country: zCountry,
 })
 export type BillTo = z.infer<typeof billToSchema>
 
 /** writeOrderBilling's address of a typed buyer. */
-export const billingOf = (b: BillTo) => ({
+export const billingOf = (b: BillTo, region: Pick<StoreRegion, 'isIndia'>) => ({
   name: b.name, phone: b.phone || '', line1: b.addressLine1, line2: b.addressLine2, city: b.city, state: b.state, postalCode: b.postalCode,
+  country: typedCountry(region, b.country),
 })
 
 /** The order's customer: a separate buyer, else the consignee. */
@@ -134,6 +140,7 @@ export const draftInvoiceSchema = z.object({
   city: z.string().nullish(),
   state: z.string().nullish(),
   postalCode: z.string().nullish(),
+  country: zCountry,
   buyerGstin: z.string().nullish(),
   billTo: billToSchema.nullish(),
   /** The account staff picked as the order's customer (TYPED_ORDER_ACCOUNT). */

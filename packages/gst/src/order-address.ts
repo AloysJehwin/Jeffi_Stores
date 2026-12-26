@@ -1,6 +1,7 @@
 // The address an order was placed with. Checkout keeps a copy on the order, because the shopper may edit or delete the row
 // of the address book later. Old and staff-made orders have only the row, marketplace orders only a copy with the town.
 // Whatever speaks about an order reads its address through here, never by joining `addresses` itself.
+import { countryInfo, type StoreRegion } from '@jeffi/i18n'
 
 type Side = 'shipping' | 'billing'
 
@@ -27,7 +28,13 @@ export interface TypedAddress {
   postalCode?: string | null
   /** Written only when given. */
   phone?: string | null
+  /** Written only when given (typedCountry). */
+  country?: [name: string, code: string] | null
 }
+
+/** The country staff chose for an address, as it is saved: its name and code. Null in an Indian store, which asks for none. */
+export const typedCountry = (region: Pick<StoreRegion, 'isIndia'>, code?: string | null): [name: string, code: string] | null =>
+  region.isIndia || !code ? null : [countryInfo(code)?.english ?? code, code]
 
 type Client = { query: (sql: string, params?: any[]) => Promise<any> }
 
@@ -35,7 +42,7 @@ type Client = { query: (sql: string, params?: any[]) => Promise<any> }
  *  invoice), and the billing copy too while both say the same. The address book is written only for an offline invoice's
  *  own row, never for one of a shopper. */
 export async function writeOrderAddress(client: Client, orderId: string, a: TypedAddress): Promise<void> {
-  const values = [a.name, a.line1 || '', a.line2 || null, a.city || '', a.state || '', a.postalCode || '', orderId, a.phone ?? null]
+  const values = [a.name, a.line1 || '', a.line2 || null, a.city || '', a.state || '', a.postalCode || '', orderId, a.phone ?? null, ...(a.country ?? [null, null])]
   const kept = await client.query(
     `UPDATE orders o
         SET shipping_address_snapshot = n.j,
@@ -43,7 +50,7 @@ export async function writeOrderAddress(client: Client, orderId: string, a: Type
                                             THEN n.j ELSE o.billing_address_snapshot END
        FROM (SELECT x.id, COALESCE(${orderAddressSql('x')}, '{}'::jsonb) || jsonb_build_object('full_name', $1::text, 'address_line1', $2::text,
                     'address_line2', $3::text, 'city', $4::text, 'state', $5::text, 'postal_code', $6::text)
-                    || CASE WHEN $8::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('phone', $8::text) END AS j
+                    || CASE WHEN $8::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('phone', $8::text) END || ${COUNTRY} AS j
                FROM orders x WHERE x.id = $7) n
       WHERE o.id = n.id AND ${KEEPS_COPIES}`,
     values
@@ -52,11 +59,15 @@ export async function writeOrderAddress(client: Client, orderId: string, a: Type
   await client.query(
     `UPDATE addresses SET
       full_name = $1, address_line1 = $2, address_line2 = $3,
-      city = $4, state = $5, postal_code = $6, phone = COALESCE($8, phone)
+      city = $4, state = $5, postal_code = $6, phone = COALESCE($8, phone),
+      country = COALESCE($9, country), country_code = COALESCE($10, country_code)
     WHERE user_id IS NULL AND id = (SELECT shipping_address_id FROM orders WHERE id = $7)`,
     values
   )
 }
+
+/** The chosen country, $9 its name and $10 its code, as a part of a copy. */
+const COUNTRY = `CASE WHEN $10::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('country', $9::text, 'country_code', $10::text) END`
 
 /** An order that keeps copies of its addresses (see writeOrderAddress), `o` being the alias of `orders`. */
 const KEEPS_COPIES = `(COALESCE(o.shipping_address_snapshot, '{}'::jsonb) <> '{}'::jsonb
@@ -88,10 +99,10 @@ export async function writeOrderBilling(client: Client, orderId: string, b: Type
       )
     return
   }
-  const values = [b.name, b.phone ?? null, b.line1 || '', b.line2 || null, b.city || '', b.state || '', b.postalCode || '', orderId]
+  const values = [b.name, b.phone ?? null, b.line1 || '', b.line2 || null, b.city || '', b.state || '', b.postalCode || '', orderId, ...(b.country ?? [null, null])]
   const typed = `jsonb_build_object('full_name', $1::text, 'address_line1', $3::text, 'address_line2', $4::text, 'city', $5::text,
                     'state', $6::text, 'postal_code', $7::text)
-                 || CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('phone', $2::text) END`
+                 || CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('phone', $2::text) END || ${COUNTRY}`
   const kept = await client.query(
     `UPDATE orders o SET billing_address_snapshot = n.j
        FROM (SELECT x.id, CASE WHEN ${orderAddressSql('x', 'billing')} IS DISTINCT FROM ${orderAddressSql('x')}
@@ -106,7 +117,7 @@ export async function writeOrderBilling(client: Client, orderId: string, b: Type
   if (kept?.rowCount) return
   const own = await client.query(
     `UPDATE addresses a SET full_name = $1, phone = COALESCE($2, a.phone), address_line1 = $3, address_line2 = $4,
-            city = $5, state = $6, postal_code = $7
+            city = $5, state = $6, postal_code = $7, country = COALESCE($9, a.country), country_code = COALESCE($10, a.country_code)
        FROM orders o
       WHERE o.id = $8 AND a.id = o.billing_address_id AND a.id IS DISTINCT FROM o.shipping_address_id AND a.user_id IS NULL`,
     values
@@ -116,7 +127,7 @@ export async function writeOrderBilling(client: Client, orderId: string, b: Type
     `WITH made AS (
        INSERT INTO addresses (user_id, address_type, full_name, phone, address_line1, address_line2, city, state, postal_code,
                               country, country_code)
-       SELECT NULL, 'billing', $1, COALESCE($2, ''), $3, $4, $5, $6, $7, s.country, s.country_code
+       SELECT NULL, 'billing', $1, COALESCE($2, ''), $3, $4, $5, $6, $7, COALESCE($9, s.country), COALESCE($10, s.country_code)
          FROM orders o JOIN addresses s ON s.id = o.shipping_address_id WHERE o.id = $8
        RETURNING id)
      UPDATE orders SET billing_address_id = (SELECT id FROM made) WHERE id = $8 AND EXISTS (SELECT 1 FROM made)`,

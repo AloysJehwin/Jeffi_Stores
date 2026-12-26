@@ -6,10 +6,11 @@
 // service. Each case runs in a transaction that is rolled back.
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import type { PoolClient } from 'pg'
+import { defaultsForCountry, type StoreRegion } from '@jeffi/i18n'
 import { API_DB_ENABLED, FIXTURES, requireTestDb, uniqueSuffix } from '../db/harness'
 import { endPool } from '../db/helpers'
 
-const tx = vi.hoisted(() => ({ client: null as PoolClient | null, mails: [] as unknown[][] }))
+const tx = vi.hoisted(() => ({ client: null as PoolClient | null, mails: [] as unknown[][], region: null as StoreRegion | null }))
 vi.mock('@/lib/shared/db', async importOriginal => {
   const real = await importOriginal<typeof import('@/lib/shared/db')>()
   return {
@@ -38,7 +39,11 @@ vi.mock('@/lib/catalog/site-controls', async importOriginal => ({
 }))
 vi.mock('@/lib/region/store-region-server', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/region/store-region-server')>()),
-  getStoreRegion: async () => (await import('@/lib/region/store-region')).INDIA_REGION,
+  getStoreRegion: async () => tx.region ?? (await import('@/lib/region/store-region')).INDIA_REGION,
+}))
+vi.mock('../../../../document-service/src/lib/store-region', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../../../document-service/src/lib/store-region')>()),
+  getStoreRegion: async () => tx.region ?? (await import('@/lib/region/store-region')).INDIA_REGION,
 }))
 vi.mock('@/lib/email', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/email')>()),
@@ -105,6 +110,7 @@ describe.skipIf(!API_DB_ENABLED)('the buyer of an offline invoice (real DB)', ()
   })
   afterEach(async () => {
     tx.client = null
+    tx.region = null
     await c.query('ROLLBACK')
     c.release()
   })
@@ -141,6 +147,81 @@ describe.skipIf(!API_DB_ENABLED)('the buyer of an offline invoice (real DB)', ()
     const o = await saved(r.orderId)
     expect(o).toMatchObject({ is_igst: false, igst_amount: 0, customer_name: 'Chennai Traders', customer_phone: '9000000001', customer_email: CONSIGNEE.customerEmail })
     expect(o.bill).toMatchObject({ ...row(BUYER, 'billing'), phone: '' })
+  })
+
+  describe("the customer's country", () => {
+    // A German store with 19% VAT in its prices, which taxes an order to Switzerland not at all.
+    const GERMANY: StoreRegion = { country: 'DE', isIndia: false, ...defaultsForCountry('DE'), taxRegime: 'simple', pricesIncludeTax: true }
+    const PARIS = { customerName: 'Marie Martin', customerPhone: '+33612345678', addressLine1: '12 Rue Exemple', city: 'Paris', state: '', postalCode: '75001' }
+    const VIENNA = { ...BUYER, phone: '+4366412345678', addressLine1: 'Ring 4', city: 'Wien', state: '', postalCode: '1010', country: 'AT' }
+    const abroad = async () => {
+      tx.region = GERMANY
+      await c.query(`INSERT INTO site_settings (key, value) VALUES ('store_currency', 'EUR') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`)
+      await c.query(`DELETE FROM tax_rates`)
+      await c.query(`INSERT INTO tax_rates (name, country, rate) VALUES ('MwSt.', 'DE', 19)`)
+    }
+    const countries = async (id: string) => {
+      const o = await saved(id)
+      return { ship: [o.ship.country, o.ship.country_code], bill: [o.bill.country, o.bill.country_code] }
+    }
+    const inGermany = ['Germany', 'DE']
+    const inFrance = ['France', 'FR']
+
+    it('is the one chosen on the invoice, for the buyer too, and the store’s own without a choice', async () => {
+      await abroad()
+      expect(await countries((await make(PARIS)).orderId)).toEqual({ ship: inGermany, bill: inGermany })
+      expect(await countries((await make({ ...PARIS, country: 'fr' })).orderId)).toEqual({ ship: inFrance, bill: inFrance })
+      expect(await countries((await make({ ...PARIS, country: 'FR', billTo: VIENNA })).orderId)).toEqual({ ship: inFrance, bill: ['Austria', 'AT'] })
+      await expect(make({ ...PARIS, country: 'Atlantis' })).rejects.toThrow(/Choose the country/)
+    })
+
+    it('leaves the tax as it is at home', async () => {
+      await abroad()
+      const home = await saved((await make(PARIS)).orderId)
+      expect(home).toMatchObject({ total_amount: 2000, tax_amount: 319.33 })
+      const swiss = await saved((await make({ ...PARIS, city: 'Zürich', postalCode: '8001', country: 'CH' })).orderId)
+      expect([swiss.ship.country_code, swiss.tax_amount, swiss.total_amount]).toEqual(['CH', 319.33, 2000])
+    })
+
+    it('is saved with a draft, changed on it and on an issued invoice, and kept by a request that names none', async () => {
+      await abroad()
+      const { POST } = await import('../../../../document-service/src/admin/invoices/drafts')
+      await doc(POST, '', { ...PARIS, items, paymentMode: 'cash', country: 'FR', notes: `draft-${tag}` })
+      const draft = (await one(`SELECT id FROM orders WHERE notes = $1`, [`draft-${tag}`])).id
+      expect(await countries(draft)).toEqual({ ship: inFrance, bill: inFrance })
+      const { PATCH } = await import('../../../../document-service/src/admin/invoices/draft')
+      await doc(PATCH, draft, { ...PARIS, items, paymentMode: 'cash', country: 'BE', billTo: VIENNA })
+      expect(await countries(draft)).toEqual({ ship: ['Belgium', 'BE'], bill: ['Austria', 'AT'] })
+      await doc(PATCH, draft, { ...PARIS, items, paymentMode: 'cash', billTo: { ...VIENNA, country: undefined } })
+      expect(await countries(draft)).toEqual({ ship: ['Belgium', 'BE'], bill: ['Austria', 'AT'] })
+
+      const { PATCH: editIssued } = await import('../../../../document-service/src/admin/invoices/edit')
+      const issued = (await make(PARIS)).orderId
+      // A counter customer without a street has a country all the same.
+      await doc(editIssued, issued, { ...PARIS, addressLine1: '', items, paymentMode: 'cash', country: 'FR', billTo: { ...VIENNA, country: 'CH' } })
+      expect(await countries(issued)).toEqual({ ship: inFrance, bill: ['Switzerland', 'CH'] })
+    })
+
+    it('follows a correction onto the invoice when it is published', async () => {
+      await abroad()
+      const id = (await make(PARIS)).orderId
+      await doc((await import('../../../../document-service/src/admin/invoices/amendment-draft')).POST, id)
+      const draft = (await one(`SELECT id FROM orders WHERE draft_of_id = $1`, [id])).id
+      await doc((await import('../../../../document-service/src/admin/invoices/draft')).PATCH, draft, { ...PARIS, items, paymentMode: 'cash', country: 'FR', billTo: VIENNA })
+      expect(await countries(id)).toEqual({ ship: inGermany, bill: inGermany })
+      await doc((await import('../../../../document-service/src/admin/invoices/publish')).POST, draft)
+      const { orderAddressSql } = await import('@jeffi/gst')
+      const printed = await one(`SELECT ${orderAddressSql('o')}->>'country' AS ship, ${orderAddressSql('o', 'billing')}->>'country' AS bill FROM orders o WHERE o.id = $1`, [id])
+      expect(printed).toEqual({ ship: 'France', bill: 'Austria' })
+    })
+
+    it('is India in an Indian store, whatever a request says', async () => {
+      const id = (await make({ country: 'FR', billTo: { ...BUYER, country: 'AT' } })).orderId
+      expect(await countries(id)).toEqual({ ship: ['India', 'IN'], bill: ['India', 'IN'] })
+      const { PATCH } = await import('../../../../document-service/src/admin/invoices/edit')
+      await doc(PATCH, id, { ...CONSIGNEE, items, paymentMode: 'cash', country: 'FR', billTo: { ...BUYER, country: 'AT' } })
+      expect(await countries(id)).toEqual({ ship: ['India', 'IN'], bill: ['India', 'IN'] })
+    })
   })
 
   it("made from a quotation, its lines carry the article number of what was sold: the size's, the option's, the product's", async () => {

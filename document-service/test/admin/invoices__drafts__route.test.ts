@@ -250,7 +250,7 @@ describe('POST /api/admin/invoices/drafts', () => {
       'Site office', '', null, '', 'Maharashtra', '', '9000000001',
     ])
     expect(mockClient.query.mock.calls.find(a => a[0].includes('WITH made AS'))![1]).toEqual([
-      'Raipur Traders', '9000000002', '1 GE Road', null, 'Raipur', 'Chhattisgarh', '492001', 'ord-3',
+      'Raipur Traders', '9000000002', '1 GE Road', null, 'Raipur', 'Chhattisgarh', '492001', 'ord-3', null, null,
     ])
   })
 

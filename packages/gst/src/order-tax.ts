@@ -14,8 +14,9 @@ export interface OrderTaxColumns {
   prices_include_tax: boolean
 }
 
+// An invoice staff typed is taxed at home, like a counter sale, whichever country its address names.
 const ORDER_SQL = `SELECT o.subtotal, o.discount_amount, o.business_discount_amount, o.shipping_amount, o.cod_fee_amount, o.addons_amount,
-    o.total_amount, o.currency, o.tax_lines, a.country_code AS country, a.state
+    o.total_amount, o.currency, o.tax_lines, CASE WHEN o.source = 'offline' THEN NULL ELSE a.country_code END AS country, a.state
   FROM orders o ${orderAddressJoinSql('a', 'o')}
  WHERE o.id = $1`
 

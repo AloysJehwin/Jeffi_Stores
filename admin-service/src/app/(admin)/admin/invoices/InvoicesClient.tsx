@@ -14,12 +14,13 @@ import { lockHeaders } from '@/lib/client/draft-lock-client'
 import { ap } from '@/lib/shared/admin-path'
 import { useToast } from '@/contexts/ToastContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { useCountryOptions } from '@/hooks/useCountryOptions'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
 import CountryPhoneInput from '@admin/app/(admin)/admin/warehouses/CountryPhoneInput'
-import { addressFormat } from '@/lib/shared/address-formats'
+import { addressCountryCode, addressFormat, postcodeLabel } from '@/lib/shared/address-formats'
 import { moneyText } from '@/lib/orders/store-money'
-import { indianMobileDigits, storedPhone } from '@/lib/shared/phone'
+import { indianMobileDigits, toE164 } from '@/lib/shared/phone'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import { istToday } from '@/lib/overview/period'
@@ -28,6 +29,7 @@ import HoverCard from '@/components/ui/HoverCard'
 import Popover from '@/components/ui/Popover'
 import { gstRateValue } from '@/lib/catalog/gst-rates'
 import { savedLinePrice } from '@/lib/documents/saved-line'
+import AdminSelect from '@/components/admin/AdminSelect'
 import LineItemsSection, {
   newLineItem,
   startGstRate,
@@ -173,12 +175,23 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   const india = useStoreIsIndia()
   const region = useStoreConfig().region
   const currency = region?.currency
-  // Abroad the state field takes the country's region label and the GSTIN field is an optional tax ID.
-  const stateLabel = india ? t('invoices.form.state') : ta(`addressFormat.region.${addressFormat(region?.country ?? 'IN').regionLabel}`)
+  // Abroad each address has a country, the store's own until another one is chosen or loaded; an Indian invoice has none.
+  // It names the state and the postcode, and the GSTIN field is an optional tax ID.
+  const home = region?.country ?? 'IN'
+  const countries = useCountryOptions()
+  const countryOf = (address: any) => (india ? '' : addressCountryCode(address, home))
+  const stateLabel = (c?: string) => (c ? ta(`addressFormat.region.${addressFormat(c).regionLabel}`) : t('invoices.form.state'))
+  const postcodeText = (c?: string) => (c ? ta(`addressFormat.postcode.${postcodeLabel(c)}`) : t('invoices.form.postalCode'))
+  const countryField = (id: string, value: string, onChange: (code: string) => void) => (
+    <div>
+      <label htmlFor={id} className={labelCls}>{ta('addressFormat.country')}</label>
+      <AdminSelect id={id} options={countries} value={value} onChange={onChange} />
+    </div>
+  )
   const offeredModes = india ? PAYMENT_MODES : PAYMENT_MODES_ABROAD
   // A loaded phone: India keeps its 10 digits, abroad the saved E.164 number stays whole.
   // Abroad a saved number loads whole, in its saved (E.164) form.
-  const loadedPhone = (raw: string) => (india ? raw.replace(/^\+?91/, '').replace(/\D/g, '').slice(-10) : storedPhone(raw, region?.country ?? 'IN') ?? raw)
+  const loadedPhone = (raw: string, from: string) => (india ? raw.replace(/^\+?91/, '').replace(/\D/g, '').slice(-10) : toE164(raw, from) ?? raw)
   // Amounts in the store's currency; India keeps its rupee text.
   const cur = (v: string) => moneyText(parseFloat(v), currency, fmt(parseFloat(v)))
   const owed = (n: number) => moneyText(n, currency, f.number(n, { maximumFractionDigits: 2 }))
@@ -271,6 +284,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   const [city, setCity] = useState('')
   const [state, setState] = useState('')
   const [postalCode, setPostalCode] = useState('')
+  const [chosenCountry, setCountry] = useState('')
+  const country = india ? undefined : chosenCountry || home
   const [buyerGstin, setBuyerGstin] = useState('')
   const [paymentMode, setPaymentMode] = useState('cash')
   const [keptWay, setKeptWay] = useState('')
@@ -297,6 +312,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   const [buyerCity, setBuyerCity] = useState('')
   const [buyerStateVal, setBuyerStateVal] = useState('')
   const [buyerPostalCode, setBuyerPostalCode] = useState('')
+  const [chosenBuyerCountry, setBuyerCountry] = useState('')
+  const buyerCountry = india ? undefined : chosenBuyerCountry || home
   const [buyerGstinBill, setBuyerGstinBill] = useState('')
   // An invoice carries one GSTIN: the bill-to party's when billed separately.
   const invoiceGstin = buyerSame ? buyerGstin : buyerGstinBill || buyerGstin
@@ -305,7 +322,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
     ? null
     : {
         name: buyerName.trim() || customerName, phone: buyerPhone, email: buyerEmail, addressLine1: buyerAddr1,
-        addressLine2: buyerAddr2, city: buyerCity, state: buyerStateVal, postalCode: buyerPostalCode,
+        addressLine2: buyerAddr2, city: buyerCity, state: buyerStateVal, postalCode: buyerPostalCode, country: buyerCountry,
       }
 
   const [custSearch, setCustSearch] = useState('')
@@ -456,6 +473,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
     city,
     state,
     postalCode,
+    country,
     invoiceGstin,
     buyerSame,
     buyerName,
@@ -466,6 +484,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
     buyerCity,
     buyerStateVal,
     buyerPostalCode,
+    buyerCountry,
     paymentMode,
     notes,
     items,
@@ -583,13 +602,14 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   function selectCustomer(c: any) {
     setPickedCustomer(c.id)
     setCustomerName(c.addr_name || c.full_name || '')
-    setCustomerPhone(loadedPhone(c.phone || ''))
+    setCustomerPhone(loadedPhone(c.phone || '', countryOf(c)))
     setCustomerEmail(c.email || '')
     setAddressLine1(c.address_line1 || '')
     setAddressLine2(c.address_line2 || '')
     setCity(c.city || '')
     setState(c.state || '')
     setPostalCode(c.postal_code || '')
+    setCountry(countryOf(c))
     setBuyerGstin(c.gst_number || '')
     setCustSearch('')
     setCustResults([])
@@ -615,13 +635,14 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
   function selectBuyer(c: any) {
     setPickedBuyer(c.id)
     setBuyerName(c.addr_name || c.full_name || '')
-    setBuyerPhone(loadedPhone(c.phone || ''))
+    setBuyerPhone(loadedPhone(c.phone || '', countryOf(c)))
     setBuyerEmail(c.email || '')
     setBuyerAddr1(c.address_line1 || '')
     setBuyerAddr2(c.address_line2 || '')
     setBuyerCity(c.city || '')
     setBuyerStateVal(c.state || '')
     setBuyerPostalCode(c.postal_code || '')
+    setBuyerCountry(countryOf(c))
     setBuyerGstinBill(c.gst_number || '')
     setBuyerSearch('')
     setBuyerResults([])
@@ -639,6 +660,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
     setCity('')
     setState('')
     setPostalCode('')
+    setCountry('')
     setBuyerGstin('')
     setPaymentMode('cash')
     setKeptWay('')
@@ -666,6 +688,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
     setBuyerCity('')
     setBuyerStateVal('')
     setBuyerPostalCode('')
+    setBuyerCountry('')
     setBuyerGstinBill('')
     setBatchAssignments({})
     setSerialAssignments([])
@@ -682,12 +705,13 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
       if (!res.ok) throw new Error('load failed')
       const order = data.order || data
       const orderItems: any[] = data.items || []
+      const addr = order.shipping_address || {}
 
       setEditId(id)
       setPickedCustomer(null)
       setPickedBuyer(null)
       setCustomerName(order.customer_name || '')
-      setCustomerPhone(loadedPhone(order.customer_phone || ''))
+      setCustomerPhone(loadedPhone(order.customer_phone || '', countryOf(addr)))
       setCustomerEmail(order.customer_email || '')
       setBuyerGstin(order.buyer_gstin || '')
       // The way it was paid; one whose QR is paid already shows UPI, as the QR choice asks for a new payment.
@@ -701,12 +725,12 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
       setAmendsNumber(order.amends?.invoice_number || '')
       setNotes(order.notes || '')
 
-      const addr = order.shipping_address || {}
       setAddressLine1(addr.address_line1 || '')
       setAddressLine2(addr.address_line2 || '')
       setCity(addr.city || '')
       setState(addr.state || '')
       setPostalCode(addr.postal_code || '')
+      setCountry(countryOf(addr))
 
       const billAddr = order.billing_address || {}
       const hasSeparateBilling = !!separateBilling({ ...addr, address_phone: addr.phone, billing_address: order.billing_address })
@@ -714,17 +738,18 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
       if (hasSeparateBilling) {
         // The buyer is the order's customer; the consignee is who the delivery address names.
         setCustomerName(addr.full_name || order.customer_name || '')
-        setCustomerPhone(loadedPhone(addr.phone || ''))
+        setCustomerPhone(loadedPhone(addr.phone || '', countryOf(addr)))
         setCustomerEmail('')
         setBuyerGstin('')
         setBuyerName(billAddr.full_name || order.customer_name || '')
-        setBuyerPhone(loadedPhone(billAddr.phone || order.customer_phone || ''))
+        setBuyerPhone(loadedPhone(billAddr.phone || order.customer_phone || '', countryOf(billAddr)))
         setBuyerEmail(order.customer_email || '')
         setBuyerAddr1(billAddr.address_line1 || '')
         setBuyerAddr2(billAddr.address_line2 || '')
         setBuyerCity(billAddr.city || '')
         setBuyerStateVal(billAddr.state || '')
         setBuyerPostalCode(billAddr.postal_code || '')
+        setBuyerCountry(countryOf(billAddr))
         setBuyerGstinBill(order.buyer_gstin || '')
       }
 
@@ -825,6 +850,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
       city,
       state,
       postalCode,
+      country,
       buyerGstin: invoiceGstin,
       billTo,
       customerId,
@@ -1028,6 +1054,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
         city,
         state,
         postalCode,
+        country,
         buyerGstin: invoiceGstin,
         billTo,
         customerId,
@@ -1130,6 +1157,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
           city,
           state,
           postalCode,
+          country,
           buyerGstin: invoiceGstin,
           billTo,
           customerId,
@@ -1297,6 +1325,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
           city,
           state,
           postalCode,
+          country,
           buyerGstin: invoiceGstin,
           billTo,
           customerId,
@@ -1600,7 +1629,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                     </div>
                     ) : (
                       <div onBlur={checkCredit}>
-                        <CountryPhoneInput value={customerPhone} onChange={setCustomerPhone} country={region?.country ?? 'IN'} />
+                        <CountryPhoneInput value={customerPhone} onChange={setCustomerPhone} country={country ?? 'IN'} />
                       </div>
                     )}
                   </div>
@@ -1637,7 +1666,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                     <input type="text" value={city} onChange={e => setCity(e.target.value)} className={inputCls} />
                   </div>
                   <div>
-                    <label className={labelCls}>{stateLabel}</label>
+                    <label className={labelCls}>{stateLabel(country)}</label>
                     <input
                       type="text"
                       value={state}
@@ -1649,7 +1678,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className={labelCls}>{t('invoices.form.postalCode')}</label>
+                    <label className={labelCls}>{postcodeText(country)}</label>
                     <input
                       type="text"
                       value={postalCode}
@@ -1657,7 +1686,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                       className={inputCls}
                     />
                   </div>
-                  <div>
+                  {country && countryField('invoice-country', country, setCountry)}
+                  <div className={country && 'col-span-2'}>
                     {/* i18n-ignore */}
                     <label className={labelCls}>{india ? 'GSTIN' : t('invoices.form.taxId')}</label>
                     <input
@@ -1739,7 +1769,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                           />
                         </div>
                         ) : (
-                          <CountryPhoneInput value={buyerPhone} onChange={setBuyerPhone} country={region?.country ?? 'IN'} />
+                          <CountryPhoneInput value={buyerPhone} onChange={setBuyerPhone} country={buyerCountry ?? 'IN'} />
                         )}
                       </div>
                       <div className="min-w-[11rem] flex-1">
@@ -1778,7 +1808,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                         />
                       </div>
                       <div>
-                        <label className={labelCls}>{stateLabel}</label>
+                        <label className={labelCls}>{stateLabel(buyerCountry)}</label>
                         <input
                           type="text"
                           value={buyerStateVal}
@@ -1790,7 +1820,7 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className={labelCls}>{t('invoices.form.postalCode')}</label>
+                        <label className={labelCls}>{postcodeText(buyerCountry)}</label>
                         <input
                           type="text"
                           value={buyerPostalCode}
@@ -1798,7 +1828,8 @@ export default function InvoicesClient({ canWrite = false, section = 'list', sto
                           className={inputCls}
                         />
                       </div>
-                      <div>
+                      {buyerCountry && countryField('invoice-buyer-country', buyerCountry, setBuyerCountry)}
+                      <div className={buyerCountry && 'col-span-2'}>
                         {/* i18n-ignore */}
                         <label className={labelCls}>{india ? 'GSTIN' : t('invoices.form.taxId')}</label>
                         <input

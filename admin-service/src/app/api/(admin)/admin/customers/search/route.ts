@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
          COALESCE(NULLIF(cp.company_name, ''), bp.company_name) AS company_name,
          -- A business account keeps its GSTIN on the business profile.
          COALESCE(NULLIF(cp.gst_number, ''), bp.gst_number) AS gst_number,
-         a.full_name AS addr_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code
+         a.full_name AS addr_name, a.address_line1, a.address_line2, a.city, a.state, a.postal_code, a.country, a.country_code
        FROM users u
        LEFT JOIN customer_profiles cp ON cp.user_id = u.id
        LEFT JOIN business_profiles bp ON bp.user_id = u.id
