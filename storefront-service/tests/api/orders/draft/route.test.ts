@@ -38,6 +38,12 @@ vi.mock('@/lib/shared/validate', async importOriginal => {
 })
 // India unless a test sets a store abroad; a plain function, so clearAllMocks leaves it alone.
 const store = vi.hoisted(() => ({ region: null as null | Record<string, unknown> }))
+// The reader's language: English unless a test sets another.
+const intl = vi.hoisted(() => ({ locale: 'en' }))
+vi.mock('next-intl/server', async () => ({
+  ...(await import('../../../../../packages/store-core/tests/helpers/next-intl')).server,
+  getLocale: async () => intl.locale,
+}))
 vi.mock('@/lib/region/store-region-server', async () => {
   const { INDIA_REGION } = await import('@/lib/region/store-region')
   return { getStoreRegion: async () => store.region ?? INDIA_REGION }
@@ -265,6 +271,17 @@ describe('POST /api/orders/draft — shipping zones abroad', () => {
   })
   afterEach(() => {
     store.region = null
+    intl.locale = 'en'
+  })
+
+  it("writes the store's smallest order the reader's way", async () => {
+    store.region = GERMANY
+    intl.locale = 'de'
+    vi.mocked(orderCommit.cartSubtotal).mockReturnValue(21.8)
+    vi.mocked(orderCommit.getMinOrderAmount).mockResolvedValueOnce(49.95)
+    const res = await POST(makeRequest() as any)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/49,95\s€/)
   })
 
   it('refuses an address the zones do not take before any payment, where India drafts it', async () => {

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { formatMoney } from '@jeffi/i18n'
 import { z } from 'zod'
 import { queryOne } from '@/lib/shared/db'
@@ -104,7 +104,7 @@ async function post(request: NextRequest) {
 
     if (coupon.min_purchase_amount !== null && orderSubtotal < coupon.min_purchase_amount) {
       const min = Number(coupon.min_purchase_amount)
-      const amount = formatMoney(min, { currency, fractionDigits: Number.isInteger(min) ? 0 : 2 })
+      const amount = formatMoney(min, { currency, fractionDigits: Number.isInteger(min) ? 0 : 2, locale: await getLocale().catch(() => undefined) })
       return NextResponse.json({ error: t('errors.coupon.minPurchase', { amount }) }, { status: 400 })
     }
 

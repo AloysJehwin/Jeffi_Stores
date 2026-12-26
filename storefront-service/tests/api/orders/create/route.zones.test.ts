@@ -68,6 +68,13 @@ vi.mock('@/lib/orders/placement', async importOriginal => ({
   checkoutStockError: vi.fn().mockResolvedValue(null),
 }))
 
+// The reader's language: English unless a test sets another.
+const intl = vi.hoisted(() => ({ locale: 'en' }))
+vi.mock('next-intl/server', async () => ({
+  ...(await import('../../../../../packages/store-core/tests/helpers/next-intl')).server,
+  getLocale: async () => intl.locale,
+}))
+
 // A plain function, so clearAllMocks leaves it alone; each test sets the store.
 const store = vi.hoisted(() => ({ region: null as null | Record<string, unknown> }))
 vi.mock('@/lib/region/store-region-server', () => ({ getStoreRegion: async () => store.region }))
@@ -172,6 +179,18 @@ describe('POST /api/orders/create — shipping zones abroad', () => {
   })
   afterEach(() => {
     store.region = null
+    intl.locale = 'en'
+  })
+
+  it("writes the store's smallest order the reader's way", async () => {
+    asGermany()
+    intl.locale = 'de'
+    vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(AUTH_USER as any)
+    vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_USER).mockResolvedValueOnce({ value: '49.95' })
+    vi.mocked(db.queryMany).mockResolvedValue([LINE])
+    const res = await POST(makeRequest(DE_ADDRESS) as any)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/49,95\s€/)
   })
 
   it('accepts a German address with no courier account, and a zone price of 0 is final where India falls back', async () => {

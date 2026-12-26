@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { formatMoney } from '@jeffi/i18n'
 import { z } from 'zod'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
@@ -229,7 +229,7 @@ async function post(req: NextRequest) {
 
   const minOrder = await getMinOrderAmount()
   if (minOrder > 0 && subtotal < minOrder) {
-    const amount = formatMoney(minOrder, { currency, fractionDigits: Number.isInteger(minOrder) ? 0 : 2 })
+    const amount = formatMoney(minOrder, { currency, fractionDigits: Number.isInteger(minOrder) ? 0 : 2, locale: await getLocale().catch(() => undefined) })
     return NextResponse.json({ error: t('errors.order.minOrder', { amount }) }, { status: 400 })
   }
 

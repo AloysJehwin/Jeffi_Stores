@@ -43,6 +43,13 @@ vi.mock('@/lib/shared/activity', () => ({
   logActivity: vi.fn().mockResolvedValue(undefined),
 }))
 
+// The reader's language: English unless a test sets another.
+const intl = vi.hoisted(() => ({ locale: 'en' }))
+vi.mock('next-intl/server', async () => ({
+  ...(await import('../../../../../packages/store-core/tests/helpers/next-intl')).server,
+  getLocale: async () => intl.locale,
+}))
+
 // India unless a test sets another store.
 const store = vi.hoisted(() => ({ region: null as null | Record<string, unknown> }))
 vi.mock('@/lib/region/store-region-server', async () => {
@@ -299,6 +306,23 @@ describe('POST /api/coupons/apply — store currency', () => {
   })
   afterEach(() => {
     store.region = null
+    intl.locale = 'en'
+  })
+
+  it("writes the minimum the reader's way", async () => {
+    intl.locale = 'de'
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    setupCouponMocks(makeCoupon({ min_purchase_amount: 49.95 }))
+    const res = await POST(makeRequest({ code: 'HERBST10', subtotal: 21.8 }) as any)
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toMatch(/49,95\s€/)
+  })
+
+  it("keeps an Indian store's minimum as it was, whatever the reader's language", async () => {
+    intl.locale = 'de'
+    setupCouponMocks(makeCoupon({ min_purchase_amount: 1000 }))
+    const res = await POST(makeRequest({ code: 'MINPURCHASE', subtotal: 500 }) as any)
+    expect((await res.json()).error).toContain('₹1,000')
   })
 
   it('gives a JPY store a whole-yen discount', async () => {

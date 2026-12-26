@@ -83,6 +83,12 @@ vi.mock('@/lib/shipping/delhivery', () => ({
 }))
 // India unless a test sets a store abroad; a plain function, so clearAllMocks leaves it alone.
 const store = vi.hoisted(() => ({ region: null as null | Record<string, unknown> }))
+// The reader's language: English unless a test sets another.
+const intl = vi.hoisted(() => ({ locale: 'en' }))
+vi.mock('next-intl/server', async () => ({
+  ...(await import('../../../../../packages/store-core/tests/helpers/next-intl')).server,
+  getLocale: async () => intl.locale,
+}))
 vi.mock('@/lib/region/store-region-server', async () => {
   const { INDIA_REGION } = await import('@/lib/region/store-region')
   return { getStoreRegion: async () => store.region ?? INDIA_REGION }
@@ -248,6 +254,26 @@ describe('POST /api/orders/create-direct', () => {
     expect(res.status).toBe(400)
     const body = await res.json()
     expect(body.error).toMatch(/minimum order/i)
+  })
+
+  it("writes the store's smallest order the reader's way", async () => {
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    intl.locale = 'de'
+    try {
+      vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
+      vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_USER).mockResolvedValueOnce(null)
+      vi.mocked(orderCommit.resolveBuyNowItem).mockResolvedValue({
+        ok: true,
+        item: { productId: 'prod-1', variantId: null, subVariantId: null, qty: 1, price: 21.8 },
+      } as any)
+      vi.mocked(db.queryOne).mockResolvedValueOnce(MOCK_PRODUCT).mockResolvedValueOnce({ value: '49.95' })
+      const res = await POST(makeRequest() as any)
+      expect(res.status).toBe(400)
+      expect((await res.json()).error).toMatch(/49,95\s€/)
+    } finally {
+      store.region = null
+      intl.locale = 'en'
+    }
   })
 
   it('applies coupon discount when validateCouponForUser returns ok:true', async () => {
