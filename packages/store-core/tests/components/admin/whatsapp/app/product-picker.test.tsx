@@ -112,7 +112,7 @@ describe('ProductPicker', () => {
 
   it('shows stock and variants, picks an in-stock variant and registers a notify for an out-of-stock one', async () => {
     const OUT = { ...P('p3', 'Brass Hinge', 60), inStock: false }
-    const WITH_V = { ...P('p4', 'Wall Hook', 90), inStock: true, variants: [{ variantId: 'v1', name: '2 in', sku: 'W2', price: 95, inStock: true }, { variantId: 'v2', name: '4 in', sku: 'W4', price: 140, inStock: false }] }
+    const WITH_V = { ...P('p4', 'Wall Hook', 90), inStock: true, variants: [{ variantId: 'v1', name: '2 in', sku: 'W2', price: 95, asked: { price: 950, pack: 'box' }, inStock: true }, { variantId: 'v2', name: '4 in', sku: 'W4', price: 140, inStock: false }] }
     fetchMock.mockImplementation((url: string, init?: RequestInit) => {
       if (url.includes('/products?q=')) return json({ products: [OUT, WITH_V] })
       if (url.endsWith('/stock-alerts')) return json(init?.method === 'POST' ? { registered: [{}], email: true } : { pending: [] })
@@ -122,6 +122,7 @@ describe('ProductPicker', () => {
     fireEvent.change(screen.getByLabelText('Search products'), { target: { value: 'hi' } })
     expect(await screen.findByText('Brass Hinge')).toBeTruthy()
     expect(screen.getAllByText('Out of stock').length).toBeGreaterThan(0)
+    expect(screen.getByText(/₹950 \/ box/)).toBeTruthy()
     fireEvent.click(screen.getByText('2 in'))
     expect(screen.getByLabelText('Remove Wall Hook (2 in)')).toBeTruthy()
     fireEvent.click(screen.getByLabelText('Notify when Wall Hook (4 in) is back in stock'))

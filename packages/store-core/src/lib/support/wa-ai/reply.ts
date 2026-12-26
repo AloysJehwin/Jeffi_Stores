@@ -2,6 +2,7 @@ import 'server-only'
 import { currencySymbol, formatMoney, INDIA_REGION } from '@jeffi/i18n'
 import { storeLocaleForPrompt, type PromptLocale } from '@/lib/catalog/brand'
 import { aiChat } from '@/lib/shared/ai-client'
+import { askedPrice, type AskedPrice } from '@/lib/catalog/asked-price'
 import { languageLabel } from '../types'
 import type { CatalogMatch, ExtractedItem, InboxIntent } from '../inbox-types'
 import { storeAmounts } from './amounts'
@@ -80,6 +81,9 @@ export function guardReply(text: string, allowedAmounts: number[], allowedUrls: 
 // Whole amounts without decimals, as staff write them ("₹1,299", "€1,299").
 const price = (n: number, currency: string) => formatMoney(n, { currency, ...(n % 1 ? {} : { fractionDigits: 0 }) })
 
+/** What the shop asks for a match; one kept from before that was read has a piece's price only. */
+const askedOf = (m: CatalogMatch): AskedPrice => m.asked ?? { price: m.price }
+
 function factsBlock(f: ReplyFacts, withPrices: boolean, currency: string): string {
   const lines: string[] = []
   if (f.items.length) {
@@ -90,7 +94,7 @@ function factsBlock(f: ReplyFacts, withPrices: boolean, currency: string): strin
       if (!it.matches.length) lines.push('   - no catalogue match')
       for (const m of it.matches.slice(0, 2)) {
         const stock = /out/i.test(m.stockStatus) || m.stockQty === 0 ? 'out of stock' : 'in stock'
-        lines.push(`   - ${m.name}${withPrices ? `, ${price(m.price, currency)}` : ''}, ${stock}${m.url ? `, ${m.url}` : ''}`)
+        lines.push(`   - ${m.name}${withPrices ? `, ${askedPrice(askedOf(m), n => price(n, currency))}` : ''}, ${stock}${m.url ? `, ${m.url}` : ''}`)
       }
     })
   }
@@ -113,6 +117,7 @@ const INTENT_GUIDE: Record<InboxIntent, string> = {
 
 async function write(f: ReplyFacts, withPrices: boolean, loc: PromptLocale): Promise<string> {
   const lang = f.lang ? languageLabel(f.lang) : ''
+  const packs = f.items.some(i => i.matches.slice(0, 2).some(m => m.asked?.pack))
   const r = await aiChat({
     feature: 'wa_inbox_reply',
     modelHint: 'copy',
@@ -124,7 +129,7 @@ async function write(f: ReplyFacts, withPrices: boolean, loc: PromptLocale): Pro
         content: [
           `You write WhatsApp replies for ${f.brand}, a shop in ${loc.country}, as its staff.`,
           'Use ONLY the facts given. Never invent or guess prices, discounts, availability, delivery dates or product details; if a fact is not given, do not state it.',
-          withPrices ? `Quote a price only as written in the facts (${loc.sign} amount exactly as given).` : 'Do not mention any price or amount.',
+          withPrices ? `Quote a price only as written in the facts (${loc.sign} amount exactly as given${packs ? ', and for which pack' : ''}).` : 'Do not mention any price or amount.',
           'Plain WhatsApp text, at most 4 short lines, no markdown headings or tables. Links as the plain url on its own line, only urls from the facts.',
           `Reply in ${lang || "the customer's language"}, in the script and style the customer writes (romanised Tamil/Hindi stays romanised).`,
           f.customerName ? `The customer's name is ${f.customerName}.` : '',
@@ -143,7 +148,7 @@ async function write(f: ReplyFacts, withPrices: boolean, loc: PromptLocale): Pro
 /** The reply for staff to send, or null when nothing grounded survives the price guard. Throws when the model is unavailable. */
 export async function suggestReply(f: ReplyFacts): Promise<string | null> {
   const loc = await storeLocaleForPrompt()
-  const prices = [...f.items.flatMap(i => i.matches.slice(0, 2).map(m => m.price)), ...f.orders.map(o => o.total)]
+  const prices = [...f.items.flatMap(i => i.matches.slice(0, 2).map(m => askedOf(m).price)), ...f.orders.map(o => o.total)]
   const urls = f.items.flatMap(i => i.matches.map(m => m.url).filter((u): u is string => !!u))
   const first = guardReply(await write(f, true, loc), prices, urls, loc.currency)
   if (first.text) return first.text

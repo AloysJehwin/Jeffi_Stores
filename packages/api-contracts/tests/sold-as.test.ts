@@ -24,6 +24,17 @@ describe('asSold', () => {
     expect(asSold({ ...options, sold_as: sold({ price: 50, shown: 50, mrp: null, pack: null }) })).toMatchObject({ variant_min_price: 50, mrp: null })
   })
 
+  it('with options by the piece: the MRP is that of the cheapest one, never the one left on the product', () => {
+    const options = { ...row, has_variants: true, mrp: '900.00', variant_min_price: '100.00', sold_as: null }
+    expect(asSold({ ...options, variant_min_mrp: '120.00' })).toMatchObject({ variant_min_price: '100.00', mrp: '120.00' })
+    expect(asSold({ ...options, variant_min_mrp: null })).toMatchObject({ mrp: null, variant_min_mrp: null })
+    // Another option is sold by the box, which costs more.
+    const piece = sold({ price: 100, price_ex_gst: 84.75, shown: 100, mrp: 120, pack: null })
+    expect(asSold({ ...options, variant_min_mrp: '120.00', sold_as: piece })).toMatchObject({ variant_min_price: '100.00', mrp: '120.00' })
+    // None of them has a price: the card says the product's own, with its MRP.
+    expect(asSold({ ...options, variant_min_price: null, variant_min_mrp: null })).toMatchObject({ base_price: '23.60', mrp: '900.00' })
+  })
+
   it('shows the price without GST where the store does', () => {
     const options = { ...row, has_variants: true, variant_min_price: '20.00' }
     expect(asSold({ ...options, sold_as: sold({ shown: 20 }) })).toMatchObject({ variant_min_price: 200 })

@@ -17,6 +17,7 @@ import {
   listReturnPolicies,
   toMicros,
 } from './console-api'
+import { asOffered, type OfferedPieces, type OfferPiece } from './feed-rows'
 import { syncProductToMerchant } from './sync'
 import { loadFeedTarget } from './feed-plan'
 import { INDIA_FEED, type FeedTarget } from './feed-target'
@@ -101,24 +102,26 @@ export async function refreshAccountState(): Promise<void> {
   )
 }
 
-interface OfferRow {
+interface OfferRow extends OfferPiece {
   product_id: string
-  variant_id: string | null
   name: string
-  price: string
-  price_ex_gst: string | null
-  cost: string | null
 }
 
-async function offerProduct(offerId: string): Promise<OfferRow | null> {
-  return queryOne<OfferRow>(
-    `SELECT p.id AS product_id, v.id AS variant_id, p.name, COALESCE(v.price, p.base_price) AS price,
-            COALESCE(v.price_ex_gst, p.price_ex_gst) AS price_ex_gst, COALESCE(v.cost_price, p.cost_price) AS cost
+async function offerProduct(offerId: string): Promise<(Pick<OfferRow, 'product_id' | 'variant_id' | 'name'> & OfferedPieces) | null> {
+  const row = await queryOne<OfferRow>(
+    `SELECT p.id AS product_id, v.id AS variant_id, p.name, COALESCE(v.price, p.base_price) AS price, p.gst_percentage,
+            CASE WHEN v.price IS NULL THEN p.price_ex_gst ELSE v.price_ex_gst END AS price_ex_gst,
+            COALESCE(NULLIF(v.cost_price, 0), NULLIF(p.cost_price, 0)) AS cost
      FROM products p LEFT JOIN product_variants v ON v.product_id = p.id
      WHERE lower(regexp_replace(COALESCE(v.sku, p.sku), '[^a-zA-Z0-9_:.-]', '_', 'g')) = lower($1) LIMIT 1`,
     [offerId]
   )
+  if (!row) return null
+  const [offered] = await asOffered([row])
+  return { product_id: row.product_id, variant_id: row.variant_id, name: row.name, ...offered }
 }
+
+const round2 = (n: number) => Math.round(n * 100) / 100
 
 /** Ex-GST price that keeps the product's current GST ratio. */
 export function exGstFor(newPrice: number, price: number, priceExGst: number | null): number | null {
@@ -240,29 +243,40 @@ export async function runMerchantAction(a: MerchantAction, actor: ChangeActor, p
       )
     }
     case 'product.price': {
+      // Google's price is of what the offer sells, a box of ten; the catalogue keeps the price of one piece.
       const o = await offerProduct(a.offerId)
-      const price = Number(o?.price ?? 0)
-      const ex = o?.price_ex_gst == null ? null : Number(o.price_ex_gst)
-      const exRatio = ex && price ? ex / price : 1
-      const cost = o?.cost == null ? null : Number(o.cost)
+      const pieces = o?.pieces ?? 1
+      const was = o?.price ?? 0
+      const each = round2(a.price / pieces)
+      const exRatio = o?.exRatio ?? 1
+      const cost = o?.cost == null ? null : round2(o.cost * pieces)
+      const newEx = exGstFor(each, was, o?.priceExGst ?? null)
+      const at = (piece: number, ex: number | null) => ({
+        price: round2(piece * pieces),
+        priceExGst: ex == null ? null : round2(ex * pieces),
+        marginPerUnit: cost == null ? null : round2(piece * pieces * exRatio - cost),
+        ...(pieces !== 1 && { pieces, pricePerPiece: piece }),
+      })
+      const [before, after] = [at(was, o?.priceExGst ?? null), at(each, newEx)]
       const region = await getStoreRegion().catch(() => INDIA_REGION)
       const costText = region.isIndia || cost == null ? undefined : `${moneyText(cost, region.currency)} before tax`
-      const newEx = exGstFor(a.price, price, ex)
       return runChange(
         {
           channel: 'gmc',
           action: a.action,
-          entityType: o?.variant_id ? 'variant' : 'product',
-          entityId: o?.variant_id ?? o?.product_id ?? a.offerId,
-          summary: `Changed the price of "${o?.name ?? a.offerId}" from ${price.toFixed(2)} to ${a.price.toFixed(2)}`,
-          before: { price, priceExGst: ex, marginPerUnit: cost == null ? null : Math.round((price * exRatio - cost) * 100) / 100 },
-          after: { price: a.price, priceExGst: newEx, marginPerUnit: cost == null ? null : Math.round((a.price * exRatio - cost) * 100) / 100 },
-          validate: () => (o ? priceProblems(a.price, price, exRatio, cost, !!a.allowBelowCost, costText) : ['No product in your catalogue matches this offer.']),
+          entityType: o?.subVariantId ? 'sub_variant' : o?.variant_id ? 'variant' : 'product',
+          entityId: o?.subVariantId ?? o?.variant_id ?? o?.product_id ?? a.offerId,
+          summary: `Changed the price of "${o?.name ?? a.offerId}" from ${before.price.toFixed(2)} to ${after.price.toFixed(2)}${pieces === 1 ? '' : ` (${pieces} at ${each.toFixed(2)} each)`}`,
+          before,
+          after,
+          validate: () => (o ? priceProblems(after.price, before.price, exRatio, cost, !!a.allowBelowCost, costText) : ['No product in your catalogue matches this offer.']),
           apply: async () => {
-            if (o!.variant_id) {
-              await query(`UPDATE product_variants SET price = $2, price_ex_gst = COALESCE($3, price_ex_gst), updated_at = now() WHERE id = $1`, [o!.variant_id, a.price, newEx])
+            if (o!.subVariantId) {
+              await query(`UPDATE product_sub_variants SET price = $2, price_ex_gst = COALESCE($3, price_ex_gst), updated_at = now() WHERE id = $1`, [o!.subVariantId, each, newEx])
+            } else if (o!.variant_id) {
+              await query(`UPDATE product_variants SET price = $2, price_ex_gst = COALESCE($3, price_ex_gst), updated_at = now() WHERE id = $1`, [o!.variant_id, each, newEx])
             } else {
-              await query(`UPDATE products SET base_price = $2, price_ex_gst = COALESCE($3, price_ex_gst), updated_at = now() WHERE id = $1`, [o!.product_id, a.price, newEx])
+              await query(`UPDATE products SET base_price = $2, price_ex_gst = COALESCE($3, price_ex_gst), updated_at = now() WHERE id = $1`, [o!.product_id, each, newEx])
             }
             if (!GMC_PUSH_DISABLED) await syncProductToMerchant(o!.product_id)
           },

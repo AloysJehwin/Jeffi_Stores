@@ -1,16 +1,13 @@
 import 'server-only'
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { VARIANT_MIN_PRICE_SQL } from '@/lib/queries'
-import { PRICE_VARIES_SQL, SOLD_PACK_SQL, SOLD_PRICE_SQL } from '@/lib/queries/shared'
-import { sellingUnitPrice } from '@jeffi/api-contracts/src/selling-units'
-import { boughtUnit } from '@/lib/catalog/bought-unit'
+import { askedSql, EFFECTIVE_PRICE_SQL, PRICE_VARIES_SQL, SOLD_PACK_SQL, SOLD_PRICE_SQL } from '@/lib/queries/shared'
 import { findSimilarProductIds } from '@/lib/shared/rag'
 import { buildProductSearchClause } from '@/lib/catalog/search'
 import { storeBaseUrlAsync } from '@/lib/catalog/brand'
 import type { CatalogMatch } from '../inbox-types'
 
 const COLS = `p.id::text, p.name, p.slug, p.sku, p.mrp::float AS mrp, p.stock_status, p.is_active,
-  COALESCE(NULLIF(${VARIANT_MIN_PRICE_SQL}, 0), p.base_price)::float AS price,
+  (${EFFECTIVE_PRICE_SQL})::float AS price,
   (${SOLD_PRICE_SQL})::numeric(12,2)::float AS sold_price, ${SOLD_PACK_SQL} AS sold_pack, ${PRICE_VARIES_SQL} AS price_varies,
   COALESCE((SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC NULLS LAST, pi.display_order, pi.created_at LIMIT 1), p.image_url) AS image_url`
 
@@ -97,19 +94,20 @@ export async function loadMatch(productId: string, variantId?: string | null): P
   const m = toMatch(row, base, 1)
   if (!variantId) return m
   const v = await queryOne<any>(
-    `SELECT sku, variant_name, price::float AS price, mrp::float AS mrp, unit, stock_status FROM product_variants WHERE id = $1 AND product_id = $2 AND is_active = TRUE`,
+    `SELECT pv.sku, pv.variant_name, pv.price::float AS price, pv.mrp::float AS mrp, pv.unit, pv.stock_status, ${askedSql('pv.id')} AS asked
+       FROM product_variants pv JOIN products p ON p.id = pv.product_id AND p.has_variants
+      WHERE pv.id = $1 AND pv.product_id = $2 AND pv.is_active = TRUE`,
     [variantId, productId]
   )
   if (!v) return null
   const price = v.price != null ? Number(v.price) : m.price
-  const { unit, chosen } = await boughtUnit({ productId, variantId })
   return {
     ...m,
     variantId,
     name: `${m.name} (${v.variant_name})`,
     sku: v.sku ?? m.sku,
     price,
-    asked: unit && chosen ? { price: Math.round(sellingUnitPrice(price, unit.factor) * 100) / 100, pack: unit.display_label || unit.unit } : { price },
+    asked: v.asked ?? { price },
     mrp: v.mrp != null && Number(v.mrp) > price ? Number(v.mrp) : m.mrp,
     unit: v.unit ?? null,
     stockStatus: v.stock_status ?? m.stockStatus,

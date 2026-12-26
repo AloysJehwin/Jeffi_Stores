@@ -111,6 +111,15 @@ describe('suggestReply', () => {
     expect(sent()).toContain('   - Claw hammer, ₹250, in stock')
   })
 
+  it("says a pack's price with the pack, and lets a piece's price through no more", async () => {
+    storeLocaleForPrompt.mockResolvedValue(promptLocale(INDIA_REGION))
+    vi.mocked(aiChat).mockResolvedValueOnce({ content: 'The nails are ₹236 / box. One nail is ₹23.60.' } as never)
+    const nails = [{ ...items[0], matches: [{ ...items[0].matches[0], name: 'Nails', price: 23.6, asked: { price: 236, pack: 'box', varies: false } }] }]
+    expect(await suggestReply({ ...facts, items: nails })).toBe('The nails are ₹236 / box.')
+    expect(sent()).toContain('   - Nails, ₹236 / box, in stock')
+    expect(sent()).toContain('(₹ amount exactly as given, and for which pack)')
+  })
+
   it("names Germany and euros in a German store's prompt and drops a rupee price", async () => {
     storeLocaleForPrompt.mockResolvedValue(promptLocale(GERMANY))
     vi.mocked(aiChat).mockResolvedValueOnce({ content: 'Der Hammer kostet €250. Heute nur ₹200.' } as never)

@@ -2,6 +2,7 @@ import { humanizeLabel } from '@/lib/shared/format'
 import { specValues } from '@/lib/catalog/product-specs'
 import { resolveReturnPolicy } from '@/lib/catalog/return-policy-rules'
 import { asSmallestBuy } from '@/lib/catalog/smallest-buy'
+import { linkSku, withSubOptionOnOffer } from '@/lib/catalog/sub-option-on-offer'
 
 // schema.org Product fields from the catalogue columns, shared by the storefront and business PDPs.
 
@@ -18,7 +19,7 @@ const availabilityLd = (stockStatus: unknown) => (stockStatus !== 'Out of Stock'
 
 /** What the page at `url` offers: each option, else the product itself, at the price of the smallest amount that can be bought. */
 export function offersLd(product: any, o: { url: string; currency: string; returns?: Record<string, unknown> }): Record<string, unknown> {
-  const p = asSmallestBuy(product)
+  const p = asSmallestBuy(withSubOptionOnOffer(product))
   const terms = { itemCondition: itemConditionLd(p), ...(o.returns && { hasMerchantReturnPolicy: o.returns }) }
   if (!p.has_variants || !p.product_variants?.length) {
     return { '@type': 'Offer', sku: p.sku, price: Number(p.base_price), priceCurrency: o.currency, availability: availabilityLd(p.stock_status), ...terms, url: o.url }
@@ -33,7 +34,7 @@ export function offersLd(product: any, o: { url: string; currency: string; retur
     priceCurrency: o.currency,
     availability: availabilityLd(v.stock_status),
     ...terms,
-    url: `${o.url}?sku=${encodeURIComponent(v.sku)}`,
+    url: `${o.url}?sku=${encodeURIComponent(linkSku(v))}`,
   }))
   const prices: number[] = offers.map((x: any) => x.price).filter((n: number) => n > 0)
   return {

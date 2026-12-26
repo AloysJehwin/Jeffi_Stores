@@ -152,4 +152,58 @@ describe.skipIf(!API_DB_ENABLED)('the smallest amount that can be bought (real D
     const told = google.sent.map(i => [i.offerId, [amount(i.productAttributes.price), amount(i.productAttributes.salePrice)]])
     expect(Object.fromEntries(told)).toEqual(bySku)
   })
+
+  it('of an option with sub-options the cheapest in stock, marked and linked as that one', async () => {
+    const SHIRT = uid(41)
+    ALL.push(SHIRT)
+    const [BLUE, RED, GREEN] = [uid(42), uid(43), uid(44)]
+    // [id, option, price, in stock]: blue's cheapest is sold out, red has none left, green's second costs what green does.
+    const sizes: [string, string, number | null, boolean][] = [
+      [uid(51), BLUE, 40, false], [uid(52), BLUE, 60, true], [uid(53), BLUE, 65, true],
+      [uid(54), RED, 55, false], [uid(55), RED, 45, false],
+      [uid(56), GREEN, 90, true], [uid(57), GREEN, null, true],
+    ]
+    await db.query(
+      `INSERT INTO products (id, sku, name, slug, category_id, base_price, price_ex_gst, gst_percentage, has_variants, is_active, stock_status)
+       VALUES ($1::uuid, 'LEAST-' || $1::text, 'Shirt', 'least-' || $1::text, $2, 75, 63.56, 18, TRUE, TRUE, 'In Stock')`,
+      [SHIRT, CATEGORY]
+    )
+    await db.query(`INSERT INTO product_images (product_id, image_url, file_name, is_primary) VALUES ($1, 'https://cdn.test/shirt.jpg', 'a.jpg', TRUE)`, [SHIRT])
+    for (const id of [BLUE, RED, GREEN]) {
+      // Blue itself says it is sold out: what it says doesn't count beside its sub-options.
+      await db.query(
+        `INSERT INTO product_variants (id, product_id, variant_name, sku, price, price_ex_gst, is_active, stock_status) VALUES ($1::uuid, $2, $1::text, 'LEAST-' || $1::text, 75, 63.56, TRUE, $3)`,
+        [id, SHIRT, id === BLUE ? 'Out of Stock' : 'In Stock']
+      )
+    }
+    for (const [id, option, price, inStock] of sizes) {
+      await db.query(
+        `INSERT INTO product_sub_variants (id, product_id, variant_id, sub_variant_name, sku, price, is_active, stock_status) VALUES ($1::uuid, $2, $3, $1::text, 'LEAST-' || $1::text, $4, TRUE, $5)`,
+        [id, SHIRT, option, price, inStock ? 'In Stock' : 'Out of Stock']
+      )
+    }
+    const offered = {
+      [sku(BLUE)]: ['60.00', 'in stock', sku(uid(52))],
+      [sku(RED)]: ['45.00', 'out of stock', sku(uid(55))],
+      [sku(GREEN)]: ['75.00', 'in stock', sku(uid(57))],
+    }
+    const opens = (link: string) => new URL(link).searchParams.get('sku')
+    const words = (state: string) => state.toLowerCase().replaceAll('_', ' ')
+
+    const { GET } = await import('@storefront/app/api/(public)/feed/google/route')
+    const xml = await (await GET((await apiRequest('GET', `http://localhost/api/feed/google?categories=${CATEGORY}`)) as any)).text()
+    const of = (item: string, field: string) => item.match(new RegExp(`<(?:g:)?${field}>([^<]*)<`))![1]
+    const items = xml.split('<item>').slice(1).filter(i => i.includes(`<g:item_group_id>${sku(SHIRT)}<`))
+    expect(Object.fromEntries(items.map(i => [of(i, 'id'), [of(i, 'price').replace(' INR', ''), words(of(i, 'availability')), opens(of(i, 'link'))]]))).toEqual(offered)
+
+    const { loadCatalogItems } = await import('@/lib/social/catalog')
+    const meta = (await loadCatalogItems([SHIRT])).items as any[]
+    expect(Object.fromEntries(meta.map(i => [i.id, [i.price.replace(' INR', ''), i.availability, opens(i.link)]]))).toEqual(offered)
+
+    const { syncProductToMerchant } = await import('@/lib/merchant/sync')
+    google.sent.length = 0
+    await syncProductToMerchant(SHIRT)
+    const sent = google.sent.map(({ offerId, productAttributes: a }) => [offerId, [(Number(a.price.amountMicros) / 1e6).toFixed(2), words(a.availability), opens(a.link)]])
+    expect(Object.fromEntries(sent)).toEqual(offered)
+  })
 })

@@ -14,6 +14,7 @@ vi.mock('@/lib/shared/db', () => ({
 }))
 
 import { buildProductFilterClauses, getFilterFacets } from '@/lib/catalog/product-filters'
+import { ON_SALE_SQL } from '@/lib/queries/shared'
 
 describe('buildProductFilterClauses', () => {
   it('returns empty clauses for empty params', () => {
@@ -70,7 +71,7 @@ describe('buildProductFilterClauses', () => {
 
   it('adds onSale clause when onSale === "1"', () => {
     const res = buildProductFilterClauses({ onSale: '1' }, 1, true)
-    expect(res.conditions[0]).toContain('p.discount_pct > 0')
+    expect(res.conditions).toEqual([ON_SALE_SQL])
   })
 
   it('does not add onSale clause when onSale !== "1"', () => {

@@ -9,7 +9,7 @@ import { alsoViewedWith } from '@/lib/catalog/product-affinity'
 import { FEED_MAX_CATEGORIES, FEED_MAX_ROWS, FEED_ROW_SIZE_RANGE, FEED_KINDS, homeFeedConfig, shapeOf, type FeedKind, type FeedMix, type FeedShape, type HomeFeedConfig } from '@/lib/catalog/home-feed-config'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { CATEGORY_LINK, PRODUCT_CARD, contentLocaleForRequest, localizeGroups, localizeRows } from '@/lib/i18n/content/overlay'
-import { SHOWN_SAVING_SQL, shownOffSql, shownPriceSql } from '@/lib/queries/shared'
+import { ON_SALE_SQL, shownOffSql, shownPriceSql } from '@/lib/queries/shared'
 
 export type { FeedKind, FeedShape } from '@/lib/catalog/home-feed-config'
 
@@ -177,7 +177,7 @@ function poolQuery(slot: FeedSlot, gstEnabled: boolean): PoolQuery | null {
     case 'new':
       return { where: 'p.is_active = true', orderBy: 'p.created_at DESC' }
     case 'deals':
-      return { where: `p.is_active = true AND ${SHOWN_SAVING_SQL} > 0`, orderBy: `${shownOffSql(gstEnabled)} DESC, p.created_at DESC` }
+      return { where: `p.is_active = true AND ${ON_SALE_SQL}`, orderBy: `${shownOffSql(gstEnabled)} DESC, p.created_at DESC` }
     case 'rated':
       return {
         where: `p.is_active = true AND p.id IN (SELECT r.product_id FROM product_reviews r WHERE r.is_approved = true GROUP BY r.product_id HAVING AVG(r.rating) >= 4)`,

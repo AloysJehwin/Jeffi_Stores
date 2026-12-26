@@ -1,7 +1,7 @@
 import { contentLabel, sellingUnitPrice } from './selling-units'
 
-// What a card, a list or the wishlist says a product costs, shared by the web apps and the app. Where no single piece can be
-// bought it is one pack's price, "₹236.00 / box", with what the pack holds in small: "1 box = 10 pc · Min: 5".
+// What a card, a list or the wishlist says a product costs, shared by the web apps and the app. Where the shop sells packs it is
+// one pack's price, "₹236.00 / box", with what the pack holds in small: "1 box = 10 pc · Min: 5".
 
 /** The pack a product is sold by: what its name and size are said with, and how many at least. */
 export interface SoldPack {
@@ -27,14 +27,15 @@ export interface SoldAs {
 const clean = (n: number) => Math.round(n * 1e4) / 1e4
 
 /**
- * A product row with the prices of what is sold: where no single piece can be bought they are one pack's, and `pack` names it.
- * Of a product with options it is the cheapest that can be bought. Any other row stays as it is.
+ * A product row with the prices of what is sold: where the shop sells packs they are one pack's, and `pack` names it. Of a
+ * product with options they are the cheapest one's, its MRP too. Any other row stays as it is.
  */
 export function asSold<T>(row: T): T & { pack?: SoldPack } {
   if (!row || typeof row !== 'object' || !('sold_as' in row)) return row as T & { pack?: SoldPack }
   const { sold_as, ...rest } = row as Record<string, unknown>
   const sold = sold_as as SoldAs | null
   const out = rest as Record<string, unknown>
+  if (out.has_variants && Number(out.variant_min_price) > 0 && 'mrp' in out && 'variant_min_mrp' in out) out.mrp = out.variant_min_mrp
   if (!sold || (!sold.pack && (!out.has_variants || Number(out.variant_min_price) === Number(sold.shown)))) return out as T & { pack?: SoldPack }
   const each = (n: number | null | undefined) => (n == null ? null : clean(sellingUnitPrice(Number(n), sold.pack?.factor)))
   const set = (key: string, value: unknown) => {

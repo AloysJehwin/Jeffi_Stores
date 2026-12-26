@@ -3,6 +3,7 @@ import { queryMany } from '@/lib/shared/db'
 import { findSimilarProductIds } from '@/lib/shared/rag'
 import { buildProductSearchClause } from '@/lib/catalog/search'
 import { customerBaseUrl } from '@/lib/shared/customer-links'
+import { askedSql } from '@/lib/queries/shared'
 import type { CatalogMatch, ExtractedItem } from '../inbox-types'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
@@ -158,7 +159,7 @@ export async function matchOne(item: Pick<ExtractedItem, 'text' | 'name' | 'spec
 
   const products = await queryMany<any>(
     `SELECT p.id::text, p.name, p.slug, p.sku, p.base_price::text AS price, p.mrp::text AS mrp, p.stock_status,
-            p.inventory_quantity::text AS qty, p.net_quantity_unit,
+            p.inventory_quantity::text AS qty, p.net_quantity_unit, ${askedSql('NULL::uuid')} AS asked,
             ${defaultUnitSql('p.id', 'NULL')} AS sell_unit,
             (SELECT COALESCE(pi.thumbnail_url, pi.image_url) FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC NULLS LAST, pi.display_order ASC NULLS LAST LIMIT 1) AS image_url
        FROM products p WHERE p.id = ANY($1::uuid[]) AND p.is_active = TRUE`,
@@ -167,8 +168,9 @@ export async function matchOne(item: Pick<ExtractedItem, 'text' | 'name' | 'spec
   const variants = await queryMany<any>(
     `SELECT pv.id::text, pv.product_id::text, pv.variant_name, pv.sku, pv.price::text, pv.mrp::text, pv.attributes::text AS attributes,
             pv.unit, pv.numeric_value::text AS numeric_value, pv.inventory_quantity::text AS qty, pv.stock_status,
-            ${defaultUnitSql('pv.product_id', 'pv.id')} AS sell_unit
-       FROM product_variants pv WHERE pv.product_id = ANY($1::uuid[]) AND pv.is_active = TRUE`,
+            ${defaultUnitSql('pv.product_id', 'pv.id')} AS sell_unit, ${askedSql('pv.id')} AS asked
+       FROM product_variants pv JOIN products p ON p.id = pv.product_id AND p.has_variants
+      WHERE pv.product_id = ANY($1::uuid[]) AND pv.is_active = TRUE`,
     [ids]
   )
 
@@ -180,7 +182,7 @@ export async function matchOne(item: Pick<ExtractedItem, 'text' | 'name' | 'spec
     if (!pv.length) {
       const m: CatalogMatch = {
         productId: p.id, variantId: null, name: p.name, sku: p.sku ?? null,
-        price: round2(Number(p.price)), mrp: numOrNull(p.mrp), stockStatus: p.stock_status ?? 'In Stock', stockQty: numOrNull(p.qty),
+        price: round2(Number(p.price)), asked: p.asked ?? undefined, mrp: numOrNull(p.mrp), stockStatus: p.stock_status ?? 'In Stock', stockQty: numOrNull(p.qty),
         unit: baseUnit, imageUrl: p.image_url ?? null, url: `${base}/products/${encodeURIComponent(p.slug)}`,
         score: scoreCandidate({ rank, overlap: nameOverlap(wantedText, p.name), fit: specFit(wanted, extractSpecs(p.name)) }),
       }
@@ -192,7 +194,7 @@ export async function matchOne(item: Pick<ExtractedItem, 'text' | 'name' | 'spec
       const label = `${p.name} ${v.variant_name}`.trim()
       scored.push({
         productId: p.id, variantId: v.id, name: label, sku: v.sku ?? p.sku ?? null,
-        price: round2(Number(v.price ?? p.price)), mrp: numOrNull(v.mrp ?? p.mrp), stockStatus: v.stock_status ?? 'In Stock', stockQty: numOrNull(v.qty),
+        price: round2(Number(v.price ?? p.price)), asked: v.asked ?? undefined, mrp: numOrNull(v.mrp ?? p.mrp), stockStatus: v.stock_status ?? 'In Stock', stockQty: numOrNull(v.qty),
         unit: v.sell_unit || v.unit || p.net_quantity_unit || null, imageUrl: p.image_url ?? null, url: `${base}/products/${encodeURIComponent(p.slug)}`,
         score: scoreCandidate({
           rank,

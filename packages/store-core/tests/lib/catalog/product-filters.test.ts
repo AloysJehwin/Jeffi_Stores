@@ -8,7 +8,7 @@ vi.mock('@/lib/shared/db', () => ({
 
 import { buildProductFilterClauses, getFilterFacets } from '@/lib/catalog/product-filters'
 import { queryMany, queryOne } from '@/lib/shared/db'
-import { shownPriceSql, shownWithinSql } from '@/lib/queries/shared'
+import { ON_SALE_SQL, shownPriceSql, shownWithinSql } from '@/lib/queries/shared'
 
 describe('buildProductFilterClauses', () => {
   it('returns nothing for empty params and keeps the start index', () => {
@@ -36,7 +36,7 @@ describe('buildProductFilterClauses', () => {
     const r = buildProductFilterClauses({ inStock: '1', onSale: '1' }, 1, true)
     expect(buildProductFilterClauses({ inStock: 'true', onSale: 'true' }, 1, true).conditions).toEqual(r.conditions)
     expect(r.conditions).toContain(`p.stock_status != 'Out of Stock'`)
-    expect(r.conditions[1]).toContain('p.discount_pct > 0 OR (p.has_variants AND')
+    expect(r.conditions[1]).toBe(ON_SALE_SQL)
     expect(r.params).toEqual([])
     expect(buildProductFilterClauses({ inStock: '0', onSale: '2' }, 1, true).conditions).toEqual([])
   })

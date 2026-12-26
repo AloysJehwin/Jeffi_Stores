@@ -55,6 +55,11 @@ describe('GET mailer/products', () => {
     expect((await (await GET(req('?q=shirt'))).json()).items[0]).toMatchObject({ amount: 450, price: '450', from: true })
   })
 
+  it('names the pack that the price and the MRP are for', async () => {
+    vi.mocked(queryMany).mockResolvedValue([{ name: 'Nails', slug: 'nails', price: '236.00', pack: 'box', mrp: '300.00', image: null }] as any)
+    expect((await (await GET(req('?q=nails'))).json()).items[0]).toMatchObject({ amount: 236, price: '236', mrp: '300', pack: 'box' })
+  })
+
   it('lists the featured products while nothing is typed', async () => {
     expect((await (await GET(req('?featured=1'))).json()).items).toHaveLength(1)
     const [sql, params] = vi.mocked(queryMany).mock.calls[0]

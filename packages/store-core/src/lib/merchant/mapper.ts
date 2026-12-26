@@ -1,5 +1,6 @@
 import { buildProductHighlights, buildProductDetails } from '@/lib/shared/google-merchant-helpers'
 import { feedPrior } from '@/lib/catalog/prior-price-shared'
+import { linkSku } from '@/lib/catalog/sub-option-on-offer'
 import { gmcAgeGroup, gmcCondition, gmcGender, gmcMultipack } from '@/lib/merchant/attributes'
 import { clipTitle, hasIdentifiers, listedPrices } from './item-rules'
 import { itemLabels, type SalesVelocity } from './custom-labels'
@@ -137,7 +138,7 @@ export function productToGmcItems(product: any, baseUrl: string, opts: { velocit
         const mrp = v.mrp ? Number(v.mrp) : product.mrp ? Number(product.mrp) : null
         return input(buildOfferId(v.sku), {
           title: clipTitle(`${product.name} - ${v.variant_name}`),
-          link: `${base}/products/${product.slug}?sku=${encodeURIComponent(v.sku)}`,
+          link: `${base}/products/${product.slug}?sku=${encodeURIComponent(linkSku(v))}`,
           ...buildPrices(Number(v.price), mrp, feedPrior(product, v.id), currency),
           ...delivery(v, Number(v.price)),
           availability: availability(productActive, v.stock_status),

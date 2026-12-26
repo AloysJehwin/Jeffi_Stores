@@ -1,5 +1,6 @@
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { lastRuns } from '@/lib/channels/sync-run'
+import { asOffered } from './feed-rows'
 import { getGmcSummary } from './gmc-status'
 import { getLastSyncStatus } from './sync'
 
@@ -34,8 +35,9 @@ const OFFERS_CTE = `offers AS (
     lower(regexp_replace(COALESCE(v.sku, p.sku), '[^a-zA-Z0-9_:.-]', '_', 'g')) AS offer_key,
     p.id AS product_id, v.id AS variant_id, p.name,
     COALESCE(v.price, p.base_price)::numeric AS price,
-    COALESCE(v.price_ex_gst, p.price_ex_gst)::numeric AS price_ex_gst,
-    COALESCE(v.cost_price, p.cost_price)::numeric AS cost,
+    (CASE WHEN v.price IS NULL THEN p.price_ex_gst ELSE v.price_ex_gst END)::numeric AS price_ex_gst,
+    p.gst_percentage,
+    COALESCE(NULLIF(v.cost_price, 0), NULLIF(p.cost_price, 0))::numeric AS cost,
     COALESCE(v.stock_status, p.stock_status) AS stock_status
   FROM products p LEFT JOIN product_variants v ON v.product_id = p.id
   WHERE COALESCE(v.sku, p.sku) IS NOT NULL
@@ -190,7 +192,7 @@ export async function loadCompetitiveness(days = 30) {
   }
 }
 
-/** Margin per unit at a price (tax-inclusive), from our cost and the product's GST ratio. */
+/** Margin at a price (tax-inclusive), from our cost of the same and the product's GST ratio. */
 export function marginAt(price: number | null, ourPrice: number | null, priceExGst: number | null, cost: number | null): number | null {
   if (price == null || cost == null || !ourPrice) return null
   const exRatio = priceExGst && ourPrice ? priceExGst / ourPrice : 1
@@ -200,13 +202,17 @@ export function marginAt(price: number | null, ourPrice: number | null, priceExG
 export async function loadInsights() {
   const rows = await queryMany<any>(
     `WITH ${OFFERS_CTE}
-     SELECT i.*, o.product_id, o.variant_id, o.cost, o.price_ex_gst, o.price AS our_price
+     SELECT i.*, o.product_id, o.variant_id, o.cost, o.price_ex_gst, o.gst_percentage, o.price AS our_price
      FROM gmc_price_insights i LEFT JOIN offers o ON o.offer_key = lower(i.offer_id)
      ORDER BY i.predicted_conversions_change DESC NULLS LAST LIMIT 2000`
   ).catch(() => [])
+  // Google's prices are of what the offer sells, a box of ten; so is the margin.
+  const offers = await asOffered(rows.map(r => ({ ...r, price: r.our_price })))
   return {
-    rows: rows.map(r => {
+    rows: rows.map((r, i) => {
       const n = (v: unknown) => (v == null ? null : Number(v))
+      const { pieces, price: ours, exRatio, cost } = offers[i]
+      const margin = (price: number | null) => marginAt(price, ours, ours && ours * exRatio, cost == null ? null : cost * pieces)
       return {
         offerId: r.offer_id,
         title: r.title,
@@ -219,8 +225,8 @@ export async function loadInsights() {
         clicksChange: n(r.predicted_clicks_change),
         conversionsChange: n(r.predicted_conversions_change),
         effectiveness: r.effectiveness,
-        marginNow: marginAt(n(r.price), n(r.our_price), n(r.price_ex_gst), n(r.cost)),
-        marginSuggested: marginAt(n(r.suggested_price), n(r.our_price), n(r.price_ex_gst), n(r.cost)),
+        marginNow: margin(n(r.price)),
+        marginSuggested: margin(n(r.suggested_price)),
       }
     }),
   }

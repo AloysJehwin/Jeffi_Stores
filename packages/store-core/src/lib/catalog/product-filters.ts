@@ -1,10 +1,7 @@
 import { filterOn } from '@jeffi/api-contracts'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { specObjectSql } from '@/lib/catalog/product-specs'
-import { SHOWN_SAVING_SQL, shownPriceSql, shownWithinSql } from '@/lib/queries/shared'
-
-// A product's own discount, or options below their MRP.
-const ON_SALE_SQL = `(p.discount_pct > 0 OR (p.has_variants AND ${SHOWN_SAVING_SQL} > 0))`
+import { ON_SALE_SQL, shownPriceSql, shownWithinSql } from '@/lib/queries/shared'
 
 export interface ProductFilterParams {
   minPrice?: string

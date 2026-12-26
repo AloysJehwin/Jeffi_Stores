@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "536bfb3b0d14a6e66d4ae56f5424db829454066308de5ce2aa9c3d12f725d0cc",
+ "manifestHash": "9c84049b920b8501c77f481de2f6eba6a69788cb69ba510cfa5b47103dc53e01",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -31372,7 +31372,7 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "Products for an email: name, link, image and price as the email shows them, a product with options at its lowest one's. ?q=… the ones found, best match first; ?featured=1 the featured ones, for a picker with nothing typed yet.",
+   "summary": "Products for an email: name, link, image and price as the email shows them: what the shop asks, a product with options at its lowest one's, one sold by the pack with the pack's name.",
    "command": "mailer products"
   },
   {

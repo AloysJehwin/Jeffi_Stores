@@ -1,5 +1,6 @@
 import { catalogBaseUrl } from '@/lib/shared/customer-links'
 import { feedPrior } from '@/lib/catalog/prior-price-shared'
+import { linkSku } from '@/lib/catalog/sub-option-on-offer'
 import { NextRequest, NextResponse } from 'next/server'
 import { queryMany } from '@/lib/shared/db'
 import { loadProductMediaMany, resolveImageUrls } from '@/lib/catalog/product-media'
@@ -170,7 +171,7 @@ export async function GET(request: NextRequest) {
       <g:item_group_id>${escapeXml(product.sku)}</g:item_group_id>
       <title>${escapeXml(clipTitle(`${product.name} - ${variant.variant_name}`))}</title>
       <description>${escapeXml(description)}</description>
-      <link>${baseUrl}/products/${product.slug}?sku=${encodeURIComponent(variant.sku)}</link>
+      <link>${baseUrl}/products/${product.slug}?sku=${encodeURIComponent(linkSku(variant))}</link>
       <g:image_link>${escapeXml(vImage)}</g:image_link>${vAdditionalXml}${priceXml(Number(sellingPrice), variantMrp, feedPrior(product, variant.id), currency)}${shippingXml(feedShipping(plan, { product, variant, price: Number(sellingPrice) }), currency)}
       <g:availability>${availability}</g:availability>
       <g:condition>${condition}</g:condition>

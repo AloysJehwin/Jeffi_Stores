@@ -6,6 +6,7 @@ import { getStoreRegion } from '@/lib/region/store-region-server'
 import { tenantLogoBuffer } from '@/lib/documents/store-logo'
 import { addressLine, chargesGst, priceText, type DocumentRegion } from '@/lib/documents/doc-region'
 import { asJpegOrPng } from '@/lib/shared/image-compat'
+import { askedPrice } from '@/lib/catalog/asked-price'
 import path from 'path'
 import fs from 'fs'
 import { assetPath } from '@/lib/shared/paths'
@@ -23,6 +24,8 @@ export interface BrochureProductInput {
   base_price?: number | null
   /** Its options cost differently: the price is the lowest of them. */
   price_varies?: boolean | null
+  /** The pack the price and the MRP are for. */
+  sold_pack?: string | null
   discount_pct?: number | null
   brand_name?: string | null
   category_name?: string | null
@@ -115,11 +118,12 @@ const TILE_W = Math.floor((CW - TILE_GAP * (MATRIX_COLS - 1)) / MATRIX_COLS)
 const MATRIX_TOP = HEADER_H + 14
 const TILE_H = Math.floor((PAGE_H - FOOTER_H - 8 - MATRIX_TOP - TILE_GAP * (MATRIX_ROWS - 1)) / MATRIX_ROWS)
 
-/** The price line, set in its font; "From …" is made smaller where it is wider than its column. */
-function priceLine(doc: any, text: string, size: number, maxW: number, varies?: boolean | null): string {
-  const line = varies ? `From ${text}` : text
+/** The price line, set in its font; "From …" and "… / box" are made smaller where they are wider than their column. */
+function priceLine(doc: any, p: BrochureProductInput, money: (n: number) => string, size: number, maxW: number): string {
+  const price = p.base_price ?? p.mrp
+  const line = price == null ? '—' : askedPrice({ price: Number(price), varies: !!p.price_varies, pack: p.sold_pack }, money)
   doc.font('Helvetica-Bold').fontSize(size).fillColor(GREEN_DARK)
-  const w = varies ? doc.widthOfString(line) : 0
+  const w = p.price_varies || p.sold_pack ? doc.widthOfString(line) : 0
   if (w > maxW) doc.fontSize((size * maxW) / w)
   return line
 }
@@ -699,7 +703,7 @@ function drawListRow(
       doc.text(money(mrp!), priceColX, py, { width: PRICE_W, align: 'right', lineBreak: false })
       py += 11
     }
-    doc.text(priceLine(doc, price != null ? money(price) : mrp != null ? money(mrp) : '—', 10, PRICE_W, p.price_varies), priceColX, py, {
+    doc.text(priceLine(doc, p, money, 10, PRICE_W), priceColX, py, {
       width: PRICE_W,
       align: 'right',
       lineBreak: false,
@@ -802,7 +806,7 @@ function drawTile(
       }
       py += 11
     }
-    doc.text(priceLine(doc, price != null ? money(price) : mrp != null ? money(mrp) : '—', 11, priceMaxW, p.price_varies), x + pad, py, {
+    doc.text(priceLine(doc, p, money, 11, priceMaxW), x + pad, py, {
       width: priceMaxW,
       lineBreak: false,
     })
