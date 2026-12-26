@@ -88,6 +88,18 @@ describe.skipIf(!API_DB_ENABLED)('coupons of the platform (real DB)', () => {
     expect(await take(await coupon('ABROAD', { region: 'abroad' }))).toMatchObject({ status: 409, reason: 'region' })
   })
 
+  it('a link’s code is answered once: its cookie goes with either answer, a newer link’s stays', async () => {
+    as(1)
+    const cookieAfter = async (code: string, kept: string, from = 'link') =>
+      (await api.POST((await apiRequest('POST', 'http://ecom.test/api/ecom/coupons', { body: { code, from }, cookies: { jeffi_coupon: kept } })) as any)).cookies.get('jeffi_coupon')?.value
+    const code = await coupon('BYLINK')
+    expect(await cookieAfter(code, code, 'your_site')).toBeUndefined()
+    expect(await cookieAfter(code, 'NEWER-LINK')).toBeUndefined()
+    expect(await cookieAfter(code, code)).toBe('')
+    const over = await coupon('BYLINK2', { ends_at: '2020-01-01T00:00:00Z' })
+    expect(await cookieAfter(over, over)).toBe('')
+  })
+
   it('two owners at once can’t both take the last one', async () => {
     const code = await coupon('LAST', { max_claims: 1 })
     const both = await Promise.all([0, 2].map(n => claims.takeCoupon({ ownerId: owners[n].id, code, from: 'plan' })))
@@ -109,6 +121,8 @@ describe.skipIf(!API_DB_ENABLED)('coupons of the platform (real DB)', () => {
     // Still offered to its own payment, to no other.
     expect(await claims.benefitFor(owners[2].id, worth)).toBeNull()
     expect(await claims.benefitFor(owners[2].id, worth, 'order_1')).toMatchObject({ claimId, code, offInr: 1000 })
+    expect(await claims.benefitFor(owners[2].id, worth, ['order_0', 'order_1'])).toMatchObject({ claimId })
+    expect(await claims.benefitFor(owners[2].id, worth, ['order_0'])).toBeNull()
     expect(await hold('order_2', 'order_1')).toBeTruthy()
     expect(await claims.useBenefits('order_1')).toBe(false)
     expect(await claims.releaseBenefits('order_2')).toBe(true)

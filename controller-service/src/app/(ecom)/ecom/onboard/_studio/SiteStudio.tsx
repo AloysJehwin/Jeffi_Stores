@@ -4,12 +4,14 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, Check, CloudOff, LayoutTemplate, Loader2, RotateCcw, Sparkles } from 'lucide-react'
 import { ChoiceCards } from '../../_ui'
+import { onCouponsChanged } from '../../_ui/coupons'
 import { Card } from '../../dashboard/_components/Card'
 import { useToast } from '@/contexts/ToastContext'
 import { useConfirm } from '@/contexts/ConfirmContext'
 import { usePlatformMoney } from '@/hooks/usePlatformMoney'
 import { errorCls, noteCls, primaryBtn, secondaryBtn } from '../ui'
 import { isAiDown, studioErrorText, studioGet, studioPost, type DesignQuote, type StudioView } from './api'
+import { useCouponLine } from './coupon-line'
 import { paysHere, themeUnpaid, waitsForPlan } from './pay'
 import PayDesign from './PayDesign'
 import BriefStep from './BriefStep'
@@ -115,6 +117,7 @@ export default function SiteStudio({
   const confirm = useConfirm()
   const money = usePlatformMoney()
   const inr = (n: number) => money(Math.round(n), { fractionDigits: 0 })
+  const couponLine = useCouponLine()
   const [view, setView] = useState<StudioView | null>(null)
   const quoteRef = useRef<DesignQuote | undefined>(undefined)
   const [loadErr, setLoadErr] = useState<string | null>(null)
@@ -170,6 +173,29 @@ export default function SiteStudio({
     setView(prev => ({ ...next, store: v.store ?? prev?.store }))
     if (follow) setPhase(phaseOf(next))
   }, [])
+
+  // A coupon came or went, here or elsewhere on the page: what the design costs now. One reading at a time, as a coupon
+  // field and the listener below may both ask for it.
+  const [pricing, setPricing] = useState(false)
+  const reading = useRef<Promise<StudioView | null> | null>(null)
+  const onPrice = useCallback(() => {
+    const read = async () => {
+      setPricing(true)
+      try {
+        const v = await studioGet()
+        apply(v, false)
+        return v
+      } catch (e) {
+        showToast(studioErrorText(t, (e as Error).message), 'error')
+        return null
+      } finally {
+        reading.current = null
+        setPricing(false)
+      }
+    }
+    return (reading.current ??= read())
+  }, [apply, showToast, t])
+  useEffect(() => onCouponsChanged(() => void onPrice()), [onPrice])
 
   // Online payment turned out to be off for this owner: the design is built once the plan is paid instead.
   const payOffline = () => {
@@ -274,7 +300,7 @@ export default function SiteStudio({
   }
 
   // Until the studio has loaded the price is unknown: the choices say what they are, without it.
-  const offer = (line: { listInr: number; priceInr: number }) => t('studio.site.offerPrice', { list: inr(line.listInr), price: inr(line.priceInr) })
+  const offer = (line: DesignQuote['ai']) => [t('studio.site.offerPrice', { list: inr(line.listInr), price: inr(line.priceInr) }), couponLine(line)].filter(Boolean).join(' ')
   const themeDesc = !view
     ? t('studio.site.optionThemeBase')
     : themeUnpaid(view) && quote
@@ -358,6 +384,8 @@ export default function SiteStudio({
               name={s?.brief?.storeName || storeName || t('studio.site.yourStore')}
               view={view}
               available={themes ?? null}
+              pricing={pricing}
+              onPrice={onPrice}
               onView={v => apply(v, false)}
               onApplied={(v, label) => {
                 apply(v)
@@ -528,6 +556,8 @@ export default function SiteStudio({
                     session={s}
                     quote={quote}
                     storeName={s.brief?.storeName || storeName || t('studio.site.yourStore')}
+                    pricing={pricing}
+                    onPrice={onPrice}
                     onPaid={v => {
                       apply(v, false)
                       go('build')

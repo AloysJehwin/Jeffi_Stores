@@ -1,13 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
 import { Loader2, TicketPercent, X } from 'lucide-react'
 import { usePlatformMoney } from '@/hooks/usePlatformMoney'
 import { benefitWords } from '@controller/lib/platform-coupons/terms'
-import { COUPON_LIMITS, COUPON_REFUSALS, type CouponBenefitKind, type CouponRefusal, type CouponSource, type OwnerCoupon } from '@controller/lib/platform-coupons/types'
+import { COUPON_LIMITS, type CouponBenefitKind, type CouponSource, type OwnerCoupon } from '@controller/lib/platform-coupons/types'
 import { errorCls, fieldInput, fieldLabel, secondaryBtn } from '../onboard/ui'
+import { couponsChanged, onCouponsChanged, takeCoupon } from './coupons'
 
 // i18n-keys: controller.ecom.coupons.gives.*
 // i18n-keys: controller.ecom.coupons.refused.*
@@ -22,11 +23,17 @@ export function useBenefitText(): (benefit: OwnerCoupon['benefits'][number]['ben
   }
 }
 
+/** A coupon's day, in the reader's words. */
+export function useCouponDay(): (iso: string) => string {
+  const locale = useLocale()
+  return iso => new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
 /** The owner's coupons that lower a purchase here (`kinds`), and a field for a code. `onChange`: the price has to be read again. */
 export default function CouponField({ from, kinds, onChange, className = '' }: { from: CouponSource; kinds: readonly CouponBenefitKind[]; onChange?: () => void; className?: string }) {
   const t = useTranslations('controller.ecom')
-  const locale = useLocale()
   const words = useBenefitText()
+  const day = useCouponDay()
   const id = useId()
   const [mine, setMine] = useState<OwnerCoupon[]>([])
   const [code, setCode] = useState('')
@@ -38,33 +45,39 @@ export default function CouponField({ from, kinds, onChange, className = '' }: {
     if (r?.ok) setMine((await r.json()).coupons ?? [])
   }, [])
   useEffect(() => void load(), [load])
-
-  const day = (iso: string) => new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'long', year: 'numeric' })
-  const refused = (reason: unknown): CouponRefusal => (COUPON_REFUSALS as readonly unknown[]).includes(reason) ? (reason as CouponRefusal) : 'unknown'
+  // One that came by a link or an offer meanwhile lowers the price here too.
+  const own = useRef(false)
+  useEffect(
+    () =>
+      onCouponsChanged(() => {
+        if (own.current) return
+        void load()
+        onChange?.()
+      }),
+    [load, onChange]
+  )
+  const changed = () => {
+    own.current = true
+    couponsChanged()
+    own.current = false
+    onChange?.()
+  }
 
   async function take(e: FormEvent) {
     e.preventDefault()
     if (busy || !code.trim()) return
     setBusy(true)
     setError(null)
-    try {
-      const r = await fetch('/api/ecom/coupons', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, from }) })
-      const data = await r.json().catch(() => ({}))
-      if (r.status === 429) setError(t('coupons.refused.tooManyTries'))
-      else if (r.ok && data.coupon) {
-        const got = data.coupon as OwnerCoupon
-        setMine(list => [got, ...list.filter(c => c.claimId !== got.claimId)])
-        setCode('')
-        // Taken, but for something else: said, so nobody waits for a lower price here.
-        if (!got.benefits.some(b => kinds.includes(b.benefit.kind))) setError(t('coupons.notHere', { gives: got.benefits.map(b => words(b.benefit)).join(' · ') }))
-        onChange?.()
-      } else if (r.status >= 500 || !data.reason) setError(t('coupons.failed'))
-      else setError(t(`coupons.refused.${refused(data.reason)}`))
-    } catch {
-      setError(t('coupons.failed'))
-    } finally {
-      setBusy(false)
-    }
+    const r = await takeCoupon(code, from)
+    if ('coupon' in r) {
+      const got = r.coupon
+      setMine(list => [got, ...list.filter(c => c.claimId !== got.claimId)])
+      setCode('')
+      // Taken, but for something else: said, so nobody waits for a lower price here.
+      if (!got.benefits.some(b => kinds.includes(b.benefit.kind))) setError(t('coupons.notHere', { gives: got.benefits.map(b => words(b.benefit)).join(' · ') }))
+      changed()
+    } else setError('reason' in r ? t(`coupons.refused.${r.reason}`) : t('coupons.failed'))
+    setBusy(false)
   }
 
   async function drop(c: OwnerCoupon) {
@@ -72,7 +85,7 @@ export default function CouponField({ from, kinds, onChange, className = '' }: {
     const r = await fetch(`/api/ecom/coupons/${c.claimId}`, { method: 'DELETE' }).catch(() => null)
     if (r?.ok) {
       setMine(list => list.filter(x => x.claimId !== c.claimId))
-      onChange?.()
+      changed()
     } else setError(t('coupons.failed'))
     setBusy(false)
   }

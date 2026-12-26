@@ -181,9 +181,10 @@ export interface FittingBenefit {
   offInr: number
 }
 
-/** The owner's benefit worth most on a purchase (`worth` in rupees, 0 = doesn't fit). One held for `ref` or an open one. */
-export async function benefitFor(ownerId: string, worth: (b: CouponBenefit) => number, ref?: string): Promise<FittingBenefit | null> {
-  const own = ref ? ((await controlPlanePool().query(`SELECT claim_id, benefit FROM platform_coupon_uses WHERE ref = $1 AND state = 'held'`, [ref])).rows as { claim_id: string; benefit: number }[]) : []
+/** The owner's benefit worth most on a purchase (`worth` in rupees, 0 = doesn't fit). One held for `ref` (or one of several) or an open one. */
+export async function benefitFor(ownerId: string, worth: (b: CouponBenefit) => number, ref?: string | readonly string[]): Promise<FittingBenefit | null> {
+  const refs = typeof ref === 'string' ? [ref] : (ref ?? [])
+  const own = refs.length ? ((await controlPlanePool().query(`SELECT claim_id, benefit FROM platform_coupon_uses WHERE ref = ANY($1::text[]) AND state = 'held'`, [refs])).rows as { claim_id: string; benefit: number }[]) : []
   let best: FittingBenefit | null = null
   for (const c of await ownerCoupons(ownerId)) {
     if (!running(c)) continue
@@ -218,9 +219,11 @@ export async function holdBenefit(
 }
 
 /** The payment came: what it held is used. True when this call did it. */
-export async function useBenefits(ref: string, q: Q = controlPlanePool()): Promise<boolean> {
+export async function markBenefitsUsed(ref: string, q: Q = controlPlanePool()): Promise<boolean> {
   return !!(await q.query(`UPDATE platform_coupon_uses SET state = 'used', used_at = now() WHERE ref = $1 AND state = 'held'`, [ref])).rowCount
 }
+/** Its first name; lint takes a call of it for a React hook. */
+export const useBenefits = markBenefitsUsed
 
 /** The payment won't come: what it held is open again. */
 export async function releaseBenefits(ref: string, q: Q = controlPlanePool()): Promise<boolean> {
@@ -239,7 +242,7 @@ export async function creditWalletCoupons(ownerId: string, tenantId: string): Pr
       // The ledger takes one entry a ref, so a run that stopped here is only finished.
       const r = await rechargeWallet({ tenantId, amountInr, note: `Coupon ${c.code}`, externalRef: ref })
       if (!r.ok) continue
-      await useBenefits(ref)
+      await markBenefitsUsed(ref)
       inr += amountInr
     }
   }

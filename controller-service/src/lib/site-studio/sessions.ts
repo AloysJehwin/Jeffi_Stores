@@ -1,4 +1,5 @@
 import 'server-only'
+import type { PoolClient } from 'pg'
 import { controlPlanePool } from '@/lib/tenant-registry'
 import type { PageDoc, ThemeTokens } from '@jeffi/site-blocks'
 import type { StudioProduct } from '@/lib/site/studio/types'
@@ -26,6 +27,8 @@ export interface DesignPayment {
   paidAt?: string
   /** The studio's AI spend when it was paid (₹): a paid design's budget counts from there (./allowance.ts). */
   spent?: number
+  /** The owner's coupon in it (./design-coupon.ts): which benefit, and the rupees it took off. */
+  coupon?: { claimId: string; index: number; code: string; inr: number }
 }
 
 /** The page a product's site cannot do without: the store's home page, a Showcase's one page. */
@@ -200,17 +203,23 @@ export async function addStudioSpend(id: string, inr: number): Promise<void> {
   await pool().query(`UPDATE site_studio_sessions SET spent_inr = spent_inr + $2 WHERE id = $1`, [id, Math.round(inr * 10_000) / 10_000])
 }
 
+/** What was paid or ordered for the design, the row locked until the transaction ends: two tabs take turns. */
+export async function lockDesignPayments(id: string, q: Pick<PoolClient, 'query'>): Promise<Pick<StudioSession, 'design_payments' | 'design_paid_at' | 'design_kind'> | null> {
+  const r = await q.query<StudioSession>(`SELECT design_payments, design_paid_at, design_kind FROM site_studio_sessions WHERE id = $1 FOR UPDATE`, [id])
+  return r.rows[0] ?? null
+}
+
 /** Records a design order before checkout opens (./design-payment.ts). */
-export async function addDesignOrder(id: string, order: DesignPayment): Promise<void> {
-  await pool().query(`UPDATE site_studio_sessions SET design_payments = design_payments || $2::jsonb WHERE id = $1`, [id, JSON.stringify([order])])
+export async function addDesignOrder(id: string, order: DesignPayment, q: Pick<PoolClient, 'query'> = pool()): Promise<void> {
+  await q.query(`UPDATE site_studio_sessions SET design_payments = design_payments || $2::jsonb WHERE id = $1`, [id, JSON.stringify([order])])
 }
 
 /**
  * Marks a design order paid: the session's design is paid for (an AI one covers a theme too). Null when that order is
  * not the session's or was already marked, so a callback and the webhook racing mark it once.
  */
-export async function markDesignPaid(id: string, order: string, payment: string): Promise<StudioSession | null> {
-  const r = await pool().query<StudioSession>(
+export async function markDesignPaid(id: string, order: string, payment: string, q: Pick<PoolClient, 'query'> = pool()): Promise<StudioSession | null> {
+  const r = await q.query<StudioSession>(
     `UPDATE site_studio_sessions
         SET design_paid_at = COALESCE(design_paid_at, now()),
             design_kind = CASE WHEN design_kind = 'ai' OR o.e->>'kind' = 'ai' THEN 'ai' ELSE 'theme' END,
@@ -246,7 +255,7 @@ export async function studiosWithOpenPayments(): Promise<StudioSession[]> {
       WHERE product = 'store' AND design_payments <> '[]'::jsonb AND EXISTS (
         SELECT 1 FROM jsonb_array_elements(design_payments) AS p(e)
          WHERE (p.e->>'payment' IS NULL AND (p.e->>'at')::timestamptz > now() - interval '7 days')
-            OR (p.e->>'payment' IS NOT NULL AND NOT EXISTS (SELECT 1 FROM platform_invoices i
+            OR (p.e->>'payment' IS NOT NULL AND (p.e->>'inr')::numeric > 0 AND NOT EXISTS (SELECT 1 FROM platform_invoices i
                   WHERE i.kind = 'site_design' AND i.external_ref = p.e->>'payment' AND i.sent_at IS NOT NULL)))
       ORDER BY updated_at DESC LIMIT 200`
   )

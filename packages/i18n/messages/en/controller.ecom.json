@@ -3877,7 +3877,14 @@
       "halfChip": "Welcome gift · 50% off",
       "paidChip": "AI design paid for",
       "paidUsed": "AI design built",
-      "offerHeading": "Welcome gift"
+      "offerHeading": "Welcome gift",
+      "aiFor": "Your AI site design for {price}",
+      "aiCoupon": "At the <b>Your site</b> step, describe your store and pick a look. With our welcome gift and your coupon {code} you pay <b>{price}</b> instead of <s>{list}</s>, and the AI designs every page right there, on desktop and phone.",
+      "themeFor": "A ready-made theme for {price}",
+      "themeCoupon": "At the <b>Your site</b> step, pick a ready-made theme. With our welcome gift and your coupon {code} you pay <b>{price}</b> instead of <s>{list}</s>, and your site is ready at once.",
+      "offerBody": "It’s yours with coupon <b>{code}</b>, and we apply it for you.",
+      "takeBy": "Take it by {date}.",
+      "take": "Take it"
     },
     "review": {
       "loading": "Loading your site…",
@@ -4097,7 +4104,12 @@
       "checkoutTheme": "Ready-made site theme",
       "checkoutFailed": "The payment window didn’t open. Check your connection and try again.",
       "themeUse": "Use for {price}",
-      "first": "Your site design isn’t paid for yet. Try again to pay for it first."
+      "first": "Your site design isn’t paid for yet. Try again to pay for it first.",
+      "coupon": "Coupon {code}: −{amount}",
+      "nothing": "With your coupon there is nothing to pay.",
+      "bodyFree": "The AI starts designing your home, product, cart and checkout pages right here, with sample products so you see it for real. Watch it being built, or carry on with the other steps.",
+      "buildFree": "Build my site for free",
+      "themeFree": "Use for free"
     },
     "paidUsed": "Your paid AI design has been used. Another full generation is available from Site Builder after your store is live, charged to your AI wallet."
   },
@@ -8173,6 +8185,10 @@
     "until": "Use it by {date}",
     "failed": "The coupon could not be checked. Try again.",
     "notHere": "Saved for later, it changes nothing here. It gives you: {gives}",
+    "link": {
+      "taken": "Coupon {code} is yours",
+      "refused": "Coupon {code} can’t be used"
+    },
     "gives": {
       "design": {
         "ai": {

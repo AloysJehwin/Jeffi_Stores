@@ -8,7 +8,10 @@ import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { intlBillingEnabled } from '@controller/lib/region/intl-billing'
 import { ownerDraftRegion } from '@controller/lib/region/draft-region'
+import { benefitFor, markBenefitsUsed, releaseBenefits, type FittingBenefit } from '@controller/lib/platform-coupons/claims'
+import { designOffInr } from '@controller/lib/platform-coupons/terms'
 import { DESIGN_PRICES, allowanceOf, designPaid, type DesignKind } from './allowance'
+import { OPEN_MS, couponPayment, holdForOrder, markCouponUsed, openOrder, payByCoupon, restingHolds } from './design-coupon'
 import {
   addDesignOrder,
   getStudioSession,
@@ -18,6 +21,7 @@ import {
   promiseFreeDesign,
   storeOfStudio,
   studiosWithOpenPayments,
+  type DesignPayment,
   type StudioSession,
 } from './sessions'
 import { startSavedDesign } from './setup'
@@ -37,6 +41,9 @@ export interface DesignQuoteLine {
   priceInr: number
   /** A theme paid for first counts toward the AI's design. */
   creditInr: number
+  /** What the owner's coupon takes off what is left, and its code; null without one. */
+  couponInr: number | null
+  couponCode: string | null
   /** What is charged, and the GST inside it (India; an export carries none). */
   gstInr: number
   totalInr: number
@@ -60,22 +67,27 @@ const paidFor = (s: StudioSession | null, kind: DesignKind) =>
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 
-function line(kind: DesignKind, india: boolean, s: StudioSession | null): DesignQuoteLine {
+/** The orders of this studio nobody paid yet: a benefit one of them holds is this purchase's own. */
+const unpaidOrders = (s: StudioSession | null) => (s?.design_payments ?? []).filter(p => !p.payment).map(p => p.order)
+
+/** What a design costs now, and the benefit of the owner's coupon in it. A coupon waits where nothing is paid here. */
+async function priced(ownerId: string, kind: DesignKind, pay: DesignPay, s: StudioSession | null): Promise<{ line: DesignQuoteLine; fit: FittingBenefit | null }> {
   const { listInr, priceInr } = DESIGN_PRICES[kind]
   const creditInr = kind === 'ai' ? Math.min(priceInr, paidFor(s, 'theme')) : 0
-  const totalInr = priceInr - creditInr
-  // 18% GST inside the price, as in the plan's invoice.
-  return { listInr, priceInr, creditInr, gstInr: india ? r2((totalInr * 18) / 118) : 0, totalInr }
+  const dueInr = priceInr - creditInr
+  const paid = designPaid(s)
+  const nothingDue = pay === 'ask' || paid === 'ai' || paid === kind || !!s?.free_promised_at || !!s?.free_used_at
+  const fit = nothingDue ? null : await benefitFor(ownerId, b => designOffInr(b, kind, { priceInr, dueInr }), unpaidOrders(s))
+  const totalInr = r2(dueInr - (fit?.offInr ?? 0))
+  // 18% GST inside what is left, as in the plan's invoice.
+  const gstInr = pay === 'india' ? r2((totalInr * 18) / 118) : 0
+  return { line: { listInr, priceInr, creditInr, couponInr: fit?.offInr ?? null, couponCode: fit?.code ?? null, gstInr, totalInr }, fit }
 }
-
-const OPEN_MS = 24 * 3600_000
-/** The newest order still open for this design at this price (the last day's). */
-const openOrder = (s: StudioSession, kind: DesignKind, inr: number) =>
-  [...(s.design_payments ?? [])].reverse().find(p => !p.payment && p.kind === kind && p.inr === inr && Date.now() - Date.parse(p.at) < OPEN_MS)
 
 export async function designQuote(ownerId: string, s: StudioSession | null): Promise<DesignQuote> {
   const pay = await designPay(ownerId)
-  return { pay, ai: line('ai', pay === 'india', s), theme: line('theme', pay === 'india', s) }
+  const [ai, theme] = await Promise.all([priced(ownerId, 'ai', pay, s), priced(ownerId, 'theme', pay, s)])
+  return { pay, ai: ai.line, theme: theme.line }
 }
 
 /** Whether a ready-made theme may be applied: paid for (an AI design covers it), promised free, the free generation
@@ -85,45 +97,75 @@ export async function themeAllowed(ownerId: string, s: StudioSession): Promise<b
   return (await designPay(ownerId)) === 'ask'
 }
 
-/** What was taken beyond the design's price: a theme and the AI's design both paid in full, from two tabs. */
+/** What was taken beyond the design's price (less the coupon it was paid with): a theme and the AI's design both paid in
+ *  full, from two tabs, or the same design twice. */
 function overpaidInr(s: StudioSession): number {
   const paid = (s.design_payments ?? []).filter(p => p.payment)
-  const owed = DESIGN_PRICES[paid.some(p => p.kind === 'ai') ? 'ai' : 'theme'].priceInr
-  return r2(paid.reduce((n, p) => n + Number(p.inr || 0), 0) - owed)
+  const kind = paid.some(p => p.kind === 'ai') ? 'ai' : 'theme'
+  const coupon = Math.max(0, ...paid.filter(p => p.kind === kind).map(p => p.coupon?.inr ?? 0))
+  return r2(paid.reduce((n, p) => n + Number(p.inr || 0), 0) - (DESIGN_PRICES[kind].priceInr - coupon))
 }
 
-/** A Razorpay order for the design, recorded on the session before checkout opens. */
+const PAID = no('Already paid for.', 409, 'paid')
+const PRICE_CHANGED = no('The price has changed. Check it and pay again.', 409, 'price_changed')
+
+const covers = (paid: DesignKind | undefined, kind: DesignKind) => paid === 'ai' || paid === kind
+/** Another tab was faster: the design is paid for by now, or the coupon went elsewhere. */
+const beaten = async (id: string, kind: DesignKind) => (covers(designPaid(await getStudioSessionById(id)), kind) ? PAID : PRICE_CHANGED)
+
+type DesignOrder = { ok: true; orderId: string; amount: number; currency: string; keyId: string | undefined }
+
+/**
+ * A Razorpay order for the design, recorded on the session before checkout opens. It holds the owner's coupon, which the
+ * order before it gives up. Free with the coupon, the design needs no order: it is paid for now, and answered as after a
+ * payment. `shownInr`: the total the owner agreed to; another one now answers price_changed.
+ */
 export async function createDesignOrder(
   ownerId: string,
   s: StudioSession,
   kind: DesignKind,
-  theme?: string
-): Promise<{ ok: true; orderId: string; amount: number; currency: string; keyId: string | undefined } | Fail> {
+  theme?: string,
+  shownInr?: number
+): Promise<DesignOrder | { ok: true; session: StudioSession } | Fail> {
   if (s.product !== 'store') return no('Only a store’s design is paid for here.', 400)
-  const paid = designPaid(s)
-  if (paid === 'ai' || (kind === 'theme' && paid === 'theme')) return no('Already paid for.', 409, 'paid')
+  if (covers(designPaid(s), kind)) return PAID
   if (s.free_promised_at) return no('This design is built free once the plan is paid.', 409, 'promised')
   if (kind === 'ai' && (s.free_used_at || !s.direction)) return no('Pick a look first.', 409, 'not_ready')
   const pay = await designPay(ownerId)
   if (pay === 'ask') return no('Online payment from your country is not open yet.', 409, 'pay_offline')
-  const q = line(kind, pay === 'india', s)
+  const { line: q, fit } = await priced(ownerId, kind, pay, s)
+  const free = !!fit && !q.totalInr
+  // A page from before coupons names no total: its price stands on the checkout, which a free design has not.
+  if (shownInr == null ? free : shownInr !== q.totalInr) return PRICE_CHANGED
+  const coupon: DesignPayment['coupon'] = fit ? { claimId: fit.claimId, index: fit.index, code: fit.code, inr: fit.offInr } : undefined
+  const bought = { kind, ...(theme ? { theme } : {}), inr: q.totalInr, gst: q.gstInr, at: new Date().toISOString(), ...(coupon ? { coupon } : {}) }
+  if (fit && free) {
+    const order = couponPayment(fit)
+    const marked = await payByCoupon(s.id, { order, ...bought }, fit)
+    return marked ? { ok: true, session: (await handOver(marked, order, order)) ?? marked } : beaten(s.id, kind)
+  }
   const amount = Math.round(q.totalInr * 100)
   const keyId = async () => (await centralRazorpay())?.key_id
   // A second click or tab pays the order already open: Razorpay takes one payment an order.
-  const open = openOrder(s, kind, q.totalInr)
+  const open = openOrder(s.design_payments, { kind, inr: q.totalInr, coupon })
   if (open) {
-    if (await settleIfPaid(s.id, open.order)) return no('Already paid for.', 409, 'paid')
+    if (await settleIfPaid(s.id, open.order)) return PAID
+    if (fit && !(await holdForOrder(s.id, open, fit))) return beaten(s.id, kind)
     return { ok: true, orderId: open.order, amount, currency: PLATFORM_ORDER_CURRENCY, keyId: await keyId() }
   }
   const notes: Record<string, string> = { purpose: 'site_design', owner_id: ownerId, session_id: s.id, kind, price_inr: String(q.totalInr), gst_inr: String(q.gstInr) }
   if (theme) notes.theme = theme
+  if (coupon) Object.assign(notes, { coupon: coupon.code, coupon_inr: String(coupon.inr) })
   const order = await createPlatformOrder({
     amount,
     receipt: `sdes-${s.id.slice(0, 8)}-${Date.now().toString(36)}`.slice(0, 40),
     notes,
   })
-  await addDesignOrder(s.id, { order: order.id, kind, ...(theme ? { theme } : {}), inr: q.totalInr, gst: q.gstInr, at: new Date().toISOString() })
-  return { ok: true, orderId: order.id, amount: Number(order.amount), currency: String(order.currency), keyId: await keyId() }
+  const entry: DesignPayment = { order: order.id, ...bought }
+  // An order the coupon couldn't be held for is never handed out.
+  const orderId = fit ? await holdForOrder(s.id, entry, fit) : (await addDesignOrder(s.id, entry), order.id)
+  if (!orderId) return beaten(s.id, kind)
+  return { ok: true, orderId, amount: Number(order.amount), currency: String(order.currency), keyId: await keyId() }
 }
 
 /** Settles an order Razorpay already holds a captured payment for. */
@@ -180,22 +222,28 @@ export async function onDesignPaymentCaptured(payment: { id?: string; order_id?:
   return true
 }
 
-/**
- * Marks the order paid (once, whoever comes first) and hands over what it bought: the AI's build started, or the theme
- * applied where no site stands yet. The invoice goes out when the owner has applied for the store already, and staff
- * hear of a payment beyond the price.
- */
+/** Marks the order paid (once, whoever comes first), uses its coupon and hands over what it bought. */
 async function settleDesignPayment(sessionId: string, orderId: string, paymentId: string): Promise<StudioSession | null> {
   const marked = await markDesignPaid(sessionId, orderId, paymentId)
-  if (!marked) return getStudioSessionById(sessionId)
+  const session = marked ?? (await getStudioSessionById(sessionId))
+  // Also when it was marked before: whoever did may have stopped in between.
+  if (session) await markCouponUsed(session, orderId).catch(err => console.error('[studio] the coupon of a paid design was not marked used:', (err as Error).message))
+  return marked ? handOver(marked, orderId, paymentId) : session
+}
+
+/**
+ * What a payment bought, at once: the AI's build started, or the theme applied where no site stands yet. The invoice
+ * goes out when the owner has applied for the store already, and staff hear of a payment beyond the price.
+ */
+async function handOver(marked: StudioSession, orderId: string, paymentId: string): Promise<StudioSession | null> {
   const store = await storeOfStudio(marked).catch(() => null)
   if (store) invoiceDesignPayments(marked, store)
   const over = overpaidInr(marked)
-  if (over > 0) await reportOverpaid(paymentId, over)
+  if (over > 0) await reportOverpaid(marked, paymentId, over)
   const bought = marked.design_payments.find(x => x.order === orderId)
   if (bought?.kind === 'ai' && !marked.free_used_at) {
     const started = await startSavedDesign(marked).catch(err => (console.error('[studio] the paid design did not start:', (err as Error).message), false))
-    if (started) return getStudioSessionById(sessionId)
+    if (started) return getStudioSessionById(marked.id)
   }
   if (bought?.kind === 'theme' && bought.theme && !Object.keys(marked.pages ?? {}).length) {
     const { applyTheme } = await import('./themes')
@@ -206,18 +254,25 @@ async function settleDesignPayment(sessionId: string, orderId: string, paymentId
   return marked
 }
 
-const reportOverpaid = (paymentId: string, inr: number) =>
-  createAdminNotification({
+function reportOverpaid(s: StudioSession, paymentId: string, inr: number) {
+  const paid = s.design_payments.filter(p => p.payment)
+  // Refunded on a payment that was as much: this one, or the one before it (a full price beside a coupon's).
+  const refund = [...paid.filter(p => p.payment === paymentId), ...paid].find(p => p.inr >= inr)?.payment ?? paymentId
+  const coupon = paid.find(p => p.coupon)?.coupon?.code
+  return createAdminNotification({
     type: 'site_design_overpaid',
     category: 'finance',
     title: `Refund ${formatPlatformMoney(inr)}: a site design was paid for twice`,
-    message: 'The owner paid for a ready-made theme and for the AI’s design in full. Refund the difference on this payment from the Razorpay dashboard.',
-    link: `https://dashboard.razorpay.com/app/payments/${paymentId}`,
+    message: coupon
+      ? `The owner paid more than the design’s price less the coupon ${coupon}. Refund the difference on this payment from the Razorpay dashboard.`
+      : 'The owner paid for a ready-made theme and for the AI’s design in full. Refund the difference on this payment from the Razorpay dashboard.',
+    link: `https://dashboard.razorpay.com/app/payments/${refund}`,
     entityType: 'razorpay_payment',
-    entityId: paymentId,
+    entityId: refund,
     severity: 'warning',
     scope: 'financial:read',
   }).catch(() => {})
+}
 
 /** Jeffi's tax invoice for each design payment; idempotent per payment (platform_invoices kind, external_ref). */
 export function invoiceDesignPayments(s: StudioSession, tenantId: string): void {
@@ -227,7 +282,7 @@ export function invoiceDesignPayments(s: StudioSession, tenantId: string): void 
       tenantId,
       kind: 'site_design',
       externalRef: p.payment,
-      description: p.kind === 'ai' ? 'AI site design' : 'Ready-made site theme',
+      description: `${p.kind === 'ai' ? 'AI site design' : 'Ready-made site theme'}${p.coupon ? ` (coupon ${p.coupon.code})` : ''}`,
       // As the plan's invoice: the same SAC, GST inside what was paid.
       sac: '998315',
       amountInr: p.inr,
@@ -248,8 +303,8 @@ export async function designSubmitted(ownerId: string, tenantId: string): Promis
   if (allowanceOf(s).payFirst && (await designPay(ownerId)) === 'ask') await promiseFreeDesign(s.id)
 }
 
-/** The daily billing_sweep: open design orders Razorpay took money for, and tax invoices that never went out. Returns how
- *  many payments were settled. */
+/** The daily billing_sweep: open design orders Razorpay took money for, coupons held by orders nobody paid, and tax
+ *  invoices that never went out. Returns how many payments were settled. */
 export async function sweepDesignPayments(): Promise<number> {
   let settled = 0
   for (const s of await studiosWithOpenPayments()) {
@@ -258,5 +313,31 @@ export async function sweepDesignPayments(): Promise<number> {
     for (const o of (s.design_payments ?? []).filter(p => !p.payment && Date.now() - Date.parse(p.at) < 7 * OPEN_MS))
       if (await settleIfPaid(s.id, o.order)) settled++
   }
+  return settled + (await freeRestingCoupons())
+}
+
+/** A coupon held for a week by an order nobody paid is the owner's again; one of a paid order is used. */
+async function freeRestingCoupons(): Promise<number> {
+  let settled = 0
+  for (const h of await restingHolds()) {
+    try {
+      if (h.paid) {
+        await markBenefitsUsed(h.order)
+        continue
+      }
+      // Asked once more. While Razorpay doesn't answer the coupon stays held; an order it doesn't know was never paid.
+      const status = h.sessionId ? await orderStatus(h.order) : 'gone'
+      if (status === 'paid') settled += (await settleIfPaid(h.sessionId!, h.order)) ? 1 : 0
+      else if (status) await releaseBenefits(h.order)
+    } catch (err) {
+      console.error('[studio] a held coupon was not settled:', (err as Error).message)
+    }
+  }
   return settled
 }
+
+const orderStatus = async (orderId: string): Promise<string | null> =>
+  (await getCentralRazorpay()).orders.fetch(orderId).then(
+    o => String(o?.status ?? '') || null,
+    (e: { statusCode?: number }) => (e?.statusCode === 400 || e?.statusCode === 404 ? 'gone' : null)
+  )

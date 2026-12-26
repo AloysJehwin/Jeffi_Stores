@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { readJson, studioOwner } from '@controller/lib/site-studio/http'
 import { couponOffer, ownerCoupons, takeCoupon } from '@controller/lib/platform-coupons/claims'
+import { COUPON_COOKIE, linkCode } from '@controller/lib/platform-coupons/link'
 import type { CouponSource } from '@controller/lib/platform-coupons/types'
 
 export const dynamic = 'force-dynamic'
@@ -24,6 +25,13 @@ export async function POST(request: NextRequest) {
   const body = await readJson(request)
   const code = typeof body?.code === 'string' ? body.code.slice(0, 64) : ''
   const from = SOURCES.find(s => s === body?.from) ?? 'billing'
+  const res = await answer(owner, code, from)
+  // A link's code is answered once, either way. Not a newer link's, opened in another tab meanwhile.
+  if (from === 'link' && linkCode(request.cookies.get(COUPON_COOKIE)?.value) === linkCode(code)) res.cookies.delete(COUPON_COOKIE)
+  return res
+}
+
+async function answer(owner: { id: string }, code: string, from: CouponSource): Promise<NextResponse> {
   const r = await takeCoupon({ ownerId: owner.id, code, from })
   if (r.ok) return NextResponse.json({ coupon: r.coupon })
   return NextResponse.json({ error: 'This coupon can’t be used.', reason: r.reason }, { status: r.reason === 'unknown' ? 404 : 409 })

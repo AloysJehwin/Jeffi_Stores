@@ -36,10 +36,29 @@ describe('POST /api/ecom/onboard/studio/pay', () => {
   it('makes the order for the design asked for, with a theme’s id only for a theme', async () => {
     const res = await post({ action: 'order', kind: 'ai', theme: 'minimalist.ocean' })
     expect(await res.json()).toEqual({ orderId: 'order_1', amount: 100000, currency: 'INR', keyId: 'rzp_test' })
-    expect(m.order).toHaveBeenCalledWith('o-1', SESSION, 'ai', undefined)
+    expect(m.order).toHaveBeenCalledWith('o-1', SESSION, 'ai', undefined, undefined)
     await post({ action: 'order', kind: 'theme', theme: 'minimalist.ocean' })
-    expect(m.order).toHaveBeenLastCalledWith('o-1', SESSION, 'theme', 'minimalist.ocean')
+    expect(m.order).toHaveBeenLastCalledWith('o-1', SESSION, 'theme', 'minimalist.ocean', undefined)
     expect((await post({ action: 'order', kind: 'logo' })).status).toBe(400)
+  })
+
+  it('asks for the price the owner was shown, and says when it is another one now', async () => {
+    m.order.mockResolvedValue({ ok: false, error: 'The price has changed.', status: 409, code: 'price_changed' })
+    const res = await post({ action: 'order', kind: 'ai', total: 500 })
+    expect(m.order).toHaveBeenLastCalledWith('o-1', SESSION, 'ai', undefined, 500)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ code: 'price_changed' })
+    await post({ action: 'order', kind: 'ai', total: '500' })
+    expect(m.order).toHaveBeenLastCalledWith('o-1', SESSION, 'ai', undefined, undefined)
+  })
+
+  it('answers the session view when a coupon makes the design free', async () => {
+    m.order.mockResolvedValue({ ok: true, session: { ...SESSION, status: 'building' } })
+    const body = await (await post({ action: 'order', kind: 'ai', total: 0 })).json()
+    expect(m.order).toHaveBeenLastCalledWith('o-1', SESSION, 'ai', undefined, 0)
+    // The view (hasCatalog), not the stored session.
+    expect(body.session).toMatchObject({ id: 'sess-1', status: 'building', hasCatalog: false })
+    expect(body).not.toHaveProperty('orderId')
   })
 
   it('passes a refusal through with its code, and a failed order as a 502', async () => {

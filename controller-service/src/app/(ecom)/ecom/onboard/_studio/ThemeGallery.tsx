@@ -9,8 +9,10 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import { usePlatformMoney } from '@/hooks/usePlatformMoney'
 import { SHOWCASE_PAGE_KEY } from '@/lib/showcase/types'
 import { THEME_PALETTES, THEME_STYLES, themeIdOf, themeName, themeOfDirection, themeStyle, themeTokens, type ThemeAvailable, type ThemePalette, type ThemeStyleId } from '@/lib/site/themes/catalog'
+import CouponField from '../../_ui/CouponField'
 import { ghostBtn, noteCls, primaryBtn, secondaryBtn } from '../ui'
-import { StudioError, isPayFirst, studioErrorText, studioGet, studioPost, studioProduct, studioUrl, type StudioView } from './api'
+import { StudioError, isPayFirst, isPriceChanged, studioErrorText, studioGet, studioPost, studioProduct, studioUrl, type StudioView } from './api'
+import { useCouponLine } from './coupon-line'
 import { payForDesign, themeUnpaid } from './pay'
 import StudioPreview, { DeviceToggle, usePreviewDevice } from './StudioPreview'
 import { MiniUi, fontsLink, styleBlurb, type MiniUiLook } from './StylePreview'
@@ -19,7 +21,8 @@ import { arrowStep } from '@/lib/shared/reading-direction'
 // Ready-made themes: five styles, five palettes each, every one a full site ready at once with the owner's details
 // (lib/site/themes). Try one in the live preview before applying it; applying replaces the site (asked first when
 // there is one) and uses no AI, so the free generation stays. Shared by the store's "Your site" step and the Showcase; a
-// store pays for its first theme here (half its worth, as a gift), unless its design is paid for or promised free.
+// store pays for its first theme here (half its worth, as a gift, less a coupon), unless its design is paid for or
+// promised free.
 
 export type { ThemeAvailable }
 
@@ -166,6 +169,8 @@ export default function ThemeGallery({
   name,
   view,
   available,
+  pricing = false,
+  onPrice,
   onView,
   onApplied,
   onCancel,
@@ -174,6 +179,9 @@ export default function ThemeGallery({
   name: string
   view: StudioView | null
   available: ThemeAvailable | null
+  /** The price is being read again (onPrice, a store's gallery): a coupon came or went. */
+  pricing?: boolean
+  onPrice?: () => Promise<StudioView | null>
   /** The studio was opened (a preview needs a session). */
   onView: (v: StudioView) => void
   /** The theme is the site now. */
@@ -191,7 +199,9 @@ export default function ThemeGallery({
   const unpaid = themeUnpaid(view)
   const price = view?.quote?.theme
   const inr = (n: number) => money(Math.round(n), { fractionDigits: 0 })
-  const useLabel = unpaid && price ? t('studio.pay.themeUse', { price: inr(price.totalInr) }) : undefined
+  const useLabel = unpaid && price ? (price.totalInr ? t('studio.pay.themeUse', { price: inr(price.totalInr) }) : t('studio.pay.themeFree')) : undefined
+  const couponLine = useCouponLine()
+  const coupon = unpaid && price ? couponLine(price) : null
   const store = studioProduct() !== 'showcase'
   const hasSite = !!s && Object.keys(s.pages ?? {}).length > 0
   const home = studioProduct() === 'showcase' ? SHOWCASE_PAGE_KEY : 'store:home'
@@ -247,10 +257,16 @@ export default function ThemeGallery({
       if (!(await sessionId())) return
       setBusy(id)
       try {
-        const paid = await payForDesign('theme', { pay: view.quote.pay, description: t('studio.pay.checkoutTheme'), theme: id })
+        const paid = await payForDesign('theme', { pay: view.quote.pay, total: view.quote.theme.totalInr, description: t('studio.pay.checkoutTheme'), theme: id })
         if (!paid) return
         onView(paid)
       } catch (e) {
+        // A coupon used or taken in another tab: the new price, and the owner presses again.
+        if (isPriceChanged(e) && onPrice) {
+          const v = await onPrice()
+          if (v?.quote) showToast(t('showcase.picture.priceChanged', { price: inr(v.quote.theme.totalInr) }), 'info')
+          return
+        }
         // Paid already (another tab): the studio again, and the theme is applied.
         const done = e instanceof StudioError && e.code === 'paid' ? await studioGet().catch(() => null) : null
         if (!done) {
@@ -304,6 +320,12 @@ export default function ThemeGallery({
                   ? t('studio.themes.introStoreBase')
                   : t('studio.themes.introStore')}
           </p>
+          {unpaid && price && onPrice && (
+            <>
+              <div aria-live="polite" aria-busy={pricing}>{coupon && <p className="mt-1 break-words text-sm font-semibold text-foreground">{coupon}</p>}</div>
+              <CouponField from="your_site" kinds={['design']} onChange={() => void onPrice()} className="mt-4 max-w-md" />
+            </>
+          )}
         </div>
         {onCancel && (
           <button type="button" onClick={onCancel} className={ghostBtn}>
@@ -325,7 +347,7 @@ export default function ThemeGallery({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <DeviceToggle value={device} onChange={setDevice} />
-              <button type="button" onClick={() => choose(preview.style, preview.palette)} disabled={!!busy || (wearing?.style === preview.style && wearing.palette.id === preview.palette.id)} className={`${primaryBtn} px-4 py-2 max-md:min-h-control`}>
+              <button type="button" onClick={() => choose(preview.style, preview.palette)} disabled={!!busy || pricing || (wearing?.style === preview.style && wearing.palette.id === preview.palette.id)} className={`${primaryBtn} px-4 py-2 max-md:min-h-control`}>
                 {busy === previewId ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {useLabel ?? t('studio.themes.use')}
               </button>
               <button type="button" onClick={() => setPreview(null)} aria-label={t('studio.themes.closePreview')} className="ecom-focus rounded-full p-2 text-foreground-muted ecom-hover hover:text-foreground max-md:grid max-md:size-control max-md:place-items-center">
@@ -352,7 +374,7 @@ export default function ThemeGallery({
             ready={ready(style)}
             current={wearing?.style === style ? wearing.palette.id : null}
             palette={paletteOf(style)}
-            busy={!!busy}
+            busy={!!busy || pricing}
             useLabel={useLabel}
             onPalette={p => {
               setPicked(x => ({ ...x, [style]: p }))

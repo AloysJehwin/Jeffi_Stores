@@ -1,10 +1,13 @@
 import type { NextRequest } from 'next/server'
 import { middleware as shared } from '@/middleware'
+import { keepLinkCoupon } from '@controller/lib/platform-coupons/link'
 
 // The middleware lives in packages/store-core (shared by every app). Next reads config from this file,
 // and Turbopack only applies its runtime to a middleware function declared here, not a re-export.
-export function middleware(request: NextRequest) {
-  return shared(request)
+export async function middleware(request: NextRequest) {
+  const response = await shared(request)
+  keepLinkCoupon(request, response)
+  return response
 }
 
 // Node runtime: the auth cookie is now an opaque session id, so middleware must resolve
