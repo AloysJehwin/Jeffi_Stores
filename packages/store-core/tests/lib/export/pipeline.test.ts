@@ -30,7 +30,7 @@ import { Totals, csvText, displayText, toDate, xlsxNumFmt, xlsxValue } from '@/l
 import { regionColumns, regionLabel } from '@/lib/export/region'
 import { INDIA_REGION, defaultsForCountry } from '@/lib/region/store-region'
 import { logAdminAudit } from '@/lib/shared/admin-audit'
-import { savePreset } from '@/lib/export/presets'
+import { listPresets, savePreset } from '@/lib/export/presets'
 
 const admin = { adminId: 'a1', role: 'administrator', scopes: [] } as any
 const GERMANY = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
@@ -371,6 +371,17 @@ describe('a store outside India', () => {
     expect(s.columns.map(c => c.key)).toEqual(def.columns.map(c => c.key))
     store.region = INDIA_REGION
     expect((await exportSchema(sold, admin, new URLSearchParams())).filters.map(f => f.options?.length)).toEqual([3, 2])
+  })
+
+  it('ticks everything again in a last-used choice from before it kept what was on offer', async () => {
+    const sources = ['online', 'offline', 'amazon'].map(value => ({ value, label: value }))
+    const gst = defineExport({ ...def, filters: [{ key: 'sources', label: 'Revenue sources', kind: 'multi', options: sources }, { key: 'nil', label: 'Nil rated', kind: 'toggle' }] })
+    const load = async (offered?: Record<string, string[]>) => {
+      vi.mocked(listPresets).mockResolvedValueOnce({ presets: [], last: { ...opts(), filters: { sources: ['offline'], nil: true }, offered } })
+      return (await exportSchema(gst, admin, new URLSearchParams())).last!.filters
+    }
+    expect(await load()).toEqual({ sources: ['online', 'offline', 'amazon'], nil: true })
+    expect(await load({ sources: ['online', 'offline'] })).toEqual({ sources: ['offline', 'amazon'], nil: true })
   })
 
   it('takes a choice with everything on offer ticked for no filter, in the file and in the count', async () => {

@@ -27,6 +27,7 @@ import {
   storedOptions,
   type ExportContext,
   type ExportFilter,
+  type ExportOptions,
   type ExportRequestBody,
   type ExportSchema,
   type ExportScope,
@@ -75,6 +76,10 @@ function base(def: ExportDefinition, filters: ExportFilter[], query: URLSearchPa
   }
 }
 
+/** A "last used" choice saved before it kept what was on offer can't tell a source left out from one that is new, so its ticks go. */
+const lastUsed = (o: ExportOptions): ExportOptions =>
+  o.offered ? o : { ...o, filters: Object.fromEntries(Object.entries(o.filters ?? {}).filter(([, v]) => !Array.isArray(v))) }
+
 export async function exportSchema(def: ExportDefinition, admin: AdminJWTPayload, query: URLSearchParams): Promise<ExportSchema> {
   const region = await regionFor(def)
   const { filters } = await filtersOf(def, region)
@@ -90,7 +95,7 @@ export async function exportSchema(def: ExportDefinition, admin: AdminJWTPayload
     range,
     defaults: defaultOptions({ ...b, range }),
     presets: saved.presets.map(p => ({ ...p, options: sanitizeOptions(b, p.options) })),
-    last: saved.last ? sanitizeOptions(b, saved.last) : null,
+    last: saved.last ? sanitizeOptions(b, lastUsed(saved.last)) : null,
   }
 }
 
