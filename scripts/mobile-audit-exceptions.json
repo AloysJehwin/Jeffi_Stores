@@ -21,9 +21,9 @@
     },
     {
       "rule": "height",
-      "text": "^Quick add ",
+      "text": "^(Quick add|Choose options for) ",
       "detail": "^28×28, ",
-      "reason": "the quick-add mark sits on the product picture's corner; a 36 px box would cover the picture on a two-column phone grid, so it keeps its 28 px face and hit-44 gives it a 44×44 tap area, which the tap rule still checks"
+      "reason": "the quick-add mark (or \"Choose options\", where a product has some) sits on the product picture's corner; a 36 px box would cover the picture on a two-column phone grid, so it keeps its 28 px face and hit-44 gives it a 44×44 tap area, which the tap rule still checks"
     },
     {
       "rule": "height",
@@ -40,7 +40,7 @@
     },
     {
       "rule": "nested",
-      "path": "^/business/customers/[^/]+/view",
+      "path": "^/business/customers/[^/]+",
       "text": "^APPROVAL ",
       "reason": "the inner box is the coloured approval status note (pending, approved, rejected), not a card; its tint carries the state"
     },
@@ -81,15 +81,15 @@
     },
     {
       "rule": "radius",
-      "path": "^/$",
+      "path": "^/(home.*)?$",
       "at": "rounded-3xl border border-border-default bg-surface-elevated p-3 shadow-sm focus-within:ring-2",
-      "reason": "the console assistant's message box is a text field with its send button inside, not a card; its round corners are the field's"
+      "reason": "the assistant's message box (console home, admin /home) is a text field with its send button inside, not a card; its round corners are the field's"
     },
     {
       "rule": "pad",
-      "path": "^/$",
+      "path": "^/(home.*)?$",
       "at": "rounded-3xl border border-border-default bg-surface-elevated p-3 shadow-sm focus-within:ring-2",
-      "reason": "the console assistant's message box is a text field with its send button inside, not a card; its 12 px inset is the field's"
+      "reason": "the assistant's message box (console home, admin /home) is a text field with its send button inside, not a card; its 12 px inset is the field's"
     },
     {
       "rule": "radius",
@@ -192,6 +192,12 @@
       "reason": "the order-flow bar on the dashboard is a chart: each segment is a mark as wide as its stage's share of the orders, so a 36 px box would break the bar; the same links stand, named and taller than 36, as the stage tiles under it"
     },
     {
+      "rule": "tap",
+      "text": "^(Pending|Processing|Shipped|Out for Delivery|Delivered|Cancelled): \\d+( \\(\\d+%\\))?$",
+      "at": "div\\.gap-1\\.h-2\\.5$",
+      "reason": "the same bar: a mark of the chart; its count and share stand in the list below it"
+    },
+    {
       "rule": "height",
       "path": "^/home",
       "at": "div\\.snap-x\\.snap-mandatory\\.scroll-px-3$",
@@ -207,6 +213,30 @@
       "path": "^/orders/[^/]+/view",
       "text": "^UPDATE ORDER STATUS Override ",
       "reason": "the inner box is the amber override switch; its tint marks the override as the path that skips the status rules, as the approval note's tint carries its state"
+    },
+    {
+      "rule": "height",
+      "path": "^/channels/ebay",
+      "text": "^Copy the ",
+      "reason": "the copy glyph sits in the line of the address it copies, as beside an order number; its tap area is 44"
+    },
+    {
+      "rule": "height",
+      "text": "^(Decrease|Increase) quantity ",
+      "at": "max-md:h-control\\.border",
+      "reason": "minus and plus stand in one frame of 36 px: 34 and its border"
+    },
+    {
+      "rule": "tap",
+      "text": "^(Decrease|Increase) quantity ",
+      "at": "max-md:h-control\\.border",
+      "reason": "the same two buttons: the frame around them is the 36 px a finger gets"
+    },
+    {
+      "rule": "height",
+      "path": "^/products/",
+      "text": "^Secure Payment ",
+      "reason": "a row of two lines, the promise and the ways to pay under it, that opens the explanation"
     }
   ],
   "limits": {}

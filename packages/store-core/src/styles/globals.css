@@ -879,6 +879,14 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   text-decoration: underline;
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
 }
+@media (max-width: 767.98px) {
+  .skip-link {
+    display: flex;
+    align-items: center;
+    min-height: var(--control-h);
+    padding-block: 0.25rem;
+  }
+}
 .skip-link:focus {
   transform: none;
 }

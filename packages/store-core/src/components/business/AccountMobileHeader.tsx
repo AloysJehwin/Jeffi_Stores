@@ -101,7 +101,7 @@ export default function BusinessAccountMobileHeader() {
         </div>
       </div>
 
-      <div className="lg:hidden relative z-10 mx-4 -mt-8 mb-4">
+      <div className="lg:hidden relative z-10 mx-4 -mt-8 mb-4 max-md:mb-0">
         <MobileTabs />
       </div>
     </>

@@ -50,7 +50,7 @@ export default function OverviewTab({ refreshKey, onGoto }: { refreshKey: number
     return (
       <div className="space-y-2">
         <Banner ok={false}>{error}</Banner>
-        <button type="button" onClick={reload} className="text-sm text-accent-500 hover:underline">
+        <button type="button" onClick={reload} className="relative hit-44 text-sm text-accent-500 hover:underline">
           {tc('actions.retry')}
         </button>
       </div>
@@ -146,15 +146,15 @@ function QuickCard({ title, text, cta, onClick, href, external }: { title: strin
       <p className="text-sm text-foreground-muted flex-1">{text}</p>
       <div className="flex gap-2">
         {href && external ? (
-          <a href={href} target="_blank" rel="noreferrer" className="text-sm text-accent-500 hover:underline">
+          <a href={href} target="_blank" rel="noreferrer" className="relative hit-44 text-sm text-accent-500 hover:underline">
             {cta}
           </a>
         ) : href ? (
-          <Link href={href} className="text-sm text-accent-500 hover:underline">
+          <Link href={href} className="relative hit-44 text-sm text-accent-500 hover:underline">
             {cta}
           </Link>
         ) : (
-          <button type="button" onClick={onClick} className="text-sm text-accent-500 hover:underline">
+          <button type="button" onClick={onClick} className="relative hit-44 text-sm text-accent-500 hover:underline">
             {cta}
           </button>
         )}

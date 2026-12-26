@@ -95,7 +95,7 @@ export default function AccountMobileHeader() {
         </div>
       </div>
 
-      <div className="lg:hidden relative z-10 mx-4 -mt-8 mb-4">
+      <div className="lg:hidden relative z-10 mx-4 -mt-8 mb-4 max-md:mb-0">
         <div className="ui-card bg-surface-elevated rounded-xl shadow-md border border-border-default overflow-hidden">
           <div className="flex">
             {items.map(item => {

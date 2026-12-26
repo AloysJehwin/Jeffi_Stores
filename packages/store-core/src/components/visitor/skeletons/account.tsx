@@ -480,11 +480,11 @@ export function QuoteRowsSkeleton({ count = 4 }: { count?: number }) {
 export function AccountQuotesSkeleton() {
   const t = useTranslations('storefront.skeleton.quotes')
   return (
-    <div className="bg-surface min-h-screen py-6 lg:py-8" role="status" aria-busy="true" aria-label={t('loading')}>
-      <div className="container mx-auto px-4 pb-8">
-        <AccountMobileHeader />
+    <div className="bg-surface min-h-screen lg:py-8" role="status" aria-busy="true" aria-label={t('loading')}>
+      <AccountMobileHeader />
+      <div className="container mx-auto px-4 pt-4 lg:pt-0 pb-8">
         <div className={CARD}>
-          <div className="px-6 py-4 border-b border-border-default">
+          <div className="px-4 sm:px-6 py-4 border-b border-border-default">
             <p className="text-sm text-foreground-secondary">{t('intro')}</p>
           </div>
           <QuoteRowsSkeleton />

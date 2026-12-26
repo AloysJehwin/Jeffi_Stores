@@ -156,7 +156,7 @@ export default function PayableDetailClient({ id }: { id: string }) {
             <Card
               title={t('financial.detail.linkedPo')}
               action={
-                <Link href={ap(`/admin/purchase-orders?tab=orders&po=${e.po_number}`)} className="text-xs text-accent-500 hover:underline">
+                <Link href={ap(`/admin/purchase-orders?tab=orders&po=${e.po_number}`)} className="relative hit-44 text-xs text-accent-500 hover:underline">
                   {t('financial.detail.viewInInventory')}
                 </Link>
               }
