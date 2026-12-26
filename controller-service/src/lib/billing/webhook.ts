@@ -52,7 +52,10 @@ export async function onBillingSubscription(type: string, event: any, ctx: Billi
   switch (type) {
     case 'subscription.authenticated':
       if (!stale && sub.status === 'created') await setStatus(sub, 'authenticated')
-      await recordUpfront(sub, payment)
+      // A coupon's first period: a free one starts now, a paid one with its payment.
+      if (sub.coupon?.first) {
+        if (sub.coupon.first.paise === 0 || isCouponPayment(sub, payment, eventAt)) await onCouponPayment(sub, sub.coupon.first.paise ? payment : null, eventAt)
+      } else await recordUpfront(sub, payment)
       if (sub.isCurrent) await mirrorAuthenticated(sub)
       else await takeEffect((await getBillingSubscription(sub.id))!)
       return
@@ -60,7 +63,8 @@ export async function onBillingSubscription(type: string, event: any, ctx: Billi
       if (!stale && !ENDED.includes(sub.status) && !GONE.includes(sub.status)) await setStatus(sub, 'active')
       return
     case 'subscription.charged':
-      return onCharged(sub, entity, payment)
+      if (isCouponPayment(sub, payment, eventAt)) return onCouponPayment(sub, payment, eventAt)
+      return onCharged(sub, entity, payment, eventAt)
     case 'subscription.pending':
       if (stale || GONE.includes(sub.status)) return
       await setStatus(sub, 'pending')
@@ -268,7 +272,60 @@ function queuePartnerCommission(tenantId: string, chargeId: string, amountPaise:
   })
 }
 
-async function onCharged(sub: BillingSubscription, entity: any, payment: any): Promise<void> {
+/**
+ * A store's first payment with a plan coupon: the coupon's months at the lower price, paid at authorisation (an upfront
+ * of any size, before the subscription's own first charge at start_at). It comes by webhook (charged or authenticated),
+ * the payment page's callback or the sweep's invoice replay.
+ */
+const isCouponPayment = (sub: BillingSubscription, payment: any, eventAt: Date) =>
+  !!sub.coupon?.first &&
+  sub.coupon.first.paise > 0 &&
+  !!payment?.id &&
+  Number(payment.amount) === sub.coupon.first.paise &&
+  (!sub.startAt || eventAt.getTime() < Date.parse(sub.startAt))
+
+async function onCouponPayment(sub: BillingSubscription, payment: any, eventAt: Date): Promise<void> {
+  if (GONE.includes(sub.status)) return onCharged(sub, {}, payment, eventAt)
+  await startCouponPeriod(sub, eventAt, payment?.id ?? null)
+  if (!payment?.id || !(Number(payment.amount) > 0)) return
+  const end = sub.startAt ? new Date(sub.startAt) : null
+  const chargeId = await insertCharge(sub, payment, eventAt, end)
+  if (!chargeId) return
+  const amount = Number(payment.amount) || 0
+  queuePaidConversion(sub.tenantId, amount / 100)
+  queueReferralReward(sub.tenantId, amount / 100)
+  queuePartnerCommission(sub.tenantId, chargeId, amount)
+  await invoiceCharge(sub, payment, await listLines(sub.tenantId), eventAt, end, undefined, { codes: sub.coupon?.codes ?? [] })
+}
+
+/**
+ * The first period of a store's first checkout with coupons starts, once: its lines run until the subscription's first
+ * charge, the store is built, and the benefits it held are used. True when this call started it.
+ */
+async function startCouponPeriod(sub: BillingSubscription, eventAt: Date, paymentId: string | null): Promise<boolean> {
+  const pool = controlPlanePool()
+  const claimed = await pool.query(
+    `UPDATE billing_subscriptions SET coupon = coupon || jsonb_build_object('startedAt', $2::text, 'paymentId', $3::text),
+            status = CASE WHEN status = 'created' THEN 'authenticated' ELSE status END, updated_at = now()
+      WHERE id = $1 AND coupon IS NOT NULL AND coupon->>'startedAt' IS NULL RETURNING id`,
+    [sub.id, eventAt.toISOString(), paymentId]
+  )
+  if (!claimed.rowCount) return false
+  const { useBenefits } = await import('@controller/lib/platform-coupons/claims')
+  await useBenefits(sub.id)
+  const r = await pool.query(
+    `UPDATE billing_lines SET status = 'active', grace_until = NULL, updated_at = now()
+      WHERE subscription_id = $1 AND status IN ('awaiting_payment','trial') RETURNING *`,
+    [sub.id]
+  )
+  const started = r.rows.map(toLine)
+  const until = sub.startAt ? new Date(Date.parse(sub.startAt) + DAY_MS) : null
+  if (started.length && until) await extendEntitlements(sub.tenantId, started, until)
+  if (hasStore(await listLines(sub.tenantId))) await storeCharged(sub.tenantId)
+  return true
+}
+
+async function onCharged(sub: BillingSubscription, entity: any, payment: any, eventAt = new Date()): Promise<void> {
   const pool = controlPlanePool()
   // A replaced (or abandoned) subscription charged anyway: its replacement pays for this period, so all of it goes back.
   if (GONE.includes(sub.status)) {
@@ -297,6 +354,8 @@ async function onCharged(sub: BillingSubscription, entity: any, payment: any): P
     if (!cur.rowCount) await takeEffect({ ...sub, status: 'created' })
   }
   if (!ENDED.includes(sub.status)) await setStatus(sub, 'active', ', grace_until = NULL')
+  // Its first period never started (its events were missed): it starts with this charge.
+  if (sub.coupon?.first && !sub.coupon.startedAt) await startCouponPeriod(sub, eventAt, null)
   if (!payment?.id) return
 
   const periodStart = sec(entity.current_start)
@@ -360,12 +419,23 @@ async function storeCharged(tenantId: string): Promise<void> {
 }
 
 // Tax invoice and the settlement_ledger row for every charge. Prices include GST (decision 5).
-async function invoiceCharge(sub: BillingSubscription, payment: any, lines: readonly BillingLine[], start: Date | null, end: Date | null, note?: string): Promise<void> {
-  if (!(Number(payment.amount) > 0)) return
+async function invoiceCharge(
+  sub: BillingSubscription,
+  payment: any,
+  lines: readonly BillingLine[],
+  start: Date | null,
+  end: Date | null,
+  note?: string,
+  coupon?: { codes: string[]; paise?: number }
+): Promise<void> {
+  // A coupon's share given back on the charge is not invoiced: the invoice is what was really paid.
+  const paid = (Number(payment.amount) || 0) - (coupon?.paise ?? 0)
+  if (!(paid > 0)) return
   const d = (x: Date | null) => (x ? x.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : null)
-  const period = note ? ` · ${note}` : d(start) && d(end) ? ` · ${d(start)} – ${d(end)}` : ''
+  const codes = coupon?.codes.length ? ` · coupon ${coupon.codes.join(', ')}` : ''
+  const period = (note ? ` · ${note}` : d(start) && d(end) ? ` · ${d(start)} – ${d(end)}` : '') + codes
   const what = (sub.lines.length ? sub.lines : lines.map(l => ({ label: l.kind }))).map(l => l.label).join(', ') || 'Subscription'
-  const amountInr = Number(payment.amount) / 100
+  const amountInr = paid / 100
   await controlPlanePool()
     .query(
       `INSERT INTO settlement_ledger (tenant_id, entry_type, amount, external_ref, note)
@@ -433,6 +503,11 @@ async function onResumed(sub: BillingSubscription): Promise<void> {
 async function onEnded(sub: BillingSubscription, status: string, entity: any): Promise<void> {
   if (GONE.includes(sub.status)) return
   await setStatus(sub, status, ', is_current = false')
+  // Coupons it held for a first period that never started are free again.
+  if (sub.coupon && !sub.coupon.startedAt) {
+    const { releaseBenefits } = await import('@controller/lib/platform-coupons/claims')
+    await releaseBenefits(sub.id).catch(() => false)
+  }
   // A replacement nobody authorised (Razorpay expires it once its start_at passes; the sweep replays that).
   if (!sub.isCurrent) {
     if (sub.status === 'created') await releaseUnstartedLines(sub.id)

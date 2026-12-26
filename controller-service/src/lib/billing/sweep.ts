@@ -6,7 +6,7 @@ import { cancelSubscription, getSubscription, listSubscriptionInvoices } from '@
 import { triggerProvisioning, type ProvisioningReason } from '@controller/lib/provisioning/trigger'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { DAY_MS, effectivePaise, lineLabels, listLines, patchLine, releaseUnstartedLines, toLine, type BillingLine } from './lines'
-import { abandonPending, currentSubscription, isPaying, toSubscription } from './subscription'
+import { abandonPending, currentSubscription, isPaying, toSubscription, type BillingSubscription } from './subscription'
 import { extendEntitlements } from './entitlements'
 import { notifyBilling } from './notify'
 
@@ -223,6 +223,7 @@ async function abandoned(run: SweepRun): Promise<void> {
   for (const b of first.rows.map(toSubscription)) {
     await pool().query(`UPDATE billing_subscriptions SET status = 'abandoned', is_current = false, updated_at = now() WHERE id = $1`, [b.id])
     await releaseUnstartedLines(b.id)
+    if (b.coupon) await (await import('@controller/lib/platform-coupons/claims')).releaseBenefits(b.id).catch(() => false)
     await cancelSubscription(b.razorpaySubscriptionId, { cancelAtCycleEnd: false }).catch(() => {})
     run.abandoned++
   }
@@ -242,7 +243,6 @@ const RZP_TO_EVENT: Record<string, string> = {
 async function reconcile(run: SweepRun): Promise<void> {
   const { centralRazorpay } = await import('@/lib/integrations/central')
   if (!(await centralRazorpay())) return
-  const { onBillingSubscription } = await import('./webhook')
   const r = await pool().query(
     `SELECT * FROM billing_subscriptions
       WHERE (is_current OR (status = 'created' AND replaces_id IS NOT NULL))
@@ -252,27 +252,35 @@ async function reconcile(run: SweepRun): Promise<void> {
   )
   for (const sub of r.rows.map(toSubscription)) {
     try {
-      const entity = await getSubscription(sub.razorpaySubscriptionId)
-      const ctx = { tenantId: sub.tenantId, eventId: `sweep:${sub.id}` }
-      const nowSec = Math.floor(Date.now() / 1000)
-      const known = await pool().query<{ razorpay_payment_id: string }>(`SELECT razorpay_payment_id FROM billing_charges WHERE subscription_id = $1`, [sub.id])
-      const seen = new Set(known.rows.map(k => k.razorpay_payment_id))
-      if (['active', 'authenticated', 'pending', 'halted'].includes(entity?.status)) {
-        for (const inv of await listSubscriptionInvoices(sub.razorpaySubscriptionId).catch(() => [])) {
-          if (inv.status !== 'paid' || !inv.payment_id || seen.has(inv.payment_id)) continue
-          await onBillingSubscription('subscription.charged', { created_at: inv.paid_at ?? nowSec, payload: { subscription: { entity }, payment: { entity: { id: inv.payment_id, amount: inv.amount, invoice_id: inv.id } } } }, ctx)
-          run.reconciled++
-        }
-      }
-      const event = RZP_TO_EVENT[entity?.status]
-      if (event && entity.status !== sub.status) {
-        await onBillingSubscription(event, { created_at: nowSec, payload: { subscription: { entity } } }, ctx)
-        run.reconciled++
-      }
+      run.reconciled += await replaySubscription(sub, `sweep:${sub.id}`)
     } catch (e) {
       run.failed.push({ what: `reconcile ${sub.razorpaySubscriptionId}`, error: errText(e) })
     }
   }
+}
+
+/** Replays what Razorpay has and billing doesn't for one subscription: paid invoices, then its status. Returns how many. */
+export async function replaySubscription(sub: BillingSubscription, eventId: string): Promise<number> {
+  const { onBillingSubscription } = await import('./webhook')
+  const entity = await getSubscription(sub.razorpaySubscriptionId)
+  const ctx = { tenantId: sub.tenantId, eventId }
+  const nowSec = Math.floor(Date.now() / 1000)
+  let n = 0
+  const known = await pool().query<{ razorpay_payment_id: string }>(`SELECT razorpay_payment_id FROM billing_charges WHERE subscription_id = $1`, [sub.id])
+  const seen = new Set(known.rows.map(k => k.razorpay_payment_id))
+  if (['active', 'authenticated', 'pending', 'halted'].includes(entity?.status)) {
+    for (const inv of await listSubscriptionInvoices(sub.razorpaySubscriptionId).catch(() => [])) {
+      if (inv.status !== 'paid' || !inv.payment_id || seen.has(inv.payment_id)) continue
+      await onBillingSubscription('subscription.charged', { created_at: inv.paid_at ?? nowSec, payload: { subscription: { entity }, payment: { entity: { id: inv.payment_id, amount: inv.amount, invoice_id: inv.id } } } }, ctx)
+      n++
+    }
+  }
+  const event = RZP_TO_EVENT[entity?.status]
+  if (event && entity.status !== sub.status) {
+    await onBillingSubscription(event, { created_at: nowSec, payload: { subscription: { entity } } }, ctx)
+    n++
+  }
+  return n
 }
 
 export async function runBillingSweep(): Promise<SweepRun> {

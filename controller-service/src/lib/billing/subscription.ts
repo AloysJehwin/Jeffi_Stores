@@ -32,6 +32,8 @@ import {
 } from './lines'
 import { extendEntitlements } from './entitlements'
 import type { SubscriptionCoupon } from './coupon-math'
+import { CouponHoldLost, firstCheckoutCoupons, type CheckoutCoupons } from './coupons'
+import { holdBenefit, releaseBenefits } from '@controller/lib/platform-coupons/claims'
 import { PaymentAbroadOff, platformPay } from '@controller/lib/region/intl-billing'
 
 // One Razorpay subscription per workspace, its amount the sum of its lines (docs/plans/SUBSCRIPTION_BILLING_PLAN.md).
@@ -163,6 +165,8 @@ export interface Change {
   immediate?: boolean
   /** Bring legacy_wallet lines onto the subscription (the migration). */
   migrate?: boolean
+  /** A store's first checkout with coupons: held with the new subscription (coupons.ts). */
+  coupons?: CheckoutCoupons | null
 }
 
 export type ChangeKind = 'new' | 'increase' | 'decrease' | 'cancel' | 'unchanged'
@@ -443,7 +447,11 @@ export interface Payer {
  */
 export async function applyChange(tenantId: string, change: Change, payer: Payer): Promise<ChangeResult> {
   const { lines, current, change: full } = await load(tenantId, change)
-  const p = planChange(tenantId, lines, current, full)
+  const planned = planChange(tenantId, lines, current, full)
+  // A plan coupon's months are paid at checkout; the subscription at the normal price starts after them.
+  const first = planned.kind === 'new' ? full.coupons?.first : null
+  const p: PlannedChange = first ? { ...planned, startAt: first.startAt, upfrontPaise: first.paise } : planned
+  const coupons = planned.kind === 'new' ? (full.coupons ?? null) : null
   const snap = await snapshot(tenantId, p.after, p.at, p.onBill)
   const qt = toQuote(p, current, snap)
   const pool = controlPlanePool()
@@ -479,7 +487,7 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
     amountPaise: p.cyclePaise,
     startAt: p.startAt ? Math.floor(p.startAt / 1000) : null,
     upfrontPaise: p.upfrontPaise,
-    upfrontLabel: 'Added for the rest of this billing cycle',
+    upfrontLabel: first?.label ?? 'Added for the rest of this billing cycle',
     ownerEmail: payer.email,
     notes: { tenant_id: tenantId, tenant_slug: tenant?.slug ?? '', billing: '1', billing_subscription_id: id },
   })
@@ -493,12 +501,13 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
     }
     await client.query(
       `INSERT INTO billing_subscriptions (id, tenant_id, razorpay_subscription_id, razorpay_plan_id, mode, status, is_current, billing_interval,
-         amount_paise, upfront_paise, lines, pending_change, replaces_id, start_at, checkout_url)
-       VALUES ($1, $2, $3, $4, $5, 'created', $6, $7, $8, $9, $10::jsonb, $11::jsonb, $12, $13, $14)`,
+         amount_paise, upfront_paise, lines, pending_change, replaces_id, start_at, checkout_url${coupons ? ', coupon' : ''})
+       VALUES ($1, $2, $3, $4, $5, 'created', $6, $7, $8, $9, $10::jsonb, $11::jsonb, $12, $13, $14${coupons ? ', $15::jsonb' : ''})`,
       [
         id, tenantId, created.subscriptionId, created.planId, await centralRazorpayMode(), isFirst, p.interval, p.cyclePaise, p.upfrontPaise,
         JSON.stringify(snap), pendingChange ? JSON.stringify(pendingChange) : null, replaces?.id ?? null,
         p.startAt ? new Date(p.startAt).toISOString() : null, created.shortUrl || null,
+        ...(coupons ? [JSON.stringify(coupons.state)] : []),
       ]
     )
     await client.query(
@@ -507,6 +516,7 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
       [created.subscriptionId, tenantId, id]
     )
     await writeLines(p, id, client)
+    if (coupons) await holdCheckoutCoupons(tenantId, id, isFirst ? (current?.id ?? null) : null, coupons, client)
     await client.query('COMMIT')
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {})
@@ -526,11 +536,28 @@ export async function applyChange(tenantId: string, change: Change, payer: Payer
   }
   // An earlier replacement still waiting for the owner is replaced by this one (its lines moved over above).
   await abandonPending(tenantId, id)
-  // The unpaid first checkout it replaces.
+  // The unpaid first checkout it replaces, and what it held that this one didn't take over.
   if (isFirst && current) await cancelSubscription(current.razorpaySubscriptionId, { cancelAtCycleEnd: false }).catch(() => {})
+  if (isFirst && current?.coupon) await releaseBenefits(current.id).catch(() => false)
 
   if (p.kind === 'decrease') return { status: 'scheduled', effectiveAt: current?.currentEnd ?? null, checkoutUrl: created.shortUrl || null, quote: qt }
   return { status: 'checkout', checkoutUrl: created.shortUrl, subscriptionId: id, razorpaySubscriptionId: created.subscriptionId, quote: qt }
+}
+
+/** The checkout's coupons, held for it (taken over from the unpaid checkout it replaces), and its lines' share. */
+async function holdCheckoutCoupons(tenantId: string, id: string, from: string | null, c: CheckoutCoupons, client: Q): Promise<void> {
+  for (const h of c.holds) {
+    const held = await holdBenefit({ ...h, ref: id, from: from ?? undefined, tenantId }, client)
+    if (!held) throw new CouponHoldLost()
+  }
+  for (const l of c.lines) {
+    await client.query(`UPDATE billing_lines SET coupon = $4::jsonb, updated_at = now() WHERE tenant_id = $1 AND kind = $2 AND ref = $3 AND status <> 'ended'`, [
+      tenantId,
+      l.kind,
+      l.ref,
+      JSON.stringify({ ...l.coupon, ref: id }),
+    ])
+  }
 }
 
 /** Free lines started on a paying subscription run to its cycle end like the rest. */
@@ -573,14 +600,15 @@ async function writeLines(p: PlannedChange, subscriptionId: string | null, clien
 
 /** Replacements still waiting for the owner become abandoned (other than `keep`), and are cancelled at Razorpay. */
 export async function abandonPending(tenantId: string, keep?: string): Promise<number> {
-  const r = await controlPlanePool().query<{ id: string; razorpay_subscription_id: string }>(
+  const r = await controlPlanePool().query<{ id: string; razorpay_subscription_id: string; held?: boolean }>(
     `UPDATE billing_subscriptions SET status = 'abandoned', updated_at = now()
-      WHERE tenant_id = $1 AND NOT is_current AND status = 'created' AND id IS DISTINCT FROM $2 RETURNING id, razorpay_subscription_id`,
+      WHERE tenant_id = $1 AND NOT is_current AND status = 'created' AND id IS DISTINCT FROM $2 RETURNING id, razorpay_subscription_id, coupon IS NOT NULL AS held`,
     [tenantId, keep ?? null]
   )
   for (const s of r.rows) {
     await cancelSubscription(s.razorpay_subscription_id, { cancelAtCycleEnd: false }).catch(() => {})
     await releaseUnstartedLines(s.id)
+    if (s.held) await releaseBenefits(s.id).catch(() => false)
   }
   return r.rowCount ?? 0
 }
@@ -615,7 +643,14 @@ export async function startStoreSubscription(tenantId: string, payer: Payer, pri
   const plan: LineInput = { kind: 'store_plan', ...(priceInrMonth && priceInrMonth > 0 ? { amountPaise: Math.round(priceInrMonth * 100) } : {}) }
   const add: LineInput[] = [plan, ...requested.map(a => (a === 'ad_free' ? { kind: 'ad_free' as const } : { kind: 'messaging_addon' as const, ref: 'both' }))]
   const interval: BillingInterval = t?.billing_interval === 'yearly' ? 'yearly' : 'monthly'
-  const result = await applyChange(tenantId, { add, interval, immediate: true }, payer)
+  const priced = await Promise.all(add.map(async a => ({ kind: a.kind, ref: a.ref ?? '', amountPaise: a.amountPaise ?? (await listPricePaise(a.kind, tenantId)) })))
+  const withCoupons = async () => {
+    const open = await currentSubscription(tenantId)
+    const replaces = open?.status === 'created' ? open.id : null
+    return applyChange(tenantId, { add: priced, interval, immediate: true, coupons: await firstCheckoutCoupons({ tenantId, interval, lines: priced, replaces }) }, payer)
+  }
+  // Another payment took a benefit meanwhile: the checkout is made again with what is left.
+  const result = await withCoupons().catch(e => (e instanceof CouponHoldLost ? withCoupons() : Promise.reject(e)))
   if (result.status === 'checkout' && requested.length) {
     await pool.query(`UPDATE tenants SET requested_addons = '{}'::text[], updated_at = now() WHERE id = $1`, [tenantId])
   }
