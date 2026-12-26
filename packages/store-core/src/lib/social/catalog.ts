@@ -1,5 +1,6 @@
 import { META_GRAPH } from '@/lib/catalog/meta'
 import { feedPrior } from '@/lib/catalog/prior-price-shared'
+import { linkSku } from '@/lib/catalog/sub-option-on-offer'
 import { decryptToken } from '@/lib/crypto/token-cipher'
 import { getTenantSocialAccounts } from '@/lib/tenant-registry'
 import { authFor } from './accounts'
@@ -194,7 +195,7 @@ export function mapProductsToItems(
           id: v.sku,
           item_group_id: p.sku,
           title: clipTitle(`${p.name} - ${v.variant_name}`),
-          link: `${baseUrl}/products/${p.slug}?sku=${encodeURIComponent(v.sku)}`,
+          link: `${baseUrl}/products/${p.slug}?sku=${encodeURIComponent(linkSku(v))}`,
           image_link: own,
           availability: active && v.stock_status !== 'Out of Stock' ? 'in stock' : 'out of stock',
           ...price(Number(v.price), v.mrp ? Number(v.mrp) : p.mrp ? Number(p.mrp) : null, feedPrior(p, v.id)),

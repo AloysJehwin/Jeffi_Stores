@@ -2,6 +2,7 @@ import { catalogBaseUrl } from '@/lib/shared/customer-links'
 import { createSign } from 'crypto'
 import { queryMany } from '@/lib/shared/db'
 import { listedPart, loadProductGate } from '@/lib/channels/product-choice'
+import { linkSku } from '@/lib/catalog/sub-option-on-offer'
 import { loadGoogleServiceAccount } from '@/lib/shared/google-credentials'
 import { buildProductHighlights, buildProductDetails } from '@/lib/shared/google-merchant-helpers'
 import { atSmallestBuy } from '@/lib/merchant/feed-rows'
@@ -156,7 +157,7 @@ function productToSheetRows(product: any, baseUrl: string): string[][] {
         availability, // 4  availability
         '', // 5  availability_date
         '', // 6  expiration_date
-        `${baseUrl}/products/${product.slug}?sku=${encodeURIComponent(variant.sku)}`, // 7 link
+        `${baseUrl}/products/${product.slug}?sku=${encodeURIComponent(linkSku(variant))}`, // 7 link
         '', // 8  mobile_link
         imageUrl, // 9  image_link
         `${Number(variantMrp || sellingPrice).toFixed(2)} INR`, // 10 price
