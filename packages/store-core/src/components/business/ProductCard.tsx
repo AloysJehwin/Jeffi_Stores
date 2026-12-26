@@ -274,7 +274,7 @@ export default function ProductCard({
                 </span>
                 <div className="flex items-center gap-2">
                   <span className="text-accent-500 group-hover:text-accent-600 font-semibold text-xs sm:text-sm whitespace-nowrap transition-all group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
-                    {t('viewDetails')} &#x2192;
+                    {t('viewDetails')} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
                   </span>
                 </div>
               </div>

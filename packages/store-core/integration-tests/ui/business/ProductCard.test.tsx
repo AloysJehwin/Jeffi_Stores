@@ -64,6 +64,7 @@ describe('business ProductCard', () => {
     expect(screen.getByText('Inclusive of all taxes')).toBeInTheDocument()
     expect(screen.getByText('In Stock')).toBeInTheDocument()
     expect(screen.getByRole('link')).toHaveAttribute('href', '/business/products/halo-headphones')
+    expect(screen.getByText('→')).toHaveClass('inline-block', 'rtl:-scale-x-100')
   })
 
   it('prefixes "From" for products with variants and drops the tax note when GST is off', () => {

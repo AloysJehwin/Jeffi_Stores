@@ -3,7 +3,8 @@
 // The store's change of an order's items waiting for the customer: the lines before and after, what it means for the money,
 // Confirm and Decline. The shop's and the business portal's order pages; each page sends the answer itself.
 import type { ReactNode } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { ownWayText } from '@jeffi/i18n'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
 
 export interface PendingOrderChange {
@@ -23,7 +24,8 @@ export interface PendingOrderChange {
 }
 
 const bold = (chunks: ReactNode) => <strong>{chunks}</strong>
-const struck = (chunks: ReactNode) => <span className="line-through">{chunks}</span>
+const struck = (chunks: ReactNode) => <bdi className="line-through">{chunks}</bdi>
+const becomes = <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
 const qty = (q: number, u: string | null) => `${q}${u ? ` ${u}` : ''}`
 
 export default function OrderChangeCard({
@@ -41,6 +43,7 @@ export default function OrderChangeCard({
   payment?: ReactNode
 }) {
   const t = useTranslations('account')
+  const locale = useLocale()
   const f = useStoreFormatters()
   const amt = f.money(Math.abs(Number(a.net_diff)))
   return (
@@ -52,11 +55,11 @@ export default function OrderChangeCard({
         {(a.lines || []).map((l, i) => (
           <li key={i}>
             {l.action === 'remove' ? (
-              t.rich('orderDetail.adjustment.removeLine', { name: l.old.name, quantity: qty(l.old.quantity, l.old.unit), s: struck })
+              t.rich('orderDetail.adjustment.removeLine', { name: l.old.name, quantity: ownWayText(qty(l.old.quantity, l.old.unit), locale), s: struck })
             ) : l.action === 'quantity' ? (
-              <>{l.old.name}: {qty(l.old.quantity, l.old.unit)} → <strong>{qty(l.new!.quantity, l.new!.unit)}</strong></>
+              <><bdi>{l.old.name}</bdi>: <bdi>{qty(l.old.quantity, l.old.unit)}</bdi> {becomes} <strong><bdi>{qty(l.new!.quantity, l.new!.unit)}</bdi></strong></>
             ) : (
-              <><span className="line-through">{l.old.name}</span> → <strong>{l.new!.productName}</strong> ({qty(l.new!.quantity, l.new!.unit)})</>
+              <>{struck(l.old.name)} {becomes} <strong><bdi>{l.new!.productName}</bdi></strong> (<bdi>{qty(l.new!.quantity, l.new!.unit)}</bdi>)</>
             )}
           </li>
         ))}
