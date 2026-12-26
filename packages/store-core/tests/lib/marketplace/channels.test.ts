@@ -67,6 +67,12 @@ describe('the sales channel description', () => {
     ])
   })
 
+  it('names no single marketplace on the Finance cards, whose sums hold every one', () => {
+    const { periodSub, receivableSub, note } = JSON.parse(read('packages/i18n/messages/en/admin.commerce.json')).financial.marketplace
+    for (const c of marketplaceSpecs()) expect(`${periodSub} ${receivableSub} ${note}`).not.toContain(c.name.split(' ')[0])
+    expect(`${periodSub} ${receivableSub}`).not.toContain('Amazon')
+  })
+
   for (const c of salesChannels()) {
     const s = channelScopes(c.id)
     it(`${c.name}: scopes, plans, country and the order screens`, () => {
