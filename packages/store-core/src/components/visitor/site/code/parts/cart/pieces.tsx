@@ -241,7 +241,7 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
             if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
           }}
           disabled={isUpdating}
-          className="ui-input w-24 min-h-11 sm:min-h-0 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground font-semibold text-sm text-center focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500 disabled:opacity-50"
+          className="ui-input w-24 min-h-11 md:min-h-0 px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground font-semibold text-sm text-center focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500 disabled:opacity-50"
         />
         <span className="text-sm text-foreground-muted">
           <UnitLabel label={unitLabel || item.buy_unit || ''} />
@@ -259,7 +259,7 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
         onClick={() => c.handleQuantityChange(item.id, Number(item.quantity) - qtyStep)}
         disabled={isUpdating || Number(item.quantity) <= qtyMin}
         aria-label={t('parts.decrease', { name: item.products.name })}
-        className="inline-flex items-center justify-center min-h-11 min-w-11 sm:min-h-[24px] sm:min-w-[24px] px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-[24px] md:min-w-[24px] px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
@@ -297,14 +297,14 @@ function LineQuantity({ item, info, c }: { item: CartLine; info: LineInfo; c: Ca
           onKeyDown={e => {
             if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
           }}
-          className="ui-input w-16 px-1 py-2 border-x border-border-secondary text-center font-semibold bg-surface text-foreground focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="ui-input w-16 px-1 py-2 max-md:min-h-control border-x border-border-secondary text-center font-semibold bg-surface text-foreground focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         />
       )}
       <button
         onClick={() => c.handleQuantityChange(item.id, Number(item.quantity) + qtyStep)}
         disabled={isUpdating || (qtyMax !== undefined && Number(item.quantity) >= qtyMax)}
         aria-label={t('parts.increase', { name: item.products.name })}
-        className="inline-flex items-center justify-center min-h-11 min-w-11 sm:min-h-[24px] sm:min-w-[24px] px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="inline-flex items-center justify-center min-h-11 min-w-11 md:min-h-[24px] md:min-w-[24px] px-3 py-2 hover:bg-surface-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -606,12 +606,12 @@ export function CouponInput({ c }: { c: CartParts }) {
           autoCapitalize="characters"
           spellCheck={false}
           enterKeyHint="go"
-          className="ui-input min-w-0 flex-1 min-h-11 sm:min-h-0 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
+          className="ui-input min-w-0 flex-1 min-h-11 md:min-h-0 px-3 py-2 text-sm border border-border-secondary rounded-lg bg-surface text-foreground placeholder-foreground-muted focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
         />
         <button
           onClick={() => c.handleApplyCoupon()}
           disabled={couponLoading || !couponCode.trim()}
-          className="ui-btn shrink-0 min-h-11 sm:min-h-0 px-4 py-2 text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="ui-btn shrink-0 min-h-11 md:min-h-0 px-4 py-2 text-sm font-semibold bg-accent-500 hover:bg-accent-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           {couponLoading ? '...' : t('parts.apply')}
         </button>

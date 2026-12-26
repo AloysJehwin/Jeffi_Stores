@@ -11,7 +11,7 @@ type Receipt = Fields & { received: string }
 
 const LABEL = 'block text-xs font-medium text-foreground-secondary mb-1'
 const INPUT =
-  'ui-input w-full px-3 py-2 border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500'
+  'ui-input w-full px-3 py-2 max-md:min-h-control border border-border-secondary rounded-lg bg-surface text-foreground text-sm focus:ring-2 focus:ring-accent-500 focus:border-accent-500'
 
 export default function WithdrawalClient() {
   const t = useTranslations('account')

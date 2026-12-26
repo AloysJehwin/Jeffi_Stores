@@ -127,7 +127,7 @@ export default function ConditionalLayout({
                           {codeChrome.footer}
                           <div className="bg-surface px-4 pt-3 text-center text-xs text-foreground-muted">
                             <LocaleLink href="/accessibility" className="inline-flex min-h-[24px] items-center underline max-md:relative max-md:hit-44">{tChrome('footer.accessibility')}</LocaleLink>
-                            <WithdrawalLinks linkClassName="ms-3 inline-flex min-h-[24px] items-center underline" />
+                            <WithdrawalLinks linkClassName="ms-3 inline-flex min-h-[24px] items-center underline max-md:relative max-md:hit-44" />
                             {/* A designed footer brings no language choice of its own; this hides itself with one language. */}
                             <LanguageSwitcher className="ms-3 inline-flex align-middle" />
                           </div>

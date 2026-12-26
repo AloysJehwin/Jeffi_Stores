@@ -213,7 +213,7 @@ export default function OrderAddressChange({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="text-sm font-medium text-accent-600 hover:text-accent-700"
+            className="text-sm font-medium text-accent-600 hover:text-accent-700 max-md:relative max-md:hit-44"
           >
             {t('change')}
           </button>

@@ -386,7 +386,7 @@ export default function AccountRewards() {
                 <p className="text-foreground font-medium">
                   {failed ? t('rewards.loadFailed') : t('rewards.unavailable')}
                 </p>
-                <LocaleLink href="/account" className="mt-3 inline-block text-sm text-accent-600 hover:text-accent-700">
+                <LocaleLink href="/account" className="mt-3 inline-block text-sm text-accent-600 hover:text-accent-700 max-md:relative max-md:hit-44">
                   {t('rewards.back')}
                 </LocaleLink>
               </div>
