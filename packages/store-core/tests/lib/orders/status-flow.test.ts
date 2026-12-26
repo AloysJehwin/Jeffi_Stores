@@ -41,6 +41,18 @@ describe('orderLockedError', () => {
   })
 })
 
+describe('a refused cancellation or return', () => {
+  it('is no end: the order goes on and its payment can still come in', () => {
+    expect(TERMINAL_ORDER_STATUSES).toEqual(['cancelled', 'returned'])
+    for (const s of ['cancel_rejected', 'return_rejected']) expect(orderLockedError(s)).toBeNull()
+    // The customer may ask again; a refused cancellation goes on to processing, no further in one step.
+    expect(orderTransitionError('return_rejected', 'return_requested')).toBeNull()
+    expect(orderTransitionError('cancel_rejected', 'processing')).toBeNull()
+    expect(orderTransitionError('cancel_rejected', 'shipped')).toBe("Cannot transition order from 'cancel_rejected' to 'shipped'")
+    expect(PAYMENT_ALLOWED_FOR_STATUS.return_rejected).toEqual(PAYMENT_ALLOWED_FOR_STATUS.delivered)
+  })
+})
+
 describe('orderTransitionError', () => {
   it('allows a same-status write', () => {
     expect(orderTransitionError('shipped', 'shipped')).toBeNull()

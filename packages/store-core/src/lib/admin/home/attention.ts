@@ -40,6 +40,7 @@ export function attentionAlerts(metrics: Pick<Metrics, 'funnel'>, analytics: Das
     { group: 'customers', id: 'overdueTasks', count: a.overdueTasks, tone: 'red', path: '/admin/tasks', scope: 'tasks:read' },
     { group: 'customers', id: 'churnHigh', count: a.churnHigh, tone: 'amber', path: '/admin/crm', scope: 'crm:read' },
     { group: 'business', id: 'pendingRfqs', count: a.pendingRfqs, tone: 'amber', path: '/admin/business/rfqs', scope: 'business_rfqs:read' },
+    { group: 'business', id: 'waitingEnquiries', count: a.waitingEnquiries, tone: 'red', path: '/admin/enquiries?waiting=true', scope: 'enquiries:read' },
     { group: 'business', id: 'overdueBills', count: a.overdueBills, tone: 'red', path: '/admin/financial', scope: 'financial:read' },
   ]
   return candidates.filter(x => x.count > 0 && (!x.scope || can(x.scope)))

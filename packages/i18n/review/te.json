@@ -43835,5 +43835,12 @@
   "controller.console.coupons.uses.held": "claude (session translation)",
   "controller.console.coupons.uses.used": "claude (session translation)",
   "controller.console.coupons.uses.over": "claude (session translation)",
-  "controller.console.billing.lineKinds.showcase_multilingual": "claude (session translation)"
+  "controller.console.billing.lineKinds.showcase_multilingual": "claude (session translation)",
+  "email.owner.billing.couponTrialEnding.subject": "claude (session translation)",
+  "email.owner.billing.couponTrialEnding.title": "claude (session translation)",
+  "email.owner.billing.couponTrialEnding.line": "claude (session translation)",
+  "email.owner.billing.addonNames.ad_free": "claude (session translation)",
+  "email.owner.billing.addonNames.messaging_addon": "claude (session translation)",
+  "email.owner.billing.addonNames.showcase_site": "claude (session translation)",
+  "email.owner.billing.addonNames.showcase_multilingual": "claude (session translation)"
 }

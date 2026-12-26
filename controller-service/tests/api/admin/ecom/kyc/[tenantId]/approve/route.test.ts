@@ -40,6 +40,7 @@ vi.mock('@controller/lib/billing/subscription', () => ({
   startStoreSubscription: vi.fn(),
   currentSubscription: vi.fn(),
 }))
+vi.mock('@controller/lib/billing/coupon-preview', () => ({ checkoutAddonBacks: vi.fn().mockResolvedValue([]) }))
 
 vi.mock('@/lib/payments/razorpay-route', () => ({
   createLinkedAccount: vi.fn(),
@@ -540,6 +541,35 @@ describe('POST /api/admin/ecom/kyc/[tenantId]/approve', () => {
     const res = await POST(postReq(), params)
     expect(res.status).toBe(200)
     expect((await res.json()).checkoutUrl).toBe('https://rzp.io/i/open')
+  })
+
+  it('names a plan coupon’s first payment and what follows it in the approval mail', async () => {
+    vi.mocked(currentSubscription).mockResolvedValue({
+      checkoutUrl: 'https://rzp.io/i/checkout', amountPaise: 223500, interval: 'monthly', startAt: '2027-04-01T06:00:00.000Z',
+      coupon: { codes: ['HALF3'], first: { code: 'HALF3', months: 3, paise: 335300, periodMonths: 3 } },
+    } as any)
+    const res = await POST(postReq(), params)
+    expect(res.status).toBe(200)
+    expect(sendKycApprovedEmail).toHaveBeenCalledWith(
+      { email: OWNER.email, name: OWNER.name },
+      { display_name: TENANT.display_name, slug: TENANT.slug },
+      'https://rzp.io/i/checkout',
+      { code: 'HALF3', months: 3, firstPaise: 335300, thenPaise: 223500, yearly: false, startsAt: '2027-04-01T06:00:00.000Z' }
+    )
+  })
+
+  it('names add-ons that come back in the approval mail, with or without a first payment', async () => {
+    const { checkoutAddonBacks } = await import('@controller/lib/billing/coupon-preview')
+    vi.mocked(currentSubscription).mockResolvedValue({ checkoutUrl: 'https://rzp.io/i/checkout', amountPaise: 273500, interval: 'monthly', startAt: null, coupon: { codes: ['ADS'], first: null } } as any)
+    vi.mocked(checkoutAddonBacks).mockResolvedValueOnce([{ id: 'ad_free', code: 'ADS', months: 2, backPaise: 50000, yearly: false }])
+    expect((await POST(postReq(), params)).status).toBe(200)
+    expect(sendKycApprovedEmail).toHaveBeenLastCalledWith(
+      { email: OWNER.email, name: OWNER.name },
+      { display_name: TENANT.display_name, slug: TENANT.slug },
+      'https://rzp.io/i/checkout',
+      null,
+      [{ addon: 'Ad-free store', code: 'ADS', months: 2, backPaise: 50000, yearly: false }]
+    )
   })
 
   it('fails when there is nothing to check out', async () => {

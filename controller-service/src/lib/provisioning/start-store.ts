@@ -28,6 +28,10 @@ export async function startStore(tenant: { id: string; store_request?: string | 
     .catch(() => null)
   const row = ownerRow?.rows[0]
   if (!row) return
+  // The owner's coupon wallet credit arrives with the build, each once.
+  import('@controller/lib/platform-coupons/claims')
+    .then(c => c.creditWalletCoupons(row.id, tenant.id))
+    .catch(e => console.error('[start-store] coupon wallet credit failed', e?.message || e))
   const restoreFromKey = await resolveRestoreKey(tenant.id, row.slug)
   // Fire-and-forget so the caller returns fast; the engine self-advances (AWS) or runs inline (stub).
   triggerProvisioning({

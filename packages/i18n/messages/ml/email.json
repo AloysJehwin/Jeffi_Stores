@@ -853,6 +853,17 @@
         "title": "നിങ്ങളുടെ സൗജന്യ ട്രയൽ ഉടൻ അവസാനിക്കും",
         "line": "<strong>{site}</strong> എന്നതിന്റെ സൗജന്യ ട്രയൽ <strong>{date}</strong> ന് അവസാനിക്കും. ഓൺലൈനിൽ നിലനിർത്താൻ ഓട്ടോപേ സജ്ജീകരിക്കുക."
       },
+      "couponTrialEnding": {
+        "subject": "{addon}: നിങ്ങളുടെ കൂപ്പൺ വഴി {date} വരെ സൗജന്യം",
+        "title": "നിങ്ങളുടെ സൗജന്യ മാസങ്ങൾ ഉടൻ അവസാനിക്കും",
+        "line": "<strong>{code}</strong> കൂപ്പൺ വഴി <strong>{addon}</strong> നിങ്ങൾക്ക് <strong>{date}</strong> വരെ സൗജന്യമാണ്. അതിനുശേഷവും നിലനിർത്താൻ “ബില്ലിംഗ്” എന്നതിൽ അത് നിങ്ങളുടെ സബ്സ്ക്രിപ്ഷനിൽ ചേർക്കുക. അല്ലെങ്കിൽ അത് തനിയെ നിലയ്ക്കും, പണമൊന്നും ഈടാക്കില്ല."
+      },
+      "addonNames": {
+        "ad_free": "പരസ്യരഹിത സ്റ്റോർ",
+        "messaging_addon": "SMS & WhatsApp ആഡ്-ഓൺ",
+        "showcase_site": "Showcase സൈറ്റ്",
+        "showcase_multilingual": "Showcase കൂടുതൽ ഭാഷകൾ"
+      },
       "offline": {
         "subject": "{site} ഓഫ്‌ലൈനാണ്",
         "title": "നിങ്ങളുടെ സൈറ്റ് ഓഫ്‌ലൈനാണ്",

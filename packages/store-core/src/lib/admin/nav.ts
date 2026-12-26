@@ -90,6 +90,7 @@ export const ADMIN_NAV: AdminNavLink[] = [
   { href: '/admin/reviews', label: 'Reviews', scope: 'reviews:read', group: 'Customers' },
   { href: '/admin/business/customers', label: 'Business customers', scope: 'business_customers:read', group: 'Customers' },
   { href: '/admin/business/rfqs', label: 'Business RFQs', scope: 'business_rfqs:read', group: 'Customers' },
+  { href: '/admin/enquiries', label: 'Enquiries', scope: 'enquiries:read', group: 'Customers', indiaOnly: true },
   { href: '/admin/support', label: 'Support', scope: 'customers:read', group: 'Conversations' },
   { href: '/admin/whatsapp', label: 'WhatsApp', scope: 'whatsapp:read', group: 'Conversations', badge: 'whatsapp', indiaOnly: true },
   { href: '/admin/campaigns', label: 'Campaigns', scope: 'campaigns:read', group: 'Marketing' },

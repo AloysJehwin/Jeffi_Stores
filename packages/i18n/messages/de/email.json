@@ -853,6 +853,17 @@
         "title": "Ihr kostenloser Testzeitraum endet bald",
         "line": "Der kostenlose Testzeitraum von <strong>{site}</strong> endet am <strong>{date}</strong>. Richten Sie die automatische Zahlung ein, damit die Website online bleibt."
       },
+      "couponTrialEnding": {
+        "subject": "{addon}: mit Ihrem Gutschein kostenlos bis {date}",
+        "title": "Ihre kostenlosen Monate enden bald",
+        "line": "Mit dem Gutschein <strong>{code}</strong> ist <strong>{addon}</strong> bis <strong>{date}</strong> kostenlos. Möchten Sie es danach behalten, fügen Sie es unter „Abrechnung“ Ihrem Abonnement hinzu. Sonst endet es von selbst und es wird nichts berechnet."
+      },
+      "addonNames": {
+        "ad_free": "Werbefreier Shop",
+        "messaging_addon": "SMS- und WhatsApp-Add-on",
+        "showcase_site": "Showcase-Website",
+        "showcase_multilingual": "Weitere Sprachen für Showcase"
+      },
       "offline": {
         "subject": "{site} ist offline",
         "title": "Ihre Website ist offline",

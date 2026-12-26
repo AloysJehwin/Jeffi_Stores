@@ -28,7 +28,7 @@ export type SprintState = (typeof SPRINT_STATES)[number]
 /** Store records an issue can link to (task_records.kind); a customer is tasks.user_id. */
 export const TASK_RECORD_KINDS = [
   'order', 'invoice', 'quotation', 'product', 'variant', 'purchase_order', 'supplier', 'return',
-  'replacement', 'shipment', 'cash_sale', 'pickup', 'rfq', 'coupon', 'review', 'subscription',
+  'replacement', 'shipment', 'cash_sale', 'pickup', 'rfq', 'enquiry', 'coupon', 'review', 'subscription',
   'brand', 'category',
 ] as const
 export type TaskRecordKind = (typeof TASK_RECORD_KINDS)[number]

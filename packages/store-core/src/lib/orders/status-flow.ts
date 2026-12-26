@@ -29,16 +29,19 @@ export const ORDER_STATUS_TRANSITIONS: Record<string, string[]> = {
   // Digital fulfilment: set by the payment paths, never by hand; nothing follows it.
   granted: [],
   cancel_requested: ['cancelled', 'cancel_rejected'],
-  cancel_rejected: [],
+  // A refused cancellation goes on with the order; processing takes no stock twice and books no second shipment.
+  cancel_rejected: ['processing'],
   cancelled: [],
   return_requested: ['return_approved', 'return_rejected'],
   return_approved: ['return_received'],
   return_received: ['returned'],
-  return_rejected: [],
+  // A refused return leaves the goods with the customer: they may ask again within the days to return.
+  return_rejected: ['return_requested'],
   returned: [],
 }
 
-export const TERMINAL_ORDER_STATUSES = ['cancelled', 'cancel_rejected', 'return_rejected', 'returned']
+// A refused cancellation or return is no end: the order goes on and its payment can still come in.
+export const TERMINAL_ORDER_STATUSES = ['cancelled', 'returned']
 
 export const PAYMENT_STATUSES = ['pending', 'unpaid', 'paid', 'failed', 'refunded', 'cod_pending', 'cod_collected']
 
@@ -65,6 +68,7 @@ export const PAYMENT_ALLOWED_FOR_STATUS: Record<string, string[]> = {
   shipped: ['paid', 'cod_pending', 'cod_collected', 'unpaid', 'partial'],
   out_for_delivery: ['paid', 'cod_pending', 'cod_collected', 'unpaid', 'partial'],
   delivered: ['paid', 'cod_collected', 'unpaid', 'partial'],
+  return_rejected: ['paid', 'cod_collected', 'unpaid', 'partial'],
   granted: ['paid', 'refunded'],
   cancel_requested: ['pending', 'unpaid', 'partial', 'cod_pending', 'paid', 'failed'],
   cancel_rejected: ['pending', 'unpaid', 'partial', 'cod_pending', 'paid', 'failed'],

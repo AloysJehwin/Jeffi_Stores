@@ -44,6 +44,7 @@ export const CHANGE_LOG_KINDS: Record<string, ChangeKind> = {
     children: { business_profiles: 'Business account', business_discounts: 'Category discount', customer_profiles: 'Company details' },
   },
   rfq: { scope: 'business_rfqs:read', types: ['business_rfqs', 'rfq'] },
+  enquiry: { scope: 'enquiries:read', types: ['channel_enquiries'] },
   subscription: { scope: 'subscriptions:read', types: ['subscriptions', 'subscription'] },
   coupon: { scope: 'coupons:read', types: ['coupons', 'coupon'] },
   offer: { scope: 'coupons:read', types: ['product_offers', 'offer'] },

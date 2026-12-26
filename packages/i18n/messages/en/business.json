@@ -49,6 +49,8 @@
       "nonReplaceableTitle": "Non-Replaceable",
       "replacementSub": "{days}-day guarantee",
       "nonReplaceableSub": "This product cannot be replaced",
+      "faultyTitle": "If something is faulty",
+      "faultySub": "The store repairs or replaces it. Your legal rights for faulty goods apply.",
       "genuineTitle": "100% Genuine",
       "genuineSub": "Verified authentic products"
     },

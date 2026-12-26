@@ -853,6 +853,17 @@
         "title": "Seu teste gratuito termina em breve",
         "line": "O teste gratuito de <strong>{site}</strong> termina em <strong>{date}</strong>. Configure o pagamento automático para mantê-lo no ar."
       },
+      "couponTrialEnding": {
+        "subject": "{addon}: grátis com seu cupom até {date}",
+        "title": "Seus meses grátis terminam em breve",
+        "line": "Com o cupom <strong>{code}</strong>, <strong>{addon}</strong> é grátis até <strong>{date}</strong>. Para continuar depois disso, adicione-o à sua assinatura em Faturamento. Caso contrário, ele para sozinho e nada é cobrado."
+      },
+      "addonNames": {
+        "ad_free": "Loja sem anúncios",
+        "messaging_addon": "Complemento de SMS e WhatsApp",
+        "showcase_site": "Site Showcase",
+        "showcase_multilingual": "Mais idiomas para Showcase"
+      },
       "offline": {
         "subject": "{site} está fora do ar",
         "title": "Seu site está fora do ar",

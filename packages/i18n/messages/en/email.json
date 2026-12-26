@@ -756,7 +756,19 @@
         "subject": "Approved: complete your payment to launch your store",
         "instructions": "Complete your subscription payment to launch. You will be taken to Razorpay's secure checkout.",
         "cta": "Complete payment",
-        "afterwards": "Your store is provisioned automatically once payment is confirmed, and is usually ready within a few minutes."
+        "afterwards": "Your store is provisioned automatically once payment is confirmed, and is usually ready within a few minutes.",
+        "coupon": {
+          "first": "{months, plural, one {Your first payment is <strong>{first}</strong>: it covers your first month with coupon <strong>{code}</strong>.} other {Your first payment is <strong>{first}</strong>: it covers your first {months} months with coupon <strong>{code}</strong>.}}",
+          "firstYear": "Your first payment is <strong>{first}</strong>: it covers your first year with coupon <strong>{code}</strong>.",
+          "free": "{months, plural, one {Your first month is free with coupon <strong>{code}</strong>: you only approve the autopay now.} other {Your first {months} months are free with coupon <strong>{code}</strong>: you only approve the autopay now.}}",
+          "freeYear": "Your first year is free with coupon <strong>{code}</strong>: you only approve the autopay now.",
+          "then": "After that, <strong>{then}</strong> a month from {date}.",
+          "thenYear": "After that, <strong>{then}</strong> a year from {date}.",
+          "addonBack": "{months, plural, one {{addon}: <strong>{amount}</strong> comes back after your first charge with coupon <strong>{code}</strong>.} other {{addon}: <strong>{amount}</strong> comes back after each of your first {months} charges with coupon <strong>{code}</strong>.}}",
+          "addonBackThen": "{months, plural, one {{addon}: then <strong>{amount}</strong> comes back after your next charge with coupon <strong>{code}</strong>.} other {{addon}: then <strong>{amount}</strong> comes back after each of your next {months} charges with coupon <strong>{code}</strong>.}}",
+          "addonBackYear": "{addon}: <strong>{amount}</strong> comes back after your first yearly charge with coupon <strong>{code}</strong>.",
+          "addonBackYearThen": "{addon}: then <strong>{amount}</strong> comes back after your next yearly charge with coupon <strong>{code}</strong>."
+        }
       }
     },
     "kycRejected": {
@@ -855,6 +867,17 @@
         "subject": "{site}: your free trial ends on {date}",
         "title": "Your free trial ends soon",
         "line": "The free trial of <strong>{site}</strong> ends on <strong>{date}</strong>. Set up autopay to keep it online."
+      },
+      "couponTrialEnding": {
+        "subject": "{addon}: free with your coupon until {date}",
+        "title": "Your free months end soon",
+        "line": "Coupon <strong>{code}</strong> makes <strong>{addon}</strong> free until <strong>{date}</strong>. To keep it after that, add it to your subscription in Billing. Otherwise it stops by itself and nothing is charged."
+      },
+      "addonNames": {
+        "ad_free": "Ad-free store",
+        "messaging_addon": "SMS & WhatsApp add-on",
+        "showcase_site": "Showcase site",
+        "showcase_multilingual": "Showcase Multilingual"
       },
       "offline": {
         "subject": "{site} is offline",
@@ -1483,5 +1506,21 @@
       "paidOn": "Date paid",
       "open": "Open the order"
     }
+  },
+  "enquiry": {
+    "subject": "New enquiry from {source}: {what}",
+    "subjectMany": "{count, plural, one {# new enquiry} other {# new enquiries}} from {source}",
+    "title": "A buyer asks for an offer",
+    "titleMany": "Buyers ask for offers",
+    "intro": "A new enquiry came in from {source}. Buyers there usually ask several sellers, so a quick answer counts.",
+    "introMany": "{count, plural, one {# new enquiry} other {# new enquiries}} came in from {source}. Buyers there usually ask several sellers, so a quick answer counts.",
+    "product": "Asked for",
+    "quantity": "Quantity",
+    "place": "Place",
+    "received": "Received",
+    "noProduct": "No product named",
+    "more": "{count, plural, one {# more is} other {# more are}} in the list.",
+    "open": "Open the enquiry",
+    "openMany": "Open the enquiries"
   }
 }

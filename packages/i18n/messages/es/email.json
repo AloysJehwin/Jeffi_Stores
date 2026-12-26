@@ -853,6 +853,17 @@
         "title": "Tu prueba gratuita termina pronto",
         "line": "La prueba gratuita de <strong>{site}</strong> termina el <strong>{date}</strong>. Configura el pago automático para mantenerlo en línea."
       },
+      "couponTrialEnding": {
+        "subject": "{addon}: gratis con tu cupón hasta el {date}",
+        "title": "Tus meses gratis terminan pronto",
+        "line": "Con el cupón <strong>{code}</strong>, <strong>{addon}</strong> es gratis hasta el <strong>{date}</strong>. Para conservarlo después, añádelo a tu suscripción en Facturación. Si no, se detiene por sí solo y no se cobra nada."
+      },
+      "addonNames": {
+        "ad_free": "Tienda sin anuncios",
+        "messaging_addon": "Complemento de SMS y WhatsApp",
+        "showcase_site": "Sitio Showcase",
+        "showcase_multilingual": "Más idiomas para Showcase"
+      },
       "offline": {
         "subject": "{site} está fuera de línea",
         "title": "Tu sitio está fuera de línea",

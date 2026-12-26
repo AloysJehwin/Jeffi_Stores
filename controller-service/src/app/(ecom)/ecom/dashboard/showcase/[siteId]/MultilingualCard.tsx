@@ -9,6 +9,7 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import Toggle from '@/components/ui/Toggle'
 import type { MultilingualState } from '@controller/lib/ecom/multilingual-state'
 import { Card } from '../../_components/Card'
+import { LineCouponNote } from '../../../_ui/CouponBill'
 
 const inr = (n: number) => formatPlatformMoney(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 })
 // The add-on's end is Jeffi's billing, on Indian time like the billing page.
@@ -86,6 +87,7 @@ export default function MultilingualCard({ siteId, tenantSlug, initial }: { site
         <span className="text-sm font-semibold text-foreground">{price}</span>
         <Toggle checked={on} onChange={change} disabled={busy || (!on && !s.canAdd)} ariaLabel={t('toggleAria')} />
       </div>
+      <LineCouponNote coupon={s.coupon} className="mt-3 text-sm text-foreground-secondary" />
     </Card>
   )
 }

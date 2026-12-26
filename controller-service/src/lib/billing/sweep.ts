@@ -6,15 +6,16 @@ import { cancelSubscription, getSubscription, listSubscriptionInvoices } from '@
 import { triggerProvisioning, type ProvisioningReason } from '@controller/lib/provisioning/trigger'
 import { FLAGSHIP_TENANT_ID } from '@/lib/tenancy/tenant-context'
 import { DAY_MS, effectivePaise, lineLabels, listLines, patchLine, releaseUnstartedLines, toLine, type BillingLine } from './lines'
-import { abandonPending, currentSubscription, isPaying, toSubscription } from './subscription'
+import { abandonPending, currentSubscription, isPaying, toSubscription, type BillingSubscription } from './subscription'
 import { extendEntitlements } from './entitlements'
-import { notifyBilling } from './notify'
+import { notifyBilling, type BillingNotice } from './notify'
 
 // The daily billing_sweep cron: trial reminders and trial-end pauses, grace-end pauses, lines reaching their end,
 // migration notices and deadlines, abandoned checkouts, a subscriptions.fetch catch-up for missed webhooks, and the same
 // for site designs paid for in the wizard, with their tax invoices.
 
 export const TRIAL_REMIND_DAYS = 2 // day 5 of the 7-day trial
+export const COUPON_TRIAL_REMIND_DAYS = 7 // an add-on a coupon made free for months
 export const ABANDON_AFTER_DAYS = 3
 export const MIGRATE_REMIND_DAYS = 3
 
@@ -128,14 +129,19 @@ async function startIncludedSite(line: BillingLine): Promise<boolean> {
 async function trials(run: SweepRun): Promise<void> {
   const remind = await pool().query(
     `SELECT l.* FROM billing_lines l WHERE l.status = 'trial' AND ${UNCOVERED}
-        AND l.trial_ends_at > now() AND l.trial_ends_at <= now() + make_interval(days => $1::int)
+        AND l.trial_ends_at > now() AND l.trial_ends_at <= now() + make_interval(days => CASE WHEN l.coupon IS NULL THEN $1::int ELSE $2::int END)
         AND l.last_notice IS DISTINCT FROM 'trial_ending'`,
-    [TRIAL_REMIND_DAYS]
+    [TRIAL_REMIND_DAYS, COUPON_TRIAL_REMIND_DAYS]
   )
   for (const l of remind.rows.map(toLine)) {
     if (l.kind === 'showcase_site' && (await startIncludedSite(l).catch(() => false))) continue
     await patchLine(l.id, { last_notice: 'trial_ending' })
-    await notifyBilling(l.tenantId, { kind: 'trial_ending', site: await siteName(l), endsAt: l.trialEndsAt! }).catch(() => {})
+    // An add-on a coupon made free has its own words; a site's trial keeps the site's.
+    const notice: BillingNotice =
+      l.coupon && l.kind !== 'showcase_site' && l.kind !== 'store_plan'
+        ? { kind: 'coupon_trial_ending', addon: l.kind, code: l.coupon.code, endsAt: l.trialEndsAt! }
+        : { kind: 'trial_ending', site: await siteName(l), endsAt: l.trialEndsAt! }
+    await notifyBilling(l.tenantId, notice).catch(() => {})
     run.trialReminders++
   }
   // Covered by a subscription that is paying (or will charge at the trial end): the charge starts it.
@@ -223,6 +229,7 @@ async function abandoned(run: SweepRun): Promise<void> {
   for (const b of first.rows.map(toSubscription)) {
     await pool().query(`UPDATE billing_subscriptions SET status = 'abandoned', is_current = false, updated_at = now() WHERE id = $1`, [b.id])
     await releaseUnstartedLines(b.id)
+    if (b.coupon) await (await import('@controller/lib/platform-coupons/claims')).releaseBenefits(b.id).catch(() => false)
     await cancelSubscription(b.razorpaySubscriptionId, { cancelAtCycleEnd: false }).catch(() => {})
     run.abandoned++
   }
@@ -242,7 +249,6 @@ const RZP_TO_EVENT: Record<string, string> = {
 async function reconcile(run: SweepRun): Promise<void> {
   const { centralRazorpay } = await import('@/lib/integrations/central')
   if (!(await centralRazorpay())) return
-  const { onBillingSubscription } = await import('./webhook')
   const r = await pool().query(
     `SELECT * FROM billing_subscriptions
       WHERE (is_current OR (status = 'created' AND replaces_id IS NOT NULL))
@@ -252,27 +258,35 @@ async function reconcile(run: SweepRun): Promise<void> {
   )
   for (const sub of r.rows.map(toSubscription)) {
     try {
-      const entity = await getSubscription(sub.razorpaySubscriptionId)
-      const ctx = { tenantId: sub.tenantId, eventId: `sweep:${sub.id}` }
-      const nowSec = Math.floor(Date.now() / 1000)
-      const known = await pool().query<{ razorpay_payment_id: string }>(`SELECT razorpay_payment_id FROM billing_charges WHERE subscription_id = $1`, [sub.id])
-      const seen = new Set(known.rows.map(k => k.razorpay_payment_id))
-      if (['active', 'authenticated', 'pending', 'halted'].includes(entity?.status)) {
-        for (const inv of await listSubscriptionInvoices(sub.razorpaySubscriptionId).catch(() => [])) {
-          if (inv.status !== 'paid' || !inv.payment_id || seen.has(inv.payment_id)) continue
-          await onBillingSubscription('subscription.charged', { created_at: inv.paid_at ?? nowSec, payload: { subscription: { entity }, payment: { entity: { id: inv.payment_id, amount: inv.amount, invoice_id: inv.id } } } }, ctx)
-          run.reconciled++
-        }
-      }
-      const event = RZP_TO_EVENT[entity?.status]
-      if (event && entity.status !== sub.status) {
-        await onBillingSubscription(event, { created_at: nowSec, payload: { subscription: { entity } } }, ctx)
-        run.reconciled++
-      }
+      run.reconciled += await replaySubscription(sub, `sweep:${sub.id}`)
     } catch (e) {
       run.failed.push({ what: `reconcile ${sub.razorpaySubscriptionId}`, error: errText(e) })
     }
   }
+}
+
+/** Replays what Razorpay has and billing doesn't for one subscription: paid invoices, then its status. Returns how many. */
+export async function replaySubscription(sub: BillingSubscription, eventId: string): Promise<number> {
+  const { onBillingSubscription } = await import('./webhook')
+  const entity = await getSubscription(sub.razorpaySubscriptionId)
+  const ctx = { tenantId: sub.tenantId, eventId }
+  const nowSec = Math.floor(Date.now() / 1000)
+  let n = 0
+  const known = await pool().query<{ razorpay_payment_id: string }>(`SELECT razorpay_payment_id FROM billing_charges WHERE subscription_id = $1`, [sub.id])
+  const seen = new Set(known.rows.map(k => k.razorpay_payment_id))
+  if (['active', 'authenticated', 'pending', 'halted'].includes(entity?.status)) {
+    for (const inv of await listSubscriptionInvoices(sub.razorpaySubscriptionId).catch(() => [])) {
+      if (inv.status !== 'paid' || !inv.payment_id || seen.has(inv.payment_id)) continue
+      await onBillingSubscription('subscription.charged', { created_at: inv.paid_at ?? nowSec, payload: { subscription: { entity }, payment: { entity: { id: inv.payment_id, amount: inv.amount, invoice_id: inv.id } } } }, ctx)
+      n++
+    }
+  }
+  const event = RZP_TO_EVENT[entity?.status]
+  if (event && entity.status !== sub.status) {
+    await onBillingSubscription(event, { created_at: nowSec, payload: { subscription: { entity } } }, ctx)
+    n++
+  }
+  return n
 }
 
 export async function runBillingSweep(): Promise<SweepRun> {
@@ -296,6 +310,13 @@ export async function runBillingSweep(): Promise<SweepRun> {
   await step('closing', async () => (run.storesClosed += await closeDueStores()))
   await step('migrations', () => migrations(run))
   await step('abandoned', () => abandoned(run))
+  // Platform coupons: what owners took that fits by now, shares a charge didn't give back yet, wallet credit.
+  await step('coupons', async () => {
+    const [{ sweepCoupons }, { sweepCouponRefunds }] = await Promise.all([import('./coupon-apply'), import('./coupons')])
+    await sweepCoupons()
+    await sweepCouponRefunds()
+  })
+  await step('wallet', async () => (await import('@controller/lib/platform-coupons/claims')).sweepWalletCoupons())
   await step('designs', async () => {
     const { sweepDesignPayments } = await import('@controller/lib/site-studio/design-payment')
     run.designsSettled = await sweepDesignPayments()

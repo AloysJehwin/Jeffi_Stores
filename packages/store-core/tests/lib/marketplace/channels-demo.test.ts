@@ -110,7 +110,7 @@ describe('a made-up channel in the description', () => {
 
   it('has a setup step after the first marketplaces, read as theirs are', async () => {
     const ids = STEPS.filter(x => x.section === 'marketplaces').map(x => x.id)
-    expect(ids.slice(ids.indexOf('flipkart'))).toEqual(['flipkart', 'demo', 'demo_in'])
+    expect(ids.slice(ids.indexOf('flipkart'), ids.indexOf('flipkart') + 3)).toEqual(['flipkart', 'demo', 'demo_in'])
     expect(STEPS.find(x => x.id === 'demo')).toMatchObject({ title: 'Demo Market', scope: 'demo:read', href: '/admin/channels/demo', connect: '/admin/channels/demo?connect=1', optional: true })
     const ctx = { marketplace: async (c: string) => (c === 'demo' ? { mode: 'sandbox' } : null), alerts: async () => [] }
     expect(await RESOLVERS.demo(ctx as never)).toMatchObject({ status: 'in_progress' })

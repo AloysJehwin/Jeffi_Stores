@@ -853,6 +853,17 @@
         "title": "Masa uji coba gratis Anda segera berakhir",
         "line": "Masa uji coba gratis <strong>{site}</strong> berakhir pada <strong>{date}</strong>. Aktifkan pembayaran otomatis agar situs tetap online."
       },
+      "couponTrialEnding": {
+        "subject": "{addon}: gratis dengan kupon Anda sampai {date}",
+        "title": "Bulan gratis Anda segera berakhir",
+        "line": "Kupon <strong>{code}</strong> membuat <strong>{addon}</strong> gratis sampai <strong>{date}</strong>. Untuk mempertahankannya setelah itu, tambahkan ke langganan Anda di Penagihan. Jika tidak, layanan ini berhenti sendiri dan tidak ada biaya."
+      },
+      "addonNames": {
+        "ad_free": "Toko tanpa iklan",
+        "messaging_addon": "Add-on SMS & WhatsApp",
+        "showcase_site": "Situs Showcase",
+        "showcase_multilingual": "Bahasa tambahan Showcase"
+      },
       "offline": {
         "subject": "{site} sedang offline",
         "title": "Situs Anda sedang offline",

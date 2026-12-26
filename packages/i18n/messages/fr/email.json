@@ -853,6 +853,17 @@
         "title": "Votre essai gratuit se termine bientôt",
         "line": "L'essai gratuit de <strong>{site}</strong> se termine le <strong>{date}</strong>. Configurez le paiement automatique pour le garder en ligne."
       },
+      "couponTrialEnding": {
+        "subject": "{addon} : offert avec votre bon de réduction jusqu’au {date}",
+        "title": "Vos mois offerts se terminent bientôt",
+        "line": "Avec le bon de réduction <strong>{code}</strong>, <strong>{addon}</strong> est offert jusqu’au <strong>{date}</strong>. Pour continuer ensuite, ajoutez-le à votre abonnement dans Facturation. Sinon, il s’arrête de lui-même et rien n’est débité."
+      },
+      "addonNames": {
+        "ad_free": "Boutique sans publicité",
+        "messaging_addon": "Option SMS et WhatsApp",
+        "showcase_site": "Site Showcase",
+        "showcase_multilingual": "Langues supplémentaires pour Showcase"
+      },
       "offline": {
         "subject": "{site} est hors ligne",
         "title": "Votre site est hors ligne",

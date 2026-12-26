@@ -31865,5 +31865,12 @@
   "admin.api.messageNoChannel": "claude (session translation)",
   "admin.api.scheduleTimeOver": "claude (session translation)",
   "admin.customers.agent.tool.propose_bulk_customer_action.label": "claude (session translation)",
-  "admin.customers.agent.tool.propose_bulk_customer_action.description": "claude (session translation)"
+  "admin.customers.agent.tool.propose_bulk_customer_action.description": "claude (session translation)",
+  "email.owner.billing.couponTrialEnding.subject": "claude (session translation)",
+  "email.owner.billing.couponTrialEnding.title": "claude (session translation)",
+  "email.owner.billing.couponTrialEnding.line": "claude (session translation)",
+  "email.owner.billing.addonNames.ad_free": "claude (session translation)",
+  "email.owner.billing.addonNames.messaging_addon": "claude (session translation)",
+  "email.owner.billing.addonNames.showcase_site": "claude (session translation)",
+  "email.owner.billing.addonNames.showcase_multilingual": "claude (session translation)"
 }

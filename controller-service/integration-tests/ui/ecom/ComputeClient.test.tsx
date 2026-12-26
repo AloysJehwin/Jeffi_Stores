@@ -6,9 +6,14 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }), useSearchPar
 
 const computeTotal = vi.hoisted(() => ({ value: null as number | null }))
 const bigger = (spec: any) => ({ ...spec, services: { ...spec.services, storefront: { ...spec.services.storefront, size: 'L' } } })
+const seen = vi.hoisted(() => ({ coupon: null as any }))
+const answer = { plan: { code: 'HALF', offPaise: 120000, months: 2, firstPaise: null, thenPaise: 240000, interval: 'monthly', cyclePaise: 240000, backPaise: 120000 }, addons: [], prepaidUntil: '2027-04-01T06:00:00Z' }
 vi.mock('@controller/app/(ecom)/ecom/_compute/ComputeConfigurator', () => ({
   ComputeConfigurator: (p: any) => (
-    <div data-testid="configurator">
+    <div data-testid="configurator" ref={() => void (seen.coupon = p.coupon)}>
+      <button type="button" onClick={() => p.coupon?.onCoupon(answer)}>
+        Answer coupon
+      </button>
       <button type="button" onClick={() => p.onChange({ spec: bigger(p.current), valid: true, ...(computeTotal.value ? { total: { total: computeTotal.value } } : {}) })}>
         Pick bigger servers
       </button>
@@ -176,5 +181,17 @@ describe('ComputeClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apply change' }))
     expect(await screen.findByText('Plan locked')).toBeInTheDocument()
     expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('shows what the plan coupon gives back at the new price and the prepaid months, for this store', () => {
+    vi.stubGlobal('fetch', vi.fn<(...a: any[]) => any>().mockResolvedValue({ ok: true, json: async () => ({}) }))
+    computeTotal.value = 2400
+    render(<ComputeClient {...props()} />)
+    expect(seen.coupon).toMatchObject({ interval: 'monthly', tenantId: 't1' })
+    fireEvent.click(screen.getByRole('button', { name: 'Pick bigger servers' }))
+    expect(screen.queryByText(/with coupon|Coupon HALF/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Answer coupon' }))
+    expect(screen.getByText('Coupon HALF: ₹1,200 back after each of your next 2 charges')).toBeInTheDocument()
+    expect(screen.getByText(/^Your coupon months are paid until .*2027\./)).toBeInTheDocument()
   })
 })

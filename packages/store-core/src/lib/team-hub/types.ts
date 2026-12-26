@@ -63,6 +63,7 @@ export type RecordKind =
   | 'task'
   | 'pickup'
   | 'rfq'
+  | 'enquiry'
   | 'coupon'
   | 'review'
   | 'subscription'

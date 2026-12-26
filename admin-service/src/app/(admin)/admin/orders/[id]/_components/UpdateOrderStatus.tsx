@@ -29,8 +29,10 @@ const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
   delivered: [],
   granted: [],
   cancel_requested: ['cancelled', 'cancel_rejected'],
-  cancel_rejected: [],
+  cancel_rejected: ['processing'],
   cancelled: [],
+  // The customer asks again; staff only take the payment.
+  return_rejected: [],
 }
 
 const VALID_PAYMENT_TRANSITIONS: Record<string, string[]> = {
@@ -124,7 +126,7 @@ export default function UpdateOrderStatus({
   const allowedStatuses = [currentStatus, ...(VALID_STATUS_TRANSITIONS[currentStatus] ?? [])]
   const allowedPaymentStatuses = [currentPaymentStatus, ...(VALID_PAYMENT_TRANSITIONS[currentPaymentStatus] ?? [])]
 
-  const statusOptions = (overrideMode ? [...ALL_STATUSES, ...OVERRIDE_ONLY_STATUSES] : ALL_STATUSES.filter(s => allowedStatuses.includes(s))).map(toStatusOption)
+  const statusOptions = (overrideMode ? [...ALL_STATUSES, ...OVERRIDE_ONLY_STATUSES] : [...ALL_STATUSES, ...OVERRIDE_ONLY_STATUSES].filter(s => allowedStatuses.includes(s))).map(toStatusOption)
   const allowedForStatus = PAYMENT_ALLOWED_FOR_STATUS[status] ?? []
   // "Partially paid" comes with a recorded payment: shown where the order has it, never offered.
   const paymentStatuses = currentPaymentStatus === 'partial' ? ['partial', ...ALL_PAYMENT_STATUSES] : ALL_PAYMENT_STATUSES
