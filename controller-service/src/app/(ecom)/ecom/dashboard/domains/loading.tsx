@@ -31,7 +31,7 @@ export default function Loading() {
         <CardLoading title={t('domains.subdomainsTitle')}>
           <div className="space-y-2">
             {SUBDOMAINS.map((l, i) => (
-              <div key={l} className="flex items-start gap-3 px-4 py-2.5 rounded-xl border border-border-default bg-surface text-sm sm:items-center">
+              <div key={l} data-list-card="" className="flex items-start gap-3 px-4 py-2.5 rounded-xl border border-border-default bg-surface text-sm sm:items-center">
                 <span className="org-sand mt-1.5 w-2 h-2 rounded-full flex-shrink-0 sm:mt-0" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
                   <span className="text-foreground-secondary text-xs font-medium sm:w-28 sm:flex-shrink-0">{l === 'invoices' && !india ? t('domains.hosts.invoices') : t(`domains.subdomains.${l}`)}</span>

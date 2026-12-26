@@ -52,7 +52,7 @@ export function itemHref(item: KybItem, service?: string | null, local = false) 
 // i18n-keys: controller.ecom.business.items.*
 export function TodoList({ rows, service, local = false, className = '' }: { rows: TodoRow[]; service?: string | null; local?: boolean; className?: string }) {
   const t = useTranslations('controller.ecom')
-  const cls = 'group -mx-2 flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm ecom-hover ecom-focus'
+  const cls = 'group -mx-2 flex items-start gap-2 rounded-lg px-2 py-1.5 max-md:py-2 text-sm ecom-hover ecom-focus'
   return (
     <ul className={`space-y-0.5 ${className}`}>
       {rows.map(r => {

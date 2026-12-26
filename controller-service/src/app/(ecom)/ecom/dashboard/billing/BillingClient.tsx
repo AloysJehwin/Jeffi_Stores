@@ -84,7 +84,7 @@ function lineNote(t: T, locale: string, l: OverviewLine): string | null {
 }
 
 const pill = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium'
-const btn = 'inline-block max-md:inline-flex max-md:items-center max-md:justify-center max-w-full shrink-0 text-center px-4 py-2 max-md:min-h-control rounded-xl max-md:rounded-full text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+const btn = 'inline-block max-md:inline-flex max-md:items-center max-md:justify-center max-w-full shrink-0 text-center px-4 py-2 max-md:py-1.5 max-md:min-h-control rounded-xl max-md:rounded-full text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
 const primary = `${btn} border border-transparent ecom-accent-bg ecom-sheen ${focusRing}`
 const notice = 'mt-4 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-sm'
 const box = 'rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4'
