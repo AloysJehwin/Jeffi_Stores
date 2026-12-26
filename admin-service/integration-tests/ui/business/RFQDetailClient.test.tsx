@@ -83,6 +83,12 @@ describe('RFQDetailClient', () => {
     expect(screen.getByRole('link', { name: 'View customer profile' })).toHaveAttribute('href', expect.stringContaining('/admin/business/customers/u1/view'))
   })
 
+  it('names a product asked for by its own name once, with its option', async () => {
+    state.items = [item({ description: 'Drill Pro — 18V Kit' })]
+    draw()
+    expect(await screen.findAllByText('Drill Pro — 18V Kit')).toHaveLength(1)
+  })
+
   it("outside India shows the saved phone as it is (E.164), without India's code", async () => {
     cfg.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
     state.rfq = rfq({ phone: '+4930123456' })

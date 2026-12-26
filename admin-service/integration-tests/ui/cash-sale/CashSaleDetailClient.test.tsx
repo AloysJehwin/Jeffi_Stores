@@ -60,6 +60,15 @@ describe('CashSaleDetailClient', () => {
     expect(screen.getByText('changelog:cash_sale:s1')).toBeInTheDocument()
   })
 
+  it("names a line's option once, whether the saved name holds it or not", async () => {
+    const line = (product_name: string, variant_name: string) => ({ ...items[0], product_name, variant_name })
+    fetchMock.mockResolvedValue({ json: async () => ({ sale, items: [line('Coffee — 250 g', '250 g'), line('Tea', '100 g')] }) })
+    render(<CashSaleDetailClient id="s1" />)
+    expect(await screen.findByText('Coffee — 250 g')).toBeInTheDocument()
+    expect(screen.queryByText('250 g')).not.toBeInTheDocument()
+    expect(screen.getByText('100 g')).toBeInTheDocument()
+  })
+
   it('links the receipt PDF', async () => {
     fetchMock.mockResolvedValue({ json: async () => ({ sale, items }) })
     render(<CashSaleDetailClient id="s1" />)

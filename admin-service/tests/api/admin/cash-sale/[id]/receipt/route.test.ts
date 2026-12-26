@@ -191,6 +191,17 @@ describe('GET /api/admin/cash-sale/[id]/receipt', () => {
     expect(items[0].product_name).toBe('Widget A — Red\nविजेट ए')
   })
 
+  it('names the option of a line once, as the name saved from the form holds it', async () => {
+    mockAuth.mockResolvedValue(adminPayload)
+    mockHasScope.mockReturnValue(true)
+    mockQueryOne.mockResolvedValue(sampleSale)
+    mockQueryMany.mockResolvedValueOnce([{ ...sampleItems[0], product_name: 'Widget A — Red' }] as any).mockResolvedValueOnce(sampleSettings as any)
+    mockGeneratePDF.mockResolvedValue(fakePdfBuffer as any)
+
+    await GET(makeRequest(SALE_ID), { params: Promise.resolve({ id: SALE_ID }) })
+    expect(mockGeneratePDF.mock.calls[0][1][0].product_name).toBe('Widget A — Red')
+  })
+
   const zeroRated = async () => {
     mockAuth.mockResolvedValue(adminPayload)
     mockHasScope.mockReturnValue(true)

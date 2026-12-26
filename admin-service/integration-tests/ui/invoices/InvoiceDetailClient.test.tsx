@@ -96,6 +96,16 @@ describe('InvoiceDetailClient', () => {
     expect(screen.getByText('Qty 2 × ₹500.00 −₹100.00')).toBeInTheDocument()
   })
 
+  it("names a line's option once, whether the saved name holds it or not", async () => {
+    const line = (product_name: string, variant_name: string) => ({ ...items[0], product_name, variant_name })
+    detail = { order, items: [line('Coffee - 250 g', '250 g'), line('Tape - Red - 10 mm', 'Red / 10 mm'), line('Tea', '100 g')] }
+    render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect((await screen.findAllByText('Coffee - 250 g')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('250 g')).not.toBeInTheDocument()
+    expect(screen.queryByText('Red / 10 mm')).not.toBeInTheDocument()
+    expect(screen.getAllByText('100 g').length).toBeGreaterThan(0)
+  })
+
   it("an amendment's draft is headed as one and leads to the invoice it corrects, dated as that one", async () => {
     setup({ status: 'draft', invoice_number: null, invoice_date: null, order_number: 'AMD-9', created_at: '2026-03-09', amends: { id: 'o7', invoice_number: 'INV-77', invoice_date: '2026-02-01' } })
     render(asAdmin(<InvoiceDetailClient id="i1" />))

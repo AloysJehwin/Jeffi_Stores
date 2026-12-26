@@ -1,6 +1,7 @@
 import { orderAddressSql } from '@jeffi/gst'
 import { DEFAULT_LOCALE, createFormatters, currencyDigits } from '@jeffi/i18n'
 import { queryMany, queryOne } from '@/lib/shared/db'
+import { productLabel } from '@/lib/catalog/product-label'
 import { ORDER_CHANGE, moneyBack } from '@/lib/finance/money-back'
 import { orderUrl } from '@/lib/shared/customer-links'
 import { getStoreLocales } from '@/lib/i18n/store-locales'
@@ -106,7 +107,7 @@ async function refundNamed(o: OrderRow): Promise<number | string> {
   const back = Number(o.back) || 0
   return back > 0 || o.return_status ? back : o.total_amount
 }
-const itemName = (i: { product_name: string; variant_name: string | null }) => [i.product_name, i.variant_name].filter(Boolean).join(' - ')
+const itemName = (i: { product_name: string; variant_name: string | null }) => productLabel(i, ' - ')
 
 function recipient(o: OrderRow) {
   const first = o.u_first || o.customer_name?.split(' ')[0] || ''
