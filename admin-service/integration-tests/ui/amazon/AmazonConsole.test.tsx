@@ -38,6 +38,15 @@ describe('AmazonConsole', () => {
     expect(push).toHaveBeenCalledWith('/admin/amazon?tab=products', { scroll: false })
   })
 
+  it('shows them after a tab that could not be loaded', async () => {
+    params = ''
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500, json: async () => ({ error: 'Amazon is down' }), headers: new Headers() })))
+    show(true)
+    expect(await screen.findByText('Amazon is down')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Products' }))
+    expect(await screen.findByText('products:amazon:products')).toBeInTheDocument()
+  })
+
   it('leaves the filters of the products with them', async () => {
     params = 'tab=products&brand_id=b1&state=live'
     show(true)

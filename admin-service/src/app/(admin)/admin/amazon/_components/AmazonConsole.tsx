@@ -47,9 +47,9 @@ export default function AmazonConsole({ connected }: { connected: boolean }) {
   const canWrite = useCanWrite('amazon')
 
   useEffect(() => {
+    setError(null)
     if (!connected || !DATA_TABS.has(tab)) return
     let live = true
-    setError(null)
     api(`/api/admin/amazon/console?tab=${tab}`).then(r => live && (r.ok ? setLoaded({ tab, data: r.data.data }) : setError(r.data.error || t('amazon.console.loadFailed'))))
     return () => {
       live = false

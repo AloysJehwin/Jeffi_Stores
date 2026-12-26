@@ -276,7 +276,8 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
 
   '/admin/merchant': [
     overview(),
-    { id: 'products', label: 'Products & sync', keywords: ['feed'] },
+    chosenProducts('choice'),
+    { id: 'products', label: 'Listings & push', keywords: ['feed', 'sync'] },
     { id: 'issues', label: 'Issues', keywords: ['disapproved', 'errors'] },
     { id: 'performance', label: 'Performance', keywords: ['clicks', 'impressions'] },
     { id: 'competitiveness', label: 'Price competitiveness', keywords: ['benchmark'] },

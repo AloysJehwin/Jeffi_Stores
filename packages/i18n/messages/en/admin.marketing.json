@@ -4372,7 +4372,8 @@
     },
     "tabs": {
       "overview": "Overview",
-      "products": "Products & sync",
+      "choice": "Products",
+      "products": "Listings & push",
       "issues": "Issues",
       "performance": "Performance",
       "competitiveness": "Price competitiveness",
