@@ -225,12 +225,28 @@ function resolveItemState(item: QuoteItem, f: FieldState) {
   }
 }
 
+const startField = (item: QuoteItem): FieldState => ({
+  quantity: item.quantity || 1,
+  quantityRaw: String(item.quantity || 1),
+  unit: item.unit || 'Nos',
+  unitMin: item.unitMin ?? 1,
+  unitMax: item.unitMax ?? null,
+  unitStep: item.unitStep ?? 1,
+  unitFactor: item.unitFactor ?? 1,
+  unitDimension: item.unitDimension ?? 'count',
+  requested_price: '',
+  discount_pct: '',
+  notes: '',
+  selectedVariantId: item.variantId || '',
+  selectedSubVariantId: item.subVariantId || '',
+})
+
 function itemHasInput(f: FieldState) {
   return !!(f.requested_price || f.discount_pct || f.notes)
 }
 
 export default function RequestQuoteButton({
-  items,
+  items: onPage,
   className,
   label,
   unitMeta,
@@ -249,23 +265,9 @@ export default function RequestQuoteButton({
   const uid = useId()
   const [activeIdx, setActiveIdx] = useState(0)
 
-  const [fields, setFields] = useState<FieldState[]>(() =>
-    items.map(item => ({
-      quantity: item.quantity || 1,
-      quantityRaw: String(item.quantity || 1),
-      unit: item.unit || 'Nos',
-      unitMin: item.unitMin ?? 1,
-      unitMax: item.unitMax ?? null,
-      unitStep: item.unitStep ?? 1,
-      unitFactor: item.unitFactor ?? 1,
-      unitDimension: item.unitDimension ?? 'count',
-      requested_price: '',
-      discount_pct: '',
-      notes: '',
-      selectedVariantId: item.variantId || '',
-      selectedSubVariantId: item.subVariantId || '',
-    }))
-  )
+  // The dialog asks for the lines it was opened with, one field each: those of the page change when a cart line goes.
+  const [items, setItems] = useState(onPage)
+  const [fields, setFields] = useState(() => onPage.map(startField))
   const [overallNotes, setOverallNotes] = useState('')
 
   useEffect(() => {
@@ -342,23 +344,8 @@ export default function RequestQuoteButton({
   }
 
   function handleOpen() {
-    setFields(
-      items.map(item => ({
-        quantity: item.quantity || 1,
-        quantityRaw: String(item.quantity || 1),
-        unit: item.unit || 'Nos',
-        unitDimension: item.unitDimension ?? 'count',
-        unitMin: item.unitMin ?? 1,
-        unitMax: item.unitMax ?? null,
-        unitStep: item.unitStep ?? 1,
-        unitFactor: item.unitFactor ?? 1,
-        requested_price: '',
-        discount_pct: '',
-        notes: '',
-        selectedVariantId: item.variantId || '',
-        selectedSubVariantId: item.subVariantId || '',
-      }))
-    )
+    setItems(onPage)
+    setFields(onPage.map(startField))
     setOverallNotes('')
     setActiveIdx(0)
     setOpen(true)

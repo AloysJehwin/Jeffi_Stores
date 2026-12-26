@@ -236,6 +236,20 @@ describe('RequestQuoteButton', () => {
     expect(JSON.parse((vi.mocked(fetch).mock.calls[0][1] as any).body).items).toHaveLength(2)
   })
 
+  it('stays when a line leaves the cart, and asks for the lines it was opened with', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ rfq: { rfq_number: 'RFQ-0050' } })))
+    const cart = [item(), item({ productId: 'p2', description: 'Washer' }), item({ productId: 'p3', description: 'Nut' })]
+    const view = render(<RequestQuoteButton items={cart} />)
+    view.rerender(<RequestQuoteButton items={cart.slice(1)} />)
+    open()
+    expect(screen.queryByText('Hex Bolt')).not.toBeInTheDocument()
+    view.rerender(<RequestQuoteButton items={cart.slice(2)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Quote (2 items)' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/business/quotes'))
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, any]
+    expect(JSON.parse(init.body).items.map((i: any) => i.productId)).toEqual(['p2', 'p3'])
+  })
+
   it('takes the unit chosen on the product page into the quote', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ rfq: { rfq_number: 'RFQ-1' } })))
     render(<RequestQuoteButton items={[item()]} unitMeta={{ key: 'Box', label: 'Box of 6', min: 2, max: 10, step: 2, factor: 6, dimension: 'count' }} />)
