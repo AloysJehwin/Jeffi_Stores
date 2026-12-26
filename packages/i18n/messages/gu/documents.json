@@ -256,7 +256,12 @@
       "paid": "ચૂકવેલ",
       "pending": "બાકી",
       "failed": "નિષ્ફળ",
-      "refunded": "રિફંડ થયું"
+      "refunded": "રિફંડ થયું",
+      "unpaid": "ચુકવણી બાકી",
+      "partial": "આંશિક",
+      "cancelled": "રદ",
+      "codPending": "COD બાકી",
+      "codCollected": "COD મળી ગયું"
     },
     "cashReceiptTitle": "રોકડ વેચાણ રસીદ",
     "taxInvoiceTitle": "ટેક્સ ઇન્વૉઇસ",

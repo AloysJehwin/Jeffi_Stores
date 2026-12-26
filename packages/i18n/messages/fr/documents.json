@@ -256,7 +256,12 @@
       "paid": "Payé",
       "pending": "En attente",
       "failed": "Échoué",
-      "refunded": "Remboursé"
+      "refunded": "Remboursé",
+      "unpaid": "Non payé",
+      "partial": "Partiel",
+      "cancelled": "Annulé",
+      "codPending": "Paiement à la livraison en attente",
+      "codCollected": "Paiement à la livraison encaissé"
     },
     "cashReceiptTitle": "REÇU DE VENTE AU COMPTANT",
     "taxInvoiceTitle": "FACTURE FISCALE",

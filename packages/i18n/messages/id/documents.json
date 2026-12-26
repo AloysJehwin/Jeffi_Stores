@@ -256,7 +256,12 @@
       "paid": "Sudah dibayar",
       "pending": "Menunggu",
       "failed": "Gagal",
-      "refunded": "Dana dikembalikan"
+      "refunded": "Dana dikembalikan",
+      "unpaid": "Belum dibayar",
+      "partial": "Sebagian",
+      "cancelled": "Dibatalkan",
+      "codPending": "COD tertunda",
+      "codCollected": "COD diterima"
     },
     "cashReceiptTitle": "BUKTI PEMBAYARAN PENJUALAN TUNAI",
     "taxInvoiceTitle": "FAKTUR PAJAK",

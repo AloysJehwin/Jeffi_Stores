@@ -53,18 +53,29 @@ const PAYMENT_TERMS: Record<string, string> = {
   credit: 'tally.paymentMode.credit',
 }
 
-/** The documents key naming how an Indian order was paid or is to be paid; null for one paid online. A shop order's 'cash'
- *  is only the column's default (paying online never sets the mode), so it stays online, as Finance counts it. */
-export function paymentTermsKey(order: { payment_mode?: string | null; source?: string | null }): string | null {
-  const mode = String(order.payment_mode ?? '').toLowerCase()
+interface PaidHow {
+  payment_mode?: string | null
+  paid_via?: string | null
+  payment_status?: string | null
+  source?: string | null
+}
+
+/** The documents key naming how an Indian order was paid or is to be paid; null for one paid online. 'cash' can be only the
+ *  column's default: a shop order's stays online, as Finance counts it, and a typed invoice was paid the way paid_via says,
+ *  or is on credit while it isn't paid. */
+export function paymentTermsKey(order: PaidHow): string | null {
+  let mode = String(order.payment_mode ?? '').toLowerCase()
   if (mode === 'cash' && (order.source ?? 'online') === 'online') return null
+  if (mode === 'cash' && order.source === 'offline') {
+    mode = ['unpaid', 'pending', 'partial'].includes(order.payment_status ?? '') ? 'credit' : (order.paid_via || mode).toLowerCase()
+  }
   return PAYMENT_TERMS[mode] ?? null
 }
 
 /** How the online invoice names an order's payment: the method by name, else the kind of payment in the PDF's words
  *  (Bank Transfer, Cash), never its stored code; null leaves it to the payment's status. */
 export const paymentModeText = (
-  order: { payment_mode?: string | null; payment_method_name?: string | null; source?: string | null },
+  order: PaidHow & { payment_method_name?: string | null },
   t: (key: string) => string
 ): string | null => {
   if (order.payment_method_name) return order.payment_method_name

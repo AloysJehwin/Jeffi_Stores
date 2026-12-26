@@ -256,7 +256,12 @@
       "paid": "مدفوع",
       "pending": "قيد الانتظار",
       "failed": "فشل",
-      "refunded": "تم استرداد المبلغ"
+      "refunded": "تم استرداد المبلغ",
+      "unpaid": "غير مدفوع",
+      "partial": "جزئي",
+      "cancelled": "ملغى",
+      "codPending": "الدفع عند الاستلام قيد الانتظار",
+      "codCollected": "تم تحصيل الدفع عند الاستلام"
     },
     "cashReceiptTitle": "إيصال بيع نقدي",
     "taxInvoiceTitle": "فاتورة ضريبية",

@@ -256,7 +256,12 @@
       "paid": "അടച്ചു",
       "pending": "ശേഷിക്കുന്നു",
       "failed": "പരാജയപ്പെട്ടു",
-      "refunded": "റീഫണ്ട് ചെയ്തു"
+      "refunded": "റീഫണ്ട് ചെയ്തു",
+      "unpaid": "അടച്ചിട്ടില്ല",
+      "partial": "ഭാഗികം",
+      "cancelled": "റദ്ദാക്കി",
+      "codPending": "COD ബാക്കി",
+      "codCollected": "COD ലഭിച്ചു"
     },
     "cashReceiptTitle": "ക്യാഷ് വിൽപ്പന രസീത്",
     "taxInvoiceTitle": "നികുതി ഇൻവോയ്സ്",

@@ -256,7 +256,12 @@
       "paid": "Paid",
       "pending": "Pending",
       "failed": "Failed",
-      "refunded": "Refunded"
+      "refunded": "Refunded",
+      "unpaid": "Unpaid",
+      "partial": "Partial",
+      "cancelled": "Cancelled",
+      "codPending": "COD pending",
+      "codCollected": "COD collected"
     },
     "cashReceiptTitle": "CASH SALE RECEIPT",
     "taxInvoiceTitle": "TAX INVOICE",

@@ -256,7 +256,12 @@
       "paid": "Bezahlt",
       "pending": "Ausstehend",
       "failed": "Fehlgeschlagen",
-      "refunded": "Erstattet"
+      "refunded": "Erstattet",
+      "unpaid": "Unbezahlt",
+      "partial": "Teilweise",
+      "cancelled": "Storniert",
+      "codPending": "Nachnahme ausstehend",
+      "codCollected": "Nachnahme erhalten"
     },
     "cashReceiptTitle": "BARVERKAUFSBELEG",
     "taxInvoiceTitle": "STEUERRECHNUNG",

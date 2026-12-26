@@ -7916,5 +7916,10 @@
   "storefront.skeleton.auth.emailExample": "claude (session translation)",
   "mobile.wishlist.addedAmount": "claude (session translation)",
   "storefront.product.bundle.itemAmount": "claude (session translation)",
-  "storefront.card.quickAdd.addedAmount": "claude (session translation)"
+  "storefront.card.quickAdd.addedAmount": "claude (session translation)",
+  "documents.page.paymentStatus.unpaid": "claude (session translation)",
+  "documents.page.paymentStatus.partial": "claude (session translation)",
+  "documents.page.paymentStatus.cancelled": "claude (session translation)",
+  "documents.page.paymentStatus.codPending": "claude (session translation)",
+  "documents.page.paymentStatus.codCollected": "claude (session translation)"
 }

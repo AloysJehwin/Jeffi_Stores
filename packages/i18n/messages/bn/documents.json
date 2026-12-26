@@ -256,7 +256,12 @@
       "paid": "পরিশোধিত",
       "pending": "বাকি",
       "failed": "ব্যর্থ",
-      "refunded": "ফেরত দেওয়া হয়েছে"
+      "refunded": "ফেরত দেওয়া হয়েছে",
+      "unpaid": "অপরিশোধিত",
+      "partial": "আংশিক",
+      "cancelled": "বাতিল",
+      "codPending": "COD বাকি",
+      "codCollected": "COD সংগ্রহ হয়েছে"
     },
     "cashReceiptTitle": "নগদ বিক্রয় রসিদ",
     "taxInvoiceTitle": "কর চালান",

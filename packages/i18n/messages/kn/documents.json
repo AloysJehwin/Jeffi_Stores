@@ -256,7 +256,12 @@
       "paid": "ಪಾವತಿಸಲಾಗಿದೆ",
       "pending": "ಬಾಕಿ",
       "failed": "ವಿಫಲ",
-      "refunded": "ಮರುಪಾವತಿಸಲಾಗಿದೆ"
+      "refunded": "ಮರುಪಾವತಿಸಲಾಗಿದೆ",
+      "unpaid": "ಪಾವತಿಸಿಲ್ಲ",
+      "partial": "ಭಾಗಶಃ",
+      "cancelled": "ರದ್ದು",
+      "codPending": "COD ಬಾಕಿ",
+      "codCollected": "COD ಸಂಗ್ರಹಿಸಲಾಗಿದೆ"
     },
     "cashReceiptTitle": "ನಗದು ಮಾರಾಟ ರಸೀದಿ",
     "taxInvoiceTitle": "ತೆರಿಗೆ ಇನ್‌ವಾಯ್ಸ್",

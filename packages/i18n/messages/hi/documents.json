@@ -256,7 +256,12 @@
       "paid": "भुगतान हुआ",
       "pending": "लंबित",
       "failed": "विफल",
-      "refunded": "रिफ़ंड हुआ"
+      "refunded": "रिफ़ंड हुआ",
+      "unpaid": "भुगतान बाकी",
+      "partial": "आंशिक",
+      "cancelled": "रद्द",
+      "codPending": "COD बाकी",
+      "codCollected": "COD मिल गया"
     },
     "cashReceiptTitle": "नकद बिक्री रसीद",
     "taxInvoiceTitle": "कर चालान",

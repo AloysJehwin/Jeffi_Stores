@@ -256,7 +256,12 @@
       "paid": "भरणा झाला",
       "pending": "प्रलंबित",
       "failed": "अयशस्वी",
-      "refunded": "परतावा दिला"
+      "refunded": "परतावा दिला",
+      "unpaid": "भरलेले नाही",
+      "partial": "अंशतः",
+      "cancelled": "रद्द",
+      "codPending": "COD बाकी",
+      "codCollected": "COD मिळाले"
     },
     "cashReceiptTitle": "रोख विक्री पावती",
     "taxInvoiceTitle": "कर बीजक",

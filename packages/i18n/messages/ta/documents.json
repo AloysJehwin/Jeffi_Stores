@@ -256,7 +256,12 @@
       "paid": "செலுத்தப்பட்டது",
       "pending": "நிலுவையில்",
       "failed": "தோல்வி",
-      "refunded": "திருப்பிச் செலுத்தப்பட்டது"
+      "refunded": "திருப்பிச் செலுத்தப்பட்டது",
+      "unpaid": "செலுத்தப்படவில்லை",
+      "partial": "பகுதி",
+      "cancelled": "ரத்து",
+      "codPending": "COD நிலுவையில்",
+      "codCollected": "COD பெறப்பட்டது"
     },
     "cashReceiptTitle": "ரொக்க விற்பனை ரசீது",
     "taxInvoiceTitle": "வரி விலைப்பட்டியல்",

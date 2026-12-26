@@ -256,7 +256,12 @@
       "paid": "Pago",
       "pending": "Pendente",
       "failed": "Falhou",
-      "refunded": "Reembolsado"
+      "refunded": "Reembolsado",
+      "unpaid": "Não pago",
+      "partial": "Parcial",
+      "cancelled": "Cancelado",
+      "codPending": "Pagamento na entrega pendente",
+      "codCollected": "Pagamento na entrega recebido"
     },
     "cashReceiptTitle": "RECIBO DE VENDA À VISTA",
     "taxInvoiceTitle": "FATURA COM IMPOSTO",

@@ -22,7 +22,10 @@ interface Props {
   region?: DocumentRegion
 }
 
-const PAYMENT_STATUSES = ['paid', 'pending', 'failed', 'refunded']
+const PAYMENT_STATUS: Record<string, string> = {
+  paid: 'paid', pending: 'pending', unpaid: 'unpaid', partial: 'partial', failed: 'failed', refunded: 'refunded', cancelled: 'cancelled',
+  cod_pending: 'codPending', cod_collected: 'codCollected',
+}
 
 // i18n-keys: documents.page.paymentStatus.*
 export default function InvoiceView({ order, items, settings, token, text = ENGLISH_TEXT, region = INDIA_REGION }: Props) {
@@ -31,7 +34,7 @@ export default function InvoiceView({ order, items, settings, token, text = ENGL
     const day = documentDay(d, region.timeZone)
     return text.date(day, () => pageDay(day, region.timeZone))
   }
-  const paymentStatus = (v: string) => (PAYMENT_STATUSES.includes(v) ? text.t(`page.paymentStatus.${v}`) : v)
+  const paymentStatus = (v: string) => (Object.hasOwn(PAYMENT_STATUS, v) ? text.t(`page.paymentStatus.${PAYMENT_STATUS[v]}`) : v)
   const pdfHref = `/${encodeURIComponent(token)}/pdf`
 
   const gst = chargesGst(region)

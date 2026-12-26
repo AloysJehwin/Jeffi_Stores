@@ -256,7 +256,12 @@
       "paid": "చెల్లించబడింది",
       "pending": "పెండింగ్‌లో",
       "failed": "విఫలమైంది",
-      "refunded": "రీఫండ్ అయింది"
+      "refunded": "రీఫండ్ అయింది",
+      "unpaid": "చెల్లించలేదు",
+      "partial": "పాక్షికం",
+      "cancelled": "రద్దు",
+      "codPending": "COD పెండింగ్",
+      "codCollected": "COD వసూలైంది"
     },
     "cashReceiptTitle": "నగదు విక్రయ రసీదు",
     "taxInvoiceTitle": "పన్ను ఇన్వాయిస్",
