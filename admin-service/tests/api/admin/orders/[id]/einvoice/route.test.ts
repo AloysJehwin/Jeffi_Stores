@@ -94,6 +94,17 @@ describe('einvoice route', () => {
       expect((upd[1] as unknown[])[5]).toBe('o1')
     })
 
+    it('sends CGST and SGST of a line alike when its tax has an odd paisa', async () => {
+      const line = (taxable: string, cgst: string, sgst: string, igst = '0') => ({ product_name: 'P', quantity: 1, unit_price: taxable, total_price: taxable, taxable_amount: taxable, cgst_amount: cgst, sgst_amount: sgst, igst_amount: igst, gst_rate: '18' })
+      vi.mocked(queryOne).mockResolvedValueOnce({ ...order, taxable_amount: '199.67', cgst_amount: '17.98', sgst_amount: '17.96', total_amount: '235.61' }).mockResolvedValueOnce(null)
+      vi.mocked(queryMany).mockResolvedValueOnce([line('100', '9', '9'), line('99.67', '8.98', '8.96'), line('50.06', '4.51', '4.50')]).mockResolvedValueOnce([])
+      vi.mocked(generateIRN).mockResolvedValue({ irn: 'IRN9', status: 'generated' } as never)
+      expect((await post()).status).toBe(200)
+      const { items, cgstVal, sgstVal } = vi.mocked(generateIRN).mock.calls[0][0]
+      expect(items.map(i => [i.cgstAmt, i.sgstAmt, i.totalItemVal])).toEqual([[9, 9, 118], [8.97, 8.97, 117.61], [4.51, 4.51, 59.08]])
+      expect([cgstVal, sgstVal]).toEqual([22.48, 22.48])
+    })
+
     it.each([
       ['its name', { state: 'Karnataka', postal_code: '560001' }, '29'],
       ['the PIN, when the name is not in the list', { state: 'Tamilnadu', postal_code: '605001' }, '34'],

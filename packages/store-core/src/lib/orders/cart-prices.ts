@@ -1,3 +1,4 @@
+import { sellingUnitPrice } from '@jeffi/api-contracts/src/selling-units'
 import { query, queryMany } from '@/lib/shared/db'
 import { roundStoreMoney } from '@/lib/orders/store-money'
 import { ownUnitPrice } from '@/lib/catalog/pricing'
@@ -36,7 +37,7 @@ async function ownLinePrices(userId: string, gstEnabled: boolean) {
   )
   return rows
     // A pack or weight multiple rounds at the store currency's minor unit, as resolveBuyNowItem does.
-    .map(r => ({ id: r.id, key: keyOf(r), price: roundStoreMoney(ownUnitPrice(r, gstEnabled) * Number(r.factor ?? 1), r.currency) }))
+    .map(r => ({ id: r.id, key: keyOf(r), price: roundStoreMoney(sellingUnitPrice(ownUnitPrice(r, gstEnabled), r.factor), r.currency) }))
     .filter(r => r.price > 0)
 }
 

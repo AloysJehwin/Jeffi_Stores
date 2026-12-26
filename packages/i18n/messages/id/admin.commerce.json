@@ -5675,7 +5675,8 @@
       "shortWallet": "Berjalan dengan saldo dompet kurang",
       "unpaidBanner": "{count} panggilan AI berjalan saat saldo dompet tidak mencukupi. Isi ulang dompet agar fitur AI tetap berjalan.",
       "noUsage": "Tidak ada penggunaan AI dalam periode ini.",
-      "topReferences": "Referensi teratas"
+      "topReferences": "Referensi teratas",
+      "fixedPrice": "Harga tetap"
     },
     "disputes": {
       "status": {

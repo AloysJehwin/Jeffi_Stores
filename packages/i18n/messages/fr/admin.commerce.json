@@ -5675,7 +5675,8 @@
       "shortWallet": "Exécuté avec un solde insuffisant",
       "unpaidBanner": "{count, plural, one {{count} appel IA a été exécuté} many {{count} appels IA ont été exécutés} other {{count} appels IA ont été exécutés}} alors que le portefeuille ne pouvait pas les couvrir. Rechargez le portefeuille pour que les fonctionnalités IA restent actives.",
       "noUsage": "Aucune utilisation de l'IA sur cette période.",
-      "topReferences": "Principales références"
+      "topReferences": "Principales références",
+      "fixedPrice": "Prix fixe"
     },
     "disputes": {
       "status": {

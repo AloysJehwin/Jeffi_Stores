@@ -1,6 +1,6 @@
 // Client-safe labels for ai_usage.feature keys (Finance AI costs, wallet notes). The English here is the fallback;
 // `aiFeatureText` and `aiCapabilityText` read the reader's language from admin.core `aiFeatures` / `aiCapabilities`.
-import { codeLabel, type CodeTranslator } from '@/lib/i18n/code-label'
+import { codeLabel, spellOut, type CodeTranslator } from '@/lib/i18n/code-label'
 
 const LABELS: Record<string, string> = {
   text: 'Text (other)',
@@ -73,6 +73,21 @@ export function aiFeatureLabel(feature: string | null | undefined): string {
 /** The feature name in the reader's language; a feature the catalog does not know reads as the English label. */
 export const aiFeatureText = (t: CodeTranslator, feature: string | null | undefined): string =>
   feature ? codeLabel(t, 'aiFeatures', feature, aiFeatureLabel(feature)) : aiFeatureLabel(feature)
+
+/** The providers in ai_usage.provider; `auto` is a call that failed before one was chosen, `platform` the price of a generation. */
+export const AI_PROVIDER_LABEL: Record<string, string> = {
+  anthropic: 'Anthropic (Claude)',
+  ollama: 'Razer (Ollama)',
+  razer: 'Razer (SD)',
+  google: 'Google',
+  replicate: 'Replicate',
+  openai: 'OpenAI',
+  azure: 'Azure',
+  sarvam: 'Sarvam',
+  platform: 'Fixed price',
+  auto: 'Unknown',
+}
+export const aiProviderLabel = (provider: string): string => AI_PROVIDER_LABEL[provider] ?? spellOut(provider)
 
 export const AI_CAPABILITY_LABEL: Record<string, string> = {
   text: 'Text',

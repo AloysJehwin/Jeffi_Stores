@@ -11,7 +11,7 @@ import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { PeriodBar, useOverviewData, usePeriod } from '@/components/admin/overview/kit'
 import { AiCostsTabSkeleton } from './FinanceSkeletons'
 import { delta } from '@/lib/overview/period'
-import { aiCapabilityText, aiFeatureText } from '@/lib/ai/feature-labels'
+import { aiCapabilityText, aiFeatureText, aiProviderLabel } from '@/lib/ai/feature-labels'
 import { KeyedTrendCard, MixDonutCard, type TrendPoint } from '@/components/admin/kit/charts'
 import { SplitRow } from '@/components/admin/kit'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
@@ -35,7 +35,6 @@ type AiCosts = {
   top_refs: { ref: string; feature: string; calls: number; price_inr: number }[]
 }
 
-const PROVIDER_LABEL: Record<string, string> = { anthropic: 'Anthropic (Claude)', ollama: 'Razer (Ollama)', razer: 'Razer (SD)', google: 'Google', replicate: 'Replicate', openai: 'OpenAI' }
 const CAP_COLOR: Record<string, string> = {
   text: 'rgb(59 130 246)',
   embed: 'rgb(100 116 139)',
@@ -67,6 +66,8 @@ function Body({ d }: { d: AiCosts }) {
   const p = d.previous
   const amt = (row: { price_inr: number }) => row.price_inr
   const label = t('financial.kpi.chargedToWallet')
+  const provider = (key: string) =>
+    key === 'auto' ? t('financial.txnMethod.unknown') : key === 'platform' ? t('financial.aiCosts.fixedPrice') : aiProviderLabel(key)
 
   const cols: Col<Grouped>[] = [
     { key: 'feature', label: t('financial.col.feature'), render: r => aiFeatureText(core, r.key) },
@@ -109,7 +110,7 @@ function Body({ d }: { d: AiCosts }) {
             hint={t(`financial.chart.granHint.${d.bucket}`)}
             data={d.series}
             keys={d.providers}
-            labels={PROVIDER_LABEL}
+            labels={Object.fromEntries(d.providers.map(k => [k, provider(k)]))}
             granularity={d.bucket}
             unit="charge"
           />
@@ -134,7 +135,7 @@ function Body({ d }: { d: AiCosts }) {
       <Section title={t('financial.section.byProvider')}>
         <Table
           rows={d.by_provider}
-          cols={[{ key: 'provider', label: t('financial.col.provider'), render: (r: Grouped) => PROVIDER_LABEL[r.key] ?? r.key }, ...cols.slice(1)]}
+          cols={[{ key: 'provider', label: t('financial.col.provider'), render: (r: Grouped) => provider(r.key) }, ...cols.slice(1)]}
           rowKey={r => r.key}
           empty={t('financial.aiCosts.noUsage')}
         />

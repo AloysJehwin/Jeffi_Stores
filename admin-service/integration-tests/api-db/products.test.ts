@@ -138,6 +138,32 @@ describe.skipIf(!API_DB_ENABLED)('admin products API (real DB)', () => {
       expect(body).toHaveProperty('media')
       expect(body).toHaveProperty('faqs')
     })
+
+    it('has the units of the product and of its variants, each with its rules', async () => {
+      const variantId = crypto.randomUUID()
+      const unit = async (unitName: string, factor: number, variant: string | null) =>
+        (await db.queryOne<{ id: string }>(
+          `INSERT INTO product_units (product_id, variant_id, unit, factor, is_base) VALUES ($1, $2, $3, $4, true) RETURNING id`,
+          [productId, variant, unitName, factor]
+        ))!.id
+      await db.query(`INSERT INTO product_variants (id, product_id, variant_name, sku, price) VALUES ($1, $2, 'Blue', $3, 20)`, [variantId, productId, `${sku}-B`])
+      const box = await unit('apitest box', 10, null)
+      try {
+        await unit('apitest pack', 5, variantId)
+        await db.query(`INSERT INTO product_unit_rules (product_unit_id, rule_type, config, priority) VALUES ($1, 'bonus_qty', '{"buy":10,"get_extra":1}', 200),
+                        ($1, 'tiered_price', '{"tiers":[{"min_qty":5,"price":90}]}', 100)`, [box])
+        const res = await byId.GET(await apiRequest('GET', `http://localhost/api/admin/products/${productId}`, { sid: fullSid }) as any, ctx(productId))
+        const units = (await res.json()).product_units.filter((u: any) => u.unit.startsWith('apitest'))
+        expect(units.map((u: any) => [u.unit, u.variant_id, Number(u.factor), u.rules.map((r: any) => r.rule_type)]).sort()).toEqual([
+          ['apitest box', null, 10, ['tiered_price', 'bonus_qty']],
+          ['apitest pack', variantId, 5, []],
+        ])
+        expect(units.find((u: any) => u.id === box).rules[0]).toEqual({ rule_type: 'tiered_price', config: { tiers: [{ min_qty: 5, price: 90 }] }, is_active: true })
+      } finally {
+        await db.query(`DELETE FROM product_variants WHERE id = $1`, [variantId])
+        await db.query(`DELETE FROM product_units WHERE id = $1`, [box])
+      }
+    })
   })
 
   describe('DELETE /products/[id]', () => {

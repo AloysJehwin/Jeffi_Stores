@@ -42,7 +42,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     } catch (_) {}
 
     const order = await queryOne<any>(
-      `SELECT id, status, source, customer_name, customer_email, total_amount, order_number, draft_of_id FROM orders WHERE id = $1`,
+      `SELECT id, status, source, customer_name, customer_email, total_amount, order_number, draft_of_id, payment_status FROM orders WHERE id = $1`,
       [id]
     )
     if (!order) return NextResponse.json({ error: 'Draft not found' }, { status: 404 })
@@ -136,7 +136,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               result.total,
               order.order_number,
               await invoiceUrlForOrder(id),
-              await invoiceReply(id)
+              await invoiceReply(id),
+              { paid: order.payment_status === 'paid' || !!qr }
             )
           )
         : null

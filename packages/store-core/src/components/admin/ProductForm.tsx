@@ -29,7 +29,10 @@ import { useTranslationsTab } from './translations/RecordTabs'
 import GoogleDocsActions from './google-docs/GoogleDocsActions'
 import AiMediaButton from './ai/AiMediaButton'
 import { AI_SIZE_PRESETS } from '@/lib/ai/media-features'
-import UnitsManager, { UnitLoadedInfo } from './UnitsManager'
+import UnitsManager from './UnitsManager'
+import VariantUnitsLine from './product-form/VariantUnitsLine'
+import type { LineUnits } from '@/lib/catalog/option-units'
+import { useUnitWords } from '@/hooks/useUnitWords'
 import {
   deriveSellableItems,
   monthlyEquivalentLabel,
@@ -513,6 +516,7 @@ export default function ProductForm({
   const tc = useTranslations('common')
   const locale = useLocale()
   const fmt = useStoreFormatters()
+  const unitWords = useUnitWords()
   // Outside India a product has one price and one list price: no GST rate, HSN or ex-GST fields (price_as_entered()).
   const isIndia = useStoreIsIndia()
   const storeCurrency = useStoreConfig().region?.currency || DEFAULT_CURRENCY
@@ -605,8 +609,9 @@ export default function ProductForm({
   const [hasVariants, setHasVariants] = useState(product?.has_variants ?? false)
   const [variantPopupId, setVariantPopupId] = useState<string | null>(null)
   const pendingPopupVariantIdRef = useRef<string | null>(null)
-  // Base unit per variant, reported by each variant's inline units manager.
-  const [variantUnitInfo, setVariantUnitInfo] = useState<Record<string, UnitLoadedInfo>>({})
+  // What each variant and sub-variant sells in, reported by its units part.
+  const [lineUnits, setLineUnits] = useState<Record<string, LineUnits>>({})
+  const [unitsOpenId, setUnitsOpenId] = useState<string | null>(null)
   const [variantImagesMap, setVariantImagesMap] = useState<Record<string, any[]>>(() => {
     const init: Record<string, any[]> = {}
     if (product?.product_variants) {
@@ -2964,13 +2969,46 @@ export default function ProductForm({
   const inputCls =
     'field-normal w-full border border-border-secondary bg-surface text-foreground placeholder:text-foreground-muted focus:ring-2 focus:ring-accent-500 focus:border-transparent'
 
+  // A variant that isn't saved yet has no units of its own.
+  const unitsOf = (id?: string | null): LineUnits | undefined =>
+    !productId || !id ? undefined : id.startsWith('temp-') ? { from: 'product', units: [] } : lineUnits[id]
+  // What a typed price is for: "piece", "metre", or the unit itself when it holds one.
+  const pricedIn = (line?: LineUnits) => (line?.units.length ? unitWords.basis(line.units[0]) : '')
+  const ownName = (line?: LineUnits) => (Number(line?.units[0]?.factor) === 1 ? line!.units[0].display_label : null)
+  const goToUnits = (id: string) =>
+    document.querySelector(`[data-units-of="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+
+  const unitsLine = (variant: VariantRow, onEdit: () => void, open?: boolean) => (
+    <VariantUnitsLine
+      line={unitsOf(variant.id)}
+      price={variant.sub_variant_type_on ? null : variant.price}
+      onEdit={variant.id?.startsWith('temp-') ? undefined : onEdit}
+      open={open}
+    />
+  )
+  // Only in the list on screen (cards on phones, else the wide ones), so that it loads once.
+  const variantUnitsPart = (variant: VariantRow, className?: string) =>
+    variantsOpened && productId && variant.id && !variant.id.startsWith('temp-') ? (
+      <div data-units-of={variant.id} className={className}>
+        <UnitsManager
+          productId={productId}
+          variantId={variant.id}
+          basePrice={variant.price || (variant.price_ex_gst ? exToIncl(variant.price_ex_gst, gstRate) : null)}
+          onLoaded={line => setLineUnits(m => ({ ...m, [variant.id!]: line }))}
+          isDraft={isDraft}
+          draftId={draftId}
+          roleNote={variant.sub_variant_type_on ? t('productForm.variantDetail.unitRoleNote') : undefined}
+        />
+      </div>
+    ) : null
+
   // Former variant popup body, shown inline under each variant row in the Variants tab.
   const renderVariantDetail = (
     variantPopupId: string,
     popupVariant: VariantRow,
     popupIndex: number,
     popupUnitKey: string,
-    popupUnitInfo: UnitLoadedInfo | null
+    popupUnits: LineUnits | undefined
   ) => (
     <>
     <div className="p-4 space-y-6 max-md:space-y-4">
@@ -2986,10 +3024,10 @@ export default function ProductForm({
               : t('productForm.variantDetail.perBaseUnit')}
           </span>
         </div>
-        {popupUnitInfo && popupUnitInfo.unitKey && !popupVariant.sub_variant_type_on && (
+        {popupUnits && popupUnitKey && !popupVariant.sub_variant_type_on && (
           <div
             className={`flex items-center gap-2 flex-wrap mb-3 px-3 py-2 rounded-lg border text-[11px] ${
-              popupUnitInfo.inherited
+              popupUnits.from !== 'own'
                 ? 'border-border-default bg-surface-secondary/60 text-foreground-secondary'
                 : 'border-accent-300/50 bg-accent-500/5 text-foreground'
             }`}
@@ -2998,11 +3036,11 @@ export default function ProductForm({
               {t('productForm.variantDetail.pricesApplyTo')}
             </span>
             <span className="font-semibold text-foreground">1 {popupUnitKey}</span>
-            {popupUnitInfo.displayLabel && (
-              <span className="text-foreground-muted">({popupUnitInfo.displayLabel})</span>
+            {ownName(popupUnits) && (
+              <span className="text-foreground-muted">({ownName(popupUnits)})</span>
             )}
             <span className="text-border-secondary">·</span>
-            {popupUnitInfo.inherited ? (
+            {popupUnits.from !== 'own' ? (
               <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-surface border border-border-default text-foreground-muted">
                 {t('productForm.variantDetail.inheritedFromProduct')}
               </span>
@@ -3012,7 +3050,7 @@ export default function ProductForm({
               </span>
             )}
             <span className="ms-auto text-[10px] text-foreground-muted italic">
-              {popupUnitInfo.inherited
+              {popupUnits.from !== 'own'
                 ? t('productForm.variantDetail.inheritedHint')
                 : t('productForm.variantDetail.overrideHint')}
             </span>
@@ -3533,28 +3571,7 @@ export default function ProductForm({
         </p>
       </div>
     )}
-    {variantsOpened && productId && !variantPopupId.startsWith('temp-') && (
-      <div className="px-5 pb-4">
-        <UnitsManager
-          productId={productId}
-          variantId={variantPopupId}
-          basePrice={
-            popupVariant?.price ||
-            (popupVariant?.price_ex_gst ? exToIncl(popupVariant.price_ex_gst, gstRate) : null)
-          }
-          onUnitLoaded={info => {
-            setVariantUnitInfo(m => ({ ...m, [variantPopupId]: info }))
-          }}
-          isDraft={isDraft}
-          draftId={draftId}
-          roleNote={
-            popupVariant?.sub_variant_type_on
-              ? t('productForm.variantDetail.unitRoleNote')
-              : undefined
-          }
-        />
-      </div>
-    )}
+    {!isMobile && variantUnitsPart(popupVariant, 'px-5 pb-4')}
     </>
   )
 
@@ -3565,11 +3582,11 @@ export default function ProductForm({
     variantPopupId: string,
     popupVariant: VariantRow,
     popupUnitKey: string,
-    popupUnitInfo: UnitLoadedInfo | null
+    popupUnits: LineUnits | undefined
   ) => {
     const svs = subVariantsMap[variantPopupId] || []
     const baseUnitValues = {
-      unit: popupUnitInfo?.displayLabel || popupUnitKey,
+      unit: ownName(popupUnits) || popupUnitKey,
       b: (chunks: React.ReactNode) => <span className="font-semibold text-foreground-secondary">{chunks}</span>,
     }
     return (
@@ -3578,7 +3595,7 @@ export default function ProductForm({
       <div className="space-y-4">
         {popupUnitKey && (
           <p className="text-[11px] text-foreground-muted">
-            {popupUnitInfo?.inherited
+            {popupUnits?.from === 'product'
               ? t.rich('productForm.subVariantList.perBaseUnitInherited', baseUnitValues)
               : t.rich('productForm.subVariantList.perBaseUnit', baseUnitValues)}
           </p>
@@ -3607,6 +3624,7 @@ export default function ProductForm({
           <div className="space-y-4">
             {svs.map((sv: any, svIdx: number) => {
               const isEditingSv = subVariantEditId === sv.id
+              const svUnitKey = pricedIn(unitsOf(sv.id)) || popupUnitKey
               const stockLabel = sv.stock_status || 'In Stock'
               const stockTone: 'red' | 'amber' | 'green' =
                 stockLabel === 'Out of Stock'
@@ -3655,6 +3673,7 @@ export default function ProductForm({
                         onClick={() => deleteSubVariant(variantPopupId, sv.id)}
                       />
                     </div>
+                    <VariantUnitsLine line={unitsOf(sv.id)} price={sv.price} onEdit={isEditingSv ? undefined : () => goToUnits(sv.id)} />
                   </div>
                   {isEditingSv && subVariantEditDraft ? (
                     <div className="p-4">
@@ -3670,7 +3689,7 @@ export default function ProductForm({
                         parentSku={popupVariant.sku || ''}
                         discountPct={discountPct}
                         gstRate={gstRate}
-                        unitKey={popupUnitKey}
+                        unitKey={svUnitKey}
                         packageTypes={packageTypeOptions}
                         inherited={inheritedShippingFor(popupVariant)}
                       />
@@ -3683,8 +3702,8 @@ export default function ProductForm({
                             {t('productForm.variantDetail.pricingIdentifiers')}
                           </p>
                           <span className="text-[10px] text-foreground-muted">
-                            {popupUnitKey
-                              ? t('productForm.subVariantList.perBaseUnitEditNamed', { unit: popupUnitKey })
+                            {svUnitKey
+                              ? t('productForm.subVariantList.perBaseUnitEditNamed', { unit: svUnitKey })
                               : t('productForm.subVariantList.perBaseUnitEdit')}
                           </span>
                         </div>
@@ -3796,12 +3815,13 @@ export default function ProductForm({
                         </div>
                       )}
                       {productId && !variantPopupId.startsWith('temp-') && (
-                        <div>
+                        <div data-units-of={sv.id}>
                           <UnitsManager
                             productId={productId}
                             variantId={variantPopupId}
                             subVariantId={sv.id}
                             basePrice={sv.price}
+                            onLoaded={line => setLineUnits(m => ({ ...m, [sv.id]: line }))}
                             isDraft={isDraft}
                             draftId={draftId}
                           />
@@ -6095,6 +6115,8 @@ export default function ProductForm({
                                     />
                                   )}
                                 </div>
+                                {unitsLine(variant, () => setUnitsOpenId(id => (id === variant.id ? null : variant.id!)), unitsOpenId === variant.id)}
+                                {isMobile && <div hidden={unitsOpenId !== variant.id}>{variantUnitsPart(variant)}</div>}
 
                                 <div>
                                   <label className="mb-1 block text-xs font-medium text-foreground-secondary">
@@ -6516,6 +6538,7 @@ export default function ProductForm({
                                       onClick={() => removeVariant(index)}
                                     />
                                   )}
+                                  {unitsLine(variant, () => goToUnits(variant.id!))}
                                 </div>
                                 <div className="grid grid-cols-2 gap-3 p-4 lg:grid-cols-4 xl:grid-cols-8">
                               <div>
@@ -6664,8 +6687,8 @@ export default function ProductForm({
                                       variant.id,
                                       variant,
                                       index,
-                                      variantUnitInfo[variant.id]?.unitKey || '',
-                                      variantUnitInfo[variant.id] || null
+                                      pricedIn(unitsOf(variant.id)),
+                                      unitsOf(variant.id)
                                     )}
                                   </div>
                                 )}
@@ -6751,8 +6774,8 @@ export default function ProductForm({
                     renderSubVariants(
                       svParent.id,
                       svParent,
-                      variantUnitInfo[svParent.id]?.unitKey || '',
-                      variantUnitInfo[svParent.id] || null
+                      pricedIn(unitsOf(svParent.id)),
+                      unitsOf(svParent.id)
                     )}
                 </div>
               )

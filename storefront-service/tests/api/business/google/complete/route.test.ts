@@ -97,6 +97,20 @@ describe('POST /api/business/google/complete', () => {
     expect((await res.json()).error).toMatch(/business fields/i)
   })
 
+  it('rejects a GST number that is none, and takes any tax ID in a store abroad', async () => {
+    const res = await POST(makePost({ accessToken: 't', ...PROFILE, gstNumber: 'ABC123' }))
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe("This isn't a valid GSTIN. It has 15 characters, like 29ABCDE1234F1Z5.")
+    expect(mockQueryOne).not.toHaveBeenCalled()
+
+    invalidateStoreRegionCache()
+    mockQueryMany.mockResolvedValueOnce([{ key: 'store_country', value: 'DE' }])
+    mockQueryOne.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'u-de', email: 'biz@example.com' })
+    expect((await POST(makePost({ accessToken: 't', ...PROFILE, phone: '+4915112345678', gstNumber: 'de 123456789' }))).status).toBe(200)
+    invalidateStoreRegionCache()
+    expect(mockQuery.mock.calls.find(c => String(c[0]).includes('business_profiles'))?.[1]).toContain('DE 123456789')
+  })
+
   it('409 when a business account already exists', async () => {
     mockQueryOne.mockResolvedValueOnce({ id: 'existing' }) // existing lookup
     const res = await POST(makePost({ accessToken: 't', ...PROFILE }))

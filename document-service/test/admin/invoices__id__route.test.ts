@@ -330,7 +330,8 @@ describe('PATCH /api/admin/invoices/[id]', () => {
       expect.any(Number),
       undefined,
       'https://invoice-acme.jeffistores.in/TOKEN',
-      null
+      null,
+      { paid: true }
     )
   })
 
@@ -455,6 +456,13 @@ describe('PATCH /api/admin/invoices/[id]', () => {
     const json = await res.json()
     expect(json.movedToDraft).toBe(true)
     expect(json.insufficientItems[0]).toMatch(/Blue/)
+  })
+
+  it('names an option the saved name holds once in the shortfall', async () => {
+    vi.mocked(queryOne).mockResolvedValue(DRAFT as any)
+    useClient({ stock: '1' })
+    const res = await PATCH(patchReq(withItem({ product_name: 'Kaffeebohnen Hausmischung — 250 g', variant_id: VARIANT_ID, variant_name: '250 g' })), params)
+    expect((await res.json()).insufficientItems[0]).toMatch(/^Kaffeebohnen Hausmischung — 250 g — need /)
   })
 
   it('reports insufficient sub_variant stock (moveToDraft)', async () => {

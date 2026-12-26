@@ -22,11 +22,12 @@ import { DocumentList } from '@/components/media/MediaItemView'
 import { resolveMedia } from '@/lib/catalog/product-media-shared'
 import { ProductHeader } from './_components/ProductHeader'
 import ProductViewLoading from './_components/ProductViewLoading'
+import { SellingUnitsCard } from './_components/SellingUnitsCard'
 import { ShelfBadges } from './_components/ShelfBadges'
 import { SupplierDetailsCard } from './_components/SupplierDetailsCard'
 import { VariantsTable } from './_components/VariantsTable'
 import { useBootstrapStockNotice, useProduct, useShelfStock, useStatusToggles } from './_components/hooks'
-import type { HeldDraft } from './_components/product-view'
+import { unitsOnPage, type HeldDraft } from './_components/product-view'
 
 export default function ProductViewClient({
   id,
@@ -75,6 +76,7 @@ export default function ProductViewClient({
   const shown = (d?: string) => (d ? fmt.date(d) : '—')
   const images: any[] = p.product_images || []
   const variants: any[] = p.product_variants || []
+  const units = unitsOnPage(p)
 
   return (
     <PageBody>
@@ -104,6 +106,7 @@ export default function ProductViewClient({
           <PricingCard p={p} />
         </div>
         <div className="min-w-0 space-y-4 lg:col-span-2 xl:col-span-3">
+          {units && <SellingUnitsCard p={p} units={units} />}
           <DetailSections p={p} variants={variants} />
           {hasInventory && <SupplierDetailsCard productId={id} />}
           {p.specifications && Object.keys(p.specifications).length > 0 && <Specifications specs={p.specifications} />}
@@ -129,7 +132,7 @@ export default function ProductViewClient({
       </div>
 
       {p.has_variants && variants.length > 0 && (
-        <VariantsTable productId={id} productActive={p.is_active} variants={variants} shelfStock={shelfStock} canWrite={canWriteProducts} status={status} />
+        <VariantsTable productId={id} productActive={p.is_active} variants={variants} units={units} shelfStock={shelfStock} canWrite={canWriteProducts} status={status} />
       )}
 
       {aiOpen && (

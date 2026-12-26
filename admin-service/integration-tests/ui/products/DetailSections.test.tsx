@@ -1,7 +1,5 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-
-vi.mock('@/components/admin/UnitsManager', () => ({ default: () => <div>units</div> }))
 
 import { DetailSections } from '@admin/app/(admin)/admin/products/[id]/view/_components/DetailSections'
 

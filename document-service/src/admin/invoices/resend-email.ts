@@ -18,7 +18,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 })
 
     const order = await queryOne<any>(
-      `SELECT customer_email, customer_name, invoice_number, total_amount, order_number, view_token, source FROM orders WHERE id = $1`,
+      `SELECT customer_email, customer_name, invoice_number, total_amount, order_number, view_token, source, payment_status FROM orders WHERE id = $1`,
       [id]
     )
     if (!order) return NextResponse.json({ error: 'Invoice not found' }, { status: 404 })
@@ -36,7 +36,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       Number(order.total_amount),
       order.order_number,
       viewUrl,
-      await invoiceReply(id)
+      await invoiceReply(id),
+      { paid: order.payment_status === 'paid' }
     )
     // Not sent (an empty wallet is 402): say so, in the message service's words.
     const failed = mailFailure(sent)

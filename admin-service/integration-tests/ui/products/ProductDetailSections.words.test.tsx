@@ -2,7 +2,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
-vi.mock('@/components/admin/UnitsManager', () => ({ default: () => null }))
 vi.mock('@admin/app/(admin)/admin/products/[id]/view/_components/SubscriptionDetails', () => ({ SubscriptionDetails: () => null }))
 
 import { DetailSections } from '@admin/app/(admin)/admin/products/[id]/view/_components/DetailSections'

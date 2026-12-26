@@ -184,6 +184,22 @@ describe('GET /api/orders/[id]', () => {
     expect([await daysFor('DE', USER), await daysFor('DE', BIZ_USER), await daysFor('IN', USER)]).toEqual([14, 7, 7])
   })
 
+  it("shows an order made from a quotation with its goods' GST in the subtotal, also one saved before the subtotal held it", async () => {
+    const line = { id: 'item-1', product_id: 'p1', product_name: 'P', quantity: '2', unit_price: '118', total_price: '236', products: { slug: 'p' } }
+    const subtotalOf = async (order: object) => {
+      vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
+      vi.mocked(db.queryOne).mockResolvedValueOnce({ ...BASE_ORDER, ...order })
+      vi.mocked(db.queryMany).mockResolvedValueOnce([line])
+      return (await (await GET(makeReq('GET') as any, PARAMS)).json()).order.subtotal
+    }
+    const quoted = { source: 'business', tax_amount: '36.00', total_amount: '236.00' }
+    expect(await subtotalOf({ ...quoted, subtotal: '200.00' })).toBe(236)
+    expect(await subtotalOf({ ...quoted, subtotal: '236.00' })).toBe(236)
+    // A delivery charge that happens to match the GST, and a sales tax abroad that comes on top, keep their subtotal.
+    expect(await subtotalOf({ source: 'online', subtotal: '200.00', tax_amount: '36.00', shipping_amount: '36.00', total_amount: '236.00' })).toBe(200)
+    expect(await subtotalOf({ ...quoted, subtotal: '200.00', tax_amount: '14.50', total_amount: '214.50', prices_include_tax: false, tax_lines: [{ rate: 7.25 }] })).toBe(200)
+  })
+
   it('exposes vault links and blocks returns for digital lines', async () => {
     vi.mocked(jwt.authenticateAnyUser).mockResolvedValue(USER as any)
     vi.mocked(db.queryOne).mockResolvedValueOnce({ ...BASE_ORDER, status: 'granted' })

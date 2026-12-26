@@ -47,7 +47,6 @@ const store = vi.hoisted(() => ({ startStoreIfReady: vi.fn(async (_tenantId: str
 vi.mock('@controller/lib/provisioning/start-store', () => store)
 
 const SECRET = 'test-webhook-secret'
-const DAY = 86_400_000
 
 describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () => {
   let cp: any

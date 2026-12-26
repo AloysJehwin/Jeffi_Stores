@@ -100,7 +100,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
   const { money, count } = useStoreKpiFormats()
   const india = useStoreIsIndia()
   const agingLabel = agingLabels(t)
-  const canWrite = useCanWrite('financial:write')
+  const canWrite = useCanWrite('orders:write')
   const [paying, setPaying] = useState<UnpaidInvoice | null>(null)
   const c = d.current
   const agingTotal = d.by_aging.reduce((s, r) => s + r.amount, 0)

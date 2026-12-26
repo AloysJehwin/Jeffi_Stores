@@ -2155,7 +2155,19 @@
       "address_change_approved": "Address change approved",
       "merchant_sync_report": "Merchant sync report",
       "amazon_alert": "Amazon alert",
-      "abandoned_cart": "Abandoned cart"
+      "abandoned_cart": "Abandoned cart",
+      "admin_otp": "Admin sign-in code",
+      "admin_cert_invite": "Admin certificate invite",
+      "admin_cert_downloaded": "Admin certificate downloaded",
+      "order_confirmation": "Order confirmation",
+      "order_status_update": "Order status update",
+      "order_adjustment_requested": "Order adjustment requested",
+      "payment_status": "Payment status",
+      "return_status": "Return status",
+      "invoice_finalized": "Invoice finalized",
+      "quotation_finalized": "Quotation finalized",
+      "new_order_admin": "New order (team)",
+      "restock": "Back in stock"
     },
     "summary": {
       "anotherAdmin": "another admin",

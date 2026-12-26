@@ -58,7 +58,7 @@ describe.skipIf(!API_DB_ENABLED)('sales abroad of an Indian store (real DB)', ()
     const { upsertMarketplaceOrder } = await import('@/lib/marketplace/upsert')
     return upsertMarketplaceOrder({ channel: 'amazon', externalOrderId: `EX-${tag}-${++n}`, status: 'created', eventAt: null, shipping, lines: LINES, ...over })
   }
-  const orderOf = async (id: string) => {
+  const orderOf = async (id: string): Promise<Record<string, any>> => {
     const [o] = await sql(
       `SELECT export_type, export_lut_no, is_igst, total_amount::float8 AS total, tax_amount::float8 AS tax, taxable_amount::float8 AS taxable,
               cgst_amount::float8 AS cgst, sgst_amount::float8 AS sgst, igst_amount::float8 AS igst, subtotal::float8 AS subtotal,

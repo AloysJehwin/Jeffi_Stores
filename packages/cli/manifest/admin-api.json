@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "cbd60703e090767f3ca30b7a5fa7ce172be5b498ab432987f6fdc86ce7c99d0b",
+ "manifestHash": "4ddd7af77bd2a687ffecd61750d14d8c825b612fa21bed7eec821fc46bc89aa9",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -22028,7 +22028,7 @@
    "guard": "auth",
    "platform": null,
    "body": null,
-   "summary": "Input tax credit from received purchase orders in the period. ?format=csv is the legacy download.",
+   "summary": "Input tax credit of the goods received in the period. ?format=csv is the legacy download.",
    "command": "gst itc"
   },
   {

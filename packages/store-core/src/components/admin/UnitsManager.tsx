@@ -12,27 +12,22 @@ import { useLiveRefresh } from '@/lib/client/live-refresh'
 import UnitRulesPanel, { ProductUnitRule } from '@/components/admin/UnitRulesPanel'
 import BaseUnitForm, { BaseUnitRow } from '@/components/admin/BaseUnitForm'
 import AdminSelect from '@/components/admin/AdminSelect'
+import SellingUnits from '@/components/admin/SellingUnits'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
 import { type ProductUnit } from '@/components/admin/BaseUnitForm'
 import { Dimension, DIMENSION_LABEL, UNITS, computeAreaFactor, computeVolumeFactor } from '@/lib/catalog/units'
-
-export interface UnitLoadedInfo {
-  unitKey: string
-  displayLabel: string | null
-  dimension: Dimension | null
-  inherited: boolean
-}
+import type { LineUnits } from '@/lib/catalog/option-units'
 
 interface Props {
   productId: string
   variantId?: string | null
   subVariantId?: string | null
   basePrice?: number | string | null
-  onUnitLoaded?: (info: UnitLoadedInfo) => void
+  /** After every load and change: the units in force here and whose they are. */
+  onLoaded?: (line: LineUnits) => void
   isDraft?: boolean
   /** The product draft being edited (sent as ?draft=). */
   draftId?: string | null
-  readOnly?: boolean
   /** Overrides the right-hand hint — used when this unit acts as a fallback for a deeper grain. */
   roleNote?: string
 }
@@ -49,10 +44,9 @@ export default function UnitsManager({
   variantId,
   subVariantId,
   basePrice,
-  onUnitLoaded,
+  onLoaded,
   isDraft = false,
   draftId = null,
-  readOnly = false,
   roleNote,
 }: Props) {
   const t = useTranslations('admin.commerce')
@@ -75,8 +69,8 @@ export default function UnitsManager({
   }
   const canWrite = useCanWrite('inventory')
   const [allUnits, setAllUnits] = useState<ProductUnit[]>([])
-  const [inherited, setInherited] = useState(false)
-  const [inheritedFrom, setInheritedFrom] = useState<'product' | 'variant' | null>(null)
+  const [from, setFrom] = useState<LineUnits['from']>('own')
+  const inherited = from !== 'own'
   const [rules, setRules] = useState<ProductUnitRule[]>([])
   const [loading, setLoading] = useState(true)
   const [formMode, setFormMode] = useState<FormMode>(null)
@@ -147,20 +141,15 @@ export default function UnitsManager({
       const res = await fetch(baseUrl, { credentials: 'include' })
       if (res.ok) {
         const data = await res.json()
-        const units: ProductUnit[] = data.units || []
-        const isInherited = data.inherited ?? false
+        const rows: ProductUnit[] = data.units || []
+        // The default first: the flagged base, else the first row (the resolver's order). A draft keeps them as added.
+        const base = rows.find(u => u.is_base) ?? rows[0]
+        const units = base ? [base, ...rows.filter(u => u !== base)] : rows
+        const source = !data.inherited ? 'own' : subVariantId && data.inherited_from !== 'product' ? 'variant' : 'product'
         setAllUnits(units)
-        setInherited(isInherited)
-        setInheritedFrom(data.inherited_from ?? null)
+        setFrom(source)
         setRules(data.rules || [])
-        // The set's default: the flagged base, else its first row (the resolver's order).
-        const base = units.find(u => u.is_base) ?? units[0] ?? null
-        onUnitLoaded?.({
-          unitKey: base?.unit ?? '',
-          displayLabel: base?.display_label ?? null,
-          dimension: (base?.dimension as Dimension) ?? null,
-          inherited: isInherited,
-        })
+        onLoaded?.({ from: source, units })
       }
     } catch {
       /* keep what is shown */
@@ -575,31 +564,10 @@ export default function UnitsManager({
       </div>
     )
 
-  if (readOnly || !canWrite) {
-    const baseUnit = allUnits.find(u => u.is_base) ?? (isVariantScope || isSubVariantScope ? null : allUnits[0] ?? null)
-    const extras = allUnits.filter(u => !u.is_base)
-    if (!baseUnit) return <p className="text-xs text-foreground-muted py-2">{t('units.noneConfigured')}</p>
-    return (
-      <div className="space-y-1 text-sm">
-        <div className="flex items-center gap-2">
-          <span className="font-medium text-foreground">{baseUnit.display_label || baseUnit.unit}</span>
-          <span className="text-xs text-foreground-muted">({baseUnit.dimension})</span>
-          {baseUnit.factor && Number(baseUnit.factor) !== 1 && (
-            <span className="text-xs text-foreground-muted">× {baseUnit.factor}</span>
-          )}
-          <span className="text-[10px] px-1.5 py-0.5 bg-accent-100 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 rounded">
-            {t('units.base')}
-          </span>
-        </div>
-        {extras.map((u, i) => (
-          <div key={i} className="flex items-center gap-2 text-foreground-secondary">
-            <span>{u.display_label || u.unit}</span>
-            <span className="text-xs text-foreground-muted">× {u.factor}</span>
-          </div>
-        ))}
-      </div>
-    )
-  }
+  const inheritedNote = inherited ? t(from === 'variant' ? 'units.inheritedFrom.variant' : 'units.inheritedFrom.product') : null
+
+  if (!canWrite)
+    return <SellingUnits units={allUnits.map(u => ({ ...u, rules: rules.filter(r => r.product_unit_id === u.id) }))} price={basePrice} note={inheritedNote} />
 
   // The set in force wins whole: its flagged base, else its first row, is the default.
   const baseUnit = allUnits.find(u => u.is_base) ?? allUnits[0] ?? null
@@ -630,11 +598,7 @@ export default function UnitsManager({
       <div className="flex items-center justify-between">
         <h4 className="text-xs font-bold uppercase tracking-wide text-foreground-secondary flex items-center gap-2">
           {isSubVariantScope ? t('units.heading.subVariant') : isVariantScope ? t('units.heading.variant') : t('units.heading.product')}
-          {(isVariantScope || isSubVariantScope) && inherited && (
-            <span className={`${badgeCls('muted')} normal-case`}>
-              {isSubVariantScope && inheritedFrom !== 'product' ? t('units.inheritedFrom.variant') : t('units.inheritedFrom.product')}
-            </span>
-          )}
+          {(isVariantScope || isSubVariantScope) && inheritedNote && <span className={`${badgeCls('muted')} normal-case`}>{inheritedNote}</span>}
         </h4>
         {formMode === null && (
           <span className="text-[10px] text-foreground-muted">
@@ -787,7 +751,7 @@ export default function UnitsManager({
                   </div>
                   {!inherited && (
                   <div className="flex items-center gap-1 ms-2 shrink-0">
-                    {!readOnly && (isDraft || !isSubVariantScope) && (
+                    {(isDraft || !isSubVariantScope) && (
                       <button
                         type="button"
                         onClick={() => makeDefault(u)}

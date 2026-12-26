@@ -335,6 +335,7 @@
     "qty": "Qty",
     "unitCost": "Unit Cost",
     "amountDue": "Amount Due:",
+    "amountPaid": "Amount paid:",
     "grnNumber": "GRN Number:",
     "status": "Status:",
     "qtyReceived": "Qty Received",

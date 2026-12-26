@@ -10,6 +10,7 @@ import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { POLICY_VERSION } from '@/lib/legals/policies'
 import { formatDob } from '@/lib/shared/format'
 import { signupBirthDate } from '@/lib/auth/signup-dob'
+import { GSTIN_INVALID, signupTaxId } from '@/lib/auth/signup-tax-id'
 import { deleteOTP, isOTPVerified } from '@/lib/auth/otp'
 import { shopCodeKey } from '@/lib/auth/shop-code-key'
 import { attributeReferral } from '@/lib/referrals/attribute'
@@ -184,6 +185,8 @@ export async function completeSocialSignup(
   const industry = text(input.industry)
   const region = await getStoreRegion()
   if (business && (!companyName || (region.isIndia && !gstNumber) || !businessAddress || !industry)) return fail(400, 'All business fields are required')
+  const taxId = business ? signupTaxId(gstNumber, region.isIndia) : ''
+  if (taxId === null) return fail(400, GSTIN_INVALID)
 
   // Saved as storedPhone() keeps it: an Indian store's 10 digits, E.164 elsewhere.
   const cleanedPhone = storedPhone(String(input.phone || ''), region.country)
@@ -246,7 +249,7 @@ export async function completeSocialSignup(
     await query(
       `INSERT INTO business_profiles (user_id, company_name, gst_number, business_address, industry)
        VALUES ($1, $2, $3, $4, $5)`,
-      [user.id, companyName, gstNumber.toUpperCase(), businessAddress, industry]
+      [user.id, companyName, taxId, businessAddress, industry]
     )
     logActivity({
       userId: user.id,
