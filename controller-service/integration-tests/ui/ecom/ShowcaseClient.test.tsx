@@ -157,4 +157,14 @@ describe('ShowcaseClient', () => {
     expect(await screen.findByText('Your site is on your subscription')).toBeInTheDocument()
     expect(action(f)).toBe('resume')
   })
+
+  it('a site free with a coupon says so under its hosting', () => {
+    view(site({ lineStatus: 'trial', autopay: false, free: true, trialEndsAt: '2027-03-01T06:00:00Z', paidUntil: '2027-03-01T06:00:00Z', coupon: { code: 'SITE2', freeUntil: '2027-03-01T06:00:00Z', monthsLeft: 0 } }))
+    expect(screen.getByText(/^Free with coupon SITE2 until .*2027$/)).toBeInTheDocument()
+  })
+
+  it('a site without a coupon says nothing of one', () => {
+    view(site())
+    expect(screen.queryByText(/with coupon/)).toBeNull()
+  })
 })

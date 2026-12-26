@@ -153,6 +153,7 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
       `DELETE FROM settlement_ledger WHERE tenant_id = ANY($1)`,
       `DELETE FROM wallet_ledger WHERE tenant_id = ANY($1)`,
       `DELETE FROM tenant_wallets WHERE tenant_id = ANY($1)`,
+      `DELETE FROM showcase_sites WHERE tenant_id = ANY($1)`,
       `DELETE FROM owner_tenants WHERE tenant_id = ANY($1)`,
       `DELETE FROM tenants WHERE id = ANY($1)`,
       `DELETE FROM owners WHERE id = ANY($2)`,
@@ -358,6 +359,8 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     const t = (await cp.query(`SELECT ad_free_until FROM tenants WHERE id = $1`, [s.tenantId])).rows[0]
     expect(new Date(t.ad_free_until).getTime()).toBe(until)
     expect(await uses(s.ownerId)).toEqual([expect.objectContaining({ state: 'used' })])
+    // The card: free with the coupon until that day.
+    expect((await engine.lineBillingState(s.tenantId, 'ad_free')).coupon).toEqual({ code: late.code, freeUntil: new Date(until).toISOString(), monthsLeft: 0 })
 
     // A week before its end: the reminder, in its own words, once.
     const mail = (await import('@/lib/shared/ecom-emails')).sendBillingEmail as any
@@ -380,8 +383,12 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     const sub = await current(s.tenantId)
     await cp.query(`INSERT INTO billing_lines (tenant_id, kind, ref, amount_paise, status, subscription_id) VALUES ($1, 'ad_free', '', 50000, 'active', $2)`, [s.tenantId, sub.id])
     await cp.query(`UPDATE billing_subscriptions SET amount_paise = 273500 WHERE id = $1`, [sub.id])
-    await give(s.ownerId, [{ kind: 'addon', addon: 'ad_free', months: 1 }])
+    const late = await give(s.ownerId, [{ kind: 'addon', addon: 'ad_free', months: 1 }])
     expect(await apply.applyOwnerCoupons(s.ownerId)).toBe(1)
+    expect((await engine.lineBillingState(s.tenantId, 'ad_free')).coupon).toEqual({ code: late.code, freeUntil: null, monthsLeft: 1 })
+    await cp.query(`UPDATE billing_subscriptions SET billing_interval = 'yearly' WHERE id = $1`, [sub.id])
+    expect((await engine.lineBillingState(s.tenantId, 'ad_free')).coupon).toEqual({ code: late.code, freeUntil: null, monthsLeft: 1, yearly: true })
+    await cp.query(`UPDATE billing_subscriptions SET billing_interval = 'monthly' WHERE id = $1`, [sub.id])
     const p1 = await cycle(s, 1, 273500)
     expect(await chargeOf(p1)).toMatchObject({ refunded_paise: 50000, coupon: expect.objectContaining({ paise: 50000 }) })
     expect(invoicedFor(p1)).toEqual([expect.objectContaining({ amountInr: 2235 })])
@@ -409,5 +416,79 @@ describe.skipIf(!API_DB_ENABLED)('platform coupons on the bill (real DB)', () =>
     rz.subs[second.razorpay_subscription_id] = { id: second.razorpay_subscription_id, status: 'expired' }
     await sweep.replaySubscription(await engine.getBillingSubscription(second.id).then(x => x!), 'test')
     expect(await uses(s.ownerId)).toEqual([expect.objectContaining({ state: 'released' })])
+  })
+
+  it('the sign-up wizard and the plan change get the coupon’s numbers from the server, holding nothing', async () => {
+    const preview = await import('@controller/lib/billing/coupon-preview')
+    const s = await storeWith([{ kind: 'plan', percentOff: 50, amountOffInr: null, months: 3, plans: null }])
+    const ads = await give(s.ownerId, [{ kind: 'addon', addon: 'ad_free', months: 2 }])
+    expect(await preview.signupCoupon({ ownerId: s.ownerId, planSlug: 'grow', interval: 'monthly', planPaise: 223500, addons: ['ad_free'] })).toEqual({
+      plan: { code: s.code, offPaise: 111750, months: 3, firstPaise: 335250, thenPaise: 223500, interval: 'monthly', cyclePaise: 223500, backPaise: 0 },
+      addons: [{ id: 'ad_free', code: ads.code, months: 2 }],
+      prepaidUntil: null,
+    })
+    expect(await uses(s.ownerId)).toEqual([])
+    const none = await storeWith(null)
+    expect(await preview.signupCoupon({ ownerId: none.ownerId, planSlug: 'grow', interval: 'monthly', planPaise: 223500, addons: ['ad_free'] })).toBeNull()
+
+    // A paying store with a plan coupon changes plan: half of the new price back on each of its next 2 charges;
+    // yearly, the year's share once.
+    const p = await payingStore()
+    const late = await give(p.ownerId, [{ kind: 'plan', percentOff: 50, amountOffInr: null, months: 2, plans: null }])
+    expect(await apply.applyOwnerCoupons(p.ownerId)).toBe(1)
+    expect(await preview.runningPlanCoupon(p.tenantId, { planSlug: 'scale', interval: 'monthly', monthlyPaise: 400000 })).toEqual({
+      plan: { code: late.code, offPaise: 200000, months: 2, firstPaise: null, thenPaise: 400000, interval: 'monthly', cyclePaise: 400000, backPaise: 200000 },
+      addons: [],
+      prepaidUntil: null,
+    })
+    expect((await preview.runningPlanCoupon(p.tenantId, { planSlug: 'scale', interval: 'yearly', monthlyPaise: 400000 }))?.plan).toMatchObject({ backPaise: 333333, cyclePaise: 4000000 })
+    expect(await preview.runningPlanCoupon(none.tenantId, { planSlug: 'scale', interval: 'monthly', monthlyPaise: 400000 })).toBeNull()
+
+    // The billing page: what comes back of the next charge, and the plan line's coupon.
+    const overview = await import('@controller/lib/billing/overview')
+    let o = await overview.billingOverview(p.tenantId)
+    expect(o.nextCoupon).toEqual({ paise: 111750, codes: [late.code] })
+    expect(o.lines.find(l => l.kind === 'store_plan')?.coupon).toEqual({ code: late.code, freeUntil: null, monthsLeft: 2, offPaise: 111750 })
+    // A yearly bill: its 2 months come back once, after the next yearly charge.
+    await cp.query(`UPDATE billing_subscriptions SET billing_interval = 'yearly', amount_paise = 2235000 WHERE tenant_id = $1 AND is_current`, [p.tenantId])
+    o = await overview.billingOverview(p.tenantId)
+    expect(o.nextCoupon).toEqual({ paise: 186250, codes: [late.code] })
+    expect(o.lines.find(l => l.kind === 'store_plan')?.coupon).toEqual({ code: late.code, freeUntil: null, monthsLeft: 2, offPaise: 111750, yearly: true, backPaise: 186250 })
+    // Without a coupon the overview has none of it.
+    expect(await overview.billingOverview(none.tenantId)).not.toHaveProperty('nextCoupon')
+  })
+
+  it('a Showcase coupon waits for the site the owner picks, then makes it free for its months, once', async () => {
+    const s = await payingStore({ running: true })
+    const [siteA, siteB] = [crypto.randomUUID(), crypto.randomUUID()]
+    await cp.query(
+      `INSERT INTO showcase_sites (id, tenant_id, owner_id, slug, status, business, page, published_at, trial_ends_at)
+       VALUES ($1, $3, $4, $5, 'live', '{"name":"Bakery"}'::jsonb, '{}'::jsonb, now(), now() + interval '3 days'), ($2, $3, $4, $6, 'draft', '{}'::jsonb, NULL, NULL, NULL)`,
+      [siteA, siteB, s.tenantId, s.ownerId, `cpn-a-${tag.toLowerCase()}`, `cpn-b-${tag.toLowerCase()}`]
+    )
+    const late = await give(s.ownerId, [{ kind: 'addon', addon: 'showcase_site', months: 2 }])
+    // Two sites: it doesn't place itself; the billing page offers both.
+    expect(await apply.applyOwnerCoupons(s.ownerId)).toBe(0)
+    expect(await apply.siteCouponPicks(s.tenantId)).toEqual([
+      { claimId: late.claimId, index: 0, code: late.code, kind: 'showcase_site', months: 2, sites: [{ id: siteA, name: 'Bakery' }, { id: siteB, name: `cpn-b-${tag.toLowerCase()}` }] },
+    ])
+    expect(await apply.useAddonCoupon(s.tenantId, { kind: 'showcase_site', ref: siteA }, { claimId: late.claimId, index: 0 })).toBe(true)
+    expect(await apply.useAddonCoupon(s.tenantId, { kind: 'showcase_site', ref: siteA }, { claimId: late.claimId, index: 0 })).toBe(false)
+    expect(await apply.useAddonCoupon(s.tenantId, { kind: 'showcase_site', ref: siteB }, { claimId: late.claimId, index: 0 })).toBe(false)
+    expect(await apply.siteCouponPicks(s.tenantId)).toEqual([])
+    expect(await uses(s.ownerId)).toEqual([expect.objectContaining({ state: 'used' })])
+
+    const line = (await lines(s.tenantId)).find(l => l.kind === 'showcase_site')
+    expect(line).toMatchObject({ ref: siteA, status: 'trial', coupon: expect.objectContaining({ code: late.code }) })
+    const until = Date.parse(line.coupon.freeUntil)
+    expect(Math.abs(until - math.addMonths(Date.now(), 2))).toBeLessThan(10_000)
+    expect(new Date((await cp.query(`SELECT paid_until FROM showcase_sites WHERE id = $1`, [siteA])).rows[0].paid_until).getTime()).toBe(until)
+    // Its page: free until the coupon's end, past its own trial, and nothing to approve.
+    const row = (await (await import('@/lib/showcase/store')).listShowcasesByTenant(s.tenantId)).find(x => x.id === siteA)!
+    const state = await (await import('@controller/lib/showcase/state')).showcaseConsoleState(row)
+    expect(state).toMatchObject({ free: true, lapsed: false, trialEndsAt: new Date(until).toISOString(), pausesOn: new Date(until).toISOString(), coupon: { code: late.code, freeUntil: new Date(until).toISOString(), monthsLeft: 0 } })
+    // The sweep leaves it online until then.
+    await sweep.runBillingSweep()
+    expect((await cp.query(`SELECT status FROM showcase_sites WHERE id = $1`, [siteA])).rows[0].status).toBe('live')
   })
 })

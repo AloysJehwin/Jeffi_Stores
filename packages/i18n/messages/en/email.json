@@ -753,7 +753,15 @@
         "subject": "Approved: complete your payment to launch your store",
         "instructions": "Complete your subscription payment to launch. You will be taken to Razorpay's secure checkout.",
         "cta": "Complete payment",
-        "afterwards": "Your store is provisioned automatically once payment is confirmed, and is usually ready within a few minutes."
+        "afterwards": "Your store is provisioned automatically once payment is confirmed, and is usually ready within a few minutes.",
+        "coupon": {
+          "first": "{months, plural, one {Your first payment is <strong>{first}</strong>: it covers your first month with coupon <strong>{code}</strong>.} other {Your first payment is <strong>{first}</strong>: it covers your first {months} months with coupon <strong>{code}</strong>.}}",
+          "firstYear": "Your first payment is <strong>{first}</strong>: it covers your first year with coupon <strong>{code}</strong>.",
+          "free": "{months, plural, one {Your first month is free with coupon <strong>{code}</strong>: you only approve the autopay now.} other {Your first {months} months are free with coupon <strong>{code}</strong>: you only approve the autopay now.}}",
+          "freeYear": "Your first year is free with coupon <strong>{code}</strong>: you only approve the autopay now.",
+          "then": "After that, <strong>{then}</strong> a month from {date}.",
+          "thenYear": "After that, <strong>{then}</strong> a year from {date}."
+        }
       }
     },
     "kycRejected": {

@@ -47,7 +47,7 @@ export class CouponHoldLost extends Error {
 
 export interface CheckoutCoupons {
   state: SubscriptionCoupon
-  holds: { claimId: string; index: number; benefit: CouponBenefit; listInr: number; offInr: number }[]
+  holds: { claimId: string; index: number; code: string; benefit: CouponBenefit; listInr: number; offInr: number }[]
   /** A prepaid first period: paid at checkout, the subscription's first charge at startAt. */
   first: { startAt: number; paise: number; label: string } | null
   /** Add-ons whose free months go past the first payment: given back on the next charges. `ref` is filled in. */
@@ -70,9 +70,21 @@ export async function firstCheckoutCoupons(o: {
 }): Promise<CheckoutCoupons | null> {
   const ownerId = await workspaceOwner(o.tenantId)
   if (!ownerId) return null
+  return ownerCheckoutCoupons({ ...o, ownerId, slug: (await planSlugOf(o.tenantId)) ?? '' })
+}
+
+/** firstCheckoutCoupons for an owner and plan: also the sign-up wizard's preview, so both pick the same coupons. */
+export async function ownerCheckoutCoupons(o: {
+  ownerId: string
+  slug: string
+  interval: BillingInterval
+  lines: { kind: LineKind; ref: string; amountPaise: number }[]
+  replaces?: string | null
+  now?: number
+}): Promise<CheckoutCoupons | null> {
+  const { ownerId, slug } = o
   const now = o.now ?? Date.now()
   const plan = o.lines.find(l => l.kind === 'store_plan')
-  const slug = (await planSlugOf(o.tenantId)) ?? ''
   const ref = o.replaces ?? undefined
   const planB: FittingBenefit | null = plan ? await benefitFor(ownerId, b => planWorthInr(b, { slug, monthlyPaise: plan.amountPaise }, o.interval), ref) : null
   const addons: { line: (typeof o.lines)[number]; b: FittingBenefit }[] = []
@@ -113,11 +125,11 @@ export async function firstCheckoutCoupons(o: {
       monthlyPaise,
     }
     first = { startAt: fp.startAt, paise: fp.paise, label: fp.periodMonths === 1 ? `First month with coupon ${planB.code}` : `First ${fp.periodMonths} months with coupon ${planB.code}` }
-    holds.push({ claimId: planB.claimId, index: planB.index, benefit: b, listInr: r2((plan.amountPaise * b.months) / 100), offInr: r2(planB.offInr) })
+    holds.push({ claimId: planB.claimId, index: planB.index, code: planB.code, benefit: b, listInr: r2((plan.amountPaise * b.months) / 100), offInr: r2(planB.offInr) })
   }
   const lines: CheckoutCoupons['lines'] = []
   for (const a of addons) {
-    holds.push({ claimId: a.b.claimId, index: a.b.index, benefit: a.b.benefit, listInr: r2(a.b.offInr), offInr: r2(a.b.offInr) })
+    holds.push({ claimId: a.b.claimId, index: a.b.index, code: a.b.code, benefit: a.b.benefit, listInr: r2(a.b.offInr), offInr: r2(a.b.offInr) })
     // Inside a first payment its months are left out of it; the rest come back on the next charges.
     const left = first ? monthsAfterFirst(months(a.b), periodMonths) : months(a.b)
     if (left > 0) lines.push({ kind: a.line.kind, ref: a.line.ref, coupon: { code: a.b.code, claimId: a.b.claimId, index: a.b.index, benefit: a.b.benefit, monthsLeft: left } })

@@ -3,6 +3,7 @@ import { sendAuditedMail } from '@/lib/shared/mail-audit'
 import { platformAdminEmail, tenantNoReplyAddress, tenantCampaignAddress } from '@/lib/catalog/brand'
 import { mailShell } from '@/lib/shared/mail-template'
 import { mailFor, type Mail } from '@/lib/email/recipient'
+import { formatPlatformMoney } from '@/hooks/usePlatformMoney'
 import { getTranslator } from '@jeffi/i18n/load'
 import { TIME_ZONE, type Locale, type Translate } from '@jeffi/i18n'
 
@@ -244,10 +245,22 @@ export async function sendKycSubmittedEmail(owner: { email: string; name: string
 }
 
 /** checkoutUrl null = an Optional store: approval starts the build directly. */
+/** A plan coupon's months paid at once (billing_subscriptions.coupon.first): the approval mail says what the first payment covers. */
+export interface FirstPaymentWords {
+  code: string
+  months: number
+  firstPaise: number
+  /** Each charge after it (yearly: the year's). */
+  thenPaise: number
+  yearly: boolean
+  startsAt: string | null
+}
+
 export async function sendKycApprovedEmail(
   owner: { email: string; name: string | null },
   tenant: { display_name: string; slug: string },
-  checkoutUrl: string | null
+  checkoutUrl: string | null,
+  firstPayment: FirstPaymentWords | null = null
 ) {
   const w = await wordsFor('email.owner.kycApproved', 'owner', owner.email)
   const verified = w.m.t.markup('verified', { store: tenant.display_name, strong })
@@ -280,11 +293,23 @@ export async function sendKycApprovedEmail(
     <p style="margin:0 0 14px;">${verified}</p>
     ${detailTable(storeRows)}
     <p style="margin:0 0 14px;">${w.m.t('payment.instructions')}</p>
+    ${firstPayment ? `<p style="margin:0 0 14px;">${firstPaymentLine(w.m, firstPayment)}</p>` : ''}
     ${button(checkoutUrl, w.m.t('payment.cta'))}
     <p class="muted" style="margin:0;">${w.m.t('payment.afterwards')}</p>
   `
   )
   await send(w.m, owner.email, w.m.t('payment.subject'), html)
+}
+
+function firstPaymentLine(m: Mail, p: FirstPaymentWords): string {
+  const money = (paise: number) => escHtml(formatPlatformMoney(paise / 100, { locale: m.locale, ...(paise % 100 === 0 ? { fractionDigits: 0 } : {}) }))
+  const code = escHtml(p.code)
+  const first =
+    p.firstPaise === 0
+      ? m.t.markup(p.yearly ? 'payment.coupon.freeYear' : 'payment.coupon.free', { code, months: p.months, strong })
+      : m.t.markup(p.yearly ? 'payment.coupon.firstYear' : 'payment.coupon.first', { code, months: p.months, first: money(p.firstPaise), strong })
+  const then = p.startsAt ? m.t.markup(p.yearly ? 'payment.coupon.thenYear' : 'payment.coupon.then', { then: money(p.thenPaise), date: escHtml(m.f.date(new Date(p.startsAt), { day: 'numeric', month: 'long', year: 'numeric' })), strong }) : ''
+  return [first, then].filter(Boolean).join(' ')
 }
 
 export async function sendKycRejectedEmail(owner: { email: string; name: string | null }, reason: string) {

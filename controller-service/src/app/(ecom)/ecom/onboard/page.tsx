@@ -127,7 +127,9 @@ export default async function OnboardPage({
       const design = await savedDesign(tenant.id).catch(() => null)
       const look = design && (await installedBySetup(design)) ? (design.direction as { name?: string } | null)?.name : null
       const india = (await platformPay(tenant.id)) === 'india'
-      const sub = india ? null : await currentSubscription(tenant.id).catch(() => null)
+      const current = await currentSubscription(tenant.id).catch(() => null)
+      const sub = india ? null : current
+      const first = current?.coupon?.first
       return (
         <StatusLayout owner={who} tenant={tenant} currentStep={FINAL_STEP} abroad={abroad}>
           <PaymentTrigger
@@ -144,6 +146,7 @@ export default async function OnboardPage({
             savedPaid={designPaid(design) === 'ai'}
             abroad={sub && { amountInr: sub.amountPaise / 100, yearly: sub.interval === 'yearly', usdRate: await dollarRate() }}
             upiAutopay={india && await getFeatureFlags().then(f => (f as { upiEnabled?: boolean }).upiEnabled === true, () => false)}
+            firstPayment={current && first ? { code: first.code, months: first.months, firstPaise: first.paise, thenPaise: current.amountPaise, yearly: current.interval === 'yearly', startsAt: current.startAt } : null}
           />
         </StatusLayout>
       )

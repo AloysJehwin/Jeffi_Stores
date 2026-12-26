@@ -191,3 +191,42 @@ export async function sweepCoupons(): Promise<number> {
   for (const t of r.rows) n += await applyCoupons(t.tenant_id).catch(e => (console.error('[coupons] not applied:', (e as Error).message), 0))
   return n
 }
+
+export interface SiteCouponPick {
+  claimId: string
+  index: number
+  code: string
+  kind: 'showcase_site' | 'showcase_multilingual'
+  months: number
+  /** Sites it can go on (Multilingual: those paying for it). */
+  sites: { id: string; name: string }[]
+}
+
+/** Showcase coupons the owner still has to place on a site (they place themselves only where there is one site). */
+export async function siteCouponPicks(tenantId: string, now = Date.now()): Promise<SiteCouponPick[]> {
+  const ownerId = await workspaceOwner(tenantId)
+  if (!ownerId) return []
+  const open = (await ownerCoupons(ownerId))
+    .filter(c => !c.usableUntil || Date.parse(c.usableUntil) > now)
+    .flatMap(c => c.benefits.map((b, index) => ({ c, b: b.benefit, state: b.state, index })))
+    .filter(x => x.state === 'open' && x.b.kind === 'addon' && (x.b.addon === 'showcase_site' || x.b.addon === 'showcase_multilingual'))
+  if (!open.length) return []
+  // A site fits when its line has no coupon yet; Multilingual only where it is paid already.
+  const sites = (
+    await controlPlanePool().query<{ id: string; name: string; site: boolean; ml: boolean }>(
+      `SELECT s.id::text, COALESCE(NULLIF(s.business->>'name', ''), s.slug) AS name,
+              NOT EXISTS (SELECT 1 FROM billing_lines l WHERE l.tenant_id = s.tenant_id AND l.kind = 'showcase_site' AND l.ref = s.id::text AND l.status <> 'ended' AND l.coupon IS NOT NULL) AS site,
+              EXISTS (SELECT 1 FROM billing_lines l WHERE l.tenant_id = s.tenant_id AND l.kind = 'showcase_multilingual' AND l.ref = s.id::text AND l.status = 'active' AND l.coupon IS NULL) AS ml
+         FROM showcase_sites s WHERE s.tenant_id = $1 ORDER BY s.created_at, s.slug`,
+      [tenantId]
+    )
+  ).rows
+  const picks: SiteCouponPick[] = []
+  for (const x of open) {
+    if (x.b.kind !== 'addon') continue
+    const kind = x.b.addon as SiteCouponPick['kind']
+    const fit = sites.filter(s => (kind === 'showcase_site' ? s.site : s.ml)).map(s => ({ id: s.id, name: s.name }))
+    if (fit.length) picks.push({ claimId: x.c.claimId, index: x.index, code: x.c.code, kind, months: x.b.months, sites: fit })
+  }
+  return picks
+}

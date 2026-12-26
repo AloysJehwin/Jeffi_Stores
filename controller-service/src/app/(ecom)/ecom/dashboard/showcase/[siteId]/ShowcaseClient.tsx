@@ -23,6 +23,7 @@ import MultilingualCard from './MultilingualCard'
 import RevisionCard from './RevisionCard'
 import type { RevisionView } from '@controller/lib/showcase-builder/revisions'
 import SiteHero from './SiteHero'
+import { LineCouponNote } from '../../../_ui/CouponBill'
 
 type Action = 'publish' | 'pause' | 'resume' | 'autopay' | 'renew_off'
 
@@ -320,6 +321,7 @@ export default function ShowcaseClient({ initial, tenantSlug, plans, multilingua
                   <Row label={t('showcase.site.price')} value={t('showcase.site.priceText', { price: showcasePrice(s.priceInr) })} />
                   {hosting.kind !== 'unbilled' && <Row label={t('showcase.site.autopay')} value={autopayLabel} />}
                 </div>
+                <LineCouponNote coupon={s.coupon} className="mt-3 text-sm text-foreground-secondary" />
                 <HostingAction s={s} kind={hosting.kind} busy={busy} spin={spin} query={query} onAutopay={() => act('autopay', t('showcase.site.autopaySet'))} onAutopayOff={autopayOff} />
               </Card>
             </Reveal>

@@ -31,7 +31,7 @@ import {
   STORE_ONLY,
 } from './lines'
 import { extendEntitlements } from './entitlements'
-import { periodPaise, prepaidPeriod, type SubscriptionCoupon } from './coupon-math'
+import { periodPaise, prepaidPeriod, type LineCoupon, type SubscriptionCoupon } from './coupon-math'
 import { CouponHoldLost, firstCheckoutCoupons, type CheckoutCoupons } from './coupons'
 export { CouponHoldLost }
 import { holdBenefit, releaseBenefits } from '@controller/lib/platform-coupons/claims'
@@ -720,21 +720,42 @@ export interface LineBillingState {
   endsAt: string | null
   /** The owner still has to approve a checkout that adds it. */
   checkoutUrl: string | null
+  /** A platform coupon makes it free: until a day (a trial it pays), or for its next charges. Absent without one. */
+  coupon?: LineCouponView
+}
+
+export interface LineCouponView {
+  code: string
+  freeUntil: string | null
+  /** Charges still given back (a yearly one counts its months). */
+  monthsLeft: number
+  /** On a yearly bill: its months come back once, after the next yearly charge. */
+  yearly?: true
+}
+
+/** A line's coupon as the owner reads it; null when it has nothing left. */
+export function couponView(c: LineCoupon | null | undefined, now = Date.now(), interval?: string | null): LineCouponView | null {
+  if (!c) return null
+  const freeUntil = c.freeUntil && Date.parse(c.freeUntil) > now ? new Date(c.freeUntil).toISOString() : null
+  if (!freeUntil && !(c.monthsLeft > 0)) return null
+  return { code: c.code, freeUntil, monthsLeft: c.monthsLeft, ...(interval === 'yearly' ? { yearly: true as const } : {}) }
 }
 
 /** Where one line stands on the workspace's bill (the add-on cards). */
 export async function lineBillingState(tenantId: string, kind: LineKind, ref = ''): Promise<LineBillingState> {
-  const r = await controlPlanePool().query<{ status: LineStatus; ends_at: string | null; checkout_url: string | null; sub_status: string | null }>(
-    `SELECT l.status, l.ends_at, b.checkout_url, b.status AS sub_status FROM billing_lines l
+  const r = await controlPlanePool().query<{ status: LineStatus; ends_at: string | null; checkout_url: string | null; sub_status: string | null; coupon: LineCoupon | null; sub_interval: string | null }>(
+    `SELECT l.status, l.ends_at, b.checkout_url, b.status AS sub_status, l.coupon, b.billing_interval AS sub_interval FROM billing_lines l
        LEFT JOIN billing_subscriptions b ON b.id = l.subscription_id
       WHERE l.tenant_id = $1 AND l.kind = $2 AND l.ref = $3 AND l.status <> 'ended'`,
     [tenantId, kind, ref]
   )
   const row = r.rows[0]
   if (!row) return { lineStatus: null, endsAt: null, checkoutUrl: null }
+  const coupon = couponView(row.coupon, Date.now(), row.sub_interval)
   return {
     lineStatus: row.status,
     endsAt: row.ends_at ? new Date(row.ends_at).toISOString() : null,
     checkoutUrl: row.status === 'awaiting_payment' && row.sub_status === 'created' ? row.checkout_url : null,
+    ...(coupon ? { coupon } : {}),
   }
 }

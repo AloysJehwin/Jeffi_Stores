@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
 import type { AdFreeState } from '@controller/lib/ecom/ad-free-state'
+import { LineCouponNote } from '../../_ui/CouponBill'
 
 const fmtDate = (iso: string, locale: string) =>
   new Date(iso).toLocaleDateString(intlTag(locale), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
@@ -125,12 +126,26 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
         </Link>
       </div>
     )
+  } else if (s.lineStatus === 'trial' && s.coupon) {
+    // Free months of a coupon: it ends by itself; adding it keeps it afterwards.
+    body = (
+      <div className="space-y-4">
+        <div className="min-w-0">
+          <div className="text-lg font-bold text-foreground">{t('billing.adFree.title')}</div>
+          <LineCouponNote coupon={s.coupon} className="mt-0.5 text-sm text-foreground-secondary" />
+        </div>
+        <button onClick={() => act('add')} disabled={busy} title={t('billing.addToSubscription', { price })} className={`${primary} max-md:w-full`}>
+          {busy ? clip(t('billing.adding')) : label(t('billing.addToSubscription', { price }), t('billing.addShort'))}
+        </button>
+      </div>
+    )
   } else if (s.lineStatus === 'active' || s.lineStatus === 'trial') {
     body = (
       <div className="flex flex-wrap items-center gap-4">
         <div className="min-w-0 flex-1 basis-48">
           <div className="text-lg font-bold text-foreground">{t('billing.adFree.title')}</div>
           <div className="text-sm text-foreground-muted mt-0.5">{t('billing.onSubscriptionPrice', { price })}</div>
+          <LineCouponNote coupon={s.coupon} className="mt-0.5 text-sm text-foreground-secondary" />
         </div>
         {removeControl}
       </div>

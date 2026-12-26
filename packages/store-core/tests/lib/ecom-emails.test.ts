@@ -106,6 +106,31 @@ describe('ecom-emails', () => {
       expect(mail.text).toContain("We're building your store now.")
       expect(mail.text).toContain('Store name: Acme Ltd')
     })
+
+    it('with a plan coupon says what the first payment covers and what follows it', async () => {
+      const { sendKycApprovedEmail } = await import('@/lib/shared/ecom-emails')
+      await sendKycApprovedEmail(OWNER, { display_name: 'Acme Ltd', slug: 'acme' }, 'https://rzp.io/checkout/abc', {
+        code: 'HALF3', months: 3, firstPaise: 335300, thenPaise: 223500, yearly: false, startsAt: '2027-04-01T06:00:00.000Z',
+      })
+      const mail = lastMail()
+      expect(mail.html).toContain('Your first payment is <strong>₹3,353</strong>: it covers your first 3 months with coupon <strong>HALF3</strong>.')
+      expect(mail.html).toMatch(/After that, <strong>₹2,235<\/strong> a month from [^<]*2027\./)
+      expect(mail.html).toContain('https://rzp.io/checkout/abc')
+    })
+
+    it('with a free first year says only the autopay is approved now', async () => {
+      const { sendKycApprovedEmail } = await import('@/lib/shared/ecom-emails')
+      await sendKycApprovedEmail(OWNER, { display_name: 'Acme Ltd', slug: 'acme' }, 'https://x', { code: 'YEAR', months: 12, firstPaise: 0, thenPaise: 2235000, yearly: true, startsAt: '2028-01-01T06:00:00.000Z' })
+      const mail = lastMail()
+      expect(mail.html).toContain('Your first year is free with coupon <strong>YEAR</strong>: you only approve the autopay now.')
+      expect(mail.html).toMatch(/After that, <strong>₹22,350<\/strong> a year from [^<]*2028\./)
+    })
+
+    it('without a coupon names none', async () => {
+      const { sendKycApprovedEmail } = await import('@/lib/shared/ecom-emails')
+      await sendKycApprovedEmail(OWNER, { display_name: 'Acme Ltd', slug: 'acme' }, 'https://x')
+      expect(lastMail().html).not.toMatch(/coupon/i)
+    })
   })
 
   describe('sendBillingEmail', () => {

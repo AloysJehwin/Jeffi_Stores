@@ -25,7 +25,7 @@ import {
   normalizeIndianPhone,
   isValidCompanyPan,
 } from '@/lib/payments/razorpay-route'
-import { sendKycApprovedEmail, sendServicesReviewedEmail } from '@/lib/shared/ecom-emails'
+import { sendKycApprovedEmail, sendServicesReviewedEmail, type FirstPaymentWords } from '@/lib/shared/ecom-emails'
 import { hasService, reviewServiceApproval, controlPlanePool } from '@/lib/tenant-registry'
 import { stateFromPincode } from '@/lib/shipping/india-pincode-state'
 import { tenantCapacityError } from '@controller/lib/k8s/capacity'
@@ -293,12 +293,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // The workspace's subscription (lib/billing): the plan plus the add-ons picked at signup, one checkout.
     const r = await startStoreSubscription(tenantId, { email: owner.email, name: owner.name }, priceInrMonth)
     // Approved again with the checkout still open: the same link.
-    const shortUrl = r.status === 'checkout' ? r.checkoutUrl : (await currentSubscription(tenantId))?.checkoutUrl ?? null
+    const current = await currentSubscription(tenantId).catch(() => null)
+    const shortUrl = r.status === 'checkout' ? r.checkoutUrl : current?.checkoutUrl ?? null
     if (!shortUrl) throw new Error(`nothing to subscribe to (${r.status})`)
+    // A plan coupon's months paid at once: the mail says what the first payment covers.
+    const first = current?.coupon?.first
+    const coupon: [FirstPaymentWords] | [] = current && first ? [{ code: first.code, months: first.months, firstPaise: first.paise, thenPaise: current.amountPaise, yearly: current.interval === 'yearly', startsAt: current.startAt }] : []
     sendKycApprovedEmail(
       { email: owner.email, name: owner.name },
       { display_name: tenant.display_name, slug: tenant.slug },
-      shortUrl
+      shortUrl,
+      ...coupon
     ).catch(() => {})
     return NextResponse.json({ ok: true, paymentRequired, checkoutUrl: shortUrl, linkedAccountId })
   } catch (err: any) {

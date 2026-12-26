@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { intlTag } from '@jeffi/i18n'
 import { useToast } from '@/contexts/ToastContext'
 import type { MessagingAddonState } from '@controller/lib/ecom/messaging-addon-state'
+import { LineCouponNote } from '../../_ui/CouponBill'
 
 type Channel = 'sms' | 'whatsapp'
 
@@ -116,6 +117,15 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
         {label(t('billing.keepItPrice', { price }), t('billing.keepIt'))}
       </button>
     )
+  } else if (s.lineStatus === 'trial' && s.coupon) {
+    // Free months of a coupon: it ends by itself; adding it keeps it afterwards.
+    sub = ''
+    wide = true
+    control = (
+      <button onClick={() => act('add')} disabled={busy} title={t('billing.addToSubscription', { price })} className={`${primary} max-md:w-full`}>
+        {label(t('billing.addToSubscription', { price }), t('billing.addShort'))}
+      </button>
+    )
   } else if (s.lineStatus === 'legacy_wallet') {
     headline = s.until ? t('billing.sms.tierUntil', { tier: tierLabel, date: fmtDate(s.until, locale) }) : tierLabel
     sub = t('billing.sms.walletText')
@@ -160,7 +170,8 @@ export default function MessagingAddonCard({ initial, tenantSlug }: { initial: M
           <div className="flex flex-wrap items-center gap-4">
             <div className="min-w-0 flex-1 basis-48">
               <div className="text-lg font-bold text-foreground">{headline}</div>
-              <div className="text-sm text-foreground-muted mt-0.5">{sub}</div>
+              {sub && <div className="text-sm text-foreground-muted mt-0.5">{sub}</div>}
+              <LineCouponNote coupon={s.coupon} className="mt-0.5 text-sm text-foreground-secondary" />
               {wide && <div className="mt-0.5 text-sm font-semibold text-foreground md:hidden">{price}</div>}
             </div>
             {control && <div className={`ms-auto flex max-w-full flex-wrap justify-end gap-2${wide ? ' max-md:w-full' : ''}`}>{control}</div>}

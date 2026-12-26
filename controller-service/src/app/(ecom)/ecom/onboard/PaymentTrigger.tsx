@@ -13,6 +13,7 @@ import { Badge, primaryBtn } from './ui'
 import { PaymentSections, cardDisplayConfig, otherDisplayConfig, upiAutopayDisplayConfig, type PaymentChoice } from '@/components/payments'
 import { fmtWhole } from '../dashboard/_components/finance'
 import { usdText } from '@controller/lib/ecom/usd'
+import { FirstPaymentNote, type FirstPayment } from '../_ui/CouponBill'
 
 interface Props {
   subscriptionId: string
@@ -32,6 +33,8 @@ interface Props {
   savedLook?: string | null
   /** That design was paid for in Your site (not promised free). */
   savedPaid?: boolean
+  /** A plan coupon's months paid at once: what the first payment covers and what follows. */
+  firstPayment?: FirstPayment | null
 }
 
 export default function PaymentTrigger({
@@ -48,6 +51,7 @@ export default function PaymentTrigger({
   abroad = null,
   savedLook = null,
   savedPaid = false,
+  firstPayment = null,
 }: Props) {
   const router = useRouter()
   const t = useTranslations('controller.ecom')
@@ -127,6 +131,7 @@ export default function PaymentTrigger({
         <p className="text-sm text-foreground-secondary break-words">
           {abroad ? t.rich('onboard.intl.payment.body', bodyValues) : t.rich('onboard.payment.body', bodyValues)}
         </p>
+        <FirstPaymentNote payment={firstPayment} className="mt-3 text-foreground-secondary" />
         {savedLook && (
           <p className="mt-3 flex items-start gap-2 text-sm text-foreground-secondary">
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 org-brown" aria-hidden />

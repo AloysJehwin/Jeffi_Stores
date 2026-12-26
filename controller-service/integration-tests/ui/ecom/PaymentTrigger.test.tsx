@@ -49,4 +49,14 @@ describe('PaymentTrigger', () => {
     view({ abroad: { amountInr: 22350, yearly: true, usdRate: null } })
     expect(screen.getByText(/charged in Indian rupees/)).toHaveTextContent('You pay ₹22,350/yr, charged in Indian rupees.')
   })
+
+  it('with a plan coupon says what the first payment covers and what follows it', () => {
+    view({ firstPayment: { code: 'HALF3', months: 3, firstPaise: 335300, thenPaise: 223500, yearly: false, startsAt: '2027-04-01T06:00:00.000Z' } })
+    expect(screen.getByText(/^Your first payment of/)).toHaveTextContent(/^Your first payment of ₹3,353 covers your first 3 months \(coupon HALF3\)\. After that, ₹2,235 a month from .*2027\.$/)
+  })
+
+  it('without a coupon says nothing of one', () => {
+    view()
+    expect(screen.queryByText(/coupon/i)).toBeNull()
+  })
 })

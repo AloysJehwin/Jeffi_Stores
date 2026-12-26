@@ -542,6 +542,21 @@ describe('POST /api/admin/ecom/kyc/[tenantId]/approve', () => {
     expect((await res.json()).checkoutUrl).toBe('https://rzp.io/i/open')
   })
 
+  it('names a plan coupon’s first payment and what follows it in the approval mail', async () => {
+    vi.mocked(currentSubscription).mockResolvedValue({
+      checkoutUrl: 'https://rzp.io/i/checkout', amountPaise: 223500, interval: 'monthly', startAt: '2027-04-01T06:00:00.000Z',
+      coupon: { codes: ['HALF3'], first: { code: 'HALF3', months: 3, paise: 335300, periodMonths: 3 } },
+    } as any)
+    const res = await POST(postReq(), params)
+    expect(res.status).toBe(200)
+    expect(sendKycApprovedEmail).toHaveBeenCalledWith(
+      { email: OWNER.email, name: OWNER.name },
+      { display_name: TENANT.display_name, slug: TENANT.slug },
+      'https://rzp.io/i/checkout',
+      { code: 'HALF3', months: 3, firstPaise: 335300, thenPaise: 223500, yearly: false, startsAt: '2027-04-01T06:00:00.000Z' }
+    )
+  })
+
   it('fails when there is nothing to check out', async () => {
     vi.mocked(startStoreSubscription).mockResolvedValue({ status: 'unchanged', quote: {} } as any)
     const res = await POST(postReq(), params)
