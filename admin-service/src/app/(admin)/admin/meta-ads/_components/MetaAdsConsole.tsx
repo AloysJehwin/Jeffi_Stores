@@ -56,6 +56,8 @@ type T = ReturnType<typeof useTranslations>
 
 const TABS: Tab[] = ['overview', 'campaigns', 'adsets', 'ads', 'breakdowns', 'capi', 'products', 'brands', 'alerts', 'changes', 'runs', 'drafts']
 const DATA_TABS = new Set<Tab>(['overview', 'campaigns', 'adsets', 'ads', 'breakdowns', 'capi'])
+/** The tabs whose figures follow the period; breakdowns and purchases always cover Meta's last 30 days. */
+const RANGED = new Set<Tab>(['overview', 'campaigns', 'adsets', 'ads'])
 const ACTIONS = '/api/admin/meta-ads/console/actions'
 const ALERT_PARAMS = ['minRoas', 'minSpend', 'days']
 const series = (t: T): SeriesDef[] => [
@@ -197,7 +199,7 @@ export default function MetaAdsConsole() {
       />
 
       {!status ? (
-        error ? <ErrorState body={error} /> : <MetaAdsBodyLoading tab={tab} />
+        error ? <ErrorState body={error} /> : <MetaAdsBodyLoading tab={tab} ranged={RANGED.has(tab)} />
       ) : !status.connected ? (
         <>
           <div data-tour="metaAds.notConnected"><NotConnectedState provider="Meta Ads" onOpen={() => setGearOpen(true)} /></div>
@@ -250,11 +252,13 @@ export default function MetaAdsConsole() {
             }
           />
           </div>
-          <TabActionsPortal>
-            <div className="shrink-0">
-              <RangePresets value={range} onChange={setRange} />
-            </div>
-          </TabActionsPortal>
+          {RANGED.has(tab) && (
+            <TabActionsPortal>
+              <div className="shrink-0">
+                <RangePresets value={range} onChange={setRange} />
+              </div>
+            </TabActionsPortal>
+          )}
           {newAd && canManage && (
             <NewAdDialog
               onClose={() => setNewAd(false)}

@@ -4349,8 +4349,6 @@
     "loadFailed": "ഇൻസൈറ്റുകൾ ലോഡ് ചെയ്യാനായില്ല",
     "workflowAria": "വർക്ക്ഫ്ലോ",
     "allWorkflows": "എല്ലാ വർക്ക്ഫ്ലോകളും",
-    "rangeAria": "കാലപരിധി",
-    "lastDays": "കഴിഞ്ഞ {days} ദിവസം",
     "loading": "ലോഡ് ചെയ്യുന്നു...",
     "runsStarted": "ആരംഭിച്ച റണ്ണുകൾ",
     "completedCancelled": "{completed} പൂർത്തിയായി · {cancelled} റദ്ദാക്കി",

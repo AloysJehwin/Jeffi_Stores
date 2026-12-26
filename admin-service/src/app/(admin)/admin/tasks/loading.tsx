@@ -10,7 +10,7 @@ export default function Loading() {
     <PageLoading title={t('title')} description={t('description')}>
       <div className="space-y-4">
         {/* i18n-keys: admin.tasks.tabs.* */}
-        <LoadingTabs tabs={TABS.map(id => t(`tabs.${id}`))} />
+        <LoadingTabs tabs={TABS.map(id => t(`tabs.${id}`))} period />
         <div className="pt-1 space-y-3">
           <LoadingToolbar filters={2} />
           <TasksOverviewSkeleton />

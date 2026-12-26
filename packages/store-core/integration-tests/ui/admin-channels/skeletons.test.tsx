@@ -1,15 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { RangeLoading, TableSectionLoading, ChannelPanelLoading, ChannelProductsLoading, CHANGE_COLUMNS, RUN_COLUMNS } from '@/components/admin/channels/skeletons'
+import { TableSectionLoading, ChannelPanelLoading, ChannelProductsLoading, CHANGE_COLUMNS, RUN_COLUMNS } from '@/components/admin/channels/skeletons'
 
 describe('channel skeletons', () => {
-  it('RangeLoading shows the preset labels', () => {
-    render(<RangeLoading presets={[7, 30]} active={30} />)
-    expect(screen.getByText('7d')).toBeInTheDocument()
-    expect(screen.getByText('30d').className).toContain('bg-accent-500')
-    expect(screen.getByText('7d').className).not.toContain('bg-accent-500')
-  })
-
   it('TableSectionLoading shows the title, note and column headings', () => {
     render(<TableSectionLoading title="Orders" columns={['A', 'B']} note="Loading orders" />)
     expect(screen.getByText('Orders')).toBeInTheDocument()

@@ -32,7 +32,7 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
     <PageBody>
       <PageHeader title={t('subscriptions.title')} description={t('subscriptions.description')} />
 
-      <TabActionsHost>
+      <TabActionsHost keepLine={tab === 'list'}>
       <SubscriptionsTabBar value={tab} />
 
       {tab === 'overview' ? (

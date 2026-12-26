@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl'
 import { SlidersHorizontal, Wrench } from 'lucide-react'
 import { Dialog, FormButton, FormField, SegmentedControl } from '@/components/admin/kit'
 import AdminSelect from '@/components/admin/AdminSelect'
-import DatePicker from '@/components/ui/DatePicker'
 import { BANK_CHANNELS, type BankAccountRow, type BankMatchStatus } from '@/lib/finance/bank-reconciliation/types'
 import { accountName } from './bank-ui'
 import { BankSearch } from './BankSearch'
@@ -31,6 +30,14 @@ export function filterQuery(f: BankFilters, page: number, pageSize: number): str
   return q.toString()
 }
 
+/** The cards and months follow the account and the period. */
+export function summaryQuery(f: BankFilters): string {
+  const q = new URLSearchParams()
+  for (const k of ['accountId', 'from', 'to'] as const) if (f[k]) q.set(k, f[k] as string)
+  const qs = q.toString()
+  return qs ? `?${qs}` : ''
+}
+
 const STATUSES: StatusFilter[] = ['all', 'open', 'unmatched', 'suggested', 'partial', 'matched', 'ignored']
 const QUICK: StatusFilter[] = ['all', 'open', 'suggested', 'matched', 'ignored']
 const iconBtn = 'relative inline-flex h-control w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-elevated text-foreground-secondary hover:bg-surface-secondary'
@@ -40,7 +47,7 @@ export function BankFilterRow({ value, onChange, accounts, onTools }: { value: B
   const [open, setOpen] = useState(false)
   // i18n-keys: admin.commerce.financial.bank.status.*
   const statusLabel = (s: StatusFilter) => (s === 'all' ? t('filters.all') : s === 'open' ? t('filters.open') : t(`status.${s}`))
-  const extra = [value.accountId, value.direction, value.channel, value.from || value.to].filter(Boolean).length + (QUICK.includes(value.status) ? 0 : 1)
+  const extra = [value.accountId, value.direction, value.channel].filter(Boolean).length + (QUICK.includes(value.status) ? 0 : 1)
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <div className="max-w-full overflow-x-auto">
@@ -90,7 +97,7 @@ function FiltersDialog({
       title={t('filters.title')}
       footer={
         <>
-          <FormButton type="button" variant="secondary" onClick={() => onApply({ ...EMPTY_FILTERS, q: value.q })}>
+          <FormButton type="button" variant="secondary" onClick={() => onApply({ ...EMPTY_FILTERS, q: value.q, from: value.from, to: value.to })}>
             {t('filters.reset')}
           </FormButton>
           <FormButton type="button" onClick={() => onApply(f)}>
@@ -131,13 +138,6 @@ function FiltersDialog({
             // i18n-keys: admin.commerce.financial.bank.channels.*
             options={[{ value: '', label: t('filters.anyChannel') }, ...BANK_CHANNELS.map(c => ({ value: c, label: t(`channels.${c}`) }))]}
           />
-        </FormField>
-        <div className="hidden md:block" />
-        <FormField label={t('filters.from')}>
-          <DatePicker value={f.from} onChange={v => set({ from: v })} max={f.to || undefined} clearable aria-label={t('filters.from')} />
-        </FormField>
-        <FormField label={t('filters.to')}>
-          <DatePicker value={f.to} onChange={v => set({ to: v })} min={f.from || undefined} clearable aria-label={t('filters.to')} />
         </FormField>
       </div>
     </Dialog>

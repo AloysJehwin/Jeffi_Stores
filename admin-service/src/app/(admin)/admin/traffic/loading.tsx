@@ -7,7 +7,7 @@ export default function Loading() {
   const t = useTranslations('admin.marketing')
   return (
     <PageLoading title={t('traffic.title')} description={t('traffic.description')}>
-      <LoadingTabs tabs={TRAFFIC_TABS.map(id => t(`traffic.tabs.${id}`))} active={0} />
+      <LoadingTabs tabs={TRAFFIC_TABS.map(id => t(`traffic.tabs.${id}`))} active={0} period />
       <TrafficTabLoading tab="overview" />
     </PageLoading>
   )

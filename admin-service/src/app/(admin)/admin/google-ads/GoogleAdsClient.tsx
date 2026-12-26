@@ -50,6 +50,8 @@ import {
 type PageTab = AdsTab | 'drafts'
 
 const TAB_IDS: PageTab[] = ['overview', 'campaigns', 'adgroups', 'keywords', 'products', 'locations', 'recommendations', 'changes', 'conversions', 'experiments', 'audiences', 'sync', 'drafts']
+/** The tabs whose figures follow the period. */
+const RANGED = new Set<PageTab>(['overview', 'campaigns', 'adgroups', 'keywords', 'products', 'locations', 'conversions'])
 
 
 
@@ -359,7 +361,7 @@ export default function GoogleAdsClient({
             </PageDrafts>
           ) : (
             <>
-            <PeriodBar value={range} onChange={setRange} compare={false} />
+            {RANGED.has(tab) && <PeriodBar value={range} onChange={setRange} compare={false} />}
 
             {!hasData && !data && (
               <p className="text-sm text-foreground-muted">{t('googleAds.page.noData')}</p>

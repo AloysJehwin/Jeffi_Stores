@@ -37,6 +37,17 @@ describe('real-label skeletons', () => {
     expect(screen.getByText('Overview')).toHaveClass('border-transparent')
   })
 
+  it('LoadingTabs keeps a place for the period and the tools before it at the end of the tab line', () => {
+    const { container, rerender } = render(<LoadingTabs tabs={['Overview', 'Items']} />)
+    expect(container.querySelector('.sk')).toBeNull()
+    rerender(<LoadingTabs tabs={['Overview', 'Items']} period tools={<span>picker</span>} />)
+    const end = screen.getByText('Overview').parentElement!.nextElementSibling!
+    expect(end.firstElementChild).toHaveTextContent('picker')
+    expect(end.lastElementChild).toHaveClass('sk', 'xl:w-[36rem]')
+    rerender(<LoadingTabs tabs={['Overview', 'Items']} period="short" />)
+    expect(container.querySelector('.sk')).toHaveClass('md:w-44')
+  })
+
   it('LoadingToolbar renders a search block and N filter blocks', () => {
     const { container } = render(<LoadingToolbar filters={3} />)
     expect(container.querySelectorAll('.sk')).toHaveLength(4)

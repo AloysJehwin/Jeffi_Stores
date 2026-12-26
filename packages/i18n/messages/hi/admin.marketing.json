@@ -1425,7 +1425,6 @@
       "refreshFailed": "रिफ़्रेश नहीं हो सका",
       "refreshedWithProblems": "रिफ़्रेश हुआ, पर कुछ दिक्कतें रहीं: {errors}",
       "refreshed": "आँकड़े और इनबॉक्स रिफ़्रेश हो गए।",
-      "days": "{count} दिन",
       "refreshing": "रिफ़्रेश हो रहा है...",
       "refreshNow": "अभी रिफ़्रेश करें",
       "engagementSub": "लाइक, कमेंट, शेयर, सेव",

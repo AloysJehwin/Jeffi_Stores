@@ -17,7 +17,19 @@ vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => confirm }))
 vi.mock('@/components/ui/CopySku', () => ({ default: () => null }))
 const hover = vi.hoisted(() => ({ open: false }))
 vi.mock('@/components/ui/HoverCard', () => ({ default: ({ trigger, children }: any) => <>{trigger}{hover.open && children}</> }))
-vi.mock('@/components/admin/kit/list-filters', async orig => ({ ...(await orig<any>()), ListFilters: ({ entity, windowDays }: any) => <div data-window={windowDays}>filters:{entity}</div> }))
+// Like the real filters, these put the period of a list with a date on the tab line.
+vi.mock('@/components/admin/kit/list-filters', async orig => {
+  const { TabActionsPortal } = await import('@/components/admin/kit/core')
+  return {
+    ...(await orig<any>()),
+    ListFilters: ({ entity, windowDays, fields }: any) => (
+      <div data-window={windowDays}>
+        filters:{entity}
+        {fields.some((f: any) => f.type === 'date-range') && <TabActionsPortal>its period</TabActionsPortal>}
+      </div>
+    ),
+  }
+})
 vi.mock('@admin/app/(admin)/admin/inventory/_components/InventoryOverviewTab', () => ({ default: () => <div>overview-tab</div> }))
 vi.mock('@/components/admin/AdminSelect', () => ({
   default: ({ value, options, onChange }: any) => (
@@ -87,6 +99,17 @@ describe('InventoryClient', () => {
     // The ledger reads its last 30 days until dates are picked, and its period says so.
     expect(await screen.findByText('filters:inventory.ledger')).toHaveAttribute('data-window', '30')
     expect(screen.queryByText('overview-tab')).not.toBeInTheDocument()
+  })
+
+  it('has the period of the ledger on the tab line, and none for the stock value as of now', async () => {
+    sp = new URLSearchParams('tab=ledger')
+    const { container, unmount } = render(asAdmin(<InventoryClient />))
+    await waitFor(() => expect(container.querySelector('[data-tab-tools]')).toHaveTextContent('its period'))
+    unmount()
+    sp = new URLSearchParams('tab=valuation')
+    render(asAdmin(<InventoryClient />))
+    await screen.findByText('filters:inventory.valuation')
+    expect(screen.queryByText('its period')).not.toBeInTheDocument()
   })
 
   it('old filter links land on the tab they belong to', async () => {

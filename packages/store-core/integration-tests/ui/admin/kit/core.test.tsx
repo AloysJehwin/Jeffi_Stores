@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { act, render, screen, fireEvent, within } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import {
   Section, Empty, Kpi, KpiGrid, Badge, Banner, Tabs, TabLinks, TabAction, TabActionsHost, TabActionsPortal,
   Table, when, api, lastDays, RangePresets, money, count, pct, change, type Col,
@@ -149,6 +150,32 @@ describe('Tabs / TabLinks / TabAction', () => {
     )
     expect(screen.getByText('hosted')).toBeInTheDocument()
     expect(screen.getByRole('tablist').parentElement?.parentElement).toContainElement(screen.getByText('hosted'))
+  })
+
+  it('on phones the period stands where it is drawn, or on the line a host keeps free under its tabs', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} }))
+    const page = (keepLine: boolean) => (
+      <TabActionsHost keepLine={keepLine}>
+        <Tabs tabs={[{ id: 'a', label: 'A' }] as const} value="a" onChange={() => {}} />
+        <p>numbers</p>
+        <TabActionsPortal>
+          <span>7 days</span>
+        </TabActionsPortal>
+        <Tabs tabs={[{ id: 'b', label: 'B' }] as const} value="b" onChange={() => {}} />
+      </TabActionsHost>
+    )
+    const { container, rerender } = render(page(false))
+    expect(screen.getByText('7 days').parentElement).toHaveAttribute('data-tab-tools-inline')
+    rerender(page(true))
+    const [line, inner] = container.querySelectorAll<HTMLElement>('[data-tab-tools]')
+    expect(line).toContainElement(screen.getByText('7 days'))
+    expect(line).toHaveClass('max-md:!flex')
+    expect(inner).not.toHaveClass('max-md:!flex')
+    // From the server the line is there, still empty, and nothing in place that would move to it.
+    const html = renderToString(page(true))
+    expect(html).toContain('max-md:!flex')
+    expect(html).not.toContain('7 days')
+    expect(renderToString(page(false))).toContain('7 days')
   })
 
   it('from md up the tabs never shrink beside the actions, at most they are as wide as the page', () => {

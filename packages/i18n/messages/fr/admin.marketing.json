@@ -1449,7 +1449,6 @@
       "refreshFailed": "Échec de l'actualisation",
       "refreshedWithProblems": "Actualisé avec des problèmes : {errors}",
       "refreshed": "Statistiques et boîte de réception actualisées.",
-      "days": "{count} j",
       "refreshing": "Actualisation...",
       "refreshNow": "Actualiser maintenant",
       "engagementSub": "mentions J'aime, commentaires, partages, enregistrements",

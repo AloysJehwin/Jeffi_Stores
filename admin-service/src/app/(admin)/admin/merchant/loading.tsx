@@ -17,7 +17,7 @@ export default function Loading() {
     >
       <div className="space-y-4">
         {/* i18n-keys: admin.marketing.merchant.tabs.* */}
-        <LoadingTabs tabs={MERCHANT_TABS.map(id => t(`merchant.tabs.${id}`))} />
+        <LoadingTabs tabs={MERCHANT_TABS.map(id => t(`merchant.tabs.${id}`))} period="short" />
         <MerchantTabLoading tab="overview" />
       </div>
     </PageLoading>

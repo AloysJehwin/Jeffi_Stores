@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Plus, RefreshCw, Unplug } from 'lucide-react'
-import { Badge, RangePresets, TabActionsHost, TabActionsPortal, Tabs, api, lastDays } from '@/components/admin/kit/core'
+import { Badge, TabActionsHost, Tabs, api } from '@/components/admin/kit/core'
 import { ListBusy } from '@/components/admin/kit/list-busy'
+import { PeriodBar } from '@/components/admin/kit/period'
 import { ListSkeleton } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import IconButton from '@/components/ui/IconButton'
 import { useConfirm } from '@/contexts/ConfirmContext'
-import DatePicker from '@/components/ui/DatePicker'
+import { presetRange } from '@/lib/overview/period'
 import { formatCid } from '@/lib/google-ads/format'
 import type { EcomAdsStatus } from '@controller/lib/marketing/google-ads/account'
 import type { EcomAdsPreset } from '@controller/lib/marketing/google-ads/presets'
@@ -45,7 +46,7 @@ export default function EcomGoogleAdsClient({ initialStatus, canWrite, youtubeVi
   const [oauthError, setOauthError] = useState<string | null>(null)
   const [finishing, setFinishing] = useState(false)
   const [tab, setTab] = useState<Tab>('overview')
-  const [range, setRange] = useState(() => lastDays(30))
+  const [range, setRange] = useState(() => presetRange('30d'))
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -154,16 +155,7 @@ export default function EcomGoogleAdsClient({ initialStatus, canWrite, youtubeVi
               </>
             }
           />
-          {tab !== 'conversions' && tab !== 'changes' && (
-            <TabActionsPortal>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
-                <RangePresets value={range} onChange={setRange} />
-                <DatePicker value={range.from} max={range.to} onChange={v => v && setRange(r => ({ ...r, from: v }))} />
-                {t('googleAds.range.to')}
-                <DatePicker value={range.to} min={range.from} onChange={v => v && setRange(r => ({ ...r, to: v }))} />
-              </div>
-            </TabActionsPortal>
-          )}
+          {tab !== 'conversions' && tab !== 'changes' && <PeriodBar value={range} onChange={setRange} compare={false} />}
 
           <div className="mt-4 space-y-4">
             {building && presets && (

@@ -10,7 +10,7 @@ import ChannelProducts from '@/components/admin/channels/ChannelProducts'
 import ConversionsPanel from '@/components/admin/channels/ConversionsPanel'
 import { FieldMapButton } from '@/components/admin/channels/FieldMapDialog'
 import { ChangeHistory, ChannelAlerts, JobRuns } from '@/components/admin/channels/ChannelPanels'
-import { Section, Tabs, api, btnGhost, when } from '@/components/admin/channels/ui'
+import { Section, TabActionsHost, Tabs, api, btnGhost, when } from '@/components/admin/channels/ui'
 import { CopyValue } from '@/components/admin/kit/actions'
 import { PageHeader } from '@/components/admin/kit/layout'
 import { LoadingLines } from '@/components/admin/kit/skeleton'
@@ -140,7 +140,7 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
       {!status ? (
         error ? <ErrorState body={error} /> : <MarketplaceBodyLoading tab={tab} channel={channel} />
       ) : (
-        <>
+        <TabActionsHost>
           {/* i18n-keys: admin.marketing.marketplace.tabs.* */}
           <div data-tour={`${channel}.tabs`}>
             <Tabs tabs={tabs.map(id => ({ id, label: t(`marketplace.tabs.${id}`) }))} value={tab} onChange={setTab} actions={tab === 'listings' && isStandardChannel(channel) ? <FieldMapButton channel={channel} /> : undefined} />
@@ -148,7 +148,7 @@ export default function MarketplaceConsole({ channel }: { channel: Channel }) {
           <div data-tour={`${channel}.content`}>
             <Body tab={tab} channel={channel} status={status} panel={panel} onOpen={() => setGearOpen(true)} onImport={() => setTab('import')} />
           </div>
-        </>
+        </TabActionsHost>
       )}
     </div>
   )

@@ -1,6 +1,5 @@
 import { getTranslations } from 'next-intl/server'
-import { PageLoading } from '@/components/admin/kit/skeleton'
-import { LoadingTabBar } from '../products/_components/loading-parts'
+import { LoadingTabs, PageLoading } from '@/components/admin/kit/skeleton'
 import InflationOverviewSkeleton from './_components/InflationOverviewSkeleton'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
@@ -13,7 +12,7 @@ export default async function Loading() {
       title={t('inflation.title')}
       description={india ? t('inflation.description') : t('inflation.abroad.description')}
     >
-      <LoadingTabBar tabs={[t('inflation.tabs.overview'), t('inflation.tabs.history')]} />
+      <LoadingTabs tabs={[t('inflation.tabs.overview'), t('inflation.tabs.history')]} period />
       <div className="space-y-4">
         <InflationOverviewSkeleton />
       </div>

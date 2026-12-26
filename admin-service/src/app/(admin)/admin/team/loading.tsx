@@ -14,7 +14,7 @@ export default function Loading() {
         active={2}
       />
       <div className="space-y-6 max-md:space-y-4">
-        <LoadingTabs tabs={[t('team.tabs.overview'), t('team.tabs.members')]} />
+        <LoadingTabs tabs={[t('team.tabs.overview'), t('team.tabs.members')]} period />
         <div className="pt-1 space-y-3">
           <TeamOverviewSkeleton />
         </div>

@@ -8,6 +8,7 @@ vi.mock('@admin/app/(admin)/admin/products/[id]/analytics/_components/TrafficCar
 vi.mock('@/components/ui/CopySku', () => ({ default: () => <span>copy</span> }))
 
 import ProductAnalyticsClient from '@admin/app/(admin)/admin/products/[id]/analytics/ProductAnalyticsClient'
+import { TabActionsHost, Tabs } from '@/components/admin/kit/core'
 
 const buyers = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ orderNumber: `ORD${i}`, createdAt: '2026-03-01T10:00:00Z', quantity: 2, total: 1500 + i, customerName: `Buyer ${i}` }))
@@ -45,6 +46,18 @@ describe('ProductAnalyticsClient', () => {
     expect(screen.getByText('google.com')).toBeInTheDocument()
     expect(screen.getByText('No variant')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '30d' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('has the day range and Export on the tab line', () => {
+    const { container } = render(
+      <TabActionsHost>
+        <Tabs tabs={[{ id: 'analytics', label: 'Analytics' }]} value="analytics" onChange={() => {}} />
+        <ProductAnalyticsClient productId="p1" initial={base} />
+      </TabActionsHost>
+    )
+    const line = within(container.querySelector<HTMLElement>('[data-tab-tools]')!)
+    expect(line.getByRole('button', { name: '90d' })).toBeInTheDocument()
+    expect(line.queryByText(/SKU: W-1/)).toBeNull()
   })
 
   it('previews five buyers, with a link to the full list in a dialog', () => {

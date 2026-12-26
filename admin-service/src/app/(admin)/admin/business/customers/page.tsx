@@ -125,7 +125,7 @@ export default async function BusinessCustomersPage({ searchParams }: { searchPa
     <PageBody>
       <PageHeader title={t('business.customers.title')} description={t('business.customers.description')} />
 
-      <TabActionsHost>
+      <TabActionsHost keepLine={showList}>
       <div data-tour="businessCustomers.tabs">
       <TabLinks
         tabs={[

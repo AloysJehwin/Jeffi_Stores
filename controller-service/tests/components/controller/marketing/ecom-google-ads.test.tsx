@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 vi.mock('@/contexts/ConfirmContext', () => ({ useConfirm: () => vi.fn(async () => true) }))
 vi.mock('@/components/admin/kit/toast', () => ({ useActionToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), result: vi.fn() }) }))
 
+import { presetRange } from '@/lib/overview/period'
 import EcomGoogleAdsClient from '@controller/app/(controller)/controller/marketing/google-ads/EcomGoogleAdsClient'
 import type { EcomAdsStatus } from '@controller/lib/marketing/google-ads/account'
 import { buildEcomAdsPresets } from '@controller/lib/marketing/google-ads/presets'
@@ -101,6 +102,18 @@ describe('EcomGoogleAdsClient', () => {
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith('/api/controller/marketing/google-ads/campaigns/42', expect.objectContaining({ method: 'POST', body: JSON.stringify({ action: 'enable', confirmBudget: 500 }) }))
     )
+  })
+
+  it('has the period on the tab line and reads the report for it; the change log has none', async () => {
+    render(<EcomGoogleAdsClient initialStatus={live} canWrite />)
+    await screen.findByText('Cost per sign-up')
+    const week = screen.getByRole('button', { name: '7 days' })
+    expect(week.closest('[data-tab-tools]')).toBeTruthy()
+    fireEvent.click(week)
+    const { from, to } = presetRange('7d')
+    await waitFor(() => expect(fetchMock.mock.lastCall![0]).toContain(`tab=overview&from=${from}&to=${to}`))
+    fireEvent.click(screen.getByRole('tab', { name: 'Changes' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: '7 days' })).toBeNull())
   })
 
   it('hides write controls from a read-only member', async () => {

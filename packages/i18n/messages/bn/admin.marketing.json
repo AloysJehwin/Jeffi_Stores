@@ -1425,7 +1425,6 @@
       "refreshFailed": "রিফ্রেশ ব্যর্থ হয়েছে",
       "refreshedWithProblems": "কিছু সমস্যাসহ রিফ্রেশ হয়েছে: {errors}",
       "refreshed": "মেট্রিক ও ইনবক্স রিফ্রেশ হয়েছে।",
-      "days": "{count} দিন",
       "refreshing": "রিফ্রেশ হচ্ছে...",
       "refreshNow": "এখনই রিফ্রেশ করুন",
       "engagementSub": "লাইক, কমেন্ট, শেয়ার, সেভ",

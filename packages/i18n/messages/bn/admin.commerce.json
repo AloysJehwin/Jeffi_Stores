@@ -1230,7 +1230,6 @@
     "analytics": {
       "description": "পণ্যের অ্যানালিটিক্স",
       "loading": "পণ্যের অ্যানালিটিক্স লোড হচ্ছে",
-      "daysShort": "{days}দিন",
       "views": "ভিউ",
       "cartAdds": "কার্টে যোগ",
       "orders": "অর্ডার",
@@ -2647,14 +2646,6 @@
       "return": "ফেরত",
       "adjustment": "সমন্বয়"
     },
-    "presets": {
-      "d7": "7 দিন",
-      "d30": "30 দিন",
-      "thisMonth": "এই মাস",
-      "lastMonth": "গত মাস",
-      "d90": "90 দিন",
-      "fy": "এই অর্থবর্ষ"
-    },
     "charts": {
       "noData": "এই সময়সীমায় কোনো তথ্য নেই।",
       "stockByCategory": "ক্যাটাগরি অনুযায়ী স্টকের মূল্য",
@@ -2716,7 +2707,6 @@
       "lot": "লট {lot}",
       "expired": "মেয়াদ শেষ",
       "productsNoun": "পণ্য",
-      "refresh": "রিফ্রেশ",
       "estimatedNoCost": "{value} আনুমানিক (ক্রয়মূল্য নেই)",
       "skusInStock": "{count}টি SKU স্টকে",
       "overCost": "ক্রয়মূল্যের চেয়ে {percent}% বেশি",
@@ -5839,8 +5829,6 @@
         "out": "টাকা গেছে",
         "channel": "মাধ্যম",
         "anyChannel": "যেকোনো মাধ্যম",
-        "from": "থেকে",
-        "to": "পর্যন্ত",
         "reset": "রিসেট",
         "apply": "প্রয়োগ করুন",
         "search": "লাইন খুঁজুন",
@@ -6066,11 +6054,8 @@
     "preset": {
       "thisMonth": "এই মাস",
       "lastMonth": "গত মাস",
-      "thisQuarter": "এই ত্রৈমাসিক",
-      "custom": "কাস্টম"
+      "thisQuarter": "এই ত্রৈমাসিক"
     },
-    "from": "থেকে",
-    "to": "পর্যন্ত",
     "fetching": "আনা হচ্ছে…",
     "fetch": "রিপোর্ট আনুন",
     "revenueSources": "আয়ের উৎস",

@@ -1413,7 +1413,6 @@
     "analytics": {
       "description": "Product analytics",
       "loading": "Loading product analytics",
-      "daysShort": "{days}d",
       "views": "Views",
       "cartAdds": "Cart Adds",
       "orders": "Orders",
@@ -2830,14 +2829,6 @@
       "return": "Returned",
       "adjustment": "Adjustment"
     },
-    "presets": {
-      "d7": "7 days",
-      "d30": "30 days",
-      "thisMonth": "This month",
-      "lastMonth": "Last month",
-      "d90": "90 days",
-      "fy": "This FY"
-    },
     "charts": {
       "noData": "No data in this range.",
       "stockByCategory": "Stock value by category",
@@ -2899,7 +2890,6 @@
       "lot": "Lot {lot}",
       "expired": "Expired",
       "productsNoun": "Products",
-      "refresh": "Refresh",
       "estimatedNoCost": "{value} estimated (no cost price)",
       "skusInStock": "{count} SKUs in stock",
       "overCost": "{percent}% over cost",
@@ -6025,8 +6015,6 @@
         "out": "Money out",
         "channel": "Channel",
         "anyChannel": "Any channel",
-        "from": "From",
-        "to": "To",
         "reset": "Reset",
         "apply": "Apply",
         "search": "Search lines",
@@ -6252,11 +6240,8 @@
     "preset": {
       "thisMonth": "This Month",
       "lastMonth": "Last Month",
-      "thisQuarter": "This Quarter",
-      "custom": "Custom"
+      "thisQuarter": "This Quarter"
     },
-    "from": "From",
-    "to": "To",
     "fetching": "Fetching…",
     "fetch": "Fetch Report",
     "revenueSources": "Revenue sources",

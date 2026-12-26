@@ -6,12 +6,6 @@ import {
   turnoverStats,
   MAX_RANGE_DAYS,
 } from '@admin/app/api/(admin)/admin/inventory/overview/compute'
-import {
-  formatRange,
-  matchPreset,
-  presetRange,
-  rangeFromParams,
-} from '@admin/app/(admin)/admin/inventory/_components/inventoryOverviewPeriod'
 
 describe('resolvePeriod', () => {
   it('defaults to the last 30 IST days with an equal previous window', () => {
@@ -81,33 +75,5 @@ describe('turnoverStats', () => {
   it('returns nulls without stock or sales', () => {
     expect(turnoverStats(100, 0, 30).turnover).toBeNull()
     expect(turnoverStats(0, 100, 30).daysOfCover).toBeNull()
-  })
-})
-
-describe('overview period presets', () => {
-  const today = '2026-10-16'
-  it('builds each preset', () => {
-    expect(presetRange('7d', today)).toEqual({ from: '2026-10-10', to: today })
-    expect(presetRange('30d', today)).toEqual({ from: '2026-09-17', to: today })
-    expect(presetRange('90d', today)).toEqual({ from: '2026-07-19', to: today })
-    expect(presetRange('this_month', today)).toEqual({ from: '2026-10-01', to: today })
-    expect(presetRange('last_month', today)).toEqual({ from: '2026-09-01', to: '2026-09-30' })
-    expect(presetRange('fy', today)).toEqual({ from: '2026-04-01', to: today })
-  })
-
-  it('starts the financial year in the previous April before April', () => {
-    expect(presetRange('fy', '2027-02-10')).toEqual({ from: '2026-04-01', to: '2027-02-10' })
-    // A German store's year is the calendar year.
-    expect(presetRange('fy', '2027-02-10', 1)).toEqual({ from: '2027-01-01', to: '2027-02-10' })
-    expect(matchPreset({ from: '2027-01-01', to: '2027-02-10' }, '2027-02-10', 1)).toBe('fy')
-    expect(presetRange('last_month', '2027-01-05')).toEqual({ from: '2026-12-01', to: '2026-12-31' })
-  })
-
-  it('reads params with a 30-day fallback and matches presets', () => {
-    expect(rangeFromParams(null, null, today)).toEqual(presetRange('30d', today))
-    expect(rangeFromParams('2026-10-05', '2026-10-01', today)).toEqual({ from: '2026-10-01', to: '2026-10-05' })
-    expect(matchPreset(presetRange('fy', today), today)).toBe('fy')
-    expect(matchPreset({ from: '2026-10-02', to: '2026-10-03' }, today)).toBeNull()
-    expect(formatRange({ from: '2026-10-01', to: '2026-10-01' })).toBe('1 Oct 2026')
   })
 })

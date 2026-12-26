@@ -4349,8 +4349,6 @@
     "loadFailed": "इनसाइट लोड नहीं हो सकीं",
     "workflowAria": "वर्कफ़्लो",
     "allWorkflows": "सभी वर्कफ़्लो",
-    "rangeAria": "अवधि",
-    "lastDays": "पिछले {days} दिन",
     "loading": "लोड हो रहा है...",
     "runsStarted": "शुरू हुए रन",
     "completedCancelled": "{completed} पूर्ण · {cancelled} रद्द",

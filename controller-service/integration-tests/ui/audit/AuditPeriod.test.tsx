@@ -5,13 +5,16 @@ import { istToday, presetRange } from '@/lib/overview/period'
 const push = vi.fn<(...a: any[]) => any>()
 let search = new URLSearchParams('')
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: () => '/audit', useSearchParams: () => search }))
-vi.mock('@/components/ui/DatePicker', () => ({
+vi.mock('@/components/ui/DatePicker', async orig => ({
+  ...(await orig<any>()),
   default: ({ value, onChange, 'aria-label': label }: { value: string; onChange: (v: string) => void; 'aria-label': string }) => (
     <input aria-label={label} value={value} onChange={e => onChange(e.target.value)} />
   ),
 }))
 
 import AuditPeriod from '@controller/app/(controller)/controller/audit/_components/AuditPeriod'
+
+const openDates = () => fireEvent.click(screen.getByRole('button', { name: 'Choose period' }))
 
 beforeEach(() => {
   search = new URLSearchParams('')
@@ -22,6 +25,7 @@ describe('AuditPeriod', () => {
   it('shows the last 7 days when no dates are picked', () => {
     render(<AuditPeriod />)
     expect(screen.getByRole('button', { name: '7 days' })).toHaveAttribute('aria-pressed', 'true')
+    openDates()
     const r = presetRange('7d', istToday())
     expect(screen.getByLabelText('From')).toHaveValue(r.from)
     expect(screen.getByLabelText('To')).toHaveValue(r.to)
@@ -43,6 +47,7 @@ describe('AuditPeriod', () => {
   it('takes custom dates from the pickers', () => {
     search = new URLSearchParams('from=2026-11-01&to=2026-11-10')
     render(<AuditPeriod />)
+    openDates()
     expect(screen.queryByRole('button', { pressed: true })).toBeNull()
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-11-03' } })
     expect(push.mock.calls[0][0]).toContain('from=2026-11-03&to=2026-11-10')

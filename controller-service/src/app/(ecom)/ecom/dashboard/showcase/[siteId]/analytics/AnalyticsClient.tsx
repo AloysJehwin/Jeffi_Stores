@@ -100,14 +100,13 @@ export default function AnalyticsClient({ siteId, name, host, status, tenantSlug
           </p>
         )}
 
-        {/* i18n-keys: controller.ecom.showcase.analytics.tabs.* */}
-        <Segmented<ShowcaseTab> options={SHOWCASE_TABS.map(id => ({ value: id, label: t(`showcase.analytics.tabs.${id}`) }))} value={tab} onChange={setTab} ariaLabel={t('showcase.actions.analytics')} wrap="rows" />
-
-        {live ? (
-          <p className="text-xs text-foreground-muted">{t('showcase.analytics.liveNote')}</p>
-        ) : (
-          <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} />
-        )}
+        {/* As the console's tab line (kit TabStrip): the period at the end of the tabs' row, above them where both don't fit, under them on phones. */}
+        <div className="flex flex-wrap-reverse items-center justify-end gap-x-3 gap-y-2 max-md:flex-wrap max-md:gap-y-4">
+          {/* i18n-keys: controller.ecom.showcase.analytics.tabs.* */}
+          <Segmented<ShowcaseTab> options={SHOWCASE_TABS.map(id => ({ value: id, label: t(`showcase.analytics.tabs.${id}`) }))} value={tab} onChange={setTab} ariaLabel={t('showcase.actions.analytics')} wrap="rows" className="me-auto" />
+          {!live && <PeriodBar value={period} onChange={setPeriod} onRefresh={reload} busy={loading} actions={<PageInsights config={insights} />} compact />}
+        </div>
+        {live && <p className="text-xs text-foreground-muted">{t('showcase.analytics.liveNote')}</p>}
 
         <ListBusy nav={false} busy={tabPending || loading} dim={!!ready}>
           {error ? (

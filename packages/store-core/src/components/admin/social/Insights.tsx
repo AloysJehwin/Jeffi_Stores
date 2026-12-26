@@ -6,7 +6,9 @@ import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useActionToast } from '@/components/admin/kit'
-import { Kpi, KpiGrid, Section, Table, api, btnGhost, count, money, when } from '@/components/admin/channels/ui'
+import { DaysBar } from '@/components/admin/kit/period'
+import { Kpi, KpiGrid, Section, Table, api, count, money, when } from '@/components/admin/channels/ui'
+import IconButton from '@/components/ui/IconButton'
 import { label } from './shared'
 import { InsightsLoading } from './loading-parts'
 import { useSocialSurface } from './surface-context'
@@ -98,26 +100,11 @@ export default function Insights({ onSynced }: { onSynced: () => void }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex h-control w-fit gap-1 rounded-lg border border-border-default bg-surface-elevated p-0.5">
-          {[7, 30, 90].map(n => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => setDays(n)}
-              className={`h-full px-3 text-xs font-medium rounded-md ${days === n ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
-            >
-              {t('socialPosts.insights.days', { count: n })}
-            </button>
-          ))}
-        </div>
-        {canWrite && (
-          <button type="button" className={btnGhost} disabled={syncing} onClick={sync}>
-            <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />{' '}
-            {syncing ? t('socialPosts.insights.refreshing') : t('socialPosts.insights.refreshNow')}
-          </button>
-        )}
-      </div>
+      <DaysBar
+        value={days}
+        onChange={setDays}
+        actions={canWrite && <IconButton icon={RefreshCw} label={syncing ? t('socialPosts.insights.refreshing') : t('socialPosts.insights.refreshNow')} busy={syncing} onClick={sync} />}
+      />
       {error ? (
         <p className="text-sm text-red-500 [overflow-wrap:anywhere]">{error}</p>
       ) : !d ? (

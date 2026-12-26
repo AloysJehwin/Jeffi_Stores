@@ -44,7 +44,7 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
     <PageBody>
       <PageHeader title={t('coupons.title')} description={t('coupons.description')} />
 
-      <TabActionsHost>
+      <TabActionsHost keepLine={tab === 'list'}>
       <div data-tour="coupons.tabs">
       <OverviewTabs
         basePath={ap('/admin/coupons', host)}

@@ -16,7 +16,7 @@ vi.mock('@/components/ui/DatePicker', () => ({
 const apiMock = vi.fn()
 vi.mock('@/components/admin/kit/core', () => ({ api: (...a: any[]) => apiMock(...a), TabActionsPortal: ({ children }: any) => <>{children}</> }))
 
-import { usePeriod, PeriodBar, useOverviewData, AttentionList, OverviewSkeleton } from '@/components/admin/kit/period'
+import { usePeriod, PeriodBar, DaysBar, useOverviewData, AttentionList, OverviewSkeleton } from '@/components/admin/kit/period'
 
 beforeEach(() => {
   search = ''
@@ -90,6 +90,34 @@ describe('PeriodBar', () => {
     expect(screen.getByRole('button', { name: '30 days' })).toHaveClass('bg-accent-500')
   })
 
+  it("a page's own presets stand in for the standard ones, in the line and in the menu", () => {
+    const onChange = vi.fn()
+    const presets = [
+      { id: 'q', label: 'This quarter', range: { from: '2025-01-01', to: '2025-01-31' } },
+      { id: 'pq', label: 'Quarter before', range: { from: '2024-10-01', to: '2024-12-31' } },
+    ]
+    render(<PeriodBar value={value} onChange={onChange} presets={presets} />)
+    expect(screen.getByRole('button', { name: 'This quarter' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('button', { name: '7 days' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Choose period' }))
+    expect(screen.queryByRole('button', { name: 'This FY' })).toBeNull()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Quarter before' })[1])
+    expect(onChange).toHaveBeenLastCalledWith({ from: '2024-10-01', to: '2024-12-31' })
+  })
+
+  it('compact is the menu button alone, named by its preset, else its dates', () => {
+    const { rerender } = render(<PeriodBar value={value} onChange={() => {}} compact />)
+    const menu = () => screen.getByRole('button', { name: 'Choose period' })
+    expect(screen.queryByRole('group', { name: 'Period presets' })).toBeNull()
+    expect(menu()).toHaveTextContent('D(2025-01-01) – D(2025-01-31)')
+    const onChange = vi.fn()
+    rerender(<PeriodBar value={value} onChange={onChange} compact />)
+    fireEvent.click(menu())
+    fireEvent.click(screen.getByRole('button', { name: '30 days' }))
+    rerender(<PeriodBar value={onChange.mock.calls[0][0]} onChange={onChange} compact />)
+    expect(menu()).toHaveTextContent('30 days')
+  })
+
   it('renders actions at the right, before Refresh', () => {
     render(<PeriodBar value={value} onChange={() => {}} onRefresh={() => {}} actions={<button type="button">Insights</button>} />)
     const insights = screen.getByRole('button', { name: 'Insights' })
@@ -104,6 +132,22 @@ describe('PeriodBar', () => {
     expect(btn.querySelector('svg')).toHaveClass('animate-spin')
     fireEvent.click(btn)
     expect(onRefresh).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('DaysBar', () => {
+  it('offers the last days, the chosen ones pressed, with the actions after them', () => {
+    const onChange = vi.fn()
+    render(<DaysBar value={30} onChange={onChange} actions={<button type="button">Export</button>} />)
+    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['7d', '30d', '90d', 'Export'])
+    expect(screen.getByRole('button', { name: '30d' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: '7d' }))
+    expect(onChange).toHaveBeenCalledWith(7)
+  })
+
+  it('holds the days while a load runs', () => {
+    render(<DaysBar value={30} onChange={() => {}} busy />)
+    expect(screen.getByRole('button', { name: '7d' })).toBeDisabled()
   })
 })
 

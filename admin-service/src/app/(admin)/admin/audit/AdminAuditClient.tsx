@@ -691,14 +691,14 @@ export default function AdminAuditClient() {
       </div>
 
       {pageTab === 'mail_log' && (
-        <div>
+        <div className="max-md:flex max-md:flex-col">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
             <p className="text-sm text-foreground-muted">
               {t('audit.mail.intro')}
             </p>
           </div>
 
-          <div className="mb-4">
+          <div className="mb-4 max-md:order-first">
             <ListFilters
               entity="logs.email" cards="audit.email.kpis"
               windowDays={LOG_DEFAULT_DAYS}
@@ -862,12 +862,12 @@ export default function AdminAuditClient() {
       )}
 
       {pageTab === 'sms_log' && (
-        <div>
+        <div className="max-md:flex max-md:flex-col">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
             <p className="text-sm text-foreground-muted">{t('audit.message.smsIntro')}</p>
           </div>
 
-          <div className="mb-4">
+          <div className="mb-4 max-md:order-first">
             <ListFilters
               entity="logs.sms" cards="audit.sms.kpis"
               windowDays={LOG_DEFAULT_DAYS}
@@ -1002,12 +1002,12 @@ export default function AdminAuditClient() {
       )}
 
       {pageTab === 'whatsapp_log' && (
-        <div>
+        <div className="max-md:flex max-md:flex-col">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
             <p className="text-sm text-foreground-muted">{t('audit.message.whatsappIntro')}</p>
           </div>
 
-          <div className="mb-4">
+          <div className="mb-4 max-md:order-first">
             <ListFilters
               entity="logs.whatsapp" cards="audit.whatsapp.kpis"
               windowDays={LOG_DEFAULT_DAYS}

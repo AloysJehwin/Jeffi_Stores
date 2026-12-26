@@ -1449,7 +1449,6 @@
       "refreshFailed": "Error al actualizar",
       "refreshedWithProblems": "Actualizado con problemas: {errors}",
       "refreshed": "Métricas y bandeja de entrada actualizadas.",
-      "days": "{count} d",
       "refreshing": "Actualizando...",
       "refreshNow": "Actualizar ahora",
       "engagementSub": "me gusta, comentarios, veces compartido, guardados",

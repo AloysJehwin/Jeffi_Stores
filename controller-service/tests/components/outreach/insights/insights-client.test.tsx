@@ -69,7 +69,7 @@ describe('InsightsClient', () => {
     await waitFor(() => expect(screen.getByRole('option', { name: 'Win-back' })).toBeTruthy())
     fireEvent.change(screen.getByLabelText('Workflow'), { target: { value: 'w1' } })
     await waitFor(() => expect(urls.some(u => u.includes('workflowId=w1'))).toBe(true))
-    fireEvent.change(screen.getByLabelText('Range'), { target: { value: '90' } })
+    fireEvent.click(screen.getByRole('button', { name: '90d' }))
     await waitFor(() => expect(urls.some(u => u.includes('days=90') && u.includes('workflowId=w1'))).toBe(true))
   })
 })

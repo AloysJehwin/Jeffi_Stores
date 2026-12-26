@@ -7,6 +7,7 @@ import type { SocialSurface } from '@/lib/social/surface'
 import { ChannelAlerts, JobRuns } from '@/components/admin/channels/ChannelPanels'
 import { Tabs, api } from '@/components/admin/channels/ui'
 import { useActionToast } from '@/components/admin/kit'
+import { TabActionsHost } from '@/components/admin/kit/core'
 import Calendar from './Calendar'
 import Composer from './Composer'
 import Approvals from './Approvals'
@@ -132,6 +133,7 @@ export default function SocialPostsClient({ canWrite, canApprove, surface = STOR
   return (
     <SocialSurfaceProvider surface={surface}>
     <PromotionsProvider>
+    <TabActionsHost>
     <div className="space-y-4">
       <div data-tour="social.tabs"><Tabs tabs={tabs} value={tab} onChange={setTab} /></div>
       {tab === 'calendar' && <div data-tour="social.calendar"><Calendar reloadKey={reloadKey} onAdd={canWrite ? addOn : undefined} /></div>}
@@ -159,6 +161,7 @@ export default function SocialPostsClient({ canWrite, canApprove, surface = STOR
         </div>
       )}
     </div>
+    </TabActionsHost>
     </PromotionsProvider>
     </SocialSurfaceProvider>
   )

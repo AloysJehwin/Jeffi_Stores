@@ -1,13 +1,7 @@
 // Words several console pages share, translated at render. No 'use client': server and client code both read it.
 import type { Formatters } from '@jeffi/i18n'
 import type { AttentionItem } from '@/lib/overview/attention'
-import type { PeriodPreset } from '@/lib/overview/period'
 import type { Translate } from '@controller/components/controller/infrastructure/format'
-
-const PRESET_KEY: Record<PeriodPreset, string> = { today: 'today', yesterday: 'yesterday', '7d': 'days7', '30d': 'days30', month: 'month', last_month: 'lastMonth', '90d': 'days90', fy: 'fy' }
-
-// i18n-keys: controller.console.overview.periodPresets.*
-export const presetLabel = (t: Translate, id: PeriodPreset) => t(`overview.periodPresets.${PRESET_KEY[id]}`)
 
 /** The kit's `when`, in the reader's language. */
 export const whenIn = (f: Formatters, v: string | null | undefined) => (v ? f.date(v, { dateStyle: 'medium', timeStyle: 'short' }) : '-')

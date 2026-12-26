@@ -109,7 +109,7 @@ export default function ReviewsClient({ canWrite = false }: { canWrite?: boolean
         title={t('reviews.title')}
         description={t('reviews.description')}
       />
-      <TabActionsHost>
+      <TabActionsHost keepLine={view === 'list'}>
         <div data-tour="reviews.tabs">
         <Tabs
           tabs={[

@@ -1449,7 +1449,6 @@
       "refreshFailed": "Gagal memuat ulang",
       "refreshedWithProblems": "Disegarkan dengan masalah: {errors}",
       "refreshed": "Metrik dan kotak masuk telah disegarkan.",
-      "days": "{count} hr",
       "refreshing": "Memuat ulang...",
       "refreshNow": "Segarkan sekarang",
       "engagementSub": "suka, komentar, bagikan, simpan",

@@ -1413,7 +1413,6 @@
     "analytics": {
       "description": "Produktanalyse",
       "loading": "Produktanalyse wird geladen",
-      "daysShort": "{days} T",
       "views": "Aufrufe",
       "cartAdds": "In den Warenkorb gelegt",
       "orders": "Bestellungen",
@@ -2830,14 +2829,6 @@
       "return": "Zurückgesendet",
       "adjustment": "Korrektur"
     },
-    "presets": {
-      "d7": "7 Tage",
-      "d30": "30 Tage",
-      "thisMonth": "Dieser Monat",
-      "lastMonth": "Letzter Monat",
-      "d90": "90 Tage",
-      "fy": "Laufendes Geschäftsjahr"
-    },
     "charts": {
       "noData": "Keine Daten in diesem Zeitraum.",
       "stockByCategory": "Bestandswert nach Kategorie",
@@ -2899,7 +2890,6 @@
       "lot": "Los {lot}",
       "expired": "Abgelaufen",
       "productsNoun": "Produkte",
-      "refresh": "Aktualisieren",
       "estimatedNoCost": "{value} geschätzt (kein Einkaufspreis)",
       "skusInStock": "{count, plural, one {{count} SKU auf Lager} other {{count} SKUs auf Lager}}",
       "overCost": "{percent} % über Einkaufspreis",
@@ -6025,8 +6015,6 @@
         "out": "Geldausgang",
         "channel": "Kanal",
         "anyChannel": "Alle Kanäle",
-        "from": "Von",
-        "to": "Bis",
         "reset": "Zurücksetzen",
         "apply": "Anwenden",
         "search": "Zeilen durchsuchen",
@@ -6252,11 +6240,8 @@
     "preset": {
       "thisMonth": "Dieser Monat",
       "lastMonth": "Letzter Monat",
-      "thisQuarter": "Dieses Quartal",
-      "custom": "Benutzerdefiniert"
+      "thisQuarter": "Dieses Quartal"
     },
-    "from": "Von",
-    "to": "Bis",
     "fetching": "Wird abgerufen…",
     "fetch": "Bericht abrufen",
     "revenueSources": "Umsatzquellen",

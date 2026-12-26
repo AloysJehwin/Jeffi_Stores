@@ -7,7 +7,7 @@ import { Calculator, FileBarChart, RefreshCw, Trophy } from 'lucide-react'
 import IconButton from '@/components/ui/IconButton'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
-import { Banner, Tabs, api } from '@/components/admin/channels/ui'
+import { Banner, TabActionsHost, Tabs, api } from '@/components/admin/channels/ui'
 import { ErrorState } from '@/components/admin/kit/states'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { ChangeHistory, ChannelAlerts, JobRuns } from '@/components/admin/channels/ChannelPanels'
@@ -87,6 +87,7 @@ export default function AmazonConsole({ connected }: { connected: boolean }) {
   }
 
   return (
+    <TabActionsHost keepLine={tab === 'listings'}>
     <div className="space-y-4">
       <div data-tour="amazon.tabs">
       <Tabs
@@ -118,6 +119,7 @@ export default function AmazonConsole({ connected }: { connected: boolean }) {
       )}
       </div>
     </div>
+    </TabActionsHost>
   )
 }
 

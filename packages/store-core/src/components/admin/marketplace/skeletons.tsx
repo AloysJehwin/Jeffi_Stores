@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingLines, LoadingSection, LoadingTable, LoadingToolbar, LoadingTabs, PageLoading, Sk } from '@/components/admin/kit/skeleton'
-import { ChannelPanelLoading, ChannelProductsLoading, RangeLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
+import { ChannelPanelLoading, ChannelProductsLoading, TableSectionLoading } from '@/components/admin/channels/skeletons'
 import { sharedRouteSpecs } from '@/lib/marketplace/channels'
 import type { MarketplaceChannel } from '@/lib/marketplace/types'
 
@@ -95,7 +95,6 @@ export function SettlementsLoading() {
   const col = (k: string) => t(`marketplace.settlements.cols.${k}`)
   return (
     <div className="space-y-5 max-md:space-y-4">
-      <RangeLoading presets={[30, 90, 180, 365]} active={90} />
       <LoadingKpis labels={[t('marketplace.settlements.kpi.toBank'), col('charges'), col('tax'), t('marketplace.settlements.kpi.receivable')]} />
       <TableSectionLoading title={t('marketplace.settlements.payouts')} columns={['settled', 'reference', 'sales', 'charges', 'tax', 'refunds', 'matched'].map(col)} />
       <TableSectionLoading title={t('marketplace.settlements.unsettled')} columns={[t('marketplace.columns.order'), col('marketplaceOrder'), col('value'), col('delivered')]} rows={4} />
@@ -189,7 +188,7 @@ export function MarketplaceBodyLoading({ tab = 'overview', channel }: { tab?: st
   return (
     <>
       {/* i18n-keys: admin.marketing.marketplace.tabs.* */}
-      <LoadingTabs tabs={ids.map(id => t(`marketplace.tabs.${id}`))} active={Math.max(0, ids.indexOf(tab))} />
+      <LoadingTabs tabs={ids.map(id => t(`marketplace.tabs.${id}`))} active={Math.max(0, ids.indexOf(tab))} period={tab === 'settlements' && 'short'} />
       <MarketplaceTabLoading tab={tab} channel={channel} />
     </>
   )
@@ -233,7 +232,7 @@ export function MarketplaceAdsLoadingPage({ channel }: { channel: AdsChannel }) 
   return (
     <PageLoading title={ADS_TITLE[channel]} description={t('marketplace.adsConsole.description')} actions={1}>
       {/* i18n-keys: admin.marketing.marketplace.adsConsole.tabs.* */}
-      <LoadingTabs tabs={ADS_TABS.map(label => t(`marketplace.adsConsole.tabs.${label.toLowerCase()}`))} />
+      <LoadingTabs tabs={ADS_TABS.map(label => t(`marketplace.adsConsole.tabs.${label.toLowerCase()}`))} period="short" />
       <MarketplaceAdsTabLoading tab="overview" />
     </PageLoading>
   )

@@ -16,10 +16,11 @@ export interface SegmentedControlProps<T extends string = string> {
   onChange: (value: T) => void
   ariaLabel?: string
   className?: string
+  disabled?: boolean
 }
 
 /** The overview segmented control: a bordered group of text buttons, the active one filled with the brand accent. Arrow keys move focus. */
-export function SegmentedControl<T extends string = string>({ options, value, onChange, ariaLabel, className = '' }: SegmentedControlProps<T>) {
+export function SegmentedControl<T extends string = string>({ options, value, onChange, ariaLabel, className = '', disabled }: SegmentedControlProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const onKey = (e: KeyboardEvent, i: number) => {
     const n = options.length
@@ -42,9 +43,10 @@ export function SegmentedControl<T extends string = string>({ options, value, on
             type="button"
             aria-pressed={on}
             title={o.title}
+            disabled={disabled}
             onClick={() => onChange(o.value)}
             onKeyDown={e => onKey(e, i)}
-            className={`flex items-center px-2.5 text-xs font-medium rounded-md whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500 ${on ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
+            className={`flex items-center px-2.5 text-xs font-medium rounded-md whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500 disabled:opacity-50 ${on ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
           >
             {o.label}
           </button>

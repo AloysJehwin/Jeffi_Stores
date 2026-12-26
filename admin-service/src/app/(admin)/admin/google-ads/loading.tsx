@@ -8,7 +8,7 @@ export default function Loading() {
   return (
     // i18n-ignore: brand name
     <PageLoading title="Google Ads" description={<Sk className="mt-1 h-3.5 w-72 max-w-full" />} actions={1}>
-      <LoadingTabs tabs={googleAdsTabLabels(t)} />
+      <LoadingTabs tabs={googleAdsTabLabels(t)} period />
       <GoogleAdsTabLoading tab="overview" />
     </PageLoading>
   )

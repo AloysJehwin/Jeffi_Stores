@@ -1000,16 +1000,6 @@
     }
   },
   "overview": {
-    "periodPresets": {
-      "today": "ಇಂದು",
-      "yesterday": "ನಿನ್ನೆ",
-      "days7": "7 ದಿನಗಳು",
-      "days30": "30 ದಿನಗಳು",
-      "month": "ಈ ತಿಂಗಳು",
-      "lastMonth": "ಕಳೆದ ತಿಂಗಳು",
-      "days90": "90 ದಿನಗಳು",
-      "fy": "ಈ ಹಣಕಾಸು ವರ್ಷ"
-    },
     "now": "ಈಗ",
     "needsAttention": "ಗಮನ ಬೇಕು",
     "nothingNeedsAttention": "ಸದ್ಯಕ್ಕೆ ಯಾವುದಕ್ಕೂ ಗಮನ ಬೇಕಿಲ್ಲ.",
@@ -1291,12 +1281,6 @@
       "summary": "ಸಾರಾಂಶ",
       "store": "ಸ್ಟೋರ್",
       "ip": "IP"
-    },
-    "period": {
-      "presets": "ಅವಧಿ ಪ್ರಿಸೆಟ್‌ಗಳು",
-      "from": "ಇಂದ",
-      "to": "ವರೆಗೆ",
-      "rangeTo": "ರಿಂದ"
     },
     "actions": {
       "stepOk": "ಹಂತ ಮುಗಿದಿದೆ",
@@ -1725,7 +1709,6 @@
     }
   },
   "skeletons": {
-    "to": "ರಿಂದ",
     "customers": {
       "liveStores": "ಲೈವ್ ಸ್ಟೋರ್‌ಗಳು",
       "newSignups": "ಹೊಸ ಸೈನ್‌ಅಪ್‌ಗಳು",
@@ -4956,8 +4939,6 @@
       "devCreds": "ಡೆವ್ ಕ್ರೆಡ್ಸ್",
       "devCredentials": "ಡೆವ್ ಕ್ರೆಡೆನ್ಶಿಯಲ್‌ಗಳು",
       "allMembers": "ಎಲ್ಲಾ ಸದಸ್ಯರು",
-      "fromDate": "ಆರಂಭ ದಿನಾಂಕ",
-      "toDate": "ಅಂತಿಮ ದಿನಾಂಕ",
       "sources": "ಮೂಲಗಳು",
       "refreshed": "{system}: ರಿಫ್ರೆಶ್ ಆಗಿದ್ದು {time}",
       "neverRefreshed": "{system}: ಎಂದೂ ರಿಫ್ರೆಶ್ ಆಗಿಲ್ಲ",

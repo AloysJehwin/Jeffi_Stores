@@ -4349,8 +4349,6 @@
     "loadFailed": "நுண்ணறிவுகளை ஏற்ற முடியவில்லை",
     "workflowAria": "வொர்க்ஃப்ளோ",
     "allWorkflows": "அனைத்து வொர்க்ஃப்ளோக்கள்",
-    "rangeAria": "கால வரம்பு",
-    "lastDays": "கடந்த {days} நாட்கள்",
     "loading": "ஏற்றப்படுகிறது...",
     "runsStarted": "தொடங்கிய இயக்கங்கள்",
     "completedCancelled": "நிறைவடைந்தவை: {completed} · ரத்தானவை: {cancelled}",

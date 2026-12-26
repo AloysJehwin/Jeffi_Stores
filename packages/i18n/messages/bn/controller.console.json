@@ -1000,16 +1000,6 @@
     }
   },
   "overview": {
-    "periodPresets": {
-      "today": "আজ",
-      "yesterday": "গতকাল",
-      "days7": "7 দিন",
-      "days30": "30 দিন",
-      "month": "এই মাস",
-      "lastMonth": "গত মাস",
-      "days90": "90 দিন",
-      "fy": "এই অর্থবর্ষ"
-    },
     "now": "এখন",
     "needsAttention": "মনোযোগ প্রয়োজন",
     "nothingNeedsAttention": "এই মুহূর্তে কোনও কিছুতে মনোযোগ দেওয়ার দরকার নেই।",
@@ -1291,12 +1281,6 @@
       "summary": "সারাংশ",
       "store": "স্টোর",
       "ip": "IP"
-    },
-    "period": {
-      "presets": "সময়কালের প্রিসেট",
-      "from": "থেকে",
-      "to": "পর্যন্ত",
-      "rangeTo": "থেকে"
     },
     "actions": {
       "stepOk": "ধাপ সম্পন্ন",
@@ -1725,7 +1709,6 @@
     }
   },
   "skeletons": {
-    "to": "থেকে",
     "customers": {
       "liveStores": "লাইভ স্টোর",
       "newSignups": "নতুন সাইনআপ",
@@ -4956,8 +4939,6 @@
       "devCreds": "ডেভ ক্রেড",
       "devCredentials": "ডেভ ক্রেডেনশিয়াল",
       "allMembers": "সব সদস্য",
-      "fromDate": "শুরুর তারিখ",
-      "toDate": "শেষের তারিখ",
       "sources": "উৎস",
       "refreshed": "{system}: রিফ্রেশ হয়েছে {time}",
       "neverRefreshed": "{system}: কখনও রিফ্রেশ হয়নি",

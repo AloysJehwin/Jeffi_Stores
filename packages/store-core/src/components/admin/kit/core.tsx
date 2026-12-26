@@ -167,12 +167,13 @@ export function Banner({ ok, children }: { ok: boolean; children: React.ReactNod
   )
 }
 
-const TabSlotCtx = createContext<{ el: HTMLElement | null; setEl: React.Dispatch<React.SetStateAction<HTMLElement | null>> } | null>(null)
+const TabSlotCtx = createContext<{ el: HTMLElement | null; setEl: React.Dispatch<React.SetStateAction<HTMLElement | null>>; keepLine: boolean } | null>(null)
 
-/** Wrap a tab bar and its content so the content can put its actions on the tab line (TabActionsPortal). */
-export function TabActionsHost({ children }: { children: React.ReactNode }) {
+/** Wrap a tab bar and its content so the content can put its actions on the tab line (TabActionsPortal). `keepLine`: the
+ * open tab draws something above its period (a list's numbers), so on phones the line under the tabs is kept for it. */
+export function TabActionsHost({ keepLine = false, children }: { keepLine?: boolean; children: React.ReactNode }) {
   const [el, setEl] = useState<HTMLElement | null>(null)
-  const value = useMemo(() => ({ el, setEl }), [el])
+  const value = useMemo(() => ({ el, setEl, keepLine }), [el, keepLine])
   return <TabSlotCtx.Provider value={value}>{children}</TabSlotCtx.Provider>
 }
 
@@ -194,7 +195,8 @@ function usePhone() {
 }
 
 /** Renders its children on the enclosing host's tab line; inline when there is no host. Phones keep them in place, the
- * tools line under the tabs (docs/MOBILE_UI.md): server-rendered, so the page doesn't jump when it arrives. */
+ * tools line under the tabs (docs/MOBILE_UI.md): server-rendered, so the page doesn't jump when it arrives. A host with
+ * `keepLine` has that line free under its tabs, and they go there. */
 export function TabActionsPortal({ children }: { children: React.ReactNode }) {
   const ctx = useContext(TabSlotCtx)
   // The server and this component's own hydration pass render the in-place copy: content streamed in later (a Suspense
@@ -204,13 +206,13 @@ export function TabActionsPortal({ children }: { children: React.ReactNode }) {
   const phone = usePhone()
   useEffect(() => setMounted(true), [])
   if (!ctx) return <>{children}</>
-  if (!mounted || phone)
+  if (!ctx.keepLine && (!mounted || phone))
     return (
       <div hidden data-tab-tools-inline="">
         {children}
       </div>
     )
-  return ctx.el ? createPortal(children, ctx.el) : null
+  return mounted && ctx.el ? createPortal(children, ctx.el) : null
 }
 
 /** Brings the open tab into the line's view. Only the line scrolls, never the page. */
@@ -221,6 +223,11 @@ function showOpenTab(line: HTMLElement) {
   if (tab.left < box.left) line.scrollLeft += tab.left - box.left
   else if (tab.right > box.right) line.scrollLeft += tab.right - box.right
 }
+
+// The kept line has its height before the period is there (globals.css takes an empty tools box away). The period stands
+// at its start, the bar's own actions at its end; alone, it is as far from the tabs as one that stays in place.
+const KEPT_BOX = 'max-md:!flex'
+const KEPT_SLOT = 'max-md:order-first max-md:flex max-md:min-h-control max-md:flex-auto max-md:flex-wrap max-md:items-center max-md:gap-1.5 max-md:only:mt-2'
 
 /** Tab bar with its actions (and any TabActionsPortal content, e.g. the period) at the end of the same line. The tabs
  * keep their full width: where both don't fit, the tabs stand on a line of their own under the actions. Wider than the
@@ -248,6 +255,7 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
     },
     [setSlot]
   )
+  const kept = !!slot?.keepLine && (!slot.el || slot.el === ownSlot.current)
   const measure = () => {
     const el = ref.current
     if (el) setEdges({ start: scrolled(el) > 2, end: scrolled(el) + el.clientWidth < el.scrollWidth - 2 })
@@ -297,9 +305,9 @@ export function TabStrip({ selected, actions, children }: { selected: string; ac
         {edges.end && <div className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l rtl:bg-gradient-to-r from-surface-secondary to-transparent" />}
       </div>
       {(actions || slot) && (
-        <div data-tab-tools="" className="ms-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5 pb-1.5 max-md:basis-full max-md:pb-0 max-md:pt-2">
+        <div data-tab-tools="" className={`ms-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5 pb-1.5 max-md:basis-full max-md:pb-0 max-md:pt-2 ${kept ? KEPT_BOX : ''}`}>
           {actions}
-          {slot && <span ref={slotRef} className="contents" />}
+          {slot && <span ref={slotRef} className={`contents ${kept ? KEPT_SLOT : ''}`} />}
         </div>
       )}
     </div>

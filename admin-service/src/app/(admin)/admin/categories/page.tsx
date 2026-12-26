@@ -193,7 +193,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
     <PageBody>
       <PageHeader title={t('categories.title')} description={t('categories.description')} />
 
-      <TabActionsHost>
+      <TabActionsHost keepLine={tab === 'list'}>
       <div data-tour="categories.tabs">
       <TabLinks
         tabs={[

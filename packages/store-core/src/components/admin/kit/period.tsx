@@ -43,12 +43,14 @@ export function usePeriod(fallback: PeriodPreset = '30d'): [Period, (p: Period) 
 }
 
 const INLINE: PeriodPreset[] = ['today', 'yesterday', '7d', '30d', 'last_month']
-type Choice = PeriodPreset | 'all'
+/** A page's own preset, in place of the standard ones (GST returns go by month and quarter). */
+export type OwnPreset = { id: string; label: string; range: Period }
 
 /** `actions` sit at the right of the bar, before Refresh (e.g. the page's insights button). */
 /** `tour` names the controls for a page tour; they render in the tab line, away from where PeriodBar sits. */
-export function PeriodBar({ value, onChange, onRefresh, busy, actions, compare = true, tour }: { value: Period; onChange: (p: Period) => void; onRefresh?: () => void; busy?: boolean; actions?: ReactNode; compare?: boolean; tour?: string }) {
-  return <PeriodControls value={value} onChange={p => p && onChange(p)} onRefresh={onRefresh} busy={busy} actions={actions} compare={compare} tour={tour} />
+/** `compact`: only the menu button at every width, beside tabs that fill most of the line. */
+export function PeriodBar({ value, onChange, onRefresh, busy, actions, compare = true, tour, presets, compact }: { value: Period; onChange: (p: Period) => void; onRefresh?: () => void; busy?: boolean; actions?: ReactNode; compare?: boolean; tour?: string; presets?: OwnPreset[]; compact?: boolean }) {
+  return <PeriodControls value={value} onChange={p => p && onChange(p)} onRefresh={onRefresh} busy={busy} actions={actions} compare={compare} tour={tour} presets={presets} compact={compact} />
 }
 
 export type PeriodBasis = { id: string; label: string }
@@ -72,6 +74,26 @@ export function ListPeriodBar({
   return <PeriodControls value={value} onChange={onChange} allowAll={allowAll} bases={bases} basis={basis} onBasis={onBasis} />
 }
 
+/** Figures that only know "the last n days": the presets on the tab line, where PeriodBar stands. `busy` holds them while a load runs. */
+export function DaysBar({ value, onChange, days = [7, 30, 90], actions, busy }: { value: number; onChange: (days: number) => void; days?: readonly number[]; actions?: ReactNode; busy?: boolean }) {
+  const t = useTranslations('admin.kit')
+  return (
+    <TabActionsPortal>
+      <div className="flex items-center justify-end gap-1.5 max-md:w-full">
+        <SegmentedControl
+          ariaLabel={t('period.presetsLabel')}
+          className="shrink-0 max-md:me-auto"
+          options={days.map(n => ({ value: String(n), label: t('stats.daysShort', { days: n }) }))}
+          value={String(value)}
+          onChange={v => onChange(Number(v))}
+          disabled={busy}
+        />
+        {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
+      </div>
+    </TabActionsPortal>
+  )
+}
+
 function PeriodControls({
   value,
   onChange,
@@ -84,6 +106,8 @@ function PeriodControls({
   basis,
   onBasis,
   tour,
+  presets,
+  compact,
 }: {
   value: Period | null
   onChange: (p: Period | null) => void
@@ -96,26 +120,33 @@ function PeriodControls({
   basis?: string
   onBasis?: (id: string) => void
   tour?: string
+  presets?: OwnPreset[]
+  compact?: boolean
 }) {
   const t = useTranslations('admin.kit')
-  // i18n-keys: admin.kit.period.presets.*
-  const label = (id: Choice) => (id === 'all' ? t('period.all') : t(`period.presets.${id}`))
   const { today, fyStartMonth } = useStoreDay()
-  const active: Choice | null = value ? matchPreset(value, today, fyStartMonth) : 'all'
-  const pick = (id: Choice) => onChange(id === 'all' ? null : presetRange(id, today, fyStartMonth))
-  const inline: Choice[] = allowAll ? ['all', ...INLINE] : INLINE
+  const own = (id: string) => presets?.find(p => p.id === id)
+  // i18n-keys: admin.kit.period.presets.*
+  const label = (id: string) => own(id)?.label ?? (id === 'all' ? t('period.all') : t(`period.presets.${id}`))
+  const active = !value ? 'all' : presets ? (presets.find(p => p.range.from === value.from && p.range.to === value.to)?.id ?? null) : matchPreset(value, today, fyStartMonth)
+  const pick = (id: string) => onChange(own(id)?.range ?? (id === 'all' ? null : presetRange(id as PeriodPreset, today, fyStartMonth)))
+  const all = allowAll ? ['all'] : []
+  const inline = presets ? presets.map(p => p.id) : [...all, ...INLINE]
+  const choices = presets ? inline : [...all, ...PERIOD_PRESETS.map(p => p.id)]
   return (
     <TabActionsPortal>
       {/* Phones: the tools line, the period at its start and the page's tools at its end (docs/MOBILE_UI.md). */}
       <div data-tour={tour} className="flex items-center justify-end gap-1.5 max-md:w-full">
-        <SegmentedControl
-          ariaLabel={t('period.presetsLabel')}
-          className="hidden shrink-0 xl:inline-flex"
-          options={inline.map(id => ({ value: id, label: label(id) }))}
-          value={active}
-          onChange={pick}
-        />
-        <PeriodMenu value={value} onChange={onChange} active={active} label={label} pick={pick} allowAll={allowAll} compare={compare} bases={bases} basis={basis} onBasis={onBasis} />
+        {!compact && (
+          <SegmentedControl
+            ariaLabel={t('period.presetsLabel')}
+            className="hidden shrink-0 xl:inline-flex"
+            options={inline.map(id => ({ value: id, label: label(id) }))}
+            value={active}
+            onChange={pick}
+          />
+        )}
+        <PeriodMenu value={value} onChange={onChange} active={active} label={label} pick={pick} choices={choices} compact={compact} compare={compare} bases={bases} basis={basis} onBasis={onBasis} />
         {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
         {onRefresh && (
           <button type="button" onClick={onRefresh} aria-label={t('period.refresh')} className="control-md control-icon shrink-0 text-foreground-muted hover:text-foreground hover:bg-surface-elevated">
@@ -134,7 +165,8 @@ function PeriodMenu({
   active,
   label,
   pick,
-  allowAll,
+  choices,
+  compact,
   compare,
   bases,
   basis,
@@ -142,10 +174,11 @@ function PeriodMenu({
 }: {
   value: Period | null
   onChange: (p: Period | null) => void
-  active: Choice | null
-  label: (id: Choice) => string
-  pick: (id: Choice) => void
-  allowAll?: boolean
+  active: string | null
+  label: (id: string) => string
+  pick: (id: string) => void
+  choices: string[]
+  compact?: boolean
   compare?: boolean
   bases?: PeriodBasis[]
   basis?: string
@@ -159,7 +192,6 @@ function PeriodMenu({
   const range = value ? `${day(value.from)} – ${day(value.to)}` : t('period.all')
   const prev = value && compare ? previousPeriod(value) : null
   const versus = prev ? t('period.versus', { from: day(prev.from), to: day(prev.to) }) : undefined
-  const choices: Choice[] = [...(allowAll ? (['all'] as const) : []), ...PERIOD_PRESETS.map(p => p.id)]
   const { today } = useStoreDay()
   const many = !!bases && bases.length > 1 && !!onBasis
   const on = many ? bases.find(b => b.id === basis) : undefined
@@ -177,8 +209,8 @@ function PeriodMenu({
       >
         <CalendarDays className="h-4 w-4 shrink-0" />
         {on && <span className="hidden text-foreground-muted xl:inline">{on.label}:</span>}
-        <span className="max-md:max-w-[6.5rem] max-md:truncate xl:hidden">{active ? label(active) : range}</span>
-        <span className="hidden tabular-nums xl:inline">{range}</span>
+        <span className={`max-md:max-w-[6.5rem] max-md:truncate ${compact ? '' : 'xl:hidden'}`}>{active ? label(active) : range}</span>
+        {!compact && <span className="hidden tabular-nums xl:inline">{range}</span>}
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-foreground-muted max-md:hidden" />
       </button>
       <Popover open={open} anchor={btn} placement="bottom-end" onDismiss={() => setOpen(false)} role="dialog" aria-label={t('period.choose')} className="w-80 max-w-[calc(100vw-1rem)] rounded-xl border border-border-default bg-surface-elevated p-3 shadow-lg">

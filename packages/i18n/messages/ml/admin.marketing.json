@@ -1425,7 +1425,6 @@
       "refreshFailed": "പുതുക്കാനായില്ല",
       "refreshedWithProblems": "ചില പ്രശ്നങ്ങളോടെ പുതുക്കി: {errors}",
       "refreshed": "കണക്കുകളും ഇൻബോക്സും പുതുക്കി.",
-      "days": "{count} ദിവസം",
       "refreshing": "പുതുക്കുന്നു...",
       "refreshNow": "ഇപ്പോൾ പുതുക്കുക",
       "engagementSub": "ലൈക്ക്, കമന്റ്, ഷെയർ, സേവ്",

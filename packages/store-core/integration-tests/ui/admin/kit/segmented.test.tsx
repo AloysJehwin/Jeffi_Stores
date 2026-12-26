@@ -31,6 +31,14 @@ describe('SegmentedControl', () => {
     expect(onChange).toHaveBeenCalledWith('list')
   })
 
+  it('can be held while a load runs', () => {
+    const onChange = vi.fn()
+    render(<SegmentedControl options={options} value="3d" onChange={onChange} disabled />)
+    fireEvent.click(screen.getByRole('button', { name: 'List' }))
+    expect(onChange).not.toHaveBeenCalled()
+    for (const b of screen.getAllByRole('button')) expect(b).toBeDisabled()
+  })
+
   it('arrow keys, Home and End move focus without selecting', () => {
     const onChange = vi.fn()
     render(<SegmentedControl options={options} value="3d" onChange={onChange} />)

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Upload } from 'lucide-react'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
-import { Banner, Kpi, Section, TabAction, TableSkeleton, count } from '@/components/admin/kit'
+import { Banner, Kpi, ListPeriodBar, Section, TabAction, TableSkeleton, count } from '@/components/admin/kit'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { Pager } from '@/components/admin/kit/pager'
 import { useOverviewData } from '@/components/admin/overview/kit'
@@ -13,7 +13,7 @@ import type { BankAccountRow, BankSummary, BankTxnRow } from '@/lib/finance/bank
 import { AccountDialog } from './bank/AccountDialog'
 import { AccountsStrip } from './bank/AccountsStrip'
 import { BankEmpty } from './bank/BankEmpty'
-import { BankFilterRow, EMPTY_FILTERS, filterQuery, type BankFilters } from './bank/BankFilterRow'
+import { BankFilterRow, EMPTY_FILTERS, filterQuery, summaryQuery, type BankFilters } from './bank/BankFilterRow'
 import { BankToolsDialog } from './bank/BankToolsDialog'
 import { MonthsTable } from './bank/MonthsTable'
 import { TxnDrawer } from './bank/TxnDrawer'
@@ -49,7 +49,7 @@ export function BankTab() {
   const [editing, setEditing] = useState<BankAccountRow | 'new' | null>(null)
 
   const accounts = useOverviewData<AccountsData>(`/api/admin/financial/bank/accounts${showArchived ? '?archived=1' : ''}`)
-  const summary = useOverviewData<BankSummary>(`/api/admin/financial/bank/summary${filters.accountId ? `?accountId=${filters.accountId}` : ''}`)
+  const summary = useOverviewData<BankSummary>(`/api/admin/financial/bank/summary${summaryQuery(filters)}`)
   const txns = useOverviewData<TxnPage>(`/api/admin/financial/bank/transactions?${filterQuery(filters, page, PAGE_SIZE)}`)
   const reload = () => {
     accounts.reload()
@@ -69,6 +69,12 @@ export function BankTab() {
 
   return (
     <div className="space-y-5 max-md:space-y-4">
+      {!empty && (
+        <ListPeriodBar
+          value={filters.from && filters.to ? { from: filters.from, to: filters.to } : null}
+          onChange={p => applyFilters({ ...filters, from: p?.from ?? '', to: p?.to ?? '' })}
+        />
+      )}
       {canWrite && <TabAction onClick={() => setUploading(true)} icon={<Upload className="h-4 w-4" />} label={t('actions.upload')} />}
       {/* i18n-keys: admin.commerce.financial.bank.errors.* */}
       {accounts.error && <Banner ok={false}>{t(errorKey(accounts.error))}</Banner>}

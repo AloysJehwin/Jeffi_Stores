@@ -4349,8 +4349,6 @@
     "loadFailed": "ಒಳನೋಟಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ",
     "workflowAria": "ವರ್ಕ್‌ಫ್ಲೋ",
     "allWorkflows": "ಎಲ್ಲ ವರ್ಕ್‌ಫ್ಲೋಗಳು",
-    "rangeAria": "ವ್ಯಾಪ್ತಿ",
-    "lastDays": "ಕಳೆದ {days} ದಿನಗಳು",
     "loading": "ಲೋಡ್ ಆಗುತ್ತಿದೆ...",
     "runsStarted": "ಪ್ರಾರಂಭವಾದ ರನ್‌ಗಳು",
     "completedCancelled": "ಪೂರ್ಣಗೊಂಡವು: {completed} · ರದ್ದಾದವು: {cancelled}",

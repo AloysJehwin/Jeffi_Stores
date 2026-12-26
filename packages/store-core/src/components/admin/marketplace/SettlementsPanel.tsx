@@ -7,7 +7,7 @@ import { formatDate } from '@jeffi/i18n'
 import AdminSelect from '@/components/admin/AdminSelect'
 import IconButton from '@/components/ui/IconButton'
 import { ExportButton } from '@/components/admin/export/ExportButton'
-import { Badge, Banner, Kpi, RangePresets, Section, api, btnGhost, btnPrimary, count, lastDays, money, when, type Col } from '@/components/admin/channels/ui'
+import { Badge, Banner, Kpi, RangePresets, Section, TabActionsPortal, api, btnGhost, btnPrimary, count, lastDays, money, when, type Col } from '@/components/admin/channels/ui'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import { Dialog } from '@/components/admin/kit/dialog'
 import { useActionToast } from '@/components/admin/kit/toast'
@@ -129,33 +129,33 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
     if (r.ok && r.data.status === 'imported') load(true)
   }
 
-  if (error && !data) return <Banner ok={false}>{error}</Banner>
-  if (!data) return <SettlementsLoading />
+  const tools = (
+    <TabActionsPortal>
+      {/* Phones: the tools line, the period at its start and the icons at its end (docs/MOBILE_UI.md). */}
+      <div className="flex items-center justify-end gap-1.5 max-md:w-full">
+        <div className="shrink-0 max-md:me-auto">
+          <RangePresets value={range} onChange={setRange} presets={[30, 90, 180, 365]} />
+        </div>
+        <ExportButton exportKey={`${channel}.settlements`} range={range} />
+        <IconButton icon={RefreshCw} label={t('marketplace.common.refresh')} busy={loading} onClick={() => load()} />
+        {data && canWrite && channel === 'flipkart' && <IconButton icon={CloudDownload} label={t('marketplace.settlements.pullFlipkart')} busy={pulling} onClick={pull} />}
+        {data && canWrite && <IconButton icon={Upload} label={t('marketplace.settlements.importReport')} variant="accent" onClick={() => fileRef.current?.click()} />}
+      </div>
+    </TabActionsPortal>
+  )
+  if (!data)
+    return (
+      <div className="space-y-5 max-md:space-y-4">
+        {tools}
+        {error ? <Banner ok={false}>{error}</Banner> : <SettlementsLoading />}
+      </div>
+    )
   const totals = data.totals
   const rec = data.receivable
 
   return (
     <div className="space-y-5 max-md:space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <RangePresets value={range} onChange={setRange} presets={[30, 90, 180, 365]} />
-        <div className="flex items-center gap-1">
-          <ExportButton exportKey={`${channel}.settlements`} range={range} />
-          <IconButton icon={RefreshCw} label={t('marketplace.common.refresh')} busy={loading} onClick={() => load()} />
-          {canWrite && channel === 'flipkart' && <IconButton icon={CloudDownload} label={t('marketplace.settlements.pullFlipkart')} busy={pulling} onClick={pull} />}
-          {canWrite && <IconButton icon={Upload} label={t('marketplace.settlements.importReport')} variant="accent" onClick={() => fileRef.current?.click()} />}
-        </div>
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".xlsx,.xls,.csv"
-          className="hidden"
-          onChange={e => {
-            const f = e.target.files?.[0]
-            e.target.value = ''
-            if (f) setFile(f)
-          }}
-        />
-      </div>
+      {tools}
       {error && <Banner ok={false}>{error}</Banner>}
 
       <ListBusy nav={false} busy={loading}>
@@ -196,6 +196,17 @@ export default function SettlementsPanel({ channel }: { channel: Channel }) {
       </div>
       </ListBusy>
 
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".xlsx,.xls,.csv"
+        className="hidden"
+        onChange={e => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f) setFile(f)
+        }}
+      />
       {file && (
         <ImportDialog
           channel={channel}

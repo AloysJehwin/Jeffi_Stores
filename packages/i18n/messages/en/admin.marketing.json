@@ -1449,7 +1449,6 @@
       "refreshFailed": "Refresh failed",
       "refreshedWithProblems": "Refreshed with problems: {errors}",
       "refreshed": "Metrics and inbox refreshed.",
-      "days": "{count}d",
       "refreshing": "Refreshing...",
       "refreshNow": "Refresh now",
       "engagementSub": "likes, comments, shares, saves",

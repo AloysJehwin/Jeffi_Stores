@@ -1000,16 +1000,6 @@
     }
   },
   "overview": {
-    "periodPresets": {
-      "today": "ഇന്ന്",
-      "yesterday": "ഇന്നലെ",
-      "days7": "7 ദിവസം",
-      "days30": "30 ദിവസം",
-      "month": "ഈ മാസം",
-      "lastMonth": "കഴിഞ്ഞ മാസം",
-      "days90": "90 ദിവസം",
-      "fy": "ഈ FY"
-    },
     "now": "ഇപ്പോൾ",
     "needsAttention": "ശ്രദ്ധ ആവശ്യമുള്ളവ",
     "nothingNeedsAttention": "ഇപ്പോൾ ശ്രദ്ധ ആവശ്യമുള്ളതായി ഒന്നുമില്ല.",
@@ -1291,12 +1281,6 @@
       "summary": "സംഗ്രഹം",
       "store": "സ്റ്റോർ",
       "ip": "IP"
-    },
-    "period": {
-      "presets": "കാലയളവ് പ്രീസെറ്റുകൾ",
-      "from": "മുതൽ",
-      "to": "വരെ",
-      "rangeTo": "മുതൽ"
     },
     "actions": {
       "stepOk": "ഘട്ടം പൂർത്തിയായി",
@@ -1725,7 +1709,6 @@
     }
   },
   "skeletons": {
-    "to": "മുതൽ",
     "customers": {
       "liveStores": "ലൈവ് സ്റ്റോറുകൾ",
       "newSignups": "പുതിയ സൈൻഅപ്പുകൾ",
@@ -4956,8 +4939,6 @@
       "devCreds": "ഡെവ് ക്രെഡ്സ്",
       "devCredentials": "ഡെവ് ക്രെഡൻഷ്യലുകൾ",
       "allMembers": "എല്ലാ അംഗങ്ങളും",
-      "fromDate": "ആരംഭ തീയതി",
-      "toDate": "അവസാന തീയതി",
       "sources": "ഉറവിടങ്ങൾ",
       "refreshed": "{system}: റിഫ്രഷ് ചെയ്തത് {time}",
       "neverRefreshed": "{system}: ഇതുവരെ റിഫ്രഷ് ചെയ്തിട്ടില്ല",

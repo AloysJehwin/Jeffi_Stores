@@ -4349,8 +4349,6 @@
     "loadFailed": "ইনসাইট লোড করা যায়নি",
     "workflowAria": "ওয়ার্কফ্লো",
     "allWorkflows": "সব ওয়ার্কফ্লো",
-    "rangeAria": "সময়সীমা",
-    "lastDays": "গত {days} দিন",
     "loading": "লোড হচ্ছে...",
     "runsStarted": "শুরু হওয়া রান",
     "completedCancelled": "{completed}টি সম্পন্ন · {cancelled}টি বাতিল",

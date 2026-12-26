@@ -62,7 +62,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     <PageBody>
       <PageHeader title={t('customers.title')} description={t('customers.description')} />
 
-      <TabActionsHost>
+      <TabActionsHost keepLine={tab === 'list'}>
       <div data-tour="customers.tabs">
       <OverviewTabs
         basePath={ap('/admin/customers', host)}

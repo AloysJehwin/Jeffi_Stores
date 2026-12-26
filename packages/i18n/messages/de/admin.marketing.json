@@ -1449,7 +1449,6 @@
       "refreshFailed": "Aktualisierung fehlgeschlagen",
       "refreshedWithProblems": "Mit Problemen aktualisiert: {errors}",
       "refreshed": "Kennzahlen und Posteingang aktualisiert.",
-      "days": "{count} T",
       "refreshing": "Wird aktualisiert …",
       "refreshNow": "Jetzt aktualisieren",
       "engagementSub": "Likes, Kommentare, geteilte Beiträge, gespeicherte Beiträge",

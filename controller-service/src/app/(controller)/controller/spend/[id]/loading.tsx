@@ -13,8 +13,7 @@ export default function Loading() {
         <Sk className="h-8 w-56" />
         <Sk className="h-4 w-80 max-w-full" />
       </div>
-      <LoadingTabs tabs={[t('spend.tabs.overview'), ...SPEND_CATEGORIES.map(c => categoryText(t, c))]} active={0} />
-      <Sk className="h-control w-full max-w-xl rounded-lg" />
+      <LoadingTabs tabs={[t('spend.tabs.overview'), ...SPEND_CATEGORIES.map(c => categoryText(t, c))]} active={0} period />
       <StoreSpendLoading />
     </div>
   )

@@ -205,7 +205,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
     <PageBody>
       <PageHeader title={t('brands.title')} description={t('brands.description')} />
 
-      <TabActionsHost>
+      <TabActionsHost keepLine={tab === 'list'}>
       <div data-tour="brands.tabs">
       <TabLinks
         tabs={[

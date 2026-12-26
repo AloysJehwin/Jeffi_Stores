@@ -6,6 +6,7 @@ import { api, Kpi } from '@/components/admin/kit/core'
 import AdminSelect from '@/components/admin/AdminSelect'
 import { Card } from '@/components/admin/kit/layout'
 import { ListBusy } from '@/components/admin/kit/list-busy'
+import { DaysBar } from '@/components/admin/kit/period'
 import { MiniStat } from '@/components/admin/kit/stats'
 import { ErrorState } from '@/components/admin/kit/states'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
@@ -14,7 +15,6 @@ import { WF_API } from '../workflows/types'
 import { CommonErrors, FailureTrend, RunsTrend, SlowestNodes, fmtMs, pct } from './InsightsCharts'
 
 // i18n-keys: controller.workflows.insights.duration.*
-const RANGES = [7, 30, 90] as const
 const BAD = 'text-red-600 dark:text-red-400'
 
 /** The Insights tab: how one workflow or all of them are doing over time (from the daily stats, so past the retention window), and the worker's health. */
@@ -53,10 +53,8 @@ export default function InsightsClient() {
   const h = data?.health
   return (
     <div className="space-y-5 max-md:space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <AdminSelect ariaLabel={ti('workflowAria')} className="w-64 max-w-full" value={workflowId} onChange={setWorkflowId} options={[{ value: '', label: ti('allWorkflows') }, ...workflows.map(w => ({ value: w.id, label: w.name }))]} />
-        <AdminSelect ariaLabel={ti('rangeAria')} className="w-40" value={String(days)} onChange={v => setDays(Number(v))} options={RANGES.map(d => ({ value: String(d), label: ti('lastDays', { days: d }) }))} />
-      </div>
+      <DaysBar value={days} onChange={setDays} />
+      <AdminSelect ariaLabel={ti('workflowAria')} className="w-64 max-w-full" value={workflowId} onChange={setWorkflowId} options={[{ value: '', label: ti('allWorkflows') }, ...workflows.map(w => ({ value: w.id, label: w.name }))]} />
 
       <ListBusy nav={false} busy={loading} dim={!!data}>
         {!data || !t || !h ? (

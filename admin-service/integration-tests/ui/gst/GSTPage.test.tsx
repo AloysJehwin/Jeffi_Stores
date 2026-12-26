@@ -10,7 +10,7 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: any) => <a href={href} {...r}>{children}</a> }))
 vi.mock('@admin/app/(admin)/admin/gst/_components/TaxCredentialsGear', () => ({ default: () => null }))
-vi.mock('@/components/ui/DatePicker', () => ({ default: ({ value, onChange }: any) => <input data-testid="day" value={value} onChange={e => onChange(e.target.value)} /> }))
+vi.mock('@/components/ui/DatePicker', async orig => ({ ...(await orig<any>()), default: ({ value, onChange }: any) => <input data-testid="day" value={value} onChange={e => onChange(e.target.value)} /> }))
 const exported = vi.hoisted(() => ({ props: {} as Record<string, unknown> }))
 vi.mock('@/components/admin/export/ExportButton', () => ({ ExportButton: (p: Record<string, unknown>) => ((exported.props = p), null) }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() }))
@@ -73,6 +73,11 @@ describe('the GST page', () => {
     fireEvent.click(screen.getByRole('button', { name }))
     await act(async () => {})
   }
+  /** Types a date into the period's menu: 0 is From, 1 is To. */
+  const type = async (i: number, value: string) => {
+    await press('Choose period')
+    fireEvent.change(screen.getAllByTestId('day')[i], { target: { value } })
+  }
   const greyed = (label: string) => !!figure(label).closest('.opacity-60')
 
   it('sums what can be claimed, and beside it the tax of suppliers without a GSTIN, whose rows it marks', async () => {
@@ -91,6 +96,7 @@ describe('the GST page', () => {
 
   it('loads a period at its button, and exports the one shown', async () => {
     await open()
+    for (const name of ['Last Month', 'This Quarter', 'Choose period', 'Fetch Report']) expect(screen.getByRole('button', { name }).closest('[data-tab-tools]'), name).not.toBeNull()
     expect(asked()).toEqual(['2026-12-01 2026-12-26'])
     expect(exported.props).toMatchObject({ exportKey: 'gst.gstr1', range: { from: '2026-12-01', to: '2026-12-26' } })
     await press('Last Month')
@@ -102,7 +108,7 @@ describe('the GST page', () => {
 
   it('greys the old figures under typed dates until the report is fetched; the export writes the typed ones', async () => {
     await open()
-    fireEvent.change(screen.getAllByTestId('day')[0], { target: { value: '2026-10-05' } })
+    await type(0, '2026-10-05')
     expect(asked()).toHaveLength(1)
     expect(greyed('Invoices')).toBe(true)
     expect(screen.getByRole('status')).toHaveTextContent('Select a date range and click Fetch Report.')
@@ -123,7 +129,7 @@ describe('the GST page', () => {
     await open()
     const old = () => !!screen.getByText(text).closest('.opacity-60')
     expect(old()).toBe(false)
-    fireEvent.change(screen.getAllByTestId('day')[1], { target: { value: '2026-12-20' } })
+    await type(1, '2026-12-20')
     expect(old()).toBe(true)
     await press('From cash_sale · 1')
     expect(asked().at(-1)).toBe('2026-12-01 2026-12-20 online')

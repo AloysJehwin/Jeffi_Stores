@@ -6,16 +6,15 @@ import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
 import { needsEInvoice } from '@jeffi/gst/src/e-invoice'
 import { Loader2 } from 'lucide-react'
-import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
-import { Card, DataTable, EmptyState, Field, Fields, FormField, Kpi, PageBody, PageHeader, SegmentedControl, StatusBadge, Tabs, badgeCls, useActionToast, type DataCol, type StatusMap } from '@/components/admin/kit'
+import { Card, DataTable, EmptyState, Field, Fields, Kpi, PageBody, PageHeader, PeriodBar, StatusBadge, TabActionsHost, Tabs, badgeCls, useActionToast, type DataCol, type StatusMap } from '@/components/admin/kit'
 import { fmtQty } from '@/lib/shared/number-display'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import TaxCredentialsGear from './_components/TaxCredentialsGear'
 import { GstKpisSkeleton, GstTabSkeleton } from './_components/GstSkeleton'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
-import { istToday } from '@/lib/overview/period'
+import { istToday, type Period } from '@/lib/overview/period'
 import Ltr from '@/components/ui/Ltr'
 
 type Tab = 'gstr1' | 'gstr3b' | 'irn' | 'itc'
@@ -326,7 +325,6 @@ export default function GSTPage() {
     setTab(id)
     router.push(ap(`/admin/gst?tab=${id}`), { scroll: false })
   }
-  const [preset, setPreset] = useState('this_month')
   const initial = getPresetRange('this_month')
   const [from, setFrom] = useState(initial.from)
   const [to, setTo] = useState(initial.to)
@@ -411,14 +409,17 @@ export default function GSTPage() {
     fetchAll(from, to, src)
   }
 
-  function applyPreset(p: string) {
-    setPreset(p)
-    if (p !== 'custom') {
-      const range = getPresetRange(p)
-      setFrom(range.from)
-      setTo(range.to)
-      fetchAll(range.from, range.to, sources)
-    }
+  const presets = [
+    { id: 'this_month', label: t('gst.preset.thisMonth'), range: getPresetRange('this_month') },
+    { id: 'last_month', label: t('gst.preset.lastMonth'), range: getPresetRange('last_month') },
+    { id: 'this_quarter', label: t('gst.preset.thisQuarter'), range: getPresetRange('this_quarter') },
+  ]
+
+  /** A preset loads its report at once, typed dates wait for Fetch Report. */
+  function choosePeriod(p: Period) {
+    setFrom(p.from)
+    setTo(p.to)
+    if (presets.some(x => x.range.from === p.from && x.range.to === p.to)) fetchAll(p.from, p.to, sources)
   }
 
   function handleFetch() {
@@ -454,40 +455,23 @@ export default function GSTPage() {
         }
       />
 
-      <div data-tour="gst.periods" className="flex flex-wrap items-end gap-3">
-        <SegmentedControl
-          value={preset}
-          onChange={applyPreset}
-          options={[
-            { value: 'this_month', label: t('gst.preset.thisMonth') },
-            { value: 'last_month', label: t('gst.preset.lastMonth') },
-            { value: 'this_quarter', label: t('gst.preset.thisQuarter') },
-            { value: 'custom', label: t('gst.preset.custom') },
-          ]}
-        />
-        <FormField label={t('gst.from')}>
-          <DatePicker
-            value={from}
-            onChange={v => {
-              setFrom(v)
-              setPreset('custom')
-            }}
-          />
-        </FormField>
-        <FormField label={t('gst.to')}>
-          <DatePicker
-            value={to}
-            onChange={v => {
-              setTo(v)
-              setPreset('custom')
-            }}
-          />
-        </FormField>
-        <button type="button" onClick={handleFetch} disabled={loading} className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600 disabled:opacity-50">
-          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-          {loading ? t('gst.fetching') : t('gst.fetch')}
-        </button>
+      <TabActionsHost>
+      <div data-tour="gst.tabs">
+        <Tabs tabs={tabs} value={tab} onChange={handleTabChange} />
       </div>
+      <PeriodBar
+        tour="gst.periods"
+        presets={presets}
+        value={{ from, to }}
+        onChange={choosePeriod}
+        compare={false}
+        actions={
+          <button type="button" onClick={handleFetch} disabled={loading} className="control-md bg-accent-500 font-medium text-white hover:bg-accent-600 disabled:opacity-50">
+            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {loading ? t('gst.fetching') : t('gst.fetch')}
+          </button>
+        }
+      />
       {stale && <p role="status" className="text-xs text-foreground-muted">{t('gst.selectRange')}</p>}
 
       {(bySource.length > 1 || sources) && (
@@ -531,10 +515,6 @@ export default function GSTPage() {
         {!!gstr1Summary.unpaidCount && <p className="mt-2 text-xs text-foreground-muted">{t('gst.unpaidNote', { count: gstr1Summary.unpaidCount })}</p>}
         </div>
       )}
-
-      <div data-tour="gst.tabs">
-        <Tabs tabs={tabs} value={tab} onChange={handleTabChange} />
-      </div>
 
       {loading && <GstTabSkeleton tab={tab} />}
 
@@ -698,6 +678,7 @@ export default function GSTPage() {
           )}
         </div>
       )}
+      </TabActionsHost>
     </PageBody>
   )
 }

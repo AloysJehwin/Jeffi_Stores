@@ -1000,16 +1000,6 @@
     }
   },
   "overview": {
-    "periodPresets": {
-      "today": "આજે",
-      "yesterday": "ગઈકાલે",
-      "days7": "7 દિવસ",
-      "days30": "30 દિવસ",
-      "month": "આ મહિને",
-      "lastMonth": "ગયા મહિને",
-      "days90": "90 દિવસ",
-      "fy": "આ નાણાકીય વર્ષ"
-    },
     "now": "હમણાં",
     "needsAttention": "ધ્યાન આપવાની જરૂર",
     "nothingNeedsAttention": "અત્યારે કશા પર ધ્યાન આપવાની જરૂર નથી.",
@@ -1291,12 +1281,6 @@
       "summary": "સારાંશ",
       "store": "સ્ટોર",
       "ip": "IP"
-    },
-    "period": {
-      "presets": "સમયગાળાના પ્રીસેટ",
-      "from": "થી",
-      "to": "સુધી",
-      "rangeTo": "થી"
     },
     "actions": {
       "stepOk": "પગલું પૂર્ણ",
@@ -1725,7 +1709,6 @@
     }
   },
   "skeletons": {
-    "to": "થી",
     "customers": {
       "liveStores": "લાઇવ સ્ટોર",
       "newSignups": "નવા સાઇનઅપ",
@@ -4956,8 +4939,6 @@
       "devCreds": "ડેવ ક્રેડ",
       "devCredentials": "ડેવ ક્રેડેન્શિયલ",
       "allMembers": "બધા સભ્યો",
-      "fromDate": "શરૂ તારીખ",
-      "toDate": "અંત તારીખ",
       "sources": "સ્ત્રોત",
       "refreshed": "{system}: {time} રિફ્રેશ થયું",
       "neverRefreshed": "{system}: ક્યારેય રિફ્રેશ થયું નથી",

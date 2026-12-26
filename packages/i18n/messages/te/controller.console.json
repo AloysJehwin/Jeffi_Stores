@@ -1000,16 +1000,6 @@
     }
   },
   "overview": {
-    "periodPresets": {
-      "today": "ఈ రోజు",
-      "yesterday": "నిన్న",
-      "days7": "7 రోజులు",
-      "days30": "30 రోజులు",
-      "month": "ఈ నెల",
-      "lastMonth": "గత నెల",
-      "days90": "90 రోజులు",
-      "fy": "ఈ FY"
-    },
     "now": "ఇప్పుడు",
     "needsAttention": "దృష్టి పెట్టాల్సినవి",
     "nothingNeedsAttention": "ప్రస్తుతం దృష్టి పెట్టాల్సినవి ఏవీ లేవు.",
@@ -1291,12 +1281,6 @@
       "summary": "సారాంశం",
       "store": "స్టోర్",
       "ip": "IP"
-    },
-    "period": {
-      "presets": "వ్యవధి ప్రీసెట్‌లు",
-      "from": "నుండి",
-      "to": "వరకు",
-      "rangeTo": "నుండి"
     },
     "actions": {
       "stepOk": "దశ పూర్తయింది",
@@ -1725,7 +1709,6 @@
     }
   },
   "skeletons": {
-    "to": "నుండి",
     "customers": {
       "liveStores": "లైవ్ స్టోర్‌లు",
       "newSignups": "కొత్త సైన్‌అప్‌లు",
@@ -4956,8 +4939,6 @@
       "devCreds": "డెవ్ క్రెడ్స్",
       "devCredentials": "డెవ్ క్రెడెన్షియల్స్",
       "allMembers": "సభ్యులందరూ",
-      "fromDate": "ప్రారంభ తేదీ",
-      "toDate": "ముగింపు తేదీ",
       "sources": "మూలాలు",
       "refreshed": "{system}: రిఫ్రెష్ అయిన సమయం {time}",
       "neverRefreshed": "{system}: ఎప్పుడూ రిఫ్రెష్ కాలేదు",

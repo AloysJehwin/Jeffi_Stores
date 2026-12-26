@@ -10,7 +10,7 @@ export default async function Loading() {
   const india = (await getStoreRegion().catch(() => INDIA_REGION)).isIndia
   return (
     <PageLoading title={t('offers.title')} description={india ? t('offers.description') : t('offers.abroad.description')}>
-      <LoadingTabs tabs={[t('offers.tabs.overview'), ...(india ? [t('offers.tabs.bank')] : []), t('offers.tabs.offers'), t('offers.tabs.drafts')]} />
+      <LoadingTabs tabs={[t('offers.tabs.overview'), ...(india ? [t('offers.tabs.bank')] : []), t('offers.tabs.offers'), t('offers.tabs.drafts')]} period />
       <div className="space-y-4">
         <OffersOverviewLoading />
       </div>

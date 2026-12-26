@@ -1000,16 +1000,6 @@
     }
   },
   "overview": {
-    "periodPresets": {
-      "today": "आज",
-      "yesterday": "कल",
-      "days7": "7 दिन",
-      "days30": "30 दिन",
-      "month": "इस महीने",
-      "lastMonth": "पिछले महीने",
-      "days90": "90 दिन",
-      "fy": "इस वित्त वर्ष"
-    },
     "now": "अभी",
     "needsAttention": "ध्यान देने की ज़रूरत",
     "nothingNeedsAttention": "अभी किसी चीज़ पर ध्यान देने की ज़रूरत नहीं है।",
@@ -1291,12 +1281,6 @@
       "summary": "सारांश",
       "store": "स्टोर",
       "ip": "IP"
-    },
-    "period": {
-      "presets": "अवधि प्रीसेट",
-      "from": "से",
-      "to": "तक",
-      "rangeTo": "से"
     },
     "actions": {
       "stepOk": "चरण पूरा",
@@ -1725,7 +1709,6 @@
     }
   },
   "skeletons": {
-    "to": "से",
     "customers": {
       "liveStores": "लाइव स्टोर",
       "newSignups": "नए साइनअप",
@@ -4956,8 +4939,6 @@
       "devCreds": "डेव क्रेड",
       "devCredentials": "डेव क्रेडेंशियल",
       "allMembers": "सभी सदस्य",
-      "fromDate": "शुरू की तारीख",
-      "toDate": "अंत की तारीख",
       "sources": "स्रोत",
       "refreshed": "{system}: रीफ़्रेश हुआ {time}",
       "neverRefreshed": "{system}: कभी रीफ़्रेश नहीं हुआ",

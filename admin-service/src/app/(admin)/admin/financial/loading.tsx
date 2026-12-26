@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server'
-import { LoadingTabs, PageLoading, Sk } from '@/components/admin/kit/skeleton'
+import { LoadingTabs, PageLoading } from '@/components/admin/kit/skeleton'
 import { INDIA_REGION } from '@/lib/region/store-region'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { OverviewTabSkeleton } from './_components/FinanceSkeletons'
@@ -14,8 +14,7 @@ export default async function Loading() {
   return (
     <PageLoading title={t('financial.title')} description={t('financial.description')}>
       {/* i18n-keys: admin.commerce.financial.tabs.* */}
-      <LoadingTabs tabs={TABS.filter(k => india || !INDIA_ONLY.includes(k)).map(k => t(`financial.tabs.${k}`))} />
-      <Sk className="h-control w-full max-w-2xl rounded-lg" />
+      <LoadingTabs tabs={TABS.filter(k => india || !INDIA_ONLY.includes(k)).map(k => t(`financial.tabs.${k}`))} period />
       <OverviewTabSkeleton />
     </PageLoading>
   )

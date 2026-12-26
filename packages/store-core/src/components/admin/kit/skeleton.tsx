@@ -104,10 +104,16 @@ export function LoadingKpis({ labels }: { labels: string[] }) {
   )
 }
 
-/** The tab strip with its real tab names. */
-export function LoadingTabs({ tabs, active = 0 }: { tabs: string[]; active?: number }) {
-  return (
-    <div className="flex gap-0.5 overflow-hidden border-b border-border-default">
+/** The tab strip with its real tab names. `period`: the open tab has a date range, which stands at the end of the tab
+ * line, on phones on the line under it (TabStrip, TabActionsPortal); 'short' for a few day counts or the menu alone.
+ * `tools`: what stands before the range. */
+export function LoadingTabs({ tabs, active = 0, period, tools }: { tabs: string[]; active?: number; period?: boolean | 'short'; tools?: ReactNode }) {
+  const strip = (
+    <div
+      className={`flex gap-0.5 overflow-hidden ${
+        period ? 'min-w-0 max-w-full flex-1 md:flex-[1_0_auto] max-md:basis-full max-md:border-b max-md:border-border-default' : 'border-b border-border-default'
+      }`}
+    >
       {tabs.map((t, i) => (
         <span
           key={t}
@@ -116,6 +122,16 @@ export function LoadingTabs({ tabs, active = 0 }: { tabs: string[]; active?: num
           {t}
         </span>
       ))}
+    </div>
+  )
+  if (!period) return strip
+  return (
+    <div className="flex flex-wrap-reverse items-end justify-end gap-x-3 border-b border-border-default max-md:flex-wrap max-md:border-b-0">
+      {strip}
+      <div className="ms-auto flex flex-wrap items-center justify-end gap-1.5 pb-1.5 max-md:basis-full max-md:justify-start max-md:pb-0 max-md:pt-4">
+        {tools}
+        <Sk className={`h-control w-32 rounded-lg ${period === 'short' ? 'md:w-44' : 'xl:w-[36rem]'}`} />
+      </div>
     </div>
   )
 }

@@ -20,7 +20,7 @@ import { useConfirm } from '@/contexts/ConfirmContext'
 import { ap } from '@/lib/shared/admin-path'
 import CopySku from '@/components/ui/CopySku'
 import { useCanWrite, useHasScope } from '@/contexts/AdminScopesContext'
-import { Tabs } from '@/components/admin/kit/core'
+import { TabActionsHost, Tabs } from '@/components/admin/kit/core'
 import { LoadingKpis, LoadingTable } from '@/components/admin/kit/skeleton'
 import { InfiniteFooter, fetchJson, useInfiniteList } from '@/components/admin/kit/infinite'
 import { ListBusy } from '@/components/admin/kit/list-busy'
@@ -1767,14 +1767,16 @@ export default function InventoryClient() {
   }
 
   return (
-    <div className="space-y-5 max-md:space-y-4">
-      <div data-tour="inventory.tabs">
-        <Tabs tabs={tabs} value={tab} onChange={handleTabChange} />
+    <TabActionsHost>
+      <div className="space-y-5 max-md:space-y-4">
+        <div data-tour="inventory.tabs">
+          <Tabs tabs={tabs} value={tab} onChange={handleTabChange} />
+        </div>
+        <div>
+          {tab === 'overview' && <div data-tour="inventory.overview"><InventoryOverviewTab /></div>}
+          {tab !== 'overview' && <StockTab key={tab} view={tab} />}
+        </div>
       </div>
-      <div>
-        {tab === 'overview' && <div data-tour="inventory.overview"><InventoryOverviewTab /></div>}
-        {tab !== 'overview' && <StockTab key={tab} view={tab} />}
-      </div>
-    </div>
+    </TabActionsHost>
   )
 }

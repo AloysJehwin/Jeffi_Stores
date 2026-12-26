@@ -10,7 +10,7 @@ export default function Loading() {
     <ConsoleLoading eyebrow={t('showcase.analytics.eyebrow')}>
       <div className="space-y-5 max-md:space-y-4">
         {/* i18n-keys: controller.ecom.showcase.analytics.tabs.* */}
-        <LoadingTabs tabs={SHOWCASE_TABS.map(id => t(`showcase.analytics.tabs.${id}`))} />
+        <LoadingTabs tabs={SHOWCASE_TABS.map(id => t(`showcase.analytics.tabs.${id}`))} period="short" />
         <AnalyticsTabLoading tab="overview" />
       </div>
     </ConsoleLoading>

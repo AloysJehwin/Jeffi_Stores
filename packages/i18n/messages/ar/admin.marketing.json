@@ -1449,7 +1449,6 @@
       "refreshFailed": "تعذّر التحديث",
       "refreshedWithProblems": "تم التحديث مع وجود مشكلات: {errors}",
       "refreshed": "تم تحديث المقاييس وصندوق الوارد.",
-      "days": "{count} يوم",
       "refreshing": "جارٍ التحديث...",
       "refreshNow": "تحديث الآن",
       "engagementSub": "الإعجابات والتعليقات والمشاركات وعمليات الحفظ",

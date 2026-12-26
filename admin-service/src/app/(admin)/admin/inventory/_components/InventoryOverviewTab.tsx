@@ -2,17 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { formatNumber, type Formatters } from '@jeffi/i18n'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { useStoreFormatters } from '@/hooks/useStoreFormatters'
-import { AlertTriangle, ArrowRight, CircleAlert, Info, RefreshCw } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CircleAlert, Info } from 'lucide-react'
 import { ap } from '@/lib/shared/admin-path'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useLiveRefresh } from '@/lib/client/live-refresh'
 import InventoryOverviewSkeleton from './InventoryOverviewSkeleton'
 import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters'
+import { PeriodBar, usePeriod } from '@/components/admin/kit/period'
 import { PRODUCT_SEARCH, VALUATION_ALIASES, VALUATION_FIELDS } from '@/lib/filters/fields/inventory'
 import {
   Badge,
@@ -33,16 +33,6 @@ import {
   type DonutSegment,
   type RankedItem,
 } from './InventoryOverviewCharts'
-import {
-  PRESETS,
-  formatRange,
-  storeToday,
-  matchPreset,
-  presetRange,
-  rangeFromParams,
-  type PresetId,
-  type Range,
-} from './inventoryOverviewPeriod'
 import { WidgetArea } from '@/components/admin/widgets/WidgetArea'
 import { useStoreKpiFormats, type StoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import Ltr from '@/components/ui/Ltr'
@@ -227,42 +217,6 @@ function typeLabel(t: ReturnType<typeof useTranslations>, type: string): string 
   }
 }
 const TYPE_TONE: Record<string, Tone> = { purchase: 'green', sale: 'blue', return: 'amber', adjustment: 'muted' }
-
-function PeriodPicker({ value, today, onChange }: { value: Range; today: string; onChange: (r: Range) => void }) {
-  const t = useTranslations('admin.commerce')
-  const kt = useTranslations('admin.kit')
-  const locale = useLocale()
-  const presetLabel: Record<PresetId, string> = {
-    '7d': t('inventory.presets.d7'),
-    '30d': t('inventory.presets.d30'),
-    this_month: t('inventory.presets.thisMonth'),
-    last_month: t('inventory.presets.lastMonth'),
-    '90d': t('inventory.presets.d90'),
-    fy: t('inventory.presets.fy'),
-  }
-  const fyStartMonth = useStoreConfig().region?.fyStartMonth
-  const active = matchPreset(value, today, fyStartMonth)
-  return (
-    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
-      <div role="group" aria-label={kt('period.presetsLabel')} className="flex w-fit h-control gap-0.5 p-0.5 shrink-0 bg-surface-elevated border border-border-default rounded-lg overflow-x-auto max-w-full">
-        {PRESETS.map(p => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => onChange(presetRange(p.id, today, fyStartMonth))}
-            aria-pressed={active === p.id}
-            className={`px-2.5 text-xs font-medium rounded-md whitespace-nowrap ${
-              active === p.id ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'
-            }`}
-          >
-            {presetLabel[p.id]}
-          </button>
-        ))}
-      </div>
-      <p className="text-xs text-foreground-secondary">{formatRange(value, locale)}</p>
-    </div>
-  )
-}
 
 interface AttentionItem {
   key: string
@@ -456,18 +410,9 @@ export default function InventoryOverviewTab() {
   const t = useTranslations('admin.commerce')
   const tc = useTranslations('common')
   const f = useStoreFormatters()
-  const region = useStoreConfig().region
-  const tz = region?.timeZone
-  const india = region?.isIndia !== false
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
+  const india = useStoreConfig().region?.isIndia !== false
   const canWrite = useCanWrite('inventory')
-  const today = useMemo(() => storeToday(tz), [tz])
-  const range = useMemo(
-    () => rangeFromParams(searchParams.get('from'), searchParams.get('to'), today),
-    [searchParams, today]
-  )
+  const [range, setRange] = usePeriod()
   // Stock, movement and expiry figures follow the valuation tab's product filters.
   const filters = useFilterQuery(VALUATION_FIELDS, { aliases: VALUATION_ALIASES })
   const [data, setData] = useState<Overview | null>(null)
@@ -503,14 +448,6 @@ export default function InventoryOverviewTab() {
   useLiveRefresh(() => {
     if (!loading) void load(true)
   })
-
-  function setRange(r: Range) {
-    const params = new URLSearchParams(searchParams.toString())
-    params.set('tab', 'overview')
-    params.set('from', r.from)
-    params.set('to', r.to)
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false })
-  }
 
   const attention = useMemo(() => (data ? buildAttention(data, t, money, india) : []), [data, t, money, india])
   const segments = useMemo(() => (data ? buildCategorySegments(data.byCategory, t('inventory.overview.other')) : []), [data, t])
@@ -646,6 +583,7 @@ export default function InventoryOverviewTab() {
     { key: 'value', label: t('inventory.overview.value'), num: true, render: r => money(r.value), sort: r => r.value },
   ]
 
+  const periodBar = <PeriodBar value={range} onChange={setRange} onRefresh={() => load()} busy={loading} />
   const filterBar = (
     <ListFilters
       entity="inventory.valuation"
@@ -661,7 +599,7 @@ export default function InventoryOverviewTab() {
   if (loading && !data) {
     return (
       <div className="space-y-5 max-md:space-y-4">
-        <PeriodPicker value={range} today={today} onChange={setRange} />
+        {periodBar}
         {filterBar}
         <InventoryOverviewSkeleton />
       </div>
@@ -671,7 +609,7 @@ export default function InventoryOverviewTab() {
   if (!data) {
     return (
       <div className="space-y-5 max-md:space-y-4">
-        <PeriodPicker value={range} today={today} onChange={setRange} />
+        {periodBar}
         {filterBar}
         <Banner ok={false}>
           {error || t('inventory.overview.loadFailed')}{' '}
@@ -688,21 +626,7 @@ export default function InventoryOverviewTab() {
 
   return (
     <div className={`space-y-5 max-md:space-y-4 ${loading ? 'opacity-70 transition-opacity' : ''}`}>
-      <div className="flex items-start gap-2">
-        <div className="flex-1 min-w-0">
-          <PeriodPicker value={range} today={today} onChange={setRange} />
-        </div>
-        <button
-          type="button"
-          onClick={() => load()}
-          disabled={loading}
-          title={t('inventory.overview.refresh')}
-          aria-label={t('inventory.overview.refresh')}
-          className="control-md control-icon shrink-0 border border-border-default text-foreground-muted hover:text-foreground disabled:opacity-50"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-        </button>
-      </div>
+      {periodBar}
       {filterBar}
       {error && <Banner ok={false}>{error}</Banner>}
 

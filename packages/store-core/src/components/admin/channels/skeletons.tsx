@@ -6,23 +6,6 @@ type T = ReturnType<typeof useTranslations<'admin.customers'>>
 
 // Loading shapes shared by the channel consoles (Amazon, Merchant, the ads consoles, marketplaces). Server-safe.
 
-/** The RangePresets control with its real labels; the default preset is highlighted. */
-export function RangeLoading({ presets = [7, 14, 30, 90], active = 30 }: { presets?: number[]; active?: number }) {
-  return (
-    <>
-      <div className="flex h-control w-fit gap-0.5 rounded-lg border border-border-default bg-surface-elevated p-0.5 max-md:hidden">
-        {presets.map(n => (
-          <span key={n} className={`flex items-center rounded-md px-3 text-xs font-medium ${n === active ? 'bg-accent-500 text-white' : 'text-foreground-muted'}`}>
-            {n}d
-          </span>
-        ))}
-      </div>
-      {/* Phones: the select RangePresets shows there. */}
-      <span aria-hidden className="h-control w-20 rounded-lg border border-border-default bg-surface-elevated md:hidden" />
-    </>
-  )
-}
-
 /** A titled section holding a table: real heading and column names, rows shimmer. */
 export function TableSectionLoading({ title, columns, rows = 5, note, numeric }: { title: string; columns: string[]; rows?: number; note?: string; numeric?: string[] }) {
   return (

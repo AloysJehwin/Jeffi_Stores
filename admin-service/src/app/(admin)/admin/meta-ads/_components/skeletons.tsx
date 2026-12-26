@@ -64,14 +64,14 @@ export function MetaAdsTabLoading({ tab }: { tab: string }) {
 }
 
 /** Everything under the header: ad account line, tabs, the tab's content. */
-export function MetaAdsBodyLoading({ tab = 'overview' }: { tab?: string }) {
+export function MetaAdsBodyLoading({ tab = 'overview', ranged = true }: { tab?: string; ranged?: boolean }) {
   const t = useTranslations('admin.marketing')
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
         <Sk className="h-3.5 w-56" />
       </div>
-      <LoadingTabs tabs={META_ADS_TABS.map(id => t(`metaAds.tabs.${id}`))} active={Math.max(0, META_ADS_TABS.indexOf(tab))} />
+      <LoadingTabs tabs={META_ADS_TABS.map(id => t(`metaAds.tabs.${id}`))} active={Math.max(0, META_ADS_TABS.indexOf(tab))} period={ranged && 'short'} />
       <MetaAdsTabLoading tab={tab} />
     </>
   )

@@ -238,7 +238,7 @@ export default function WalletClient({
         description={india ? t('wallet.description') : t('wallet.abroad.description')}
       />
 
-      <TabActionsHost>
+      <TabActionsHost keepLine={tab === 'list'}>
         <TabLinks
           value={tab}
           tabs={[

@@ -1230,7 +1230,6 @@
     "analytics": {
       "description": "પ્રોડક્ટ એનાલિટિક્સ",
       "loading": "પ્રોડક્ટ એનાલિટિક્સ લોડ થઈ રહ્યું છે",
-      "daysShort": "{days}દિ",
       "views": "વ્યૂ",
       "cartAdds": "કાર્ટમાં ઉમેર્યા",
       "orders": "ઑર્ડર",
@@ -2647,14 +2646,6 @@
       "return": "પરત",
       "adjustment": "ગોઠવણ"
     },
-    "presets": {
-      "d7": "7 દિવસ",
-      "d30": "30 દિવસ",
-      "thisMonth": "આ મહિને",
-      "lastMonth": "ગયા મહિને",
-      "d90": "90 દિવસ",
-      "fy": "આ નાણાકીય વર્ષ"
-    },
     "charts": {
       "noData": "આ સમયગાળામાં કોઈ ડેટા નથી.",
       "stockByCategory": "કેટેગરી મુજબ સ્ટોક મૂલ્ય",
@@ -2716,7 +2707,6 @@
       "lot": "લૉટ {lot}",
       "expired": "એક્સપાયર થયું",
       "productsNoun": "પ્રોડક્ટ્સ",
-      "refresh": "રિફ્રેશ કરો",
       "estimatedNoCost": "{value} અંદાજિત (પડતર ભાવ નથી)",
       "skusInStock": "{count} SKU સ્ટોકમાં",
       "overCost": "પડતર કરતાં {percent}% વધુ",
@@ -5839,8 +5829,6 @@
         "out": "પૈસા ગયા",
         "channel": "માધ્યમ",
         "anyChannel": "કોઈ પણ માધ્યમ",
-        "from": "ક્યારથી",
-        "to": "ક્યાં સુધી",
         "reset": "રીસેટ કરો",
         "apply": "લાગુ કરો",
         "search": "લાઇન શોધો",
@@ -6066,11 +6054,8 @@
     "preset": {
       "thisMonth": "આ મહિને",
       "lastMonth": "ગયા મહિને",
-      "thisQuarter": "આ ત્રિમાસિક",
-      "custom": "કસ્ટમ"
+      "thisQuarter": "આ ત્રિમાસિક"
     },
-    "from": "થી",
-    "to": "સુધી",
     "fetching": "લાવી રહ્યા છીએ…",
     "fetch": "રિપોર્ટ લાવો",
     "revenueSources": "આવકના સ્રોત",

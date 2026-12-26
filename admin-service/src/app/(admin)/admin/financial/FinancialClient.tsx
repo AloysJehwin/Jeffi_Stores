@@ -103,7 +103,7 @@ export default function FinancialClient({ razorpayTab }: { razorpayTab: { route:
   }
 
   return (
-    <TabActionsHost>
+    <TabActionsHost keepLine={tab === 'razorpay'}>
     <div className="space-y-5 max-md:space-y-4">
       <div data-tour="financial.tabs">
       <Tabs

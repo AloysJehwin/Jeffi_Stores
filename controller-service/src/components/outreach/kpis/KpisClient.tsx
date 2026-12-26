@@ -45,11 +45,9 @@ export default function KpisClient({ workflowId }: { workflowId?: string }) {
   const name = workflowId ? data?.options.workflows.find(w => w.id === workflowId)?.name : null
   return (
     <div className="space-y-5 max-md:space-y-4">
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={load} busy={loading} />
       {name && <p className="text-sm font-semibold text-foreground">{name}</p>}
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <KpiFilters value={filters} options={data?.options ?? null} onChange={setFilters} fixedWorkflow={!!workflowId} />
-        <PeriodBar value={period} onChange={setPeriod} onRefresh={load} busy={loading} />
-      </div>
+      <KpiFilters value={filters} options={data?.options ?? null} onChange={setFilters} fixedWorkflow={!!workflowId} />
       {error ? (
         <ErrorState title={t('loadFailed')} body={error} />
       ) : (

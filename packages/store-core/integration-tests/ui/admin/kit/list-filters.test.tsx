@@ -109,8 +109,9 @@ describe('ListFilters', () => {
     expect(screen.queryByText(/^Created=/)).toBeNull()
   })
 
-  // The tools line is `hidden` in the markup (globals.css shows it on phones), so space-y-* passes it over.
-  it('stands 8px under its period on phones, without cards between the two', async () => {
+  // The tools line is `hidden` in the markup (globals.css shows it on phones, 16px above what follows a first child), so
+  // space-y-* passes it over.
+  it('has its period first on phones, 8px above the search field, or above the cards the shop added', async () => {
     window.matchMedia = ((q: string) => ({ matches: q.includes('max-width'), media: q, addEventListener() {}, removeEventListener() {} })) as any
     const { container } = render(
       <TabActionsHost>
@@ -119,14 +120,15 @@ describe('ListFilters', () => {
     )
     const line = container.querySelector('[data-tab-tools-inline]')!
     expect(line).toHaveTextContent('All time')
-    expect(line.previousElementSibling).toHaveAttribute('hidden')
+    expect(line.previousElementSibling).toBeNull()
+    expect(line.nextElementSibling).toHaveAttribute('hidden')
     const css = await postcss([tailwindcss({ content: [{ raw: line.parentElement!.className }], corePlugins: { preflight: false } })]).process('@tailwind utilities', { from: undefined })
     const below: string[] = []
     css.root.walkDecls('margin-bottom', d => {
       const rule = d.parent as postcss.Rule
-      if (rule.selector.endsWith('>[data-tab-tools-inline]')) below.push(`${(rule.parent as postcss.AtRule).params}: ${d.value}`)
+      if (rule.selector.endsWith('>[data-tab-tools-inline]')) below.push(`${(rule.parent as postcss.AtRule).params}: ${d.value}${d.important ? ' !important' : ''}`)
     })
-    expect(below).toEqual(['not all and (min-width: 768px): 0.5rem'])
+    expect(below).toEqual(['not all and (min-width: 768px): 0.5rem !important'])
   })
 
   describe('the period of a list', () => {

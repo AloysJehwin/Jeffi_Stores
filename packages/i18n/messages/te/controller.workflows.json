@@ -4349,8 +4349,6 @@
     "loadFailed": "ఇన్‌సైట్‌లను లోడ్ చేయలేకపోయాము",
     "workflowAria": "వర్క్‌ఫ్లో",
     "allWorkflows": "అన్ని వర్క్‌ఫ్లోలు",
-    "rangeAria": "పరిధి",
-    "lastDays": "గత {days} రోజులు",
     "loading": "లోడ్ అవుతోంది...",
     "runsStarted": "ప్రారంభమైన రన్‌లు",
     "completedCancelled": "పూర్తయినవి: {completed} · రద్దయినవి: {cancelled}",

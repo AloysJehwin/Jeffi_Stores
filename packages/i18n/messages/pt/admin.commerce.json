@@ -1413,7 +1413,6 @@
     "analytics": {
       "description": "Análise do produto",
       "loading": "Carregando análise do produto",
-      "daysShort": "{days}d",
       "views": "Visualizações",
       "cartAdds": "Adições ao carrinho",
       "orders": "Pedidos",
@@ -2830,14 +2829,6 @@
       "return": "Devolvido",
       "adjustment": "Ajuste"
     },
-    "presets": {
-      "d7": "7 dias",
-      "d30": "30 dias",
-      "thisMonth": "Este mês",
-      "lastMonth": "Mês passado",
-      "d90": "90 dias",
-      "fy": "Este exercício"
-    },
     "charts": {
       "noData": "Nenhum dado neste período.",
       "stockByCategory": "Valor do estoque por categoria",
@@ -2899,7 +2890,6 @@
       "lot": "Lote {lot}",
       "expired": "Expirados",
       "productsNoun": "Produtos",
-      "refresh": "Atualizar",
       "estimatedNoCost": "{value} estimado (sem preço de custo)",
       "skusInStock": "{count, plural, one {{count} SKU em estoque} many {{count} SKUs em estoque} other {{count} SKUs em estoque}}",
       "overCost": "{percent}% acima do custo",
@@ -6025,8 +6015,6 @@
         "out": "Saídas",
         "channel": "Canal",
         "anyChannel": "Qualquer canal",
-        "from": "De",
-        "to": "Até",
         "reset": "Redefinir",
         "apply": "Aplicar",
         "search": "Buscar linhas",
@@ -6252,11 +6240,8 @@
     "preset": {
       "thisMonth": "Este mês",
       "lastMonth": "Mês passado",
-      "thisQuarter": "Este trimestre",
-      "custom": "Personalizado"
+      "thisQuarter": "Este trimestre"
     },
-    "from": "De",
-    "to": "Até",
     "fetching": "Buscando…",
     "fetch": "Buscar relatório",
     "revenueSources": "Fontes de receita",

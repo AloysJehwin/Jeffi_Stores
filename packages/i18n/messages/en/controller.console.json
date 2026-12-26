@@ -1140,16 +1140,6 @@
     }
   },
   "overview": {
-    "periodPresets": {
-      "today": "Today",
-      "yesterday": "Yesterday",
-      "days7": "7 days",
-      "days30": "30 days",
-      "month": "This month",
-      "lastMonth": "Last month",
-      "days90": "90 days",
-      "fy": "This FY"
-    },
     "now": "Now",
     "needsAttention": "Needs attention",
     "nothingNeedsAttention": "Nothing needs attention right now.",
@@ -1432,12 +1422,6 @@
       "summary": "Summary",
       "store": "Store",
       "ip": "IP"
-    },
-    "period": {
-      "presets": "Period presets",
-      "from": "From",
-      "to": "To",
-      "rangeTo": "to"
     },
     "actions": {
       "stepOk": "Step done",
@@ -1866,7 +1850,6 @@
     }
   },
   "skeletons": {
-    "to": "to",
     "customers": {
       "liveStores": "Live stores",
       "newSignups": "New signups",
@@ -5246,8 +5229,6 @@
       "devCreds": "Dev creds",
       "devCredentials": "Dev credentials",
       "allMembers": "All members",
-      "fromDate": "From date",
-      "toDate": "To date",
       "sources": "Sources",
       "refreshed": "{system}: refreshed {time}",
       "neverRefreshed": "{system}: refreshed never",

@@ -61,7 +61,8 @@ large size on phones. The number stands once, in `packages/store-core/tailwind.p
 3. **Tabs** (`TabStrip`, `Tabs`, `TabLinks`). A tab's tools (`TabActionsPortal`) go on the line under them. A stepper
    (the studios' Brief, Pages, Look, Build) shows its steps as numbers on phones, the current one with its name, with no
    connectors: one line in every language.
-4. **Tools line.** The period is at the start, the tools at the end.
+4. **Tools line.** The period is at the start, the tools at the end. A tab that draws its numbers before its period keeps
+   the line for it with `<TabActionsHost keepLine>`.
 5. **Search line** (`DataToolbar`). The field fills the line, then come the filter button and "…".
 6. **KPI cards**, two columns 12 apart. Holding a card opens its settings (`widgets/Adjustable.tsx`); "Add KPI cards"
    and "Customise dashboard" are rows of a "…" menu, never buttons of their own (`data-fold-always` folds even one).

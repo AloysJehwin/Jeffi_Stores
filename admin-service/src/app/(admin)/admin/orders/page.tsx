@@ -136,7 +136,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         }
       />
 
-      <TabActionsHost>
+      <TabActionsHost keepLine={tab === 'list'}>
         <div data-tour="orders.tabs">
           <TabLinks
             tabs={[

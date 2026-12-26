@@ -4353,8 +4353,6 @@
     "loadFailed": "Could not load the insights",
     "workflowAria": "Workflow",
     "allWorkflows": "All workflows",
-    "rangeAria": "Range",
-    "lastDays": "Last {days} days",
     "loading": "Loading...",
     "runsStarted": "Runs started",
     "completedCancelled": "{completed} completed · {cancelled} cancelled",

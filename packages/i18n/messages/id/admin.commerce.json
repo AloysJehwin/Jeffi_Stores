@@ -1413,7 +1413,6 @@
     "analytics": {
       "description": "Analitik produk",
       "loading": "Memuat analitik produk",
-      "daysShort": "{days} hr",
       "views": "Dilihat",
       "cartAdds": "Ditambahkan ke Keranjang",
       "orders": "Pesanan",
@@ -2830,14 +2829,6 @@
       "return": "Dikembalikan",
       "adjustment": "Penyesuaian"
     },
-    "presets": {
-      "d7": "7 hari",
-      "d30": "30 hari",
-      "thisMonth": "Bulan ini",
-      "lastMonth": "Bulan lalu",
-      "d90": "90 hari",
-      "fy": "Tahun fiskal ini"
-    },
     "charts": {
       "noData": "Tidak ada data dalam rentang ini.",
       "stockByCategory": "Nilai stok per kategori",
@@ -2899,7 +2890,6 @@
       "lot": "Lot {lot}",
       "expired": "Kedaluwarsa",
       "productsNoun": "Produk",
-      "refresh": "Muat ulang",
       "estimatedNoCost": "Perkiraan {value} (tanpa harga pokok)",
       "skusInStock": "{count} SKU tersedia",
       "overCost": "{percent}% di atas biaya",
@@ -6025,8 +6015,6 @@
         "out": "Uang keluar",
         "channel": "Saluran",
         "anyChannel": "Semua saluran",
-        "from": "Dari",
-        "to": "Sampai",
         "reset": "Atur ulang",
         "apply": "Terapkan",
         "search": "Cari baris",
@@ -6252,11 +6240,8 @@
     "preset": {
       "thisMonth": "Bulan Ini",
       "lastMonth": "Bulan Lalu",
-      "thisQuarter": "Kuartal Ini",
-      "custom": "Kustom"
+      "thisQuarter": "Kuartal Ini"
     },
-    "from": "Dari",
-    "to": "Sampai",
     "fetching": "Mengambil…",
     "fetch": "Ambil Laporan",
     "revenueSources": "Sumber pendapatan",

@@ -173,8 +173,7 @@ export function ListFilters({
   }
 
   return (
-    <div className="space-y-2 max-md:[&>[data-tab-tools-inline]]:mb-2">
-      {cards && <ListCards area={cards} opener={opener} period={shownPeriod} />}
+    <div className="space-y-2 max-md:[&>[data-tab-tools-inline]]:!mb-2">
       {basis && (
         <ListPeriodBar
           value={shownPeriod}
@@ -185,6 +184,7 @@ export function ListFilters({
           onBasis={pickBasis}
         />
       )}
+      {cards && <ListCards area={cards} opener={opener} period={shownPeriod} />}
       <DataToolbar
         search={searchBox}
         filters={quick}

@@ -1,41 +1,22 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingLines, LoadingSection, LoadingTable, LoadingTabs, PageLoading, Sk } from '@/components/admin/kit/skeleton'
-import { PERIOD_PRESETS } from '@/lib/overview/period'
-import { presetLabel } from './console-text'
 
 // Loading screens for the platform's ecom pages: the list pages open on their Overview tab, so these
 // mirror each overview (period bar, KPIs, sections) with real labels. Server-safe; the overviews reuse
 // the bodies while their data loads.
 
-/** The overview's period bar: presets with the default (30 days) on, the dates shimmering. */
+/** The period of a page without tabs, at the end of its line. */
 export function PeriodBarLoading() {
-  const t = useTranslations('controller.console')
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="flex w-fit h-control max-w-full overflow-x-auto gap-0.5 p-0.5 bg-surface-elevated border border-border-default rounded-lg">
-        {PERIOD_PRESETS.map(p => (
-          <span key={p.id} className={`flex items-center px-2.5 text-xs font-medium rounded-md whitespace-nowrap ${p.id === '30d' ? 'bg-accent-500 text-white' : 'text-foreground-muted'}`}>
-            {presetLabel(t, p.id)}
-          </span>
-        ))}
-      </div>
-      <div className="flex items-center gap-1 text-xs">
-        <Sk className="h-control w-32 rounded-lg" />
-        <span className="text-foreground-muted">{t('skeletons.to')}</span>
-        <Sk className="h-control w-32 rounded-lg" />
-      </div>
-      <Sk className="h-3 w-40" />
-    </div>
-  )
+  return <Sk className="h-control w-32 rounded-lg md:ms-auto xl:w-[36rem]" />
 }
 
-/** A list page on its Overview tab: header, the two tabs, the period bar and the overview body. */
+/** A list page on its Overview tab: header, the tabs with the period at the end of their line, and the overview body. */
 export function EcomListLoading({ title, description, listLabel, extraTabs = [], children }: { title: string; description: string; listLabel: string; extraTabs?: string[]; children: ReactNode }) {
   const t = useTranslations('controller.console')
   return (
     <PageLoading title={title} description={description}>
-      <LoadingTabs tabs={[t('overview.tab'), listLabel, ...extraTabs]} active={0} />
+      <LoadingTabs tabs={[t('overview.tab'), listLabel, ...extraTabs]} active={0} period />
       <div className="space-y-4">{children}</div>
     </PageLoading>
   )

@@ -7,7 +7,6 @@ admin-service/src/app/(admin)/admin/delhivery/_components/EligibleOrdersMobileLi
 admin-service/src/app/(admin)/admin/delhivery/_components/PickupHistoryMobileList.tsx money time  # India-only: Delhivery
 admin-service/src/app/(admin)/admin/inventory/InventoryClient.tsx money time  # DATE columns read in India's zone keep their day in any store
 admin-service/src/app/(admin)/admin/inventory/_components/InventoryOverviewCharts.tsx money time  # month labels in UTC; the tick text drops India's Rs prefix only
-admin-service/src/app/(admin)/admin/inventory/_components/inventoryOverviewPeriod.ts money time  # calendar days formatted in UTC, the same in any store
 admin-service/src/app/(admin)/admin/orders/[id]/_components/CodRemittanceButton.tsx money  # India-only: its ₹ figure, abroad the store formatter
 admin-service/src/app/(admin)/admin/orders/[id]/_components/InitiateRefundButton.tsx money  # India-only: its ₹ figures, abroad the store formatter
 admin-service/src/app/(admin)/admin/orders/[id]/_components/MarketplaceActionDialogs.tsx money time  # India-only: Indian marketplaces' ship dates and pickup slots are on IST

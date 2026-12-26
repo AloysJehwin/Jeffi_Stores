@@ -1413,7 +1413,6 @@
     "analytics": {
       "description": "تحليلات المنتج",
       "loading": "جارٍ تحميل تحليلات المنتج",
-      "daysShort": "{days} ي",
       "views": "المشاهدات",
       "cartAdds": "الإضافات إلى سلة التسوق",
       "orders": "الطلبات",
@@ -2830,14 +2829,6 @@
       "return": "تم الإرجاع",
       "adjustment": "تسوية"
     },
-    "presets": {
-      "d7": "7 أيام",
-      "d30": "30 يومًا",
-      "thisMonth": "هذا الشهر",
-      "lastMonth": "الشهر الماضي",
-      "d90": "90 يومًا",
-      "fy": "السنة المالية الحالية"
-    },
     "charts": {
       "noData": "لا توجد بيانات في هذا النطاق.",
       "stockByCategory": "قيمة المخزون حسب الفئة",
@@ -2899,7 +2890,6 @@
       "lot": "التشغيلة {lot}",
       "expired": "منتهٍ",
       "productsNoun": "المنتجات",
-      "refresh": "تحديث",
       "estimatedNoCost": "{value} تقديريًا (بدون سعر التكلفة)",
       "skusInStock": "{count, plural, zero {لا توجد وحدات SKU متوفرة} one {وحدة SKU واحدة متوفرة} two {وحدتا SKU متوفرتان} few {{count} وحدات SKU متوفرة} many {{count} وحدة SKU متوفرة} other {{count} وحدة SKU متوفرة}}",
       "overCost": "{percent}% فوق التكلفة",
@@ -6025,8 +6015,6 @@
         "out": "الأموال الصادرة",
         "channel": "القناة",
         "anyChannel": "أي قناة",
-        "from": "من",
-        "to": "إلى",
         "reset": "إعادة تعيين",
         "apply": "تطبيق",
         "search": "ابحث في السطور",
@@ -6252,11 +6240,8 @@
     "preset": {
       "thisMonth": "هذا الشهر",
       "lastMonth": "الشهر الماضي",
-      "thisQuarter": "هذا الربع",
-      "custom": "مخصص"
+      "thisQuarter": "هذا الربع"
     },
-    "from": "من",
-    "to": "إلى",
     "fetching": "جارٍ الجلب…",
     "fetch": "جلب التقرير",
     "revenueSources": "مصادر الإيرادات",

@@ -1230,7 +1230,6 @@
     "analytics": {
       "description": "उत्पादन अॅनालिटिक्स",
       "loading": "उत्पादन अॅनालिटिक्स लोड होत आहे",
-      "daysShort": "{days}दि",
       "views": "व्ह्यू",
       "cartAdds": "कार्टमध्ये जोडले",
       "orders": "ऑर्डर",
@@ -2647,14 +2646,6 @@
       "return": "परत आले",
       "adjustment": "समायोजन"
     },
-    "presets": {
-      "d7": "7 दिवस",
-      "d30": "30 दिवस",
-      "thisMonth": "या महिन्यात",
-      "lastMonth": "मागील महिना",
-      "d90": "90 दिवस",
-      "fy": "या आर्थिक वर्षात"
-    },
     "charts": {
       "noData": "या कालावधीत डेटा नाही.",
       "stockByCategory": "श्रेणीनुसार स्टॉक मूल्य",
@@ -2716,7 +2707,6 @@
       "lot": "लॉट {lot}",
       "expired": "मुदत संपली",
       "productsNoun": "उत्पादने",
-      "refresh": "रिफ्रेश करा",
       "estimatedNoCost": "{value} अंदाजे (खरेदी किंमत नाही)",
       "skusInStock": "{count} SKU स्टॉकमध्ये",
       "overCost": "खरेदी किमतीपेक्षा {percent}% जास्त",
@@ -5839,8 +5829,6 @@
         "out": "जावक",
         "channel": "चॅनल",
         "anyChannel": "कोणतेही चॅनल",
-        "from": "पासून",
-        "to": "पर्यंत",
         "reset": "रीसेट करा",
         "apply": "लागू करा",
         "search": "ओळी शोधा",
@@ -6066,11 +6054,8 @@
     "preset": {
       "thisMonth": "या महिन्यात",
       "lastMonth": "मागील महिना",
-      "thisQuarter": "या तिमाहीत",
-      "custom": "कस्टम"
+      "thisQuarter": "या तिमाहीत"
     },
-    "from": "पासून",
-    "to": "पर्यंत",
     "fetching": "आणत आहे…",
     "fetch": "रिपोर्ट आणा",
     "revenueSources": "उत्पन्नाचे स्रोत",

@@ -1000,16 +1000,6 @@
     }
   },
   "overview": {
-    "periodPresets": {
-      "today": "இன்று",
-      "yesterday": "நேற்று",
-      "days7": "7 நாட்கள்",
-      "days30": "30 நாட்கள்",
-      "month": "இந்த மாதம்",
-      "lastMonth": "கடந்த மாதம்",
-      "days90": "90 நாட்கள்",
-      "fy": "இந்த நிதியாண்டு"
-    },
     "now": "இப்போது",
     "needsAttention": "கவனம் தேவைப்படுபவை",
     "nothingNeedsAttention": "இப்போது எதற்கும் கவனம் தேவையில்லை.",
@@ -1291,12 +1281,6 @@
       "summary": "சுருக்கம்",
       "store": "கடை",
       "ip": "IP"
-    },
-    "period": {
-      "presets": "காலகட்ட முன்தொகுப்புகள்",
-      "from": "தொடக்கம்",
-      "to": "முடிவு",
-      "rangeTo": "முதல்"
     },
     "actions": {
       "stepOk": "படி முடிந்தது",
@@ -1725,7 +1709,6 @@
     }
   },
   "skeletons": {
-    "to": "முதல்",
     "customers": {
       "liveStores": "நேரலைக் கடைகள்",
       "newSignups": "புதிய பதிவுகள்",
@@ -4956,8 +4939,6 @@
       "devCreds": "டெவ் நற்சான்று",
       "devCredentials": "டெவ் நற்சான்றுகள்",
       "allMembers": "அனைத்து உறுப்பினர்கள்",
-      "fromDate": "தொடக்கத் தேதி",
-      "toDate": "முடிவுத் தேதி",
       "sources": "மூலங்கள்",
       "refreshed": "{system}: புதுப்பித்தது {time}",
       "neverRefreshed": "{system}: ஒருபோதும் புதுப்பிக்கப்படவில்லை",
