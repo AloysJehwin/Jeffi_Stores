@@ -98,7 +98,7 @@ export default function ScenariosMobileList({ scenarios, busy, onToggle, onRemov
               <p className="text-xs text-foreground-muted">
                 {t('scenarios.list.campaignCount', { count: s.stats.campaigns_count, n: formatNumber(s.stats.campaigns_count) })}
               </p>
-              {s.description && <p className="text-xs text-foreground-muted line-clamp-1" title={s.description}>{s.description}</p>}
+              {s.description && <p className="text-xs text-foreground-muted line-clamp-2" title={s.description}>{s.description}</p>}
             </div>
           </MobileListCard>
         ))}

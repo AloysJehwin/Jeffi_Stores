@@ -127,7 +127,7 @@ export function Kpi({
           {delta != null && !sub && <span className="min-w-0 truncate">{t('stats.vsPrevious')}</span>}
           {/* Up to two lines, not cut to one: a narrow card still says what the number is. With under ~6rem left
               beside the delta it moves to its own line. */}
-          {sub && <span className="min-w-0 grow basis-24 line-clamp-2 break-words" title={sub}>{sub}</span>}
+          {sub && <span className="min-w-0 grow basis-24 line-clamp-2 max-md:line-clamp-3 break-words" title={sub}>{sub}</span>}
         </p>
       )}
       {look?.after}
@@ -731,7 +731,7 @@ export function TabAction({
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
   const inCorner = !inline && !!at
-  const cls = `inline-flex h-control items-center gap-1.5 rounded-lg bg-accent-500 text-sm font-medium text-white hover:bg-accent-600 disabled:opacity-50 whitespace-nowrap ${inCorner ? 'px-3 max-md:w-control max-md:justify-center max-md:px-0' : 'px-2 sm:px-3'}`
+  const cls = `inline-flex h-control items-center gap-1.5 rounded-lg bg-accent-500 text-sm font-medium text-white hover:bg-accent-600 disabled:opacity-50 whitespace-nowrap ${inCorner ? 'px-3 max-md:w-control max-md:justify-center max-md:px-0' : 'px-3 max-sm:w-control max-sm:justify-center max-sm:px-0'}`
   const inner = (
     <>
       {icon}

@@ -83,8 +83,8 @@ export function MixCard({ data, insights, windowNote }: { data: CrmOverviewData;
       />
       <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border-default pt-4">
         {facts.map(f => (
-          <div key={f.label} className="min-w-0">
-            <dt className="truncate text-[11px] text-foreground-muted" title={f.label}>{f.label}</dt>
+          <div key={f.label} className="min-w-0 max-md:flex max-md:flex-col max-md:justify-between">
+            <dt className="truncate max-md:whitespace-normal text-[11px] text-foreground-muted" title={f.label}>{f.label}</dt>
             <dd className="text-base font-semibold tabular-nums text-foreground">{f.value}</dd>
           </div>
         ))}

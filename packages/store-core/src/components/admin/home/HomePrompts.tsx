@@ -40,7 +40,7 @@ export default function HomePrompts({ cards, onPick }: { cards: PromptCard[]; on
               <Icon className="h-4 w-4" aria-hidden="true" />
             </ToneTile>
             <span className="min-w-0">
-              <span className="block truncate text-sm font-medium text-foreground">{t(`home.prompts.title.${c.id}`, { count: c.count ?? 0 })}</span>
+              <span className="block truncate max-md:whitespace-normal text-sm font-medium text-foreground">{t(`home.prompts.title.${c.id}`, { count: c.count ?? 0 })}</span>
               <span className="block truncate text-xs text-foreground-muted">{t(`home.prompts.caption.${c.caption}`)}</span>
             </span>
           </button>

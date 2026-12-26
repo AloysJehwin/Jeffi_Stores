@@ -40,7 +40,7 @@ export default function ProductMobileCardBody({ product }: Props) {
           />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-medium text-foreground truncate" title={product.name}>{product.name}</div>
+          <div className="text-sm font-medium text-foreground line-clamp-2 [overflow-wrap:anywhere]" title={product.name}>{product.name}</div>
           <div className="text-xs text-foreground-muted truncate"><Ltr>{product.sku}</Ltr></div>
           <ProductWarningBadges
             fragile={product.fragile}

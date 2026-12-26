@@ -133,7 +133,7 @@ export default function CampaignsMobileList({ campaigns, busy, onToggle, onRunNo
                   </span>
                 )}
               </div>
-              {c.description && <p className="text-xs text-foreground-muted line-clamp-1" title={c.description}>{c.description}</p>}
+              {c.description && <p className="text-xs text-foreground-muted line-clamp-2" title={c.description}>{c.description}</p>}
             </div>
           </MobileListCard>
         ))}
