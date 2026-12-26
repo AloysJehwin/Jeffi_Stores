@@ -576,7 +576,7 @@ export function SavedForLater({ c }: { c: CartParts }) {
 
 /** The coupon field, or the applied coupon with Remove; offers and the customer's coupons under the field. */
 export function CouponInput({ c }: { c: CartParts }) {
-  const { appliedCoupon, couponCode, couponLoading, couponError, total, user } = c
+  const { appliedCoupon, couponCode, couponLoading, couponError, couponSignInHref, total, user } = c
   const t = useTranslations('checkout')
   const tCommon = useTranslations('common')
   return appliedCoupon ? (
@@ -616,7 +616,20 @@ export function CouponInput({ c }: { c: CartParts }) {
           {couponLoading ? '...' : t('parts.apply')}
         </button>
       </div>
-      {couponError && <p className="text-xs text-red-500 mt-1">{couponError}</p>}
+      {couponError && (
+        <p className="text-xs text-red-500 mt-1">
+          {couponSignInHref ? (
+            <LocaleLink
+              href={couponSignInHref}
+              className="relative hit-44 font-semibold text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300"
+            >
+              {couponError}
+            </LocaleLink>
+          ) : (
+            couponError
+          )}
+        </p>
+      )}
       <CouponNudge subtotal={total} signedIn={!!user} applying={couponLoading} onApply={c.handleApplyCoupon} />
       {user && <YourCoupons subtotal={total} applying={couponLoading} onApply={c.handleApplyCoupon} />}
     </div>

@@ -105,13 +105,13 @@ function setupCouponMocks(coupon: ReturnType<typeof makeCoupon> | null, eligible
 // ---------------------------------------------------------------------------
 
 describe('POST /api/coupons/apply — authentication', () => {
-  it('returns 401 when user is not authenticated', async () => {
+  it('returns 401 with a sentence that says to sign in when nobody is signed in', async () => {
     vi.mocked(authenticateAnyUser).mockResolvedValue(null)
     const req = makeRequest({ code: 'SAVE10', subtotal: 500 })
     const res = await POST(req as any)
     expect(res.status).toBe(401)
     const body = await res.json()
-    expect(body.error).toBe('Unauthorized')
+    expect(body.error).toBe('Sign in to use this coupon.')
   })
 })
 

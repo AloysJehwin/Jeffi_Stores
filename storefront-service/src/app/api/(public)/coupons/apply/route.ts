@@ -22,7 +22,7 @@ async function post(request: NextRequest) {
   try {
     const authUser = await authenticateUser(request)
     if (!authUser) {
-      return NextResponse.json({ error: t('errors.checkout.unauthorized') }, { status: 401 })
+      return NextResponse.json({ error: t('errors.coupon.signIn') }, { status: 401 })
     }
 
     const body = await request.json()
