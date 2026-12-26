@@ -36,3 +36,18 @@ describe('GET /api/orders/[id]/return monthly limit by store country', () => {
     expect((await get()).monthlyLimitReached).toBe(true)
   })
 })
+
+describe('GET /api/orders/[id]/return after a withdrawal', () => {
+  it('names no return charge on the refund', async () => {
+    store.region = { country: 'DE', isIndia: false, ...defaultsForCountry('DE') }
+    vi.mocked(db.queryOne)
+      .mockReset()
+      .mockResolvedValueOnce({ id: 'rr-1', type: 'refund', status: 'approved', image_urls: null, order_total: '120', order_payment_status: 'paid', paying_status: 'paid' })
+      .mockResolvedValueOnce({ cnt: '0' })
+      .mockResolvedValueOnce({ id: 'order-123', status: 'return_requested', currency: 'EUR' })
+      .mockResolvedValueOnce({ '?column?': 1 })
+    vi.mocked(db.queryMany).mockResolvedValueOnce([{ refund_amount: '120', quantity: 1 }])
+    expect((await get()).refundBreakdown).toEqual({ grossRefund: 120, charge: 0, netRefund: 120 })
+    expect(vi.mocked(db.queryOne).mock.calls[3]).toEqual([expect.stringContaining('FROM withdrawal_requests'), ['order-123']])
+  })
+})

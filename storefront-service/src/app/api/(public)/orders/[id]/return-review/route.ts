@@ -9,9 +9,9 @@ import { applyRouteRefund } from '@/lib/payments/route-settlement'
 import { restoreOrderStock } from '@/lib/orders/order-stock'
 import { createAutoTask, completeAutoTask } from '@/lib/shared/auto-tasks'
 import { logActivity } from '@/lib/shared/activity'
-import { getBusinessValues, getFeatureFlags } from '@/lib/catalog/site-controls'
+import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { revokeOrderEntitlements } from '@/lib/orders/entitlements'
-import { REFUND_BUSY, claimRefund, refundCapacity, releaseRefund } from '@/lib/payments/refund'
+import { REFUND_BUSY, claimRefund, refundCapacity, releaseRefund, returnChargeFor } from '@/lib/payments/refund'
 import { UNPAID_PART, everythingBack, isPaid, payingStatus } from '@/lib/orders/unpaid'
 import { recordRefund } from '@/lib/payments/refund-records'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
@@ -229,7 +229,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         ? Math.min(returnItems.reduce((sum: number, i: any) => sum + parseFloat(i.refund_amount), 0), Number.isFinite(cost) ? cost : Infinity)
         : cost
 
-      const returnStandardCharge = (await getBusinessValues()).returnStandardCharge
+      // Only a refund keeps the return charge back.
+      const returnStandardCharge = returnRequest.type === 'refund' ? await returnChargeFor(orderId) : 0
       // The charge can only eat what was returnable, never more.
       const appliedCharge = Math.min(returnStandardCharge, refundAmount)
       const netRefundAmount = Math.max(0, Math.round((refundAmount - returnStandardCharge) * 100) / 100)

@@ -1,8 +1,8 @@
 // @vitest-environment node
 //
 // DB-backed (jeffi_test): the refund the order mail staff send by hand names (lib/orders/customer-mail.ts). An open
-// return's after the return charge, a finished one's what went back for it; rejected requests count for nothing. Each
-// case runs in a transaction that is rolled back.
+// return's after the return charge (none after a withdrawal), a finished one's what went back for it; rejected requests
+// count for nothing. Each case runs in a transaction that is rolled back.
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import type { PoolClient } from 'pg'
 import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../db/harness'
@@ -59,6 +59,12 @@ describe.skipIf(!API_DB_ENABLED)('the refund an order mail names (real DB)', () 
       [orderId, `pay_${tag}_${++n}`, amount, JSON.stringify({ partial_refunds: refunds.map(([a, at], i) => ({ id: `rfnd_${n}_${i}`, amount: a, purpose: 'return', at })) })]
     )
   const named = async (orderId: string) => (await orderMailVars(orderId))!.vars.refund_amount
+  /** The shopper's declaration of withdrawal from a store in Europe, matched to the order. */
+  const withdrew = (orderId: string) =>
+    c.query(
+      `INSERT INTO withdrawal_requests (order_id, full_name, order_reference, email, locale) VALUES ($1, 'A. Kunde', $2, 'kunde@example.com', 'de')`,
+      [orderId, `MAIL-${tag}`]
+    )
 
   beforeAll(async () => {
     requireTestDb()
@@ -83,6 +89,20 @@ describe.skipIf(!API_DB_ENABLED)('the refund an order mail names (real DB)', () 
     await request(o, 'rejected', 1200, '2026-12-01T10:00:00Z')
     await request(o, 'received', 500, '2026-12-05T10:00:00Z')
     expect(await named(o)).toBe('400.00')
+  })
+
+  it('keeps no return charge back once the shopper withdrew, also from the order a replacement replaced', async () => {
+    const o = await order(1200, 'paid')
+    await paid(o, 1200, [])
+    await request(o, 'received', 500, '2026-12-05T10:00:00Z')
+    await withdrew(o)
+    expect(await named(o)).toBe('500.00')
+    const first = await order(1000, 'paid')
+    const rpl = await order(450, 'paid', { original: first })
+    await request(rpl, 'received', 450, '2026-12-05T10:00:00Z')
+    expect(await named(rpl)).toBe('350.00')
+    await withdrew(first)
+    expect(await named(rpl)).toBe('450.00')
   })
 
   it('names what went back for the last return, not an earlier return or what is still owed', async () => {

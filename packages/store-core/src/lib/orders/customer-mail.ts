@@ -97,8 +97,8 @@ async function mailFormats() {
 async function refundNamed(o: OrderRow): Promise<number | string> {
   const total = Number(o.total_amount)
   if (o.return_status && o.return_status !== 'completed') {
-    const { getBusinessValues } = await import('@/lib/catalog/site-controls')
-    const charge = (await getBusinessValues().catch(() => null))?.returnStandardCharge ?? 0
+    const { returnChargeFor } = await import('@/lib/payments/refund')
+    const charge = await returnChargeFor(o.id).catch(() => 0)
     const asked = Math.min(o.return_asked == null ? total : Number(o.return_asked), total)
     return Math.max(0, Math.round((asked - charge) * 100) / 100)
   }

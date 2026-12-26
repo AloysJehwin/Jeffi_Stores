@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const queryMany = vi.fn<(...a: any[]) => any>()
 const query = vi.fn<(...a: any[]) => any>(async () => ({ rows: [], rowCount: 1 }))
+const queryOne = vi.fn<(...a: any[]) => any>(async () => null)
 const getBusinessValues = vi.fn<(...a: any[]) => any>(async () => ({ returnStandardCharge: 50 }))
 const refundInstance = vi.fn<(...a: any[]) => any>()
 const getRazorpayForPayment = vi.fn<(...a: any[]) => any>()
@@ -11,7 +12,7 @@ const queueAdsConversion = vi.fn<(...a: any[]) => any>(async () => ({ action: 'n
 const phonePeRefund = vi.fn<(...a: any[]) => any>(async () => ({ state: 'COMPLETED', refundId: 'pp_1' }))
 const credsForMerchantOrder = vi.fn<(...a: any[]) => any>(async () => ({ env: 'sandbox' }))
 
-vi.mock('@/lib/shared/db', () => ({ queryMany: (...a: any[]) => queryMany(...a), query: (...a: any[]) => query(...a) }))
+vi.mock('@/lib/shared/db', () => ({ queryMany: (...a: any[]) => queryMany(...a), query: (...a: any[]) => query(...a), queryOne: (...a: any[]) => queryOne(...a) }))
 vi.mock('@/lib/catalog/site-controls', () => ({ getBusinessValues: (...a: any[]) => getBusinessValues(...a) }))
 vi.mock('@/lib/payments/razorpay', () => ({ getRazorpayForPayment: (...a: any[]) => getRazorpayForPayment(...a) }))
 vi.mock('@/lib/payments/route-settlement', () => ({ applyRouteRefund: (...a: any[]) => applyRouteRefund(...a) }))
@@ -20,11 +21,12 @@ vi.mock('@/lib/google-ads/conversions/queue', () => ({ queueAdsConversion: (...a
 vi.mock('@/lib/payments/upi/phonepe', () => ({ refund: (...a: any[]) => phonePeRefund(...a) }))
 vi.mock('@/lib/payments/upi/settle', () => ({ credsForMerchantOrder: (...a: any[]) => credsForMerchantOrder(...a) }))
 
-import { computeRefundableAmount, refundCapacity, refundAcrossPayments, recordExternalRefund, externalRefundCeiling } from '@/lib/payments/refund'
+import { computeRefundableAmount, refundCapacity, refundAcrossPayments, recordExternalRefund, externalRefundCeiling, returnChargeFor } from '@/lib/payments/refund'
 
 beforeEach(() => {
   vi.clearAllMocks()
   query.mockResolvedValue({ rows: [], rowCount: 1 })
+  queryOne.mockResolvedValue(null)
   getBusinessValues.mockResolvedValue({ returnStandardCharge: 50 })
   refundInstance.mockImplementation(async (_id: string, o: { amount: number }) => ({ id: `rfnd_${o.amount}`, amount: o.amount }))
   getRazorpayForPayment.mockResolvedValue({ payments: { refund: refundInstance } })
@@ -85,6 +87,31 @@ describe('computeRefundableAmount', () => {
     queryMany.mockClear()
     await computeRefundableAmount({ id: 'o1', status: 'delivered', total_amount: '1200' }, null)
     expect(queryMany.mock.calls.some(c => /SUM\(mb\.amount\)/.test(c[0]))).toBe(false)
+  })
+})
+
+describe('returnChargeFor', () => {
+  it('keeps the return charge back, but none once the shopper withdrew from the order or the one it replaced', async () => {
+    expect(await returnChargeFor('o1')).toBe(50)
+    const [sql, params] = queryOne.mock.calls[0]
+    expect(sql).toMatch(/FROM withdrawal_requests w\s+WHERE w\.order_id = \$1 OR w\.order_id = \(SELECT o\.original_order_id FROM orders o WHERE o\.id = \$1\)/)
+    expect(params).toEqual(['o1'])
+    queryOne.mockResolvedValueOnce({ '?column?': 1 })
+    expect(await returnChargeFor('o1')).toBe(0)
+    // No charge set, or no order to look at: nothing to look up.
+    queryOne.mockClear()
+    getBusinessValues.mockResolvedValueOnce({ returnStandardCharge: 0 })
+    expect(await returnChargeFor('o1')).toBe(0)
+    expect(await returnChargeFor(null)).toBe(50)
+    expect(queryOne).not.toHaveBeenCalled()
+  })
+
+  it('gives back all that came back after a withdrawal', async () => {
+    queryMany.mockResolvedValue([])
+    const request = { items: [{ refund_amount: '300' }, { refund_amount: '200' }] }
+    expect(await computeRefundableAmount({ id: 'o1', status: 'returned', total_amount: '1000' }, request)).toBe(450)
+    queryOne.mockResolvedValueOnce({ '?column?': 1 })
+    expect(await computeRefundableAmount({ id: 'o1', status: 'returned', total_amount: '1000' }, request)).toBe(500)
   })
 })
 

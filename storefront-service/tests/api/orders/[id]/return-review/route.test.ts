@@ -517,6 +517,30 @@ describe('POST /api/orders/[id]/return-review', () => {
     expect(refund).toHaveBeenCalledWith('pay_topup', { amount: 10000 })
   })
 
+  it('keeps no return charge back once the shopper withdrew from the purchase', async () => {
+    const refund = vi.fn().mockResolvedValue({ id: 'rfnd_w' })
+    vi.mocked(razorpayLib.isRazorpayEnabled).mockResolvedValue(true as any)
+    vi.mocked(razorpayLib.getRazorpayInstanceFor).mockResolvedValue({ instance: { payments: { refund } } } as any)
+    vi.mocked(db.resolveRequestTenant).mockResolvedValue(null as any)
+    vi.mocked(jwt.authenticateAdmin).mockResolvedValue(ADMIN as any)
+    // Order total 500: without the withdrawal the RETURN_STANDARD_CHARGE default of 100 would leave 400.
+    vi.mocked(db.queryOne)
+      .mockResolvedValueOnce({ ...MOCK_ORDER, total_amount: '500', status: 'return_received', payment_status: 'paid', original_order_id: null })
+      .mockResolvedValueOnce({ id: 'rr-1', type: 'refund', status: 'received', order_id: 'order-123' })
+      .mockResolvedValueOnce({ '?column?': 1 })
+    vi.mocked(db.queryMany)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 'pmt-1', transaction_id: 'pay_1', amount: '500', gateway_response: '{}' }])
+    vi.mocked(db.withTransaction).mockImplementation(async (fn: any) => fn({ query: vi.fn().mockResolvedValue({ rows: [] }) }))
+
+    const res = await POST(makeRequest({ action: 'process' }) as any, PARAMS)
+    expect(res.status).toBe(200)
+    expect(vi.mocked(db.queryOne).mock.calls[2]).toEqual([expect.stringContaining('FROM withdrawal_requests'), ['order-123']])
+    expect(refund).toHaveBeenCalledTimes(1)
+    expect(refund).toHaveBeenCalledWith('pay_1', { amount: 50000 })
+    expect(await res.json()).toMatchObject({ grossRefund: 500, charge: 0, netRefund: 500 })
+  })
+
   it('refunds an older request, stored before its discount counted, no more than the order cost', async () => {
     const refund = vi.fn().mockResolvedValue({ id: 'rfnd_y' })
     vi.mocked(razorpayLib.isRazorpayEnabled).mockResolvedValue(true as any)

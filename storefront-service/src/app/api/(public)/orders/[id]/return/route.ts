@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticateAnyUser as authenticateUser } from '@/lib/auth/jwt'
 import { queryOne, queryMany } from '@/lib/shared/db'
-import { getBusinessValues } from '@/lib/catalog/site-controls'
+import { returnChargeFor } from '@/lib/payments/refund'
 import { createReturnRequest, monthlyLimitApplies } from '@/lib/orders/returns'
 import { presignStoredUrl } from '@/lib/shared/s3'
 import { getTranslations } from 'next-intl/server'
@@ -57,8 +57,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     // The return charge comes off a refund once per return, when it is closed: the form names it before the request.
     const refundAsked = returnRequest?.type === 'refund' && Array.isArray(returnItems) && returnItems.length > 0
-    const returnStandardCharge =
-      returnableLines || refundAsked ? Math.max(0, (await getBusinessValues().catch(() => null))?.returnStandardCharge ?? 0) : 0
+    const returnStandardCharge = returnableLines || refundAsked ? await returnChargeFor(id).catch(() => 0) : 0
 
     // Refund breakdown so the customer sees the actual amount and, when the return charge covers
     // it, an explanation instead of a bare "refund processed".
