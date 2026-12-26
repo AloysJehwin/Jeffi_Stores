@@ -44,16 +44,16 @@ describe.skipIf(!API_DB_ENABLED)('goods that came back unpaid, in the GST return
     return { taxable, half: r2((gross - taxable) / 2) }
   }
 
-  const order = async (invoiced: string, lines: Line[], o: { status?: string; payment?: string; changed?: string } = {}) => {
+  const order = async (invoiced: string, lines: Line[], o: { status?: string; payment?: string; changed?: string; gstin?: string } = {}) => {
     const no = `CB-${tag}-${++n}`
     const parts = lines.flatMap(([qty, price, rate = 18, addon]) => [split(qty * price, rate), ...(addon ? [split(addon, 18)] : [])])
     const total = r2(lines.reduce((s, [qty, price, , addon = 0]) => s + qty * price + addon, 0))
     const taxable = r2(parts.reduce((s, p) => s + p.taxable, 0))
     const half = r2(parts.reduce((s, p) => s + p.half, 0))
     const orderId = await id(
-      `INSERT INTO orders (order_number, invoice_number, invoice_date, status, payment_status, source, subtotal, total_amount, taxable_amount, cgst_amount, sgst_amount, created_at, updated_at)
-       VALUES ($1, $1, $2, $3, $4, 'offline', $5, $5, $6, $7, $7, $2, $8)`,
-      [no, invoiced, o.status ?? 'delivered', o.payment ?? 'unpaid', total, taxable, half, o.changed ?? invoiced]
+      `INSERT INTO orders (order_number, invoice_number, invoice_date, status, payment_status, source, subtotal, total_amount, taxable_amount, cgst_amount, sgst_amount, created_at, updated_at, buyer_gstin)
+       VALUES ($1, $1, $2, $3, $4, 'offline', $5, $5, $6, $7, $7, $2, $8, $9)`,
+      [no, invoiced, o.status ?? 'delivered', o.payment ?? 'unpaid', total, taxable, half, o.changed ?? invoiced, o.gstin ?? null]
     )
     const items: string[] = []
     for (const [qty, price, rate = 18, addon] of lines) {
@@ -253,5 +253,53 @@ describe.skipIf(!API_DB_ENABLED)('goods that came back unpaid, in the GST return
     await comesBack(none, '2001-12-20T10:00:00Z', [[0, 1]])
     await sql(`UPDATE orders SET invoice_number = NULL WHERE id = $1`, [none.id])
     expect((await listed(DEC)).map(r => r[0])).toEqual([paid.no])
+  })
+
+  const GSTIN = '33AAAPS1234S1ZH'
+
+  it('names a buyer with a GSTIN on what went back: the credit note is made out to it', async () => {
+    const back = await order('2001-12-07T10:00:00Z', [[1, 590]], { gstin: GSTIN })
+    await comesBack(back, '2001-12-20T10:00:00Z', [[0, 1]])
+    const paid = await order('2001-12-08T10:00:00Z', [[1, 118]], { payment: 'partially_refunded', gstin: GSTIN })
+    await sql(`INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response) VALUES ($1, 'upi', 'manual', NULL, 118, 'completed', $2)`, [
+      paid.id,
+      JSON.stringify({ external_refund: { id: `ext_${tag}`, amount: 59, purpose: 'return', at: '2001-12-21T10:00:00Z' } }),
+    ])
+    expect((await gstr1(DEC)).refunds.map(r => [r.invoice_number, r.amount, r.buyer_gstin])).toEqual([[back.no, 590, GSTIN], [paid.no, 59, GSTIN]])
+  })
+
+  it('the assistant offers the GSTR-1 file with its own numbers: paid or not, the counter too, without what came back', async () => {
+    await order('2001-12-05T10:00:00Z', [[1, 118]], { gstin: GSTIN })
+    await order('2001-12-06T10:00:00Z', [[1, 236]])
+    await comesBack(await order('2001-12-07T10:00:00Z', [[1, 590]], { gstin: GSTIN }), '2001-12-20T10:00:00Z', [[0, 1]])
+    const sale = await id(
+      `INSERT INTO cash_sales (sale_number, invoice_number, invoice_date, created_at, subtotal, total_amount, taxable_amount, cgst_amount, sgst_amount) VALUES ($1, $1, $2, $2, 59, 59, 50, 4.5, 4.5)`,
+      [`CB-${tag}-till`, '2001-12-09T10:00:00Z']
+    )
+    await sql(`INSERT INTO cash_sale_items (sale_id, product_name, quantity, unit_price, total_price, gst_rate, taxable_amount, cgst_amount, sgst_amount) VALUES ($1, 'Pencil', 1, 59, 59, 18, 50, 4.5, 4.5)`, [sale])
+
+    expect((await gstr1(DEC)).summary).toMatchObject({ totalInvoices: 3, b2bCount: 1, b2cCount: 2, totalInvoiceValue: 413 })
+    const { OPERATIONS_TOOLS } = await import('@/lib/admin-agent/tools/operations')
+    const said = (await OPERATIONS_TOOLS.find(t => t.name === 'propose_export_gstr1')!.handler({ month: '2001-12' }, {} as never)) as any
+    expect(said.payload).toMatchObject({ rowCount: 3, b2bCount: 1, b2cCount: 2 })
+    expect(said.ui_blocks[1].pairs.at(-1)).toEqual({ key: 'Invoice value', value: '₹413.00' })
+  })
+
+  it('the invoices overview asks for an e-invoice only where there is one to make', async () => {
+    const { loadInvoiceOverview } = await import('@/lib/overviews/invoices')
+    const { istToday } = await import('@/lib/overview/period')
+    const now = new Date().toISOString()
+    const waits = await order(now, [[1, 118]], { gstin: GSTIN })
+    // One that came back, and goods at 0%.
+    await comesBack(await order(now, [[1, 118]], { gstin: GSTIN }), now, [[0, 1]])
+    await order(now, [[1, 100, 0]], { gstin: GSTIN })
+    const mine = { empty: false, and: (at: number, kind: string) => ({ sql: ` AND ${kind === 'order' ? 'o' : 'cs'}.invoice_number LIKE $${at}`, params: [`CB-${tag}-%`] }) }
+    const eInvoices = async () => {
+      const d = await loadInvoiceOverview({ from: istToday(), to: istToday() }, mine as never)
+      return [d.kpis.current.invoices, d.kpis.current.b2b, d.kpis.current.b2bIrn, d.attention.find(a => a.key === 'irn')?.i18n?.params]
+    }
+    expect(await eInvoices()).toEqual([3, 1, 0, { count: 1 }])
+    await sql(`UPDATE orders SET irn = 'IRN-1', irn_status = 'generated' WHERE id = $1`, [waits.id])
+    expect(await eInvoices()).toEqual([3, 1, 1, undefined])
   })
 })

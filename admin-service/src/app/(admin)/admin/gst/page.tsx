@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { createFormatters } from '@jeffi/i18n'
+import { needsEInvoice } from '@jeffi/gst/src/e-invoice'
 import { Loader2 } from 'lucide-react'
 import DatePicker from '@/components/ui/DatePicker'
 import { ap } from '@/lib/shared/admin-path'
@@ -49,6 +50,7 @@ interface RefundRow {
   /** No money went back: goods of an order nobody had paid for. */
   unpaid?: boolean
   export_type?: string | null
+  buyer_gstin?: string | null
   lines: RefundLine[]
 }
 interface ExportRow {
@@ -214,13 +216,11 @@ const rateCols = (t: T): DataCol<RateRow>[] => [
   { key: 'type', label: t('gst.col.supplyType'), sort: supplyType, render: r => <span className="text-foreground-secondary">{t(`gst.supply.${supplyType(r)}`)}</span> },
   ...taxCols<RateRow>(t, r => ({ taxable: r.taxable, cgst: r.cgst, sgst: r.sgst, igst: r.igst, total: r.cgst + r.sgst + r.igst }), t('gst.col.totalTax')),
 ]
-// A buyer with a GSTIN, or a sale abroad.
-const needsIrn = (r: InvoiceRow) => !!(r.export_type || r.buyer_gstin)
 const irnCols = (t: T, fmtDate: FmtDate, statuses: StatusMap, pending: string): DataCol<InvoiceRow & K>[] => [
   { key: 'no', label: t('gst.col.invoiceNo'), sort: r => r.invoice_number, render: r => <span className="whitespace-nowrap font-medium text-foreground"><Ltr>{r.invoice_number}</Ltr></span> },
   { key: 'date', label: t('gst.col.date'), sortType: 'date', sort: r => new Date(r.invoice_date).getTime() || 0, render: r => <span className="whitespace-nowrap text-foreground-secondary">{fmtDate(r.invoice_date)}</span> },
   { key: 'customer', label: t('gst.col.customer'), sort: r => (r.customer_name ?? '').toLowerCase(), render: r => <span className="block max-w-[160px] truncate" title={r.customer_name}>{r.customer_name}</span> },
-  { key: 'type', label: t('gst.col.type'), sort: r => (r.export_type ? 'export' : r.buyer_gstin ? 'B2B' : 'B2C'), render: r => <span className={badgeCls(needsIrn(r) ? 'blue' : 'muted')}>{r.export_type ? t('gst.supply.export') : r.buyer_gstin ? 'B2B' : 'B2C'}</span> },
+  { key: 'type', label: t('gst.col.type'), sort: r => (r.export_type ? 'export' : r.buyer_gstin ? 'B2B' : 'B2C'), render: r => <span className={badgeCls(r.export_type || r.buyer_gstin ? 'blue' : 'muted')}>{r.export_type ? t('gst.supply.export') : r.buyer_gstin ? 'B2B' : 'B2C'}</span> },
   { key: 'amount', label: t('gst.col.amount'), num: true, sort: r => parseFloat(r.total_amount) || 0, render: r => <span className="font-medium text-foreground">{money(r.total_amount)}</span> },
   {
     key: 'irn',
@@ -228,7 +228,7 @@ const irnCols = (t: T, fmtDate: FmtDate, statuses: StatusMap, pending: string): 
     sort: r => r.irn ?? '',
     render: r => (
       <span className="block max-w-[120px] truncate font-mono text-xs text-foreground-secondary" title={r.irn || ''}>
-        {r.irn ? r.irn.slice(0, 16) + '…' : needsIrn(r) ? <span className="text-amber-600 dark:text-amber-400">{pending}</span> : '—'}
+        {r.irn ? r.irn.slice(0, 16) + '…' : needsEInvoice(r) ? <span className="text-amber-600 dark:text-amber-400">{pending}</span> : '—'}
       </span>
     ),
   },
@@ -270,7 +270,7 @@ const itcCols = (t: T, fmtDate: FmtDate): DataCol<ITCRow & K>[] => [
 ]
 
 const refundNote = (r: RefundRow, t: T) =>
-  [r.export_type && t('gst.supply.export'), r.unpaid ? t(r.full ? 'gst.refunds.allUnpaid' : 'gst.refunds.partUnpaid') : r.full && t('gst.refunds.full'), r.left_out && t('gst.refunds.notInTotals')].filter(Boolean).join(' · ')
+  [r.export_type && t('gst.supply.export'), r.buyer_gstin && `GSTIN ${r.buyer_gstin}`, r.unpaid ? t(r.full ? 'gst.refunds.allUnpaid' : 'gst.refunds.partUnpaid') : r.full && t('gst.refunds.full'), r.left_out && t('gst.refunds.notInTotals')].filter(Boolean).join(' · ')
 // One row per refund; the taxable value and tax it holds, one line per rate.
 const perRate = (r: RefundRow, f: (l: RefundLine) => React.ReactNode) => (
   <div className="space-y-0.5">{r.lines.map((l, i) => <div key={i}>{f(l)}</div>)}</div>
@@ -620,7 +620,7 @@ export default function GSTPage() {
         <div className={figures}>
         <Card
           title={t('gst.irnStatusTitle')}
-          hint={allInvoices.length > 0 ? t('gst.irnHint', { generated: allInvoices.filter(r => r.irn).length, pending: allInvoices.filter(r => !r.irn && needsIrn(r)).length }) : undefined}
+          hint={allInvoices.length > 0 ? t('gst.irnHint', { generated: allInvoices.filter(r => r.irn).length, pending: allInvoices.filter(r => !r.irn && needsEInvoice(r)).length }) : undefined}
           flush
         >
           <DataTable

@@ -180,6 +180,26 @@ describe('the GST page', () => {
     ])
   })
 
+  it('names a registered buyer on its refund, and waits for an e-invoice only where there is GST', async () => {
+    const gstin = '33AAAPS1234S1ZH'
+    const refunds = [null, gstin].map((buyer_gstin, i) => ({
+      invoice_number: `TS/${i + 1}`, invoice_date: '2026-12-05', refunded_at: '2026-12-20T10:00:00Z', amount: 118, full: true, left_out: false, unpaid: false, buyer_gstin,
+      lines: [{ rate: 18, taxable: 100, cgst: 9, sgst: 9, igst: 0 }],
+    }))
+    const sold = (no: string, half: string) => ({ invoice_number: no, invoice_date: '2026-12-05', customer_name: 'Buyer', buyer_gstin: gstin, taxable_amount: '100', cgst_amount: half, sgst_amount: half, igst_amount: '0', total_amount: '118', irn: null, irn_ack_no: null, irn_ack_dt: null, irn_status: null })
+    fetchMock.mockImplementation((url: string) => answer(url.includes('/gst/gstr1') ? { ...gstr1(url), refunds, b2b: [sold('TS/3', '9.00'), sold('TS/4', '0.00')] } : GSTR3B))
+    await open()
+    const row = (no: string) => screen.getAllByText(no).map(e => e.closest('tr')).find(Boolean)!.textContent
+    expect(row('TS/1')).toContain('TS/1Refunded in full')
+    expect(row('TS/2')).toContain(`TS/2GSTIN ${gstin} · Refunded in full`)
+
+    fireEvent.click(screen.getByRole('tab', { name: 'e-Invoice / IRN' }))
+    expect(screen.getByText('0 generated · 1 pending')).toBeInTheDocument()
+    expect(row('TS/3')).toMatch(/B2B.*Pending/)
+    expect(row('TS/4')).toContain('B2B')
+    expect(row('TS/4')).not.toContain('Pending')
+  })
+
   it('shows sales abroad in table 6A and 3.1(b), and as waiting for an IRN', async () => {
     const bill = (no: string | null) => ({ portCode: no && 'INMAA1', shippingBillNo: no, shippingBillDate: no && '2026-12-08' })
     const table6a = [

@@ -104,14 +104,14 @@ const OUT_OF_TOTALS = (o: string, to: string) => `(${o}.status IN ('cancelled', 
  * What went back in the store's days [from, to] on numbered order invoices: each refund (order changes left out), and
  * goods that came back unpaid (`unpaid`), worth what was charged for them. One row each: id, invoice_number,
  * invoice_date, refunded_at, amount, total_amount, source, full (all of the money went back by `to`, or this return
- * brought all of the goods), left_out (the invoice is not in the returns' totals), export_type, and lines: taxable value and tax by
- * rate, a refund's of the whole invoice, returned goods' their own.
+ * brought all of the goods), left_out (the invoice is not in the returns' totals), export_type, buyer_gstin, and lines: taxable value
+ * and tax by rate, a refund's of the whole invoice, returned goods' their own.
  */
 export const refundsInPeriod = (from: string, to: string) => `
     SELECT o.id, o.invoice_number, o.invoice_date, mb.at AS refunded_at, mb.amount, o.total_amount, o.source,
            o.total_amount > 0 AND (SELECT COALESCE(SUM(b.amount), 0) FROM (${moneyBack('o.id')}) b
              WHERE b.purpose NOT IN ${ORDER_CHANGE} AND b.at < ${dayAfter(to)}) >= o.total_amount - 0.01 AS full,
-           ${OUT_OF_TOTALS('o', to)} AS left_out, false AS unpaid, o.export_type, ${TAX_BY_RATE('o', '1')} AS lines
+           ${OUT_OF_TOTALS('o', to)} AS left_out, false AS unpaid, o.export_type, NULLIF(TRIM(o.buyer_gstin), '') AS buyer_gstin, ${TAX_BY_RATE('o', '1')} AS lines
       FROM (${moneyBack()}) mb
       JOIN orders o ON o.id = mb.order_id
      WHERE o.invoice_number IS NOT NULL AND mb.purpose NOT IN ${ORDER_CHANGE} AND ${inStoreDays('mb.at', from, to)}
@@ -119,7 +119,7 @@ export const refundsInPeriod = (from: string, to: string) => `
     SELECT o.id, o.invoice_number, o.invoice_date, b.at,
            CASE WHEN w.whole THEN o.total_amount
                 ELSE LEAST((SELECT SUM(gi.refund_amount) FROM return_request_items gi WHERE gi.return_request_id = b.id), o.total_amount) END,
-           o.total_amount, o.source, w.whole, ${OUT_OF_TOTALS('o', to)}, true, o.export_type,
+           o.total_amount, o.source, w.whole, ${OUT_OF_TOTALS('o', to)}, true, o.export_type, NULLIF(TRIM(o.buyer_gstin), ''),
            ${TAX_BY_RATE('o', `CASE WHEN w.whole THEN 1 ELSE LEAST(COALESCE((SELECT SUM(gi.quantity) FROM return_request_items gi WHERE gi.return_request_id = b.id AND gi.order_item_id = l.line)
                        / NULLIF((SELECT gl.quantity FROM order_items gl WHERE gl.id = l.line), 0), 0), 1) END`)}
       FROM (SELECT gr.order_id, gr.id, gr.status, CASE gr.status WHEN 'received' THEN COALESCE(gr.received_at, gr.updated_at) ELSE ${CLOSED_AT('gr')} END AS at

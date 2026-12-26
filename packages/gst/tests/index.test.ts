@@ -15,6 +15,7 @@ import {
   getFinancialYear,
   generateInvoiceNumber,
   isRegistered,
+  needsEInvoice,
 } from '../src/index'
 
 describe('getStateCode', () => {
@@ -205,5 +206,17 @@ describe('isRegistered', () => {
     expect(isRegistered({ irn: 'IRN1' })).toBe(true)
     expect(isRegistered({ irn: 'IRN1', irn_status: 'cancelled' })).toBe(false)
     expect(isRegistered({ irn: null, irn_status: 'pending' })).toBe(false)
+  })
+})
+
+describe('needsEInvoice', () => {
+  it('asks for one where a registered buyer paid GST, and on every export', () => {
+    const buyer_gstin = '33AAAPS1234S1ZH'
+    expect(needsEInvoice({ buyer_gstin, cgst_amount: '9.00', sgst_amount: '9.00', igst_amount: '0.00' })).toBe(true)
+    expect(needsEInvoice({ buyer_gstin, cgst_amount: 0, sgst_amount: 0, igst_amount: 18 })).toBe(true)
+    // Goods at 0%, or a store without GST: a bill of supply.
+    expect(needsEInvoice({ buyer_gstin, cgst_amount: '0.00', sgst_amount: '0.00', igst_amount: null })).toBe(false)
+    expect(needsEInvoice({ buyer_gstin: null, cgst_amount: '9.00', sgst_amount: '9.00' })).toBe(false)
+    expect(needsEInvoice({ buyer_gstin: null, export_type: 'lut', igst_amount: '0.00' })).toBe(true)
   })
 })
