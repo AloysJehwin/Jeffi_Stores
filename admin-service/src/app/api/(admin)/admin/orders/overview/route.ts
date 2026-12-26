@@ -7,6 +7,8 @@ import { getBusinessValues } from '@/lib/catalog/site-controls'
 import { eddSettingsFromValues } from '@/lib/shipping/edd'
 import { bucketFor, previousPeriod } from '@/lib/overview/period'
 import { storePeriod } from '@/lib/overview/store-period'
+import { getStoreRegion } from '@/lib/region/store-region-server'
+import { addressHasRegion } from '@/lib/shared/address-formats'
 import {
   BOUNDS,
   CANCEL_REASON_LABELS,
@@ -45,6 +47,8 @@ export async function GET(request: NextRequest) {
 
   try {
     const handlingDays = eddSettingsFromValues(await getBusinessValues().catch(() => null)).handlingDays
+    // A country whose addresses name no state (most of Europe) ranks its towns.
+    const byTown = !addressHasRegion((await getStoreRegion()).country)
     // The list's filters (not its date: the period owns from/to), appended after each query's own args.
     const q = normalizeQuery(ORDERS_ENTITY, sp)
     const scope = filterScope(ORDERS_ENTITY, q, { omit: ['created'], ctx: { handlingDays } })
@@ -140,7 +144,7 @@ export async function GET(request: NextRequest) {
       ),
       queryMany<Row>(
         `WITH ${BOUNDS}
-         SELECT COALESCE(NULLIF(TRIM(a.state), ''), 'Unknown') AS state,
+         SELECT COALESCE(NULLIF(TRIM(${byTown ? 'a.city' : 'a.state'}), ''), 'Unknown') AS state,
                 COUNT(*) AS orders, COALESCE(SUM(o.total_amount), 0) AS value
          FROM orders o CROSS JOIN b
          ${orderAddressJoinSql('a', 'o')}
@@ -221,6 +225,7 @@ export async function GET(request: NextRequest) {
         value: n(r.value),
       })),
       byState: byState.map(r => ({ state: String(r.state), orders: n(r.orders), value: n(r.value) })),
+      byTown,
       cancellations: cancels.map(r => ({
         reason: String(r.reason),
         label: CANCEL_REASON_LABELS[r.reason as CancelReason] ?? String(r.reason),

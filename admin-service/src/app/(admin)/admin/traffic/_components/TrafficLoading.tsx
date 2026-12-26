@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingLines, LoadingSection, LoadingTable, Sk } from '@/components/admin/kit/skeleton'
 import type { TrafficTab } from '@/lib/traffic/types'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { addressHasRegion } from '@/lib/shared/address-formats'
 
 const Table = ({ title, columns, rows = 5, numeric }: { title: string; columns: string[]; rows?: number; numeric?: string[] }) => (
   <LoadingSection title={title}>
@@ -26,6 +28,7 @@ const Share = ({ title }: { title: string }) => (
 export default function TrafficTabLoading({ tab }: { tab: TrafficTab }) {
   const t = useTranslations('admin.marketing')
   const india = useStoreIsIndia()
+  const region = useStoreConfig().region
   const col = (key: string) => t(`traffic.columns.${key}`)
   // The first column names the breakdown; the rest are numbers.
   const breakdown = (first: string) => [col(first), ...['sessions', 'product', 'cart', 'checkout', 'ordered', 'paid'].map(col)]
@@ -102,7 +105,7 @@ export default function TrafficTabLoading({ tab }: { tab: TrafficTab }) {
             ))}
           </div>
           <div className="grid grid-cols-1 gap-5 max-md:gap-4 lg:grid-cols-2">
-            <Bars title={t('traffic.sections.topStates')} />
+            {(india || !region || addressHasRegion(region.country)) && <Bars title={t('traffic.sections.topStates')} />}
             <Bars title={t('traffic.sections.topCities')} />
           </div>
         </div>

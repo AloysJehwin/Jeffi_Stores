@@ -129,6 +129,8 @@ export interface DashboardInsights {
   trafficByHour: number[]
   bySource: { source: string; orders: number; revenue: number }[]
   topStates: { state: string; orders: number; revenue: number }[]
+  /** The towns, for a store whose country's addresses name no state. */
+  topCities: { city: string; orders: number; revenue: number }[]
 }
 
 // Drafts are not orders (a NULL status still counts).
@@ -186,6 +188,7 @@ export async function getDashboardInsights(
     traffic,
     sources,
     states,
+    cities,
     cash,
   ] = await Promise.all([
     queryOne<Record<string, string>>(`
@@ -392,6 +395,14 @@ export async function getDashboardInsights(
        WHERE created_at >= ${startExpr} AND ${NOT_DRAFT} AND NULLIF(TRIM(shipping_address_snapshot->>'state'), '') IS NOT NULL
        GROUP BY 1 ORDER BY n DESC LIMIT 5
     `),
+    // Towns, for a country whose addresses name no state.
+    queryMany<Record<string, string>>(`
+      SELECT TRIM(shipping_address_snapshot->>'city') AS city, COUNT(*) AS n,
+             COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid'), 0) AS revenue
+        FROM orders
+       WHERE created_at >= ${startExpr} AND ${NOT_DRAFT} AND NULLIF(TRIM(shipping_address_snapshot->>'city'), '') IS NOT NULL
+       GROUP BY 1 ORDER BY n DESC LIMIT 5
+    `),
     queryOne<Record<string, string>>(`
       SELECT
         (SELECT COUNT(*) FROM cash_sales WHERE created_at >= ${startExpr} AND COALESCE(status, '') <> 'cancelled') AS cash_sales,
@@ -587,5 +598,6 @@ export async function getDashboardInsights(
     trafficByHour,
     bySource: sources.map(s => ({ source: s.source, orders: int(s.n), revenue: num(s.revenue) })),
     topStates: states.map(s => ({ state: s.state, orders: int(s.n), revenue: num(s.revenue) })),
+    topCities: cities.map(c => ({ city: c.city, orders: int(c.n), revenue: num(c.revenue) })),
   }
 }

@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl'
 import { Empty, Section, type Col } from '@/components/admin/channels/ui'
 import { useStoreKpiFormats } from '@admin/app/(admin)/admin/_insights/kpi-format'
 import { useStoreIsIndia } from '@/hooks/useStoreIsIndia'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { addressHasRegion } from '@/lib/shared/address-formats'
 import { CardTable as Table } from '@/components/admin/kit/card-table'
 import type { AudienceData, ShareRow } from '@/lib/traffic/types'
 import { Donut, HBars, PALETTE } from '@/components/admin/traffic/charts'
@@ -41,7 +43,9 @@ export default function AudienceTab({ data }: { data: AudienceData }) {
   const t = useTranslations('admin.marketing')
   const { count, money } = useStoreKpiFormats()
   // Many countries' addresses have no state; the card would only ever be empty there.
-  const states = useStoreIsIndia() || data.states.length > 0
+  const region = useStoreConfig().region
+  // A country whose addresses name no state (most of Europe) has the towns card only.
+  const states = useStoreIsIndia() || (data.states.length > 0 && !!region && addressHasRegion(region.country))
   const sessions = data.devices.reduce((s, r) => s + r.sessions, 0)
   if (!sessions && !data.states.length) return <Empty msg={t('traffic.emptySessionsOrders')} />
   return (

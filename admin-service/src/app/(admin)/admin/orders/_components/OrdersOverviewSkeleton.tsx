@@ -1,9 +1,11 @@
 import { useTranslations } from 'next-intl'
 import { LoadingChart, LoadingKpis, LoadingSection, LoadingTable } from '@/components/admin/kit/skeleton'
 
-/** The Orders overview body while its data loads; abroad (`india` false) without the cash-on-delivery parts. */
-export default function OrdersOverviewSkeleton({ india = true }: { india?: boolean }) {
+/** The Orders overview body while its data loads; abroad (`india` false) without the cash-on-delivery parts, and by
+ *  town (`byTown`) where the country's addresses name no state. */
+export default function OrdersOverviewSkeleton({ india = true, byTown = false }: { india?: boolean; byTown?: boolean }) {
   const t = useTranslations('admin.commerce')
+  const tc = useTranslations('admin.customers')
   const orders = t('orders.page.title')
   const value = t('orders.overview.value')
   const share = t('orders.overview.share')
@@ -34,8 +36,8 @@ export default function OrdersOverviewSkeleton({ india = true }: { india?: boole
         <LoadingSection title={t('orders.overview.byChannel')} lines={3} />
         <LoadingSection title={t('orders.overview.cancellationsByReason')} lines={3} />
       </div>
-      <LoadingSection title={t('orders.overview.topStates')}>
-        <LoadingTable bare rows={5} columns={[t('orders.overview.state'), orders, value, share]} numeric={[orders, value, share]} />
+      <LoadingSection title={byTown ? tc('crm.geography.topCities') : t('orders.overview.topStates')}>
+        <LoadingTable bare rows={5} columns={[byTown ? t('quotations.cols.city') : t('orders.overview.state'), orders, value, share]} numeric={[orders, value, share]} />
       </LoadingSection>
     </>
   )

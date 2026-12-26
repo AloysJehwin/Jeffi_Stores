@@ -6,6 +6,8 @@ import { SegmentedPills } from '@/components/admin/dashboard'
 import { DonutSplit } from '@/components/admin/kit/charts'
 import type { ChannelRow, SignupMethodRow } from '@/lib/crm/overview'
 import type { GeoRow } from '@/lib/shared/crm-insights-shared'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
+import { addressHasRegion } from '@/lib/shared/address-formats'
 import { BoardCard, EmptyNote, Meter, SERIES, STAGE_COLOR, accent, sum, useBoardFormats } from './ui'
 
 const PALETTE = [accent(500), SERIES.returning, SERIES.warn, STAGE_COLOR.loyal, SERIES.bad, SERIES.muted]
@@ -82,7 +84,11 @@ type Geo = 'states' | 'cities'
 export function GeographyCard({ states, cities, windowNote }: { states: GeoRow[]; cities: GeoRow[]; windowNote?: string }) {
   const { inrShort, num } = useBoardFormats()
   const t = useTranslations('admin.customers')
-  const [by, setBy] = useState<Geo>('states')
+  const [picked, setBy] = useState<Geo>('states')
+  // A country whose addresses name no state (most of Europe) has towns only.
+  const region = useStoreConfig().region
+  const townsOnly = !!region && !addressHasRegion(region.country)
+  const by: Geo = townsOnly ? 'cities' : picked
   const rows = (by === 'states' ? states : cities).slice(0, 7)
   const max = Math.max(1, ...rows.map(r => r.customers))
   return (
@@ -90,7 +96,7 @@ export function GeographyCard({ states, cities, windowNote }: { states: GeoRow[]
       title={t('crmBoard.sources.geography')}
       hint={windowNote}
       action={
-        <SegmentedPills
+        townsOnly ? undefined : <SegmentedPills
           size="sm"
           ariaLabel={t('crmBoard.sources.geography')}
           options={[
