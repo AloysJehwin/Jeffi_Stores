@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 
@@ -27,6 +28,10 @@ vi.mock('@/components/admin/RowActions', () => ({
       {actions.map((a: any) => <button key={a.key} onClick={a.onSelect}>{a.label}</button>)}
     </div>
   ),
+}))
+
+vi.mock('@/components/admin/AdminTypeahead', () => ({
+  default: ({ onSelect }: any) => <button onClick={() => onSelect({ id: '7', label: 'Steel box', href: '/admin/products?search=Steel' })}>suggestion</button>,
 }))
 
 import { DataTable, DataToolbar, type DataCol } from '@/components/admin/kit/data-table'
@@ -173,6 +178,38 @@ describe('DataTable selection and bulk actions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
     expect(screen.queryByText(/selected/)).toBeNull()
   })
+
+  it('leaves the ticks to a list that holds them itself', () => {
+    function List() {
+      const [selected, onChange] = useState(new Set(['2']))
+      return (
+        <>
+          <p>{[...selected].sort().join(',') || 'none'}</p>
+          <button onClick={() => onChange(new Set())}>None</button>
+          <DataTable rows={rows} cols={cols} rowKey={r => r.id} selectable selection={{ selected, onChange }} />
+        </>
+      )
+    }
+    render(<List />)
+    const boxes = screen.getAllByRole('checkbox', { name: 'Select row' })
+    expect(boxes.map(b => (b as HTMLInputElement).checked)).toEqual([false, true, false])
+    fireEvent.click(boxes[0])
+    expect(screen.getByText('1,2')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all loaded rows' }))
+    expect(screen.getByText('1,2,3')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'None' }))
+    expect(boxes.map(b => (b as HTMLInputElement).checked)).toEqual([false, false, false])
+  })
+})
+
+describe('DataTable detail', () => {
+  it('opens a line under a row, as wide as the table', () => {
+    render(<DataTable rows={rows} cols={cols} rowKey={r => r.id} selectable rowActions={() => []} detail={r => r.id === '2' && <p>options of {r.name}</p>} />)
+    const cell = screen.getByText('options of Alpha').closest('td')!
+    expect(cell).toHaveAttribute('colspan', '4')
+    expect(cell.closest('tr')!.previousElementSibling).toHaveTextContent('Alpha')
+    expect(screen.getAllByRole('row')).toHaveLength(5)
+  })
 })
 
 describe('DataTable infinite source', () => {
@@ -211,6 +248,16 @@ describe('DataTable server mode and DataToolbar', () => {
     expect(push).toHaveBeenLastCalledWith('/admin/things?search=x')
     fireEvent.click(screen.getByRole('button', { name: /Clear/ }))
     expect(push).toHaveBeenLastCalledWith('/admin/things')
+  })
+
+  it('DataToolbar opens a suggestion, or searches for it where the list says stay', () => {
+    const { unmount } = render(<DataToolbar search={{ placeholder: 'Search', suggestType: 'products' }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'suggestion' }))
+    expect(push).toHaveBeenLastCalledWith('/admin/products?search=Steel')
+    unmount()
+    render(<DataToolbar search={{ placeholder: 'Search', suggestType: 'products', stay: true }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'suggestion' }))
+    expect(push).toHaveBeenLastCalledWith('/admin/things?search=Steel+box')
   })
 
   it('DataToolbar keeps the phone search line to the field, the filter button and "…"', () => {

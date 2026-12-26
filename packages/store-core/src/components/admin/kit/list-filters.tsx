@@ -38,7 +38,7 @@ export interface ListFiltersProps {
   entity: string
   fields: FilterField[]
   aliases?: FilterAlias[]
-  search?: { placeholder: string; param?: string; suggestType?: string }
+  search?: { placeholder: string; param?: string; suggestType?: string; stay?: boolean }
   /** On an Overview tab: the PeriodBar owns from / to, so the date field is hidden. */
   period?: boolean
   noun?: string
