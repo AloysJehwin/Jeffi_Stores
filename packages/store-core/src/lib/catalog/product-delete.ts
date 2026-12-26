@@ -44,7 +44,7 @@ export async function productHasHistory(productId: string): Promise<boolean> {
 // otherwise hard-delete. Returns which action was taken.
 export async function retireProduct(productId: string): Promise<'deactivated' | 'deleted'> {
   if (await productHasHistory(productId)) {
-    await query(`UPDATE products SET is_active = false, updated_at = now() WHERE id = $1`, [productId])
+    await query(`UPDATE products SET is_active = false, off_with = NULL, updated_at = now() WHERE id = $1`, [productId])
     return 'deactivated'
   }
   await withTransaction(client => deleteProductCascadeTx(client, productId))

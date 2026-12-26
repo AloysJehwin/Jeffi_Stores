@@ -45,6 +45,14 @@ CREATE TRIGGER trg_brands_search_vector AFTER UPDATE OF name ON public.brands FO
 
 
 --
+-- Name: categories trg_categories_off_with; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER trg_categories_off_with BEFORE UPDATE OF is_active ON public.categories FOR EACH ROW WHEN (OLD.is_active IS DISTINCT FROM NEW.is_active AND OLD.off_with IS NOT DISTINCT FROM NEW.off_with) EXECUTE FUNCTION public.clear_off_with();
+
+
+
+--
 -- Name: categories trg_categories_search_vector; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -297,6 +305,14 @@ CREATE TRIGGER update_orders_updated_at BEFORE UPDATE ON public.orders FOR EACH 
 --
 
 CREATE TRIGGER update_product_images_updated_at BEFORE UPDATE ON public.product_images FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+
+
+
+--
+-- Name: products trg_products_off_with; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER trg_products_off_with BEFORE UPDATE OF is_active ON public.products FOR EACH ROW WHEN (OLD.is_active IS DISTINCT FROM NEW.is_active AND OLD.off_with IS NOT DISTINCT FROM NEW.off_with) EXECUTE FUNCTION public.clear_off_with();
 
 
 

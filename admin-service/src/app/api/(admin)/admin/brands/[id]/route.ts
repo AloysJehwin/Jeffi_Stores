@@ -10,6 +10,7 @@ import { recordDirectRevision } from '@/lib/admin/entity-revisions'
 import { applyBrandProfile, brandContentOf } from '@/lib/catalog/brand-draft'
 import { BRAND_PROFILE_FIELDS } from '@/lib/catalog/brand-fields'
 import { parseBodyFields } from '@/lib/catalog/entity-fields'
+import { switchOnSale } from '@/lib/catalog/on-sale-switch'
 import { adminApi } from '@/lib/i18n/api-text'
 import { trackTranslations } from '@/lib/i18n/content/save'
 
@@ -110,9 +111,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   await applyBrandProfile(poolDb, id, parseBodyFields(BRAND_PROFILE_FIELDS, body))
   await translations()
 
-  if (existingBrand && existingBrand.is_active !== !!is_active) {
-    await query('UPDATE products SET is_active = $1 WHERE brand_id = $2', [!!is_active, id])
-  }
+  if (existingBrand && existingBrand.is_active !== !!is_active) await switchOnSale(poolDb, 'brand', id, !!is_active)
 
   revalidatePath('/admin/brands')
 
