@@ -20,6 +20,9 @@ vi.mock('@/lib/shared/ai-client', () => ({
 import { collectBriefingData, istHour, istToday, narrate, renderBriefingEmail, type BriefingData } from '@/lib/shared/daily-briefing'
 import { getStoreRegion } from '@/lib/region/store-region-server'
 import { defaultsForCountry } from '@/lib/region/store-region'
+import { getTranslator } from '@jeffi/i18n/load'
+import { regionFormatters } from '@/lib/i18n/store-formatters'
+import { defaultOpsEmail } from '@/lib/shared/ops-email-config'
 import * as db from '@/lib/shared/db'
 import * as aiClient from '@/lib/shared/ai-client'
 
@@ -265,9 +268,21 @@ describe('renderBriefingEmail', () => {
 
   it('returns object with subject and html', () => {
     const { subject, html } = renderBriefingEmail(sampleData, 'Revenue was up.')
-    expect(subject).toContain('2024-06-17')
+    expect(subject).toContain('17 Jun 2024')
     expect(subject).toContain('10 orders')
     expect(typeof html).toBe('string')
+  })
+
+  it("writes its day as a date, in the subject and as the title, in the recipient's language", async () => {
+    const plain = renderBriefingEmail(sampleData, '')
+    expect(plain.subject).toBe('Ops briefing: 17 Jun 2024, 10 orders, ₹15,000')
+    const words = { t: await getTranslator('fr', 'email.briefing'), f: regionFormatters('fr', defaultsForCountry('FR')), frame: { lang: 'fr' } }
+    const french = renderBriefingEmail({ ...sampleData, currency: 'EUR' }, '', { words })
+    expect(french.subject).toContain(': 17 juin 2024, 10 ')
+    for (const { html } of [plain, french]) expect(html).not.toContain('2024-06-17')
+    // The store's own wording takes the same date.
+    const cfg = { ...defaultOpsEmail(true), subject: '{store} on {date}' }
+    expect(renderBriefingEmail(sampleData, '', { cfg, brand: 'Muster' }).subject).toBe('Muster on 17 Jun 2024')
   })
 
   it('includes narration in html when provided', () => {
