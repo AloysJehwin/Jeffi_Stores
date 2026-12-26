@@ -2031,6 +2031,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_product_addon_targets_leaf ON public.produc
 CREATE INDEX IF NOT EXISTS idx_document_addons_active ON public.document_addons USING btree (is_active, sort_order, name);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_channel_conversion_rules_scope ON public.channel_conversion_rules USING btree (channel, scope, COALESCE(category_id, product_id, '00000000-0000-0000-0000-000000000000'::uuid));
 CREATE UNIQUE INDEX IF NOT EXISTS idx_channel_field_maps_field ON public.channel_field_maps USING btree (channel, channel_category, COALESCE(category_id, '00000000-0000-0000-0000-000000000000'::uuid), field);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_channel_products_unit ON public.channel_products USING btree (channel, product_id, COALESCE(variant_id, '00000000-0000-0000-0000-000000000000'::uuid), COALESCE(sub_variant_id, '00000000-0000-0000-0000-000000000000'::uuid));
+CREATE INDEX IF NOT EXISTS idx_channel_products_product ON public.channel_products USING btree (product_id);
+CREATE INDEX IF NOT EXISTS idx_channel_products_variant ON public.channel_products USING btree (variant_id) WHERE (variant_id IS NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_gtin_candidates_unit_asin ON public.gtin_candidates USING btree (unit_level, unit_id, asin);
 CREATE INDEX IF NOT EXISTS idx_gtin_candidates_pending ON public.gtin_candidates USING btree (product_id) WHERE ((status)::text = 'pending'::text);
 CREATE INDEX IF NOT EXISTS idx_gtin_sync_runs_active ON public.gtin_sync_runs USING btree (created_at) WHERE ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]));
