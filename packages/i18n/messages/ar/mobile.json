@@ -98,7 +98,7 @@
       "endsInHours": "ينتهي العرض خلال {hours, plural, zero {{hours} ساعة} one {ساعة واحدة} two {ساعتين} few {{hours} ساعات} many {{hours} ساعة} other {{hours} ساعة}} {minutes, plural, zero {{minutes} دقيقة} one {دقيقة واحدة} two {دقيقتين} few {{minutes} دقائق} many {{minutes} دقيقة} other {{minutes} دقيقة}}",
       "days": "أيام",
       "hrs": "ساعة",
-      "min": "الحد الأدنى",
+      "min": "دقيقة",
       "sec": "ثانية"
     },
     "featured": {
@@ -1974,7 +1974,7 @@
     "loadFailed": "تعذّر تحميل معلومات التتبع",
     "notYet": "معلومات التتبع غير متوفرة بعد.",
     "facts": {
-      "origin": "بلد المنشأ",
+      "origin": "المصدر",
       "destination": "الوجهة",
       "expected": "موعد التوصيل المتوقع"
     },
@@ -2453,7 +2453,7 @@
       "sheet": "لوح",
       "bundle": "حزمة",
       "case": "صندوق",
-      "kit": "طقم",
+      "kit": "مجموعة",
       "dozen": "دزينة",
       "mt": "طن متري"
     },
@@ -2677,7 +2677,7 @@
       "intro": "طبّق واحدة في سلة التسوق، أو أدخل الرمز في خانة القسيمة عند إتمام الشراء.",
       "status": {
         "usable": "جاهزة للاستخدام",
-        "used": "مستعمل",
+        "used": "مستخدمة",
         "expired": "منتهية الصلاحية"
       },
       "source": {

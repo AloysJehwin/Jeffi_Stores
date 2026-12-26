@@ -22,7 +22,7 @@
       "validUntil": "Valable jusqu'au {date}",
       "emailed": "Nous vous avons également envoyé le bon de réduction par e-mail",
       "noCoupon": "Votre envoi a bien été reçu ! Nous vous recontacterons.",
-      "shopNow": "Achetez maintenant chez {name}"
+      "shopNow": "Acheter maintenant chez {name}"
     },
     "google": {
       "title": "Laissez-nous un avis Google",
@@ -72,7 +72,7 @@
   "staffNotes": {
     "loading": "Chargement",
     "signOut": "Se déconnecter",
-    "title": "Note client",
+    "title": "Note du client",
     "signedInAs": "Connecté en tant que {name}",
     "signedInAsPending": "Connecté en tant que <name></name>",
     "customer": "Client",
@@ -93,7 +93,7 @@
       "recorded": "Enregistré : {seconds} s",
       "language": "Langue parlée",
       "languages": {
-        "auto": "Automatique",
+        "auto": "Auto",
         "en": "Anglais",
         "hi": "Hindi",
         "ta": "Tamoul",
@@ -105,7 +105,7 @@
         "gu": "Gujarati",
         "pa": "Pendjabi"
       },
-      "stop": "Arrêter",
+      "stop": "Arrêter l'enregistrement",
       "retry": "Relancer la transcription",
       "discard": "Supprimer",
       "micDenied": "L’accès au microphone a été refusé ou n’est pas disponible.",
@@ -116,7 +116,7 @@
     "bodyPlaceholder": "Note écrite (facultatif)",
     "tags": {
       "measurement": "mesures",
-      "customOrder": "commande personnalisée",
+      "customOrder": "commande-personnalisée",
       "complaint": "réclamation",
       "followUp": "suivi",
       "delivery": "livraison",

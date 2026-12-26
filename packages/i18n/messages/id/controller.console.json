@@ -20,7 +20,7 @@
     "signOut": "Keluar",
     "status": {
       "available": "Tersedia",
-      "downloaded": "Sudah diunduh",
+      "downloaded": "Diunduh",
       "revoked": "Dicabut",
       "expired": "Kedaluwarsa"
     },
@@ -58,7 +58,7 @@
     "install": {
       "title": "Cara memasang sertifikat",
       "mac": "Klik dua kali file .p12, masukkan kata sandi impor, lalu atur sertifikat ke \"Always Trust\" di Keychain Access.",
-      "windows": "Klik dua kali file .p12 untuk membuka Certificate Import Wizard, pilih \"Current User\", masukkan kata sandi, dan biarkan Windows memilih penyimpanan secara otomatis.",
+      "windows": "Klik dua kali file .p12 untuk membuka Certificate Import Wizard, pilih \"Current User\", masukkan kata sandi, lalu biarkan Windows memilih penyimpanan sertifikat secara otomatis.",
       "chrome": "Setelan > Privasi dan keamanan > Keamanan > Kelola sertifikat > Sertifikat Anda > Impor, lalu pilih file .p12 dan masukkan kata sandi.",
       "troubleTitle": "Sertifikat tidak berfungsi?",
       "trouble": "Pastikan Anda mengimpornya ke browser/profil yang sama dengan yang Anda gunakan untuk panel admin, mulai ulang browser, dan pastikan sertifikat tidak kedaluwarsa atau dicabut seperti yang tertera di atas. Jika masih gagal, minta pemilik toko untuk menerbitkannya ulang."
@@ -70,7 +70,7 @@
       "preheader": "Sertifikat admin Anda untuk {store} telah diunduh pada {time}.",
       "body": "Sertifikat admin Anda untuk {store} telah diunduh dari portal sertifikat pada {time}.",
       "notYouTitle": "Bukan Anda?",
-      "notYou": "Minta pemilik toko untuk mencabut sertifikat di bagian Tim pada admin dan menerbitkan sertifikat baru untuk Anda, lalu hubungi dukungan {brand}.",
+      "notYou": "Minta pemilik toko untuk mencabut sertifikat tersebut di bagian Tim pada admin dan menerbitkan sertifikat baru untuk Anda, lalu hubungi dukungan {brand}.",
       "footer": "{brand}. Ini adalah pesan keamanan otomatis. Jangan membalas pesan ini."
     }
   },
@@ -90,7 +90,7 @@
       "changePicture": "Ganti gambar"
     },
     "sample": {
-      "pendingTitle": "Hampir selesai",
+      "pendingTitle": "Sedikit lagi",
       "join": "Bergabung dengan {store}",
       "welcomeBack": "Selamat datang kembali",
       "pendingBody": "Akun dagang Anda sedang ditinjau. Kami akan mengirimkan email kepada Anda segera setelah akun disetujui.",
@@ -108,11 +108,11 @@
         "payments": "Pembayaran dan pengembalian dana",
         "talk": "Hubungi kami",
         "overview": "Ringkasan",
-        "eligibility": "Ketentuan",
+        "eligibility": "Kelayakan",
         "howToStart": "Cara memulai",
         "refunds": "Jangka waktu pengembalian dana"
       },
-      "updated": "Baru saja diperbarui · {store}",
+      "updated": "Baru diperbarui · {store}",
       "policyText": "Teks kebijakan Anda sendiri ditampilkan di sini. Teks ini dibuat dari detail toko Anda saat toko Anda disiapkan, dan Anda dapat mengubah bagian mana pun nanti.",
       "view": "Lihat",
       "addToCart": "Tambah ke keranjang",
@@ -123,7 +123,7 @@
           "body": "Kelola pesanan Anda."
         },
         "quotes": {
-          "title": "Penawaran harga",
+          "title": "Penawaran Harga",
           "body": "Kelola penawaran harga Anda."
         },
         "invoices": {
@@ -151,19 +151,19 @@
           "body": "Kelola hadiah Anda."
         },
         "referrals": {
-          "title": "Referensi",
+          "title": "Referal",
           "body": "Kelola referensi Anda."
         }
       },
       "open": "Buka →",
       "requestQuote": "Minta penawaran harga",
-      "addAddress": "Tambahkan alamat",
+      "addAddress": "Tambah alamat",
       "yourPoints": "Poin Anda",
       "friendsJoined": "Teman yang bergabung",
       "howPoints": "Cara kerja poin",
       "copyLink": "Salin tautan Anda",
       "addresses": {
-        "home": "Beranda",
+        "home": "Rumah",
         "office": "Kantor",
         "parents": "Orang tua",
         "studio": "Studio"

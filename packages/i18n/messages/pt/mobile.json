@@ -98,7 +98,7 @@
       "endsInHours": "A oferta termina em {hours, plural, one {{hours} hora} many {{hours} horas} other {{hours} horas}} {minutes, plural, one {{minutes} minuto} many {{minutes} minutos} other {{minutes} minutos}}",
       "days": "Dias",
       "hrs": "Horas",
-      "min": "Mín.",
+      "min": "Min",
       "sec": "Seg"
     },
     "featured": {

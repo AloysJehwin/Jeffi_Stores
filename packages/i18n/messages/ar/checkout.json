@@ -299,7 +299,7 @@
     "unavailable": "معلومات التتبع غير متوفرة بعد.",
     "loadFailed": "تعذّر تحميل معلومات التتبع",
     "awb": "رقم بوليصة الشحن (AWB): <v>{number}</v>",
-    "origin": "بلد المنشأ",
+    "origin": "المصدر",
     "destination": "الوجهة",
     "pickedUp": "تم الاستلام",
     "expectedDelivery": "موعد التوصيل المتوقع",

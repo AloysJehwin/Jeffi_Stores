@@ -299,7 +299,7 @@
     "unavailable": "Informasi pelacakan belum tersedia.",
     "loadFailed": "Tidak dapat memuat pelacakan",
     "awb": "AWB: <v>{number}</v>",
-    "origin": "Negara Asal",
+    "origin": "Asal",
     "destination": "Tujuan",
     "pickedUp": "Telah Diambil",
     "expectedDelivery": "Perkiraan Pengantaran",

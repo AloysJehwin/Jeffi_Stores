@@ -1312,7 +1312,7 @@
     }
   },
   "addressChange": {
-    "there": "allí",
+    "there": "cliente",
     "landmark": "Punto de referencia: {value}",
     "phone": "Teléfono: {value}",
     "reason": "Motivo: {note}."

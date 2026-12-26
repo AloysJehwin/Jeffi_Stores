@@ -299,7 +299,7 @@
     "unavailable": "Sendungsverfolgungsdaten sind noch nicht verfügbar.",
     "loadFailed": "Sendungsverfolgung konnte nicht geladen werden",
     "awb": "AWB: <v>{number}</v>",
-    "origin": "Herkunft",
+    "origin": "Absendeort",
     "destination": "Zielort",
     "pickedUp": "Abgeholt",
     "expectedDelivery": "Voraussichtliche Lieferung",

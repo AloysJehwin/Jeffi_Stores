@@ -1,0 +1,983 @@
+{
+  "catalog": {
+    "title": "Produktkatalog",
+    "comingSoon": "Der Katalog ist bald verfügbar – Ihre ausgehandelten Preise werden hier angezeigt."
+  },
+  "nav": {
+    "home": "Startseite",
+    "products": "Produkte",
+    "categories": "Kategorien",
+    "about": "Über uns",
+    "support": "Support",
+    "portal": "Geschäftskunden",
+    "logoAlt": "{name} Logo",
+    "account": "Konto",
+    "profile": "Mein Profil",
+    "orders": "Meine Bestellungen",
+    "quotes": "Meine Angebote",
+    "signOut": "Abmelden",
+    "openMenu": "Menü öffnen",
+    "cart": "Warenkorb",
+    "continueToPortal": "Weiter zum Portal",
+    "approvalPending": "Freigabe ausstehend",
+    "signIn": "Anmelden",
+    "register": "Registrieren",
+    "whyBusiness": "Vorteile für Geschäftskunden",
+    "howItWorks": "So funktioniert es",
+    "faq": "FAQ",
+    "menu": "Menü",
+    "closeMenu": "Menü schließen"
+  },
+  "product": {
+    "share": "Produkt teilen",
+    "shareText": "Sehen Sie sich {name} an",
+    "linkCopied": "Link in die Zwischenablage kopiert!",
+    "businessOffer": "Geschäftskundenangebot",
+    "extrasTitle": "Videos, 3D & mehr",
+    "documentsTitle": "Dokumente & Downloads",
+    "variantFallback": "Variante",
+    "subVariantFallback": "Untervariante",
+    "delivery": {
+      "freeTitle": "Kostenlose Lieferung",
+      "freeSub": "Bei Bestellungen über {amount}",
+      "freeAllSub": "Bei jeder Bestellung",
+      "returnsTitle": "Einfache Rücksendung",
+      "nonReturnableTitle": "Keine Rücksendung möglich",
+      "returnsSub": "{days} Tage Rücksenderecht",
+      "nonReturnableSub": "Dieses Produkt kann nicht zurückgesendet werden",
+      "replacementTitle": "Kostenloser Ersatz",
+      "nonReplaceableTitle": "Kein Ersatz möglich",
+      "replacementSub": "{days} Tage Garantie",
+      "nonReplaceableSub": "Dieses Produkt kann nicht ersetzt werden",
+      "faultyTitle": "Falls etwas defekt ist",
+      "faultySub": "Der Shop repariert oder ersetzt es. Es gelten Ihre gesetzlichen Rechte bei mangelhafter Ware.",
+      "genuineTitle": "100 % echt",
+      "genuineSub": "Geprüfte Originalprodukte"
+    },
+    "payment": {
+      "secure": "Sichere Zahlung",
+      "upi": "UPI",
+      "cards": "Karten",
+      "netBanking": "Onlinebanking",
+      "wallets": "Wallets",
+      "cashOnDelivery": "Nachnahme"
+    },
+    "buyBy": "Kaufen nach",
+    "mode": {
+      "unit": "Nach Stück",
+      "weight": "Gewicht",
+      "length": "Länge"
+    },
+    "selectType": "{type} auswählen",
+    "selectWeight": "Gewicht auswählen",
+    "selectLength": "Länge auswählen",
+    "optionOutOfStock": "{name} (ausverkauft)",
+    "showFewer": "Weniger anzeigen",
+    "showAll": "{count, plural, one {{count} Option anzeigen} other {Alle {count} Optionen anzeigen}}",
+    "total": "Gesamt",
+    "percentOff": "{percent} % Rabatt",
+    "youSave": "Sie sparen {amount}",
+    "discountBreakdown": "({mrp}% Rabatt auf den UVP + {business}% Geschäftskundenrabatt)",
+    "inclusiveTaxes": "Inkl. aller Steuern",
+    "inclusiveTaxesGst": "Inkl. aller Steuern ({percent}% GST)",
+    "quantity": "Menge",
+    "inStock": "Auf Lager",
+    "outOfStock": "Ausverkauft",
+    "cod": "Nachnahme",
+    "deliverBy": "Lieferung bis <b>{date}</b>",
+    "change": "Ändern",
+    "minimumOrder": "Mindestbestellmenge: {count} {unit}",
+    "needsOption": "Wählen Sie eine Option, um den Abonnementpreis zu sehen.",
+    "needsType": "Wählen Sie {type}, um den Abonnementpreis zu sehen.",
+    "needsSubVariant": "Wählen Sie eine Untervariante, um den Abonnementpreis zu sehen.",
+    "buyNow": "Jetzt kaufen",
+    "processing": "Wird verarbeitet…",
+    "addToCart": "In den Warenkorb",
+    "adding": "Wird hinzugefügt...",
+    "maxInCart": "Höchstmenge bereits im Warenkorb",
+    "pickType": "Bitte wählen Sie {type}",
+    "pickSubVariant": "Bitte wählen Sie eine Untervariante",
+    "added": "Artikel wurde in den Warenkorb gelegt!",
+    "addFailed": "Hinzufügen zum Warenkorb fehlgeschlagen",
+    "checkoutFailed": "Kasse konnte nicht geöffnet werden",
+    "unreachable": "Der Server ist nicht erreichbar. Bitte versuchen Sie es erneut.",
+    "page": {
+      "notFound": "Produkt nicht gefunden",
+      "metaDescription": "{name} bei {store} kaufen",
+      "featuresTitle": "Funktionen & Einsatzbereiche",
+      "keyFeatures": "Hauptmerkmale",
+      "useCases": "Anwendungsfälle",
+      "whoUses": "Zielgruppe",
+      "application": "Anwendung",
+      "description": "Produktbeschreibung",
+      "related": "Ähnliche Produkte"
+    }
+  },
+  "quoteButton": {
+    "trigger": "Angebot anfordern",
+    "title": "Angebot anfordern",
+    "itemsHint": "{count, plural, one {{count} Artikel · klicken Sie auf jeden Artikel, um einen Zielpreis festzulegen} other {{count} Artikel · klicken Sie auf jeden Artikel, um einen Zielpreis festzulegen}}",
+    "current": "Aktuell",
+    "yourTarget": "Ihr Zielpreis",
+    "discount": "Rabatt",
+    "percentOff": "{percent} % Rabatt",
+    "maxDiscount": "Maximaler Rabatt: {percent}% – Mindestzielpreis: {amount}",
+    "saving": "Mögliche Ersparnis von {amount} pro {unit} bei Genehmigung",
+    "unit": "Einheit",
+    "atOrAbove": "Der Zielpreis liegt auf oder über dem aktuellen Preis",
+    "submitFailed": "Angebotsanfrage konnte nicht gesendet werden",
+    "submitted": "Angebotsanfrage {number} wurde gesendet! Unser Team meldet sich bei Ihnen.",
+    "inStock": "Auf Lager",
+    "outOfStock": "Ausverkauft",
+    "targetSet": "Zielpreis festgelegt",
+    "variant": "Variante",
+    "selectVariant": "Variante auswählen",
+    "sizeOption": "Größe / Option",
+    "selectOption": "Option auswählen",
+    "currentPrice": "Aktueller Preis",
+    "businessDiscount": "✦ Inklusive Ihres Geschäftskundenrabatts von {percent}%",
+    "quantity": "Menge",
+    "pieces": "= {count} Stk.",
+    "targetPrice": "Zielpreis",
+    "targetPriceHint": "– optional, bitte einen Wert eingeben",
+    "perUnit": "{currency} pro {unit}",
+    "example": "z. B. {amount}",
+    "percentDiscount": "% Rabatt",
+    "itemNotes": "Hinweise zum Artikel",
+    "itemNotesHint": "– Güte, Marke, Spezifikationen usw.",
+    "itemNotesPlaceholder": "z. B. Festigkeitsklasse 10.9, Edelstahl, bestimmte Toleranz…",
+    "previousItem": "← Vorheriger Artikel",
+    "nextItem": "Nächster Artikel →",
+    "additionalNotes": "Weitere Hinweise",
+    "additionalNotesHint": "– Lieferung, Dringlichkeit, Projektkontext",
+    "additionalPlaceholder": "Weitere Anforderungen oder Hintergrundinformationen zu dieser Angebotsanfrage…",
+    "overLimit": "Der Zielpreis überschreitet die Rabattgrenze von {percent} % – bitte passen Sie ihn vor dem Senden an.",
+    "badPrice": "{item}: Geben Sie den Preis als Betrag ein, zum Beispiel {example}, oder lassen Sie das Feld leer.",
+    "submitting": "Wird gesendet…",
+    "submit": "Angebotsanfrage senden",
+    "submitMany": "{count, plural, one {Angebotsanfrage senden ({count} Artikel)} other {Angebotsanfrage senden ({count} Artikel)}}"
+  },
+  "home": {
+    "metaTitle": "Für Unternehmen – {name}",
+    "metaDescription": "Staffelpreise, GST-konforme Rechnungen, Angebotsanfragen und persönlicher Support für Einkaufsteams."
+  },
+  "landing": {
+    "eyebrow": "Für Einkaufsteams",
+    "heroTitle": "Industriebedarf<br></br><accent>zu Geschäftspreisen</accent>",
+    "heroBody": "Gestaffelte Rabatte, GST-konforme Rechnungsstellung, individuelle Angebote und ein eigenes Einkaufserlebnis.",
+    "bullets": {
+      "pricing": "Gestaffelte Staffelpreise",
+      "invoices": "GST-konforme Rechnungen",
+      "rfq": "Antwort auf Angebotsanfragen innerhalb von 24 Std."
+    },
+    "registerBusiness": "Unternehmen registrieren",
+    "signIn": "Anmelden",
+    "approvalTime": "Die Freigabe dauert in der Regel 1 Werktag.",
+    "advantages": {
+      "title": "Warum sich als Unternehmen registrieren",
+      "subtitle": "Ein eigenes Portal für wiederkehrende Beschaffung, GST-Abläufe und Verhandlungen über Großmengen.",
+      "pricingBody": "Freigegebene Käufer sehen bei jedem Produkt Rabatte auf Kategorieebene, die an der Kasse automatisch angewendet werden.",
+      "rfqTitle": "Individuelle Angebotsanfragen",
+      "rfqBody": "Fordern Sie für jeden Warenkorb ein Angebot an, verhandeln Sie Preise direkt im Verlauf mit unserem Team und wandeln Sie es unmittelbar in eine Bestellung um.",
+      "invoicesBody": "Jede Rechnung wird mit Ihrer GSTIN, HSN-Codes und einer korrekten Steueraufschlüsselung erstellt. Jederzeit herunterladbar.",
+      "supportTitle": "Persönlicher Support",
+      "supportBody": "Bevorzugte Bearbeitung bei Problemen mit Bestellungen, Rücksendungen und Versand großer Mengen. WhatsApp und E-Mail, keine Sprachmenüs."
+    },
+    "steps": {
+      "title": "So funktioniert es",
+      "subtitle": "Von der Registrierung bis zu Ihrer ersten Lieferung – in der Regel innerhalb einer Woche.",
+      "registerTitle": "Registrieren",
+      "registerBody": "Registrieren Sie sich mit Ihrer geschäftlichen E-Mail-Adresse, GSTIN und Lieferadresse.",
+      "verifyTitle": "Verifizierung erhalten",
+      "verifyBody": "Unser Team prüft Ihre Angaben und richtet Rabatte auf Kategorieebene ein.",
+      "browseTitle": "Stöbern oder Angebot anfragen",
+      "browseBody": "Legen Sie Produkte zu Geschäftspreisen in den Warenkorb oder fordern Sie ein individuelles Angebot an.",
+      "orderTitle": "Bestellen und verfolgen",
+      "orderBody": "Bezahlen Sie oder nutzen Sie Ihren genehmigten Kreditrahmen. Verfolgen Sie Ihre Lieferung durch Delhivery in Echtzeit."
+    },
+    "faq": {
+      "title": "Häufige Fragen",
+      "approvalQ": "Wie lange dauert die Freigabe?",
+      "approvalA": "In der Regel 1 Werktag, nachdem wir Ihre GSTIN erhalten und die Geschäftsadresse überprüft haben. Sie erhalten eine E-Mail, sobald Ihr Konto freigegeben ist.",
+      "creditQ": "Muss ich auf Kredit kaufen?",
+      "creditA": "Nein. Sie können jede Bestellung per Razorpay, UPI oder Überweisung bezahlen. Ein Zahlungsziel von 30 Tagen ist auf Anfrage möglich, sobald Ihr Konto einige abgeschlossene Bestellungen aufweist.",
+      "pricingQ": "Erhalte ich Staffelpreise auch ohne Registrierung?",
+      "pricingA": "Die Katalogpreise sind für alle sichtbar, gestaffelte Kategorierabatte und Angebotsanfragen stehen jedoch nur freigegebenen Geschäftskundenkonten zur Verfügung.",
+      "catalogQ": "Ist der Katalog derselbe wie im Onlineshop für Privatkunden?",
+      "catalogA": "Ja – dieselben Artikelnummern, derselbe Bestand. Das Geschäftskundenportal ergänzt Kategorierabatte, Rechnungen mit GSTIN und den Ablauf für Angebotsanfragen."
+    },
+    "cta": {
+      "title": "Bereit für Ihren Einkauf?",
+      "body": "Registrieren Sie sich in wenigen Minuten. Die Freigabe erfolgt schnell, und Geschäftskundenpreise sehen Sie erst nach der Überprüfung."
+    }
+  },
+  "cart": {
+    "title": "Warenkorb",
+    "empty": {
+      "title": "Ihr Warenkorb ist leer",
+      "body": "Stöbern Sie in unserem Sortiment und legen Sie Artikel in Ihren Warenkorb",
+      "browse": "Produkte entdecken"
+    },
+    "noItems": {
+      "title": "Ihr Warenkorb ist leer.",
+      "hint": "Verschieben Sie einen Artikel von unten oder <link>sehen Sie sich unsere Produkte an</link>."
+    },
+    "errors": {
+      "startCheckout": "Kasse konnte nicht geöffnet werden",
+      "unreachable": "Der Server ist nicht erreichbar. Bitte versuchen Sie es erneut.",
+      "updateQuantity": "Menge konnte nicht aktualisiert werden",
+      "remove": "Artikel konnte nicht entfernt werden",
+      "invalidCoupon": "Ungültiger Gutschein",
+      "applyCoupon": "Gutschein konnte nicht eingelöst werden",
+      "save": "Speichern fehlgeschlagen",
+      "move": "Verschieben fehlgeschlagen"
+    },
+    "toast": {
+      "removed": "Artikel aus dem Warenkorb entfernt",
+      "saved": "Für später gespeichert",
+      "moved": "In den Warenkorb verschoben",
+      "couponApplied": "Gutschein „{code}“ eingelöst – Sie sparen {amount}"
+    },
+    "confirmRemove": {
+      "title": "Aus dem Warenkorb entfernen",
+      "message": "Möchten Sie diesen Artikel wirklich aus Ihrem Warenkorb entfernen?"
+    },
+    "item": {
+      "regular": "Regulär:",
+      "businessPrice": "Geschäftskundenpreis:",
+      "extraOff": "✦ {percent} % zusätzlicher Rabatt",
+      "percentOff": "{percent} % Rabatt",
+      "digitalQty": "Menge 1 · Digital",
+      "loading": "Wird geladen",
+      "decrease": "Menge für {name} verringern",
+      "increase": "Menge für {name} erhöhen",
+      "saveAria": "{name} für später speichern",
+      "save": "Für später speichern",
+      "removeAria": "{name} aus dem Warenkorb entfernen",
+      "subtotal": "Zwischensumme:",
+      "moveToCart": "In den Warenkorb verschieben"
+    },
+    "saved": {
+      "title": "Für später gespeichert"
+    },
+    "summary": {
+      "title": "Bestellübersicht",
+      "applied": "{code} eingelöst",
+      "couponPlaceholder": "Gutscheincode",
+      "apply": "Anwenden",
+      "subtotal": "{count, plural, one {Zwischensumme ({count} Artikel)} other {Zwischensumme ({count} Artikel)}}",
+      "inclGst": "Inkl. GST",
+      "coupon": "Gutschein ({code})",
+      "total": "Gesamt",
+      "youSave": "Mit diesem Gutschein sparen Sie {amount}",
+      "taxNote": "Preis inklusive aller Steuern",
+      "starting": "Wird gestartet …",
+      "proceed": "Zur Kasse",
+      "login": "Anmelden und zur Kasse",
+      "newCustomer": "Neukunde? <link>Konto erstellen</link>",
+      "continueShopping": "Weiter einkaufen",
+      "requestQuote": "Angebot für Warenkorb anfordern"
+    }
+  },
+  "checkout": {
+    "title": "Kasse",
+    "confirming": {
+      "title": "Ihre Zahlung wird bestätigt…",
+      "body": "Ihre Zahlung ist eingegangen. Wir bestätigen gerade Ihre Bestellung – bitte schließen Sie diese Seite nicht.",
+      "retry": "Bestätigung erneut versuchen"
+    },
+    "toast": {
+      "paymentConfirmed": "Zahlung bestätigt!",
+      "paymentSuccessful": "Zahlung erfolgreich!",
+      "paymentCancelled": "Zahlung abgebrochen – Ihr Warenkorb ist noch vorhanden.",
+      "previousCancelled": "Vorherige Bestellung storniert. Sie können jetzt eine neue Bestellung aufgeben."
+    },
+    "errors": {
+      "notConfirmed": "Die Zahlung konnte nicht bestätigt werden. Prüfen Sie „Meine Bestellungen“ oder wenden Sie sich an den Support.",
+      "gateway": "Das Zahlungsgateway konnte nicht geladen werden. Bitte nutzen Sie die manuelle Zahlung.",
+      "verification": "Überprüfung der Zahlung fehlgeschlagen",
+      "verificationSupport": "Überprüfung der Zahlung fehlgeschlagen. Bitte wenden Sie sich an den Support.",
+      "receivedUnconfirmed": "Zahlung eingegangen, aber die Bestätigung ist fehlgeschlagen. Prüfen Sie „Meine Bestellungen“ – falls innerhalb von 2 Minuten keine Bestellung erscheint, wenden Sie sich mit der Zahlungs-ID an den Support: {paymentId}",
+      "initiate": "Zahlung konnte nicht eingeleitet werden",
+      "startPayment": "Zahlung konnte nicht gestartet werden",
+      "paymentFailed": "Zahlung fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      "cancelOrder": "Bestellung konnte nicht storniert werden",
+      "selectAddress": "Bitte wählen Sie eine Lieferadresse aus",
+      "notServiceable": "Für diese Postleitzahl ist keine Lieferung möglich. Bitte verwenden Sie eine andere Adresse.",
+      "createOrder": "Bestellung konnte nicht erstellt werden"
+    },
+    "previous": {
+      "goTo": "Zu Bestellung #{number}",
+      "cancelling": "Wird storniert...",
+      "cancel": "Vorherige Bestellung stornieren"
+    },
+    "items": {
+      "title": "Bestellte Artikel",
+      "percentOff": "{percent} % Rabatt",
+      "inclGst": "inkl. {amount} GST ({percent} %)"
+    },
+    "address": {
+      "title": "Lieferadresse",
+      "change": "Ändern",
+      "landmark": "Orientierungspunkt: {landmark}",
+      "phone": "Telefon: {phone}"
+    },
+    "notes": {
+      "title": "Anmerkungen zur Bestellung (optional)",
+      "placeholder": "Besondere Hinweise oder Wünsche …"
+    },
+    "payment": {
+      "title": "Zahlungsart",
+      "manualTitle": "Manuelle Zahlung anfordern",
+      "manualDescription": "Unser Team kontaktiert Sie wegen der Zahlungsdetails",
+      "confirmTitle": "Bestellbestätigung",
+      "confirmBody": "Unser Team wird Sie in Kürze kontaktieren, um Ihre Bestellung zu bestätigen und Ihnen die Zahlungsdetails mitzuteilen."
+    },
+    "trust": {
+      "secure": "Sichere Kasse",
+      "ssl": "256-Bit-SSL-Verschlüsselung",
+      "returns": "Einfache Rücksendung",
+      "returnPolicy": "7 Tage Rückgaberecht",
+      "genuine": "Originalprodukte",
+      "authentic": "100 % echte Artikel",
+      "support": "Support",
+      "alwaysHelp": "Wir helfen Ihnen gern"
+    },
+    "summary": {
+      "title": "Bestellübersicht",
+      "subtotal": "Zwischensumme",
+      "subtotalItems": "{count, plural, one {Zwischensumme ({count} Artikel)} other {Zwischensumme ({count} Artikel)}}",
+      "inclGst": "Inkl. GST",
+      "coupon": "Gutschein ({code})",
+      "businessDiscount": "Geschäftskundenrabatt",
+      "delivery": "Lieferung",
+      "free": "Kostenlos",
+      "total": "Gesamt",
+      "taxNote": "Preis inklusive aller Steuern",
+      "contact": "Kontakt",
+      "placing": "Bestellung wird aufgegeben …",
+      "processing": "Wird verarbeitet…",
+      "pay": "{amount} bezahlen",
+      "placeOrder": "Zahlungspflichtig bestellen",
+      "backToReview": "← Zurück zur Übersicht"
+    }
+  },
+  "signin": {
+    "shell": {
+      "headline": "Ihr exklusives B2B-Partnerportal",
+      "sub": "Nutzen Sie individuelle Preise, fordern Sie Angebote für Großbestellungen an und verwalten Sie Ihre geschäftlichen Einkäufe – alles an einem Ort.",
+      "footnote": "Geschäftskundenkonten werden geprüft, bevor Händlerpreise freigeschaltet werden."
+    },
+    "points": {
+      "rates": "Individuelle Rabatte für Ihre Kategorien",
+      "rfq": "Angebotsanfrage für jedes Produkt",
+      "support": "Persönlicher Support für Großbestellungen",
+      "history": "Vollständiger Bestellverlauf und GST-Rechnungen"
+    },
+    "oauth": {
+      "cancelled": "Die Anmeldung wurde abgebrochen.",
+      "not_available": "Diese Anmeldemethode ist in diesem Shop nicht verfügbar.",
+      "expired": "Die Anmeldung hat zu lange gedauert oder wurde in einem anderen Browser gestartet. Bitte versuchen Sie es erneut.",
+      "provider": "Die Anmeldung über diesen Anbieter konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut.",
+      "inactive": "Dieses Konto ist inaktiv. Bitte wenden Sie sich an den Support.",
+      "failed": "Anmeldung fehlgeschlagen. Bitte versuchen Sie es erneut."
+    },
+    "corner": {
+      "prompt": "Neuer Geschäftspartner?",
+      "action": "Registrieren"
+    },
+    "backToStore": "← Zurück zum Shop",
+    "title": "Anmeldung für Geschäftskunden",
+    "intro": "Melden Sie sich bei Ihrem {store}-Geschäftspartnerkonto an",
+    "alreadyRegistered": "Sie haben bereits ein Geschäftskundenkonto. Bitte melden Sie sich unten an.",
+    "orEmail": "oder mit E-Mail fortfahren",
+    "email": {
+      "label": "Geschäftliche E-Mail-Adresse",
+      "sending": "Wird gesendet…"
+    },
+    "channels": {
+      "email": "E-Mail"
+    },
+    "mobile": {
+      "label": "Mobilnummer",
+      "placeholder": "10-stellige Mobilnummer"
+    },
+    "otp": {
+      "sentEmail": "Wir haben einen 6-stelligen Code an <b>{email}</b> gesendet",
+      "code": "Bestätigungscode",
+      "resendIn": "Erneut senden in {seconds} s",
+      "resend": "Code erneut senden",
+      "changeEmail": "E-Mail-Adresse ändern",
+      "signingIn": "Anmeldung läuft …",
+      "submit": "Anmelden"
+    },
+    "agree": "Ich stimme der <privacy>Datenschutzerklärung</privacy> und den <terms>Allgemeinen Geschäftsbedingungen</terms> zu.",
+    "footer": "Neuer Geschäftspartner? <link>Zugang beantragen</link>",
+    "phoneModal": {
+      "titlePolicies": "Fast geschafft",
+      "title": "Ein letzter Schritt",
+      "bodyPolicies": "Bitte geben Sie Ihre Mobilnummer ein und akzeptieren Sie unsere Richtlinien, um die Anmeldung abzuschließen.",
+      "body": "Bitte geben Sie Ihre Mobilnummer ein, um die Anmeldung abzuschließen.",
+      "saving": "Wird gespeichert…"
+    },
+    "errors": {
+      "google": "Anmeldung mit Google fehlgeschlagen",
+      "mobile": "Geben Sie eine gültige 10-stellige Mobilnummer ein",
+      "waitOtp": "Bitte warten Sie, bevor Sie einen neuen Einmalcode anfordern",
+      "sendOtp": "Einmalcode konnte nicht gesendet werden",
+      "login": "Anmeldung fehlgeschlagen",
+      "notApproved": "Ihr Antrag auf ein Geschäftskundenkonto wurde nicht genehmigt. Bitte wenden Sie sich an den Support.",
+      "resendOtp": "Der Bestätigungscode konnte nicht erneut gesendet werden",
+      "googleNotConfigured": "Die Anmeldung mit Google ist nicht eingerichtet",
+      "acceptPolicies": "Bitte akzeptieren Sie die Datenschutzerklärung und die AGB",
+      "savePhone": "Die Telefonnummer konnte nicht gespeichert werden"
+    }
+  },
+  "signup": {
+    "shell": {
+      "headline": "Werden Sie Geschäftspartner",
+      "sub": "Beantragen Sie einmalig Händlerpreise, Mengenangebote und GST-Rechnungen auf den Namen Ihres Unternehmens.",
+      "footnote": "Anträge werden innerhalb von 24–48 Stunden geprüft."
+    },
+    "corner": {
+      "prompt": "Sie haben bereits ein Konto?",
+      "action": "Anmelden"
+    },
+    "title": "Geschäftskunden-Registrierung",
+    "intro": "Erstellen Sie ein Geschäftspartner-Konto, um exklusive Preise zu erhalten.",
+    "pleaseWait": "Bitte warten…",
+    "sendCode": "Bestätigungscode senden",
+    "haveAccount": "Sie haben bereits ein Konto? <link>Anmelden</link>",
+    "changeEmail": "E-Mail-Adresse ändern",
+    "verifying": "Wird überprüft…",
+    "verifyEmail": "E-Mail-Adresse bestätigen",
+    "verifyPhone": "Bestätigen Sie Ihre Mobilnummer",
+    "errors": {
+      "sessionExpired": "Ihre Registrierungssitzung ist abgelaufen. Bitte versuchen Sie es erneut.",
+      "googleSessionExpired": "Die Registrierungssitzung mit Google ist abgelaufen. Bitte versuchen Sie es erneut.",
+      "invalidOtp": "Ungültiger Einmalcode",
+      "pinCode": "Geben Sie eine gültige 6-stellige PIN-Postleitzahl ein",
+      "pinLookup": "PIN-Postleitzahl konnte nicht gefunden werden – geben Sie Stadt und Bundesstaat manuell ein",
+      "companyName": "Firmenname ist erforderlich",
+      "gstNumber": "GST-Nummer ist erforderlich",
+      "industry": "Bitte wählen Sie eine Branche aus",
+      "firstName": "Vorname ist erforderlich",
+      "dob": "Geben Sie ein gültiges Geburtsdatum ein",
+      "verifyEmail": "Bestätigen Sie Ihre E-Mail-Adresse, um fortzufahren",
+      "signup": "Registrierung fehlgeschlagen"
+    },
+    "industries": {
+      "manufacturing": "Fertigung",
+      "construction": "Bauwesen",
+      "solar": "Solar & erneuerbare Energien",
+      "electronics": "Elektronik & Elektrotechnik",
+      "retail": "Einzelhandel & Vertrieb",
+      "engineering": "Maschinenbau & Metallverarbeitung",
+      "agriculture": "Landwirtschaft",
+      "education": "Bildung",
+      "government": "Öffentliche Verwaltung",
+      "healthcare": "Gesundheitswesen",
+      "it": "IT & Technologie",
+      "other": "Sonstiges"
+    },
+    "details": {
+      "title": "Unternehmensdaten",
+      "intro": "Erzählen Sie uns von Ihrem Unternehmen – unser Team prüft Ihren Antrag.",
+      "firstName": "Vorname *",
+      "firstPlaceholder": "Vorname",
+      "lastName": "Nachname",
+      "lastPlaceholder": "Nachname",
+      "mobile": "Handynummer *",
+      "dob": "Geburtsdatum *",
+      "dobPlaceholder": "TT/MM/JJJJ",
+      "companyName": "Firmenname *",
+      "companyPlaceholder": "Ihre Firma GmbH",
+      "gstNumber": "GST-Nummer *",
+      "pinCode": "PIN-Code *",
+      "pinPlaceholder": "6-stellige PIN",
+      "pinNotFound": "PIN-Code nicht gefunden – bitte geben Sie Stadt und Bundesland unten manuell ein.",
+      "locality": "Ortsteil / Gebiet",
+      "selectLocality": "Ortsteil auswählen…",
+      "localityPlaceholder": "Name des Ortsteils / Gebiets",
+      "landmark": "Orientierungspunkt",
+      "optional": "(optional)",
+      "landmarkPlaceholder": "In der Nähe der Post, gegenüber dem Tempel…",
+      "city": "Stadt *",
+      "cityPlaceholder": "Stadt",
+      "state": "Bundesland *",
+      "statePlaceholder": "Bundesland",
+      "industry": "Branche *",
+      "selectIndustry": "Branche auswählen…",
+      "submitting": "Wird gesendet…",
+      "submit": "Antrag absenden",
+      "reviewNote": "Ihr Antrag wird innerhalb von 24–48 Stunden von unserem Team geprüft."
+    }
+  },
+  "pending": {
+    "title": "Antrag wird geprüft",
+    "body": "Vielen Dank für Ihre Bewerbung beim Business-Partner-Programm von <name>{store}</name>. Unser Team prüft Ihren Antrag und meldet sich innerhalb von <b>24–48 Stunden</b> bei Ihnen.",
+    "next": "Wie geht es weiter?",
+    "steps": {
+      "review": "Unser Team prüft Ihre Unternehmensdaten und Ihre GST-Nummer.",
+      "email": "Nach der Freigabe erhalten Sie eine Benachrichtigung per E-Mail.",
+      "signIn": "Melden Sie sich erneut an, um exklusive Geschäftskundenpreise und Tools für Angebote zu nutzen."
+    },
+    "browse": "Produkte entdecken",
+    "signInAgain": "Erneut anmelden"
+  },
+  "about": {
+    "title": "Über {store}",
+    "subtitle": "Ihr zuverlässiger Partner für hochwertige Produkte und Dienstleistungen",
+    "whoWeAre": "Wer wir sind",
+    "intro": "{store} ist Ihr zuverlässiger Partner mit einer großen Auswahl an hochwertigen Produkten. Wir garantieren eine hohe Verfügbarkeit hochwertiger Komponenten für all Ihre Anforderungen.",
+    "experience": "Mit langjähriger Erfahrung haben wir uns einen Ruf für Zuverlässigkeit, Qualität und hervorragenden Kundenservice aufgebaut. Unser Ziel ist es, mit den richtigen Werkzeugen und Produkten für einen reibungslosen Ablauf Ihres Betriebs zu sorgen.",
+    "availability": "Wir sorgen für eine hohe Verfügbarkeit hochwertiger Produkte und Komponenten. Verlassen Sie sich auf zuverlässige Produkte und kompetenten Service für einen reibungslosen Betrieb.",
+    "whyUs": "Warum wir",
+    "quality": {
+      "title": "Hochwertige Produkte",
+      "body": "Wir führen ausschließlich originale, hochwertige Produkte von Marken, denen wir vertrauen."
+    },
+    "support": {
+      "title": "Support",
+      "body": "Wir helfen Ihnen gerne weiter."
+    },
+    "range": {
+      "title": "Große Auswahl",
+      "body": "Alles, was Sie brauchen, an einem Ort."
+    },
+    "team": {
+      "title": "Kompetentes Team",
+      "body": "Unsere fachkundigen Mitarbeiter helfen Ihnen gerne, genau das zu finden, was Sie brauchen."
+    },
+    "offer": "Was wir bieten",
+    "categoryCount": "{count, plural, one {{count} Kategorie} other {{count} Kategorien}}",
+    "offerNote": "Premium-Produkte von Marken, denen Sie vertrauen",
+    "viewCategories": "Alle Kategorien anzeigen",
+    "ctaTitle": "Bereit loszulegen?",
+    "ctaBody": "Kontaktieren Sie uns noch heute – wir helfen Ihnen bei allen Fragen zu Produkten und Dienstleistungen.",
+    "contact": "Kontakt",
+    "browse": "Produkte entdecken"
+  },
+  "support": {
+    "metaDescription": "Erhalten Sie Hilfe zu Ihren Bestellungen, Zahlungen und mehr.",
+    "eyebrow": "Hilfe & Support",
+    "title": "Wie können wir Ihnen helfen?",
+    "subtitle": "Chatten Sie mit unserem Support-Bot oder kontaktieren Sie uns direkt.",
+    "contactUs": "Kontakt",
+    "email": "E-Mail",
+    "address": "Adresse",
+    "hours": "Geschäftszeiten",
+    "quickLinks": "Schnellzugriff",
+    "links": {
+      "account": "Mein Konto",
+      "products": "Produkte entdecken",
+      "categories": "Alle Kategorien"
+    },
+    "legalTitle": "Rechtliches & Richtlinien",
+    "policies": {
+      "privacy": "Datenschutzerklärung",
+      "terms": "Allgemeine Geschäftsbedingungen",
+      "returns": "Richtlinie zu Rücksendungen und Rückerstattungen",
+      "shipping": "Versandrichtlinie",
+      "cancellation": "Stornierungsrichtlinie",
+      "warranty": "Garantierichtlinie",
+      "grievance": "Beschwerden"
+    },
+    "chatEyebrow": "Support-Chat",
+    "chatTitle": "Chatten Sie mit uns",
+    "signInTitle": "Melden Sie sich an, um den Support-Chat zu nutzen",
+    "metaTitle": "Support | {store} Business",
+    "weekdays": "Mo – Fr",
+    "saturday": "Samstag",
+    "sunday": "Sonntag",
+    "weekdayHours": "9 AM – 7 PM",
+    "saturdayHours": "9 AM – 6 PM",
+    "closed": "Geschlossen",
+    "signInBody": "Melden Sie sich an, um mit unserem Support-Team zu chatten und Hilfe zu Ihren Bestellungen und Ihrem Konto zu erhalten."
+  },
+  "categories": {
+    "title": "Alle Kategorien",
+    "subtitle": "Entdecken Sie unser gesamtes Sortiment an Produktkategorien",
+    "productCount": "{count, plural, one {{count} Produkt} other {{count} Produkte}}",
+    "subcategoriesLabel": "Unterkategorien:",
+    "more": "+{count} weitere",
+    "browseProducts": "Produkte entdecken",
+    "subcategories": "Unterkategorien",
+    "productsHeading": "Produkte ({total})",
+    "pageOf": "Seite {page} von {totalPages}",
+    "noun": "Produkte",
+    "emptyTitle": "Noch keine Produkte",
+    "emptyBody": "Wir fügen dieser Kategorie gerade Produkte hinzu. Schauen Sie bald wieder vorbei!",
+    "browseAll": "Alle Produkte durchsuchen"
+  },
+  "products": {
+    "title": "Alle Produkte",
+    "subtitle": "Entdecken Sie unser gesamtes Produktsortiment",
+    "recentlyViewed": "Zuletzt angesehen",
+    "emptyTitle": "Keine Produkte gefunden",
+    "emptyBody": "Wir konnten keine Produkte finden, die Ihren Filtern entsprechen. Bitte passen Sie Ihre Suchkriterien an.",
+    "viewAll": "Alle Produkte anzeigen"
+  },
+  "quotes": {
+    "filterAll": "Alle",
+    "status": {
+      "pending": "Ausstehend",
+      "reviewed": "Geprüft",
+      "negotiating": "In Verhandlung",
+      "offer_accepted": "Angebot angenommen",
+      "converted": "Umgewandelt",
+      "rejected": "Abgelehnt"
+    },
+    "message": {
+      "pending": "Wird von unserem Team geprüft",
+      "reviewed": "In Prüfung – Angebot wird erstellt",
+      "negotiating": "In Verhandlung – Neuigkeiten finden Sie in Ihren Nachrichten",
+      "offer_accepted": "Angebot angenommen – Ihr Angebot ist unterwegs",
+      "converted": "Angebot erstellt",
+      "rejected": "Nicht angenommen – Einzelheiten erhalten Sie beim Support"
+    },
+    "empty": {
+      "title": "Noch keine Angebotsanfragen",
+      "hint": "Verwenden Sie die Schaltfläche „Angebot anfordern“ auf einer beliebigen Produktseite oder im Warenkorb, um zu beginnen.",
+      "browse": "Produkte entdecken",
+      "filtered": "Keine Angebotsanfragen mit diesem Status auf dieser Seite."
+    },
+    "payment": {
+      "paid": "Bezahlt",
+      "partial": "Teilweise bezahlt",
+      "unpaid": "Unbezahlt"
+    },
+    "invoiceTotal": "Gesamtsumme der Rechnung",
+    "quotedValue": "Angebotswert",
+    "requestedValue": "Angefragter Wert",
+    "itemCount": "{count, plural, one {{count} Artikel} other {{count} Artikel}}",
+    "viewDetails": "Details ansehen →",
+    "viewQuotation": "Angebot anzeigen",
+    "viewInvoice": "Rechnung anzeigen",
+    "badge": {
+      "pending": "Prüfung ausstehend",
+      "reviewed": "In Bearbeitung",
+      "rejected": "Nicht angenommen"
+    },
+    "pageInfo": "Seite {page} von {totalPages} · {total} insgesamt",
+    "previous": "Zurück",
+    "loading": "Angebotsanfragen werden geladen",
+    "new": {
+      "needItem": "Fügen Sie mindestens einen Artikel mit Beschreibung hinzu.",
+      "failed": "Angebotsanfrage konnte nicht gesendet werden",
+      "crumb": "Neue Angebotsanfrage",
+      "title": "Angebotsanfrage senden",
+      "items": "Artikel",
+      "addItem": "+ Artikel hinzufügen",
+      "itemNumber": "Artikel {number}",
+      "description": "Beschreibung *",
+      "descriptionPlaceholder": "Produktname oder Beschreibung",
+      "quantity": "Menge *",
+      "targetPrice": "Zielpreis ({currency}) <hint>optional</hint>",
+      "targetPlaceholder": "Ihr Zielpreis pro Einheit",
+      "maxDiscount": "Maximal zulässiger Rabatt: 30 % auf den Listenpreis",
+      "notes": "Anmerkungen <hint>optional</hint>",
+      "notesPlaceholder": "Spezifikationen, Güteklasse, bevorzugte Marke …",
+      "overallNotes": "Allgemeine Anmerkungen <hint>(optional)</hint>",
+      "overallPlaceholder": "Anforderungen an die Lieferung, Projektkontext, Dringlichkeit …",
+      "submit": "Angebotsanfrage senden",
+      "loading": "Wird geladen"
+    }
+  },
+  "quote": {
+    "status": {
+      "pending": "Prüfung ausstehend",
+      "reviewed": "In Prüfung",
+      "negotiating": "In Verhandlung",
+      "offer_accepted": "Angebot angenommen",
+      "converted": "Angebot bereit",
+      "rejected": "Abgelehnt"
+    },
+    "loading": "Angebotsanfrage wird geladen",
+    "myQuotes": "Meine Angebote",
+    "submitted": "Gesendet",
+    "requestedItems": "Angefragte Artikel",
+    "messages": "Nachrichten",
+    "statusHeading": "Status",
+    "submittedOn": "Eingereicht am {date}",
+    "notFound": "Angebotsanfrage nicht gefunden.",
+    "viewQuotation": "Angebot ansehen →",
+    "rejectionReason": "Grund für die Ablehnung:",
+    "teamNote": "Hinweis von unserem Team:",
+    "resubmit": {
+      "title": "Möchten Sie Ihre Anfrage überarbeiten und erneut senden?",
+      "body": "Sie können eine neue Angebotsanfrage mit denselben Artikeln senden. Unser Team prüft sie als neue Anfrage.",
+      "placeholder": "Optional: aktualisierte Angaben oder Grund für die erneute Anfrage …",
+      "submitting": "Wird gesendet…",
+      "button": "Neues Angebot anfordern"
+    },
+    "saved": "Änderungen erfolgreich gespeichert.",
+    "editRequest": "Anfrage bearbeiten",
+    "item": {
+      "offerReceived": "Angebot erhalten",
+      "ourPrice": "Unser Preis",
+      "mrp": "UVP {price}",
+      "percentOff": "{percent} % Rabatt",
+      "yourTarget": "Ihr Zielpreis",
+      "percentDiscount": "{percent} % Rabatt",
+      "quotedPrice": "Angebotspreis",
+      "offered": "Angeboten",
+      "lineTotal": "Positionssumme",
+      "target": "Zielpreis: {amount}"
+    },
+    "totalTarget": "Gesamter Zielwert",
+    "edit": {
+      "quantity": "Menge <hint>({unit})</hint>",
+      "targetPrice": "Zielpreis ({currency})",
+      "optional": "Optional",
+      "maxDiscount": "Max. 30 % Rabatt auf den Listenpreis",
+      "itemNotes": "Hinweise zum Artikel"
+    },
+    "thread": {
+      "me": "Ich",
+      "offeredPrices": "Angebotene Preise",
+      "none": "Noch keine Nachrichten.",
+      "accepted": "Angebot angenommen",
+      "acceptedBody": "Unser Team erstellt Ihr Angebot. Sie werden benachrichtigt, sobald es fertig ist.",
+      "pendingOffer": "Sie haben ein offenes Angebot",
+      "itemFallback": "Artikel",
+      "accept": "Angebot annehmen",
+      "negotiate": "Verhandeln / Gegenangebot",
+      "counterPrices": "Ihre Gegenangebotspreise",
+      "adminOffered": "Angebot des Administrators: {price}",
+      "counterPlaceholder": "Erläutern Sie Ihr Gegenangebot oder stellen Sie eine Frage …",
+      "sendCounter": "Gegenangebot senden",
+      "awaiting": "Wir warten auf eine Antwort unseres Teams."
+    },
+    "yourNotes": "Ihre Anmerkungen",
+    "overallNotes": "Allgemeine Anmerkungen",
+    "notesPlaceholder": "Weitere Anmerkungen …",
+    "linked": {
+      "title": "Rechnung / Bestellung",
+      "payment": "Zahlung",
+      "paid": "Bezahlt",
+      "awaiting": "Zahlung ausstehend",
+      "total": "Gesamtsumme",
+      "received": "Zahlung erhalten. Vielen Dank!",
+      "viewOrder": "Bestellung anzeigen →",
+      "viewInvoice": "Rechnung anzeigen →"
+    },
+    "saveBar": {
+      "review": "Überprüfen Sie Ihre Änderungen vor dem Speichern",
+      "saving": "Wird gespeichert…",
+      "save": "Änderungen speichern"
+    },
+    "errors": {
+      "save": "Speichern fehlgeschlagen",
+      "networkRetry": "Netzwerkfehler, bitte versuchen Sie es erneut",
+      "send": "Senden fehlgeschlagen",
+      "network": "Netzwerkfehler",
+      "respond": "Antwort fehlgeschlagen",
+      "resubmit": "Erneutes Senden fehlgeschlagen"
+    }
+  },
+  "orders": {
+    "stub": {
+      "title": "Meine Bestellungen",
+      "empty": "Ihre Bestellungen werden hier angezeigt, sobald Sie eine aufgegeben haben."
+    },
+    "list": {
+      "loadFailed": "Bestellungen konnten nicht geladen werden",
+      "confirmTitle": "Stornierung anfragen?",
+      "confirmMessage": "Stornierung dieser Bestellung anfordern? Dies kann nicht rückgängig gemacht werden.",
+      "searchPlaceholder": "Bestellungen suchen…",
+      "emptyTitle": "Noch keine Bestellungen",
+      "emptyBody": "Sie haben noch keine Bestellungen aufgegeben.",
+      "startShopping": "Jetzt einkaufen",
+      "qty": "Menge: {value}",
+      "moreItems": "+{count, plural, one {{count} weiterer Artikel} other {{count} weitere Artikel}}",
+      "viewDetails": "Details anzeigen",
+      "orderNumber": "Bestellnummer",
+      "orderDate": "Bestelldatum",
+      "viewOrderDetails": "Bestelldetails anzeigen",
+      "noun": "Bestellungen"
+    }
+  },
+  "account": {
+    "home": {
+      "cancelRequested": "Stornierung angefragt",
+      "invalidPhone": "Geben Sie eine gültige 10-stellige Mobilnummer ein",
+      "profileUpdated": "Profil erfolgreich aktualisiert!",
+      "profileFailed": "Profil konnte nicht aktualisiert werden",
+      "photoTooBig": "Das Foto muss kleiner als 10 MB sein",
+      "photoExportFailed": "Export des Bildes fehlgeschlagen",
+      "uploadFailed": "Hochladen fehlgeschlagen",
+      "photoFailed": "Foto konnte nicht hochgeladen werden",
+      "changePhoto": "Profilfoto ändern",
+      "profile": "Profil",
+      "signOutTitle": "Abmelden",
+      "totalOrders": "Bestellungen gesamt",
+      "totalSpent": "Ausgaben gesamt",
+      "activeOrders": "Aktive Bestellungen",
+      "recentSearches": "Letzte Suchanfragen",
+      "clearAll": "Alle löschen",
+      "phone": "Telefon",
+      "memberSince": "Mitglied seit",
+      "firstName": "Vorname *",
+      "lastName": "Nachname",
+      "defaultAddress": "Standardadresse",
+      "manage": "Verwalten",
+      "near": "In der Nähe von {landmark}",
+      "noAddress": "Keine Standardadresse gespeichert",
+      "addAddress": "Adresse hinzufügen",
+      "recentOrders": "Letzte Bestellungen",
+      "noOrders": "Noch keine Bestellungen",
+      "startShopping": "Jetzt einkaufen",
+      "moreItems": "+{count} weitere",
+      "signOut": "Abmelden",
+      "adjustPhoto": "Foto anpassen",
+      "savingPhoto": "Wird gespeichert…",
+      "cropAlt": "Vorschau des Zuschnitts",
+      "cropHint": "Zum Verschieben ziehen · Zum Zoomen scrollen oder Finger spreizen"
+    }
+  },
+  "order": {
+    "status": {
+      "pending": "Ausstehend",
+      "confirmed": "Bestätigt",
+      "processing": "In Bearbeitung",
+      "shipped": "Versandt",
+      "out_for_delivery": "In Zustellung",
+      "delivered": "Zugestellt",
+      "granted": "Zugriff gewährt",
+      "cancelled": "Storniert",
+      "cancel_requested": "Stornierung angefragt",
+      "cancel_rejected": "Stornierung abgelehnt",
+      "return_requested": "Rücksendung angefragt",
+      "return_approved": "Rücksendung genehmigt",
+      "return_received": "Rücksendung erhalten",
+      "return_rejected": "Rücksendung abgelehnt",
+      "returned": "Zurückgesendet"
+    },
+    "keepOrder": "Bestellung behalten",
+    "requestCancellation": "Stornierung anfragen",
+    "submitting": "Wird gesendet…",
+    "total": "Gesamtsumme",
+    "quantity": "Menge: {value}",
+    "shippingAddress": "Lieferadresse",
+    "edd": {
+      "delivered": "Zugestellt",
+      "today": "Lieferung heute",
+      "outForDelivery": "In Zustellung",
+      "tomorrow": "Lieferung morgen",
+      "expectedBy": "Erwartet bis {date}",
+      "delayed": "Lieferung verzögert",
+      "courier": "Schätzung des Paketdienstes",
+      "estimated": "Voraussichtliche Lieferung"
+    },
+    "confirm": {
+      "cancelTitle": "Diese Bestellung stornieren?",
+      "requestTitle": "Stornierung dieser Bestellung beantragen?",
+      "cancelMessage": "Diese Bestellung wird sofort storniert und der Bestand wird wiederhergestellt. Diese Aktion kann nicht rückgängig gemacht werden.",
+      "requestMessage": "Ihre Stornierungsanfrage wird zur Prüfung an unser Team gesendet. Sie werden benachrichtigt, sobald sie genehmigt oder abgelehnt wurde.",
+      "cancelYes": "Ja, Bestellung stornieren",
+      "requestYes": "Ja, Stornierung anfordern"
+    },
+    "paymentStatus": {
+      "paid": "bezahlt",
+      "unpaid": "unbezahlt",
+      "pending": "ausstehend",
+      "failed": "fehlgeschlagen",
+      "refunded": "erstattet",
+      "partial": "teilweise",
+      "cod_pending": "Nachnahme ausstehend",
+      "cod_collected": "Nachnahme kassiert",
+      "cancelled": "storniert"
+    },
+    "detail": {
+      "payment": "Zahlung: {status}",
+      "fetchFailed": "Bestelldetails konnten nicht abgerufen werden",
+      "cancelFailed": "Bestellung konnte nicht storniert werden",
+      "notFound": "Bestellung nicht gefunden",
+      "loadError": "Bestelldetails können nicht geladen werden",
+      "viewAll": "Alle Bestellungen anzeigen",
+      "heading": "Bestellung #{number}",
+      "replacementFor": "Ersatz für <link>#{number}</link>",
+      "placedOn": "Aufgegeben am {date} um {time}",
+      "cancelOrder": "Bestellung stornieren",
+      "openMyVault": "Meinen Tresor öffnen",
+      "viewInvoice": "Rechnung anzeigen",
+      "cancelPending": "Ihre Stornierungsanfrage wird derzeit von unserem Team geprüft.",
+      "tracking": "Sendungsverfolgung",
+      "items": "Bestellte Artikel ({count, plural, one {{count} Artikel} other {{count} Artikel}})",
+      "accessGranted": "Zugriff gewährt",
+      "openInVault": "Im Tresor öffnen",
+      "accessRevoked": "Zugriff entzogen",
+      "digitalPending": "Digitaler Artikel · Zugriff nach Zahlung",
+      "billingAddress": "Rechnungsadresse",
+      "landmark": "Orientierungspunkt: {landmark}",
+      "phone": "Telefon: {phone}",
+      "notes": "Bestellnotizen",
+      "continueShopping": "Weiter einkaufen"
+    },
+    "totals": {
+      "subtotal": "Zwischensumme",
+      "inclGst": "Inkl. GST",
+      "discount": "Rabatt",
+      "businessDiscount": "Geschäftskundenrabatt",
+      "delivery": "Lieferung",
+      "inclusive": "Preis inklusive aller Steuern"
+    },
+    "pay": {
+      "gatewayFailed": "Zahlungsdienst konnte nicht geladen werden",
+      "initiateFailed": "Zahlung konnte nicht eingeleitet werden",
+      "verificationFailed": "Verifizierung fehlgeschlagen",
+      "verifyContact": "Zahlung erhalten, aber die Überprüfung ist fehlgeschlagen. Bitte wenden Sie sich an den Kundenservice.",
+      "failedReason": "Zahlung fehlgeschlagen: {reason}. Bitte versuchen Sie es erneut.",
+      "received": "Zahlung erhalten. Vielen Dank für Ihren Einkauf!",
+      "pending": "Die Zahlung steht noch aus. Bezahlen Sie online, um Ihre Bestellung sofort zu bestätigen.",
+      "timeRemaining": "Verbleibende Zeit: {time}",
+      "expired": "Zeit abgelaufen. Bestellung wird storniert ...",
+      "processing": "Wird verarbeitet…",
+      "payAmount": "{amount} bezahlen",
+      "contact": "Unser Team wird Sie kontaktieren, um Ihre Bestellung zu bestätigen und Ihnen die Zahlungsdetails mitzuteilen.",
+      "failed": "Zahlung fehlgeschlagen. Bitte versuchen Sie es erneut, um Ihren Einkauf abzuschließen.",
+      "retry": "Zahlung erneut versuchen"
+    }
+  },
+  "abroad": {
+    "phoneHint": "Telefonnummer mit Ländervorwahl",
+    "invalidPhone": "Geben Sie eine gültige Telefonnummer ein",
+    "home": {
+      "metaDescription": "Staffelpreise, Rechnungen mit ausgewiesener Steuer, Angebotsanfragen und persönlicher Support für Einkaufsteams."
+    },
+    "landing": {
+      "heroBody": "Gestaffelte Rabatte, Rechnungen auf den Namen Ihres Unternehmens, individuelle Angebote und ein eigenes Einkaufserlebnis.",
+      "invoices": "Rechnungen auf den Namen Ihres Unternehmens",
+      "advantagesSubtitle": "Ein eigenes Portal für wiederkehrende Beschaffung, Rechnungsstellung und Verhandlungen über Großmengen.",
+      "invoicesBody": "Jede Rechnung wird auf Ihr Unternehmen ausgestellt, mit Ihrer Steuernummer. Jederzeit herunterladbar.",
+      "registerBody": "Registrieren Sie sich mit Ihrer geschäftlichen E-Mail-Adresse, Ihrer Steuernummer (falls vorhanden) und Ihrer Lieferadresse.",
+      "approvalA": "In der Regel 1 Werktag, nachdem wir Ihre Unternehmensdaten erhalten und die Geschäftsadresse überprüft haben. Sie erhalten eine E-Mail, sobald Ihr Konto freigegeben ist.",
+      "catalogA": "Ja – dieselben Artikelnummern, derselbe Bestand. Das Geschäftskundenportal bietet zusätzlich Rabatte nach Kategorie, Rechnungen auf den Namen Ihres Unternehmens und die Angebotsanfrage.",
+      "supportBody": "Bevorzugte Bearbeitung bei Problemen mit Bestellungen, Rücksendungen und dem Versand von Großmengen.",
+      "orderBody": "Bezahlen Sie oder nutzen Sie Ihren genehmigten Kreditrahmen. Verfolgen Sie die Lieferung auf Ihrer Bestellseite.",
+      "creditA": "Nein. Sie können jede Bestellung mit einer der an der Kasse angezeigten Zahlungsarten bezahlen. Ein Zahlungsziel von 30 Tagen ist auf Anfrage möglich, sobald Ihr Konto einige abgeschlossene Bestellungen aufweist."
+    },
+    "signin": {
+      "history": "Vollständiger Bestellverlauf und Rechnungen"
+    },
+    "signup": {
+      "shellSub": "Beantragen Sie einmalig Händlerpreise, Mengenangebote und Rechnungen auf den Namen Ihres Unternehmens.",
+      "taxId": "Steuernummer (optional)",
+      "taxIdPlaceholder": "USt-IdNr. oder Steuernummer des Unternehmens",
+      "companyPlaceholder": "Ihr Unternehmen"
+    },
+    "pending": {
+      "review": "Unser Team prüft Ihre Unternehmensdaten und Ihre Steuernummer."
+    },
+    "checkout": {
+      "notServiceable": "An diese Adresse können wir nicht liefern. Bitte verwenden Sie eine andere Adresse."
+    },
+    "product": {
+      "discountBreakdown": "({mrp}% Rabatt auf den Listenpreis + {business}% Geschäftskundenrabatt)"
+    },
+    "quote": {
+      "listPrice": "Listenpreis {price}"
+    }
+  }
+}

@@ -1,45 +1,69 @@
 {
   "title": "Tugas",
+  "description": "Rencanakan, pantau, dan selesaikan pekerjaan toko: masalah, papan, sprint, dan tindak lanjut pelanggan.",
   "tabs": {
     "overview": "Ringkasan",
     "dashboard": "Dasbor saya",
     "board": "Papan",
-    "backlog": "Daftar tunggu",
+    "backlog": "Backlog",
     "list": "Daftar",
     "settings": "Pengaturan"
   },
   "type": {
-    "story": "Cerita"
+    "task": "Tugas",
+    "bug": "Bug",
+    "story": "Story",
+    "epic": "Epic",
+    "subtask": "Subtugas"
   },
   "priority": {
     "urgent": "Mendesak",
     "high": "Tinggi",
-    "medium": "Sedang",
+    "medium": "Menengah",
     "low": "Rendah"
   },
   "status": {
     "todo": "Belum dikerjakan",
     "in_progress": "Sedang diproses",
     "review": "Sedang ditinjau",
-    "done": "Selesai"
+    "done": "Selesai",
+    "none": "Tidak ada status"
   },
   "resolution": {
     "done": "Selesai",
+    "wont_do": "Tidak akan dikerjakan",
     "duplicate": "Duplikat"
   },
+  "project": {
+    "defaultName": "Operasional"
+  },
   "people": {
-    "unassigned": "Belum ditetapkan"
+    "unassigned": "Belum ditugaskan"
   },
   "create": {
+    "action": "Buat tugas",
+    "heading": "Buat tugas",
+    "project": "Proyek",
     "type": "Jenis",
     "summary": "Judul",
     "description": "Deskripsi",
+    "descriptionHint": "Teks biasa; tautan dapat digunakan.",
     "assignee": "Penanggung jawab",
+    "assignToMe": "Tugaskan ke saya",
+    "meName": "{name} (saya)",
     "priority": "Prioritas",
     "due": "Tanggal jatuh tempo",
     "linked": "Ditautkan ke",
+    "recordLabel": "{kind} {name}",
+    "unlink": "Hapus tautan",
     "submit": "Buat",
+    "creating": "Membuat",
+    "created": "{key} dibuat",
     "open": "Buka",
+    "failed": "Tidak dapat membuat tugas",
+    "titleRequired": "Tambahkan judul",
+    "moreLater": "Tambahkan label, estimasi, subtugas, dan file setelah tugas dibuat.",
+    "prefillDescription": "Dari {url}",
     "kind": {
       "customer": "Pelanggan",
       "order": "Pesanan",
@@ -53,11 +77,11 @@
       "replacement": "Penggantian",
       "shipment": "Pengiriman",
       "cash_sale": "Penjualan tunai",
-      "pickup": "Ambil di toko",
-      "rfq": "RFQ",
+      "pickup": "Pengambilan",
+      "rfq": "Permintaan penawaran harga",
       "enquiry": "Pertanyaan",
       "coupon": "Kupon",
-      "review": "Tinjauan",
+      "review": "Peninjauan",
       "subscription": "Langganan",
       "brand": "Merek",
       "category": "Kategori"
@@ -65,76 +89,363 @@
   },
   "api": {
     "failed": "Terjadi kesalahan. Silakan coba lagi.",
-    "attachmentEmpty": "File kosong."
+    "invalidRequest": "Beberapa detail tidak ada atau tidak valid.",
+    "titleRequired": "Beri judul untuk masalah ini.",
+    "issueNotFound": "Masalah tersebut tidak ada atau telah dihapus.",
+    "projectNotFound": "Proyek tersebut tidak ada.",
+    "projectArchived": "Proyek ini diarsipkan. Pulihkan terlebih dahulu.",
+    "projectKeyInvalid": "Kunci proyek terdiri dari 2 hingga 10 huruf kapital atau angka, diawali dengan huruf.",
+    "projectKeyTaken": "Kunci {key} sudah digunakan oleh proyek lain.",
+    "projectDefaultArchive": "Proyek default tidak dapat diarsipkan. Jadikan proyek lain sebagai default terlebih dahulu.",
+    "statusInvalid": "Status tersebut bukan bagian dari alur kerja proyek ini.",
+    "transitionNotAllowed": "Alur kerja tidak mengizinkan pemindahan isu ke status tersebut.",
+    "wipFull": "Kolom tersebut telah mencapai batas {limit} isu.",
+    "assigneeInvalid": "Orang tersebut tidak dapat ditugaskan: tidak aktif atau tidak dapat melihat tugas.",
+    "parentInvalid": "Isu induk tersebut tidak dapat digunakan di sini.",
+    "sprintInvalid": "Sprint tersebut tidak terbuka di proyek ini.",
+    "sprintNotFound": "Sprint tersebut tidak ada.",
+    "sprintNotPlanned": "Hanya sprint yang direncanakan yang dapat dimulai.",
+    "sprintNotActive": "Hanya sprint yang aktif yang dapat diselesaikan.",
+    "sprintActiveExists": "Proyek ini sudah memiliki sprint aktif. Selesaikan sprint tersebut terlebih dahulu.",
+    "sprintClosed": "Sprint ini sudah ditutup dan tidak dapat diubah.",
+    "sprintTargetInvalid": "Pilih backlog, sprint baru, atau sprint yang direncanakan dari proyek ini.",
+    "sprintDates": "Tanggal selesai harus sama dengan atau setelah tanggal mulai.",
+    "componentInvalid": "Salah satu komponen bukan bagian dari proyek ini.",
+    "componentNotFound": "Komponen tersebut tidak ada.",
+    "customerInvalid": "Pelanggan tersebut tidak ada.",
+    "workflowNeedsTodoDone": "Alur kerja memerlukan setidaknya satu status Akan dikerjakan dan satu status Selesai.",
+    "workflowMoveRequired": "Beberapa isu menggunakan status yang Anda hapus. Pilih tujuan pemindahannya.",
+    "workflowStatusName": "Setiap status baru harus memiliki nama.",
+    "workflowStatusInvalid": "Salah satu status bukan milik proyek ini.",
+    "commentNotFound": "Komentar tersebut tidak ada.",
+    "commentNotAuthor": "Hanya penulis yang dapat mengubah komentar ini.",
+    "commentEmpty": "Tulis sesuatu terlebih dahulu.",
+    "attachmentNotFound": "File tersebut tidak ada.",
+    "attachmentType": "Jenis file ini tidak dapat dilampirkan.",
+    "attachmentEmpty": "File kosong.",
+    "attachmentTooLarge": "File terlalu besar. Batasnya adalah {mb} MB.",
+    "attachmentMismatch": "Isi file tidak sesuai dengan jenisnya.",
+    "attachmentMissingFile": "Pilih file untuk dilampirkan.",
+    "linkSelf": "Isu tidak dapat ditautkan ke dirinya sendiri.",
+    "linkExists": "Isu-isu ini sudah ditautkan dengan cara tersebut.",
+    "linkNotFound": "Tautan tersebut tidak ada.",
+    "recordForbidden": "Anda tidak memiliki akses ke data tersebut.",
+    "recordMissing": "Data tersebut tidak ada.",
+    "recordInvalid": "Data tersebut tidak dapat ditautkan.",
+    "worklogNotFound": "Catatan waktu tersebut tidak ada.",
+    "worklogNotYours": "Anda hanya dapat menghapus catatan waktu milik Anda sendiri.",
+    "reminderNotFound": "Pengingat tersebut tidak ada.",
+    "bulkEmpty": "Pilih setidaknya satu isu.",
+    "bulkValue": "Pilih nilai untuk perubahan ini.",
+    "conflict": "Orang lain mengubah item ini pada saat yang sama. Muat ulang, lalu coba lagi.",
+    "invalidReference": "Sesuatu yang dirujuk oleh item ini sudah tidak ada. Muat ulang, lalu coba lagi."
+  },
+  "notify": {
+    "assigned": "{actor} menugaskan {key} kepada Anda",
+    "mentioned": "{actor} menyebut Anda di {key}",
+    "comment": "{actor} berkomentar di {key}",
+    "status": "{actor} memindahkan {key} ke {status}",
+    "dueToday": "{key} jatuh tempo hari ini",
+    "dueTomorrow": "{key} jatuh tempo besok",
+    "reminder": "Pengingat: {key}",
+    "someone": "Seseorang"
+  },
+  "defaults": {
+    "sprintName": "{key} Sprint {n}"
   },
   "backlog": {
     "active": "Aktif",
+    "anotherActive": "Selesaikan sprint yang aktif sebelum memulai sprint lain.",
     "bulk": {
-      "selected": "{count} dipilih"
+      "assign": "Tugaskan ke…",
+      "clear": "Hapus pilihan",
+      "failed": "Tidak dapat memperbarui masalah.",
+      "label": "Masalah yang dipilih",
+      "moveTo": "Pindahkan ke…",
+      "priority": "Prioritas…",
+      "selected": "{count} dipilih",
+      "updated": "{count, plural, other {{count} masalah diperbarui}}"
     },
     "cancel": "Batal",
+    "complete": {
+      "allDone": "Semua masalah dalam sprint ini sudah selesai.",
+      "completed": "{count, plural, =0 {Sprint selesai.} other {Sprint selesai. {count} masalah terbuka dipindahkan.}}",
+      "done": "{count, plural, other {masalah selesai}}",
+      "moveTo": "Pindahkan masalah terbuka ke",
+      "newSprint": "Sprint baru",
+      "open": "{count, plural, other {masalah masih terbuka}}",
+      "title": "Selesaikan {name}"
+    },
+    "completeSprint": "Selesaikan sprint",
+    "createSprint": "Buat sprint",
+    "created": "Sprint dibuat",
+    "dates": "{start} – {end}",
+    "delete": {
+      "message": "Sprint ini tidak memiliki masalah. Penghapusan tidak dapat dibatalkan.",
+      "title": "Hapus {name}?"
+    },
+    "deleteSprint": "Hapus sprint",
+    "deleted": "Sprint dihapus",
+    "editSprint": "Edit sprint",
+    "empty": "Backlog kosong. Buat masalah di bawah ini.",
+    "emptySprint": "Rencanakan sprint ini: seret masalah dari backlog ke sini.",
+    "errors": {
+      "load": "Tidak dapat memuat backlog.",
+      "save": "Tidak dapat memperbarui sprint."
+    },
     "form": {
-      "end": "Tanggal berakhir"
+      "end": "Tanggal berakhir",
+      "endBeforeStart": "Tanggal selesai harus sama dengan atau setelah tanggal mulai.",
+      "goal": "Tujuan sprint",
+      "name": "Nama sprint",
+      "nameRequired": "Beri nama sprint.",
+      "start": "Tanggal mulai"
     },
+    "move": {
+      "bottom": "Bagian bawah backlog",
+      "sprints": "Sprint",
+      "top": "Bagian atas backlog"
+    },
+    "noDates": "Tidak ada tanggal",
+    "noMatches": "Tidak ada isu di sini yang cocok dengan filter.",
+    "points": "{count, plural, other {{count} poin}}",
+    "roleDescription": "isu yang dapat diseret",
     "save": "Simpan",
+    "saved": "Sprint disimpan",
+    "searchPlaceholder": "Cari di backlog",
+    "select": "Pilih {key}",
     "start": {
-      "submit": "Mulai"
+      "conflict": "Sprint lain sudah aktif di proyek ini.",
+      "started": "{name} dimulai",
+      "submit": "Mulai",
+      "title": "Mulai sprint"
     },
-    "title": "Daftar tunggu"
+    "startSprint": "Mulai sprint",
+    "title": "Backlog"
   },
   "board": {
     "card": {
-      "due": "Jatuh tempo {date}"
+      "due": "Jatuh tempo {date}",
+      "moreLabels": "+{count}",
+      "overdue": "Lewat jatuh tempo sejak {date}",
+      "parent": "Induk {key}",
+      "points": "{count, plural, other {{count} poin story}}",
+      "roleDescription": "isu yang dapat diseret",
+      "subtasks": "{done} dari {total} subtugas selesai"
+    },
+    "column": {
+      "empty": "Tidak ada isu",
+      "overLimit": "Jumlah isu melebihi batas WIP",
+      "wip": "{count} dari {limit} yang diizinkan di kolom ini"
+    },
+    "dnd": {
+      "away": "{key} tidak berada di atas area lepas.",
+      "cancel": "Pemindahan {key} dibatalkan.",
+      "end": "{key} dilepas di {column}.",
+      "instructions": "Untuk mengambil isu, tekan Spasi. Gunakan tombol panah untuk memindahkannya, Spasi atau Enter untuk melepasnya, dan Escape untuk membatalkan.",
+      "over": "{key} berada di atas {column}.",
+      "start": "{key} diambil."
+    },
+    "empty": {
+      "body": "Buat isu pertama di sini. Isu akan dimulai di kolom pertama.",
+      "title": "Belum ada isu di proyek ini"
+    },
+    "errors": {
+      "load": "Tidak dapat memuat papan.",
+      "move": "Tidak dapat memindahkan isu.",
+      "transition": "Alur kerja tidak mengizinkan pemindahan ini."
     },
     "filter": {
       "clear": "Hapus filter",
+      "mine": "Hanya isu saya",
+      "noTypes": "Belum ada isu untuk difilter.",
+      "people": "Filter berdasarkan orang",
+      "person": "Tampilkan isu untuk {name}",
       "priority": "Prioritas",
+      "recent": "Baru diperbarui",
       "type": "Jenis"
     },
-    "move": {
-      "status": "Status"
+    "issueCount": "{count, plural, other {{count} isu}}",
+    "lane": {
+      "noEpic": "Tanpa epic"
     },
+    "move": {
+      "bottom": "Bawah kolom",
+      "menu": "Pindahkan {key}",
+      "position": "Di kolom ini",
+      "status": "Status",
+      "title": "Pindahkan ke…",
+      "top": "Atas kolom"
+    },
+    "noMatches": "Tidak ada isu yang cocok dengan filter ini.",
     "options": {
-      "done": "Selesai"
+      "done": "Selesai",
+      "swimlanes": "Swimlane",
+      "title": "Filter dan tampilan",
+      "titleCount": "Filter dan tampilan ({count} aktif)"
     },
     "retry": "Coba lagi",
     "search": {
-      "clear": "Hapus pencarian"
+      "clear": "Hapus pencarian",
+      "matches": "Isu yang cocok",
+      "none": "Tidak ada isu yang cocok",
+      "placeholder": "Cari di papan ini"
+    },
+    "sprint": {
+      "daysLeft": "{count, plural, =0 {Berakhir hari ini} other {{count} hari lagi}}",
+      "goal": "Tujuan sprint",
+      "none": "Tidak ada sprint aktif: menampilkan isu terbuka dan isu yang selesai dalam 14 hari terakhir.",
+      "overdue": "{count, plural, other {Berakhir {count} hari yang lalu}}"
     },
     "swimlane": {
       "assignee": "Penanggung jawab",
+      "epic": "Epic",
       "none": "Tidak ada",
       "priority": "Prioritas"
+    },
+    "wip": {
+      "confirm": "Tetap pindahkan",
+      "message": "{column} sudah mencapai batas {limit} isu. Tetap pindahkan isu ini ke sana?",
+      "title": "Kolom penuh"
     }
+  },
+  "projectPicker": {
+    "label": "Proyek"
+  },
+  "quickCreate": {
+    "failed": "Tidak dapat membuat isu.",
+    "hint": "Enter untuk membuat, Esc untuk membatalkan",
+    "open": "Buat isu",
+    "placeholder": "Apa yang perlu dikerjakan?"
   },
   "dashboard": {
     "configure": "Sesuaikan dasbor",
     "retry": "Coba lagi",
+    "errors": {
+      "load": "Tidak dapat memuat dasbor.",
+      "save": "Tidak dapat menyimpan dasbor Anda. Dasbor dikembalikan seperti semula."
+    },
+    "scope": {
+      "all": "Semua proyek",
+      "oneProject": "Satu proyek",
+      "line": "{project} · {days} hari terakhir",
+      "period": "{days} hari terakhir"
+    },
+    "noGadgets": {
+      "title": "Semua gadget disembunyikan",
+      "body": "Pilih gadget yang ingin ditampilkan di dasbor Anda.",
+      "action": "Pilih gadget"
+    },
+    "gadgets": {
+      "assigned": "Ditugaskan kepada saya",
+      "due": "Segera jatuh tempo",
+      "created_resolved": "Dibuat vs diselesaikan",
+      "burndown": "Burndown sprint",
+      "workload": "Beban kerja",
+      "status_pie": "Rincian status",
+      "activity": "Aktivitas terbaru"
+    },
     "config": {
       "title": "Sesuaikan dasbor",
+      "gadgets": "Gadget",
+      "gadgetsHint": "Aktifkan gadget untuk menampilkannya. Tanda panah mengubah urutannya.",
+      "up": "Pindahkan {name} ke atas",
+      "down": "Pindahkan {name} ke bawah",
+      "project": "Proyek",
+      "projectHint": "Ditugaskan kepada saya dan Segera jatuh tempo selalu mencakup semua proyek.",
+      "allProjects": "Semua proyek",
+      "oneProject": "Satu proyek",
       "period": "Periode",
       "days": "{count, plural, other {{count} hari}}",
       "save": "Simpan",
       "cancel": "Batal"
     },
+    "assigned": {
+      "count": "{count, plural, other {{count} isu terbuka}}",
+      "top": "{count} teratas menurut prioritas",
+      "empty": "Tidak ada isu terbuka yang ditugaskan kepada Anda."
+    },
     "due": {
+      "hint": "Isu Anda di semua proyek",
       "overdue": "Lewat jatuh tempo",
+      "soon": "Jatuh tempo dalam 7 hari ke depan",
       "today": "Hari ini",
-      "dueOn": "Jatuh tempo {date}"
+      "tomorrow": "Besok",
+      "dueOn": "Jatuh tempo {date}",
+      "overdueSince": "Lewat jatuh tempo sejak {date}",
+      "empty": "Tidak ada isu Anda yang lewat jatuh tempo atau jatuh tempo minggu ini."
     },
     "createdResolved": {
-      "created": "Dibuat"
+      "created": "Dibuat",
+      "resolved": "Selesai",
+      "totals": "{created} dibuat, {resolved} diselesaikan",
+      "aria": "Isu yang dibuat dan diselesaikan per hari selama {days} hari terakhir: {created} dibuat, {resolved} diselesaikan",
+      "empty": "Tidak ada isu yang dibuat atau diselesaikan dalam periode ini."
     },
     "burndown": {
-      "remaining": "Sisa"
+      "remaining": "Sisa",
+      "ideal": "Ideal",
+      "dates": "{start} – {end}",
+      "left": "{left} dari {total} tersisa",
+      "aria": "Burndown {name}: {left} dari {total} tersisa",
+      "empty": "Tidak ada sprint aktif. Mulai sprint dari backlog untuk memantau burndown-nya."
     },
     "workload": {
+      "hint": "Isu terbuka per orang",
       "open": "{count} terbuka",
-      "overdue": "{count} jatuh tempo"
+      "overdue": "{count} lewat jatuh tempo",
+      "empty": "Tidak ada isu terbuka."
+    },
+    "status": {
+      "hint": "Terbuka, ditambah yang selesai dalam {days} hari terakhir",
+      "issues": "{count, plural, other {isu}}",
+      "count": "{status}: {count}",
+      "empty": "Tidak ada isu dalam periode ini."
     },
     "activity": {
+      "someone": "Seseorang",
+      "empty": "Belum ada aktivitas.",
+      "created": "<b>{actor}</b> membuat isu ini",
+      "commentAdded": "<b>{actor}</b> menambahkan komentar",
+      "commentRemoved": "<b>{actor}</b> menghapus komentar",
+      "attached": "<b>{actor}</b> melampirkan {name}",
+      "attachmentRemoved": "<b>{actor}</b> menghapus lampiran {name}",
+      "linked": "<b>{actor}</b> menautkannya ke {key}",
+      "unlinked": "<b>{actor}</b> menghapus tautan",
+      "logged": "<b>{actor}</b> mencatat {time} waktu kerja",
+      "worklogRemoved": "<b>{actor}</b> menghapus catatan kerja",
+      "recordAdded": "<b>{actor}</b> menautkan data toko",
+      "recordRemoved": "<b>{actor}</b> melepas tautan data toko",
+      "watching": "<b>{actor}</b> mulai memantau",
+      "unwatching": "<b>{actor}</b> berhenti memantau",
+      "status": "<b>{actor}</b> memindahkannya dari {from} ke {to}",
+      "assigned": "<b>{actor}</b> menugaskannya kepada {name}",
+      "unassigned": "<b>{actor}</b> membatalkan penugasannya",
+      "priority": "<b>{actor}</b> mengatur prioritas menjadi {priority}",
+      "sprint": "<b>{actor}</b> memindahkannya ke {name}",
+      "sprintRemoved": "<b>{actor}</b> memindahkannya ke backlog",
+      "field": "<b>{actor}</b> mengubah {field}",
       "fields": {
-        "customer": "pelanggan"
+        "title": "judul",
+        "description": "deskripsi",
+        "type": "jenis",
+        "status": "status",
+        "priority": "prioritas",
+        "assignee": "penanggung jawab",
+        "sprint": "sprint",
+        "startDate": "tanggal mulai",
+        "dueDate": "tanggal jatuh tempo",
+        "dueAt": "waktu jatuh tempo",
+        "estimateMinutes": "estimasi",
+        "remainingMinutes": "sisa estimasi",
+        "storyPoints": "story point",
+        "resolution": "resolusi",
+        "customer": "pelanggan",
+        "parent": "isu induk",
+        "labels": "label",
+        "components": "komponen",
+        "project": "proyek",
+        "other": "detail"
       }
     }
   },
@@ -144,30 +455,95 @@
     "saving": "Menyimpan",
     "retry": "Coba lagi",
     "notifications": {
-      "saved": "Tersimpan"
+      "title": "Notifikasi saya",
+      "hint": "Email tentang tugas Anda. Ikon lonceng di admin selalu menampilkannya.",
+      "digestHour": "Kirim ringkasan pada pukul (waktu toko Anda)",
+      "saved": "Tersimpan",
+      "failed": "Tidak dapat menyimpan pengaturan.",
+      "loadFailed": "Tidak dapat memuat pengaturan notifikasi Anda.",
+      "flags": {
+        "emailAssign": {
+          "label": "Ditugaskan kepada saya",
+          "hint": "Saat seseorang menugaskan isu kepada Anda."
+        },
+        "emailMention": {
+          "label": "Sebutan",
+          "hint": "Saat seseorang menyebut Anda dalam komentar."
+        },
+        "emailComment": {
+          "label": "Komentar",
+          "hint": "Komentar baru pada isu yang Anda pantau."
+        },
+        "emailStatus": {
+          "label": "Perubahan status",
+          "hint": "Saat isu yang Anda pantau berpindah ke status lain."
+        },
+        "emailDue": {
+          "label": "Segera jatuh tempo",
+          "hint": "Sekali, saat isu yang ditugaskan kepada Anda jatuh tempo besok atau hari ini."
+        },
+        "digest": {
+          "label": "Ringkasan harian",
+          "hint": "Satu email per hari berisi isu Anda yang terbuka, lewat jatuh tempo, dan jatuh tempo hari ini, serta sebutan baru. Tidak dikirim jika tidak ada yang perlu dilaporkan."
+        }
+      }
     },
     "projects": {
+      "title": "Proyek",
+      "hint": "Setiap proyek memiliki kunci isu, alur kerja, dan komponennya sendiri.",
+      "new": "Proyek baru",
       "columns": {
-        "key": "Kunci",
+        "key": "Kode",
         "name": "Nama",
-        "lead": "Waktu tunggu",
+        "lead": "Penanggung jawab",
+        "assignee": "Penanggung jawab default",
         "actions": "Tindakan"
       },
-      "default": "Default",
+      "default": "Utama",
       "archived": "Diarsipkan",
       "none": "Tidak ada",
+      "inactive": "Mantan anggota tim",
+      "edit": "Edit {name}",
+      "makeDefault": "Jadikan {name} sebagai proyek default",
+      "archive": "Arsipkan {name}",
+      "unarchive": "Pulihkan {name}",
+      "madeDefault": "{name} kini menjadi proyek default",
+      "archivedDone": "{name} telah diarsipkan",
+      "restored": "{name} telah dipulihkan",
+      "created": "{name} telah dibuat",
+      "saved": "Proyek disimpan",
+      "failed": "Tidak dapat menyimpan proyek.",
+      "loadFailed": "Tidak dapat memuat proyek.",
       "form": {
-        "key": "Kunci",
+        "createTitle": "Proyek baru",
+        "editTitle": "Edit {name}",
+        "key": "Kode",
+        "keyHint": "2 hingga 10 huruf kapital atau angka, diawali dengan huruf. Kunci isu diawali dengan kode ini, misalnya {example}.",
+        "keyFixed": "Kunci tidak dapat diubah setelah proyek dibuat.",
+        "keyInvalid": "Gunakan 2 hingga 10 huruf kapital atau angka, diawali dengan huruf.",
         "name": "Nama",
+        "nameRequired": "Beri nama proyek.",
+        "defaultNameHint": "Kosongkan untuk menampilkan {name} dalam bahasa masing-masing pengguna.",
         "description": "Deskripsi",
-        "lead": "Waktu tunggu",
+        "lead": "Penanggung jawab",
+        "defaultAssignee": "Penanggung jawab default",
+        "defaultAssigneeHint": "Digunakan saat isu dibuat tanpa menentukan penanggung jawab.",
         "create": "Buat"
       }
     },
+    "scope": {
+      "label": "Proyek",
+      "hint": "Alur kerja dan komponen di bawah ini milik proyek ini."
+    },
     "workflow": {
+      "title": "Alur kerja",
+      "hint": "Status dan transisi {project}.",
+      "statuses": "Status",
+      "statusesHint": "Sesuai urutan papan. Kategori menentukan kapan isu dianggap dimulai atau selesai.",
       "columns": {
         "name": "Nama",
         "category": "Kategori",
+        "wip": "Batas WIP",
         "colour": "Warna"
       },
       "categories": {
@@ -176,43 +552,106 @@
         "done": "Selesai"
       },
       "colours": {
-        "slate": "Abu-abu Batu",
+        "slate": "Abu-abu kebiruan",
         "blue": "Biru",
+        "cyan": "Sian",
         "green": "Hijau",
-        "amber": "Kuning Amber",
+        "amber": "Kuning tua",
         "orange": "Oranye",
         "red": "Merah",
-        "pink": "Merah Muda",
+        "pink": "Merah muda",
         "violet": "Ungu"
       },
+      "colourNone": "Tanpa warna",
       "builtIn": "Bawaan",
+      "builtInHint": "Kosongkan nama untuk menampilkannya dalam bahasa masing-masing pengguna.",
+      "namePlaceholder": "Nama status",
+      "newStatus": "Status baru",
+      "nameAria": "Nama status {n}",
+      "categoryAria": "Kategori {name}",
+      "wipAria": "Batas WIP {name}",
       "wipNone": "Tidak ada",
+      "colourAria": "Warna {name}",
+      "up": "Pindahkan {name} ke atas",
+      "down": "Pindahkan {name} ke bawah",
       "remove": "Hapus {name}",
+      "add": "Tambah status",
       "removeDialog": {
+        "title": "Hapus {name}?",
+        "body": "Isu-isunya akan dipindahkan ke status yang Anda pilih. Tidak ada yang berubah sampai Anda menyimpan alur kerja.",
+        "moveTo": "Pindahkan isu-isunya ke",
         "confirm": "Hapus"
       },
       "transitions": {
-        "from": "Dari"
+        "title": "Transisi",
+        "hint": "Ke mana isu dapat dipindahkan dari setiap status. Status yang dicentang di bawah Mana saja dapat dipindahkan ke semua status lainnya.",
+        "caption": "Perpindahan yang diizinkan, dari status setiap baris ke status setiap kolom",
+        "from": "Pengirim",
+        "any": "Semua",
+        "anyAria": "{name} dapat dipindahkan ke status mana pun",
+        "allow": "Izinkan perpindahan dari {from} ke {to}",
+        "emptyRow": "Tidak ada yang dicentang untuk {name}, jadi status ini dapat berpindah ke status mana pun."
       },
-      "unsaved": "Perubahan belum disimpan"
+      "errors": {
+        "needsTodoDone": "Pertahankan setidaknya satu status dalam kategori Done dan satu status dalam kategori lain.",
+        "nameRequired": "Beri nama untuk setiap status baru.",
+        "tooMany": "Satu alur kerja dapat memuat maksimal 20 status.",
+        "wip": "Batas WIP berupa bilangan bulat dari 1 hingga 999, atau kosongkan jika tanpa batas."
+      },
+      "unsaved": "Perubahan belum disimpan",
+      "discard": "Buang perubahan",
+      "save": "Simpan alur kerja",
+      "saved": "Alur kerja disimpan",
+      "failed": "Tidak dapat menyimpan alur kerja."
     },
     "components": {
+      "title": "Komponen",
+      "hint": "Bagian dari {project} tempat isu dapat dikelompokkan, masing-masing dengan penanggung jawab opsional.",
+      "empty": "Belum ada komponen.",
       "name": "Nama",
-      "lead": "Waktu tunggu",
+      "lead": "Penanggung jawab",
+      "noLead": "Tanpa penanggung jawab",
+      "nameAria": "Nama {name}",
+      "leadAria": "Penanggung jawab {name}",
+      "newName": "Komponen baru",
+      "add": "Tambah komponen",
+      "delete": "Hapus {name}",
+      "deleteTitle": "Hapus {name}?",
+      "deleteBody": "Komponen ini akan dihapus dari setiap isu yang menggunakannya. Tindakan ini tidak dapat dibatalkan.",
       "deleteConfirm": "Hapus",
       "added": "{name} ditambahkan",
-      "deleted": "{name} dihapus"
+      "saved": "Komponen disimpan",
+      "deleted": "{name} dihapus",
+      "nameRequired": "Beri nama untuk komponen.",
+      "failed": "Tidak dapat menyimpan komponen."
     }
   },
   "issue": {
+    "panelLabel": "Isu {key}",
     "loading": "Memuat…",
+    "loadFailed": "Tidak dapat memuat isu.",
+    "saveFailed": "Tidak dapat menyimpan perubahan.",
     "retry": "Coba lagi",
     "close": "Tutup",
     "none": "Tidak ada",
+    "someone": "Seseorang",
+    "edit": "Edit {field}",
     "details": "Detail",
+    "titleRequired": "Beri judul untuk masalah ini.",
+    "descriptionPlaceholder": "Tambahkan deskripsi…",
     "overdue": "Lewat jatuh tempo",
+    "dueAt": "Jatuh tempo pukul {time}",
+    "openPage": "Buka halaman penuh",
     "copyLink": "Salin tautan",
     "linkCopied": "Tautan disalin",
+    "copyFailed": "Tidak dapat menyalin tautan.",
+    "watch": "Pantau",
+    "unwatch": "Berhenti memantau",
+    "delete": "Hapus isu",
+    "deleteTitle": "Hapus {key}?",
+    "deleteMessage": "Komentar, file, dan riwayatnya juga akan dihapus, dan subtugasnya akan kehilangan induknya. Tindakan ini tidak dapat dibatalkan.",
+    "deleted": "{key} dihapus",
+    "deleteFailed": "Tidak dapat menghapus isu.",
     "page": {
       "back": "Tugas"
     },
@@ -220,74 +659,243 @@
       "title": "Judul",
       "description": "Deskripsi",
       "status": "Status",
+      "resolution": "Resolusi",
       "assignee": "Penanggung jawab",
+      "reporter": "Pelapor",
       "priority": "Prioritas",
       "type": "Jenis",
+      "sprint": "Sprint",
       "labels": "Label",
+      "components": "Komponen",
       "dueDate": "Tanggal jatuh tempo",
+      "startDate": "Tanggal mulai",
+      "storyPoints": "Story point",
+      "estimate": "Estimasi",
       "remaining": "Sisa",
+      "spent": "Tercatat",
       "parent": "Induk",
       "customer": "Pelanggan",
       "created": "Dibuat",
       "updated": "Diperbarui"
     },
+    "resolve": {
+      "title": "Selesaikan isu",
+      "message": "Memindahkannya ke {status} akan menutup isu ini. Bagaimana isu ini diselesaikan?",
+      "confirm": "Selesaikan"
+    },
+    "sprint": {
+      "none": "Backlog (tanpa sprint)",
+      "closed": "Sprint yang sudah ditutup"
+    },
+    "points": {
+      "invalid": "Masukkan angka dari 0 hingga 9999."
+    },
+    "time": {
+      "title": "Pelacakan waktu",
+      "progress": "Waktu tercatat dibandingkan estimasi",
+      "placeholder": "mis. 2h 30m",
+      "invalid": "Tulis waktu seperti 1d 2h 30m."
+    },
+    "labels": {
+      "add": "Tambahkan label",
+      "create": "Tambahkan label \"{label}\"",
+      "none": "Label tidak ditemukan",
+      "remove": "Hapus label {label}"
+    },
+    "components": {
+      "add": "Tambahkan komponen",
+      "remove": "Hapus komponen {name}"
+    },
+    "parent": {
+      "search": "Cari isu induk",
+      "change": "Ubah induk",
+      "clear": "Hapus induk"
+    },
+    "watchers": {
+      "title": "{count, plural, =0 {Pemantau} other {{count} pemantau}}",
+      "none": "Belum ada yang memantau."
+    },
     "reminders": {
+      "title": "Pengingat",
+      "add": "Tambahkan pengingat",
       "when": "Waktu",
-      "note": "Catatan"
+      "note": "Catatan",
+      "notePlaceholder": "Hal yang perlu diingat (opsional)",
+      "save": "Atur pengingat",
+      "set": "Pengingat diatur untuk {time}",
+      "future": "Pilih waktu di masa mendatang.",
+      "none": "Tidak ada pengingat.",
+      "remove": "Hapus pengingat"
     },
     "subtasks": {
-      "progress": "{done} dari {total} selesai"
+      "title": "Subtugas",
+      "add": "Tambahkan subtugas",
+      "placeholder": "Apa yang perlu dikerjakan?",
+      "hint": "Enter untuk menambahkan, Esc untuk berhenti.",
+      "none": "Tidak ada subtugas.",
+      "progress": "{done} dari {total} selesai",
+      "failed": "Tidak dapat menambahkan subtugas."
     },
     "links": {
+      "title": "Isu tertaut",
+      "add": "Tautkan isu",
+      "relation": "Relasi",
+      "search": "Cari isu berdasarkan kunci atau judul",
+      "none": "Tidak ada isu tertaut.",
+      "remove": "Hapus tautan ke {key}",
+      "failed": "Tidak dapat mengubah tautan.",
       "rel": {
         "blocks": {
-          "outward": "Blok"
+          "outward": "Memblokir",
+          "inward": "Diblokir oleh"
+        },
+        "relates": {
+          "outward": "Terkait dengan"
+        },
+        "duplicates": {
+          "outward": "Menduplikasi",
+          "inward": "Diduplikasi oleh"
+        },
+        "clones": {
+          "outward": "Mengklon",
+          "inward": "Diklon oleh"
         }
       }
     },
+    "records": {
+      "title": "Catatan toko",
+      "add": "Tautkan catatan toko",
+      "kind": "Jenis catatan",
+      "anyKind": "Semua jenis",
+      "search": "Cari pesanan, faktur, produk…",
+      "noMatch": "Tidak ada catatan yang cocok",
+      "none": "Belum ada catatan toko yang ditautkan.",
+      "gone": "Catatan ini sudah tidak ada",
+      "remove": "Lepas tautan {name}",
+      "failed": "Tidak dapat mengubah catatan yang ditautkan."
+    },
     "attachments": {
+      "title": "Lampiran",
+      "upload": "Lampirkan file",
       "uploading": "Mengunggah…",
+      "tooBig": "Ukuran file maksimal 25 MB.",
+      "failed": "Tidak dapat mengubah lampiran.",
+      "none": "Belum ada file yang dilampirkan.",
+      "remove": "Hapus {name}",
       "confirmDelete": "Hapus",
       "keep": "Simpan"
     },
     "activity": {
       "title": "Aktivitas",
-      "history": "Riwayat"
+      "comments": "{count, plural, =0 {Komentar} other {Komentar ({count})}}",
+      "history": "Riwayat",
+      "worklog": "Log kerja"
     },
     "comments": {
       "add": "Tambahkan komentar",
-      "send": "Komentar"
+      "placeholder": "Tulis komentar. Ketik @ untuk menyebut seseorang.",
+      "hint": "Tekan Ctrl + Enter untuk mengirim.",
+      "send": "Kirim komentar",
+      "mention": "Orang yang dapat disebut",
+      "none": "Belum ada komentar.",
+      "edited": "(diedit)",
+      "edit": "Edit komentar",
+      "delete": "Hapus komentar",
+      "deleteTitle": "Hapus komentar ini?",
+      "deleteMessage": "Komentar akan dihapus untuk semua orang.",
+      "failed": "Tidak dapat menyimpan komentar."
     },
     "history": {
+      "none": "Belum ada riwayat.",
+      "changed": "Mengubah {field}",
+      "created": "Membuat isu",
+      "commentAdded": "Menambahkan komentar",
+      "commentRemoved": "Menghapus komentar",
+      "attached": "Melampirkan {name}",
+      "attachmentRemoved": "Menghapus file {name}",
+      "linked": "Menautkan {key}",
+      "unlinked": "Menghapus tautan",
+      "logged": "Mencatat {time}",
+      "worklogRemoved": "Menghapus waktu yang dicatat",
+      "recordAdded": "Menautkan data toko",
+      "recordRemoved": "Melepas tautan data toko",
+      "watching": "Mulai memantau",
+      "unwatching": "Berhenti memantau",
       "field": {
-        "customer": "pelanggan"
+        "title": "judul",
+        "description": "deskripsi",
+        "type": "jenis",
+        "priority": "prioritas",
+        "status": "status",
+        "resolution": "resolusi",
+        "assignee": "penanggung jawab",
+        "parent": "induk",
+        "sprint": "sprint",
+        "customer": "pelanggan",
+        "labels": "label",
+        "components": "komponen",
+        "dueDate": "tanggal jatuh tempo",
+        "dueAt": "waktu jatuh tempo",
+        "startDate": "tanggal mulai",
+        "estimateMinutes": "estimasi",
+        "remainingMinutes": "sisa waktu",
+        "storyPoints": "story point",
+        "project": "proyek",
+        "other": "sebuah kolom"
       }
     },
     "worklog": {
+      "log": "Catat waktu",
+      "spent": "Waktu yang digunakan",
+      "spentHint": "mis. 1h 30m atau 2d",
       "started": "Dimulai",
-      "note": "Catatan"
+      "remaining": "Sisa waktu",
+      "remainingHint": "Biarkan kosong untuk menguranginya dengan waktu yang digunakan.",
+      "note": "Catatan",
+      "save": "Catat waktu",
+      "none": "Belum ada waktu yang dicatat.",
+      "entry": "{name} mencatat {time}",
+      "remove": "Hapus entri ini",
+      "failed": "Tidak dapat mengubah log kerja."
     }
   },
   "list": {
     "noun": "Masalah",
+    "nounLower": "isu",
+    "count": "{count, plural, other {{n} isu}}",
     "col": {
-      "key": "Kunci",
+      "key": "Kode",
       "type": "Jenis",
       "title": "Judul",
       "status": "Status",
       "priority": "Prioritas",
       "assignee": "Penanggung jawab",
       "due": "Jatuh tempo",
+      "sprint": "Sprint",
       "labels": "Label",
       "updated": "Diperbarui"
     },
     "noDue": "Tanpa tanggal",
     "overdue": "Lewat jatuh tempo",
-    "backlog": "Daftar tunggu",
+    "backlog": "Backlog",
+    "selectAll": "Pilih semua isu yang ditampilkan",
+    "empty": {
+      "none": "Tidak ada isu yang cocok dengan filter ini.",
+      "search": "Tidak ada isu yang cocok dengan \"{search}\"."
+    },
     "clearSearch": "Hapus pencarian",
     "retry": "Coba lagi",
     "bulk": {
-      "delete": "Hapus"
+      "status": "Status…",
+      "sprint": "Sprint…",
+      "addLabel": "Tambah label…",
+      "removeLabel": "Hapus label…",
+      "delete": "Hapus",
+      "deleteTitle": "{count, plural, other {Hapus {count} isu?}}",
+      "deleteMessage": "Komentar, file, dan riwayatnya juga akan dihapus. Tindakan ini tidak dapat dibatalkan.",
+      "deleted": "{count, plural, other {{count} isu dihapus}}",
+      "partial": "{updated} dari {total} diperbarui. Sisanya berada di proyek lain atau alur kerjanya tidak mengizinkannya.",
+      "tooMany": "Pilih maksimal {max} isu sekaligus."
     }
   }
 }

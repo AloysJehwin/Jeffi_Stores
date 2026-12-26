@@ -1,0 +1,263 @@
+{
+  "qty": "Menge: {qty}",
+  "fallback": {
+    "name": "Kundin, Kunde",
+    "courier": "Paketdienst"
+  },
+  "headline": {
+    "offer": "Ein besonderes Angebot für Sie",
+    "winback": "Wir vermissen Sie!",
+    "birthday": "Alles Gute zum Geburtstag von uns allen",
+    "firstOrder": "Willkommen! Hier ist eine kleine Aufmerksamkeit für Ihre erste Bestellung",
+    "nextOrder": "Schauen Sie wieder vorbei",
+    "anniversary": "Alles Gute zum Jubiläum mit uns",
+    "points": "Sie haben {points} Punkte zum Einlösen",
+    "tier": "Sie haben {tier} erreicht!",
+    "referral": "Empfehlen Sie uns weiter und erhalten Sie {points} Punkte: {url}",
+    "priceDrop": "{product} kostet jetzt {price}",
+    "priceDropFrom": "{product} gibt es jetzt ab {price}"
+  },
+  "campaignSms": {
+    "cartLeft": "Sie haben {items} in Ihrem Warenkorb gelassen. Schließen Sie Ihre Bestellung ab, bevor es weg ist.",
+    "stillThinking": "Denken Sie noch über {items} nach? Schauen Sie noch einmal vorbei, bevor es weg ist.",
+    "cartPriceDrop": "Gute Nachricht: Der Preis für {items} in Ihrem Warenkorb ist gerade gesunken.",
+    "runningLow": "Geht {items} zur Neige? Mit einem Tippen nachbestellen.",
+    "backInStock": "{product} ist wieder auf Lager. Sichern Sie es sich, bevor es ausverkauft ist.",
+    "reviewPhoto": "Fügen Sie Ihrer Bewertung zu {product} ein Foto hinzu und helfen Sie anderen Kunden.",
+    "offer": "{headline} – mit dem Code {code}.",
+    "offerWithDiscount": "{headline} – mit dem Code {code} erhalten Sie {discount}.",
+    "percentOff": "{percent} % Rabatt",
+    "amountOff": "{amount} Rabatt",
+    "reviewRequest": "Wie war Ihre Bestellung {orderNumber}? Geben Sie uns eine kurze Bewertung: {url}"
+  },
+  "outreach": {
+    "missing": {
+      "whatTheyDo": "was Ihr Unternehmen macht",
+      "audience": "wer Ihre Kunden sind",
+      "highlights": "was Sie besonders macht",
+      "contact": "eine Telefonnummer oder E-Mail-Adresse für Kunden",
+      "hours": "Ihre Öffnungszeiten",
+      "address": "Ihre Adresse",
+      "style": "das gewünschte Design",
+      "language": "die Sprache der Website"
+    },
+    "moreDetails": "ein paar weitere Angaben",
+    "list": "{start} und {last}"
+  },
+  "stock": {
+    "backInStock": "Gute Nachricht: {product} ist wieder auf Lager."
+  },
+  "optOut": {
+    "unsubscribed": "{brand}: Sie wurden von Werbenachrichten abgemeldet. Antworten Sie mit START, um sich wieder anzumelden.",
+    "resubscribed": "{brand}: Sie sind wieder angemeldet. Antworten Sie jederzeit mit STOP, um sich abzumelden."
+  },
+  "staffOnly": {
+    "theStore": "der Shop",
+    "ourNumber": "die Nummer auf unserer Website",
+    "reply": "Diese Nummer ist nur für Mitarbeiter von {brand}. Für Bestellungen und Hilfe schreiben Sie uns bitte über {where}."
+  },
+  "push": {
+    "order": {
+      "confirmed": {
+        "title": "Bestellung bestätigt",
+        "body": "Ihre Bestellung {orderNumber} über {total} ist bestätigt. Wir informieren Sie, sobald sie versandt wird."
+      },
+      "shipped": {
+        "title": "Ihre Bestellung wurde versandt",
+        "body": "{known, select, both {Ihre Bestellung {orderNumber} ist mit {courier} unterwegs (Sendungsnummer {trackingId}).} courier {Ihre Bestellung {orderNumber} ist mit {courier} unterwegs.} tracking {Ihre Bestellung {orderNumber} ist unterwegs (Sendungsnummer {trackingId}).} other {Ihre Bestellung {orderNumber} ist unterwegs.}}"
+      },
+      "delivered": {
+        "title": "Zugestellt",
+        "body": "Ihre Bestellung {orderNumber} wurde zugestellt. Viel Freude damit!"
+      },
+      "accessGranted": {
+        "title": "Ihre digitalen Artikel sind bereit",
+        "body": "Bestellung {orderNumber}: Öffnen Sie Ihre Bestellung, um sie anzusehen oder herunterzuladen."
+      },
+      "cancelled": {
+        "title": "Bestellung storniert",
+        "body": "Ihre Bestellung {orderNumber} wurde storniert."
+      },
+      "outForDelivery": {
+        "title": "In Zustellung",
+        "body": "Ihre Bestellung {orderNumber} ist in Zustellung und sollte Sie heute erreichen."
+      },
+      "paymentFailed": {
+        "title": "Zahlung fehlgeschlagen",
+        "body": "Die Zahlung für Ihre Bestellung {orderNumber} konnte nicht abgeschlossen werden. Sie können es in Ihrer Bestellung erneut versuchen."
+      },
+      "changeRequested": {
+        "title": "Änderung an Ihrer Bestellung bestätigen",
+        "body": "Wir haben eine Änderung an Ihrer Bestellung {orderNumber} vorgeschlagen. Bitte prüfen Sie sie, um fortzufahren."
+      },
+      "promise": "{speed}: Ankunft bis {when}.",
+      "speedSameDay": "Lieferung am selben Tag",
+      "speedNextDay": "Lieferung am nächsten Tag"
+    },
+    "support": {
+      "joined": "{agent} ist Ihrem Support-Chat beigetreten",
+      "replied": "{agent} hat geantwortet",
+      "openChat": "Öffnen Sie den Chat, um fortzufahren."
+    },
+    "scenario": {
+      "abandonedCart": {
+        "title": "Noch in Ihrem Warenkorb",
+        "body": "{items} {coupon, select, yes {– mit dem Gutschein {couponCode} erhalten Sie {discountPercent} % Rabatt. } other {}}Schließen Sie Ihre Bestellung ab, bevor die Artikel ausverkauft sind."
+      },
+      "backInStockWishlist": {
+        "title": "Wieder auf Lager",
+        "body": "{productName} von Ihrer Wunschliste ist wieder da. Sichern Sie sich den Artikel, bevor er wieder vergriffen ist."
+      },
+      "priceDrop": {
+        "title": "Preissenkung auf Ihrer Wunschliste",
+        "body": "{headline}{coupon, select, yes { – und mit {couponCode} erhalten Sie zusätzlich {discountPercent} % Rabatt} other {}}."
+      },
+      "birthday": {
+        "title": "Alles Gute zum Geburtstag, {firstName}!",
+        "body": "{coupon, select, yes {Ein Geschenk von uns: Mit {couponCode} erhalten Sie diese Woche {discountPercent} % Rabatt.} other {Wir wünschen Ihnen einen wunderschönen Tag.}}"
+      },
+      "reviewRequest": {
+        "title": "Wie war Ihre Bestellung?",
+        "body": "Sagen Sie uns Ihre Meinung zu Bestellung {orderNumber}. Es dauert nur eine Minute."
+      },
+      "winback90": {
+        "title": "Wir vermissen Sie, {firstName}",
+        "body": "{coupon, select, yes {Kommen Sie zurück und sparen Sie {discountPercent} % mit {couponCode}.} other {Entdecken Sie die Neuheiten im Shop.}}"
+      },
+      "winback180": {
+        "title": "Lange nicht gesehen, {firstName}",
+        "body": "{coupon, select, yes {Hier sind {discountPercent} % Rabatt mit {couponCode}.} other {Entdecken Sie die Neuheiten im Shop.}}"
+      },
+      "abandonedCheckout": {
+        "title": "Ihre Bestellung wartet",
+        "body": "{items} – machen Sie dort weiter, wo Sie aufgehört haben, und schließen Sie Ihre Bestellung ab."
+      },
+      "highValueCart": {
+        "title": "Ihr Warenkorb ist gespeichert",
+        "body": "{items} – alles liegt noch in Ihrem Warenkorb. Schließen Sie Ihre Bestellung ab, wann immer Sie bereit sind."
+      },
+      "cartPriceDrop": {
+        "title": "Preissenkung in Ihrem Warenkorb",
+        "body": "{items} ist jetzt günstiger. Bestellen Sie, bevor sich der Preis ändert."
+      },
+      "wishlistReminder": {
+        "title": "Noch für Sie gemerkt",
+        "body": "{items} – bestellen Sie, bevor der Bestand aufgebraucht ist."
+      },
+      "restock": {
+        "title": "Wieder auf Lager",
+        "body": "{productName} ist wieder auf Lager. Bestellen Sie, bevor der Artikel erneut ausverkauft ist."
+      },
+      "viewedProduct": {
+        "title": "Noch unentschlossen?",
+        "body": "{items} ist noch verfügbar. Sehen Sie es sich noch einmal an."
+      },
+      "viewedCategory": {
+        "title": "Interessieren Sie sich noch für {items}?",
+        "body": "Sehen Sie sich noch einmal an, was es in {items} gibt."
+      },
+      "replenishment": {
+        "title": "Zeit für Nachschub?",
+        "body": "Geht {items} zur Neige? Bestellen Sie mit einem Tippen nach."
+      },
+      "subscriptionRenewal": {
+        "title": "Ihr Abonnement wird bald verlängert",
+        "body": "{items} wird demnächst verlängert. Prüfen Sie es vor der nächsten Bestellung."
+      },
+      "firstPurchaseNudge": {
+        "title": "Ein Willkommensgeschenk, {firstName}",
+        "body": "{coupon, select, yes {Mit {couponCode} erhalten Sie {discountPercent} % Rabatt auf Ihre erste Bestellung.} other {Ihre erste Bestellung wartet. Entdecken Sie unser Sortiment.}}"
+      },
+      "secondPurchaseNudge": {
+        "title": "Bereit für Ihre nächste Bestellung?",
+        "body": "{coupon, select, yes {Mit {couponCode} erhalten Sie {discountPercent} % Rabatt.} other {Entdecken Sie, was seit Ihrer letzten Bestellung neu ist.}}"
+      },
+      "signupAnniversary": {
+        "title": "Alles Gute zum Jubiläum, {firstName}!",
+        "body": "{coupon, select, yes {Vielen Dank, dass Sie bei uns einkaufen. Mit {couponCode} erhalten Sie {discountPercent} % Rabatt.} other {Vielen Dank, dass Sie bei uns einkaufen.}}"
+      },
+      "loyaltyTierUpgrade": {
+        "title": "{headline}",
+        "body": "{coupon, select, yes {Feiern Sie mit {discountPercent} % Rabatt: Verwenden Sie {couponCode}.} other {Genießen Sie die Vorteile Ihrer neuen Stufe bei Ihrer nächsten Bestellung.}}"
+      },
+      "loyaltyPointsReminder": {
+        "title": "{headline}",
+        "body": "{coupon, select, yes {Lösen Sie sie bei Ihrer nächsten Bestellung ein – mit {couponCode} sparen Sie zusätzlich {discountPercent} %.} other {Lösen Sie sie bei Ihrer nächsten Bestellung ein.}}"
+      },
+      "referralInvite": {
+        "title": "Freunde werben, Prämien erhalten",
+        "body": "Teilen Sie Ihren Empfehlungslink und erhalten Sie Punkte, wenn ein Freund bestellt."
+      },
+      "reviewReminder": {
+        "title": "Noch Zeit für eine Bewertung",
+        "body": "Ihre Bewertung der Bestellung {orderNumber} hilft anderen Kunden. Es dauert nur eine Minute."
+      },
+      "postPurchase": {
+        "title": "Vielen Dank für Ihre Bestellung",
+        "body": "Sind Sie mit Ihrer Bestellung {orderNumber} zufrieden? Sagen Sie uns Ihre Meinung."
+      },
+      "reviewPhotoFollowup": {
+        "title": "Fügen Sie Ihrer Bewertung ein Foto hinzu",
+        "body": "Zeigen Sie anderen Kunden, wie {productName} aussieht. Fügen Sie Ihrer Bewertung ein Foto hinzu."
+      }
+    }
+  },
+  "items": {
+    "more": "{list} und {count} weitere"
+  },
+  "workflow": {
+    "tomorrow": "morgen, {when}",
+    "inAnHour": "in einer Stunde",
+    "yourItems": "Ihre Artikel"
+  },
+  "support": {
+    "assistantUnavailable": "Unser Assistent ist gerade nicht verfügbar, daher wurde Ihre Nachricht an unser Team weitergeleitet. Ein Mitarbeiter wird Ihnen hier antworten.",
+    "handingOver": "Ich hole einen Spezialisten aus unserem Team hinzu. Er wird diesem Chat in Kürze beitreten. Sie können in der Zwischenzeit hier weiterschreiben.",
+    "bot": {
+      "noOrders": "Sie haben noch keine Bestellungen aufgegeben.",
+      "lastOrders": "Hier {count, plural, one {ist Ihre letzte Bestellung} other {sind Ihre letzten {count} Bestellungen}}. Tippen Sie auf eine Bestellung, um die Details anzuzeigen.",
+      "digitalOrder": "Bestellung #{number} ist eine digitale Bestellung. Der Zugang wurde bereits freigeschaltet, daher gibt es nichts zu versenden oder zu verfolgen.",
+      "whichTrack": "Welche Bestellung möchten Sie verfolgen?",
+      "whichPayment": "Für welche Bestellung benötigen Sie die Zahlungsdetails?",
+      "noneCancellable": "Keine Ihrer letzten Bestellungen kann storniert werden. Bestellungen können nur storniert werden, bevor sie versandt wurden.",
+      "whichCancel": "Welche Bestellung möchten Sie stornieren?",
+      "noneReturnable": "Sie haben derzeit keine zugestellten Bestellungen, die für eine Rücksendung infrage kommen.",
+      "whichReturn": "Welche Bestellung möchten Sie zurücksenden? Rückerstattungen erfolgen innerhalb von 5–7 Werktagen auf Ihre ursprüngliche Zahlungsart.",
+      "deliveryTime": "Die Lieferzeit hängt von Ihrer Adresse und der Versandoption ab, die Sie an der Kasse wählen.",
+      "accountLinks": "Das können Sie in Ihrem Konto verwalten:",
+      "addressLinks": "Hier können Sie Ihre Lieferadressen verwalten:",
+      "products": "Hier finden Sie unseren Produktkatalog. Wenn etwas ausverkauft ist, können unsere Mitarbeiter Ihnen Auskunft zur Verfügbarkeit geben.",
+      "connectAgent": "Gerne! Ich verbinde Sie mit einem Mitarbeiter des Kundenservice.",
+      "greeting": "Hallo! Ich bin {name}. Wie kann ich Ihnen heute helfen?",
+      "fallback": "Ihre Nachricht ist angekommen! Unser Team meldet sich in Kürze bei Ihnen. Kann ich Ihnen in der Zwischenzeit bei einem dieser Themen helfen?",
+      "orderNumber": "Bestellung #{number}",
+      "connecting": "Sie werden mit einem Mitarbeiter unseres Teams verbunden. Er wird Ihnen hier in Kürze antworten.",
+      "assistantName": "{brand} Assistent",
+      "theAssistant": "der Assistent",
+      "action": {
+        "browseProducts": "Produkte entdecken",
+        "viewOrder": "Bestellung anzeigen",
+        "viewOrders": "Bestellungen anzeigen",
+        "myOrders": "Meine Bestellungen",
+        "trackShipment": "Sendung verfolgen",
+        "trackMyOrder": "Meine Bestellung verfolgen",
+        "viewInvoice": "Rechnung anzeigen",
+        "allTransactions": "Alle Transaktionen",
+        "transactions": "Transaktionen",
+        "paymentStatus": "Zahlungsstatus",
+        "requestCancellation": "Stornierung anfragen",
+        "cancelOrder": "Bestellung stornieren",
+        "requestReturn": "Rücksendung anfordern",
+        "returnOrder": "Bestellung zurücksenden",
+        "returnRefund": "Rücksendung / Rückerstattung",
+        "checkPincode": "Postleitzahl prüfen",
+        "addresses": "Adressen",
+        "manageAddresses": "Adressen verwalten",
+        "accountSettings": "Kontoeinstellungen",
+        "contactAgent": "Mitarbeiter kontaktieren",
+        "talkToAgent": "Mit Mitarbeiter sprechen",
+        "connectToAgent": "Mit Mitarbeiter verbinden"
+      }
+    }
+  }
+}

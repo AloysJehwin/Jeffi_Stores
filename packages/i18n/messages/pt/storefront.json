@@ -632,7 +632,7 @@
     "signupFailed": "Não foi possível concluir. Tente novamente.",
     "invalidEmail": "Insira um endereço de e-mail válido.",
     "emailLabel": "Endereço de e-mail",
-    "signingUp": "Inscrevendo…",
+    "signingUp": "Cadastrando…",
     "emailPlaceholder": "Seu endereço de e-mail",
     "subscribe": "Inscrever-se",
     "logoAlt": "Logotipo de {name}"
@@ -1035,7 +1035,7 @@
     "countdown": {
       "days": "Dias",
       "hrs": "Horas",
-      "min": "Mín.",
+      "min": "Min",
       "sec": "Seg",
       "endsIn": "A oferta termina em"
     },

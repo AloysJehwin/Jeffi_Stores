@@ -22,12 +22,12 @@
     "stillThinking": "Masih memikirkan {items}? Lihat sekali lagi sebelum kehabisan.",
     "cartPriceDrop": "Kabar baik — harga {items} di keranjang Anda baru saja turun.",
     "runningLow": "{items} Anda hampir habis? Pesan ulang dengan sekali ketuk.",
-    "backInStock": "{product} kembali tersedia. Segera beli sebelum habis terjual.",
+    "backInStock": "{product} tersedia kembali. Segera beli sebelum kehabisan.",
     "reviewPhoto": "Tambahkan foto pada ulasan {product} Anda dan bantu pembeli lain.",
     "offer": "{headline} — gunakan kode {code}.",
     "offerWithDiscount": "{headline} — gunakan kode {code} untuk mendapatkan {discount}.",
     "percentOff": "Diskon {percent}%",
-    "amountOff": "Diskon {amount}",
+    "amountOff": "Potongan {amount}",
     "reviewRequest": "Bagaimana pesanan {orderNumber} Anda? Berikan ulasan singkat: {url}"
   },
   "outreach": {
@@ -45,26 +45,26 @@
     "list": "{start} dan {last}"
   },
   "stock": {
-    "backInStock": "Kabar baik: {product} kembali tersedia."
+    "backInStock": "Kabar baik: {product} tersedia kembali."
   },
   "optOut": {
     "unsubscribed": "{brand}: Anda telah berhenti berlangganan pesan promosi. Balas START untuk berlangganan kembali.",
-    "resubscribed": "{brand}: Anda telah berlangganan kembali. Balas STOP untuk berhenti kapan saja."
+    "resubscribed": "{brand}: Anda telah berlangganan kembali. Balas STOP untuk berhenti berlangganan kapan saja."
   },
   "staffOnly": {
     "theStore": "toko",
     "ourNumber": "nomor di situs web kami",
-    "reply": "Nomor ini khusus untuk staf {brand}. Untuk pesanan dan bantuan, hubungi kami melalui {where}."
+    "reply": "Nomor ini khusus untuk staf {brand}. Untuk pesanan dan bantuan, hubungi kami di {where}."
   },
   "push": {
     "order": {
       "confirmed": {
         "title": "Pesanan dikonfirmasi",
-        "body": "Pesanan {orderNumber} sebesar {total} telah dikonfirmasi. Kami akan memberi tahu Anda saat pesanan dikirim."
+        "body": "Pesanan {orderNumber} senilai {total} telah dikonfirmasi. Kami akan memberi tahu Anda saat pesanan dikirim."
       },
       "shipped": {
         "title": "Pesanan Anda telah dikirim",
-        "body": "{known, select, both {Pesanan {orderNumber} sedang dalam perjalanan melalui {courier} (nomor resi {trackingId}).} courier {Pesanan {orderNumber} sedang dalam perjalanan melalui {courier}.} tracking {Pesanan {orderNumber} sedang dalam perjalanan (nomor resi {trackingId}).} other {Pesanan {orderNumber} sedang dalam perjalanan.}}"
+        "body": "{known, select, both {Pesanan {orderNumber} sedang dikirim melalui {courier} (nomor resi {trackingId}).} courier {Pesanan {orderNumber} sedang dikirim melalui {courier}.} tracking {Pesanan {orderNumber} sedang dikirim (nomor resi {trackingId}).} other {Pesanan {orderNumber} sedang dikirim.}}"
       },
       "delivered": {
         "title": "Terkirim",
@@ -79,7 +79,7 @@
         "body": "Pesanan {orderNumber} telah dibatalkan."
       },
       "outForDelivery": {
-        "title": "Dalam pengantaran",
+        "title": "Sedang diantar",
         "body": "Pesanan {orderNumber} sedang dalam pengantaran dan akan tiba hari ini."
       },
       "paymentFailed": {
@@ -114,7 +114,7 @@
       },
       "birthday": {
         "title": "Selamat ulang tahun, {firstName}!",
-        "body": "{coupon, select, yes {Hadiah dari kami: gunakan {couponCode} untuk diskon {discountPercent}% minggu ini.} other {Kami semua mengucapkan selamat menikmati hari yang indah.}}"
+        "body": "{coupon, select, yes {Hadiah dari kami: gunakan {couponCode} untuk diskon {discountPercent}% minggu ini.} other {Selamat ulang tahun! Semoga hari Anda menyenangkan, dari kami semua.}}"
       },
       "reviewRequest": {
         "title": "Bagaimana pesanan Anda?",
@@ -122,11 +122,11 @@
       },
       "winback90": {
         "title": "Kami merindukan Anda, {firstName}",
-        "body": "{coupon, select, yes {Kembalilah dan dapatkan diskon {discountPercent}% dengan {couponCode}.} other {Lihat produk terbaru di toko.}}"
+        "body": "{coupon, select, yes {Kembali berbelanja dan dapatkan diskon {discountPercent}% dengan {couponCode}.} other {Lihat produk terbaru di toko kami.}}"
       },
       "winback180": {
         "title": "Sudah lama tidak berjumpa, {firstName}",
-        "body": "{coupon, select, yes {Ini diskon {discountPercent}% untuk Anda dengan {couponCode}.} other {Lihat produk terbaru di toko.}}"
+        "body": "{coupon, select, yes {Ini diskon {discountPercent}% untuk Anda dengan {couponCode}.} other {Lihat produk terbaru di toko kami.}}"
       },
       "abandonedCheckout": {
         "title": "Pesanan Anda menunggu",
@@ -146,7 +146,7 @@
       },
       "restock": {
         "title": "Tersedia kembali",
-        "body": "{productName} telah tersedia kembali. Pesan sekarang sebelum habis lagi."
+        "body": "{productName} tersedia kembali. Pesan sekarang sebelum kehabisan lagi."
       },
       "viewedProduct": {
         "title": "Masih mempertimbangkan?",
@@ -166,11 +166,11 @@
       },
       "firstPurchaseNudge": {
         "title": "Hadiah selamat datang, {firstName}",
-        "body": "{coupon, select, yes {Gunakan {couponCode} untuk diskon {discountPercent}% pada pesanan pertama Anda.} other {Pesanan pertama Anda menanti. Lihat apa saja yang ada di toko.}}"
+        "body": "{coupon, select, yes {Gunakan {couponCode} untuk diskon {discountPercent}% pada pesanan pertama Anda.} other {Pesanan pertama Anda menanti. Lihat produk yang tersedia di toko kami.}}"
       },
       "secondPurchaseNudge": {
         "title": "Siap untuk pesanan berikutnya?",
-        "body": "{coupon, select, yes {Gunakan {couponCode} untuk diskon {discountPercent}%.} other {Lihat produk baru sejak pesanan terakhir Anda.}}"
+        "body": "{coupon, select, yes {Gunakan {couponCode} untuk diskon {discountPercent}%.} other {Lihat yang baru sejak pesanan terakhir Anda.}}"
       },
       "signupAnniversary": {
         "title": "Selamat merayakan hari jadi, {firstName}!",
@@ -178,7 +178,7 @@
       },
       "loyaltyTierUpgrade": {
         "title": "{headline}",
-        "body": "{coupon, select, yes {Rayakan dengan diskon {discountPercent}%: gunakan {couponCode}.} other {Nikmati manfaat tingkat baru Anda pada pesanan berikutnya.}}"
+        "body": "{coupon, select, yes {Rayakan dengan diskon {discountPercent}%: gunakan {couponCode}.} other {Nikmati keuntungan tingkat baru Anda pada pesanan berikutnya.}}"
       },
       "loyaltyPointsReminder": {
         "title": "{headline}",
@@ -222,7 +222,7 @@
       "noneCancellable": "Tidak ada pesanan terbaru Anda yang dapat dibatalkan. Pesanan hanya dapat dibatalkan sebelum dikirim.",
       "whichCancel": "Pesanan mana yang ingin Anda batalkan?",
       "noneReturnable": "Saat ini Anda tidak memiliki pesanan terkirim yang memenuhi syarat untuk pengembalian barang.",
-      "whichReturn": "Pesanan mana yang ingin Anda kembalikan? Dana akan dikembalikan ke metode pembayaran awal Anda dalam 5–7 hari kerja.",
+      "whichReturn": "Pesanan mana yang ingin Anda kembalikan? Pengembalian dana dikirim ke metode pembayaran awal Anda dalam 5–7 hari kerja.",
       "deliveryTime": "Waktu pengantaran tergantung pada alamat Anda dan opsi pengiriman yang Anda pilih saat checkout.",
       "accountLinks": "Berikut hal-hal yang dapat Anda kelola di akun Anda:",
       "addressLinks": "Anda dapat mengelola alamat pengantaran Anda di sini:",

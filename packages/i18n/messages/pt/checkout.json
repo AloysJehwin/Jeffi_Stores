@@ -309,7 +309,7 @@
       "shipped": "enviado",
       "out_for_delivery": "Saiu para entrega",
       "delivered": "entregue",
-      "returned": "returned"
+      "returned": "devolvido"
     },
     "admin": {
       "statusSynced": "Status do pedido atualizado automaticamente para <b>{status}</b> com base no rastreamento da Delhivery.",

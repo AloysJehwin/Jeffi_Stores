@@ -1974,7 +1974,7 @@
     "loadFailed": "Tidak dapat memuat pelacakan",
     "notYet": "Informasi pelacakan belum tersedia.",
     "facts": {
-      "origin": "Negara Asal",
+      "origin": "Asal",
       "destination": "Tujuan",
       "expected": "Perkiraan Pengantaran"
     },
@@ -2452,8 +2452,8 @@
       "roll": "gulung",
       "sheet": "lembar",
       "bundle": "bundel",
-      "case": "kotak",
-      "kit": "set",
+      "case": "peti",
+      "kit": "kit",
       "dozen": "lusin",
       "mt": "mt (ton metrik)"
     },
@@ -2677,7 +2677,7 @@
       "intro": "Gunakan salah satu di keranjang Anda, atau masukkan kodenya di kolom kupon saat checkout.",
       "status": {
         "usable": "Siap digunakan",
-        "used": "Bekas",
+        "used": "Sudah digunakan",
         "expired": "Kedaluwarsa"
       },
       "source": {

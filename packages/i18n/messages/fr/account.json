@@ -717,7 +717,7 @@
   "coupons": {
     "status": {
       "usable": "Prêt à l'emploi",
-      "used": "Occasion",
+      "used": "Utilisé",
       "expired": "Expiré"
     },
     "source": {

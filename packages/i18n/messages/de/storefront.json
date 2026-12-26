@@ -632,7 +632,7 @@
     "signupFailed": "Das hat leider nicht funktioniert. Bitte versuchen Sie es erneut.",
     "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
     "emailLabel": "E-Mail-Adresse",
-    "signingUp": "Anmeldung läuft…",
+    "signingUp": "Registrierung läuft…",
     "emailPlaceholder": "Ihre E-Mail-Adresse",
     "subscribe": "Abonnieren",
     "logoAlt": "{name} Logo"

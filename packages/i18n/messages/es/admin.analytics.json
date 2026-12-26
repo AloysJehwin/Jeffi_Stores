@@ -1,19 +1,20 @@
 {
-  "title": "Analíticas",
+  "title": "Analítica",
   "description": "Tus propios paneles, creados a partir de todas las cifras que registra el administrador.",
   "customizeDashboard": "Personalizar panel",
   "moveUp": "Subir",
   "edit": "Editar",
-  "remove": "Quitar",
+  "remove": "Eliminar",
   "back": "Atrás",
   "vsCompare": "Comparado con {value}",
+  "fromValue": "desde {value}",
   "ofTarget": "{pct} % de {target}",
   "noTarget": "Establece un objetivo para seguir el progreso.",
   "noData": "No hay datos para estas fechas.",
   "previousOf": "{name} (comparación)",
   "byDim": "{measure} por {dim}",
   "pickMetric": "Elige una métrica.",
-  "period": "Período",
+  "period": "Periodo",
   "metric": "Métrica",
   "searchMetrics": "Buscar métricas",
   "noMetrics": "Ninguna métrica coincide.",
@@ -23,7 +24,7 @@
   "choose": "Elegir",
   "valuesHint": "Valores separados por comas",
   "filterField": "Campo",
-  "filterOp": "Condición",
+  "filterOp": "Operador",
   "filterValue": "Valor",
   "removeFilter": "Quitar filtro",
   "addFilter": "Añadir filtro",
@@ -88,8 +89,8 @@
   },
   "compare": {
     "default": "Predeterminado",
-    "none": "Ninguno",
-    "previous": "Período anterior",
+    "none": "Ninguna",
+    "previous": "Periodo anterior",
     "year": "Año pasado"
   },
   "form": {
@@ -105,24 +106,54 @@
     "totalsOnly": "Solo totales",
     "dates": "Fechas",
     "from": "Desde",
-    "to": "Para",
+    "to": "Hasta",
     "compare": "Comparar con",
     "filters": "Filtros",
     "target": "Objetivo",
     "limit": "Cuántos mostrar",
     "color": "Color"
   },
+  "adjust": {
+    "similar": "Similar a esta tarjeta",
+    "shownName": "Nombre en la tarjeta",
+    "shownAs": "Se muestra como «{name}»",
+    "only": "Contar solo algunos registros",
+    "pageValue": "El valor de la página",
+    "ownValues": "Valores que elijo",
+    "pageNote": "La tarjeta sigue mostrando lo que calcula esta página.",
+    "further": "Más valores en esta tarjeta",
+    "changeAs": "Mostrar el cambio como",
+    "changes": {
+      "pct": "Porcentaje",
+      "abs": "Diferencia",
+      "value": "Valor anterior"
+    },
+    "noFields": "Estos valores no se pueden filtrar.",
+    "filtersHint": "Solo cuentan los registros que coinciden.",
+    "goalHint": "La tarjeta muestra cuánto se ha alcanzado.",
+    "rules": "Colorear el valor",
+    "rulesHint": "Cuenta la primera regla que se cumpla.",
+    "addRule": "Añadir una regla",
+    "removeRule": "Eliminar esta regla",
+    "groups": "Grupos de valores",
+    "numbers": "Números",
+    "numbersAs": {
+      "full": "Completos",
+      "short": "Abreviados"
+    },
+    "decimals": "Decimales"
+  },
   "dashboard": "Panel",
   "sharedBy": "{name} · compartido por {owner}",
   "teamMember": "Miembro del equipo",
   "rename": "Cambiar nombre",
-  "share": "Proporción",
+  "share": "Compartir",
   "duplicate": "Duplicar",
   "delete": "Eliminar",
   "newDashboard": "Nuevo panel",
   "copyName": "{name} (copia)",
   "deleteTitle": "Eliminar panel",
-  "deleteConfirm": "¿Eliminar «{name}»? Las personas con las que lo compartes también dejarán de tenerlo.",
+  "deleteConfirm": "¿Eliminar «{name}»? Las personas con quienes se comparte también lo perderán.",
   "noDashboards": "Aún no hay paneles",
   "noDashboardsHint": "Empieza con una plantilla o una página en blanco y luego añade las cifras que quieres seguir.",
   "emptyDashboard": "Este panel está vacío. Usa Personalizar panel para añadir widgets.",
@@ -164,7 +195,7 @@
     "orders": {
       "placed": "Pedidos realizados",
       "live": "Pedidos abiertos",
-      "value": "Valor de los pedidos",
+      "value": "Valor del pedido",
       "paid_value": "Valor de los pedidos pagados",
       "aov": "Valor medio del pedido",
       "subtotal": "Subtotal",
@@ -176,9 +207,9 @@
       "cancelled_value": "Valor cancelado",
       "cod": "Pedidos contra reembolso",
       "prepaid": "Pedidos prepagados",
-      "cod_share": "Proporción contra reembolso",
+      "cod_share": "Proporción de contra reembolso",
       "cod_value": "Valor contra reembolso",
-      "cod_remitted": "Contra reembolso liquidado",
+      "cod_remitted": "Contra reembolso abonado",
       "cod_outstanding": "Contra reembolso pendiente",
       "shipped": "Pedidos enviados",
       "dispatch_hours": "Horas hasta el despacho",
@@ -191,7 +222,7 @@
       "to_confirm": "Pedidos por confirmar",
       "to_ship": "Pedidos por enviar",
       "in_transit": "Pedidos en tránsito",
-      "courier_cost": "Coste de mensajería",
+      "courier_cost": "Coste de transportista",
       "buyers": "Compradores",
       "new_buyers": "Compradores nuevos",
       "returning_buyers": "Compradores recurrentes",
@@ -229,7 +260,7 @@
       "active": "Productos activos",
       "added": "Productos añadidos",
       "out_of_stock": "Agotado",
-      "low_stock": "Poco stock",
+      "low_stock": "Stock bajo",
       "stock_units": "Unidades en stock",
       "stock_value_cost": "Valor del stock al coste",
       "stock_value_price": "Valor del stock al precio de venta",
@@ -261,7 +292,7 @@
       "value": "Valor de compras",
       "tax": "Impuesto sobre compras",
       "avg_value": "Compra promedio",
-      "due": "Pedidos de compra pendientes"
+      "due": "Órdenes de compra pendientes"
     },
     "receipts": {
       "count": "Recepciones de mercancía"
@@ -289,7 +320,7 @@
       "collected": "Pagos cobrados",
       "failed": "Pagos fallidos",
       "success_rate": "Tasa de éxito de pagos",
-      "fees": "Comisiones de la pasarela",
+      "fees": "Comisiones de pasarela",
       "fee_tax": "Impuesto sobre comisiones de la pasarela"
     },
     "refunds": {
@@ -315,7 +346,7 @@
       "commission": "Comisión del marketplace",
       "fees": "Comisiones de marketplace",
       "refunds": "Reembolsos en marketplace",
-      "net": "Pago neto de marketplace"
+      "net": "Abono neto del marketplace"
     },
     "expenses": {
       "count": "Gastos",
@@ -324,10 +355,10 @@
       "due": "Gastos pendientes"
     },
     "cash_sales": {
-      "count": "Ventas en efectivo",
-      "value": "Valor de ventas en efectivo",
-      "tax": "Impuesto sobre ventas en efectivo",
-      "avg_value": "Venta media en efectivo"
+      "count": "Ventas al contado",
+      "value": "Valor de ventas al contado",
+      "tax": "Impuesto sobre ventas al contado",
+      "avg_value": "Venta al contado media"
     },
     "ai": {
       "calls": "Llamadas de IA",
@@ -335,7 +366,7 @@
       "latency": "Tiempo de respuesta de IA (ms)"
     },
     "customers": {
-      "new": "Clientes nuevos",
+      "new": "Nuevos clientes",
       "total": "Clientes",
       "signed_in": "Clientes que iniciaron sesión",
       "reachable": "Clientes contactables",
@@ -361,7 +392,7 @@
     },
     "coupons": {
       "redemptions": "Usos de cupones",
-      "discount": "Descuento por cupones",
+      "discount": "Descuento por cupón",
       "users": "Usuarios de cupones",
       "avg_discount": "Descuento medio por cupón"
     },
@@ -503,7 +534,7 @@
     "cod": "Contra reembolso",
     "profit": "Beneficio",
     "products": "Productos",
-    "stock": "Existencias",
+    "stock": "Stock",
     "purchasing": "Compras",
     "returns": "Devoluciones",
     "payments": "Pagos",
@@ -524,17 +555,17 @@
     "ads": "Publicidad",
     "support": "Soporte",
     "tasks": "Tareas",
-    "quotes": "Cotizaciones y solicitudes de cotización",
+    "quotes": "Presupuestos y solicitudes de presupuesto",
     "ai": "IA"
   },
   "dims": {
     "account": "Cuenta",
-    "active": "Activa",
+    "active": "Activo",
     "adClick": "Llegó desde un anuncio",
     "adGroup": "Grupo de anuncios",
     "adSet": "Conjunto de anuncios",
     "approved": "Aprobado",
-    "assignee": "Asignado a",
+    "assignee": "Responsable",
     "automatic": "Automático",
     "bank": "Banco",
     "brand": "Marca",
@@ -550,9 +581,9 @@
     "city": "Ciudad",
     "cohort": "Mes del primer pedido",
     "condition": "Condición",
-    "converted": "Convertido",
+    "converted": "Convertidos",
     "coupon": "Cupón",
-    "courier": "Mensajería",
+    "courier": "Transportista",
     "customer": "Cliente",
     "customerResponse": "Respuesta del cliente",
     "customerType": "Tipo de cliente",
@@ -612,7 +643,7 @@
     "source": "Origen",
     "speed": "Velocidad",
     "state": "Estado",
-    "stockStatus": "Estado del inventario",
+    "stockStatus": "Estado del stock",
     "subscriptionStatus": "Estado de la suscripción",
     "supplier": "Proveedor",
     "taskStatus": "Estado de la tarea",
@@ -624,7 +655,7 @@
     "valueBand": "Rango de valor del pedido",
     "variant": "Variante",
     "verifiedPurchase": "Compra verificada",
-    "wallet": "Billetera",
+    "wallet": "Monedero",
     "warehouse": "Almacén",
     "withDiscount": "Con descuento",
     "withGstin": "Con GSTIN"
@@ -650,30 +681,30 @@
     "paymentStatus": {
       "cod_collected": "Contra reembolso cobrado",
       "cod_pending": "Contra reembolso pendiente",
-      "failed": "Error",
-      "paid": "Pagada",
+      "failed": "Fallido",
+      "paid": "Pagado",
       "pending": "Pendiente",
       "refunded": "Reembolsado",
-      "unpaid": "No pagada"
+      "unpaid": "No pagado"
     },
     "source": {
       "ajio": "AJIO",
       "amazon": "Amazon",
       "business": "Empresas",
-      "cash_sale": "Venta en efectivo",
+      "cash_sale": "Venta al contado",
       "flipkart": "Flipkart",
       "myntra": "Myntra",
-      "offline": "Sin conexión",
+      "offline": "Presencial",
       "online": "Tienda online"
     },
     "deliverySpeed": {
       "next_day": "Al día siguiente",
-      "same_day": "El mismo día",
+      "same_day": "Mismo día",
       "standard": "Estándar"
     },
     "buyerType": {
-      "new": "Nuevos",
-      "returning": "Recurrentes"
+      "new": "Nuevo",
+      "returning": "Recurrente"
     },
     "valueBand": {
       "a": "Menos de ₹500",
@@ -692,16 +723,16 @@
     "marketplaceStatus": {
       "accepted": "Aceptado",
       "cancelled": "Cancelado",
-      "created": "Creada",
+      "created": "Creado",
       "delivered": "Entregado",
       "packed": "Empaquetado",
-      "ready_to_dispatch": "Listo para enviar",
-      "rejected": "Rechazado",
+      "ready_to_dispatch": "Listo para despacho",
+      "rejected": "Rechazada",
       "returned": "Devuelto",
       "shipped": "Enviado"
     },
     "refundStatus": {
-      "failed": "Error",
+      "failed": "Fallido",
       "pending": "Pendiente",
       "processed": "Procesado"
     },

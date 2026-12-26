@@ -40,9 +40,9 @@
       "password": "Mot de passe d'importation",
       "passwordNote": "Vous aurez besoin de ce mot de passe pour installer le certificat. Il n'est affiché que maintenant : copiez-le avant de quitter cette page.",
       "roles": {
-        "superAdmin": "Propriétaire",
+        "superAdmin": "Super administrateur",
         "admin": "Responsable",
-        "moderator": "Employé"
+        "moderator": "Personnel"
       }
     },
     "mobile": {
@@ -58,17 +58,17 @@
     "install": {
       "title": "Comment installer le certificat",
       "mac": "Double-cliquez sur le fichier .p12, saisissez le mot de passe d'importation, puis définissez le certificat sur « Toujours approuver » dans Trousseau d'accès.",
-      "windows": "Double-cliquez sur le fichier .p12 pour ouvrir l'Assistant Importation de certificat, choisissez « Utilisateur actuel », saisissez le mot de passe et laissez Windows sélectionner automatiquement le magasin.",
+      "windows": "Double-cliquez sur le fichier .p12 pour ouvrir l'Assistant Importation de certificat, choisissez « Utilisateur actuel », saisissez le mot de passe et laissez Windows sélectionner automatiquement le magasin de certificats.",
       "chrome": "Paramètres > Confidentialité et sécurité > Sécurité > Gérer les certificats > Vos certificats > Importer, puis choisissez le fichier .p12 et saisissez le mot de passe.",
       "troubleTitle": "Le certificat ne fonctionne pas ?",
       "trouble": "Vérifiez que vous l'avez importé dans le même navigateur ou profil que celui utilisé pour le panneau d'administration, redémarrez le navigateur et vérifiez ci-dessus que le certificat n'a pas expiré ou n'a pas été révoqué. Si le problème persiste, demandez au propriétaire de la boutique de le réémettre."
     },
     "downloadMail": {
-      "subject": "Votre certificat d'administration pour {store} a été téléchargé",
+      "subject": "Votre certificat d'administrateur pour {store} a été téléchargé",
       "kicker": "Accès administrateur",
       "title": "Votre certificat a été téléchargé",
-      "preheader": "Votre certificat d'administration pour {store} a été téléchargé le {time}.",
-      "body": "Votre certificat d'administration pour {store} a été téléchargé depuis le portail des certificats le {time}.",
+      "preheader": "Votre certificat d'administrateur pour {store} a été téléchargé le {time}.",
+      "body": "Votre certificat d'administrateur pour {store} a été téléchargé depuis le portail des certificats le {time}.",
       "notYouTitle": "Ce n'était pas vous ?",
       "notYou": "Demandez au propriétaire de la boutique de révoquer le certificat dans la section Équipe de l'administration et de vous en délivrer un nouveau, puis prévenez le support {brand}.",
       "footer": "{brand}. Ceci est un message de sécurité automatique. Merci de ne pas y répondre."
@@ -107,14 +107,14 @@
         "changeAddress": "Modifier une adresse",
         "payments": "Paiements et remboursements",
         "talk": "Contactez-nous",
-        "overview": "Aperçu",
-        "eligibility": "Conditions d'éligibilité",
+        "overview": "Vue d'ensemble",
+        "eligibility": "Éligibilité",
         "howToStart": "Comment commencer",
         "refunds": "Délais de remboursement"
       },
       "updated": "Mis à jour récemment · {store}",
       "policyText": "Le texte de votre politique s'affiche ici. Il est rédigé à partir des informations de votre boutique lors de sa configuration, et vous pourrez le modifier à tout moment.",
-      "view": "Voir",
+      "view": "Afficher",
       "addToCart": "Ajouter au panier",
       "hello": "Bonjour, {name}",
       "tiles": {
@@ -169,10 +169,10 @@
         "studio": "Studio"
       },
       "states": {
-        "delivered": "Livré",
+        "delivered": "Livrée",
         "shipped": "Expédiée",
         "processing": "En cours de traitement",
-        "sent": "Envoyé",
+        "sent": "Envoyés",
         "accepted": "Accepté",
         "draft": "Brouillon",
         "default": "Par défaut",

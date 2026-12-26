@@ -9,7 +9,7 @@
     "categories": "Catégories",
     "about": "À propos",
     "support": "Assistance",
-    "portal": "Professionnels",
+    "portal": "Portail professionnel",
     "logoAlt": "Logo {name}",
     "account": "Compte",
     "profile": "Mon profil",
@@ -52,19 +52,19 @@
       "faultyTitle": "En cas de défaut",
       "faultySub": "La boutique le répare ou le remplace. Vos droits légaux en cas de produit défectueux s'appliquent.",
       "genuineTitle": "100 % authentique",
-      "genuineSub": "Produits authentiques vérifiés"
+      "genuineSub": "Produits dont l'authenticité est vérifiée"
     },
     "payment": {
       "secure": "Paiement sécurisé",
       "upi": "UPI",
-      "cards": "Cartes",
+      "cards": "Cartes bancaires",
       "netBanking": "Virement bancaire en ligne",
-      "wallets": "Portefeuilles",
+      "wallets": "Portefeuilles électroniques",
       "cashOnDelivery": "Paiement à la livraison"
     },
-    "buyBy": "Acheter au",
+    "buyBy": "Acheter par",
     "mode": {
-      "unit": "À la pièce",
+      "unit": "À l'unité",
       "weight": "poids",
       "length": "longueur"
     },
@@ -75,7 +75,7 @@
     "showFewer": "Afficher moins",
     "showAll": "{count, plural, one {Afficher l'option ({count})} many {Afficher les {count} options} other {Afficher les {count} options}}",
     "total": "Total",
-    "percentOff": "{percent} % de remise",
+    "percentOff": "-{percent} %",
     "youSave": "Vous économisez {amount}",
     "discountBreakdown": "(remise de {mrp} % sur le prix de vente conseillé + remise professionnelle de {business} %)",
     "inclusiveTaxes": "Toutes taxes comprises",
@@ -84,7 +84,7 @@
     "inStock": "En stock",
     "outOfStock": "En rupture de stock",
     "cod": "Paiement à la livraison",
-    "deliverBy": "Livraison prévue le <b>{date}</b>",
+    "deliverBy": "Livraison d'ici le <b>{date}</b>",
     "change": "Modifier",
     "minimumOrder": "Commande minimale : {count} {unit}",
     "needsOption": "Sélectionnez une option pour afficher le prix de l'abonnement.",
@@ -95,7 +95,7 @@
     "addToCart": "Ajouter au panier",
     "adding": "Ajout en cours...",
     "maxInCart": "Quantité maximale déjà dans le panier",
-    "pickType": "Veuillez sélectionner une valeur pour « {type} »",
+    "pickType": "Veuillez sélectionner : {type}",
     "pickSubVariant": "Veuillez sélectionner une sous-variante",
     "added": "Article ajouté au panier !",
     "addFailed": "Échec de l'ajout au panier",
@@ -103,14 +103,14 @@
     "unreachable": "Impossible de joindre le serveur. Veuillez réessayer.",
     "page": {
       "notFound": "Produit introuvable",
-      "metaDescription": "Achetez {name} sur {store}",
+      "metaDescription": "Achetez {name} chez {store}",
       "featuresTitle": "Caractéristiques et utilisations",
       "keyFeatures": "Caractéristiques principales",
       "useCases": "Cas d'utilisation",
       "whoUses": "Utilisateurs",
       "application": "Application",
       "description": "Description du produit",
-      "related": "Produits associés"
+      "related": "Produits similaires"
     }
   },
   "quoteButton": {
@@ -118,9 +118,9 @@
     "title": "Demander un devis",
     "itemsHint": "{count, plural, one {{count} article · cliquez sur chacun pour définir un prix cible} many {{count} d'articles · cliquez sur chacun pour définir un prix cible} other {{count} articles · cliquez sur chacun pour définir un prix cible}}",
     "current": "Actuel",
-    "yourTarget": "Votre cible",
+    "yourTarget": "Votre prix cible",
     "discount": "Remise",
-    "percentOff": "{percent} % de remise",
+    "percentOff": "-{percent} %",
     "maxDiscount": "La remise maximale est de {percent} % — le prix cible minimal est de {amount}",
     "saving": "Économie potentielle de {amount} par {unit} en cas d'acceptation",
     "unit": "unité",
@@ -166,7 +166,7 @@
     "heroTitle": "Fournitures industrielles<br></br><accent>à prix professionnels</accent>",
     "heroBody": "Remises par paliers, facturation conforme à la GST, devis personnalisés et une expérience d'achat dédiée.",
     "bullets": {
-      "pricing": "Tarifs dégressifs par paliers",
+      "pricing": "Tarif dégressif par paliers",
       "invoices": "Factures conformes à la GST",
       "rfq": "Réponse aux demandes de devis sous 24 h"
     },
@@ -186,7 +186,7 @@
     "steps": {
       "title": "Comment ça marche",
       "subtitle": "De la création du compte à votre première livraison, généralement en une semaine.",
-      "registerTitle": "S'inscrire",
+      "registerTitle": "Inscription",
       "registerBody": "Créez un compte avec votre e-mail professionnel, votre GSTIN et votre adresse de livraison.",
       "verifyTitle": "Faites-vous vérifier",
       "verifyBody": "Notre équipe vérifie vos informations et applique les remises par catégorie.",
@@ -203,7 +203,7 @@
       "creditA": "Non. Vous pouvez payer chaque commande par Razorpay, UPI ou virement bancaire. Un crédit à 30 jours est disponible sur demande une fois que votre compte compte quelques commandes finalisées.",
       "pricingQ": "Puis-je bénéficier de tarifs dégressifs sans m'enregistrer ?",
       "pricingA": "Les prix du catalogue sont accessibles à tous, mais les remises par catégorie et les demandes de devis sont réservées aux comptes professionnels approuvés.",
-      "catalogQ": "Le catalogue est-il le même que celui de la boutique grand public ?",
+      "catalogQ": "Le catalogue est-il le même que celui de la boutique en ligne grand public ?",
       "catalogA": "Oui : mêmes références, même stock. Le portail professionnel ajoute les remises par catégorie, la facturation avec GSTIN et le processus de demande de devis."
     },
     "cta": {
@@ -230,32 +230,32 @@
       "invalidCoupon": "Bon de réduction non valide",
       "applyCoupon": "Impossible d'appliquer le bon de réduction",
       "save": "Échec de l'enregistrement",
-      "move": "Impossible de déplacer l'article"
+      "move": "Échec du déplacement"
     },
     "toast": {
       "removed": "Article supprimé du panier",
       "saved": "Enregistré pour plus tard",
-      "moved": "Déplacé dans le panier",
+      "moved": "Ajouté au panier",
       "couponApplied": "Bon de réduction « {code} » appliqué : vous économisez {amount}"
     },
     "confirmRemove": {
-      "title": "Supprimer du panier",
+      "title": "Retirer du panier",
       "message": "Voulez-vous vraiment supprimer cet article de votre panier ?"
     },
     "item": {
       "regular": "Prix normal :",
       "businessPrice": "Prix professionnel :",
       "extraOff": "✦ {percent} % de réduction supplémentaire",
-      "percentOff": "{percent} % de remise",
+      "percentOff": "-{percent} %",
       "digitalQty": "Qté 1 · Numérique",
       "loading": "Chargement",
       "decrease": "Diminuer la quantité de {name}",
       "increase": "Augmenter la quantité de {name}",
-      "saveAria": "Enregistrer {name} pour plus tard",
-      "save": "Enregistrer pour plus tard",
-      "removeAria": "Supprimer {name} du panier",
+      "saveAria": "Mettre {name} de côté",
+      "save": "Mettre de côté",
+      "removeAria": "Retirer {name} du panier",
       "subtotal": "Sous-total :",
-      "moveToCart": "Déplacer dans le panier"
+      "moveToCart": "Ajouter au panier"
     },
     "saved": {
       "title": "Enregistré pour plus tard"
@@ -284,7 +284,7 @@
     "confirming": {
       "title": "Confirmation de votre paiement…",
       "body": "Votre paiement a bien été reçu. Nous confirmons votre commande — veuillez ne pas fermer cette page.",
-      "retry": "Réessayer la confirmation"
+      "retry": "Relancer la confirmation"
     },
     "toast": {
       "paymentConfirmed": "Paiement confirmé !",
@@ -308,12 +308,12 @@
     },
     "previous": {
       "goTo": "Accéder à la commande n° {number}",
-      "cancelling": "Annulation...",
+      "cancelling": "Annulation…",
       "cancel": "Annuler la commande précédente"
     },
     "items": {
       "title": "Articles de la commande",
-      "percentOff": "{percent} % de remise",
+      "percentOff": "-{percent} %",
       "inclGst": "dont {amount} de GST à {percent} %"
     },
     "address": {
@@ -351,7 +351,7 @@
       "coupon": "Bon de réduction ({code})",
       "businessDiscount": "Remise professionnelle",
       "delivery": "Livraison",
-      "free": "Gratuite",
+      "free": "Gratuit",
       "total": "Total",
       "taxNote": "Prix toutes taxes comprises",
       "contact": "Nous contacter",
@@ -370,7 +370,7 @@
     },
     "points": {
       "rates": "Taux de remise personnalisés sur vos catégories",
-      "rfq": "Demande de devis (RFQ) sur tout produit",
+      "rfq": "Demande de devis sur tous les produits",
       "support": "Assistance dédiée pour les commandes en gros",
       "history": "Historique complet des commandes et factures GST"
     },
@@ -393,7 +393,7 @@
     "orEmail": "ou continuer avec l'e-mail",
     "email": {
       "label": "E-mail professionnel",
-      "sending": "Envoi…"
+      "sending": "Envoi en cours…"
     },
     "channels": {
       "email": "E-mail"
@@ -455,7 +455,7 @@
     "errors": {
       "sessionExpired": "Votre session de création de compte a expiré. Veuillez réessayer.",
       "googleSessionExpired": "La session de création de compte avec Google a expiré. Veuillez réessayer.",
-      "invalidOtp": "Code à usage unique non valide",
+      "invalidOtp": "Code invalide",
       "pinCode": "Saisissez un code PIN valide à 6 chiffres",
       "pinLookup": "Échec de la recherche du code PIN : saisissez la ville et l'État manuellement",
       "companyName": "Le nom de l'entreprise est obligatoire",
@@ -469,15 +469,15 @@
     "industries": {
       "manufacturing": "Industrie manufacturière",
       "construction": "Construction",
-      "solar": "Énergie solaire et renouvelable",
+      "solar": "Solaire et énergies renouvelables",
       "electronics": "Électronique et électricité",
-      "retail": "Commerce et distribution",
+      "retail": "Commerce de détail et distribution",
       "engineering": "Ingénierie et fabrication",
       "agriculture": "Agriculture",
       "education": "Éducation",
       "government": "Administration publique",
       "healthcare": "Santé",
-      "it": "Informatique et technologie",
+      "it": "Informatique et technologies",
       "other": "Autre"
     },
     "details": {
@@ -515,10 +515,10 @@
   },
   "pending": {
     "title": "Demande en cours d'examen",
-    "body": "Merci d'avoir postulé au programme Partenaire professionnel de <name>{store}</name>. Notre équipe examine votre demande et vous répondra sous <b>24 à 48 heures</b>.",
-    "next": "Quelles sont les prochaines étapes ?",
+    "body": "Merci d'avoir postulé au programme Partenaire professionnel <name>{store}</name>. Notre équipe examine votre candidature et vous répondra sous <b>24–48 hours</b>.",
+    "next": "Et ensuite ?",
     "steps": {
-      "review": "Notre équipe vérifie les informations de votre entreprise et votre numéro de TVA (GST).",
+      "review": "Notre équipe vérifie les informations de votre entreprise et votre numéro de GST.",
       "email": "Une fois votre demande approuvée, vous recevrez une notification par e-mail.",
       "signIn": "Reconnectez-vous pour accéder aux tarifs professionnels exclusifs et aux outils de devis."
     },
@@ -529,7 +529,7 @@
     "title": "À propos de {store}",
     "subtitle": "Votre partenaire de confiance pour des produits et services de qualité",
     "whoWeAre": "Qui sommes-nous",
-    "intro": "{store} est votre partenaire de confiance et propose un large choix de produits de qualité. Nous garantissons une grande disponibilité de composants de qualité pour tous vos besoins.",
+    "intro": "{store} est votre partenaire de confiance et propose un large choix de produits de qualité. Nous garantissons une excellente disponibilité de composants de qualité pour tous vos besoins.",
     "experience": "Forts de nombreuses années d'expérience, nous avons bâti une réputation de fiabilité, de qualité et d'un service client exceptionnel. Notre mission : assurer le bon fonctionnement de vos activités grâce aux outils et produits adaptés.",
     "availability": "Nous assurons une grande disponibilité de produits et de composants de qualité. Comptez sur nous pour des produits fiables et un service expert afin que vos activités se déroulent sans interruption !",
     "whyUs": "Pourquoi nous choisir",
@@ -566,7 +566,7 @@
     "contactUs": "Nous contacter",
     "email": "E-mail",
     "address": "Adresse",
-    "hours": "Heures d'ouverture",
+    "hours": "Horaires d'ouverture",
     "quickLinks": "Liens rapides",
     "links": {
       "account": "Mon compte",
@@ -643,12 +643,12 @@
       "filtered": "Aucun devis avec ce statut sur cette page."
     },
     "payment": {
-      "paid": "Payée",
-      "partial": "Partiellement payée",
-      "unpaid": "Non payée"
+      "paid": "Payé",
+      "partial": "Partiellement payé",
+      "unpaid": "Non payé"
     },
     "invoiceTotal": "Total de la facture",
-    "quotedValue": "Montant du devis",
+    "quotedValue": "Montant des devis",
     "requestedValue": "Montant demandé",
     "itemCount": "{count, plural, one {{count} article} many {{count} articles} other {{count} articles}}",
     "viewDetails": "Voir les détails →",
@@ -666,7 +666,7 @@
       "needItem": "Ajoutez au moins un article avec une description.",
       "failed": "Échec de l'envoi de la demande de devis",
       "crumb": "Nouvelle demande de devis",
-      "title": "Envoyer la demande de devis",
+      "title": "Envoyer une demande de devis",
       "items": "Articles",
       "addItem": "+ Ajouter un article",
       "itemNumber": "Article {number}",
@@ -695,11 +695,11 @@
     },
     "loading": "Chargement du devis",
     "myQuotes": "Mes devis",
-    "submitted": "Envoyée",
+    "submitted": "Soumise",
     "requestedItems": "Articles demandés",
     "messages": "Messages",
     "statusHeading": "Statut",
-    "submittedOn": "Envoyée le {date}",
+    "submittedOn": "Envoyé le {date}",
     "notFound": "Devis introuvable.",
     "viewQuotation": "Voir le devis →",
     "rejectionReason": "Motif du refus :",
@@ -716,12 +716,12 @@
     "item": {
       "offerReceived": "Offre reçue",
       "ourPrice": "Notre prix",
-      "mrp": "Prix de vente conseillé {price}",
-      "percentOff": "{percent} % de remise",
-      "yourTarget": "Votre cible",
-      "percentDiscount": "Remise de {percent} %",
+      "mrp": "Prix conseillé {price}",
+      "percentOff": "-{percent} %",
+      "yourTarget": "Votre prix cible",
+      "percentDiscount": "{percent} % de remise",
       "quotedPrice": "Prix proposé",
-      "offered": "Offert",
+      "offered": "Proposé",
       "lineTotal": "Total de la ligne",
       "target": "Objectif : {amount}"
     },
@@ -755,7 +755,7 @@
     "linked": {
       "title": "Facture / Commande",
       "payment": "Paiement",
-      "paid": "Payée",
+      "paid": "Payé",
       "awaiting": "En attente de paiement",
       "total": "Total",
       "received": "Paiement reçu. Merci !",
@@ -772,8 +772,8 @@
       "networkRetry": "Erreur réseau, veuillez réessayer",
       "send": "Échec de l'envoi",
       "network": "Erreur réseau",
-      "respond": "Échec de la réponse",
-      "resubmit": "Échec du nouvel envoi"
+      "respond": "Échec de l'envoi de la réponse",
+      "resubmit": "Échec de la nouvelle soumission"
     }
   },
   "orders": {
@@ -806,9 +806,9 @@
       "profileFailed": "Échec de la mise à jour du profil",
       "photoTooBig": "La photo doit faire moins de 10 MB",
       "photoExportFailed": "Échec de l'exportation de l'image",
-      "uploadFailed": "Échec de l'envoi",
+      "uploadFailed": "Échec du téléversement",
       "photoFailed": "Échec de l'envoi de la photo",
-      "changePhoto": "Changer la photo de profil",
+      "changePhoto": "Modifier la photo de profil",
       "profile": "Profil",
       "signOutTitle": "Se déconnecter",
       "totalOrders": "Total des commandes",
@@ -843,8 +843,8 @@
       "processing": "En cours de traitement",
       "shipped": "Expédiée",
       "out_for_delivery": "En cours de livraison",
-      "delivered": "Livré",
-      "granted": "Accès autorisé",
+      "delivered": "Livrée",
+      "granted": "Accès accordé",
       "cancelled": "Annulée",
       "cancel_requested": "Annulation demandée",
       "cancel_rejected": "Annulation refusée",
@@ -861,11 +861,11 @@
     "quantity": "Quantité : {value}",
     "shippingAddress": "Adresse de livraison",
     "edd": {
-      "delivered": "Livré",
-      "today": "Livraison aujourd'hui",
+      "delivered": "Livrée",
+      "today": "Arrivée prévue aujourd'hui",
       "outForDelivery": "En cours de livraison",
-      "tomorrow": "Livraison demain",
-      "expectedBy": "Livraison prévue d'ici le {date}",
+      "tomorrow": "Arrivée prévue demain",
+      "expectedBy": "Prévue d'ici le {date}",
       "delayed": "Livraison retardée",
       "courier": "Estimation du transporteur",
       "estimated": "Livraison estimée"
@@ -874,20 +874,20 @@
       "cancelTitle": "Annuler cette commande ?",
       "requestTitle": "Demander l'annulation de cette commande ?",
       "cancelMessage": "Cette commande sera annulée immédiatement et le stock sera rétabli. Cette action est irréversible.",
-      "requestMessage": "Votre demande d'annulation sera transmise à notre équipe pour examen. Vous serez informé(e) dès qu'elle aura été approuvée ou refusée.",
+      "requestMessage": "Votre demande d'annulation sera transmise à notre équipe pour examen. Vous serez informé dès qu'elle sera approuvée ou refusée.",
       "cancelYes": "Oui, annuler la commande",
       "requestYes": "Oui, demander l'annulation"
     },
     "paymentStatus": {
       "paid": "payé",
-      "unpaid": "non payé",
+      "unpaid": "impayé",
       "pending": "en attente",
-      "failed": "échoué",
+      "failed": "échec",
       "refunded": "remboursé",
       "partial": "partiel",
       "cod_pending": "Paiement à la livraison en attente",
       "cod_collected": "Paiement à la livraison encaissé",
-      "cancelled": "annulée"
+      "cancelled": "annulé"
     },
     "detail": {
       "payment": "Paiement : {status}",
@@ -897,7 +897,7 @@
       "loadError": "Impossible de charger les détails de la commande",
       "viewAll": "Voir toutes les commandes",
       "heading": "Commande n° {number}",
-      "replacementFor": "Remplacement de <link>#{number}</link>",
+      "replacementFor": "Remplacement de la commande <link>#{number}</link>",
       "placedOn": "Passée le {date} à {time}",
       "cancelOrder": "Annuler la commande",
       "openMyVault": "Ouvrir mon coffre",
@@ -905,14 +905,14 @@
       "cancelPending": "Votre demande d'annulation est en cours d'examen par notre équipe.",
       "tracking": "Suivi de l'expédition",
       "items": "Articles de la commande ({count, plural, one {{count} article} many {{count} articles} other {{count} articles}})",
-      "accessGranted": "Accès autorisé",
+      "accessGranted": "Accès accordé",
       "openInVault": "Ouvrir dans le coffre",
       "accessRevoked": "Accès révoqué",
       "digitalPending": "Article numérique · accès après paiement",
       "billingAddress": "Adresse de facturation",
       "landmark": "Point de repère : {landmark}",
       "phone": "Téléphone : {phone}",
-      "notes": "Remarques sur la commande",
+      "notes": "Notes de commande",
       "continueShopping": "Continuer mes achats"
     },
     "totals": {
@@ -950,7 +950,7 @@
       "heroBody": "Remises par paliers, factures au nom de votre entreprise, devis personnalisés et une expérience d'achat dédiée.",
       "invoices": "Factures au nom de votre entreprise",
       "advantagesSubtitle": "Un portail distinct conçu pour les achats récurrents, la facturation et les négociations en volume.",
-      "invoicesBody": "Chaque facture est établie au nom de votre entreprise et comporte votre numéro d'identification fiscale. Téléchargeable à tout moment.",
+      "invoicesBody": "Chaque facture est établie au nom de votre entreprise et porte votre numéro d'identification fiscale. Téléchargeable à tout moment.",
       "registerBody": "Créez un compte avec votre adresse e-mail professionnelle, votre numéro d'identification fiscale si vous en avez un, et votre adresse de livraison.",
       "approvalA": "Généralement 1 jour ouvré après réception de vos informations professionnelles et vérification de l'adresse de l'entreprise. Vous recevrez un e-mail lorsque votre compte sera approuvé.",
       "catalogA": "Oui, mêmes références, même stock. Le portail professionnel ajoute des remises par catégorie, des factures au nom de votre entreprise et le processus de demande de devis.",

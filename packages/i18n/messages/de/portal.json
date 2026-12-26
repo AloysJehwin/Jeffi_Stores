@@ -1,0 +1,184 @@
+{
+  "forms": {
+    "rating": "{star} Stern",
+    "preview": "Vorschau",
+    "removeFile": "Datei entfernen",
+    "tapToUpload": "Zum Hochladen tippen",
+    "fileHint": "JPEG, PNG · max. 5MB",
+    "loading": "Formular wird geladen",
+    "closed": {
+      "title": "Formular geschlossen",
+      "body": "Über dieses Formular können keine Einsendungen mehr gemacht werden."
+    },
+    "errors": {
+      "screenshotRequired": "Bitte laden Sie einen Screenshot Ihrer Google-Bewertung hoch",
+      "failed": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut"
+    },
+    "success": {
+      "title": "Vielen Dank!",
+      "received": "Ihr Screenshot der Bewertung ist eingegangen. Hier ist Ihre Belohnung:",
+      "percentOff": "{value}% Rabatt auf Ihre nächste Bestellung",
+      "amountOff": "{value} Rabatt auf Ihre nächste Bestellung",
+      "validUntil": "Gültig bis {date}",
+      "emailed": "Wir haben Ihnen den Gutschein auch per E-Mail gesendet",
+      "noCoupon": "Ihre Einsendung ist eingegangen! Wir melden uns bei Ihnen.",
+      "shopNow": "Jetzt bei {name} einkaufen"
+    },
+    "google": {
+      "title": "Hinterlassen Sie uns eine Google-Bewertung",
+      "hint": "Es dauert weniger als eine Minute!",
+      "open": "Google-Bewertungsseite öffnen",
+      "submitTitle": "Screenshot Ihrer Bewertung einreichen",
+      "screenshotLabel": "Screenshot Ihrer Bewertung *",
+      "tapToUpload": "Tippen, um Screenshot hochzuladen"
+    },
+    "feedback": {
+      "title": "Bewerten Sie Ihre Erfahrung",
+      "hint": "Wie war Ihr letzter Einkauf?"
+    },
+    "testimonial": {
+      "title": "Erzählen Sie Ihre Geschichte",
+      "hint": "Erzählen Sie uns von Ihren Erfahrungen mit {name}",
+      "placeholder": "Schreiben Sie hier Ihren Erfahrungsbericht…"
+    },
+    "submit": {
+      "detailsTitle": "Ihre Angaben einreichen",
+      "couponHint": "Erhalten Sie sofort Ihren Rabattgutschein",
+      "verifyHint": "Wir prüfen Ihre Einreichung",
+      "emailLabel": "E-Mail-Adresse *",
+      "photoLabel": "Foto (optional)",
+      "tapToAttach": "Tippen, um ein Foto anzuhängen",
+      "submitting": "Wird gesendet…",
+      "withCoupon": "Einreichen & Gutschein erhalten"
+    }
+  },
+  "staffApp": {
+    "name": "Mitarbeiter-Notizen",
+    "description": "Kundennotizen und Fotos unterwegs erfassen"
+  },
+  "staffSignIn": {
+    "description": "Melden Sie sich mit Ihrem Admin-Konto an, um einem Kunden Fotos und Notizen hinzuzufügen. Kein Zertifikat erforderlich.",
+    "emailHint": "Ihre Admin-E-Mail-Adresse für diesen Shop"
+  },
+  "staffBrand": {
+    "heading": "Halten Sie fest, was der Kunde Ihnen gesagt hat – direkt vor Ort.",
+    "photos": "Handschriftliche Notizen, Skizzen und Maße fotografieren",
+    "voice": "Kurze Sprachnotiz aufnehmen",
+    "link": "Notiz mit einer Bestellung oder Rücksendung verknüpfen",
+    "profile": "Alles landet im Kundenprofil – für das ganze Team",
+    "footnote": "Notizen bleiben intern, es sei denn, Sie teilen eine davon mit dem Kunden.",
+    "mobileIntro": "Fügen Sie einem Kundenprofil Fotos, Sprachnotizen und Notizen hinzu."
+  },
+  "staffNotes": {
+    "loading": "Wird geladen",
+    "signOut": "Abmelden",
+    "title": "Kundennotiz",
+    "signedInAs": "Angemeldet als {name}",
+    "signedInAsPending": "Angemeldet als <name></name>",
+    "customer": "Kunde",
+    "searchPlaceholder": "Name, Telefon, E-Mail oder Bestellnummer",
+    "scan": "Scannen",
+    "photos": "Fotos",
+    "takePhoto": "Foto aufnehmen",
+    "chooseGallery": "Aus Galerie auswählen",
+    "chooseDrop": "Fotos auswählen oder hierher ziehen",
+    "attachmentsHint": "Bis zu {count, plural, one {{count} Anhang} other {{count} Anhänge}}. Handschriftliche Notizen, Skizzen, Maße.",
+    "voice": {
+      "title": "Sprachnotiz",
+      "optional": "Optional. Wird als Audioanhang gespeichert.",
+      "record": "Aufnehmen",
+      "recording": "Aufnahme läuft… {seconds} s",
+      "transcribing": "{seconds} s aufgenommen. Wird transkribiert…",
+      "transcribed": "{seconds} s aufgenommen. Transkript wurde der Notiz hinzugefügt.",
+      "recorded": "{seconds} s aufgenommen",
+      "language": "Gesprochene Sprache",
+      "languages": {
+        "auto": "Automatisch",
+        "en": "Englisch",
+        "hi": "Hindi",
+        "ta": "Tamil",
+        "te": "Telugu",
+        "kn": "Kannada",
+        "ml": "Malayalam",
+        "mr": "Marathi",
+        "bn": "Bengalisch",
+        "gu": "Gujarati",
+        "pa": "Punjabi"
+      },
+      "stop": "Stopp",
+      "retry": "Transkription erneut versuchen",
+      "discard": "Verwerfen",
+      "micDenied": "Der Zugriff auf das Mikrofon wurde verweigert oder ist nicht verfügbar.",
+      "transcribeFailed": "Die Aufnahme konnte nicht transkribiert werden.",
+      "networkKept": "Netzwerkfehler. Die Aufnahme wurde gespeichert. Sie können die Transkription erneut versuchen."
+    },
+    "titlePlaceholder": "Titel (optional)",
+    "bodyPlaceholder": "Getippte Notiz (optional)",
+    "tags": {
+      "measurement": "Maße",
+      "customOrder": "Sonderanfertigung",
+      "complaint": "Beschwerde",
+      "followUp": "Nachfassen",
+      "delivery": "Lieferung",
+      "payment": "Zahlung",
+      "other": "Sonstiges"
+    },
+    "share": "Mit dem Kunden teilen",
+    "shareHint": "Wird auf der Bestellseite des Kunden angezeigt. Für interne Notizen deaktiviert lassen.",
+    "save": "Notiz speichern",
+    "saving": "Wird gespeichert…",
+    "linkOrder": "Mit einer Bestellung verknüpfen (optional)",
+    "noOrder": "Keine bestimmte Bestellung",
+    "orderOption": "{number} · {status} · {total}",
+    "orderOptionReturn": "{number} · {status} · {total} · mit Rücksendung",
+    "errors": {
+      "pickCustomer": "Wählen Sie zuerst einen Kunden aus",
+      "addContent": "Fügen Sie ein Foto, eine Aufnahme oder eine Notiz hinzu",
+      "saveFailed": "Speichern fehlgeschlagen",
+      "network": "Netzwerkfehler. Bitte versuchen Sie es erneut."
+    },
+    "recent": "Aktuelle Notizen zu {name}",
+    "noNotes": "Noch keine Notizen.",
+    "orderStatus": {
+      "pending": "ausstehend",
+      "confirmed": "bestätigt",
+      "processing": "in Bearbeitung",
+      "shipped": "versandt",
+      "outForDelivery": "in Zustellung",
+      "delivered": "zugestellt",
+      "granted": "freigeschaltet",
+      "cancelRequested": "Stornierung angefragt",
+      "cancelRejected": "Stornierung abgelehnt",
+      "cancelled": "storniert",
+      "returnRequested": "Rücksendung angefordert",
+      "returnApproved": "Rücksendung genehmigt",
+      "returnReceived": "Rücksendung erhalten",
+      "returnRejected": "Rücksendung abgelehnt",
+      "returned": "Zurückgesendet"
+    },
+    "scanner": {
+      "title": "QR-Code / Barcode der Bestellung scannen",
+      "cameraError": "Die Kamera ist nicht verfügbar oder der Zugriff wurde verweigert."
+    },
+    "change": "Ändern",
+    "searching": "Suche läuft …",
+    "lastOrder": "Letzte Bestellung {number}",
+    "savedProfile": "Die Notiz wurde im Profil von {name} gespeichert.",
+    "savedProfileShared": "Die Notiz wurde im Profil von {name} gespeichert und mit dem Kunden geteilt.",
+    "addAnother": "Weitere Notiz für {name} hinzufügen",
+    "newCustomer": "Neuer Kunde"
+  },
+  "errors": {
+    "forms": {
+      "notFound": "Formular nicht gefunden",
+      "closed": "Dieses Formular nimmt keine Einsendungen mehr an",
+      "invalidData": "Ungültige Formulardaten",
+      "emailRequired": "Eine gültige E-Mail-Adresse ist erforderlich",
+      "screenshotRequired": "Ein Screenshot ist erforderlich",
+      "screenshotTooLarge": "Der Screenshot muss kleiner als 5MB sein",
+      "fieldRequired": "„{label}“ ist ein Pflichtfeld",
+      "alreadySubmitted": "Mit dieser E-Mail-Adresse wurde für dieses Formular bereits eine Bewertung abgegeben",
+      "uploadFailed": "Der Screenshot konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut."
+    }
+  }
+}

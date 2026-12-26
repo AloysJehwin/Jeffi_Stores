@@ -2,13 +2,13 @@
   "forms": {
     "rating": "{star} estrella",
     "preview": "Vista previa",
-    "removeFile": "Eliminar archivo",
+    "removeFile": "Quitar archivo",
     "tapToUpload": "Toca para subir",
     "fileHint": "JPEG, PNG · máx. 5MB",
     "loading": "Cargando formulario",
     "closed": {
       "title": "Formulario cerrado",
-      "body": "Este formulario ya no acepta respuestas."
+      "body": "Este formulario ya no acepta envíos."
     },
     "errors": {
       "screenshotRequired": "Sube una captura de pantalla de tu reseña en Google",
@@ -79,7 +79,7 @@
     "searchPlaceholder": "Nombre, teléfono, correo electrónico o número de pedido",
     "scan": "Escanear",
     "photos": "Fotos",
-    "takePhoto": "Hacer foto",
+    "takePhoto": "Tomar foto",
     "chooseGallery": "Elegir de la galería",
     "chooseDrop": "Elige o arrastra fotos",
     "attachmentsHint": "Hasta {count, plural, one {{count} archivo adjunto} many {{count} archivos adjuntos} other {{count} archivos adjuntos}}. Notas manuscritas, bocetos, medidas.",
@@ -116,7 +116,7 @@
     "bodyPlaceholder": "Nota escrita (opcional)",
     "tags": {
       "measurement": "medidas",
-      "customOrder": "pedido personalizado",
+      "customOrder": "pedido-personalizado",
       "complaint": "queja",
       "followUp": "seguimiento",
       "delivery": "entrega",
@@ -154,7 +154,7 @@
       "returnApproved": "devolución aprobada",
       "returnReceived": "devolución recibida",
       "returnRejected": "devolución rechazada",
-      "returned": "devuelto"
+      "returned": "Devuelto"
     },
     "scanner": {
       "title": "Escanear QR / código de barras del pedido",

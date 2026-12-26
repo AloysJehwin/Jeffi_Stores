@@ -211,7 +211,7 @@
       "aside": "Encadré",
       "video": "Vidéo",
       "icon": "Icône",
-      "group": "Grouper",
+      "group": "Groupe",
       "storeData": "Données de la boutique",
       "shownWhen": "Affiché lorsque…",
       "repeated": "Répété pour chaque élément"
@@ -496,7 +496,7 @@
       "ungrouped": "Dégroupé",
       "copied": "Copié",
       "copiedMany": "{count, plural, one {{count} élément copié} many {{count} éléments copiés} other {{count} éléments copiés}}",
-      "cut": "Couper",
+      "cut": "Coupé",
       "pasted": "Collé",
       "pastedMany": "{count, plural, one {{count} élément collé} many {{count} éléments collés} other {{count} éléments collés}}",
       "duplicated": "{count, plural, one {{count} élément dupliqué} many {{count} éléments dupliqués} other {{count} éléments dupliqués}}",

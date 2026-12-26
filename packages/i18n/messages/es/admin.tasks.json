@@ -1,46 +1,69 @@
 {
   "title": "Tareas",
+  "description": "Planifica, sigue y completa el trabajo de la tienda: incidencias, tableros, sprints y seguimientos de clientes.",
   "tabs": {
     "overview": "Resumen",
     "dashboard": "Mi panel",
     "board": "Tablero",
-    "backlog": "Pendientes",
+    "backlog": "Backlog",
     "list": "Lista",
     "settings": "Configuración"
   },
   "type": {
-    "story": "Historia"
+    "task": "Tarea",
+    "bug": "Error",
+    "story": "Historia de usuario",
+    "epic": "Épica",
+    "subtask": "Subtarea"
   },
   "priority": {
     "urgent": "Urgente",
     "high": "Alta",
     "medium": "Mediano",
-    "low": "Bajo"
+    "low": "Baja"
   },
   "status": {
     "todo": "Pendiente",
     "in_progress": "En curso",
     "review": "En revisión",
-    "done": "Listo"
+    "done": "Hecho",
+    "none": "Sin estado"
   },
   "resolution": {
-    "done": "Listo",
-    "duplicate": "Duplicar"
+    "done": "Hecho",
+    "wont_do": "No se hará",
+    "duplicate": "Duplicado"
+  },
+  "project": {
+    "defaultName": "Operaciones"
   },
   "people": {
     "unassigned": "Sin asignar"
   },
   "create": {
+    "action": "Crear tarea",
+    "heading": "Crear tarea",
+    "project": "Proyecto",
     "type": "Tipo",
     "summary": "Título",
     "description": "Descripción",
-    "assignee": "Asignado a",
+    "descriptionHint": "Texto sin formato; los enlaces funcionan.",
+    "assignee": "Responsable",
+    "assignToMe": "Asignarme",
+    "meName": "{name} (yo)",
     "priority": "Prioridad",
     "due": "Fecha de vencimiento",
     "linked": "Vinculado a",
+    "recordLabel": "{kind} {name}",
     "unlink": "Quitar enlace",
     "submit": "Crear",
+    "creating": "Creando",
+    "created": "{key} creada",
     "open": "Abrir",
+    "failed": "No se pudo crear la tarea",
+    "titleRequired": "Añade un título",
+    "moreLater": "Añade etiquetas, estimaciones, subtareas y archivos después de crearla.",
+    "prefillDescription": "Desde {url}",
     "kind": {
       "customer": "Cliente",
       "order": "Pedido",
@@ -53,12 +76,12 @@
       "return": "Devolución",
       "replacement": "Reemplazo",
       "shipment": "Envío",
-      "cash_sale": "Venta en efectivo",
+      "cash_sale": "Venta al contado",
       "pickup": "Recogida",
-      "rfq": "Solicitud de cotización",
+      "rfq": "Solicitud de presupuesto",
       "enquiry": "Consulta",
       "coupon": "Cupón",
-      "review": "Revisión",
+      "review": "Revisar",
       "subscription": "Suscripción",
       "brand": "Marca",
       "category": "Categoría"
@@ -66,78 +89,363 @@
   },
   "api": {
     "failed": "Algo salió mal. Inténtalo de nuevo.",
-    "attachmentEmpty": "El archivo está vacío."
+    "invalidRequest": "Faltan algunos datos o no son válidos.",
+    "titleRequired": "Ponle un título a la incidencia.",
+    "issueNotFound": "Esa incidencia no existe o se ha eliminado.",
+    "projectNotFound": "Ese proyecto no existe.",
+    "projectArchived": "Este proyecto está archivado. Restáuralo primero.",
+    "projectKeyInvalid": "La clave de un proyecto tiene de 2 a 10 letras mayúsculas o dígitos y empieza por una letra.",
+    "projectKeyTaken": "Otro proyecto ya usa la clave {key}.",
+    "projectDefaultArchive": "El proyecto predeterminado no se puede archivar. Primero establece otro proyecto como predeterminado.",
+    "statusInvalid": "Ese estado no forma parte del flujo de trabajo de este proyecto.",
+    "transitionNotAllowed": "El flujo de trabajo no permite mover la incidencia a ese estado.",
+    "wipFull": "Esa columna ha alcanzado su límite de {limit} incidencias.",
+    "assigneeInvalid": "No se puede asignar a esa persona: está inactiva o no puede ver las tareas.",
+    "parentInvalid": "Esa incidencia principal no se puede usar aquí.",
+    "sprintInvalid": "Ese sprint no está abierto en este proyecto.",
+    "sprintNotFound": "Ese sprint no existe.",
+    "sprintNotPlanned": "Solo se puede iniciar un sprint planificado.",
+    "sprintNotActive": "Solo se puede completar el sprint activo.",
+    "sprintActiveExists": "Este proyecto ya tiene un sprint activo. Complétalo primero.",
+    "sprintClosed": "Este sprint está cerrado y no se puede modificar.",
+    "sprintTargetInvalid": "Elige el backlog, un sprint nuevo o un sprint planificado de este proyecto.",
+    "sprintDates": "La fecha de fin debe ser igual o posterior a la fecha de inicio.",
+    "componentInvalid": "Uno de los componentes no forma parte de este proyecto.",
+    "componentNotFound": "Ese componente no existe.",
+    "customerInvalid": "Ese cliente no existe.",
+    "workflowNeedsTodoDone": "Un flujo de trabajo necesita al menos un estado Por hacer y un estado Hecho.",
+    "workflowMoveRequired": "Algunas incidencias usan un estado que has eliminado. Elige adónde moverlas.",
+    "workflowStatusName": "Cada estado nuevo necesita un nombre.",
+    "workflowStatusInvalid": "Uno de los estados no pertenece a este proyecto.",
+    "commentNotFound": "Ese comentario no existe.",
+    "commentNotAuthor": "Solo el autor puede modificar este comentario.",
+    "commentEmpty": "Escribe algo primero.",
+    "attachmentNotFound": "Ese archivo no existe.",
+    "attachmentType": "No se puede adjuntar este tipo de archivo.",
+    "attachmentEmpty": "El archivo está vacío.",
+    "attachmentTooLarge": "El archivo es demasiado grande. El límite es de {mb} MB.",
+    "attachmentMismatch": "El contenido del archivo no coincide con su tipo.",
+    "attachmentMissingFile": "Elige un archivo para adjuntar.",
+    "linkSelf": "Una incidencia no se puede vincular consigo misma.",
+    "linkExists": "Estas incidencias ya están vinculadas de esa forma.",
+    "linkNotFound": "Ese vínculo no existe.",
+    "recordForbidden": "No tienes acceso a ese registro.",
+    "recordMissing": "Ese registro no existe.",
+    "recordInvalid": "Ese registro no se puede vincular.",
+    "worklogNotFound": "Ese registro de tiempo no existe.",
+    "worklogNotYours": "Solo puedes eliminar tus propios registros de tiempo.",
+    "reminderNotFound": "Ese recordatorio no existe.",
+    "bulkEmpty": "Selecciona al menos una incidencia.",
+    "bulkValue": "Elige un valor para este cambio.",
+    "conflict": "Otra persona modificó esto al mismo tiempo. Recarga e inténtalo de nuevo.",
+    "invalidReference": "Algo a lo que hace referencia ya no existe. Recarga e inténtalo de nuevo."
+  },
+  "notify": {
+    "assigned": "{actor} te ha asignado {key}",
+    "mentioned": "{actor} te ha mencionado en {key}",
+    "comment": "{actor} comentó en {key}",
+    "status": "{actor} movió {key} a {status}",
+    "dueToday": "{key} vence hoy",
+    "dueTomorrow": "{key} vence mañana",
+    "reminder": "Recordatorio: {key}",
+    "someone": "Alguien"
+  },
+  "defaults": {
+    "sprintName": "{key} Sprint {n}"
   },
   "backlog": {
-    "active": "Activa",
+    "active": "Activo",
+    "anotherActive": "Completa el sprint activo antes de iniciar otro.",
     "bulk": {
-      "selected": "{count} seleccionados"
+      "assign": "Asignar a…",
+      "clear": "Borrar selección",
+      "failed": "No se pudieron actualizar las incidencias.",
+      "label": "Incidencias seleccionadas",
+      "moveTo": "Mover a…",
+      "priority": "Prioridad…",
+      "selected": "{count, plural, one {{count} seleccionado} many {{count} seleccionados} other {{count} seleccionados}}",
+      "updated": "{count, plural, one {{count} incidencia actualizada} many {{count} incidencias actualizadas} other {{count} incidencias actualizadas}}"
     },
     "cancel": "Cancelar",
+    "complete": {
+      "allDone": "Todas las incidencias de este sprint están terminadas.",
+      "completed": "{count, plural, =0 {Sprint completado.} one {Sprint completado. Se movió {count} incidencia abierta.} many {Sprint completado. Se movieron {count} incidencias abiertas.} other {Sprint completado. Se movieron {count} incidencias abiertas.}}",
+      "done": "{count, plural, one {incidencia terminada} many {incidencias terminadas} other {incidencias terminadas}}",
+      "moveTo": "Mover las incidencias abiertas a",
+      "newSprint": "Un sprint nuevo",
+      "open": "{count, plural, one {incidencia aún abierta} many {incidencias aún abiertas} other {incidencias aún abiertas}}",
+      "title": "Completar {name}"
+    },
+    "completeSprint": "Completar sprint",
+    "createSprint": "Crear sprint",
+    "created": "Sprint creado",
+    "dates": "{start} – {end}",
+    "delete": {
+      "message": "Este sprint no tiene incidencias. Eliminarlo no se puede deshacer.",
+      "title": "¿Eliminar {name}?"
+    },
+    "deleteSprint": "Eliminar sprint",
+    "deleted": "Sprint eliminado",
+    "editSprint": "Editar sprint",
+    "empty": "El backlog está vacío. Crea una incidencia abajo.",
+    "emptySprint": "Planifica este sprint: arrastra aquí incidencias desde el backlog.",
+    "errors": {
+      "load": "No se pudo cargar el backlog.",
+      "save": "No se pudo actualizar el sprint."
+    },
     "form": {
-      "end": "Fecha de finalización"
+      "end": "Fecha de finalización",
+      "endBeforeStart": "La fecha de fin debe ser igual o posterior a la fecha de inicio.",
+      "goal": "Objetivo del sprint",
+      "name": "Nombre del sprint",
+      "nameRequired": "Ponle un nombre al sprint.",
+      "start": "Fecha de inicio"
     },
+    "move": {
+      "bottom": "Final del backlog",
+      "sprints": "Sprints",
+      "top": "Principio del backlog"
+    },
+    "noDates": "Sin fechas",
+    "noMatches": "Ninguna incidencia coincide con los filtros.",
+    "points": "{count, plural, one {{count} punto} many {{count} puntos} other {{count} puntos}}",
+    "roleDescription": "incidencia arrastrable",
     "save": "Guardar",
+    "saved": "Sprint guardado",
+    "searchPlaceholder": "Buscar en el backlog",
+    "select": "Seleccionar {key}",
     "start": {
-      "submit": "Empezar"
+      "conflict": "Ya hay otro sprint activo en este proyecto.",
+      "started": "{name} iniciado",
+      "submit": "Iniciar",
+      "title": "Iniciar sprint"
     },
-    "title": "Pendientes"
+    "startSprint": "Iniciar sprint",
+    "title": "Backlog"
   },
   "board": {
     "card": {
-      "due": "Vence el {date}"
+      "due": "Vence el {date}",
+      "moreLabels": "+{count}",
+      "overdue": "Vencido desde el {date}",
+      "parent": "Principal {key}",
+      "points": "{count, plural, one {{count} punto de historia} many {{count} puntos de historia} other {{count} puntos de historia}}",
+      "roleDescription": "incidencia arrastrable",
+      "subtasks": "{done} de {total} subtareas completadas"
+    },
+    "column": {
+      "empty": "No hay incidencias",
+      "overLimit": "Hay más incidencias de las que permite el límite WIP",
+      "wip": "{count} de {limit} permitidas en esta columna"
+    },
+    "dnd": {
+      "away": "{key} no está sobre una zona para soltar.",
+      "cancel": "Se canceló el movimiento de {key}.",
+      "end": "{key} se soltó en {column}.",
+      "instructions": "Para tomar una incidencia, pulsa Espacio. Usa las teclas de flecha para moverla, Espacio o Intro para soltarla y Escape para cancelar.",
+      "over": "{key} está sobre {column}.",
+      "start": "Has tomado {key}."
+    },
+    "empty": {
+      "body": "Crea la primera aquí. Empezará en la primera columna.",
+      "title": "Todavía no hay incidencias en este proyecto"
+    },
+    "errors": {
+      "load": "No se pudo cargar el tablero.",
+      "move": "No se pudo mover la incidencia.",
+      "transition": "El flujo de trabajo no permite este movimiento."
     },
     "filter": {
       "clear": "Borrar filtros",
+      "mine": "Solo mis incidencias",
+      "noTypes": "Todavía no hay incidencias para filtrar.",
+      "people": "Filtrar por persona",
+      "person": "Mostrar incidencias de {name}",
       "priority": "Prioridad",
+      "recent": "Actualizadas recientemente",
       "type": "Tipo"
     },
-    "move": {
-      "status": "Estado"
+    "issueCount": "{count, plural, one {{count} incidencia} many {{count} incidencias} other {{count} incidencias}}",
+    "lane": {
+      "noEpic": "Sin épica"
     },
+    "move": {
+      "bottom": "Final de la columna",
+      "menu": "Mover {key}",
+      "position": "En esta columna",
+      "status": "Estado",
+      "title": "Mover a…",
+      "top": "Principio de la columna"
+    },
+    "noMatches": "Ninguna incidencia coincide con estos filtros.",
     "options": {
-      "done": "Listo"
+      "done": "Cerrar",
+      "swimlanes": "Carriles",
+      "title": "Filtros y visualización",
+      "titleCount": "Filtros y visualización ({count} activos)"
     },
     "retry": "Reintentar",
     "search": {
-      "clear": "Borrar búsqueda"
+      "clear": "Borrar búsqueda",
+      "matches": "Incidencias coincidentes",
+      "none": "No hay incidencias coincidentes",
+      "placeholder": "Buscar en este tablero"
+    },
+    "sprint": {
+      "daysLeft": "{count, plural, =0 {Termina hoy} one {Queda {count} día} many {Quedan {count} días} other {Quedan {count} días}}",
+      "goal": "Objetivo del sprint",
+      "none": "No hay ningún sprint activo: se muestran las incidencias abiertas y las completadas en los últimos 14 días.",
+      "overdue": "{count, plural, one {Terminó hace {count} día} many {Terminó hace {count} días} other {Terminó hace {count} días}}"
     },
     "swimlane": {
-      "assignee": "Asignado a",
-      "none": "Ninguno",
+      "assignee": "Responsable",
+      "epic": "Épica",
+      "none": "Ninguna",
       "priority": "Prioridad"
+    },
+    "wip": {
+      "confirm": "Mover de todos modos",
+      "message": "{column} ya ha alcanzado su límite de {limit} incidencias. ¿Quieres mover esta allí de todos modos?",
+      "title": "La columna está llena"
     }
+  },
+  "projectPicker": {
+    "label": "Proyecto"
+  },
+  "quickCreate": {
+    "failed": "No se ha podido crear la incidencia.",
+    "hint": "Intro para crear, Esc para cancelar",
+    "open": "Crear incidencia",
+    "placeholder": "¿Qué hay que hacer?"
   },
   "dashboard": {
     "configure": "Personalizar panel",
     "retry": "Reintentar",
+    "errors": {
+      "load": "No se ha podido cargar el panel.",
+      "save": "No se ha podido guardar tu panel. Se ha restaurado como estaba."
+    },
+    "scope": {
+      "all": "Todos los proyectos",
+      "oneProject": "Un proyecto",
+      "line": "{project} · últimos {days} días",
+      "period": "Últimos {days} días"
+    },
+    "noGadgets": {
+      "title": "Todos los gadgets están ocultos",
+      "body": "Elige los gadgets que quieres mostrar en tu panel.",
+      "action": "Elegir gadgets"
+    },
+    "gadgets": {
+      "assigned": "Asignadas a mí",
+      "due": "Vencen pronto",
+      "created_resolved": "Creadas frente a resueltas",
+      "burndown": "Burndown del sprint",
+      "workload": "Carga de trabajo",
+      "status_pie": "Desglose por estado",
+      "activity": "Actividad reciente"
+    },
     "config": {
-      "title": "Personalizar panel",
+      "title": "Personalizar el panel",
+      "gadgets": "Gadgets",
+      "gadgetsHint": "Activa un gadget para mostrarlo. Las flechas cambian el orden.",
       "up": "Subir {name}",
       "down": "Bajar {name}",
-      "period": "Período",
+      "project": "Proyecto",
+      "projectHint": "Asignadas a mí y Vencen pronto siempre abarcan todos los proyectos.",
+      "allProjects": "Todos los proyectos",
+      "oneProject": "Un proyecto",
+      "period": "Periodo",
       "days": "{count, plural, one {{count} día} many {{count} días} other {{count} días}}",
       "save": "Guardar",
       "cancel": "Cancelar"
     },
+    "assigned": {
+      "count": "{count, plural, one {{count} incidencia abierta} many {{count} incidencias abiertas} other {{count} incidencias abiertas}}",
+      "top": "Las {count} principales por prioridad",
+      "empty": "No tienes nada abierto asignado."
+    },
     "due": {
-      "overdue": "Vencida",
+      "hint": "Tus incidencias en todos los proyectos",
+      "overdue": "Vencido",
+      "soon": "Vencen en los próximos 7 días",
       "today": "Hoy",
-      "dueOn": "Vence el {date}"
+      "tomorrow": "Mañana",
+      "dueOn": "Vence el {date}",
+      "overdueSince": "Vencido desde el {date}",
+      "empty": "No tienes nada vencido ni con vencimiento esta semana."
     },
     "createdResolved": {
-      "created": "Creada"
+      "created": "Creado",
+      "resolved": "Resuelto",
+      "totals": "{created} creadas, {resolved} resueltas",
+      "aria": "Incidencias creadas y resueltas por día en los últimos {days} días: {created} creadas, {resolved} resueltas",
+      "empty": "No se crearon ni resolvieron incidencias en este período."
     },
     "burndown": {
-      "remaining": "Restante"
+      "remaining": "Restante",
+      "ideal": "Ideal",
+      "dates": "{start} – {end}",
+      "left": "Quedan {left} de {total}",
+      "aria": "Burndown de {name}: quedan {left} de {total}",
+      "empty": "No hay ningún sprint activo. Inicia uno desde el backlog para seguir su burndown."
     },
     "workload": {
-      "open": "{count} abiertas",
-      "overdue": "{count, plural, one {{count} vencido} many {{count} vencidos} other {{count} vencidos}}"
+      "hint": "Incidencias abiertas por persona",
+      "open": "{count} abiertos",
+      "overdue": "{count, plural, one {{count} vencida} many {{count} vencidas} other {{count} vencidas}}",
+      "empty": "No hay incidencias abiertas."
+    },
+    "status": {
+      "hint": "Abiertas y completadas en los últimos {days} días",
+      "issues": "{count, plural, one {incidencia} many {incidencias} other {incidencias}}",
+      "count": "{status}: {count}",
+      "empty": "No hay incidencias en este período."
     },
     "activity": {
+      "someone": "Alguien",
+      "empty": "Todavía no hay actividad.",
+      "created": "<b>{actor}</b> creó la incidencia",
+      "commentAdded": "<b>{actor}</b> comentó",
+      "commentRemoved": "<b>{actor}</b> eliminó un comentario",
+      "attached": "<b>{actor}</b> adjuntó {name}",
+      "attachmentRemoved": "<b>{actor}</b> eliminó el adjunto {name}",
+      "linked": "<b>{actor}</b> la vinculó con {key}",
+      "unlinked": "<b>{actor}</b> eliminó un vínculo",
+      "logged": "<b>{actor}</b> registró {time} de trabajo",
+      "worklogRemoved": "<b>{actor}</b> eliminó un registro de trabajo",
+      "recordAdded": "<b>{actor}</b> vinculó un registro de la tienda",
+      "recordRemoved": "<b>{actor}</b> desvinculó un registro de la tienda",
+      "watching": "<b>{actor}</b> empezó a seguirla",
+      "unwatching": "<b>{actor}</b> dejó de seguirla",
+      "status": "<b>{actor}</b> la movió de {from} a {to}",
+      "assigned": "<b>{actor}</b> la asignó a {name}",
+      "unassigned": "<b>{actor}</b> quitó la asignación",
+      "priority": "<b>{actor}</b> cambió la prioridad a {priority}",
+      "sprint": "<b>{actor}</b> la movió a {name}",
+      "sprintRemoved": "<b>{actor}</b> la movió al backlog",
+      "field": "<b>{actor}</b> cambió el campo {field}",
       "fields": {
-        "customer": "cliente"
+        "title": "título",
+        "description": "descripción",
+        "type": "tipo",
+        "status": "estado",
+        "priority": "prioridad",
+        "assignee": "responsable",
+        "sprint": "sprint",
+        "startDate": "fecha de inicio",
+        "dueDate": "fecha de vencimiento",
+        "dueAt": "hora de vencimiento",
+        "estimateMinutes": "estimación",
+        "remainingMinutes": "estimación restante",
+        "storyPoints": "puntos de historia",
+        "resolution": "resolución",
+        "customer": "cliente",
+        "parent": "incidencia principal",
+        "labels": "etiquetas",
+        "components": "componentes",
+        "project": "proyecto",
+        "other": "detalles"
       }
     }
   },
@@ -147,40 +455,106 @@
     "saving": "Guardando",
     "retry": "Reintentar",
     "notifications": {
-      "saved": "Guardado"
+      "title": "Mis notificaciones",
+      "hint": "Correos sobre tus tareas. La campana del panel de administración siempre las muestra.",
+      "digestHour": "Enviar el resumen a las (hora de tu tienda)",
+      "saved": "Guardado",
+      "failed": "No se pudo guardar el ajuste.",
+      "loadFailed": "No se pudieron cargar tus ajustes de notificaciones.",
+      "flags": {
+        "emailAssign": {
+          "label": "Asignadas a mí",
+          "hint": "Cuando alguien te asigna una incidencia."
+        },
+        "emailMention": {
+          "label": "Menciones",
+          "hint": "Cuando alguien te menciona en un comentario."
+        },
+        "emailComment": {
+          "label": "Comentarios",
+          "hint": "Nuevos comentarios en las incidencias que sigues."
+        },
+        "emailStatus": {
+          "label": "Cambios de estado",
+          "hint": "Cuando una incidencia que sigues cambia a otro estado."
+        },
+        "emailDue": {
+          "label": "Vencen pronto",
+          "hint": "Una vez, cuando una incidencia asignada a ti vence mañana u hoy."
+        },
+        "digest": {
+          "label": "Resumen diario",
+          "hint": "Un correo al día con tus incidencias abiertas, vencidas y que vencen hoy, y las nuevas menciones. No se envía si no hay nada que informar."
+        }
+      }
     },
     "projects": {
+      "title": "Proyectos",
+      "hint": "Cada proyecto tiene sus propias claves de incidencia, flujo de trabajo y componentes.",
+      "new": "Nuevo proyecto",
       "columns": {
         "key": "Clave",
         "name": "Nombre",
-        "lead": "Plazo",
+        "lead": "Responsable",
+        "assignee": "Responsable predeterminado",
         "actions": "Acciones"
       },
       "default": "Predeterminado",
-      "archived": "Archivada",
+      "archived": "Archivado",
       "none": "Ninguno",
+      "inactive": "Antiguo miembro del equipo",
+      "edit": "Editar {name}",
+      "makeDefault": "Convertir {name} en el proyecto predeterminado",
+      "archive": "Archivar {name}",
+      "unarchive": "Restaurar {name}",
+      "madeDefault": "{name} es ahora el proyecto predeterminado",
+      "archivedDone": "{name} archivado",
+      "restored": "{name} restaurado",
+      "created": "{name} creado",
+      "saved": "Proyecto guardado",
+      "failed": "No se pudo guardar el proyecto.",
+      "loadFailed": "No se pudieron cargar los proyectos.",
       "form": {
+        "createTitle": "Nuevo proyecto",
+        "editTitle": "Editar {name}",
         "key": "Clave",
+        "keyHint": "De 2 a 10 letras mayúsculas o dígitos, empezando por una letra. Las claves de las incidencias empiezan por ella, como {example}.",
+        "keyFixed": "La clave no se puede cambiar una vez creado el proyecto.",
+        "keyInvalid": "Usa de 2 a 10 letras mayúsculas o dígitos, empezando por una letra.",
         "name": "Nombre",
+        "nameRequired": "Ponle un nombre al proyecto.",
+        "defaultNameHint": "Déjalo vacío para mostrar {name} en el idioma de cada persona.",
         "description": "Descripción",
-        "lead": "Plazo",
+        "lead": "Responsable",
+        "defaultAssignee": "Responsable predeterminado",
+        "defaultAssigneeHint": "Se usa cuando se crea una incidencia sin indicar un responsable.",
         "create": "Crear"
       }
     },
+    "scope": {
+      "label": "Proyecto",
+      "hint": "El flujo de trabajo y los componentes siguientes pertenecen a este proyecto."
+    },
     "workflow": {
+      "title": "Flujo de trabajo",
+      "hint": "Estados y transiciones de {project}.",
+      "statuses": "Estados",
+      "statusesHint": "En el orden del tablero. La categoría determina cuándo una incidencia se considera iniciada o terminada.",
       "columns": {
         "name": "Nombre",
         "category": "Categoría",
+        "wip": "Límite WIP",
         "colour": "Color"
       },
       "categories": {
         "todo": "Pendiente",
         "in_progress": "En curso",
-        "done": "Listo"
+        "done": "Hecho"
       },
       "colours": {
         "slate": "Pizarra",
         "blue": "Azul",
+        "cyan": "Cian",
         "green": "Verde",
         "amber": "Ámbar",
         "orange": "Naranja",
@@ -188,38 +562,96 @@
         "pink": "Rosa",
         "violet": "Violeta"
       },
-      "builtIn": "Predefinida",
+      "colourNone": "Sin color",
+      "builtIn": "Predefinido",
+      "builtInHint": "Deja el nombre vacío para mostrarlo en el idioma de cada persona.",
+      "namePlaceholder": "Nombre del estado",
+      "newStatus": "Nuevo estado",
+      "nameAria": "Nombre del estado {n}",
+      "categoryAria": "Categoría de {name}",
+      "wipAria": "Límite WIP de {name}",
       "wipNone": "Ninguno",
+      "colourAria": "Color de {name}",
       "up": "Subir {name}",
       "down": "Bajar {name}",
       "remove": "Eliminar {name}",
+      "add": "Añadir estado",
       "removeDialog": {
-        "confirm": "Quitar"
+        "title": "¿Eliminar {name}?",
+        "body": "Sus incidencias pasarán al estado que elijas. No cambiará nada hasta que guardes el flujo de trabajo.",
+        "moveTo": "Mover sus incidencias a",
+        "confirm": "Eliminar"
       },
       "transitions": {
-        "from": "Desde",
-        "any": "Cualquiera"
+        "title": "Transiciones",
+        "hint": "A dónde puede pasar una incidencia desde cada estado. Un estado marcado en Cualquiera puede pasar a todos los demás estados.",
+        "caption": "Movimientos permitidos, del estado de cada fila al estado de cada columna",
+        "from": "De",
+        "any": "Cualquiera",
+        "anyAria": "{name} puede pasar a cualquier estado",
+        "allow": "Permitir pasar de {from} a {to}",
+        "emptyRow": "No hay nada marcado para {name}, así que puede pasar a cualquier estado."
       },
-      "unsaved": "Cambios sin guardar"
+      "errors": {
+        "needsTodoDone": "Mantén al menos un estado en la categoría Terminado y otro en otra categoría.",
+        "nameRequired": "Ponle un nombre a cada estado nuevo.",
+        "tooMany": "Un flujo de trabajo admite como máximo 20 estados.",
+        "wip": "El límite WIP debe ser un número entero del 1 al 999, o quedar vacío para no tener límite."
+      },
+      "unsaved": "Cambios sin guardar",
+      "discard": "Descartar los cambios",
+      "save": "Guardar flujo de trabajo",
+      "saved": "Flujo de trabajo guardado",
+      "failed": "No se pudo guardar el flujo de trabajo."
     },
     "components": {
+      "title": "Componentes",
+      "hint": "Partes de {project} en las que se pueden registrar incidencias, cada una con un responsable opcional.",
+      "empty": "Aún no hay componentes.",
       "name": "Nombre",
-      "lead": "Plazo",
+      "lead": "Responsable",
+      "noLead": "Sin responsable",
+      "nameAria": "Nombre de {name}",
+      "leadAria": "Responsable de {name}",
+      "newName": "Nuevo componente",
+      "add": "Añadir componente",
       "delete": "Eliminar {name}",
+      "deleteTitle": "¿Eliminar {name}?",
+      "deleteBody": "Se quitará de todas las incidencias que lo usan. Esta acción no se puede deshacer.",
       "deleteConfirm": "Eliminar",
       "added": "{name} añadido",
-      "deleted": "{name} eliminado"
+      "saved": "Componente guardado",
+      "deleted": "{name} eliminado",
+      "nameRequired": "Ponle un nombre al componente.",
+      "failed": "No se pudo guardar el componente."
     }
   },
   "issue": {
+    "panelLabel": "Incidencia {key}",
     "loading": "Cargando…",
+    "loadFailed": "No se pudo cargar la incidencia.",
+    "saveFailed": "No se pudo guardar el cambio.",
     "retry": "Reintentar",
     "close": "Cerrar",
     "none": "Ninguno",
-    "details": "Datos",
-    "overdue": "Vencida",
+    "someone": "Alguien",
+    "edit": "Editar {field}",
+    "details": "Detalles",
+    "titleRequired": "Ponle un título a la incidencia.",
+    "descriptionPlaceholder": "Añade una descripción…",
+    "overdue": "Vencido",
+    "dueAt": "Vence a las {time}",
+    "openPage": "Abrir página completa",
     "copyLink": "Copiar enlace",
     "linkCopied": "Enlace copiado",
+    "copyFailed": "No se pudo copiar el enlace.",
+    "watch": "Seguir",
+    "unwatch": "Dejar de seguir",
+    "delete": "Eliminar incidencia",
+    "deleteTitle": "¿Eliminar {key}?",
+    "deleteMessage": "También se eliminarán sus comentarios, archivos e historial, y sus subtareas perderán su tarea principal. Esta acción no se puede deshacer.",
+    "deleted": "{key} eliminada",
+    "deleteFailed": "No se pudo eliminar la incidencia.",
     "page": {
       "back": "Tareas"
     },
@@ -227,75 +659,243 @@
       "title": "Título",
       "description": "Descripción",
       "status": "Estado",
-      "assignee": "Asignado a",
+      "resolution": "Resolución",
+      "assignee": "Responsable",
+      "reporter": "Informador",
       "priority": "Prioridad",
       "type": "Tipo",
+      "sprint": "Sprint",
       "labels": "Etiquetas",
+      "components": "Componentes",
       "dueDate": "Fecha de vencimiento",
+      "startDate": "Fecha de inicio",
+      "storyPoints": "Puntos de historia",
+      "estimate": "Estimación",
       "remaining": "Restante",
-      "parent": "Categoría principal",
+      "spent": "Registrado",
+      "parent": "Superior",
       "customer": "Cliente",
-      "created": "Creada",
+      "created": "Creado",
       "updated": "Actualizado"
     },
+    "resolve": {
+      "title": "Resolver la incidencia",
+      "message": "Al moverla a {status}, la incidencia se cerrará. ¿Cómo se resolvió?",
+      "confirm": "Resolver"
+    },
+    "sprint": {
+      "none": "Backlog (sin sprint)",
+      "closed": "Un sprint cerrado"
+    },
+    "points": {
+      "invalid": "Introduce un número del 0 al 9999."
+    },
+    "time": {
+      "title": "Control de tiempo",
+      "progress": "Tiempo registrado frente a la estimación",
+      "placeholder": "p. ej., 2h 30m",
+      "invalid": "Escribe el tiempo así: 1d 2h 30m."
+    },
+    "labels": {
+      "add": "Añadir una etiqueta",
+      "create": "Añadir la etiqueta \"{label}\"",
+      "none": "No se encontraron etiquetas",
+      "remove": "Quitar etiqueta {label}"
+    },
+    "components": {
+      "add": "Añadir un componente",
+      "remove": "Quitar el componente {name}"
+    },
+    "parent": {
+      "search": "Buscar la incidencia principal",
+      "change": "Cambiar la principal",
+      "clear": "Quitar la principal"
+    },
+    "watchers": {
+      "title": "{count, plural, =0 {Observadores} one {{count} observador} many {{count} observadores} other {{count} observadores}}",
+      "none": "Nadie la está observando."
+    },
     "reminders": {
+      "title": "Recordármelo",
+      "add": "Añadir un recordatorio",
       "when": "Cuándo",
-      "note": "Nota"
+      "note": "Nota",
+      "notePlaceholder": "Qué quieres recordar (opcional)",
+      "save": "Crear recordatorio",
+      "set": "Recordatorio programado para {time}",
+      "future": "Elige una hora futura.",
+      "none": "No hay recordatorios.",
+      "remove": "Quitar el recordatorio"
     },
     "subtasks": {
-      "progress": "{done} de {total} completados"
+      "title": "Subtareas",
+      "add": "Añadir una subtarea",
+      "placeholder": "¿Qué hay que hacer?",
+      "hint": "Intro la añade; Esc termina.",
+      "none": "No hay subtareas.",
+      "progress": "{done} de {total} completados",
+      "failed": "No se pudo añadir la subtarea."
     },
     "links": {
+      "title": "Incidencias vinculadas",
+      "add": "Vincular una incidencia",
+      "relation": "Relación",
+      "search": "Busca una incidencia por clave o título",
+      "none": "No hay incidencias vinculadas.",
+      "remove": "Quitar el vínculo con {key}",
+      "failed": "No se pudieron cambiar los vínculos.",
       "rel": {
         "blocks": {
-          "outward": "Bloques"
+          "outward": "Bloquea",
+          "inward": "Está bloqueada por"
+        },
+        "relates": {
+          "outward": "Está relacionada con"
+        },
+        "duplicates": {
+          "outward": "Duplica",
+          "inward": "Está duplicada por"
+        },
+        "clones": {
+          "outward": "Clona",
+          "inward": "Es clonada por"
         }
       }
     },
+    "records": {
+      "title": "Registros de la tienda",
+      "add": "Vincular un registro de la tienda",
+      "kind": "Tipo de registro",
+      "anyKind": "Cualquier tipo",
+      "search": "Busca un pedido, una factura, un producto…",
+      "noMatch": "No hay registros que coincidan",
+      "none": "No hay registros de la tienda vinculados.",
+      "gone": "Este registro ya no existe",
+      "remove": "Desvincular {name}",
+      "failed": "No se pudieron cambiar los registros vinculados."
+    },
     "attachments": {
+      "title": "Archivos adjuntos",
+      "upload": "Adjuntar un archivo",
       "uploading": "Subiendo…",
-      "remove": "Eliminar {name}",
+      "tooBig": "Un archivo puede ocupar hasta 25 MB.",
+      "failed": "No se pudieron cambiar los archivos adjuntos.",
+      "none": "No hay archivos adjuntos.",
+      "remove": "Quitar {name}",
       "confirmDelete": "Eliminar",
       "keep": "Conservar"
     },
     "activity": {
       "title": "Actividad",
-      "history": "Historial"
+      "comments": "{count, plural, =0 {Comentarios} other {Comentarios ({count})}}",
+      "history": "Historial",
+      "worklog": "Registro de trabajo"
     },
     "comments": {
       "add": "Añadir un comentario",
-      "send": "Comentario"
+      "placeholder": "Escribe un comentario. Escribe @ para mencionar a alguien.",
+      "hint": "Pulsa Ctrl + Enter para enviarlo.",
+      "send": "Comentar",
+      "mention": "Personas para mencionar",
+      "none": "Aún no hay comentarios.",
+      "edited": "(editado)",
+      "edit": "Editar comentario",
+      "delete": "Eliminar comentario",
+      "deleteTitle": "¿Eliminar este comentario?",
+      "deleteMessage": "Se eliminará para todos.",
+      "failed": "No se pudo guardar el comentario."
     },
     "history": {
+      "none": "Aún no hay historial.",
+      "changed": "Cambió {field}",
+      "created": "Creó la incidencia",
+      "commentAdded": "Añadió un comentario",
+      "commentRemoved": "Eliminó un comentario",
+      "attached": "Adjuntó {name}",
+      "attachmentRemoved": "Eliminó el archivo {name}",
+      "linked": "Vinculó {key}",
+      "unlinked": "Eliminó un vínculo",
+      "logged": "Registró {time}",
+      "worklogRemoved": "Eliminó tiempo registrado",
+      "recordAdded": "Vinculó un registro de la tienda",
+      "recordRemoved": "Desvinculó un registro de la tienda",
+      "watching": "Empezaste a seguir",
+      "unwatching": "Dejaste de seguir",
       "field": {
-        "customer": "cliente"
+        "title": "título",
+        "description": "descripción",
+        "type": "tipo",
+        "priority": "prioridad",
+        "status": "estado",
+        "resolution": "resolución",
+        "assignee": "responsable",
+        "parent": "principal",
+        "sprint": "sprint",
+        "customer": "cliente",
+        "labels": "etiquetas",
+        "components": "componentes",
+        "dueDate": "fecha de vencimiento",
+        "dueAt": "hora de vencimiento",
+        "startDate": "fecha de inicio",
+        "estimateMinutes": "estimación",
+        "remainingMinutes": "tiempo restante",
+        "storyPoints": "puntos de historia",
+        "project": "proyecto",
+        "other": "un campo"
       }
     },
     "worklog": {
-      "started": "Iniciada",
-      "note": "Nota"
+      "log": "Registrar tiempo",
+      "spent": "Tiempo dedicado",
+      "spentHint": "p. ej., 1h 30m o 2d",
+      "started": "Inicio",
+      "remaining": "Tiempo restante",
+      "remainingHint": "Déjalo vacío para restarle el tiempo dedicado.",
+      "note": "Nota",
+      "save": "Registrar tiempo",
+      "none": "Aún no se ha registrado tiempo.",
+      "entry": "{name} registró {time}",
+      "remove": "Eliminar esta entrada",
+      "failed": "No se pudo modificar el registro de trabajo."
     }
   },
   "list": {
-    "noun": "Problemas",
+    "noun": "Incidencias",
+    "nounLower": "incidencias",
+    "count": "{count, plural, one {{n} incidencia} many {{n} incidencias} other {{n} incidencias}}",
     "col": {
       "key": "Clave",
       "type": "Tipo",
       "title": "Título",
       "status": "Estado",
       "priority": "Prioridad",
-      "assignee": "Asignado a",
-      "due": "Vencimiento",
+      "assignee": "Responsable",
+      "due": "Fecha límite",
+      "sprint": "Sprint",
       "labels": "Etiquetas",
       "updated": "Actualizado"
     },
     "noDue": "Sin fecha",
-    "overdue": "Vencida",
-    "backlog": "Pendientes",
+    "overdue": "Vencido",
+    "backlog": "Backlog",
+    "selectAll": "Seleccionar todas las incidencias mostradas",
+    "empty": {
+      "none": "Ninguna incidencia coincide con estos filtros.",
+      "search": "Ninguna incidencia coincide con \"{search}\"."
+    },
     "clearSearch": "Borrar búsqueda",
     "retry": "Reintentar",
     "bulk": {
-      "delete": "Eliminar"
+      "status": "Estado…",
+      "sprint": "Sprint…",
+      "addLabel": "Añadir etiqueta…",
+      "removeLabel": "Quitar etiqueta…",
+      "delete": "Eliminar",
+      "deleteTitle": "{count, plural, one {¿Eliminar {count} incidencia?} many {¿Eliminar {count} incidencias?} other {¿Eliminar {count} incidencias?}}",
+      "deleteMessage": "También se eliminarán sus comentarios, archivos e historial. Esta acción no se puede deshacer.",
+      "deleted": "{count, plural, one {{count} incidencia eliminada} many {{count} incidencias eliminadas} other {{count} incidencias eliminadas}}",
+      "partial": "Se actualizaron {updated} de {total}. Las demás están en otro proyecto o su flujo de trabajo no lo permite.",
+      "tooMany": "Selecciona como máximo {max} incidencias a la vez."
     }
   }
 }

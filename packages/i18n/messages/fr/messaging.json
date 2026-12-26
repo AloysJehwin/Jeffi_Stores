@@ -25,9 +25,9 @@
     "backInStock": "{product} est de nouveau en stock. Profitez-en avant la rupture.",
     "reviewPhoto": "Ajoutez une photo à votre avis sur {product} pour aider les autres clients.",
     "offer": "{headline} : utilisez le code {code}.",
-    "offerWithDiscount": "{headline} : utilisez le code {code} pour bénéficier de {discount}.",
-    "percentOff": "{percent} % de remise",
-    "amountOff": "{amount} de remise",
+    "offerWithDiscount": "{headline} — utilisez le code {code} pour bénéficier de {discount}.",
+    "percentOff": "-{percent} %",
+    "amountOff": "{amount} de réduction",
     "reviewRequest": "Comment s'est passée votre commande {orderNumber} ? Donnez-nous votre avis rapidement : {url}"
   },
   "outreach": {
@@ -48,13 +48,13 @@
     "backInStock": "Bonne nouvelle : {product} est de nouveau en stock."
   },
   "optOut": {
-    "unsubscribed": "{brand} : Vous êtes désabonné des messages promotionnels. Répondez START pour vous réabonner.",
-    "resubscribed": "{brand} : Vous êtes de nouveau abonné. Répondez STOP pour vous désabonner à tout moment."
+    "unsubscribed": "{brand} : vous êtes désabonné(e) des messages promotionnels. Répondez START pour vous réabonner.",
+    "resubscribed": "{brand} : vous êtes de nouveau abonné(e). Répondez STOP pour vous désabonner à tout moment."
   },
   "staffOnly": {
     "theStore": "la boutique",
     "ourNumber": "le numéro indiqué sur notre site web",
-    "reply": "Ce numéro est réservé au personnel de {brand}. Pour toute commande ou demande d'aide, écrivez-nous via {where}."
+    "reply": "Ce numéro est réservé au personnel de {brand}. Pour vos commandes et toute aide, écrivez-nous sur {where}."
   },
   "push": {
     "order": {
@@ -64,10 +64,10 @@
       },
       "shipped": {
         "title": "Votre commande a été expédiée",
-        "body": "{known, select, both {La commande {orderNumber} est en route avec {courier} (suivi {trackingId}).} courier {La commande {orderNumber} est en route avec {courier}.} tracking {La commande {orderNumber} est en route (suivi {trackingId}).} other {La commande {orderNumber} est en route.}}"
+        "body": "{known, select, both {Votre commande {orderNumber} est en route avec {courier} (suivi {trackingId}).} courier {Votre commande {orderNumber} est en route avec {courier}.} tracking {Votre commande {orderNumber} est en route (suivi {trackingId}).} other {Votre commande {orderNumber} est en route.}}"
       },
       "delivered": {
-        "title": "Livré",
+        "title": "Livrée",
         "body": "La commande {orderNumber} a été livrée. Profitez-en bien !"
       },
       "accessGranted": {
@@ -114,7 +114,7 @@
       },
       "birthday": {
         "title": "Joyeux anniversaire, {firstName} !",
-        "body": "{coupon, select, yes {Un cadeau de notre part : utilisez {couponCode} pour bénéficier de {discountPercent} % de réduction cette semaine.} other {Toute l'équipe vous souhaite une merveilleuse journée.}}"
+        "body": "{coupon, select, yes {Un cadeau de notre part : utilisez {couponCode} pour bénéficier de {discountPercent} % de réduction cette semaine.} other {Toute l'équipe vous souhaite une excellente journée.}}"
       },
       "reviewRequest": {
         "title": "Votre commande vous a-t-elle plu ?",
@@ -166,7 +166,7 @@
       },
       "firstPurchaseNudge": {
         "title": "Un cadeau de bienvenue, {firstName}",
-        "body": "{coupon, select, yes {Utilisez {couponCode} pour bénéficier de {discountPercent} % de réduction sur votre première commande.} other {Votre première commande vous attend. Découvrez ce que propose la boutique.}}"
+        "body": "{coupon, select, yes {Utilisez {couponCode} pour bénéficier de {discountPercent} % de réduction sur votre première commande.} other {Votre première commande vous attend. Découvrez notre boutique.}}"
       },
       "secondPurchaseNudge": {
         "title": "Prêt pour votre prochaine commande ?",

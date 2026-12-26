@@ -61,10 +61,10 @@
       "safety_warnings": "Peringatan keamanan",
       "best_before": "Baik digunakan sebelum",
       "replacement_policy": "Kebijakan penggantian",
-      "ai_who_uses_it": "Siapa yang menggunakannya",
+      "ai_who_uses_it": "Siapa penggunanya",
       "ai_application": "Kegunaan",
       "ai_features": "Fitur",
-      "ai_use_cases": "Kasus penggunaan"
+      "ai_use_cases": "Kegunaan"
     },
     "footer": {
       "pending": "{count, plural, other {{count} terjemahan sedang diproses}}",
@@ -72,7 +72,7 @@
       "spend": "{amount} terpakai bulan ini",
       "paused": "Penerjemahan dijeda untuk seluruh toko."
     },
-    "backfillToggle": "Terjemahkan konten yang sudah ada",
+    "backfillToggle": "Terjemahkan konten yang ada",
     "parts": {
       "title": "Judul",
       "subtitle": "Subjudul",
@@ -93,7 +93,7 @@
       "answer": "Jawaban",
       "q": "Pertanyaan",
       "a": "Jawaban",
-      "quote": "Penawaran",
+      "quote": "Kutipan",
       "note": "Catatan",
       "message": "Pesan",
       "placeholder": "Placeholder",
@@ -168,7 +168,7 @@
     }
   },
   "backfill": {
-    "title": "Terjemahkan konten yang sudah ada",
+    "title": "Terjemahkan konten yang ada",
     "loading": "Menghitung sisa yang perlu diterjemahkan...",
     "loadFailed": "Tidak dapat memuat perkiraan.",
     "noTargets": "Toko hanya menawarkan satu bahasa, jadi tidak ada yang perlu diterjemahkan.",
@@ -184,7 +184,7 @@
       "category": "Kategori",
       "site_page": "Halaman Site Builder",
       "homepage_section": "Bagian beranda",
-      "hero_slide": "Slide hero",
+      "hero_slide": "Slide utama",
       "store_text": "Teks toko",
       "store_policy": "Kebijakan",
       "brand": "Merek",
@@ -208,7 +208,7 @@
     "failed": "Terjadi kesalahan. Silakan coba lagi.",
     "progress": {
       "title": "Progres",
-      "running": "Sedang berjalan",
+      "running": "Berjalan",
       "done": "Selesai",
       "startedAt": "Dimulai {time}",
       "estimate": "Perkiraan saat mulai: {amount}",
@@ -225,7 +225,7 @@
   "glossary": {
     "title": "Glosarium",
     "description": "Istilah atribut, spesifikasi, dan opsi dari katalog Anda, dalam setiap bahasa. Perbaiki terjemahan atau setujui terjemahan mesin.",
-    "search": "Cari istilah",
+    "search": "Kata kunci pencarian",
     "filterLabel": "Tampilkan",
     "filters": {
       "all": "Semua",

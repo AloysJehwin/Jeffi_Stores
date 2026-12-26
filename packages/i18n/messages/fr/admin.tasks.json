@@ -1,7 +1,8 @@
 {
   "title": "Tâches",
+  "description": "Planifiez, suivez et terminez le travail de la boutique : tickets, tableaux, sprints et suivis clients.",
   "tabs": {
-    "overview": "Aperçu",
+    "overview": "Vue d'ensemble",
     "dashboard": "Mon tableau de bord",
     "board": "Tableau",
     "backlog": "Backlog",
@@ -9,37 +10,60 @@
     "settings": "Paramètres"
   },
   "type": {
-    "story": "Histoire"
+    "task": "Tâche",
+    "bug": "Bug",
+    "story": "Histoire",
+    "epic": "Epic",
+    "subtask": "Sous-tâche"
   },
   "priority": {
-    "urgent": "Urgent",
-    "high": "Élevé",
-    "medium": "Moyen",
-    "low": "Faible"
+    "urgent": "Urgente",
+    "high": "Élevée",
+    "medium": "Moyenne",
+    "low": "Basse"
   },
   "status": {
     "todo": "À faire",
     "in_progress": "En cours",
     "review": "En cours d'examen",
-    "done": "Terminé"
+    "done": "Terminées",
+    "none": "Aucun statut"
   },
   "resolution": {
     "done": "Terminé",
-    "duplicate": "Dupliquer"
+    "wont_do": "Ne sera pas fait",
+    "duplicate": "Doublon"
+  },
+  "project": {
+    "defaultName": "Opérations"
   },
   "people": {
-    "unassigned": "Non attribué"
+    "unassigned": "Non assigné"
   },
   "create": {
+    "action": "Créer une tâche",
+    "heading": "Créer une tâche",
+    "project": "Projet",
     "type": "Type",
     "summary": "Titre",
     "description": "Description",
+    "descriptionHint": "Texte brut ; les liens fonctionnent.",
     "assignee": "Responsable",
+    "assignToMe": "M’attribuer",
+    "meName": "{name} (moi)",
     "priority": "Priorité",
     "due": "Date d'échéance",
-    "linked": "Associé à",
+    "linked": "Lié à",
+    "recordLabel": "{kind} {name}",
+    "unlink": "Supprimer le lien",
     "submit": "Créer",
+    "creating": "Création en cours",
+    "created": "{key} créé",
     "open": "Ouvrir",
+    "failed": "Impossible de créer la tâche",
+    "titleRequired": "Ajoutez un titre",
+    "moreLater": "Ajoutez des étiquettes, des estimations, des sous-tâches et des fichiers après la création.",
+    "prefillDescription": "Depuis {url}",
     "kind": {
       "customer": "Client",
       "order": "Commande",
@@ -51,13 +75,13 @@
       "supplier": "Fournisseur",
       "return": "Retour",
       "replacement": "Remplacement",
-      "shipment": "Expédition",
+      "shipment": "Envoi",
       "cash_sale": "Vente au comptant",
-      "pickup": "Retrait",
+      "pickup": "Enlèvement",
       "rfq": "Demande de devis",
       "enquiry": "Demande",
       "coupon": "Bon de réduction",
-      "review": "Examen",
+      "review": "Vérification",
       "subscription": "Abonnement",
       "brand": "Marque",
       "category": "Catégorie"
@@ -65,78 +89,363 @@
   },
   "api": {
     "failed": "Une erreur s'est produite. Veuillez réessayer.",
-    "attachmentEmpty": "Le fichier est vide."
+    "invalidRequest": "Certaines informations sont manquantes ou non valides.",
+    "titleRequired": "Donnez un titre au ticket.",
+    "issueNotFound": "Ce ticket n'existe pas ou a été supprimé.",
+    "projectNotFound": "Ce projet n'existe pas.",
+    "projectArchived": "Ce projet est archivé. Restaurez-le d'abord.",
+    "projectKeyInvalid": "Une clé de projet comporte de 2 à 10 lettres majuscules ou chiffres et commence par une lettre.",
+    "projectKeyTaken": "Un autre projet utilise déjà la clé {key}.",
+    "projectDefaultArchive": "Le projet par défaut ne peut pas être archivé. Définissez d'abord un autre projet par défaut.",
+    "statusInvalid": "Ce statut ne fait pas partie du workflow de ce projet.",
+    "transitionNotAllowed": "Le workflow ne permet pas de passer le ticket à ce statut.",
+    "wipFull": "Cette colonne a atteint sa limite de {limit} tickets.",
+    "assigneeInvalid": "Cette personne ne peut pas être assignée : elle est inactive ou n'a pas accès aux tâches.",
+    "parentInvalid": "Ce ticket parent ne peut pas être utilisé ici.",
+    "sprintInvalid": "Ce sprint n'est pas ouvert dans ce projet.",
+    "sprintNotFound": "Ce sprint n'existe pas.",
+    "sprintNotPlanned": "Seul un sprint planifié peut être démarré.",
+    "sprintNotActive": "Seul le sprint actif peut être terminé.",
+    "sprintActiveExists": "Ce projet a déjà un sprint actif. Terminez-le d'abord.",
+    "sprintClosed": "Ce sprint est clôturé et ne peut pas être modifié.",
+    "sprintTargetInvalid": "Choisissez le backlog, un nouveau sprint ou un sprint planifié de ce projet.",
+    "sprintDates": "La date de fin doit être identique ou postérieure à la date de début.",
+    "componentInvalid": "L'un des composants ne fait pas partie de ce projet.",
+    "componentNotFound": "Ce composant n'existe pas.",
+    "customerInvalid": "Ce client n'existe pas.",
+    "workflowNeedsTodoDone": "Un workflow nécessite au moins un statut À faire et un statut Terminé.",
+    "workflowMoveRequired": "Certains tickets utilisent un statut que vous avez supprimé. Choisissez où les déplacer.",
+    "workflowStatusName": "Chaque nouveau statut doit avoir un nom.",
+    "workflowStatusInvalid": "L'un des statuts n'appartient pas à ce projet.",
+    "commentNotFound": "Ce commentaire n'existe pas.",
+    "commentNotAuthor": "Seul l'auteur peut modifier ce commentaire.",
+    "commentEmpty": "Écrivez d'abord quelque chose.",
+    "attachmentNotFound": "Ce fichier n'existe pas.",
+    "attachmentType": "Ce type de fichier ne peut pas être joint.",
+    "attachmentEmpty": "Le fichier est vide.",
+    "attachmentTooLarge": "Le fichier est trop volumineux. La limite est de {mb} MB.",
+    "attachmentMismatch": "Le contenu du fichier ne correspond pas à son type.",
+    "attachmentMissingFile": "Choisissez un fichier à joindre.",
+    "linkSelf": "Un ticket ne peut pas être lié à lui-même.",
+    "linkExists": "Ces tickets sont déjà liés de cette manière.",
+    "linkNotFound": "Ce lien n'existe pas.",
+    "recordForbidden": "Vous n'avez pas accès à cet enregistrement.",
+    "recordMissing": "Cet enregistrement n'existe pas.",
+    "recordInvalid": "Cet enregistrement ne peut pas être lié.",
+    "worklogNotFound": "Cette saisie de temps n'existe pas.",
+    "worklogNotYours": "Vous ne pouvez supprimer que vos propres saisies de temps.",
+    "reminderNotFound": "Ce rappel n'existe pas.",
+    "bulkEmpty": "Sélectionnez au moins un ticket.",
+    "bulkValue": "Choisissez une valeur pour cette modification.",
+    "conflict": "Quelqu'un d'autre a modifié cet élément au même moment. Rechargez la page et réessayez.",
+    "invalidReference": "Un élément auquel ceci fait référence n'existe plus. Rechargez la page et réessayez."
+  },
+  "notify": {
+    "assigned": "{actor} vous a assigné {key}",
+    "mentioned": "{actor} vous a mentionné dans {key}",
+    "comment": "{actor} a commenté {key}",
+    "status": "{actor} a déplacé {key} vers {status}",
+    "dueToday": "{key} arrive à échéance aujourd'hui",
+    "dueTomorrow": "{key} arrive à échéance demain",
+    "reminder": "Rappel : {key}",
+    "someone": "Quelqu’un"
+  },
+  "defaults": {
+    "sprintName": "{key} Sprint {n}"
   },
   "backlog": {
-    "active": "Active",
+    "active": "Actif",
+    "anotherActive": "Terminez le sprint actif avant d'en démarrer un autre.",
     "bulk": {
-      "selected": "{count} sélectionné(s)"
+      "assign": "Assigner à…",
+      "clear": "Effacer la sélection",
+      "failed": "Impossible de mettre à jour les tickets.",
+      "label": "Tickets sélectionnés",
+      "moveTo": "Déplacer vers…",
+      "priority": "Priorité…",
+      "selected": "{count, plural, one {{count} sélectionné} many {{count} sélectionnés} other {{count} sélectionnés}}",
+      "updated": "{count, plural, one {{count} ticket mis à jour} many {{count} tickets mis à jour} other {{count} tickets mis à jour}}"
     },
     "cancel": "Annuler",
+    "complete": {
+      "allDone": "Tous les tickets de ce sprint sont terminés.",
+      "completed": "{count, plural, =0 {Sprint terminé.} one {Sprint terminé. {count} ticket ouvert déplacé.} many {Sprint terminé. {count} tickets ouverts déplacés.} other {Sprint terminé. {count} tickets ouverts déplacés.}}",
+      "done": "{count, plural, one {ticket terminé} many {tickets terminés} other {tickets terminés}}",
+      "moveTo": "Déplacer les tickets ouverts vers",
+      "newSprint": "Un nouveau sprint",
+      "open": "{count, plural, one {ticket encore ouvert} many {tickets encore ouverts} other {tickets encore ouverts}}",
+      "title": "Terminer {name}"
+    },
+    "completeSprint": "Terminer le sprint",
+    "createSprint": "Créer un sprint",
+    "created": "Sprint créé",
+    "dates": "{start} – {end}",
+    "delete": {
+      "message": "Ce sprint ne contient aucun ticket. Sa suppression est irréversible.",
+      "title": "Supprimer {name} ?"
+    },
+    "deleteSprint": "Supprimer le sprint",
+    "deleted": "Sprint supprimé",
+    "editSprint": "Modifier le sprint",
+    "empty": "Le backlog est vide. Créez un ticket ci-dessous.",
+    "emptySprint": "Planifiez ce sprint : faites glisser des tickets ici depuis le backlog.",
+    "errors": {
+      "load": "Impossible de charger le backlog.",
+      "save": "Impossible de mettre à jour le sprint."
+    },
     "form": {
-      "end": "Date de fin"
+      "end": "Date de fin",
+      "endBeforeStart": "La date de fin doit être identique ou postérieure à la date de début.",
+      "goal": "Objectif du sprint",
+      "name": "Nom du sprint",
+      "nameRequired": "Donnez un nom au sprint.",
+      "start": "Date de début"
     },
+    "move": {
+      "bottom": "Bas du backlog",
+      "sprints": "Sprints",
+      "top": "Haut du backlog"
+    },
+    "noDates": "Aucune date",
+    "noMatches": "Aucun ticket ne correspond aux filtres.",
+    "points": "{count, plural, one {{count} point} many {{count} points} other {{count} points}}",
+    "roleDescription": "ticket déplaçable",
     "save": "Enregistrer",
+    "saved": "Sprint enregistré",
+    "searchPlaceholder": "Rechercher dans le backlog",
+    "select": "Sélectionner {key}",
     "start": {
-      "submit": "Commencer"
+      "conflict": "Un autre sprint est déjà actif dans ce projet.",
+      "started": "{name} a démarré",
+      "submit": "Démarrer",
+      "title": "Démarrer le sprint"
     },
+    "startSprint": "Démarrer le sprint",
     "title": "Backlog"
   },
   "board": {
     "card": {
-      "due": "Échéance le {date}"
+      "due": "Échéance le {date}",
+      "moreLabels": "+{count}",
+      "overdue": "En retard depuis le {date}",
+      "parent": "Parent {key}",
+      "points": "{count, plural, one {{count} point d'effort} many {{count} points d'effort} other {{count} points d'effort}}",
+      "roleDescription": "ticket déplaçable",
+      "subtasks": "{done} sous-tâches terminées sur {total}"
+    },
+    "column": {
+      "empty": "Aucun ticket",
+      "overLimit": "Plus de tickets que la limite WIP ne le permet",
+      "wip": "{count} sur {limit} autorisés dans cette colonne"
+    },
+    "dnd": {
+      "away": "{key} n'est pas au-dessus d'une zone de dépôt.",
+      "cancel": "Le déplacement de {key} a été annulé.",
+      "end": "{key} déposé dans {column}.",
+      "instructions": "Pour saisir un ticket, appuyez sur Espace. Utilisez les flèches pour le déplacer, Espace ou Entrée pour le déposer, Échap pour annuler.",
+      "over": "{key} est au-dessus de {column}.",
+      "start": "{key} saisi."
+    },
+    "empty": {
+      "body": "Créez le premier ici. Il commencera dans la première colonne.",
+      "title": "Aucun ticket dans ce projet pour le moment"
+    },
+    "errors": {
+      "load": "Impossible de charger le tableau.",
+      "move": "Impossible de déplacer le ticket.",
+      "transition": "Le workflow n'autorise pas ce déplacement."
     },
     "filter": {
       "clear": "Effacer les filtres",
+      "mine": "Uniquement mes tickets",
+      "noTypes": "Aucun ticket à filtrer pour le moment.",
+      "people": "Filtrer par personne",
+      "person": "Afficher les tickets de {name}",
       "priority": "Priorité",
+      "recent": "Mis à jour récemment",
       "type": "Type"
     },
-    "move": {
-      "status": "Statut"
+    "issueCount": "{count, plural, one {{count} ticket} many {{count} tickets} other {{count} tickets}}",
+    "lane": {
+      "noEpic": "Aucun epic"
     },
+    "move": {
+      "bottom": "Bas de la colonne",
+      "menu": "Déplacer {key}",
+      "position": "Dans cette colonne",
+      "status": "Statut",
+      "title": "Déplacer vers…",
+      "top": "Haut de la colonne"
+    },
+    "noMatches": "Aucun ticket ne correspond à ces filtres.",
     "options": {
-      "done": "Terminé"
+      "done": "Terminées",
+      "swimlanes": "Couloirs",
+      "title": "Filtres et affichage",
+      "titleCount": "Filtres et affichage ({count} actifs)"
     },
     "retry": "Réessayer",
     "search": {
-      "clear": "Effacer la recherche"
+      "clear": "Effacer la recherche",
+      "matches": "Tickets correspondants",
+      "none": "Aucun ticket correspondant",
+      "placeholder": "Rechercher dans ce tableau"
+    },
+    "sprint": {
+      "daysLeft": "{count, plural, =0 {Se termine aujourd'hui} one {{count} jour restant} many {{count} jours restants} other {{count} jours restants}}",
+      "goal": "Objectif du sprint",
+      "none": "Aucun sprint actif : affichage des tickets ouverts et de ceux terminés au cours des 14 derniers jours.",
+      "overdue": "{count, plural, one {Terminé il y a {count} jour} many {Terminé il y a {count} jours} other {Terminé il y a {count} jours}}"
     },
     "swimlane": {
       "assignee": "Responsable",
+      "epic": "Epic",
       "none": "Aucun",
       "priority": "Priorité"
+    },
+    "wip": {
+      "confirm": "Déplacer quand même",
+      "message": "{column} a déjà atteint sa limite de {limit} tickets. Voulez-vous quand même y déplacer celui-ci ?",
+      "title": "La colonne est pleine"
     }
+  },
+  "projectPicker": {
+    "label": "Projet"
+  },
+  "quickCreate": {
+    "failed": "Impossible de créer le ticket.",
+    "hint": "Entrée pour créer, Échap pour annuler",
+    "open": "Créer un ticket",
+    "placeholder": "Que faut-il faire ?"
   },
   "dashboard": {
     "configure": "Personnaliser le tableau de bord",
     "retry": "Réessayer",
+    "errors": {
+      "load": "Impossible de charger le tableau de bord.",
+      "save": "Impossible d'enregistrer votre tableau de bord. Il a été rétabli dans son état précédent."
+    },
+    "scope": {
+      "all": "Tous les projets",
+      "oneProject": "Un projet",
+      "line": "{project} · {days} derniers jours",
+      "period": "{days} derniers jours"
+    },
+    "noGadgets": {
+      "title": "Tous les gadgets sont masqués",
+      "body": "Choisissez les gadgets à afficher sur votre tableau de bord.",
+      "action": "Choisir des gadgets"
+    },
+    "gadgets": {
+      "assigned": "Qui me sont assignés",
+      "due": "Échéance proche",
+      "created_resolved": "Créés et résolus",
+      "burndown": "Burndown du sprint",
+      "workload": "Charge de travail",
+      "status_pie": "Répartition par statut",
+      "activity": "Activité récente"
+    },
     "config": {
       "title": "Personnaliser le tableau de bord",
+      "gadgets": "Gadgets",
+      "gadgetsHint": "Activez un gadget pour l'afficher. Les flèches modifient l'ordre.",
       "up": "Monter {name}",
       "down": "Descendre {name}",
+      "project": "Projet",
+      "projectHint": "« Qui me sont assignés » et « Échéance proche » couvrent toujours tous les projets.",
+      "allProjects": "Tous les projets",
+      "oneProject": "Un projet",
       "period": "Période",
       "days": "{count, plural, one {{count} jour} many {{count} jours} other {{count} jours}}",
       "save": "Enregistrer",
       "cancel": "Annuler"
     },
+    "assigned": {
+      "count": "{count, plural, one {{count} ticket ouvert} many {{count} tickets ouverts} other {{count} tickets ouverts}}",
+      "top": "Les {count} premiers par priorité",
+      "empty": "Aucun ticket ouvert ne vous est assigné."
+    },
     "due": {
+      "hint": "Vos tickets dans tous les projets",
       "overdue": "En retard",
+      "soon": "Échéance dans les 7 prochains jours",
       "today": "Aujourd'hui",
-      "dueOn": "Échéance le {date}"
+      "tomorrow": "Demain",
+      "dueOn": "Échéance le {date}",
+      "overdueSince": "En retard depuis le {date}",
+      "empty": "Aucun de vos tickets n'est en retard ni à échéance cette semaine."
     },
     "createdResolved": {
-      "created": "Créée le"
+      "created": "Créé",
+      "resolved": "Résolu",
+      "totals": "{created} créés, {resolved} résolus",
+      "aria": "Tickets créés et résolus par jour au cours des {days} derniers jours : {created} créés, {resolved} résolus",
+      "empty": "Aucun ticket n'a été créé ni résolu pendant cette période."
     },
     "burndown": {
-      "remaining": "Restant"
+      "remaining": "Reste à faire",
+      "ideal": "Idéal",
+      "dates": "{start} – {end}",
+      "left": "{left} restants sur {total}",
+      "aria": "Burndown de {name} : {left} restants sur {total}",
+      "empty": "Aucun sprint actif. Démarrez-en un depuis le backlog pour suivre son burndown."
     },
     "workload": {
-      "open": "{count} en cours",
-      "overdue": "{count, plural, one {{count} en retard} many {{count} en retard} other {{count} en retard}}"
+      "hint": "Tickets ouverts par personne",
+      "open": "{count} ouverts",
+      "overdue": "{count, plural, one {{count} en retard} many {{count} en retard} other {{count} en retard}}",
+      "empty": "Aucun ticket ouvert."
+    },
+    "status": {
+      "hint": "Ouverts, et terminés au cours des {days} derniers jours",
+      "issues": "{count, plural, one {ticket} many {tickets} other {tickets}}",
+      "count": "{status} : {count}",
+      "empty": "Aucun ticket pendant cette période."
     },
     "activity": {
+      "someone": "Quelqu’un",
+      "empty": "Aucune activité pour le moment.",
+      "created": "<b>{actor}</b> a créé le ticket",
+      "commentAdded": "<b>{actor}</b> a commenté",
+      "commentRemoved": "<b>{actor}</b> a supprimé un commentaire",
+      "attached": "<b>{actor}</b> a joint {name}",
+      "attachmentRemoved": "<b>{actor}</b> a supprimé la pièce jointe {name}",
+      "linked": "<b>{actor}</b> l'a lié à {key}",
+      "unlinked": "<b>{actor}</b> a supprimé un lien",
+      "logged": "<b>{actor}</b> a enregistré {time} de travail",
+      "worklogRemoved": "<b>{actor}</b> a supprimé une entrée de temps",
+      "recordAdded": "<b>{actor}</b> a lié un enregistrement de la boutique",
+      "recordRemoved": "<b>{actor}</b> a délié un enregistrement de la boutique",
+      "watching": "<b>{actor}</b> suit désormais le ticket",
+      "unwatching": "<b>{actor}</b> a cessé de suivre",
+      "status": "<b>{actor}</b> l'a déplacé de {from} à {to}",
+      "assigned": "<b>{actor}</b> l'a attribué à {name}",
+      "unassigned": "<b>{actor}</b> a retiré l'attribution",
+      "priority": "<b>{actor}</b> a défini la priorité sur {priority}",
+      "sprint": "<b>{actor}</b> l'a déplacé vers {name}",
+      "sprintRemoved": "<b>{actor}</b> l'a déplacé vers le backlog",
+      "field": "<b>{actor}</b> a modifié le champ « {field} »",
       "fields": {
-        "customer": "client"
+        "title": "titre",
+        "description": "description",
+        "type": "type",
+        "status": "statut",
+        "priority": "priorité",
+        "assignee": "responsable",
+        "sprint": "sprint",
+        "startDate": "date de début",
+        "dueDate": "date d'échéance",
+        "dueAt": "heure d'échéance",
+        "estimateMinutes": "estimation",
+        "remainingMinutes": "estimation restante",
+        "storyPoints": "points d'effort",
+        "resolution": "résolution",
+        "customer": "client",
+        "parent": "ticket parent",
+        "labels": "étiquettes",
+        "components": "composants",
+        "project": "projet",
+        "other": "détails"
       }
     }
   },
@@ -146,40 +455,106 @@
     "saving": "Enregistrement",
     "retry": "Réessayer",
     "notifications": {
-      "saved": "Enregistré"
+      "title": "Mes notifications",
+      "hint": "E-mails concernant vos tâches. La cloche de l'administration les affiche toujours.",
+      "digestHour": "Envoyer le récapitulatif à (heure de votre boutique)",
+      "saved": "Enregistré",
+      "failed": "Impossible d'enregistrer le paramètre.",
+      "loadFailed": "Impossible de charger vos paramètres de notification.",
+      "flags": {
+        "emailAssign": {
+          "label": "Qui me sont assignés",
+          "hint": "Lorsque quelqu'un vous attribue un ticket."
+        },
+        "emailMention": {
+          "label": "Mentions",
+          "hint": "Lorsque quelqu'un vous mentionne dans un commentaire."
+        },
+        "emailComment": {
+          "label": "Commentaires",
+          "hint": "Nouveaux commentaires sur les tickets que vous suivez."
+        },
+        "emailStatus": {
+          "label": "Changements de statut",
+          "hint": "Lorsqu'un ticket que vous suivez change de statut."
+        },
+        "emailDue": {
+          "label": "Échéance proche",
+          "hint": "Une seule fois, lorsqu'un ticket qui vous est attribué arrive à échéance demain ou aujourd'hui."
+        },
+        "digest": {
+          "label": "Récapitulatif quotidien",
+          "hint": "Un e-mail par jour avec vos tickets ouverts, en retard et à échéance aujourd'hui, ainsi que les nouvelles mentions. Non envoyé s'il n'y a rien à signaler."
+        }
+      }
     },
     "projects": {
+      "title": "Projets",
+      "hint": "Chaque projet possède ses propres clés de ticket, son flux de travail et ses composants.",
+      "new": "Nouveau projet",
       "columns": {
-        "key": "Clé",
+        "key": "Code",
         "name": "Nom",
-        "lead": "Délai",
+        "lead": "Responsable",
+        "assignee": "Responsable par défaut",
         "actions": "Actions"
       },
       "default": "Par défaut",
-      "archived": "Archivé",
+      "archived": "Archivés",
       "none": "Aucun",
+      "inactive": "Ancien membre de l'équipe",
+      "edit": "Modifier {name}",
+      "makeDefault": "Définir {name} comme projet par défaut",
+      "archive": "Archiver {name}",
+      "unarchive": "Restaurer {name}",
+      "madeDefault": "{name} est désormais le projet par défaut",
+      "archivedDone": "{name} archivé",
+      "restored": "{name} restauré",
+      "created": "{name} créé",
+      "saved": "Projet enregistré",
+      "failed": "Impossible d'enregistrer le projet.",
+      "loadFailed": "Impossible de charger les projets.",
       "form": {
-        "key": "Clé",
+        "createTitle": "Nouveau projet",
+        "editTitle": "Modifier {name}",
+        "key": "Code",
+        "keyHint": "De 2 à 10 lettres majuscules ou chiffres, en commençant par une lettre. Les clés de ticket commencent par cette clé, par exemple {example}.",
+        "keyFixed": "La clé ne peut plus être modifiée une fois le projet créé.",
+        "keyInvalid": "Utilisez de 2 à 10 lettres majuscules ou chiffres, en commençant par une lettre.",
         "name": "Nom",
+        "nameRequired": "Donnez un nom au projet.",
+        "defaultNameHint": "Laissez vide pour afficher {name} dans la langue de chaque personne.",
         "description": "Description",
-        "lead": "Délai",
+        "lead": "Responsable",
+        "defaultAssignee": "Responsable par défaut",
+        "defaultAssigneeHint": "Utilisé lorsqu'un ticket est créé sans responsable désigné.",
         "create": "Créer"
       }
     },
+    "scope": {
+      "label": "Projet",
+      "hint": "Le flux de travail et les composants ci-dessous appartiennent à ce projet."
+    },
     "workflow": {
+      "title": "Flux de travail",
+      "hint": "Statuts et transitions de {project}.",
+      "statuses": "Statuts",
+      "statusesHint": "Dans l'ordre du tableau. La catégorie détermine quand un ticket est considéré comme commencé ou terminé.",
       "columns": {
         "name": "Nom",
         "category": "Catégorie",
+        "wip": "Limite WIP",
         "colour": "Couleur"
       },
       "categories": {
         "todo": "À faire",
         "in_progress": "En cours",
-        "done": "Terminé"
+        "done": "Terminées"
       },
       "colours": {
         "slate": "Ardoise",
         "blue": "Bleu",
+        "cyan": "Cyan",
         "green": "Vert",
         "amber": "Ambre",
         "orange": "Orange",
@@ -187,36 +562,96 @@
         "pink": "Rose",
         "violet": "Violet"
       },
-      "builtIn": "Intégrée",
+      "colourNone": "Aucune couleur",
+      "builtIn": "Intégré",
+      "builtInHint": "Laissez le nom vide pour l'afficher dans la langue de chaque personne.",
+      "namePlaceholder": "Nom du statut",
+      "newStatus": "Nouveau statut",
+      "nameAria": "Nom du statut {n}",
+      "categoryAria": "Catégorie de {name}",
+      "wipAria": "Limite WIP de {name}",
       "wipNone": "Aucun",
+      "colourAria": "Couleur de {name}",
       "up": "Monter {name}",
       "down": "Descendre {name}",
-      "remove": "Supprimer {name}",
+      "remove": "Retirer {name}",
+      "add": "Ajouter un statut",
       "removeDialog": {
-        "confirm": "Supprimer"
+        "title": "Supprimer {name} ?",
+        "body": "Ses tickets passent au statut que vous choisissez. Rien ne change tant que vous n'avez pas enregistré le workflow.",
+        "moveTo": "Déplacer ses tickets vers",
+        "confirm": "Retirer"
       },
       "transitions": {
-        "from": "De"
+        "title": "Transitions",
+        "hint": "Statuts vers lesquels un ticket peut passer depuis chaque statut. Un statut coché sous Tous peut passer à tous les autres statuts.",
+        "caption": "Transitions autorisées, du statut de chaque ligne vers le statut de chaque colonne",
+        "from": "De",
+        "any": "Toutes",
+        "anyAria": "{name} peut passer à n'importe quel statut",
+        "allow": "Autoriser le passage de {from} à {to}",
+        "emptyRow": "Rien n'est coché pour {name}, il peut donc passer à n'importe quel statut."
       },
-      "unsaved": "Modifications non enregistrées"
+      "errors": {
+        "needsTodoDone": "Conservez au moins un statut dans la catégorie Terminé et un dans une autre catégorie.",
+        "nameRequired": "Donnez un nom à chaque nouveau statut.",
+        "tooMany": "Un workflow contient au maximum 20 statuts.",
+        "wip": "Une limite WIP est un nombre entier de 1 à 999, ou vide pour aucune limite."
+      },
+      "unsaved": "Modifications non enregistrées",
+      "discard": "Abandonner les modifications",
+      "save": "Enregistrer le workflow",
+      "saved": "Workflow enregistré",
+      "failed": "Impossible d'enregistrer le workflow."
     },
     "components": {
+      "title": "Composants",
+      "hint": "Parties de {project} auxquelles les tickets peuvent être rattachés, chacune avec un responsable facultatif.",
+      "empty": "Aucun composant pour le moment.",
       "name": "Nom",
-      "lead": "Délai",
+      "lead": "Responsable",
+      "noLead": "Aucun responsable",
+      "nameAria": "Nom de {name}",
+      "leadAria": "Responsable de {name}",
+      "newName": "Nouveau composant",
+      "add": "Ajouter un composant",
+      "delete": "Supprimer {name}",
+      "deleteTitle": "Supprimer {name} ?",
+      "deleteBody": "Il sera retiré de tous les tickets qui l'utilisent. Cette action est irréversible.",
       "deleteConfirm": "Supprimer",
       "added": "{name} ajouté",
-      "deleted": "{name} supprimé"
+      "saved": "Composant enregistré",
+      "deleted": "{name} supprimé",
+      "nameRequired": "Donnez un nom au composant.",
+      "failed": "Impossible d'enregistrer le composant."
     }
   },
   "issue": {
+    "panelLabel": "Ticket {key}",
     "loading": "Chargement…",
+    "loadFailed": "Impossible de charger le ticket.",
+    "saveFailed": "Impossible d'enregistrer la modification.",
     "retry": "Réessayer",
     "close": "Fermer",
     "none": "Aucun",
-    "details": "Informations",
+    "someone": "Quelqu’un",
+    "edit": "Modifier {field}",
+    "details": "Détails",
+    "titleRequired": "Donnez un titre au ticket.",
+    "descriptionPlaceholder": "Ajouter une description…",
     "overdue": "En retard",
+    "dueAt": "Échéance à {time}",
+    "openPage": "Ouvrir en pleine page",
     "copyLink": "Copier le lien",
     "linkCopied": "Lien copié",
+    "copyFailed": "Impossible de copier le lien.",
+    "watch": "Suivre",
+    "unwatch": "Ne plus suivre",
+    "delete": "Supprimer le ticket",
+    "deleteTitle": "Supprimer {key} ?",
+    "deleteMessage": "Ses commentaires, fichiers et historique seront également supprimés, et ses sous-tâches n'auront plus de parent. Cette action est irréversible.",
+    "deleted": "{key} supprimé",
+    "deleteFailed": "Impossible de supprimer le ticket.",
     "page": {
       "back": "Tâches"
     },
@@ -224,74 +659,243 @@
       "title": "Titre",
       "description": "Description",
       "status": "Statut",
+      "resolution": "Résolution",
       "assignee": "Responsable",
+      "reporter": "Rapporteur",
       "priority": "Priorité",
       "type": "Type",
+      "sprint": "Sprint",
       "labels": "Étiquettes",
+      "components": "Composants",
       "dueDate": "Date d'échéance",
-      "remaining": "Restant",
+      "startDate": "Date de début",
+      "storyPoints": "Points d'effort",
+      "estimate": "Estimation",
+      "remaining": "Temps restant",
+      "spent": "Temps passé",
       "parent": "Parent",
       "customer": "Client",
-      "created": "Créée le",
-      "updated": "Mis à jour"
+      "created": "Création",
+      "updated": "Mise à jour"
+    },
+    "resolve": {
+      "title": "Résoudre le ticket",
+      "message": "Le passage à {status} fermera le ticket. Comment a-t-il été résolu ?",
+      "confirm": "Résoudre"
+    },
+    "sprint": {
+      "none": "Backlog (aucun sprint)",
+      "closed": "Un sprint clôturé"
+    },
+    "points": {
+      "invalid": "Saisissez un nombre entre 0 et 9999."
+    },
+    "time": {
+      "title": "Suivi du temps",
+      "progress": "Temps passé par rapport à l'estimation",
+      "placeholder": "ex. 2h 30m",
+      "invalid": "Saisissez le temps au format 1d 2h 30m."
+    },
+    "labels": {
+      "add": "Ajouter un libellé",
+      "create": "Ajouter l'étiquette « {label} »",
+      "none": "Aucune étiquette trouvée",
+      "remove": "Retirer le libellé {label}"
+    },
+    "components": {
+      "add": "Ajouter un composant",
+      "remove": "Retirer le composant {name}"
+    },
+    "parent": {
+      "search": "Rechercher le ticket parent",
+      "change": "Changer de parent",
+      "clear": "Retirer le parent"
+    },
+    "watchers": {
+      "title": "{count, plural, =0 {Observateurs} one {{count} observateur} many {{count} observateurs} other {{count} observateurs}}",
+      "none": "Aucun observateur."
     },
     "reminders": {
+      "title": "Rappels",
+      "add": "Ajouter un rappel",
       "when": "Date",
-      "note": "Remarque"
+      "note": "Note",
+      "notePlaceholder": "Objet du rappel (facultatif)",
+      "save": "Définir le rappel",
+      "set": "Rappel programmé pour {time}",
+      "future": "Choisissez une date ultérieure.",
+      "none": "Aucun rappel.",
+      "remove": "Supprimer le rappel"
     },
     "subtasks": {
-      "progress": "{done} sur {total} terminé(s)"
+      "title": "Sous-tâches",
+      "add": "Ajouter une sous-tâche",
+      "placeholder": "Que faut-il faire ?",
+      "hint": "Entrée pour ajouter, Échap pour arrêter.",
+      "none": "Aucune sous-tâche.",
+      "progress": "{done} sur {total} terminé(s)",
+      "failed": "Impossible d'ajouter la sous-tâche."
     },
     "links": {
+      "title": "Tickets liés",
+      "add": "Lier un ticket",
+      "relation": "Relation",
+      "search": "Rechercher un ticket par clé ou par titre",
+      "none": "Aucun ticket lié.",
+      "remove": "Supprimer le lien vers {key}",
+      "failed": "Impossible de modifier les liens.",
       "rel": {
         "blocks": {
-          "outward": "Blocs"
+          "outward": "Bloque",
+          "inward": "Est bloqué par"
+        },
+        "relates": {
+          "outward": "Est lié à"
+        },
+        "duplicates": {
+          "outward": "Duplique",
+          "inward": "Est dupliqué par"
+        },
+        "clones": {
+          "outward": "Clone",
+          "inward": "Est cloné par"
         }
       }
     },
+    "records": {
+      "title": "Éléments de la boutique",
+      "add": "Lier un élément de la boutique",
+      "kind": "Type d'élément",
+      "anyKind": "Tous les types",
+      "search": "Rechercher une commande, une facture, un produit…",
+      "noMatch": "Aucun élément correspondant",
+      "none": "Aucun élément de la boutique lié.",
+      "gone": "Cet élément n'existe plus",
+      "remove": "Délier {name}",
+      "failed": "Impossible de modifier les éléments liés."
+    },
     "attachments": {
-      "uploading": "Téléversement…",
+      "title": "Pièces jointes",
+      "upload": "Joindre un fichier",
+      "uploading": "Envoi en cours…",
+      "tooBig": "Un fichier ne doit pas dépasser 25 MB.",
+      "failed": "Impossible de modifier les pièces jointes.",
+      "none": "Aucun fichier joint.",
+      "remove": "Supprimer {name}",
       "confirmDelete": "Supprimer",
       "keep": "Conserver"
     },
     "activity": {
       "title": "Activité",
-      "history": "Historique"
+      "comments": "{count, plural, =0 {Commentaires} one {Commentaires ({count})} many {Commentaires ({count})} other {Commentaires ({count})}}",
+      "history": "Historique",
+      "worklog": "Journal de travail"
     },
     "comments": {
       "add": "Ajouter un commentaire",
-      "send": "Commentaire"
+      "placeholder": "Rédigez un commentaire. Tapez @ pour mentionner quelqu'un.",
+      "hint": "Ctrl + Entrée pour envoyer.",
+      "send": "Commenter",
+      "mention": "Personnes à mentionner",
+      "none": "Aucun commentaire pour le moment.",
+      "edited": "(modifié)",
+      "edit": "Modifier le commentaire",
+      "delete": "Supprimer le commentaire",
+      "deleteTitle": "Supprimer ce commentaire ?",
+      "deleteMessage": "Il sera supprimé pour tout le monde.",
+      "failed": "Impossible d'enregistrer le commentaire."
     },
     "history": {
+      "none": "Aucun historique pour le moment.",
+      "changed": "A modifié {field}",
+      "created": "A créé le ticket",
+      "commentAdded": "A ajouté un commentaire",
+      "commentRemoved": "A supprimé un commentaire",
+      "attached": "A joint {name}",
+      "attachmentRemoved": "A supprimé le fichier {name}",
+      "linked": "A lié {key}",
+      "unlinked": "A supprimé un lien",
+      "logged": "A enregistré {time}",
+      "worklogRemoved": "A supprimé du temps enregistré",
+      "recordAdded": "A lié un enregistrement de la boutique",
+      "recordRemoved": "A délié un enregistrement de la boutique",
+      "watching": "A commencé à suivre",
+      "unwatching": "A arrêté de suivre",
       "field": {
-        "customer": "client"
+        "title": "titre",
+        "description": "description",
+        "type": "type",
+        "priority": "priorité",
+        "status": "statut",
+        "resolution": "résolution",
+        "assignee": "responsable",
+        "parent": "ticket parent",
+        "sprint": "sprint",
+        "customer": "client",
+        "labels": "étiquettes",
+        "components": "composants",
+        "dueDate": "date d'échéance",
+        "dueAt": "heure d'échéance",
+        "startDate": "date de début",
+        "estimateMinutes": "estimation",
+        "remainingMinutes": "temps restant",
+        "storyPoints": "points d'effort",
+        "project": "projet",
+        "other": "un champ"
       }
     },
     "worklog": {
-      "started": "Démarrée",
-      "note": "Remarque"
+      "log": "Enregistrer du temps",
+      "spent": "Temps passé",
+      "spentHint": "ex. 1h 30m ou 2d",
+      "started": "Début",
+      "remaining": "Temps restant",
+      "remainingHint": "Laissez ce champ vide pour en déduire le temps passé.",
+      "note": "Note",
+      "save": "Enregistrer du temps",
+      "none": "Aucun temps enregistré pour le moment.",
+      "entry": "{name} a enregistré {time}",
+      "remove": "Supprimer cette entrée",
+      "failed": "Impossible de modifier le journal de travail."
     }
   },
   "list": {
     "noun": "Problèmes",
+    "nounLower": "tickets",
+    "count": "{count, plural, one {{n} ticket} many {{n} tickets} other {{n} tickets}}",
     "col": {
-      "key": "Clé",
+      "key": "Code",
       "type": "Type",
       "title": "Titre",
       "status": "Statut",
       "priority": "Priorité",
       "assignee": "Responsable",
-      "due": "À échéance",
+      "due": "Échéance",
+      "sprint": "Sprint",
       "labels": "Étiquettes",
-      "updated": "Mis à jour"
+      "updated": "Mise à jour"
     },
-    "noDue": "Aucune date",
+    "noDue": "Aucune échéance",
     "overdue": "En retard",
     "backlog": "Backlog",
+    "selectAll": "Sélectionner tous les tickets affichés",
+    "empty": {
+      "none": "Aucun ticket ne correspond à ces filtres.",
+      "search": "Aucun ticket ne correspond à « {search} »."
+    },
     "clearSearch": "Effacer la recherche",
     "retry": "Réessayer",
     "bulk": {
-      "delete": "Supprimer"
+      "status": "Statut…",
+      "sprint": "Sprint…",
+      "addLabel": "Ajouter un libellé…",
+      "removeLabel": "Retirer un libellé…",
+      "delete": "Supprimer",
+      "deleteTitle": "{count, plural, one {Supprimer {count} ticket ?} many {Supprimer {count} tickets ?} other {Supprimer {count} tickets ?}}",
+      "deleteMessage": "Leurs commentaires, fichiers et historique seront également supprimés. Cette action est irréversible.",
+      "deleted": "{count, plural, one {{count} ticket supprimé} many {{count} tickets supprimés} other {{count} tickets supprimés}}",
+      "partial": "{updated} sur {total} mis à jour. Les autres appartiennent à un autre projet ou leur workflow ne le permet pas.",
+      "tooMany": "Sélectionnez au maximum {max} tickets à la fois."
     }
   }
 }

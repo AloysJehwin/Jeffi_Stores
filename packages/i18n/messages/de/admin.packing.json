@@ -1,0 +1,377 @@
+{
+  "metaTitle": "Packplatz",
+  "title": "Packplatz",
+  "description": "Ausgehende Bestellungen verpacken, Karton verschließen und Pakete an den Paketdienst übergeben.",
+  "tabs": {
+    "overview": "Übersicht",
+    "bench": "Packtisch",
+    "dispatch": "Versand",
+    "hold": "Angehalten",
+    "packaging": "Verpackung",
+    "settings": "Einstellungen"
+  },
+  "overview": {
+    "kpi": {
+      "toPack": "Zu verpacken",
+      "onHold": "Angehalten",
+      "packed": "Verpackt",
+      "awaitingPickup": "Wartet auf Abholung",
+      "handedOver": "Übergeben",
+      "cod": "Nachnahme zu verpacken"
+    },
+    "sub": {
+      "toPack": "Bestätigte Bestellungen, die auf einen Packtisch warten",
+      "onHold": "Angehalten zur Klärung durch das Team",
+      "packed": "Verschlossen, noch nicht abgeholt",
+      "awaitingPickup": "Bereit für den Paketdienst",
+      "handedOver": "In den letzten 3 Tagen",
+      "cod": "Nachnahme unter den wartenden Bestellungen"
+    },
+    "waiting": "Am längsten wartend",
+    "held": "Am längsten angehalten",
+    "allClear": "Nichts wartet.",
+    "noneHeld": "Nichts angehalten.",
+    "open": "Packplatz öffnen",
+    "viewHolds": "Alle angehaltenen anzeigen"
+  },
+  "warehouse": {
+    "none": "Lager",
+    "empty": "Noch kein aktives Lager. Fügen Sie eines unter Lager hinzu."
+  },
+  "scan": {
+    "placeholder": "Bestellung, AWB, SKU oder Lagerplatz scannen",
+    "camera": "Mit der Kamera scannen",
+    "cameraTitle": "Code scannen",
+    "opened": "{order} geöffnet",
+    "bin": "Lagerplatz {bin}: {count, plural, =0 {nichts aus dieser Bestellung} one {{count} Artikel zu entnehmen} other {{count} Artikel zu entnehmen}}",
+    "unknown": "Code {code} wurde nicht erkannt",
+    "openFirst": "Öffnen Sie zuerst eine Bestellung am Packplatz",
+    "packed": "{name} verpackt ({packed}/{qty})",
+    "full": "Dieser Artikel ist bereits vollständig verpackt",
+    "wrong": "Falscher Artikel: {code} ist nicht in dieser Bestellung",
+    "saveTo": "Barcode {code} für den Artikel speichern, den Sie in der Hand halten:",
+    "saveToDismiss": "Nicht jetzt",
+    "barcodeSaved": "Barcode {code} wurde beim Produkt gespeichert",
+    "abroad": {
+      "placeholder": "Bestellung, Sendungsnummer, SKU oder Lagerplatz scannen"
+    }
+  },
+  "badge": {
+    "cod": "Nachnahme",
+    "codAmount": "Nachnahme {amount}",
+    "note": "Notiz",
+    "gift": "Geschenk",
+    "draft": "Entwurf"
+  },
+  "status": {
+    "packing": "Wird verpackt",
+    "on_hold": "Angehalten",
+    "packed": "Verschlossen",
+    "labelled": "Etikettiert",
+    "awaiting_pickup": "Wartet auf Abholung",
+    "handed_over": "Übergeben",
+    "cancelled": "Storniert"
+  },
+  "queue": {
+    "title": "Warteschlange",
+    "empty": "Keine wartenden Bestellungen für dieses Lager.",
+    "filter": "Nach Bestellung, Name oder Ort filtern",
+    "noMatch": "Keine Treffer für diesen Filter.",
+    "items": "{count, plural, one {{count} Artikel} other {{count} Artikel}}"
+  },
+  "pick": {
+    "title": "Pickliste",
+    "toggle": "Pickliste",
+    "empty": "Nichts zu entnehmen.",
+    "noBin": "Kein Lagerplatz",
+    "filter": "Nach Lagerplatz oder Artikel filtern"
+  },
+  "bench": {
+    "inBox": "im Karton, geöffnet {time}",
+    "pickOne": "Wählen Sie eine Bestellung aus der Warteschlange oder scannen Sie eine.",
+    "nothing": "Nichts wartet. Neue bestätigte Bestellungen erscheinen hier.",
+    "readOnly": "Sie können die Station ansehen. Zum Verpacken ist die Schreibberechtigung für das Verpacken erforderlich.",
+    "saveDraft": "Entwurf speichern",
+    "draftSaved": "{order} als Entwurf gespeichert",
+    "draftSub": "Sie wartet oben in der Warteschlange. Öffnen Sie sie oder ihren Link, um fortzufahren.",
+    "copyLink": "Link zu dieser Bestellung kopieren",
+    "linkCopied": "Link kopiert"
+  },
+  "item": {
+    "packed": "Verpackt",
+    "unpack": "Einen herausnehmen",
+    "short": "Fehlmenge",
+    "damaged": "Beschädigt",
+    "done": "Vollständig verpackt",
+    "serialized": "Seriennummer",
+    "lot": "Los",
+    "shortN": "{count} fehlen",
+    "damagedN": "{count} beschädigt",
+    "serialPlaceholder": "Seriennummer scannen oder eingeben",
+    "add": "Hinzufügen",
+    "packedToast": "{name} verpackt",
+    "unpackedToast": "Ein {name} herausgenommen",
+    "shortToast": "{name} als fehlend markiert",
+    "damagedToast": "{name} als beschädigt markiert"
+  },
+  "box": {
+    "title": "Box",
+    "none": "Noch keine Kartons. Fügen Sie welche unter Verpackung hinzu.",
+    "suggested": "Vorgeschlagen",
+    "own": "Eigenes Paket",
+    "fit": "Passt nach Größe"
+  },
+  "weight": {
+    "label": "Gewicht",
+    "unit": "Zwischen Gramm und Kilogramm wechseln",
+    "expected": "Erwartet ca. {weight}"
+  },
+  "packages": {
+    "title": "Kartons in dieser Bestellung",
+    "add": "Weiteren Karton hinzufügen",
+    "box": "Karton {n}",
+    "remove": "Diesen Karton entfernen",
+    "assignHint": "Wie viele von jedem Artikel in den ausgewählten Karton kommen.",
+    "assignQty": "Menge von {name} im ausgewählten Karton"
+  },
+  "photos": {
+    "title": "Nachweisfotos",
+    "take": "Foto aufnehmen",
+    "uploading": "Wird hochgeladen",
+    "none": "Noch keine Fotos.",
+    "alt": "Foto: {kind}",
+    "saved": "Foto gespeichert"
+  },
+  "print": {
+    "slip": "Lieferschein",
+    "invoice": "Rechnung",
+    "label": "Etikett"
+  },
+  "labels": {
+    "title": "Etiketten",
+    "hint": "Für die Oberseite jeder Packung: der Artikel und die enthaltene Menge.",
+    "count": "{count, plural, one {{count} Etikett} other {{count} Etiketten}}",
+    "mode": "Etiketten pro Position",
+    "perLine": "Eins pro Position",
+    "perUnit": "Eins pro Stück",
+    "size": "Etikettengröße",
+    "sheet": "A4-Bogen",
+    "pick": "Etikett für {name}",
+    "times": "x{count}",
+    "capped": "Höchstens {max} Etiketten pro Position.",
+    "preview": "Vorschau, {size}",
+    "print": "Drucken",
+    "download": "Herunterladen"
+  },
+  "tally": {
+    "packed": "Verpackt",
+    "packedOf": "{packed} von {total}",
+    "box": "Box",
+    "weight": "Gewicht",
+    "issues": "Fehlend oder beschädigt",
+    "seal": "Siegel",
+    "sealNext": "Verschließen & weiter {next}",
+    "next": "Nächstes Paket {next}",
+    "close": "Fertig"
+  },
+  "seal": {
+    "blocked": "Noch nicht bereit zum Verschließen",
+    "done": "{order} verschlossen",
+    "booked": "AWB {awb}",
+    "problems": {
+      "incomplete": "Einige Artikel sind nicht verpackt",
+      "noBox": "Karton auswählen",
+      "noWeight": "Gewicht eingeben",
+      "noPhoto": "Foto des verschlossenen Kartons aufnehmen",
+      "unassigned": "Jeden verpackten Artikel einem Karton zuordnen",
+      "noPackage": "Karton hinzufügen",
+      "weightOff": "Gewicht weicht von den Artikeln ab"
+    }
+  },
+  "hold": {
+    "button": "Anhalten",
+    "note": "Notiz für das Team (optional)",
+    "confirm": "Anhalten",
+    "release": "Zurück an den Packplatz",
+    "banner": "Angehalten: {reason}",
+    "done": "{order} angehalten",
+    "reasons": {
+      "short": "Unzureichender Bestand",
+      "damaged": "Beschädigt",
+      "wrong_item": "Falscher Artikel",
+      "address": "Problem mit der Adresse",
+      "other": "Sonstiges"
+    }
+  },
+  "holds": {
+    "empty": "Nichts angehalten.",
+    "filter": "Nach Bestellung, Name oder Grund filtern",
+    "age": "angehalten seit {age}",
+    "by": "von {name}",
+    "task": "Aufgabe",
+    "release": "Zurück an den Packplatz",
+    "reassign": "Lager neu zuweisen",
+    "cancel": "Sitzung abbrechen",
+    "confirmCancel": "Stornierung bestätigen",
+    "noOtherWarehouse": "Es gibt kein anderes aktives Lager.",
+    "done": {
+      "release": "{order} zurück an den Packplatz gegeben",
+      "cancel": "Sitzung für {order} abgebrochen",
+      "reassign": "{order} in ein anderes Lager verschoben"
+    }
+  },
+  "dispatch": {
+    "title": "Versand",
+    "waiting": "Wartet auf Versand",
+    "parcelUnit": "{count, plural, one {Paket} other {Pakete}}",
+    "oldest": "Älteste Verpackung um {time}",
+    "allClear": "Nichts wartet. Verschlossene Pakete erscheinen hier.",
+    "stages": "Versandschritte",
+    "scanNext": "Zum Übergeben scannen",
+    "scanOn": "Übergabe beim Scannen",
+    "scanOnHint": "Jeder Scan übergibt ein Paket",
+    "scanOffHint": "Scans suchen nur ein Paket",
+    "conveyor": "Pakete auf dem Band",
+    "gate": "SCAN",
+    "beltEmpty": "Keine Pakete warten auf den Versand.",
+    "columns": {
+      "packed": "Verpackt",
+      "labelled": "Etikettiert",
+      "awaiting_pickup": "Wartet auf Abholung",
+      "handed_over": "Übergeben"
+    },
+    "columnEmpty": "Hier ist nichts.",
+    "unbooked": "Nicht gebucht",
+    "noAwb": "Noch keine AWB",
+    "boxes": "{count, plural, one {{count} Karton} other {{count} Kartons}}",
+    "book": "Buchen",
+    "booked": "{awb} gebucht",
+    "printLabel": "Etikett drucken",
+    "markAwaiting": "Wartet auf Abholung",
+    "handOver": "Übergeben",
+    "labelled": "{order} etikettiert",
+    "awaiting": "{order} wartet auf Abholung",
+    "handedOver": "{order} übergeben",
+    "scanUnknown": "Kein Paket für {code} im Versand",
+    "abroad": {
+      "addTracking": "Sendungsverfolgung hinzufügen",
+      "noTracking": "Noch keine Sendungsnummer"
+    }
+  },
+  "settings": {
+    "open": "Stationseinstellungen",
+    "title": "Stationseinstellungen",
+    "loading": "Wird geladen",
+    "saved": "Einstellungen gespeichert",
+    "tolerance": "Gewichtstoleranz",
+    "toggles": {
+      "requireBox": {
+        "label": "Karton erforderlich",
+        "hint": "Vor dem Verschließen muss ein Karton ausgewählt werden."
+      },
+      "requireWeight": {
+        "label": "Gewicht erforderlich",
+        "hint": "Jeder Karton muss vor dem Verschließen gewogen werden."
+      },
+      "requireSealedPhoto": {
+        "label": "Nachweisfoto erforderlich",
+        "hint": "Mindestens ein Foto vor dem Verschließen."
+      },
+      "scanEachUnit": {
+        "label": "Einzeln zählen",
+        "hint": "Die Schaltfläche „Verpackt“ fügt pro Klick eine Einheit statt der ganzen Position hinzu."
+      },
+      "autoBookOnSeal": {
+        "label": "Sendung beim Verschließen buchen",
+        "hint": "Bucht beim Paketdienst, sobald der Karton verschlossen ist."
+      },
+      "autoPrintLabel": {
+        "label": "Etikett beim Verschließen drucken",
+        "hint": "Öffnet das Versandetikett nach erfolgreicher Buchung."
+      }
+    }
+  },
+  "packaging": {
+    "add": "Verpackung hinzufügen",
+    "addTitle": "Verpackung hinzufügen",
+    "editTitle": "Verpackung bearbeiten",
+    "formHint": "Innenmaße in cm. Produkte wählen eine Verpackung über ihren Code.",
+    "search": "Name, Code oder Barcode suchen",
+    "filter": "Nach Art filtern",
+    "all": "Alle",
+    "kinds": {
+      "box": "Box",
+      "poly": "Versandbeutel",
+      "tube": "Tube",
+      "case": "Kiste",
+      "envelope": "Umschlag",
+      "other": "Sonstiges"
+    },
+    "loading": "Verpackungen werden geladen",
+    "emptyTitle": "Noch keine Verpackungen",
+    "emptyBody": "Fügen Sie die Kartons, Versandbeutel, Versandrollen und Umschläge hinzu, in denen Sie versenden.",
+    "noMatch": "Keine passende Verpackung.",
+    "inner": "Innenmaße",
+    "maxWeight": "Max. Gewicht",
+    "tare": "Tara",
+    "cost": "Kosten",
+    "usedBy": "Verwendet von {count, plural, one {{count} Produkt} other {{count} Produkten}}",
+    "active": "{name} ist in Verwendung",
+    "edit": "{name} bearbeiten",
+    "delete": "{name} löschen",
+    "deleteTitle": "Diese Verpackung löschen?",
+    "deleteBody": "{count, plural, =0 {{name} wird entfernt.} other {{name} wird von {count} Produkten verwendet und wird daher deaktiviert statt entfernt.}}",
+    "name": "Name",
+    "code": "Code",
+    "codeHint": "Der Wert, den Produkte speichern, zum Beispiel drill_box.",
+    "kind": "Art",
+    "length": "Länge (cm)",
+    "breadth": "Breite (cm)",
+    "height": "Höhe (cm)",
+    "tareG": "Tara (g)",
+    "tareHint": "Gewicht der leeren Verpackung.",
+    "maxG": "Max. Gewicht (g)",
+    "costRs": "Kosten (Rs)",
+    "barcode": "Barcode",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "toast": {
+      "added": "Verpackung hinzugefügt",
+      "updated": "Verpackung gespeichert",
+      "on": "Verpackung aktiviert",
+      "off": "Verpackung deaktiviert",
+      "deleted": "{name} gelöscht",
+      "kept": "{name} wird verwendet und wurde daher stattdessen deaktiviert"
+    }
+  },
+  "proof": {
+    "title": "Wird verpackt",
+    "packedBy": "verpackt von {name}"
+  },
+  "events": {
+    "scan": "Gescannt",
+    "pack": "Verpackt",
+    "short": "Als Fehlmenge markiert",
+    "damaged": "Als beschädigt markiert",
+    "unpack": "Herausgenommen",
+    "wrong_item": "Falscher Artikel",
+    "box": "Karton ausgewählt",
+    "weight": "Gewicht festgelegt",
+    "photo": "Foto aufgenommen",
+    "hold": "Angehalten",
+    "release": "Freigegeben",
+    "seal": "Verschlossen",
+    "label": "Etikett gedruckt",
+    "book": "Sendung gebucht",
+    "pickup": "Als abholbereit markiert",
+    "handover": "Übergeben",
+    "note": "Notiz"
+  },
+  "toast": {
+    "undo": "Rückgängig machen",
+    "close": "Schließen"
+  },
+  "errors": {
+    "generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+  }
+}

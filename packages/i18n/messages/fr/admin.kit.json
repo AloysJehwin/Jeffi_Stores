@@ -1,20 +1,37 @@
 {
+  "dialog": {
+    "areYouSure": "Êtes-vous sûr ?",
+    "ok": "OK"
+  },
   "infinite": {
     "retry": "Réessayer",
+    "loadingMore": "Chargement…",
+    "loadMore": "Charger plus",
     "rows": "lignes",
+    "showing": "Affichage de <n>{shown}</n> {noun}",
+    "showingOf": "Affichage de <n>{shown}</n> sur <n>{total}</n> {noun}",
     "failed": "Échec du chargement"
   },
+  "select": {
+    "placeholder": "Sélectionner…",
+    "empty": "Aucun choix disponible pour le moment"
+  },
   "nav": {
+    "unread": "Non lus : {count}",
+    "notInPlan": "{label} (non inclus dans votre forfait)",
+    "open": "Ouvrir la navigation",
+    "close": "Fermer la navigation",
     "adminPanel": "Panneau d'administration"
   },
   "states": {
     "loadingNamed": "Chargement de {title}",
-    "loading": "Chargement"
+    "loading": "Chargement",
+    "couldNotLoad": "Impossible de charger cet élément"
   },
   "status": {
     "active": {
-      "true": "Active",
-      "false": "Inactive"
+      "true": "Actif",
+      "false": "Inactif"
     },
     "order": {
       "pending": "En attente",
@@ -22,30 +39,31 @@
       "processing": "En cours de traitement",
       "shipped": "Expédiée",
       "out_for_delivery": "En cours de livraison",
-      "delivered": "Livré",
-      "granted": "Accès autorisé",
+      "delivered": "Livrée",
+      "granted": "Accès accordé",
+      "cancel_requested": "Annulation demandée",
       "cancelled": "Annulée",
       "returned": "Retournée",
       "refunded": "Remboursé"
     },
     "payment": {
-      "paid": "Payée",
+      "paid": "Payé",
       "cod_collected": "Paiement à la livraison encaissé",
       "partial": "Partiellement payée",
       "pending": "En attente",
       "cod": "Paiement à la livraison",
       "cod_pending": "Paiement à la livraison en attente",
-      "unpaid": "Non payée",
-      "failed": "Échec",
+      "unpaid": "Non payé",
+      "failed": "Échoué",
       "refunded": "Remboursé",
-      "cancelled": "Annulée"
+      "cancelled": "Annulé"
     },
     "shipment": {
-      "created": "Créée le",
+      "created": "Créé",
       "picked_up": "Enlevé",
       "in_transit": "En transit",
       "out_for_delivery": "En cours de livraison",
-      "delivery_attempted": "Tentative de livraison effectuée",
+      "delivery_attempted": "Tentative de livraison",
       "delivered": "Livré",
       "rto_initiated": "Retour initié",
       "rto_in_transit": "Retour à l'expéditeur en cours",
@@ -53,11 +71,12 @@
       "rto_delivered": "Retourné à l'expéditeur"
     },
     "invoice": {
-      "draft": "Brouillon"
+      "draft": "Brouillon",
+      "finalized": "Finalisée"
     },
     "quotation": {
       "draft": "Brouillon",
-      "final": "Définitive",
+      "final": "Finalisé",
       "sent": "Envoyé",
       "accepted": "Accepté",
       "rejected": "Refusé",
@@ -66,19 +85,30 @@
     "step": {
       "todo": "À faire",
       "in_progress": "En attente",
-      "done": "Terminé",
-      "needs_attention": "À traiter",
+      "done": "OK",
+      "needs_attention": "Nécessite une attention",
       "skipped": "Ignoré"
     }
   },
   "stats": {
-    "daysShort": "{days} j"
+    "vsPrevious": "par rapport à la période précédente",
+    "daysShort": "{days} j",
+    "noData": "Aucune donnée pour le moment."
   },
   "charts": {
     "weekOf": "Semaine du {day}",
     "noData": "Aucune donnée pour cette période.",
+    "noDataShort": "Aucune donnée sur cette période",
+    "overPeriod": "{title} sur la période.",
+    "keyboardHint": "{label}. Utilisez les touches fléchées pour lire chaque point.",
+    "revenueOrders": "Chiffre d'affaires et commandes dans le temps",
+    "turnOnSeries": "Activez une série ci-dessus",
     "units": "unités",
     "orders": "commandes",
+    "valueUnit": "{value} {unit}",
+    "hourTitle": "{hour}:00  {value} {unit}",
+    "busiestHour": "Heure la plus active de {from}:00 à {to}:00 avec {max} {unit} (IST)",
+    "noUnit": "Aucun(e) {unit} sur cette période.",
     "granHint": {
       "day": "par jour",
       "week": "par semaine",
@@ -87,6 +117,7 @@
     "series": {
       "revenue": "Chiffre d'affaires",
       "orders": "Commandes",
+      "paidOrders": "Commandes payées",
       "aov": "Panier moyen",
       "units": "Unités",
       "customers": "Clients"
@@ -96,11 +127,12 @@
       "processing": "En cours de traitement",
       "shipped": "Expédiée",
       "out_for_delivery": "En cours de livraison",
-      "delivered": "Livré",
+      "delivered": "Livrée",
       "cancelled": "Annulée"
     }
   },
   "period": {
+    "presetsLabel": "Périodes prédéfinies",
     "presets": {
       "today": "Aujourd'hui",
       "yesterday": "Hier",
@@ -111,97 +143,198 @@
       "90d": "90 jours",
       "fy": "Cet exercice"
     },
+    "all": "Depuis le début",
+    "choose": "Choisir la période",
     "dateBy": "Date",
     "from": "De",
     "between": "à",
-    "to": "Destinataire",
+    "to": "Max.",
+    "versus": "par rapport à la période du {from} au {to}",
     "refresh": "Actualiser",
     "failed": "Échec du chargement",
-    "needsAttention": "À traiter",
+    "needsAttention": "Nécessite une attention",
     "allClear": "Rien à traiter pour le moment."
   },
   "draftLock": {
     "admin": "Administrateur",
+    "viewerEditing": "{name} (en modification)",
+    "viewerViewing": "{name} (en consultation)",
+    "lastActive": "Dernière activité {when}",
     "you": "Vous",
     "anotherAdmin": "Un autre administrateur",
+    "viewDraft": "Voir le brouillon (lecture seule) · {name}",
+    "handoverTitle": "Transmettre le brouillon",
+    "handoverDescription": "Cette personne devient l'éditeur ; vous conservez un accès en lecture seule.",
     "handOver": "Transférer",
     "loading": "Chargement…",
-    "takeOver": "Prendre le relais",
+    "noCandidates": "Aucun autre administrateur actif ne peut modifier ce brouillon.",
+    "takeoverTitle": "Reprendre le brouillon",
+    "takeoverDescription": "{name} perdra l'accès en modification et sera informé(e) de votre motif. Ses modifications non enregistrées ne seront pas conservées.",
+    "currentEditor": "L'éditeur actuel",
+    "takeOver": "Prendre la main",
     "reason": "Motif",
+    "mine": "Vous modifiez ce brouillon",
     "release": "Libérer",
+    "readOnly": "<b>Lecture seule.</b> {summary} · actif {when}",
+    "readOnlyTakenOver": "<b>Lecture seule.</b> {summary} · actif {when} · repris : {reason}",
     "requestAccess": "Demander l'accès",
+    "ownerLostAccess": "{name} ne peut plus modifier ce brouillon.",
+    "theEditor": "L'éditeur",
+    "noEditor": "Personne ne modifie ce brouillon.",
+    "unsaved": "Vos dernières modifications n'ont pas été enregistrées — <btn>Les copier</btn>",
+    "mineWithRequests": "Vous modifiez ce brouillon · {count, plural, one {{count} demande} many {{count} demandes} other {{count} demandes}}",
+    "closedToast": "{name} a {reason} ce brouillon",
+    "closedSummary": "{name} a {reason} ce brouillon · {ago}",
     "closedReason": {
+      "published": "publié",
+      "discarded": "supprimé",
+      "finalized": "finalisé",
       "sent": "envoyé",
-      "converted": "converti"
+      "converted": "converti",
+      "deleted": "supprimé",
+      "other": "clôturé"
     },
+    "tookOverToast": "{name} a repris ce brouillon",
+    "tookOverReasonToast": "{name} a repris ce brouillon : {reason}",
+    "nowHolds": "{name} détient désormais ce brouillon",
+    "lostHold": "Vous ne détenez plus ce brouillon",
+    "released": "Brouillon libéré",
+    "handedOver": "Brouillon transmis",
     "nowHold": "Vous détenez désormais ce brouillon",
     "lockFailed": "Impossible de mettre à jour le verrou du brouillon",
     "networkError": "Erreur réseau",
-    "requestSent": "Brouillon demandé à {name}"
+    "askedToast": "{name} a demandé ce brouillon",
+    "askedToastWithNote": "{name} a demandé ce brouillon : « {note} »",
+    "requestSent": "Brouillon demandé à {name}",
+    "handedTo": "Brouillon transmis à {name}",
+    "declined": "Demande refusée",
+    "withdrawn": "Demande retirée",
+    "deleted": "Brouillon supprimé",
+    "unclaimed": "Brouillon non attribué",
+    "draftBy": "Brouillon de {name} · commencé {ago}",
+    "someone": "Quelqu’un",
+    "anOwner": "Un propriétaire"
   },
   "form": {
     "show": "Afficher",
     "lockedByOther": "Une autre personne modifie ce brouillon",
     "discardDraft": "Supprimer le brouillon",
     "unsavedChanges": "Modifications non enregistrées",
-    "chooseFile": "Choisir un fichier"
+    "chooseFile": "Choisir un fichier",
+    "noFile": "Aucun fichier choisi"
   },
   "drafts": {
     "restore": "Restaurer",
     "discard": "Supprimer",
+    "discardChanges": "Abandonner les modifications ?",
+    "localNewer": "Une sauvegarde automatique locale plus récente existe pour ce brouillon.",
+    "editing": "Modification d’un brouillon. L’enregistrement en ligne reste inchangé jusqu’à ce que vous publiiez.",
     "status": {
       "saving": "Enregistrement…",
       "saved": "Brouillon enregistré",
       "error": "Échec de l'enregistrement",
+      "locked": "Lecture seule",
       "idle": "Brouillon"
     }
   },
   "actions": {
+    "noWriteAccess": "Vous n’avez pas les droits d’écriture",
     "copy": "Copier",
     "done": "Terminé.",
+    "failed": "Une erreur s’est produite.",
     "kind": {
-      "view": "Voir",
+      "view": "Afficher",
       "edit": "Modifier",
       "delete": "Supprimer",
       "send": "Envoyer",
+      "run": "Exécuter maintenant",
+      "toggle": "Basculer",
+      "download": "Télécharger",
       "open": "Ouvrir",
       "email": "E-mail",
       "print": "Imprimer",
       "duplicate": "Dupliquer",
       "revoke": "Révoquer",
       "document": "Document"
-    }
+    },
+    "confirmNamed": "{label} ?",
+    "more": "Plus d’actions",
+    "moreFor": "Plus d’actions : {name}"
   },
   "table": {
-    "all": "Tous",
+    "all": "Tout afficher",
+    "selectRow": "Sélectionner la ligne",
+    "empty": "Rien pour l’instant.",
     "retry": "Réessayer",
     "selectAll": "Sélectionner toutes les lignes chargées",
-    "actions": "Actions"
+    "actions": "Actions",
+    "selected": "{count, plural, one {{count} sélectionné} many {{count} sélectionnés} other {{count} sélectionnés}} <m>(sur {total} chargés)</m>",
+    "clearSelection": "Effacer la sélection"
   },
   "filters": {
+    "any": "Tous",
     "count": "{count, plural, one {{count} filtre} many {{count} filtres} other {{count} filtres}}",
     "hide": "Masquer les filtres",
+    "more": "Plus de filtres",
     "general": "Général",
     "yes": "Oui",
     "no": "Non",
-    "min": "Min.",
+    "yesOnly": "Oui uniquement",
+    "min": "Min",
     "max": "Max",
     "from": "De",
-    "to": "Destinataire",
+    "to": "À",
+    "chipFrom": "à partir de {value}",
+    "chipTo": "jusqu’à {value}",
+    "filterBy": "Filtrer par {label}",
     "title": "Filtres",
-    "selected": "{count} sélectionné(s)",
+    "titleDot": "Filtres · {count}",
+    "titleCount": "Filtres ({count})",
+    "selected": "{count, plural, one {{count} sélectionné} many {{count} sélectionnés} other {{count} sélectionnés}}",
+    "removeNamed": "Supprimer le filtre {label}",
     "reset": "Réinitialiser",
     "apply": "Appliquer",
     "clearAll": "Tout effacer",
+    "resetAll": "Tout réinitialiser",
+    "applyFilters": "Appliquer les filtres",
     "values": {
+      "any": "{label} : tous",
+      "browse": "Parcourir les valeurs de {label}",
+      "select": "Sélectionner {label}",
+      "search": "Rechercher {label}…",
+      "none": "Aucune valeur trouvée",
       "value": "Valeur",
       "products": "Produits",
-      "loading": "Chargement…"
+      "loading": "Chargement…",
+      "loadMore": "Charger plus",
+      "apply": "Appliquer ({count} sélectionnés)"
+    }
+  },
+  "list": {
+    "sortBy": "Trier par",
+    "sortDefault": "Tri : par défaut",
+    "sortNamed": "Tri : {label}",
+    "sortReverse": "Inverser l'ordre",
+    "sortDir": {
+      "text": {
+        "asc": "Croissant",
+        "desc": "Décroissant"
+      },
+      "number": {
+        "asc": "Croissant",
+        "desc": "Décroissant"
+      },
+      "date": {
+        "asc": "Plus anciens d'abord",
+        "desc": "Plus récents d'abord"
+      }
     }
   },
   "pager": {
     "rows": "lignes",
     "retry": "Réessayer",
+    "range": "<n>{from}–{to}</n> {noun}",
+    "rangeOf": "<n>{from}–{to}</n> sur <n>{total}</n> {noun}",
     "loading": "Chargement",
     "previous": "Page précédente",
     "next": "Page suivante",
@@ -209,49 +342,116 @@
   },
   "savedViews": {
     "networkError": "Erreur réseau",
+    "saveTitle": "Enregistrer la vue",
+    "saveMessage": "Nommez cet ensemble de filtres.",
+    "namePlaceholder": "ex. : Paiement à la livraison à expédier",
+    "saved": "« {name} » enregistrée",
+    "renameTitle": "Renommer la vue",
+    "newName": "Nouveau nom",
     "rename": "Renommer",
+    "deleteTitle": "Supprimer la vue",
     "deleteMessage": "Supprimer « {name} » ?",
+    "deleted": "Vue supprimée",
     "linkCopied": "Lien copié",
+    "copyFailed": "Impossible de copier le lien",
+    "by": "par {owner}",
+    "sharedWithTeam": "Partagée avec l'équipe",
+    "updateToCurrent": "Mettre à jour avec les filtres actuels",
+    "updated": "Vue mise à jour",
     "stopSharing": "Arrêter le partage",
     "shareWithTeam": "Partager avec l’équipe",
+    "unshared": "N'est plus partagée",
     "copyLink": "Copier le lien",
-    "views": "Vues",
+    "views": "Vues enregistrées",
+    "saveCurrent": "Enregistrer les filtres actuels comme vue",
     "loading": "Chargement…",
-    "shared": "Partagé",
-    "share": "Part"
+    "empty": "Aucune vue enregistrée pour le moment. Définissez des filtres, puis enregistrez-les ici.",
+    "mine": "Mes vues",
+    "shared": "Partagée",
+    "filtersCopied": "Lien vers ces filtres copié",
+    "shareFilters": "Partager ces filtres",
+    "share": "Partager"
   },
   "layout": {
-    "desktopTitle": "Ouvrez cette page sur un ordinateur"
+    "desktopTitle": "Ouvrez cette page sur un ordinateur",
+    "desktopMessage": "Cette fonction nécessite un écran plus grand. Ouvrez la même page sur un ordinateur pour effectuer des modifications.",
+    "goBack": "Retour"
   },
   "gallery": {
+    "driveVideoTitle": "Choisir une vidéo dans Drive",
+    "driveTitle": "Choisir dans Drive",
+    "use": "Utiliser",
+    "makePublic": "Rendre public ?",
+    "publishMessage": "{count, plural, one {Une copie de ce fichier sera placée dans la galerie publique afin que la boutique puisse l'afficher. Toute personne disposant du lien pourra voir la copie ; l'original dans Drive reste privé.} many {Des copies de ces {count} fichiers seront placées dans la galerie publique afin que la boutique puisse les afficher. Toute personne disposant du lien pourra voir les copies ; les originaux dans Drive restent privés.} other {Des copies de ces {count} fichiers seront placées dans la galerie publique afin que la boutique puisse les afficher. Toute personne disposant du lien pourra voir les copies ; les originaux dans Drive restent privés.}}",
     "addToGallery": "Ajouter à la galerie",
+    "chooseVideo": "Choisir une vidéo",
+    "chooseFromGallery": "Choisir dans la galerie",
+    "addCount": "Ajouter {count, plural, one {{count} image} many {{count} images} other {{count} images}}",
+    "addImages": "Ajouter des images",
     "images": "Images",
+    "videos": "Vidéos",
+    "searchByName": "Rechercher par nom…",
+    "fromDrive": "Depuis Drive",
     "allCategories": "Toutes les catégories",
+    "noImageMatches": "Aucune image ne correspond à vos filtres.",
+    "noImages": "Aucune image dans la galerie pour le moment.",
     "imagesNoun": "images",
+    "videosNoun": "vidéos",
+    "noVideoMatches": "Aucune vidéo ne correspond à votre recherche.",
+    "noVideos": "Aucune vidéo dans la galerie pour le moment.",
+    "video": "Vidéo",
     "aiVideo": "Vidéo IA"
   },
   "media": {
-    "urlPlaceholder": "https://… ou importer un fichier",
-    "uploading": "Téléversement…",
-    "upload": "Téléverser",
+    "urlPlaceholder": "https://… ou importer",
+    "uploading": "Envoi en cours…",
+    "uploadingVideo": "Téléversement de la vidéo…",
+    "upload": "Importer",
     "gallery": "Galerie",
-    "uploadFailed": "Échec de l'envoi",
+    "uploadFailed": "Échec du téléversement",
+    "copyImageFailed": "Impossible de copier l'image",
+    "imageOrVideoTypes": "Utilisez un fichier PNG, JPEG, WebP, GIF, MP4 ou WebM",
+    "imageTypes": "Utilisez une image PNG, JPEG, WebP ou GIF",
     "imageTooBig": "L'image doit faire moins de 5 MB",
     "imageUpdated": "Image mise à jour",
+    "videoTypes": "Utilisez une vidéo MP4 ou WebM",
     "videoTooBig": "La vidéo doit faire moins de 50 MB",
-    "empty": "Vide"
+    "videoUpdated": "Vidéo mise à jour",
+    "videoFailed": "Échec de l'envoi de la vidéo",
+    "empty": "Vide",
+    "video": "Vidéo",
+    "generateImage": "Générer une image",
+    "generateVideo": "Générer une vidéo",
+    "removeVideo": "Supprimer la vidéo",
+    "clearSlot": "Vider cet emplacement",
+    "loopNote": "Lecture en boucle sans le son. L'image sert d'affiche et s'affiche lorsque la vidéo est désactivée."
   },
   "setupParts": {
     "progress": "{done} sur {total} terminé(s)",
-    "skippedCount": "{count} ignoré(s)",
+    "needAttention": "{count} à traiter",
+    "waiting": "{count} en attente",
+    "skippedCount": "{count, plural, one {{count} ignoré} many {{count} ignorés} other {{count} ignorés}}",
+    "register": "Éléments à enregistrer",
+    "copyNamed": "Copier {label}",
+    "appliedOn": "Demande effectuée le",
     "noteOptional": "Note (facultatif)",
+    "notePlaceholder": "Numéro de référence, contact…",
+    "markApplied": "Marquer comme demandé",
     "approved": "Approuvé",
     "skip": "Passer",
+    "youApplied": "Demande effectuée",
+    "youAppliedOn": "Demande effectuée le {date}",
+    "markedApproved": "Marqué comme approuvé",
     "skipped": "Ignoré",
+    "missingKeys": "Manquant dans ce service d'administration : {keys}",
+    "allKeys": "Toutes les clés sont définies ({keys})",
+    "howToGet": "Comment l'obtenir",
     "consoles": "Consoles",
     "steps": "Étapes",
     "approvals": "Approbations et délais habituels",
-    "rejections": "Motifs de refus fréquents"
+    "rejections": "Refus fréquents",
+    "loadFailed": "Chargement impossible",
+    "platformNote": "Approbations que seule la plateforme accorde. L'état des clés est lu depuis ce service d'administration ; les approbations sont ce que vous marquez ici."
   },
   "dashboard": {
     "channel": "Canal",
@@ -265,61 +465,118 @@
         "all": "Tous les canaux",
         "online": "En ligne",
         "cod": "Paiement à la livraison",
-        "business": "Professionnels"
+        "business": "Professionnel"
       },
       "sections": {
-        "timeToShip": "Délai d'expédition"
+        "weekdayRhythm": "Rythme hebdomadaire",
+        "timeToShip": "Délai d'expédition",
+        "throughput": "Débit · hebdomadaire",
+        "topProducts": "Produits les plus expédiés"
       }
     },
     "compare": {
+      "current": "Cette période",
       "previous": "Précédent",
-      "empty": "Aucune donnée pour cette période."
+      "empty": "Aucune donnée pour cette période.",
+      "label": "{current} par rapport à {previous}, {count, plural, one {{count} point} many {{count} points} other {{count} points}}. Utilisez les touches fléchées pour examiner."
     },
     "delta": {
-      "flat": "Aucune modification"
+      "noData": "Aucune donnée d'évolution",
+      "flat": "Aucun changement",
+      "up": "En hausse de {value} pour cent",
+      "down": "En baisse de {value} pour cent"
     },
     "calendar": {
-      "more": "Plus"
+      "less": "Moins",
+      "more": "Plus",
+      "empty": "Aucune expédition pour le moment.",
+      "label": "Commandes expédiées par jour sur {weeks, plural, one {{weeks} semaine} many {{weeks} semaines} other {{weeks} semaines}}",
+      "shipped": "{count} expédiées",
+      "order": "Lun – Dim, de haut en bas"
     },
     "flow": {
-      "placed": "Passée",
-      "paid": "Payée",
+      "empty": "Aucune commande passée sur cette période.",
+      "placed": "Passées",
+      "paid": "Payé",
       "shipped": "Expédiée",
-      "delivered": "Livré"
+      "delivered": "Livrée",
+      "cancelled": "Annulées <b>{count}</b>",
+      "returned": "Retournées <b>{count}</b>"
     },
     "iso": {
       "subject": "Commandes expédiées",
       "unit": "expédiée",
       "empty": "Aucune expédition sur cette période.",
+      "summary": "{subject} par jour sur {weeks, plural, one {{weeks} semaine} many {{weeks} semaines} other {{weeks} semaines}} : {total} au total.",
+      "summaryBusiest": "{subject} par jour sur {weeks, plural, one {{weeks} semaine} many {{weeks} semaines} other {{weeks} semaines}} : {total} au total, pic le {date} avec {value}.",
+      "rotate": "{summary} Utilisez les flèches gauche et droite pour faire pivoter.",
+      "cell": "{date} : {value} {unit}",
+      "busiest": "Jour le plus actif",
+      "vsAverage": "{unit} · {ratio}× la moyenne quotidienne",
+      "others": "Autres",
+      "hintBar": "Survolez une barre pour plus de détails · faites glisser pour pivoter",
+      "hintCell": "Survolez une cellule pour plus de détails",
       "date": "Date",
-      "details": "Informations"
+      "details": "Détails"
+    },
+    "metrics": {
+      "empty": "Aucune donnée de traitement pour le moment."
     },
     "products": {
+      "empty": "Aucun produit expédié sur cette période.",
       "product": "Produit",
-      "shipped": "Expédiée",
-      "avgDays": "Jours moy."
+      "shipped": "Expédiés",
+      "onTime": "Dans les délais",
+      "avgDays": "Jours en moy.",
+      "lastWeeks": "8 dern. sem.",
+      "trend": "{count, plural, one {Dernière semaine} many {{count} dernières semaines} other {{count} dernières semaines}} : {values}"
     },
     "spark": {
-      "label": "Tendance"
+      "label": "Tendance",
+      "noData": "{label} : aucune donnée"
     },
     "throughput": {
       "shipped": "Expédiée",
-      "placed": "Passée"
+      "placed": "Passées",
+      "empty": "Aucune activité hebdomadaire pour le moment.",
+      "backlog": "En attente : {count}",
+      "name": "Commandes passées et expédiées par semaine",
+      "label": "{name}, {count, plural, one {{count} semaine} many {{count} semaines} other {{count} semaines}}. Utilisez les flèches pour parcourir.",
+      "weekOf": "Semaine du {date}"
+    },
+    "timeToShip": {
+      "empty": "Aucune commande expédiée pour le moment.",
+      "median": "Médiane {days} j",
+      "bucket": "{bucket} : {count, plural, one {{count} commande} many {{count} commandes} other {{count} commandes}}",
+      "within": "{percent} % expédiées sous 2 jours"
+    },
+    "weekdayBars": {
+      "day": "{date} : {count} passées",
+      "dayToday": "{date} : {count} passées (aujourd'hui)",
+      "average": "Moy. {value}",
+      "empty": "Aucune commande passée cette semaine pour le moment."
     },
     "rhythm": {
-      "unit": "expédiée"
+      "unit": "expédiés",
+      "empty": "Aucune expédition pour le moment.",
+      "bar": "{day} : {value} {unit} par jour en moyenne",
+      "summary": "Pic le {day} · week-ends {value}"
     }
   },
   "drive": {
     "items": {
+      "moreActions": "Plus d’actions",
+      "systemFolder": "Dossier système",
+      "owner": "Propriétaire : {name}",
       "team": "Équipe",
       "count": "{count, plural, one {{count} article} many {{count} articles} other {{count} articles}}"
     },
     "columns": {
+      "uploadedBy": "Importé par",
       "name": "Nom",
       "amount": "Montant",
       "size": "Taille",
-      "deleted": "Supprimé",
+      "deleted": "Supprimé le",
       "added": "Ajouté",
       "supplier": "Fournisseur",
       "customer": "Client"
@@ -327,112 +584,336 @@
     "folders": "Dossiers",
     "files": "Fichiers",
     "select": "Sélectionner {name}",
+    "loadingFiles": "Chargement des fichiers",
     "drive": "Drive",
+    "myDrive": "Mon Drive",
     "gallery": "Galerie",
+    "trash": "Corbeille",
     "documents": "Documents",
+    "privacyNote": "Les fichiers ici sont réservés au personnel. Les liens sont signés et expirent après quelques minutes. Les éléments de la galerie sont publics.",
     "picker": {
+      "title": "Choisir dans Drive",
+      "wrongType": "Ce type ne peut pas être utilisé ici",
+      "tooLarge": "Plus de {size}",
+      "onlyKindsAndSize": "Uniquement {kinds}, jusqu’à {size}",
+      "onlyKinds": "Uniquement {kinds}",
+      "upTo": "jusqu’à {size}",
+      "pickUpTo": "Sélectionnez jusqu’à {max}",
+      "attachCount": "Joindre {count, plural, one {{count} fichier} many {{count} fichiers} other {{count} fichiers}}",
+      "attach": "Joindre",
+      "folder": "Dossier",
+      "searchAll": "Rechercher dans tous les fichiers",
+      "noMatch": "Aucun fichier ne correspond à votre recherche.",
+      "emptyUpload": "Rien pour l’instant. Importez un fichier pour l’utiliser.",
+      "empty": "Rien pour l’instant.",
       "nouns": {
         "image": "images",
+        "video": "vidéos",
         "audio": "audio",
-        "doc": "documents"
+        "pdf": "PDF",
+        "doc": "documents",
+        "other": "autres fichiers"
       }
     },
     "kinds": {
+      "all": "Tous les types",
       "image": "Images",
+      "video": "Vidéos",
       "audio": "Audio",
+      "pdf": "PDF",
       "doc": "Documents",
       "other": "Autre"
     },
-    "selected": "{count} sélectionné(s)",
-    "upload": "Téléverser",
+    "selected": "{count, plural, one {{count} sélectionné} many {{count} sélectionnés} other {{count} sélectionnés}}",
+    "searchFolder": "Rechercher dans ce dossier",
+    "upload": "Importer",
     "showMore": "Afficher plus",
+    "showMoreOf": "Afficher plus ({shown} sur {total})",
+    "openFolder": "Ouvrir un dossier",
+    "noFolders": "Aucun dossier à l’intérieur",
+    "openRecord": "Ouvrir la fiche",
+    "openInGoogle": "Ouvrir dans Google",
+    "download": "Télécharger",
+    "saveToGoogle": "Enregistrer dans Google Drive",
+    "linkGoogleFolder": "Associer un dossier Google",
+    "clearSelection": "Effacer la sélection",
+    "fromRecords": "· Généré à partir de vos données, toujours à jour",
     "move": {
-      "up": "Monter"
+      "topLevel": "la racine",
+      "moveTo": "Déplacer vers {place}",
+      "up": "Monter",
+      "folder": "Déplacer le dossier",
+      "file": "Déplacer le fichier",
+      "files": "Déplacer {count} fichiers"
+    },
+    "preview": {
+      "public": "Public (galerie)",
+      "newTab": "Ouvrir dans un nouvel onglet",
+      "noPreview": "Aucun aperçu pour ce type de fichier. Téléchargez-le pour l’ouvrir."
     },
     "share": {
       "levels": {
         "view": {
-          "label": "Lecture seule"
+          "label": "Lecture",
+          "hint": "Ouvrir et télécharger"
         },
         "edit": {
-          "label": "Peut modifier"
+          "label": "Modification",
+          "hint": "Peut aussi importer, renommer, déplacer et supprimer"
+        },
+        "manage": {
+          "label": "Peut gérer",
+          "hint": "Peut aussi partager avec d'autres personnes"
         }
       },
+      "everyone": "Toutes les personnes ayant le rôle {role}",
       "roles": "Rôles",
       "staff": "Membre du personnel",
       "people": "Personnes",
       "title": "Partager « {name} »",
+      "description": "Seuls les membres du personnel peuvent obtenir un accès. Les fichiers restent privés : les liens sont signés et expirent au bout de quelques minutes.",
+      "general": "Accès général",
+      "add": "Ajouter des personnes ou des rôles",
+      "choose": "Choisissez une personne ou un rôle",
       "loading": "Chargement…",
-      "share": "Part"
+      "share": "Partager",
+      "withAccess": "Personnes ayant accès",
+      "none": "Partagé avec personne pour le moment.",
+      "role": "Rôle : {role}",
+      "remove": "Retirer l'accès"
     },
     "visibility": {
       "private": "Privé",
-      "team": "Toute l'équipe",
+      "team": "Toute l’équipe",
       "shared": "Partagé"
+    },
+    "visibilityHint": {
+      "private": "Vous seul et les personnes avec qui vous partagez",
+      "team": "Toutes les personnes ayant accès au Drive",
+      "shared": "Personnes avec qui vous partagez"
     },
     "docs": {
       "invoices": {
-        "name": "Factures"
+        "name": "Factures",
+        "search": "Rechercher des factures",
+        "none": "Aucune facture pour le moment"
+      },
+      "cashSales": {
+        "name": "Reçus de vente au comptant",
+        "search": "Rechercher des reçus de vente au comptant",
+        "none": "Aucun reçu de vente au comptant pour le moment"
       },
       "quotations": {
-        "name": "Devis"
+        "name": "Devis",
+        "search": "Rechercher des devis",
+        "none": "Aucun devis pour le moment"
       },
       "purchaseOrders": {
         "name": "Bons de commande",
+        "search": "Rechercher des bons de commande",
         "none": "Aucun bon de commande pour le moment"
       },
       "packingSlips": {
-        "name": "Bordereaux d'emballage"
+        "name": "Bons de livraison",
+        "search": "Rechercher des bons de livraison",
+        "none": "Aucun bon de livraison pour le moment"
       },
       "shippingLabels": {
-        "name": "Étiquettes de livraison"
+        "name": "Étiquettes d'expédition",
+        "search": "Rechercher des étiquettes d'expédition",
+        "none": "Aucune étiquette d'expédition pour le moment"
       }
     },
     "toast": {
+      "savedOne": "Enregistré dans Mes fichiers",
+      "savedMany": "{count} fichiers enregistrés dans Mes fichiers",
+      "trashedOne": "Placé dans la corbeille",
+      "trashedMany": "{count} fichiers placés dans la corbeille",
+      "folderDeleted": "Dossier supprimé",
+      "restoredOne": "Restauré",
+      "restoredMany": "{count} fichiers restaurés",
       "addedToGallery": "Ajouté à la galerie",
       "moved": "Déplacé"
+    },
+    "rename": {
+      "file": "Renommer le fichier",
+      "folder": "Renommer le dossier",
+      "newName": "Nouveau nom"
+    },
+    "delete": {
+      "fileTitle": "Supprimer le fichier ?",
+      "filesTitle": "Supprimer {count} fichiers ?",
+      "filesMessage": "Ils seront placés dans la corbeille et pourront être restaurés pendant 30 jours.",
+      "folderTitle": "Supprimer « {name} » ?",
+      "folderMessage": "Le dossier et tout son contenu seront placés dans la corbeille."
+    },
+    "publish": {
+      "title": "Ajouter à la galerie ?",
+      "message": "Une copie de « {name} » sera ajoutée à la galerie publique, où toute personne disposant du lien pourra la voir. L'original reste privé ici."
     },
     "menu": {
       "open": "Ouvrir",
       "restore": "Restaurer",
       "rename": "Renommer",
       "move": "Déplacer",
-      "share": "Part",
-      "addToGallery": "Ajouter à la galerie"
+      "share": "Partager",
+      "shareAccess": "Partage et accès",
+      "addToGallery": "Ajouter à la galerie",
+      "linkGoogle": "Associer à Google Drive"
     },
     "google": {
+      "importedFrom": "Importé depuis Google Drive",
+      "summary": {
+        "imported": "{count, plural, one {{count} fichier importé} many {{count} fichiers importés} other {{count} fichiers importés}}",
+        "saved": "{count, plural, one {{count} fichier enregistré} many {{count} fichiers enregistrés} other {{count} fichiers enregistrés}}",
+        "leftOut": "{count} ignoré(s)",
+        "moreSmaller": "il en reste d'autres, relancez avec une sélection plus petite",
+        "inSync": "Déjà synchronisé",
+        "fromGoogle": "{count, plural, one {{count} fichier} many {{count} fichiers} other {{count} fichiers}} depuis Google",
+        "toGoogle": "{count, plural, one {{count} fichier} many {{count} fichiers} other {{count} fichiers}} vers Google",
+        "moreSync": "il en reste d'autres, synchronisez à nouveau"
+      },
+      "syncFinished": "Synchronisation terminée",
+      "unlinkTitle": "Dissocier ce dossier ?",
+      "unlinkMessage": "La synchronisation avec « {name} » s'arrêtera. Les fichiers seront conservés des deux côtés.",
       "unlink": "Dissocier",
+      "unlinked": "Dissocié",
+      "linkedTo": "Associé au dossier Google Drive <strong>{name}</strong>",
+      "syncedAt": "· synchronisé {time}",
+      "notSynced": "· pas encore synchronisé",
       "syncing": "Synchronisation…",
       "syncNow": "Synchroniser maintenant",
-      "working": "En cours…",
+      "saveTo": "Enregistrer dans « {name} »",
+      "saveNote": "Une copie sera placée dans le dossier de votre choix. Un nouvel enregistrement mettra cette copie à jour, sauf si elle a été modifiée dans Google.",
+      "savedTo": "Enregistré dans Google Drive",
+      "linkTitle": "Associer « {name} » à Google Drive",
+      "linkPick": "Associer « {name} »",
+      "linkNote": "Rien n'est transféré tant que vous n'appuyez pas sur Synchroniser maintenant. La synchronisation copie dans les deux sens : le fichier le plus récent l'emporte et rien n'est supprimé. Toutes les personnes ayant accès à ce dossier verront les fichiers reçus.",
+      "linked": "Associé. Appuyez sur Synchroniser maintenant pour copier les fichiers.",
+      "working": "Traitement en cours…",
+      "sharedDrive": "Drive partagé",
+      "allowTitle": "Autoriser l'accès à votre Google Drive",
+      "connectWorkspace": "Connecter Google Workspace",
+      "browseBody": "Parcourez et recherchez vos fichiers Google Drive et vos Drive partagés ici, puis importez ceux de votre choix. Rien n'est copié avant que vous ne cliquiez.",
+      "allowDrive": "Autoriser Google Drive",
+      "connectDrive": "Connecter Google Drive",
+      "noPreview": "Aucun aperçu disponible pour ce fichier",
+      "searchResults": "· Résultats de recherche",
+      "searchPlaceholder": "Rechercher dans Google Drive et les Drive partagés",
       "import": "Importer",
+      "connectAgain": "Se reconnecter",
+      "openNamed": "Ouvrir {name} dans Google",
+      "sharedDrives": "Drive partagés",
+      "importOne": "Importer « {name} »",
+      "importMany": "Importer {count} éléments",
+      "importTo": "Importer dans {place}",
       "myFiles": "Mes fichiers",
+      "arriveAs": "Les fichiers Google Docs, Sheets et Slides sont importés en tant que",
+      "office": "fichiers Word, Excel et PowerPoint",
+      "pdf": "fichiers PDF",
+      "errors": {
+        "accessDenied": "La connexion à Google a été annulée",
+        "scopeDenied": "L’autorisation a été refusée, aucune modification n’a donc été effectuée",
+        "exchangeFailed": "Google n’a pas finalisé la connexion. Veuillez réessayer.",
+        "notConfigured": "La connexion à Google n’est pas encore configurée sur cette plateforme",
+        "other": "La connexion à Google n’a pas abouti"
+      },
+      "connectFailed": "Impossible de connecter Google Workspace. {reason}",
+      "connected": "Google Workspace connecté",
+      "disconnectTitle": "Déconnecter Google Workspace ?",
+      "disconnectMessage": "Google retirera l’accès de cette application au compte. Cela inclut tout autre service connecté avec le même compte Google, comme Merchant Center, Ads, YouTube ou la synchronisation de feuilles de calcul. Les fichiers déjà importés restent ici et rien n’est supprimé dans Google.",
       "disconnect": "Déconnecter",
+      "disconnected": "Déconnecté",
+      "removedHere": "Supprimé ici. Google n’a pas confirmé : veuillez également supprimer l’application sur myaccount.google.com/permissions.",
       "on": {
         "connected": "Connecté",
+        "connectedAs": "Connecté en tant que {email}",
         "notConnected": "Non connecté"
+      },
+      "notSetUp": "La connexion à Google n’est pas encore configurée sur cette plateforme.",
+      "features": {
+        "base": {
+          "name": "Export vers Google Sheets",
+          "what": "Exportez des listes vers Google Sheets et actualisez-les. Seuls les fichiers créés par cette application sont modifiés."
+        },
+        "drive": {
+          "what": "Parcourez votre Drive et les Drive partagés et effectuez-y des recherches, importez des fichiers ici, enregistrez des fichiers là-bas et synchronisez les dossiers que vous associez."
+        },
+        "docs": {
+          "what": "Modifiez les descriptions de produits, les textes des pages et les notes de devis dans Google Docs, puis récupérez le texte."
+        }
       },
       "feature": {
         "on": "Activé",
-        "off": "Désactivé"
+        "allow": "Autoriser",
+        "off": "Désactivé",
+        "note": "Chaque fonctionnalité demande sa propre autorisation à Google lors de la première utilisation. Les fichiers ne sont transférés que lorsqu’une personne clique."
       },
+      "allowFeature": "Autoriser {name}",
+      "continue": "Continuer vers Google",
+      "askAdmin": "Demandez à un administrateur pouvant modifier le Drive d’activer cette option.",
+      "asksYou": "Google vous demande votre autorisation. Aucun échange n’a lieu entre Google et cette boutique tant que vous ne cliquez pas.",
+      "newTab": "La connexion s’ouvre dans un nouvel onglet : cette page reste inchangée.",
       "done": "Terminé"
     },
+    "search": {
+      "trash": "Rechercher dans la corbeille",
+      "all": "Rechercher dans tous vos fichiers"
+    },
+    "empty": {
+      "noMatch": "Aucun fichier ne correspond à votre recherche",
+      "trash": "La corbeille est vide",
+      "gallery": "Aucune image dans la galerie pour le moment",
+      "root": "Votre Drive est vide",
+      "folder": "Ce dossier est vide",
+      "trashBody": "Les fichiers supprimés sont conservés ici pendant 30 jours avant d'être définitivement effacés.",
+      "uploadBody": "Déposez des fichiers ici ou utilisez Importer. Les fichiers envoyés dans les discussions avec le support et à l'assistant sont également conservés dans le Drive."
+    },
+    "drop": {
+      "gallery": "Déposez pour importer dans la galerie",
+      "folder": "Déposez pour importer dans {name}",
+      "myFiles": "Déposez pour importer dans Mes fichiers"
+    },
     "layout": {
-      "label": "Disposition",
+      "label": "Mise en page",
       "grid": "Grille",
       "list": "Liste"
     },
     "uploads": {
+      "done": "Importations",
       "running": "Importation de {count}…"
     },
     "newFolder": {
-      "create": "Créer"
+      "title": "Nouveau dossier",
+      "create": "Créer",
+      "name": "Nom du dossier",
+      "who": "Qui peut le voir"
     }
   },
   "providers": {
+    "errors": {
+      "save": "Impossible d'enregistrer {key}",
+      "reset": "Impossible de réinitialiser {key}"
+    },
     "keys": {
-      "ready": "Prêt"
+      "inSecrets": "Clés dans les secrets",
+      "missing": "{name} manquant",
+      "missingMore": "{count, plural, one {{name} et {count} autre manquants} many {{name} et {count} autres manquants} other {{name} et {count} autres manquants}}",
+      "ready": "Prêt",
+      "notReady": "Pas prêt"
+    },
+    "twilio": {
+      "title": "Ligne de test Twilio",
+      "fromFormat": "E.164, par ex. +14155550100.",
+      "keys": "SID et jeton du compte",
+      "testHint": "Vérifie le compte Twilio dans les secrets. Aucun appel n'est passé.",
+      "save": "Enregistrer la ligne de test",
+      "from": "Numéro d'appel",
+      "fromHelp": "Un numéro Twilio compatible avec la voix. Il n'appelle que les numéros de test.",
+      "numbers": "Numéros de test",
+      "addNumber": "Ajouter un numéro de test",
+      "numbersHelp": "Les seuls numéros que la ligne de test peut appeler.",
+      "numberFormat": "Utilisez le format E.164 : + suivi de l'indicatif du pays et du numéro."
     },
     "saveFailed": "Échec de l'enregistrement",
     "sectionSaved": "{label} enregistré",
@@ -440,31 +921,120 @@
     "saving": "Enregistrement…",
     "test": {
       "couldNotRun": "Impossible d’exécuter le test",
+      "passed": "Test réussi",
       "failed": "Échec du test",
       "testing": "Test en cours…",
       "button": "Tester"
     },
     "title": "Fournisseurs",
+    "storeOverride": "Paramètre propre à la boutique",
+    "inherited": "Hérité de la plateforme",
     "platformDefault": "Valeur par défaut de la plateforme",
     "reset": "Réinitialiser",
     "channels": {
+      "calling": "Appels",
+      "sendingThrough": "Envoi via {provider}",
+      "neither": "Ni {first} ni {second} n'est configuré, {channel} ne peut donc pas envoyer.",
+      "fallback": "{provider} n'est pas encore configuré, {channel} envoie donc via {other} en attendant.",
+      "needed": "Requis : {needs}",
+      "resetDone": "{channel} réinitialisé aux paramètres par défaut de la plateforme",
+      "messagingAndCalling": "Messagerie et appels",
       "messaging": "Messagerie",
+      "save": "Enregistrer les fournisseurs",
+      "providerOf": "Fournisseur {channel}",
       "notSet": "Non défini",
-      "numbers": "Chiffres"
+      "managed": "Géré par la plateforme",
+      "notSetKeep": "Non défini : les boutiques conservent leur choix précédent",
+      "resetAria": "Rétablir la valeur par défaut de la plateforme pour {channel}",
+      "numbers": "Numéros"
     },
     "page": {
-      "store": "Boutique"
+      "unreachable": "Impossible de joindre le serveur",
+      "loadFailed": "Impossible de charger les fournisseurs",
+      "overridesTitle": "Remplacements par boutique",
+      "overridesIntro": "Les fournisseurs et le routage IA propres à une boutique, qui priment sur la valeur par défaut de la plateforme.",
+      "readOnly": "Lecture seule : les modifications se font dans le contrôleur.",
+      "configOnly": "Configuration uniquement.",
+      "keys": "Les clés sont stockées dans les secrets de la plateforme.",
+      "store": "Boutique",
+      "showing": "Affichage",
+      "scope": "Portée",
+      "pickStore": "Choisissez une boutique",
+      "pickStoreBody": "Son routage SMS, WhatsApp et IA s'affiche ici. Tout ce qu'elle ne remplace pas suit la valeur par défaut de la plateforme.",
+      "showingStore": "Affichage de <store>{name}</store>. Tout ce qui n'a pas de remplacement propre à la boutique suit la valeur par défaut de la plateforme.",
+      "thisStore": "cette boutique",
+      "loading": "Chargement des fournisseurs"
     },
     "caps": {
-      "image": "Images"
+      "text": "Texte et chat",
+      "image": "Images",
+      "video": "Vidéo",
+      "stt": "Reconnaissance vocale",
+      "tts": "Synthèse vocale",
+      "embed": "Embeddings"
+    },
+    "capNotes": {
+      "text": "La vision suit le texte."
     },
     "routing": {
-      "default": "Par défaut"
+      "title": "Routage IA",
+      "unhealthy": "Défaillant : la passerelle l'ignore pour le moment",
+      "notConfigured": "Non configuré sur la plateforme",
+      "followsAgain": "{capability} suit de nouveau la plateforme",
+      "storeDescription": "Chaque fonctionnalité essaie ses fournisseurs dans l'ordre et passe au suivant en cas d'échec. Les prix correspondent à ce que cette boutique paie par utilisation.",
+      "platformDescription": "Chaque fonctionnalité essaie ses fournisseurs dans l'ordre et passe au suivant en cas d'échec. Les boutiques suivent ce réglage, sauf si elles définissent le leur. Les prix correspondent à ce qu'une boutique paie par utilisation.",
+      "save": "Enregistrer le routage IA",
+      "gatewayDown": "La passerelle IA n'a pas répondu. Le routage reste modifiable à partir des paramètres enregistrés ; les listes de modèles et l'état de disponibilité restent inconnus jusqu'à son rétablissement.",
+      "defaultQuality": "Qualité par défaut",
+      "imageQuality": "Qualité d'image par défaut",
+      "callerDecides": "Au choix de l'appelant",
+      "resetAria": "Rétablir {capability} sur la valeur de la plateforme",
+      "orderOf": "Ordre pour {capability}",
+      "addOne": "Ajoutez au moins un fournisseur.",
+      "notInOrder": "Hors de l'ordre",
+      "addTo": "Ajouter {provider} à {capability}",
+      "notConfiguredTag": "· non configuré",
+      "modelFor": "Modèle {capability} pour {provider}",
+      "modelsUnknown": "Liste des modèles inconnue tant que la passerelle est hors service",
+      "defaultModel": "Modèle par défaut",
+      "default": "Par défaut",
+      "notOffered": "{model} (non proposé)",
+      "noPrice": "Aucun prix défini",
+      "position": "Position",
+      "moveUp": "Monter {provider} dans {capability}",
+      "earlier": "Précédemment",
+      "moveDown": "Descendre {provider} dans {capability}",
+      "later": "Plus tard",
+      "removeFrom": "Retirer {provider} de {capability}",
+      "removeFromOrder": "Retirer de l'ordre",
+      "embedProvider": "Fournisseur d'embeddings",
+      "reembedStore": "Le changement recalcule les embeddings du catalogue de cette boutique. La recherche utilise les mots-clés jusqu'à la fin de l'opération.",
+      "reembedPlatform": "Le changement recalcule les embeddings du catalogue de chaque boutique qui suit la plateforme. La recherche utilise les mots-clés jusqu'à la fin de l'opération."
     },
     "quality": {
       "draft": "Brouillon",
       "standard": "Standard",
       "premium": "Premium"
+    },
+    "units": {
+      "text": "pour 1k jetons d'entrée",
+      "image": "par image",
+      "video": "par seconde",
+      "stt": "par minute",
+      "tts": "pour 1k caractères",
+      "embed": "pour 1k jetons d'entrée"
+    },
+    "regions": {
+      "mumbai": "Mumbai",
+      "singapore": "Singapour"
+    },
+    "azureRegions": {
+      "centralindia": "Inde centrale",
+      "southindia": "Inde du Sud",
+      "westindia": "Inde de l'Ouest",
+      "southeastasia": "Asie du Sud-Est",
+      "eastasia": "Asie de l'Est",
+      "uaenorth": "Émirats arabes unis Nord"
     },
     "languages": {
       "en": "Anglais",
@@ -477,40 +1047,146 @@
       "bn": "Bengali",
       "gu": "Gujarati"
     },
+    "integrations": {
+      "title": "Intégrations",
+      "description": "Appels, IA vocale des appels et DLT pour les SMS en Inde. Configuration uniquement : les clés sont lues dans les secrets de la plateforme.",
+      "voiceMissing": "La configuration vocale ne s'est pas chargée.",
+      "incomplete": "Incomplet"
+    },
     "exotel": {
-      "region": "Région"
+      "title": "Appels Exotel",
+      "idFormat": "Lettres, chiffres, - et _ uniquement.",
+      "phoneFormat": "Un numéro de téléphone, p. ex. +911401234567.",
+      "keys": "Clé API et jeton",
+      "testHint": "Lit le solde du compte avec les clés des secrets. Aucun appel n'est passé.",
+      "save": "Enregistrer Exotel",
+      "accountSid": "SID du compte",
+      "accountSidHelp": "Exotel → Settings → API settings.",
+      "region": "Région",
+      "callerNumber": "Numéro de l'appelant",
+      "callerHelp": "Votre ExoPhone de la série 140.",
+      "appId": "ID de l'application AgentStream",
+      "appIdHelp": "Le flux App Bazaar avec l'applet AgentStream."
     },
     "voice": {
-      "language": "Langage"
+      "title": "Voix des appels",
+      "modelFormat": "Un identifiant de modèle, par ex. claude-haiku-5-5.",
+      "speakerFormat": "Nom du locuteur en minuscules.",
+      "azureFormat": "Une voix comme hi-IN-SwaraNeural.",
+      "federation": "Claude via la fédération d'identité de charge de travail",
+      "testSarvam": "Tester Sarvam",
+      "testSarvamHint": "Vérifie la clé Sarvam dans les secrets. Rien n'est prononcé ni transcrit.",
+      "testAzure": "Tester Azure Speech",
+      "testAzureHint": "Demande à la région un jeton de courte durée avec la clé enregistrée dans les secrets.",
+      "save": "Enregistrer la voix des appels",
+      "sttOrder": "Ordre des moteurs de reconnaissance vocale",
+      "thenEngine": "{first}, puis {second}",
+      "takeover": "Le second prend le relais lorsque le premier ne peut pas démarrer.",
+      "ttsEngine": "Moteur de synthèse vocale",
+      "llm": "Modèle Claude pour les appels",
+      "llmHelp": "Gère le dialogue des appels. Par défaut : {model}.",
+      "sttModel": "Modèle de reconnaissance vocale Sarvam",
+      "ttsModel": "Modèle de synthèse vocale Sarvam",
+      "azureRegion": "Région Azure Speech",
+      "perLanguage": "Voix par langue",
+      "speakers": "Locuteurs Sarvam et Azure",
+      "language": "Langue",
+      "sarvamVoice": "Voix Sarvam",
+      "azureVoice": "Voix Azure",
+      "sarvamVoiceFor": "Voix Sarvam pour {language}",
+      "azureVoiceFor": "Voix Azure pour {language}",
+      "emptyDefault": "Un champ vide utilise la valeur par défaut affichée."
+    },
+    "dlt": {
+      "title": "SMS Inde DLT",
+      "digits": "Chiffres uniquement, tels qu'affichés sur le portail DLT.",
+      "save": "Enregistrer DLT",
+      "entityId": "ID d'entité DLT",
+      "entityFromEnv": "Issu des secrets de la plateforme (AWS_SMS_DLT_ENTITY_ID).",
+      "entityHelp": "Principal Entity ID issu du portail DLT d'Airtel.",
+      "senderIds": "Identifiants d'expéditeur",
+      "addSender": "Ajouter un identifiant d'expéditeur",
+      "sendersFromEnv": "Issus des secrets de la plateforme (AWS_SMS_DLT_SENDER_IDS).",
+      "sendersHelp": "En-têtes de 6 caractères approuvés.",
+      "senderFormat": "6 lettres ou chiffres, par ex. JEFFIS."
+    },
+    "list": {
+      "atMost": "{max} au maximum.",
+      "remove": "Supprimer {value}",
+      "addTo": "Ajouter à {list}"
     },
     "secrets": {
       "groups": {
         "ai": "IA",
-        "messaging": "Messagerie"
+        "messaging": "Messagerie",
+        "calling": "Appels",
+        "voice": "Voix des appels"
       },
+      "title": "Secrets",
+      "description": "Noms et présence uniquement ; les valeurs ne quittent jamais le coffre de secrets. Ajoutez ou renouvelez une clé dans le coffre, puis testez-la ici.",
+      "count": "{set} sur {total} définis",
+      "countUnreachable": "{set} sur {total} définis · passerelle IA injoignable",
+      "none": "Aucun état de secret n'a été signalé.",
+      "groupAria": "Secrets {group}",
+      "unknownHint": "La passerelle IA n'a pas répondu, ses clés ne peuvent donc pas être vérifiées",
       "unknown": "Inconnu",
       "set": "Définir",
-      "missing": "Manquante"
+      "missing": "Manquant"
     },
     "stock": {
       "done": "Terminé.",
-      "loading": "Chargement…"
+      "failed": "Une erreur s’est produite.",
+      "keySet": "Clé définie",
+      "noKey": "Aucune clé : la recherche d'images libres de droits l'ignore",
+      "addKey": "Ajoutez-la aux secrets de la plateforme, puis régénérez le secret de la passerelle IA et redémarrez-la. Obtenez une clé sur <link>{host}</link>.",
+      "loadFailed": "Impossible de charger les clés des banques d'images",
+      "title": "Images libres de droits",
+      "description": "Les photothèques consultées avant la génération par IA, pour chaque boutique. La passerelle IA détient leurs clés, issues des secrets de la plateforme.",
+      "loading": "Chargement…",
+      "libraries": "Banques d'images"
     },
     "enrichment": {
       "title": "Enrichissement par IA",
+      "description": "Chaque bouton « Enrichir par IA » et chaque appel d'enrichissement du catalogue sont facturés sur le portefeuille de cette boutique. Cette option reste désactivée tant que vous ne l'activez pas ici.",
+      "loading": "Chargement…",
+      "loadFailed": "Impossible de charger le paramètre d'enrichissement par IA.",
+      "saveFailed": "Impossible d'enregistrer le paramètre d'enrichissement par IA.",
+      "on": "Activé : l'enrichissement par IA est disponible",
+      "off": "Désactivé : les boutons d'enrichissement par IA sont masqués",
       "toggle": "Enrichissement par IA",
-      "cancel": "Annuler"
+      "changed": "Modifié par {by} le {at}",
+      "needsWrite": "Vous devez disposer d'un accès en écriture aux paramètres pour modifier cette option.",
+      "dialogTitle": "Activer l'enrichissement par IA ?",
+      "dialogBody": "Chaque appel d'enrichissement est facturé sur le portefeuille de votre boutique. Vérifiez le prix avant d'accepter.",
+      "cancel": "Annuler",
+      "accept": "Activer et accepter les frais",
+      "priceMoved": "Le prix a changé. Vérifiez le nouveau prix et confirmez à nouveau.",
+      "perCall": "{price} par appel",
+      "perCallUpTo": "Jusqu'à {price} par appel",
+      "tokensNote": "Il s'agit d'une estimation maximale basée sur un appel type ; le montant réel facturé peut être inférieur.",
+      "estimate": "{calls} appels = environ {total}",
+      "estimateUpTo": "{calls} appels = jusqu'à environ {total}",
+      "recent": "Vos 30 derniers jours : {avg} en moyenne par appel, {count} appels."
     }
   },
   "stepUp": {
+    "couldNotStart": "Impossible de lancer la confirmation.",
+    "failed": "Cela n'a pas fonctionné. Réessayez.",
+    "passkeyClosed": "La fenêtre de clé d'accès a été fermée.",
+    "passkeyFailed": "La vérification par clé d'accès a échoué.",
+    "title": "Confirmez votre identité",
+    "description": "Cette modification nécessite une nouvelle confirmation.",
     "loading": "Chargement…",
-    "usePasskey": "Utiliser votre clé d'accès"
+    "usePasskey": "Utiliser votre clé d'accès",
+    "totpCode": "Code de l'application d'authentification",
+    "unavailable": "Aucune clé d'accès ni application d'authentification n'est disponible pour cette adresse.",
+    "setupHint": "Ajoutez-en une dans Paramètres › Sécurité du compte."
   },
   "authPolicy": {
     "roles": {
-      "superAdmin": "Propriétaire",
+      "superAdmin": "Super administrateur",
       "admin": "Responsable",
-      "moderator": "Employé"
+      "moderator": "Personnel"
     },
     "factors": {
       "passkey": "Clé d'accès",
@@ -521,13 +1197,38 @@
     "stepUp": {
       "team": "Modifications de l'équipe",
       "payouts": "Versements et rechargements du portefeuille",
-      "pricing": "Modifications groupées des prix"
+      "pricing": "Modifications de prix en masse"
     },
+    "needed": {
+      "twoMethods": "Nécessaire tant que deux méthodes sont exigées",
+      "passkeyRole": "Nécessaire tant qu’un rôle exige une clé d’accès"
+    },
+    "saveFailed": "Impossible d’enregistrer la politique.",
     "minutes": "{count, plural, one {{count} minute} many {{count} minutes} other {{count} minutes}}",
+    "title": "Politique de connexion des administrateurs",
+    "hint": "Ce que chaque administrateur de chaque boutique doit utiliser pour se connecter, après son code par e-mail ou Google.",
+    "lastChanged": "Dernière modification le {date}.",
+    "defaults": "Valeurs par défaut : personne ne l’a encore modifiée.",
     "allowed": "Méthodes autorisées",
+    "keepStrong": "Gardez activée au moins une des deux options, clé d’accès ou application d’authentification : les modifications sensibles sont confirmées avec l’une d’elles.",
+    "requirePasskey": "Exiger une clé d’accès pour",
+    "rolesNote": "Une clé d’accès est demandée à ces rôles après leur code par e-mail ; ceux qui n’en ont pas en configurent une lors de leur prochaine connexion.",
     "confirmBefore": "Confirmer à nouveau avant",
+    "ownMethods": "Les modifications des propres méthodes de connexion d’un administrateur demandent toujours une confirmation.",
+    "minimum": "Nombre minimal de méthodes de connexion configurées",
+    "minimumNote": "Les codes de récupération ne comptent pas. Les administrateurs qui n’atteignent pas ce minimum en configurent une lors de leur prochaine connexion.",
+    "lasts": "Durée de la confirmation",
     "saving": "Enregistrement…",
-    "discard": "Supprimer"
+    "save": "Enregistrer la politique",
+    "discard": "Supprimer",
+    "saved": "Enregistrée. Tous les panneaux d’administration l’appliquent en moins d’une minute.",
+    "readOnly": "Vous pouvez consulter la politique ; pour la modifier, il faut l’accès en écriture à Équipe et accès."
+  },
+  "siteCode": {
+    "altPlaceholder": "Ce que montre l’image",
+    "badLink": "Utilisez une page de votre boutique : commencez par / (par exemple /products) ou #.",
+    "reading": "Lecture de la section…",
+    "nothing": "Cette section ne contient ni texte, ni liens, ni images qui lui soient propres : elle affiche les données de votre boutique. Demandez à l’IA de la modifier."
   },
   "codes": {
     "orderStatus": {
@@ -536,8 +1237,8 @@
       "processing": "En cours de traitement",
       "shipped": "Expédiée",
       "outForDelivery": "En cours de livraison",
-      "delivered": "Livré",
-      "granted": "Accès autorisé",
+      "delivered": "Livrée",
+      "granted": "Accès accordé",
       "cancelRequested": "Annulation demandée",
       "cancelled": "Annulée",
       "returned": "Retournée",
@@ -550,42 +1251,72 @@
       "draft": "Brouillon"
     },
     "paymentStatus": {
-      "paid": "Payée",
+      "paid": "Payé",
       "codCollected": "Paiement à la livraison encaissé",
       "partial": "Partiellement payée",
       "pending": "En attente",
       "cod": "Paiement à la livraison",
       "codPending": "Paiement à la livraison en attente",
-      "unpaid": "Non payée",
-      "failed": "Échec",
+      "unpaid": "Non payé",
+      "failed": "Échoué",
       "refunded": "Remboursé",
-      "cancelled": "Annulée",
-      "completed": "Terminé"
+      "cancelled": "Annulé",
+      "completed": "Effectué"
     }
   },
   "draftRequest": {
+    "notePlaceholder": "Ajouter une note (facultatif)",
     "cancel": "Annuler",
-    "sending": "Envoi…",
+    "sending": "Envoi en cours…",
     "status": {
       "pending": "En attente",
       "approved": "Approuvé",
-      "declined": "Refusé",
-      "expired": "Expiré",
-      "superseded": "Fermé"
+      "declined": "Refusée",
+      "cancelled": "Retirée",
+      "expired": "Expirée",
+      "superseded": "Remplacé"
     },
     "anAdmin": "Un administrateur",
     "theHolder": "le détenteur",
+    "asked": "<b>{name}</b> a demandé ce brouillon · {ago}",
     "approve": "Approuver",
+    "approveHint": "Enregistre vos modifications, puis transmet le brouillon",
+    "decline": "Refuser",
+    "declineTitle": "Refuser la demande de {name}",
+    "declineThisRequest": "Refuser cette demande",
+    "replyPlaceholder": "Réponse (facultatif)",
+    "requested": "Demandé {ago} · {expiry}",
     "cancelRequest": "Annuler la demande",
+    "askTitle": "Demander ce brouillon à {name}",
     "whyPlaceholder": "Pourquoi vous en avez besoin (facultatif)",
-    "sendRequest": "Envoyer la demande"
+    "sendRequest": "Envoyer la demande",
+    "expiry": {
+      "expired": "expirée",
+      "minutes": "expire dans {count} min",
+      "hours": "expire dans {count} h"
+    }
   },
   "anchors": {
-    "copied": "Lien copié"
+    "copyLink": "Copier le lien vers {label}",
+    "copied": "Lien copié",
+    "showing": "Affichage de {label}",
+    "notFound": "Impossible de trouver {label} sur cette page"
   },
   "abroad": {
     "listPrice": "Prix catalogue",
+    "listPriceRequired": "Prix catalogue *",
     "price": "Prix",
-    "fromPrice": "À partir de {price}"
+    "priceRequired": "Prix *",
+    "priceFormula": "Prix catalogue × (1 − Remise %)",
+    "discountOffList": "Remise % (sur le prix catalogue)",
+    "discountHint": "Saisissez le prix catalogue et un pourcentage de remise : le prix est renseigné pour toutes les variantes.",
+    "costPrice": "Prix de revient ({currency})",
+    "subscriptionPricesHint": "Laissez vide pour facturer le prix unique à chaque cycle. {max} maximum par cycle.",
+    "fromPrice": "À partir de {price}",
+    "busiestHour": "Heure la plus active : de {from}:00 à {to}:00 avec {max} {unit}",
+    "savedViewExample": "ex. Payées, à expédier"
+  },
+  "phone": {
+    "count": "<n>{count}</n> {noun}"
   }
 }

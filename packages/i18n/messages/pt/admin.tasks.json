@@ -1,0 +1,901 @@
+{
+  "title": "Tarefas",
+  "description": "Planeje, acompanhe e conclua o trabalho da loja: tarefas, quadros, sprints e acompanhamentos de clientes.",
+  "tabs": {
+    "overview": "Visão geral",
+    "dashboard": "Meu painel",
+    "board": "Quadro",
+    "backlog": "Backlog",
+    "list": "Lista",
+    "settings": "Configurações"
+  },
+  "type": {
+    "task": "Tarefa",
+    "bug": "Bug",
+    "story": "História (tarefa)",
+    "epic": "Épico",
+    "subtask": "Subtarefa"
+  },
+  "priority": {
+    "urgent": "Urgente",
+    "high": "Alta",
+    "medium": "Média",
+    "low": "Baixa"
+  },
+  "status": {
+    "todo": "A fazer",
+    "in_progress": "Em andamento",
+    "review": "Em análise",
+    "done": "Concluído",
+    "none": "Sem status"
+  },
+  "resolution": {
+    "done": "Fechar",
+    "wont_do": "Não será feito",
+    "duplicate": "Duplicado"
+  },
+  "project": {
+    "defaultName": "Operações"
+  },
+  "people": {
+    "unassigned": "Não atribuídas"
+  },
+  "create": {
+    "action": "Criar tarefa",
+    "heading": "Criar tarefa",
+    "project": "Projeto",
+    "type": "Tipo",
+    "summary": "Título",
+    "description": "Descrição",
+    "descriptionHint": "Texto simples; links funcionam.",
+    "assignee": "Responsável",
+    "assignToMe": "Atribuir a mim",
+    "meName": "{name} (eu)",
+    "priority": "Prioridade",
+    "due": "Prazo",
+    "linked": "Vinculado a",
+    "recordLabel": "{kind} {name}",
+    "unlink": "Remover link",
+    "submit": "Criar",
+    "creating": "Criando",
+    "created": "{key} criado",
+    "open": "Abrir",
+    "failed": "Não foi possível criar a tarefa",
+    "titleRequired": "Adicione um título",
+    "moreLater": "Adicione etiquetas, estimativas, subtarefas e arquivos depois de criá-la.",
+    "prefillDescription": "De {url}",
+    "kind": {
+      "customer": "Cliente",
+      "order": "Pedido",
+      "invoice": "Fatura",
+      "quotation": "Orçamento",
+      "product": "Produto",
+      "variant": "Variante",
+      "purchase_order": "Pedido de compra",
+      "supplier": "Fornecedor",
+      "return": "Devolução",
+      "replacement": "Troca",
+      "shipment": "Remessa",
+      "cash_sale": "Venda à vista",
+      "pickup": "Coleta",
+      "rfq": "Solicitação de orçamento",
+      "enquiry": "Consulta",
+      "coupon": "Cupom",
+      "review": "Revisão",
+      "subscription": "Assinatura",
+      "brand": "Marca",
+      "category": "Categoria"
+    }
+  },
+  "api": {
+    "failed": "Algo deu errado. Tente novamente.",
+    "invalidRequest": "Alguns dados estão faltando ou são inválidos.",
+    "titleRequired": "Dê um título à tarefa.",
+    "issueNotFound": "Essa tarefa não existe ou foi excluída.",
+    "projectNotFound": "Esse projeto não existe.",
+    "projectArchived": "Este projeto está arquivado. Restaure-o primeiro.",
+    "projectKeyInvalid": "A chave do projeto deve ter de 2 a 10 letras maiúsculas ou dígitos, começando com uma letra.",
+    "projectKeyTaken": "Outro projeto já usa a chave {key}.",
+    "projectDefaultArchive": "O projeto padrão não pode ser arquivado. Defina outro projeto como padrão primeiro.",
+    "statusInvalid": "Esse status não faz parte do fluxo de trabalho deste projeto.",
+    "transitionNotAllowed": "O fluxo de trabalho não permite mover o item para esse status.",
+    "wipFull": "Essa coluna atingiu o limite de {limit} itens.",
+    "assigneeInvalid": "Não é possível atribuir a essa pessoa: ela está inativa ou não pode ver tarefas.",
+    "parentInvalid": "Esse item pai não pode ser usado aqui.",
+    "sprintInvalid": "Esse sprint não está aberto neste projeto.",
+    "sprintNotFound": "Esse sprint não existe.",
+    "sprintNotPlanned": "Somente um sprint planejado pode ser iniciado.",
+    "sprintNotActive": "Somente o sprint ativo pode ser concluído.",
+    "sprintActiveExists": "Este projeto já tem um sprint ativo. Conclua-o primeiro.",
+    "sprintClosed": "Este sprint está encerrado e não pode ser alterado.",
+    "sprintTargetInvalid": "Escolha o backlog, um novo sprint ou um sprint planejado deste projeto.",
+    "sprintDates": "A data de término deve ser igual ou posterior à data de início.",
+    "componentInvalid": "Um dos componentes não faz parte deste projeto.",
+    "componentNotFound": "Esse componente não existe.",
+    "customerInvalid": "Esse cliente não existe.",
+    "workflowNeedsTodoDone": "Um fluxo de trabalho precisa de pelo menos um status A fazer e um status Concluído.",
+    "workflowMoveRequired": "Alguns itens usam um status que você removeu. Escolha para onde movê-los.",
+    "workflowStatusName": "Todo novo status precisa de um nome.",
+    "workflowStatusInvalid": "Um dos status não pertence a este projeto.",
+    "commentNotFound": "Esse comentário não existe.",
+    "commentNotAuthor": "Somente o autor pode alterar este comentário.",
+    "commentEmpty": "Escreva algo primeiro.",
+    "attachmentNotFound": "Esse arquivo não existe.",
+    "attachmentType": "Este tipo de arquivo não pode ser anexado.",
+    "attachmentEmpty": "O arquivo está vazio.",
+    "attachmentTooLarge": "O arquivo é muito grande. O limite é {mb} MB.",
+    "attachmentMismatch": "O conteúdo do arquivo não corresponde ao seu tipo.",
+    "attachmentMissingFile": "Escolha um arquivo para anexar.",
+    "linkSelf": "Um item não pode ser vinculado a si mesmo.",
+    "linkExists": "Esses itens já estão vinculados dessa forma.",
+    "linkNotFound": "Esse vínculo não existe.",
+    "recordForbidden": "Você não tem acesso a esse registro.",
+    "recordMissing": "Esse registro não existe.",
+    "recordInvalid": "Esse registro não pode ser vinculado.",
+    "worklogNotFound": "Esse registro de tempo não existe.",
+    "worklogNotYours": "Você só pode remover seus próprios registros de tempo.",
+    "reminderNotFound": "Esse lembrete não existe.",
+    "bulkEmpty": "Selecione pelo menos um item.",
+    "bulkValue": "Escolha um valor para esta alteração.",
+    "conflict": "Outra pessoa alterou isto ao mesmo tempo. Recarregue e tente novamente.",
+    "invalidReference": "Algo a que isto se refere não existe mais. Recarregue e tente novamente."
+  },
+  "notify": {
+    "assigned": "{actor} atribuiu {key} a você",
+    "mentioned": "{actor} mencionou você em {key}",
+    "comment": "{actor} comentou em {key}",
+    "status": "{actor} moveu {key} para {status}",
+    "dueToday": "{key} vence hoje",
+    "dueTomorrow": "{key} vence amanhã",
+    "reminder": "Lembrete: {key}",
+    "someone": "Alguém"
+  },
+  "defaults": {
+    "sprintName": "{key} Sprint {n}"
+  },
+  "backlog": {
+    "active": "Ativa",
+    "anotherActive": "Conclua a sprint ativa antes de iniciar outra.",
+    "bulk": {
+      "assign": "Atribuir a…",
+      "clear": "Limpar seleção",
+      "failed": "Não foi possível atualizar os itens.",
+      "label": "Itens selecionados",
+      "moveTo": "Mover para…",
+      "priority": "Prioridade…",
+      "selected": "{count} selecionados",
+      "updated": "{count, plural, one {{count} item atualizado} many {{count} itens atualizados} other {{count} itens atualizados}}"
+    },
+    "cancel": "Cancelar",
+    "complete": {
+      "allDone": "Todos os itens desta sprint estão concluídos.",
+      "completed": "{count, plural, =0 {Sprint concluída.} one {Sprint concluída. {count} item aberto foi movido.} many {Sprint concluída. {count} itens abertos foram movidos.} other {Sprint concluída. {count} itens abertos foram movidos.}}",
+      "done": "{count, plural, one {item concluído} many {itens concluídos} other {itens concluídos}}",
+      "moveTo": "Mover itens abertos para",
+      "newSprint": "Uma nova sprint",
+      "open": "{count, plural, one {item ainda aberto} many {itens ainda abertos} other {itens ainda abertos}}",
+      "title": "Concluir {name}"
+    },
+    "completeSprint": "Concluir sprint",
+    "createSprint": "Criar sprint",
+    "created": "Sprint criada",
+    "dates": "{start} – {end}",
+    "delete": {
+      "message": "Esta sprint não tem itens. A exclusão não pode ser desfeita.",
+      "title": "Excluir {name}?"
+    },
+    "deleteSprint": "Excluir sprint",
+    "deleted": "Sprint excluída",
+    "editSprint": "Editar sprint",
+    "empty": "O backlog está vazio. Crie um item abaixo.",
+    "emptySprint": "Planeje esta sprint: arraste itens do backlog para cá.",
+    "errors": {
+      "load": "Não foi possível carregar o backlog.",
+      "save": "Não foi possível atualizar a sprint."
+    },
+    "form": {
+      "end": "Data de término",
+      "endBeforeStart": "A data de término deve ser igual ou posterior à data de início.",
+      "goal": "Meta da sprint",
+      "name": "Nome da sprint",
+      "nameRequired": "Dê um nome à sprint.",
+      "start": "Data de início"
+    },
+    "move": {
+      "bottom": "Final do backlog",
+      "sprints": "Sprints",
+      "top": "Topo do backlog"
+    },
+    "noDates": "Sem datas",
+    "noMatches": "Nenhum item aqui corresponde aos filtros.",
+    "points": "{count, plural, one {{count} ponto} many {{count} pontos} other {{count} pontos}}",
+    "roleDescription": "item arrastável",
+    "save": "Salvar",
+    "saved": "Sprint salva",
+    "searchPlaceholder": "Buscar no backlog",
+    "select": "Selecionar {key}",
+    "start": {
+      "conflict": "Já existe outra sprint ativa neste projeto.",
+      "started": "{name} iniciada",
+      "submit": "Iniciar",
+      "title": "Iniciar sprint"
+    },
+    "startSprint": "Iniciar sprint",
+    "title": "Backlog"
+  },
+  "board": {
+    "card": {
+      "due": "Vence em {date}",
+      "moreLabels": "+{count}",
+      "overdue": "Atrasado desde {date}",
+      "parent": "Item pai {key}",
+      "points": "{count, plural, one {{count} story point} many {{count} story points} other {{count} story points}}",
+      "roleDescription": "item arrastável",
+      "subtasks": "{done} de {total} subtarefas concluídas"
+    },
+    "column": {
+      "empty": "Nenhum item",
+      "overLimit": "Mais itens do que o limite de WIP permite",
+      "wip": "{count} de {limit} permitidos nesta coluna"
+    },
+    "dnd": {
+      "away": "{key} não está sobre uma área de soltar.",
+      "cancel": "A movimentação de {key} foi cancelada.",
+      "end": "{key} solto em {column}.",
+      "instructions": "Para pegar um item, pressione Espaço. Use as setas para movê-lo, Espaço ou Enter para soltá-lo e Esc para cancelar.",
+      "over": "{key} está sobre {column}.",
+      "start": "{key} foi pego."
+    },
+    "empty": {
+      "body": "Crie o primeiro aqui. Ele começa na primeira coluna.",
+      "title": "Ainda não há itens neste projeto"
+    },
+    "errors": {
+      "load": "Não foi possível carregar o quadro.",
+      "move": "Não foi possível mover o item.",
+      "transition": "O fluxo de trabalho não permite esta movimentação."
+    },
+    "filter": {
+      "clear": "Limpar filtros",
+      "mine": "Somente meus itens",
+      "noTypes": "Ainda não há itens para filtrar.",
+      "people": "Filtrar por pessoa",
+      "person": "Mostrar itens de {name}",
+      "priority": "Prioridade",
+      "recent": "Atualizados recentemente",
+      "type": "Tipo"
+    },
+    "issueCount": "{count, plural, one {{count} item} many {{count} itens} other {{count} itens}}",
+    "lane": {
+      "noEpic": "Sem épico"
+    },
+    "move": {
+      "bottom": "Final da coluna",
+      "menu": "Mover {key}",
+      "position": "Nesta coluna",
+      "status": "Status",
+      "title": "Mover para…",
+      "top": "Topo da coluna"
+    },
+    "noMatches": "Nenhum item corresponde a esses filtros.",
+    "options": {
+      "done": "Concluída",
+      "swimlanes": "Raias",
+      "title": "Filtros e exibição",
+      "titleCount": "Filtros e exibição ({count} ativos)"
+    },
+    "retry": "Tentar novamente",
+    "search": {
+      "clear": "Limpar busca",
+      "matches": "Itens correspondentes",
+      "none": "Nenhum item correspondente",
+      "placeholder": "Buscar neste quadro"
+    },
+    "sprint": {
+      "daysLeft": "{count, plural, =0 {Termina hoje} one {Falta {count} dia} many {Faltam {count} dias} other {Faltam {count} dias}}",
+      "goal": "Meta da sprint",
+      "none": "Nenhum sprint ativo: exibindo itens abertos e os concluídos nos últimos 14 dias.",
+      "overdue": "{count, plural, one {Terminou há {count} dia} many {Terminou há {count} dias} other {Terminou há {count} dias}}"
+    },
+    "swimlane": {
+      "assignee": "Responsável",
+      "epic": "Épico",
+      "none": "Nenhum",
+      "priority": "Prioridade"
+    },
+    "wip": {
+      "confirm": "Mover mesmo assim",
+      "message": "A coluna {column} já atingiu o limite de {limit} itens. Deseja mover este item para lá mesmo assim?",
+      "title": "A coluna está cheia"
+    }
+  },
+  "projectPicker": {
+    "label": "Projeto"
+  },
+  "quickCreate": {
+    "failed": "Não foi possível criar o item.",
+    "hint": "Enter para criar, Esc para cancelar",
+    "open": "Criar item",
+    "placeholder": "O que precisa ser feito?"
+  },
+  "dashboard": {
+    "configure": "Personalizar painel",
+    "retry": "Tentar novamente",
+    "errors": {
+      "load": "Não foi possível carregar o painel.",
+      "save": "Não foi possível salvar seu painel. Ele voltou ao estado anterior."
+    },
+    "scope": {
+      "all": "Todos os projetos",
+      "oneProject": "Um projeto",
+      "line": "{project} · últimos {days} dias",
+      "period": "Últimos {days} dias"
+    },
+    "noGadgets": {
+      "title": "Todos os gadgets estão ocultos",
+      "body": "Escolha os gadgets que serão exibidos no seu painel.",
+      "action": "Escolher gadgets"
+    },
+    "gadgets": {
+      "assigned": "Atribuídos a mim",
+      "due": "Vencem em breve",
+      "created_resolved": "Criados x resolvidos",
+      "burndown": "Burndown do sprint",
+      "workload": "Carga de trabalho",
+      "status_pie": "Distribuição por status",
+      "activity": "Atividade recente"
+    },
+    "config": {
+      "title": "Personalizar painel",
+      "gadgets": "Gadgets",
+      "gadgetsHint": "Ative um gadget para exibi-lo. As setas alteram a ordem.",
+      "up": "Mover {name} para cima",
+      "down": "Mover {name} para baixo",
+      "project": "Projeto",
+      "projectHint": "Atribuídos a mim e Vencendo em breve sempre abrangem todos os projetos.",
+      "allProjects": "Todos os projetos",
+      "oneProject": "Um projeto",
+      "period": "Período",
+      "days": "{count, plural, one {{count} dia} many {{count} dias} other {{count} dias}}",
+      "save": "Salvar",
+      "cancel": "Cancelar"
+    },
+    "assigned": {
+      "count": "{count, plural, one {{count} item aberto} many {{count} itens abertos} other {{count} itens abertos}}",
+      "top": "Os {count} principais por prioridade",
+      "empty": "Nenhum item aberto está atribuído a você."
+    },
+    "due": {
+      "hint": "Seus itens em todos os projetos",
+      "overdue": "Atrasado",
+      "soon": "Vencem nos próximos 7 dias",
+      "today": "Hoje",
+      "tomorrow": "Amanhã",
+      "dueOn": "Vence em {date}",
+      "overdueSince": "Atrasado desde {date}",
+      "empty": "Nenhum item seu está atrasado ou vence nesta semana."
+    },
+    "createdResolved": {
+      "created": "Criados",
+      "resolved": "Resolvido",
+      "totals": "{created} criados, {resolved} resolvidos",
+      "aria": "Itens criados e resolvidos por dia nos últimos {days} dias: {created} criados, {resolved} resolvidos",
+      "empty": "Nenhum item foi criado ou resolvido neste período."
+    },
+    "burndown": {
+      "remaining": "Restante",
+      "ideal": "Ideal",
+      "dates": "{start} – {end}",
+      "left": "{left} de {total} restantes",
+      "aria": "Burndown de {name}: {left} de {total} restantes",
+      "empty": "Nenhum sprint ativo. Inicie um a partir do backlog para acompanhar o burndown."
+    },
+    "workload": {
+      "hint": "Itens abertos por pessoa",
+      "open": "{count} abertas",
+      "overdue": "{count, plural, one {{count} atrasado} many {{count} atrasados} other {{count} atrasados}}",
+      "empty": "Nenhum item aberto."
+    },
+    "status": {
+      "hint": "Abertos, mais os concluídos nos últimos {days} dias",
+      "issues": "{count, plural, one {item} many {itens} other {itens}}",
+      "count": "{status}: {count}",
+      "empty": "Nenhum item neste período."
+    },
+    "activity": {
+      "someone": "Alguém",
+      "empty": "Nenhuma atividade ainda.",
+      "created": "<b>{actor}</b> criou o item",
+      "commentAdded": "<b>{actor}</b> comentou",
+      "commentRemoved": "<b>{actor}</b> excluiu um comentário",
+      "attached": "<b>{actor}</b> anexou {name}",
+      "attachmentRemoved": "<b>{actor}</b> removeu o anexo {name}",
+      "linked": "<b>{actor}</b> vinculou o item a {key}",
+      "unlinked": "<b>{actor}</b> removeu um vínculo",
+      "logged": "<b>{actor}</b> registrou {time} de trabalho",
+      "worklogRemoved": "<b>{actor}</b> removeu um registro de trabalho",
+      "recordAdded": "<b>{actor}</b> vinculou um registro da loja",
+      "recordRemoved": "<b>{actor}</b> desvinculou um registro da loja",
+      "watching": "<b>{actor}</b> começou a acompanhar",
+      "unwatching": "<b>{actor}</b> deixou de acompanhar",
+      "status": "<b>{actor}</b> moveu o item de {from} para {to}",
+      "assigned": "<b>{actor}</b> atribuiu o item a {name}",
+      "unassigned": "<b>{actor}</b> removeu a atribuição",
+      "priority": "<b>{actor}</b> definiu a prioridade como {priority}",
+      "sprint": "<b>{actor}</b> moveu o item para {name}",
+      "sprintRemoved": "<b>{actor}</b> moveu para o backlog",
+      "field": "<b>{actor}</b> alterou {field}",
+      "fields": {
+        "title": "o título",
+        "description": "a descrição",
+        "type": "o tipo",
+        "status": "o status",
+        "priority": "a prioridade",
+        "assignee": "o responsável",
+        "sprint": "o sprint",
+        "startDate": "a data de início",
+        "dueDate": "a data de vencimento",
+        "dueAt": "o horário de vencimento",
+        "estimateMinutes": "a estimativa",
+        "remainingMinutes": "a estimativa restante",
+        "storyPoints": "os story points",
+        "resolution": "a resolução",
+        "customer": "cliente",
+        "parent": "item pai",
+        "labels": "as etiquetas",
+        "components": "os componentes",
+        "project": "o projeto",
+        "other": "os detalhes"
+      }
+    }
+  },
+  "settings": {
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "saving": "Salvando",
+    "retry": "Tentar novamente",
+    "notifications": {
+      "title": "Minhas notificações",
+      "hint": "E-mails sobre suas tarefas. O sino no painel administrativo sempre as mostra.",
+      "digestHour": "Enviar o resumo às (horário da sua loja)",
+      "saved": "Salvo",
+      "failed": "Não foi possível salvar a configuração.",
+      "loadFailed": "Não foi possível carregar suas configurações de notificação.",
+      "flags": {
+        "emailAssign": {
+          "label": "Atribuídos a mim",
+          "hint": "Quando alguém atribui um item a você."
+        },
+        "emailMention": {
+          "label": "Menções",
+          "hint": "Quando alguém menciona você em um comentário."
+        },
+        "emailComment": {
+          "label": "Comentários",
+          "hint": "Novos comentários em itens que você acompanha."
+        },
+        "emailStatus": {
+          "label": "Mudanças de status",
+          "hint": "Quando um item que você acompanha muda de status."
+        },
+        "emailDue": {
+          "label": "Vencem em breve",
+          "hint": "Uma vez, quando um item atribuído a você vence amanhã ou hoje."
+        },
+        "digest": {
+          "label": "Resumo diário",
+          "hint": "Um e-mail por dia com seus itens abertos, atrasados e que vencem hoje, além de novas menções. Não é enviado quando não há nada a informar."
+        }
+      }
+    },
+    "projects": {
+      "title": "Projetos",
+      "hint": "Cada projeto tem suas próprias chaves de item, fluxo de trabalho e componentes.",
+      "new": "Novo projeto",
+      "columns": {
+        "key": "Sigla",
+        "name": "Nome",
+        "lead": "Responsável",
+        "assignee": "Responsável padrão",
+        "actions": "Ações"
+      },
+      "default": "Padrão",
+      "archived": "Arquivados",
+      "none": "Nenhum",
+      "inactive": "Ex-membro da equipe",
+      "edit": "Editar {name}",
+      "makeDefault": "Tornar {name} o projeto padrão",
+      "archive": "Arquivar {name}",
+      "unarchive": "Restaurar {name}",
+      "madeDefault": "{name} agora é o projeto padrão",
+      "archivedDone": "{name} arquivado",
+      "restored": "{name} restaurado",
+      "created": "{name} criado",
+      "saved": "Projeto salvo",
+      "failed": "Não foi possível salvar o projeto.",
+      "loadFailed": "Não foi possível carregar os projetos.",
+      "form": {
+        "createTitle": "Novo projeto",
+        "editTitle": "Editar {name}",
+        "key": "Sigla",
+        "keyHint": "De 2 a 10 letras maiúsculas ou dígitos, começando com uma letra. As chaves das issues começam com ela, como {example}.",
+        "keyFixed": "A chave não pode ser alterada depois que o projeto é criado.",
+        "keyInvalid": "Use de 2 a 10 letras maiúsculas ou dígitos, começando com uma letra.",
+        "name": "Nome",
+        "nameRequired": "Dê um nome ao projeto.",
+        "defaultNameHint": "Deixe em branco para mostrar {name} no idioma de cada pessoa.",
+        "description": "Descrição",
+        "lead": "Responsável",
+        "defaultAssignee": "Responsável padrão",
+        "defaultAssigneeHint": "Usado quando uma issue é criada sem indicar um responsável.",
+        "create": "Criar"
+      }
+    },
+    "scope": {
+      "label": "Projeto",
+      "hint": "O fluxo de trabalho e os componentes abaixo pertencem a este projeto."
+    },
+    "workflow": {
+      "title": "Fluxo de trabalho",
+      "hint": "Status e transições de {project}.",
+      "statuses": "Status",
+      "statusesHint": "Na ordem do quadro. A categoria define quando uma issue é considerada iniciada ou concluída.",
+      "columns": {
+        "name": "Nome",
+        "category": "Categoria",
+        "wip": "Limite de WIP",
+        "colour": "Cor"
+      },
+      "categories": {
+        "todo": "A fazer",
+        "in_progress": "Em andamento",
+        "done": "Concluído"
+      },
+      "colours": {
+        "slate": "Ardósia",
+        "blue": "Azul",
+        "cyan": "Ciano",
+        "green": "Verde",
+        "amber": "Âmbar",
+        "orange": "Laranja",
+        "red": "Vermelho",
+        "pink": "Rosa",
+        "violet": "Violeta"
+      },
+      "colourNone": "Sem cor",
+      "builtIn": "Integrado",
+      "builtInHint": "Deixe o nome em branco para mostrá-lo no idioma de cada pessoa.",
+      "namePlaceholder": "Nome do status",
+      "newStatus": "Novo status",
+      "nameAria": "Nome do status {n}",
+      "categoryAria": "Categoria de {name}",
+      "wipAria": "Limite de WIP de {name}",
+      "wipNone": "Nenhum",
+      "colourAria": "Cor de {name}",
+      "up": "Mover {name} para cima",
+      "down": "Mover {name} para baixo",
+      "remove": "Remover {name}",
+      "add": "Adicionar status",
+      "removeDialog": {
+        "title": "Remover {name}?",
+        "body": "As issues dele serão movidas para o status que você escolher. Nada muda até você salvar o fluxo de trabalho.",
+        "moveTo": "Mover as issues dele para",
+        "confirm": "Remover"
+      },
+      "transitions": {
+        "title": "Transições",
+        "hint": "Para onde uma issue pode ser movida a partir de cada status. Um status marcado em Qualquer pode ser movido para todos os outros status.",
+        "caption": "Movimentações permitidas, do status de cada linha para o status de cada coluna",
+        "from": "De",
+        "any": "Qualquer status",
+        "anyAria": "{name} pode ser movido para qualquer status",
+        "allow": "Permitir mover de {from} para {to}",
+        "emptyRow": "Nada está marcado para {name}, então pode ser movido para qualquer status."
+      },
+      "errors": {
+        "needsTodoDone": "Mantenha pelo menos um status na categoria Concluído e um em outra categoria.",
+        "nameRequired": "Dê um nome a cada novo status.",
+        "tooMany": "Um fluxo de trabalho pode ter no máximo 20 status.",
+        "wip": "O limite de WIP deve ser um número inteiro de 1 a 999, ou vazio para nenhum."
+      },
+      "unsaved": "Alterações não salvas",
+      "discard": "Descartar alterações",
+      "save": "Salvar fluxo de trabalho",
+      "saved": "Fluxo de trabalho salvo",
+      "failed": "Não foi possível salvar o fluxo de trabalho."
+    },
+    "components": {
+      "title": "Componentes",
+      "hint": "Partes de {project} em que os itens podem ser registrados, cada uma com um responsável opcional.",
+      "empty": "Nenhum componente ainda.",
+      "name": "Nome",
+      "lead": "Responsável",
+      "noLead": "Sem responsável",
+      "nameAria": "Nome de {name}",
+      "leadAria": "Responsável por {name}",
+      "newName": "Novo componente",
+      "add": "Adicionar componente",
+      "delete": "Excluir {name}",
+      "deleteTitle": "Excluir {name}?",
+      "deleteBody": "Ele será removido de todos os itens que o usam. Esta ação não pode ser desfeita.",
+      "deleteConfirm": "Excluir",
+      "added": "{name} adicionado",
+      "saved": "Componente salvo",
+      "deleted": "{name} excluído",
+      "nameRequired": "Dê um nome ao componente.",
+      "failed": "Não foi possível salvar o componente."
+    }
+  },
+  "issue": {
+    "panelLabel": "Item {key}",
+    "loading": "Carregando…",
+    "loadFailed": "Não foi possível carregar o item.",
+    "saveFailed": "Não foi possível salvar a alteração.",
+    "retry": "Tentar novamente",
+    "close": "Fechar",
+    "none": "Nenhum",
+    "someone": "Alguém",
+    "edit": "Editar {field}",
+    "details": "Detalhes",
+    "titleRequired": "Dê um título à tarefa.",
+    "descriptionPlaceholder": "Adicione uma descrição…",
+    "overdue": "Atrasado",
+    "dueAt": "Vence às {time}",
+    "openPage": "Abrir página completa",
+    "copyLink": "Copiar link",
+    "linkCopied": "Link copiado",
+    "copyFailed": "Não foi possível copiar o link.",
+    "watch": "Acompanhar",
+    "unwatch": "Parar de acompanhar",
+    "delete": "Excluir item",
+    "deleteTitle": "Excluir {key}?",
+    "deleteMessage": "Os comentários, arquivos e histórico também serão excluídos, e as subtarefas perderão o item pai. Esta ação não pode ser desfeita.",
+    "deleted": "{key} excluído",
+    "deleteFailed": "Não foi possível excluir o item.",
+    "page": {
+      "back": "Tarefas"
+    },
+    "field": {
+      "title": "Título",
+      "description": "Descrição",
+      "status": "Status",
+      "resolution": "Resolução",
+      "assignee": "Responsável",
+      "reporter": "Relator",
+      "priority": "Prioridade",
+      "type": "Tipo",
+      "sprint": "Sprint",
+      "labels": "Marcadores",
+      "components": "Componentes",
+      "dueDate": "Prazo",
+      "startDate": "Data de início",
+      "storyPoints": "Story points",
+      "estimate": "Estimativa",
+      "remaining": "Restante",
+      "spent": "Registrado",
+      "parent": "Item pai",
+      "customer": "Cliente",
+      "created": "Criado em",
+      "updated": "Atualizado"
+    },
+    "resolve": {
+      "title": "Resolver o problema",
+      "message": "Movê-lo para {status} encerra o problema. Como ele foi resolvido?",
+      "confirm": "Resolver"
+    },
+    "sprint": {
+      "none": "Backlog (sem sprint)",
+      "closed": "Uma sprint encerrada"
+    },
+    "points": {
+      "invalid": "Insira um número de 0 a 9999."
+    },
+    "time": {
+      "title": "Controle de tempo",
+      "progress": "Tempo registrado em relação à estimativa",
+      "placeholder": "ex.: 2h 30m",
+      "invalid": "Escreva o tempo assim: 1d 2h 30m."
+    },
+    "labels": {
+      "add": "Adicionar etiqueta",
+      "create": "Adicionar etiqueta \"{label}\"",
+      "none": "Nenhuma etiqueta encontrada",
+      "remove": "Remover etiqueta {label}"
+    },
+    "components": {
+      "add": "Adicionar um componente",
+      "remove": "Remover componente {name}"
+    },
+    "parent": {
+      "search": "Buscar o item pai",
+      "change": "Alterar item pai",
+      "clear": "Remover item pai"
+    },
+    "watchers": {
+      "title": "{count, plural, =0 {Observadores} one {{count} observador} many {{count} observadores} other {{count} observadores}}",
+      "none": "Ninguém está observando."
+    },
+    "reminders": {
+      "title": "Lembrar-me",
+      "add": "Adicionar um lembrete",
+      "when": "Quando",
+      "note": "Observação",
+      "notePlaceholder": "O que lembrar (opcional)",
+      "save": "Definir lembrete",
+      "set": "Lembrete definido para {time}",
+      "future": "Escolha um horário no futuro.",
+      "none": "Nenhum lembrete.",
+      "remove": "Remover lembrete"
+    },
+    "subtasks": {
+      "title": "Subtarefas",
+      "add": "Adicionar uma subtarefa",
+      "placeholder": "O que precisa ser feito?",
+      "hint": "Enter adiciona, Esc encerra.",
+      "none": "Nenhuma subtarefa.",
+      "progress": "{done} de {total} concluídos",
+      "failed": "Não foi possível adicionar a subtarefa."
+    },
+    "links": {
+      "title": "Itens vinculados",
+      "add": "Vincular um item",
+      "relation": "Relação",
+      "search": "Buscar um item por chave ou título",
+      "none": "Nenhum item vinculado.",
+      "remove": "Remover vínculo com {key}",
+      "failed": "Não foi possível alterar os vínculos.",
+      "rel": {
+        "blocks": {
+          "outward": "Bloqueia",
+          "inward": "É bloqueado por"
+        },
+        "relates": {
+          "outward": "Relaciona-se com"
+        },
+        "duplicates": {
+          "outward": "Duplica",
+          "inward": "É duplicado por"
+        },
+        "clones": {
+          "outward": "Clona",
+          "inward": "É clonado por"
+        }
+      }
+    },
+    "records": {
+      "title": "Registros da loja",
+      "add": "Vincular um registro da loja",
+      "kind": "Tipo de registro",
+      "anyKind": "Qualquer tipo",
+      "search": "Encontre um pedido, uma fatura, um produto…",
+      "noMatch": "Nenhum registro correspondente",
+      "none": "Nenhum registro da loja vinculado.",
+      "gone": "Este registro não existe mais",
+      "remove": "Desvincular {name}",
+      "failed": "Não foi possível alterar os registros vinculados."
+    },
+    "attachments": {
+      "title": "Anexos",
+      "upload": "Anexar um arquivo",
+      "uploading": "Enviando…",
+      "tooBig": "Um arquivo pode ter até 25 MB.",
+      "failed": "Não foi possível alterar os anexos.",
+      "none": "Nenhum arquivo anexado.",
+      "remove": "Excluir {name}",
+      "confirmDelete": "Excluir",
+      "keep": "Manter"
+    },
+    "activity": {
+      "title": "Atividade",
+      "comments": "{count, plural, =0 {Comentários} one {Comentários ({count})} many {Comentários ({count})} other {Comentários ({count})}}",
+      "history": "Histórico",
+      "worklog": "Registro de trabalho"
+    },
+    "comments": {
+      "add": "Adicionar um comentário",
+      "placeholder": "Escreva um comentário. Digite @ para mencionar alguém.",
+      "hint": "Ctrl + Enter envia.",
+      "send": "Comentar",
+      "mention": "Pessoas para mencionar",
+      "none": "Nenhum comentário ainda.",
+      "edited": "(editado)",
+      "edit": "Editar comentário",
+      "delete": "Excluir comentário",
+      "deleteTitle": "Excluir este comentário?",
+      "deleteMessage": "Ele será removido para todos.",
+      "failed": "Não foi possível salvar o comentário."
+    },
+    "history": {
+      "none": "Nenhum histórico ainda.",
+      "changed": "Alterou {field}",
+      "created": "Criou a tarefa",
+      "commentAdded": "Adicionou um comentário",
+      "commentRemoved": "Excluiu um comentário",
+      "attached": "Anexou {name}",
+      "attachmentRemoved": "Removeu o arquivo {name}",
+      "linked": "Vinculou {key}",
+      "unlinked": "Removeu um vínculo",
+      "logged": "Registrou {time}",
+      "worklogRemoved": "Removeu tempo registrado",
+      "recordAdded": "Vinculou um registro da loja",
+      "recordRemoved": "Desvinculou um registro da loja",
+      "watching": "Começou a acompanhar",
+      "unwatching": "Deixou de acompanhar",
+      "field": {
+        "title": "o título",
+        "description": "a descrição",
+        "type": "o tipo",
+        "priority": "a prioridade",
+        "status": "o status",
+        "resolution": "a resolução",
+        "assignee": "o responsável",
+        "parent": "item pai",
+        "sprint": "o sprint",
+        "customer": "cliente",
+        "labels": "as etiquetas",
+        "components": "os componentes",
+        "dueDate": "a data de vencimento",
+        "dueAt": "o horário de vencimento",
+        "startDate": "a data de início",
+        "estimateMinutes": "a estimativa",
+        "remainingMinutes": "tempo restante",
+        "storyPoints": "os story points",
+        "project": "o projeto",
+        "other": "um campo"
+      }
+    },
+    "worklog": {
+      "log": "Registrar tempo",
+      "spent": "Tempo gasto",
+      "spentHint": "ex.: 1h 30m ou 2d",
+      "started": "Início",
+      "remaining": "Tempo restante",
+      "remainingHint": "Deixe em branco para descontar o tempo gasto.",
+      "note": "Observação",
+      "save": "Registrar tempo",
+      "none": "Nenhum tempo registrado ainda.",
+      "entry": "{name} registrou {time}",
+      "remove": "Excluir este registro",
+      "failed": "Não foi possível alterar o registro de trabalho."
+    }
+  },
+  "list": {
+    "noun": "Tarefas",
+    "nounLower": "itens",
+    "count": "{count, plural, one {{n} item} many {{n} itens} other {{n} itens}}",
+    "col": {
+      "key": "Sigla",
+      "type": "Tipo",
+      "title": "Título",
+      "status": "Status",
+      "priority": "Prioridade",
+      "assignee": "Responsável",
+      "due": "Vencimento",
+      "sprint": "Sprint",
+      "labels": "Marcadores",
+      "updated": "Atualizado em"
+    },
+    "noDue": "Sem data",
+    "overdue": "Atrasado",
+    "backlog": "Backlog",
+    "selectAll": "Selecionar todos os itens exibidos",
+    "empty": {
+      "none": "Nenhum item corresponde a esses filtros.",
+      "search": "Nenhum item corresponde a \"{search}\"."
+    },
+    "clearSearch": "Limpar busca",
+    "retry": "Tentar novamente",
+    "bulk": {
+      "status": "Status…",
+      "sprint": "Sprint…",
+      "addLabel": "Adicionar etiqueta…",
+      "removeLabel": "Remover etiqueta…",
+      "delete": "Excluir",
+      "deleteTitle": "{count, plural, one {Excluir {count} item?} many {Excluir {count} itens?} other {Excluir {count} itens?}}",
+      "deleteMessage": "Os comentários, arquivos e histórico deles também serão excluídos. Esta ação não pode ser desfeita.",
+      "deleted": "{count, plural, one {{count} item excluído} many {{count} itens excluídos} other {{count} itens excluídos}}",
+      "partial": "{updated} de {total} atualizados. Os demais estão em outro projeto ou o fluxo de trabalho deles não permite isso.",
+      "tooMany": "Selecione no máximo {max} itens por vez."
+    }
+  }
+}

@@ -1576,7 +1576,7 @@
       "return_received": "Rücksendung erhalten",
       "return_rejected": "Rücksendung abgelehnt",
       "returned": "Zurückgesendet",
-      "granted": "Gewährt",
+      "granted": "Freigeschaltet",
       "refunded": "Erstattet",
       "failed": "Fehlgeschlagen"
     },
@@ -1974,7 +1974,7 @@
     "loadFailed": "Sendungsverfolgung konnte nicht geladen werden",
     "notYet": "Sendungsverfolgungsdaten sind noch nicht verfügbar.",
     "facts": {
-      "origin": "Herkunft",
+      "origin": "Absendeort",
       "destination": "Zielort",
       "expected": "Voraussichtliche Lieferung"
     },
@@ -2677,7 +2677,7 @@
       "intro": "Lösen Sie einen Gutschein in Ihrem Warenkorb ein oder geben Sie den Code an der Kasse im Gutscheinfeld ein.",
       "status": {
         "usable": "Einsatzbereit",
-        "used": "Gebraucht",
+        "used": "Eingelöst",
         "expired": "Abgelaufen"
       },
       "source": {

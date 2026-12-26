@@ -1,0 +1,183 @@
+{
+  "certportal": {
+    "portal": {
+      "navTitle": "Zertifikatsportal",
+      "heading": "Admin-Zertifikatsportal",
+      "description": "Melden Sie sich mit dem Konto an, für das Sie eingeladen wurden, um Ihr Admin-Zertifikat herunterzuladen.",
+      "footnote": "Sie können ein Zertifikat nur einmal herunterladen. Speichern Sie es dann an einem sicheren Ort.",
+      "emailHint": "Die E-Mail-Adresse, an die Ihre Einladung gesendet wurde",
+      "brandHeading": "Ihr Admin-Zertifikat, sicher in Ihren Händen.",
+      "points": {
+        "download": "Laden Sie Ihr Admin-Zertifikat sicher herunter",
+        "signIn": "Melden Sie sich mit Google oder einem Einmalcode per E-Mail an",
+        "oneTime": "Einmaliger Download – kein Zertifikat wird per E-Mail versendet",
+        "help": "Schritt-für-Schritt-Installationshilfe inklusive"
+      },
+      "brandFootnote": "Zertifikate werden niemals per E-Mail versendet – Sie laden Ihres hier einmalig herunter.",
+      "mobileIntro": "Laden Sie Ihr Admin-Zertifikat auf diesem Gerät herunter und installieren Sie es."
+    },
+    "loading": "Wird geladen",
+    "signOut": "Abmelden",
+    "status": {
+      "available": "Verfügbar",
+      "downloaded": "Heruntergeladen",
+      "revoked": "Widerrufen",
+      "expired": "Abgelaufen"
+    },
+    "certs": {
+      "title": "Ihre Zertifikate",
+      "intro": "Laden Sie Ihr Admin-Zertifikat herunter und installieren Sie es dann in Ihrem Browser oder im Schlüsselbund Ihres Systems. Jedes Zertifikat kann nur einmal heruntergeladen werden – bewahren Sie es und sein Passwort an einem sicheren Ort auf.",
+      "loading": "Zertifikate werden geladen",
+      "signInAgain": "Bitte melden Sie sich erneut an.",
+      "downloadFailed": "Download fehlgeschlagen",
+      "none": "Mit diesem Google-Konto sind keine Zertifikate verknüpft. Wenn Sie eingeladen wurden, vergewissern Sie sich, dass Sie sich mit genau der E-Mail-Adresse angemeldet haben, an die die Einladung gesendet wurde.",
+      "controllerAt": "<muted>Damit melden Sie sich beim Controller an unter </muted><link>{host}</link>",
+      "adminPanel": "<muted>Admin-Bereich: </muted><link>{host}</link>",
+      "expires": "Läuft ab am {date}",
+      "expiresDownloaded": "Läuft ab am {date} · heruntergeladen {downloaded}",
+      "downloading": "Wird heruntergeladen…",
+      "download": "Zertifikat herunterladen (einmalig)",
+      "password": "Import-Passwort",
+      "passwordNote": "Sie benötigen dieses Passwort bei der Installation des Zertifikats. Es wird nur jetzt angezeigt – kopieren Sie es, bevor Sie diese Seite verlassen.",
+      "roles": {
+        "superAdmin": "Inhaber",
+        "admin": "Manager",
+        "moderator": "Mitarbeiter"
+      }
+    },
+    "mobile": {
+      "failed": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      "title": "Bestätigen Sie Ihre Mobilnummer, um herunterzuladen",
+      "hint": "Wir senden einen Code per WhatsApp oder SMS. Der Admin-Assistent kann Ihnen auch unter dieser Nummer antworten.",
+      "sendAgain": "Erneut senden",
+      "send": "Code senden",
+      "sent": "Code per {channel} gesendet. Er ist 10 Minuten lang gültig.",
+      "codePlaceholder": "6-stelliger Code",
+      "verify": "Bestätigen"
+    },
+    "install": {
+      "title": "So installieren Sie das Zertifikat",
+      "mac": "Doppelklicken Sie auf die .p12-Datei, geben Sie das Import-Passwort ein und setzen Sie das Zertifikat in der Schlüsselbundverwaltung auf „Immer vertrauen“.",
+      "windows": "Doppelklicken Sie auf die .p12-Datei, um den Zertifikatimport-Assistenten zu öffnen, wählen Sie „Aktueller Benutzer“, geben Sie das Passwort ein und lassen Sie Windows den Zertifikatspeicher automatisch auswählen.",
+      "chrome": "Einstellungen > Datenschutz und Sicherheit > Sicherheit > Zertifikate verwalten > Ihre Zertifikate > Importieren, dann die .p12-Datei auswählen und das Passwort eingeben.",
+      "troubleTitle": "Zertifikat funktioniert nicht?",
+      "trouble": "Stellen Sie sicher, dass Sie das Zertifikat in denselben Browser bzw. dasselbe Profil importiert haben, das Sie für den Adminbereich verwenden, starten Sie den Browser neu und prüfen Sie oben, dass das Zertifikat nicht abgelaufen oder widerrufen ist. Falls es weiterhin nicht funktioniert, bitten Sie den Shopinhaber, es neu auszustellen."
+    },
+    "downloadMail": {
+      "subject": "Ihr Admin-Zertifikat für {store} wurde heruntergeladen",
+      "kicker": "Admin-Zugang",
+      "title": "Ihr Zertifikat wurde heruntergeladen",
+      "preheader": "Ihr Admin-Zertifikat für {store} wurde am {time} heruntergeladen.",
+      "body": "Ihr Admin-Zertifikat für {store} wurde am {time} über das Zertifikatsportal heruntergeladen.",
+      "notYouTitle": "Das waren nicht Sie?",
+      "notYou": "Bitten Sie den Inhaber des Shops, das Zertifikat im Adminbereich unter „Team“ zu widerrufen und Ihnen ein neues auszustellen, und informieren Sie anschließend den Support von {brand}.",
+      "footer": "{brand}. Dies ist eine automatische Sicherheitsnachricht. Bitte antworten Sie nicht darauf."
+    }
+  },
+  "studioPreview": {
+    "metaTitle": "Website-Vorschau",
+    "yourStore": "Ihr Shop",
+    "yourBusiness": "Ihr Unternehmen",
+    "notDesigned": "{page} wird hier angezeigt, sobald die Seite gestaltet ist.",
+    "notPart": "Diese Seite ist nicht Teil Ihrer Website.",
+    "pageNotDesigned": "Ihre Seite wird hier angezeigt, sobald sie gestaltet ist.",
+    "bridge": {
+      "move": "↕ Verschieben",
+      "dragHint": "Ziehen, um diesen Abschnitt zu verschieben",
+      "moving": "{label} wird verschoben",
+      "movingSection": "Abschnitt wird verschoben",
+      "addPicture": "Bild hinzufügen",
+      "changePicture": "Bild ändern"
+    },
+    "sample": {
+      "pendingTitle": "Fast geschafft",
+      "join": "{store} beitreten",
+      "welcomeBack": "Willkommen zurück",
+      "pendingBody": "Ihr Händlerkonto wird geprüft. Wir benachrichtigen Sie per E-Mail, sobald es freigegeben ist.",
+      "yourName": "Ihr Name",
+      "emailOrMobile": "E-Mail oder Mobilnummer",
+      "createAccount": "Konto erstellen",
+      "sendCode": "Code senden",
+      "google": "Weiter mit Google",
+      "notFoundTitle": "Diese Seite ist verloren gegangen",
+      "notFoundBody": "Der Link ist möglicherweise veraltet. Alles andere ist genau dort, wo Sie es verlassen haben.",
+      "backToShop": "Zurück zum Shop",
+      "topics": {
+        "whereOrder": "Wo ist meine Bestellung?",
+        "changeAddress": "Adresse ändern",
+        "payments": "Zahlungen und Rückerstattungen",
+        "talk": "Kontakt",
+        "overview": "Übersicht",
+        "eligibility": "Voraussetzungen",
+        "howToStart": "So starten Sie",
+        "refunds": "Dauer von Rückerstattungen"
+      },
+      "updated": "Kürzlich aktualisiert · {store}",
+      "policyText": "Hier steht Ihr eigener Richtlinientext. Er wird bei der Einrichtung Ihres Shops aus Ihren Shopangaben erstellt, und Sie können ihn später jederzeit ändern.",
+      "view": "Ansehen",
+      "addToCart": "In den Warenkorb",
+      "hello": "Hallo {name}",
+      "tiles": {
+        "orders": {
+          "title": "Bestellungen",
+          "body": "Verwalten Sie Ihre Bestellungen."
+        },
+        "quotes": {
+          "title": "Angebote",
+          "body": "Verwalten Sie Ihre Angebote."
+        },
+        "invoices": {
+          "title": "Rechnungen",
+          "body": "Verwalten Sie Ihre Rechnungen."
+        },
+        "addresses": {
+          "title": "Adressen",
+          "body": "Verwalten Sie Ihre Adressen."
+        },
+        "team": {
+          "title": "Team",
+          "body": "Verwalten Sie Ihr Team."
+        },
+        "profile": {
+          "title": "Profil",
+          "body": "Verwalten Sie Ihr Profil."
+        },
+        "wishlist": {
+          "title": "Wunschliste",
+          "body": "Verwalten Sie Ihre Wunschliste."
+        },
+        "rewards": {
+          "title": "Prämien",
+          "body": "Verwalten Sie Ihre Prämien."
+        },
+        "referrals": {
+          "title": "Empfehlungen",
+          "body": "Verwalten Sie Ihre Empfehlungen."
+        }
+      },
+      "open": "Öffnen →",
+      "requestQuote": "Angebot anfordern",
+      "addAddress": "Adresse hinzufügen",
+      "yourPoints": "Ihre Punkte",
+      "friendsJoined": "Beigetretene Freunde",
+      "howPoints": "So funktionieren Punkte",
+      "copyLink": "Ihren Link kopieren",
+      "addresses": {
+        "home": "Startseite",
+        "office": "Büro",
+        "parents": "Eltern",
+        "studio": "Studio"
+      },
+      "states": {
+        "delivered": "Zugestellt",
+        "shipped": "Versandt",
+        "processing": "In Bearbeitung",
+        "sent": "Gesendet",
+        "accepted": "Angenommen",
+        "draft": "Entwurf",
+        "default": "Standard",
+        "saved": "Gespeichert"
+      }
+    }
+  }
+}

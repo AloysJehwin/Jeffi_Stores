@@ -22,7 +22,7 @@
       "available": "Disponible",
       "downloaded": "Descargado",
       "revoked": "Revocado",
-      "expired": "Caducado"
+      "expired": "Caducada"
     },
     "certs": {
       "title": "Tus certificados",
@@ -33,7 +33,7 @@
       "none": "No hay certificados asociados a esta cuenta de Google. Si recibiste una invitación, asegúrate de haber iniciado sesión con el mismo correo electrónico al que se envió.",
       "controllerAt": "<muted>Úsalo para iniciar sesión en el controlador en </muted><link>{host}</link>",
       "adminPanel": "<muted>Panel de administración: </muted><link>{host}</link>",
-      "expires": "Caduca el {date}",
+      "expires": "Vence el {date}",
       "expiresDownloaded": "Caduca el {date} · descargado el {downloaded}",
       "downloading": "Descargando…",
       "download": "Descargar certificado (una vez)",
@@ -49,7 +49,7 @@
       "failed": "Se produjo un error. Inténtalo de nuevo.",
       "title": "Verifica tu número de móvil para descargar",
       "hint": "Te enviamos un código por WhatsApp o por SMS. El asistente de administración también puede responderte en este número.",
-      "sendAgain": "Reenviar",
+      "sendAgain": "Enviar de nuevo",
       "send": "Enviar código",
       "sent": "Código enviado por {channel}. Es válido durante 10 minutos.",
       "codePlaceholder": "Código de 6 dígitos",
@@ -58,19 +58,19 @@
     "install": {
       "title": "Cómo instalar el certificado",
       "mac": "Haz doble clic en el archivo .p12, introduce la contraseña de importación y, a continuación, configura el certificado como \"Confiar siempre\" en Acceso a Llaveros.",
-      "windows": "Haz doble clic en el archivo .p12 para abrir el Asistente para importar certificados, elige \"Usuario actual\", introduce la contraseña y deja que Windows seleccione el almacén automáticamente.",
+      "windows": "Haz doble clic en el archivo .p12 para abrir el Asistente para importación de certificados, elige «Usuario actual», introduce la contraseña y deja que Windows seleccione el almacén automáticamente.",
       "chrome": "Configuración > Privacidad y seguridad > Seguridad > Gestionar certificados > Tus certificados > Importar; después, elige el archivo .p12 e introduce la contraseña.",
       "troubleTitle": "¿El certificado no funciona?",
       "trouble": "Asegúrate de haberlo importado en el mismo navegador o perfil que usas para el panel de administración, reinicia el navegador y comprueba arriba que el certificado no haya caducado ni se haya revocado. Si sigue sin funcionar, pide al propietario de la tienda que lo vuelva a emitir."
     },
     "downloadMail": {
-      "subject": "Se ha descargado tu certificado de administrador para {store}",
+      "subject": "Se ha descargado tu certificado de administrador de {store}",
       "kicker": "Acceso de administrador",
       "title": "Se ha descargado tu certificado",
-      "preheader": "Tu certificado de administrador para {store} se descargó el {time}.",
-      "body": "Tu certificado de administrador para {store} se descargó desde el portal de certificados el {time}.",
+      "preheader": "Tu certificado de administrador de {store} se descargó el {time}.",
+      "body": "Tu certificado de administrador de {store} se descargó desde el portal de certificados el {time}.",
       "notYouTitle": "¿No has sido tú?",
-      "notYou": "Pide al propietario de la tienda que revoque el certificado en la sección Equipo del panel de administración y que te emita uno nuevo; después, avisa al soporte de {brand}.",
+      "notYou": "Pide al propietario de la tienda que revoque el certificado en Equipo, dentro del panel de administración, y que te emita uno nuevo; después, informa al soporte de {brand}.",
       "footer": "{brand}. Este es un mensaje de seguridad automático. No respondas."
     }
   },
@@ -90,9 +90,9 @@
       "changePicture": "Cambiar imagen"
     },
     "sample": {
-      "pendingTitle": "Ya casi terminas",
+      "pendingTitle": "Ya casi está",
       "join": "Únete a {store}",
-      "welcomeBack": "Hola de nuevo",
+      "welcomeBack": "Te damos la bienvenida de nuevo",
       "pendingBody": "Estamos revisando tu cuenta profesional. Te enviaremos un correo electrónico en cuanto se apruebe.",
       "yourName": "Tu nombre",
       "emailOrMobile": "Correo electrónico o móvil",
@@ -151,19 +151,19 @@
           "body": "Gestiona tus recompensas."
         },
         "referrals": {
-          "title": "Recomendaciones",
+          "title": "Referidos",
           "body": "Gestiona tus recomendaciones."
         }
       },
       "open": "Abrir →",
-      "requestQuote": "Solicitar un presupuesto",
+      "requestQuote": "Solicitar una cotización",
       "addAddress": "Añadir una dirección",
       "yourPoints": "Tus puntos",
       "friendsJoined": "Amigos que se unieron",
       "howPoints": "Cómo funcionan los puntos",
       "copyLink": "Copia tu enlace",
       "addresses": {
-        "home": "Inicio",
+        "home": "Casa",
         "office": "Oficina",
         "parents": "Padres",
         "studio": "Estudio"

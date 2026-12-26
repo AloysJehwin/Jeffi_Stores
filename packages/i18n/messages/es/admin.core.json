@@ -20,7 +20,7 @@
       "razorpayOwnerOnly": "Solo el propietario de la tienda puede cambiar las claves de Razorpay.",
       "delhiveryOwnerManaged": "El propietario de la tienda gestiona la cuenta de Delhivery en el portal ecom.",
       "shiprocketOwnerManaged": "El propietario de la tienda gestiona la cuenta de Shiprocket en el portal ecom.",
-      "razorpayOwnerManaged": "El propietario de la tienda gestiona la cuenta de Razorpay en Financial → Razorpay settlements.",
+      "razorpayOwnerManaged": "El propietario de la tienda gestiona la cuenta de Razorpay en Finanzas → Liquidaciones de Razorpay.",
       "merchantIdNumeric": "El ID de comerciante debe ser el ID numérico de la cuenta de Merchant Center",
       "oauthClientIdSuffix": "El ID de cliente de OAuth termina en .apps.googleusercontent.com",
       "pasteOauthClientSecret": "Pega el secreto de cliente de OAuth",
@@ -32,11 +32,11 @@
       "fieldRequired": "{field} es obligatorio",
       "amazonClientIdFormat": "El Client ID debería tener el formato amzn1.application-oa2-client.… (el client id de LWA de tu app de SP-API)",
       "amazonRefreshTokenPrefix": "El refresh token debe empezar por Atzr|",
-      "amazonSellerId": "El Seller ID debe ser tu Merchant Token (p. ej., A1B2C3D4E5F6G7)",
+      "amazonSellerId": "El ID de vendedor debe ser tu Merchant Token (p. ej., A1B2C3D4E5F6G7)",
       "amazonMarketplaceId": "El Marketplace ID no es válido",
       "unknownProvider": "Proveedor desconocido",
       "amazonLogin": {
-        "title": "Conecta Amazon",
+        "title": "Conectar Amazon",
         "expired": "Este inicio de sesión de Amazon ha caducado. Abre la administración de tu tienda y pulsa de nuevo Conectar Amazon."
       },
       "platformApp": "La app de la plataforma no está configurada aquí",
@@ -48,7 +48,7 @@
       "metaRejected": "Meta no aceptó esta app: {reason}",
       "unknownAppType": "Tipo de app desconocido",
       "pasteClientSecret": "Pega el client secret",
-      "pasteAppId": "Pega el app id (amzn1.sp.solution…) de Seller Central › Develop apps",
+      "pasteAppId": "Pega el ID de la app (amzn1.sp.solution…) desde Seller Central › Develop apps",
       "paypal": {
         "ownerOnly": "Solo el propietario puede cambiar la cuenta de PayPal.",
         "notConnected": "No hay ninguna cuenta de PayPal conectada.",
@@ -67,7 +67,7 @@
       "uploadStartFailed": "No se pudo iniciar la subida"
     },
     "messagingTemplates": {
-      "unsupportedType": "Tipo no admitido: {mime}",
+      "unsupportedType": "tipo no compatible: {mime}",
       "fileTooLarge": "El archivo es demasiado grande (máx. 5MB)"
     },
     "mfa": {
@@ -79,7 +79,7 @@
       "idsOrAll": "Se requiere ids[] o all"
     },
     "payments": {
-      "notFound": "No se encontró el pago",
+      "notFound": "Pago no encontrado",
       "alreadyStatus": "Este pago ya está {status, select, paid {pagado} finalised {finalizado} failed {fallido} pending {pendiente} other {{status}}}",
       "kindOneOf": "kind debe ser uno de {kinds}"
     },
@@ -88,7 +88,7 @@
       "describeScene": "Describe la escena que quieres (al menos unas pocas palabras).",
       "noImage": "El modelo no devolvió ninguna imagen",
       "imageFailed": "No se pudo generar la imagen",
-      "unsupportedImage": "Tipo de imagen no admitido",
+      "unsupportedImage": "Tipo de imagen no compatible",
       "imageTooLarge": "La imagen debe pesar menos de 5 MB",
       "uploadFailed": "No se pudo subir la imagen",
       "missingDraft": "Falta el borrador",
@@ -96,7 +96,7 @@
     },
     "razorpay": {
       "orderAndAmountRequired": "Se requieren orderId y amountPaise",
-      "orderNotFound": "No se encontró el pedido"
+      "orderNotFound": "Pedido no encontrado"
     },
     "replies": {
       "badRequest": "Solicitud incorrecta"
@@ -119,14 +119,14 @@
       "alreadyRevoked": "Ya se revocó",
       "nameLength": "name debe tener entre 2 y 80 caracteres",
       "nameCharacters": "name solo puede contener letras minúsculas, dígitos, guiones y guiones bajos",
-      "scopesArray": "allowed_scopes debe ser un array de claves de alcance",
-      "invalidScope": "Alcance no válido: {scopes}",
-      "scopesNotHeld": "No puedes conceder alcances que no tienes: {scopes}",
+      "scopesArray": "allowed_scopes debe ser un array de claves de permiso",
+      "invalidScope": "Permiso no válido: {scopes}",
+      "scopesNotHeld": "No puedes otorgar permisos que no tienes: {scopes}",
       "certFailed": "No se pudo generar el certificado"
     },
     "sessions": {
-      "notFound": "No se encontró la sesión",
-      "forbidden": "Acceso prohibido"
+      "notFound": "Sesión no encontrada",
+      "forbidden": "Acceso denegado"
     },
     "settings": {
       "notEditable": "Ajuste no editable: {key}",
@@ -251,7 +251,7 @@
       "replyFailed": "No se pudo enviar la respuesta",
       "unknownConversation": "Conversación desconocida",
       "writeMessage": "Escribe un mensaje",
-      "requestFailed": "La solicitud falló",
+      "requestFailed": "Error en la solicitud",
       "choosePage": "Elige una página",
       "signInExpired": "El inicio de sesión de Facebook caducó. Vuelve a conectarte con Facebook.",
       "listPagesRefused": "Meta se negó a mostrar las páginas: {reason}",
@@ -280,7 +280,7 @@
       "duplicateKey": "Ya existe una variable con esta clave"
     },
     "uploads": {
-      "forbidden": "Acceso prohibido",
+      "forbidden": "Acceso denegado",
       "imageUrlRequired": "imageUrl es obligatorio",
       "unreadableImage": "No se pudo leer la imagen",
       "imageTooLarge": "Imagen demasiado grande (máx. 5 MB)",
@@ -289,14 +289,14 @@
     "users": {
       "sendEmailFailed": "No se pudo enviar el correo electrónico",
       "typeInvalid": "type debe ser 'customer' o 'business'",
-      "invalidScopes": "Ámbitos no válidos",
+      "invalidScopes": "Permisos no válidos",
       "invalidRole": "Rol no válido",
       "invalidIdleTimeout": "Tiempo de inactividad no válido",
       "deleteSelf": "No puedes eliminar tu propia cuenta",
       "missingFields": "Faltan campos obligatorios: email, first_name, last_name",
-      "roleAdminOrModerator": "Rol no válido. Debe ser Manager o Staff.",
-      "scopesArray": "Los ámbitos deben ser un array",
-      "invalidScope": "Ámbito no válido: {scope}",
+      "roleAdminOrModerator": "Rol no válido. Debe ser Gerente o Personal.",
+      "scopesArray": "Los permisos deben ser un array",
+      "invalidScope": "Permiso no válido: {scope}",
       "certLabelInvalid": "Ponle al dispositivo un nombre de hasta 40 caracteres.",
       "certInactive": "Este miembro está inactivo. Actívalo antes de emitir un certificado.",
       "certLimit": "Este miembro ya tiene {max} certificados activos. Revoca uno primero.",
@@ -310,16 +310,16 @@
       "passkeyNotFound": "Llave de acceso no encontrada"
     },
     "ai": {
-      "invalidScope": "Ámbito de IA no válido",
+      "invalidScope": "Permiso de IA no válido",
       "scenarioTooShort": "Escenario demasiado corto",
       "invalidBody": "Cuerpo no válido",
       "imageFailed": "No se pudo generar la imagen",
       "invalidQuery": "Consulta no válida",
       "saveFailed": "Error al guardar",
       "scenarioRateLimit": "Espera unos segundos antes de volver a intentar este escenario",
-      "invalidJobId": "ID de trabajo no válido",
+      "invalidJobId": "ID de tarea no válido",
       "videoPollFailed": "Error al consultar el estado del trabajo de video",
-      "videoStartFailed": "Error al iniciar el video",
+      "videoStartFailed": "No se pudo iniciar el video",
       "enrichmentOff": "El enriquecimiento con IA está desactivado para esta tienda. Actívalo en Configuración › Proveedores.",
       "enrichmentPriceChanged": "El precio del enriquecimiento con IA ha cambiado. Revísalo y vuelve a confirmar."
     },
@@ -329,7 +329,7 @@
     },
     "aiGenerateEmail": {
       "emptyResult": "La IA devolvió un resultado vacío",
-      "unknownError": "desconocido",
+      "unknownError": "error desconocido",
       "aiError": "Error de IA: {message}"
     },
     "auth": {
@@ -364,7 +364,7 @@
       "unknownChannel": "Canal desconocido",
       "noAlertRules": "Este canal no tiene reglas de alerta",
       "invalidAlertSettings": "Configuración de alertas no válida",
-      "connectAmazonFirst": "Conecta primero Amazon Seller.",
+      "connectAmazonFirst": "Primero conecta Amazon Seller.",
       "brandStatusRequired": "Se requieren brandId y status (approved, pending, not_approved o null)",
       "couldNotSave": "No se pudo guardar"
     },
@@ -374,7 +374,7 @@
       "codeExpired": "Este código ha caducado o ya se ha usado. Vuelve a ejecutar jeffi login."
     },
     "controls": {
-      "jobNotFound": "Tarea no encontrada",
+      "jobNotFound": "No se encontró la tarea",
       "logIdRequired": "log_id es obligatorio",
       "logNotFound": "No se encontró la entrada del registro",
       "alreadyRolledBack": "Esta operación ya se ha revertido",
@@ -455,7 +455,7 @@
       "jobIdDecisionRequired": "Se requieren jobId y decision (approve|keep)",
       "productIdsList": "productIds debe ser una lista de ids de producto",
       "applyDecisionFailed": "No se pudo aplicar la decisión. Inténtalo de nuevo.",
-      "jobNotFound": "Tarea no encontrada",
+      "jobNotFound": "No se encontró la tarea",
       "notSheetJob": "La tarea no es una sincronización de Google Sheet",
       "syncNotFinished": "Esa sincronización no ha terminado.",
       "newerSync": "Una sincronización más reciente reemplazó esta lista. Revisa las eliminaciones en la última sincronización.",
@@ -468,7 +468,7 @@
       "fileTooLarge": "El archivo supera los 15 MB. Divídelo en archivos más pequeños.",
       "noFileReceived": "No se ha recibido ningún archivo. Elige un archivo .xlsx o .csv.",
       "uploadBusy": "Se está poniendo en cola otra carga. Inténtalo de nuevo en un momento.",
-      "storeFileFailed": "No se pudo guardar el archivo para importarlo. Inténtalo de nuevo.",
+      "storeFileFailed": "No se pudo guardar el archivo para la importación. Inténtalo de nuevo.",
       "historyFailed": "No se pudo cargar el historial de importaciones. Inténtalo de nuevo.",
       "overviewFailed": "No se pudo cargar el resumen. Inténtalo de nuevo."
     },
@@ -544,7 +544,7 @@
       "describeScene": "Describe la escena que quieres (al menos unas pocas palabras).",
       "noImage": "El modelo no devolvió ninguna imagen",
       "generateFailed": "No se pudo generar la imagen",
-      "unsupportedType": "Tipo de imagen no admitido",
+      "unsupportedType": "Tipo de imagen no compatible",
       "tooLarge": "La imagen debe pesar menos de 5 MB",
       "uploadFailed": "No se pudo subir la imagen",
       "orderRequired": "order[] es obligatorio"
@@ -581,7 +581,7 @@
       "forbidden": "Permisos insuficientes",
       "notFound": "No encontrado",
       "serverError": "Error interno del servidor",
-      "draftNotFound": "No se encontró el borrador",
+      "draftNotFound": "Borrador no encontrado",
       "invalidJson": "JSON no válido",
       "invalidRequest": "Solicitud no válida",
       "aiNotInPlan": "Las herramientas de IA no están disponibles en tu plan",
@@ -591,7 +591,7 @@
       "unknownList": "Lista desconocida",
       "unknownAction": "Acción desconocida",
       "adminNotFound": "No se encontró el administrador",
-      "failed": "Error",
+      "failed": "Fallido",
       "insightsFailed": "No se pudieron cargar las estadísticas",
       "overviewFailed": "No se pudo cargar el resumen",
       "aiServiceError": "Error del servicio de IA"
@@ -657,13 +657,13 @@
       "templates": "Plantillas",
       "coupons": "Cupones",
       "offers": "Ofertas",
-      "reviewForms": "Formularios de reseñas",
+      "reviewForms": "Formularios de reseña",
       "socialPosts": "Publicaciones en redes sociales",
       "financial": "Finanzas",
       "paymentConfirmations": "Confirmaciones de pago",
       "invoices": "Facturas",
       "quotations": "Presupuestos",
-      "cashSale": "Venta en efectivo",
+      "cashSale": "Venta al contado",
       "gstCompliance": "Cumplimiento del GST",
       "aiAgent": "Agente de IA",
       "agentLogs": "Registros del agente",
@@ -673,19 +673,19 @@
       "taxes": "Impuestos",
       "controls": "Controles",
       "settings": "Configuración",
-      "wallet": "Billetera",
+      "wallet": "Monedero",
       "inflationPricing": "Precios por inflación",
       "proposedTools": "Herramientas propuestas",
       "homepage": "Página de inicio",
       "glossary": "Glosario",
       "myDrafts": "Mis borradores",
-      "analytics": "Analíticas",
+      "analytics": "Analítica",
       "home": "Inicio",
       "addASalesChannel": "Añadir un canal de venta"
     },
     "groups": {
       "overview": "Resumen",
-      "ordersFulfilment": "Pedidos y preparación de envíos",
+      "ordersFulfilment": "Pedidos y envíos",
       "catalog": "Catálogo",
       "inventory": "Inventario",
       "customers": "Clientes",
@@ -711,15 +711,15 @@
       "finance": "Fin.",
       "aiAssistant": "IA",
       "onlineStore": "Web",
-      "teamSettings": "Establecer"
+      "teamSettings": "Configuración"
     }
   },
   "search": {
     "tabs": {
       "overview": "Resumen",
       "drafts": "Borradores",
-      "heldBills": "Facturas retenidas",
-      "draftReplies": "Borradores de respuestas",
+      "heldBills": "Tickets en espera",
+      "draftReplies": "Borradores de respuesta",
       "allOrders": "Todos los pedidos",
       "tasks": "Tareas",
       "replacementRequests": "Solicitudes de reemplazo",
@@ -736,7 +736,7 @@
       "messages": "Mensajes",
       "customers": "Clientes",
       "allAccounts": "Todas las cuentas",
-      "allRfqs": "Todas las solicitudes de cotización",
+      "allRfqs": "Todas las solicitudes de presupuesto",
       "campaigns": "Campañas",
       "scenarios": "Escenarios",
       "suggestions": "Sugerencias",
@@ -749,11 +749,11 @@
       "alerts": "Alertas",
       "changes": "Cambios",
       "runs": "Ejecuciones",
-      "import": "Importar",
+      "import": "Importación",
       "acquisition": "Adquisición",
       "behaviour": "Comportamiento",
       "funnel": "Embudo",
-      "search": "Buscar",
+      "search": "Búsqueda",
       "audience": "Audiencia",
       "realTime": "Tiempo real",
       "bankOffers": "Ofertas bancarias",
@@ -761,7 +761,7 @@
       "eInvoiceIrn": "e-Invoice / IRN",
       "itcLedger": "Libro de ITC",
       "purchaseOrders": "Órdenes de compra",
-      "salesPayouts": "Ventas y pagos",
+      "salesPayouts": "Ventas y abonos",
       "ordersStock": "Pedidos y stock",
       "listingsPush": "Publicaciones y envío",
       "suppressed": "Suprimidas",
@@ -775,9 +775,9 @@
       "receivables": "Cuentas por cobrar",
       "payables": "Cuentas por pagar",
       "transactions": "Transacciones",
-      "pL": "Pérdidas y ganancias",
+      "pL": "PyG",
       "cashflow": "Flujo de caja",
-      "codRemittance": "Remesas de contra reembolso",
+      "codRemittance": "Remesas contra reembolso",
       "razorpaySettlements": "Liquidaciones de Razorpay",
       "marketplaces": "Marketplaces",
       "disputes": "Disputas",
@@ -795,11 +795,11 @@
       "newSale": "Nueva venta",
       "labelGenerator": "Generador de etiquetas",
       "product": "Producto",
-      "batchProduct": "Producto por lotes",
+      "batchProduct": "Producto por lote",
       "serialProduct": "Producto con número de serie",
       "scanner": "Escáner",
       "keywords": "Palabras clave",
-      "searchTerms": "Buscar términos",
+      "searchTerms": "Términos de búsqueda",
       "labels": "Etiquetas",
       "importFile": "Importar archivo",
       "history": "Historial",
@@ -807,9 +807,9 @@
       "mailLog": "Registro de correo",
       "smsLog": "Registro de SMS",
       "whatsappLog": "Registro de WhatsApp",
-      "cronJobs": "Tareas cron",
+      "cronJobs": "Tareas programadas",
       "members": "Miembros",
-      "stockLedger": "Libro de inventario",
+      "stockLedger": "Libro de stock",
       "valuation": "Valoración",
       "withdrawals": "Desistimientos",
       "email": "Correo electrónico",
@@ -856,7 +856,7 @@
       "businessHomepage": "Página de inicio del negocio",
       "myDashboard": "Mi panel",
       "board": "Tablero",
-      "backlog": "Pendientes",
+      "backlog": "Backlog",
       "taskSettings": "Configuración de tareas"
     },
     "actions": {
@@ -866,7 +866,7 @@
       "newInvoice": "Nueva factura sin conexión",
       "cashSale": "Nueva venta al contado",
       "newQuotation": "Nuevo presupuesto",
-      "newPo": "Nuevo pedido de compra",
+      "newPo": "Nueva orden de compra",
       "newSupplier": "Nuevo proveedor",
       "newCoupon": "Nuevo cupón",
       "newCampaign": "Nueva campaña",
@@ -895,7 +895,7 @@
     "nothingMatches": "No hay resultados para “{q}”",
     "tryHint": "Prueba con el nombre de una página, un número de pedido, un SKU o el nombre de un cliente.",
     "move": "Mover",
-    "complete": "Completar",
+    "complete": "Completo",
     "open": "Abrir",
     "newTab": "Nueva pestaña",
     "close": "Cerrar búsqueda",
@@ -1039,7 +1039,7 @@
         "b2": "Convierte una consulta en un presupuesto o una respuesta con un clic"
       },
       "traffic": {
-        "b1": "Tráfico de la tienda y analítica de visitantes"
+        "b1": "Tráfico de la tienda online y analítica de visitantes"
       }
     }
   },
@@ -1102,13 +1102,13 @@
     "label": "Notificaciones",
     "markAllRead": "Marcar todo como leído",
     "caughtUp": "Estás al día.",
-    "justNow": "ahora mismo",
+    "justNow": "justo ahora",
     "minutesAgo": "hace {count} min",
     "hoursAgo": "hace {count} h",
-    "daysAgo": "Hace {count} d",
-    "handedOver": "Entregado al transportista",
+    "daysAgo": "hace {count} d",
+    "handedOver": "Entregado",
     "declined": "Rechazado",
-    "failed": "Error",
+    "failed": "Fallido",
     "saving": "Guardando…",
     "myDrafts": "Mis borradores y solicitudes"
   },
@@ -1144,7 +1144,7 @@
     "howCanIHelp": "¿En qué puedo ayudarte?",
     "intro": "Conozco la página en la que estás y lo que muestra. Puedo buscar información y hacer cambios aquí, cada uno con tu aprobación.",
     "message": {
-      "confirmed": "{count, plural, one {Se confirmó {count} artículo para la cotización} many {Se confirmaron {count} artículos para la cotización} other {Se confirmaron {count} artículos para la cotización}}",
+      "confirmed": "{count, plural, one {{count} artículo confirmado para el presupuesto} many {{count} artículos confirmados para el presupuesto} other {{count} artículos confirmados para el presupuesto}}",
       "skippedCount": "{count} omitidos",
       "item": "Artículo {number}",
       "skipped": "omitido"
@@ -1159,8 +1159,8 @@
       "renameTitle": "Cambiar nombre del chat",
       "renameMessage": "Un nombre para este chat",
       "deleteTitle": "Eliminar chat",
-      "deleteMessage": "¿Eliminar «{title}»? Sus mensajes se eliminarán de forma permanente.",
-      "deleteSharedMessage": "¿Eliminar «{title}»? Sus mensajes se eliminarán de forma permanente y el enlace compartido dejará de funcionar.",
+      "deleteMessage": "¿Eliminar «{title}»? Sus mensajes se eliminarán para siempre.",
+      "deleteSharedMessage": "¿Eliminar «{title}»? Sus mensajes se eliminarán para siempre y el enlace compartido dejará de funcionar.",
       "sharedBadge": "Compartido",
       "messageCount": "{count} msj.",
       "stopSharing": "Dejar de compartir",
@@ -1179,8 +1179,8 @@
       "title": "Actualización de la acción",
       "hint": "Se envió al asistente por ti para que pueda continuar.",
       "approved": "Aprobado",
-      "rejected": "Rechazado",
-      "failed": "Error"
+      "rejected": "Rechazada",
+      "failed": "Fallido"
     },
     "meta": {
       "tokens": "{input} de entrada · {output} de salida",
@@ -1202,7 +1202,7 @@
       "notSent": "No enviado",
       "sendNow": "Enviar ahora",
       "editQueued": "Editar",
-      "removeQueued": "Quitar"
+      "removeQueued": "Eliminar"
     },
     "suggest": {
       "yesterdayOrders": {
@@ -1211,14 +1211,14 @@
       },
       "restockPlan": {
         "label": "Plan de reposición",
-        "prompt": "Muéstrame los productos con stock <= 5, ordenados según cuánto los hemos vendido en los últimos 30 días"
+        "prompt": "Muéstrame los productos con stock <= 5, ordenados por cuánto los hemos vendido en los últimos 30 días"
       },
       "stuckShipments": {
         "label": "Envíos atascados",
         "prompt": "Enumera los pedidos que se enviaron pero no se han entregado desde hace más de 3 días"
       },
       "topCustomers": {
-        "label": "Principales clientes",
+        "label": "Mejores clientes",
         "prompt": "Muéstrame mis 5 mejores clientes por valor de vida del cliente"
       },
       "summariseOrder": {
@@ -1242,8 +1242,8 @@
         "prompt": "Cancela este pedido. Motivo: "
       },
       "draftRefund": {
-        "label": "Preparar un reembolso",
-        "prompt": "Prepara un reembolso para este pedido"
+        "label": "Preparar un borrador de reembolso",
+        "prompt": "Prepara un borrador de reembolso para este pedido"
       },
       "stockAndSales": {
         "label": "Stock y ventas",
@@ -1254,7 +1254,7 @@
         "prompt": "Fija el precio de este producto en ₹"
       },
       "adjustStock": {
-        "label": "Ajustar existencias",
+        "label": "Ajustar stock",
         "prompt": "Ajusta el stock de este producto en "
       },
       "recentEdits": {
@@ -1298,7 +1298,7 @@
         "prompt": "¿Qué productos en stock no se han vendido en los últimos 60 días?"
       },
       "newThisWeek": {
-        "label": "Nuevos esta semana",
+        "label": "Novedades de esta semana",
         "prompt": "Muéstrame los clientes que se registraron en los últimos 7 días, ordenados del más reciente al más antiguo"
       },
       "summariseTask": {
@@ -1333,7 +1333,7 @@
       "summary": "{matched} coincidencias · {review} por revisar · {unmatched} no encontrados",
       "resolved": "({done}/{total} resueltos)",
       "fixFirst": "Primero corrige las cantidades resaltadas",
-      "create": "Crear cotización",
+      "create": "Crear presupuesto",
       "checkQuantity": "Revisa la cantidad en <items></items>",
       "rounded": "Redondeado a la unidad de venta: <items></items>",
       "previousItem": "Artículo anterior",
@@ -1341,7 +1341,7 @@
       "skipped": "omitido",
       "itemOf": "Artículo {number} de {total}",
       "change": "cambiar",
-      "skippedNote": "Omitido: se añadirá a la cotización como artículo pendiente",
+      "skippedNote": "Omitido: se añadirá al presupuesto como elemento pendiente",
       "undo": "Deshacer",
       "prev": "Anterior",
       "matches": "{current} / {total} coincidencias",
@@ -1360,7 +1360,7 @@
       "unshown": "No se pudo mostrar esta parte de la respuesta.",
       "mediaNotShown": "Contenido multimedia no mostrado",
       "audio": "Audio",
-      "details": "Datos",
+      "details": "Detalles",
       "filter": "Filtrar",
       "filterOptions": "Opciones de filtro",
       "time": "Hora",
@@ -1385,7 +1385,7 @@
       "subtitle": "Los cambios se guardan como borrador",
       "product": "Producto",
       "sku": "SKU: {sku}",
-      "copyNotice": "Se creará una copia en borrador: el original no cambiará hasta que publiques.",
+      "copyNotice": "Se creará una copia en borrador; el original no cambiará hasta que publiques.",
       "alreadyExists": "Ya existe un borrador para este producto. Al hacer clic en \"Editar borrador\" se abrirá.",
       "draftBy": "Borrador de {name}",
       "started": "iniciado {ago}",
@@ -1400,7 +1400,7 @@
       "createFailed": "No se pudo crear el borrador",
       "lockFailed": "No se pudo actualizar el bloqueo del borrador",
       "asked": "Has solicitado este borrador a {name}",
-      "theHolder": "la persona que lo tiene",
+      "theHolder": "el titular",
       "reasonRequired": "Indica un motivo para tomar el control",
       "noteLabel": "Nota para la persona que lo tiene",
       "notePlaceholder": "Por qué lo necesitas (opcional)",
@@ -1436,7 +1436,7 @@
       "keepMine": "Conservar todos los míos",
       "takeTheirs": "Aceptar todos los suyos",
       "was": "Antes: {value}",
-      "yours": "Tuyas",
+      "yours": "Tuyos",
       "live": "Activo",
       "yes": "Sí",
       "no": "No"
@@ -1445,8 +1445,8 @@
       "mailer": "Se eliminará este borrador de mensaje.",
       "invoice": "Se eliminará este borrador de factura.",
       "quotation": "Se eliminará este borrador de presupuesto.",
-      "purchaseOrder": "Se cancelará este borrador de pedido de compra.",
-      "poNew": "Se eliminará este nuevo pedido de compra.",
+      "purchaseOrder": "Esta orden de compra en borrador se cancelará.",
+      "poNew": "Esta nueva orden de compra se eliminará.",
       "poReceive": "Se eliminará este borrador de recibo; no se ha recibido nada con él.",
       "cashSale": "Se eliminará esta cuenta en espera.",
       "scenario": "Este nuevo escenario se eliminará.",
@@ -1462,13 +1462,13 @@
       "cannotEdit": "{name} (ya no puede editar)",
       "admin": "Administrador",
       "anotherAdmin": "Otro administrador",
-      "handOver": "Ceder",
+      "handOver": "Entregar",
       "release": "Liberar",
       "claim": "Tomar",
       "claimed": "Ahora tienes este borrador",
-      "cancelPoTitle": "¿Cancelar este pedido de compra?",
+      "cancelPoTitle": "¿Cancelar esta orden de compra?",
       "deleteTitle": "¿Eliminar este borrador?",
-      "cancelPo": "Cancelar pedido de compra",
+      "cancelPo": "Cancelar orden de compra",
       "tabAll": "En curso ({count})",
       "tabMine": "Míos ({count})",
       "tabUnclaimed": "Sin asignar ({count})",
@@ -1476,9 +1476,9 @@
       "colDraft": "Borrador",
       "colType": "Tipo",
       "colOwner": "Propietario",
-      "colStarted": "Iniciada",
+      "colStarted": "Inicio",
       "colLastActive": "Última actividad",
-      "colViewers": "Lectores",
+      "colViewers": "Espectadores",
       "noun": "borradores",
       "activeAgo": "activo {ago}",
       "emptyMineTitle": "No estás editando ningún borrador.",
@@ -1518,7 +1518,7 @@
   "changeLog": {
     "less": "menos",
     "more": "más",
-    "showLess": "Ver menos",
+    "showLess": "Mostrar menos",
     "hiddenCount": "+{count} más",
     "loadingChanges": "Cargando cambios…",
     "loadFailed": "No se pudo cargar el registro de cambios.",
@@ -1529,7 +1529,7 @@
     "title": "Historial de cambios",
     "subtitle": "Quién cambió qué y cuándo",
     "recent": "Cambios recientes",
-    "details": "Datos",
+    "details": "Detalles",
     "chips": {
       "all": "Todos",
       "status": "Estado",
@@ -1537,7 +1537,7 @@
       "priceStock": "Precio y stock",
       "variants": "Variantes",
       "images": "Imágenes",
-      "details": "Datos"
+      "details": "Detalles"
     },
     "history": {
       "title": "Historial de estados",
@@ -1546,7 +1546,7 @@
       "none": "Aún no hay cambios de estado registrados.",
       "older": "Cambios anteriores",
       "fields": {
-        "order": "Pedido",
+        "order": "Orden",
         "payment": "Pago",
         "shipment": "Envío"
       }
@@ -1580,7 +1580,7 @@
     "trend": "Tendencia de {label}",
     "channels": {
       "all": "Todos",
-      "online": "En línea",
+      "online": "Online",
       "cod": "Contra reembolso",
       "business": "Empresas"
     },
@@ -1617,7 +1617,7 @@
       "paidOrders": "Pedidos pagados",
       "prev": "Anterior: {value}",
       "unitsSold": "Unidades vendidas",
-      "repeatRate": "Tasa de recompra",
+      "repeatRate": "Tasa de repetición",
       "returning": "{returning} recurrentes de {buyers} compradores"
     },
     "revenue": {
@@ -1643,7 +1643,7 @@
       "shippedUnavailable": "Los pedidos enviados no están disponibles en este momento.",
       "health": "Estado del cumplimiento de pedidos",
       "timeToShip": "Tiempo medio de envío",
-      "onTime": "Entrega a tiempo",
+      "onTime": "Entrega puntual",
       "rtoOrders": "Pedidos RTO",
       "inTransit": "{count} en tránsito",
       "returnRate": "Tasa de devolución"
@@ -1652,7 +1652,7 @@
     "payment": {
       "title": "Distribución de pagos",
       "collected": "cobrado",
-      "online": "En línea",
+      "online": "Online",
       "cod": "Contra reembolso",
       "other": "Otro",
       "codOutstanding": "Contra reembolso pendiente ({count})"
@@ -1674,7 +1674,7 @@
     "top": {
       "categories": "Categorías principales",
       "brands": "Marcas principales",
-      "products": "Productos principales",
+      "products": "Productos más vendidos",
       "recentOrders": "Pedidos recientes",
       "sold": "{qty} vendidos, {amount}",
       "guest": "Invitado"
@@ -1686,22 +1686,22 @@
       "consumer": "Particulares ({count})"
     },
     "stock": {
-      "title": "Estado del inventario",
+      "title": "Estado del stock",
       "inStock": "En stock",
-      "lowStock": "Poco stock",
+      "lowStock": "Stock bajo",
       "outOfStock": "Agotado",
       "value": "Valor del inventario"
     },
     "customerSplit": {
       "title": "Distribución de clientes",
       "active": "activos",
-      "new": "Nuevos",
-      "returning": "Recurrentes"
+      "new": "Nuevo",
+      "returning": "Recurrente"
     },
     "returns": {
       "title": "Devoluciones y RTO",
       "requests": "Solicitudes de devolución",
-      "inTransit": "RTO en tránsito",
+      "inTransit": "Devolución al origen en tránsito",
       "deliveredBack": "RTO entregado de vuelta"
     },
     "growth": {
@@ -1732,8 +1732,8 @@
       "abandoned": "Abandonados",
       "idle": "{amount}, inactivos 1 día o más",
       "savedForLater": "Guardado para más tarde",
-      "items": "elementos",
-      "cartToOrder": "De carrito a pedido",
+      "items": "artículos",
+      "cartToOrder": "Del carrito al pedido",
       "cartToOrderSub": "pedidos pagados frente a carritos abiertos",
       "na": "N/D",
       "health": "Estado de los clientes",
@@ -1758,7 +1758,7 @@
       "shippingVsCost": "Envío cobrado frente a coste",
       "recovered": "{percent} % recuperado",
       "codFees": "Comisiones de contra reembolso cobradas",
-      "cashSales": "Ventas en efectivo",
+      "cashSales": "Ventas al contado",
       "expenses": "Gastos en el período",
       "overdueBills": "Facturas vencidas",
       "openQuotes": "Presupuestos abiertos",
@@ -1771,14 +1771,14 @@
       "prev": "Anterior: {value}",
       "deliveryTime": "Tiempo de entrega",
       "shipToDoorstep": "del envío a la puerta",
-      "onTime": "Entrega a tiempo",
+      "onTime": "Entrega puntual",
       "withEta": "{count, plural, one {{count} entregado con fecha estimada} many {{count} entregados con fecha estimada} other {{count} entregados con fecha estimada}}",
       "noEta": "aún no hay datos de fecha estimada",
       "viaDelhivery": "Con Delhivery",
       "awbs": "AWB en el período",
-      "pending24": "Pendientes más de 24 h",
-      "unshipped48": "Sin enviar más de 48 h",
-      "deliveryAttempted": "Intento de entrega realizado",
+      "pending24": "Pendientes desde hace más de 24 h",
+      "unshipped48": "Sin enviar desde hace más de 48 h",
+      "deliveryAttempted": "Intento de entrega",
       "quality": "Calidad de los pedidos",
       "cancelRate": "Tasa de cancelación",
       "returnRate": "Tasa de devolución",
@@ -1788,15 +1788,15 @@
       "cancelRequests": "Solicitudes de cancelación",
       "awaitingDecision": "pendientes de decisión",
       "openReturns": "Solicitudes de devolución abiertas",
-      "rtoInTransit": "RTO en tránsito",
+      "rtoInTransit": "Devolución al origen en tránsito",
       "unpaidOnline": "Pedidos en línea sin pagar",
       "awaitingPayment": "Rs {amount} pendientes de pago",
       "service": "Atención y reseñas",
       "openChats": "Chats de soporte abiertos",
       "chatsInRange": "Chats en el periodo",
       "avgToClose": "promedio de {duration} para cerrar",
-      "newReviews": "Nuevas reseñas",
-      "avgRating": "promedio de {rating} de 5 en el periodo",
+      "newReviews": "Reseñas nuevas",
+      "avgRating": "media de {rating} sobre 5 en el periodo",
       "storeRating": "Valoración de la tienda",
       "na": "N/D",
       "allReviews": "todas las reseñas aprobadas",
@@ -1837,16 +1837,16 @@
       "inRange": "en el rango",
       "waitlist": "Lista de espera de reposición",
       "waiting": "clientes en espera",
-      "searches": "Búsquedas en la tienda",
+      "searches": "Búsquedas en el sitio",
       "noResults": "Búsquedas sin resultados",
       "ofSearches": "{percent} de las búsquedas",
       "lookedFor": "Los clientes buscaron"
     },
     "tasks": {
       "title": "Mis tareas pendientes",
-      "overdueCount": "{count, plural, one {{count} vencido} many {{count} vencidos} other {{count} vencidos}}",
+      "overdueCount": "{count, plural, one {{count} vencida} many {{count} vencidas} other {{count} vencidas}}",
       "pendingCount": "{count} pendientes",
-      "overdue": "Vencida",
+      "overdue": "Vencido",
       "noun": "tareas",
       "none": "No tienes tareas pendientes asignadas."
     },
@@ -1862,7 +1862,7 @@
       "newProduct": "Nuevo producto",
       "cashSale": "Venta al contado",
       "quotation": "Presupuesto",
-      "newPo": "Nueva orden de compra",
+      "newPo": "Nueva OC",
       "orders": "Pedidos",
       "packingSlips": "Albaranes",
       "returns": "Devoluciones",
@@ -1877,7 +1877,7 @@
       "reviews": "Reseñas",
       "aiAgent": "Agente de IA",
       "traffic": "Tráfico",
-      "rfqs": "Solicitudes de cotización",
+      "rfqs": "Solicitudes de presupuesto",
       "enquiries": "Consultas",
       "delhivery": "Delhivery",
       "settings": "Configuración"
@@ -1903,13 +1903,13 @@
       "pendingReviews": "{count, plural, one {{count} reseña pendiente de aprobación} many {{count} reseñas pendientes de aprobación} other {{count} reseñas pendientes de aprobación}}",
       "overdueTasks": "{count, plural, one {{count} tarea vencida} many {{count} tareas vencidas} other {{count} tareas vencidas}}",
       "churnHigh": "{count, plural, one {{count} con alto riesgo de abandono} many {{count} con alto riesgo de abandono} other {{count} con alto riesgo de abandono}}",
-      "pendingRfqs": "{count, plural, one {{count} solicitud de cotización pendiente} many {{count} solicitudes de cotización pendientes} other {{count} solicitudes de cotización pendientes}}",
+      "pendingRfqs": "{count} solicitudes de presupuesto pendientes",
       "waitingEnquiries": "{count, plural, one {{count} consulta} many {{count} consultas} other {{count} consultas}} en espera desde hace más de un día",
       "overdueBills": "{count, plural, one {{count} factura vencida} many {{count} facturas vencidas} other {{count} facturas vencidas}}"
     },
     "alertGroups": {
       "orders": "Pedidos",
-      "stock": "Existencias",
+      "stock": "Stock",
       "returns": "Devoluciones",
       "customers": "Clientes",
       "business": "Empresas"
@@ -1933,7 +1933,7 @@
       "mail": "Registro de correo",
       "sms": "Registro de SMS",
       "whatsapp": "Registro de WhatsApp",
-      "cron": "Tareas cron"
+      "cron": "Tareas programadas"
     },
     "refresh": "Actualizar",
     "overview": {
@@ -1949,7 +1949,7 @@
     },
     "nouns": {
       "events": "eventos",
-      "emails": "correos",
+      "emails": "correos electrónicos",
       "messages": "mensajes",
       "eventsTitle": "Eventos",
       "emailsTitle": "Correos electrónicos",
@@ -1968,10 +1968,10 @@
       "events": "Aún no hay eventos de auditoría."
     },
     "time": {
-      "justNow": "ahora mismo",
+      "justNow": "justo ahora",
       "minutes": "hace {count} min",
       "hours": "hace {count} h",
-      "days": "Hace {count} d"
+      "days": "hace {count} d"
     },
     "actor": {
       "admin": "Administrador",
@@ -1981,7 +1981,7 @@
     "mail": {
       "intro": "Todos los correos electrónicos salientes: transaccionales, de automatización, comerciales y envíos masivos. Haz clic en una fila para ver el cuerpo HTML completo.",
       "noSubject": "(sin asunto)",
-      "redacted": "Cuerpo oculto: los correos electrónicos con códigos OTP no se guardan por motivos de seguridad.",
+      "redacted": "Cuerpo ocultado: los correos con códigos OTP no se almacenan por seguridad.",
       "noBody": "No se registró ningún cuerpo para este correo electrónico."
     },
     "message": {
@@ -1995,7 +1995,7 @@
       "fromLine": "De: {value}",
       "toFromLine": "Para: {to} De: {from}",
       "from": "Desde",
-      "to": "Para",
+      "to": "Hasta",
       "cc": "CC",
       "bcc": "CCO",
       "subject": "Asunto",
@@ -2013,8 +2013,8 @@
       "trigger": "Ejecutar ahora",
       "hide": "Ocultar",
       "logs": "Registros ({count})",
-      "enabled": "Activada",
-      "disabled": "Desactivada",
+      "enabled": "Activado",
+      "disabled": "Desactivado",
       "jobEnabled": "Tarea activada",
       "jobDisabled": "Tarea desactivada",
       "updateFailed": "No se pudo actualizar la tarea",
@@ -2029,7 +2029,7 @@
       "reordered": "Imágenes reordenadas en «{name}»",
       "none": "Sin imagen",
       "viewFull": "Ver imagen completa",
-      "orderChanged": "orden de imágenes cambiado",
+      "orderChanged": "orden de las imágenes cambiado",
       "newUploaded": "Nueva imagen subida",
       "removed": "Imagen eliminada",
       "updated": "Imagen actualizada"
@@ -2064,18 +2064,18 @@
       "weekly": "Equipo vs. sistema · semanal"
     },
     "action": {
-      "create": "Creada",
-      "update": "Actualizado",
+      "create": "Creado",
+      "update": "Actualización",
       "delete": "Eliminado",
       "lock": "Bloqueado",
       "import": "Importado",
       "export": "Exportado",
-      "login": "Sesión iniciada",
+      "login": "Inicio de sesión",
       "unlock": "Desbloqueado",
       "logout": "Sesión cerrada",
       "inventory_adjust": "Stock ajustado",
       "takeover": "Tomó el control",
-      "handover": "Entregado al transportista",
+      "handover": "Entregado",
       "discard_override": "Descartó una anulación",
       "request_access": "Acceso solicitado"
     },
@@ -2088,12 +2088,12 @@
       "enquiry_source": "Origen de consultas",
       "campaign": "Campaña",
       "campaigns": "Campañas",
-      "cash_sale": "Venta en efectivo",
+      "cash_sale": "Venta al contado",
       "categories": "Categorías",
       "category": "Categoría",
       "coupons": "Cupones",
       "customer": "Cliente",
-      "email_campaigns": "Campañas de correo electrónico",
+      "email_campaigns": "Campañas de email",
       "homepage": "Página de inicio",
       "inventory": "Inventario",
       "invoice": "Factura",
@@ -2105,12 +2105,12 @@
       "orders": "Pedidos",
       "product": "Producto",
       "product_images": "Imágenes del producto",
-      "product_media": "Contenido multimedia del producto",
+      "product_media": "Multimedia del producto",
       "products": "Productos",
       "purchase_orders": "Órdenes de compra",
       "quotation": "Presupuesto",
       "quotations": "Presupuestos",
-      "review_forms": "Formularios de reseñas",
+      "review_forms": "Formularios de reseña",
       "scenario": "Escenario",
       "scenarios": "Escenarios",
       "shelf_locations": "Ubicaciones en estantería",
@@ -2135,8 +2135,8 @@
       "product_sub_variants": "Subvariantes del producto",
       "product_variants": "Variantes del producto",
       "purchase_order_items": "Artículos de la orden de compra",
-      "quotation_items": "Artículos de la cotización",
-      "rfq_reply": "Respuesta a RFQ",
+      "quotation_items": "Artículos del presupuesto",
+      "rfq_reply": "Respuesta a la solicitud de presupuesto",
       "shelf_stock": "Stock en estantería",
       "tenant_admin_cert": "Certificado de administrador",
       "variant_images": "Imágenes de la variante",
@@ -2208,7 +2208,7 @@
       "sheetConnected": "Se conectó la sincronización de Google Sheet con {mode, select, oauth {su propio cliente OAuth} other {una cuenta de servicio}}",
       "templateDownloaded": "Se descargó la plantilla de importación masiva de productos ({format})",
       "importQueued": "Importación masiva de productos en cola ({rows, plural, one {{rows} fila} many {{rows} filas} other {{rows} filas}})",
-      "stockAdjusted": "Se ajustó el stock de \"{product}\" de {before} a {after}{entered, select, none {} other { (introducido: {entered})}}{scope, select, sub { (subvariante)} variant { (variante)} other {}}",
+      "stockAdjusted": "Stock de \"{product}\" ajustado de {before} a {after}{entered, select, none {} other { (introducido {entered})}}{scope, select, sub { (subvariante)} variant { (variante)} other {}}",
       "invoiceCancelled": "Factura {number} cancelada",
       "orderChangeAgreed": "El cliente aceptó los cambios del pedido {number}",
       "paymentStatus": "{override, select, yes {Anulación del estado de pago en {number}: {before} → {after}} other {Estado de pago en {number}: {before} → {after}}}",
@@ -2264,9 +2264,9 @@
     },
     "factor": {
       "passkey": "Llave de acceso",
-      "totp": "Aplicación de autenticación",
+      "totp": "App de autenticación",
       "phone": "Código por SMS o WhatsApp",
-      "email_otp": "Código por correo electrónico",
+      "email_otp": "Código por email",
       "recovery_code": "Código de recuperación"
     },
     "surface": {
@@ -2294,7 +2294,7 @@
       "upload": "Subir",
       "uploadSpreadsheet": "Subir una hoja de cálculo",
       "syncSheet": "Sincronizar Google Sheets ahora",
-      "sync": "Sincronización",
+      "sync": "Sincronizar",
       "syncing": "Sincronizando",
       "refresh": "Actualizar"
     },
@@ -2304,7 +2304,7 @@
     },
     "returnErrors": {
       "cancelled": "Se canceló el inicio de sesión con Google.",
-      "invalidReturn": "La respuesta del inicio de sesión con Google no es válida. Inténtalo de nuevo desde esta página.",
+      "invalidReturn": "La respuesta del inicio de sesión de Google no es válida. Inténtalo de nuevo desde esta página.",
       "sheetsScope": "El inicio de sesión con Google necesita el permiso \"Ver tus hojas de cálculo de Google Sheets\". Inténtalo de nuevo y concédelo.",
       "notConfigured": "El inicio de sesión con Google no está configurado en este servidor.",
       "incomplete": "El inicio de sesión con Google no se completó. Inténtalo de nuevo."
@@ -2337,7 +2337,7 @@
       "needsAttention": "Requiere atención",
       "allGood": "No hay nada que requiera atención en este momento.",
       "noImports": "No hay importaciones en los últimos 30 días.",
-      "noneYet": "Aún no hay ninguna",
+      "noneYet": "Ninguno todavía",
       "staleJob": "La importación se detuvo antes de terminar (el proceso se reinició). Los productos guardados antes se conservan; vuelve a ejecutarla para terminar.",
       "reset": "{count, plural, one {{count} importación se detuvo a mitad de ejecución y se marcó como fallida} many {{count} importaciones se detuvieron a mitad de ejecución y se marcaron como fallidas} other {{count} importaciones se detuvieron a mitad de ejecución y se marcaron como fallidas}}",
       "stuck": "Una importación se detuvo a mitad de ejecución",
@@ -2376,7 +2376,7 @@
         "cta": "Abrir Importar"
       },
       "sheet": {
-        "title": "Sincronización con Google Sheet",
+        "title": "Sincronización con Google Sheets",
         "linkedText": "Edita tu hoja conectada y luego ejecuta una sincronización.",
         "connectedText": "Crea una hoja de plantilla en Drive o pega un enlace.",
         "connectText": "Conecta una cuenta de Google para sincronizar productos desde una hoja.",
@@ -2402,7 +2402,7 @@
       "importOf": "Importación de {file}",
       "invalid": "{invalid} de {total} filas ya tienen problemas y se omitirán; el resto se importará con normalidad.",
       "last": "Última importación de archivo",
-      "started": "Iniciada el {date}",
+      "started": "Iniciado el {date}",
       "template": "Plantilla",
       "excelTemplate": "Plantilla de Excel (.xlsx)",
       "csvTemplate": "Plantilla CSV",
@@ -2438,11 +2438,11 @@
       "method": "Método",
       "sheet": "Hoja",
       "openInSheets": "Abrir en Google Sheets",
-      "noneYet": "Aún no hay ninguna",
-      "schedule": "Programar",
+      "noneYet": "Ninguno todavía",
+      "schedule": "Programación",
       "manual": "Manual: las sincronizaciones se ejecutan cuando pulsas Sincronizar ahora",
       "lastSync": "Última sincronización",
-      "started": "Iniciada el {date}",
+      "started": "Iniciado el {date}",
       "startedTook": "Iniciada el {date}, duró {duration}",
       "noSync": "Aún no hay sincronizaciones. Crea o vincula una hoja y luego pulsa Sincronizar ahora.",
       "connectToSync": "Conecta Google para sincronizar productos desde una hoja.",
@@ -2484,7 +2484,7 @@
       "saved": "Credenciales de Google guardadas. Sincronizar ahora leerá la hoja con ellas.",
       "ownOauth": "Cliente OAuth propio",
       "serviceAccount": "Cuenta de servicio",
-      "oauthHelp": "Crea un cliente OAuth (aplicación web) en tu proyecto de Google Cloud con https://developers.google.com/oauthplayground como URI de redirección y luego obtén un token de actualización para él en Google OAuth Playground con los ámbitos spreadsheets.readonly y drive.file. Si la pantalla de consentimiento se deja en modo de prueba, los tokens caducan a los 7 días.",
+      "oauthHelp": "Crea un cliente OAuth (aplicación web) en tu proyecto de Google Cloud con https://developers.google.com/oauthplayground como URI de redirección y, después, obtén un token de actualización para él en Google OAuth Playground con los permisos spreadsheets.readonly y drive.file. Si la pantalla de consentimiento se deja en modo de prueba, los tokens caducan a los 7 días.",
       "clientId": "ID de cliente OAuth",
       "clientSecret": "Secreto de cliente OAuth",
       "refreshToken": "Token de actualización",
@@ -2495,9 +2495,9 @@
     },
     "history": {
       "all": "Todos",
-      "running": "En curso",
+      "running": "En ejecución",
       "withErrors": "Con errores",
-      "clean": "Sin errores",
+      "clean": "Limpiar",
       "allSources": "Todas las fuentes",
       "uploads": "Subidas de archivos",
       "sheetSyncs": "Sincronizaciones de Google Sheet",
@@ -2505,13 +2505,13 @@
       "status": "Estado",
       "source": "Origen",
       "columns": {
-        "when": "Cuándo",
+        "when": "Fecha",
         "source": "Origen",
         "status": "Estado",
         "rows": "Filas",
-        "new": "Nuevos",
+        "new": "Nuevo",
         "updated": "Act.",
-        "skipped": "Omitir",
+        "skipped": "Omitidos",
         "duration": "Duración"
       },
       "noMatch": "Ninguna importación coincide con estos filtros.",
@@ -2522,12 +2522,12 @@
       "runningNow": "en curso",
       "rowsCount": "Filas {done}/{total}",
       "newCount": "Nuevos: {count}",
-      "updatedCount": "Actualizados: {count}",
+      "updatedCount": "{count} actualizados",
       "skippedCount": "Omitidos: {count}"
     },
     "job": {
       "warnings": "Advertencias",
-      "created": "Creada",
+      "created": "Creado",
       "updated": "Actualizado",
       "removed": "Eliminado",
       "notFound": "No se encontró la importación.",
@@ -2535,7 +2535,7 @@
       "queued": "En cola. El proceso de importación la iniciará en menos de un minuto.",
       "importing": "Importando productos...",
       "createdCount": "Creados: {count}",
-      "updatedCount": "Actualizados: {count}",
+      "updatedCount": "{count} actualizados",
       "failedCount": "Fallidos: {count}",
       "images": "Imágenes {done}/{total}",
       "imagesFailed": "({count} fallidas)",
@@ -2552,9 +2552,9 @@
     },
     "state": {
       "queued": "En cola",
-      "running": "En curso",
+      "running": "En ejecución",
       "doneWithErrors": "Completado con errores",
-      "done": "Listo"
+      "done": "Completado"
     },
     "source": {
       "sheet": "Google Sheet",
@@ -2580,7 +2580,7 @@
       "todo": "Pendiente",
       "waiting": "En espera",
       "needsAttention": "Requiere atención",
-      "done": "Listo"
+      "done": "Hecho"
     },
     "filterSteps": "Filtrar pasos",
     "noSteps": "No hay pasos en esta vista.",
@@ -2597,7 +2597,7 @@
       "permissions": "Permisos que solicitar",
       "approvals": "Aprobaciones y tiempos de espera habituales",
       "pasteBack": "Pega aquí",
-      "rejections": "Motivos de rechazo habituales",
+      "rejections": "Rechazos habituales",
       "notes": "Notas",
       "haveReady": "Ten a mano",
       "wait": "Espera habitual",
@@ -2617,7 +2617,7 @@
     "steps": {
       "storeIdentity": {
         "title": "Nombre de la tienda, contacto y logotipo",
-        "why": "Se muestra en la tienda, las facturas, los correos electrónicos y todos los mensajes que reciben los clientes."
+        "why": "Se muestra en la tienda online, las facturas, los correos electrónicos y todos los mensajes que reciben los clientes."
       },
       "legalDetails": {
         "title": "Datos legales de las páginas de políticas",
@@ -2652,8 +2652,8 @@
         "why": "Acepta tarjetas, UPI y banca en línea al finalizar compra."
       },
       "kycBank": {
-        "title": "KYC y cuenta bancaria para pagos",
-        "why": "Los pagos de tus ventas se envían a esta cuenta una vez aprobado el KYC."
+        "title": "KYC y cuenta bancaria para abonos",
+        "why": "Los abonos de tus ventas se envían a esta cuenta una vez aprobado el KYC."
       },
       "kycBankAbroad": {
         "title": "Cómo te pagan los clientes",
@@ -2665,7 +2665,7 @@
       },
       "cod": {
         "title": "Contra reembolso",
-        "why": "Permite a los clientes pagar al mensajero. Desactívalo si solo aceptas pedidos prepagados."
+        "why": "Permite que los clientes paguen al transportista. Desactívalo si solo aceptas pedidos prepagados."
       },
       "shippingRates": {
         "title": "Gastos de envío",
@@ -2685,7 +2685,7 @@
       },
       "brands": {
         "title": "Al menos una marca",
-        "why": "Las páginas y los filtros de marca, así como los anuncios en Google y Amazon, necesitan una marca."
+        "why": "Las páginas y los filtros de marca, así como las publicaciones de Google y Amazon, necesitan una marca."
       },
       "products": {
         "title": "Productos reales con imágenes",
@@ -2741,11 +2741,11 @@
       },
       "googleAds": {
         "title": "Google Ads",
-        "why": "Gestiona campañas de Search, Shopping y Performance Max, genera sus informes y sube las conversiones."
+        "why": "Gestiona campañas de búsqueda, Shopping y Performance Max, genera sus informes y sube las conversiones."
       },
       "amazonAds": {
         "title": "Amazon Ads",
-        "why": "Informes, pujas y presupuestos de Sponsored Products para tus anuncios de Amazon."
+        "why": "Informes, pujas y presupuestos de Sponsored Products para tus publicaciones de Amazon."
       },
       "metaAds": {
         "title": "Meta Ads y la API de Conversiones",
@@ -2809,7 +2809,7 @@
       },
       "brands-abroad": {
         "title": "Al menos una marca",
-        "why": "Las páginas y los filtros de marca, así como las fichas de Google, necesitan una marca."
+        "why": "Las páginas y los filtros de marca, así como las publicaciones de Google, necesitan una marca."
       }
     }
   },
@@ -2818,7 +2818,7 @@
     "description": "Un terminal que ejecuta jeffi login ha solicitado iniciar sesión en esta tienda en tu nombre. Apruébalo solo si lo iniciaste tú.",
     "details": {
       "client": "Cliente",
-      "from": "Desde",
+      "from": "De",
       "agent": "Agente",
       "requested": "Solicitado",
       "expires": "Vence",
@@ -2827,7 +2827,7 @@
     },
     "failedHttp": "Error (HTTP {status})",
     "done": {
-      "approved": "Aprobado. Ya puedes volver a tu terminal.",
+      "approved": "Aprobado. Puedes volver a tu terminal.",
       "untilAll": "Todo lo que puedes hacer hasta el {date}. Puedes revocarlo cuando quieras en Configuración → CLI y tokens.",
       "untilScopes": "{count, plural, one {{count} permiso} many {{count} permisos} other {{count} permisos}} hasta el {date}. Puedes revocarlo cuando quieras en Configuración → CLI y tokens.",
       "denied": "Denegado. El terminal lo notificará."
@@ -2950,11 +2950,11 @@
     },
     "amazonRead": {
       "label": "Amazon (lectura)",
-      "description": "Ver el estado de los anuncios, la Buy Box, las tarifas, los pedidos y los informes de ventas de Amazon"
+      "description": "Ver el estado de las publicaciones de Amazon, Buy Box, tarifas, pedidos e informes de ventas"
     },
     "amazonWrite": {
       "label": "Amazon (escritura)",
-      "description": "Conectar Amazon, actualizar datos y corregir anuncios"
+      "description": "Conectar Amazon, actualizar datos y corregir publicaciones"
     },
     "amazonPricingWrite": {
       "label": "Precios de Amazon (escritura)",
@@ -3045,12 +3045,12 @@
       "description": "Programar y gestionar solicitudes de recogida de Delhivery"
     },
     "quotationsRead": {
-      "label": "Cotizaciones (Lectura)",
-      "description": "Ver y descargar cotizaciones B2B"
+      "label": "Presupuestos (lectura)",
+      "description": "Ver y descargar presupuestos B2B"
     },
     "quotationsWrite": {
-      "label": "Cotizaciones (Escritura)",
-      "description": "Crear, editar y convertir cotizaciones B2B en facturas"
+      "label": "Presupuestos (escritura)",
+      "description": "Crear y editar presupuestos B2B y convertirlos en facturas"
     },
     "invoicesRead": {
       "label": "Facturas (Lectura)",
@@ -3058,7 +3058,7 @@
     },
     "invoicesWrite": {
       "label": "Facturas (Escritura)",
-      "description": "Crear facturas sin conexión y ventas en efectivo, y gestionar borradores de facturas"
+      "description": "Crear facturas sin conexión y ventas al contado, y gestionar borradores de facturas"
     },
     "customersRead": {
       "label": "Clientes (lectura)",
@@ -3098,7 +3098,7 @@
     },
     "packingSlipsWrite": {
       "label": "Albaranes (escritura)",
-      "description": "Generar albaranes en lote"
+      "description": "Generar albaranes en bloque"
     },
     "labelsRead": {
       "label": "Etiquetas (lectura)",
@@ -3190,7 +3190,7 @@
     },
     "trafficRead": {
       "label": "Tráfico (lectura)",
-      "description": "Ver el tráfico de la tienda y las analíticas de visitantes"
+      "description": "Ver el tráfico y las analíticas de visitantes de la tienda online"
     },
     "googleAdsRead": {
       "label": "Google Ads (lectura)",
@@ -3266,7 +3266,7 @@
     },
     "financialWrite": {
       "label": "Finanzas (escritura)",
-      "description": "Registrar pagos, procesar liquidaciones y sincronizar datos financieros"
+      "description": "Registrar pagos, procesar abonos y sincronizar datos financieros"
     },
     "inventoryRead": {
       "label": "Inventario (lectura)",
@@ -3290,7 +3290,7 @@
     },
     "gstWrite": {
       "label": "Cumplimiento del GST (escritura)",
-      "description": "Presentar declaraciones del GST y gestionar acciones de cumplimiento"
+      "description": "Presentar declaraciones de GST y gestionar acciones de cumplimiento"
     },
     "agentRead": {
       "label": "Agente de IA (lectura)",
@@ -3310,11 +3310,11 @@
     },
     "businessRfqsRead": {
       "label": "Solicitudes de cotización empresariales (lectura)",
-      "description": "Ver las solicitudes de cotización de socios comerciales"
+      "description": "Ver las solicitudes de presupuesto de socios comerciales"
     },
     "businessRfqsWrite": {
       "label": "Solicitudes de cotización empresariales (escritura)",
-      "description": "Responder y gestionar las solicitudes de cotización de socios comerciales"
+      "description": "Responder y gestionar las solicitudes de presupuesto de socios comerciales"
     },
     "enquiriesRead": {
       "label": "Consultas (lectura)",
@@ -3387,7 +3387,7 @@
       "noMatch": "Ningún permiso coincide con «{query}».",
       "pickedOf": "{picked} de {total}",
       "all": "Todos",
-      "none": "Ninguno"
+      "none": "Ninguna"
     }
   },
   "settings": {
@@ -3401,7 +3401,7 @@
       "groups": {
         "customer": "Clientes",
         "admin": "Tu personal",
-        "inbox": "Bandeja de WhatsApp",
+        "inbox": "Bandeja de entrada de WhatsApp",
         "ecom": "Propietarios de tiendas"
       },
       "groupHints": {
@@ -3437,14 +3437,14 @@
         "title": "Sitio web y documentos",
         "hint": "Cómo te contactan",
         "phone": "Teléfono de contacto",
-        "phoneUse": "Solo en facturas, presupuestos y albaranes. Los compradores nunca lo ven en tu sitio web, tu app ni tus correos electrónicos.",
+        "phoneUse": "Solo en facturas, presupuestos y albaranes. Los clientes nunca lo ven en tu sitio web, tu app ni tus correos.",
         "whatsapp": "Enlace de chat de WhatsApp",
         "whatsappUse": "El enlace de WhatsApp de tu sitio web, facturas y presupuestos",
         "unlinked": "Este número no está vinculado aquí, así que sus chats no aparecen en este panel de administración.",
-        "phoneUseEu": "Facturas, presupuestos, albaranes y tus páginas legales. Los compradores no lo ven en ningún otro lugar de tu sitio web, tu app ni tus correos electrónicos."
+        "phoneUseEu": "En facturas, presupuestos, albaranes y tus páginas legales. Los clientes no lo ven en ningún otro lugar de tu sitio web, tu app ni tus correos."
       },
-      "change": "Cambiar",
-      "notSet": "Sin definir"
+      "change": "Variación",
+      "notSet": "No configurado"
     },
     "cli": {
       "kinds": {
@@ -3486,7 +3486,7 @@
       "account": "Cuenta",
       "security": "Seguridad de la cuenta",
       "team": "Equipo",
-      "numbers": "Cifras",
+      "numbers": "Números",
       "providers": "Proveedores",
       "assistant": "Asistente de administración",
       "dailyEmail": "Correo diario",
@@ -3520,7 +3520,7 @@
       "planHint": "{count, plural, one {{count} permiso} many {{count} permisos} other {{count} permisos}} en el plan {plan}: asígnalos al crear un miembro del equipo"
     },
     "certStatus": {
-      "active": "Activa",
+      "active": "Activo",
       "pendingDownload": "Descarga pendiente",
       "revoked": "Revocado",
       "expired": "Caducado",
@@ -3528,30 +3528,30 @@
     },
     "columns": {
       "member": "Miembro",
-      "role": "Cargo",
+      "role": "Rol",
       "scopes": "Permisos",
       "status": "Estado",
-      "mobile": "Móvil",
+      "mobile": "Teléfono móvil",
       "certificate": "Certificado",
       "expiry": "Caducidad",
-      "lastLogin": "Último inicio de sesión",
+      "lastLogin": "Último acceso",
       "actions": "Acciones"
     },
     "all": "Todos",
     "none": "Ninguno",
-    "on": "Activado",
+    "on": "Activo",
     "off": "Desactivado",
     "never": "Nunca",
     "noun": "miembros",
     "empty": "Aún no hay miembros del equipo.",
     "allAccess": "Acceso total",
     "noScopes": "Sin permisos",
-    "enabled": "Activada",
-    "disabled": "Desactivada",
-    "notVerified": "Sin verificar",
+    "enabled": "Activado",
+    "disabled": "Desactivado",
+    "notVerified": "No verificado",
     "mobile": {
       "view": "Ver {name}",
-      "lastLogin": "Último inicio de sesión",
+      "lastLogin": "Último acceso",
       "largerScreen": "Abre esta página en una pantalla más grande para gestionar los miembros del equipo."
     },
     "tabs": {
@@ -3593,7 +3593,7 @@
       "you": "Tú",
       "superAdmin": "Propietario",
       "editAdmin": "Editar administrador",
-      "role": "Cargo",
+      "role": "Rol",
       "idle": "Cierre de sesión automático por inactividad",
       "idleHint": "La sesión finaliza tras este tiempo de inactividad, aunque el navegador se haya dejado abierto o se haya cerrado.",
       "scopes": "Permisos",
@@ -3617,12 +3617,12 @@
       "downloadedPortal": "Se ha descargado el archivo de certificado .p12. Guarda la contraseña anterior: no se volverá a mostrar. El administrador también puede obtenerlo una sola vez desde <link>{url}</link>.",
       "emailFailed": "No se pudo entregar el correo: usa el botón <strong>Reenviar correo</strong> de la tabla de administradores para volver a intentarlo.",
       "emailed": "Certificado enviado por correo a la dirección del administrador.",
-      "done": "Listo",
+      "done": "Hecho",
       "open": "Crear nuevo administrador",
       "firstName": "Nombre *",
       "lastName": "Apellidos *",
       "email": "Correo electrónico *",
-      "role": "Cargo",
+      "role": "Rol",
       "scopes": "Permisos",
       "submit": "Crear administrador y generar certificado",
       "creating": "Creando..."
@@ -3637,7 +3637,7 @@
       "downloadedOn": "Descargado el {date}",
       "notDownloaded": "Aún no descargado",
       "revokedOn": "Revocado el {date}",
-      "expiresOn": "Caduca el {date}",
+      "expiresOn": "Vence el {date}",
       "revoke": "Revocar este certificado",
       "revokeNamed": "Revocar el certificado de {label}",
       "revokeAsk": "¿Revocar?",
@@ -3657,13 +3657,13 @@
     "title": "Cuenta",
     "name": "Nombre",
     "email": "Correo electrónico",
-    "role": "Cargo",
-    "joined": "Fecha de alta",
-    "lastLogin": "Último inicio de sesión",
+    "role": "Rol",
+    "joined": "Registrado",
+    "lastLogin": "Último acceso",
     "never": "Nunca",
     "scopes": "Permisos",
     "allAccess": "Acceso total",
-    "noScopes": "Sin ámbitos asignados",
+    "noScopes": "No hay permisos asignados",
     "language": {
       "hint": "El panel de administración y los correos que recibes usan este idioma."
     },
@@ -3686,8 +3686,8 @@
       "none": "Aún no hay ningún número. Se te pedirá uno antes de tu próxima descarga de certificado.",
       "hint": "Se usa para confirmar las descargas de certificados y es el número al que responde el asistente de administración en WhatsApp.",
       "change": "Cambiar número",
-      "add": "Añadir una cifra",
-      "sendAgain": "Reenviar",
+      "add": "Añadir un número",
+      "sendAgain": "Enviar de nuevo",
       "sendCode": "Enviar código",
       "codeSentOn": "Código enviado por {channel}",
       "verify": "Verificar"
@@ -3703,7 +3703,7 @@
       "manualCopy": "La copia automática no está disponible en este origen. Selecciona el token de arriba y cópialo manualmente.",
       "copied": "¡Copiado!",
       "copy": "Copiar token",
-      "note": "Limitado solo a la subida de imágenes de productos; válido durante 24 horas. Puedes revocarlo en cualquier momento en Configuración → CLI y tokens. Tu sesión nunca se comparte."
+      "note": "Limitado a la subida de imágenes de productos y válido durante 24 horas. Puedes revocarlo en cualquier momento en Ajustes → CLI y tokens. Tu sesión nunca se comparte."
     },
     "system": {
       "title": "Sistema",
@@ -3739,11 +3739,11 @@
       "action": "Crear la primera cuenta"
     },
     "roles": {
-      "title": "Roles de alcance",
-      "hint": "Asigna solo los alcances mínimos necesarios: la escritura siempre incluye la lectura",
-      "readTitle": "Alcances de solo lectura",
+      "title": "Roles de permisos",
+      "hint": "Asigna solo los permisos mínimos necesarios: la escritura siempre incluye la lectura",
+      "readTitle": "Permisos de solo lectura",
       "readBody": "Solo puede llamar a endpoints GET. Es seguro asignarlos a scripts de monitorización, paneles y automatizaciones que principalmente leen datos.",
-      "writeTitle": "Alcances de escritura",
+      "writeTitle": "Permisos de escritura",
       "writeBody": "Puede llamar a endpoints POST, PUT y DELETE. Conceder escritura incluye implícitamente la lectura. Úsalos solo para automatizaciones que necesiten modificar datos."
     },
     "columns": {
@@ -3751,20 +3751,20 @@
       "certCn": "CN del certificado",
       "scopes": "Permisos",
       "status": "Estado",
-      "created": "Creada",
+      "created": "Creado",
       "lastUsed": "Último uso",
       "actions": "Acciones"
     },
     "ago": {
-      "justNow": "Ahora mismo",
-      "justNowLower": "ahora mismo",
+      "justNow": "Justo ahora",
+      "justNowLower": "justo ahora",
       "minutes": "hace {count} min",
       "hours": "hace {count} h",
-      "days": "Hace {count} d"
+      "days": "hace {count} d"
     },
     "revoke": {
       "title": "¿Revocar la cuenta de servicio?",
-      "message": "\"{name}\" se revocará de forma permanente. Cualquier sistema que use este certificado perderá el acceso de inmediato. Esta acción no se puede deshacer.",
+      "message": "«{name}» se revocará de forma permanente. Los sistemas que usen este certificado perderán el acceso de inmediato. Esta acción no se puede deshacer.",
       "confirm": "Revocar",
       "failed": "No se pudo revocar la cuenta de servicio",
       "done": "Cuenta de servicio \"{name}\" revocada"
@@ -3772,7 +3772,7 @@
     "mobile": {
       "revokeAction": "Revocar cuenta de servicio",
       "open": "Abrir {name}",
-      "scopeCount": "{count, plural, one {{count} alcance} many {{count} alcances} other {{count} alcances}}",
+      "scopeCount": "{count, plural, one {{count} permiso} many {{count} permisos} other {{count} permisos}}",
       "used": "usada {ago}",
       "neverUsed": "nunca usada",
       "noScopes": "Sin permisos",
@@ -3784,9 +3784,9 @@
       "createFailed": "No se pudo crear la cuenta de servicio",
       "downloadFailed": "La descarga falló o el certificado ya se descargó",
       "createdTitle": "Cuenta de servicio creada",
-      "createdHint": "Descarga ahora el paquete del certificado: no podrás recuperarlo de nuevo.",
+      "createdHint": "Descarga ahora el paquete de certificados: no podrás recuperarlo más adelante.",
       "onceTitle": "Solo se puede descargar una vez",
-      "onceBody": "Tras la descarga, los datos .p12 se eliminan de forma permanente del servidor. Guarda tanto el archivo como la contraseña en un gestor de secretos seguro.",
+      "onceBody": "Después de la descarga, los datos .p12 se eliminarán de forma permanente del servidor. Guarda el archivo y la contraseña en un gestor de secretos seguro.",
       "apiKey": "Clave de API",
       "copied": "Copiado",
       "copy": "Copiar",
@@ -3800,21 +3800,21 @@
       "downloaded": "Descargado",
       "download": "Descargar {name}.p12",
       "usage": "Uso",
-      "usageHint": "Extrae el certificado y la clave del paquete .p12 y luego pásalos a curl:",
+      "usageHint": "Extrae el certificado y la clave del paquete .p12 y pásalos a curl:",
       "backToList": "Volver a Cuentas de servicio",
       "pending": "Generando certificado…",
-      "details": "Datos",
+      "details": "Detalles",
       "name": "Nombre",
       "nameHint": "Solo letras minúsculas, dígitos, guiones y guiones bajos. El CN del certificado será <code>svc-{name}</code>.",
-      "scopesHint": "Esta cuenta solo podrá llamar a los endpoints de los ámbitos seleccionados.",
-      "selected": "{count} seleccionados"
+      "scopesHint": "Esta cuenta solo podrá llamar a los endpoints de los permisos seleccionados.",
+      "selected": "{count, plural, one {{count} seleccionado} many {{count} seleccionados} other {{count} seleccionados}}"
     }
   },
   "security": {
     "regenerate": {
       "title": "¿Regenerar los códigos de recuperación?",
       "message": "Tus códigos de recuperación anteriores dejarán de funcionar de inmediato.",
-      "confirm": "Volver a generar"
+      "confirm": "Regenerar"
     },
     "codes": {
       "save": "Guarda estos códigos: no se volverán a mostrar.",
@@ -3822,16 +3822,16 @@
     },
     "factors": {
       "passkey": "Llave de acceso",
-      "totp": "Aplicación de autenticación",
+      "totp": "App de autenticación",
       "phone": "Código por SMS o WhatsApp",
-      "emailOtp": "Código por correo electrónico",
+      "emailOtp": "Código por email",
       "recoveryCode": "Código de recuperación",
       "recoveryCodes": "Códigos de recuperación"
     },
     "stepUp": {
       "team": "Cambios en el equipo",
-      "payouts": "Pagos y recargas del monedero",
-      "pricing": "Cambios masivos de precio",
+      "payouts": "Abonos y recargas del monedero",
+      "pricing": "Cambios masivos de precios",
       "security": "Métodos de inicio de sesión"
     },
     "roleNames": {
@@ -3859,8 +3859,8 @@
       "hint": "Para hacer cambios aquí, primero tendrás que confirmar con una llave de acceso o un código del autenticador."
     },
     "passkeys": {
-      "registered": "{count, plural, one {{count} registrado} many {{count} registrados} other {{count} registrados}}",
-      "noneYet": "Aún no hay ninguna",
+      "registered": "{count, plural, one {{count} registrada} many {{count} registradas} other {{count} registradas}}",
+      "noneYet": "Ninguna todavía",
       "add": "Añadir una llave de acceso",
       "name": "Nombre de la llave de acceso",
       "added": "Añadida el {date}",
@@ -3876,8 +3876,8 @@
     },
     "totp": {
       "enabledSince": "Activado · configurado el {date}",
-      "enabled": "Activada",
-      "notSetUp": "Sin configurar",
+      "enabled": "Activado",
+      "notSetUp": "No configurada",
       "replace": "Reemplazar",
       "setUp": "Configurar",
       "qrAlt": "Código QR de la aplicación de autenticación",
@@ -3983,7 +3983,7 @@
     "confirmFinish": "Confirmar y finalizar la configuración",
     "setUpPasskeyInstead": "Configurar una llave de acceso en su lugar",
     "saveCodesNow": "Guarda estos códigos de recuperación ahora: no se volverán a mostrar.",
-    "saveCodesHint": "Usa cualquiera de estos códigos si pierdes el acceso a tu autenticador. Cada código solo funciona una vez. Guárdalos en un gestor de contraseñas o imprímelos.",
+    "saveCodesHint": "Usa cualquiera de estos códigos si pierdes el acceso a tu app de autenticación. Cada código solo funciona una vez. Guárdalos en un gestor de contraseñas o imprímelos.",
     "savedContinue": "Ya los he guardado, continuar",
     "savedDashboard": "Ya los he guardado, ir al panel",
     "authorizedOnly": "Solo personal autorizado",
@@ -4046,7 +4046,7 @@
         "amazonSeller": "En Seller Central, abre Develop apps y crea una app de SP-API. Copia su ID de cliente y su secreto de LWA, y el ID de la app (amzn1.sp.solution…).",
         "amazonSellerRoles": "Asigna a la app estos roles: Product Listing, Pricing, Inventory and Order Tracking, Amazon Fulfilment, Selling Partner Insights, Finance and Accounting, Brand Analytics (para el informe de ventas y tráfico). Easy Ship y la confirmación de envío también requieren Direct-to-Consumer Shipping.",
         "amazonAds": "En la consola de desarrolladores de Amazon, crea un perfil de seguridad de Login with Amazon aprobado para la Amazon Ads API.",
-        "flipkart": "En el Flipkart Partner Dashboard, regístrate como API Partner y, a continuación, abre Profile, Manage API Access, Create Application y añade la URI de redirección que aparece abajo.",
+        "flipkart": "En el Flipkart Partner Dashboard, regístrate como API Partner, luego abre Profile, Manage API Access, Create Application y añade la URI de redirección que aparece abajo.",
         "pinterest": "En developers.pinterest.com, crea una app con los permisos de tableros y pines.",
         "linkedin": "En linkedin.com/developers, crea una app para la página de tu empresa y añade la Community Management API.",
         "x": "En developer.x.com, crea una app de proyecto y activa OAuth 2.0 como Web App."
@@ -4126,7 +4126,7 @@
       "ownAccount": "Tu propia cuenta",
       "centralAccount": "Cuenta central",
       "mode": {
-        "live": "en vivo",
+        "live": "producción",
         "test": "prueba"
       },
       "keysNotSet": "claves no configuradas",
@@ -4134,14 +4134,14 @@
       "noWebhook": "aún no hay webhook",
       "centralNote": "Cuenta central, gestionada en el controlador. Sus claves y su webhook no se pueden cambiar aquí.",
       "noKeysWarning": "Esta tienda está configurada para cobrar en su propia cuenta de Razorpay, pero no hay claves guardadas. Mientras no las haya, los pagos se procesan a través de la cuenta de la plataforma.",
-      "webhookHelpSet": "Añádelo en el panel de Razorpay, en Account & Settings → Webhooks, con la clave secreta del webhook (configurada), y marca estos eventos:",
-      "webhookHelpMissing": "Añádelo en el panel de Razorpay, en Account & Settings → Webhooks, con la clave secreta del webhook <missing>(no configurada: añade una abajo)</missing>, y marca estos eventos:",
+      "webhookHelpSet": "Añádelo en el panel de Razorpay, en Account & Settings → Webhooks, con el secreto del webhook (configurado), y marca estos eventos:",
+      "webhookHelpMissing": "Añádelo en el panel de Razorpay, en Account & Settings → Webhooks, con el secreto del webhook <missing>(no configurado: añade uno abajo)</missing>, y marca estos eventos:",
       "changeKeys": "Cambiar claves",
       "addKeys": "Añadir claves",
-      "keysHelp": "Desde el panel de Razorpay → Account & Settings → API keys. Las claves se verifican con Razorpay antes de guardarse. Es posible que, en los pagos que ya estén abiertos cuando las cambies, el cliente tenga que intentarlo de nuevo.",
+      "keysHelp": "Desde el panel de Razorpay → Account & Settings → API keys. Las claves se verifican con Razorpay antes de guardarse. Si hay procesos de finalizar compra abiertos cuando las cambies, es posible que el cliente tenga que volver a intentarlo.",
       "keyId": "ID de la clave",
       "keySecret": "Clave secreta",
-      "webhookSecret": "Clave secreta del webhook",
+      "webhookSecret": "Secreto del webhook",
       "webhookSecretKeep": "Clave secreta del webhook (déjala en blanco para conservar la actual)",
       "saveKeys": "Guardar claves"
     },
@@ -4183,12 +4183,12 @@
       "off": "desactivado",
       "notSetUp": "sin configurar",
       "alertsNotConnected": "avisos no conectados",
-      "active": "activos",
+      "active": "activo",
       "inEffect": "Vigente",
       "offWouldUse": "UPI está desactivado (se usaría: {provider})",
       "switchedOff": "UPI está desactivado para esta tienda, mediante el interruptor de UPI de arriba o por la plataforma. No se usará nada de lo que hay a continuación hasta que vuelva a activarse.",
       "vpa": "ID de UPI",
-      "vpaNotSet": "Sin definir",
+      "vpaNotSet": "No configurado",
       "copyVpa": "Copiar ID de UPI",
       "change": "Cambiar",
       "addVpa": "Añadir ID de UPI",
@@ -4226,7 +4226,7 @@
       "changeCredentials": "Cambiar credenciales",
       "addCredentials": "Añadir credenciales",
       "removeTitle": "¿Eliminar las credenciales de PhonePe?",
-      "removeMessage": "Se eliminarán el secreto de cliente y la contraseña del webhook guardados. El cobro por UPI volverá de inmediato a tu ID de UPI (o se desactivará si no hay ningún ID de UPI configurado).",
+      "removeMessage": "Se eliminan el secreto de cliente y la contraseña del webhook guardados. El cobro por UPI vuelve a usar tu ID de UPI de inmediato (o se desactiva si no hay ningún ID de UPI configurado).",
       "credentialsHelp": "Desde el panel de PhonePe Business → Configuración para desarrolladores → Claves de API. Las credenciales se verifican con PhonePe antes de guardarse; los secretos se cifran y no se vuelven a mostrar.",
       "environment": "Entorno",
       "sandboxOption": "Sandbox (prueba)",
@@ -4238,10 +4238,10 @@
       "errors": {
         "notConfigured": "el inicio de sesión aún no está configurado en esta plataforma. Introduce las credenciales manualmente.",
         "badState": "el enlace de inicio de sesión ha caducado o no es válido. Inténtalo de nuevo.",
-        "missingParams": "el proveedor no ha devuelto un código de autorización. Inténtalo de nuevo.",
+        "missingParams": "el proveedor no devolvió un código de autorización. Inténtalo de nuevo.",
         "invalidMerchantId": "primero introduce tu ID numérico de Merchant Center.",
         "scopeNotGranted": "no se ha concedido acceso a Merchant Center. Marca el permiso en la pantalla de consentimiento.",
-        "noRefreshToken": "Google no ha devuelto un token de larga duración. Elimina la aplicación en myaccount.google.com/permissions y vuelve a conectarte.",
+        "noRefreshToken": "Google no devolvió un token de larga duración. Elimina la app en myaccount.google.com/permissions y vuelve a conectarla.",
         "accessDenied": "se ha denegado el acceso."
       },
       "connectFailed": "No se ha podido conectar {name}: {reason}",
@@ -4257,7 +4257,7 @@
       "oauthUnavailable": "El inicio de sesión con {provider} aún no está disponible en esta plataforma, así que introduce las credenciales manualmente.",
       "oauthRegister": "Propietario de la plataforma: registra <mono>{redirectUri}</mono> como URI de redirección en la consola para desarrolladores de {provider} y configura las credenciales de la aplicación.",
       "networkError": "Error de red",
-      "testFailed": "La prueba ha fallado",
+      "testFailed": "Prueba fallida",
       "enableSyncFailed": "No se pudo activar la sincronización con Merchant API",
       "enableSync": "Activar sincronización con Merchant API",
       "adminEmailPlaceholder": "Correo electrónico de un administrador de esta cuenta de Merchant Center",
@@ -4265,7 +4265,7 @@
       "enable": "Activar",
       "disconnected": "Desconectado.",
       "disconnectFailed": "No se pudo desconectar",
-      "removing": "Quitando…",
+      "removing": "Eliminando…",
       "confirmDisconnect": "Haz clic de nuevo para desconectar",
       "disconnect": "Desconectar",
       "enteredManually": "Credenciales introducidas manualmente",
@@ -4288,7 +4288,7 @@
         "useOwn": "Usar tus propias credenciales",
         "keyLabel": "Clave de cuenta de servicio (JSON)",
         "keyHint": "Crea una clave en Google Cloud > IAM > Cuentas de servicio y, después, añade el correo electrónico de la cuenta de servicio como usuario en Merchant Center (Personas y acceso).",
-        "ownClientHelp": "Crea un cliente OAuth (aplicación web) en tu proyecto de Google Cloud con {playground} como URI de redirección y, después, obtén un token de actualización para él con el ámbito de contenido ({scope}) en Google OAuth Playground.",
+        "ownClientHelp": "Crea un cliente OAuth (aplicación web) en tu proyecto de Google Cloud con {playground} como URI de redirección y, después, obtén un token de actualización para él con el permiso de contenido ({scope}) en Google OAuth Playground.",
         "clientId": "ID de cliente OAuth",
         "clientSecret": "Secreto de cliente OAuth",
         "dataSource": "Fuente de datos (opcional)",
@@ -4299,7 +4299,7 @@
         "sellerIdToken": "ID de vendedor (Merchant Token)",
         "sellerIdHint": "Seller Central > Settings > Account Info > Your Merchant Token.",
         "clientId": "ID de cliente de LWA",
-        "clientIdHint": "Desde tu aplicación de SP-API en Seller Central > Develop Apps.",
+        "clientIdHint": "Desde tu app de SP-API en Seller Central > Develop Apps.",
         "clientSecret": "Secreto de cliente de LWA",
         "refreshTokenHint": "Empieza por Atzr|. Se muestra después de autorizar la aplicación tú mismo.",
         "marketplaceIdOptional": "ID del marketplace (opcional)",
@@ -4385,7 +4385,7 @@
       "pricing": "Precios",
       "attributes": "Atributos",
       "logistics": "Logística",
-      "tax": "Impuestos",
+      "tax": "Impuesto",
       "visibility": "Visibilidad",
       "media": "Multimedia",
       "inventory": "Inventario"
@@ -4410,7 +4410,7 @@
       "set_images": "Reemplazar imágenes",
       "set_stock_sync": "Establecer sincronización de existencias",
       "set_stock_status": "Establecer estado de existencias",
-      "set_low_stock_threshold": "Establecer umbral de existencias bajas",
+      "set_low_stock_threshold": "Establecer umbral de stock bajo",
       "set_category": "Establecer categoría",
       "set_brand": "Establecer marca",
       "set_warranty_type": "Establecer tipo de garantía",
@@ -4419,9 +4419,9 @@
       "set_declarations": "Establecer declaraciones legales",
       "set_package": "Establecer peso y tamaño del paquete",
       "set_extra_delivery_days": "Establecer días de entrega adicionales",
-      "set_lead_time_days": "Establecer plazo de preparación",
+      "set_lead_time_days": "Establecer plazo de entrega",
       "set_return_window_days": "Establecer plazo de devolución",
-      "set_cod_allowed": "Establecer pago contra reembolso",
+      "set_cod_allowed": "Configurar contra reembolso",
       "set_fragile": "Marcar como frágil",
       "set_hazardous": "Marcar como peligroso",
       "set_flammable": "Marcar como inflamable",
@@ -4439,7 +4439,7 @@
         "exempt": "Exento"
       },
       "set_condition": {
-        "new": "Nuevos",
+        "new": "Nuevo",
         "used": "Usado",
         "refurbished": "Reacondicionado"
       },
@@ -4450,8 +4450,8 @@
       },
       "set_target_gender": {
         "unisex": "Unisex",
-        "male": "Masculino",
-        "female": "Femenino"
+        "male": "Hombre",
+        "female": "Mujer"
       },
       "set_featured": {
         "true": "Sí — Destacado",
@@ -4459,10 +4459,10 @@
       },
       "set_searchable": {
         "true": "Sí — Visible en búsquedas",
-        "false": "No — Oculto en búsquedas"
+        "false": "No: oculto en las búsquedas"
       },
       "set_active": {
-        "true": "Activa",
+        "true": "Activo",
         "false": "Inactivo (retirado)"
       },
       "set_brand": {
@@ -4500,7 +4500,7 @@
     },
     "dimensions": {
       "count": "Cantidad / Piezas",
-      "length": "Largo",
+      "length": "Longitud",
       "area": "Superficie",
       "volume": "Volumen",
       "weight": "Peso",
@@ -4514,8 +4514,8 @@
       "brand": "Marca",
       "status": "Estado",
       "activeAndInactive": "Activos e inactivos",
-      "stock": "Existencias",
-      "lowStock": "Pocas existencias",
+      "stock": "Stock",
+      "lowStock": "Stock bajo",
       "outOfStock": "Agotado"
     },
     "select": {
@@ -4524,7 +4524,7 @@
       "selectAll": "Seleccionar todo",
       "deselectAll": "Deseleccionar todo",
       "grade": "Grado: {grade}",
-      "priceOff": "{price} sin GST · {discount} % de descuento",
+      "priceOff": "{price} sin GST · {discount}% de descuento",
       "priceVariant": "{price} sin GST (variante)",
       "priceVariants": "{min}–{max} sin GST (variantes)"
     },
@@ -4554,7 +4554,7 @@
       "namePlaceholder": "p. ej., caja",
       "pickFromList": "Elegir de la lista",
       "pick": "— elegir —",
-      "custom": "Personalizada…",
+      "custom": "Personalizado…",
       "perUnitLocked": "Piezas por unidad (bloqueado)",
       "perUnit": "Piezas por unidad *",
       "predefined": "Predefinido: el valor es fijo",
@@ -4601,7 +4601,7 @@
     },
     "confirm": {
       "applyTitle": "¿Aplicar: {label}?",
-      "imageMessage": "Se reemplazará la imagen n.º {slot} de los productos seleccionados por la imagen subida (se omitirán los productos que no tengan esa posición de imagen). Puedes deshacerlo desde el Historial. ¿Quieres continuar?",
+      "imageMessage": "Esto reemplazará la imagen n.º {slot} de los productos seleccionados por la imagen subida (se omiten los productos que no tienen esa posición de imagen). Puedes deshacerlo desde el Historial. ¿Continuar?",
       "updateMessage": "Se actualizarán {count, plural, one {{count} producto} many {{count} productos} other {{count} productos}}. ¿Seguro que quieres continuar?",
       "yesApply": "Sí, aplicar",
       "undoTitle": "¿Deshacer la operación?",
@@ -4615,14 +4615,14 @@
       "rolledBack": "Se ha revertido \"{label}\": {count, plural, one {{count} producto restaurado} many {{count} productos restaurados} other {{count} productos restaurados}}."
     },
     "errors": {
-      "load": "No se pudo cargar",
+      "load": "Error al cargar",
       "imageUpdate": "No se pudo actualizar la imagen",
       "rollback": "No se pudo revertir"
     },
     "empty": {
       "noMatch": "Ningún producto activo coincide con los filtros actuales.",
       "title": "Añade uno o más filtros arriba para cargar productos.",
-      "example": "Ejemplo: filtra por <b>Grade = 12.9</b>, selecciona todo y luego aplica <b>Inflate Price +5%</b>."
+      "example": "Ejemplo: filtra por <b>Grade = 12.9</b>, selecciona todo y aplica <b>Inflate Price +5%</b>."
     },
     "history": {
       "title": "Historial de operaciones",
@@ -4656,7 +4656,7 @@
         "keep": "Dejar sin cambios",
         "computed": "Según las existencias",
         "inStock": "En stock",
-        "lowStock": "Pocas existencias",
+        "lowStock": "Stock bajo",
         "outOfStock": "Agotado"
       }
     },
@@ -4685,17 +4685,17 @@
     "abroad": {
       "indiaOnly": "Las tasas de GST, los códigos HSN y los precios sin GST son para tiendas en India.",
       "description": "Filtra los productos, selecciona un subconjunto y aplica una operación masiva. Cada cambio queda registrado y se puede deshacer desde el Historial. Los cambios de precio parten del precio de lista; el precio de venta sigue el descuento de cada producto.",
-      "priceOff": "{price} · {discount} % de descuento",
+      "priceOff": "{price} · {discount}% de descuento",
       "priceVariant": "{price} (variante)",
       "priceVariants": "{min}–{max} (variantes)",
       "inflateHint": "Aumenta el precio de lista en el % indicado y luego recalcula el precio de venta con el % de descuento actual de cada producto.",
       "discountHint": "Establece el % de descuento y recalcula los precios de venta a partir del precio de lista actual.",
-      "codIndiaOnly": "El pago contra reembolso es para tiendas en India."
+      "codIndiaOnly": "El pago contra reembolso es para tiendas en la India."
     }
   },
   "siteControls": {
     "title": "Controles del sitio",
-    "description": "Un solo lugar para controlar tu tienda: imagen de marca, datos de contacto, activación de funciones, reglas de entrega y contenido de la tienda. Los cambios se aplican en un máximo de 30 segundos.",
+    "description": "Un solo lugar para controlar tu tienda: imagen de marca, datos de contacto, activación de funciones, reglas de entrega y contenido de la tienda online. Los cambios se aplican en un plazo de 30 segundos.",
     "eg": "p. ej., {value}",
     "tabs": {
       "store": "Tienda",
@@ -4735,10 +4735,10 @@
     },
     "legal": {
       "title": "Datos legales y bancarios",
-      "description": "Identidad de la empresa y datos bancarios que aparecen en facturas, presupuestos y órdenes de compra.",
+      "description": "Identidad empresarial y datos bancarios que se imprimen en facturas, presupuestos y órdenes de compra.",
       "legalName": "Razón social",
       "tradeName": "Nombre comercial",
-      "address": "Dirección registrada",
+      "address": "Domicilio social",
       "city": "Ciudad",
       "pincode": "Código postal",
       "state": "Estado",
@@ -4769,7 +4769,7 @@
       "razorpayHint": "Si está desactivado, el pago en línea con tarjeta o UPI se oculta al finalizar la compra. Los clientes pueden seguir usando el pago contra reembolso si está activado.",
       "upi": "Pagos con UPI",
       "upiHint": "Muestra una sección de UPI al finalizar la compra y en los pagos de pedidos. El pago se realiza a través de PhonePe o a tu ID de UPI, con el personal confirmando el UTR, según la configuración de tu tienda.",
-      "cod": "Contra reembolso (COD)",
+      "cod": "Pago contra reembolso (COD)",
       "codHint": "Interruptor general de pago contra reembolso. Solo se ofrece cuando está activado Y el propio producto permite el pago contra reembolso. Si está desactivado, se oculta en todas partes.",
       "codLock": "El pago contra reembolso requiere tu propia cuenta de Delhivery. Conecta una durante la configuración inicial o en la página de Delhivery para activarlo.",
       "gst": "Cálculo del GST",
@@ -4794,7 +4794,7 @@
       "title": "Entrega y envío",
       "description": "Umbrales de entrega gratuita, límites del cargo de envío y pesos predeterminados. El origen del almacén predeterminado y los datos de recogida aparecen a continuación (también se pueden editar en Delhivery).",
       "ratePerKg": "Tarifa de envío por kg",
-      "ratePerKgHint": "Deja 0 para cobrar la tarifa de Delhivery en tiempo real. Indica un valor para calcular el envío como tarifa × peso facturable, donde el peso facturable es el mayor entre el peso real y el volumétrico. Sigue sujeto al cargo mínimo y máximo indicados a continuación.",
+      "ratePerKgHint": "Deja 0 para cobrar la tarifa de Delhivery en tiempo real. Introduce un valor para calcular el envío como tarifa × peso facturable, donde el peso facturable es el mayor entre el peso real y el volumétrico. Sigue limitado por el cargo mínimo/máximo que aparece a continuación.",
       "freeCeiling": "Peso máximo para envío gratuito",
       "freeCeilingHint": "Peso por debajo del cual se aplica el umbral de envío gratuito.",
       "minCharge": "Cargo de envío mínimo",
@@ -4804,14 +4804,14 @@
       "productWeight": "Peso predeterminado del producto",
       "productWeightHint": "Peso que se asume para los productos sin peso definido.",
       "lowWeight": "Peso predeterminado (artículos de poco peso)",
-      "lowWeightHint": "Se usa cuando el peso de un producto es de 50g o menos, para que los artículos con peso insuficiente se calculen igualmente con un paquete realista."
+      "lowWeightHint": "Se usa cuando el peso de un producto es de 50g o menos, para que los artículos con un peso registrado demasiado bajo se sigan calculando con un paquete realista."
     },
     "warehouse": {
       "title": "Almacén predeterminado",
       "description": "El almacén predeterminado es el punto de envío: su código postal es el origen del cargo de entrega al comprador y de la fecha de entrega estimada, y su dirección se usa para recogidas y devoluciones.",
       "shipsFrom": "Se envía desde {name}.",
       "none": "Aún no hay un almacén predeterminado.",
-      "change": "Cambiar en Almacenes"
+      "change": "Cambio en almacenes"
     },
     "notifications": {
       "title": "Notificaciones",
@@ -4832,7 +4832,7 @@
       "title": "Programas para clientes",
       "description": "Activa o desactiva los programas de recompensas para clientes en toda la tienda.",
       "loyalty": "Fidelización",
-      "loyaltyHint": "Los clientes ganan puntos con los pedidos en línea entregados, suben de nivel y canjean puntos por cupones desde una página de Recompensas. La primera vez que se activa, se contabilizan los pedidos anteriores sin enviar correos a nadie y se activan los correos de subida de nivel. Los ajustes están en Marketing > Programas para clientes.",
+      "loyaltyHint": "Los clientes ganan puntos con los pedidos online entregados, suben de nivel y canjean puntos por cupones en una página de recompensas. La primera vez que se activa, se cuentan los pedidos anteriores sin enviar correos a nadie y se activan los correos de subida de nivel. Los ajustes están en Marketing > Programas para clientes.",
       "referral": "Recomienda y gana",
       "referralHint": "Los clientes reciben un enlace personal y ganan puntos de fidelización cuando se entrega el primer pedido de un amigo. El importe de la recompensa y el límite anual están en Marketing > Programas para clientes.",
       "birthday": "Recompensas de cumpleaños",
@@ -4841,7 +4841,7 @@
       "loyaltyFirst": "Primero activa Fidelización. Las recompensas por recomendación se pagan en puntos de fidelización."
     },
     "storefront": {
-      "title": "Contenido de la tienda",
+      "title": "Contenido de la tienda online",
       "description": "Diseño y textos de la página de inicio.",
       "featured": "Cantidad de productos destacados",
       "newArrivals": "Cantidad de novedades",
@@ -4856,7 +4856,7 @@
       "poweredByLock": "Los planes de pago (Growth y superiores) pueden ocultar este enlace."
     },
     "media": {
-      "title": "Contenido multimedia del producto",
+      "title": "Multimedia del producto",
       "description": "Límites de subida en la pestaña Multimedia del editor de productos.",
       "perScope": "Elementos por producto / variante / subvariante",
       "imageMb": "Tamaño de imagen (MB)",
@@ -4878,16 +4878,16 @@
     },
     "replies": {
       "title": "Respuestas de clientes",
-      "description": "Cuando la tienda le pregunta algo a un cliente (un cambio en el pedido, una cotización u oferta de RFQ, una factura o un pago fallido, un retraso o un artículo no disponible, una renovación de suscripción), el cliente puede contestar respondiendo al WhatsApp o al correo.",
+      "description": "Cuando la tienda pregunta algo a un cliente (un cambio en el pedido, una oferta de presupuesto o de solicitud de presupuesto, una factura o un pago fallido, un retraso o un artículo no disponible, una renovación de suscripción), puede contestar respondiendo al WhatsApp o al correo electrónico.",
       "act": "Actuar según las respuestas de clientes",
-      "actHint": "La IA lee la respuesta, la vincula al pedido o presupuesto y actúa en consecuencia. Desactivado: las respuestas solo van a la bandeja de soporte.",
+      "actHint": "La IA lee la respuesta, la vincula al pedido o presupuesto y actúa en consecuencia. Desactivado: las respuestas solo llegan a la bandeja de entrada de soporte.",
       "autoApply": "Aplicar automáticamente las respuestas claras",
       "autoApplyHint": "Un sí o no claro sobre algo de bajo riesgo (aprobar un cambio en el pedido sin pago adicional, aceptar un presupuesto) se aplica de inmediato. Los reembolsos y cualquier caso inusual siempre esperan a un administrador. Desactivado: un administrador aprueba cada respuesta."
     },
     "summaries": {
       "title": "Resúmenes de compra con IA",
       "description": "Frases breves generadas por IA en la página del producto, el carrito, la finalización de compra y la confirmación del pedido. Las redacta en el servidor el modelo de texto de la tienda (Ajustes → Proveedores) y se cobran del monedero de IA de la tienda como cualquier otro uso de IA.",
-      "hint": "Muestra la presentación con IA, el análisis del carrito, el resumen de la finalización de compra y la nota del pedido. Requiere Storefront AI en el plan de la tienda."
+      "hint": "Muestra la presentación con IA, el análisis del carrito, el resumen de finalizar compra y la nota del pedido. Requiere Storefront AI en el plan de la tienda."
     },
     "shortcuts": {
       "title": "Atajos de teclado",
@@ -4895,7 +4895,7 @@
       "newProduct": "Nuevo producto",
       "cashSale": "Venta al contado",
       "quotation": "Presupuesto",
-      "newPo": "Nueva orden de compra",
+      "newPo": "Nueva OC",
       "orders": "Pedidos",
       "packingSlips": "Albaranes",
       "returns": "Devoluciones",
@@ -4913,7 +4913,7 @@
       "planLock": "Plan {plan}",
       "notInPlan": "No incluido en tu plan",
       "heading": "Correo diario de operaciones",
-      "intro": "Un resumen matutino para tu equipo: las cifras de ayer, lo que hay que enviar y todo lo que esté bloqueado. Elige la hora, las personas, las secciones y su orden, y los documentos que se adjuntarán.",
+      "intro": "Un resumen matutino para tu equipo: las cifras de ayer, lo que hay que enviar y cualquier cosa atascada. Elige la hora, las personas, las secciones y su orden, y los documentos que se adjuntan.",
       "on": "Activado",
       "off": "Desactivado",
       "sendAt": "Enviar a las",
@@ -4925,7 +4925,7 @@
       },
       "alsoSendTo": "Enviar también a (hasta 10 direcciones)",
       "subject": "Asunto",
-      "subjectHint": "Rellena {store}, {date}, {orders} y {revenue}.",
+      "subjectHint": "Completa {store}, {date}, {orders} y {revenue}.",
       "note": "Nota inicial (opcional)",
       "notePlaceholder": "Se muestra sobre las secciones, p. ej., a quién llamar por pedidos retrasados.",
       "sectionsHeading": "Secciones, en orden",
@@ -4954,15 +4954,15 @@
           "days": "De los últimos (días)"
         },
         "top_products": {
-          "label": "Productos principales",
+          "label": "Productos más vendidos",
           "hint": "Los productos más vendidos de ayer por ingresos.",
-          "limit": "Cuántos"
+          "limit": "Cantidad"
         },
         "low_stock": {
-          "label": "Poco stock",
+          "label": "Stock bajo",
           "hint": "Productos activos en el umbral o por debajo.",
           "threshold": "En o por debajo de",
-          "limit": "Cuántos"
+          "limit": "Cantidad"
         },
         "abandoned": {
           "label": "Compras abandonadas",
@@ -4985,10 +4985,10 @@
         "slips": "Albaranes",
         "invoices": "Facturas"
       },
-      "labelSize": "Tamaño de la etiqueta",
+      "labelSize": "Tamaño de etiqueta",
       "labelThermal": "4 × 6 in (térmica)",
       "maxAttachment": "Tamaño máximo del adjunto (MB)",
-      "attachNote": "Un PDF por correo. Si fuera más grande, el correo incluirá un enlace a Albaranes en su lugar.",
+      "attachNote": "Un PDF por correo. Si fuera más grande, el correo incluye un enlace a los albaranes.",
       "sending": "Enviando…",
       "sendTest": "Enviarme una prueba",
       "saving": "Guardando…",
@@ -5029,11 +5029,11 @@
     },
     "googleTag": {
       "title": "Etiqueta de Google y Ads",
-      "description": "Mide el tráfico y las compras de tu tienda en Google Analytics y Google Ads. Pega un ID o el fragmento de instalación completo; el ID se extrae automáticamente. Primero se pide a los visitantes su consentimiento para las cookies; las etiquetas solo guardan cookies después de que lo acepten.",
+      "description": "Mide el tráfico y las compras de la tienda online en Google Analytics y Google Ads. Pega un ID o el fragmento de instalación completo; el ID se extrae automáticamente. Primero se pide a los visitantes su consentimiento de cookies; las etiquetas solo guardan cookies después de que acepten.",
       "fields": {
         "google_tag_id": {
           "label": "ID de la etiqueta de Google",
-          "hint": "Desde Google Analytics o Google Ads > Etiqueta de Google. Se carga en tu tienda."
+          "hint": "Desde Google Analytics o Google Ads > Etiqueta de Google. Se carga en tu tienda online."
         },
         "google_ads_conversion_id": {
           "label": "ID de conversión de Ads",
@@ -5054,12 +5054,12 @@
     "orderFlow": {
       "confirmed": "Confirmado",
       "hints": {
-        "pending": "Los pedidos pagados y los de pago contra reembolso esperan a que los confirmes.",
+        "pending": "Los pedidos pagados y contra reembolso esperan a que los confirmes.",
         "confirmed": "Los pedidos se confirman al recibir el pago o con contra reembolso; tú los pasas a procesamiento, donde se comprueba y se descuenta el stock.",
         "processing": "Los pedidos pasan a procesamiento automáticamente una vez confirmados."
       },
       "confirmTitle": "¿Activar la sincronización de stock para todos los productos?",
-      "confirmMessage": "Los pedidos pasarán a procesamiento automáticamente y su stock se descontará al instante, por lo que la tienda debe mostrar el stock real. Se activará la sincronización de stock para {count, plural, one {{count} producto} many {{count} productos} other {{count} productos}} que la tienen desactivada: su etiqueta En stock / Agotado seguirá sus unidades y no se podrá finalizar la compra de más unidades de las que hay en stock.",
+      "confirmMessage": "Los pedidos pasarán a procesamiento automáticamente y su stock se descontará de inmediato, por lo que la tienda online debe mostrar el stock real. Se activará la sincronización de stock en {count, plural, one {{count} producto que la tiene desactivada} many {{count} productos que la tienen desactivada} other {{count} productos que la tienen desactivada}}: su etiqueta En stock / Agotado seguirá sus unidades y no se podrá finalizar la compra de más unidades de las que hay en stock.",
       "confirmLabel": "Activar y guardar",
       "saved": "{label} guardado",
       "savedSwitched": "{label} guardado. Sincronización de stock activada para {count, plural, one {{count} producto} many {{count} productos} other {{count} productos}}.",
@@ -5071,9 +5071,9 @@
       "validationHint": "Al pasar un pedido a procesamiento, se comprueba y se descuenta su stock. Los pedidos offline sin stock suficiente se guardan como borradores.",
       "autoAwb": "Crear el envío automáticamente",
       "autoAwbHint": "Cuando un pedido pase a procesamiento, regístralo en Delhivery (AWB) desde el punto de recogida predeterminado. Si falla, el pedido se queda en procesamiento y recibes una tarea.",
-      "validationOff": "La validación de stock está desactivada, por lo que los pedidos pasan a procesamiento sin comprobar el stock y no se descuenta nada. La configuración de sincronización de stock de cada producto decide lo que muestra la tienda.",
-      "allSynced": "La sincronización de stock está activada para todos los productos: la tienda muestra el stock real, no se puede finalizar la compra de más unidades de las que hay en stock y el stock de cada pedido se descuenta al realizarlo.",
-      "unsynced": "{count, plural, one {{count} producto tiene} many {{count} productos tienen} other {{count} productos tienen}} la sincronización de stock desactivada, por lo que la tienda podría mostrarlos en stock cuando no lo están. Sus pedidos pueden quedarse confirmados con una tarea cuando falte stock.",
+      "validationOff": "La validación de stock está desactivada, por lo que los pedidos pasan a procesamiento sin comprobar el stock y no se descuenta nada. La configuración de sincronización de stock de cada producto decide lo que muestra la tienda online.",
+      "allSynced": "La sincronización de stock está activada en todos los productos: la tienda online muestra el stock real, no se puede finalizar la compra de más unidades de las que hay en stock y el stock de cada pedido se descuenta al realizarlo.",
+      "unsynced": "{count, plural, one {{count} producto tiene} many {{count} productos tienen} other {{count} productos tienen}} la sincronización de stock desactivada, por lo que la tienda online puede mostrarlos en stock cuando no lo están. Los pedidos de estos productos pueden seguir confirmados con una tarea cuando falte stock.",
       "switchingOn": "Activando…",
       "switchOnAll": "Activar para todos los productos",
       "restore": "Restaurar la configuración de stock anterior",
@@ -5084,7 +5084,7 @@
     },
     "signIn": {
       "title": "Métodos de inicio de sesión",
-      "intro": "Cómo inician sesión los clientes en tu tienda y en el portal para empresas. Si usas tu propia app con un proveedor, su pantalla de consentimiento muestra el nombre y el logotipo de tu tienda. Los códigos por correo electrónico y móvil siempre están disponibles. El inicio de sesión de administración no se ve afectado.",
+      "intro": "Cómo inician sesión los clientes en tu tienda online y en el portal para empresas. Si usas tu propia app con un proveedor, su pantalla de consentimiento muestra el nombre y el logotipo de tu tienda. Los códigos por correo electrónico y por móvil siempre están disponibles. El inicio de sesión de administración no se ve afectado.",
       "providers": {
         "google": {
           "blurb": "Activado de forma predeterminada. Añade tu propio cliente de Google para que la pantalla de consentimiento muestre el nombre y el logotipo de tu tienda.",
@@ -5096,7 +5096,7 @@
         },
         "apple": {
           "blurb": "Inicio de sesión con Apple, a través de tu propia cuenta de Apple Developer.",
-          "steps": "Crea un Services ID con Sign in with Apple, añade tus dominios y las URL de retorno que aparecen abajo; después, crea una clave de Sign in with Apple y descarga su archivo .p8."
+          "steps": "Crea un Services ID con Sign in with Apple, añade tus dominios y las URL de retorno que aparecen abajo, y luego crea una clave de Sign in with Apple y descarga su archivo .p8."
         },
         "github": {
           "blurb": "Permite que los clientes inicien sesión con su cuenta de GitHub a través de tu propia app de OAuth.",
@@ -5116,14 +5116,14 @@
       "on": "El inicio de sesión con {provider} está activado",
       "off": "El inicio de sesión con {provider} está desactivado",
       "removeTitle": "¿Eliminar las claves de {provider}?",
-      "removeMessage": "Se eliminarán tus claves guardadas de inicio de sesión con {provider}.",
+      "removeMessage": "Se eliminarán tus claves de inicio de sesión de {provider} guardadas.",
       "removed": "Eliminado",
       "badgeOff": "Desactivado",
       "badgeOwn": "Activado, tu app",
       "badgePlatform": "Activado, app de la plataforma",
       "badgeNone": "Sin configurar",
       "storedKey": "Guardada. Pega una clave nueva para reemplazarla.",
-      "storedSecret": "Guardado, termina en {last4}. Escribe uno nuevo para reemplazarlo.",
+      "storedSecret": "Guardada, termina en {last4}. Escribe una nueva para reemplazarla.",
       "redirectUri": "URI de redirección",
       "redirectUris": "URI de redirección",
       "copyUri": "Copiar URI de redirección",
@@ -5132,20 +5132,20 @@
     },
     "customShortcuts": {
       "deleteTitle": "¿Eliminar este atajo?",
-      "deleteMessage": "Se eliminará el atajo \"{name}\".",
+      "deleteMessage": "Se eliminará el acceso directo \"{name}\".",
       "empty": "Aún no hay atajos personalizados. Añade uno abajo.",
       "noKey": "⚠ Algunos atajos no tienen tecla asignada: haz clic en el campo de la tecla y pulsa una letra o un número para activarlos.",
-      "label": "Etiqueta",
+      "label": "Nombre",
       "path": "/admin/... o pega la URL completa"
     },
     "estimate": {
       "title": "Estimación de entrega",
       "description": "Cómo se calcula la fecha de entrega prevista al finalizar la compra, en las páginas de producto y en cada pedido. Cuando Delhivery informe su propia fecha prevista para un envío, esa fecha reemplazará esta estimación.",
-      "loadFailed": "No se pudo cargar",
+      "loadFailed": "Error al cargar",
       "previewUnavailable": "Vista previa no disponible",
       "warehouse": "Almacén predeterminado",
       "warehouseHint": "Origen del envío para la estimación (también es la ubicación de recogida predeterminada de Delhivery).",
-      "noPincode": "sin código PIN",
+      "noPincode": "sin código postal",
       "source": "Estimación desde",
       "sourceHint": "De dónde provienen los días de tránsito. Las reglas de la tienda se usan como alternativa cuando el transportista no responde.",
       "sourceRules": "Reglas de la tienda",
@@ -5198,12 +5198,12 @@
     "templateVariables": {
       "title": "Insertar variables",
       "description": "Marcadores que cualquier editor de correo puede insertar. Los predefinidos se completan para cada destinatario; añade los tuyos con un valor fijo.",
-      "builtIn": "Predefinida",
+      "builtIn": "Predefinido",
       "custom": "Personalizado",
       "addVariable": "Añadir variable",
       "none": "Aún no hay variables personalizadas.",
       "empty": "vacío",
-      "enabled": "Activada",
+      "enabled": "Activado",
       "keyPlaceholder": "clave (p. ej., support_hours)",
       "labelPlaceholder": "Etiqueta (p. ej., Horario de atención)",
       "descriptionPlaceholder": "Descripción (opcional)",
@@ -5214,15 +5214,15 @@
         "builtIn": "Esa clave es una variable predefinida"
       },
       "deleteTitle": "¿Eliminar esta variable?",
-      "deleteMessage": "Se eliminará \"{label}\" y las plantillas que la usan ya no recibirán su valor.",
-      "requestFailed": "La solicitud falló",
+      "deleteMessage": "Se eliminará \"{label}\" y las plantillas que la usan dejarán de recibir su valor.",
+      "requestFailed": "Error en la solicitud",
       "builtins": {
         "customer_first_name": {
           "label": "Nombre",
           "description": "Nombre del destinatario (si no hay, se usa 'cliente')"
         },
         "customer_last_name": {
-          "label": "Apellido",
+          "label": "Apellidos",
           "description": "Apellido del destinatario (vacío si no está registrado)"
         },
         "customer_name": {
@@ -5251,7 +5251,7 @@
         },
         "current_year": {
           "label": "Año",
-          "description": "Año actual de 4 dígitos"
+          "description": "Año actual con 4 dígitos"
         },
         "date": {
           "label": "Hoy",
@@ -5275,30 +5275,30 @@
       "enabledHint": "Se ofrece al finalizar compra una vez guardados el nombre del titular, el número de cuenta y el IFSC. Solo el propietario de la tienda puede cambiarlos mientras esta opción esté activada.",
       "instructions": "Instrucciones para el cliente (opcional)",
       "instructionsHint": "Se muestran debajo de los datos bancarios en la pantalla de pago.",
-      "razorpay": "Transferencia bancaria dentro del proceso de pago de Razorpay",
-      "razorpayHint": "Actívalo solo después de que el soporte de Razorpay haya activado Smart Collect on Checkout para tu cuenta. Los pagos se confirman automáticamente, normalmente en unas pocas horas. Si usas tus propias claves de Razorpay, suscribe también tu webhook a virtual_account.credited.",
+      "razorpay": "Transferencia bancaria en el proceso de finalizar compra de Razorpay",
+      "razorpayHint": "Actívalo solo después de que el soporte de Razorpay haya activado Smart Collect on Checkout en tu cuenta. Los pagos se confirman automáticamente, normalmente en unas horas. Si usas tus propias claves de Razorpay, suscribe también tu webhook a virtual_account.credited.",
       "razorpayLock": "Primero activa los pagos en línea (Razorpay)."
     },
     "sameDay": {
       "title": "Entrega el mismo día y al día siguiente",
       "description": "Ofrece una entrega más rápida y de pago al finalizar compra desde un almacén, reservada con Delhivery Express. Solo se muestra cuando todos los artículos están en stock allí, el pedido se realiza antes de la hora límite y Delhivery cubre el código PIN con esa rapidez.",
-      "loadFailed": "No se pudo cargar",
+      "loadFailed": "Error al cargar",
       "notConnected": "Primero conecta tu cuenta de Delhivery en Integraciones. La entrega rápida se reserva en tu propia cuenta de Delhivery.",
       "enable": "Ofrecer entrega rápida al finalizar compra",
       "enableHint": "Los clientes la ven junto a la entrega estándar, con su precio y su plazo garantizado.",
       "speed": "Plazo garantizado",
       "speedNextDay": "Entrega al día siguiente",
-      "speedSameDay": "Entrega el mismo día",
+      "speedSameDay": "Entrega en el mismo día",
       "speedNextDayHint": "Requiere tener activada la entrega al día siguiente (NDD) en tu cuenta de Delhivery. Solo se ofrece donde Delhivery confirma la entrega al día siguiente para el código PIN.",
       "speedSameDayHint": "La API de Delhivery reserva como máximo la entrega al día siguiente. Elige la entrega el mismo día solo si tu contrato con Delhivery la cubre para los códigos PIN indicados a continuación.",
       "warehouse": "Se envía desde",
       "warehouseHint": "Todos los artículos deben estar en stock aquí. El almacén debe estar sincronizado con Delhivery como punto de recogida.",
       "defaultWarehouse": "Almacén predeterminado",
-      "noPincode": "sin código PIN",
+      "noPincode": "sin código postal",
       "notSynced": "no sincronizado con Delhivery",
       "cutoff": "Hora límite de pedido",
       "cutoffHint": "Última hora para realizar pedidos en un día laborable, hora de la India.",
-      "deliverBy": "Entregar antes de",
+      "deliverBy": "Entregar antes del",
       "deliverByHint": "Hora que se muestra al cliente el día garantizado.",
       "markupFlat": "Recargo fijo (₹)",
       "markupFlatHint": "Se suma a la tarifa Express de Delhivery.",
@@ -5310,7 +5310,7 @@
       "allowCodHint": "Desactivado: la entrega rápida solo se ofrece para pedidos prepagados.",
       "pincodes": "Códigos PIN",
       "pincodesHint": "Separados por comas. Si se deja vacío, la entrega al día siguiente consulta a Delhivery para cada código PIN y la entrega en el mismo día cubre la ciudad del almacén.",
-      "example": "Ejemplo: una tarifa de Delhivery de {rate} se cobra a {price} al finalizar compra.",
+      "example": "Ejemplo: una tarifa de Delhivery de {rate} se cobra a {price} al finalizar la compra.",
       "saving": "Guardando…",
       "reset": "Restablecer valores predeterminados"
     },
@@ -5318,7 +5318,9 @@
       "payments": "Recibe pagos con los métodos de abajo, por ejemplo una transferencia bancaria o PayPal.",
       "messaging": "Los SMS y WhatsApp de la plataforma solo llegan a números de la India, por lo que están desactivados para tiendas fuera de la India. Los clientes siguen recibiendo correos electrónicos.",
       "smsHint": "Actualizaciones de pedidos por SMS desde tu propio número, para clientes en {countries} que las elijan en la página de su cuenta. Cada mensaje se paga con tu monedero.",
-      "whatsappHint": "Actualizaciones de pedidos por WhatsApp desde tu propio número, para clientes que las elijan en la página de su cuenta. Cada mensaje se paga con tu monedero."
+      "whatsappHint": "Actualizaciones de pedidos por WhatsApp desde tu propio número, para clientes que las elijan en la página de su cuenta. Cada mensaje se paga con tu monedero.",
+      "taxNote": "Los impuestos de tus pedidos y facturas se toman de tu configuración de impuestos.",
+      "taxLink": "Abrir Impuestos"
     },
     "abroad": {
       "autoAwb": "Los AWB de Delhivery son para tiendas en la India. Fuera de la India, envías con tu propio transportista y añades el número de seguimiento a cada pedido.",
@@ -5346,9 +5348,9 @@
       "app": "App"
     },
     "colors": {
-      "default": "Predeterminado",
+      "default": "Predeterminados",
       "primary": "Principal",
-      "accent": "Destacado",
+      "accent": "Acento",
       "secondary": "Secundario",
       "red": "Rojo",
       "blue": "Azul",
@@ -5379,7 +5381,7 @@
         "description": "Cuadrícula o carrusel de categorías principales."
       },
       "brand_carousel": {
-        "label": "Comprar por marca",
+        "label": "Compra por marca",
         "description": "Cuadrícula o carrusel de las marcas que vendes."
       },
       "product_row": {
@@ -5404,7 +5406,7 @@
       },
       "benefits": {
         "label": "Ventajas",
-        "description": "Mosaicos con los motivos para comprar con nosotros."
+        "description": "Mosaicos de por qué comprar con nosotros."
       },
       "why_us": {
         "label": "Por qué elegirnos",
@@ -5460,7 +5462,7 @@
       },
       "stories": {
         "label": "Historias",
-        "description": "Una fila de círculos que, al tocarlos, abren historias de imágenes a pantalla completa con un botón Comprar."
+        "description": "Una fila de círculos táctiles que abren historias de imágenes a pantalla completa con un botón Comprar."
       },
       "product_spotlight": {
         "label": "Producto destacado",
@@ -5479,7 +5481,7 @@
         "description": "Filas de productos, categorías y marcas que siguen cargándose a medida que los compradores se desplazan. Siempre al final de la página."
       },
       "business_reorder": {
-        "label": "Reabastecer",
+        "label": "Volver a pedir",
         "description": "Los productos más pedidos por la empresa, con opción de añadir rápido. Solo para empresas con sesión iniciada."
       },
       "business_quotes": {
@@ -5513,7 +5515,7 @@
       "visitorSignIn": "Una invitación a iniciar sesión",
       "visitorHint": "La sección requiere una cuenta de empresa. Una invitación a iniciar sesión pide a los visitantes que inicien sesión en su cuenta de empresa.",
       "aspect": {
-        "default": "Predeterminado",
+        "default": "Predeterminada",
         "ultraWide": "21:9 (ultrapanorámico)",
         "wide": "16:9 (panorámico)",
         "strip": "3:1 (franja)",
@@ -5559,13 +5561,13 @@
       "icon": "Icono",
       "chooseIcon": "Elige un icono",
       "removeTitle": "¿Eliminar {item} {number}?",
-      "removeMessage": "Su contenido se eliminará de esta sección."
+      "removeMessage": "Su contenido se elimina de esta sección."
     },
     "icons": {
       "Truck": "Camión (entrega)",
       "Package": "Paquete (caja)",
       "Boxes": "Cajas (existencias)",
-      "PackageCheck": "Paquete con marca de verificación (enviado)",
+      "PackageCheck": "Paquete verificado (despachado)",
       "ShieldCheck": "Escudo con marca de verificación (garantía)",
       "BadgeCheck": "Insignia con marca de verificación (verificado)",
       "Award": "Premio (calidad)",
@@ -5574,14 +5576,14 @@
       "Heart": "Corazón (favorito)",
       "Clock": "Reloj (24/7)",
       "Zap": "Rayo (rápido)",
-      "Rocket": "Cohete (envío rápido)",
+      "Rocket": "Cohete (despacho rápido)",
       "Headphones": "Auriculares (asistencia)",
       "MessageCircle": "Mensaje (asistencia por chat)",
       "Phone": "Teléfono (llámanos)",
       "Users": "Usuarios (gestor de cuenta)",
       "Receipt": "Recibo (factura con GST)",
       "FileText": "Archivo de texto (documentos)",
-      "Wallet": "Billetera (pagos)",
+      "Wallet": "Monedero (pagos)",
       "CreditCard": "Tarjeta de crédito (pago con tarjeta)",
       "Banknote": "Billete (contra reembolso)",
       "TrendingDown": "Tendencia a la baja (descuento por volumen)",
@@ -5599,7 +5601,7 @@
       "remove": "Eliminar {name}",
       "search": "Buscar productos por nombre o SKU",
       "replace": "Busca para reemplazar este producto",
-      "bundle": "Lote"
+      "bundle": "Pack"
     },
     "editors": {
       "shared": {
@@ -5617,14 +5619,14 @@
         "link": "Enlace",
         "linkPlaceholder": "https://… o /products",
         "image": "Imagen",
-        "headline": "Título",
+        "headline": "Titular",
         "category": "Categoría",
         "chooseCategory": "Elige una categoría",
         "products": "Productos",
         "product": "Producto",
         "slide": "Diapositiva",
         "slides": "Diapositivas",
-        "label": "Etiqueta",
+        "label": "Texto",
         "secondsPerSlide": "Segundos por diapositiva",
         "shopNow": "Comprar ahora",
         "newSeason": "Nueva temporada",
@@ -5685,7 +5687,7 @@
         "tiles": {
           "orders": "Pedidos recientes",
           "payments": "Pagos pendientes",
-          "quotes": "Presupuestos abiertos"
+          "quotes": "Cotizaciones abiertas"
         },
         "show": "Mostrar",
         "companyAlways": "El nombre de la empresa siempre se muestra.",
@@ -5716,7 +5718,7 @@
       },
       "businessQuotes": {
         "eyebrowHint": "Línea pequeña sobre el título, p. ej., Presupuestos.",
-        "buttonPlaceholder": "Solicitar un presupuesto",
+        "buttonPlaceholder": "Solicitar una cotización",
         "buttonHint": "Abre el formulario de solicitud de presupuesto.",
         "listed": "Presupuestos abiertos mostrados",
         "listedHint": "Hasta 10, empezando por el más reciente. Las empresas sin presupuestos y los visitantes sin sesión iniciada solo ven el botón de solicitud."
@@ -5748,13 +5750,13 @@
         "dealHint": "El banner muestra la foto, el precio y el descuento de este producto según el catálogo.",
         "timerHint": "Muestra un temporizador en tiempo real; el banner se oculta cuando termina.",
         "eyebrowHint": "Línea pequeña sobre el título, p. ej. Tiempo limitado.",
-        "ended": "La cuenta atrás ha terminado, así que este banner está oculto en la tienda. Establece una nueva hora de finalización para volver a mostrarlo."
+        "ended": "La cuenta regresiva ha terminado, por lo que este banner está oculto en la tienda online. Establece una nueva hora de finalización para volver a mostrarlo."
       },
       "dealOfTheDay": {
         "eyebrowHint": "Línea pequeña sobre el título, p. ej. Solo hoy.",
         "howMany": "Cuántas ofertas",
         "howManyHint": "Productos con descuento, primero los de mayor ahorro.",
-        "countdownHint": "Muestra un temporizador en marcha en la tienda. Déjalo vacío para no mostrar cuenta atrás.",
+        "countdownHint": "Muestra un temporizador en marcha en la tienda online. Déjalo vacío para no mostrar cuenta regresiva.",
         "past": "El final de la cuenta atrás ya pasó: el temporizador aparecerá como vencido."
       },
       "featuredForYou": {
@@ -5764,7 +5766,7 @@
         "note": "El feed siempre aparece después de todas las demás secciones, sin importar su posición en la lista. Es solo para el sitio web, no para la app móvil.",
         "headingHint": "Se muestra sobre la primera fila. Vacío: sin título.",
         "rows": "Filas",
-        "rowsHint": "Desactiva las filas que no quieras y establece el orden en que aparecen.",
+        "rowsHint": "Desactiva las filas que no quieras y define el orden en que aparecen.",
         "moveUp": "Subir {name}",
         "moveDown": "Bajar {name}",
         "noRows": "Todas las filas están desactivadas, así que el feed no se muestra.",
@@ -5782,7 +5784,7 @@
           "rated": "Mejor valorados"
         },
         "categories": "Categorías",
-        "categoriesPicked": "{count, plural, one {Se usa {count} categoría seleccionada, en el orden en que la marcaste.} many {Se usan {count} categorías seleccionadas, en el orden en que las marcaste.} other {Se usan {count} categorías seleccionadas, en el orden en que las marcaste.}}",
+        "categoriesPicked": "{count, plural, one {Usando {count} categoría elegida, en el orden en que la marcaste.} many {Usando {count} categorías elegidas, en el orden en que las marcaste.} other {Usando {count} categorías elegidas, en el orden en que las marcaste.}}",
         "categoriesAll": "Ninguna marcada: cada categoría con suficientes productos aparece por turnos.",
         "bands": "Límites de precio",
         "bandsHint": "Importes en rupias separados por comas, por ejemplo 299, 499, 999. Hasta {max}; déjalo vacío para usar los predeterminados.",
@@ -5888,7 +5890,7 @@
       "rewardsGame": {
         "modes": {
           "wheel": "Gira la ruleta",
-          "scratch": "Tarjeta de rasca y gana"
+          "scratch": "Tarjeta para rascar"
         },
         "limits": {
           "once": "Una vez por cliente",
@@ -5980,14 +5982,14 @@
         "slidesHint": "Hasta {max}. Cada diapositiva muestra una oferta, una categoría, un producto o una imagen y un texto propios.",
         "needOne": "Añade al menos una diapositiva; la sección permanecerá oculta hasta entonces.",
         "unused": "{count, plural, one {Una diapositiva aún no se muestra} many {{count} diapositivas aún no se muestran} other {{count} diapositivas aún no se muestran}}: las diapositivas de oferta, categoría y producto necesitan que elijas uno, y las personalizadas necesitan una imagen y un título.",
-        "skipped": "En la tienda se omiten las ofertas ocultas o finalizadas, las categorías vacías y los productos inactivos."
+        "skipped": "Las ofertas ocultas o finalizadas, las categorías vacías y los productos inactivos no se muestran en la tienda online."
       },
       "socialStrip": {
         "eyebrowHint": "Línea pequeña encima del título, p. ej., Síguenos.",
         "posts": "Publicaciones",
         "postsHint": "Cada foto enlaza a una publicación. Las publicaciones sin imagen o sin enlace no se muestran.",
         "postLink": "Enlace de la publicación",
-        "caption": "Texto",
+        "caption": "Pie de foto",
         "captionPlaceholder": "Se muestra al pasar el cursor",
         "post": "Publicación",
         "ctaHint": "Tu perfil, p. ej., https://instagram.com/yourstore. Déjalo vacío para ocultar el botón.",
@@ -6003,14 +6005,14 @@
         "empty": "Aún no hay historias. Añade una para mostrar la fila de círculos en la página de inicio.",
         "story": "Historia {number}",
         "storyTitled": "Historia {number} · {title}",
-        "titlePlaceholder": "Nuevos esta semana",
+        "titlePlaceholder": "Novedades de esta semana",
         "cover": "Imagen de portada",
         "coverHint": "Se muestra dentro del círculo; los recortes cuadrados funcionan mejor.",
         "captionsAi": "Escribir textos con IA",
         "imageOrVideo": "Imagen o vídeo",
-        "caption": "Texto",
+        "caption": "Pie de foto",
         "seconds": "Segundos (2–15)",
-        "notShown": "{count, plural, one {Una historia aún no se muestra} many {{count} historias aún no se muestran} other {{count} historias aún no se muestran}} en la tienda: cada una necesita un título, una imagen de portada y al menos una diapositiva con imagen.",
+        "notShown": "{count, plural, one {Una historia aún no se muestra} many {{count} historias aún no se muestran} other {{count} historias aún no se muestran}} en la tienda online: cada una necesita un título, una imagen de portada y al menos una diapositiva con imagen.",
         "badLinks": "Los enlaces y las imágenes deben empezar por https:// o /. {count, plural, one {Una historia tiene} many {{count} historias tienen} other {{count} historias tienen}} un enlace que se ignorará."
       },
       "testimonials": {
@@ -6052,7 +6054,7 @@
     "heroBySurface": "Estas diapositivas solo se muestran en {device}. Cada dispositivo tiene su propio conjunto.",
     "footer": {
       "discardTitle": "¿Descartar este borrador?",
-      "discardMessage": "Se descartarán sus cambios no publicados de la página de inicio. La página de inicio publicada y los demás borradores no se modificarán.",
+      "discardMessage": "Se descartarán sus cambios de la página de inicio no publicados. La página de inicio publicada y los demás borradores no cambiarán.",
       "discard": "Descartar",
       "discardFailed": "No se pudo descartar el borrador",
       "published": "Publicado: la página de inicio ya está activa",
@@ -6062,7 +6064,7 @@
       "publishFailed": "Error al publicar",
       "draftSaved": "Borrador guardado: Cancelar volverá a este punto",
       "saveDraftFailed": "No se pudo guardar el borrador",
-      "cancelFailed": "Error al cancelar",
+      "cancelFailed": "No se pudo cancelar",
       "draftPending": "Borrador pendiente",
       "saveAsDraft": "Guardar como borrador",
       "publishing": "Publicando..."
@@ -6075,7 +6077,7 @@
         "desktop": "Escritorio",
         "laptop": "Portátil",
         "tablet": "Tableta",
-        "phone": "Teléfono",
+        "phone": "Móvil",
         "app": "App"
       },
       "button": "Vista previa",
@@ -6085,7 +6087,7 @@
       "rotate": "Girar",
       "actualSize": "Tamaño real",
       "zoomToFit": "Ajustar a la pantalla",
-      "reload": "Volver a cargar",
+      "reload": "Recargar",
       "openNewTab": "Abrir en una pestaña nueva",
       "fullScreen": "Pantalla completa",
       "exitFullScreen": "Salir de pantalla completa",
@@ -6114,7 +6116,7 @@
       "addFailed": "No se pudo añadir la sección",
       "added": "Sección añadida al borrador",
       "removeTitle": "¿Eliminar la sección?",
-      "removeMessage": "«{name}» se eliminará del borrador. Seguirá visible hasta que publiques.",
+      "removeMessage": "\"{name}\" se eliminará del borrador. Seguirá visible hasta que publiques.",
       "removeFailed": "No se pudo eliminar",
       "removed": "Sección eliminada del borrador",
       "layoutFailed": "No se pudo guardar el diseño",
@@ -6127,20 +6129,20 @@
       "businessEmptyBody": "Dale a las cuentas de empresa su propia página de inicio empezando desde una copia de la página de inicio de la tienda, o añade secciones abajo. La página de inicio de la tienda no cambia.",
       "copying": "Copiando…",
       "startFromStore": "Empezar desde la página de inicio de la tienda",
-      "layoutNote": "Este es el diseño de {device}: cada dispositivo tiene el suyo, así que los cambios aquí (orden, formas, texto) no afectan a los demás. Arrastra una sección entre filas, o sobre la mitad izquierda o derecha de otra para colocar ambas una al lado de la otra en pantallas anchas. El interruptor de la derecha oculta una sección.",
+      "layoutNote": "Este es el diseño para {device}: cada dispositivo tiene el suyo, así que los cambios aquí (orden, formas, texto) no afectan a los demás. Arrastra una sección entre filas, o sobre la mitad izquierda o derecha de otra para colocarlas una al lado de la otra en pantallas anchas. El interruptor de la derecha oculta una sección.",
       "replaceWithCopy": "Reemplazar con una copia de:",
       "storeHomepage": "Página de inicio de la tienda",
       "addSection": "Añadir sección",
       "withLeftHalf": "Con la mitad izquierda",
       "after": "Después de {after}",
       "afterEvery": "Después de {after} · cada {every}",
-      "hiddenByPlan": "No incluido en tu plan: oculto en la tienda",
-      "hidden": "Oculta",
+      "hiddenByPlan": "No incluido en tu plan: oculto en la tienda online",
+      "hidden": "Oculto",
       "move": "Mover {section}",
       "swap": "Intercambiar izquierda y derecha",
       "makeFull": "Poner ambas a ancho completo",
-      "notInPlanNote": "{section} no está incluida en tu plan, por lo que está oculta en la tienda. Aún puedes eliminarla.",
-      "notInPlanNeeds": "{section} no está incluida en tu plan, por lo que está oculta en la tienda; viene con {plan}. Aún puedes eliminarla.",
+      "notInPlanNote": "{section} no está incluido en tu plan, así que está oculto en la tienda online. Aun así, puedes eliminarlo.",
+      "notInPlanNeeds": "{section} no está incluido en tu plan, así que está oculto en la tienda online; viene con {plan}. Aun así, puedes eliminarlo.",
       "removeSection": "Eliminar sección"
     },
     "config": {
@@ -6198,7 +6200,7 @@
       },
       "hint": {
         "card": "4:5, p. ej., 1080×1350. Las tarjetas de ofertas. También puedes usar un MP4 o un GIF.",
-        "wide": "2,4:1, p. ej., 1536×640. Banners de listados y una oferta individual."
+        "wide": "2.4:1, p. ej., 1536×640. Banners de publicaciones y una oferta individual."
       },
       "saveFailed": "No se pudo guardar",
       "uploadFailed": "Error al subir el archivo",
@@ -6207,7 +6209,7 @@
       "noCardNote": "Si no hay imagen de tarjeta, las tarjetas muestran un recorte central de la imagen panorámica.",
       "cardCopy": "Texto de la tarjeta",
       "subtitlePlaceholder": "Línea breve que se muestra debajo del título",
-      "badgeText": "Texto del distintivo",
+      "badgeText": "Texto de la insignia",
       "badgePlaceholder": "Verano",
       "badgeColor": "Color de la insignia",
       "ctaLabel": "Texto del botón de acción",
@@ -6215,7 +6217,7 @@
     },
     "offerControl": {
       "loadFailed": "No se pudieron cargar las ofertas",
-      "intro": "Elige qué ofertas aparecen como diapositivas, define su orden y personaliza el estilo de cada tarjeta aquí. Las ofertas marcadas se muestran primero, en el orden indicado a continuación. <link>Edita los datos y los productos de las ofertas en la página Ofertas</link>.",
+      "intro": "Elige qué ofertas aparecen como diapositivas, define su orden y personaliza el estilo de cada tarjeta aquí. Las ofertas marcadas se muestran primero, en el orden de abajo. <link>Edita los datos y productos de las ofertas en la página Ofertas</link>.",
       "loading": "Cargando ofertas…",
       "empty": "Todavía no hay ofertas. <link>Crea una en la página Ofertas</link>.",
       "include": "Incluir {title} en el carrusel",
@@ -6236,7 +6238,7 @@
       "textFailed": "No se pudo generar el texto",
       "noImage": "Sin imagen",
       "untitled": "Diapositiva sin título",
-      "hidden": "Oculta",
+      "hidden": "Oculto",
       "saving": "Guardando…",
       "activeTitle": "Activa: se muestra en la página de inicio",
       "hiddenTitle": "Oculta: no se muestra en la página de inicio",
@@ -6254,7 +6256,7 @@
       "generationSlow": "La generación de la imagen puede tardar hasta un minuto.",
       "title": "Título",
       "subtitle": "Subtítulo",
-      "badgeText": "Texto del distintivo",
+      "badgeText": "Texto de la insignia",
       "badgePlaceholder": "Novedades",
       "badgeColor": "Color de la insignia",
       "linkTitle": "¿A dónde enlaza esta diapositiva?",
@@ -6273,11 +6275,11 @@
       "linksTo": "Enlaza a: <path>{href}</path>",
       "deleteSlide": "Eliminar diapositiva",
       "deleteTitle": "¿Eliminar diapositiva?",
-      "deleteMessage": "La diapositiva se quitará del borrador. Seguirá publicada hasta que publiques.",
+      "deleteMessage": "La diapositiva se eliminará del borrador. Seguirá visible hasta que publiques.",
       "added": "Diapositiva añadida al borrador",
       "addFailed": "No se pudo añadir la diapositiva",
       "removed": "Diapositiva quitada del borrador",
-      "deleteFailed": "No se ha podido eliminar",
+      "deleteFailed": "Error al eliminar",
       "moveUp": "Subir",
       "moveDown": "Bajar",
       "empty": "Aún no hay diapositivas principales. Añade una para empezar.",
@@ -6329,7 +6331,7 @@
       "continueDraft": "Continuar mi borrador",
       "siteBuilderLive": "El creador de sitios está activo, así que los clientes ven las páginas creadas allí, no estos diseños. Edita el sitio en <link>Creador de sitios</link> o vuelve a activar el Creador de bloques.",
       "siteBuilder": "Creador de sitios",
-      "blockBuilder": "Creador de bloques"
+      "blockBuilder": "Editor de bloques"
     },
     "draftNoun": "página de inicio",
     "abroad": {
@@ -6380,7 +6382,7 @@
     "description": "Todas las páginas para clientes, organizadas por dispositivo a partir de bloques. Los cambios se guardan como borrador y se publican cuando tú lo decidas.",
     "tabs": {
       "site": "Creador de sitios",
-      "block": "Creador de bloques",
+      "block": "Editor de bloques",
       "live": "Activo",
       "aria": "Creadores"
     },
@@ -6436,7 +6438,7 @@
     "row": {
       "dragToMove": "Arrastra para mover {label}",
       "dragHint": "Arrastra para mover (o selecciona y usa la barra espaciadora y luego las flechas)",
-      "hidden": "Oculta",
+      "hidden": "Oculto",
       "core": "Básicos",
       "moveUp": "Subir",
       "moveDown": "Bajar",
@@ -6449,7 +6451,7 @@
     },
     "fieldLabels": {
       "heading": "Encabezado",
-      "subheading": "Subtítulo",
+      "subheading": "Subencabezado",
       "eyebrow": "Antetítulo",
       "buttonLabel": "Texto del botón",
       "buttonLink": "Enlace del botón",
@@ -6492,8 +6494,8 @@
       "right": "Derecha",
       "narrow": "Estrecho (fácil de leer)",
       "wide": "Ancho",
-      "short": "Bajo",
-      "medium": "Mediano",
+      "short": "Corto",
+      "medium": "Mediana",
       "tall": "Alto",
       "darken": "Oscurecer la imagen",
       "lighten": "Aclarar la imagen",
@@ -6504,7 +6506,7 @@
       "page": "Página"
     },
     "links": {
-      "label": "Etiqueta",
+      "label": "Texto",
       "href": "/ruta o https://",
       "remove": "Quitar enlace",
       "add": "Añadir enlace"
@@ -6667,7 +6669,7 @@
       "data": {
         "products": "Productos: {filter}, {sort}, hasta {limit}",
         "inCategory": "en {name}",
-        "byBrand": "de {name}",
+        "byBrand": "por {name}",
         "matching": "que coinciden con \"{search}\"",
         "onSale": "en oferta",
         "picked": "{count} seleccionados",
@@ -6678,7 +6680,7 @@
         "brands": "Marcas: {filter}, hasta {limit}",
         "featured": "destacados",
         "reviews": "Reseñas: {rating}★ o más, hasta {limit}",
-        "reviewsFor": "Reseñas: {rating}★ o más para {product}, hasta {limit}",
+        "reviewsFor": "Reseñas: {rating}★ o más de {product}, hasta {limit}",
         "offers": "Ofertas activas, hasta {limit}"
       },
       "sort": {
@@ -6726,12 +6728,12 @@
         }
       },
       "buildBlockFailed": "La IA no pudo crear ese bloque",
-      "done": "Listo",
+      "done": "Hecho",
       "reverts": "{summary} Puedes deshacerlo con Deshacer.",
       "redo": {
         "title": "Rediseñar esta página con IA",
         "designing": "Diseñando…",
-        "button": "Diseñar de nuevo",
+        "button": "Volver a diseñar",
         "running": "La IA está planificando y redactando esta página desde cero: tardará unos minutos. Mientras tanto, puedes trabajar en otras páginas; los cambios que hagas en esta se reemplazarán cuando esté lista.",
         "otherRunning": "La IA está rediseñando {page}; solo una página a la vez.",
         "done": "Rediseñada. Con Deshacer recuperas la página anterior.",
@@ -6743,8 +6745,8 @@
         "title": "Revisa esta página",
         "fix": "Corregir {count}",
         "checking": "Comprobando…",
-        "again": "Comprobar de nuevo",
-        "run": "Revisar",
+        "again": "Volver a comprobar",
+        "run": "Comprobar",
         "intro": "Detecta bloques vacíos, imágenes que faltan, textos demasiado largos para móviles, colores difíciles de leer y repeticiones.",
         "clean": "No hay nada que corregir en esta página.",
         "needsYou": "{message} (requiere tu intervención)",
@@ -6814,7 +6816,7 @@
           "description": "El resumen de la cuenta, seguido de ofertas para miembros y ayuda."
         },
         "landing": {
-          "name": "Página de entrada",
+          "name": "Página de destino",
           "description": "Un banner de campaña, dos destacados, productos destacados y preguntas. Para una rebaja, un lanzamiento o una colección."
         }
       },
@@ -6897,7 +6899,7 @@
     },
     "library": {
       "categories": {
-        "structure": "Diseño",
+        "structure": "Estructura",
         "content": "Contenido",
         "commerce": "Productos y ofertas",
         "interactive": "Interactivo",
@@ -6922,17 +6924,17 @@
       "darkTone": "Tono oscuro",
       "brandColour": "Color de la marca",
       "accentColour": "Color de acento",
-      "headingFont": "Fuente de los títulos",
+      "headingFont": "Fuente de títulos",
       "bodyFont": "Fuente del texto",
       "corners": "Esquinas",
       "buttons": "Botones",
       "spacing": "Espaciado",
       "radius": {
-        "none": "Cuadradas",
+        "none": "Cuadrado",
         "sm": "Ligeramente redondeadas",
         "md": "Redondeadas",
         "lg": "Muy redondeadas",
-        "full": "Suave"
+        "full": "Redondeado"
       },
       "button": {
         "solid": "Sólido",
@@ -6948,7 +6950,7 @@
       "asBuilt": "Como está diseñado",
       "styleFields": {
         "buttonShape": "Forma de los botones",
-        "cardStyle": "Tarjetas",
+        "cardStyle": "Estilo de tarjetas",
         "inputStyle": "Campos de formulario",
         "headingCase": "Títulos (fuente de los títulos)",
         "headingTracking": "Espaciado entre letras de los títulos",
@@ -6956,7 +6958,7 @@
       },
       "styleOptions": {
         "buttonShape": {
-          "square": "Cuadradas",
+          "square": "Cuadrado",
           "rounded": "Redondeados (según las esquinas)",
           "pill": "Píldora"
         },
@@ -6985,7 +6987,7 @@
           "strong": "Intenso"
         }
       },
-      "appliesNote": "Se aplica a la tienda y a la tienda para empresas una vez publicada.",
+      "appliesNote": "Se aplica a la tienda online y a la tienda online para empresas una vez publicada.",
       "lowContrast": "Este color es claro sobre una página blanca (contraste {ratio}:1; se necesita 3:1). Los botones y las insignias lo mantienen, y su texto cambia automáticamente a oscuro o blanco. El texto, los enlaces y los contornos de este color usan un tono ligeramente más oscuro para que sigan siendo legibles."
     },
     "templates": {
@@ -6999,7 +7001,7 @@
       "applySite": "Aplicar a todo el sitio ({count} páginas)",
       "forPage": "Para esta página",
       "none": "Aún no hay plantillas para esta página.",
-      "yours": "Tuyas",
+      "yours": "Tuyos",
       "builtInTag": "Predefinidas",
       "use": "Usar en este diseño",
       "saveTitle": "Guardar este diseño como plantilla",
@@ -7014,8 +7016,8 @@
       "readingStore": "Leyendo tu tienda",
       "intro": "AI Site Studio vuelve a diseñar todas las páginas (inicio, listados, producto, carrito, finalizar compra, las páginas de la cuenta, encabezado y pie de página) y tu ficha de producto, con un mismo estilo y con tus propios productos y fotos. Todo se guarda en un nuevo borrador: nada cambia para los clientes hasta que lo publiques.",
       "unavailableNote": "<b>La generación de sitios con IA no está disponible en este momento.</b> Puedes continuar y crear tus páginas manualmente a continuación.",
-      "checkAgain": "Comprobar de nuevo",
-      "working": "Trabajando",
+      "checkAgain": "Volver a comprobar",
+      "working": "Procesando",
       "runningNote": "Cada página tarda uno o dos minutos, así que el sitio completo llevará un tiempo. Puedes salir de esta página; la creación continúa y aparecerá aquí cuando vuelvas.",
       "readyStyled": "Tu rediseño {style} está listo: {built} de {total} páginas diseñadas.",
       "ready": "Tu rediseño está listo: {built} de {total} páginas diseñadas.",
@@ -7103,7 +7105,7 @@
         "product": "Añade un producto para previsualizar la página de producto. Los cambios en esta página se siguen guardando en el borrador y se publican cuando publiques.",
         "category": "Añade una categoría para previsualizar la página de categoría. Los cambios en esta página se siguen guardando en el borrador y se publican cuando publiques.",
         "brand": "Añade una marca para previsualizar la página de marca. Los cambios en esta página se siguen guardando en el borrador y se publican cuando publiques.",
-        "search": "Añade un producto para previsualizar los resultados de búsqueda. Los cambios en esta página se siguen guardando en el borrador y se publican cuando publiques.",
+        "search": "Añade un producto para previsualizar los resultados de búsqueda. Los cambios en esta página se siguen guardando en el borrador y se aplican al publicar.",
         "track": "Haz un pedido para previsualizar el seguimiento de pedidos. Los cambios en esta página se siguen guardando en el borrador y se publican cuando publiques."
       },
       "preview": {
@@ -7115,7 +7117,7 @@
         "arrowOn": "Flecha activada: haz clic en un bloque de la vista previa para seleccionarlo",
         "arrowOff": "Flecha desactivada: la vista previa funciona como el sitio publicado",
         "select": "Seleccionar",
-        "browse": "Examinar",
+        "browse": "Explorar",
         "frameTitle": "Vista previa del sitio"
       },
       "appPages": "La app organiza las páginas Inicio, Todos los productos, Categoría y Marca; las demás páginas usan los diseños web.",
@@ -7123,7 +7125,7 @@
       "redesign": {
         "title": "¿Diseñar esta página de nuevo?",
         "message": "Cambiaste esta página manualmente. Un nuevo diseño reemplaza esos cambios (Deshacer los recupera).",
-        "confirm": "Diseñar de nuevo",
+        "confirm": "Volver a diseñar",
         "keepTitle": "¿Conservar tus textos?",
         "keepMessage": "El nuevo diseño puede reutilizar los textos que escribiste en esta página o empezar con textos nuevos.",
         "keep": "Conservar mis textos",
@@ -7158,7 +7160,7 @@
         "saved": "Se guardó \"{name}\" en tus plantillas",
         "saveFailed": "No se pudo guardar la plantilla",
         "deleteTitle": "¿Eliminar este elemento guardado?",
-        "deleteMessage": "Se eliminó \"{name}\"."
+        "deleteMessage": "Se eliminará «{name}»."
       },
       "pack": {
         "title": "¿Aplicar \"{name}\" a todo el sitio?",
@@ -7181,7 +7183,7 @@
         "startFailed": "No se pudo iniciar un borrador",
         "delete": "Eliminar borrador",
         "deleteTitle": "¿Eliminar este borrador?",
-        "deleteMessage": "Sus cambios se perderán; el sitio publicado no se verá afectado.",
+        "deleteMessage": "Se perderán sus cambios; el sitio publicado no se verá afectado.",
         "deleting": "Eliminando el borrador",
         "removing": "Eliminando sus cambios…"
       },
@@ -7239,7 +7241,7 @@
     "hint": "El idioma en que se abre tu tienda y los demás a los que pueden cambiar los clientes.",
     "defaultLabel": "Idioma predeterminado",
     "defaultHint": "Los visitantes ven este idioma hasta que eligen otro.",
-    "offeredLabel": "Idiomas que ofrece tu tienda",
+    "offeredLabel": "Idiomas que ofrece tu tienda online",
     "defaultBadge": "Predeterminado",
     "betaBadge": "Beta",
     "betaNote": "Los idiomas beta aún se están traduciendo: algunos textos aparecen en inglés y los buscadores todavía no muestran esas páginas.",
@@ -7247,7 +7249,7 @@
     "saveFailed": "No se pudieron guardar los idiomas",
     "readOnly": "Puedes verlos, pero para cambiarlos necesitas permiso para editar la configuración.",
     "aboutTitle": "Cómo funcionan los idiomas",
-    "aboutSwitch": "Los clientes pueden cambiar de idioma en tu tienda. El selector aparece cuando ofreces más de uno.",
+    "aboutSwitch": "Los clientes pueden cambiar el idioma en tu tienda online. El selector aparece cuando ofreces más de uno.",
     "aboutMessages": "Los correos electrónicos, los mensajes de WhatsApp, los SMS y las notificaciones siguen la elección de cada cliente, o tu idioma predeterminado si nunca eligió uno.",
     "aboutTemplates": "Para enviar WhatsApp y SMS en un idioma se necesitan plantillas aprobadas en ese idioma. Hasta que se apruebe una, ese mensaje se envía en inglés.",
     "aboutContent": "Los nombres de tus productos, las descripciones y el texto de las páginas se muestran tal como los escribiste.",
@@ -7285,10 +7287,10 @@
         "hint": "Traducido del {language}. Se cuenta uno por campo e idioma.",
         "unavailable": "El estado de la traducción aún no está disponible.",
         "noTargets": "Ofrece un segundo idioma para ver el estado de la traducción.",
-        "paused": "En pausa",
+        "paused": "Pausado",
         "ready": "Traducido",
         "pending": "En curso",
-        "failed": "Error",
+        "failed": "Fallido",
         "month": "Coste de IA este mes",
         "language": "Idioma",
         "stale": "Requiere revisión",
@@ -7304,15 +7306,15 @@
     "social_hashtags": "Hashtags para redes sociales",
     "social_image": "Imagen para redes sociales",
     "social_video": "Video para redes sociales",
-    "product_image": "Imagen del producto",
-    "product_copy": "Texto del producto",
+    "product_image": "Imagen de producto",
+    "product_copy": "Texto de producto",
     "enrichment": "Enriquecimiento del catálogo",
     "content_translation": "Traducción de contenido",
     "ads_image": "Imagen de anuncio",
-    "email_hero": "Imagen principal del correo",
-    "email_copy": "Texto del correo",
+    "email_hero": "Imagen principal de email",
+    "email_copy": "Texto de email",
     "hero_image": "Imagen principal de la página de inicio",
-    "offer_image": "Imagen del banner de oferta",
+    "offer_image": "Imagen de banner de oferta",
     "meta_ads_image": "Imagen de anuncio de Meta",
     "generate_image": "Generación de imágenes",
     "homepage_image": "Imagen de la página de inicio",
@@ -7321,12 +7323,12 @@
     "brand_image": "Logotipo de la marca",
     "category_image": "Imagen de la categoría",
     "logo_image": "Logotipo de la tienda",
-    "campaign_image": "Imagen de la campaña",
-    "template_image": "Imagen de encabezado de la plantilla",
-    "template_video": "Video de encabezado de la plantilla",
+    "campaign_image": "Imagen de campaña",
+    "template_image": "Imagen de encabezado de plantilla",
+    "template_video": "Video de encabezado de plantilla",
     "admin_agent": "Agente de administración",
-    "storefront_assistant": "Asistente de la tienda",
-    "storefront_pitch": "Presentación en la página del producto",
+    "storefront_assistant": "Asistente de la tienda online",
+    "storefront_pitch": "Argumento de venta en la página de producto",
     "storefront_cart_insight": "Análisis del carrito",
     "storefront_recap": "Resumen de finalizar compra",
     "storefront_affirmation": "Nota de confirmación del pedido",
@@ -7341,21 +7343,21 @@
     "reply_reader": "Lectura de respuestas de clientes",
     "campaign_scenario": "Escenario de campaña",
     "form_fill": "Rellenado de formularios con IA",
-    "site_builder": "Site Builder AI",
+    "site_builder": "IA del creador de sitios",
     "outreach_call": "Llamadas de captación",
-    "outreach_sketch_image": "Bocetos de captación",
-    "site_generation": "Generación del sitio",
+    "outreach_sketch_image": "Bocetos para captación",
+    "site_generation": "Generación de sitios",
     "showcase_generation": "Generación de Showcase",
     "showcase_picture": "Imágenes de Showcase",
     "vision": "Visión / OCR",
-    "quotation_ocr": "OCR de cotizaciones",
-    "wa_inbox_analyze": "Bandeja de WhatsApp: lectura de mensajes",
-    "wa_inbox_transcribe": "Bandeja de WhatsApp: notas de voz",
-    "wa_inbox_vision": "Bandeja de WhatsApp: imágenes",
-    "wa_inbox_reply": "Bandeja de WhatsApp: respuestas sugeridas",
-    "wa_inbox_summary": "Bandeja de WhatsApp: resumen del chat",
-    "wa_inbox_followup": "Bandeja de WhatsApp: seguimientos",
-    "wa_inbox_quote": "Bandeja de WhatsApp: cotización desde el chat"
+    "quotation_ocr": "OCR de presupuestos",
+    "wa_inbox_analyze": "Bandeja de entrada de WhatsApp: lectura de mensajes",
+    "wa_inbox_transcribe": "Bandeja de entrada de WhatsApp: notas de voz",
+    "wa_inbox_vision": "Bandeja de entrada de WhatsApp: imágenes",
+    "wa_inbox_reply": "Bandeja de entrada de WhatsApp: respuestas sugeridas",
+    "wa_inbox_summary": "Bandeja de entrada de WhatsApp: resumen del chat",
+    "wa_inbox_followup": "Bandeja de entrada de WhatsApp: seguimientos",
+    "wa_inbox_quote": "Bandeja de entrada de WhatsApp: presupuesto desde el chat"
   },
   "aiCapabilities": {
     "text": "Texto",
@@ -7382,9 +7384,9 @@
       "shippingForward": "Envío: ida",
       "shippingRvp": "Envío: recogida de devolución",
       "shippingCorrection": "Envío: corrección",
-      "shippingCancelCredit": "Envío: cancelado (crédito)",
+      "shippingCancelCredit": "Envío: cancelado (abono)",
       "recharge": "Recarga",
-      "goodwillCredit": "Crédito de cortesía",
+      "goodwillCredit": "Abono de cortesía",
       "campaign": "Campaña",
       "email": "Correo electrónico",
       "media": "Multimedia",
@@ -7405,19 +7407,19 @@
       "email": "Correo electrónico"
     },
     "status": {
-      "ok": "OK",
-      "sent": "Enviado",
+      "ok": "Correcto",
+      "sent": "Enviada",
       "delivered": "Entregado",
       "read": "Leído",
       "pending": "Pendiente",
       "queued": "En cola",
-      "unpaid": "No pagada",
-      "paid": "Pagada",
-      "failed": "Error",
+      "unpaid": "No pagado",
+      "paid": "Pagado",
+      "failed": "Fallido",
       "undelivered": "No entregado",
       "error": "Error",
       "received": "Recibido",
-      "skipped": "Omitidos",
+      "skipped": "Omitido",
       "accepted": "Aceptado",
       "sending": "Enviando",
       "bounced": "Rebotado",
@@ -7474,7 +7476,7 @@
         "title": "Rs {amount} a pagar a proveedores en los próximos {days} días"
       },
       "poOverdue": {
-        "title": "{count, plural, one {{count} orden de compra ha superado} many {{count} órdenes de compra han superado} other {{count} órdenes de compra han superado}} la fecha prevista",
+        "title": "{count, plural, one {{count} orden de compra ha superado la fecha prevista} many {{count} órdenes de compra han superado la fecha prevista} other {{count} órdenes de compra han superado la fecha prevista}}",
         "sub": "Más reciente: {po}, {days} d de retraso",
         "subNamed": "Más reciente: {po} ({supplier}), {days} d de retraso"
       },
@@ -7594,47 +7596,429 @@
         "title": "Refer & Earn está desactivado"
       },
       "redeemable": {
-        "title": "{count, plural, one {{count} miembro tiene puntos suficientes para canjear y ninguno canjeó en este período} many {{count} miembros tienen puntos suficientes para canjear y ninguno canjeó en este período} other {{count} miembros tienen puntos suficientes para canjear y ninguno canjeó en este período}}"
+        "title": "{count, plural, one {{count} miembro tiene puntos suficientes para canjear y ninguno canjeó en este período} many {{count} miembros tienen puntos suficientes para canjear y ninguno canjeó en este período} other {{count} miembros tienen puntos suficientes para canjear y ninguno canjeó en este período}}",
+        "sub": "El mínimo es de {min} puntos; una campaña de recordatorio puede hacer que vuelvan."
+      },
+      "staleJoined": {
+        "title": "{count, plural, one {{count} registro referido no ha hecho ningún pedido en {days} días} many {{count} registros referidos no han hecho ningún pedido en {days} días} other {{count} registros referidos no han hecho ningún pedido en {days} días}}"
+      },
+      "rejected": {
+        "title": "{count, plural, one {{count} referido rechazado en este período} many {{count} referidos rechazados en este período} other {{count} referidos rechazados en este período}}"
+      },
+      "reversals": {
+        "title": "{reversed} puntos revertidos frente a {issued} emitidos",
+        "sub": "Un número alto de reversiones suele indicar muchos pedidos cancelados o devueltos."
+      }
+    },
+    "packing": {
+      "late": {
+        "title": "{count, plural, one {{count} pedido ha superado el plazo de despacho de {days} días} many {{count} pedidos han superado el plazo de despacho de {days} días} other {{count} pedidos han superado el plazo de despacho de {days} días}}"
+      },
+      "toPack": {
+        "title": "{count, plural, one {{count} pedido por empaquetar y enviar} many {{count} pedidos por empaquetar y enviar} other {{count} pedidos por empaquetar y enviar}}"
+      }
+    },
+    "coupons": {
+      "exhausted": {
+        "title": "{count, plural, one {{count} cupón activo ha alcanzado el límite de uso} many {{count} cupones activos han alcanzado el límite de uso} other {{count} cupones activos han alcanzado el límite de uso}}",
+        "sub": "Los clientes ya no pueden aplicarlos; aumenta el límite o desactívalos."
+      },
+      "expiring": {
+        "title": "{count, plural, one {{count} cupón vence en menos de 7 días} many {{count} cupones vencen en menos de 7 días} other {{count} cupones vencen en menos de 7 días}}"
+      },
+      "nearLimit": {
+        "title": "{count, plural, one {{count} cupón ha superado el 80 % del límite de uso} many {{count} cupones han superado el 80 % del límite de uso} other {{count} cupones han superado el 80 % del límite de uso}}"
+      },
+      "discountRate": {
+        "title": "Los cupones descontaron el {rate} % del precio en los pedidos con cupón",
+        "sub": "Revisa los cupones de mayor valor en la lista principal."
+      },
+      "unused": {
+        "title": "{count, plural, one {{count} cupón activo no se ha usado en 14 días o más} many {{count} cupones activos no se han usado en 14 días o más} other {{count} cupones activos no se han usado en 14 días o más}}",
+        "sub": "Promociónalos o desactívalos."
+      },
+      "expiredActive": {
+        "title": "{count, plural, one {{count} cupón vencido sigue marcado como activo} many {{count} cupones vencidos siguen marcados como activos} other {{count} cupones vencidos siguen marcados como activos}}"
+      }
+    },
+    "team": {
+      "mfa": {
+        "title": "{count, plural, one {{count} miembro activo sin verificación en dos pasos} many {{count} miembros activos sin verificación en dos pasos} other {{count} miembros activos sin verificación en dos pasos}}"
+      },
+      "certs": {
+        "title": "{count, plural, one {{count} certificado vence en menos de {days} días} many {{count} certificados vencen en menos de {days} días} other {{count} certificados vencen en menos de {days} días}}",
+        "sub": "Vuelve a emitirlo antes de que caduque o el miembro perderá el acceso"
+      },
+      "recovery": {
+        "title": "{count, plural, one {{count} miembro con menos de 3 códigos de recuperación} many {{count} miembros con menos de 3 códigos de recuperación} other {{count} miembros con menos de 3 códigos de recuperación}}"
+      },
+      "idle": {
+        "title": "{count, plural, one {{count} miembro activo sin iniciar sesión en {days} días} many {{count} miembros activos sin iniciar sesión en {days} días} other {{count} miembros activos sin iniciar sesión en {days} días}}",
+        "sub": "Considera desactivar las cuentas que no se usan"
       }
     },
     "cashSale": {
       "cancelled": {
-        "subAbroad": "{amount} revertido"
+        "title": "{count, plural, one {{count} venta al contado cancelada en este período} many {{count} ventas al contado canceladas en este período} other {{count} ventas al contado canceladas en este período}}",
+        "sub": "₹{amount} revertidos",
+        "subRate": "₹{amount} revertidos, {rate} % de las facturas",
+        "subAbroad": "{amount} revertido",
+        "subRateAbroad": "{amount} revertidos, {rate} % de las facturas"
+      },
+      "unlinked": {
+        "title": "{count, plural, one {{count} línea vendida sin un producto del catálogo} many {{count} líneas vendidas sin un producto del catálogo} other {{count} líneas vendidas sin un producto del catálogo}}",
+        "sub": "₹{amount} sin descontar del stock",
+        "subAbroad": "{amount} sin descontar del stock"
+      }
+    },
+    "tasks": {
+      "overdue": {
+        "title": "{count, plural, one {{count} tarea vencida} many {{count} tareas vencidas} other {{count} tareas vencidas}}",
+        "sub": "{urgent} de prioridad alta o urgente"
+      },
+      "dueToday": {
+        "title": "{count, plural, one {{count} tarea vence hoy} many {{count} tareas vencen hoy} other {{count} tareas vencen hoy}}"
+      },
+      "unassigned": {
+        "title": "{count, plural, one {{count} tarea abierta sin responsable} many {{count} tareas abiertas sin responsable} other {{count} tareas abiertas sin responsable}}"
       }
     },
     "returns": {
       "withdrawals": {
         "title": "{count, plural, one {{count} desistimiento pendiente, el más antiguo del {oldest}} many {{count} desistimientos pendientes, el más antiguo del {oldest}} other {{count} desistimientos pendientes, el más antiguo del {oldest}}}"
+      },
+      "approvalStale": {
+        "title": "{count, plural, one {{count} devolución lleva más de 2 días esperando una decisión} many {{count} devoluciones llevan más de 2 días esperando una decisión} other {{count} devoluciones llevan más de 2 días esperando una decisión}}"
+      },
+      "approval": {
+        "title": "{count, plural, one {{count} devolución pendiente de aprobación} many {{count} devoluciones pendientes de aprobación} other {{count} devoluciones pendientes de aprobación}}"
+      },
+      "inspection": {
+        "title": "{count, plural, one {{count} devolución recibida y pendiente de inspección} many {{count} devoluciones recibidas y pendientes de inspección} other {{count} devoluciones recibidas y pendientes de inspección}}"
+      },
+      "close": {
+        "title": "{count, plural, one {{count} devolución inspeccionada pero no cerrada} many {{count} devoluciones inspeccionadas pero no cerradas} other {{count} devoluciones inspeccionadas pero no cerradas}}",
+        "sub": "Emite el reembolso para cerrarla"
+      },
+      "pickup": {
+        "title": "{count, plural, one {{count} devolución aprobada sin recogida de devolución programada} many {{count} devoluciones aprobadas sin recogida de devolución programada} other {{count} devoluciones aprobadas sin recogida de devolución programada}}"
+      }
+    },
+    "replacements": {
+      "approvalStale": {
+        "title": "{count, plural, one {{count} sustitución lleva más de 2 días esperando una decisión} many {{count} sustituciones llevan más de 2 días esperando una decisión} other {{count} sustituciones llevan más de 2 días esperando una decisión}}"
+      },
+      "approval": {
+        "title": "{count, plural, one {{count} sustitución pendiente de aprobación} many {{count} sustituciones pendientes de aprobación} other {{count} sustituciones pendientes de aprobación}}"
+      },
+      "inspection": {
+        "title": "{count, plural, one {{count} sustitución recibida y pendiente de inspección} many {{count} sustituciones recibidas y pendientes de inspección} other {{count} sustituciones recibidas y pendientes de inspección}}"
+      },
+      "close": {
+        "title": "{count, plural, one {{count} sustitución inspeccionada pero no cerrada} many {{count} sustituciones inspeccionadas pero no cerradas} other {{count} sustituciones inspeccionadas pero no cerradas}}",
+        "sub": "Envía el artículo de sustitución para cerrarla"
+      },
+      "pickup": {
+        "title": "{count, plural, one {{count} sustitución aprobada sin recogida de devolución programada} many {{count} sustituciones aprobadas sin recogida de devolución programada} other {{count} sustituciones aprobadas sin recogida de devolución programada}}"
+      }
+    },
+    "delhivery": {
+      "ndr": {
+        "title": "{count, plural, one {{count} envío con un intento de entrega fallido} many {{count} envíos con un intento de entrega fallido} other {{count} envíos con un intento de entrega fallido}}",
+        "sub": "Contacta con el cliente antes de que el transportista lo devuelva"
+      },
+      "pickups": {
+        "title": "{count, plural, one {{count} solicitud de recogida fallida o no realizada} many {{count} solicitudes de recogida fallidas o no realizadas} other {{count} solicitudes de recogida fallidas o no realizadas}}",
+        "sub": "{missed} siguen pendientes después de la fecha de recogida"
+      },
+      "awaitingPickup": {
+        "title": "{count, plural, one {{count} envío con AWB pero sin solicitud de recogida desde hace más de un día} many {{count} envíos con AWB pero sin solicitud de recogida desde hace más de un día} other {{count} envíos con AWB pero sin solicitud de recogida desde hace más de un día}}"
+      },
+      "overdue": {
+        "title": "{count, plural, one {{count} envío en tránsito después de la fecha prometida} many {{count} envíos en tránsito después de la fecha prometida} other {{count} envíos en tránsito después de la fecha prometida}}"
+      },
+      "codStale": {
+        "title": "{count, plural, one {{count} pedido COD cobrado hace más de {days} días y no remitido} many {{count} pedidos COD cobrados hace más de {days} días y no remitidos} other {{count} pedidos COD cobrados hace más de {days} días y no remitidos}}"
+      },
+      "weight": {
+        "title": "{count, plural, one {{count} envío facturado con un peso mayor al cotizado} many {{count} envíos facturados con un peso mayor al cotizado} other {{count} envíos facturados con un peso mayor al cotizado}}",
+        "sub": "En el período seleccionado"
       }
     },
     "names": {
       "sub": "{more, plural, =0 {{names}} other {{names} y {more} más}}"
     },
+    "audit": {
+      "failedAdmin": {
+        "title": "{count, plural, one {{count} inicio de sesión fallido con el correo de un miembro del equipo} many {{count} inicios de sesión fallidos con el correo de un miembro del equipo} other {{count} inicios de sesión fallidos con el correo de un miembro del equipo}}"
+      },
+      "failed": {
+        "title": "{count, plural, one {{count} inicio de sesión fallido en la tienda} many {{count} inicios de sesión fallidos en la tienda} other {{count} inicios de sesión fallidos en la tienda}}",
+        "sub": "Comprueba si hay relleno de credenciales"
+      },
+      "deletes": {
+        "title": "{count, plural, one {{count} eliminación en este período} many {{count} eliminaciones en este período} other {{count} eliminaciones en este período}}",
+        "sub": "Revisa que fueran intencionadas"
+      },
+      "risky": {
+        "title": "{count, plural, one {{count} acción de riesgo en este período} many {{count} acciones de riesgo en este período} other {{count} acciones de riesgo en este período}}"
+      }
+    },
+    "b2b": {
+      "pending": {
+        "title": "{count, plural, one {{count} solicitud de empresa pendiente de aprobación} many {{count} solicitudes de empresa pendientes de aprobación} other {{count} solicitudes de empresa pendientes de aprobación}}",
+        "sub": "Más antigua: {company}, hace {days} d"
+      },
+      "overdue": {
+        "title": "Rs {amount} adeudados por compradores B2B desde hace más de {days} días",
+        "sub": "{count, plural, one {{count} pedido sin pagar} many {{count} pedidos sin pagar} other {{count} pedidos sin pagar}}",
+        "titleAbroad": "{amount} adeudados por compradores B2B desde hace más de {days} días"
+      },
+      "dormant": {
+        "title": "{count, plural, one {{count} cuenta aprobada sin ningún pedido aún} many {{count} cuentas aprobadas sin ningún pedido aún} other {{count} cuentas aprobadas sin ningún pedido aún}}"
+      }
+    },
+    "rfq": {
+      "awaiting": {
+        "title": "{count, plural, one {{count} solicitud de presupuesto lleva más de un día esperando respuesta} many {{count} solicitudes de presupuesto llevan más de un día esperando respuesta} other {{count} solicitudes de presupuesto llevan más de un día esperando respuesta}}",
+        "sub": "Más antigua: {number}",
+        "subNamed": "Más antigua: {number} de {company}"
+      },
+      "waiting": {
+        "title": "{count, plural, one {{count} solicitud de presupuesto esperando respuesta} many {{count} solicitudes de presupuesto esperando respuesta} other {{count} solicitudes de presupuesto esperando respuesta}}"
+      },
+      "offerAccepted": {
+        "title": "{count, plural, one {{count} oferta aceptada para convertir en presupuesto} many {{count} ofertas aceptadas para convertir en presupuesto} other {{count} ofertas aceptadas para convertir en presupuesto}}"
+      },
+      "stale": {
+        "title": "{count, plural, one {{count} presupuesto sin pedido después de {days} días} many {{count} presupuestos sin pedido después de {days} días} other {{count} presupuestos sin pedido después de {days} días}}",
+        "sub": "Haz seguimiento con el comprador"
+      }
+    },
+    "enrichment": {
+      "stale": {
+        "title": "{count, plural, one {{count} sugerencia lleva más de {days} días esperando} many {{count} sugerencias llevan más de {days} días esperando} other {{count} sugerencias llevan más de {days} días esperando}}",
+        "sub": "{pending} pendientes en total"
+      },
+      "pending": {
+        "title": "{count, plural, one {{count} sugerencia pendiente de revisión} many {{count} sugerencias pendientes de revisión} other {{count} sugerencias pendientes de revisión}}"
+      },
+      "failed": {
+        "title": "{count, plural, one {{count} ejecución de enriquecimiento fallida en este período} many {{count} ejecuciones de enriquecimiento fallidas en este período} other {{count} ejecuciones de enriquecimiento fallidas en este período}}"
+      },
+      "notEnriched": {
+        "title": "{count, plural, one {{count} producto activo nunca enriquecido} many {{count} productos activos nunca enriquecidos} other {{count} productos activos nunca enriquecidos}}",
+        "sub": "Aparecen más abajo en la búsqueda del sitio"
+      },
+      "reindex": {
+        "title": "{count, plural, one {{count} sugerencia aprobada aún no reindexada para la búsqueda} many {{count} sugerencias aprobadas aún no reindexadas para la búsqueda} other {{count} sugerencias aprobadas aún no reindexadas para la búsqueda}}"
+      }
+    },
+    "categories": {
+      "inactive": {
+        "title": "{count, plural, one {{count} categoría inactiva que aún tiene productos activos} many {{count} categorías inactivas que aún tienen productos activos} other {{count} categorías inactivas que aún tienen productos activos}}"
+      },
+      "unassigned": {
+        "title": "{count, plural, one {{count} producto activo sin categoría} many {{count} productos activos sin categoría} other {{count} productos activos sin categoría}}"
+      },
+      "empty": {
+        "title": "{count, plural, one {{count} categoría activa sin productos} many {{count} categorías activas sin productos} other {{count} categorías activas sin productos}}"
+      },
+      "unused": {
+        "title": "{count, plural, one {{count} categoría sin ventas en {days} días} many {{count} categorías sin ventas en {days} días} other {{count} categorías sin ventas en {days} días}}"
+      },
+      "noImage": {
+        "title": "{count, plural, one {{count} categoría con productos pero sin imagen} many {{count} categorías con productos pero sin imagen} other {{count} categorías con productos pero sin imagen}}"
+      }
+    },
+    "brands": {
+      "inactive": {
+        "title": "{count, plural, one {{count} marca inactiva que aún tiene productos activos} many {{count} marcas inactivas que aún tienen productos activos} other {{count} marcas inactivas que aún tienen productos activos}}"
+      },
+      "unassigned": {
+        "title": "{count, plural, one {{count} producto activo sin marca} many {{count} productos activos sin marca} other {{count} productos activos sin marca}}"
+      },
+      "empty": {
+        "title": "{count, plural, one {{count} marca activa sin productos} many {{count} marcas activas sin productos} other {{count} marcas activas sin productos}}"
+      },
+      "unused": {
+        "title": "{count, plural, one {{count} marca sin ventas en {days} días} many {{count} marcas sin ventas en {days} días} other {{count} marcas sin ventas en {days} días}}"
+      },
+      "noImage": {
+        "title": "{count, plural, one {{count} marca con productos pero sin logotipo} many {{count} marcas con productos pero sin logotipo} other {{count} marcas con productos pero sin logotipo}}"
+      }
+    },
+    "inflation": {
+      "never": {
+        "title": "Todavía no se ha hecho ningún cambio masivo de precios"
+      },
+      "staleRun": {
+        "title": "El último cambio masivo de precios fue hace {days} días"
+      },
+      "staleCategories": {
+        "title": "{count, plural, one {{count} categoría sin cambio de precios en {days} días} many {{count} categorías sin cambio de precios en {days} días} other {{count} categorías sin cambio de precios en {days} días}}"
+      },
+      "rollbacks": {
+        "title": "{count, plural, one {Se revirtió {count} cambio de precios en este período} many {Se revirtieron {count} cambios de precios en este período} other {Se revirtieron {count} cambios de precios en este período}}"
+      }
+    },
     "invoices": {
       "overdue": {
-        "subAbroad": "{amount} pendiente"
+        "title": "{count, plural, one {{count} factura impagada con más de {days} días} many {{count} facturas impagadas con más de {days} días} other {{count} facturas impagadas con más de {days} días}}",
+        "sub": "₹{amount} pendiente",
+        "subOld": "₹{amount} pendiente, {old} con más de 60 días",
+        "subAbroad": "{amount} pendiente",
+        "subOldAbroad": "{amount} pendiente, {old} con más de 60 días"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} borrador de factura sin finalizar} many {{count} borradores de factura sin finalizar} other {{count} borradores de factura sin finalizar}}",
+        "sub": "Los borradores de factura no tienen número hasta que se finalizan"
+      },
+      "irn": {
+        "title": "{count, plural, one {{count} factura B2B sin IRN de factura electrónica} many {{count} facturas B2B sin IRN de factura electrónica} other {{count} facturas B2B sin IRN de factura electrónica}}",
+        "sub": "Últimos 90 días, facturas con GSTIN del comprador"
+      },
+      "voided": {
+        "title": "{count, plural, one {{count} factura anulada en este período} many {{count} facturas anuladas en este período} other {{count} facturas anuladas en este período}}"
+      }
+    },
+    "messaging": {
+      "stuck": {
+        "title": "{count, plural, one {{count} difusión lleva más de una hora enviándose} many {{count} difusiones llevan más de una hora enviándose} other {{count} difusiones llevan más de una hora enviándose}}"
+      },
+      "overdue": {
+        "title": "{count, plural, one {{count} difusión programada ha superado la hora de envío} many {{count} difusiones programadas han superado la hora de envío} other {{count} difusiones programadas han superado la hora de envío}}"
+      },
+      "waCap": {
+        "title": "{count, plural, one {{count} mensaje de WhatsApp fue retenido por el límite de marketing de Meta (63049)} many {{count} mensajes de WhatsApp fueron retenidos por el límite de marketing de Meta (63049)} other {{count} mensajes de WhatsApp fueron retenidos por el límite de marketing de Meta (63049)}}",
+        "sub": "Meta limita los mensajes de marketing a personas que no han chateado contigo recientemente. No se facturaron; envía a estos clientes un correo electrónico o un SMS."
+      },
+      "failureRate": {
+        "title": "Falló el {rate}% de los mensajes",
+        "sub": "Más frecuente: {label}"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} borrador de difusión sin enviar} many {{count} borradores de difusión sin enviar} other {{count} borradores de difusión sin enviar}}"
+      }
+    },
+    "offers": {
+      "liveEmpty": {
+        "title": "{count, plural, one {{count} oferta activa sin productos activos} many {{count} ofertas activas sin productos activos} other {{count} ofertas activas sin productos activos}}"
+      },
+      "expiring": {
+        "title": "{count, plural, one {{count} oferta termina en los próximos {days} días} many {{count} ofertas terminan en los próximos {days} días} other {{count} ofertas terminan en los próximos {days} días}}"
+      },
+      "noImage": {
+        "title": "{count, plural, one {{count} oferta activa o programada sin imagen} many {{count} ofertas activas o programadas sin imagen} other {{count} ofertas activas o programadas sin imagen}}"
+      },
+      "starting": {
+        "title": "{count, plural, one {{count} oferta empieza en los próximos {days} días} many {{count} ofertas empiezan en los próximos {days} días} other {{count} ofertas empiezan en los próximos {days} días}}"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} oferta con cambios sin publicar} many {{count} ofertas con cambios sin publicar} other {{count} ofertas con cambios sin publicar}}"
+      },
+      "noneLive": {
+        "title": "No hay ninguna oferta activa en la tienda online"
       }
     },
     "po": {
+      "overdue": {
+        "title": "{count, plural, one {{count} orden de compra ha superado la fecha prevista} many {{count} órdenes de compra han superado la fecha prevista} other {{count} órdenes de compra han superado la fecha prevista}}",
+        "sub": "Más reciente: {number} ({supplier}), {days} d de retraso",
+        "subNoSupplier": "Más reciente: {number}, {days} d de retraso"
+      },
+      "stalled": {
+        "title": "{count, plural, one {{count} orden de compra recibida parcialmente sin entregas en {days} días} many {{count} órdenes de compra recibidas parcialmente sin entregas en {days} días} other {{count} órdenes de compra recibidas parcialmente sin entregas en {days} días}}"
+      },
+      "noDate": {
+        "title": "{count, plural, one {{count} orden de compra enviada sin fecha de entrega prevista} many {{count} órdenes de compra enviadas sin fecha de entrega prevista} other {{count} órdenes de compra enviadas sin fecha de entrega prevista}}"
+      },
       "payables": {
         "title": "Rs {amount} en facturas de proveedores vencidas",
         "sub": "{count, plural, one {{count} factura} many {{count} facturas} other {{count} facturas}}"
       },
+      "drafts": {
+        "title": "{count, plural, one {{count} borrador de orden de compra sin enviar desde hace más de {days} días} many {{count} borradores de órdenes de compra sin enviar desde hace más de {days} días} other {{count} borradores de órdenes de compra sin enviar desde hace más de {days} días}}"
+      },
       "abroad": {
         "payables": "{amount} en facturas de proveedores vencidas"
+      }
+    },
+    "quotations": {
+      "expiring": {
+        "title": "{count, plural, one {{count} presupuesto abierto vence esta semana} many {{count} presupuestos abiertos vencen esta semana} other {{count} presupuestos abiertos vencen esta semana}}",
+        "sub": "₹{amount} por seguir antes del día {days}",
+        "subAbroad": "{amount} por seguir antes del día {days}"
+      },
+      "drafts": {
+        "title": "{count, plural, one {{count} borrador de presupuesto con más de {days} días} many {{count} borradores de presupuesto con más de {days} días} other {{count} borradores de presupuesto con más de {days} días}}",
+        "sub": "Finalízalo y envíalo, o elimínalo"
+      },
+      "lapsed": {
+        "title": "{count, plural, one {{count} presupuesto con más de {days} días sin pedido} many {{count} presupuestos con más de {days} días sin pedido} other {{count} presupuestos con más de {days} días sin pedido}}",
+        "sub": "₹{amount} presupuestados; vuelve a presupuestar o cierra",
+        "subAbroad": "{amount} presupuestados; vuelve a presupuestar o cierra"
+      }
+    },
+    "shelving": {
+      "setup": {
+        "title": "Aún no hay ubicaciones en estantería",
+        "sub": "Añade un almacén y sus ubicaciones para empezar a colocar el stock en estantes"
+      },
+      "unshelved": {
+        "title": "{count, plural, one {{count} producto con stock sin estante} many {{count} productos con stock sin estante} other {{count} productos con stock sin estante}}",
+        "sub": "{units} unidades sin asignar"
+      },
+      "over": {
+        "title": "{count, plural, one {{count} producto con más unidades en estantes que en stock} many {{count} productos con más unidades en estantes que en stock} other {{count} productos con más unidades en estantes que en stock}}",
+        "sub": "Los recuentos de los estantes y el stock central no coinciden"
+      },
+      "empty": {
+        "title": "{count, plural, one {{count} ubicación vacía} many {{count} ubicaciones vacías} other {{count} ubicaciones vacías}}"
+      }
+    },
+    "subscriptions": {
+      "halted": {
+        "title": "{count, plural, one {{count} suscripción detenida tras renovaciones fallidas} many {{count} suscripciones detenidas tras renovaciones fallidas} other {{count} suscripciones detenidas tras renovaciones fallidas}}",
+        "sub": "Razorpay dejó de reintentar; el cliente debe actualizar el mandato"
+      },
+      "retrying": {
+        "title": "{count, plural, one {{count} renovación fallida en reintento} many {{count} renovaciones fallidas en reintento} other {{count} renovaciones fallidas en reintento}}"
+      },
+      "due": {
+        "title": "{count, plural, one {{count} renovación prevista en los próximos {days} días} many {{count} renovaciones previstas en los próximos {days} días} other {{count} renovaciones previstas en los próximos {days} días}}",
+        "sub": "₹{amount} previstos; revisa el stock de los artículos físicos",
+        "subAbroad": "{amount} previstos; revisa el stock de los artículos físicos"
+      },
+      "ending": {
+        "title": "{count, plural, one {{count} suscripción activa que se cancelará al final del ciclo} many {{count} suscripciones activas que se cancelarán al final del ciclo} other {{count} suscripciones activas que se cancelarán al final del ciclo}}"
+      },
+      "abandoned": {
+        "title": "{count, plural, one {{count} proceso de finalizar compra iniciado pero nunca autorizado} many {{count} procesos de finalizar compra iniciados pero nunca autorizados} other {{count} procesos de finalizar compra iniciados pero nunca autorizados}}"
       }
     }
   },
   "draftsPage": {
-    "title": "Mis borradores"
+    "title": "Mis borradores",
+    "description": "Borradores que tienes y solicitudes para cederlos"
   },
   "pwa": {
+    "appName": "Administración de {name}",
     "shortcuts": {
       "orders": "Pedidos",
-      "cashSale": "Venta en efectivo"
+      "addProduct": "Añadir producto",
+      "cashSale": "Venta al contado"
     },
     "offline": {
+      "title": "No tienes conexión",
+      "body": "No tienes conexión. Vuelve a conectarte para seguir trabajando.",
       "retry": "Reintentar"
+    },
+    "install": {
+      "action": "Instalar app",
+      "iosAction": "Añadir a pantalla de inicio",
+      "iosStep1": "Toca el botón Compartir en Safari.",
+      "iosStep2": "Luego elige «Añadir a pantalla de inicio»."
     }
   },
   "home": {
@@ -7643,33 +8027,166 @@
       "afternoon": "Buenas tardes, {name}",
       "evening": "Buenas noches, {name}"
     },
+    "day": {
+      "toShip": "{count, plural, one {{count} pedido por enviar} many {{count} pedidos por enviar} other {{count} pedidos por enviar}}",
+      "cancels": "{count, plural, one {{count} solicitud de cancelación} many {{count} solicitudes de cancelación} other {{count} solicitudes de cancelación}}",
+      "returns": "{count, plural, one {{count} devolución pendiente} many {{count} devoluciones pendientes} other {{count} devoluciones pendientes}}",
+      "replies": "{count, plural, one {{count} respuesta por aprobar} many {{count} respuestas por aprobar} other {{count} respuestas por aprobar}}",
+      "out": "{count, plural, one {{count} artículo agotado} many {{count} artículos agotados} other {{count} artículos agotados}}",
+      "low": "{count, plural, one {{count} artículo con poco stock} many {{count} artículos con poco stock} other {{count} artículos con poco stock}}"
+    },
+    "end": ".",
+    "caughtUp": "Todo al día. No hay nada pendiente ahora mismo.",
+    "otherWaiting": "{count, plural, one {Tienes {count} cosa más pendiente.} many {Tienes {count} cosas más pendientes.} other {Tienes {count} cosas más pendientes.}}",
+    "yesterday": "Ayer: {amount} de {count, plural, one {{count} pedido} many {{count} pedidos} other {{count} pedidos}}.",
+    "ask": "Pregunta lo que quieras sobre tu tienda",
     "prompts": {
+      "title": {
+        "ship": "{count, plural, one {Enviar {count} pedido pendiente} many {Enviar {count} pedidos pendientes} other {Enviar {count} pedidos pendientes}}",
+        "restock": "{count, plural, one {Reponer {count} artículo} many {Reponer {count} artículos} other {Reponer {count} artículos}}",
+        "replies": "{count, plural, one {Responder a {count} cliente} many {Responder a {count} clientes} other {Responder a {count} clientes}}",
+        "returns": "{count, plural, one {Revisar la devolución abierta} many {Revisar {count} devoluciones abiertas} other {Revisar {count} devoluciones abiertas}}",
+        "cancels": "{count, plural, one {Gestionar {count} solicitud de cancelación} many {Gestionar {count} solicitudes de cancelación} other {Gestionar {count} solicitudes de cancelación}}",
+        "week": "¿Cómo le fue a mi tienda esta semana?",
+        "best": "¿Qué productos se venden más?",
+        "offer": "Redactar una oferta para mis clientes"
+      },
       "caption": {
-        "pendingOver24h": "Pendientes más de 24 h",
-        "unshippedOver48h": "Sin enviar más de 48 h",
+        "pendingOrders": "Pendientes de envío",
+        "pendingOver24h": "Pendientes desde hace más de 24 h",
+        "unshippedOver48h": "Sin enviar desde hace más de 48 h",
+        "lowStock": "Pocas existencias",
         "outOfStock": "Agotado",
         "sellingButOut": "Con ventas pero agotados",
-        "replies": "Pendiente de tu aprobación"
+        "replies": "Pendiente de tu aprobación",
+        "returns": "Pendientes de revisión",
+        "cancels": "Clientes que pidieron cancelar",
+        "week": "Ventas y pedidos",
+        "best": "Los diez más vendidos este mes",
+        "offer": "Sugerir quién la recibe"
       }
-    }
+    },
+    "glance": {
+      "today": "Hoy {amount} · {count, plural, one {{count} pedido} many {{count} pedidos} other {{count} pedidos}}",
+      "setup": "Configuración: {done} de {total}",
+      "needs": "{count, plural, one {{count} tarea requiere tu atención} many {{count} tareas requieren tu atención} other {{count} tareas requieren tu atención}}",
+      "needsTitle": "Tareas que requieren tu atención",
+      "overview": "Ver el resumen"
+    },
+    "jump": "Accesos directos",
+    "openAgent": "Abrir el agente completo"
   },
   "manualPay": {
+    "title": "Otras formas de pago",
+    "intro": "PayPal, Wise, Zelle y otras formas en que los clientes pueden pagarte directamente. El pedido queda sin pagar hasta que apruebes el pago que registre el cliente, igual que con las transferencias bancarias.",
+    "switch": "Ofrecer estos métodos al finalizar compra",
+    "switchHint": "Los clientes ven los métodos que están activados y completos.",
+    "noneReady": "Está activado, pero aún no hay ningún método listo, así que al finalizar compra no se muestra ninguno.",
+    "ownerOnly": "Solo el propietario de la tienda puede añadir un método o cambiar adónde va el dinero.",
+    "empty": "Aún no hay métodos de pago.",
+    "incomplete": "Incompleto",
+    "enabledLabel": "Ofrecer {name}",
     "moveUp": "Subir {name}",
     "moveDown": "Bajar {name}",
     "remove": "Eliminar {name}",
     "type": "Tipo",
+    "name": "Nombre visible para los clientes",
+    "nameHint": "Por ejemplo: PayPal (USD).",
     "link": "Enlace de pago",
+    "linkHint": "Opcional, como tu enlace de paypal.me. Debe empezar por https://.",
     "qr": "Código QR",
-    "saving": "Guardando…"
+    "qrHint": "Imagen opcional que los clientes pueden escanear para pagar.",
+    "qrAlt": "Código QR de {name}",
+    "noQr": "Sin código QR",
+    "instructions": "Instrucciones",
+    "instructionsHint": "Opcional: qué escribir en la nota del pago, qué moneda enviar y cuándo revisas los pagos.",
+    "requireReference": "Pedir el ID de la transacción",
+    "requireScreenshot": "Pedir una captura de pantalla",
+    "add": "Añadir método",
+    "save": "Guardar métodos",
+    "saving": "Guardando…",
+    "saved": "Métodos de pago guardados",
+    "saveFailed": "No se pudieron guardar los métodos de pago",
+    "max": "Puedes añadir hasta {max} métodos.",
+    "errors": {
+      "owner": "Solo el propietario de la tienda puede añadir un método de pago o cambiar adónde va el dinero.",
+      "invalid": "No se pudieron leer estos métodos de pago. Recarga la página e inténtalo de nuevo.",
+      "tooMany": "Puedes añadir hasta {max} métodos de pago.",
+      "name": "Indica, para cada método activado, el nombre que verán los clientes.",
+      "payee": "Indica dónde pagar (la cuenta, un enlace de pago o un código QR) para cada método activado.",
+      "link": "El enlace de pago debe empezar por https://.",
+      "qr": "El código QR debe ser un enlace a una imagen que empiece por https://.",
+      "details": "Corrige los datos marcados en cada método activado."
+    },
+    "check": {
+      "missing": "Obligatorio para este método.",
+      "iban": "No parece un IBAN válido. Revisa el código de país, la longitud y los dígitos.",
+      "sepaIban": "No es un IBAN válido de un país SEPA. Revisa el código de país, la longitud y los dígitos.",
+      "bic": "Un BIC tiene 8 u 11 letras y dígitos.",
+      "sortCode": "Un sort code tiene 6 dígitos.",
+      "ukAccount": "Un número de cuenta del Reino Unido tiene entre 6 y 10 dígitos.",
+      "clabe": "No es una CLABE válida. Tiene 18 dígitos y el último debe corresponder con los demás.",
+      "bsb": "Un BSB tiene 6 dígitos.",
+      "aba": "Este número de ruta no es correcto. Un número de ruta de EE. UU. tiene 9 dígitos y el último es un dígito de control.",
+      "pix": "No parece una clave PIX: un CPF, un CNPJ, un correo electrónico, un número de teléfono que empiece por +55 o una clave aleatoria.",
+      "promptpay": "Introduce un número de móvil de Tailandia, un documento nacional de identidad o identificación fiscal de 13 dígitos, o un ID de monedero electrónico de 15 dígitos.",
+      "paynow": "Introduce un número de móvil de Singapur o un UEN."
+    },
+    "notes": {
+      "paypal": "La página de pago pide a los clientes que paguen en PayPal como bienes y servicios, nunca como Amigos y familiares.",
+      "noProtection": "La página de pago indica a los clientes que un pago por esta vía no está cubierto por la protección al comprador del servicio de pago."
+    }
   },
   "ship24": {
+    "status": {
+      "title": "Actualizaciones automáticas",
+      "on": "Activadas: Ship24 añade las actualizaciones de este paquete al historial.",
+      "pending": "Registrando el número en Ship24…",
+      "off": "Desactivadas para este número. Vuelve a guardar el número de seguimiento para activarlas.",
+      "notConnected": "Desactivadas: Ship24 no está conectado.",
+      "keyRefused": "Desactivadas: Ship24 no aceptó la clave de la tienda.",
+      "refused": "Desactivadas: Ship24 rechazó el número. Revísalo y vuelve a guardarlo.",
+      "quota": "Desactivadas: al plan de Ship24 de la tienda no le quedan envíos en este periodo.",
+      "noPlan": "Desactivadas: la cuenta de Ship24 de la tienda no tiene ningún plan activo.",
+      "failed": "Desactivadas: no se pudo conectar con Ship24. Vuelve a guardar el número de seguimiento para reintentarlo."
+    },
     "card": {
-      "webhookSecret": "Clave secreta del webhook",
+      "subtitle": "Actualizaciones automáticas del seguimiento de los paquetes que envías con tu propio transportista, en tu propia cuenta de Ship24.",
+      "plans": "Ship24 tiene un plan gratuito; <link>su página de precios</link> indica qué incluye cada plan.",
+      "webhookUrl": "Dirección del webhook",
+      "webhookHint": "Pégala en Ship24, en Webhooks, y luego copia el secreto del webhook que aparece allí en el campo de abajo.",
+      "copy": "Copiar la dirección",
+      "apiKey": "Clave de API de Ship24",
+      "apiKeyHint": "Ya hay una clave guardada. Escribe una nueva solo si quieres reemplazarla.",
+      "webhookSecret": "Secreto del webhook",
+      "secretHint": "Sin él, se rechazan las actualizaciones de Ship24.",
+      "secretKept": "Ya hay un secreto guardado. Déjalo vacío para conservarlo.",
       "connect": "Conectar",
       "update": "Guardar",
       "saving": "Guardando…",
+      "saved": "Ship24 está conectado.",
       "disconnect": "Desconectar",
-      "testing": "Probando…"
+      "removing": "Desconectando…",
+      "removed": "Ship24 está desconectado.",
+      "confirmRemove": "Los paquetes dejarán de recibir actualizaciones automáticas. Las actualizaciones que ya están en los pedidos se conservan.",
+      "testing": "Probando…",
+      "failed": "No ha funcionado. Inténtalo de nuevo.",
+      "ownerOnly": "Solo el propietario puede conectar o cambiar Ship24.",
+      "test": {
+        "button": "Probar la conexión",
+        "ok": "Ship24 acepta la clave de la tienda.",
+        "keyRefused": "Ship24 no ha aceptado la clave.",
+        "quota": "Ship24 acepta la clave, pero al plan no le quedan envíos en este período.",
+        "noPlan": "Ship24 acepta la clave, pero la cuenta no tiene ningún plan activo.",
+        "unreachable": "No se ha podido conectar con Ship24. Inténtalo de nuevo en unos momentos.",
+        "notConnected": "Ship24 no está conectado."
+      }
+    },
+    "api": {
+      "ownerOnly": "Solo el propietario puede cambiar la cuenta de Ship24.",
+      "abroadOnly": "Ship24 es para tiendas fuera de India.",
+      "keyRefused": "Ship24 no ha aceptado esta clave.",
+      "unreachable": "No se ha podido conectar con Ship24. Inténtalo de nuevo en unos momentos."
     }
   }
 }

@@ -422,7 +422,7 @@
         "grade": "Grado",
         "finish": "Acabado",
         "color": "Color",
-        "size": "Talla",
+        "size": "Tamaño",
         "dimensions": "Dimensiones",
         "netWeight": "Peso neto",
         "volume": "Volumen",
@@ -589,7 +589,7 @@
       "outOfStock": "Agotado",
       "enterPincode": "Introduce el código postal",
       "check": "Comprobar",
-      "size": "Talla",
+      "size": "Tamaño",
       "colour": "Color",
       "addonService": "Instalación",
       "addonWarranty": "Garantía ampliada",
@@ -632,7 +632,7 @@
     "signupFailed": "No se ha podido completar. Inténtalo de nuevo.",
     "invalidEmail": "Introduce una dirección de correo electrónico válida.",
     "emailLabel": "Dirección de correo electrónico",
-    "signingUp": "Suscribiendo…",
+    "signingUp": "Registrándote…",
     "emailPlaceholder": "Tu dirección de correo electrónico",
     "subscribe": "Suscribirse",
     "logoAlt": "Logotipo de {name}"
@@ -1035,7 +1035,7 @@
     "countdown": {
       "days": "Días",
       "hrs": "h",
-      "min": "Mín.",
+      "min": "min",
       "sec": "s",
       "endsIn": "La oferta termina en"
     },

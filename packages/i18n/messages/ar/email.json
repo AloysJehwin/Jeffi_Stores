@@ -145,7 +145,7 @@
       "cod": "الدفع عند الاستلام",
       "upiQr": "UPI QR",
       "credit": "بالآجل",
-      "online": "متصل",
+      "online": "عبر الإنترنت",
       "bankTransfer": "تحويل بنكي"
     },
     "state": {

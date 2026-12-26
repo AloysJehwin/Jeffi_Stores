@@ -1,5 +1,8 @@
 {
   "title": "Almacenes",
+  "description": "Desde dónde se envía el stock: direcciones, qué productos tiene cada almacén y cómo se asignan los pedidos.",
+  "loadFailed": "No se han podido cargar los datos.",
+  "loading": "Cargando...",
   "tabs": {
     "overview": "Resumen",
     "warehouses": "Almacenes",
@@ -11,113 +14,248 @@
     "shiprocket": "Shiprocket"
   },
   "sync": {
+    "none": "No registrado con un proveedor de entregas",
+    "synced": "sincronizado",
     "failed": "fallido",
-    "pending": "pendiente"
+    "pending": "pendiente",
+    "deactivated": "desactivado"
+  },
+  "days": {
+    "0": "dom",
+    "1": "lun",
+    "2": "mar",
+    "3": "mié",
+    "4": "jue",
+    "5": "vie",
+    "6": "sáb"
   },
   "overview": {
-    "needsAttention": "Requiere atención"
+    "needsAttention": "Requiere atención",
+    "kpi": {
+      "routed": "Pedidos asignados",
+      "unassigned": "Pedidos abiertos sin asignar",
+      "differs": "Asignados de forma distinta a la sugerida",
+      "failed": "Errores de sincronización con el proveedor",
+      "unrouted": "Productos sin almacén",
+      "pickups": "Recogidas programadas"
+    }
   },
   "insights": {
-    "unit": "pedidos"
+    "title": "Asignaciones de almacén",
+    "unit": "pedidos",
+    "noun": "asignaciones",
+    "empty": "No se asignó almacén a ningún pedido en este periodo.",
+    "weekly": "Asignaciones por semana"
   },
   "list": {
     "add": "Añadir almacén",
+    "empty": "Aún no hay almacenes. Añade uno para empezar a asignar pedidos.",
     "code": "Código",
     "name": "Nombre",
     "location": "Ubicación",
+    "sync": "Sincronización con el proveedor",
     "default": "Predeterminado",
-    "inactive": "Inactiva",
+    "inactive": "Inactivo",
+    "noAddress": "Aún no hay dirección",
+    "counts": "{products} productos, {orders} pedidos abiertos, {bins} ubicaciones en estantería",
     "edit": "Editar",
-    "makeDefault": "Establecer como predeterminada",
+    "resync": "Volver a sincronizar",
+    "synced": "Sincronización solicitada.",
+    "makeDefault": "Establecer como predeterminado",
+    "defaultSet": "Almacén predeterminado cambiado.",
     "activate": "Activar",
+    "activated": "Almacén activado.",
     "deactivate": "Desactivar",
-    "delete": "Eliminar"
+    "deactivated": "Almacén desactivado.",
+    "delete": "Eliminar",
+    "confirmDelete": "Confirmar eliminación",
+    "deleted": "Almacén eliminado."
   },
   "form": {
     "name": "Nombre",
     "code": "Código",
-    "codeLocked": "Bloqueado: las etiquetas de balda ya usan este código.",
+    "codeHint": "Déjalo vacío para generarlo a partir del nombre.",
+    "codeLocked": "Bloqueado: las etiquetas de estante ya usan este código.",
+    "contactName": "Persona de contacto",
     "address": "Dirección",
     "addressLine2": "Línea 2 de la dirección",
     "city": "Ciudad",
     "state": "Estado",
     "pincode": "Código postal",
+    "phone": "Teléfono (10 dígitos)",
     "email": "Correo electrónico",
     "gstin": "GSTIN",
     "taxId": "Número de identificación fiscal",
+    "opensAt": "Abre a las",
+    "closesAt": "Cierra a las",
+    "cutoff": "Hora límite diaria",
+    "cutoffHint": "Los pedidos realizados después de esta hora se envían el siguiente día laborable.",
+    "workingDays": "Días laborables",
+    "makeDefault": "Establecer como almacén predeterminado",
     "save": "Guardar cambios",
     "saving": "Guardando...",
     "add": "Añadir almacén",
     "cancel": "Cancelar",
+    "saved": "Almacén guardado.",
+    "added": "Almacén añadido.",
     "errors": {
-      "name": "Introduce un nombre."
+      "name": "Introduce un nombre.",
+      "pincode": "El código postal debe tener 6 dígitos.",
+      "phone": "El teléfono debe tener 10 dígitos."
     }
   },
   "products": {
-    "assignProducts": "Asigna productos",
-    "selected": "{count} seleccionados",
+    "search": "Buscar por nombre o SKU",
+    "filterWarehouse": "Filtrar por almacén",
+    "allWarehouses": "Todos los almacenes",
+    "notInAny": "Sin almacén asignado",
+    "assignProducts": "Asignar productos",
+    "unassign": "Desasignar {count}",
+    "unassignAction": "Desasignar",
+    "selected": "{count, plural, one {{count} seleccionado} many {{count} seleccionados} other {{count} seleccionados}}",
+    "unassigned": "{count} desasignados.",
+    "assigned": "{count} asignados.",
     "pick": "Productos",
+    "pickHint": "Busca para añadir productos. Se incluyen {count} filas marcadas.",
+    "searchPlaceholder": "Buscar productos para añadir",
     "removePicked": "Eliminar {name}",
     "warehouse": "Almacén",
+    "choose": "Elige un almacén",
+    "stockHeld": "Stock en ese almacén",
+    "stockHint": "Opcional. Se usa para desempatar entre almacenes.",
+    "makePrimary": "Almacén principal para estos productos",
+    "assign": "Asignar {count}",
+    "assigning": "Asignando...",
     "col": {
       "product": "Producto",
       "warehouse": "Almacén",
       "primary": "Principal",
-      "stock": "Existencias"
+      "stock": "Stock"
     },
     "none": "Ninguno",
     "primary": "Principal",
+    "makePrimaryShort": "Establecer como principal",
+    "primarySaved": "Almacén principal actualizado.",
+    "stockSaved": "Stock guardado.",
     "select": "Seleccionar {name}",
+    "stockFor": "Stock de {name} en este almacén",
+    "empty": "No hay nada que mostrar.",
+    "page": "Página {page} de {pages} ({total} filas)",
     "prev": "Anterior",
     "next": "Siguiente"
   },
   "routing": {
     "title": "Asignación de pedidos",
+    "hint": "Cómo se asigna un almacén a un pedido cuando se realiza.",
+    "autoAssign": "Asignar el almacén automáticamente al realizarse un pedido",
+    "autoAssignHint": "Desactivado: los pedidos esperan en la lista de pedidos sin asignar hasta que alguien elija un almacén.",
+    "strategy": "Estrategia",
+    "strategyMajority": "Almacén que tiene la mayoría de los artículos del pedido",
+    "strategyMajorityHint": "Menos paquetes: elige el almacén que puede enviar más líneas.",
+    "strategyDefault": "Siempre el almacén predeterminado",
+    "strategyDefaultHint": "Todos los pedidos se envían desde un mismo lugar, sin importar lo que tenga en stock.",
+    "tieBreakers": "Si hay empate entre almacenes, dar prioridad en este orden",
     "rule": {
       "stock": "Stock suficiente",
+      "pincode": "Código postal más cercano",
       "default": "Almacén predeterminado"
     },
     "up": "Subir",
     "down": "Bajar",
-    "removeRule": "Quitar",
+    "moveUp": "Subir {rule}",
+    "moveDown": "Bajar {rule}",
+    "removeRule": "Eliminar",
+    "removeRuleNamed": "Quitar {rule}",
+    "addRule": "Añadir {rule}",
+    "fallback": "Usar el almacén predeterminado cuando ninguno tenga los artículos",
+    "fallbackHint": "De lo contrario, esos pedidos quedan sin asignar.",
+    "allowSplit": "Permitir el envío de un pedido desde varios almacenes",
+    "allowSplitHint": "Cada almacén prepara y envía sus propias líneas.",
     "unsaved": "Cambios sin guardar",
     "upToDate": "Todos los cambios guardados",
+    "save": "Guardar configuración",
+    "saved": "Configuración de asignación guardada.",
+    "recompute": "Recalcular las sugerencias de los pedidos abiertos",
+    "recomputed": "{count, plural, one {Sugerencias actualizadas en {count} pedido.} many {Sugerencias actualizadas en {count} pedidos.} other {Sugerencias actualizadas en {count} pedidos.}}",
+    "mismatchTitle": "Pedidos para revisar",
+    "mismatchHint": "Pedidos abiertos cuyo almacén sugerido es distinto del asignado.",
+    "noMismatches": "Todos los pedidos abiertos coinciden con su sugerencia.",
     "unassigned": "Sin asignar",
+    "suggestedArrow": "sugerido",
     "lines": "{count}/{total} artículos",
-    "useSuggested": "Usar el sugerido"
+    "useSuggested": "Usar sugerencia",
+    "assigned": "Almacén asignado."
   },
   "pickups": {
     "warehouse": "Almacén",
+    "poll": "Comprobar el estado de las recolecciones",
+    "polled": "Se comprobaron {checked} recolecciones; {updated} ya se recolectaron.",
+    "pollFailed": "No se pudieron actualizar los estados de las recolecciones.",
+    "eligibleTitle": "Listos para recolección",
+    "eligibleHint": "Pedidos con AWB de este almacén que aún no están incluidos en una recolección.",
+    "noOrders": "No hay pedidos en espera de recolección.",
+    "select": "Seleccionar el pedido {order}",
     "date": "Fecha de recogida",
+    "slot": "Franja horaria",
+    "packages": "Paquetes",
+    "request": "Solicitar recogida ({count})",
+    "requested": "Recogida solicitada para {count} pedidos.",
     "historyTitle": "Solicitudes de recogida",
+    "cancelNote": "El proveedor de entregas no permite cancelar: al cancelar solo se elimina la solicitud aquí.",
+    "noHistory": "Aún no se han solicitado recogidas.",
+    "counts": "{awbs} AWB, {packages} paquetes",
     "status": {
       "pending": "Pendiente",
       "picked_up": "Recogido",
-      "failed": "Error",
-      "cancelled": "Cancelado"
+      "failed": "Fallido",
+      "cancelled": "Cancelado",
+      "rescheduled": "Reprogramada"
     },
     "reschedule": "Reprogramar",
-    "cancel": "Cancelar"
+    "confirmReschedule": "Reprogramar recogida",
+    "rescheduled": "Recogida reprogramada.",
+    "rescheduleFailed": "No se pudo reprogramar la recogida.",
+    "cancel": "Cancelar",
+    "cancelled": "Recogida cancelada.",
+    "cancelFailed": "No se pudo cancelar la recogida."
   },
   "orders": {
     "column": "Almacén",
     "unassigned": "Sin asignar",
-    "suggestedTitle": "Sugerido: {code}"
+    "suggestedTitle": "Sugerido: {code}",
+    "differs": "Difiere de la sugerencia",
+    "assignSuggested": "Asignar almacén sugerido",
+    "assignTo": "Asignar a {code}",
+    "bulkDone": "{count} pedidos asignados.",
+    "bulkPartial": "{assigned} asignados, {skipped} omitidos (ya enviados o sin cambios).",
+    "bulkFailed": "No se pudieron asignar los pedidos."
   },
   "card": {
     "title": "Almacén",
+    "shipped": "Enviado: ya no se puede cambiar el almacén.",
     "assigned": "Asignado",
+    "none": "Sin asignar",
     "by": {
       "auto": "Automático",
       "manual": "Manual"
     },
     "suggested": "Sugerido",
-    "useSuggested": "Usar el sugerido",
+    "items": "{count} de {total} artículos",
+    "useSuggested": "Usar sugerencia",
     "reassign": "Reasignar",
+    "choose": "Elige un almacén",
     "col": {
       "item": "Artículo",
       "qty": "Cant.",
+      "holders": "En poder de",
       "shipsFrom": "Se envía desde"
-    }
+    },
+    "split": "Dividir envío",
+    "splitDone": "Envío dividido.",
+    "undoSplit": "Deshacer división",
+    "unsplit": "División eliminada."
+  },
+  "delhivery": {
+    "manage": "Gestionar almacenes"
   }
 }

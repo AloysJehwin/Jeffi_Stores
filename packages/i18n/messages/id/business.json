@@ -8,13 +8,13 @@
     "products": "Produk",
     "categories": "Kategori",
     "about": "Tentang Kami",
-    "support": "Bantuan",
+    "support": "Dukungan",
     "portal": "Bisnis",
     "logoAlt": "Logo {name}",
     "account": "Akun",
     "profile": "Profil Saya",
     "orders": "Pesanan Saya",
-    "quotes": "Penawaran Harga Saya",
+    "quotes": "Penawaran Saya",
     "signOut": "Keluar",
     "openMenu": "Buka menu",
     "cart": "Keranjang",
@@ -38,7 +38,7 @@
     "variantFallback": "Varian",
     "subVariantFallback": "Sub-Varian",
     "delivery": {
-      "freeTitle": "Pengantaran Gratis",
+      "freeTitle": "Gratis Pengantaran",
       "freeSub": "Untuk pesanan di atas {amount}",
       "freeAllSub": "Untuk setiap pesanan",
       "returnsTitle": "Pengembalian Barang Mudah",
@@ -57,9 +57,9 @@
     "payment": {
       "secure": "Pembayaran Aman",
       "upi": "UPI",
-      "cards": "Kartu",
-      "netBanking": "Net Banking",
-      "wallets": "Dompet",
+      "cards": "Kartu pembayaran",
+      "netBanking": "Internet Banking",
+      "wallets": "Dompet Digital",
       "cashOnDelivery": "Bayar di Tempat"
     },
     "buyBy": "Beli per",
@@ -82,9 +82,9 @@
     "inclusiveTaxesGst": "Sudah termasuk semua pajak (GST {percent}%)",
     "quantity": "Jumlah",
     "inStock": "Tersedia",
-    "outOfStock": "Stok Habis",
+    "outOfStock": "Stok habis",
     "cod": "COD",
-    "deliverBy": "Diantar paling lambat <b>{date}</b>",
+    "deliverBy": "Tiba paling lambat <b>{date}</b>",
     "change": "Ubah",
     "minimumOrder": "Pesanan minimum: {count} {unit}",
     "needsOption": "Pilih opsi untuk melihat harga langganan.",
@@ -108,7 +108,7 @@
       "keyFeatures": "Fitur Utama",
       "useCases": "Kegunaan",
       "whoUses": "Siapa Penggunanya",
-      "application": "Aplikasi",
+      "application": "Penggunaan",
       "description": "Deskripsi Produk",
       "related": "Produk Terkait"
     }
@@ -117,7 +117,7 @@
     "trigger": "Minta Penawaran",
     "title": "Minta Penawaran Harga",
     "itemsHint": "{count, plural, other {{count} item · klik masing-masing untuk menetapkan harga target}}",
-    "current": "Saat Ini",
+    "current": "Saat ini",
     "yourTarget": "Target Anda",
     "discount": "Diskon",
     "percentOff": "Diskon {percent}%",
@@ -125,10 +125,10 @@
     "saving": "Potensi penghematan {amount} per {unit} jika disetujui",
     "unit": "unit",
     "atOrAbove": "Harga target sama dengan atau di atas harga saat ini",
-    "submitFailed": "Gagal mengirim permintaan penawaran",
-    "submitted": "Permintaan penawaran {number} telah dikirim! Tim kami akan segera menghubungi Anda.",
+    "submitFailed": "Gagal mengirim permintaan penawaran harga",
+    "submitted": "Permintaan penawaran harga {number} berhasil dikirim! Tim kami akan segera menghubungi Anda.",
     "inStock": "Tersedia",
-    "outOfStock": "Stok Habis",
+    "outOfStock": "Stok habis",
     "targetSet": "Harga target ditetapkan",
     "variant": "Varian",
     "selectVariant": "Pilih varian",
@@ -143,7 +143,7 @@
     "perUnit": "{currency} per {unit}",
     "example": "mis. {amount}",
     "percentDiscount": "% diskon",
-    "itemNotes": "Catatan Item",
+    "itemNotes": "Catatan Barang",
     "itemNotesHint": "— grade, merek, spesifikasi, dll.",
     "itemNotesPlaceholder": "mis. Grade 10.9, baja tahan karat, toleransi tertentu…",
     "previousItem": "← Item sebelumnya",
@@ -154,12 +154,12 @@
     "overLimit": "Harga target melebihi batas diskon {percent}% — harap sesuaikan sebelum mengirim.",
     "badPrice": "{item}: masukkan harga sebagai jumlah uang, misalnya {example}, atau kosongkan.",
     "submitting": "Mengirim…",
-    "submit": "Kirim Penawaran",
-    "submitMany": "{count, plural, other {Kirim Penawaran ({count} item)}}"
+    "submit": "Kirim Permintaan Penawaran Harga",
+    "submitMany": "{count, plural, other {Kirim Permintaan Penawaran Harga ({count} barang)}}"
   },
   "home": {
     "metaTitle": "Untuk Bisnis — {name}",
-    "metaDescription": "Harga grosir, faktur sesuai GST, alur RFQ, dan dukungan khusus untuk tim pengadaan."
+    "metaDescription": "Harga grosir, faktur sesuai ketentuan GST, alur permintaan penawaran harga, dan dukungan khusus untuk tim pengadaan."
   },
   "landing": {
     "eyebrow": "Untuk Tim Pengadaan",
@@ -167,8 +167,8 @@
     "heroBody": "Diskon bertingkat, faktur sesuai GST, penawaran khusus, dan pengalaman pembelian khusus.",
     "bullets": {
       "pricing": "Harga grosir bertingkat",
-      "invoices": "Faktur sesuai GST",
-      "rfq": "Respons RFQ dalam 24 jam"
+      "invoices": "Faktur sesuai ketentuan GST",
+      "rfq": "Tanggapan permintaan penawaran harga dalam 24 jam"
     },
     "registerBusiness": "Daftarkan Bisnis Anda",
     "signIn": "Masuk",
@@ -177,20 +177,20 @@
       "title": "Mengapa mendaftar sebagai bisnis",
       "subtitle": "Portal terpisah yang dirancang untuk pengadaan berulang, alur kerja GST, dan negosiasi pembelian dalam jumlah besar.",
       "pricingBody": "Pembeli yang disetujui mendapatkan diskon tingkat kategori untuk setiap produk, yang diterapkan secara otomatis saat checkout.",
-      "rfqTitle": "RFQ Khusus",
+      "rfqTitle": "Permintaan Penawaran Harga Khusus",
       "rfqBody": "Minta penawaran untuk keranjang apa pun, negosiasikan harga langsung dengan tim kami dalam percakapan, lalu ubah langsung menjadi pesanan.",
       "invoicesBody": "Setiap faktur dibuat dengan GSTIN, kode HSN, dan rincian pajak yang sesuai. Dapat diunduh kapan saja.",
       "supportTitle": "Dukungan khusus",
-      "supportBody": "Respons prioritas untuk masalah pesanan, pengembalian barang, dan pengiriman dalam jumlah besar. WhatsApp + email, tanpa IVR."
+      "supportBody": "Tanggapan prioritas untuk masalah pesanan, pengembalian barang, dan penyerahan ke kurir dalam jumlah besar. WhatsApp + email, tanpa IVR."
     },
     "steps": {
       "title": "Cara kerjanya",
       "subtitle": "Dari pendaftaran hingga pengantaran pertama Anda — biasanya dalam satu minggu.",
-      "registerTitle": "Daftar",
+      "registerTitle": "Pendaftaran",
       "registerBody": "Daftar dengan email bisnis, GSTIN, dan alamat pengiriman Anda.",
       "verifyTitle": "Dapatkan verifikasi",
       "verifyBody": "Tim kami memverifikasi data Anda dan menerapkan diskon tingkat kategori.",
-      "browseTitle": "Jelajahi atau ajukan RFQ",
+      "browseTitle": "Jelajahi atau Ajukan Permintaan Penawaran Harga",
       "browseBody": "Tambahkan produk ke keranjang dengan harga bisnis, atau minta penawaran khusus.",
       "orderTitle": "Pesan & lacak",
       "orderBody": "Bayar atau gunakan kredit yang disetujui. Lacak pengantaran Delhivery secara real time."
@@ -202,8 +202,8 @@
       "creditQ": "Apakah saya harus menggunakan kredit?",
       "creditA": "Tidak. Anda dapat membayar setiap pesanan melalui Razorpay, UPI, atau transfer bank. Kredit Net-30 tersedia atas permintaan setelah akun Anda memiliki beberapa pesanan yang selesai.",
       "pricingQ": "Apakah saya bisa mendapatkan harga grosir tanpa mendaftar?",
-      "pricingA": "Harga katalog tersedia untuk semua orang, tetapi diskon kategori bertingkat dan alur RFQ hanya tersedia untuk akun bisnis yang telah disetujui.",
-      "catalogQ": "Apakah katalognya sama dengan toko untuk konsumen?",
+      "pricingA": "Harga katalog dapat dilihat oleh semua orang, tetapi diskon kategori bertingkat dan alur permintaan penawaran harga hanya tersedia untuk akun bisnis yang telah disetujui.",
+      "catalogQ": "Apakah katalognya sama dengan situs toko untuk konsumen?",
       "catalogA": "Ya — SKU dan stok yang sama. Portal bisnis menambahkan diskon kategori, faktur dengan GSTIN, dan alur kerja permintaan penawaran."
     },
     "cta": {
@@ -247,7 +247,7 @@
       "businessPrice": "Harga bisnis:",
       "extraOff": "✦ Diskon tambahan {percent}%",
       "percentOff": "Diskon {percent}%",
-      "digitalQty": "Jumlah 1 · Digital",
+      "digitalQty": "Jml 1 · Digital",
       "loading": "Memuat",
       "decrease": "Kurangi jumlah {name}",
       "increase": "Tambah jumlah {name}",
@@ -272,7 +272,7 @@
       "youSave": "Anda hemat {amount} dengan kupon ini",
       "taxNote": "Harga sudah termasuk semua pajak",
       "starting": "Memulai…",
-      "proceed": "Lanjut ke Checkout",
+      "proceed": "Lanjutkan ke Checkout",
       "login": "Masuk untuk Checkout",
       "newCustomer": "Pelanggan baru? <link>Buat akun</link>",
       "continueShopping": "Lanjut Belanja",
@@ -280,7 +280,7 @@
     }
   },
   "checkout": {
-    "title": "Buat Pesanan",
+    "title": "Checkout",
     "confirming": {
       "title": "Mengonfirmasi pembayaran Anda…",
       "body": "Pembayaran Anda telah diterima. Kami sedang mengonfirmasi pesanan Anda — mohon jangan tutup halaman ini.",
@@ -314,7 +314,7 @@
     "items": {
       "title": "Barang Pesanan",
       "percentOff": "Diskon {percent}%",
-      "inclGst": "termasuk GST {amount} sebesar {percent}%"
+      "inclGst": "termasuk GST {amount} @ {percent}%"
     },
     "address": {
       "title": "Alamat Pengantaran",
@@ -370,7 +370,7 @@
     },
     "points": {
       "rates": "Tarif diskon khusus untuk kategori Anda",
-      "rfq": "Permintaan Penawaran Harga (RFQ) untuk produk apa pun",
+      "rfq": "Permintaan penawaran harga untuk produk apa pun",
       "support": "Dukungan khusus untuk pesanan dalam jumlah besar",
       "history": "Riwayat pesanan lengkap dan faktur GST"
     },
@@ -414,7 +414,7 @@
     "agree": "Saya menyetujui <privacy>Kebijakan Privasi</privacy> dan <terms>Syarat & Ketentuan</terms>.",
     "footer": "Mitra bisnis baru? <link>Ajukan akses</link>",
     "phoneModal": {
-      "titlePolicies": "Hampir selesai",
+      "titlePolicies": "Sedikit lagi",
       "title": "Satu langkah terakhir",
       "bodyPolicies": "Silakan masukkan nomor ponsel Anda dan setujui kebijakan kami untuk menyelesaikan proses masuk.",
       "body": "Silakan masukkan nomor ponsel Anda untuk menyelesaikan proses masuk.",
@@ -445,7 +445,7 @@
     },
     "title": "Daftar Bisnis",
     "intro": "Buat akun mitra bisnis untuk mendapatkan harga eksklusif.",
-    "pleaseWait": "Harap tunggu…",
+    "pleaseWait": "Mohon tunggu…",
     "sendCode": "Kirim Kode Verifikasi",
     "haveAccount": "Sudah punya akun? <link>Masuk</link>",
     "changeEmail": "Ubah Email",
@@ -476,7 +476,7 @@
       "agriculture": "Pertanian",
       "education": "Pendidikan",
       "government": "Pemerintahan",
-      "healthcare": "Kesehatan",
+      "healthcare": "Layanan Kesehatan",
       "it": "TI & Teknologi",
       "other": "Lainnya"
     },
@@ -493,7 +493,7 @@
       "companyName": "Nama Perusahaan *",
       "companyPlaceholder": "Your Company Pvt. Ltd.",
       "gstNumber": "Nomor GST *",
-      "pinCode": "Kode PIN *",
+      "pinCode": "Kode Pos *",
       "pinPlaceholder": "PIN 6 digit",
       "pinNotFound": "Kode PIN tidak ditemukan — masukkan kota dan negara bagian secara manual di bawah.",
       "locality": "Lokalitas / Area",
@@ -504,7 +504,7 @@
       "landmarkPlaceholder": "Dekat kantor pos, seberang kuil…",
       "city": "Kota *",
       "cityPlaceholder": "Kota",
-      "state": "Negara Bagian *",
+      "state": "Provinsi *",
       "statePlaceholder": "Negara bagian",
       "industry": "Industri *",
       "selectIndustry": "Pilih industri…",
@@ -515,7 +515,7 @@
   },
   "pending": {
     "title": "Pengajuan Sedang Ditinjau",
-    "body": "Terima kasih telah mendaftar program Mitra Bisnis <name>{store}</name>. Tim kami sedang meninjau pengajuan Anda dan akan menghubungi Anda dalam <b>24–48 jam</b>.",
+    "body": "Terima kasih telah mendaftar ke program Mitra Bisnis <name>{store}</name>. Tim kami sedang meninjau pendaftaran Anda dan akan menghubungi Anda dalam <b>24–48 jam</b>.",
     "next": "Apa langkah selanjutnya?",
     "steps": {
       "review": "Tim kami meninjau detail bisnis dan nomor GST Anda.",
@@ -535,7 +535,7 @@
     "whyUs": "Mengapa Memilih Kami",
     "quality": {
       "title": "Produk Berkualitas",
-      "body": "Kami hanya menyediakan produk asli berkualitas tinggi dari merek yang kami percayai."
+      "body": "Kami hanya menyediakan produk asli berkualitas tinggi dari merek tepercaya."
     },
     "support": {
       "title": "Dukungan",
@@ -577,13 +577,13 @@
     "policies": {
       "privacy": "Kebijakan Privasi",
       "terms": "Syarat & Ketentuan",
-      "returns": "Kebijakan Pengembalian Barang & Pengembalian Dana",
+      "returns": "Kebijakan Pengembalian Barang & Dana",
       "shipping": "Kebijakan Pengiriman",
       "cancellation": "Kebijakan Pembatalan",
       "warranty": "Kebijakan Garansi",
-      "grievance": "Keluhan"
+      "grievance": "Pengaduan"
     },
-    "chatEyebrow": "Chat Dukungan",
+    "chatEyebrow": "Obrolan Dukungan",
     "chatTitle": "Chat dengan kami",
     "signInTitle": "Masuk untuk menggunakan Chat Dukungan",
     "metaTitle": "Dukungan | {store} Business",
@@ -592,7 +592,7 @@
     "sunday": "Minggu",
     "weekdayHours": "9 AM – 7 PM",
     "saturdayHours": "9 AM – 6 PM",
-    "closed": "Tutup",
+    "closed": "Ditutup",
     "signInBody": "Masuk untuk mengobrol dengan tim dukungan kami dan mendapatkan bantuan terkait pesanan dan akun Anda."
   },
   "categories": {
@@ -637,7 +637,7 @@
       "rejected": "Tidak diterima — hubungi layanan pelanggan untuk detailnya"
     },
     "empty": {
-      "title": "Belum ada permintaan penawaran",
+      "title": "Belum ada permintaan penawaran harga",
       "hint": "Gunakan tombol “Minta Penawaran” di halaman produk mana pun atau di keranjang untuk memulai.",
       "browse": "Jelajahi Produk",
       "filtered": "Tidak ada penawaran dengan status ini di halaman ini."
@@ -661,12 +661,12 @@
     },
     "pageInfo": "Halaman {page} dari {totalPages} · total {total}",
     "previous": "Sebelumnya",
-    "loading": "Memuat penawaran",
+    "loading": "Memuat penawaran harga",
     "new": {
       "needItem": "Tambahkan setidaknya satu item dengan deskripsi.",
-      "failed": "Gagal mengirim RFQ",
-      "crumb": "RFQ Baru",
-      "title": "Kirim Permintaan Penawaran",
+      "failed": "Gagal mengirim permintaan penawaran harga",
+      "crumb": "Permintaan penawaran harga baru",
+      "title": "Kirim Permintaan Penawaran Harga",
       "items": "Item",
       "addItem": "+ Tambah Item",
       "itemNumber": "Item {number}",
@@ -680,7 +680,7 @@
       "notesPlaceholder": "Spesifikasi, kualitas, preferensi merek…",
       "overallNotes": "Catatan Umum <hint>(opsional)</hint>",
       "overallPlaceholder": "Persyaratan pengantaran, konteks proyek, tingkat urgensi…",
-      "submit": "Kirim RFQ",
+      "submit": "Kirim Permintaan Penawaran Harga",
       "loading": "Memuat"
     }
   },
@@ -690,33 +690,33 @@
       "reviewed": "Sedang Ditinjau",
       "negotiating": "Dalam Negosiasi",
       "offer_accepted": "Penawaran Diterima",
-      "converted": "Penawaran Siap",
+      "converted": "Penawaran Harga Siap",
       "rejected": "Ditolak"
     },
     "loading": "Memuat penawaran",
-    "myQuotes": "Penawaran Harga Saya",
+    "myQuotes": "Penawaran Saya",
     "submitted": "Terkirim",
-    "requestedItems": "Item yang Diminta",
+    "requestedItems": "Barang yang Diminta",
     "messages": "Pesan",
     "statusHeading": "Status",
     "submittedOn": "Dikirim {date}",
-    "notFound": "Penawaran tidak ditemukan.",
-    "viewQuotation": "Lihat Penawaran →",
+    "notFound": "Permintaan penawaran harga tidak ditemukan.",
+    "viewQuotation": "Lihat Penawaran Harga →",
     "rejectionReason": "Alasan penolakan:",
     "teamNote": "Catatan dari tim kami:",
     "resubmit": {
       "title": "Perlu merevisi dan mencoba lagi?",
-      "body": "Anda dapat mengirim permintaan penawaran baru dengan item yang sama. Tim kami akan meninjaunya sebagai tiket baru.",
+      "body": "Anda dapat mengirim permintaan penawaran harga baru dengan barang yang sama. Tim kami akan meninjaunya sebagai tiket baru.",
       "placeholder": "Opsional: konteks terbaru atau alasan pengiriman ulang...",
       "submitting": "Mengirim…",
-      "button": "Minta Penawaran Baru"
+      "button": "Minta Penawaran Harga Baru"
     },
     "saved": "Perubahan berhasil disimpan.",
     "editRequest": "Ubah Permintaan",
     "item": {
       "offerReceived": "Penawaran diterima",
       "ourPrice": "Harga Kami",
-      "mrp": "Harga eceran tertinggi {price}",
+      "mrp": "Harga eceran {price}",
       "percentOff": "Diskon {percent}%",
       "yourTarget": "Target Anda",
       "percentDiscount": "Diskon {percent}%",
@@ -731,7 +731,7 @@
       "targetPrice": "Harga Target ({currency})",
       "optional": "Opsional",
       "maxDiscount": "Diskon maksimal 30% dari harga yang tercantum",
-      "itemNotes": "Catatan Item"
+      "itemNotes": "Catatan Barang"
     },
     "thread": {
       "me": "Saya",
@@ -740,10 +740,10 @@
       "accepted": "Penawaran diterima",
       "acceptedBody": "Tim kami sedang menyiapkan penawaran harga untuk Anda. Anda akan diberi tahu setelah penawaran siap.",
       "pendingOffer": "Anda memiliki penawaran yang menunggu tanggapan",
-      "itemFallback": "Barang",
+      "itemFallback": "Item",
       "accept": "Terima Penawaran",
       "negotiate": "Negosiasi / Tawar Balik",
-      "counterPrices": "Harga tawar balik Anda",
+      "counterPrices": "Harga tawaran balik Anda",
       "adminOffered": "Admin menawarkan {price}",
       "counterPlaceholder": "Jelaskan tawaran balik Anda atau ajukan pertanyaan…",
       "sendCounter": "Kirim Tawaran Balik",
@@ -800,12 +800,12 @@
   },
   "account": {
     "home": {
-      "cancelRequested": "Pembatalan Diajukan",
+      "cancelRequested": "Pembatalan Diminta",
       "invalidPhone": "Masukkan nomor ponsel 10 digit yang valid",
       "profileUpdated": "Profil berhasil diperbarui!",
       "profileFailed": "Gagal memperbarui profil",
       "photoTooBig": "Ukuran foto harus kurang dari 10 MB",
-      "photoExportFailed": "Gagal mengekspor kanvas",
+      "photoExportFailed": "Ekspor kanvas gagal",
       "uploadFailed": "Gagal mengunggah",
       "photoFailed": "Gagal mengunggah foto",
       "changePhoto": "Ubah foto profil",
@@ -824,7 +824,7 @@
       "manage": "Kelola",
       "near": "Dekat {landmark}",
       "noAddress": "Belum ada alamat utama yang disimpan",
-      "addAddress": "Tambahkan alamat",
+      "addAddress": "Tambah alamat",
       "recentOrders": "Pesanan Terbaru",
       "noOrders": "Belum ada pesanan",
       "startShopping": "Mulai belanja",
@@ -842,7 +842,7 @@
       "confirmed": "Dikonfirmasi",
       "processing": "Diproses",
       "shipped": "Dikirim",
-      "out_for_delivery": "Dalam Pengantaran",
+      "out_for_delivery": "Sedang Diantar",
       "delivered": "Terkirim",
       "granted": "Akses diberikan",
       "cancelled": "Dibatalkan",
@@ -861,11 +861,11 @@
     "quantity": "Jumlah: {value}",
     "shippingAddress": "Alamat Pengiriman",
     "edd": {
-      "delivered": "Terkirim",
+      "delivered": "Diterima",
       "today": "Tiba Hari Ini",
-      "outForDelivery": "Dalam pengantaran",
+      "outForDelivery": "Sedang diantar",
       "tomorrow": "Tiba Besok",
-      "expectedBy": "Diperkirakan tiba paling lambat {date}",
+      "expectedBy": "Perkiraan tiba {date}",
       "delayed": "Pengantaran tertunda",
       "courier": "Perkiraan kurir",
       "estimated": "Perkiraan Tiba"
@@ -874,14 +874,14 @@
       "cancelTitle": "Batalkan pesanan ini?",
       "requestTitle": "Ajukan pembatalan untuk pesanan ini?",
       "cancelMessage": "Pesanan ini akan segera dibatalkan dan stok akan dikembalikan. Tindakan ini tidak dapat dibatalkan.",
-      "requestMessage": "Permintaan pembatalan Anda akan dikirim ke tim kami untuk ditinjau. Anda akan diberi tahu setelah permintaan disetujui atau ditolak.",
+      "requestMessage": "Permintaan pembatalan Anda akan dikirim ke tim kami untuk ditinjau. Anda akan diberi tahu setelah permintaan tersebut disetujui atau ditolak.",
       "cancelYes": "Ya, Batalkan Pesanan",
       "requestYes": "Ya, Ajukan Pembatalan"
     },
     "paymentStatus": {
-      "paid": "lunas",
+      "paid": "dibayar",
       "unpaid": "belum dibayar",
-      "pending": "menunggu",
+      "pending": "tertunda",
       "failed": "gagal",
       "refunded": "dana dikembalikan",
       "partial": "sebagian",
@@ -906,7 +906,7 @@
       "tracking": "Pelacakan Pengiriman",
       "items": "Item Pesanan ({count, plural, other {{count} item}})",
       "accessGranted": "Akses diberikan",
-      "openInVault": "Buka di brankas",
+      "openInVault": "Buka di vault",
       "accessRevoked": "Akses dicabut",
       "digitalPending": "Item digital · akses setelah pembayaran",
       "billingAddress": "Alamat Penagihan",
@@ -944,17 +944,17 @@
     "phoneHint": "Nomor telepon dengan kode negara",
     "invalidPhone": "Masukkan nomor telepon yang valid",
     "home": {
-      "metaDescription": "Harga grosir, faktur pajak, alur RFQ, dan dukungan khusus untuk tim pengadaan."
+      "metaDescription": "Harga grosir, faktur pajak, alur permintaan penawaran harga, dan dukungan khusus untuk tim pengadaan."
     },
     "landing": {
       "heroBody": "Diskon bertingkat, faktur atas nama perusahaan Anda, penawaran harga khusus, dan pengalaman pembelian khusus.",
       "invoices": "Faktur atas nama perusahaan Anda",
       "advantagesSubtitle": "Portal terpisah yang dirancang untuk pengadaan berulang, penagihan, dan negosiasi pembelian dalam jumlah besar.",
-      "invoicesBody": "Setiap faktur dibuat atas nama perusahaan Anda, lengkap dengan NPWP Anda. Unduh kapan saja.",
+      "invoicesBody": "Setiap faktur dibuat atas nama perusahaan Anda, lengkap dengan nomor identitas pajak Anda. Unduh kapan saja.",
       "registerBody": "Daftar dengan email bisnis, NPWP jika ada, dan alamat pengiriman Anda.",
       "approvalA": "Biasanya 1 hari kerja setelah kami menerima detail bisnis Anda dan memverifikasi alamat bisnis. Anda akan menerima email saat akun Anda disetujui.",
       "catalogA": "Ya — SKU yang sama, stok yang sama. Portal bisnis menambahkan diskon per kategori, faktur atas nama perusahaan Anda, dan alur kerja permintaan penawaran harga.",
-      "supportBody": "Respons prioritas untuk masalah pesanan, pengembalian barang, dan pengiriman dalam jumlah besar.",
+      "supportBody": "Respons prioritas untuk masalah pesanan, pengembalian barang, dan penyerahan ke kurir dalam jumlah besar.",
       "orderBody": "Bayar atau gunakan kredit yang telah disetujui. Lacak pengantaran dari halaman pesanan Anda.",
       "creditA": "Tidak. Anda dapat membayar setiap pesanan dengan salah satu metode yang ditampilkan saat checkout. Kredit Net-30 tersedia atas permintaan setelah akun Anda memiliki beberapa pesanan yang selesai."
     },

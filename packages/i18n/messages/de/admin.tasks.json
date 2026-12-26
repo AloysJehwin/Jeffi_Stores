@@ -1,0 +1,901 @@
+{
+  "title": "Aufgaben",
+  "description": "Planen, verfolgen und erledigen Sie die Arbeit im Shop: Vorgänge, Boards, Sprints und Kundennachverfolgungen.",
+  "tabs": {
+    "overview": "Übersicht",
+    "dashboard": "Mein Dashboard",
+    "board": "Board",
+    "backlog": "Backlog",
+    "list": "Liste",
+    "settings": "Einstellungen"
+  },
+  "type": {
+    "task": "Aufgabe",
+    "bug": "Fehler",
+    "story": "Story",
+    "epic": "Epic",
+    "subtask": "Unteraufgabe"
+  },
+  "priority": {
+    "urgent": "Dringend",
+    "high": "Hoch",
+    "medium": "Mittel",
+    "low": "Niedrig"
+  },
+  "status": {
+    "todo": "Offen",
+    "in_progress": "In Bearbeitung",
+    "review": "In Prüfung",
+    "done": "Erledigt",
+    "none": "Kein Status"
+  },
+  "resolution": {
+    "done": "Erledigt",
+    "wont_do": "Wird nicht erledigt",
+    "duplicate": "Duplikat"
+  },
+  "project": {
+    "defaultName": "Betrieb"
+  },
+  "people": {
+    "unassigned": "Nicht zugewiesen"
+  },
+  "create": {
+    "action": "Aufgabe erstellen",
+    "heading": "Aufgabe erstellen",
+    "project": "Projekt",
+    "type": "Typ",
+    "summary": "Titel",
+    "description": "Beschreibung",
+    "descriptionHint": "Nur Text; Links funktionieren.",
+    "assignee": "Zuständige Person",
+    "assignToMe": "Mir zuweisen",
+    "meName": "{name} (ich)",
+    "priority": "Priorität",
+    "due": "Fälligkeitsdatum",
+    "linked": "Verknüpft mit",
+    "recordLabel": "{kind} {name}",
+    "unlink": "Link entfernen",
+    "submit": "Erstellen",
+    "creating": "Wird erstellt",
+    "created": "{key} erstellt",
+    "open": "Offen",
+    "failed": "Die Aufgabe konnte nicht erstellt werden",
+    "titleRequired": "Titel hinzufügen",
+    "moreLater": "Labels, Schätzungen, Unteraufgaben und Dateien können Sie nach dem Erstellen hinzufügen.",
+    "prefillDescription": "Von {url}",
+    "kind": {
+      "customer": "Kunde",
+      "order": "Bestellung",
+      "invoice": "Rechnung",
+      "quotation": "Angebot",
+      "product": "Produkt",
+      "variant": "Variante",
+      "purchase_order": "Einkaufsbestellung",
+      "supplier": "Lieferant",
+      "return": "Rücksendung",
+      "replacement": "Ersatz",
+      "shipment": "Sendung",
+      "cash_sale": "Barverkauf",
+      "pickup": "Abholung",
+      "rfq": "Angebotsanfrage",
+      "enquiry": "Anfrage",
+      "coupon": "Gutschein",
+      "review": "Prüfung",
+      "subscription": "Abonnement",
+      "brand": "Marke",
+      "category": "Kategorie"
+    }
+  },
+  "api": {
+    "failed": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+    "invalidRequest": "Einige Angaben fehlen oder sind ungültig.",
+    "titleRequired": "Geben Sie dem Vorgang einen Titel.",
+    "issueNotFound": "Dieser Vorgang existiert nicht oder wurde gelöscht.",
+    "projectNotFound": "Dieses Projekt existiert nicht.",
+    "projectArchived": "Dieses Projekt ist archiviert. Stellen Sie es zuerst wieder her.",
+    "projectKeyInvalid": "Ein Projektschlüssel besteht aus 2 bis 10 Großbuchstaben oder Ziffern und beginnt mit einem Buchstaben.",
+    "projectKeyTaken": "Ein anderes Projekt verwendet bereits den Schlüssel {key}.",
+    "projectDefaultArchive": "Das Standardprojekt kann nicht archiviert werden. Legen Sie zuerst ein anderes Projekt als Standard fest.",
+    "statusInvalid": "Dieser Status gehört nicht zum Workflow dieses Projekts.",
+    "transitionNotAllowed": "Der Workflow erlaubt es nicht, das Ticket in diesen Status zu verschieben.",
+    "wipFull": "Diese Spalte hat ihr Limit von {limit} Tickets erreicht.",
+    "assigneeInvalid": "Diese Person kann nicht zugewiesen werden: Sie ist inaktiv oder hat keinen Zugriff auf Aufgaben.",
+    "parentInvalid": "Dieses übergeordnete Ticket kann hier nicht verwendet werden.",
+    "sprintInvalid": "Dieser Sprint ist in diesem Projekt nicht offen.",
+    "sprintNotFound": "Dieser Sprint existiert nicht.",
+    "sprintNotPlanned": "Nur ein geplanter Sprint kann gestartet werden.",
+    "sprintNotActive": "Nur der aktive Sprint kann abgeschlossen werden.",
+    "sprintActiveExists": "Dieses Projekt hat bereits einen aktiven Sprint. Schließen Sie ihn zuerst ab.",
+    "sprintClosed": "Dieser Sprint ist geschlossen und kann nicht geändert werden.",
+    "sprintTargetInvalid": "Wählen Sie das Backlog, einen neuen Sprint oder einen geplanten Sprint dieses Projekts.",
+    "sprintDates": "Das Enddatum muss am oder nach dem Startdatum liegen.",
+    "componentInvalid": "Eine der Komponenten gehört nicht zu diesem Projekt.",
+    "componentNotFound": "Diese Komponente existiert nicht.",
+    "customerInvalid": "Dieser Kunde existiert nicht.",
+    "workflowNeedsTodoDone": "Ein Workflow benötigt mindestens einen Status „Zu erledigen“ und einen Status „Erledigt“.",
+    "workflowMoveRequired": "Einige Tickets verwenden einen Status, den Sie entfernt haben. Wählen Sie, wohin sie verschoben werden sollen.",
+    "workflowStatusName": "Jeder neue Status benötigt einen Namen.",
+    "workflowStatusInvalid": "Einer der Status gehört nicht zu diesem Projekt.",
+    "commentNotFound": "Dieser Kommentar existiert nicht.",
+    "commentNotAuthor": "Nur der Verfasser kann diesen Kommentar ändern.",
+    "commentEmpty": "Bitte geben Sie zuerst einen Text ein.",
+    "attachmentNotFound": "Diese Datei existiert nicht.",
+    "attachmentType": "Dieser Dateityp kann nicht angehängt werden.",
+    "attachmentEmpty": "Die Datei ist leer.",
+    "attachmentTooLarge": "Die Datei ist zu groß. Die Obergrenze liegt bei {mb} MB.",
+    "attachmentMismatch": "Der Inhalt der Datei passt nicht zu ihrem Typ.",
+    "attachmentMissingFile": "Wählen Sie eine Datei zum Anhängen.",
+    "linkSelf": "Ein Ticket kann nicht mit sich selbst verknüpft werden.",
+    "linkExists": "Diese Tickets sind bereits auf diese Weise verknüpft.",
+    "linkNotFound": "Diese Verknüpfung existiert nicht.",
+    "recordForbidden": "Sie haben keinen Zugriff auf diesen Datensatz.",
+    "recordMissing": "Dieser Datensatz existiert nicht.",
+    "recordInvalid": "Dieser Datensatz kann nicht verknüpft werden.",
+    "worklogNotFound": "Dieser Zeiteintrag existiert nicht.",
+    "worklogNotYours": "Sie können nur Ihre eigenen Zeiteinträge entfernen.",
+    "reminderNotFound": "Diese Erinnerung existiert nicht.",
+    "bulkEmpty": "Wählen Sie mindestens einen Vorgang aus.",
+    "bulkValue": "Wählen Sie einen Wert für diese Änderung.",
+    "conflict": "Jemand anderes hat dies gleichzeitig geändert. Laden Sie die Seite neu und versuchen Sie es erneut.",
+    "invalidReference": "Ein Element, auf das hier verwiesen wird, existiert nicht mehr. Laden Sie die Seite neu und versuchen Sie es erneut."
+  },
+  "notify": {
+    "assigned": "{actor} hat Ihnen {key} zugewiesen",
+    "mentioned": "{actor} hat Sie in {key} erwähnt",
+    "comment": "{actor} hat {key} kommentiert",
+    "status": "{actor} hat {key} nach {status} verschoben",
+    "dueToday": "{key} ist heute fällig",
+    "dueTomorrow": "{key} ist morgen fällig",
+    "reminder": "Erinnerung: {key}",
+    "someone": "Jemand"
+  },
+  "defaults": {
+    "sprintName": "{key} Sprint {n}"
+  },
+  "backlog": {
+    "active": "Aktiv",
+    "anotherActive": "Schließen Sie den aktiven Sprint ab, bevor Sie einen neuen starten.",
+    "bulk": {
+      "assign": "Zuweisen an…",
+      "clear": "Auswahl aufheben",
+      "failed": "Die Vorgänge konnten nicht aktualisiert werden.",
+      "label": "Ausgewählte Vorgänge",
+      "moveTo": "Verschieben nach…",
+      "priority": "Priorität…",
+      "selected": "{count} ausgewählt",
+      "updated": "{count, plural, one {{count} Vorgang aktualisiert} other {{count} Vorgänge aktualisiert}}"
+    },
+    "cancel": "Abbrechen",
+    "complete": {
+      "allDone": "Alle Vorgänge in diesem Sprint sind erledigt.",
+      "completed": "{count, plural, =0 {Sprint abgeschlossen.} one {Sprint abgeschlossen. {count} offener Vorgang wurde verschoben.} other {Sprint abgeschlossen. {count} offene Vorgänge wurden verschoben.}}",
+      "done": "{count, plural, one {Vorgang erledigt} other {Vorgänge erledigt}}",
+      "moveTo": "Offene Vorgänge verschieben nach",
+      "newSprint": "Ein neuer Sprint",
+      "open": "{count, plural, one {Vorgang noch offen} other {Vorgänge noch offen}}",
+      "title": "{name} abschließen"
+    },
+    "completeSprint": "Sprint abschließen",
+    "createSprint": "Sprint erstellen",
+    "created": "Sprint erstellt",
+    "dates": "{start} – {end}",
+    "delete": {
+      "message": "Dieser Sprint enthält keine Vorgänge. Das Löschen kann nicht rückgängig gemacht werden.",
+      "title": "{name} löschen?"
+    },
+    "deleteSprint": "Sprint löschen",
+    "deleted": "Sprint gelöscht",
+    "editSprint": "Sprint bearbeiten",
+    "empty": "Das Backlog ist leer. Erstellen Sie unten einen Vorgang.",
+    "emptySprint": "Planen Sie diesen Sprint: Ziehen Sie Vorgänge aus dem Backlog hierher.",
+    "errors": {
+      "load": "Das Backlog konnte nicht geladen werden.",
+      "save": "Der Sprint konnte nicht aktualisiert werden."
+    },
+    "form": {
+      "end": "Enddatum",
+      "endBeforeStart": "Das Enddatum muss am oder nach dem Startdatum liegen.",
+      "goal": "Sprintziel",
+      "name": "Sprint-Name",
+      "nameRequired": "Geben Sie dem Sprint einen Namen.",
+      "start": "Startdatum"
+    },
+    "move": {
+      "bottom": "Ende des Backlogs",
+      "sprints": "Sprints",
+      "top": "Anfang des Backlogs"
+    },
+    "noDates": "Keine Daten",
+    "noMatches": "Keine Vorgänge entsprechen den Filtern.",
+    "points": "{count, plural, one {{count} Punkt} other {{count} Punkte}}",
+    "roleDescription": "verschiebbarer Vorgang",
+    "save": "Speichern",
+    "saved": "Sprint gespeichert",
+    "searchPlaceholder": "Backlog durchsuchen",
+    "select": "{key} auswählen",
+    "start": {
+      "conflict": "In diesem Projekt ist bereits ein anderer Sprint aktiv.",
+      "started": "{name} gestartet",
+      "submit": "Starten",
+      "title": "Sprint starten"
+    },
+    "startSprint": "Sprint starten",
+    "title": "Backlog"
+  },
+  "board": {
+    "card": {
+      "due": "Fällig am {date}",
+      "moreLabels": "+{count}",
+      "overdue": "Überfällig seit {date}",
+      "parent": "Übergeordnet: {key}",
+      "points": "{count, plural, one {{count} Story Point} other {{count} Story Points}}",
+      "roleDescription": "verschiebbarer Vorgang",
+      "subtasks": "{done} von {total} Unteraufgaben erledigt"
+    },
+    "column": {
+      "empty": "Keine Vorgänge",
+      "overLimit": "Mehr Vorgänge, als das WIP-Limit erlaubt",
+      "wip": "{count} von {limit} in dieser Spalte erlaubt"
+    },
+    "dnd": {
+      "away": "{key} befindet sich über keinem Ablagebereich.",
+      "cancel": "Das Verschieben von {key} wurde abgebrochen.",
+      "end": "{key} in {column} abgelegt.",
+      "instructions": "Drücken Sie die Leertaste, um einen Vorgang aufzunehmen. Verschieben Sie ihn mit den Pfeiltasten, legen Sie ihn mit der Leertaste oder der Eingabetaste ab und brechen Sie mit Escape ab.",
+      "over": "{key} befindet sich über {column}.",
+      "start": "{key} aufgenommen."
+    },
+    "empty": {
+      "body": "Erstellen Sie hier den ersten Vorgang. Er beginnt in der ersten Spalte.",
+      "title": "Noch keine Vorgänge in diesem Projekt"
+    },
+    "errors": {
+      "load": "Das Board konnte nicht geladen werden.",
+      "move": "Der Vorgang konnte nicht verschoben werden.",
+      "transition": "Der Workflow erlaubt diese Verschiebung nicht."
+    },
+    "filter": {
+      "clear": "Filter zurücksetzen",
+      "mine": "Nur meine Vorgänge",
+      "noTypes": "Noch keine Vorgänge zum Filtern.",
+      "people": "Nach Person filtern",
+      "person": "Vorgänge von {name} anzeigen",
+      "priority": "Priorität",
+      "recent": "Kürzlich aktualisiert",
+      "type": "Typ"
+    },
+    "issueCount": "{count, plural, one {{count} Vorgang} other {{count} Vorgänge}}",
+    "lane": {
+      "noEpic": "Kein Epic"
+    },
+    "move": {
+      "bottom": "Ende der Spalte",
+      "menu": "{key} verschieben",
+      "position": "In dieser Spalte",
+      "status": "Status",
+      "title": "Verschieben nach…",
+      "top": "Anfang der Spalte"
+    },
+    "noMatches": "Keine Vorgänge entsprechen diesen Filtern.",
+    "options": {
+      "done": "Erledigt",
+      "swimlanes": "Swimlanes",
+      "title": "Filter und Anzeige",
+      "titleCount": "Filter und Anzeige ({count} aktiv)"
+    },
+    "retry": "Erneut versuchen",
+    "search": {
+      "clear": "Suche löschen",
+      "matches": "Passende Vorgänge",
+      "none": "Keine passenden Vorgänge",
+      "placeholder": "Dieses Board durchsuchen"
+    },
+    "sprint": {
+      "daysLeft": "{count, plural, =0 {Endet heute} one {Noch {count} Tag} other {Noch {count} Tage}}",
+      "goal": "Sprintziel",
+      "none": "Kein aktiver Sprint: Angezeigt werden offene Vorgänge und solche, die in den letzten 14 Tagen erledigt wurden.",
+      "overdue": "{count, plural, one {Vor {count} Tag beendet} other {Vor {count} Tagen beendet}}"
+    },
+    "swimlane": {
+      "assignee": "Zuständige Person",
+      "epic": "Epic",
+      "none": "Keine",
+      "priority": "Priorität"
+    },
+    "wip": {
+      "confirm": "Trotzdem verschieben",
+      "message": "{column} hat sein Limit von {limit} Vorgängen bereits erreicht. Diesen Vorgang trotzdem dorthin verschieben?",
+      "title": "Spalte ist voll"
+    }
+  },
+  "projectPicker": {
+    "label": "Projekt"
+  },
+  "quickCreate": {
+    "failed": "Der Vorgang konnte nicht erstellt werden.",
+    "hint": "Enter zum Erstellen, Esc zum Abbrechen",
+    "open": "Vorgang erstellen",
+    "placeholder": "Was ist zu tun?"
+  },
+  "dashboard": {
+    "configure": "Dashboard anpassen",
+    "retry": "Erneut versuchen",
+    "errors": {
+      "load": "Das Dashboard konnte nicht geladen werden.",
+      "save": "Ihr Dashboard konnte nicht gespeichert werden. Der vorherige Zustand wurde wiederhergestellt."
+    },
+    "scope": {
+      "all": "Alle Projekte",
+      "oneProject": "Ein Projekt",
+      "line": "{project} · letzte {days} Tage",
+      "period": "Letzte {days} Tage"
+    },
+    "noGadgets": {
+      "title": "Alle Gadgets sind ausgeblendet",
+      "body": "Wählen Sie die Gadgets aus, die auf Ihrem Dashboard angezeigt werden sollen.",
+      "action": "Gadgets auswählen"
+    },
+    "gadgets": {
+      "assigned": "Mir zugewiesen",
+      "due": "Bald fällig",
+      "created_resolved": "Erstellt vs. erledigt",
+      "burndown": "Sprint-Burndown",
+      "workload": "Arbeitslast",
+      "status_pie": "Verteilung nach Status",
+      "activity": "Letzte Aktivitäten"
+    },
+    "config": {
+      "title": "Dashboard anpassen",
+      "gadgets": "Gadgets",
+      "gadgetsHint": "Schalten Sie ein Gadget ein, um es anzuzeigen. Mit den Pfeilen ändern Sie die Reihenfolge.",
+      "up": "{name} nach oben verschieben",
+      "down": "{name} nach unten verschieben",
+      "project": "Projekt",
+      "projectHint": "„Mir zugewiesen“ und „Bald fällig“ umfassen immer alle Projekte.",
+      "allProjects": "Alle Projekte",
+      "oneProject": "Ein Projekt",
+      "period": "Zeitraum",
+      "days": "{count, plural, one {{count} Tag} other {{count} Tage}}",
+      "save": "Speichern",
+      "cancel": "Abbrechen"
+    },
+    "assigned": {
+      "count": "{count, plural, one {{count} offene Aufgabe} other {{count} offene Aufgaben}}",
+      "top": "Top {count} nach Priorität",
+      "empty": "Ihnen sind keine offenen Aufgaben zugewiesen."
+    },
+    "due": {
+      "hint": "Ihre Aufgaben in allen Projekten",
+      "overdue": "Überfällig",
+      "soon": "Fällig in den nächsten 7 Tagen",
+      "today": "Heute",
+      "tomorrow": "Morgen",
+      "dueOn": "Fällig am {date}",
+      "overdueSince": "Überfällig seit {date}",
+      "empty": "Keine Ihrer Aufgaben ist überfällig oder diese Woche fällig."
+    },
+    "createdResolved": {
+      "created": "Erstellt am",
+      "resolved": "Gelöst",
+      "totals": "{created} erstellt, {resolved} erledigt",
+      "aria": "Erstellte und erledigte Aufgaben pro Tag in den letzten {days} Tagen: {created} erstellt, {resolved} erledigt",
+      "empty": "In diesem Zeitraum wurden keine Aufgaben erstellt oder erledigt."
+    },
+    "burndown": {
+      "remaining": "Verbleibend",
+      "ideal": "Ideal",
+      "dates": "{start} – {end}",
+      "left": "{left} von {total} übrig",
+      "aria": "Burndown von {name}: {left} von {total} übrig",
+      "empty": "Kein aktiver Sprint. Starten Sie einen Sprint aus dem Backlog, um seinen Burndown zu verfolgen."
+    },
+    "workload": {
+      "hint": "Offene Aufgaben pro Person",
+      "open": "{count} offen",
+      "overdue": "{count} überfällig",
+      "empty": "Keine offenen Aufgaben."
+    },
+    "status": {
+      "hint": "Offen sowie in den letzten {days} Tagen erledigt",
+      "issues": "{count, plural, one {Aufgabe} other {Aufgaben}}",
+      "count": "{status}: {count}",
+      "empty": "Keine Aufgaben in diesem Zeitraum."
+    },
+    "activity": {
+      "someone": "Jemand",
+      "empty": "Noch keine Aktivität.",
+      "created": "<b>{actor}</b> hat die Aufgabe erstellt",
+      "commentAdded": "<b>{actor}</b> hat kommentiert",
+      "commentRemoved": "<b>{actor}</b> hat einen Kommentar gelöscht",
+      "attached": "<b>{actor}</b> hat {name} angehängt",
+      "attachmentRemoved": "<b>{actor}</b> hat den Anhang {name} entfernt",
+      "linked": "<b>{actor}</b> hat die Aufgabe mit {key} verknüpft",
+      "unlinked": "<b>{actor}</b> hat eine Verknüpfung entfernt",
+      "logged": "<b>{actor}</b> hat {time} Arbeitszeit erfasst",
+      "worklogRemoved": "<b>{actor}</b> hat einen Arbeitszeiteintrag entfernt",
+      "recordAdded": "<b>{actor}</b> hat einen Shop-Datensatz verknüpft",
+      "recordRemoved": "<b>{actor}</b> hat die Verknüpfung mit einem Shop-Datensatz aufgehoben",
+      "watching": "<b>{actor}</b> beobachtet die Aufgabe jetzt",
+      "unwatching": "<b>{actor}</b> beobachtet die Aufgabe nicht mehr",
+      "status": "<b>{actor}</b> hat den Status von {from} auf {to} geändert",
+      "assigned": "<b>{actor}</b> hat die Aufgabe {name} zugewiesen",
+      "unassigned": "<b>{actor}</b> hat die Zuweisung aufgehoben",
+      "priority": "<b>{actor}</b> hat die Priorität auf {priority} gesetzt",
+      "sprint": "<b>{actor}</b> hat die Aufgabe nach {name} verschoben",
+      "sprintRemoved": "<b>{actor}</b> hat es in den Backlog verschoben",
+      "field": "<b>{actor}</b> hat {field} geändert",
+      "fields": {
+        "title": "den Titel",
+        "description": "die Beschreibung",
+        "type": "den Typ",
+        "status": "den Status",
+        "priority": "die Priorität",
+        "assignee": "die zuständige Person",
+        "sprint": "den Sprint",
+        "startDate": "das Startdatum",
+        "dueDate": "das Fälligkeitsdatum",
+        "dueAt": "die Fälligkeitsuhrzeit",
+        "estimateMinutes": "die Schätzung",
+        "remainingMinutes": "die Restschätzung",
+        "storyPoints": "die Story Points",
+        "resolution": "die Lösung",
+        "customer": "Kunde",
+        "parent": "übergeordnetes Ticket",
+        "labels": "die Labels",
+        "components": "die Komponenten",
+        "project": "das Projekt",
+        "other": "die Details"
+      }
+    }
+  },
+  "settings": {
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "saving": "Wird gespeichert",
+    "retry": "Erneut versuchen",
+    "notifications": {
+      "title": "Meine Benachrichtigungen",
+      "hint": "E-Mails zu Ihren Aufgaben. Die Glocke im Adminbereich zeigt sie immer an.",
+      "digestHour": "Zusammenfassung senden um (Uhrzeit Ihres Shops)",
+      "saved": "Gespeichert",
+      "failed": "Die Einstellung konnte nicht gespeichert werden.",
+      "loadFailed": "Ihre Benachrichtigungseinstellungen konnten nicht geladen werden.",
+      "flags": {
+        "emailAssign": {
+          "label": "Mir zugewiesen",
+          "hint": "Wenn Ihnen jemand ein Ticket zuweist."
+        },
+        "emailMention": {
+          "label": "Erwähnungen",
+          "hint": "Wenn Sie jemand in einem Kommentar erwähnt."
+        },
+        "emailComment": {
+          "label": "Kommentare",
+          "hint": "Neue Kommentare zu Tickets, die Sie beobachten."
+        },
+        "emailStatus": {
+          "label": "Statusänderungen",
+          "hint": "Wenn ein Ticket, das Sie beobachten, einen anderen Status erhält."
+        },
+        "emailDue": {
+          "label": "Bald fällig",
+          "hint": "Einmalig, wenn ein Ihnen zugewiesenes Ticket morgen oder heute fällig ist."
+        },
+        "digest": {
+          "label": "Tägliche Zusammenfassung",
+          "hint": "Eine E-Mail pro Tag mit Ihren offenen, überfälligen und heute fälligen Tickets sowie neuen Erwähnungen. Entfällt, wenn es nichts zu berichten gibt."
+        }
+      }
+    },
+    "projects": {
+      "title": "Projekte",
+      "hint": "Jedes Projekt hat eigene Ticketschlüssel, einen eigenen Workflow und eigene Komponenten.",
+      "new": "Neues Projekt",
+      "columns": {
+        "key": "Kürzel",
+        "name": "Name",
+        "lead": "Projektleitung",
+        "assignee": "Standardmäßig zuständige Person",
+        "actions": "Aktionen"
+      },
+      "default": "Standard",
+      "archived": "Archiviert",
+      "none": "Keine",
+      "inactive": "Ehemaliges Teammitglied",
+      "edit": "{name} bearbeiten",
+      "makeDefault": "{name} als Standardprojekt festlegen",
+      "archive": "{name} archivieren",
+      "unarchive": "{name} wiederherstellen",
+      "madeDefault": "{name} ist jetzt das Standardprojekt",
+      "archivedDone": "{name} archiviert",
+      "restored": "{name} wiederhergestellt",
+      "created": "{name} erstellt",
+      "saved": "Projekt gespeichert",
+      "failed": "Das Projekt konnte nicht gespeichert werden.",
+      "loadFailed": "Die Projekte konnten nicht geladen werden.",
+      "form": {
+        "createTitle": "Neues Projekt",
+        "editTitle": "{name} bearbeiten",
+        "key": "Kürzel",
+        "keyHint": "2 bis 10 Großbuchstaben oder Ziffern, beginnend mit einem Buchstaben. Vorgangsschlüssel beginnen damit, z. B. {example}.",
+        "keyFixed": "Der Schlüssel kann nach dem Anlegen des Projekts nicht mehr geändert werden.",
+        "keyInvalid": "Verwenden Sie 2 bis 10 Großbuchstaben oder Ziffern, beginnend mit einem Buchstaben.",
+        "name": "Name",
+        "nameRequired": "Geben Sie dem Projekt einen Namen.",
+        "defaultNameHint": "Leer lassen, um {name} in der Sprache der jeweiligen Person anzuzeigen.",
+        "description": "Beschreibung",
+        "lead": "Projektleitung",
+        "defaultAssignee": "Standardmäßig zuständige Person",
+        "defaultAssigneeHint": "Wird verwendet, wenn ein Vorgang ohne Angabe einer zuständigen Person erstellt wird.",
+        "create": "Erstellen"
+      }
+    },
+    "scope": {
+      "label": "Projekt",
+      "hint": "Der Workflow und die Komponenten unten gehören zu diesem Projekt."
+    },
+    "workflow": {
+      "title": "Workflow",
+      "hint": "Status und Übergänge von {project}.",
+      "statuses": "Status",
+      "statusesHint": "In der Reihenfolge des Boards. Die Kategorie bestimmt, wann ein Vorgang als begonnen oder erledigt gilt.",
+      "columns": {
+        "name": "Name",
+        "category": "Kategorie",
+        "wip": "WIP-Limit",
+        "colour": "Farbe"
+      },
+      "categories": {
+        "todo": "Offen",
+        "in_progress": "In Bearbeitung",
+        "done": "Schließen"
+      },
+      "colours": {
+        "slate": "Schiefergrau",
+        "blue": "Blau",
+        "cyan": "Cyan",
+        "green": "Grün",
+        "amber": "Bernstein",
+        "orange": "Orange",
+        "red": "Rot",
+        "pink": "Rosa",
+        "violet": "Violett"
+      },
+      "colourNone": "Keine Farbe",
+      "builtIn": "Integriert",
+      "builtInHint": "Lassen Sie den Namen leer, um ihn in der Sprache der jeweiligen Person anzuzeigen.",
+      "namePlaceholder": "Statusname",
+      "newStatus": "Neuer Status",
+      "nameAria": "Name von Status {n}",
+      "categoryAria": "Kategorie von {name}",
+      "wipAria": "WIP-Limit von {name}",
+      "wipNone": "Keine",
+      "colourAria": "Farbe von {name}",
+      "up": "{name} nach oben verschieben",
+      "down": "{name} nach unten verschieben",
+      "remove": "{name} entfernen",
+      "add": "Status hinzufügen",
+      "removeDialog": {
+        "title": "{name} entfernen?",
+        "body": "Die zugehörigen Vorgänge werden in den von Ihnen gewählten Status verschoben. Erst beim Speichern des Workflows wird etwas geändert.",
+        "moveTo": "Vorgänge verschieben nach",
+        "confirm": "Entfernen"
+      },
+      "transitions": {
+        "title": "Übergänge",
+        "hint": "Wohin ein Vorgang von jedem Status aus wechseln darf. Ein unter „Alle“ angehakter Status darf in jeden anderen Status wechseln.",
+        "caption": "Erlaubte Wechsel vom Status jeder Zeile zum Status jeder Spalte",
+        "from": "Von",
+        "any": "Beliebig",
+        "anyAria": "{name} darf in jeden Status wechseln",
+        "allow": "Wechsel von {from} zu {to} erlauben",
+        "emptyRow": "Für {name} ist nichts ausgewählt, daher ist der Wechsel in jeden Status möglich."
+      },
+      "errors": {
+        "needsTodoDone": "Behalten Sie mindestens einen Status in der Kategorie „Erledigt“ und einen in einer anderen Kategorie.",
+        "nameRequired": "Geben Sie jedem neuen Status einen Namen.",
+        "tooMany": "Ein Workflow umfasst höchstens 20 Status.",
+        "wip": "Ein WIP-Limit ist eine ganze Zahl von 1 bis 999 oder leer für kein Limit."
+      },
+      "unsaved": "Ungespeicherte Änderungen",
+      "discard": "Änderungen verwerfen",
+      "save": "Workflow speichern",
+      "saved": "Workflow gespeichert",
+      "failed": "Der Workflow konnte nicht gespeichert werden."
+    },
+    "components": {
+      "title": "Komponenten",
+      "hint": "Bereiche von {project}, denen Vorgänge zugeordnet werden können, jeweils mit optionaler verantwortlicher Person.",
+      "empty": "Noch keine Komponenten vorhanden.",
+      "name": "Name",
+      "lead": "Verantwortlich",
+      "noLead": "Keine verantwortliche Person",
+      "nameAria": "Name von {name}",
+      "leadAria": "Verantwortliche Person für {name}",
+      "newName": "Neue Komponente",
+      "add": "Komponente hinzufügen",
+      "delete": "{name} löschen",
+      "deleteTitle": "{name} löschen?",
+      "deleteBody": "Sie wird von allen Vorgängen entfernt, die sie verwenden. Dies kann nicht rückgängig gemacht werden.",
+      "deleteConfirm": "Löschen",
+      "added": "{name} hinzugefügt",
+      "saved": "Komponente gespeichert",
+      "deleted": "{name} gelöscht",
+      "nameRequired": "Geben Sie der Komponente einen Namen.",
+      "failed": "Die Komponente konnte nicht gespeichert werden."
+    }
+  },
+  "issue": {
+    "panelLabel": "Vorgang {key}",
+    "loading": "Wird geladen…",
+    "loadFailed": "Der Vorgang konnte nicht geladen werden.",
+    "saveFailed": "Die Änderung konnte nicht gespeichert werden.",
+    "retry": "Erneut versuchen",
+    "close": "Schließen",
+    "none": "Keine",
+    "someone": "Jemand",
+    "edit": "{field} bearbeiten",
+    "details": "Details",
+    "titleRequired": "Geben Sie dem Vorgang einen Titel.",
+    "descriptionPlaceholder": "Beschreibung hinzufügen…",
+    "overdue": "Überfällig",
+    "dueAt": "Fällig um {time}",
+    "openPage": "Ganze Seite öffnen",
+    "copyLink": "Link kopieren",
+    "linkCopied": "Link kopiert",
+    "copyFailed": "Der Link konnte nicht kopiert werden.",
+    "watch": "Beobachten",
+    "unwatch": "Nicht mehr beobachten",
+    "delete": "Vorgang löschen",
+    "deleteTitle": "{key} löschen?",
+    "deleteMessage": "Auch die Kommentare, Dateien und der Verlauf werden gelöscht, und die Unteraufgaben verlieren ihren übergeordneten Vorgang. Dies kann nicht rückgängig gemacht werden.",
+    "deleted": "{key} gelöscht",
+    "deleteFailed": "Der Vorgang konnte nicht gelöscht werden.",
+    "page": {
+      "back": "Aufgaben"
+    },
+    "field": {
+      "title": "Titel",
+      "description": "Beschreibung",
+      "status": "Status",
+      "resolution": "Lösung",
+      "assignee": "Zuständige Person",
+      "reporter": "Melder",
+      "priority": "Priorität",
+      "type": "Typ",
+      "sprint": "Sprint",
+      "labels": "Labels",
+      "components": "Komponenten",
+      "dueDate": "Fälligkeitsdatum",
+      "startDate": "Startdatum",
+      "storyPoints": "Story Points",
+      "estimate": "Schätzung",
+      "remaining": "Verbleibend",
+      "spent": "Erfasst",
+      "parent": "Übergeordnet",
+      "customer": "Kunde",
+      "created": "Erstellt",
+      "updated": "Aktualisiert"
+    },
+    "resolve": {
+      "title": "Vorgang erledigen",
+      "message": "Durch das Verschieben nach {status} wird der Vorgang geschlossen. Wie wurde er gelöst?",
+      "confirm": "Erledigen"
+    },
+    "sprint": {
+      "none": "Backlog (kein Sprint)",
+      "closed": "Ein abgeschlossener Sprint"
+    },
+    "points": {
+      "invalid": "Geben Sie eine Zahl von 0 bis 9999 ein."
+    },
+    "time": {
+      "title": "Zeiterfassung",
+      "progress": "Erfasste Zeit im Vergleich zur Schätzung",
+      "placeholder": "z. B. 2h 30m",
+      "invalid": "Geben Sie die Zeit im Format 1d 2h 30m ein."
+    },
+    "labels": {
+      "add": "Label hinzufügen",
+      "create": "Label „{label}“ hinzufügen",
+      "none": "Keine Labels gefunden",
+      "remove": "Label {label} entfernen"
+    },
+    "components": {
+      "add": "Komponente hinzufügen",
+      "remove": "Komponente {name} entfernen"
+    },
+    "parent": {
+      "search": "Übergeordneten Vorgang suchen",
+      "change": "Übergeordneten Vorgang ändern",
+      "clear": "Übergeordneten Vorgang entfernen"
+    },
+    "watchers": {
+      "title": "{count, plural, =0 {Beobachter} one {{count} Beobachter} other {{count} Beobachter}}",
+      "none": "Niemand beobachtet diesen Vorgang."
+    },
+    "reminders": {
+      "title": "Erinnern",
+      "add": "Erinnerung hinzufügen",
+      "when": "Wann",
+      "note": "Notiz",
+      "notePlaceholder": "Woran erinnert werden soll (optional)",
+      "save": "Erinnerung festlegen",
+      "set": "Erinnerung für {time} eingestellt",
+      "future": "Wählen Sie einen Zeitpunkt in der Zukunft.",
+      "none": "Keine Erinnerungen.",
+      "remove": "Erinnerung entfernen"
+    },
+    "subtasks": {
+      "title": "Unteraufgaben",
+      "add": "Unteraufgabe hinzufügen",
+      "placeholder": "Was ist zu tun?",
+      "hint": "Mit Enter hinzufügen, mit Esc beenden.",
+      "none": "Keine Unteraufgaben.",
+      "progress": "{done} von {total} erledigt",
+      "failed": "Die Unteraufgabe konnte nicht hinzugefügt werden."
+    },
+    "links": {
+      "title": "Verknüpfte Vorgänge",
+      "add": "Vorgang verknüpfen",
+      "relation": "Beziehung",
+      "search": "Vorgang nach Schlüssel oder Titel suchen",
+      "none": "Keine verknüpften Vorgänge.",
+      "remove": "Verknüpfung zu {key} entfernen",
+      "failed": "Die Verknüpfungen konnten nicht geändert werden.",
+      "rel": {
+        "blocks": {
+          "outward": "Blockiert",
+          "inward": "Wird blockiert durch"
+        },
+        "relates": {
+          "outward": "Steht in Beziehung zu"
+        },
+        "duplicates": {
+          "outward": "Dupliziert",
+          "inward": "Wird dupliziert durch"
+        },
+        "clones": {
+          "outward": "Klont",
+          "inward": "Wird geklont durch"
+        }
+      }
+    },
+    "records": {
+      "title": "Shop-Datensätze",
+      "add": "Shop-Datensatz verknüpfen",
+      "kind": "Datensatztyp",
+      "anyKind": "Alle Typen",
+      "search": "Bestellung, Rechnung, Produkt suchen …",
+      "noMatch": "Keine passenden Datensätze",
+      "none": "Keine Shop-Datensätze verknüpft.",
+      "gone": "Dieser Datensatz existiert nicht mehr",
+      "remove": "Verknüpfung mit {name} aufheben",
+      "failed": "Die verknüpften Datensätze konnten nicht geändert werden."
+    },
+    "attachments": {
+      "title": "Anhänge",
+      "upload": "Datei anhängen",
+      "uploading": "Wird hochgeladen…",
+      "tooBig": "Eine Datei darf bis zu 25 MB groß sein.",
+      "failed": "Die Anhänge konnten nicht geändert werden.",
+      "none": "Keine Dateien angehängt.",
+      "remove": "{name} löschen",
+      "confirmDelete": "Löschen",
+      "keep": "Behalten"
+    },
+    "activity": {
+      "title": "Aktivität",
+      "comments": "{count, plural, =0 {Kommentare} other {Kommentare ({count})}}",
+      "history": "Verlauf",
+      "worklog": "Arbeitsprotokoll"
+    },
+    "comments": {
+      "add": "Kommentar hinzufügen",
+      "placeholder": "Schreiben Sie einen Kommentar. Geben Sie @ ein, um jemanden zu erwähnen.",
+      "hint": "Mit Strg + Enter senden.",
+      "send": "Kommentieren",
+      "mention": "Personen zum Erwähnen",
+      "none": "Noch keine Kommentare.",
+      "edited": "(bearbeitet)",
+      "edit": "Kommentar bearbeiten",
+      "delete": "Kommentar löschen",
+      "deleteTitle": "Diesen Kommentar löschen?",
+      "deleteMessage": "Er wird für alle entfernt.",
+      "failed": "Der Kommentar konnte nicht gespeichert werden."
+    },
+    "history": {
+      "none": "Noch kein Verlauf.",
+      "changed": "{field} geändert",
+      "created": "Vorgang erstellt",
+      "commentAdded": "Kommentar hinzugefügt",
+      "commentRemoved": "Kommentar gelöscht",
+      "attached": "{name} angehängt",
+      "attachmentRemoved": "Datei {name} entfernt",
+      "linked": "{key} verknüpft",
+      "unlinked": "Verknüpfung entfernt",
+      "logged": "{time} erfasst",
+      "worklogRemoved": "Erfasste Zeit entfernt",
+      "recordAdded": "Shop-Datensatz verknüpft",
+      "recordRemoved": "Verknüpfung mit Shop-Datensatz aufgehoben",
+      "watching": "Beobachtung gestartet",
+      "unwatching": "Beobachtung beendet",
+      "field": {
+        "title": "den Titel",
+        "description": "die Beschreibung",
+        "type": "den Typ",
+        "priority": "die Priorität",
+        "status": "den Status",
+        "resolution": "die Lösung",
+        "assignee": "die zuständige Person",
+        "parent": "übergeordneter Vorgang",
+        "sprint": "den Sprint",
+        "customer": "Kunde",
+        "labels": "die Labels",
+        "components": "die Komponenten",
+        "dueDate": "das Fälligkeitsdatum",
+        "dueAt": "die Fälligkeitsuhrzeit",
+        "startDate": "das Startdatum",
+        "estimateMinutes": "die Schätzung",
+        "remainingMinutes": "Restzeit",
+        "storyPoints": "die Story Points",
+        "project": "das Projekt",
+        "other": "ein Feld"
+      }
+    },
+    "worklog": {
+      "log": "Zeit erfassen",
+      "spent": "Aufgewendete Zeit",
+      "spentHint": "z. B. 1h 30m oder 2d",
+      "started": "Gestartet",
+      "remaining": "Restzeit",
+      "remainingHint": "Leer lassen, um die aufgewendete Zeit davon abzuziehen.",
+      "note": "Notiz",
+      "save": "Zeit erfassen",
+      "none": "Noch keine Zeit erfasst.",
+      "entry": "{name} hat {time} erfasst",
+      "remove": "Diesen Eintrag löschen",
+      "failed": "Das Arbeitsprotokoll konnte nicht geändert werden."
+    }
+  },
+  "list": {
+    "noun": "Aufgaben",
+    "nounLower": "Vorgänge",
+    "count": "{count, plural, one {{n} Vorgang} other {{n} Vorgänge}}",
+    "col": {
+      "key": "Kürzel",
+      "type": "Typ",
+      "title": "Titel",
+      "status": "Status",
+      "priority": "Priorität",
+      "assignee": "Zuständige Person",
+      "due": "Fällig",
+      "sprint": "Sprint",
+      "labels": "Labels",
+      "updated": "Aktualisiert"
+    },
+    "noDue": "Kein Datum",
+    "overdue": "Überfällig",
+    "backlog": "Backlog",
+    "selectAll": "Alle angezeigten Vorgänge auswählen",
+    "empty": {
+      "none": "Keine Vorgänge entsprechen diesen Filtern.",
+      "search": "Keine Vorgänge entsprechen „{search}“."
+    },
+    "clearSearch": "Suche löschen",
+    "retry": "Erneut versuchen",
+    "bulk": {
+      "status": "Status …",
+      "sprint": "Sprint …",
+      "addLabel": "Label hinzufügen …",
+      "removeLabel": "Label entfernen …",
+      "delete": "Löschen",
+      "deleteTitle": "{count, plural, one {{count} Vorgang löschen?} other {{count} Vorgänge löschen?}}",
+      "deleteMessage": "Zugehörige Kommentare, Dateien und Verläufe werden ebenfalls gelöscht. Dies kann nicht rückgängig gemacht werden.",
+      "deleted": "{count, plural, one {{count} Vorgang gelöscht} other {{count} Vorgänge gelöscht}}",
+      "partial": "{updated} von {total} aktualisiert. Die übrigen gehören zu einem anderen Projekt oder ihr Workflow lässt dies nicht zu.",
+      "tooMany": "Wählen Sie höchstens {max} Vorgänge auf einmal aus."
+    }
+  }
+}

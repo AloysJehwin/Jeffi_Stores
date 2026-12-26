@@ -375,7 +375,7 @@
         "shipped": "versandt",
         "outForDelivery": "In Zustellung",
         "delivered": "zugestellt",
-        "granted": "gewährt",
+        "granted": "freigeschaltet",
         "cancelRequested": "Stornierung angefordert",
         "cancelRejected": "Stornierung abgelehnt",
         "cancelled": "storniert",
@@ -717,7 +717,7 @@
   "coupons": {
     "status": {
       "usable": "Einsatzbereit",
-      "used": "Gebraucht",
+      "used": "Eingelöst",
       "expired": "Abgelaufen"
     },
     "source": {

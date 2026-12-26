@@ -375,7 +375,7 @@
         "shipped": "تم الشحن",
         "outForDelivery": "قيد التوصيل",
         "delivered": "تم التوصيل",
-        "granted": "تمت الموافقة",
+        "granted": "تم المنح",
         "cancelRequested": "تم طلب الإلغاء",
         "cancelRejected": "تم رفض الإلغاء",
         "cancelled": "ملغى",
@@ -717,7 +717,7 @@
   "coupons": {
     "status": {
       "usable": "جاهزة للاستخدام",
-      "used": "مستعمل",
+      "used": "مستخدمة",
       "expired": "منتهية الصلاحية"
     },
     "source": {

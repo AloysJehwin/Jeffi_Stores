@@ -8,7 +8,7 @@
     "loading": "Memuat formulir",
     "closed": {
       "title": "Formulir Ditutup",
-      "body": "Formulir ini tidak lagi menerima kiriman."
+      "body": "Formulir ini sudah tidak menerima pengiriman."
     },
     "errors": {
       "screenshotRequired": "Silakan unggah tangkapan layar ulasan Google Anda",
@@ -72,7 +72,7 @@
   "staffNotes": {
     "loading": "Memuat",
     "signOut": "Keluar",
-    "title": "Catatan pelanggan",
+    "title": "Catatan staf",
     "signedInAs": "Masuk sebagai {name}",
     "signedInAsPending": "Masuk sebagai <name></name>",
     "customer": "Pelanggan",
@@ -102,7 +102,7 @@
         "ml": "Malayalam",
         "mr": "Marathi",
         "bn": "Bengali",
-        "gu": "Gujarati",
+        "gu": "Gujarat",
         "pa": "Punjabi"
       },
       "stop": "Berhenti",
@@ -121,7 +121,7 @@
       "followUp": "tindak-lanjut",
       "delivery": "pengantaran",
       "payment": "pembayaran",
-      "other": "lainnya"
+      "other": "Lainnya"
     },
     "share": "Bagikan dengan pelanggan",
     "shareHint": "Ditampilkan di halaman pesanan mereka. Nonaktifkan untuk catatan internal.",
@@ -140,21 +140,21 @@
     "recent": "Catatan terbaru untuk {name}",
     "noNotes": "Belum ada catatan.",
     "orderStatus": {
-      "pending": "menunggu",
+      "pending": "tertunda",
       "confirmed": "dikonfirmasi",
       "processing": "diproses",
       "shipped": "dikirim",
       "outForDelivery": "dalam pengantaran",
-      "delivered": "terkirim",
-      "granted": "disetujui",
-      "cancelRequested": "pembatalan diajukan",
+      "delivered": "Terkirim",
+      "granted": "Disetujui",
+      "cancelRequested": "pembatalan diminta",
       "cancelRejected": "pembatalan ditolak",
       "cancelled": "dibatalkan",
       "returnRequested": "pengembalian barang diajukan",
       "returnApproved": "pengembalian barang disetujui",
       "returnReceived": "pengembalian barang diterima",
       "returnRejected": "pengembalian barang ditolak",
-      "returned": "dikembalikan"
+      "returned": "Dikembalikan"
     },
     "scanner": {
       "title": "Pindai QR / barcode pesanan",

@@ -4,9 +4,10 @@
   "customizeDashboard": "Personnaliser le tableau de bord",
   "moveUp": "Monter",
   "edit": "Modifier",
-  "remove": "Supprimer",
+  "remove": "Retirer",
   "back": "Retour",
   "vsCompare": "Par rapport à {value}",
+  "fromValue": "à partir de {value}",
   "ofTarget": "{pct} % de {target}",
   "noTarget": "Définissez un objectif pour suivre la progression.",
   "noData": "Aucune donnée pour ces dates.",
@@ -14,7 +15,7 @@
   "byDim": "{measure} par {dim}",
   "pickMetric": "Choisissez une métrique.",
   "period": "Période",
-  "metric": "Métrique",
+  "metric": "Indicateur",
   "searchMetrics": "Rechercher des métriques",
   "noMetrics": "Aucune métrique ne correspond.",
   "now": "Maintenant",
@@ -94,7 +95,7 @@
   },
   "form": {
     "type": "Type de widget",
-    "metric": "Métrique",
+    "metric": "Indicateur",
     "metrics": "Indicateurs",
     "removeMetric": "Supprimer l'indicateur",
     "addMetric": "Ajouter un autre indicateur",
@@ -105,24 +106,54 @@
     "totalsOnly": "Totaux uniquement",
     "dates": "Dates",
     "from": "De",
-    "to": "Destinataire",
+    "to": "À",
     "compare": "Comparer avec",
     "filters": "Filtres",
     "target": "Objectif",
     "limit": "Nombre d'éléments à afficher",
     "color": "Couleur"
   },
+  "adjust": {
+    "similar": "Similaire à cette carte",
+    "shownName": "Nom de la carte",
+    "shownAs": "Affiché comme « {name} »",
+    "only": "Compter seulement certains enregistrements",
+    "pageValue": "La valeur de la page",
+    "ownValues": "Valeurs que je choisis",
+    "pageNote": "La carte continue d'afficher ce que cette page calcule.",
+    "further": "Plus de valeurs sur cette carte",
+    "changeAs": "Afficher la variation en",
+    "changes": {
+      "pct": "Pourcentage",
+      "abs": "Différence",
+      "value": "Valeur précédente"
+    },
+    "noFields": "Ces valeurs ne peuvent pas être filtrées.",
+    "filtersHint": "Seuls les enregistrements correspondants sont comptés.",
+    "goalHint": "La carte indique la part de l’objectif atteinte.",
+    "rules": "Colorer la valeur",
+    "rulesHint": "La première règle applicable est retenue.",
+    "addRule": "Ajouter une règle",
+    "removeRule": "Supprimer cette règle",
+    "groups": "Groupes de valeurs",
+    "numbers": "Nombres",
+    "numbersAs": {
+      "full": "En entier",
+      "short": "Abrégé"
+    },
+    "decimals": "Décimales"
+  },
   "dashboard": "Tableau de bord",
   "sharedBy": "{name} · partagé par {owner}",
   "teamMember": "Membre de l'équipe",
   "rename": "Renommer",
-  "share": "Part",
+  "share": "Partager",
   "duplicate": "Dupliquer",
   "delete": "Supprimer",
   "newDashboard": "Nouveau tableau de bord",
   "copyName": "{name} (copie)",
   "deleteTitle": "Supprimer le tableau de bord",
-  "deleteConfirm": "Supprimer « {name} » ? Les personnes avec qui il est partagé n'y auront plus accès non plus.",
+  "deleteConfirm": "Supprimer « {name} » ? Les personnes avec qui il est partagé n’y auront plus accès non plus.",
   "noDashboards": "Aucun tableau de bord pour le moment",
   "noDashboardsHint": "Partez d'un modèle ou d'une page vierge, puis ajoutez les chiffres que vous suivez.",
   "emptyDashboard": "Ce tableau de bord est vide. Utilisez Personnaliser le tableau de bord pour ajouter des widgets.",
@@ -136,15 +167,15 @@
   "save": "Enregistrer",
   "dashDescription": "Description",
   "shareTitle": "Partager « {name} »",
-  "teamAccess": "Toute l'équipe",
+  "teamAccess": "Toute l’équipe",
   "teamAccessHint": "Toutes les personnes ayant accès aux tableaux de bord. Les personnes nommées ci-dessous peuvent disposer de droits supplémentaires.",
   "people": "Personnes",
   "addPerson": "Ajouter un membre de l'équipe",
   "accessFor": "Accès pour {name}",
   "access": {
     "none": "Aucun accès",
-    "view": "Lecture seule",
-    "edit": "Peut modifier"
+    "view": "Lecture",
+    "edit": "Modification"
   },
   "api": {
     "badRequest": "Cette requête n'est pas valide.",
@@ -166,26 +197,26 @@
       "live": "Commandes en cours",
       "value": "Valeur des commandes",
       "paid_value": "Valeur des commandes payées",
-      "aov": "Valeur moyenne des commandes",
+      "aov": "Panier moyen",
       "subtotal": "Sous-total",
       "discounts": "Remises",
       "shipping_fees": "Frais de livraison facturés",
       "tax": "Taxe sur les commandes",
       "cancelled": "Commandes annulées",
-      "cancel_rate": "Taux d'annulation",
+      "cancel_rate": "Taux d’annulation",
       "cancelled_value": "Valeur annulée",
       "cod": "Commandes en paiement à la livraison",
       "prepaid": "Commandes prépayées",
       "cod_share": "Part du paiement à la livraison",
       "cod_value": "Valeur en paiement à la livraison",
-      "cod_remitted": "Paiement à la livraison reversé",
+      "cod_remitted": "Paiements à la livraison reversés",
       "cod_outstanding": "Paiement à la livraison en attente",
       "shipped": "Commandes expédiées",
       "dispatch_hours": "Heures avant expédition",
-      "rto": "Commandes RTO",
-      "rto_rate": "Taux de RTO",
+      "rto": "Commandes retournées à l’expéditeur",
+      "rto_rate": "Taux de retour à l’expéditeur",
       "delivered": "Commandes livrées",
-      "transit_days": "Jours en transit",
+      "transit_days": "Jours de transit",
       "order_to_door_days": "Jours entre commande et livraison",
       "on_time_rate": "Taux de livraison dans les délais",
       "to_confirm": "Commandes à confirmer",
@@ -198,7 +229,7 @@
       "repeat_rate": "Taux d'acheteurs récurrents",
       "orders_per_buyer": "Commandes par acheteur",
       "invoices": "Factures émises",
-      "invoiced_value": "Montant facturé",
+      "invoiced_value": "Valeur facturée",
       "taxable": "Valeur imposable",
       "cgst": "CGST",
       "sgst": "SGST",
@@ -213,7 +244,7 @@
       "line_discounts": "Remises par ligne",
       "line_tax": "Taxe par ligne",
       "cost": "Coût des marchandises",
-      "gross_profit": "Marge brute",
+      "gross_profit": "Bénéfice brut",
       "margin": "Marge brute"
     },
     "marketplace": {
@@ -237,7 +268,7 @@
       "sales_count": "Produits vendus"
     },
     "views": {
-      "views": "Vues de produits",
+      "views": "Vues des produits",
       "viewers": "Visiteurs des produits",
       "products_viewed": "Produits consultés"
     },
@@ -261,7 +292,7 @@
       "value": "Valeur des achats",
       "tax": "Taxe sur les achats",
       "avg_value": "Achat moyen",
-      "due": "Commandes fournisseurs à échéance"
+      "due": "Bons de commande à échéance"
     },
     "receipts": {
       "count": "Réceptions de marchandises"
@@ -305,14 +336,14 @@
       "open": "Litiges en cours"
     },
     "settlements": {
-      "count": "Règlements",
+      "count": "Relevés de règlement",
       "amount": "Montant réglé",
-      "fees": "Frais de règlement",
-      "tax": "Taxe sur les frais de règlement"
+      "fees": "Frais des relevés de règlement",
+      "tax": "Taxe sur les frais des relevés de règlement"
     },
     "channel_payouts": {
       "gross": "Ventes brutes sur la marketplace",
-      "commission": "Commission de la place de marché",
+      "commission": "Commission de la marketplace",
       "fees": "Frais de la marketplace",
       "refunds": "Remboursements sur la marketplace",
       "net": "Versement net de la marketplace"
@@ -324,10 +355,10 @@
       "due": "Dépenses à payer"
     },
     "cash_sales": {
-      "count": "Ventes en espèces",
-      "value": "Valeur des ventes en espèces",
-      "tax": "Taxe sur les ventes en espèces",
-      "avg_value": "Vente moyenne en espèces"
+      "count": "Ventes au comptant",
+      "value": "Valeur des ventes au comptant",
+      "tax": "Taxe sur les ventes au comptant",
+      "avg_value": "Vente au comptant moyenne"
     },
     "ai": {
       "calls": "Appels à l'IA",
@@ -361,7 +392,7 @@
     },
     "coupons": {
       "redemptions": "Utilisations de bons de réduction",
-      "discount": "Remise des bons de réduction",
+      "discount": "Remise du bon de réduction",
       "users": "Utilisateurs de bons de réduction",
       "avg_discount": "Remise moyenne par bon de réduction"
     },
@@ -377,7 +408,7 @@
     },
     "loyalty": {
       "earned": "Points gagnés",
-      "redeemed": "Points échangés",
+      "redeemed": "Points utilisés",
       "members": "Membres du programme de fidélité"
     },
     "referrals": {
@@ -415,7 +446,7 @@
     },
     "quotations": {
       "count": "Devis",
-      "value": "Montant du devis",
+      "value": "Montant des devis",
       "avg_value": "Devis moyen",
       "converted": "Devis remportés",
       "win_rate": "Taux de réussite des devis",
@@ -499,7 +530,7 @@
     "orders": "Commandes",
     "revenue": "Chiffre d'affaires",
     "buyers": "Acheteurs",
-    "fulfilment": "Expédition",
+    "fulfilment": "Traitement des commandes",
     "cod": "Paiement à la livraison",
     "profit": "Bénéfice",
     "products": "Produits",
@@ -508,15 +539,15 @@
     "returns": "Retours",
     "payments": "Paiements",
     "refunds": "Remboursements",
-    "settlements": "Règlements",
+    "settlements": "Relevés de règlement",
     "expenses": "Dépenses",
     "invoices": "Factures",
     "gst": "GST",
-    "marketplaces": "Places de marché",
+    "marketplaces": "Marketplaces",
     "customers": "Clients",
     "traffic": "Trafic",
     "funnel": "Entonnoir",
-    "coupons": "Coupons",
+    "coupons": "Bons de réduction",
     "programs": "Fidélité et parrainage",
     "messages": "Messages",
     "reviews": "Avis",
@@ -529,7 +560,7 @@
   },
   "dims": {
     "account": "Compte",
-    "active": "Active",
+    "active": "Actif",
     "adClick": "Provient d'une publicité",
     "adGroup": "Groupe d'annonces",
     "adSet": "Ensemble de publicités",
@@ -561,12 +592,12 @@
     "deliveryStatus": "Statut de la livraison",
     "device": "Appareil",
     "digital": "Numérique",
-    "direction": "Direction",
+    "direction": "Sens",
     "discountType": "Type de remise",
     "disputeStatus": "Statut du litige",
     "expenseStatus": "Statut de la dépense",
     "feature": "Fonctionnalité",
-    "gateway": "Passerelle",
+    "gateway": "Passerelle de paiement",
     "gstRate": "Taux de GST",
     "hadResults": "Résultats obtenus",
     "handedOff": "Transféré à un conseiller",
@@ -574,7 +605,7 @@
     "hasVariants": "Avec variantes",
     "interstate": "Inter-États",
     "interval": "Périodicité de facturation",
-    "language": "Langage",
+    "language": "Langue",
     "marketplaceStatus": "Statut sur la marketplace",
     "messageChannel": "Canal du message",
     "messageKind": "Type de message",
@@ -599,16 +630,16 @@
     "reason": "Motif",
     "reference": "Référence",
     "referralStatus": "Statut du parrainage",
-    "referrer": "Parrain",
+    "referrer": "Site référent",
     "refundStatus": "Statut du remboursement",
     "returnStatus": "Statut du retour",
     "rfqStatus": "Statut de la demande de devis",
     "savedForLater": "Enregistré pour plus tard",
-    "searchTerm": "Terme recherché",
-    "settlementStatus": "Statut du règlement",
+    "searchTerm": "Terme de recherche",
+    "settlementStatus": "Statut du relevé de règlement",
     "shipmentStatus": "Statut de l'expédition",
     "signInMethod": "Méthode de connexion",
-    "signedIn": "Connexion réussie",
+    "signedIn": "Connecté",
     "source": "Source",
     "speed": "Vitesse",
     "state": "État",
@@ -635,7 +666,7 @@
       "cancel_requested": "Annulation demandée",
       "cancelled": "Annulée",
       "confirmed": "Confirmée",
-      "delivered": "Livré",
+      "delivered": "Livrée",
       "granted": "Accordé",
       "out_for_delivery": "En cours de livraison",
       "pending": "En attente",
@@ -650,16 +681,16 @@
     "paymentStatus": {
       "cod_collected": "Paiement à la livraison encaissé",
       "cod_pending": "Paiement à la livraison en attente",
-      "failed": "Échec",
-      "paid": "Payée",
+      "failed": "Échoué",
+      "paid": "Payé",
       "pending": "En attente",
       "refunded": "Remboursé",
-      "unpaid": "Non payée"
+      "unpaid": "Non payé"
     },
     "source": {
       "ajio": "AJIO",
       "amazon": "Amazon",
-      "business": "Professionnels",
+      "business": "Professionnel",
       "cash_sale": "Vente au comptant",
       "flipkart": "Flipkart",
       "myntra": "Myntra",
@@ -668,12 +699,12 @@
     },
     "deliverySpeed": {
       "next_day": "Lendemain",
-      "same_day": "Jour même",
+      "same_day": "Le jour même",
       "standard": "Standard"
     },
     "buyerType": {
-      "new": "Nouveaux",
-      "returning": "Récurrents"
+      "new": "Nouveau",
+      "returning": "Fidèle"
     },
     "valueBand": {
       "a": "Moins de ₹500",
@@ -692,16 +723,16 @@
     "marketplaceStatus": {
       "accepted": "Accepté",
       "cancelled": "Annulée",
-      "created": "Créée le",
-      "delivered": "Livré",
-      "packed": "Emballée",
-      "ready_to_dispatch": "Prêt à expédier",
+      "created": "Créé",
+      "delivered": "Livrée",
+      "packed": "Emballé",
+      "ready_to_dispatch": "Prêt pour l'expédition",
       "rejected": "Refusé",
-      "returned": "Retournée",
+      "returned": "Retour",
       "shipped": "Expédiée"
     },
     "refundStatus": {
-      "failed": "Échec",
+      "failed": "Échoué",
       "pending": "En attente",
       "processed": "Traité"
     },
@@ -725,10 +756,10 @@
     },
     "sales": {
       "name": "Ventes",
-      "description": "Commandes, chiffre d'affaires, valeur moyenne des commandes et meilleures ventes."
+      "description": "Commandes, chiffre d'affaires, panier moyen et meilleures ventes."
     },
     "fulfilment": {
-      "name": "Expédition",
+      "name": "Traitement des commandes",
       "description": "Commandes à expédier, délai d'expédition et livraison.",
       "abroad": "Commandes à expédier, délai d'expédition et livraison."
     },
@@ -742,11 +773,11 @@
     },
     "marketing": {
       "name": "Marketing",
-      "description": "Dépenses publicitaires et retour sur investissement, coupons et messages."
+      "description": "Dépenses publicitaires et retour sur investissement, bons de réduction et messages."
     },
     "finance": {
       "name": "Finances",
-      "description": "Paiements, remboursements, règlements, dépenses et GST.",
+      "description": "Paiements, remboursements, relevés de règlement, dépenses et GST.",
       "abroad": "Paiements, remboursements et dépenses."
     },
     "inventory": {

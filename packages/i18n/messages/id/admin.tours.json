@@ -1,339 +1,1565 @@
 {
   "ui": {
+    "pageTour": "Tur halaman",
+    "tourMenu": "Opsi tur",
+    "restartAll": "Mulai ulang semua tur",
     "next": "Berikutnya",
     "back": "Kembali",
     "done": "Selesai",
-    "stepOf": "{current} dari {total}"
+    "skip": "Lewati tur",
+    "dontShow": "Jangan tampilkan tur",
+    "stepOf": "{current} dari {total}",
+    "siteControlsTitle": "Tur halaman",
+    "siteControlsDescription": "Tur singkat berpemandu untuk setiap halaman admin.",
+    "siteControlsLabel": "Tur halaman untuk admin baru",
+    "siteControlsHint": "Mulai tur secara otomatis saat seseorang membuka halaman untuk pertama kalinya di toko baru, atau pada minggu-minggu pertamanya di tim. Siapa pun tetap dapat memulai tur dari tombol Tur halaman."
   },
   "dashboard": {
+    "1": {
+      "title": "Dasbor Anda",
+      "body": "Inilah gambaran singkat kinerja toko Anda. Luangkan waktu sejenak untuk melihat isi halaman ini."
+    },
+    "2": {
+      "title": "Angka utama",
+      "body": "Pesanan, rata-rata nilai pesanan, pelanggan, dan konversi untuk periode yang Anda pilih, masing-masing dibandingkan dengan periode sebelumnya."
+    },
     "3": {
-      "title": "Selesaikan penyiapan"
+      "title": "Selesaikan penyiapan",
+      "body": "Ini adalah langkah yang tersisa sebelum toko Anda siap. Buka salah satunya untuk melanjutkan dari tempat Anda berhenti."
     },
     "4": {
-      "title": "Pendapatan"
+      "title": "Pendapatan",
+      "body": "Penjualan Anda dari waktu ke waktu. Gunakan untuk melihat hari-hari ramai dan sepi Anda."
+    },
+    "5": {
+      "title": "Perlu perhatian Anda",
+      "body": "Hal-hal yang menunggu tindakan Anda, seperti pesanan yang perlu dikirim, stok menipis, dan pertanyaan pelanggan. Klik salah satunya untuk menanganinya."
     },
     "6": {
-      "title": "Tindakan cepat"
+      "title": "Tindakan cepat",
+      "body": "Langsung ke tugas yang paling sering Anda lakukan, seperti menambahkan produk atau membuat penjualan tunai."
+    }
+  },
+  "orders": {
+    "1": {
+      "title": "Pesanan Anda",
+      "body": "Setiap pesanan dari toko Anda masuk ke sini. Gunakan halaman ini untuk memantau setiap pesanan, dari baru hingga terkirim."
+    },
+    "2": {
+      "title": "Ringkasan dan semua pesanan",
+      "body": "Ringkasan menampilkan perkembangan pesanan Anda. Semua pesanan adalah daftar lengkap yang dapat Anda cari dan filter."
+    },
+    "3": {
+      "title": "Perkembangan pesanan",
+      "body": "Pesanan, pendapatan, waktu penyerahan ke kurir dan pengantaran, pembatalan, serta penjualan per kanal, dalam sekilas."
+    },
+    "4": {
+      "title": "Temukan pesanan dengan cepat",
+      "body": "Cari berdasarkan nomor pesanan atau pelanggan, lalu persempit daftar berdasarkan status, pembayaran, atau tanggal. Anda juga dapat mengekspor data yang ditampilkan."
+    },
+    "5": {
+      "title": "Daftar pesanan",
+      "body": "Setiap baris adalah satu pesanan. Buka salah satunya untuk melihat item, memperbarui status, mencetak slip pengemasan, atau mengirim pesan kepada pelanggan."
     }
   },
   "products": {
+    "1": {
+      "title": "Produk Anda",
+      "body": "Semua yang Anda jual disimpan di sini. Tambahkan produk, ubah harga, dan periksa stok."
+    },
+    "2": {
+      "title": "Ringkasan, daftar, dan draf",
+      "body": "Ringkasan memberikan gambaran umum, daftar menampilkan semua produk, dan draf menyimpan perubahan yang belum dipublikasikan."
+    },
+    "3": {
+      "title": "Cari dan filter",
+      "body": "Cari produk berdasarkan nama atau SKU, atau persempit daftar berdasarkan kategori, merek, atau status."
+    },
+    "4": {
+      "title": "Daftar produk",
+      "body": "Setiap baris adalah satu produk. Buka salah satunya untuk mengubah detail, harga, dan stoknya."
+    },
     "5": {
-      "title": "Tambah produk"
+      "title": "Tambahkan produk",
+      "body": "Mulai dari sini setiap kali Anda memiliki barang baru untuk dijual."
     }
   },
   "productForm": {
     "1": {
-      "title": "Tambah produk"
+      "title": "Tambahkan produk",
+      "body": "Isi informasi dasar terlebih dahulu. Bagian lain dari formulir ada di tab, sehingga Anda dapat kembali mengisinya nanti."
     },
     "2": {
-      "title": "Nama produk"
+      "title": "Nama produk",
+      "body": "Gunakan nama yang akan dicari pelanggan. Nama ini ditampilkan di toko Anda dan pada pesanan."
     },
     "3": {
-      "title": "SKU"
+      "title": "SKU",
+      "body": "Kode singkat yang mengidentifikasi produk dalam pesanan dan stok. Kode ini terisi otomatis dari nama, dan Anda dapat mengubahnya."
+    },
+    "4": {
+      "title": "Bagian lainnya",
+      "body": "Gunakan tab ini untuk berpindah antarbagian formulir, seperti harga, foto, dan stok."
+    },
+    "5": {
+      "title": "Simpan produk Anda",
+      "body": "Simpan jika Anda sudah siap. Tidak ada yang ditayangkan sebelum Anda menyimpan."
     }
   },
   "setup": {
     "1": {
-      "title": "Panduan penyiapan"
+      "title": "Panduan penyiapan",
+      "body": "Daftar periksa untuk menyiapkan toko Anda agar siap menerima pesanan, mulai dari pembayaran hingga pengiriman."
+    },
+    "2": {
+      "title": "Progres Anda",
+      "body": "Lihat berapa langkah yang sudah selesai dan berapa yang tersisa."
+    },
+    "3": {
+      "title": "Filter langkah",
+      "body": "Tampilkan hanya langkah yang belum dikerjakan, atau yang perlu diperhatikan."
+    },
+    "4": {
+      "title": "Selesaikan langkah-langkahnya",
+      "body": "Buka sebuah langkah untuk mengaturnya. Setiap langkah menjelaskan mengapa langkah itu penting dan cara melakukannya."
     }
   },
   "drafts": {
+    "1": {
+      "title": "Draf Anda",
+      "body": "Pekerjaan yang sudah Anda mulai tetapi belum dipublikasikan, serta permintaan untuk menyerahkan draf, disimpan di sini dalam satu tempat."
+    },
+    "2": {
+      "title": "Permintaan atas draf Anda",
+      "body": "Saat rekan tim meminta untuk mengambil alih draf yang Anda pegang, permintaan itu muncul di sini. Setujui untuk menyerahkannya, atau tolak."
+    },
+    "3": {
+      "title": "Permintaan yang Anda kirim",
+      "body": "Pantau permintaan serah terima yang Anda ajukan kepada orang lain. Anda dapat membatalkan permintaan yang tidak lagi diperlukan."
+    },
     "4": {
-      "title": "Draf yang Anda pegang"
+      "title": "Draf yang Anda pegang",
+      "body": "Semua yang sudah Anda mulai dan belum dipublikasikan, di seluruh admin. Buka salah satunya untuk melanjutkan."
+    }
+  },
+  "traffic": {
+    "1": {
+      "title": "Trafik toko Anda",
+      "body": "Lihat siapa yang mengunjungi toko Anda, dari mana mereka datang, dan apa yang mereka lihat."
+    },
+    "2": {
+      "title": "Pilih laporan",
+      "body": "Beralih antara ringkasan, sumber, halaman, funnel, produk, pencarian, audiens, dan pengunjung langsung."
+    },
+    "3": {
+      "title": "Pilih tanggal",
+      "body": "Tentukan periode yang ingin Anda lihat, muat ulang angkanya, atau ekspor laporan. Pengunjung langsung selalu ditampilkan secara real-time."
+    },
+    "4": {
+      "title": "Laporan",
+      "body": "Grafik dan tabel untuk laporan yang Anda pilih. Gunakan untuk melihat apa yang mendatangkan pengunjung dan di mana mereka berhenti."
     }
   },
   "packing": {
     "1": {
-      "title": "Stasiun pengemasan"
+      "title": "Stasiun pengemasan",
+      "body": "Kemas pesanan keluar, segel kotaknya, dan serahkan paket ke kurir, semuanya dari satu layar."
+    },
+    "2": {
+      "title": "Pilih gudang Anda",
+      "body": "Pilih gudang tempat Anda mengemas. Anda hanya akan melihat pesanan yang dikirim dari gudang tersebut."
+    },
+    "3": {
+      "title": "Bekerja per tahap",
+      "body": "Ringkasan menampilkan jumlahnya, Meja Kemas adalah tempat Anda mengemas, Penyerahan ke Kurir menyerahkan paket ke kurir, dan Ditahan menyimpan pesanan yang menunggu perbaikan."
+    },
+    "4": {
+      "title": "Area kerja Anda",
+      "body": "Tab yang Anda pilih terbuka di sini. Di meja kemas, Anda membuka pesanan dan mencentang setiap item saat mengemasnya."
+    },
+    "5": {
+      "title": "Pindai untuk memulai",
+      "body": "Pindai kode pesanan, nomor resi kurir, SKU, atau bin tingkat rak, atau ketikkan kodenya. Pemindai barcode dapat langsung digunakan tanpa perlu mengklik terlebih dahulu."
     }
   },
   "quickScan": {
     "1": {
-      "title": "QuickScan"
+      "title": "QuickScan",
+      "body": "Pindai slip pengemasan atau kode produk dengan kamera ponsel Anda untuk membuka pesanan atau produk tersebut."
+    },
+    "2": {
+      "title": "Pemindai dan ringkasan",
+      "body": "Pemindai membuka kamera. Ringkasan menampilkan barcode dan nomor seri di seluruh produk Anda."
+    },
+    "3": {
+      "title": "Ketik manual",
+      "body": "Tidak ada kamera, atau kodenya buram? Ketik nomor pesanan dari slip pengemasan sebagai gantinya."
+    },
+    "4": {
+      "title": "Mulai memindai",
+      "body": "Ketuk di sini untuk menyalakan kamera, lalu arahkan ke kode QR atau barcode."
     }
   },
   "subscriptions": {
     "1": {
-      "title": "Langganan"
+      "title": "Langganan",
+      "body": "Pelanggan yang membayar Anda secara berulang, seperti paket bulanan atau tahunan, dikelola di sini."
+    },
+    "2": {
+      "title": "Ringkasan dan daftar",
+      "body": "Ringkasan menunjukkan perkembangan langganan Anda. Daftar berisi semua langganan yang dapat Anda cari dan filter."
+    },
+    "3": {
+      "title": "Perkembangannya",
+      "body": "Langganan baru dan yang dibatalkan, perpanjangan mendatang, serta pembayaran yang gagal, sehingga Anda dapat melihat mana yang perlu ditindaklanjuti."
+    },
+    "4": {
+      "title": "Status secara sekilas",
+      "body": "Jumlah langganan yang aktif, dijeda, gagal, atau dibatalkan, beserta pendapatan berulang bulanan (MRR) Anda."
+    },
+    "5": {
+      "title": "Cari langganan",
+      "body": "Cari, lalu persempit daftar dengan filter seperti status."
+    },
+    "6": {
+      "title": "Daftar langganan",
+      "body": "Setiap baris menampilkan pelanggan, paket, jumlah per siklus, tanggal penagihan berikutnya, dan status. Buka salah satunya untuk melihat detailnya."
     }
   },
   "returns": {
     "1": {
-      "title": "Pengembalian barang"
+      "title": "Pengembalian Barang",
+      "body": "Saat pelanggan ingin mengembalikan barang, permintaan mereka masuk ke sini untuk Anda tinjau."
+    },
+    "2": {
+      "title": "Ringkasan dan permintaan",
+      "body": "Ringkasan menunjukkan tingkat pengembalian barang dan alasannya. Permintaan pengembalian barang mencantumkan setiap permintaan agar Anda dapat menindaklanjutinya hingga selesai."
+    },
+    "3": {
+      "title": "Temukan masalah sejak dini",
+      "body": "Lihat tingkat pengembalian barang, produk yang paling sering dikembalikan, dan permintaan yang memerlukan perhatian Anda."
+    },
+    "4": {
+      "title": "Urutkan berdasarkan tahap",
+      "body": "Semua aktif berisi pengembalian barang yang masih terbuka, Menunggu persetujuan berisi yang menunggu tindakan Anda, dan Riwayat berisi yang sudah selesai."
+    },
+    "5": {
+      "title": "Cari dan filter",
+      "body": "Temukan pengembalian barang dengan mencari, atau persempit daftar dengan filter."
     },
     "6": {
-      "title": "Permintaan pengembalian barang"
+      "title": "Permintaan pengembalian barang",
+      "body": "Setiap kartu menampilkan pesanan, alasan, dan barang. Buka pesanan untuk menyetujuinya, lalu catat kondisi barang saat diterima kembali."
     }
   },
   "replacements": {
     "1": {
-      "title": "Penggantian"
+      "title": "Penggantian",
+      "body": "Saat pelanggan menginginkan barang baru alih-alih pengembalian dana, permintaannya masuk ke sini dan pesanan pengganti akan dibuat."
+    },
+    "2": {
+      "title": "Ringkasan dan permintaan",
+      "body": "Ringkasan menunjukkan tingkat penggantian dan alasannya. Permintaan penggantian mencantumkan setiap permintaan untuk ditindaklanjuti hingga selesai."
+    },
+    "3": {
+      "title": "Temukan masalah sejak dini",
+      "body": "Lihat seberapa sering Anda mengganti barang, alasannya, dan permintaan mana yang sedang menunggu."
+    },
+    "4": {
+      "title": "Urutkan berdasarkan tahap",
+      "body": "Semua aktif berisi permintaan yang masih terbuka, Menunggu persetujuan berisi yang menunggu tindakan Anda, dan Riwayat berisi yang sudah selesai."
+    },
+    "5": {
+      "title": "Cari dan filter",
+      "body": "Temukan permintaan dengan mencari, atau persempit daftar dengan filter."
     },
     "6": {
-      "title": "Permintaan penggantian"
+      "title": "Permintaan penggantian",
+      "body": "Setiap kartu menampilkan pesanan, alasan, dan barang. Setelah barang yang dikembalikan diperiksa, pesanan pengganti dibuat untuk pelanggan."
     }
   },
   "delhivery": {
     "1": {
-      "title": "Permintaan ambil di toko"
+      "title": "Permintaan pengambilan",
+      "body": "Minta kurir mengambil paket yang sudah dikemas dari gudang Anda."
+    },
+    "2": {
+      "title": "Satu tab untuk setiap kurir",
+      "body": "Ringkasan ditampilkan pertama, diikuti satu tab untuk setiap kurir yang telah Anda hubungkan."
+    },
+    "3": {
+      "title": "Pengiriman secara sekilas",
+      "body": "Pengiriman, pengantaran, penjemputan, dan uang bayar di tempat (COD) yang ditagih oleh kurir, dalam satu ringkasan."
+    },
+    "4": {
+      "title": "Pesanan siap dijemput",
+      "body": "Paket yang sudah memiliki nomor resi tetapi belum masuk dalam permintaan penjemputan. Centang paket yang akan dijemput dan pilih tanggalnya."
+    },
+    "5": {
+      "title": "Minta penjemputan",
+      "body": "Kirim satu permintaan penjemputan untuk semua pesanan yang dicentang. Kurir akan menjemputnya pada slot penjemputan."
     }
   },
   "packingSlips": {
     "1": {
-      "title": "Slip pengemasan"
+      "title": "Slip pengemasan",
+      "body": "Cetak slip pengemasan atau faktur untuk pesanan mana pun."
+    },
+    "2": {
+      "title": "Ringkasan dan slip",
+      "body": "Ringkasan menampilkan pesanan yang perlu dikemas dan yang terlambat. Slip pengemasan berisi daftar lengkap pesanan."
+    },
+    "3": {
+      "title": "Yang perlu dikemas",
+      "body": "Pesanan yang harus dikemas sekarang, pesanan yang terlambat, dan yang dikirim hari ini."
+    },
+    "4": {
+      "title": "Cari pesanan",
+      "body": "Cari, atau filter berdasarkan status dan tanggal, untuk menemukan pesanan yang dokumennya Anda perlukan."
+    },
+    "5": {
+      "title": "Pilih dokumen",
+      "body": "Pilih dokumen yang akan diunduh: slip, faktur, atau keduanya. Centang beberapa pesanan untuk mengunduhnya sekaligus."
+    },
+    "6": {
+      "title": "Unduh per pesanan",
+      "body": "Gunakan ikon di setiap baris untuk mengunduh slip atau faktur pesanan tersebut."
     }
   },
   "labels": {
     "1": {
-      "title": "Label"
+      "title": "Label",
+      "body": "Buat label dengan barcode dan kode QR untuk ditempel pada produk Anda."
+    },
+    "2": {
+      "title": "Ringkasan dan generator",
+      "body": "Ringkasan memantau barcode dan nomor seri. Generator label adalah tempat Anda mencetak."
+    },
+    "3": {
+      "title": "Kondisi barcode",
+      "body": "Lihat berapa banyak produk yang memiliki barcode dan bagaimana kondisi unit bernomor seri Anda."
+    },
+    "4": {
+      "title": "Pilih ukuran label",
+      "body": "Pilih ukuran yang sesuai dengan kertas label atau gulungan stiker Anda."
+    },
+    "5": {
+      "title": "Pilih produk",
+      "body": "Cari berdasarkan nama, varian, atau SKU, atau filter berdasarkan kategori, lalu centang produk yang akan dicetak."
+    },
+    "6": {
+      "title": "Atur dan unduh",
+      "body": "Pilih barcode atau QR, gulungan termal atau lembar A4, serta jumlah salinan. Lalu unduh label Anda."
     }
   },
   "orderDetail": {
     "1": {
-      "title": "Detail pesanan"
+      "title": "Detail pesanan",
+      "body": "Semua informasi tentang satu pesanan di satu tempat: item, pembayaran, pelanggan, dan pengantaran."
+    },
+    "2": {
+      "title": "Cetak dokumen",
+      "body": "Unduh atau cetak slip pengemasan dan faktur untuk pesanan ini."
+    },
+    "3": {
+      "title": "Item yang dipesan",
+      "body": "Apa yang dibeli pelanggan, beserta jumlah dan harganya."
     },
     "4": {
-      "title": "Pelanggan"
+      "title": "Pelanggan",
+      "body": "Siapa yang membuat pesanan dan cara menghubunginya."
     },
     "5": {
-      "title": "Pembayaran"
+      "title": "Pembayaran",
+      "body": "Apakah pesanan sudah dibayar, bagaimana cara pembayarannya, dan pengembalian dana jika ada."
+    },
+    "6": {
+      "title": "Perbarui status",
+      "body": "Perbarui status pesanan saat Anda mengonfirmasi, mengemas, mengirim, dan mengantarkannya. Setiap perubahan tersimpan di riwayat pesanan."
     }
   },
   "categories": {
     "1": {
-      "title": "Kategori"
+      "title": "Kategori",
+      "body": "Kelompokkan produk Anda ke dalam kategori dan subkategori agar pembeli dapat menjelajahinya."
+    },
+    "2": {
+      "title": "Ringkasan, daftar, dan draf",
+      "body": "Ringkasan menampilkan performa kategori Anda. Daftar adalah tempat Anda mengelolanya, dan Draf berisi perubahan yang belum Anda publikasikan."
+    },
+    "3": {
+      "title": "Cari kategori",
+      "body": "Cari berdasarkan nama, lalu persempit daftar dengan filter."
+    },
+    "4": {
+      "title": "Kategori Anda",
+      "body": "Setiap baris adalah kategori beserta urutan dan statusnya. Buka salah satunya untuk mengeditnya."
+    },
+    "5": {
+      "title": "Tambahkan kategori",
+      "body": "Buat kategori atau subkategori baru. Anda dapat menyimpannya sebagai draf hingga siap dipublikasikan."
     }
   },
   "brands": {
     "1": {
-      "title": "Merek"
+      "title": "Merek",
+      "body": "Simpan merek yang Anda jual di satu tempat agar pembeli dapat menjelajahi dan memfilter berdasarkan merek."
+    },
+    "2": {
+      "title": "Ringkasan, daftar, dan draf",
+      "body": "Ringkasan menampilkan performa merek Anda. Daftar adalah tempat Anda mengelolanya, dan Draf berisi perubahan yang belum Anda publikasikan."
+    },
+    "3": {
+      "title": "Cari merek",
+      "body": "Cari berdasarkan nama, lalu persempit daftar dengan filter."
+    },
+    "4": {
+      "title": "Merek Anda",
+      "body": "Setiap baris adalah merek beserta situs web dan statusnya. Buka salah satu untuk mengeditnya."
+    },
+    "5": {
+      "title": "Tambahkan merek",
+      "body": "Buat merek baru. Anda dapat menyimpannya sebagai draf hingga Anda siap memublikasikannya."
     }
   },
   "catalogEnrichment": {
     "1": {
-      "title": "Pengayaan AI"
+      "title": "Pengayaan AI",
+      "body": "AI menulis deskripsi yang lebih lengkap dan contoh penggunaan untuk produk Anda. Anda menyetujui atau menolak setiap saran."
+    },
+    "2": {
+      "title": "Tiga tampilan",
+      "body": "Ringkasan menampilkan kemajuan, Saran berisi hal yang perlu ditinjau, dan Merek & kategori mendapat perlakuan yang sama."
+    },
+    "3": {
+      "title": "Kemajuan sekilas",
+      "body": "Lihat seberapa banyak katalog Anda yang sudah diperkaya dan apa yang menunggu tinjauan Anda."
     },
     "4": {
-      "title": "Filter berdasarkan status"
+      "title": "Filter menurut status",
+      "body": "Tampilkan saran yang menunggu, disetujui, atau ditolak, atau semuanya. Anda juga dapat mengekspor daftarnya."
+    },
+    "5": {
+      "title": "Tinjau saran",
+      "body": "Buka baris untuk membaca tulisan AI, lalu setujui atau tolak. Centang beberapa untuk memutuskan sekaligus."
+    },
+    "6": {
+      "title": "Jalankan semua",
+      "body": "Minta AI menyiapkan saran untuk produk Anda. Saran akan muncul di daftar untuk Anda tinjau."
     }
   },
   "dataSource": {
     "1": {
-      "title": "Sumber data"
+      "title": "Sumber data",
+      "body": "Tambahkan atau perbarui banyak produk sekaligus dari spreadsheet atau Google Sheet."
+    },
+    "2": {
+      "title": "Empat tab",
+      "body": "Ringkasan, Impor file, Google Sheet, dan Riwayat semua yang telah Anda impor."
+    },
+    "3": {
+      "title": "Mulai dari templat",
+      "body": "Unduh templat Excel dan isi satu produk per baris. SKU baru menambahkan produk, sedangkan SKU yang sudah ada akan memperbaruinya."
+    },
+    "4": {
+      "title": "Letakkan file Anda di sini",
+      "body": "Seret file Excel atau CSV Anda ke sini, atau klik untuk memilihnya."
     },
     "5": {
-      "title": "Unggah spreadsheet"
+      "title": "Unggah spreadsheet",
+      "body": "Pilih file yang sudah Anda isi untuk mengimpornya. Anda dapat memantau hasilnya di Riwayat."
     }
   },
   "drive": {
     "1": {
-      "title": "Drive"
+      "title": "Drive",
+      "body": "Simpan file, gambar, dan dokumen toko Anda di satu tempat, dan bagikan folder dengan tim Anda."
+    },
+    "2": {
+      "title": "Lokasi",
+      "body": "Beralih antara Drive Saya, Galeri, dan Sampah. Dokumen yang dibuat oleh toko Anda, seperti faktur, memiliki lokasinya sendiri."
+    },
+    "3": {
+      "title": "Cari dan filter",
+      "body": "Cari berdasarkan nama, filter menurut jenis file, dan beralih antara tampilan kisi dan daftar."
     },
     "4": {
-      "title": "Unggah file"
+      "title": "Unggah file",
+      "body": "Tambahkan file ke folder yang sedang Anda buka. Anda juga dapat menyeretnya langsung ke halaman."
     }
   },
   "inventory": {
     "1": {
-      "title": "Inventaris"
+      "title": "Persediaan",
+      "body": "Ketahui berapa banyak stok yang Anda miliki, bagaimana pergerakannya, dan berapa nilainya."
+    },
+    "2": {
+      "title": "Ringkasan, buku besar, penilaian",
+      "body": "Ringkasan menampilkan kondisi stok Anda, buku besar stok mencantumkan setiap pergerakan, dan penilaian menunjukkan nilai stok Anda."
+    },
+    "3": {
+      "title": "Kondisi stok",
+      "body": "Grafik dan peringatan tentang stok Anda, seperti barang yang hampir habis dan saran pemesanan ulang."
+    },
+    "4": {
+      "title": "Filter daftar",
+      "body": "Cari berdasarkan produk, lalu persempit daftar dengan filter."
+    },
+    "5": {
+      "title": "Catatan stok",
+      "body": "Buku besar menampilkan setiap kali stok masuk atau keluar. Di Penilaian, gunakan Sesuaikan pada baris untuk mengoreksi jumlah."
     }
   },
   "suppliers": {
     "1": {
-      "title": "Pemasok"
+      "title": "Pemasok",
+      "body": "Simpan detail orang dan perusahaan tempat Anda membeli stok."
+    },
+    "2": {
+      "title": "Ringkasan, daftar, dan draf",
+      "body": "Ringkasan merangkum pembelian Anda, daftar berisi pemasok Anda, dan Draf menyimpan pemasok yang belum disimpan."
+    },
+    "3": {
+      "title": "Pembelian sekilas",
+      "body": "Pembelian yang diterima, uang yang dibayarkan kepada pemasok, pengantaran tepat waktu, dan pesanan yang terlambat."
+    },
+    "4": {
+      "title": "Cari pemasok",
+      "body": "Cari berdasarkan nama, lalu persempit daftar dengan filter."
+    },
+    "5": {
+      "title": "Pemasok Anda",
+      "body": "Nama, kontak, ketentuan pembayaran, dan jumlah pesanan pembelian untuk setiap pemasok. Edit atau nonaktifkan pemasok dari barisnya."
     },
     "6": {
-      "title": "Tambahkan pemasok"
+      "title": "Tambah pemasok",
+      "body": "Simpan pemasok baru beserta detail kontak dan ketentuan pembayaran agar Anda dapat membuat pesanan pembelian untuk mereka."
     }
   },
   "purchaseOrders": {
     "1": {
-      "title": "Pesanan pembelian"
+      "title": "Pesanan pembelian",
+      "body": "Pesan stok dari pemasok Anda dan catat saat stok tiba."
+    },
+    "2": {
+      "title": "Ringkasan, pesanan, dan draf",
+      "body": "Ringkasan merangkum pembelian Anda, Pesanan pembelian menampilkan semua pesanan, dan Draf menyimpan pesanan yang belum selesai."
+    },
+    "3": {
+      "title": "Sekilas tentang pesanan",
+      "body": "Pesanan yang dibuat dan diterima, pesanan yang masih terbuka atau terlambat, serta jumlah yang harus Anda bayar kepada pemasok."
+    },
+    "4": {
+      "title": "Cari pesanan",
+      "body": "Cari, lalu persempit daftar dengan filter."
+    },
+    "5": {
+      "title": "Pesanan pembelian Anda",
+      "body": "Setiap baris adalah pesanan kepada pemasok beserta statusnya. Tandai draf sebagai terkirim, lalu gunakan Terima saat barang tiba."
     },
     "6": {
-      "title": "Pesanan pembelian baru"
+      "title": "Pesanan pembelian baru",
+      "body": "Pilih pemasok dan barang yang akan dibeli, lalu simpan sebagai draf atau kirim."
     }
   },
   "shelving": {
     "1": {
-      "title": "Rak"
+      "title": "Penataan rak",
+      "body": "Beri kode pada setiap rak dan wadah agar Anda dapat menemukan stok dengan cepat."
+    },
+    "2": {
+      "title": "Ringkasan dan lokasi",
+      "body": "Ringkasan menampilkan penggunaan lokasi rak Anda. Lokasi adalah tempat Anda mengatur rak dan mencetak labelnya."
+    },
+    "3": {
+      "title": "Penggunaan rak",
+      "body": "Lihat jumlah lokasi yang Anda miliki, seberapa penuh lokasi tersebut, dan produk mana yang belum ditempatkan di rak."
+    },
+    "4": {
+      "title": "Pilih gudang",
+      "body": "Pilih gudang, lalu telusuri lorong, rak, dan wadah tingkat raknya satu per satu."
+    },
+    "5": {
+      "title": "Tambah gudang",
+      "body": "Tambahkan gudang baru di sini, lalu buat lorong, rak, dan tingkat raknya."
     }
   },
   "warehouses": {
     "1": {
-      "title": "Gudang"
+      "title": "Gudang",
+      "body": "Atur lokasi pengiriman stok Anda dan cara setiap pesanan memilih gudang."
+    },
+    "2": {
+      "title": "Empat tab",
+      "body": "Ringkasan, Gudang, Produk (isi setiap gudang), dan Perutean (cara pesanan memilih gudang)."
+    },
+    "3": {
+      "title": "Tab yang Anda pilih",
+      "body": "Ringkasan menampilkan cara pesanan dirutekan. Beralihlah ke tab lain untuk mengubah setiap bagian."
+    },
+    "4": {
+      "title": "Gudang Anda",
+      "body": "Setiap kartu menampilkan alamat, produk, pesanan terbuka, dan lokasi rak. Edit, jadikan default, atau nonaktifkan gudang."
+    },
+    "5": {
+      "title": "Tambah gudang",
+      "body": "Tambahkan gudang beserta alamatnya agar pesanan dapat dikirim dari gudang tersebut."
+    }
+  },
+  "amazon": {
+    "1": {
+      "title": "Amazon di toko Anda",
+      "body": "Pantau listing, pesanan, biaya, dan pencairan dana Amazon.in Anda di satu tempat."
+    },
+    "2": {
+      "title": "Hubungkan akun Amazon Anda",
+      "body": "Ketuk ikon roda gigi untuk menautkan akun penjual Amazon Anda. Fitur di bawah ini tidak berfungsi hingga akun terhubung."
+    },
+    "3": {
+      "title": "Tab untuk setiap tugas",
+      "body": "Ringkasan, penjualan dan pencairan dana, pesanan dan stok, pengembalian barang, listing, Buy Box, dan lainnya. Buka tab untuk melihat bagian tersebut."
+    },
+    "4": {
+      "title": "Yang Anda lihat sekarang",
+      "body": "Detail tab yang Anda pilih, seperti kesehatan listing, penjualan dan pencairan dana, atau biaya dan margin Anda."
+    },
+    "5": {
+      "title": "Perbarui data Anda",
+      "body": "Ikon-ikon ini mengambil data terbaru dari Amazon: status listing, penawaran pesaing, biaya, dan laporan. Gunakan saat angka terlihat sudah lama."
+    }
+  },
+  "flipkart": {
+    "1": {
+      "title": "Flipkart di toko Anda",
+      "body": "Kumpulkan pesanan, stok, dan pencairan dana Flipkart Anda di sini. Hubungkan akun penjual Anda terlebih dahulu, lalu gunakan tab."
+    },
+    "2": {
+      "title": "Tab untuk setiap tugas",
+      "body": "Pesanan, pengembalian barang, listing, stok, penyelesaian dana, dan lainnya masing-masing memiliki tab. Buka salah satunya untuk mengelolanya."
+    },
+    "3": {
+      "title": "Yang Anda lihat sekarang",
+      "body": "Di Ringkasan, Anda dapat melihat apakah Flipkart sudah terhubung, peristiwa terakhir yang diterima, dan alamat web tujuan Flipkart mengirim pesanan. Tab lain menampilkan pesanan, pengembalian barang, dan penyelesaian dana."
+    },
+    "4": {
+      "title": "Hubungkan Flipkart",
+      "body": "Ketuk ikon roda gigi untuk memasukkan detail penjual Flipkart Anda. Setelah terhubung, pesanan dan pembaruan akan mulai muncul."
+    }
+  },
+  "myntra": {
+    "1": {
+      "title": "Myntra di toko Anda",
+      "body": "Kumpulkan pesanan, stok, dan pencairan dana Myntra Anda di sini. Hubungkan akun penjual Anda terlebih dahulu, lalu gunakan tab."
+    },
+    "2": {
+      "title": "Tab untuk setiap tugas",
+      "body": "Pesanan, pengembalian barang, listing, stok, penyelesaian dana, dan lainnya masing-masing memiliki tab. Buka salah satunya untuk mengelolanya."
+    },
+    "3": {
+      "title": "Yang Anda lihat sekarang",
+      "body": "Di Ringkasan, Anda dapat melihat apakah Myntra sudah terhubung, peristiwa terakhir yang diterima, dan alamat web tujuan Myntra mengirim pesanan. Tab lain menampilkan pesanan, pengembalian barang, dan penyelesaian dana."
+    },
+    "4": {
+      "title": "Hubungkan Myntra",
+      "body": "Ketuk ikon roda gigi untuk memasukkan detail penjual Myntra Anda. Setelah terhubung, pesanan dan pembaruan akan mulai muncul."
+    }
+  },
+  "ajio": {
+    "1": {
+      "title": "AJIO di toko Anda",
+      "body": "Kumpulkan pesanan, stok, dan pencairan dana AJIO Anda di sini. Hubungkan akun penjual Anda terlebih dahulu, lalu gunakan tab."
+    },
+    "2": {
+      "title": "Tab untuk setiap tugas",
+      "body": "Pesanan, pengembalian barang, listing, stok, penyelesaian dana, dan lainnya masing-masing memiliki tab. Buka salah satunya untuk mengelolanya."
+    },
+    "3": {
+      "title": "Yang Anda lihat sekarang",
+      "body": "AJIO tidak memiliki koneksi langsung, jadi Anda perlu mengunduh laporan dari AJIO Seller Central dan mengimpornya di tab Impor laporan. Tab lain menampilkan pesanan, pengembalian barang, dan penyelesaian dana."
+    },
+    "4": {
+      "title": "Hubungkan AJIO",
+      "body": "Ketuk ikon roda gigi untuk memasukkan detail penjual AJIO Anda. Setelah terhubung, pesanan dan pembaruan akan mulai muncul."
+    }
+  },
+  "financial": {
+    "1": {
+      "title": "Keuangan Anda di satu tempat",
+      "body": "Lihat piutang dari pelanggan, utang kepada pemasok, laba, dan arus kas Anda."
+    },
+    "2": {
+      "title": "Tab untuk setiap tampilan",
+      "body": "Piutang, utang, transaksi, laba rugi, arus kas, biaya pesan, dan biaya AI masing-masing memiliki tab."
+    },
+    "3": {
+      "title": "Angka untuk periode ini",
+      "body": "Tab yang Anda pilih menampilkan angkanya di sini. Ubah rentang tanggal untuk membandingkan per bulan atau per tahun."
+    }
+  },
+  "paymentConfirmations": {
+    "1": {
+      "title": "Pembayaran yang dikirim langsung kepada Anda",
+      "body": "Pembayaran dari pelanggan yang membayar langsung kepada Anda, misalnya melalui transfer bank, menunggu di sini hingga Anda mengonfirmasi bahwa dana telah diterima."
+    },
+    "2": {
+      "title": "UPI atau transfer bank",
+      "body": "Beralih antara pembayaran UPI dan bukti transfer bank. Masing-masing memiliki daftar sendiri."
+    },
+    "3": {
+      "title": "Pilih yang akan ditampilkan",
+      "body": "Mulailah dengan pembayaran yang menunggu tindakan Anda. Beralihlah ke pembayaran yang disetujui atau ditolak untuk melihat riwayat."
+    },
+    "4": {
+      "title": "Periksa, lalu setujui atau tolak",
+      "body": "Cocokkan UTR (nomor referensi bank) dan jumlah setiap pembayaran dengan rekening koran Anda, lalu setujui atau tolak."
+    }
+  },
+  "invoices": {
+    "1": {
+      "title": "Faktur Anda",
+      "body": "Semua faktur online dan offline disimpan di sini. Buat, kirim, dan cari tagihan."
+    },
+    "2": {
+      "title": "Ringkasan, daftar, draf, add-on",
+      "body": "Ringkasan menampilkan total. Daftar memuat semua faktur. Draf adalah tagihan yang belum difinalkan, dan add-on adalah biaya tambahan yang dapat Anda gunakan kembali."
+    },
+    "3": {
+      "title": "Cari dan filter",
+      "body": "Cari faktur berdasarkan nomor atau pelanggan, persempit berdasarkan status atau tanggal, lalu ekspor hasil yang Anda lihat."
+    },
+    "4": {
+      "title": "Daftar faktur",
+      "body": "Setiap baris adalah satu faktur. Buka untuk melihatnya, mengunduh PDF, mengirimkannya melalui email, atau membatalkannya."
+    },
+    "5": {
+      "title": "Buat faktur",
+      "body": "Mulai faktur baru untuk pelanggan. Tambahkan item, lalu simpan sebagai draf atau finalkan."
+    }
+  },
+  "quotations": {
+    "1": {
+      "title": "Penawaran harga Anda",
+      "body": "Kirim penawaran harga kepada pelanggan bisnis sebelum mereka membeli, dan pantau penawaran yang mereka terima."
+    },
+    "2": {
+      "title": "Ringkasan, daftar, draf, add-on",
+      "body": "Ringkasan menampilkan total. Daftar memuat semua penawaran harga. Draf adalah penawaran harga yang masih Anda susun, dan add-on adalah biaya tambahan yang dapat Anda gunakan kembali."
+    },
+    "3": {
+      "title": "Cari dan filter",
+      "body": "Cari penawaran harga berdasarkan nomor atau pelanggan, persempit berdasarkan status atau tanggal, lalu ekspor hasil yang Anda lihat."
+    },
+    "4": {
+      "title": "Daftar penawaran harga",
+      "body": "Setiap baris adalah satu penawaran harga. Buka untuk melihatnya, mengeditnya, atau mengubahnya menjadi faktur."
+    },
+    "5": {
+      "title": "Buat penawaran harga",
+      "body": "Mulai penawaran harga baru. Tambahkan pelanggan dan item, lalu simpan."
+    }
+  },
+  "cashSale": {
+    "1": {
+      "title": "Penjualan tunai untuk pembeli langsung",
+      "body": "Tagih pelanggan yang datang langsung, secara tunai atau dengan kartu, tanpa pesanan online."
+    },
+    "2": {
+      "title": "Penjualan Anda sebelumnya",
+      "body": "Semua penjualan tunai yang telah Anda lakukan tercantum di sini. Buka salah satunya untuk melihat tagihan atau mencetaknya kembali."
+    },
+    "3": {
+      "title": "Mulai penjualan baru",
+      "body": "Ketuk di sini untuk memulai tagihan baru bagi pelanggan berikutnya."
+    },
+    "4": {
+      "title": "Tambahkan item",
+      "body": "Tambahkan produk yang dibeli pelanggan, lalu atur jumlah masing-masing."
+    },
+    "5": {
+      "title": "Pilih cara pembayaran",
+      "body": "Pilih tunai, atau kartu jika pelanggan membayar melalui terminal kartu milik Anda."
+    },
+    "6": {
+      "title": "Selesaikan penjualan",
+      "body": "Selesaikan penjualan untuk menyimpan tagihan dan mengurangi stok Anda. Gunakan Tahan tagihan untuk menundanya dan melayani pelanggan lain terlebih dahulu."
+    }
+  },
+  "gst": {
+    "1": {
+      "title": "Laporan GST untuk SPT Anda",
+      "body": "Dapatkan angka penjualan dan pajak yang Anda perlukan saat melaporkan SPT GST. Halaman ini hanya menyajikan laporan; halaman ini tidak melaporkan SPT untuk Anda."
+    },
+    "2": {
+      "title": "Pilih periode",
+      "body": "Bulan ini, bulan lalu, dan kuartal ini langsung dimuat. Untuk tanggal pilihan Anda sendiri, atur tanggalnya lalu tekan tombol ambil data."
+    },
+    "3": {
+      "title": "Ringkasan total",
+      "body": "Faktur, nilai kena pajak, serta CGST, SGST, dan IGST untuk periode yang Anda pilih."
+    },
+    "4": {
+      "title": "Empat laporan",
+      "body": "GSTR-1 mencantumkan faktur penjualan Anda. GSTR-3B adalah ringkasan pajak yang harus Anda bayar. Status e-Invoice menampilkan faktur beserta IRN-nya (nomor e-faktur dari pemerintah). ITC menampilkan pajak yang dibayar atas pembelian Anda."
+    },
+    "5": {
+      "title": "Ekspor laporan",
+      "body": "Unduh laporan untuk tab dan periode yang sedang Anda lihat, untuk dibagikan kepada akuntan Anda."
+    }
+  },
+  "agent": {
+    "1": {
+      "title": "Asisten AI Anda",
+      "body": "Ajukan pertanyaan tentang toko Anda dengan bahasa sehari-hari, misalnya produk terlaris atau pengiriman yang tertahan. Asisten juga dapat melakukan perubahan, tetapi hanya setelah Anda menyetujuinya."
+    },
+    "2": {
+      "title": "Obrolan, ringkasan, perintah, alat",
+      "body": "Obrolan adalah tempat Anda berbicara. Ringkasan menunjukkan cara penggunaannya. Slash dan Alat menampilkan perintah siap pakai yang dapat Anda klik."
+    },
+    "3": {
+      "title": "Obrolan lama",
+      "body": "Buka percakapan sebelumnya. Obrolan Anda bersifat pribadi kecuali Anda membagikannya."
+    },
+    "4": {
+      "title": "Mulai obrolan baru",
+      "body": "Mulai percakapan baru saat Anda berganti topik."
+    },
+    "5": {
+      "title": "Ketik pertanyaan Anda",
+      "body": "Tulis apa yang Anda perlukan di sini. Jika asisten ingin mengubah sesuatu, asisten akan meminta persetujuan Anda terlebih dahulu."
     }
   },
   "agentLogs": {
+    "1": {
+      "title": "Yang dilakukan asisten",
+      "body": "Catatan tindakan yang dilakukan asisten AI di toko Anda, sehingga Anda selalu dapat memeriksanya."
+    },
+    "2": {
+      "title": "Filter log",
+      "body": "Persempit daftar berdasarkan tanggal atau detail lain, dan ekspor jika Anda memerlukan salinannya."
+    },
+    "3": {
+      "title": "Setiap balasan asisten",
+      "body": "Satu baris untuk setiap balasan yang menggunakan alat. Buka baris untuk melihat apa yang diminta dan hasil yang diterima."
+    },
     "4": {
-      "title": "Muat ulang"
+      "title": "Muat ulang",
+      "body": "Muat tindakan terbaru."
+    }
+  },
+  "siteBuilder": {
+    "1": {
+      "title": "Buat halaman toko Anda",
+      "body": "Rancang setiap halaman toko online Anda dari blok. Perubahan tetap tersimpan sebagai draf hingga Anda memublikasikannya."
+    },
+    "2": {
+      "title": "Mulai draf",
+      "body": "Buka atau mulai draf untuk mengedit dengan aman. Pelanggan tidak akan melihat apa pun hingga Anda memublikasikannya."
+    },
+    "3": {
+      "title": "Pilih halaman",
+      "body": "Pilih halaman yang ingin diedit, misalnya beranda, produk, atau halaman Anda sendiri."
+    },
+    "4": {
+      "title": "Blok Anda",
+      "body": "Ini adalah bagian-bagian halaman, dari atas ke bawah. Tambahkan, ubah urutan, atau buka salah satunya untuk mengubah teks dan gambarnya."
+    },
+    "5": {
+      "title": "Pratinjau langsung",
+      "body": "Lihat halaman Anda seperti yang akan dilihat pelanggan, diperbarui saat Anda mengedit."
+    },
+    "6": {
+      "title": "Publikasikan jika sudah siap",
+      "body": "Publikasikan akan mengirim draf Anda ke toko Anda."
+    }
+  },
+  "siteControls": {
+    "1": {
+      "title": "Kelola toko Anda dari sini",
+      "body": "Branding, detail kontak, pembayaran, pengantaran, notifikasi, dan lainnya ada di halaman ini."
+    },
+    "2": {
+      "title": "Pilih bagian",
+      "body": "Setiap tab mengelompokkan pengaturan terkait, seperti Toko, Pembayaran dan pajak, Pesanan dan pengantaran."
+    },
+    "3": {
+      "title": "Ubah dan langsung tersimpan",
+      "body": "Sakelar tersimpan begitu Anda menggesernya, dan teks tersimpan saat Anda mengklik di luar kolom. Sebagian besar perubahan berlaku dalam sekitar 30 detik."
     }
   },
   "productControls": {
     "1": {
-      "title": "Ubah banyak produk sekaligus"
+      "title": "Ubah banyak produk sekaligus",
+      "body": "Filter produk Anda, pilih beberapa, lalu terapkan satu perubahan ke semuanya, misalnya pembaruan harga atau stok."
+    },
+    "2": {
+      "title": "Langkah 1: filter",
+      "body": "Persempit ke produk yang Anda maksud, berdasarkan nama, kategori, merek, status, atau stok."
+    },
+    "3": {
+      "title": "Langkah 2: pilih",
+      "body": "Centang produk yang ingin diubah. Hanya produk yang dicentang yang akan terpengaruh."
+    },
+    "4": {
+      "title": "Langkah 3: pilih perubahan",
+      "body": "Pilih tindakan dan masukkan nilainya. Opsi ini tetap nonaktif hingga Anda memilih produk."
+    },
+    "5": {
+      "title": "Terapkan ke pilihan Anda",
+      "body": "Tekan terapkan untuk menjalankannya pada setiap produk yang dipilih."
+    },
+    "6": {
+      "title": "Riwayat dan urungkan",
+      "body": "Setiap perubahan dicatat di sini, dan Anda dapat mengurungkannya dari daftar ini."
+    }
+  },
+  "teamHub": {
+    "1": {
+      "title": "Mengobrol dengan tim Anda",
+      "body": "Kirim pesan ke rekan tim, adakan rapat, dan lihat siapa yang sedang online, semuanya di dalam panel admin Anda."
+    },
+    "2": {
+      "title": "Obrolan, rapat, orang",
+      "body": "Beralih antara percakapan, rapat, dan daftar tim Anda."
+    },
+    "3": {
+      "title": "Kirim pesan ke satu orang",
+      "body": "Mulai obrolan langsung dengan rekan tim."
+    },
+    "4": {
+      "title": "Buat grup",
+      "body": "Buat obrolan grup untuk suatu topik atau tim."
+    }
+  },
+  "settingsHub": {
+    "1": {
+      "title": "Pengaturan Anda",
+      "body": "Akun, tim, penyedia, asisten, dan opsi lain untuk seluruh toko Anda ada di sini."
+    },
+    "2": {
+      "title": "Pilih bagian",
+      "body": "Gunakan tab ini untuk berpindah antara akun, tim, nomor, penyedia, dan lainnya. Anda hanya melihat apa yang diizinkan oleh peran Anda."
+    },
+    "3": {
+      "title": "Akun Anda",
+      "body": "Nama, email, peran, dan area yang dapat Anda akses."
+    },
+    "4": {
+      "title": "Jaga keamanan proses masuk",
+      "body": "Siapkan verifikasi dua langkah untuk masuk dan simpan kode pemulihan Anda di tempat yang mudah dijangkau."
+    }
+  },
+  "customers": {
+    "1": {
+      "title": "Pelanggan Anda",
+      "body": "Semua orang yang memiliki akun di toko Anda tercantum di sini. Gunakan halaman ini untuk menemukan pelanggan dan melihat cara mereka berbelanja."
+    },
+    "2": {
+      "title": "Ringkasan dan daftar",
+      "body": "Ringkasan menunjukkan kondisi pelanggan Anda pada tanggal yang Anda pilih. Tab Pelanggan berisi daftar lengkap yang dapat Anda cari dan filter."
+    },
+    "3": {
+      "title": "Ringkasan pelanggan",
+      "body": "Lihat akun baru, pembeli berulang, pendapatan, dan pelanggan yang perlu diperhatikan pada tanggal yang Anda pilih."
+    },
+    "4": {
+      "title": "Cari dan filter",
+      "body": "Cari berdasarkan nama, email, atau telepon, lalu persempit daftar berdasarkan status, tanggal bergabung, dan lainnya. Anda juga dapat mengekspor apa yang Anda lihat."
+    },
+    "5": {
+      "title": "Daftar pelanggan",
+      "body": "Setiap baris adalah satu pelanggan. Centang beberapa baris untuk memberi tag, menandai, menonaktifkan, atau mengaktifkan kembali sekaligus, atau buka pelanggan untuk melihat pesanan dan obrolannya."
     }
   },
   "customerDetail": {
+    "1": {
+      "title": "Sekilas tentang pelanggan",
+      "body": "Semua informasi tentang satu pelanggan ada di halaman ini: obrolan, pesanan, catatan, dan akunnya. Periksa halaman ini sebelum Anda membalas atau menelepon."
+    },
+    "2": {
+      "title": "Hubungi dan skor kesehatan",
+      "body": "Mulai obrolan dukungan dari sini. Skor kesehatan menunjukkan seberapa besar kemungkinan pelanggan ini terus berbelanja."
+    },
     "3": {
-      "title": "Percakapan"
+      "title": "Percakapan",
+      "body": "Setiap obrolan dan email dengan pelanggan ini, serta seberapa cepat Anda biasanya membalas. Gunakan ini agar tidak ada yang dibiarkan menunggu."
     },
     "4": {
-      "title": "Pesanan terbaru"
+      "title": "Pesanan terbaru",
+      "body": "Pesanan terbaru dari pelanggan ini beserta status pembayaran dan pengantarannya. Buka salah satunya untuk melihat itemnya atau memperbaiki masalah."
+    },
+    "5": {
+      "title": "Catatan untuk tim Anda",
+      "body": "Catat apa yang Anda ketahui tentang pelanggan ini, seperti ukuran, janji, atau preferensi, agar siapa pun di tim Anda dapat melihatnya nanti."
+    },
+    "6": {
+      "title": "Tindakan akun",
+      "body": "Nonaktifkan pelanggan yang tidak boleh masuk, tandai akun yang mencurigakan, atau hapus datanya atas permintaan. Tindakan ini mengubah akun, jadi gunakan dengan hati-hati."
+    }
+  },
+  "crm": {
+    "1": {
+      "title": "Dasbor pelanggan Anda",
+      "body": "CRM menunjukkan siapa pelanggan Anda, siapa yang terus kembali, dan siapa yang perlu diingatkan. Periksa untuk menentukan siapa yang perlu Anda hubungi hari ini."
+    },
+    "2": {
+      "title": "Pilih tanggal",
+      "body": "Pilih periode yang ingin dilihat. Semua data di halaman ini dibandingkan dengan periode sebelumnya."
+    },
+    "3": {
+      "title": "Angka utama",
+      "body": "Total pelanggan dan pelanggan baru, pembeli aktif, serta pendapatan, masing-masing dibandingkan dengan periode sebelumnya. Cara cepat untuk mengetahui apakah bisnis sedang bertumbuh."
+    },
+    "4": {
+      "title": "Pelanggan terbaik Anda",
+      "body": "Siapa yang paling banyak berbelanja, dan seberapa baik hubungan Anda dengan pelanggan. Utamakan perhatian Anda pada mereka."
+    },
+    "5": {
+      "title": "Grup dan tag",
+      "body": "Pelanggan dikelompokkan ke dalam grup seperti baru, setia, atau berisiko, beserta tag yang paling sering Anda gunakan. Gunakan untuk memilih siapa yang akan dikirimi penawaran."
+    },
+    "6": {
+      "title": "Tindak sekarang",
+      "body": "Tren dan pelanggan yang memerlukan perhatian Anda hari ini, seperti pelanggan yang berhenti berbelanja atau tugas yang sudah jatuh tempo. Mulailah dari sini setiap pagi."
+    }
+  },
+  "tasks": {
+    "1": {
+      "title": "Tugas tindak lanjut",
+      "body": "Tugas adalah pengingat untuk menindaklanjuti pelanggan, seperti menelepon terkait pengembalian barang. Sebagian tugas dibuat otomatis saat ada hal yang perlu ditangani."
+    },
+    "2": {
+      "title": "Ringkasan dan tugas",
+      "body": "Ringkasan menampilkan jumlah tugas yang terbuka, lewat jatuh tempo, atau selesai, serta siapa yang menanganinya. Tab Tugas adalah daftar yang Anda kerjakan."
+    },
+    "3": {
+      "title": "Beban kerja tim",
+      "body": "Tugas terbuka, lewat jatuh tempo, dan selesai untuk tanggal yang Anda pilih, beserta bagian masing-masing orang. Ketahui siapa yang terhambat atau memiliki terlalu banyak tugas."
+    },
+    "4": {
+      "title": "Temukan tugas Anda",
+      "body": "Cari tugas, atau filter berdasarkan penanggung jawab, status, prioritas, dan tanggal jatuh tempo. Daftar awalnya menampilkan tugas terbuka milik Anda."
+    },
+    "5": {
+      "title": "Kerjakan daftar tugas",
+      "body": "Tugas dikelompokkan berdasarkan waktu jatuh temponya. Centang kotak saat tugas selesai, atau ubah penanggung jawabnya. Klik nama pelanggan untuk membuka datanya."
+    }
+  },
+  "reviews": {
+    "1": {
+      "title": "Ulasan pelanggan",
+      "body": "Ulasan yang diberikan pelanggan untuk produk Anda masuk ke sini terlebih dahulu. Baca ulasan tersebut, setujui yang layak, dan hapus yang tidak sesuai."
+    },
+    "2": {
+      "title": "Ringkasan dan ulasan",
+      "body": "Ringkasan menampilkan tren penilaian Anda. Tab Ulasan adalah daftar tempat Anda menyetujui atau menghapus setiap ulasan."
+    },
+    "3": {
+      "title": "Sekilas penilaian",
+      "body": "Rata-rata penilaian Anda dan jumlah ulasan yang masuk pada tanggal yang Anda pilih. Gunakan untuk menemukan produk yang membuat pelanggan kurang puas."
+    },
+    "4": {
+      "title": "Filter ulasan",
+      "body": "Cari, atau persempit berdasarkan status persetujuan, penilaian bintang, produk, dan tanggal. Daftar awalnya menampilkan ulasan yang menunggu persetujuan."
+    },
+    "5": {
+      "title": "Setujui atau hapus",
+      "body": "Baca setiap ulasan, lalu setujui agar dapat tampil di toko Anda, atau hapus jika tidak layak ditampilkan. Buka menu pada ulasan untuk tindakan ini."
     }
   },
   "businessCustomers": {
     "1": {
-      "title": "Pelanggan bisnis"
+      "title": "Pelanggan bisnis",
+      "body": "Toko dan perusahaan yang membeli dari Anda dalam jumlah besar dapat mengajukan akun bisnis. Tinjau siapa saja yang mengajukan dan kelola akun yang telah Anda setujui."
+    },
+    "2": {
+      "title": "Ringkasan dan akun",
+      "body": "Ringkasan menampilkan penjualan bisnis dan pengajuan yang menunggu tindakan Anda. Semua akun adalah daftar lengkap pelanggan bisnis."
+    },
+    "3": {
+      "title": "Pengajuan untuk ditinjau",
+      "body": "Penjualan dan pesanan bisnis, serta pengajuan baru yang menunggu persetujuan atau penolakan. Periksa ini terlebih dahulu agar tidak ada yang menunggu lama."
+    },
+    "4": {
+      "title": "Akun menurut status",
+      "body": "Jumlah akun yang tertunda, disetujui, atau ditolak. Klik kartu untuk melihat akun tersebut saja."
+    },
+    "5": {
+      "title": "Cari dan filter",
+      "body": "Cari akun berdasarkan perusahaan, kontak, NPWP, atau industri, lalu persempit daftar menurut status atau tanggal."
+    },
+    "6": {
+      "title": "Daftar akun",
+      "body": "Setiap baris adalah perusahaan beserta NPWP, industri, dan statusnya. Buka salah satunya untuk menyetujui atau menolak pengajuan dan melihat pesanannya."
+    }
+  },
+  "businessRfqs": {
+    "1": {
+      "title": "Permintaan penawaran harga",
+      "body": "Permintaan penawaran harga adalah saat pelanggan bisnis meminta harga untuk barang tertentu kepada Anda. Balas dengan penawaran Anda di sini, lalu ubah yang diterima menjadi pesanan."
+    },
+    "2": {
+      "title": "Ringkasan, daftar, dan draf",
+      "body": "Ringkasan menampilkan apa yang sedang menunggu. Semua permintaan penawaran harga berisi daftar lengkapnya. Draf balasan berisi balasan yang sudah Anda mulai tetapi belum dikirim."
+    },
+    "3": {
+      "title": "Yang perlu dibalas",
+      "body": "Permintaan penawaran harga yang diterima dan dikonversi, jumlah menurut status, serta permintaan yang masih menunggu jawaban Anda. Balaslah dengan cepat, karena pembeli sering bertanya ke beberapa toko."
+    },
+    "4": {
+      "title": "Permintaan penawaran harga menurut status",
+      "body": "Tertunda berarti belum dijawab. Dalam peninjauan berarti harga sedang dibahas. Dikonversi berarti sudah menjadi pesanan. Klik daftar untuk melihat masing-masing."
+    },
+    "5": {
+      "title": "Cari dan filter",
+      "body": "Cari permintaan penawaran harga berdasarkan nomor, perusahaan, atau kontak, lalu persempit daftar menurut status atau tanggal."
+    },
+    "6": {
+      "title": "Daftar permintaan penawaran harga",
+      "body": "Setiap baris adalah satu permintaan beserta barang dan statusnya. Buka salah satunya untuk melihat permintaan pelanggan, mengirim harga Anda, dan memprosesnya lebih lanjut."
+    }
+  },
+  "support": {
+    "1": {
+      "title": "Layanan pelanggan",
+      "body": "Obrolan dari situs web, aplikasi, dan email Anda masuk ke satu kotak masuk. Asisten menjawab terlebih dahulu, dan apa pun yang tidak dapat ditanganinya akan diteruskan kepada Anda."
+    },
+    "2": {
+      "title": "Cari obrolan",
+      "body": "Cari berdasarkan nama, telepon, email, atau nomor tiket untuk langsung menuju pelanggan."
+    },
+    "3": {
+      "title": "Obrolan yang memerlukan Anda",
+      "body": "Perlu ditangani petugas berisi obrolan yang tidak dapat diselesaikan asisten. Milik saya menampilkan obrolan yang ditugaskan kepada Anda. Gunakan tombol saluran di bawah untuk melihat satu sumber sekaligus."
+    },
+    "4": {
+      "title": "Kotak masuk Anda",
+      "body": "Setiap baris adalah obrolan pelanggan beserta pesan terbarunya. Obrolan yang belum dibaca menampilkan angka. Klik salah satunya untuk membaca dan membalas."
+    },
+    "5": {
+      "title": "Balas pelanggan",
+      "body": "Ketik jawaban Anda di sini. Beralihlah ke Catatan untuk menulis sesuatu yang hanya dapat dilihat tim Anda. Jika asisten masih menangani obrolan, tekan Gabung terlebih dahulu."
+    },
+    "6": {
+      "title": "Mulai obrolan sendiri",
+      "body": "Kirim pesan lebih dulu kepada pelanggan di WhatsApp dengan memasukkan nomornya. Berguna saat pelanggan menelepon Anda atau Anda ingin menindaklanjuti."
     }
   },
   "whatsapp": {
     "1": {
-      "title": "Kotak masuk WhatsApp"
+      "title": "Kotak masuk WhatsApp",
+      "body": "Mengobrol dengan pelanggan dan pemasok dari nomor WhatsApp Anda sendiri, langsung di sini. Hubungkan nomor Anda terlebih dahulu, lalu obrolan Anda akan muncul."
+    },
+    "2": {
+      "title": "Dua cara menghubungkan",
+      "body": "Tetap gunakan aplikasi WhatsApp Business di ponsel Anda dan pindai kode QR, atau gunakan nomor yang belum terdaftar di WhatsApp lalu konfirmasikan dengan OTP. Dengan OTP, Anda hanya dapat mengobrol dari halaman ini."
     },
     "3": {
-      "title": "Hubungkan nomor Anda"
+      "title": "Tautkan nomor Anda",
+      "body": "Tekan Tautkan WhatsApp. Jendela Meta akan terbuka: masuk, pilih bisnis Anda, lalu pindai kode QR atau konfirmasikan OTP. Hanya pemilik toko yang dapat melakukan ini."
+    },
+    "4": {
+      "title": "Nomor WhatsApp Anda",
+      "body": "Bagian ini menampilkan nomor yang tertaut, nama terverifikasinya, dan penilaian kualitasnya dari Meta. Ikon roda gigi membuka pengaturan untuk balasan otomatis, balasan cepat, dan lainnya."
     },
     "5": {
-      "title": "Obrolan Anda"
+      "title": "Obrolan Anda",
+      "body": "Cari berdasarkan nama atau nomor, lalu filter berdasarkan Belum Dibaca, Milik Saya, atau Belum Ditugaskan. Klik obrolan untuk membaca dan membalasnya. Pesanan dan pembayaran pelanggan tersebut ditampilkan di sampingnya."
+    },
+    "6": {
+      "title": "Mulai obrolan baru",
+      "body": "Tekan tombol plus untuk mengirim pesan kepada seseorang yang belum pernah menghubungi Anda. Ingat, WhatsApp hanya mengizinkan pesan pertama berformat bebas dalam jangka waktu 24 jam; jika tidak, gunakan templat yang telah disetujui."
     }
   },
   "campaigns": {
     "1": {
-      "title": "Kampanye"
+      "title": "Kampanye",
+      "body": "Kampanye adalah email otomatis yang dikirim saat pelanggan melakukan sesuatu, misalnya meninggalkan barang di keranjang. Cukup atur sekali dan kampanye akan terus berjalan."
+    },
+    "2": {
+      "title": "Empat tampilan",
+      "body": "Ringkasan menampilkan hasil. Kampanye mencantumkan kampanye yang Anda miliki. Skenario berisi pemicu dan audiens. Kinerja dan log menampilkan apa yang telah dikirim dan bagaimana hasilnya."
+    },
+    "3": {
+      "title": "Bagaimana hasilnya",
+      "body": "Pesan yang dikirim, dibuka, dan diklik, serta pesanan yang dihasilkan, untuk tanggal yang Anda pilih. Cara cepat untuk memeriksa apakah kampanye berjalan dengan baik."
+    },
+    "4": {
+      "title": "Cari dan filter",
+      "body": "Cari kampanye berdasarkan nama, atau filter berdasarkan status untuk melihat hanya yang Anda perlukan."
+    },
+    "5": {
+      "title": "Kampanye Anda",
+      "body": "Setiap kartu mewakili satu kampanye beserta saluran dan hasilnya. Buka salah satunya untuk mengedit pesan, menjedanya, atau melihat siapa saja penerimanya."
     },
     "6": {
-      "title": "Buat kampanye"
+      "title": "Buat kampanye",
+      "body": "Pilih penerima, waktu pengiriman, dan isi pesannya. Anda dapat memulai dari skenario bawaan, seperti keranjang yang ditinggalkan, atau membuat skenario sendiri."
     }
   },
   "customerPrograms": {
     "1": {
-      "title": "Program pelanggan"
+      "title": "Program pelanggan",
+      "body": "Program memberikan hadiah kepada pelanggan yang kembali berbelanja, seperti poin loyalitas, referensi, dan kartu hadiah. Di sini Anda dapat melihat kinerja setiap program."
+    },
+    "2": {
+      "title": "Ringkasan dan program",
+      "body": "Ringkasan membandingkan semua program sekaligus. Tab Program menguraikan setiap program secara terpisah."
+    },
+    "3": {
+      "title": "Semua program sekaligus",
+      "body": "Lihat berapa banyak yang diberikan dan dihasilkan setiap program secara berdampingan. Gunakan ini untuk memutuskan program mana yang layak dipertahankan."
+    },
+    "4": {
+      "title": "Detail satu program",
+      "body": "Setiap program memiliki bagian tersendiri beserta angkanya. Jika salah satunya dinonaktifkan, aktifkan terlebih dahulu di Kontrol Situs."
     }
   },
   "messaging": {
     "1": {
-      "title": "Messaging"
+      "title": "Perpesanan",
+      "body": "Kirim email satu kali kepada sekelompok pelanggan, misalnya pengumuman promo. Pengiriman sebelumnya beserta hasilnya tercantum di sini."
+    },
+    "2": {
+      "title": "Ringkasan dan pengiriman",
+      "body": "Ringkasan menampilkan pengantaran dan interaksi. Tab daftar menampilkan setiap pesan yang Anda kirim atau jadwalkan."
+    },
+    "3": {
+      "title": "Hasil sekilas",
+      "body": "Jumlah pesan yang terkirim, dibuka, dan diklik di semua saluran. Gunakan untuk melihat jenis pesan yang paling efektif."
+    },
+    "4": {
+      "title": "Cari dan filter",
+      "body": "Cari pesan berdasarkan namanya, atau filter berdasarkan saluran, status, dan tanggal."
+    },
+    "5": {
+      "title": "Pesan Anda",
+      "body": "Setiap baris adalah satu pengiriman beserta saluran, status, dan hasilnya. Buka untuk melihat siapa yang menerimanya, atau untuk mengeditnya jika masih berupa draf."
+    },
+    "6": {
+      "title": "Tulis pesan baru",
+      "body": "Pilih saluran dan pelanggan, tulis pesan, lalu kirim sekarang atau jadwalkan untuk nanti."
     }
   },
   "messagingTemplates": {
     "1": {
-      "title": "Templat pesan"
+      "title": "Templat pesan",
+      "body": "Templat adalah pesan siap pakai yang dapat Anda gunakan kembali, dengan isian seperti nama pelanggan yang terisi secara otomatis. Buat sekali, kirim berkali-kali."
     },
     "2": {
-      "title": "Saluran"
+      "title": "Kanal",
+      "body": "Beralih antara templat email, SMS, dan WhatsApp. Setiap saluran memiliki aturan dan daftarnya sendiri."
+    },
+    "3": {
+      "title": "Cari templat",
+      "body": "Cari berdasarkan nama untuk menemukan templat yang Anda perlukan."
+    },
+    "4": {
+      "title": "Templat Anda",
+      "body": "Pilih templat untuk membukanya di editor."
+    },
+    "5": {
+      "title": "Edit pesan",
+      "body": "Tulis teks dan tambahkan isian yang terisi sesuai pelanggan. Pratinjau menampilkan tampilannya nanti."
+    },
+    "6": {
+      "title": "Buat templat",
+      "body": "Mulai templat baru. Buat singkat dan jelas."
     }
   },
   "coupons": {
     "1": {
-      "title": "Kupon"
+      "title": "Kupon",
+      "body": "Kupon adalah kode yang dimasukkan pelanggan saat checkout untuk mendapatkan diskon. Buat kupon di sini dan lihat seberapa sering setiap kupon digunakan."
+    },
+    "2": {
+      "title": "Ringkasan dan daftar",
+      "body": "Ringkasan menampilkan performa kupon. Tab daftar memuat semua kupon sehingga Anda dapat mengedit atau menonaktifkannya."
+    },
+    "3": {
+      "title": "Performa kupon",
+      "body": "Diskon yang diberikan, pesanan yang menggunakan kupon, dan kode yang paling sering digunakan, untuk tanggal yang Anda pilih. Pastikan diskon mendatangkan pesanan."
+    },
+    "4": {
+      "title": "Cari dan filter",
+      "body": "Cari kupon berdasarkan kodenya, atau filter berdasarkan jenis, status, dan tanggal kedaluwarsa."
+    },
+    "5": {
+      "title": "Kupon Anda",
+      "body": "Setiap baris menampilkan kode, diskonnya, berapa kali digunakan, dan kapan berakhir. Buka salah satunya untuk mengubah atau menonaktifkannya."
+    },
+    "6": {
+      "title": "Tambah kupon",
+      "body": "Pilih kode, diskon, dan tanggal berlakunya. Tetapkan batas penggunaan dan minimum pesanan jika diperlukan."
     }
   },
   "offers": {
     "1": {
-      "title": "Penawaran"
+      "title": "Penawaran",
+      "body": "Penawaran adalah promo yang ditampilkan di toko Anda tanpa kode, seperti obral bertema untuk produk tertentu."
+    },
+    "2": {
+      "title": "Ringkasan dan penawaran",
+      "body": "Ringkasan menampilkan performa penawaran. Tab lainnya memuat penawaran produk dan draf Anda."
+    },
+    "3": {
+      "title": "Performa penawaran",
+      "body": "Pesanan dan penjualan yang menggunakan penawaran, untuk tanggal yang Anda pilih. Lihat promo mana yang layak dijalankan kembali."
+    },
+    "4": {
+      "title": "Penawaran bank",
+      "body": "Penawaran ini berasal dari penyedia pembayaran Anda, Razorpay, dan dibuat di dasbor Razorpay, bukan di sini. Halaman ini menampilkan penawaran yang sedang aktif di toko Anda."
     },
     "5": {
-      "title": "Penawaran produk"
+      "title": "Penawaran produk",
+      "body": "Penawaran produk mengelompokkan produk dalam satu tema dengan tanggal mulai dan berakhir, seperti obral musim panas. Pelanggan melihatnya di toko Anda."
+    },
+    "6": {
+      "title": "Tambah penawaran",
+      "body": "Beri nama, pilih produk, lalu atur tanggalnya. Anda dapat kembali nanti untuk memperpanjang atau mengakhirinya."
     }
   },
   "reviewForms": {
     "1": {
-      "title": "Formulir ulasan"
+      "title": "Formulir ulasan",
+      "body": "Formulir ulasan adalah halaman yang dapat dibagikan, tempat pelanggan memberi penilaian dan masukan untuk toko Anda. Pelanggan yang puas dapat diarahkan untuk menulis ulasan di Google dan mendapatkan kupon sebagai ucapan terima kasih."
+    },
+    "2": {
+      "title": "Ringkasan dan formulir",
+      "body": "Ringkasan menampilkan jumlah formulir yang dikirim dan dijawab. Tab Formulir mencantumkan semua formulir yang Anda buat."
+    },
+    "3": {
+      "title": "Sekilas tanggapan",
+      "body": "Formulir yang dikirim, yang dijawab, dan penilaian yang diterima. Rata-rata yang rendah menjadi tanda untuk memeriksa apa yang salah."
+    },
+    "4": {
+      "title": "Cari dan filter",
+      "body": "Cari formulir berdasarkan nama, atau filter berdasarkan status dan tanggal."
+    },
+    "5": {
+      "title": "Formulir Anda",
+      "body": "Setiap baris berisi satu formulir beserta tautan dan jawabannya. Salin tautannya untuk membagikannya melalui WhatsApp, SMS, atau email."
     },
     "6": {
-      "title": "Buat formulir"
+      "title": "Buat formulir",
+      "body": "Beri nama formulir dan pilih pertanyaannya. Anda dapat menawarkan kupon kepada pelanggan yang menyelesaikannya agar lebih banyak yang membalas."
     }
   },
   "socialPosts": {
     "1": {
-      "title": "Postingan media sosial"
+      "title": "Postingan media sosial",
+      "body": "Rencanakan dan publikasikan postingan ke akun media sosial Anda dari satu tempat. Kalender menampilkan postingan yang dijadwalkan dan yang sudah terkirim."
+    },
+    "2": {
+      "title": "Hubungkan akun Anda",
+      "body": "Tautkan halaman Facebook, Instagram, atau lainnya terlebih dahulu. Postingan hanya dapat dikirim ke akun yang telah Anda hubungkan di sini."
     },
     "3": {
-      "title": "Bagian"
+      "title": "Bagian",
+      "body": "Kalender menampilkan rencana postingan. Tulis untuk membuat postingan baru. Berulang untuk mengulang postingan, Kotak Masuk dan Insight untuk balasan dan hasil, dan Akun berisi koneksi Anda."
+    },
+    "4": {
+      "title": "Kalender postingan Anda",
+      "body": "Setiap hari menampilkan postingan yang direncanakan untuk hari itu. Klik sebuah hari untuk melihatnya dan menambahkan postingan baru. Gunakan Sebelumnya dan Berikutnya untuk berpindah bulan."
     }
   },
   "googleAds": {
     "1": {
-      "title": "Google Ads"
+      "title": "Google Ads",
+      "body": "Lihat dan kelola iklan yang menampilkan produk Anda di Google Penelusuran dan Shopping. Iklan menggunakan uang sungguhan, jadi periksa setiap perubahan sebelum menyimpannya."
+    },
+    "2": {
+      "title": "Belum terhubung",
+      "body": "Toko ini belum memiliki akun Google Ads yang ditautkan, sehingga tidak ada yang dapat ditampilkan. Hubungkan akun Anda terlebih dahulu."
     },
     "3": {
-      "title": "Hubungkan akun Anda"
+      "title": "Hubungkan akun Anda",
+      "body": "Buka ini untuk menautkan akun Google Ads Anda atau mengubah akun yang digunakan."
     },
     "4": {
-      "title": "Bagian"
+      "title": "Bagian",
+      "body": "Ringkasan terlebih dahulu, lalu Kampanye, Grup iklan dan iklan, Kata kunci, Produk, dan lainnya. Rekomendasi dan Riwayat perubahan membantu Anda melihat saran Google dan apa saja yang berubah."
+    },
+    "5": {
+      "title": "Baca angkanya",
+      "body": "Menampilkan biaya, klik, dan konversi. ROAS (return on ad spend) adalah penjualan yang dihasilkan iklan untuk setiap rupee biaya iklan; makin tinggi makin baik."
     },
     "6": {
-      "title": "Buat kampanye"
+      "title": "Buat kampanye",
+      "body": "Membuka penyiapan terpandu untuk kampanye baru. Kampanye disimpan sebagai draf terlebih dahulu, sehingga tidak ada yang ditayangkan dan tidak ada biaya yang terpakai hingga Anda memublikasikannya."
     }
   },
   "merchant": {
     "1": {
-      "title": "Google Merchant Center"
+      "title": "Google Merchant Center",
+      "body": "Merchant Center adalah tempat produk Anda dicantumkan untuk Google Shopping. Halaman ini menyinkronkan katalog Anda dan menampilkan masalah yang membuat produk tidak dapat ditampilkan."
+    },
+    "2": {
+      "title": "Belum terhubung",
+      "body": "Belum ada akun Merchant Center yang ditautkan ke toko ini. Hubungkan akun untuk mulai menyinkronkan produk."
+    },
+    "3": {
+      "title": "Hubungkan atau ganti akun",
+      "body": "Buka ini untuk menautkan akun Merchant Center Anda atau beralih ke akun lain."
     },
     "4": {
-      "title": "Bagian"
+      "title": "Bagian",
+      "body": "Produk dan sinkronisasi menampilkan apa yang telah dikirim ke Google. Masalah mencantumkan produk yang ditolak atau diberi peringatan oleh Google. Performa, Promosi, dan Pengiriman mencakup sisanya."
+    },
+    "5": {
+      "title": "Pilih periode",
+      "body": "Pilih rentang tanggal untuk angka yang ditampilkan, misalnya 7 atau 30 hari terakhir."
+    },
+    "6": {
+      "title": "Baca laporan",
+      "body": "Setiap bagian menampilkan tabel atau grafik. Perbaiki terlebih dahulu hal yang ditandai di bagian Masalah, karena produk yang mengalami error sama sekali tidak akan ditampilkan di Google."
     }
   },
   "metaAds": {
     "1": {
-      "title": "Meta Ads"
+      "title": "Meta Ads",
+      "body": "Lihat dan kelola iklan Facebook dan Instagram Anda di sini. Iklan menggunakan uang sungguhan, jadi periksa setiap perubahan sebelum Anda menyimpannya."
+    },
+    "2": {
+      "title": "Belum terhubung",
+      "body": "Belum ada akun iklan Meta yang ditautkan ke toko ini, sehingga tidak ada yang dapat ditampilkan. Hubungkan akun terlebih dahulu."
     },
     "3": {
-      "title": "Hubungkan akun Anda"
+      "title": "Hubungkan akun Anda",
+      "body": "Buka ini untuk masuk dengan Facebook dan memilih akun iklan yang akan digunakan. Anda dapat mengubahnya di sini nanti."
     },
     "4": {
-      "title": "Bagian"
+      "title": "Bagian",
+      "body": "Pertama Ringkasan, lalu Kampanye, Set iklan, dan Iklan. Set iklan adalah sekelompok iklan yang memiliki audiens yang sama. Audiens dan penempatan menunjukkan siapa yang melihat iklan tersebut dan di mana."
+    },
+    "5": {
+      "title": "Baca angkanya",
+      "body": "Menampilkan pengeluaran, jangkauan, klik, dan pembelian untuk tanggal yang Anda pilih. Bandingkan set iklan untuk melihat audiens mana yang menghasilkan lebih banyak penjualan sebanding dengan biayanya."
     },
     "6": {
-      "title": "Buat kampanye"
+      "title": "Buat kampanye",
+      "body": "Membuka penyiapan terpandu untuk kampanye baru. Kampanye disimpan sebagai draf terlebih dahulu, sehingga tidak ada yang ditayangkan dan tidak ada biaya yang terpakai hingga Anda memublikasikannya."
     }
   },
   "amazonAds": {
     "1": {
-      "title": "Amazon Ads"
+      "title": "Amazon Ads",
+      "body": "Lihat performa iklan bersponsor Anda di Amazon. Iklan menggunakan uang sungguhan, jadi periksa setiap perubahan sebelum Anda menyimpannya."
+    },
+    "2": {
+      "title": "Belum terhubung",
+      "body": "Belum ada akun Amazon Ads yang ditautkan ke toko ini, sehingga tidak ada yang dapat ditampilkan. Hubungkan akun terlebih dahulu."
     },
     "3": {
-      "title": "Hubungkan akun Anda"
+      "title": "Hubungkan akun Anda",
+      "body": "Buka ini untuk masuk dengan Amazon dan memilih profil iklan yang akan digunakan, satu untuk setiap negara tempat Anda berjualan."
     },
     "4": {
-      "title": "Bagian"
+      "title": "Bagian",
+      "body": "Ringkasan, Kampanye, Kata kunci, Istilah pencarian, dan Produk. Istilah pencarian adalah kata yang benar-benar diketik pembeli sebelum mereka melihat atau mengklik iklan Anda."
+    },
+    "5": {
+      "title": "Baca angkanya",
+      "body": "ACoS adalah biaya iklan dibagi dengan penjualan yang dihasilkan oleh iklan tersebut; makin rendah berarti biaya iklan per penjualan makin kecil. TACoS membandingkan biaya iklan dengan seluruh penjualan Anda, baik dari iklan maupun tidak."
+    },
+    "6": {
+      "title": "Perbarui data",
+      "body": "Tekan ini untuk mengambil angka terbaru dari Amazon. Laporan dapat tertunda sekitar satu hari, sehingga angka untuk hari-hari terakhir mungkin masih terlihat rendah."
     }
   },
   "flipkartAds": {
     "1": {
-      "title": "Flipkart Ads"
+      "title": "Flipkart Ads",
+      "body": "Lihat performa iklan Flipkart Ads Anda di sini. Iklan menggunakan uang sungguhan, jadi periksa setiap perubahan di marketplace itu sendiri sebelum Anda menyimpannya."
+    },
+    "2": {
+      "title": "Flipkart tidak memiliki API iklan",
+      "body": "Flipkart tidak menyediakan API kampanye bagi penjual, sehingga kampanye dibuat di Seller Hub melalui Ads, lalu Campaign Manager. Kampanye menggunakan saldo dompet iklan Flipkart Anda, jadi pastikan saldonya sudah diisi di sana."
+    },
+    "3": {
+      "title": "Buka portal Flipkart Ads",
+      "body": "Unduh laporan iklan Anda dari portal Flipkart Ads, lalu kembali ke sini untuk mengimpornya. Kampanye dan anggarannya dikelola di sana, bukan di sini."
     },
     "4": {
-      "title": "Buat kampanye"
+      "title": "Buat kampanye",
+      "body": "Ini akan membuka Seller Hub di Flipkart, tempat kampanye dibuat. Tidak ada yang dibuat dari halaman ini."
     },
     "5": {
-      "title": "Bagian"
+      "title": "Bagian",
+      "body": "Ringkasan menampilkan biaya dan penjualan per hari. Kampanye dan Produk merincinya. Impor adalah tempat Anda menambahkan laporan, dan Peringatan memberi tahu Anda jika ACoS, yaitu biaya iklan dibagi penjualan iklan, terlalu tinggi."
     },
     "6": {
-      "title": "Impor laporan"
+      "title": "Impor laporan",
+      "body": "Unduh laporan iklan dari portal dalam format CSV atau Excel, lalu pilih filenya di sini. Mengimpor laporan yang sama lagi akan menggantinya, sehingga tidak ada yang terhitung dua kali."
     }
   },
   "myntraAds": {
     "1": {
-      "title": "Myntra Ads"
+      "title": "Myntra Ads",
+      "body": "Lihat performa iklan Myntra Ads Anda di sini. Iklan menggunakan uang sungguhan, jadi periksa setiap perubahan di marketplace itu sendiri sebelum Anda menyimpannya."
+    },
+    "2": {
+      "title": "Tidak ada API iklan",
+      "body": "Myntra Ads tidak menyediakan API iklan bagi penjual, sehingga halaman ini tidak dapat membuat atau mengubah kampanye. Angka di sini berasal dari laporan yang Anda impor."
+    },
+    "3": {
+      "title": "Buka konsol Myntra Ads",
+      "body": "Unduh laporan iklan Anda dari konsol Myntra Ads, lalu kembali ke sini untuk mengimpornya. Kampanye dan anggarannya dikelola di sana, bukan di sini."
     },
     "4": {
-      "title": "Bagian"
+      "title": "Bagian",
+      "body": "Ringkasan menampilkan biaya dan penjualan per hari. Kampanye dan Produk merincinya. Impor adalah tempat Anda menambahkan laporan, dan Peringatan memberi tahu Anda jika ACoS, yaitu biaya iklan dibagi penjualan iklan, terlalu tinggi."
     },
     "5": {
-      "title": "Impor laporan"
+      "title": "Impor laporan",
+      "body": "Unduh laporan iklan dari portal dalam format CSV atau Excel, lalu pilih filenya di sini. Mengimpor laporan yang sama lagi akan menggantinya, sehingga tidak ada yang terhitung dua kali."
     }
   },
   "ajioAds": {
     "1": {
-      "title": "AJIO Ads"
+      "title": "AJIO Ads",
+      "body": "Lihat performa iklan AJIO Ads Anda di sini. Iklan menggunakan uang sungguhan, jadi periksa setiap perubahan di marketplace itu sendiri sebelum Anda menyimpannya."
+    },
+    "2": {
+      "title": "Tidak ada API iklan",
+      "body": "AJIO Ads tidak menyediakan API iklan bagi penjual, sehingga halaman ini tidak dapat membuat atau mengubah kampanye. Angka di sini berasal dari laporan yang Anda impor."
+    },
+    "3": {
+      "title": "Buka AJIO Seller Central",
+      "body": "Unduh laporan iklan Anda dari AJIO Seller Central, lalu kembali ke sini untuk mengimpornya. Kampanye dan anggarannya dikelola di sana, bukan di sini."
     },
     "4": {
-      "title": "Bagian"
+      "title": "Bagian",
+      "body": "Ringkasan menampilkan biaya dan penjualan per hari. Kampanye dan Produk merincinya. Impor adalah tempat Anda menambahkan laporan, dan Peringatan memberi tahu Anda jika ACoS, yaitu biaya iklan dibagi penjualan iklan, terlalu tinggi."
     },
     "5": {
-      "title": "Impor laporan"
+      "title": "Impor laporan",
+      "body": "Unduh laporan iklan dari portal dalam format CSV atau Excel, lalu pilih filenya di sini. Mengimpor laporan yang sama lagi akan menggantinya, sehingga tidak ada yang terhitung dua kali. AJIO tidak memublikasikan format laporan, jadi pastikan kolomnya sesuai sebelum Anda mengandalkan angkanya."
+    }
+  },
+  "home": {
+    "1": {
+      "title": "Selamat datang di Beranda",
+      "body": "Mulailah dengan pertanyaan atau pilih saran. Ringkasan hari Anda, hal-hal yang memerlukan perhatian Anda, dan pintasan semuanya dapat diakses dengan satu ketukan."
+    },
+    "2": {
+      "title": "Hari Anda dalam satu baris",
+      "body": "Jumlah hal yang sedang menunggu, masing-masing tertaut ke halamannya. Penjualan kemarin juga ada di sini."
+    },
+    "3": {
+      "title": "Tanyakan apa saja",
+      "body": "Ketik apa yang Anda perlukan atau lampirkan file. Asisten akan meminta persetujuan Anda sebelum mengubah apa pun."
+    },
+    "4": {
+      "title": "Saran untuk hari ini",
+      "body": "Kartu yang disusun dari hal-hal yang sedang menunggu saat ini. Cukup satu ketukan untuk memulai tugas."
+    },
+    "5": {
+      "title": "Hal yang perlu Anda tangani",
+      "body": "Penjualan hari ini dan kemajuan penyiapan Anda juga ada di sini. Buka daftar untuk melihat semua peringatan, yang merah sebelum yang kuning."
+    },
+    "6": {
+      "title": "Pintasan",
+      "body": "Buka dengan cepat halaman yang paling sering Anda kunjungi."
     }
   }
 }

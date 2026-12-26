@@ -9,12 +9,12 @@
     "categories": "Categorías",
     "about": "Quiénes somos",
     "support": "Soporte",
-    "portal": "Empresas",
+    "portal": "Portal de empresas",
     "logoAlt": "Logotipo de {name}",
     "account": "Cuenta",
     "profile": "Mi perfil",
     "orders": "Mis pedidos",
-    "quotes": "Mis cotizaciones",
+    "quotes": "Mis presupuestos",
     "signOut": "Cerrar sesión",
     "openMenu": "Abrir menú",
     "cart": "Carrito",
@@ -30,7 +30,7 @@
   },
   "product": {
     "share": "Compartir producto",
-    "shareText": "Echa un vistazo a {name}",
+    "shareText": "Mira {name}",
     "linkCopied": "¡Enlace copiado al portapapeles!",
     "businessOffer": "Oferta para empresas",
     "extrasTitle": "Videos, 3D y más",
@@ -59,7 +59,7 @@
       "upi": "UPI",
       "cards": "Tarjetas",
       "netBanking": "Banca en línea",
-      "wallets": "Billeteras",
+      "wallets": "Monederos",
       "cashOnDelivery": "Contra reembolso"
     },
     "buyBy": "Comprar por",
@@ -71,11 +71,11 @@
     "selectType": "Selecciona {type}",
     "selectWeight": "Selecciona el peso",
     "selectLength": "Selecciona la longitud",
-    "optionOutOfStock": "{name} (Agotado)",
+    "optionOutOfStock": "{name} (agotado)",
     "showFewer": "Mostrar menos",
     "showAll": "{count, plural, one {Mostrar {count} opción} many {Mostrar las {count} opciones} other {Mostrar las {count} opciones}}",
     "total": "Total",
-    "percentOff": "{percent} % de descuento",
+    "percentOff": "{percent}% de descuento",
     "youSave": "Ahorras {amount}",
     "discountBreakdown": "({mrp}% de descuento sobre el PVP + {business}% de descuento para empresas)",
     "inclusiveTaxes": "Todos los impuestos incluidos",
@@ -115,18 +115,18 @@
   },
   "quoteButton": {
     "trigger": "Solicitar cotización",
-    "title": "Solicitar una cotización",
+    "title": "Solicitar presupuesto",
     "itemsHint": "{count, plural, one {{count} artículo · haz clic en cada uno para fijar el precio objetivo} many {{count} artículos · haz clic en cada uno para fijar el precio objetivo} other {{count} artículos · haz clic en cada uno para fijar el precio objetivo}}",
     "current": "Actual",
-    "yourTarget": "Tu objetivo",
+    "yourTarget": "Tu precio objetivo",
     "discount": "Descuento",
-    "percentOff": "{percent} % de descuento",
+    "percentOff": "{percent}% de descuento",
     "maxDiscount": "El descuento máximo es del {percent}%: el precio objetivo mínimo es {amount}",
     "saving": "Ahorro potencial de {amount} por {unit} si se aprueba",
     "unit": "unidad",
     "atOrAbove": "El precio objetivo es igual o superior al precio actual",
-    "submitFailed": "No se pudo enviar la solicitud de cotización",
-    "submitted": "¡Solicitud de cotización {number} enviada! Nuestro equipo se pondrá en contacto contigo.",
+    "submitFailed": "No se pudo enviar la solicitud de presupuesto",
+    "submitted": "¡Solicitud de presupuesto {number} enviada! Nuestro equipo se pondrá en contacto contigo.",
     "inStock": "En stock",
     "outOfStock": "Agotado",
     "targetSet": "Precio objetivo fijado",
@@ -154,21 +154,21 @@
     "overLimit": "El precio objetivo supera el límite de descuento del {percent}%. Ajústalo antes de enviar.",
     "badPrice": "{item}: introduce el precio como importe, por ejemplo, {example}, o déjalo vacío.",
     "submitting": "Enviando…",
-    "submit": "Enviar cotización",
-    "submitMany": "{count, plural, one {Enviar cotización ({count} artículo)} many {Enviar cotización ({count} artículos)} other {Enviar cotización ({count} artículos)}}"
+    "submit": "Enviar solicitud de presupuesto",
+    "submitMany": "{count, plural, one {Enviar solicitud de presupuesto ({count} artículo)} many {Enviar solicitud de presupuesto ({count} artículos)} other {Enviar solicitud de presupuesto ({count} artículos)}}"
   },
   "home": {
     "metaTitle": "Para empresas — {name}",
-    "metaDescription": "Precios por volumen, facturas conformes con el GST, flujo de RFQ y soporte dedicado para equipos de compras."
+    "metaDescription": "Precio por volumen, facturas conformes con el GST, proceso de solicitud de presupuesto y soporte dedicado para equipos de compras."
   },
   "landing": {
     "eyebrow": "Para equipos de compras",
     "heroTitle": "Suministros industriales<br></br><accent>a precios para empresas</accent>",
     "heroBody": "Descuentos escalonados, facturación conforme con el GST, cotizaciones personalizadas y una experiencia de compra dedicada.",
     "bullets": {
-      "pricing": "Precios escalonados por volumen",
+      "pricing": "Precio por volumen escalonado",
       "invoices": "Facturas conformes con el GST",
-      "rfq": "Respuesta a RFQ en 24 h"
+      "rfq": "Respuesta a solicitudes de presupuesto en 24 h"
     },
     "registerBusiness": "Registra tu empresa",
     "signIn": "Iniciar sesión",
@@ -177,7 +177,7 @@
       "title": "Por qué registrarte como empresa",
       "subtitle": "Un portal independiente diseñado para compras recurrentes, procesos de GST y negociaciones por volumen.",
       "pricingBody": "Los compradores aprobados ven descuentos por categoría en cada producto, aplicados automáticamente al finalizar compra.",
-      "rfqTitle": "RFQ personalizadas",
+      "rfqTitle": "Solicitudes de presupuesto personalizadas",
       "rfqBody": "Solicita una cotización para cualquier carrito, negocia precios con nuestro equipo en la misma conversación y conviértela directamente en un pedido.",
       "invoicesBody": "Cada factura se genera con tu GSTIN, los códigos HSN y el desglose de impuestos correspondiente. Descárgala cuando quieras.",
       "supportTitle": "Soporte dedicado",
@@ -186,11 +186,11 @@
     "steps": {
       "title": "Cómo funciona",
       "subtitle": "Desde el registro hasta tu primera entrega, normalmente en menos de una semana.",
-      "registerTitle": "Registrarse",
-      "registerBody": "Regístrate con tu correo electrónico empresarial, tu GSTIN y tu dirección de envío.",
+      "registerTitle": "Regístrate",
+      "registerBody": "Regístrate con tu correo electrónico de empresa, tu GSTIN y tu dirección de envío.",
       "verifyTitle": "Obtén la verificación",
       "verifyBody": "Nuestro equipo verifica tus datos y aplica descuentos por categoría.",
-      "browseTitle": "Explora o solicita una RFQ",
+      "browseTitle": "Explora o solicita presupuesto",
       "browseBody": "Añade productos al carrito a precios para empresas o solicita una cotización personalizada.",
       "orderTitle": "Haz tu pedido y síguelo",
       "orderBody": "Paga o usa el crédito aprobado. Sigue la entrega de Delhivery en tiempo real."
@@ -202,8 +202,8 @@
       "creditQ": "¿Tengo que usar crédito?",
       "creditA": "No. Puedes pagar cada pedido con Razorpay, UPI o transferencia bancaria. El crédito a 30 días está disponible a petición cuando tu cuenta tenga algunos pedidos completados.",
       "pricingQ": "¿Puedo obtener precios por volumen sin registrarme?",
-      "pricingA": "Los precios del catálogo están disponibles para todos, pero los descuentos escalonados por categoría y el flujo de RFQ solo están disponibles para cuentas de empresa aprobadas.",
-      "catalogQ": "¿El catálogo es el mismo que el de la tienda para consumidores?",
+      "pricingA": "Los precios del catálogo están disponibles para todos, pero los descuentos escalonados por categoría y el proceso de solicitud de presupuesto solo están disponibles para cuentas de empresa aprobadas.",
+      "catalogQ": "¿El catálogo es el mismo que el de la tienda online para consumidores?",
       "catalogA": "Sí: los mismos SKU y el mismo inventario. El portal para empresas añade descuentos por categoría, facturación con GSTIN y el proceso de solicitud de cotizaciones."
     },
     "cta": {
@@ -216,7 +216,7 @@
     "empty": {
       "title": "Tu carrito está vacío",
       "body": "Empieza a comprar para añadir artículos a tu carrito",
-      "browse": "Explorar productos"
+      "browse": "Ver productos"
     },
     "noItems": {
       "title": "Tu carrito está vacío.",
@@ -246,7 +246,7 @@
       "regular": "Precio normal:",
       "businessPrice": "Precio para empresas:",
       "extraOff": "✦ {percent}% de descuento adicional",
-      "percentOff": "{percent} % de descuento",
+      "percentOff": "{percent}% de descuento",
       "digitalQty": "Cant. 1 · Digital",
       "loading": "Cargando",
       "decrease": "Reducir la cantidad de {name}",
@@ -266,7 +266,7 @@
       "couponPlaceholder": "Código de cupón",
       "apply": "Aplicar",
       "subtotal": "{count, plural, one {Subtotal ({count} artículo)} many {Subtotal ({count} artículos)} other {Subtotal ({count} artículos)}}",
-      "inclGst": "GST incluido",
+      "inclGst": "GST incl.",
       "coupon": "Cupón ({code})",
       "total": "Total",
       "youSave": "Ahorras {amount} con este cupón",
@@ -288,14 +288,14 @@
     },
     "toast": {
       "paymentConfirmed": "¡Pago confirmado!",
-      "paymentSuccessful": "¡Pago realizado con éxito!",
+      "paymentSuccessful": "¡Pago realizado correctamente!",
       "paymentCancelled": "Pago cancelado: tu carrito sigue aquí.",
       "previousCancelled": "Pedido anterior cancelado. Ya puedes realizar un nuevo pedido."
     },
     "errors": {
       "notConfirmed": "No se pudo confirmar el pago. Consulta Mis pedidos o contacta con soporte.",
       "gateway": "No se pudo cargar la pasarela de pago. Prueba el pago manual.",
-      "verification": "Error al verificar el pago",
+      "verification": "No se pudo verificar el pago",
       "verificationSupport": "Error al verificar el pago. Contacta con soporte.",
       "receivedUnconfirmed": "Pago recibido, pero la confirmación falló. Consulta Mis pedidos; si no aparece ningún pedido en 2 minutos, contacta con soporte indicando el ID de pago: {paymentId}",
       "initiate": "No se pudo iniciar el pago",
@@ -313,13 +313,13 @@
     },
     "items": {
       "title": "Artículos del pedido",
-      "percentOff": "{percent} % de descuento",
-      "inclGst": "incl. {amount} de GST al {percent}%"
+      "percentOff": "{percent}% de descuento",
+      "inclGst": "incl. {amount} de GST al {percent} %"
     },
     "address": {
       "title": "Dirección de entrega",
       "change": "Cambiar",
-      "landmark": "Punto de referencia: {landmark}",
+      "landmark": "Referencia: {landmark}",
       "phone": "Teléfono: {phone}"
     },
     "notes": {
@@ -334,7 +334,7 @@
       "confirmBody": "Nuestro equipo se pondrá en contacto contigo en breve para confirmar tu pedido y darte los datos de pago."
     },
     "trust": {
-      "secure": "Finalizar compra de forma segura",
+      "secure": "Pago seguro",
       "ssl": "Cifrado SSL de 256 bits",
       "returns": "Devoluciones fáciles",
       "returnPolicy": "Política de devolución de 7 días",
@@ -347,10 +347,10 @@
       "title": "Resumen del pedido",
       "subtotal": "Subtotal",
       "subtotalItems": "{count, plural, one {Subtotal ({count} artículo)} many {Subtotal ({count} artículos)} other {Subtotal ({count} artículos)}}",
-      "inclGst": "GST incluido",
+      "inclGst": "GST incl.",
       "coupon": "Cupón ({code})",
       "businessDiscount": "Descuento para empresas",
-      "delivery": "Entrega",
+      "delivery": "Envío",
       "free": "Gratis",
       "total": "Total",
       "taxNote": "Precio con todos los impuestos incluidos",
@@ -370,7 +370,7 @@
     },
     "points": {
       "rates": "Tasas de descuento personalizadas en tus categorías",
-      "rfq": "Solicitud de presupuesto (RFQ) para cualquier producto",
+      "rfq": "Solicitud de presupuesto para cualquier producto",
       "support": "Soporte dedicado para pedidos al por mayor",
       "history": "Historial completo de pedidos y facturas GST"
     },
@@ -383,7 +383,7 @@
       "failed": "No se pudo iniciar sesión. Inténtalo de nuevo."
     },
     "corner": {
-      "prompt": "¿Eres un nuevo socio comercial?",
+      "prompt": "¿Nuevo socio comercial?",
       "action": "Registrarse"
     },
     "backToStore": "← Volver a la tienda",
@@ -414,7 +414,7 @@
     "agree": "Acepto la <privacy>Política de privacidad</privacy> y los <terms>Términos y condiciones</terms>.",
     "footer": "¿Eres un nuevo socio comercial? <link>Solicita acceso</link>",
     "phoneModal": {
-      "titlePolicies": "Ya casi terminas",
+      "titlePolicies": "Ya casi está",
       "title": "Un último paso",
       "bodyPolicies": "Introduce tu número de móvil y acepta nuestras políticas para completar el inicio de sesión.",
       "body": "Introduce tu número de móvil para completar el inicio de sesión.",
@@ -443,9 +443,9 @@
       "prompt": "¿Ya tienes una cuenta?",
       "action": "Iniciar sesión"
     },
-    "title": "Registro de empresa",
+    "title": "Registro para empresas",
     "intro": "Crea una cuenta de socio comercial para acceder a precios exclusivos.",
-    "pleaseWait": "Espera…",
+    "pleaseWait": "Espera un momento…",
     "sendCode": "Enviar código de verificación",
     "haveAccount": "¿Ya tienes una cuenta? <link>Inicia sesión</link>",
     "changeEmail": "Cambiar correo electrónico",
@@ -455,7 +455,7 @@
     "errors": {
       "sessionExpired": "Tu sesión de registro ha caducado. Inténtalo de nuevo.",
       "googleSessionExpired": "La sesión de registro con Google ha caducado. Inténtalo de nuevo.",
-      "invalidOtp": "Código OTP no válido",
+      "invalidOtp": "Código no válido",
       "pinCode": "Introduce un código PIN válido de 6 dígitos",
       "pinLookup": "No se pudo buscar el código PIN: introduce la ciudad y el estado manualmente",
       "companyName": "El nombre de la empresa es obligatorio",
@@ -485,7 +485,7 @@
       "intro": "Cuéntanos sobre tu empresa; nuestro equipo revisará tu solicitud.",
       "firstName": "Nombre *",
       "firstPlaceholder": "Nombre",
-      "lastName": "Apellido",
+      "lastName": "Apellidos",
       "lastPlaceholder": "Apellido",
       "mobile": "Número de móvil *",
       "dob": "Fecha de nacimiento *",
@@ -522,14 +522,14 @@
       "email": "Una vez aprobada, recibirás una notificación por correo electrónico.",
       "signIn": "Vuelve a iniciar sesión para acceder a precios exclusivos para empresas y herramientas de cotización."
     },
-    "browse": "Explorar productos",
+    "browse": "Ver productos",
     "signInAgain": "Volver a iniciar sesión"
   },
   "about": {
     "title": "Acerca de {store}",
     "subtitle": "Tu socio de confianza en productos y servicios de calidad",
     "whoWeAre": "Quiénes somos",
-    "intro": "{store} es tu socio de confianza y ofrece una amplia selección de productos de calidad. Garantizamos una alta disponibilidad de componentes de calidad para todas tus necesidades.",
+    "intro": "{store} es tu socio de confianza, con una amplia selección de productos de calidad. Garantizamos una alta disponibilidad de componentes de calidad para todas tus necesidades.",
     "experience": "Con años de experiencia, nos hemos ganado una reputación de fiabilidad, calidad y una atención al cliente excepcional. Nuestra misión es que tus operaciones funcionen sin problemas con las herramientas y los productos adecuados.",
     "availability": "Garantizamos una alta disponibilidad de productos y componentes de calidad. ¡Cuenta con nosotros para obtener productos fiables y un servicio experto que mantenga tus operaciones sin interrupciones!",
     "whyUs": "Por qué elegirnos",
@@ -549,14 +549,14 @@
       "title": "Equipo experto",
       "body": "Nuestro personal especializado está listo para ayudarte a encontrar exactamente lo que necesitas."
     },
-    "offer": "Qué ofrecemos",
+    "offer": "Lo que ofrecemos",
     "categoryCount": "{count, plural, one {{count} categoría} many {{count} categorías} other {{count} categorías}}",
     "offerNote": "Productos premium de las marcas en las que confías",
     "viewCategories": "Ver todas las categorías",
     "ctaTitle": "¿Listo para empezar?",
     "ctaBody": "Contáctanos hoy para todo lo que necesites en productos y servicios.",
     "contact": "Contáctanos",
-    "browse": "Explorar productos"
+    "browse": "Ver productos"
   },
   "support": {
     "metaDescription": "Obtén ayuda con tus pedidos, pagos y mucho más.",
@@ -570,7 +570,7 @@
     "quickLinks": "Enlaces rápidos",
     "links": {
       "account": "Mi cuenta",
-      "products": "Explorar productos",
+      "products": "Ver productos",
       "categories": "Todas las categorías"
     },
     "legalTitle": "Avisos legales y políticas",
@@ -578,7 +578,7 @@
       "privacy": "Política de privacidad",
       "terms": "Términos y condiciones",
       "returns": "Política de devoluciones y reembolsos",
-      "shipping": "Política de envío",
+      "shipping": "Política de envíos",
       "cancellation": "Política de cancelación",
       "warranty": "Política de garantía",
       "grievance": "Reclamaciones"
@@ -592,7 +592,7 @@
     "sunday": "Domingo",
     "weekdayHours": "9 AM – 7 PM",
     "saturdayHours": "9 AM – 6 PM",
-    "closed": "Cerrado",
+    "closed": "Cerrada",
     "signInBody": "Inicia sesión para chatear con nuestro equipo de soporte y obtener ayuda con tus pedidos y tu cuenta."
   },
   "categories": {
@@ -601,14 +601,14 @@
     "productCount": "{count, plural, one {{count} producto} many {{count} productos} other {{count} productos}}",
     "subcategoriesLabel": "Subcategorías:",
     "more": "+{count} más",
-    "browseProducts": "Explorar productos",
+    "browseProducts": "Ver productos",
     "subcategories": "Subcategorías",
     "productsHeading": "Productos ({total})",
     "pageOf": "Página {page} de {totalPages}",
     "noun": "productos",
     "emptyTitle": "Aún no hay productos",
     "emptyBody": "Estamos añadiendo productos a esta categoría. ¡Vuelve pronto!",
-    "browseAll": "Ver todos los productos"
+    "browseAll": "Explorar todos los productos"
   },
   "products": {
     "title": "Todos los productos",
@@ -622,11 +622,11 @@
     "filterAll": "Todos",
     "status": {
       "pending": "Pendiente",
-      "reviewed": "Revisado",
+      "reviewed": "Revisada",
       "negotiating": "En negociación",
       "offer_accepted": "Oferta aceptada",
-      "converted": "Convertido",
-      "rejected": "Rechazado"
+      "converted": "Convertida",
+      "rejected": "Rechazada"
     },
     "message": {
       "pending": "Pendiente de revisión por nuestro equipo",
@@ -639,13 +639,13 @@
     "empty": {
       "title": "Aún no hay solicitudes de presupuesto",
       "hint": "Usa el botón “Solicitar presupuesto” en cualquier página de producto o en el carrito para empezar.",
-      "browse": "Explorar productos",
+      "browse": "Ver productos",
       "filtered": "No hay presupuestos con este estado en esta página."
     },
     "payment": {
-      "paid": "Pagada",
-      "partial": "Pagada parcialmente",
-      "unpaid": "No pagada"
+      "paid": "Pagado",
+      "partial": "Pagado parcialmente",
+      "unpaid": "No pagado"
     },
     "invoiceTotal": "Total de la factura",
     "quotedValue": "Valor presupuestado",
@@ -657,16 +657,16 @@
     "badge": {
       "pending": "Pendiente de revisión",
       "reviewed": "En curso",
-      "rejected": "No aceptado"
+      "rejected": "No aceptada"
     },
     "pageInfo": "Página {page} de {totalPages} · {total} en total",
     "previous": "Anterior",
-    "loading": "Cargando cotizaciones",
+    "loading": "Cargando solicitudes de presupuesto",
     "new": {
       "needItem": "Añade al menos un artículo con descripción.",
-      "failed": "No se pudo enviar la solicitud de cotización",
-      "crumb": "Nueva solicitud de cotización",
-      "title": "Enviar solicitud de cotización",
+      "failed": "No se pudo enviar la solicitud de presupuesto",
+      "crumb": "Nueva solicitud de presupuesto",
+      "title": "Enviar solicitud de presupuesto",
       "items": "Artículos",
       "addItem": "+ Añadir artículo",
       "itemNumber": "Artículo {number}",
@@ -680,7 +680,7 @@
       "notesPlaceholder": "Especificaciones, calidad, marca preferida…",
       "overallNotes": "Notas generales <hint>(opcional)</hint>",
       "overallPlaceholder": "Requisitos de entrega, contexto del proyecto, urgencia…",
-      "submit": "Enviar solicitud de cotización",
+      "submit": "Enviar solicitud de presupuesto",
       "loading": "Cargando"
     }
   },
@@ -690,37 +690,37 @@
       "reviewed": "En revisión",
       "negotiating": "En negociación",
       "offer_accepted": "Oferta aceptada",
-      "converted": "Cotización lista",
-      "rejected": "Rechazado"
+      "converted": "Presupuesto listo",
+      "rejected": "Rechazada"
     },
     "loading": "Cargando cotización",
-    "myQuotes": "Mis cotizaciones",
-    "submitted": "Enviada",
+    "myQuotes": "Mis presupuestos",
+    "submitted": "Enviado",
     "requestedItems": "Artículos solicitados",
     "messages": "Mensajes",
     "statusHeading": "Estado",
     "submittedOn": "Enviada el {date}",
-    "notFound": "No se encontró la cotización.",
-    "viewQuotation": "Ver cotización →",
+    "notFound": "No se encontró la solicitud de presupuesto.",
+    "viewQuotation": "Ver presupuesto →",
     "rejectionReason": "Motivo del rechazo:",
     "teamNote": "Nota de nuestro equipo:",
     "resubmit": {
       "title": "¿Necesitas hacer cambios e intentarlo de nuevo?",
-      "body": "Puedes enviar una nueva solicitud de cotización con los mismos artículos. Nuestro equipo la revisará como una solicitud nueva.",
+      "body": "Puedes enviar una nueva solicitud de presupuesto con los mismos artículos. Nuestro equipo la revisará como una solicitud nueva.",
       "placeholder": "Opcional: cualquier contexto actualizado o motivo del nuevo envío...",
       "submitting": "Enviando…",
-      "button": "Solicitar nueva cotización"
+      "button": "Solicitar nuevo presupuesto"
     },
-    "saved": "Los cambios se guardaron correctamente.",
+    "saved": "Los cambios se han guardado correctamente.",
     "editRequest": "Editar solicitud",
     "item": {
       "offerReceived": "Oferta recibida",
       "ourPrice": "Nuestro precio",
       "mrp": "PVP {price}",
-      "percentOff": "{percent} % de descuento",
-      "yourTarget": "Tu objetivo",
-      "percentDiscount": "{percent}% de descuento",
-      "quotedPrice": "Precio cotizado",
+      "percentOff": "{percent}% de descuento",
+      "yourTarget": "Tu precio objetivo",
+      "percentDiscount": "{percent} % de descuento",
+      "quotedPrice": "Precio presupuestado",
       "offered": "Ofrecido",
       "lineTotal": "Total de la línea",
       "target": "Objetivo: {amount}"
@@ -738,12 +738,12 @@
       "offeredPrices": "Precios ofrecidos",
       "none": "Aún no hay mensajes.",
       "accepted": "Oferta aceptada",
-      "acceptedBody": "Nuestro equipo está preparando tu cotización. Te avisaremos cuando esté lista.",
+      "acceptedBody": "Nuestro equipo está preparando tu presupuesto. Te avisaremos cuando esté listo.",
       "pendingOffer": "Tienes una oferta pendiente",
       "itemFallback": "Artículo",
       "accept": "Aceptar oferta",
       "negotiate": "Negociar / Contraofertar",
-      "counterPrices": "Tus precios de contraoferta",
+      "counterPrices": "Tus contraofertas de precio",
       "adminOffered": "El administrador ofreció {price}",
       "counterPlaceholder": "Explica tu contraoferta o haz una pregunta…",
       "sendCounter": "Enviar contraoferta",
@@ -751,11 +751,11 @@
     },
     "yourNotes": "Tus notas",
     "overallNotes": "Notas generales",
-    "notesPlaceholder": "Cualquier nota adicional…",
+    "notesPlaceholder": "Notas adicionales…",
     "linked": {
       "title": "Factura / Pedido",
       "payment": "Pago",
-      "paid": "Pagada",
+      "paid": "Pagado",
       "awaiting": "Pendiente de pago",
       "total": "Total",
       "received": "Pago recibido. ¡Gracias!",
@@ -772,7 +772,7 @@
       "networkRetry": "Error de red, inténtalo de nuevo",
       "send": "No se pudo enviar",
       "network": "Error de red",
-      "respond": "No se pudo responder",
+      "respond": "No se pudo enviar la respuesta",
       "resubmit": "No se pudo reenviar"
     }
   },
@@ -786,7 +786,7 @@
       "confirmTitle": "¿Solicitar la cancelación?",
       "confirmMessage": "¿Quieres solicitar la cancelación de este pedido? Esta acción no se puede deshacer.",
       "searchPlaceholder": "Buscar pedidos…",
-      "emptyTitle": "Aún no tienes pedidos",
+      "emptyTitle": "Aún no hay pedidos",
       "emptyBody": "Todavía no has hecho ningún pedido.",
       "startShopping": "Empezar a comprar",
       "qty": "Cant.: {value}",
@@ -811,7 +811,7 @@
       "changePhoto": "Cambiar foto de perfil",
       "profile": "Perfil",
       "signOutTitle": "Cerrar sesión",
-      "totalOrders": "Total de pedidos",
+      "totalOrders": "Pedidos totales",
       "totalSpent": "Total gastado",
       "activeOrders": "Pedidos activos",
       "recentSearches": "Búsquedas recientes",
@@ -819,14 +819,14 @@
       "phone": "Teléfono",
       "memberSince": "Miembro desde",
       "firstName": "Nombre *",
-      "lastName": "Apellido",
+      "lastName": "Apellidos",
       "defaultAddress": "Dirección predeterminada",
       "manage": "Gestionar",
       "near": "Cerca de {landmark}",
       "noAddress": "No tienes una dirección predeterminada guardada",
       "addAddress": "Añadir una dirección",
       "recentOrders": "Pedidos recientes",
-      "noOrders": "Aún no tienes pedidos",
+      "noOrders": "Aún no hay pedidos",
       "startShopping": "Empezar a comprar",
       "moreItems": "+{count} más",
       "signOut": "Cerrar sesión",
@@ -865,7 +865,7 @@
       "today": "Llega hoy",
       "outForDelivery": "En reparto",
       "tomorrow": "Llega mañana",
-      "expectedBy": "Previsto para el {date}",
+      "expectedBy": "Llegada prevista el {date}",
       "delayed": "Entrega retrasada",
       "courier": "Estimación del transportista",
       "estimated": "Entrega estimada"
@@ -873,7 +873,7 @@
     "confirm": {
       "cancelTitle": "¿Cancelar este pedido?",
       "requestTitle": "¿Solicitar la cancelación de este pedido?",
-      "cancelMessage": "Este pedido se cancelará de inmediato y se repondrá el stock. Esta acción no se puede deshacer.",
+      "cancelMessage": "Este pedido se cancelará de inmediato y se restablecerá el stock. Esta acción no se puede deshacer.",
       "requestMessage": "Tu solicitud de cancelación se enviará a nuestro equipo para su revisión. Te avisaremos cuando se apruebe o se rechace.",
       "cancelYes": "Sí, cancelar pedido",
       "requestYes": "Sí, solicitar cancelación"
@@ -910,17 +910,17 @@
       "accessRevoked": "Acceso revocado",
       "digitalPending": "Artículo digital · acceso tras el pago",
       "billingAddress": "Dirección de facturación",
-      "landmark": "Punto de referencia: {landmark}",
+      "landmark": "Referencia: {landmark}",
       "phone": "Teléfono: {phone}",
       "notes": "Notas del pedido",
       "continueShopping": "Seguir comprando"
     },
     "totals": {
       "subtotal": "Subtotal",
-      "inclGst": "GST incluido",
+      "inclGst": "GST incl.",
       "discount": "Descuento",
       "businessDiscount": "Descuento para empresas",
-      "delivery": "Entrega",
+      "delivery": "Envío",
       "inclusive": "Precio con todos los impuestos incluidos"
     },
     "pay": {
@@ -937,24 +937,24 @@
       "payAmount": "Pagar {amount}",
       "contact": "Nuestro equipo se pondrá en contacto contigo para confirmar tu pedido y darte los datos de pago.",
       "failed": "El pago no se pudo completar. Inténtalo de nuevo para finalizar tu compra.",
-      "retry": "Reintentar el pago"
+      "retry": "Reintentar pago"
     }
   },
   "abroad": {
     "phoneHint": "Número de teléfono con código de país",
     "invalidPhone": "Introduce un número de teléfono válido",
     "home": {
-      "metaDescription": "Precios por volumen, facturas con impuestos, solicitudes de cotización y asistencia dedicada para equipos de compras."
+      "metaDescription": "Precio por volumen, facturas con impuestos, proceso de solicitud de presupuesto y asistencia dedicada para equipos de compras."
     },
     "landing": {
       "heroBody": "Descuentos escalonados, facturas a nombre de tu empresa, cotizaciones personalizadas y una experiencia de compra dedicada.",
       "invoices": "Facturas a nombre de tu empresa",
       "advantagesSubtitle": "Un portal independiente diseñado para compras recurrentes, facturación y negociaciones por volumen.",
       "invoicesBody": "Cada factura se emite a nombre de tu empresa, con tu número de identificación fiscal. Descárgala cuando quieras.",
-      "registerBody": "Regístrate con tu correo electrónico de empresa, tu número de identificación fiscal si lo tienes y tu dirección de envío.",
+      "registerBody": "Regístrate con el correo electrónico de tu empresa, tu número de identificación fiscal si lo tienes y tu dirección de envío.",
       "approvalA": "Normalmente, 1 día hábil después de recibir los datos de tu empresa y verificar su dirección. Recibirás un correo electrónico cuando se apruebe tu cuenta.",
       "catalogA": "Sí, los mismos SKU y el mismo stock. El portal para empresas añade descuentos por categoría, facturas a nombre de tu empresa y el proceso de solicitud de cotizaciones.",
-      "supportBody": "Respuesta prioritaria para incidencias con pedidos, devoluciones y envíos por volumen.",
+      "supportBody": "Respuesta prioritaria para incidencias con pedidos, devoluciones y despachos de gran volumen.",
       "orderBody": "Paga o usa el crédito aprobado. Sigue la entrega desde la página de tu pedido.",
       "creditA": "No. Puedes pagar cada pedido con uno de los métodos que se muestran al finalizar la compra. El crédito a 30 días está disponible bajo solicitud cuando tu cuenta tenga algunos pedidos completados."
     },
@@ -964,7 +964,7 @@
     "signup": {
       "shellSub": "Solicítalo una sola vez para acceder a precios profesionales, cotizaciones por volumen y facturación a nombre de tu empresa.",
       "taxId": "Número de identificación fiscal (opcional)",
-      "taxIdPlaceholder": "Número de IVA o número fiscal de la empresa",
+      "taxIdPlaceholder": "Número de IVA o identificación fiscal de la empresa",
       "companyPlaceholder": "Tu empresa"
     },
     "pending": {

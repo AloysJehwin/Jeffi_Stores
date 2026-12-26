@@ -8,7 +8,7 @@
     "strayVariant": "El código de barras {gtin} está en {label}, que se vende como {n} unidades: muévelo a la subvariante a la que pertenece.",
     "source": {
       "amazon": "De Amazon",
-      "brand_sheet": "Ficha de la marca",
+      "brand_sheet": "Hoja de la marca",
       "scan": "Escaneado",
       "manual": "Introducido",
       "unknown": "Origen desconocido"
@@ -64,17 +64,17 @@
       "progress": "{done} de {total} unidades",
       "status": {
         "queued": "En cola",
-        "running": "En curso",
-        "paused": "En pausa",
-        "done": "Listo",
-        "failed": "Error"
+        "running": "En ejecución",
+        "paused": "Pausado",
+        "done": "Hecho",
+        "failed": "Fallido"
       },
       "title": "Última sincronización con Amazon",
       "none": "Aún no se ha realizado ninguna sincronización."
     },
     "report": {
       "units": "Unidades",
-      "safe": "Con coincidencia",
+      "safe": "Conciliado",
       "review": "Por revisar",
       "notFound": "No encontrado",
       "errors": "Errores"
@@ -82,7 +82,7 @@
     "prefix": {
       "title": "Prefijos de código pendientes de decisión",
       "question": "Amazon tiene {n} artículos de {brand} con códigos que empiezan por {prefix}. ¿Confías en él para {brand}?",
-      "trust": "Fideicomiso (trust)",
+      "trust": "Confiar",
       "reject": "Rechazar",
       "trusted": "Prefijo aceptado. La próxima ejecución guardará esos códigos de barras.",
       "rejected": "Prefijo rechazado.",
@@ -105,7 +105,7 @@
     "tab": {
       "overview": "Resumen",
       "prefixes": "Prefijos",
-      "sheet": "Ficha de la marca"
+      "sheet": "Hoja de la marca"
     },
     "kpi": {
       "units": "Unidades en el catálogo",
@@ -122,8 +122,8 @@
   },
   "productForm": {
     "tabs": {
-      "basics": "Información básica",
-      "pricing": "Precios y existencias",
+      "basics": "Datos básicos",
+      "pricing": "Precio y stock",
       "media": "Imágenes y multimedia",
       "details": "Detalles y especificaciones",
       "channels": "Canales",
@@ -139,12 +139,12 @@
       "unsaved": "La comprobación de marketplaces se ejecuta después del primer guardado. Ya puedes completar los atributos de canal a continuación.",
       "checking": "Comprobando el producto en los marketplaces...",
       "loadError": "No se pudo cargar la comprobación de marketplaces.",
-      "checkAgain": "Comprobar de nuevo",
+      "checkAgain": "Volver a comprobar",
       "ready": "Listo",
       "toFix": "{count} por corregir",
       "notListed": "No publicado",
       "nothingToFix": "No hay nada que corregir.",
-      "error": "Corregir",
+      "error": "Por corregir",
       "warning": "Consejos",
       "fixIn": "Corregir en {place}",
       "listings": "{count, plural, one {{n} publicación} many {{n} publicaciones} other {{n} publicaciones}}: {mode}",
@@ -164,15 +164,15 @@
         "ajio": "AJIO"
       },
       "places": {
-        "basics": "Información básica",
-        "pricing": "Precios y existencias",
+        "basics": "Datos básicos",
+        "pricing": "Precio y stock",
         "media": "Imágenes y multimedia",
         "details": "Detalles y especificaciones",
         "variants": "Variantes",
         "subvariants": "Subvariantes",
         "channels": "Canales",
-        "brand": "Información básica",
-        "category": "Información básica"
+        "brand": "Datos básicos",
+        "category": "Datos básicos"
       },
       "attributesTitle": "Atributos de canal",
       "attributesHint": "Lo que piden los marketplaces en {kind}. Los obligatorios están marcados.",
@@ -180,7 +180,7 @@
       "fewerAttributes": "Menos atributos",
       "yes": "Sí",
       "no": "No",
-      "notSet": "Sin definir",
+      "notSet": "No configurado",
       "axesTitle": "Ejes de variación",
       "axesHint": "Qué significa cada nivel de variante para los marketplaces. La opción automática lo deduce de la etiqueta.",
       "axisAuto": "Automático ({kind})",
@@ -193,7 +193,7 @@
     "existingStockDot": "Existencias disponibles para asignar",
     "detailsNav": "Secciones de detalles",
     "detailsTabs": {
-      "overview": "Descripción general y uso",
+      "overview": "Resumen y uso",
       "specs": "Especificaciones",
       "commercial": "Comercial e impuestos",
       "compliance": "Cumplimiento normativo",
@@ -229,7 +229,7 @@
     },
     "stock": {
       "inStock": "En stock",
-      "lowStock": "Pocas existencias",
+      "lowStock": "Stock bajo",
       "outOfStock": "Agotado"
     },
     "fields": {
@@ -239,9 +239,9 @@
       "nameRequired": "Nombre *",
       "mrpExGst": "PVP máximo (sin GST)",
       "mrpExGstRequired": "PVP máximo (sin GST) *",
-      "mrpInclGst": "PVP máximo (GST incluido)",
+      "mrpInclGst": "PVP máximo (con GST)",
       "mrpIncl": "PVP máximo (incl.)",
-      "priceInclGst": "Precio (GST incluido)",
+      "priceInclGst": "Precio (con GST)",
       "priceExGst": "Precio (sin GST)",
       "priceIncl": "Precio (incl.)",
       "priceInclRequired": "Precio (incl.) *",
@@ -251,7 +251,7 @@
       "sellingPriceExGst": "Precio de venta (sin GST)",
       "discountPct": "% de descuento",
       "discShort": "% desc.",
-      "stockStatus": "Estado de existencias",
+      "stockStatus": "Estado del stock",
       "stockStatusRequired": "Estado de existencias *",
       "stockFromSubVariants": "Estado de existencias (de las subvariantes)",
       "gtinBarcode": "GTIN / Código de barras",
@@ -265,7 +265,7 @@
       "shipping": "Envío",
       "shipWeight": "Peso de envío (g)",
       "weightExample": "p. ej., 500",
-      "packageType": "Tipo de paquete",
+      "packageType": "Tipo de embalaje",
       "weightPerPiece": "Peso por pieza (g) *",
       "corrugatedHint": "Te recomendamos usar corrugated_box para artículos de más de 2 kg y obtener tarifas de envío precisas.",
       "dimensionsPerPiece": "Dimensiones por pieza (L × An × Al cm)",
@@ -281,7 +281,7 @@
     "basics": {
       "productName": "Nombre del producto *",
       "productNamePlaceholder": "Introduce el nombre del producto",
-      "skuPlaceholder": "Generado automáticamente",
+      "skuPlaceholder": "Se genera automáticamente",
       "regenerateSku": "Volver a generar el SKU a partir del nombre, la marca y la categoría",
       "skuManualHint": "Configurado manualmente: haz clic en ↺ para volver a generarlo a partir del nombre, la marca y la categoría",
       "skuAutoHint": "Generado automáticamente a partir del nombre, la marca y la categoría",
@@ -324,7 +324,7 @@
       "lowStockThresholdPlaceholder": "p. ej., 5: con esta cantidad o menos se muestra Stock bajo (déjalo en blanco si no quieres ninguno)",
       "stockStatusHint": "Disponibilidad que ven los clientes. La cantidad de inventario se gestiona por separado.",
       "weightExample": "p. ej., 500",
-      "length": "Largo",
+      "length": "Longitud",
       "breadth": "Ancho",
       "height": "Alto"
     },
@@ -359,8 +359,8 @@
       "tone": "Color",
       "tones": {
         "sale": "Oferta (rojo anaranjado)",
-        "accent": "Destacado",
-        "primary": "Marca",
+        "accent": "Acento",
+        "primary": "Principal",
         "dark": "Oscuro",
         "success": "Verde"
       },
@@ -408,11 +408,11 @@
       "expiryDate": "Fecha de caducidad",
       "manufactureDate": "Fecha de fabricación",
       "lotNumber": "Número de lote",
-      "regenerate": "Volver a generar",
+      "regenerate": "Regenerar",
       "shelfLocation": "Ubicación en estantería",
       "noLocation": "— ninguna —",
       "serialNumbers": "Números de serie",
-      "required": "({count} obligatorios)",
+      "required": "({count, plural, one {{count} obligatorio} many {{count} obligatorios} other {{count} obligatorios}})",
       "requiredPerStep": "({count} obligatorios: 1 por cada {step} unidades)",
       "entered": "{entered}/{count} introducidos",
       "enteredDone": "{entered}/{count} introducidos ✓",
@@ -423,7 +423,7 @@
     },
     "commercial": {
       "taxFinance": "Impuestos y finanzas",
-      "taxClass": "Categoría de impuesto",
+      "taxClass": "Clase de impuesto",
       "taxStandard": "Estándar",
       "taxReduced": "Reducido",
       "taxZero": "Cero",
@@ -437,12 +437,12 @@
       "certificationsPlaceholder": "CE, RoHS, ISO 9001 (separadas por comas)",
       "standard": "Norma de cumplimiento",
       "standardExample": "p. ej., DIN, ISO, EN, ASTM",
-      "safetyRating": "Clasificación de seguridad",
+      "safetyRating": "Valoración de seguridad",
       "safetyExample": "p. ej., IP65, Clase I",
       "warrantyMonths": "Garantía (meses)",
       "monthsExample": "p. ej., 12",
       "warrantyType": "Tipo de garantía",
-      "warrantyNone": "Ninguno",
+      "warrantyNone": "Ninguna",
       "warrantyManufacturer": "Fabricante",
       "warrantySeller": "Vendedor",
       "selectType": "Selecciona el tipo",
@@ -458,30 +458,30 @@
       "shelfLifeExample": "p. ej., 365"
     },
     "audience": {
-      "title": "Edad y público",
+      "title": "Edad y audiencia",
       "ageRange": "Rango de edad",
       "min": "Mín.",
       "max": "Máx.",
       "targetGender": "Género objetivo",
       "any": "— cualquiera —",
-      "male": "Masculino",
-      "female": "Femenino",
+      "male": "Hombre",
+      "female": "Mujer",
       "unisex": "Unisex",
-      "targetAudience": "Público objetivo <muted>(separado por comas)</muted>",
+      "targetAudience": "Audiencia objetivo <muted>(separada por comas)</muted>",
       "audienceExample": "p. ej., profesionales, estudiantes, bricolaje"
     },
     "lifecycle": {
       "title": "Estado y ciclo de vida",
       "condition": "Condición",
-      "new": "Nuevos",
+      "new": "Nuevo",
       "refurbished": "Reacondicionado",
       "used": "Usado",
       "openBox": "Caja abierta",
       "sortOrder": "Orden de clasificación",
       "sortOrderHint": "Menor = aparece primero",
       "launchDate": "Fecha de lanzamiento",
-      "discontinueDate": "Fecha de descatalogación",
-      "codAllowed": "Pago contra reembolso permitido"
+      "discontinueDate": "Fecha de retirada",
+      "codAllowed": "Contra reembolso permitido"
     },
     "logistics": {
       "title": "Envío y logística",
@@ -497,7 +497,7 @@
     "digital": {
       "title": "Digital y suscripción",
       "digitalProduct": "Producto digital",
-      "bundle": "Lote",
+      "bundle": "Pack",
       "subscription": "Suscripción",
       "licenseType": "Tipo de licencia",
       "licenseExample": "p. ej., MIT, Comercial",
@@ -505,7 +505,8 @@
       "fileFormatExample": "p. ej., PDF, ZIP, EXE",
       "platforms": "Compatibilidad de plataformas <muted>(separadas por comas)</muted>",
       "platformsExample": "p. ej., Windows, macOS, Linux",
-      "saveFirst": "Guarda primero el producto y luego sube los archivos en el panel Archivos digitales. Los compradores los abren en la bóveda."
+      "saveFirst": "Guarda primero el producto y luego sube los archivos en el panel Archivos digitales. Los compradores los abren en la bóveda.",
+      "noOnlinePayment": "Tu tienda aún no puede aceptar pagos en línea, así que los clientes no pueden pedir productos digitales. <link>Configura un pago en línea</link> para venderlos."
     },
     "subscription": {
       "intervalsOffered": "Intervalos de facturación ofrecidos",
@@ -521,7 +522,7 @@
       "prices": "Precios de suscripción",
       "addIntervalHint": "Añade un intervalo de facturación para establecer sus precios.",
       "item": "Artículo",
-      "oneTime": "Pago único",
+      "oneTime": "Único",
       "perCycle": "{interval} (₹ por ciclo)",
       "priceFor": "Precio de suscripción {interval} para {name}",
       "pricesHint": "Con GST incluido, como el precio de pago único. Déjalo en blanco para cobrar el precio de pago único en cada ciclo. Máximo ₹{max} por ciclo."
@@ -590,14 +591,14 @@
     },
     "confirm": {
       "digitalTitle": "¿Convertir en producto digital?",
-      "digitalMessage": "Su stock se establecerá en 0 y dejará de controlarse. Se eliminarán las variantes, las subvariantes, las unidades de venta y los datos de envío. Esta acción no se puede deshacer automáticamente.",
+      "digitalMessage": "Su stock se pondrá a 0 y dejará de controlarse. Se eliminarán las variantes, subvariantes, unidades de venta y datos de envío. Esto no se puede deshacer automáticamente.",
       "digitalConfirm": "Convertir",
-      "discardTitle": "¿Descartar el borrador?",
-      "discardMessage": "Se eliminarán todos los cambios no publicados de este borrador. El producto publicado se mantiene como está.",
+      "discardTitle": "¿Descartar borrador?",
+      "discardMessage": "Se eliminarán todos los cambios no publicados de este borrador. El producto publicado no cambiará.",
       "discardConfirm": "Descartar borrador",
       "deleteSubVariantTitle": "¿Eliminar esta subvariante?",
-      "deleteSubVariantNamed": "\"{name}\" se eliminará de la variante.",
-      "deleteSubVariantUnnamed": "Esta subvariante se eliminará de la variante."
+      "deleteSubVariantNamed": "Se eliminará «{name}» de la variante.",
+      "deleteSubVariantUnnamed": "Se eliminará esta subvariante de la variante."
     },
     "dialogs": {
       "removePerishable": "¿Quitar la marca de perecedero?",
@@ -662,7 +663,7 @@
       "allItems": "Todos los artículos",
       "product": "Producto",
       "fromPrice": "Precio desde (variante más barata)",
-      "inactive": "Inactiva",
+      "inactive": "Inactivo",
       "current": "Precio actual",
       "since": "Desde",
       "lowest": "Más bajo en 30 días",
@@ -686,14 +687,14 @@
     "fromCatalog": "Del catálogo",
     "discount": "% de descuento",
     "productDiscount": "Descuento a nivel de producto",
-    "mrpInclGst": "PVP máximo (GST incluido)",
+    "mrpInclGst": "PVP máximo (con GST)",
     "autoCalculated": "Calculado automáticamente",
-    "priceInclGst": "Precio (GST incluido)",
+    "priceInclGst": "Precio (con GST)",
     "priceExGst": "Precio (sin GST)",
-    "stockStatus": "Estado de existencias",
+    "stockStatus": "Estado del stock",
     "stock": {
       "inStock": "En stock",
-      "lowStock": "Pocas existencias",
+      "lowStock": "Stock bajo",
       "outOfStock": "Agotado"
     },
     "skuAuto": "SKU (automático)",
@@ -707,7 +708,7 @@
     "shipWeight": "Peso de envío (g)",
     "inheritWeight": "Heredar ({weight} g)",
     "required": "Obligatorio",
-    "packageType": "Tipo de paquete",
+    "packageType": "Tipo de embalaje",
     "inheritPackage": "Heredar ({type})",
     "inherit": "Heredar",
     "dimensions": "Dimensiones (L × An × Al cm)",
@@ -716,7 +717,7 @@
     "extraDeliveryDays": "Días de entrega adicionales",
     "extraDeliveryCharge": "Cargo de entrega adicional (₹)",
     "inheritValue": "De la variante ({value})",
-    "none": "Ninguno"
+    "none": "Ninguna"
   },
   "taxonomy": {
     "couldNotMatch": "No se encontró coincidencia",
@@ -744,7 +745,7 @@
       "other": "otro"
     },
     "deleteTitle": "Eliminar archivo",
-    "deleteMessage": "¿Eliminar \"{name}\"?",
+    "deleteMessage": "¿Eliminar «{name}»?",
     "reservationFailed": "Error en la reserva",
     "uploadFailed": "Error al subir el archivo",
     "finaliseFailed": "Error al finalizar",
@@ -774,8 +775,8 @@
       "confirm": "Retirar de la venta"
     },
     "walletBadge": {
-      "low": "El saldo para envíos está por debajo del mínimo: recárgalo",
-      "balance": "Saldo para envíos",
+      "low": "El monedero de envíos está por debajo del mínimo: recárgalo",
+      "balance": "Saldo del monedero de envíos",
       "unlimited": "Ilimitado"
     },
     "scanPopup": {
@@ -790,28 +791,28 @@
         "newCashSale": "Nueva venta al contado",
         "newInvoice": "Nueva factura",
         "newQuotation": "Nuevo presupuesto",
-        "newPo": "Nueva orden de compra",
+        "newPo": "Nueva OC",
         "editProduct": "Editar producto",
         "viewStock": "Ver existencias"
       }
     },
     "productPreview": {
-      "shelfLocations": "Ubicaciones en estanterías",
+      "shelfLocations": "Ubicaciones en estantería",
       "noShelfStock": "No hay existencias asignadas a ninguna ubicación en estantería",
       "fallbackTitle": "Producto",
       "openFullPage": "Abrir la página completa del producto",
-      "expand": "Ampliar",
+      "expand": "Expandir",
       "loading": "Cargando detalles…",
       "featured": "Destacado",
       "price": "Precio",
       "fromPrice": "Desde Rs. {price}",
       "category": "Categoría",
       "brand": "Marca",
-      "inventoryStock": "Existencias en inventario",
-      "acrossVariants": "(entre todas las variantes)",
+      "inventoryStock": "Stock de inventario",
+      "acrossVariants": "(en todas las variantes)",
       "listedOnline": "Publicado (en línea)",
       "hsnCode": "Código HSN",
-      "gstRate": "Tipo de GST",
+      "gstRate": "Tasa de GST",
       "basePrice": "Precio base",
       "description": "Descripción",
       "aiIntelligence": "Inteligencia IA",
@@ -833,7 +834,7 @@
       "notLoaded": "No se pudo cargar este producto. Es posible que se haya eliminado.",
       "stock": {
         "inStock": "En stock",
-        "lowStock": "Pocas existencias",
+        "lowStock": "Stock bajo",
         "outOfStock": "Agotado"
       }
     },
@@ -882,7 +883,7 @@
       "savePresetFailed": "No se pudo guardar el ajuste predefinido",
       "presetSaved": "Ajuste predefinido «{name}» guardado",
       "deletePresetTitle": "¿Eliminar este ajuste predefinido?",
-      "deletePresetMessage": "Se eliminará el ajuste predefinido de exportación \"{name}\".",
+      "deletePresetMessage": "Se eliminó el ajuste de exportación «{name}».",
       "deletePresetFailed": "No se pudo eliminar el ajuste predefinido",
       "presetDeleted": "Ajuste predefinido “{name}” eliminado",
       "exportFailed": "Error al exportar",
@@ -906,7 +907,7 @@
       "rows": "Filas",
       "from": "Desde",
       "to": "a",
-      "toLabel": "Para",
+      "toLabel": "Hasta",
       "counting": "Contando {noun}…",
       "noMatch": "Ningún resultado de {noun} coincide con estas opciones.",
       "willExport": "Se exportarán {count} {noun}.",
@@ -978,9 +979,9 @@
       "margin": "Margen",
       "mostViewed": "Más vistos",
       "noViews": "No hay visitas a productos en este periodo",
-      "views": "Visualizaciones",
+      "views": "Vistas",
       "orders": "Pedidos",
-      "viewToOrder": "De visita a pedido",
+      "viewToOrder": "De vista a pedido",
       "neverSold": "Nunca vendidos",
       "neverSoldCount": "Nunca vendidos ({shown})",
       "neverSoldHint": "Activos, publicados hace más de 30 días y nunca incluidos en un pedido pagado. Los más vistos primero.",
@@ -988,7 +989,7 @@
       "listed": "Publicado",
       "recentlyAdded": "Añadidos recientemente",
       "noneAdded": "No se añadieron productos en este periodo",
-      "complete": "Completar",
+      "complete": "Completo",
       "added": "Añadido",
       "priceChanges": "Cambios de precio",
       "manualCount": "{shown} manuales",
@@ -999,11 +1000,11 @@
       "averageChange": "Cambio promedio: {rate}",
       "noPriceChanges": "No hubo cambios de precio en este periodo",
       "from": "Desde",
-      "to": "Para",
-      "change": "Cambiar",
+      "to": "Hasta",
+      "change": "Variación",
       "source": "Origen",
       "when": "Cuándo",
-      "bulkSource": "En lote",
+      "bulkSource": "Masivo",
       "manualSource": "Manual"
     },
     "page": {
@@ -1017,7 +1018,7 @@
       "inventoryValue": "Valor del inventario",
       "total": "Total de productos",
       "featured": "Destacado",
-      "featuredSub": "Se muestra en la página de inicio de la tienda",
+      "featuredSub": "Se muestra en la página de inicio de la tienda online",
       "categories": "Categorías"
     },
     "columns": {
@@ -1026,7 +1027,7 @@
       "category": "Categoría",
       "brand": "Marca",
       "price": "Precio",
-      "stock": "Existencias",
+      "stock": "Stock",
       "status": "Estado"
     },
     "drafts": {
@@ -1088,7 +1089,7 @@
       "remove": "Quitar de destacados",
       "maxReached": "Se alcanzó el máximo de 6 destacados",
       "mark": "Marcar como destacado",
-      "feature": "Función"
+      "feature": "Destacar"
     },
     "mobile": {
       "activateTitle": "Activar producto",
@@ -1109,8 +1110,8 @@
       "listed": "Publicado"
     },
     "detail": {
-      "inventoryStock": "Existencias en inventario",
-      "acrossVariants": "(entre todas las variantes)",
+      "inventoryStock": "Stock de inventario",
+      "acrossVariants": "(en todas las variantes)",
       "onlineStatus": "Estado en línea",
       "hsnCode": "Código HSN",
       "description": "Descripción"
@@ -1164,8 +1165,8 @@
       "weekly": "Activos, borradores e inactivos · semanal"
     },
     "formLoading": {
-      "basics": "Información básica",
-      "pricing": "Precios y existencias",
+      "basics": "Datos básicos",
+      "pricing": "Precio y stock",
       "media": "Imágenes y multimedia",
       "details": "Detalles y especificaciones",
       "seo": "SEO",
@@ -1183,7 +1184,7 @@
       "errorTitle": "No se pudo cargar la página de edición del producto",
       "errorBody": "Se produjo un error inesperado al mostrar esta página.",
       "reference": "Referencia: {digest}",
-      "reload": "Volver a cargar",
+      "reload": "Recargar",
       "title": "Editar producto",
       "draftTitle": "Editar borrador",
       "draftTitleNamed": "Editar borrador · {name}",
@@ -1192,13 +1193,13 @@
       "draftPending": "Borrador pendiente"
     },
     "view": {
-      "notFound": "No se encontró el producto.",
+      "notFound": "Producto no encontrado.",
       "back": "Volver a Productos",
       "shortDescription": "Descripción breve",
-      "shelfLocations": "Ubicaciones en estanterías",
+      "shelfLocations": "Ubicaciones en estantería",
       "created": "Creado el {date}",
-      "updated": "Actualizado el {date}",
-      "analytics": "Analíticas",
+      "updated": "Actualizado: {date}",
+      "analytics": "Analítica",
       "pctOff": "{pct}% de descuento",
       "pricing": {
         "title": "Precios",
@@ -1207,7 +1208,7 @@
         "discount": "Descuento"
       },
       "sections": {
-        "details": "Datos",
+        "details": "Detalles",
         "stockShipping": "Existencias y envío",
         "pricingFinance": "Precios y finanzas",
         "subscription": "Suscripción",
@@ -1218,7 +1219,7 @@
         "usageCare": "Uso y cuidado",
         "faqs": "Preguntas frecuentes ({count})",
         "lifecycle": "Ciclo de vida y comercialización",
-        "seoAudience": "SEO y público",
+        "seoAudience": "SEO y audiencia",
         "internal": "Interno",
         "specifications": "Especificaciones"
       },
@@ -1233,28 +1234,28 @@
         "grade": "Grado",
         "slug": "Slug",
         "listedOnline": "Publicado (en línea)",
-        "stockStatus": "Estado de existencias",
+        "stockStatus": "Estado del stock",
         "weight": "Peso",
         "weightG": "Peso (g)",
         "netWeightG": "Peso neto (g)",
         "volumeMl": "Volumen (ml)",
         "dimensions": "Dimensiones",
-        "packageType": "Tipo de paquete",
+        "packageType": "Tipo de embalaje",
         "handlingDays": "Días de preparación",
         "extraDeliveryDays": "Días de entrega adicionales",
         "shippingClass": "Clase de envío",
         "volumetricWeightG": "Peso volumétrico (g)",
         "oversized": "Sobredimensionado",
         "countryOfOrigin": "País de origen",
-        "mrpInclGst": "PVP máximo (GST incluido)",
+        "mrpInclGst": "PVP máximo (con GST)",
         "mrpExGst": "PVM (sin GST)",
         "sellingPrice": "Precio de venta",
         "priceExGst": "Precio (sin GST)",
         "costPrice": "Precio de coste",
         "discountPct": "% de descuento",
-        "taxClass": "Categoría de impuesto",
+        "taxClass": "Clase de impuesto",
         "inclusiveTax": "Impuesto incluido",
-        "codAllowed": "Pago contra reembolso permitido",
+        "codAllowed": "Contra reembolso permitido",
         "material": "Material",
         "finish": "Acabado",
         "size": "Tamaño",
@@ -1263,14 +1264,14 @@
         "shelfLifeDays": "Vida útil (días)",
         "certifications": "Certificaciones",
         "complianceStandard": "Norma de cumplimiento",
-        "safetyRating": "Clasificación de seguridad",
+        "safetyRating": "Valoración de seguridad",
         "warranty": "Garantía",
         "launchDate": "Fecha de lanzamiento",
-        "discontinueDate": "Fecha de descatalogación",
+        "discontinueDate": "Fecha de retirada",
         "sortOrder": "Orden de clasificación",
-        "views": "Visualizaciones",
+        "views": "Vistas",
         "sales": "Ventas",
-        "bundle": "Lote",
+        "bundle": "Pack",
         "digitalProduct": "Producto digital",
         "downloadableByDefault": "Descargable de forma predeterminada",
         "licenseType": "Tipo de licencia",
@@ -1294,7 +1295,7 @@
         "consumerCare": "Atención al consumidor",
         "inTheBox": "Contenido de la caja",
         "usage": "Uso",
-        "care": "Cuidado",
+        "care": "Cuidados",
         "safetyWarnings": "Advertencias de seguridad",
         "notes": "Notas",
         "sourceUrl": "URL de origen",
@@ -1327,7 +1328,7 @@
         "untilCancelled": "Hasta que se cancele",
         "minimumCycles": "Ciclos de facturación mínimos",
         "item": "Artículo",
-        "oneTime": "Pago único",
+        "oneTime": "Único",
         "sameAsOneTime": "Igual que el pago único"
       },
       "featuredBadge": "Destacado",
@@ -1346,7 +1347,7 @@
         "poNumber": "N.º de OC",
         "date": "Fecha",
         "qty": "Cant.",
-        "unitCost": "Coste unitario",
+        "unitCost": "Costo unitario",
         "total": "Total",
         "noun": "compras",
         "title": "Detalles del proveedor",
@@ -1356,7 +1357,7 @@
         "viewAllPos": "Ver todas las OC →",
         "history": "Historial de compras",
         "loadFailed": "No se pudieron cargar los detalles del proveedor.",
-        "supplierCode": "Código del proveedor: {code}"
+        "supplierCode": "Código de proveedor: {code}"
       },
       "variants": {
         "setActiveProductOff": "Configurado como activo, pero oculto porque el producto está inactivo",
@@ -1371,7 +1372,7 @@
         "title": "Variantes ({count})",
         "image": "Imagen",
         "variant": "Variante",
-        "priceInclGst": "Precio (GST incluido)",
+        "priceInclGst": "Precio (con GST)",
         "inventory": "Inventario",
         "shelf": "Estante",
         "matchedVia": "coincidencia mediante {source}",
@@ -1397,7 +1398,7 @@
         "keywords": "Palabras clave",
         "features": "Características",
         "searchTags": "Etiquetas de búsqueda",
-        "embedError": "Error de inserción",
+        "embedError": "Error de incrustación",
         "approveFailed": "No se pudo aprobar el enriquecimiento",
         "rejectFailed": "No se pudo rechazar el enriquecimiento",
         "approved": "Enriquecimiento aprobado",
@@ -1413,7 +1414,7 @@
       "description": "Analíticas del producto",
       "loading": "Cargando analíticas del producto",
       "daysShort": "{days} d",
-      "views": "Visualizaciones",
+      "views": "Vistas",
       "cartAdds": "Añadidos al carrito",
       "orders": "Pedidos",
       "revenue": "Ingresos",
@@ -1451,7 +1452,7 @@
         "monthly": "Mes"
       },
       "series": {
-        "views": "Visualizaciones",
+        "views": "Vistas",
         "carts": "Añadidos al carrito",
         "orders": "Pedidos"
       },
@@ -1466,7 +1467,7 @@
       "perView": "{amount}/visita",
       "costedLines": "líneas con coste",
       "price": "Precio",
-      "listPrice": "Precio de lista"
+      "listPrice": "Precio de catálogo"
     }
   },
   "categories": {
@@ -1487,17 +1488,17 @@
     "labels": {
       "category": "Categoría",
       "slug": "Slug",
-      "order": "Pedido",
+      "order": "Orden",
       "status": "Estado",
       "actions": "Acciones",
       "subcategories": "Subcategorías",
       "products": "Productos",
       "description": "Descripción",
       "displayOrder": "Orden de visualización",
-      "parent": "Categoría principal",
+      "parent": "Superior",
       "skuPrefix": "Prefijo de SKU",
       "returnPolicy": "Política de devoluciones",
-      "replacementPolicy": "Política de reemplazos"
+      "replacementPolicy": "Política de reemplazo"
     },
     "drafts": {
       "ready": "Listos para publicar ({count})",
@@ -1512,7 +1513,7 @@
     "view": {
       "viewOnStore": "Ver en la tienda",
       "viewCategory": "Ver categoría",
-      "created": "Creada",
+      "created": "Creado",
       "details": "Detalles de la categoría",
       "displayOrder": "Orden de visualización",
       "draftCount": "{count, plural, one {{count} borrador} many {{count} borradores} other {{count} borradores}}",
@@ -1544,7 +1545,7 @@
       "draftPending": "Borrador pendiente"
     },
     "policy": {
-      "heading": "Política de devolución y reemplazo",
+      "heading": "Política de devoluciones y reemplazos",
       "returns": "Devoluciones",
       "replacement": "Reemplazo",
       "nDays": "{days} días",
@@ -1566,7 +1567,7 @@
     },
     "row": {
       "drag": "Arrastra para reordenar",
-      "expand": "Ampliar",
+      "expand": "Expandir",
       "collapse": "Contraer",
       "no": "No",
       "daysShort": "{days} d",
@@ -1601,12 +1602,12 @@
     "overview": {
       "activeGroups": "Categorías activas",
       "activeProducts": "Productos activos",
-      "stockValue": "Valor del inventario",
+      "stockValue": "Valor del stock",
       "sales": "Ventas",
       "empty": "Vacía",
       "unused": "Sin uso",
       "topBySales": "Categorías más vendidas",
-      "stock": "Existencias",
+      "stock": "Stock",
       "vsPrev": "vs. anterior",
       "margin": "Margen",
       "noData": "Aún no hay ventas ni inventario",
@@ -1689,7 +1690,7 @@
       "details": "Detalles de la marca",
       "noProducts": "No hay productos asignados a esta marca.",
       "logo": "Logotipo",
-      "logoSet": "Establecer"
+      "logoSet": "Configurado"
     }
   },
   "categoryForm": {
@@ -1707,7 +1708,7 @@
         "description": "Nombre, icono, categoría principal, orden y descripción."
       },
       "returns": {
-        "title": "Política de devolución y reemplazo",
+        "title": "Política de devoluciones y reemplazos",
         "description": "La política de la categoría es la predeterminada. La política de la marca puede anularla en cada producto."
       },
       "banner": {
@@ -1726,15 +1727,15 @@
       "parent": "Categoría principal",
       "displayOrder": "Orden de visualización *",
       "skuPrefix": "Prefijo de SKU",
-      "googleCategory": "Google Product Category",
+      "googleCategory": "Categoría de producto de Google",
       "description": "Descripción",
       "returnDays": "Plazo de devolución (días)",
-      "replacementDays": "Plazo de reemplazo (días)",
+      "replacementDays": "Plazo de sustitución (días)",
       "bannerDesktop": "Banner (escritorio)",
       "bannerMobile": "Banner (móvil)",
       "reorderDays": "Recordatorio para volver a pedir (días)",
-      "returnsAllowed": "Se aceptan devoluciones",
-      "replacementAllowed": "Se acepta reemplazo"
+      "returnsAllowed": "Se admiten devoluciones",
+      "replacementAllowed": "Se admite sustitución"
     },
     "errors": {
       "saveFailed": "No se pudo guardar la categoría. Inténtalo de nuevo."
@@ -1751,7 +1752,7 @@
     "icon": {
       "generating": "Generando…",
       "generate": "Generar con IA",
-      "browse": "Examinar",
+      "browse": "Explorar",
       "search": "Buscar iconos…",
       "noMatch": "No hay iconos que coincidan"
     },
@@ -1781,7 +1782,7 @@
         "description": "Título y descripción de la página de la categoría, guía de compra y plantilla de título de producto."
       },
       "tax": {
-        "title": "Impuestos",
+        "title": "Impuesto",
         "description": "Valores predeterminados de HSN, GST y unidad con los que empiezan los productos nuevos; las facturas los usan como respaldo."
       },
       "fulfilment": {
@@ -1825,7 +1826,7 @@
         "description": "Nombre, slug, sitio web, logotipo y descripción."
       },
       "returns": {
-        "title": "Política de devolución y reemplazo",
+        "title": "Política de devoluciones y reemplazos",
         "description": "En la página del producto, la política de la marca tiene prioridad sobre la de la categoría."
       },
       "profile": {
@@ -1842,7 +1843,7 @@
       },
       "warranty": {
         "title": "Garantía y servicio",
-        "description": "Garantía, contactos de soporte, plazo de preparación y nota sobre devoluciones."
+        "description": "Garantía, contactos de soporte, plazo de entrega y nota sobre devoluciones."
       },
       "seo": {
         "title": "SEO",
@@ -1856,9 +1857,9 @@
       "logo": "Logotipo",
       "description": "Descripción",
       "returnDays": "Plazo de devolución (días)",
-      "replacementDays": "Plazo de reemplazo (días)",
-      "returnsAllowed": "Se aceptan devoluciones",
-      "replacementAllowed": "Se acepta reemplazo"
+      "replacementDays": "Plazo de sustitución (días)",
+      "returnsAllowed": "Se admiten devoluciones",
+      "replacementAllowed": "Se admite sustitución"
     },
     "errors": {
       "saveFailed": "No se pudo guardar la marca. Inténtalo de nuevo."
@@ -1890,15 +1891,15 @@
       "aiDescription": "Descripción con IA",
       "useCases": "Casos de uso",
       "status": "Estado",
-      "proposed": "Propuestos",
+      "proposed": "Propuesto",
       "actions": "Acciones"
     },
     "status": {
-      "proposed": "Propuestos",
+      "proposed": "Propuesta",
       "approved": "Aprobado",
       "rejected": "Rechazado",
       "all": "Todos",
-      "failed": "Error"
+      "failed": "Fallido"
     },
     "badge": {
       "proposed": "propuesto",
@@ -1912,20 +1913,20 @@
       "rejectCount": "Rechazar {count}",
       "runAll": "Ejecutar todo",
       "retry": "Reintentar",
-      "expand": "Ampliar"
+      "expand": "Expandir"
     },
     "toasts": {
       "runFailed": "Error en la ejecución",
       "queued": "{count} productos en cola",
-      "actionFailed": "La acción ha fallado",
+      "actionFailed": "No se pudo completar la acción",
       "approvedEmbedded": "Aprobado y vectorizado de nuevo",
       "approved": "Aprobado",
-      "rejected": "Rechazado",
+      "rejected": "Rechazados",
       "bulkFailed": "La acción masiva ha fallado",
       "approvedItems": "{count} elementos aprobados",
       "rejectedItems": "{count} elementos rechazados",
       "loadFailed": "No se pudieron cargar las propuestas",
-      "failed": "Error",
+      "failed": "Fallido",
       "savedFields": "Se guardaron {fields} campo(s) en {name}",
       "savedFieldsFaqs": "Se guardaron {fields} campo(s) y {faqs} preguntas frecuentes en {name}",
       "rejectedFor": "Sugerencias rechazadas para {name}"
@@ -1938,7 +1939,7 @@
     },
     "emptyBody": "Haz clic en <b>Ejecutar todo</b> para enriquecer los productos.",
     "list": {
-      "noun": "elementos",
+      "noun": "artículos",
       "nounSelected": "elementos · {count} seleccionados",
       "selectAll": "Seleccionar todas las filas cargadas"
     },
@@ -1949,7 +1950,7 @@
       "keywords": "Palabras clave ({count})",
       "features": "Características ({count})",
       "searchTags": "Etiquetas de búsqueda ({count})",
-      "embedError": "Error de inserción"
+      "embedError": "Error de incrustación"
     },
     "fields": {
       "description": "Descripción",
@@ -1967,8 +1968,8 @@
       "pendingApproval": "Pendiente de aprobación",
       "stale": "{count} en 7 días",
       "approvalRate": "Tasa de aprobación",
-      "decided": "{approved} aprobadas, {rejected} rechazadas",
-      "failed": "Error",
+      "decided": "{approved} aprobados, {rejected} rechazados",
+      "failed": "Fallido",
       "coverage": "Cobertura del catálogo",
       "coverageOf": "{enriched} de {active} activos",
       "fieldsFilled": "Campos completados",
@@ -2053,8 +2054,8 @@
       "customer": "Cliente",
       "phone": "Teléfono",
       "amount": "Importe",
-      "stock": "Existencias",
-      "created": "Creada",
+      "stock": "Stock",
+      "created": "Creado",
       "invoiceNo": "N.º de factura",
       "date": "Fecha",
       "payment": "Pago",
@@ -2065,19 +2066,19 @@
     "paymentModes": {
       "cash": "Efectivo",
       "upi": "UPI",
-      "upiQr": "UPI (escaneo de QR)",
+      "upiQr": "UPI (escaneo QR)",
       "credit": "Crédito",
       "card": "Tarjeta"
     },
     "source": {
-      "online": "En línea",
-      "offline": "Sin conexión",
+      "online": "Online",
+      "offline": "Presencial",
       "business": "Empresas",
       "businessB2b": "Empresa (B2B)",
-      "cashSale": "Venta en efectivo"
+      "cashSale": "Venta al contado"
     },
     "badges": {
-      "stub": "Comprobante",
+      "stub": "Provisional",
       "irnStub": "Comprobante IRN",
       "ajioInvoice": "Factura de AJIO",
       "ajioInvoiceNumber": "Factura de AJIO {number}",
@@ -2100,7 +2101,7 @@
       "finalizeFailed": "No se pudo finalizar",
       "finalized": "Factura {number} finalizada",
       "loadForEditFailed": "No se pudo cargar la factura para editarla",
-      "cancelFailed": "Error al cancelar",
+      "cancelFailed": "No se pudo cancelar",
       "cancelled": "Factura {number} cancelada",
       "emailFailed": "No se pudo enviar el correo electrónico",
       "emailSent": "Correo electrónico enviado correctamente",
@@ -2116,7 +2117,9 @@
       "movedToDraft": "Factura movida a borrador: no hay suficiente stock",
       "updated": "Factura actualizada",
       "saveFailed": "No se pudo guardar",
-      "cannotFinalize": "No se puede finalizar: no hay suficiente stock"
+      "cannotFinalize": "No se puede finalizar: no hay suficiente stock",
+      "finalizedNotEmailed": "Factura {number} finalizada. No se envió el correo al cliente: {reason}",
+      "updatedNotEmailed": "Factura actualizada. No se envió el correo al cliente: {reason}"
     },
     "validation": {
       "customerName": "El nombre del cliente es obligatorio",
@@ -2131,19 +2134,19 @@
       "newDescription": "Venta en tienda, venta a crédito, B2B o pedido al por mayor",
       "detailsHeading": "Detalles de la factura",
       "invoiceDate": "Fecha de la factura",
-      "paymentMode": "Método de pago",
+      "paymentMode": "Forma de pago",
       "unpaidNote": "El estado del pago será <b>No pagado</b>: venta a crédito",
       "creditLimitWarning": "Aviso de límite de crédito: {outstanding} pendiente de un límite de {limit}",
       "alreadyOutstanding": "Este cliente ya tiene {amount} pendiente",
       "notes": "Notas",
       "notesPlaceholder": "Notas adicionales...",
       "consigneeHeading": "Destinatario <muted>(Enviar a)</muted>",
-      "consigneeTitle": "Destinatario (Enviar a)",
+      "consigneeTitle": "Destinatario (enviar a)",
       "searchCustomer": "Buscar cliente existente…",
       "name": "Nombre",
       "namePlaceholder": "Nombre completo o empresa",
-      "addressLine1": "Línea 1 de la dirección",
-      "addressLine1Placeholder": "Dirección",
+      "addressLine1": "Línea de dirección 1",
+      "addressLine1Placeholder": "Calle y número",
       "addressLine2": "Línea 2 de la dirección",
       "addressLine2Placeholder": "Apartamento, zona, punto de referencia",
       "city": "Ciudad",
@@ -2152,7 +2155,7 @@
       "postalCode": "Código postal",
       "taxId": "Número de identificación fiscal",
       "buyerHeading": "Comprador <muted>(Facturar a)</muted>",
-      "buyerTitle": "Comprador (Facturar a)",
+      "buyerTitle": "Comprador (facturar a)",
       "sameAsConsignee": "Igual que el destinatario",
       "searchBuyer": "Buscar comprador…",
       "buyerNamePlaceholder": "Nombre del comprador o empresa",
@@ -2171,7 +2174,7 @@
       "saveChanges": "Guardar cambios",
       "showQr": "Mostrar QR de pago",
       "create": "Crear factura",
-      "lineItems": "Líneas de artículos",
+      "lineItems": "Artículos",
       "product": "Producto",
       "quantity": "Cantidad",
       "price": "Precio"
@@ -2223,12 +2226,12 @@
         "item": "Artículo",
         "qty": "Cant.",
         "unitPrice": "Precio unitario",
-        "tax": "Impuestos",
+        "tax": "Impuesto",
         "disc": "Desc."
       },
       "lineItems": "Artículos",
       "changeLog": "Historial de cambios",
-      "invoiceDetails": "Datos de la factura",
+      "invoiceDetails": "Detalles de la factura",
       "invoiceHash": "N.º de factura",
       "orderHash": "N.º de pedido",
       "email": "Correo electrónico",
@@ -2250,7 +2253,7 @@
       "ajioTitle": "Factura de AJIO n.º {number}",
       "title": "Factura n.º {number}",
       "statusCancelled": "cancelado",
-      "statusReturned": "devuelto",
+      "statusReturned": "Devuelto",
       "finalizeInvoice": "Finalizar factura",
       "downloadPdf": "Descargar PDF",
       "amendPending": "Hay un borrador de modificación pendiente para esta factura.",
@@ -2258,11 +2261,11 @@
       "custom": "Personalizado: no está en el inventario",
       "qtyPrice": "Cant. {qty} × {price}",
       "subtotal": "Subtotal",
-      "couponDiscount": "Descuento por cupones",
+      "couponDiscount": "Descuento por cupón",
       "businessDiscount": "Descuento para empresas",
       "shipping": "Envío",
       "ajioHash": "N.º de factura de AJIO",
-      "generated": "Generado",
+      "generated": "Generada",
       "ewayBill": "E-Way Bill",
       "method": "Método",
       "tracking": "Seguimiento",
@@ -2274,9 +2277,9 @@
     "mobile": {
       "viewSale": "Ver venta",
       "viewInvoice": "Ver factura",
-      "downloadReceiptPdf": "Descargar recibo en PDF",
-      "downloadInvoicePdf": "Descargar factura en PDF",
-      "sendEmail": "Enviar correo electrónico",
+      "downloadReceiptPdf": "Descargar PDF del recibo",
+      "downloadInvoicePdf": "Descargar PDF de la factura",
+      "sendEmail": "Enviar correo",
       "cancelInvoice": "Cancelar factura",
       "open": "Abrir factura {number}"
     },
@@ -2291,8 +2294,8 @@
         "invoicedValue": "Valor facturado",
         "gstCollected": "GST recaudado",
         "averageInvoice": "Factura promedio",
-        "paid": "Pagada",
-        "unpaid": "No pagada",
+        "paid": "Pagado",
+        "unpaid": "No pagado",
         "outstanding": "Pendiente (todo)",
         "eInvoiceCoverage": "Cobertura de factura electrónica",
         "refunded": "Reembolsado",
@@ -2309,21 +2312,21 @@
       },
       "needsAttention": "Requiere atención",
       "unpaidByAge": "Impagado por antigüedad",
-      "agingNote": "Días desde la fecha de la factura; no se guardan condiciones de crédito.",
+      "agingNote": "Días desde la fecha de la factura; no hay condiciones de crédito guardadas.",
       "overTime": "Facturado a lo largo del tiempo",
       "chartAria": "Valor facturado y facturas a lo largo del tiempo",
       "paidVsUnpaid": "Pagado frente a impagado",
       "byChannel": "Por canal",
       "byGstRate": "Por tipo de GST",
       "noLines": "No hay líneas de factura en este período",
-      "rate": "Tipo",
-      "notSet": "Sin definir",
+      "rate": "Tarifa",
+      "notSet": "No configurado",
       "oldestUnpaid": "Facturas impagadas más antiguas",
       "noUnpaid": "No hay facturas impagadas",
       "invoice": "Factura",
       "age": "Antigüedad",
       "daysShort": "{days} d",
-      "topCustomers": "Principales clientes",
+      "topCustomers": "Mejores clientes",
       "noInvoices": "No hay facturas en este período",
       "value": "Valor"
     },
@@ -2339,9 +2342,9 @@
     },
     "abroad": {
       "insightsNoun": "facturado ({currency})",
-      "business": "Empresa (ID fiscal)",
+      "business": "Empresa (identificación fiscal)",
       "taxCollected": "Impuesto recaudado",
-      "tax": "Impuestos",
+      "tax": "Impuesto",
       "byTaxRate": "Por tipo de impuesto"
     }
   },
@@ -2370,7 +2373,7 @@
       "noDrafts": "No hay borradores de presupuesto.",
       "emptyTitle": "No se encontraron presupuestos.",
       "emptyBody": "Crea el primero.",
-      "viewDetail": "Ver detalle",
+      "viewDetail": "Ver detalles",
       "sendEmailTo": "Enviar correo a {email}",
       "toInvoice": "→ Factura",
       "invoicedLink": "Facturado ↗",
@@ -2386,8 +2389,8 @@
       "selectSerials": "Selecciona números de serie por artículo",
       "scanOnHint": "Modo escáner activado: escanea un número de serie para completar cada campo",
       "scanOffHint": "Haz clic para seleccionar los números de serie manualmente o activa el modo escáner",
-      "scanOn": "Escáner: activado",
-      "scanOff": "Escáner: desactivado",
+      "scanOn": "Escaneo: activado",
+      "scanOff": "Escaneo: desactivado",
       "someOutOfStock": "Algunos artículos están agotados",
       "savedNote": "La factura se ha guardado como borrador. El cliente solo podrá verla cuando se actualice el stock y se finalice la factura.",
       "itemsNeedingStock": "Artículos que necesitan stock",
@@ -2412,9 +2415,9 @@
       "serializedProducts": "Productos serializados",
       "back": "← Atrás",
       "confirmConvert": "Confirmar y convertir →",
-      "paymentMode": "Método de pago",
+      "paymentMode": "Forma de pago",
       "insufficientNote": "Es posible que algunos artículos no tengan stock suficiente: las opciones de efectivo y transferencia bancaria están ocultas hasta que se confirme el stock.",
-      "delivery": "Entrega",
+      "delivery": "Envío",
       "enableTracking": "Activar el seguimiento de la entrega",
       "delhiveryNote": "Una vez activado, se puede crear un envío de Delhivery desde la vista del pedido",
       "converting": "Convirtiendo…",
@@ -2449,7 +2452,9 @@
       "downloadFailed": "Error en la descarga",
       "deleteFailed": "Error al eliminar",
       "emailFailed": "No se pudo enviar el correo electrónico",
-      "emailSent": "Se ha enviado el presupuesto por correo electrónico"
+      "emailSent": "Se ha enviado el presupuesto por correo electrónico",
+      "invoiceCreatedNotEmailed": "Se ha creado la factura {number}. No se ha enviado el correo al cliente: {reason}",
+      "finalNotEmailed": "Presupuesto finalizado. No se ha enviado el correo al cliente: {reason}"
     },
     "validation": {
       "consigneeName": "El nombre del destinatario es obligatorio",
@@ -2467,8 +2472,8 @@
       "autoNumber": "Se genera automáticamente al guardar",
       "notesOptional": "Notas (opcional)",
       "notesPlaceholder": "Condiciones especiales o referencias...",
-      "consigneeTitle": "Destinatario (Enviar a)",
-      "buyerTitle": "Comprador (Facturar a)",
+      "consigneeTitle": "Destinatario (enviar a)",
+      "buyerTitle": "Comprador (facturar a)",
       "buyer": "Comprador",
       "searchCustomer": "Buscar cliente existente…",
       "nameCompany": "Nombre / Empresa",
@@ -2481,10 +2486,10 @@
       "sameAsConsignee": "Igual que el destinatario",
       "usingSame": "Se usa la misma dirección que la del destinatario",
       "phoneEmail": "Teléfono y correo electrónico",
-      "lineItems": "Líneas de artículos",
+      "lineItems": "Artículos",
       "product": "Producto",
       "quantity": "Cantidad",
-      "rate": "Tipo",
+      "rate": "Tarifa",
       "finalisedDescription": "Este presupuesto está finalizado y no se puede editar",
       "updateDescription": "Actualiza y finaliza el presupuesto",
       "newDescription": "Completa los datos y añade líneas de artículos",
@@ -2523,7 +2528,7 @@
         "amount": "Importe"
       },
       "finalizeTitle": "¿Finalizar presupuesto?",
-      "finalizeMessage": "El presupuesto se marcará como Final y se enviará un correo de confirmación al cliente si hay un correo electrónico registrado. Esta acción no se puede deshacer.",
+      "finalizeMessage": "El presupuesto se marcará como Final y se enviará un correo de confirmación al cliente si hay una dirección de correo registrada. Esta acción no se puede deshacer.",
       "yesFinalize": "Sí, finalizar",
       "finalizeFailed": "No se pudo finalizar",
       "notFound": "No se ha encontrado el presupuesto.",
@@ -2538,13 +2543,13 @@
       "qtyPrice": "Cant. {qty} {unit} × {price}",
       "pcs": "{count} uds.",
       "notes": "Notas",
-      "converted": "Convertido"
+      "converted": "Convertida"
     },
     "mobile": {
       "deleteTitle": "¿Eliminar este presupuesto?",
       "deleteMessage": "Se ha eliminado el presupuesto {number}.",
       "viewDetail": "Ver detalles",
-      "sendEmail": "Enviar correo electrónico",
+      "sendEmail": "Enviar correo",
       "convert": "Convertir en factura",
       "viewInvoice": "Ver factura",
       "delete": "Eliminar presupuesto",
@@ -2561,7 +2566,7 @@
       "daysShort": "{days} d",
       "clamped": "El resumen abarca como máximo {days} días: se muestra del {from} al {to}.",
       "kpi": {
-        "sent": "Enviado",
+        "sent": "Enviados",
         "quotedValue": "Valor presupuestado",
         "accepted": "Aceptado",
         "conversion": "Conversión",
@@ -2570,7 +2575,7 @@
         "openPipeline": "Cartera abierta",
         "expiringWeek": "Vencen esta semana",
         "averageQuote": "Presupuesto medio",
-        "lapsed": "Vencidos"
+        "lapsed": "Caducados"
       },
       "sub": {
         "createdCustomers": "{count, plural, one {{created} creado, {shown} clientes} many {{created} creados, {shown} clientes} other {{created} creados, {shown} clientes}}",
@@ -2583,7 +2588,7 @@
       },
       "note": "Los enviados y la conversión cuentan los presupuestos finalizados con fecha dentro del periodo; aceptado significa convertido en factura. Los presupuestos no tienen fecha de validez, por lo que abierto significa finalizado y sin convertir dentro de los {days} días posteriores a la fecha del presupuesto.",
       "needsAttention": "Requiere atención",
-      "expiringSoon": "Vencen pronto",
+      "expiringSoon": "Caducan pronto",
       "noOpen": "No hay presupuestos abiertos",
       "cols": {
         "quote": "Presupuesto",
@@ -2595,7 +2600,7 @@
       },
       "overTime": "Presupuestos a lo largo del tiempo",
       "chartAria": "Presupuestos enviados y aceptados a lo largo del tiempo",
-      "topCustomers": "Principales clientes",
+      "topCustomers": "Mejores clientes",
       "noneSent": "No se enviaron presupuestos en este periodo"
     },
     "insights": {
@@ -2611,9 +2616,10 @@
     "title": "Ventas al contado",
     "description": "Ventas en tienda — sin datos del cliente",
     "tabs": {
-      "held": "Facturas retenidas",
+      "held": "Tickets en espera",
       "overview": "Resumen"
     },
+    "tillNote": "Algunos países exigen software de caja certificado. Esta venta en mostrador no lo tiene: consulta a tu asesor fiscal antes de cobrar en efectivo aquí.",
     "columns": {
       "receiptNo": "N.º de recibo",
       "date": "Fecha",
@@ -2624,13 +2630,13 @@
     },
     "detail": {
       "back": "Facturas",
-      "lineItems": "Líneas de artículos",
+      "lineItems": "Artículos",
       "item": "Artículo",
       "gstPercent": "GST %",
       "qty": "Cant.",
       "unitPrice": "Precio unitario",
       "taxable": "Base imponible",
-      "tax": "Impuestos",
+      "tax": "Impuesto",
       "total": "Total",
       "saleDetails": "Detalles de la venta",
       "invoiceNo": "N.º de factura",
@@ -2664,31 +2670,31 @@
       "tradingDays": "{days} días con ventas",
       "cancelledSub": "{value}, {rate} de las facturas",
       "noSales": "No hay ventas en este periodo.",
-      "chartAria": "Ventas en efectivo a lo largo del tiempo",
+      "chartAria": "Ventas al contado a lo largo del tiempo",
       "hourAria": "Ventas por hora del día",
       "hourTitle": "{hour}:00 - {amount}, {bills} facturas",
       "busiest": "Hora de más actividad: {hour}:00 con {amount} en {bills} facturas",
       "noItems": "No se vendieron artículos en este periodo",
-      "noCashier": "Las ventas en efectivo no registran el cajero, por lo que no hay desglose por cajero.",
+      "noCashier": "Las ventas al contado no registran el cajero, así que no hay desglose por cajero.",
       "abroad": {
         "byHour": "Por hora del día"
       }
     },
     "insights": {
-      "title": "Ventas en efectivo",
+      "title": "Ventas al contado",
       "unit": "ventas",
-      "noun": "ventas en efectivo",
-      "empty": "No hay ventas en efectivo en este intervalo.",
-      "weekly": "Ventas en efectivo · semanal"
+      "noun": "ventas al contado",
+      "empty": "No hay ventas al contado en este periodo.",
+      "weekly": "Ventas al contado · semanal"
     },
     "discard": {
       "title": "Descartar factura en espera",
-      "namedMessage": "¿Descartar \"{name}\"? Sus artículos no se venden y no cambia nada en stock.",
+      "namedMessage": "¿Descartar «{name}»? Sus artículos no se venden y el stock no cambia.",
       "confirm": "Descartar",
       "keep": "Conservar",
       "failed": "No se pudo descartar la factura",
       "done": "Factura en espera descartada",
-      "message": "¿Descartar esta factura en espera? Sus artículos no se venden y no cambia nada en stock."
+      "message": "¿Descartar este ticket en espera? Sus artículos no se venden y el stock no cambia."
     },
     "held": {
       "fallbackName": "Factura en espera",
@@ -2712,7 +2718,7 @@
     },
     "modes": {
       "cash": "Efectivo",
-      "upiQr": "UPI (escaneo de QR)",
+      "upiQr": "UPI (escaneo QR)",
       "upiQrShort": "UPI (QR)",
       "credit": "Crédito",
       "card": "Tarjeta"
@@ -2732,8 +2738,8 @@
     "cancel": {
       "title": "Cancelar venta",
       "confirm": "Cancelar venta",
-      "message": "¿Quieres cancelar esta venta al contado? El stock se repondrá. Esta acción no se puede deshacer.",
-      "failed": "Error al cancelar",
+      "message": "¿Cancelar esta venta al contado? Los artículos volverán al stock. Esta acción no se puede deshacer.",
+      "failed": "No se pudo cancelar",
       "done": "Venta al contado cancelada y stock restablecido",
       "failedSale": "No se pudo cancelar la venta",
       "cancelling": "Cancelando…"
@@ -2743,7 +2749,7 @@
       "backToHeld": "Volver a las cuentas en espera",
       "heldNamed": "Cuenta en espera · {name}",
       "walkInNote": "Venta directa: no se requieren datos del cliente",
-      "paymentMode": "Método de pago",
+      "paymentMode": "Forma de pago",
       "notesOptional": "Notas (opcional)",
       "notesPlaceholder": "Comentarios sobre esta venta...",
       "orderSummary": "Resumen del pedido",
@@ -2779,8 +2785,8 @@
     "receipt": {
       "title": "Recibo",
       "completed": "Venta al contado completada",
-      "paid": "Pagada",
-      "rate": "Tipo",
+      "paid": "Pagado",
+      "rate": "Tarifa",
       "notes": "Notas: {notes}",
       "summary": "Resumen",
       "subtotalInclTax": "Subtotal",
@@ -2789,12 +2795,12 @@
       "viewAll": "Ver todas las ventas"
     },
     "list": {
-      "noun": "Ventas en efectivo",
-      "noMatch": "Ninguna venta en efectivo coincide con estos filtros.",
+      "noun": "Ventas al contado",
+      "noMatch": "Ninguna venta al contado coincide con estos filtros.",
       "empty": "No se encontraron ventas en efectivo.",
       "taxableAmount": "Base imponible {amount}",
       "downloadPdf": "Descargar PDF del recibo",
-      "viewDetail": "Ver detalle",
+      "viewDetail": "Ver detalles",
       "footerNoun": "ventas"
     },
     "modal": {
@@ -2802,7 +2808,7 @@
       "viewOrder": "Ver pedido"
     },
     "mobile": {
-      "downloadPdf": "Descargar recibo en PDF",
+      "downloadPdf": "Descargar PDF del recibo",
       "viewDetail": "Ver detalles",
       "cancelling": "Cancelando...",
       "cancelSale": "Cancelar venta",
@@ -2815,12 +2821,12 @@
     "description": "Niveles de stock, movimientos y valoración",
     "tabs": {
       "overview": "Resumen",
-      "ledger": "Libro de inventario",
+      "ledger": "Libro de stock",
       "valuation": "Valoración"
     },
     "types": {
       "purchase": "Recibido (GRN)",
-      "sale": "Vendidos",
+      "sale": "Vendido",
       "return": "Devuelto",
       "adjustment": "Ajuste"
     },
@@ -2830,7 +2836,7 @@
       "thisMonth": "Este mes",
       "lastMonth": "Mes pasado",
       "d90": "90 días",
-      "fy": "Este ejercicio fiscal"
+      "fy": "Este ejercicio"
     },
     "charts": {
       "noData": "No hay datos en este rango.",
@@ -2842,10 +2848,10 @@
       "lowStock": "Seguimiento de stock bajo",
       "lowestFirst": "Menor existencia primero",
       "inStockUnit": "en stock",
-      "poValue": "Valor de las órdenes de compra",
-      "poTrend": "Tendencia del valor de las órdenes de compra",
+      "poValue": "Valor de órdenes de compra",
+      "poTrend": "Tendencia del valor de órdenes de compra",
       "byOrderMonth": "Por mes del pedido",
-      "poAria": "Valor de las órdenes de compra por mes.",
+      "poAria": "Valor de órdenes de compra por mes.",
       "unitsIn": "Unidades entrantes",
       "unitsOut": "Unidades salientes",
       "movements": "Movimientos de stock",
@@ -2866,11 +2872,11 @@
       "daysOfCover": "Días de cobertura",
       "unitsIn": "Unidades entrantes",
       "unitsOut": "Unidades salientes",
-      "reorder": "Sugerencias de reabastecimiento",
+      "reorder": "Sugerencias de reposición",
       "deadStock": "Stock inmovilizado",
-      "expiringSoon": "Vencen pronto",
+      "expiringSoon": "Caducan pronto",
       "recent": "Movimientos de stock recientes",
-      "onHand": "En existencia",
+      "onHand": "Disponible",
       "soldPerDay": "Vendidas / día",
       "leadTime": "Plazo de entrega",
       "reorderQty": "Cant. a reponer",
@@ -2887,8 +2893,8 @@
       "valueOnHand": "{value} · {qty} disponibles",
       "valueOnHandNoCost": "{value} · {qty} disponibles · sin precio de coste",
       "nDays": "{days} días",
-      "notSet": "Sin definir",
-      "createPo": "Crear OC",
+      "notSet": "No configurado",
+      "createPo": "Crear orden de compra",
       "over90": "Más de 90 días",
       "lot": "Lote {lot}",
       "expired": "Caducado",
@@ -2913,19 +2919,19 @@
       "noStock": "No hay stock disponible.",
       "unitsPerDay": "Unidades por día",
       "noPos": "No hay órdenes de compra en los últimos 12 meses.",
-      "poSummary": "{orders} OC por valor de {value} emitidas en este periodo · {suppliers} proveedores activos",
-      "poSummaryPrevious": "{orders} OC por valor de {value} emitidas en este periodo ({previous} en el periodo anterior) · {suppliers} proveedores activos",
+      "poSummary": "{orders} órdenes de compra por valor de {value} emitidas en este periodo · {suppliers} proveedores activos",
+      "poSummaryPrevious": "{orders} órdenes de compra por valor de {value} emitidas en este periodo ({previous} en el periodo anterior) · {suppliers} proveedores activos",
       "tiedUp": "{count, plural, one {{count} SKU · {value} inmovilizados} many {{count} SKU · {value} inmovilizados} other {{count} SKU · {value} inmovilizados}}",
       "deadEmpty": "Todos los SKU en stock se han vendido en los últimos 90 días.",
       "expiringHint": "Lotes perecederos, próximos 30 días",
       "expiringEmpty": "Ningún lote caduca en los próximos 30 días.",
       "fullLedger": "Registro completo",
-      "entries": "{count, plural, one {{count} movimiento} many {{count} movimientos} other {{count} movimientos}}",
+      "entries": "{count, plural, one {{count} entrada} many {{count} entradas} other {{count} entradas}}",
       "noMovements": "Aún no hay movimientos de stock."
     },
     "attention": {
       "sellingOut": "{count, plural, one {{count} SKU está agotado pero se vendió en este periodo} many {{count} SKU están agotados pero se vendieron en este periodo} other {{count} SKU están agotados pero se vendieron en este periodo}}",
-      "sellingOutDetail": "Ventas perdidas hasta reponer el stock. Crea una orden de compra.",
+      "sellingOutDetail": "Ventas perdidas hasta reponer el stock. Emite una orden de compra.",
       "outList": "Lista de productos agotados",
       "soldOnHand": "{sold} vendidos, {qty} disponibles",
       "overduePo": "{count, plural, one {{count} orden de compra ha superado su fecha prevista} many {{count} órdenes de compra han superado su fecha prevista} other {{count} órdenes de compra han superado su fecha prevista}}",
@@ -2939,11 +2945,11 @@
       "noCostDetail": "Se valora al precio de venta sin GST ({value} de valor de stock), lo que sobrestima el valor y oculta el margen. Define un precio de coste en el producto.",
       "batchesExpired": "{count, plural, one {{count} lote caducado} many {{count} lotes caducados} other {{count} lotes caducados}}",
       "expireSoon": "{count, plural, one {{count} caduca en los próximos 30 días} many {{count} caducan en los próximos 30 días} other {{count} caducan en los próximos 30 días}}",
-      "expiringDetail": "{value} a precio de coste. Véndelos primero, devuélvelos al proveedor o dalos de baja.",
+      "expiringDetail": "{value} a precio de coste. Véndelo primero, devuélvelo al proveedor o dalo de baja.",
       "expiringBatches": "Lotes próximos a caducar",
       "runOut": "{count, plural, one {{count} SKU se agotará antes de que pueda llegar un nuevo pedido} many {{count} SKU se agotarán antes de que pueda llegar un nuevo pedido} other {{count} SKU se agotarán antes de que pueda llegar un nuevo pedido}}",
       "runOutDetail": "Los días de cobertura son inferiores al plazo de entrega del proveedor o a 14 días. Consulta las sugerencias de reposición más abajo.",
-      "draftPos": "{count, plural, one {{count} borrador de orden de compra sin enviar} many {{count} borradores de órdenes de compra sin enviar} other {{count} borradores de órdenes de compra sin enviar}}",
+      "draftPos": "{count, plural, one {{count} orden de compra en borrador sin enviar} many {{count} órdenes de compra en borrador sin enviar} other {{count} órdenes de compra en borrador sin enviar}}",
       "dead": "{count, plural, one {{count} SKU no se ha vendido en 90 días} many {{count} SKU no se han vendido en 90 días} other {{count} SKU no se han vendido en 90 días}}",
       "deadDetail": "{value} inmovilizados. Considera aplicar un descuento, crear un pack o hacer una devolución al proveedor."
     },
@@ -2951,12 +2957,12 @@
       "date": "Fecha",
       "product": "Producto",
       "type": "Tipo",
-      "change": "Cambiar",
+      "change": "Variación",
       "balance": "Saldo",
       "reference": "Referencia",
       "batch": "Lote",
       "variant": "Variante",
-      "stock": "Existencias",
+      "stock": "Stock",
       "unit": "Unidad",
       "priceExGst": "Precio sin GST",
       "valueExGst": "Valor sin GST",
@@ -2977,7 +2983,7 @@
       "noneInWindow": "No hay movimientos de stock en los últimos {days} días",
       "none": "Aún no hay transacciones de stock",
       "productCount": "{count, plural, one {{count} producto} many {{count} productos} other {{count} productos}}",
-      "entries": "{count, plural, one {{count} movimiento} many {{count} movimientos} other {{count} movimientos}}",
+      "entries": "{count, plural, one {{count} entrada} many {{count} entradas} other {{count} entradas}}",
       "netTotal": "total neto",
       "serialsCollapse": "{count, plural, one {{count} número de serie · contraer} many {{count} números de serie · contraer} other {{count} números de serie · contraer}}",
       "serialsExpand": "{count, plural, one {{count} número de serie · expandir} many {{count} números de serie · expandir} other {{count} números de serie · expandir}}",
@@ -2995,7 +3001,7 @@
       "viewProductAria": "Ver producto",
       "viewProduct": "Ver producto",
       "managedByBatches": "Stock gestionado por lotes o números de serie: usa GRN para recibir o Eliminar para descontar",
-      "adjust": "Ajustar existencias",
+      "adjust": "Ajustar stock",
       "saveAdjust": "Guardar ajuste de stock",
       "cancelAdjust": "Cancelar ajuste de stock",
       "batchDetails": "Detalles del lote",
@@ -3033,7 +3039,7 @@
     },
     "abroad": {
       "cost": "Coste",
-      "stockValue": "Valor del inventario",
+      "stockValue": "Valor del stock",
       "valueAtPrice": "Valor del stock al precio de venta",
       "valueAtPriceExclTax": "Valor del stock al precio de venta (sin impuestos)",
       "priceExclTax": "Precio (sin impuestos)",
@@ -3045,8 +3051,8 @@
     "intro": "Selecciona lotes por artículo; las cantidades se rellenan automáticamente (FIFO). Escanea la etiqueta de un lote o el número de serie de una unidad para seleccionarlo.",
     "scannerOnTitle": "Modo escáner activado: escanea la etiqueta de un lote o el número de serie de una unidad",
     "scannerOffTitle": "Haz clic para seleccionar manualmente o activa el modo escáner",
-    "scanOn": "Escáner: activado",
-    "scanOff": "Escáner: desactivado",
+    "scanOn": "Escaneo: activado",
+    "scanOff": "Escaneo: desactivado",
     "scanWithCamera": "Escanear con la cámara",
     "noBatchesFor": "No hay lotes disponibles para:",
     "requires": "{name} — requiere {qty} unidades",
@@ -3089,13 +3095,13 @@
       "discount": "descuento",
       "product": "producto"
     },
-    "title": "Líneas de artículos",
+    "title": "Artículos",
     "scanAdd": "Escanea para añadir un artículo",
     "scan": "Escanear",
     "scanningOnTitle": "Escaneo de códigos de barras activado: escanea un producto para añadirlo",
     "scanningOffTitle": "Escaneo de códigos de barras desactivado",
-    "scanOn": "Escáner: activado",
-    "scanOff": "Escáner: desactivado",
+    "scanOn": "Escaneo: activado",
+    "scanOff": "Escaneo: desactivado",
     "customTitle": "Añade un artículo que no está en la tienda: se factura, pero nunca afecta al inventario",
     "customItem": "+ Artículo personalizado",
     "addItem": "Añadir artículo",
@@ -3123,7 +3129,7 @@
     "scanPlaceholder": "Escanea un SKU / lote / número de serie…",
     "hsnCode": "Código HSN",
     "quantity": "Cantidad",
-    "decrease": "Disminuir cantidad",
+    "decrease": "Reducir cantidad",
     "increase": "Aumentar cantidad",
     "pcsTotal": "{count} uds. en total",
     "stockPcs": "stock: {count} uds.",
@@ -3131,9 +3137,9 @@
     "unit": "Unidad",
     "freeUnitTitle": "Unidad de texto libre, hasta {max} caracteres",
     "packSize": "({count} uds.)",
-    "rate": "Tipo",
+    "rate": "Tarifa",
     "rateInclGst": "Precio (GST incl.)",
-    "mrpInclGst": "PVP máximo (GST incluido)",
+    "mrpInclGst": "PVP máximo (con GST)",
     "discountPct": "% de descuento",
     "perPiece": "/ud.",
     "disc": "Desc.:",
@@ -3173,7 +3179,7 @@
       "serialScanned": "El número de serie {serial} ya se ha escaneado",
       "lotAdded": "Lote {lot} → {name}",
       "added": "Se añadió {name}",
-      "lookupFailed": "Error al buscar el código escaneado",
+      "lookupFailed": "No se pudo buscar el código escaneado",
       "noProductThatCode": "No se encontró ningún producto con ese código"
     }
   },
@@ -3188,7 +3194,7 @@
       "granted": "Acceso concedido",
       "cancelRequested": "Cancelación solicitada",
       "cancelled": "Cancelado",
-      "returned": "Devuelto",
+      "returned": "Devolución",
       "refunded": "Reembolsado",
       "cancelRejected": "Cancelación rechazada",
       "returnRequested": "Devolución solicitada",
@@ -3197,17 +3203,17 @@
       "returnRejected": "Devolución rechazada"
     },
     "paymentStatus": {
-      "paid": "Pagada",
+      "paid": "Pagado",
       "codCollected": "Contra reembolso cobrado",
-      "partial": "Pagada parcialmente",
+      "partial": "Pagado parcialmente",
       "pending": "Pendiente",
       "cod": "Contra reembolso",
       "codPending": "Contra reembolso pendiente",
-      "unpaid": "No pagada",
-      "failed": "Error",
+      "unpaid": "No pagado",
+      "failed": "Fallido",
       "refunded": "Reembolsado",
       "cancelled": "Cancelado",
-      "completed": "Completada"
+      "completed": "Completado"
     },
     "stockState": {
       "none": "No se descontó stock",
@@ -3217,10 +3223,10 @@
       "unmatched": "SKU sin coincidencia"
     },
     "source": {
-      "online": "En línea",
+      "online": "Online",
       "business": "Empresas",
       "cashSale": "Venta al contado",
-      "offline": "Sin conexión"
+      "offline": "Presencial"
     },
     "guest": "Invitado",
     "kpi": {
@@ -3300,13 +3306,13 @@
       "nothingInPeriod": "No hay nada en este período.",
       "kpi": {
         "ordersPlaced": "Pedidos realizados",
-        "orderValue": "Valor de los pedidos",
+        "orderValue": "Valor del pedido",
         "excludesCancelled": "Excluye los cancelados",
-        "averageOrder": "Pedido promedio",
+        "averageOrder": "Pedido medio",
         "paidRevenue": "Ingresos cobrados",
         "cancelRate": "Tasa de cancelación",
         "cancelledSub": "{count, plural, one {{count} cancelado} many {{count} cancelados} other {{count} cancelados}}",
-        "codShare": "Proporción contra reembolso",
+        "codShare": "Proporción de contra reembolso",
         "codSplit": "{cod} contra reembolso, {prepaid} prepagados",
         "shipped": "Enviado",
         "timeToDispatch": "Tiempo hasta el despacho",
@@ -3317,7 +3323,7 @@
         "onTime": "A tiempo",
         "byPromisedDate": "Entregado en la fecha prometida",
         "rtoRate": "Tasa de RTO",
-        "returnedToOrigin": "{count} devueltos al origen"
+        "returnedToOrigin": "{count, plural, one {{count} devuelto al origen} many {{count} devueltos al origen} other {{count} devueltos al origen}}"
       },
       "clamped": "El resumen abarca como máximo {max} días: se muestra del {from} al {to}.",
       "openOrdersNow": "Pedidos abiertos ahora",
@@ -3333,12 +3339,12 @@
       "noOrdersInPeriod": "No hay pedidos en este período.",
       "codValue": "Valor contra reembolso {value}",
       "byChannel": "Por canal",
-      "ordersCount": "{count} pedidos",
+      "ordersCount": "{count, plural, one {{count} pedido} many {{count} pedidos} other {{count} pedidos}}",
       "cancellationsByReason": "Cancelaciones por motivo",
       "topStates": "Principales estados",
       "state": "Estado",
       "value": "Valor",
-      "share": "Proporción"
+      "share": "Compartir"
     },
     "insights": {
       "title": "Pedidos realizados",
@@ -3354,20 +3360,20 @@
     },
     "bulk": {
       "noneEligible": "Ninguno de los pedidos seleccionados puede realizar este paso aquí.",
-      "requestFailed": "La solicitud falló",
+      "requestFailed": "Error en la solicitud",
       "unknownError": "error desconocido",
       "accept": {
         "label": "Aceptar",
         "done": "{count, plural, one {Se aceptó {count} pedido} many {Se aceptaron {count} pedidos} other {Se aceptaron {count} pedidos}}.",
-        "partial": "Aceptados: {done}; fallidos: {failed}: {error}"
+        "partial": "Aceptados: {done}; con errores: {failed}: {error}"
       },
       "pack": {
         "label": "Marcar como empaquetado",
         "done": "{count, plural, one {Se empaquetó {count} pedido} many {Se empaquetaron {count} pedidos} other {Se empaquetaron {count} pedidos}}.",
-        "partial": "Empaquetados: {done}; fallidos: {failed}: {error}"
+        "partial": "Empaquetados: {done}; con errores: {failed}: {error}"
       },
       "readyToDispatch": {
-        "label": "Listo para enviar",
+        "label": "Marcar como listo para despacho",
         "done": "{count, plural, one {Se marcó {count} pedido como listo para despachar} many {Se marcaron {count} pedidos como listos para despachar} other {Se marcaron {count} pedidos como listos para despachar}}.",
         "partial": "Marcados como listos para despachar: {done}; fallidos: {failed}: {error}"
       },
@@ -3411,7 +3417,7 @@
           "description": "Donde el cliente sigue el envío, una vez enviado"
         },
         "courier": {
-          "label": "Mensajería",
+          "label": "Transportista",
           "description": "La empresa de transporte que lleva el pedido, una vez enviado"
         },
         "awb": {
@@ -3439,7 +3445,7 @@
       "generationFailed": "Error al generar",
       "networkError": "Error de red",
       "confirmTitle": "{count, plural, one {¿Enviar correo a {shown} pedido?} many {¿Enviar correo a {shown} pedidos?} other {¿Enviar correo a {shown} pedidos?}}",
-      "confirmMessage": "Se enviará un correo al cliente de cada pedido que coincida con los filtros actuales. Los correos enviados no se pueden recuperar.",
+      "confirmMessage": "Se enviará un correo electrónico al cliente de cada pedido que coincida con los filtros actuales. Los correos enviados no se pueden recuperar.",
       "confirmLabel": "{count, plural, one {Enviar {shown} correo} many {Enviar {shown} correos} other {Enviar {shown} correos}}",
       "sentWithReply": "Correo enviado. Su respuesta aparecerá en este pedido.",
       "sent": "Correo enviado.",
@@ -3465,7 +3471,7 @@
       "generateWithAi": "Generar con IA",
       "scenarioPlaceholder": "Describe la situación, p. ej., 'Disculparse por el retraso en el envío y ofrecer un 10% de descuento en el próximo pedido'",
       "generating": "Generando…",
-      "regenerate": "Volver a generar",
+      "regenerate": "Regenerar",
       "generate": "Generar",
       "subject": "Asunto",
       "storeLayout": "Encabezado y pie de página de la tienda",
@@ -3491,7 +3497,7 @@
       "previewUnavailable": "Vista previa no disponible.",
       "sending": "Enviando…",
       "sendToMany": "{count, plural, one {Enviar a {shown} pedido} many {Enviar a {shown} pedidos} other {Enviar a {shown} pedidos}}",
-      "sendEmail": "Enviar correo electrónico",
+      "sendEmail": "Enviar correo",
       "abroad": {
         "total": "El total del pedido en {currency}",
         "paymentUrl": "La página del pedido, que muestra al cliente cómo pagar"
@@ -3520,7 +3526,7 @@
     },
     "mailLogs": {
       "sent": "Enviado",
-      "loadFailed": "No se pudo cargar",
+      "loadFailed": "Error al cargar",
       "title": "Registro de correos",
       "empty": "Aún no se han enviado correos para este pedido.",
       "to": "Para: {email}",
@@ -3529,7 +3535,7 @@
       "loadingPreview": "Cargando vista previa...",
       "previewTitle": "Vista previa del correo: {subject}",
       "noBody": "No hay cuerpo HTML registrado.",
-      "noun": "correos"
+      "noun": "correos electrónicos"
     },
     "eddForm": {
       "failed": "No se pudo actualizar",
@@ -3562,8 +3568,8 @@
       "failed": "No se pudo enviar el correo para volver a pedir.",
       "confirmTitle": "¿Enviar correo para volver a pedir?",
       "confirmMessage": "Se enviará un correo al cliente ahora.",
-      "sendEmail": "Enviar correo electrónico",
-      "badge": "Correo electrónico enviado",
+      "sendEmail": "Enviar correo",
+      "badge": "Correo enviado",
       "sending": "Enviando…",
       "retry": "El reintento falló. Inténtalo de nuevo",
       "send": "Enviar correo para volver a pedir"
@@ -3592,8 +3598,8 @@
       "askedBy": "Se preguntó al cliente por {channels}.",
       "asked": "Se preguntó al cliente.",
       "failed": "No se pudo preguntar al cliente.",
-      "customerAsked": "Cliente consultado",
-      "askAgain": "Preguntar de nuevo",
+      "customerAsked": "El cliente preguntó",
+      "askAgain": "Volver a preguntar",
       "askLabel": "No disponible: pregunta al cliente"
     },
     "shipment": {
@@ -3667,7 +3673,7 @@
       "title": "Acceso digital",
       "granting": "Concediendo...",
       "regrant": "Volver a conceder acceso",
-      "active": "Activa",
+      "active": "Activo",
       "revokedState": "Revocado",
       "revokedStateReason": "Revocado ({reason})",
       "notGranted": "No concedido",
@@ -3709,7 +3715,7 @@
       "actionDone": "{action}: completado.",
       "recordPortal": "Registrar {action} (hecho en el portal)",
       "recordMessage": "¿Registrar este paso como hecho en el portal de vendedor de {channel}? No se enviará nada a {channel}.",
-      "record": "Grabar",
+      "record": "Registrar",
       "qcOkTitle": "Recibido y control de calidad correcto",
       "qcFailed": "Control de calidad fallido",
       "qcOkMessage": "El artículo ha vuelto y se puede vender; su stock se ha restablecido. Añade una nota (opcional).",
@@ -3720,7 +3726,7 @@
       "returnUpdated": "Devolución actualizada.",
       "returnFailed": "No se pudo actualizar la devolución",
       "mode": {
-        "live": "en vivo",
+        "live": "producción",
         "sandbox": "sandbox",
         "mock": "simulación"
       },
@@ -3735,11 +3741,11 @@
         "logistics": "Logística",
         "mode": "Modo",
         "placed": "Realizado",
-        "acceptBy": "Aceptar antes de",
-        "dispatchBy": "Despachar antes de",
-        "stock": "Existencias",
+        "acceptBy": "Aceptar antes del",
+        "dispatchBy": "Despachar antes del",
+        "stock": "Stock",
         "tracking": "Número de seguimiento",
-        "courier": "Mensajería",
+        "courier": "Transportista",
         "packet": "Paquete",
         "manifest": "Manifiesto",
         "pickup": "Recogida",
@@ -3755,7 +3761,7 @@
       "returns": "Devoluciones",
       "receivedQcOk": "Recibido / control de calidad correcto",
       "refundLine": "Reembolsar Rs. {amount}",
-      "restocked": "Reabastecido",
+      "restocked": "Repuesto en stock",
       "portalReturns": "Gestiona las devoluciones y los reembolsos de {channel} en su portal de vendedor.",
       "recentEvents": "Eventos recientes",
       "event": "Evento",
@@ -3765,7 +3771,7 @@
       "slot": "De {from} a {to}",
       "reasons": {
         "outOfStock": "Agotado",
-        "priceError": "Error en el precio o en el anuncio",
+        "priceError": "Error en el precio o en la publicación",
         "damaged": "Artículo dañado",
         "cannotDispatch": "No se puede despachar a tiempo",
         "other": "Otro"
@@ -3791,7 +3797,7 @@
     "adjust": {
       "status": {
         "pendingCustomer": "Esperando al cliente",
-        "awaitingPayment": "Esperando el pago",
+        "awaitingPayment": "Pendiente de pago",
         "applied": "Aplicado",
         "rejected": "Rechazado",
         "cancelled": "Cancelado"
@@ -3838,22 +3844,23 @@
       "historyExtra": "{amount} adicional",
       "historyPays": "paga {amount} en lugar de {before}",
       "removedItem": "Se eliminó {name}",
-      "cancelRequest": "Cancelar la solicitud",
+      "cancelRequest": "Cancelar solicitud",
       "customerAgreed": "El cliente está de acuerdo",
       "agreeTitle": "¿Aceptó el cliente estos cambios?",
       "agreeMessage": "Los cambios se aplican ahora, como si el cliente los hubiera confirmado. {kind, select, refund {Después se le deben {amount}: reembólsalos con «{heading}».} delivery {Paga {amount} en la entrega.} pays {Paga {amount} en lugar de {before}.} other {Lo que paga no cambia.}} En el historial del pedido constas como la persona que lo registró.",
       "agreeConfirm": "Aplicar los cambios",
       "agreed": "Cambios aplicados",
-      "agreeFailed": "No se pudieron aplicar los cambios"
+      "agreeFailed": "No se pudieron aplicar los cambios",
+      "einvoiceMismatch": "Esta factura está registrada para la facturación electrónica, por lo que se mantiene tal como estaba. El pedido se modificó el {date} y ya no coincide con ella: emite una nota de crédito por la diferencia."
     },
     "addressChange": {
       "status": {
         "pending": "Pendiente",
-        "approved": "Aprobado",
-        "rejected": "Rechazado",
+        "approved": "Aprobada",
+        "rejected": "Rechazada",
         "cancelled": "Retirada por el cliente"
       },
-      "landmark": "Punto de referencia: {landmark}",
+      "landmark": "Referencia: {landmark}",
       "phone": "Teléfono: {phone}",
       "notAvailable": "No disponible",
       "failed": "No se pudo revisar la solicitud de cambio de dirección",
@@ -3901,9 +3908,9 @@
       },
       "payment": {
         "pending": "Pendiente",
-        "unpaid": "No pagada",
-        "paid": "Pagada",
-        "failed": "Error",
+        "unpaid": "No pagado",
+        "paid": "Pagado",
+        "failed": "Fallido",
         "refunded": "Reembolsado",
         "codPending": "Efectivo pendiente",
         "codCollected": "Efectivo cobrado"
@@ -3939,7 +3946,7 @@
     "returnReview": {
       "reasons": {
         "defective": "Producto defectuoso",
-        "wrongItem": "Se envió un artículo equivocado",
+        "wrongItem": "Artículo incorrecto enviado",
         "notAsDescribed": "No coincide con la descripción",
         "damaged": "Dañado durante el transporte",
         "other": "Otro",
@@ -3951,13 +3958,13 @@
       },
       "statuses": {
         "pendingApproval": "pendiente de aprobación",
-        "approved": "aprobado",
-        "received": "recibido",
+        "approved": "aprobada",
+        "received": "recibida",
         "completed": "completada",
-        "rejected": "rechazado"
+        "rejected": "rechazada"
       },
       "conditions": {
-        "good": "en buen estado",
+        "good": "buen estado",
         "defective": "defectuoso",
         "damaged": "dañado"
       },
@@ -3965,7 +3972,7 @@
       "chargeFailed": "No se pudo guardar el cargo",
       "savedWarning": "Guardado. {warning}",
       "chargeSaved": "Cargo guardado.",
-      "failed": "Error",
+      "failed": "Fallido",
       "rvpCreated": "Envío RVP creado. AWB: {awb}",
       "rejectReasonRequired": "Indica un motivo para el rechazo.",
       "variantGone": "La variante original de uno o más artículos ya no existe. Elige una variante de reemplazo a continuación.",
@@ -4043,7 +4050,7 @@
     },
     "view": {
       "recordStatus": {
-        "completed": "completada",
+        "completed": "completado",
         "refunded": "reembolsado",
         "pending": "pendiente",
         "failed": "fallido"
@@ -4074,7 +4081,7 @@
       "printShippingLabel": "Imprimir etiqueta de envío",
       "viewInvoice": "Ver factura {number}",
       "downloadPdf": "Descargar PDF",
-      "downloadInvoicePdf": "Descargar factura en PDF",
+      "downloadInvoicePdf": "Descargar PDF de la factura",
       "orderItems": "Artículos del pedido",
       "showAllItems": "Mostrar los {count} artículos",
       "showFewerItems": "Mostrar menos artículos",
@@ -4087,7 +4094,7 @@
       "inventoryStatus": "Estado del inventario",
       "ordered": "Pedido: {qty}",
       "qtyPieces": "{qty} ({pieces} uds.)",
-      "lowStock": "Poco stock",
+      "lowStock": "Stock bajo",
       "inStock": "En stock",
       "noItems": "No hay artículos",
       "cancellationRequest": "Solicitud de cancelación",
@@ -4114,8 +4121,8 @@
       "noShippingAddress": "No hay dirección de envío",
       "noEdd": "No se ha establecido una fecha de entrega prevista",
       "refundRecorded": "Reembolso (registrado)",
-      "variantTopUp": "Pago adicional por cambio de variante",
-      "changesTopUp": "Pago adicional por cambios en el pedido",
+      "variantTopUp": "Recarga por cambio de variante",
+      "changesTopUp": "Recarga por cambios en el pedido",
       "orderPayment": "Pago del pedido",
       "method": "Método",
       "transactionId": "ID de transacción",
@@ -4123,7 +4130,7 @@
       "collectedVia": "Cobrado mediante",
       "paidWith": "Pagado con",
       "razorpayFee": "Comisión de Razorpay (GST incl.)",
-      "captured": "Cobrado",
+      "captured": "Capturado",
       "settlement": "Liquidación",
       "settledOn": "Liquidado el {date}",
       "awaiting": "Pendiente",
@@ -4131,7 +4138,7 @@
       "yourShare": "Tu parte",
       "paidOut": "Pagado a ti el {date}",
       "transferred": "Transferido, pendiente de abono en tu banco",
-      "awaitingTransfer": "Transferencia pendiente",
+      "awaitingTransfer": "Pendiente de transferencia",
       "amount": "Importe",
       "partialRefund": "Reembolso parcial",
       "partialRefundChanges": "Reembolso parcial · cambios en el pedido",
@@ -4141,7 +4148,7 @@
       "netToYou": "Neto para ti",
       "netReceived": "Neto recibido",
       "refundedVia": "Reembolsado mediante {method}",
-      "refund": "Reembolso",
+      "refund": "Reembolsar",
       "waived": "Exento: el cargo por devolución de Rs. {charge} cubre los Rs. {amount} reembolsables",
       "refunds": "Reembolsos",
       "atBank": "En el banco",
@@ -4152,9 +4159,9 @@
       "dispute": {
         "needsResponse": "Requiere respuesta",
         "underReview": "En revisión",
-        "won": "Ganado",
-        "lost": "Perdido",
-        "closed": "Cerrado",
+        "won": "Ganada",
+        "lost": "Perdida",
+        "closed": "Cerrada",
         "respondBy": "Responde antes del {date}",
         "overdue": "(vencido)",
         "today": "(hoy)",
@@ -4205,14 +4212,14 @@
       "saved": "Seguimiento guardado",
       "remove": "Eliminar seguimiento",
       "removeTitle": "¿Eliminar este seguimiento?",
-      "removeMessage": "Se eliminan el transportista, el número de seguimiento y todas las actualizaciones. El estado del pedido no cambia.",
+      "removeMessage": "Se eliminarán el transportista, el número de seguimiento y todas las actualizaciones. El estado del pedido no cambiará.",
       "removed": "Seguimiento eliminado",
       "addUpdate": "Añadir actualización",
       "addUpdateDescription": "El cliente ve cada actualización en la página de su pedido. Actualizaciones como En reparto y Entregado también hacen avanzar el pedido y avisan al cliente.",
       "editUpdate": "Editar actualización",
       "status": "Estado",
       "statusPlaceholder": "Elige un estado",
-      "happenedAt": "Cuándo",
+      "happenedAt": "Fecha",
       "location": "Ubicación",
       "locationPlaceholder": "p. ej., centro de Frankfurt",
       "note": "Nota para el cliente",
@@ -4224,7 +4231,7 @@
       "fromService": "Del servicio de seguimiento",
       "delete": "Eliminar actualización",
       "deleteTitle": "¿Eliminar esta actualización?",
-      "deleteMessage": "«{status}» desaparece del historial del cliente. El estado del pedido no cambia.",
+      "deleteMessage": "«{status}» se eliminará del historial del cliente. El estado del pedido no cambiará.",
       "updateDeleted": "Actualización eliminada",
       "failed": "No se pudo guardar. Inténtalo de nuevo.",
       "shippedWith": "Transportista propio · {carrier} · {number}",
@@ -4253,7 +4260,7 @@
   "productSuppliers": {
     "label": "Proveedores y precios",
     "empty": "Aún no hay proveedores vinculados. Añade los proveedores de los que se obtiene este producto y el precio que ofrece cada uno.",
-    "selectSupplier": "Selecciona un proveedor",
+    "selectSupplier": "Seleccionar proveedor",
     "added": "{name} (añadido)",
     "buyPrice": "Precio de compra",
     "preferred": "Proveedor preferido",
@@ -4287,7 +4294,7 @@
       "manual": "manual",
       "order": "pedido",
       "order_line": "línea de pedido",
-      "cash_sale": "venta en efectivo"
+      "cash_sale": "venta al contado"
     },
     "order": "Pedido",
     "cashSale": "Venta al contado",
@@ -4316,7 +4323,7 @@
       "duplicates": "Se han introducido números de serie duplicados.",
       "filter": "Filtrar números de serie o lote…",
       "serialCount": "{count, plural, one {{count} número de serie} many {{count} números de serie} other {{count} números de serie}}",
-      "selectedCount": "{count} seleccionados",
+      "selectedCount": "{count, plural, one {{count} seleccionado} many {{count} seleccionados} other {{count} seleccionados}}",
       "summary": "{serials, plural, one {{serials} número de serie} many {{serials} números de serie} other {{serials} números de serie}} en stock en {batches, plural, one {{batches} lote} many {{batches} lotes} other {{batches} lotes}}: selecciona exactamente {needed}"
     },
     "modal": {
@@ -4324,8 +4331,8 @@
       "subtitle": "Números de serie agrupados por lote: los {count} primeros están preseleccionados",
       "scanOnTitle": "Modo escáner activado: escanea un número de serie para seleccionarlo",
       "scanOffTitle": "Haz clic para seleccionar manualmente o activa el modo escáner",
-      "scanOn": "Escáner: activado",
-      "scanOff": "Escáner: desactivado",
+      "scanOn": "Escaneo: activado",
+      "scanOff": "Escaneo: desactivado",
       "confirm": "Confirmar números de serie"
     }
   },
@@ -4386,7 +4393,7 @@
       "pos": "Órdenes de compra",
       "status": "Estado",
       "days": "{days} d",
-      "emptySearch": "No hay proveedores que coincidan con \"{search}\"",
+      "emptySearch": "No hay proveedores que coincidan con «{search}»",
       "empty": "Aún no hay proveedores",
       "edit": "Editar proveedor",
       "deactivate": "Desactivar proveedor",
@@ -4404,7 +4411,7 @@
       "account": "Cuenta",
       "noContact": "Sin contacto",
       "noGstin": "Sin GSTIN",
-      "noTaxId": "Sin número de identificación fiscal",
+      "noTaxId": "Sin identificación fiscal",
       "termsAndPos": "{days} d · {count, plural, one {{count} OC} many {{count} OC} other {{count} OC}}",
       "view": "Ver proveedor",
       "deactivate": "Desactivar",
@@ -4415,29 +4422,29 @@
     "overview": {
       "kpi": {
         "received": "Compras recibidas",
-        "raised": "OC emitidas",
+        "raised": "Órdenes de compra emitidas",
         "paid": "Pagado a proveedores",
         "openPos": "Órdenes de compra abiertas",
-        "onTime": "Entrega a tiempo",
+        "onTime": "Entrega puntual",
         "leadTime": "Plazo de entrega promedio",
-        "payables": "Cuentas por pagar vencidas",
+        "payables": "Pagos pendientes",
         "activeSuppliers": "Proveedores activos"
       },
       "needsAttention": "Requiere atención",
       "purchasing": "Compras",
       "topSuppliers": "Principales proveedores",
-      "latePos": "Órdenes de compra retrasadas",
+      "latePos": "Órdenes de compra atrasadas",
       "cols": {
         "supplier": "Proveedor",
-        "received": "Recibido",
+        "received": "Recibidos",
         "onTime": "A tiempo",
-        "lead": "Plazo",
+        "lead": "Plazo de entrega",
         "openPos": "Órdenes de compra abiertas",
         "payable": "Por pagar"
       },
       "series": {
-        "raised": "OC emitidas",
-        "received": "Recibido"
+        "raised": "Órdenes de compra emitidas",
+        "received": "Recibidos"
       },
       "chartLabel": "Valor de OC emitidas y mercancía recibida",
       "noActivity": "Sin actividad de proveedores",
@@ -4451,9 +4458,9 @@
     },
     "detail": {
       "docStatus": {
-        "paid": "Pagada",
+        "paid": "Pagado",
         "partial": "Parcial",
-        "unpaid": "No pagada",
+        "unpaid": "No pagado",
         "pending": "Pendiente",
         "ordered": "Pedido",
         "draft": "Borrador",
@@ -4502,15 +4509,15 @@
       "totalBills": "Total de facturas",
       "billsValue": "Valor de facturas",
       "tabs": {
-        "pos": "Pedidos de compra",
+        "pos": "Órdenes de compra",
         "bills": "Facturas / Gastos",
         "products": "Productos",
         "changes": "Historial de cambios",
-        "posCount": "Pedidos de compra ({count})",
+        "posCount": "Órdenes de compra ({count})",
         "billsCount": "Facturas / Gastos ({count})",
         "productsCount": "Productos ({count})"
       },
-      "emptyPos": "No se encontraron pedidos de compra",
+      "emptyPos": "No se encontraron órdenes de compra",
       "emptyBills": "No se encontraron facturas ni gastos",
       "linked": "Vinculados (lista de precios de compra)",
       "emptyLinked": "No hay productos vinculados a este proveedor",
@@ -4518,7 +4525,7 @@
       "emptyPurchased": "No hay compras registradas a este proveedor"
     },
     "edit": {
-      "notFound": "No se encontró el proveedor",
+      "notFound": "Proveedor no encontrado",
       "loadFailed": "No se pudo cargar el proveedor",
       "saveDraftFailed": "No se pudo guardar el borrador",
       "publishFailed": "No se pudo publicar",
@@ -4544,12 +4551,12 @@
       "saved": "Línea del catálogo guardada",
       "saveFailed": "No se pudo guardar la línea del catálogo",
       "removeTitle": "¿Eliminar del catálogo?",
-      "removeMessage": "{product} dejará de figurar en este proveedor. Los pedidos de compra anteriores y el historial de precios se conservan.",
+      "removeMessage": "{product} dejará de figurar en este proveedor. Las órdenes de compra anteriores y el historial de precios se conservan.",
       "removed": "Eliminado del catálogo",
       "removeFailed": "No se pudo eliminar el producto",
       "prefer": "Establecer como proveedor preferido",
       "unprefer": "Dejar de usar como proveedor preferido",
-      "stock": "Existencias",
+      "stock": "Stock",
       "pack": "{unit} de {qty}",
       "inclGst": "GST incl.",
       "exGst": "sin GST",
@@ -4561,7 +4568,7 @@
       "unitCostHint": "Por unidad base (pieza, kg, metro).",
       "factorHint": "Cuántas unidades base contiene una unidad de compra.",
       "moqHint": "Pedido mínimo que aceptan, en unidades de compra.",
-      "preferredHint": "Los pedidos de compra y las sugerencias de reposición usan primero este proveedor.",
+      "preferredHint": "Las órdenes de compra y las sugerencias de reposición usan primero este proveedor.",
       "fields": {
         "product": "Producto",
         "supplierSku": "Código del proveedor",
@@ -4577,11 +4584,11 @@
       "history": {
         "title": "Historial de precios",
         "prices": "Precios de este proveedor",
-        "purchases": "Pedidos de compra recientes",
+        "purchases": "Órdenes de compra recientes",
         "from": "Desde",
         "current": "Actual",
         "qty": "Cant.",
-        "unitCost": "Coste unitario",
+        "unitCost": "Costo unitario",
         "noPrices": "Aún no hay precios registrados.",
         "noPurchases": "Aún no has comprado a este proveedor.",
         "failed": "No se pudo cargar el historial."
@@ -4606,8 +4613,8 @@
         "alsoChanged": "también {fields}",
         "badField": "Revisa {field}",
         "status": {
-          "new": "Nuevos",
-          "update": "Actualizar",
+          "new": "Nuevo",
+          "update": "Actualización",
           "same": "Sin cambios",
           "error": "Error"
         },
@@ -4631,37 +4638,37 @@
   },
   "purchaseOrders": {
     "page": {
-      "title": "Pedidos de compra",
-      "description": "Crea, sigue y recibe pedidos de compra"
+      "title": "Órdenes de compra",
+      "description": "Emite, sigue y recibe órdenes de compra"
     },
     "tabs": {
       "overview": "Resumen",
       "orders": "Órdenes de compra",
       "drafts": "Borradores"
     },
-    "newOrder": "Nuevo pedido de compra",
+    "newOrder": "Nueva orden de compra",
     "noun": "Órdenes de compra",
     "orderForm": {
-      "title": "Nuevo pedido de compra",
+      "title": "Nueva orden de compra",
       "description": "Crea un nuevo pedido de compra para un proveedor",
-      "details": "Detalles del pedido",
+      "details": "Detalles de la orden",
       "supplier": "Proveedor",
       "orderDate": "Fecha del pedido",
       "expectedDate": "Fecha prevista",
       "status": "Estado",
       "notes": "Notas",
-      "lineItems": "Líneas de artículos"
+      "lineItems": "Artículos"
     },
     "insights": {
-      "title": "Pedidos de compra emitidos",
-      "subject": "Pedidos de compra emitidos",
+      "title": "Órdenes de compra emitidas",
+      "subject": "Órdenes de compra emitidas",
       "unit": "Órdenes de compra",
-      "noun": "pedidos de compra",
-      "empty": "No hay pedidos de compra en este periodo.",
-      "weekly": "Pedidos de compra · semanal"
+      "noun": "órdenes de compra",
+      "empty": "No hay órdenes de compra en este período.",
+      "weekly": "Órdenes de compra · semanal"
     },
     "drafts": {
-      "heading": "Tus pedidos de compra en curso",
+      "heading": "Tus órdenes de compra en curso",
       "resumeHint": "Continúa donde lo dejaste",
       "noSupplier": "Aún no hay proveedor",
       "lines": "{count, plural, one {{count} línea} many {{count} líneas} other {{count} líneas}} · editado {when}",
@@ -4677,29 +4684,29 @@
     },
     "overview": {
       "kpi": {
-        "raised": "OC emitidas",
+        "raised": "Órdenes de compra emitidas",
         "goodsReceived": "Mercancía recibida",
         "avgValue": "Valor medio por pedido de compra",
         "openPos": "Órdenes de compra abiertas",
-        "overdue": "Entregas atrasadas",
-        "partial": "Recibido parcialmente",
+        "overdue": "Entregas con retraso",
+        "partial": "Recibida parcialmente",
         "onTime": "A tiempo (cerrados)",
-        "payables": "Cuentas por pagar vencidas"
+        "payables": "Pagos pendientes"
       },
       "needsAttention": "Requiere atención",
       "raisedVsReceived": "Emitidos frente a recibidos",
       "openByStatus": "Pedidos de compra abiertos por estado",
       "topBySpend": "Principales proveedores por gasto",
-      "overdueTitle": "Entregas atrasadas",
-      "partialTitle": "Recibido parcialmente",
-      "reorderTitle": "Sugerencias de reabastecimiento",
+      "overdueTitle": "Entregas con retraso",
+      "partialTitle": "Recibida parcialmente",
+      "reorderTitle": "Sugerencias de reposición",
       "series": {
-        "raised": "OC emitidas",
+        "raised": "Órdenes de compra emitidas",
         "received": "Recibido"
       },
       "clamped": "El resumen abarca como máximo {max} días: se muestra del {from} al {to}.",
       "chartLabel": "Valor de OC emitidas y mercancía recibida",
-      "noOpen": "No hay pedidos de compra abiertos.",
+      "noOpen": "No hay órdenes de compra abiertas.",
       "donut": "{status} ({count}) {value}",
       "openValue": "valor abierto",
       "spend": "{value} · {count, plural, one {{shown} pedido de compra} many {{shown} pedidos de compra} other {{shown} pedidos de compra}}",
@@ -4716,21 +4723,21 @@
       "draftPo": "Borrador de orden de compra",
       "cols": {
         "item": "Artículo",
-        "onHand": "En existencia",
+        "onHand": "Disponible",
         "onOrder": "Pedido",
         "cover": "Cobertura",
-        "suggested": "Sugerido"
+        "suggested": "Sugerida"
       },
       "coverDays": "{days} d"
     },
     "mobile": {
-      "view": "Ver pedido de compra",
+      "view": "Ver orden de compra",
       "viewSupplier": "Ver proveedor",
       "markSent": "Marcar como enviado",
       "recordReceipt": "Registrar recibo",
       "sendingEmail": "Enviando correo electrónico...",
       "emailSupplier": "Enviar correo al proveedor",
-      "cancelPo": "Cancelar pedido de compra",
+      "cancelPo": "Cancelar orden de compra",
       "open": "Abrir {number}",
       "daysLate": "{days} d de retraso",
       "actions": "Acciones",
@@ -4749,7 +4756,7 @@
         "poNumber": "N.º de OC",
         "date": "Fecha"
       },
-      "emptyFiltered": "Ningún pedido de compra coincide con tus filtros",
+      "emptyFiltered": "Ninguna orden de compra coincide con tus filtros",
       "empty": "Aún no hay órdenes de compra",
       "openSub": "borrador · enviada · parcial",
       "pendingValue": "Valor pendiente",
@@ -4765,15 +4772,15 @@
       "reschedule": "Reprogramar",
       "updateFailed": "No se pudo actualizar",
       "dateUpdated": "Fecha prevista actualizada",
-      "daysOverdue": "{days} d de retraso",
+      "daysOverdue": "Vencida hace {days} d",
       "openDocument": "Abrir documento de la orden de compra",
       "duplicate": "Duplicar",
       "subtotal": "Subtotal",
-      "tax": "Impuestos",
-      "details": "Datos",
+      "tax": "Impuesto",
+      "details": "Detalles",
       "product": "Producto",
       "qty": "Cant.",
-      "unitCost": "Coste unitario",
+      "unitCost": "Costo unitario",
       "taxPct": "Impuesto %",
       "receiptHistory": "Historial de recepciones",
       "itemNumber": "Artículo n.º {number}",
@@ -4783,7 +4790,7 @@
     "email": {
       "confirmTitle": "¿Enviar un correo al proveedor?",
       "confirmMessage": "{number} se envía por correo a {email}.",
-      "confirmLabel": "Enviar correo electrónico",
+      "confirmLabel": "Enviar correo",
       "failed": "No se pudo enviar el correo electrónico",
       "sent": "Correo de la orden de compra enviado"
     },
@@ -4792,7 +4799,8 @@
       "emailed": "{number} se marca como enviada y se envía por correo a {email}.",
       "marked": "{number} se marca como enviada.",
       "markedThis": "Esta orden de compra está marcada como enviada.",
-      "confirm": "Enviar"
+      "confirm": "Enviar",
+      "notEmailed": "Marcada como enviada. El correo al proveedor no se envió: {reason}"
     },
     "cancel": {
       "title": "¿Cancelar la orden de compra?",
@@ -4825,7 +4833,7 @@
       "shelfLocation": "Ubicación en estantería",
       "none": "— ninguna —",
       "serialNumbers": "Números de serie",
-      "required": "({count} obligatorios)",
+      "required": "({count, plural, one {{count} obligatorio} many {{count} obligatorios} other {{count} obligatorios}})",
       "enteredDone": "{entered}/{needed} introducidos ✓",
       "entered": "{entered}/{needed} introducidos",
       "generateAll": "Generar todos",
@@ -4841,24 +4849,25 @@
       "slotsFull": "Todos los espacios de números de serie están completos",
       "lockedNotSaved": "Otra persona está recibiendo esta orden de compra; tus datos no se guardaron",
       "saveFailed": "No se pudo guardar el borrador",
-      "saved": "Borrador guardado. Puedes retomar esta recepción cuando quieras desde la lista de órdenes de compra.",
+      "saved": "Borrador guardado: retoma esta recepción cuando quieras desde la lista de órdenes de compra.",
       "nothingReceived": "Introduce la cantidad recibida de al menos un artículo",
       "costRequired": "Coste unitario obligatorio para: {names} (0 si fue gratis)",
       "expiryRequired": "Fecha de caducidad obligatoria para: {names}",
       "serialCount": "La cantidad de números de serie debe coincidir con la cantidad recibida para: {names}",
       "failed": "No se pudo recibir la mercancía",
-      "labelFailed": "No se pudo imprimir la etiqueta"
+      "labelFailed": "No se pudo imprimir la etiqueta",
+      "notEmailed": "Mercancía recibida. El aviso al proveedor no se envió: {reason}"
     },
     "form": {
       "purchaseUnits": {
         "none": "— igual que la unidad de venta —",
-        "carton": "Caja",
+        "carton": "Caja de cartón",
         "box": "Caja",
         "case": "Caja máster",
         "bag": "Bolsa",
         "drum": "Bidón",
         "pallet": "Palé",
-        "bundle": "Lote",
+        "bundle": "Pack",
         "roll": "Rollo",
         "pack": "Paquete",
         "dozen": "Docena (12)",
@@ -4879,20 +4888,20 @@
       "replace": "Reemplazar",
       "keepDraft": "Conservar borrador",
       "noProduct": "No se encontró ningún producto para \"{code}\"",
-      "scanFailed": "Error al buscar el código escaneado",
+      "scanFailed": "No se pudo buscar el código escaneado",
       "draftSaveFailed": "No se pudo guardar el borrador",
       "draftDiscardFailed": "No se pudo descartar el borrador",
       "supplierRequired": "Selecciona un proveedor",
       "createFailed": "No se pudo crear la orden de compra",
       "createOrderFailed": "No se pudo crear la orden de compra",
       "draftPending": "Borrador pendiente",
-      "selectSupplier": "Selecciona un proveedor",
+      "selectSupplier": "Seleccionar proveedor",
       "sentToSupplier": "Enviado al proveedor",
       "notesPlaceholder": "Notas opcionales...",
       "scanOnHint": "Escaneo de códigos de barras activado: escanea un SKU, lote o número de serie para añadir una línea",
       "scanOffHint": "Escaneo de códigos de barras desactivado",
-      "scanOn": "Escáner: activado",
-      "scanOff": "Escáner: desactivado",
+      "scanOn": "Escaneo: activado",
+      "scanOff": "Escaneo: desactivado",
       "addItem": "Añadir artículo",
       "supplierFirst": "Primero selecciona un proveedor",
       "supplierFirstHint": "Elige un proveedor arriba para añadir productos y sus unidades de compra.",
@@ -4921,14 +4930,14 @@
       "perUnitExGst": "Por {unit} (sin GST)",
       "taxableValue": "Base imponible",
       "roundOff": "Redondeo",
-      "createPo": "Crear OC",
+      "createPo": "Crear orden de compra",
       "creating": "Creando...",
       "allProducts": "Todos los productos",
       "filterPlaceholder": "Filtrar por nombre o SKU…",
       "noProducts": "No se encontraron productos en esta categoría.",
       "productVariant": "Producto / Variante",
       "price": "Precio",
-      "supplierCode": "Código del proveedor: {code}",
+      "supplierCode": "Código de proveedor: {code}",
       "expectedFromLead": "Según el plazo de entrega del proveedor ({days, plural, one {{days} día} many {{days} días} other {{days} días}})",
       "optionMissing": "{product} tiene variantes. Elige la que vas a pedir.",
       "pickAgain": "Vuelve a elegir el producto",
@@ -4940,11 +4949,11 @@
       "search": "Buscar producto, SKU o código del proveedor",
       "colProduct": "Producto",
       "colPrice": "Precio de compra",
-      "colStock": "Existencias",
+      "colStock": "Stock",
       "colSold": "Vendido ({days} d)",
       "colSuggested": "Sugerido",
       "colQty": "Pedido",
-      "inactive": "Inactiva",
+      "inactive": "Inactivo",
       "supplierCode": "Código del proveedor {code}",
       "perUnit": "por {unit}",
       "inclGst": "GST incl.",
@@ -4975,7 +4984,7 @@
   },
   "coupons": {
     "title": "Cupones",
-    "description": "Gestionar cupones de descuento",
+    "description": "Gestiona los cupones de descuento",
     "noun": "cupón",
     "types": {
       "percentage": "porcentaje",
@@ -4985,13 +4994,13 @@
       "addNew": "Añadir nuevo cupón",
       "drafts": "Borradores",
       "total": "Total",
-      "active": "Activa",
+      "active": "Activo",
       "expired": "Caducado",
       "fromCampaigns": "De campañas",
       "readyToPublish": "Listos para publicar ({count})",
       "notYetPublished": "Aún no publicados en la lista activa",
       "newUnpublished": "Nuevo cupón: aún no publicado",
-      "publishConfirm": "¿Publicar \"{code}\" en la lista de cupones activos?",
+      "publishConfirm": "¿Publicar «{code}» en la lista de cupones activos?",
       "discardConfirm": "¿Eliminar el borrador del cupón \"{code}\"? Esta acción no se puede deshacer.",
       "newBadge": "nuevo",
       "draftBy": "Borrador de {author}"
@@ -5010,8 +5019,8 @@
       "customers": "Clientes",
       "revenue": "Ingresos",
       "expires": "Vence",
-      "used": "Usado",
-      "created": "Creada"
+      "used": "Usados",
+      "created": "Creado"
     },
     "addPage": {
       "title": "Añadir cupón",
@@ -5041,7 +5050,7 @@
       "couponDescription": "Descripción del cupón",
       "descriptionPlaceholder": "p. ej., 10 % de descuento por dejar una reseña en Google",
       "status": "Estado",
-      "active": "Activa",
+      "active": "Activo",
       "activeHint": "Los clientes pueden aplicar este cupón al finalizar la compra.",
       "pausedHint": "El cupón está en pausa: no se puede canjear.",
       "validity": "Validez",
@@ -5071,7 +5080,7 @@
       "activeCoupons": "Cupones activos",
       "expiringSub": "{count, plural, one {{shown} vence en 7 días} many {{shown} vencen en 7 días} other {{shown} vencen en 7 días}}",
       "redemptionsAndDiscount": "Canjes y descuento",
-      "chartLabel": "Canjes de cupones y descuento a lo largo del tiempo",
+      "chartLabel": "Canjes de cupones y descuentos a lo largo del tiempo",
       "bySource": "Por origen",
       "manual": "Manual",
       "autoGenerated": "Generado automáticamente",
@@ -5079,7 +5088,7 @@
       "noRedemptions": "No hay canjes en este periodo.",
       "topCoupons": "Cupones principales",
       "allCoupons": "Todos los cupones",
-      "noCouponsUsed": "No se usaron cupones en este periodo.",
+      "noCouponsUsed": "No se usaron cupones en este período.",
       "expiringSoon": "Vencen en los próximos 7 días",
       "nothingExpires": "Nada vence esta semana.",
       "neverUsed": "Nunca usados (14+ días)",
@@ -5089,7 +5098,7 @@
       "title": "Canjes de cupones",
       "unit": "canjes",
       "noun": "canjes",
-      "empty": "No hay canjes de cupones en este rango.",
+      "empty": "No hay canjes de cupones en este período.",
       "weekly": "Canjes · semanal"
     },
     "table": {
@@ -5107,7 +5116,7 @@
       "emptyBody": "Prueba con otra búsqueda o borra los filtros.",
       "edit": "Editar cupón",
       "view": "Ver cupón",
-      "expired": "Caducado",
+      "expired": "Caducados",
       "campaign": "Campaña: {name}"
     },
     "mobile": {
@@ -5118,7 +5127,7 @@
       "view": "Ver cupón",
       "delete": "Eliminar cupón",
       "open": "Abrir {code}",
-      "expiresOn": "Caduca el {date}",
+      "expiresOn": "Vence el {date}",
       "actions": "Acciones",
       "minPurchase": "Compra mínima",
       "noExpiry": "Sin vencimiento"
@@ -5137,7 +5146,7 @@
       "title": "Usuarios elegibles",
       "user": "Usuario",
       "email": "Correo electrónico",
-      "redeemed": "Canjeados",
+      "redeemed": "Canjeado",
       "removeTitle": "¿Eliminar a este cliente?",
       "removeMessage": "{email} se eliminó de los clientes elegibles de este cupón.",
       "restrict": "Restringir a usuarios específicos",
@@ -5158,7 +5167,7 @@
       "order": "Pedido",
       "date": "Fecha",
       "addedAt": "Fecha de alta",
-      "sentAt": "Fecha de envío",
+      "sentAt": "Enviado el",
       "addedOn": "Añadido: {date}",
       "sentOn": "Enviado: {date}",
       "details": "Detalles del cupón",
@@ -5209,11 +5218,11 @@
       "loyal": "Fieles",
       "b2b": "B2B",
       "repeat": "Recurrentes",
-      "new": "Nuevos",
+      "new": "Nuevo",
       "atRisk": "En riesgo",
       "dormant": "Inactivos",
-      "oneTime": "Pago único",
-      "lead": "Plazo"
+      "oneTime": "Único",
+      "lead": "Cliente potencial"
     }
   },
   "financial": {
@@ -5225,9 +5234,9 @@
       "payables": "Cuentas por pagar",
       "transactions": "Transacciones",
       "bank": "Banco",
-      "pl": "Pérdidas y ganancias",
+      "pl": "PyG",
       "cashflow": "Flujo de caja",
-      "codRemittance": "Remesas de contra reembolso",
+      "codRemittance": "Remesas contra reembolso",
       "razorpay": "Liquidaciones de Razorpay",
       "settlements": "Liquidaciones",
       "marketplaces": "Marketplaces",
@@ -5262,7 +5271,7 @@
       "allChannels": "Todos los canales",
       "onlineStore": "Tienda online",
       "business": "Empresas",
-      "offline": "Sin conexión",
+      "offline": "Presencial",
       "weekly": "Ingresos frente a reembolsos · semanal"
     },
     "aiInsights": {
@@ -5303,7 +5312,7 @@
     "method": {
       "online": "En línea (prepago)",
       "cod": "Contra reembolso",
-      "upiQr": "QR de UPI",
+      "upiQr": "UPI QR",
       "credit": "Crédito (B2B)",
       "card": "Tarjeta",
       "website": "Sitio web",
@@ -5326,9 +5335,9 @@
       "deliveredCount": "{count} entregados",
       "noSalesOrPayments": "No hay ventas ni pagos en este período.",
       "daysSinceInvoiceHint": "Días desde la factura",
-      "daysPastDue": "Días de retraso",
+      "daysPastDue": "Días desde la fecha de vencimiento",
       "unpaidCount": "{count} sin pagar",
-      "openCount": "{count} abiertas",
+      "openCount": "{count} abiertos",
       "unknownSupplier": "Proveedor desconocido"
     },
     "attention": {
@@ -5338,16 +5347,16 @@
       "daysOverdue": "{count, plural, one {{count} día de retraso} many {{count} días de retraso} other {{count} días de retraso}}",
       "dueOn": "Vence el {date}",
       "codStale": "Contra reembolso entregado pero no remitido en más de {days} días",
-      "codRemittance": "Remesa de pagos contra entrega",
+      "codRemittance": "Remesa contra reembolso",
       "deliveredAgo": "{count, plural, one {Entregado hace {count} día} many {Entregado hace {count} días} other {Entregado hace {count} días}}",
-      "notRefunded": "Cancelado o devuelto, pero sin reembolso",
+      "notRefunded": "Cancelados o devueltos sin reembolso",
       "returnedStillPaid": "{count, plural, one {Devuelto hace {count} día, aún pagado} many {Devuelto hace {count} días, aún pagado} other {Devuelto hace {count} días, aún pagado}}",
       "cancelledStillPaid": "{count, plural, one {Cancelado hace {count} día, aún pagado} many {Cancelado hace {count} días, aún pagado} other {Cancelado hace {count} días, aún pagado}}",
       "returnLabel": "Devolución",
       "returnPending": "{count, plural, one {Devolución hace {count} día, reembolso pendiente} many {Devolución hace {count} días, reembolso pendiente} other {Devolución hace {count} días, reembolso pendiente}}",
       "adjustmentPending": "{count, plural, one {Reembolso por ajuste pendiente desde hace {count} día} many {Reembolso por ajuste pendiente desde hace {count} días} other {Reembolso por ajuste pendiente desde hace {count} días}}",
       "failedPayouts": "Pagos a proveedores fallidos",
-      "payoutStatus": "Pago {status}",
+      "payoutStatus": "Abono: {status}",
       "nothing": "No hay nada que requiera atención en este momento."
     },
     "col": {
@@ -5361,12 +5370,12 @@
       "amount": "Importe",
       "bill": "Factura",
       "due": "Vencimiento",
-      "paid": "Pagada",
+      "paid": "Pagado",
       "dueNow": "Vence ahora",
       "status": "Estado",
       "supplier": "Proveedor",
-      "openBills": "Facturas abiertas",
-      "overdue": "Vencida",
+      "openBills": "Facturas pendientes",
+      "overdue": "Vencido",
       "method": "Método",
       "inflow": "Entradas",
       "outflow": "Salidas",
@@ -5378,14 +5387,14 @@
       "revenue": "Ingresos",
       "refunds": "Reembolsos",
       "netRev": "Ingresos netos",
-      "cogs": "Costo de ventas",
+      "cogs": "Coste de ventas",
       "grossProfit": "Beneficio bruto",
       "margin": "Margen",
       "opExp": "Gastos operativos",
       "opProfit": "Beneficio operativo",
       "orders": "Pedidos",
-      "cashIn": "Entrada de efectivo",
-      "cashOut": "Salida de efectivo",
+      "cashIn": "Cobros",
+      "cashOut": "Retirada de efectivo",
       "balance": "Saldo",
       "order": "Pedido",
       "delivered": "Entregado",
@@ -5400,11 +5409,11 @@
       "feature": "Función",
       "calls": "Llamadas",
       "chargedToWallet": "Cargado al monedero",
-      "failed": "Error",
+      "failed": "Fallidos",
       "provider": "Proveedor",
       "reason": "Motivo",
       "respondBy": "Responder antes del",
-      "opened": "Abierta",
+      "opened": "Abierto",
       "settled": "Liquidado",
       "settlement": "Liquidación",
       "utr": "UTR",
@@ -5413,14 +5422,14 @@
       "lines": "Líneas",
       "payment": "Pago",
       "expectedBy": "Previsto para",
-      "paidOut": "Transferido",
-      "payout": "Liquidación",
+      "paidOut": "Abonado",
+      "payout": "Abono",
       "payments": "Pagos",
       "yourShare": "Tu parte",
       "marketplace": "Marketplace",
-      "payouts": "Pagos",
+      "payouts": "Abonos",
       "sales": "Ventas",
-      "commissionFees": "Comisión + cargos",
+      "commissionFees": "Comisión + tarifas",
       "tcsTds": "TCS / TDS",
       "receivable": "Por cobrar",
       "lastSettled": "Última liquidación",
@@ -5443,21 +5452,21 @@
       "overdue60": "Vencido (más de 60 días)",
       "avgDays": "Promedio de días pendientes",
       "invoices": "Facturas",
-      "overdue": "Vencida",
+      "overdue": "Vencido",
       "dueThisWeek": "Vence esta semana",
       "paidInPeriod": "Pagado en el periodo",
-      "openBills": "Facturas abiertas",
+      "openBills": "Facturas pendientes",
       "net": "Neto",
       "revenue": "Ingresos",
       "netRevenue": "Ingresos netos",
-      "cogs": "Costo de ventas",
+      "cogs": "Coste de ventas",
       "grossProfit": "Beneficio bruto",
       "opExpenses": "Gastos operativos",
       "opProfit": "Beneficio operativo",
       "gstCollected": "GST recaudado",
       "orders": "Pedidos",
-      "cashIn": "Entrada de efectivo",
-      "cashOut": "Salida de efectivo",
+      "cashIn": "Cobros",
+      "cashOut": "Retirada de efectivo",
       "openingBalance": "Saldo inicial",
       "closingBalance": "Saldo final",
       "collected": "Cobrado",
@@ -5466,24 +5475,24 @@
       "totalSpend": "Gasto total",
       "email": "Correo electrónico",
       "sends": "Envíos",
-      "failed": "Error",
+      "failed": "Fallidos",
       "chargedToWallet": "Cargado al monedero",
       "calls": "Llamadas",
-      "unpaid": "No pagada",
-      "open": "Abrir",
+      "unpaid": "No pagado",
+      "open": "Abierto",
       "dueIn3": "Vence en 3 días",
-      "lost": "Perdido",
-      "won": "Ganado",
-      "settledToBank": "Liquidado al banco",
+      "lost": "Perdidas",
+      "won": "Ganadas",
+      "settledToBank": "Liquidado en el banco",
       "rzpFees": "Comisiones de Razorpay + GST",
       "awaitingSettlement": "Pendiente de liquidación",
       "onlineSales": "Ventas en línea",
       "platformCommission": "Comisión de la plataforma",
-      "gatewayFees": "Comisiones de la pasarela",
+      "gatewayFees": "Comisiones de pasarela",
       "yourShare": "Tu parte",
       "paidToBank": "Pagado a tu banco",
       "notPaidOut": "Aún no liquidado",
-      "commissionFees": "Comisión + cargos",
+      "commissionFees": "Comisión + tarifas",
       "receivable": "Por cobrar",
       "gstPayable": "GST por pagar",
       "aiSpend": "Gasto en IA"
@@ -5502,7 +5511,7 @@
       "topDebtors": "Principales deudores",
       "overdueInvoices": "Facturas impagadas",
       "outflowByMethod": "Salidas por método",
-      "openBills": "Facturas abiertas",
+      "openBills": "Facturas pendientes",
       "topSuppliers": "Principales proveedores por saldo pendiente",
       "inflowVsOutflow": "Entradas vs. salidas",
       "byMethod": "Por método",
@@ -5521,22 +5530,22 @@
       "byTemplate": "Por plantilla",
       "byCampaign": "Por campaña",
       "topRecipients": "Principales destinatarios",
-      "chargedByProvider": "Cargos a la billetera por proveedor",
+      "chargedByProvider": "Cargado al monedero por proveedor",
       "byCapability": "Por capacidad",
       "byFeature": "Por función",
       "byProvider": "Por proveedor",
       "chargebacks": "Contracargos",
       "settlements": "Liquidaciones",
       "awaitingSettlement": "Pendiente de liquidación",
-      "payoutsToBank": "Transferencias a tu banco",
+      "payoutsToBank": "Abonos a tu banco",
       "notPaidOut": "Aún no liquidado",
       "byMarketplace": "Por marketplace",
-      "payouts": "Pagos"
+      "payouts": "Abonos"
     },
     "txnMethod": {
       "bankTransfer": "Transferencia bancaria",
-      "online": "En línea",
-      "wallet": "Billetera",
+      "online": "Online",
+      "wallet": "Billetera digital",
       "unknown": "Desconocido"
     },
     "payables": {
@@ -5584,7 +5593,7 @@
       "nothingOverdue": "No hay nada vencido en este período."
     },
     "txn": {
-      "cashSale": "Venta en efectivo",
+      "cashSale": "Venta al contado",
       "guestOrder": "Pedido de invitado",
       "paymentsReceived": "Pagos recibidos",
       "paymentsMade": "Pagos realizados",
@@ -5603,13 +5612,13 @@
       "noCashflow": "No hay flujo de caja en este período."
     },
     "counts": {
-      "orders": "{count} pedidos",
+      "orders": "{count, plural, one {{count} pedido} many {{count} pedidos} other {{count} pedidos}}",
       "sends": "{count, plural, one {{count} envío} many {{count} envíos} other {{count} envíos}}",
       "failed": "{count, plural, one {{count} fallido} many {{count} fallidos} other {{count} fallidos}}",
       "settlements": "{count, plural, one {{count} liquidación} many {{count} liquidaciones} other {{count} liquidaciones}}",
       "payments": "{count, plural, one {{count} pago} many {{count} pagos} other {{count} pagos}}",
       "refundedAmount": "{amount} reembolsado",
-      "payouts": "{count, plural, one {{count} transferencia} many {{count} transferencias} other {{count} transferencias}}",
+      "payouts": "{count, plural, one {{count} abono} many {{count} abonos} other {{count} abonos}}",
       "overdue": "{count, plural, one {{count} vencido} many {{count} vencidos} other {{count} vencidos}}",
       "disputes": "{count, plural, one {{count} disputa} many {{count} disputas} other {{count} disputas}}"
     },
@@ -5632,8 +5641,8 @@
     },
     "filter": {
       "all": "Todos",
-      "open": "Abrir",
-      "closed": "Cerrado"
+      "open": "Abiertos",
+      "closed": "Cerradas"
     },
     "cod": {
       "marked": "{count, plural, one {Se marcó {count} pedido como remitido.} many {Se marcaron {count} pedidos como remitidos.} other {Se marcaron {count} pedidos como remitidos.}}",
@@ -5694,7 +5703,7 @@
       "linesMismatch": "Las líneas suman {lines}, pero llegaron {amount} al banco. Es posible que algunas líneas aún no se hayan sincronizado.",
       "groupLine": "{count, plural, one {{count} línea} many {{count} líneas} other {{count} líneas}} · neto {net}",
       "groupLineFees": "{count, plural, one {{count} línea} many {{count} líneas} other {{count} líneas}} · neto {net} · comisiones {fees}",
-      "for": "Concepto",
+      "for": "Para",
       "everySettled": "Todos los pagos de los últimos 30 días se han liquidado."
     },
     "nouns": {
@@ -5704,7 +5713,7 @@
     },
     "route": {
       "stage": {
-        "awaiting": "Transferencia pendiente",
+        "awaiting": "Pendiente de transferencia",
         "onHold": "Retenido hasta el abono",
         "failed": "Transferencia fallida"
       },
@@ -5727,8 +5736,8 @@
     },
     "aiCosts": {
       "refundedToZero": "Reembolsado hasta 0",
-      "shortWallet": "Ejecutado con saldo insuficiente",
-      "unpaidBanner": "{count, plural, one {Se ejecutó {count} llamada de IA} many {Se ejecutaron {count} llamadas de IA} other {Se ejecutaron {count} llamadas de IA}} cuando el saldo no alcanzaba para cubrirlas. Recarga el saldo para que las funciones de IA sigan funcionando.",
+      "shortWallet": "Ejecutado con saldo insuficiente en el monedero",
+      "unpaidBanner": "{count, plural, one {Se ejecutó {count} llamada de IA cuando el monedero no podía cubrirla. Recarga el monedero para que las funciones de IA sigan activas.} many {Se ejecutaron {count} llamadas de IA cuando el monedero no podía cubrirlas. Recarga el monedero para que las funciones de IA sigan activas.} other {Se ejecutaron {count} llamadas de IA cuando el monedero no podía cubrirlas. Recarga el monedero para que las funciones de IA sigan activas.}}",
       "noUsage": "No hay uso de IA en este periodo.",
       "topReferences": "Referencias principales",
       "fixedPrice": "Precio fijo"
@@ -5737,9 +5746,9 @@
       "status": {
         "needsResponse": "Requiere respuesta",
         "underReview": "En revisión",
-        "won": "Ganado",
-        "lost": "Perdido",
-        "closed": "Cerrado"
+        "won": "Ganada",
+        "lost": "Perdida",
+        "closed": "Cerrada"
       },
       "overdue": "vencido",
       "today": "hoy",
@@ -5762,7 +5771,7 @@
       "status": {
         "awaiting": "Pendiente de confirmación",
         "approved": "Aprobado",
-        "rejected": "Rechazado",
+        "rejected": "Rechazada",
         "expired": "Caducado"
       },
       "approved": "Pago de {amount} aprobado.",
@@ -5770,10 +5779,10 @@
       "updateFailed": "No se pudo actualizar el pago",
       "paymentFallback": "pago",
       "unverifiedEmail": "Correo bancario no verificado",
-      "credit": "Crédito",
+      "credit": "Abono",
       "senderNotVerified": "Remitente no verificado: revisa tu banco antes de aprobar.",
       "copyUtr": "Copiar UTR",
-      "when": "Cuándo",
+      "when": "Fecha",
       "approve": "Aprobar",
       "reject": "Rechazar",
       "approveTitle": "¿Aprobar este pago?",
@@ -5784,7 +5793,7 @@
       "noneMatching": "No hay pagos que coincidan."
     },
     "detail": {
-      "payoutId": "ID de liquidación",
+      "payoutId": "ID del abono",
       "notFound": "No se encontró el gasto.",
       "backToPayables": "Volver a Cuentas por pagar",
       "total": "Total",
@@ -5796,13 +5805,13 @@
       "dueDate": "Fecha de vencimiento",
       "amounts": "Importes",
       "baseAmount": "Importe base",
-      "tax": "Impuestos",
+      "tax": "Impuesto",
       "linkedPo": "Orden de compra vinculada",
       "viewInInventory": "Ver en Inventario",
       "poNumber": "N.º de OC",
       "poStatus": "Estado de la orden de compra",
       "orderDate": "Fecha del pedido",
-      "expected": "Prevista"
+      "expected": "Previsto"
     },
     "bankProofs": {
       "errors": {
@@ -5818,10 +5827,10 @@
       "status": {
         "pending": "Por revisar",
         "approved": "Aprobado",
-        "rejected": "Rechazado"
+        "rejected": "Rechazada"
       },
       "field": "Detalle",
-      "expected": "Prevista",
+      "expected": "Previsto",
       "onReceipt": "En el recibo",
       "result": "Resultado",
       "fields": {
@@ -5866,9 +5875,9 @@
     "bank": {
       "status": {
         "unmatched": "Sin conciliar",
-        "suggested": "Sugerido",
+        "suggested": "Sugerida",
         "partial": "Conciliado parcialmente",
-        "matched": "Con coincidencia",
+        "matched": "Conciliado",
         "ignored": "Ignorado"
       },
       "channels": {
@@ -5883,7 +5892,7 @@
         "atm": "Cajero automático",
         "charges": "Comisiones bancarias",
         "interest": "Intereses",
-        "tax": "Impuestos",
+        "tax": "Impuesto",
         "transfer": "Transferencia",
         "other": "Otro"
       },
@@ -5892,7 +5901,7 @@
         "interest": "Intereses",
         "gst": "GST",
         "tds": "TDS",
-        "tax": "Impuestos",
+        "tax": "Impuesto",
         "own_transfer": "Transferencia entre cuentas propias",
         "cash": "Efectivo",
         "loan": "Préstamo",
@@ -5904,13 +5913,13 @@
       },
       "records": {
         "razorpay_settlement": "Liquidación de Razorpay",
-        "route_payout": "Liquidación de Route",
+        "route_payout": "Abono de Route",
         "marketplace_settlement": "Liquidación del marketplace",
         "amazon_settlement": "Liquidación de Amazon",
         "order": "Pedido",
         "bank_transfer_proof": "Comprobante de transferencia bancaria",
-        "upi_payment": "Pago con UPI",
-        "cash_sale": "Venta en efectivo",
+        "upi_payment": "Pago por UPI",
+        "cash_sale": "Venta al contado",
         "expense_payment": "Pago de facturas",
         "refund": "Reembolso",
         "wallet_topup": "Recarga del monedero",
@@ -5921,7 +5930,7 @@
         "utr": "El UTR coincide",
         "reference": "La referencia coincide",
         "amount": "Mismo importe",
-        "same_day": "El mismo día",
+        "same_day": "Mismo día",
         "near_date": "Fecha cercana",
         "name": "El nombre coincide",
         "brand": "Contraparte conocida",
@@ -5972,17 +5981,17 @@
       },
       "filters": {
         "all": "Todos",
-        "open": "Abrir",
+        "open": "Abiertos",
         "status": "Estado",
         "title": "Filtros",
         "account": "Cuenta",
         "direction": "Dirección",
-        "in": "Entradas de dinero",
-        "out": "Salidas de dinero",
+        "in": "Entradas",
+        "out": "Salidas",
         "channel": "Canal",
         "anyChannel": "Cualquier canal",
         "from": "Desde",
-        "to": "Para",
+        "to": "Hasta",
         "reset": "Restablecer",
         "apply": "Aplicar",
         "search": "Buscar líneas",
@@ -6009,7 +6018,7 @@
         "archivedDone": "Cuenta archivada",
         "restored": "Cuenta restaurada",
         "remove": "Eliminar cuenta",
-        "removeConfirm": "Una cuenta con líneas de extracto se archiva en lugar de eliminarse, para que no se pierda nada.",
+        "removeConfirm": "Una cuenta con movimientos en el extracto se archiva en lugar de eliminarse, para que no se pierda nada.",
         "removed": "Cuenta eliminada",
         "cancel": "Cancelar",
         "save": "Guardar",
@@ -6038,8 +6047,8 @@
       "col": {
         "date": "Fecha",
         "narration": "Concepto",
-        "in": "Entrada",
-        "out": "Agotado",
+        "in": "Entradas",
+        "out": "Salidas",
         "status": "Estado",
         "linkedTo": "Vinculado a",
         "more": "+{count} más"
@@ -6047,8 +6056,8 @@
       "drawer": {
         "title": "Línea bancaria",
         "close": "Cerrar",
-        "in": "Entradas de dinero",
-        "out": "Salidas de dinero",
+        "in": "Entradas",
+        "out": "Salidas",
         "matched": "{matched} de {amount} conciliado",
         "party": "Tercero",
         "channel": "Canal",
@@ -6066,7 +6075,7 @@
         "unlinked": "Vínculo eliminado",
         "suggestions": "Sugerencias",
         "noSuggestions": "No se encontró ninguna coincidencia probable. Busca abajo.",
-        "link": "Enlace",
+        "link": "Vincular",
         "linkAll": "Vincular los {count}",
         "linked": "Vinculado",
         "search": "Buscar un registro",
@@ -6109,7 +6118,7 @@
         "privacy": "Los archivos se leen una sola vez y no se guardan. Solo se guardan los últimos cuatro dígitos del número de cuenta."
       },
       "kpi": {
-        "matched": "Con coincidencia",
+        "matched": "Conciliados",
         "matchedSub": "{done} de {total} líneas",
         "unmatchedIn": "Entradas sin conciliar",
         "unmatchedOut": "Salidas sin conciliar",
@@ -6131,8 +6140,8 @@
       "months": {
         "title": "Por mes",
         "month": "Mes",
-        "in": "Entradas de dinero",
-        "out": "Salidas de dinero",
+        "in": "Entradas",
+        "out": "Salidas",
         "unmatched": "Entradas / salidas sin conciliar",
         "unmatchedIn": "Entradas sin conciliar",
         "unmatchedOut": "Salidas sin conciliar",
@@ -6145,13 +6154,13 @@
         "lines": "{imported} de {total} líneas nuevas",
         "auto": "{count} conciliadas automáticamente",
         "undo": "Deshacer importación",
-        "undoConfirm": "Se eliminarán las líneas que nadie haya vinculado, categorizado o ignorado. El resto se conservarán.",
+        "undoConfirm": "Se eliminarán las líneas que nadie haya vinculado, categorizado ni ignorado. El resto se conservará.",
         "undone": "Deshecho",
         "undoneDone": "Se eliminaron {removed} líneas y se conservaron {kept}"
       },
       "upload": {
         "title": "Subir extracto bancario",
-        "description": "PDF, Excel, CSV o MT940 de tu banco. El archivo se lee una sola vez y no se guarda.",
+        "description": "PDF, Excel, CSV o MT940 de tu banco. El archivo se lee una vez y no se guarda.",
         "drop": "Suelta el extracto aquí",
         "choose": "Elegir archivo",
         "replace": "Elegir otro archivo",
@@ -6171,9 +6180,9 @@
         "importing": "Importando…",
         "detected": "Banco",
         "accountNo": "Número de cuenta",
-        "period": "Período",
+        "period": "Periodo",
         "periodValue": "De {from} a {to}",
-        "willGo": "Destino",
+        "willGo": "Va a",
         "newAccount": "Una cuenta nueva",
         "lines": "Líneas",
         "linesValue": "{credits} de entrada, {debits} de salida",
@@ -6200,7 +6209,7 @@
   },
   "gst": {
     "title": "Cumplimiento del GST",
-    "description": "GSTR-1 · GSTR-3B · Estado de la e-Invoice · Libro de ITC",
+    "description": "GSTR-1 · GSTR-3B · Estado de e-Invoice · Libro de ITC",
     "tabs": {
       "irn": "e-Invoice / IRN",
       "itc": "Libro de ITC"
@@ -6212,7 +6221,7 @@
       "custom": "Personalizado"
     },
     "from": "Desde",
-    "to": "Para",
+    "to": "Hasta",
     "fetching": "Obteniendo…",
     "fetch": "Obtener informe",
     "revenueSources": "Fuentes de ingresos",
@@ -6262,7 +6271,7 @@
     "noTaxLines": "No hay líneas de impuestos en este periodo.",
     "paymentOfTax": "6. Pago de impuestos",
     "table4NoteLabel": "Nota (Tabla 4 — ITC):",
-    "table4Note": "Los valores del crédito fiscal (ITC) se muestran en la pestaña Libro de ITC. El ITC solo es aplicable a órdenes de compra recibidas. Verifica con las facturas de compra antes de presentar la declaración.",
+    "table4Note": "Los valores del crédito fiscal (ITC) se muestran en la pestaña Libro de ITC. El ITC solo es aplicable a las órdenes de compra recibidas. Compruébalos con las facturas de compra antes de presentar la declaración.",
     "fetchGstr3b": "Obtén los datos para ver el GSTR-3B.",
     "irnStatusTitle": "Estado de la factura electrónica (IRN)",
     "irnHint": "{generated} generadas · {pending} pendientes",
@@ -6270,7 +6279,7 @@
     "noIrn": "Sin IRN",
     "irnStatus": {
       "generated": "Generado",
-      "stub": "Comprobante"
+      "stub": "Provisional"
     },
     "itcLedger": "Libro de crédito fiscal (ITC)",
     "bySupplier": "Por proveedor",
@@ -6279,7 +6288,7 @@
     "notClaimable": "No reclamable",
     "noReceivedPos": "No hay órdenes de compra recibidas en este periodo.",
     "noteLabel": "Nota:",
-    "itcNote": "El ITC solo se puede reclamar a proveedores con un GSTIN válido. Verifica todos los importes con las facturas fiscales de los proveedores antes de presentar la Tabla 4 del GSTR-3B.",
+    "itcNote": "El ITC solo se puede reclamar a proveedores con un GSTIN válido. Comprueba todos los importes con las facturas fiscales de los proveedores antes de presentar la tabla 4 del GSTR-3B.",
     "noItc": "No hay datos de ITC disponibles.",
     "noItcBody": "Asegúrate de que las órdenes de compra estén marcadas como recibidas.",
     "col": {
@@ -6290,7 +6299,7 @@
       "date": "Fecha",
       "customer": "Cliente",
       "hsnCode": "Código HSN",
-      "gstRate": "Tipo de GST",
+      "gstRate": "Tasa de GST",
       "supplyType": "Tipo de suministro",
       "type": "Tipo",
       "amount": "Importe",
@@ -6305,8 +6314,9 @@
       "poNo": "N.º de orden de compra",
       "product": "Producto",
       "qty": "Cant.",
-      "unitCost": "Coste unitario",
-      "gstPct": "% de GST",
+      "unitCost": "Costo unitario",
+      "gstPct": "GST %",
+      "refundedOn": "Reembolsado el",
       "receivedOn": "Recibido el",
       "shippingBill": "Declaración de exportación",
       "invoiceValue": "Importe de la factura"
@@ -6340,13 +6350,18 @@
       "clientId": "ID de cliente",
       "clientSecret": "Secreto de cliente",
       "baseUrl": "URL base de la API (opcional)",
-      "help": "Regístrate para obtener acceso a la API en el portal NIC (o a través de tu GSP) para tu GSTIN y pega las credenciales que te proporcione. Los secretos se guardan cifrados y no se vuelven a mostrar.",
+      "help": "Regístrate para obtener acceso a la API en el portal de NIC (o a través de tu GSP) para tu GSTIN y pega las credenciales que te proporcionen. Los secretos se guardan cifrados y no se vuelven a mostrar.",
       "replace": "Reemplazar credenciales",
       "test": "Probar"
     },
+    "unpaidNote": "{count, plural, one {{count} de estas facturas aún no está pagada. El GST se debe con la factura, así que se incluye.} many {{count} de estas facturas aún no están pagadas. El GST se debe con la factura, así que se incluyen.} other {{count} de estas facturas aún no están pagadas. El GST se debe con la factura, así que se incluyen.}}",
     "refunds": {
+      "title": "Reembolsado en este periodo ({count})",
+      "note": "Los reembolsos no se descuentan arriba. Tu contador registra una nota de crédito para cada uno.",
+      "full": "Reembolsado por completo",
       "allUnpaid": "Toda la mercancía volvió sin haberse pagado",
-      "partUnpaid": "Parte de la mercancía volvió sin haberse pagado"
+      "partUnpaid": "Parte de la mercancía volvió sin haberse pagado",
+      "notInTotals": "La factura no está incluida en los totales"
     }
   },
   "wallet": {
@@ -6386,9 +6401,9 @@
       "shippingForward": "Envío: ida",
       "shippingRvp": "Envío: recogida de devolución",
       "shippingCorrection": "Envío: corrección",
-      "shippingCancelCredit": "Envío: cancelado (crédito)",
+      "shippingCancelCredit": "Envío: cancelado (abono)",
       "recharge": "Recarga",
-      "goodwillCredit": "Crédito de cortesía",
+      "goodwillCredit": "Abono de cortesía",
       "campaign": "Campaña",
       "email": "Correo electrónico",
       "media": "Multimedia",
@@ -6400,9 +6415,9 @@
       "adjustment": "Ajuste"
     },
     "col": {
-      "when": "Cuándo",
+      "when": "Fecha",
       "category": "Categoría",
-      "what": "Qué",
+      "what": "Concepto",
       "reference": "Referencia",
       "amount": "Importe",
       "feature": "Función",
@@ -6413,7 +6428,7 @@
       "description": "Saldo prepago que la plataforma descuenta por mensajería e IA.",
       "debitsSub": "IA, mensajes + cargos",
       "lowBanner": "El saldo está por debajo del mínimo. La IA y los mensajes podrían detenerse hasta que recargues.",
-      "title": "Billetera",
+      "title": "Monedero",
       "topUp": "El propietario de la tienda añade saldo en la <console>consola de Jeffi</console> o nos escribe a <mail>{email}</mail>."
     }
   },
@@ -6426,18 +6441,18 @@
     },
     "col": {
       "mrpExGst": "PVP máximo (sin GST)",
-      "mrpInclGst": "PVP máximo (GST incluido)",
+      "mrpInclGst": "PVP máximo (con GST)",
       "sellingExGst": "Precio de venta (sin GST)",
       "sellingInclGst": "Precio de venta (GST incl.)",
-      "listPrice": "Precio de lista",
+      "listPrice": "Precio de catálogo",
       "sellingPrice": "Precio de venta",
       "category": "Categoría",
       "products": "Productos",
       "appliedBy": "Aplicado por",
       "date": "Fecha",
-      "change": "Cambiar",
+      "change": "Variación",
       "state": "Estado",
-      "when": "Cuándo"
+      "when": "Fecha"
     },
     "allBrands": "Todas las marcas",
     "rollbackTitle": "¿Revertir el cambio de precio?",
@@ -6526,7 +6541,7 @@
       "withinPromise": "Dentro del plazo prometido"
     },
     "accountTitle": "Cuenta de {carrier}",
-    "ownNote": "Esta tienda envía con su propia cuenta de {carrier} y {carrier} le factura directamente. El propietario de la tienda gestiona las credenciales desde el portal ecom.",
+    "ownNote": "Esta tienda realiza sus envíos con su propia cuenta de {carrier}, y {carrier} le factura directamente. El propietario de la tienda gestiona las credenciales desde el portal de ecom.",
     "centralNote": "Cuenta central, gestionada en el controlador.",
     "wh": {
       "title": "Almacenes de recogida",
@@ -6551,7 +6566,7 @@
       "added": "Almacén \"{name}\" añadido.",
       "defaultFailed": "No se pudo establecer como predeterminado",
       "removeTitle": "¿Eliminar este almacén?",
-      "removeMessage": "\"{name}\" se desactivará en Delhivery.",
+      "removeMessage": "«{name}» se desactivará en Delhivery.",
       "removeFailed": "No se pudo eliminar el almacén",
       "removed": "Almacén \"{name}\" eliminado."
     },
@@ -6576,12 +6591,12 @@
     },
     "pickedUpOption": "Recogido",
     "msg": {
-      "failed": "Error",
+      "failed": "Fallido",
       "sent": "Solicitud de recogida enviada para {count, plural, one {{count} pedido} many {{count} pedidos} other {{count} pedidos}} el {date}.",
-      "requestFailed": "La solicitud falló",
+      "requestFailed": "Error en la solicitud",
       "addAwbFailed": "No se pudo añadir el AWB",
       "awbAdded": "AWB {awb} añadido a la solicitud de recogida.",
-      "refreshFailed": "No se pudo actualizar",
+      "refreshFailed": "Error al actualizar",
       "statusUpdated": "Estado de la recogida #{id} actualizado a {status}.",
       "noChange": "Sin cambios: sigue en {status}.",
       "labelsFailed": "No se pudieron generar las etiquetas"
@@ -6634,17 +6649,17 @@
       "freightPerOrder": "Flete por pedido",
       "freightBilled": "Flete facturado",
       "codCollected": "Contra reembolso cobrado",
-      "codRemitted": "Contra reembolso liquidado",
+      "codRemitted": "Contra reembolso abonado",
       "pickupRequests": "Solicitudes de recogida"
     },
     "sub": {
       "pastPromised": "{count} con la fecha prometida vencida",
-      "openNow": "Disponible ahora",
+      "openNow": "Abiertas ahora",
       "rto": "{rto} RTO, {open} aún en devolución",
       "byPromised": "Para la fecha prometida",
       "billed": "{count} facturados",
       "extraWeight": "{amount} de peso adicional",
-      "orders": "{count} pedidos",
+      "orders": "{count, plural, one {{count} pedido} many {{count} pedidos} other {{count} pedidos}}",
       "outstanding": "{amount} pendiente",
       "awbsFailed": "{awbs} AWB, {failed} fallidos"
     },
@@ -6661,7 +6676,7 @@
       "awaitingMissed": "{awaiting} envíos tienen AWB pero no tienen solicitud de recogida. {pending} solicitudes pendientes, {missed} con la fecha vencida.",
       "noPickups": "Se han realizado todas las solicitudes de recogida.",
       "noDeliveries": "No hay entregas en este período.",
-      "days": "{count, plural, one {{count} día} many {{count} días} other {{count} días}}",
+      "days": "{count} días",
       "zonesNote": "Las zonas y los días prometidos provienen de la configuración de estimación de entrega."
     },
     "insights": {
@@ -6673,7 +6688,7 @@
       "all": "Todos los envíos",
       "inTransit": "En tránsito",
       "delivered": "Entregado",
-      "rto": "Devueltos (RTO)",
+      "rto": "Devuelto (RTO)",
       "weekly": "Por estado de entrega · semanal"
     }
   },
@@ -6699,7 +6714,7 @@
   "offers": {
     "title": "Ofertas",
     "description": "Ofertas bancarias de Razorpay que se muestran en las páginas de productos y tus propias ofertas de productos con sus títulos, fechas, imágenes y productos asignados.",
-    "paused": "En pausa",
+    "paused": "Pausada",
     "untitled": "Oferta sin título",
     "allInCategory": "Todos: {name}",
     "tabs": {
@@ -6724,7 +6739,7 @@
       "cols": {
         "offer": "Oferta",
         "status": "Estado",
-        "ends": "Termina",
+        "ends": "Finaliza",
         "products": "Productos",
         "sales": "Ventas",
         "vsPrev": "vs. anterior"
@@ -6733,7 +6748,7 @@
         "live": "Activo",
         "scheduled": "Programado",
         "ended": "Finalizado",
-        "hidden": "Oculta"
+        "hidden": "Oculto"
       }
     },
     "bank": {
@@ -6742,14 +6757,14 @@
         "emi": "EMI",
         "upi": "UPI",
         "netbanking": "Banca en línea",
-        "wallet": "Billetera"
+        "wallet": "Billetera digital"
       },
       "loadFailed": "No se pudieron cargar las ofertas de Razorpay",
-      "updateFailed": "No se pudo actualizar",
+      "updateFailed": "Error al actualizar",
       "updated": "Oferta actualizada",
-      "intro": "Las ofertas se crean en el panel de Razorpay, no aquí: la API de Razorpay no permite crearlas. Esta página controla qué ofertas de tu cuenta aparecen en las páginas de producto, cómo se muestran y en qué orden.",
+      "intro": "Las ofertas se crean en el panel de Razorpay, no aquí: la API de Razorpay no permite crearlas. Esta página controla cuáles de las ofertas de tu cuenta aparecen en las páginas de producto, cómo se muestran y en qué orden.",
       "readFailed": "No se pudieron leer las ofertas de Razorpay; consulta los detalles a continuación.",
-      "summary": "{active, plural, one {{active} activa en la cuenta} many {{active} activas en la cuenta} other {{active} activas en la cuenta}} · {shown, plural, one {{shown} visible en la tienda} many {{shown} visibles en la tienda} other {{shown} visibles en la tienda}}",
+      "summary": "{active, plural, one {{active} activa en la cuenta} many {{active} activas en la cuenta} other {{active} activas en la cuenta}} · {shown, plural, one {{shown} visible en la tienda online} many {{shown} visibles en la tienda online} other {{shown} visibles en la tienda online}}",
       "testMode": "No se pueden listar las ofertas con claves de prueba",
       "noKeys": "Las claves de Razorpay no están configuradas",
       "unreachable": "No se pudo conectar con Razorpay",
@@ -6760,7 +6775,7 @@
       "endsIn": "termina el {date} · {days} d",
       "endsExpired": "termina el {date} · caducada",
       "shown": "Visible",
-      "hidden": "Oculta",
+      "hidden": "Oculto",
       "editWording": "Editar texto",
       "overrideWording": "Reemplazar texto",
       "reset": "Restablecer el texto de Razorpay",
@@ -6772,7 +6787,7 @@
       "loadFailed": "No se pudieron cargar las ofertas",
       "addFailed": "No se pudo añadir la oferta",
       "deleted": "Oferta eliminada",
-      "deleteFailed": "No se ha podido eliminar",
+      "deleteFailed": "Error al eliminar",
       "cols": {
         "offer": "Oferta",
         "link": "Enlace",
@@ -6790,7 +6805,7 @@
       "emptyBody": "Añade una para empezar.",
       "deleteOffer": "Eliminar oferta",
       "deleteTitle": "¿Eliminar oferta?",
-      "deleteMessage": "Esto eliminará de forma permanente la colección de la oferta. Los productos no se eliminan."
+      "deleteMessage": "Se eliminará la colección de ofertas de forma permanente. Los productos no se eliminarán."
     },
     "detail": {
       "lockedByOther": "Otra persona está editando esta oferta",
@@ -6798,7 +6813,7 @@
       "publishFailed": "No se pudo publicar",
       "published": "Oferta publicada",
       "discardTitle": "¿Descartar este borrador?",
-      "discardMessage": "Se perderán sus cambios; la oferta publicada no se verá afectada.",
+      "discardMessage": "Se perderán los cambios que contiene; la oferta publicada no se verá afectada.",
       "discard": "Descartar",
       "keep": "Conservar",
       "draft": "Borrador",
@@ -6825,7 +6840,7 @@
     "loadFailed": "No se pudieron cargar los productos de la oferta",
     "saveFailed": "No se pudieron guardar los productos",
     "removeTitle": "¿Quitar productos?",
-    "removeMessage": "Se quitarán de esta oferta todos los productos de {name}.",
+    "removeMessage": "Todos los productos de {name} se quitarán de esta oferta.",
     "updateFailed": "No se pudieron actualizar los productos",
     "added": "{count, plural, one {Se añadió {count} producto de {name}} many {Se añadieron {count} productos de {name}} other {Se añadieron {count} productos de {name}}}",
     "allAlready": "Todo lo de {name} ya está en esta oferta",
@@ -6837,8 +6852,8 @@
     "addSingle": "Añadir un solo producto",
     "searchPlaceholder": "Buscar productos por nombre o SKU…",
     "searching": "Buscando…",
-    "alreadyAdded": "añadidos",
-    "noMatches": "Sin coincidencias",
+    "alreadyAdded": "ya añadido",
+    "noMatches": "Sin resultados",
     "byCategory": "Asignar por categoría",
     "chooseCategory": "Elige una categoría",
     "categoryHint": "Incluye sus subcategorías. Solo se añaden los productos activos.",
@@ -6885,7 +6900,7 @@
       "emptyFiltered": "Ninguna reseña coincide con tus filtros.",
       "verified": "Verificado",
       "approvedBadge": "Aprobado",
-      "showLess": "Ver menos",
+      "showLess": "Mostrar menos",
       "readMore": "Leer más",
       "approve": "Aprobar",
       "noun": "reseñas",
@@ -6897,7 +6912,7 @@
         "daily": "Media diaria"
       },
       "kpi": {
-        "newReviews": "Nuevas reseñas",
+        "newReviews": "Reseñas nuevas",
         "avgRating": "Valoración media",
         "positive": "4-5 estrellas",
         "negative": "1-2 estrellas",
@@ -6919,10 +6934,10 @@
         "oldest": "{count, plural, one {La más antigua lleva {count} día esperando.} many {La más antigua lleva {count} días esperando.} other {La más antigua lleva {count} días esperando.}}",
         "oldestNegative": "{count, plural, one {{negative} de ellas con 1-2 estrellas. La más antigua lleva {count} día esperando.} many {{negative} de ellas con 1-2 estrellas. La más antigua lleva {count} días esperando.} other {{negative} de ellas con 1-2 estrellas. La más antigua lleva {count} días esperando.}}",
         "moderate": "Moderar",
-        "negative": "{rating} estrellas en {product}",
-        "negativeFrom": "{rating} estrellas en {product} de {customer}",
-        "negativeUnknown": "{rating} estrellas en un producto",
-        "negativeUnknownFrom": "{rating} estrellas en un producto de {customer}",
+        "negative": "{rating} estrella(s) en {product}",
+        "negativeFrom": "{rating} estrella(s) en {product} de {customer}",
+        "negativeUnknown": "{rating} estrella(s) en un producto",
+        "negativeUnknownFrom": "{rating} estrella(s) en un producto de {customer}",
         "view": "Ver",
         "dropTitle": "La valoración de {name} bajó de {before} a {after}",
         "dropDetail": "{count, plural, one {{shown} reseña nueva con una media de {average} en este período.} many {{shown} reseñas nuevas con una media de {average} en este período.} other {{shown} reseñas nuevas con una media de {average} en este período.}}",
@@ -6944,9 +6959,9 @@
       "funnel": {
         "asked": "Pedidos solicitados",
         "messages": "{count, plural, one {{shown} mensaje ({emails} por email)} many {{shown} mensajes ({emails} por email)} other {{shown} mensajes ({emails} por email)}}",
-        "opened": "Abierta",
+        "opened": "Abiertos",
         "clicked": "Con clic",
-        "reviewed": "Revisado"
+        "reviewed": "Revisada"
       },
       "conversion": "Conversión: {rate}. Las aperturas y los clics solo se registran en los emails.",
       "conversionPrevious": "{count, plural, one {Conversión: {rate} (anterior: {previous} de {orders} pedido). Las aperturas y los clics solo se registran en los emails.} many {Conversión: {rate} (anterior: {previous} de {orders} pedidos). Las aperturas y los clics solo se registran en los emails.} other {Conversión: {rate} (anterior: {previous} de {orders} pedidos). Las aperturas y los clics solo se registran en los emails.}}",
@@ -6970,12 +6985,12 @@
       "list": "Suscripciones"
     },
     "status": {
-      "active": "Activa",
-      "authenticated": "Inicio",
-      "created": "Esperando el pago",
-      "pending": "Reintentando el pago",
-      "halted": "Error en el pago",
-      "paused": "En pausa",
+      "active": "Activo",
+      "authenticated": "Iniciando",
+      "created": "Pendiente de pago",
+      "pending": "Reintentando pago",
+      "halted": "Pago fallido",
+      "paused": "Pausada",
       "cancelled": "Cancelado",
       "completed": "Completada",
       "expired": "Caducado"
@@ -6993,7 +7008,7 @@
       "plan": "Plan",
       "perCycle": "Por ciclo",
       "cycle": "Ciclo",
-      "nextCharge": "Próximo cargo",
+      "nextCharge": "Próximo cobro",
       "status": "Estado",
       "due": "Vencimiento",
       "amount": "Importe",
@@ -7010,7 +7025,7 @@
       "mobileMetaOf": "{plan} · {amount} · ciclo {current} de {total}"
     },
     "overview": {
-      "new": "Nuevos",
+      "new": "Nuevo",
       "churn": "Tasa de cancelación",
       "netNew": "Nuevas netas",
       "billed": "Facturado",
@@ -7029,7 +7044,7 @@
       "haltedSub": "{halted} detenidas, {retrying} en reintento",
       "note": "Las suscripciones activas, el MRR y las renovaciones fallidas reflejan el estado actual; el MRR convierte los planes semanales, trimestrales y anuales a un valor mensual. La tasa de cancelación es el número de cancelaciones del periodo dividido entre las suscripciones activas al inicio del mismo.",
       "noFailedRenewals": "No hay renovaciones fallidas",
-      "halted": "Interrumpida",
+      "halted": "Detenida",
       "retrying": "En reintento",
       "chartAria": "Suscripciones nuevas y canceladas, y facturación a lo largo del tiempo",
       "noneDue": "No hay renovaciones pendientes esta semana"
@@ -7046,7 +7061,7 @@
     "confirm": {
       "cancelNow": {
         "title": "Cancelar inmediatamente",
-        "message": "¿Quieres cancelar esta suscripción ahora? No se realizarán más cobros y el mandato finaliza hoy.",
+        "message": "¿Cancelar esta suscripción ahora? No se realizarán más cobros y el mandato termina hoy.",
         "label": "Cancelar ahora"
       },
       "cancelAtEnd": {
@@ -7073,12 +7088,12 @@
       "retryPayment": "Reintentar pago",
       "cancelAtEnd": "Cancelar al final del ciclo",
       "cancelNow": "Cancelar ahora",
-      "failed": "La acción ha fallado",
+      "failed": "No se pudo completar la acción",
       "updated": "Suscripción actualizada",
       "working": "Procesando…"
     },
     "detail": {
-      "details": "Datos",
+      "details": "Detalles",
       "cycles": "Ciclos",
       "noCycles": "Aún no se ha cobrado ningún ciclo",
       "cyclesNoun": "ciclos",
@@ -7091,7 +7106,7 @@
       "collectedBy": "Cobrado por",
       "razorpayId": "ID de Razorpay",
       "consent": "Consentimiento",
-      "started": "Iniciada",
+      "started": "Inicio",
       "deliveryAddress": "Dirección de entrega",
       "recentChanges": "Cambios recientes",
       "fallbackTitle": "Suscripción",
@@ -7117,8 +7132,8 @@
       "intro": "Declaraciones de desistimiento recibidas desde la página de desistimiento de tu tienda. Revisa el pedido y si cada una llegó a tiempo, haz el reembolso manualmente y luego márcala como gestionada.",
       "show": "Mostrar",
       "status": {
-        "open": "Abrir",
-        "handled": "Gestionada",
+        "open": "Abierto",
+        "handled": "Gestionado",
         "all": "Todos"
       },
       "received": "Recibido {when}",
@@ -7129,7 +7144,7 @@
       "email": "Correo electrónico",
       "handledBy": "Gestionado por {name} el {when}",
       "handledOn": "Gestionado el {when}",
-      "markHandled": "Marcar como atendida",
+      "markHandled": "Marcar como gestionado",
       "handledToast": "Marcado como gestionado",
       "empty": {
         "open": "No hay desistimientos abiertos",
@@ -7164,7 +7179,7 @@
       "valueRequested": "Valor solicitado",
       "refunded": "Reembolsado",
       "timeToClose": "Tiempo de cierre",
-      "openNow": "Disponible ahora",
+      "openNow": "Abiertas ahora",
       "ofDelivered": "De {count} entregados",
       "unitsSub": "{count, plural, one {{shown} unidad} many {{shown} unidades} other {{shown} unidades}}",
       "closedSub": "{count, plural, one {{shown} cerrada} many {{shown} cerradas} other {{shown} cerradas}}",
@@ -7192,19 +7207,19 @@
     },
     "openStatus": {
       "pendingApproval": "pendiente de aprobación",
-      "approved": "aprobado",
-      "received": "recibido"
+      "approved": "aprobada",
+      "received": "recibida"
     },
     "status": {
       "pendingApproval": "Pendiente de aprobación",
       "approved": "Aprobado",
       "received": "Recibido",
       "completed": "completada",
-      "rejected": "rechazado"
+      "rejected": "rechazada"
     },
     "reason": {
       "defective": "Defectuoso",
-      "wrongItem": "Artículo equivocado",
+      "wrongItem": "Artículo incorrecto",
       "notAsDescribed": "No coincide con la descripción",
       "damaged": "Dañado durante el transporte",
       "other": "Otro",
@@ -7216,7 +7231,7 @@
       "damaged": "Dañado"
     },
     "condition": {
-      "good": "en buen estado",
+      "good": "buen estado",
       "defective": "defectuoso",
       "damaged": "dañado"
     },
@@ -7240,7 +7255,7 @@
     },
     "card": {
       "selectCondition": "Selecciona un estado.",
-      "failed": "Error",
+      "failed": "Fallido",
       "saved": "Valoración guardada.",
       "unknown": "Desconocido",
       "returnTracking": "Seguimiento de la devolución",
@@ -7251,7 +7266,7 @@
       "photos": "Fotos del cliente ({count})",
       "photoN": "Foto de la devolución {n}",
       "completeRestock": "Valoración completada: <b>{condition}</b> (se repondrá en stock)",
-      "completeNoRestock": "Valoración completada: <b>{condition}</b> (no se repondrá en stock)",
+      "completeNoRestock": "Valoración completada: <b>{condition}</b> (no se ha devuelto al stock)",
       "itemValuation": "Valoración del artículo",
       "notes": "Notas de la valoración (opcional)",
       "notesPlaceholder": "p. ej., pantalla rota, embalaje roto...",
@@ -7264,9 +7279,9 @@
       "history": "Historial"
     },
     "outcome": {
-      "all": "Todos",
+      "all": "Todas",
       "approved": "Aprobado",
-      "rejected": "Rechazado"
+      "rejected": "Rechazada"
     },
     "empty": {
       "filtered": "Ninguna devolución coincide con estos filtros",
@@ -7292,7 +7307,7 @@
     },
     "overview": {
       "rate": "Tasa de reemplazo",
-      "closed": "Cerrado",
+      "closed": "Cerradas",
       "waitingSub": "{count, plural, one {{shown} pendiente de aprobación} many {{shown} pendientes de aprobación} other {{shown} pendientes de aprobación}}"
     },
     "card": {
@@ -7334,13 +7349,13 @@
         "utilisation": "Ocupación",
         "productsShelved": "Productos colocados en estantes",
         "unshelvedProducts": "Productos sin estante",
-        "shelfMovements": "Movimientos de estantes",
+        "shelfMovements": "Movimientos de estante",
         "unitsMoved": "Unidades movidas"
       },
       "needsAttention": "Requiere atención"
     },
     "insights": {
-      "title": "Movimientos de estantes",
+      "title": "Movimientos de estante",
       "unit": "movimientos",
       "noun": "movimientos",
       "empty": "No hay movimientos de estantes en este período.",
@@ -7350,7 +7365,7 @@
       "loadWarehouses": "No se pudieron cargar los almacenes",
       "loadLocations": "No se pudieron cargar las ubicaciones",
       "loadStock": "No se pudieron cargar las existencias",
-      "delete": "No se ha podido eliminar",
+      "delete": "Error al eliminar",
       "labelGeneration": "Error al generar la etiqueta"
     },
     "deleteWarehouse": {
@@ -7387,7 +7402,7 @@
       "generating": "Generando…",
       "printLabel": "Imprimir etiqueta",
       "assign": "+ Asignar stock",
-      "heading": "Existencias",
+      "heading": "Stock",
       "none": "Aún no hay stock asignado aquí",
       "noneHint": "Usa el botón de arriba para asignar productos a esta ubicación",
       "headingCount": "Stock — {count, plural, one {{count} SKU} many {{count} SKU} other {{count} SKU}}"
@@ -7400,8 +7415,8 @@
       "allAisles": "Todos los pasillos",
       "rack": "Estantería",
       "allRacks": "Todos los estantes",
-      "shelfBin": "Balda / Contenedor",
-      "allShelves": "Todas las baldas",
+      "shelfBin": "Estante / Ubicación",
+      "allShelves": "Todos los estantes",
       "locations": "Ubicaciones",
       "all": "Todos",
       "none": "Ninguno",
@@ -7410,7 +7425,7 @@
       "selected": "Seleccionado",
       "labelCount": "{count, plural, one {{count} etiqueta} many {{count} etiquetas} other {{count} etiquetas}}",
       "copiesEach": "Copias de cada una",
-      "allCount": "Todas ({count})",
+      "allCount": "Todos ({count})",
       "downloadPdf": "Descargar PDF",
       "noneSelected": "No hay ninguna etiqueta seleccionada",
       "checkHint": "Marca ubicaciones a la izquierda para añadirlas aquí",
@@ -7424,7 +7439,7 @@
       "namePlaceholder": "Tienda principal",
       "code": "Código (ID corto)",
       "address": "Dirección (opcional)",
-      "codeLocked": "Bloqueado: las etiquetas de balda ya usan este código."
+      "codeLocked": "Bloqueado: las etiquetas de estante ya usan este código."
     },
     "saving": "Guardando…",
     "locationForm": {
@@ -7542,7 +7557,7 @@
   "labels": {
     "tabs": {
       "product": "Producto",
-      "batch": "Producto por lotes",
+      "batch": "Producto por lote",
       "serial": "Producto con número de serie"
     },
     "generateFailed": "No se pudieron generar las etiquetas",
@@ -7632,7 +7647,7 @@
     "orderLookupFailed": "No se pudo buscar el pedido. Revisa tu conexión.",
     "productLookupFailed": "No se pudo buscar el producto. Revisa tu conexión.",
     "serverError": "Error del servidor {status}",
-    "updateFailed": "No se pudo actualizar",
+    "updateFailed": "Error al actualizar",
     "start": "Empezar a escanear",
     "enterManually": "Introducir el número de pedido manualmente",
     "closeScanner": "Cerrar escáner",
@@ -7658,7 +7673,7 @@
     },
     "product": {
       "title": "Detalles del producto",
-      "stock": "Existencias",
+      "stock": "Stock",
       "inventory": "Inventario",
       "listed": "Publicado",
       "pricing": "Precios (GST incl.)",
@@ -7667,7 +7682,7 @@
       "brand": "Marca",
       "category": "Categoría",
       "gtin": "GTIN / Código de barras",
-      "shelfLocations": "Ubicaciones en estanterías",
+      "shelfLocations": "Ubicaciones en estantería",
       "noShelf": "Sin asignar a ningún estante"
     },
     "scanNext": "Escanear siguiente",
@@ -7691,7 +7706,7 @@
     },
     "abroad": {
       "pricing": "Precios",
-      "listPrice": "Precio de lista"
+      "listPrice": "Precio de catálogo"
     }
   },
   "packingSlips": {
@@ -7705,10 +7720,10 @@
     "needsAttention": "Requiere atención",
     "kpi": {
       "toPack": "Por empaquetar",
-      "late": "Envío con retraso",
+      "late": "Despacho con retraso",
       "shippedToday": "Enviados hoy",
       "shippedInPeriod": "Enviados en el periodo",
-      "avgDispatch": "Tiempo medio hasta el envío"
+      "avgDispatch": "Tiempo medio hasta el despacho"
     },
     "ordersNoun": "Pedidos",
     "footerNoun": "pedidos",
@@ -7757,7 +7772,7 @@
       "packing_slip": "albarán",
       "label": "etiqueta de envío"
     },
-    "window": "Se muestran los pedidos de los últimos {days} días. Elige una fecha de pedido o usa la búsqueda para ver pedidos anteriores.",
+    "window": "Se muestran los pedidos de los últimos {days} días. Elige una fecha de pedido o busca para ver pedidos anteriores.",
     "countOfTotal": "{shown} de {total}",
     "bulkTitle": "Descarga {docs} de los pedidos seleccionados en un solo PDF",
     "generating": "Generando…",
@@ -7799,13 +7814,13 @@
     "unavailable": {
       "invoice": "Aún no facturado",
       "packing_slip": "Solo artículos digitales, nada que empaquetar",
-      "label": "Aún sin AWB"
+      "label": "Aún no hay AWB"
     },
     "ajioInvoice": "Factura de AJIO {number}",
     "picker": {
       "group": "Documentos para descargar",
       "keepOne": "Mantén al menos un documento",
-      "labelSize": "Tamaño de la etiqueta",
+      "labelSize": "Tamaño de etiqueta",
       "thermal": "Etiqueta térmica de 4×6 in",
       "a4": "Etiqueta A4 de Delhivery",
       "abroad": {
@@ -7816,7 +7831,7 @@
   },
   "productMedia": {
     "uploadFailed": "Error al subir el archivo",
-    "requestFailed": "La solicitud falló ({status})",
+    "requestFailed": "Error en la solicitud ({status})",
     "uploadStatus": "Error al subir ({status})",
     "storageFailed": "Error al subir al almacenamiento ({status})",
     "unsupportedType": "{name}: tipo de archivo no compatible",
@@ -7826,7 +7841,7 @@
     "spinFrames": "Una vista 360° necesita al menos 2 fotogramas",
     "badVideoLink": "Pega un enlace de YouTube o Vimeo",
     "product": "Producto",
-    "scopeNav": "Ámbito multimedia",
+    "scopeNav": "Ámbito de medios",
     "savedVariantsHint": "Las variantes guardadas aparecen aquí.",
     "itemCount": "{count}/{max} elementos",
     "ownMedia": "multimedia propia",
@@ -7839,11 +7854,11 @@
     "productMediaSaved": "{count, plural, one {Muestra los archivos multimedia del producto. Activa «Usar multimedia propia» para asignarle los suyos (se recupera {count} elemento guardado).} many {Muestra los archivos multimedia del producto. Activa «Usar multimedia propia» para asignarle los suyos (se recuperan {count} elementos guardados).} other {Muestra los archivos multimedia del producto. Activa «Usar multimedia propia» para asignarle los suyos (se recuperan {count} elementos guardados).}}",
     "nothingToInherit": "Aún no hay nada que heredar.",
     "upload": "Subir",
-    "videoLink": "Enlace de vídeo",
+    "videoLink": "Enlace de video",
     "fromGallery": "Desde la galería",
     "spinSet": "Conjunto 360°",
     "generateWithAi": "Generar con IA",
-    "aiVideo": "Vídeo con IA",
+    "aiVideo": "Video con IA",
     "copySelected": "Copiar {count} seleccionados a…",
     "copyAll": "Copiar todo a…",
     "uploading": "Subiendo…",
@@ -7865,7 +7880,7 @@
     "altText": "Texto alternativo",
     "altPlaceholder": "Descríbelo para lectores de pantalla",
     "title": "Título",
-    "caption": "Texto",
+    "caption": "Pie de foto",
     "documentPlaceholder": "p. ej., Ficha técnica, Manual de usuario, Certificado CE",
     "documentType": "Tipo de documento",
     "docTypes": {
@@ -7896,7 +7911,7 @@
     "description": "Descripción (opcional)",
     "price": "Precio",
     "exGst": "₹{amount} sin GST",
-    "gst": "% de GST",
+    "gst": "GST %",
     "sac": "Código SAC",
     "months": "Cobertura (meses)",
     "coverPreview": "Se muestra como {label}",
@@ -7907,10 +7922,10 @@
     "typeGuarantee": "Garantía",
     "perUnit": "Cobrar por unidad",
     "perUnitHint": "Desactivado: se cobra una vez por línea de pedido.",
-    "active": "Activa",
+    "active": "Activo",
     "moveUp": "Subir",
     "moveDown": "Bajar",
-    "remove": "Quitar",
+    "remove": "Eliminar",
     "appliesAll": "Se aplica a todas las variantes",
     "allOn": "Activar todo",
     "allOff": "Desactivar todo",
@@ -7930,19 +7945,19 @@
     "sacSuggestions": "Códigos SAC comunes",
     "gstSlab": "{rate}% de GST",
     "sacCodes": {
-      "9987": "Servicios de mantenimiento, reparación e instalación (partida)",
-      "996511": "Transporte de mercancías por carretera (GTA: 18% con ITC o 5% sin ITC)",
-      "996812": "Servicios de mensajería",
-      "997139": "Otros seguros distintos del de vida (planes de protección respaldados por una aseguradora)",
-      "998346": "Ensayos y análisis técnicos, incluida la calibración",
       "998540": "Servicios de embalaje (embalaje cobrado como servicio propio)",
-      "998711": "Mantenimiento y reparación de productos metálicos fabricados, maquinaria y equipos",
-      "998717": "Mantenimiento y reparación de maquinaria comercial e industrial",
-      "998719": "Mantenimiento y reparación de otra maquinaria y equipos (AMC, garantía vendida por separado)",
+      "996812": "Servicios de mensajería",
+      "996511": "Transporte de mercancías por carretera (GTA: 18% con ITC o 5% sin ITC)",
       "998732": "Instalación de maquinaria y equipos industriales y de servicios",
       "998736": "Instalación de maquinaria y aparatos eléctricos",
       "998739": "Instalación de otros bienes",
-      "999293": "Formación y coaching comercial"
+      "998717": "Mantenimiento y reparación de maquinaria comercial e industrial",
+      "998719": "Mantenimiento y reparación de otra maquinaria y equipos (AMC, garantía vendida por separado)",
+      "998711": "Mantenimiento y reparación de productos metálicos fabricados, maquinaria y equipos",
+      "998346": "Ensayos y análisis técnicos, incluida la calibración",
+      "999293": "Formación y coaching comercial",
+      "997139": "Otros seguros distintos del de vida (planes de protección respaldados por una aseguradora)",
+      "9987": "Servicios de mantenimiento, reparación e instalación (partida)"
     }
   },
   "productExtras": {
@@ -8019,7 +8034,7 @@
       "reset": "No se pudo restablecer",
       "override": "No se pudieron sobrescribir las unidades",
       "changeDefault": "No se pudo cambiar la unidad predeterminada",
-      "delete": "No se ha podido eliminar",
+      "delete": "Error al eliminar",
       "nameRequired": "El nombre de la unidad es obligatorio",
       "measurements": "Introduce valores de medida válidos",
       "factor": "Introduce un factor válido (p. ej., 12 para una docena)",
@@ -8035,14 +8050,14 @@
     "delete": {
       "title": "¿Eliminar esta unidad?",
       "message": {
-        "product": "{name} se ha eliminado de este producto.",
-        "variant": "{name} se ha eliminado de esta variante.",
-        "subVariant": "{name} se ha eliminado de esta subvariante."
+        "product": "Se eliminará {name} de este producto.",
+        "variant": "Se eliminará {name} de esta variante.",
+        "subVariant": "Se eliminará {name} de esta subvariante."
       }
     },
     "noneConfigured": "No hay ninguna unidad de venta configurada.",
     "base": "Base",
-    "custom": "Personalizada…",
+    "custom": "Personalizado…",
     "heading": {
       "subVariant": "Unidad de la subvariante",
       "variant": "Unidad de la variante",
@@ -8064,7 +8079,7 @@
       "variant": "— hereda de la variante",
       "product": "— hereda del producto"
     },
-    "setUnit": "Definir unidad",
+    "setUnit": "Establecer unidad",
     "additional": "Unidades de venta adicionales",
     "additionalExample": "(p. ej., caja = 100 piezas, docena = 12 piezas)",
     "addUnit": "Añadir unidad",
@@ -8072,7 +8087,7 @@
     "min": "mín. {value}",
     "max": "máx. {value}",
     "makeDefaultTitle": "Los clientes compran en la unidad predeterminada; las demás se usan para facturas y presupuestos",
-    "makeDefault": "Establecer como predeterminada",
+    "makeDefault": "Establecer como predeterminado",
     "noAdditional": "No hay unidades adicionales. Añade una caja, un cartón, una docena, etc. Los clientes compran en la unidad predeterminada; el personal puede elegir cualquier unidad en facturas, presupuestos y ventas al contado.",
     "editSellingUnit": "Editar unidad de venta",
     "addSellingUnit": "Añadir unidad de venta",
@@ -8136,7 +8151,7 @@
     "addFailed": "No se pudo añadir el nivel",
     "updateFailed": "No se pudo actualizar",
     "deleteConfirm": "¿Eliminar esta regla de precios?",
-    "deleteFailed": "No se ha podido eliminar",
+    "deleteFailed": "Error al eliminar",
     "title": "Precios por niveles",
     "noTiers": "sin niveles: precio único",
     "tierCount": "{count, plural, one {{count} nivel} many {{count} niveles} other {{count} niveles}}",
@@ -8144,8 +8159,8 @@
     "emptyConfig": "configuración vacía",
     "activeTitle": "Activo: haz clic para desactivar",
     "inactiveTitle": "Inactivo: haz clic para activar",
-    "on": "activado",
-    "off": "desactivado",
+    "on": "activo",
+    "off": "de descuento",
     "minQty": "Cant. mín.",
     "minQtyPlaceholder": "p. ej., 10 {unit}",
     "priceExGst": "Precio (sin GST)",
@@ -8167,13 +8182,13 @@
     "resetProduct": "Restablecer al valor predeterminado del producto",
     "override": "Sobrescribir",
     "editUnit": "Editar unidad",
-    "setUnit": "Definir unidad",
+    "setUnit": "Establecer unidad",
     "dimensionLabel": "Dimensión",
     "unitName": "Nombre de la unidad *",
     "namePlaceholder": "p. ej., rollo, palé",
     "pickFromList": "Elegir de la lista",
     "pick": "— elegir —",
-    "custom": "Personalizada…",
+    "custom": "Personalizado…",
     "perPcLocked": "Unidades por pieza (bloqueado)",
     "perPc": "Unidades por pieza *",
     "predefined": "Predefinido: el valor es fijo",
@@ -8213,9 +8228,9 @@
       "subVariantOf": "Subvariante \"{name}\" de \"{variant}\""
     },
     "price": {
-      "notNumber": "{field, select, price {El precio de venta} mrp {El MRP} priceExGst {El precio de venta (sin GST)} mrpExGst {El MRP (sin GST)} cost {El precio de costo} other {El precio de costo}} debe ser un número.",
-      "negative": "{field, select, price {El precio de venta} mrp {El MRP} priceExGst {El precio de venta (sin GST)} mrpExGst {El MRP (sin GST)} cost {El precio de costo} other {El precio de costo}} no puede ser negativo.",
-      "tooLarge": "{field, select, price {El precio de venta} mrp {El MRP} priceExGst {El precio de venta (sin GST)} mrpExGst {El MRP (sin GST)} cost {El precio de costo} other {El precio de costo}} es demasiado alto.",
+      "notNumber": "{field, select, price {El precio de venta debe} mrp {El MRP debe} priceExGst {El precio de venta (sin GST) debe} mrpExGst {El MRP (sin GST) debe} cost {El precio de coste debe} other {El precio de coste debe}} ser un número.",
+      "negative": "{field, select, price {El precio de venta no puede} mrp {El MRP no puede} priceExGst {El precio de venta (sin GST) no puede} mrpExGst {El MRP (sin GST) no puede} cost {El precio de coste no puede} other {El precio de coste no puede}} ser negativo.",
+      "tooLarge": "{field, select, price {El precio de venta es} mrp {El MRP es} priceExGst {El precio de venta (sin GST) es} mrpExGst {El MRP (sin GST) es} cost {El precio de coste es} other {El precio de coste es}} demasiado alto.",
       "discountRange": "El descuento debe estar entre 0 y 100%.",
       "priceRequired": "El precio de venta es obligatorio para publicar.",
       "aboveMrp": "El precio de venta (₹{price}) no puede ser mayor que el MRP (₹{mrp}).",
@@ -8262,10 +8277,10 @@
       "outOfRange": "Un valor está fuera del rango permitido."
     },
     "form": {
-      "malformed": "El formulario envió datos con formato incorrecto para \"{field, select, uploadedImages {imágenes subidas} galleryImages {imágenes de la galería} imageOrder {orden de las imágenes} variants {variantes} suppliers {proveedores} imagesToKeep {imágenes que se conservan} specifications {especificaciones} stockAssignment {asignación de stock} other {{label}}}\". Vuelve a cargar la página e inténtalo de nuevo."
+      "malformed": "El formulario envió datos con formato incorrecto para «{field, select, uploadedImages {imágenes subidas} galleryImages {imágenes de la galería} imageOrder {orden de las imágenes} variants {variantes} suppliers {proveedores} imagesToKeep {imágenes que se conservan} specifications {especificaciones} stockAssignment {asignación de stock} other {{label}}}». Recarga la página e inténtalo de nuevo."
     },
     "publish": {
-      "notFound": "No se encontró el producto."
+      "notFound": "Producto no encontrado."
     }
   },
   "lineAddons": {
@@ -8296,13 +8311,13 @@
     "taxOwnHint": "Para un servicio vendido por separado, facturado con su propio SAC y tipo.",
     "sac": "Código SAC",
     "sacHint": "Elige una sugerencia para completar también el tipo de GST.",
-    "gst": "% de GST",
+    "gst": "GST %",
     "gstSlab": "{rate}% de GST",
-    "active": "Activa",
+    "active": "Activo",
     "save": "Guardar",
     "saving": "Guardando",
     "delete": "Eliminar",
-    "deleteConfirm": "¿Eliminar el complemento \"{name}\"? Las líneas que ya están en documentos no se modifican.",
+    "deleteConfirm": "¿Eliminar el complemento \"{name}\"? Las líneas que ya están en los documentos no cambiarán.",
     "saveFailed": "No se pudo guardar el complemento.",
     "deleteFailed": "No se pudo eliminar el complemento.",
     "noPermission": "No tienes acceso a los complementos.",
@@ -8354,7 +8369,7 @@
     "errorInZone": "Zona {number}: {message}",
     "name": "Nombre",
     "namePlaceholder": "Unión Europea",
-    "active": "Activa",
+    "active": "Activo",
     "countries": "Países",
     "countriesHint": "La primera zona de la lista que acepta una dirección es la que fija su precio. «Todos los demás países» acepta cualquier dirección que no acepten las zonas anteriores.",
     "addCountry": "Añadir un país",
@@ -8376,8 +8391,8 @@
     "freeThresholdHint": "Los pedidos con un subtotal igual o superior a este importe tienen envío gratis. Déjalo vacío para no ofrecer envío gratis.",
     "transit": "Días en tránsito",
     "transitHint": "Se muestra como plazo de entrega estimado. Opcional.",
-    "transitMin": "Desde",
-    "transitMax": "Para",
+    "transitMin": "Mínimo",
+    "transitMax": "Máximo",
     "moveUp": "Subir",
     "moveDown": "Bajar",
     "remove": "Eliminar zona",

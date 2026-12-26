@@ -7,6 +7,7 @@
   "remove": "Hapus",
   "back": "Kembali",
   "vsCompare": "Dibandingkan dengan {value}",
+  "fromValue": "dari {value}",
   "ofTarget": "{pct}% dari {target}",
   "noTarget": "Tetapkan target untuk melacak kemajuan.",
   "noData": "Tidak ada data untuk tanggal ini.",
@@ -23,7 +24,7 @@
   "choose": "Pilih",
   "valuesHint": "Nilai yang dipisahkan koma",
   "filterField": "Kolom",
-  "filterOp": "Kondisi",
+  "filterOp": "Ketentuan",
   "filterValue": "Nilai",
   "removeFilter": "Hapus filter",
   "addFilter": "Tambah filter",
@@ -105,24 +106,54 @@
     "totalsOnly": "Total saja",
     "dates": "Tanggal",
     "from": "Dari",
-    "to": "Kepada",
+    "to": "Sampai",
     "compare": "Bandingkan dengan",
     "filters": "Filter",
     "target": "Target",
     "limit": "Jumlah yang ditampilkan",
     "color": "Warna"
   },
+  "adjust": {
+    "similar": "Mirip dengan kartu ini",
+    "shownName": "Nama pada kartu",
+    "shownAs": "Ditampilkan sebagai “{name}”",
+    "only": "Hitung hanya sebagian data",
+    "pageValue": "Nilai dari halaman",
+    "ownValues": "Nilai pilihan saya",
+    "pageNote": "Kartu tetap menampilkan hasil perhitungan halaman ini.",
+    "further": "Nilai lainnya pada kartu ini",
+    "changeAs": "Tampilkan perubahan sebagai",
+    "changes": {
+      "pct": "Persen",
+      "abs": "Selisih",
+      "value": "Nilai sebelumnya"
+    },
+    "noFields": "Nilai ini tidak dapat difilter.",
+    "filtersHint": "Hanya data yang cocok yang dihitung.",
+    "goalHint": "Kartu menampilkan seberapa banyak target yang tercapai.",
+    "rules": "Beri warna pada nilai",
+    "rulesHint": "Aturan pertama yang sesuai yang berlaku.",
+    "addRule": "Tambah aturan",
+    "removeRule": "Hapus aturan ini",
+    "groups": "Kelompok nilai",
+    "numbers": "Angka",
+    "numbersAs": {
+      "full": "Lengkap",
+      "short": "Disingkat"
+    },
+    "decimals": "Desimal"
+  },
   "dashboard": "Dasbor",
   "sharedBy": "{name} · dibagikan oleh {owner}",
   "teamMember": "Anggota tim",
   "rename": "Ganti nama",
-  "share": "Pangsa",
+  "share": "Bagikan",
   "duplicate": "Duplikat",
   "delete": "Hapus",
   "newDashboard": "Dasbor baru",
   "copyName": "{name} (salinan)",
   "deleteTitle": "Hapus dasbor",
-  "deleteConfirm": "Hapus “{name}”? Orang yang menerima bagikan dasbor ini juga akan kehilangan aksesnya.",
+  "deleteConfirm": "Hapus “{name}”? Orang yang menerima bagikan juga akan kehilangan aksesnya.",
   "noDashboards": "Belum ada dasbor",
   "noDashboardsHint": "Mulailah dari templat atau halaman kosong, lalu tambahkan angka yang Anda pantau.",
   "emptyDashboard": "Dasbor ini kosong. Gunakan Sesuaikan dasbor untuk menambahkan widget.",
@@ -178,14 +209,14 @@
       "prepaid": "Pesanan prabayar",
       "cod_share": "Porsi COD",
       "cod_value": "Nilai COD",
-      "cod_remitted": "COD yang telah disetorkan",
+      "cod_remitted": "COD disetorkan",
       "cod_outstanding": "COD yang belum disetorkan",
       "shipped": "Pesanan dikirim",
-      "dispatch_hours": "Jam hingga pengiriman",
+      "dispatch_hours": "Jam hingga penyerahan ke kurir",
       "rto": "Pesanan RTO",
       "rto_rate": "Tingkat RTO",
       "delivered": "Pesanan terkirim",
-      "transit_days": "Hari dalam perjalanan",
+      "transit_days": "Hari dalam pengiriman",
       "order_to_door_days": "Hari dari pesanan hingga diterima",
       "on_time_rate": "Tingkat pengantaran tepat waktu",
       "to_confirm": "Pesanan untuk dikonfirmasi",
@@ -194,7 +225,7 @@
       "courier_cost": "Biaya kurir",
       "buyers": "Pembeli",
       "new_buyers": "Pembeli baru",
-      "returning_buyers": "Pembeli kembali",
+      "returning_buyers": "Pembeli berulang",
       "repeat_rate": "Tingkat pembeli berulang",
       "orders_per_buyer": "Pesanan per pembeli",
       "invoices": "Faktur yang diterbitkan",
@@ -221,13 +252,13 @@
       "value": "Nilai pesanan marketplace",
       "cancelled": "Pembatalan marketplace",
       "returned": "Pengembalian barang marketplace",
-      "to_dispatch": "Pesanan marketplace untuk dikirim",
-      "late_dispatch": "Pengiriman marketplace terlambat"
+      "to_dispatch": "Pesanan marketplace yang perlu diserahkan ke kurir",
+      "late_dispatch": "Penyerahan ke kurir marketplace yang terlambat"
     },
     "products": {
       "total": "Produk",
       "active": "Produk aktif",
-      "added": "Produk yang ditambahkan",
+      "added": "Produk ditambahkan",
       "out_of_stock": "Stok habis",
       "low_stock": "Stok menipis",
       "stock_units": "Unit tersedia",
@@ -237,12 +268,12 @@
       "sales_count": "Produk terjual"
     },
     "views": {
-      "views": "Tampilan produk",
+      "views": "Tayangan produk",
       "viewers": "Pengunjung produk",
       "products_viewed": "Produk dilihat"
     },
     "carts": {
-      "adds": "Penambahan ke keranjang",
+      "adds": "Tambah ke keranjang",
       "open_carts": "Keranjang aktif",
       "open_value": "Nilai keranjang aktif"
     },
@@ -315,7 +346,7 @@
       "commission": "Komisi marketplace",
       "fees": "Biaya marketplace",
       "refunds": "Pengembalian dana marketplace",
-      "net": "Pembayaran bersih marketplace"
+      "net": "Pencairan dana bersih marketplace"
     },
     "expenses": {
       "count": "Pengeluaran",
@@ -350,7 +381,7 @@
       "product_sessions": "Sesi yang melihat produk",
       "cart_sessions": "Sesi yang menambahkan ke keranjang",
       "checkout_sessions": "Sesi yang mencapai checkout",
-      "order_sessions": "Sesi yang memesan",
+      "order_sessions": "Sesi dengan pesanan",
       "conversion": "Tingkat konversi"
     },
     "search": {
@@ -376,7 +407,7 @@
       "cost": "Biaya pengiriman pesan"
     },
     "loyalty": {
-      "earned": "Poin diperoleh",
+      "earned": "Poin yang diperoleh",
       "redeemed": "Poin ditukarkan",
       "members": "Anggota program loyalitas"
     },
@@ -409,7 +440,7 @@
       "created": "Tugas dibuat",
       "completed": "Tugas selesai",
       "open": "Tugas terbuka",
-      "overdue": "Tugas melewati tenggat",
+      "overdue": "Tugas lewat jatuh tempo",
       "cycle_days": "Hari untuk menyelesaikan tugas",
       "hours_logged": "Jam tercatat"
     },
@@ -422,10 +453,10 @@
       "converted_value": "Nilai penawaran harga yang berhasil"
     },
     "rfqs": {
-      "count": "RFQ bisnis",
-      "quoted": "RFQ yang telah diberi penawaran",
-      "review_hours": "Jam untuk meninjau RFQ",
-      "waiting": "RFQ menunggu"
+      "count": "Permintaan penawaran harga bisnis",
+      "quoted": "Permintaan penawaran harga yang telah ditawar",
+      "review_hours": "Jam untuk meninjau permintaan penawaran harga",
+      "waiting": "Permintaan penawaran harga menunggu"
     },
     "google_ads": {
       "impressions": "Impresi Google Ads",
@@ -499,13 +530,13 @@
     "orders": "Pesanan",
     "revenue": "Pendapatan",
     "buyers": "Pembeli",
-    "fulfilment": "Pemenuhan Pesanan",
+    "fulfilment": "Pemenuhan pesanan",
     "cod": "Bayar di tempat",
     "profit": "Laba",
     "products": "Produk",
     "stock": "Stok",
     "purchasing": "Pembelian",
-    "returns": "Pengembalian barang",
+    "returns": "Pengembalian Barang",
     "payments": "Pembayaran",
     "refunds": "Pengembalian dana",
     "settlements": "Penyelesaian dana",
@@ -514,17 +545,17 @@
     "gst": "GST",
     "marketplaces": "Marketplace",
     "customers": "Pelanggan",
-    "traffic": "Lalu lintas",
+    "traffic": "Lalu Lintas",
     "funnel": "Corong",
     "coupons": "Kupon",
     "programs": "Loyalitas dan referensi",
     "messages": "Pesan",
     "reviews": "Ulasan",
     "subscriptions": "Langganan",
-    "ads": "Iklan",
-    "support": "Bantuan",
+    "ads": "Periklanan",
+    "support": "Dukungan",
     "tasks": "Tugas",
-    "quotes": "Penawaran harga dan RFQ",
+    "quotes": "Penawaran dan Permintaan Penawaran Harga",
     "ai": "AI"
   },
   "dims": {
@@ -546,7 +577,7 @@
     "category": "Kategori",
     "channel": "Saluran",
     "chatStatus": "Status obrolan",
-    "churnRisk": "Risiko berhenti berlangganan",
+    "churnRisk": "Risiko churn",
     "city": "Kota",
     "cohort": "Bulan pesanan pertama",
     "condition": "Kondisi",
@@ -602,13 +633,13 @@
     "referrer": "Perujuk",
     "refundStatus": "Status pengembalian dana",
     "returnStatus": "Status pengembalian barang",
-    "rfqStatus": "Status RFQ",
+    "rfqStatus": "Status permintaan penawaran harga",
     "savedForLater": "Disimpan untuk nanti",
     "searchTerm": "Kata kunci pencarian",
-    "settlementStatus": "Status penyelesaian",
+    "settlementStatus": "Status penyelesaian dana",
     "shipmentStatus": "Status pengiriman",
     "signInMethod": "Metode masuk",
-    "signedIn": "Berhasil masuk",
+    "signedIn": "Sudah masuk",
     "source": "Sumber",
     "speed": "Kecepatan",
     "state": "Negara bagian",
@@ -617,7 +648,7 @@
     "supplier": "Pemasok",
     "taskStatus": "Status tugas",
     "taskType": "Jenis tugas",
-    "template": "Template",
+    "template": "Templat",
     "utmCampaign": "Kampanye UTM",
     "utmMedium": "UTM medium",
     "utmSource": "UTM source",
@@ -636,8 +667,8 @@
       "cancelled": "Dibatalkan",
       "confirmed": "Dikonfirmasi",
       "delivered": "Terkirim",
-      "granted": "Disetujui",
-      "out_for_delivery": "Dalam pengantaran",
+      "granted": "Diberikan",
+      "out_for_delivery": "Sedang diantar",
       "pending": "Menunggu",
       "processing": "Diproses",
       "return_approved": "Pengembalian barang disetujui",
@@ -673,7 +704,7 @@
     },
     "buyerType": {
       "new": "Baru",
-      "returning": "Kembali"
+      "returning": "Pelanggan lama"
     },
     "valueBand": {
       "a": "Di bawah ₹500",
@@ -695,9 +726,9 @@
       "created": "Dibuat",
       "delivered": "Terkirim",
       "packed": "Dikemas",
-      "ready_to_dispatch": "Siap dikirim",
+      "ready_to_dispatch": "Siap diserahkan ke kurir",
       "rejected": "Ditolak",
-      "returned": "Dikembalikan",
+      "returned": "Pengembalian barang",
       "shipped": "Dikirim"
     },
     "refundStatus": {
@@ -707,7 +738,7 @@
     },
     "device": {
       "desktop": "Desktop",
-      "mobile": "Nomor ponsel",
+      "mobile": "Seluler",
       "tablet": "Tablet"
     },
     "rating": {
@@ -728,21 +759,21 @@
       "description": "Pesanan, pendapatan, nilai rata-rata pesanan, dan produk terlaris."
     },
     "fulfilment": {
-      "name": "Pemenuhan Pesanan",
+      "name": "Pemenuhan pesanan",
       "description": "Pesanan yang perlu dikirim, waktu pengiriman, dan pengantaran.",
-      "abroad": "Pesanan yang perlu dikirim, waktu pengiriman, dan pengantaran."
+      "abroad": "Pesanan yang perlu dikirim, waktu penyerahan ke kurir, dan pengantaran."
     },
     "customers": {
       "name": "Pelanggan",
       "description": "Pembeli baru dan pembeli kembali, tingkat pembelian ulang, dan kondisi pelanggan."
     },
     "traffic": {
-      "name": "Lalu lintas",
+      "name": "Lalu Lintas",
       "description": "Pengunjung, sesi, alur belanja, dan asal pengunjung."
     },
     "marketing": {
       "name": "Pemasaran",
-      "description": "Biaya iklan dan hasilnya, kupon, serta pesan."
+      "description": "Biaya iklan dan imbal hasilnya, kupon, dan pesan."
     },
     "finance": {
       "name": "Keuangan",
@@ -750,7 +781,7 @@
       "abroad": "Pembayaran, pengembalian dana, dan pengeluaran."
     },
     "inventory": {
-      "name": "Inventaris",
+      "name": "Persediaan",
       "description": "Tingkat stok, nilai stok, dan pergerakan stok."
     }
   },

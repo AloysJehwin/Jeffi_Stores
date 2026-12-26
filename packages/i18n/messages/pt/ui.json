@@ -88,7 +88,7 @@
       "return_approved": "devolução aprovada",
       "return_received": "devolução recebida",
       "return_rejected": "devolução recusada",
-      "returned": "returned"
+      "returned": "devolvido"
     },
     "attachment": {
       "download": "Baixar",
@@ -211,7 +211,7 @@
       "aside": "Conteúdo lateral",
       "video": "Vídeo",
       "icon": "Ícone",
-      "group": "Agrupar",
+      "group": "Grupo",
       "storeData": "Dados da loja",
       "shownWhen": "Exibido quando…",
       "repeated": "Repetido para cada item"
@@ -496,7 +496,7 @@
       "ungrouped": "Desagrupado",
       "copied": "Copiado",
       "copiedMany": "{count, plural, one {{count} elemento copiado} many {{count} elementos copiados} other {{count} elementos copiados}}",
-      "cut": "Recortar",
+      "cut": "Recortado",
       "pasted": "Colado",
       "pastedMany": "{count, plural, one {{count} elemento colado} many {{count} elementos colados} other {{count} elementos colados}}",
       "duplicated": "{count, plural, one {{count} elemento duplicado} many {{count} elementos duplicados} other {{count} elementos duplicados}}",

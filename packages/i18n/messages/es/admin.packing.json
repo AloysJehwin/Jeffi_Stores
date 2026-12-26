@@ -1,69 +1,146 @@
 {
   "metaTitle": "Estación de embalaje",
   "title": "Estación de embalaje",
+  "description": "Empaqueta los pedidos salientes, cierra la caja y entrega los paquetes al transportista.",
   "tabs": {
     "overview": "Resumen",
-    "dispatch": "Despachar",
+    "bench": "Mesa de trabajo",
+    "dispatch": "Despacho",
+    "hold": "En espera",
+    "packaging": "Embalaje",
     "settings": "Configuración"
   },
   "overview": {
     "kpi": {
       "toPack": "Por empaquetar",
+      "onHold": "En espera",
       "packed": "Empaquetado",
       "awaitingPickup": "Pendiente de recogida",
-      "handedOver": "Entregado al transportista"
-    }
+      "handedOver": "Entregado",
+      "cod": "Contra reembolso por empaquetar"
+    },
+    "sub": {
+      "toPack": "Pedidos confirmados que esperan una mesa",
+      "onHold": "Retenidos para que el equipo los resuelva",
+      "packed": "Cerrados, aún sin recoger",
+      "awaitingPickup": "Listos para el transportista",
+      "handedOver": "En los últimos 3 días",
+      "cod": "Contra reembolso entre los pedidos en espera"
+    },
+    "waiting": "Los que más tiempo esperan",
+    "held": "Retenidos durante más tiempo",
+    "allClear": "No hay nada pendiente.",
+    "noneHeld": "No hay nada en espera.",
+    "open": "Abrir la mesa de trabajo",
+    "viewHolds": "Ver todas las retenciones"
   },
   "warehouse": {
-    "none": "Almacén"
+    "none": "Almacén",
+    "empty": "Aún no hay ningún almacén activo. Añade uno en Almacenes."
   },
   "scan": {
+    "placeholder": "Escanea pedido, AWB, SKU o ubicación",
     "camera": "Escanea con la cámara",
-    "saveToDismiss": "Ahora no"
+    "cameraTitle": "Escanea un código",
+    "opened": "Se abrió {order}",
+    "bin": "Ubicación {bin}: {count, plural, =0 {nada de este pedido} one {{count} artículo por recoger} many {{count} artículos por recoger} other {{count} artículos por recoger}}",
+    "unknown": "No se reconoce el código {code}",
+    "openFirst": "Primero abre un pedido en la mesa",
+    "packed": "Empaquetado: {name} ({packed}/{qty})",
+    "full": "Ese artículo ya está empaquetado por completo",
+    "wrong": "Artículo incorrecto: {code} no está en este pedido",
+    "saveTo": "Guarda el código de barras {code} en el artículo que tienes en la mano:",
+    "saveToDismiss": "Ahora no",
+    "barcodeSaved": "Código de barras {code} guardado en el producto",
+    "abroad": {
+      "placeholder": "Escanea pedido, número de seguimiento, SKU o ubicación"
+    }
   },
   "badge": {
     "cod": "Contra reembolso",
+    "codAmount": "Contra reembolso {amount}",
     "note": "Nota",
+    "gift": "Regalo",
     "draft": "Borrador"
   },
   "status": {
     "packing": "Empaquetado",
-    "packed": "Sellado",
+    "on_hold": "En espera",
+    "packed": "Cerrado",
+    "labelled": "Etiquetado",
     "awaiting_pickup": "Pendiente de recogida",
-    "handed_over": "Entregado al transportista",
+    "handed_over": "Entregado",
     "cancelled": "Cancelado"
   },
   "queue": {
     "title": "Cola",
+    "empty": "No hay pedidos pendientes para este almacén.",
+    "filter": "Filtra por pedido, nombre o ciudad",
     "noMatch": "No hay resultados para este filtro.",
     "items": "{count, plural, one {{count} artículo} many {{count} artículos} other {{count} artículos}}"
   },
   "pick": {
-    "title": "Lista de preparación",
-    "toggle": "Lista de preparación"
+    "title": "Lista de recogida",
+    "toggle": "Lista de recogida",
+    "empty": "No hay nada que recoger.",
+    "noBin": "Sin ubicación",
+    "filter": "Filtra por ubicación o artículo"
   },
   "bench": {
+    "inBox": "en la caja, abierto {time}",
+    "pickOne": "Elige un pedido de la cola o escanea uno.",
+    "nothing": "No hay nada pendiente. Los nuevos pedidos confirmados aparecen aquí.",
+    "readOnly": "Puedes ver la estación. Para empaquetar necesitas el permiso de escritura de empaquetado.",
+    "saveDraft": "Guardar borrador",
+    "draftSaved": "{order} guardado como borrador",
+    "draftSub": "Queda en espera al principio de la cola. Ábrelo o abre su enlace para continuar.",
+    "copyLink": "Copiar el enlace a este pedido",
     "linkCopied": "Enlace copiado"
   },
   "item": {
     "packed": "Empaquetado",
-    "short": "Bajo",
+    "unpack": "Sacar uno",
+    "short": "Faltante",
     "damaged": "Dañado",
-    "serialized": "N.º de serie",
+    "done": "Empaquetado por completo",
+    "serialized": "Número de serie",
     "lot": "Lote",
-    "add": "Añadir"
+    "shortN": "Faltan {count}",
+    "damagedN": "{count} dañados",
+    "serialPlaceholder": "Escanea o escribe el número de serie",
+    "add": "Añadir",
+    "packedToast": "Empaquetado: {name}",
+    "unpackedToast": "Se sacó una unidad de {name}",
+    "shortToast": "{name} marcado como faltante",
+    "damagedToast": "{name} marcado como dañado"
   },
   "box": {
     "title": "Caja",
-    "suggested": "Sugerido"
+    "none": "Aún no hay cajas. Añade algunas en Embalaje.",
+    "suggested": "Sugerida",
+    "own": "Su propio paquete",
+    "fit": "Ajuste por tamaño"
   },
   "weight": {
     "label": "Peso",
-    "expected": "Previsto: aprox. {weight}"
+    "unit": "Cambiar entre gramos y kilogramos",
+    "expected": "Se esperaban unos {weight}"
+  },
+  "packages": {
+    "title": "Cajas de este pedido",
+    "add": "Añadir otra caja",
+    "box": "Caja {n}",
+    "remove": "Quitar esta caja",
+    "assignHint": "Cuántas unidades de cada artículo van en la caja seleccionada.",
+    "assignQty": "Cantidad de {name} en la caja seleccionada"
   },
   "photos": {
     "title": "Fotos de comprobación",
-    "take": "Hacer foto"
+    "take": "Tomar foto",
+    "uploading": "Subiendo",
+    "none": "Aún no hay fotos.",
+    "alt": "Foto de {kind}",
+    "saved": "Foto guardada"
   },
   "print": {
     "slip": "Albarán",
@@ -72,91 +149,227 @@
   },
   "labels": {
     "title": "Etiquetas",
+    "hint": "Para la parte superior de cada paquete: el artículo y cuántas unidades contiene.",
     "count": "{count, plural, one {{count} etiqueta} many {{count} etiquetas} other {{count} etiquetas}}",
-    "perLine": "Uno por línea",
-    "size": "Tamaño de la etiqueta",
+    "mode": "Etiquetas por línea",
+    "perLine": "Una por línea",
+    "perUnit": "Una por unidad",
+    "size": "Tamaño de etiqueta",
     "sheet": "Hoja A4",
-    "print": "Imprimir"
+    "pick": "Etiquetar {name}",
+    "times": "x{count}",
+    "capped": "Máximo {max} etiquetas por línea.",
+    "preview": "Vista previa, {size}",
+    "print": "Imprimir",
+    "download": "Descargar"
   },
   "tally": {
     "packed": "Empaquetado",
+    "packedOf": "{packed} de {total}",
     "box": "Caja",
     "weight": "Peso",
+    "issues": "Faltantes o dañados",
     "seal": "Sello",
-    "close": "Listo"
+    "sealNext": "Cerrar y siguiente {next}",
+    "next": "Siguiente paquete {next}",
+    "close": "Hecho"
   },
   "seal": {
-    "booked": "AWB {awb}"
+    "blocked": "No está listo para cerrar",
+    "done": "{order} cerrado",
+    "booked": "AWB {awb}",
+    "problems": {
+      "incomplete": "Hay artículos sin empaquetar",
+      "noBox": "Elige una caja",
+      "noWeight": "Introduce el peso",
+      "noPhoto": "Toma una foto de la caja cerrada",
+      "unassigned": "Asigna cada artículo empaquetado a una caja",
+      "noPackage": "Añade una caja",
+      "weightOff": "El peso no coincide con los artículos"
+    }
   },
   "hold": {
+    "button": "Poner en espera",
+    "note": "Nota para el equipo (opcional)",
+    "confirm": "Poner en espera",
+    "release": "Devolver al puesto de embalaje",
+    "banner": "En espera: {reason}",
+    "done": "{order} puesto en espera",
     "reasons": {
+      "short": "Falta de stock",
       "damaged": "Dañado",
-      "wrong_item": "Artículo equivocado",
+      "wrong_item": "Artículo incorrecto",
+      "address": "Problema con la dirección",
       "other": "Otro"
     }
   },
   "holds": {
-    "by": "de {name}"
+    "empty": "No hay nada en espera.",
+    "filter": "Filtrar por pedido, nombre o motivo",
+    "age": "en espera desde hace {age}",
+    "by": "por {name}",
+    "task": "Tarea",
+    "release": "Devolver al puesto de embalaje",
+    "reassign": "Reasignar almacén",
+    "cancel": "Cancelar sesión",
+    "confirmCancel": "Confirmar cancelación",
+    "noOtherWarehouse": "No hay ningún otro almacén activo.",
+    "done": {
+      "release": "{order} devuelto al puesto de embalaje",
+      "cancel": "Sesión de {order} cancelada",
+      "reassign": "{order} trasladado a otro almacén"
+    }
   },
   "dispatch": {
-    "title": "Despachar",
+    "title": "Despacho",
+    "waiting": "Pendiente de salida",
+    "parcelUnit": "{count, plural, one {paquete} many {paquetes} other {paquetes}}",
+    "oldest": "El más antiguo se embaló a las {time}",
+    "allClear": "No hay nada pendiente. Los paquetes cerrados aparecen aquí.",
+    "stages": "Etapas del despacho",
+    "scanNext": "Escanea para entregar",
+    "scanOn": "Entrega al escanear",
+    "scanOnHint": "Cada escaneo entrega un paquete",
+    "scanOffHint": "Los escaneos solo localizan un paquete",
+    "conveyor": "Paquetes en la cinta",
+    "gate": "ESCANEAR",
+    "beltEmpty": "No hay paquetes pendientes de salida.",
     "columns": {
       "packed": "Empaquetado",
+      "labelled": "Etiquetado",
       "awaiting_pickup": "Pendiente de recogida",
-      "handed_over": "Entregado al transportista"
+      "handed_over": "Entregado"
     },
     "columnEmpty": "No hay nada aquí.",
     "unbooked": "Sin reservar",
-    "noAwb": "Aún sin AWB",
+    "noAwb": "Aún no hay AWB",
     "boxes": "{count, plural, one {{count} caja} many {{count} cajas} other {{count} cajas}}",
+    "book": "Reservar",
+    "booked": "Reservado {awb}",
     "printLabel": "Imprimir etiqueta",
-    "markAwaiting": "Pendiente de recogida",
-    "handOver": "Ceder",
+    "markAwaiting": "Marcar como pendiente de recogida",
+    "handOver": "Entregar",
+    "labelled": "{order} etiquetado",
+    "awaiting": "{order} en espera de recogida",
+    "handedOver": "{order} entregado",
+    "scanUnknown": "No hay ningún paquete para {code} en el despacho",
     "abroad": {
-      "addTracking": "Añadir seguimiento"
+      "addTracking": "Añadir seguimiento",
+      "noTracking": "Aún no hay número de seguimiento"
     }
   },
   "settings": {
-    "loading": "Cargando"
+    "open": "Ajustes del puesto",
+    "title": "Ajustes del puesto",
+    "loading": "Cargando",
+    "saved": "Ajustes guardados",
+    "tolerance": "Tolerancia de peso",
+    "toggles": {
+      "requireBox": {
+        "label": "Exigir una caja",
+        "hint": "Debes elegir una caja antes de cerrarla."
+      },
+      "requireWeight": {
+        "label": "Exigir el peso",
+        "hint": "Cada caja necesita un peso antes de cerrarla."
+      },
+      "requireSealedPhoto": {
+        "label": "Exigir una foto de comprobación",
+        "hint": "Al menos una foto antes de cerrar."
+      },
+      "scanEachUnit": {
+        "label": "Contar unidad por unidad",
+        "hint": "El botón Empaquetado suma una unidad por pulsación en lugar de toda la línea."
+      },
+      "autoBookOnSeal": {
+        "label": "Contratar el envío al cerrar",
+        "hint": "Contrata el envío con el transportista en cuanto se cierra la caja."
+      },
+      "autoPrintLabel": {
+        "label": "Imprimir la etiqueta al cerrar",
+        "hint": "Abre la etiqueta de envío tras contratar el envío correctamente."
+      }
+    }
   },
   "packaging": {
+    "add": "Añadir embalaje",
+    "addTitle": "Añadir un embalaje",
+    "editTitle": "Editar embalaje",
+    "formHint": "Medidas interiores en cm. Los productos eligen un embalaje por su código.",
+    "search": "Buscar por nombre, código o código de barras",
+    "filter": "Filtrar por tipo",
     "all": "Todos",
     "kinds": {
       "box": "Caja",
-      "poly": "Bolsa de plástico",
+      "poly": "Funda de plástico",
       "tube": "Tubo",
-      "case": "Estuche",
+      "case": "Cajón",
+      "envelope": "Sobre",
       "other": "Otro"
     },
+    "loading": "Cargando embalajes",
+    "emptyTitle": "Aún no hay embalajes",
+    "emptyBody": "Añade las cajas, fundas de plástico, tubos y sobres que usas para tus envíos.",
+    "noMatch": "Ningún embalaje coincide.",
+    "inner": "Medidas interiores",
+    "maxWeight": "Peso máximo",
+    "tare": "Tara",
     "cost": "Coste",
+    "usedBy": "Usado por {count, plural, one {{count} producto} many {{count} productos} other {{count} productos}}",
+    "active": "{name} está en uso",
+    "edit": "Editar {name}",
     "delete": "Eliminar {name}",
+    "deleteTitle": "¿Eliminar este embalaje?",
+    "deleteBody": "{count, plural, =0 {Se eliminará {name}.} one {{name} lo usa {count} producto, así que se desactivará en lugar de eliminarse.} many {{name} lo usan {count} productos, así que se desactivará en lugar de eliminarse.} other {{name} lo usan {count} productos, así que se desactivará en lugar de eliminarse.}}",
     "name": "Nombre",
     "code": "Código",
+    "codeHint": "El valor que guardan los productos, por ejemplo drill_box.",
     "kind": "Tipo",
     "length": "Largo (cm)",
     "breadth": "Ancho (cm)",
     "height": "Alto (cm)",
+    "tareG": "Tara (g)",
+    "tareHint": "Peso del embalaje vacío.",
+    "maxG": "Peso máximo (g)",
+    "costRs": "Coste (Rs)",
     "barcode": "Código de barras",
     "cancel": "Cancelar",
     "save": "Guardar",
     "toast": {
-      "deleted": "{name} eliminado"
+      "added": "Embalaje añadido",
+      "updated": "Embalaje guardado",
+      "on": "Paquete activado",
+      "off": "Paquete desactivado",
+      "deleted": "{name} eliminado",
+      "kept": "{name} está en uso, así que se ha desactivado en su lugar"
     }
   },
   "proof": {
-    "title": "Empaquetado"
+    "title": "Empaquetado",
+    "packedBy": "empaquetado por {name}"
   },
   "events": {
     "scan": "Escaneado",
     "pack": "Empaquetado",
-    "wrong_item": "Artículo equivocado",
-    "seal": "Sellado",
-    "handover": "Entregado al transportista",
+    "short": "Marcado como incompleto",
+    "damaged": "Marcado como dañado",
+    "unpack": "Retirado",
+    "wrong_item": "Artículo incorrecto",
+    "box": "Caja elegida",
+    "weight": "Peso registrado",
+    "photo": "Foto tomada",
+    "hold": "Puesto en espera",
+    "release": "Liberación",
+    "seal": "Cerrar",
+    "label": "Etiqueta impresa",
+    "book": "Envío reservado",
+    "pickup": "Marcado como pendiente de recogida",
+    "handover": "Entregado",
     "note": "Nota"
   },
   "toast": {
     "undo": "Deshacer",
-    "close": "Descartar"
+    "close": "Cerrar"
   },
   "errors": {
     "generic": "Se produjo un error. Inténtalo de nuevo."

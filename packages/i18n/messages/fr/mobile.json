@@ -843,7 +843,7 @@
         "new": "Nouveau",
         "refurbished": "Reconditionné",
         "used": "Occasion",
-        "open_box": "Ouvrir la boîte"
+        "open_box": "Déballé"
       },
       "warrantyType": {
         "manufacturer": "fabricant",
@@ -2489,7 +2489,7 @@
       "ourPrice": "Notre prix",
       "percentDiscount": "Remise de {percent} %",
       "quotedPrice": "Prix proposé",
-      "offered": "Offert",
+      "offered": "Proposé",
       "lineTotal": "Total de la ligne",
       "targetAmount": "Objectif : {amount}",
       "quantityUnit": "Quantité ({unit})",
@@ -2677,7 +2677,7 @@
       "intro": "Appliquez-en un dans votre panier ou saisissez le code dans le champ « bon de réduction » lors de la validation de la commande.",
       "status": {
         "usable": "Prêt à l'emploi",
-        "used": "Occasion",
+        "used": "Utilisé",
         "expired": "Expiré"
       },
       "source": {

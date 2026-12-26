@@ -64,7 +64,7 @@
       "progress": "{done} dari {total} unit",
       "status": {
         "queued": "Dalam antrean",
-        "running": "Sedang berjalan",
+        "running": "Berjalan",
         "paused": "Dijeda",
         "done": "Selesai",
         "failed": "Gagal"
@@ -81,8 +81,8 @@
     },
     "prefix": {
       "title": "Prefiks kode yang perlu diputuskan",
-      "question": "Amazon mencantumkan {n} item {brand} dengan kode berawalan {prefix}. Percayai prefiks ini untuk {brand}?",
-      "trust": "Trust",
+      "question": "Amazon mencantumkan {n} item {brand} dengan kode yang diawali {prefix}. Percayai kode ini untuk {brand}?",
+      "trust": "Percayai",
       "reject": "Tolak",
       "trusted": "Prefiks dipercaya. Proses berikutnya akan menyimpan barcode tersebut.",
       "rejected": "Prefiks ditolak.",
@@ -126,7 +126,7 @@
       "pricing": "Harga & stok",
       "media": "Gambar & media",
       "details": "Detail & spesifikasi",
-      "channels": "Saluran",
+      "channels": "Kanal",
       "seo": "SEO",
       "variants": "Varian",
       "subvariants": "Subvarian",
@@ -139,10 +139,10 @@
       "unsaved": "Pemeriksaan marketplace dijalankan setelah penyimpanan pertama. Anda dapat mengisi atribut kanal di bawah ini sekarang.",
       "checking": "Memeriksa produk terhadap marketplace...",
       "loadError": "Pemeriksaan marketplace tidak dapat dimuat.",
-      "checkAgain": "Periksa ulang",
+      "checkAgain": "Periksa lagi",
       "ready": "Siap",
       "toFix": "{count} perlu diperbaiki",
-      "notListed": "Tidak terdaftar",
+      "notListed": "Tidak ditampilkan",
       "nothingToFix": "Tidak ada yang perlu diperbaiki.",
       "error": "Perbaiki",
       "warning": "Saran",
@@ -170,7 +170,7 @@
         "details": "Detail & spesifikasi",
         "variants": "Varian",
         "subvariants": "Subvarian",
-        "channels": "Saluran",
+        "channels": "Kanal",
         "brand": "Dasar",
         "category": "Dasar"
       },
@@ -193,13 +193,13 @@
     "existingStockDot": "Stok yang ada untuk dialokasikan",
     "detailsNav": "Bagian detail",
     "detailsTabs": {
-      "overview": "Ikhtisar & penggunaan",
+      "overview": "Ringkasan & penggunaan",
       "specs": "Spesifikasi",
       "commercial": "Komersial & pajak",
       "compliance": "Kepatuhan",
       "shipping": "Pengiriman & siklus hidup",
       "digital": "Digital & langganan",
-      "faqs": "Tanya Jawab",
+      "faqs": "FAQ",
       "internal": "Internal"
     },
     "intervals": {
@@ -229,20 +229,20 @@
     },
     "stock": {
       "inStock": "Tersedia",
-      "lowStock": "Stok Menipis",
-      "outOfStock": "Stok Habis"
+      "lowStock": "Stok menipis",
+      "outOfStock": "Stok habis"
     },
     "fields": {
       "skuAuto": "SKU (otomatis)",
       "skuManual": "SKU (manual)",
       "name": "Nama",
       "nameRequired": "Nama *",
-      "mrpExGst": "MRP (Belum termasuk GST)",
-      "mrpExGstRequired": "MRP (Belum termasuk GST) *",
+      "mrpExGst": "MRP (belum termasuk GST)",
+      "mrpExGstRequired": "MRP (belum termasuk GST) *",
       "mrpInclGst": "MRP (termasuk GST)",
       "mrpIncl": "MRP (termasuk)",
       "priceInclGst": "Harga (termasuk GST)",
-      "priceExGst": "Harga (Belum termasuk GST)",
+      "priceExGst": "Harga (belum termasuk GST)",
       "priceIncl": "Harga (termasuk)",
       "priceInclRequired": "Harga (termasuk) *",
       "priceEx": "Harga (Belum Termasuk Pajak)",
@@ -251,7 +251,7 @@
       "sellingPriceExGst": "Harga Jual (belum termasuk GST)",
       "discountPct": "Diskon %",
       "discShort": "Disk. %",
-      "stockStatus": "Status Stok",
+      "stockStatus": "Status stok",
       "stockStatusRequired": "Status Stok *",
       "stockFromSubVariants": "Status Stok (dari sub-varian)",
       "gtinBarcode": "GTIN / Barcode",
@@ -263,9 +263,9 @@
       "autoCalculated": "Dihitung otomatis",
       "fromCatalog": "Dari katalog",
       "shipping": "Pengiriman",
-      "shipWeight": "Berat Kirim (g)",
+      "shipWeight": "Berat kirim (g)",
       "weightExample": "contoh: 500",
-      "packageType": "Jenis Kemasan",
+      "packageType": "Jenis kemasan",
       "weightPerPiece": "Berat per buah (g) *",
       "corrugatedHint": "Sebaiknya gunakan corrugated_box untuk barang di atas 2 kg agar tarif pengiriman akurat.",
       "dimensionsPerPiece": "Dimensi per buah (P × L × T cm)",
@@ -318,11 +318,11 @@
       "gstRate": "Tarif GST *",
       "extraDeliveryDays": "Hari Pengantaran Tambahan",
       "extraDeliveryDaysHint": "Ditambahkan di atas TAT zona untuk setiap estimasi pengantaran",
-      "inventorySync": "Status stok otomatis (sinkronisasi inventaris)",
+      "inventorySync": "Status stok otomatis (sinkronisasi persediaan)",
       "inventorySyncHint": "Jika aktif, status Tersedia/Stok Menipis/Stok Habis diatur otomatis berdasarkan jumlah stok yang ada (diwarisi oleh varian & subvarian). Jika nonaktif, Anda mengaturnya secara manual di bawah.",
       "lowStockThreshold": "Batas stok menipis",
       "lowStockThresholdPlaceholder": "mis., 5 — jumlah sama dengan atau di bawah nilai ini akan ditampilkan sebagai Stok Menipis (kosongkan jika tidak ada)",
-      "stockStatusHint": "Ketersediaan yang ditampilkan kepada pelanggan. Jumlah inventaris dikelola secara terpisah.",
+      "stockStatusHint": "Ketersediaan yang ditampilkan kepada pelanggan. Jumlah persediaan dikelola secara terpisah.",
       "weightExample": "mis., 500",
       "length": "Panjang",
       "breadth": "Lebar",
@@ -340,7 +340,7 @@
       "usesProductMedia": "Menggunakan media produk",
       "manageInMedia": "Kelola di Media",
       "variantFallback": "Varian",
-      "subVariantFallback": "Subvarian"
+      "subVariantFallback": "Sub-varian"
     },
     "ribbon": {
       "title": "Pita label",
@@ -403,16 +403,16 @@
       "title": "Tetapkan Stok yang Ada",
       "intro": "Pilih varian dan jumlah unit yang akan dilacak.",
       "summary": "<b>{selected}</b> dari {total} unit akan dilacak; {plain} tetap sebagai stok biasa.",
-      "writeOff": "Dijual dalam kelipatan {step} — hanya {labelled} dari {total} unit yang dapat diberi label. <b>{count, plural, other {{count} unit akan dihapusbukukan}}</b> saat disimpan, sehingga tersisa {left} yang tersedia.",
+      "writeOff": "Dijual dalam kelipatan {step} — hanya {labelled} dari {total} unit yang dapat diberi label. <b>{count, plural, other {{count} unit akan dihapusbukukan}}</b> saat disimpan, sehingga tersisa {left} di stok.",
       "batchDetails": "Detail Batch",
       "expiryDate": "Tanggal Kedaluwarsa",
       "manufactureDate": "Tanggal Produksi",
       "lotNumber": "Nomor Lot",
-      "regenerate": "Buat Ulang",
+      "regenerate": "Buat ulang",
       "shelfLocation": "Lokasi Rak",
       "noLocation": "— tidak ada —",
       "serialNumbers": "Nomor Seri",
-      "required": "({count} wajib)",
+      "required": "({count} diperlukan)",
       "requiredPerStep": "({count} wajib — 1 per {step} unit)",
       "entered": "{entered}/{count} dimasukkan",
       "enteredDone": "{entered}/{count} dimasukkan ✓",
@@ -458,16 +458,16 @@
       "shelfLifeExample": "mis. 365"
     },
     "audience": {
-      "title": "Usia & Sasaran Pembeli",
+      "title": "Usia & Audiens",
       "ageRange": "Rentang Usia",
       "min": "Min",
       "max": "Maks",
-      "targetGender": "Sasaran Jenis Kelamin",
+      "targetGender": "Target Jenis Kelamin",
       "any": "— semua —",
       "male": "Pria",
       "female": "Wanita",
       "unisex": "Uniseks",
-      "targetAudience": "Sasaran Pembeli <muted>(pisahkan dengan koma)</muted>",
+      "targetAudience": "Target Audiens <muted>(dipisahkan koma)</muted>",
       "audienceExample": "mis. profesional, pelajar, DIY"
     },
     "lifecycle": {
@@ -485,8 +485,8 @@
     },
     "logistics": {
       "title": "Pengiriman & Logistik",
-      "handlingDays": "Hari Pemrosesan",
-      "handlingDaysHint": "Jumlah hari hingga dikirim setelah pesanan dibuat",
+      "handlingDays": "Hari Penanganan",
+      "handlingDaysHint": "Jumlah hari hingga penyerahan ke kurir setelah pesanan dibuat",
       "shippingClass": "Kelas Pengiriman",
       "standard": "Standar",
       "express": "Ekspres",
@@ -497,7 +497,7 @@
     "digital": {
       "title": "Digital & Langganan",
       "digitalProduct": "Produk Digital",
-      "bundle": "Paket Bundel",
+      "bundle": "Bundel",
       "subscription": "Langganan",
       "licenseType": "Jenis Lisensi",
       "licenseExample": "mis. MIT, Komersial",
@@ -505,7 +505,8 @@
       "fileFormatExample": "mis. PDF, ZIP, EXE",
       "platforms": "Kompatibilitas Platform <muted>(dipisahkan koma)</muted>",
       "platformsExample": "mis. Windows, macOS, Linux",
-      "saveFirst": "Simpan produk terlebih dahulu, lalu unggah file di panel File Digital. Pembeli membukanya di vault."
+      "saveFirst": "Simpan produk terlebih dahulu, lalu unggah file di panel File Digital. Pembeli membukanya di vault.",
+      "noOnlinePayment": "Toko Anda belum dapat menerima pembayaran online, sehingga pembeli belum dapat memesan produk digital. <link>Siapkan pembayaran online</link> untuk menjualnya."
     },
     "subscription": {
       "intervalsOffered": "Interval penagihan yang ditawarkan",
@@ -520,8 +521,8 @@
       "minCyclesHint": "Pelanggan tidak dapat membatalkan atau menjeda sebelum mencapai jumlah tagihan ini.",
       "prices": "Harga langganan",
       "addIntervalHint": "Tambahkan interval penagihan untuk menetapkan harganya.",
-      "item": "Barang",
-      "oneTime": "Sekali bayar",
+      "item": "Item",
+      "oneTime": "Sekali",
       "perCycle": "{interval} (₹ per siklus)",
       "priceFor": "Harga langganan {interval} untuk {name}",
       "pricesHint": "Sudah termasuk GST, sama seperti harga sekali bayar. Kosongkan untuk menagih harga sekali bayar setiap siklus. Maks. ₹{max} per siklus."
@@ -537,7 +538,7 @@
     "variantList": {
       "differentiator": "Pembeda:",
       "differentiatorExample": "mis. Ukuran, Kemasan, Warna",
-      "jumpTo": "Langsung ke",
+      "jumpTo": "Lompat ke",
       "untitled": "Varian tanpa judul",
       "add": "+ Tambah varian",
       "none": "Belum ada varian. Klik Tambah varian di atas untuk memulai.",
@@ -590,7 +591,7 @@
     },
     "confirm": {
       "digitalTitle": "Ubah menjadi produk digital?",
-      "digitalMessage": "Stoknya akan diatur ke 0 dan tidak akan dilacak lagi. Varian, subvarian, unit jual, dan detail pengiriman akan dihapus. Tindakan ini tidak dapat dibatalkan secara otomatis.",
+      "digitalMessage": "Stoknya akan diatur ke 0 dan stok tidak akan dilacak lagi. Varian, subvarian, satuan jual, dan detail pengiriman akan dihapus. Tindakan ini tidak dapat dibatalkan secara otomatis.",
       "digitalConfirm": "Konversi",
       "discardTitle": "Buang draf?",
       "discardMessage": "Semua perubahan yang belum dipublikasikan dalam draf ini akan dihapus. Produk yang sedang tayang tetap seperti semula.",
@@ -639,26 +640,26 @@
       "images": "Gambar: {message}",
       "uploadFile": "Gagal mengunggah {name}",
       "save": "Gagal menyimpan produk. Silakan coba lagi.",
-      "stockNotAssigned": "Produk telah diterbitkan, tetapi stok yang ada belum ditetapkan: {message}",
+      "stockNotAssigned": "Produk dipublikasikan, tetapi stok yang ada tidak dialokasikan: {message}",
       "serialLotConflict": "konflik nomor seri/lot",
-      "stockSkipped": "Stok yang ada belum ditetapkan untuk {count} item: setelah penerbitan ini, stok disimpan pada varian/sub-variannya. Terima stok tersebut pada tingkat yang baru.",
-      "stockNotAssignedError": "Produk telah diterbitkan, tetapi stok yang ada tidak dapat ditetapkan: {message}"
+      "stockSkipped": "Stok yang ada tidak dialokasikan untuk {count} item: setelah publikasi ini, stok disimpan di varian/subvariannya. Terima stok tersebut di tingkat yang baru.",
+      "stockNotAssignedError": "Produk dipublikasikan, tetapi stok yang ada tidak dapat dialokasikan: {message}"
     },
     "toasts": {
       "draftDiscarded": "Draf dibuang",
-      "published": "Produk telah diterbitkan",
+      "published": "Produk dipublikasikan",
       "draftSaved": "Draf disimpan"
     },
     "footer": {
       "localAutosave": "Terdapat simpanan otomatis lokal yang lebih baru.",
       "saveAsDraft": "Simpan sebagai Draf",
-      "updatePublish": "Perbarui & Terbitkan",
-      "savePublish": "Simpan & Terbitkan"
+      "updatePublish": "Perbarui & Publikasikan",
+      "savePublish": "Simpan & Publikasikan"
     },
     "priceHistory": {
       "title": "Riwayat harga",
       "hint": "Pembeli melihat harga terendah dalam 30 hari terakhir di samping setiap diskon, sesuai ketentuan 4(13) Peraturan E-Commerce. Setiap perubahan harga dicatat di sini.",
-      "item": "Barang",
+      "item": "Item",
       "allItems": "Semua item",
       "product": "Produk",
       "fromPrice": "Harga mulai dari (varian terendah)",
@@ -682,19 +683,19 @@
   "subVariants": {
     "nameRequired": "Nama *",
     "nameExample": "mis. Merah",
-    "mrpExGst": "MRP (Belum termasuk GST) *",
+    "mrpExGst": "MRP (belum termasuk GST) *",
     "fromCatalog": "Dari katalog",
     "discount": "Diskon %",
     "productDiscount": "Diskon tingkat produk",
     "mrpInclGst": "MRP (termasuk GST)",
     "autoCalculated": "Dihitung otomatis",
     "priceInclGst": "Harga (termasuk GST)",
-    "priceExGst": "Harga (Belum termasuk GST)",
-    "stockStatus": "Status Stok",
+    "priceExGst": "Harga (belum termasuk GST)",
+    "stockStatus": "Status stok",
     "stock": {
       "inStock": "Tersedia",
-      "lowStock": "Stok Menipis",
-      "outOfStock": "Stok Habis"
+      "lowStock": "Stok menipis",
+      "outOfStock": "Stok habis"
     },
     "skuAuto": "SKU (otomatis)",
     "skuManual": "SKU (manual)",
@@ -704,10 +705,10 @@
     "autoPlaceholder": "otomatis",
     "shipping": "Pengiriman",
     "blankHint": "Kolom kosong akan menggunakan nilai varian atau produk.",
-    "shipWeight": "Berat Kirim (g)",
+    "shipWeight": "Berat kirim (g)",
     "inheritWeight": "Ikuti induk ({weight} g)",
     "required": "Wajib",
-    "packageType": "Jenis Kemasan",
+    "packageType": "Jenis kemasan",
     "inheritPackage": "Ikuti induk ({type})",
     "inherit": "Ikuti induk",
     "dimensions": "Dimensi (P × L × T cm)",
@@ -733,22 +734,22 @@
     "upload": "Unggah file",
     "loading": "Memuat…",
     "empty": "Belum ada file. Pembeli membuka file ini di vault; unduhan juga memerlukan pengaturan unduhan untuk seluruh toko diaktifkan.",
-    "emptyDraft": "Belum ada file. Pembeli membuka file ini di vault; unduhan juga memerlukan pengaturan unduhan untuk seluruh toko diaktifkan. Perubahan di sini berlaku saat draf diterbitkan.",
+    "emptyDraft": "Belum ada file. Pembeli membukanya di vault; unduhan juga memerlukan pengaturan unduhan di seluruh toko diaktifkan. Perubahan di sini berlaku saat draf dipublikasikan.",
     "inDraft": "Dalam draf",
     "downloadable": "Dapat diunduh",
     "kinds": {
       "video": "video",
       "audio": "audio",
       "pdf": "pdf",
-      "image": "gambar",
-      "other": "lainnya"
+      "image": "Gambar",
+      "other": "Lainnya"
     },
     "deleteTitle": "Hapus file",
     "deleteMessage": "Hapus \"{name}\"?",
     "reservationFailed": "Reservasi gagal",
     "uploadFailed": "Gagal mengunggah",
     "finaliseFailed": "Penyelesaian gagal",
-    "addedToDraft": "File ditambahkan ke draf — akan tayang saat Anda menerbitkannya",
+    "addedToDraft": "File ditambahkan ke draf. File akan tayang saat Anda memublikasikannya.",
     "uploaded": "File berhasil diunggah",
     "couldNotUpdate": "Tidak dapat memperbarui",
     "deleted": "File berhasil dihapus",
@@ -756,7 +757,7 @@
   },
   "shared": {
     "loading": {
-      "to": "hingga",
+      "to": "sampai",
       "needsAttention": "Perlu perhatian",
       "recentChanges": "Perubahan terbaru"
     },
@@ -804,12 +805,12 @@
       "loading": "Memuat detail…",
       "featured": "Unggulan",
       "price": "Harga",
-      "fromPrice": "Mulai dari Rs. {price}",
+      "fromPrice": "Mulai Rs. {price}",
       "category": "Kategori",
       "brand": "Merek",
-      "inventoryStock": "Stok Inventaris",
-      "acrossVariants": "(seluruh varian)",
-      "listedOnline": "Terdaftar (Online)",
+      "inventoryStock": "Stok Persediaan",
+      "acrossVariants": "(semua varian)",
+      "listedOnline": "Ditayangkan (Online)",
       "hsnCode": "Kode HSN",
       "gstRate": "Tarif GST",
       "basePrice": "Harga Dasar",
@@ -817,7 +818,7 @@
       "aiIntelligence": "Kecerdasan AI",
       "type": "Jenis",
       "aiDescription": "Deskripsi AI",
-      "application": "Aplikasi",
+      "application": "Penggunaan",
       "whoUsesIt": "Siapa Penggunanya",
       "useCases": "Kegunaan",
       "keywords": "Kata Kunci",
@@ -825,7 +826,7 @@
       "searchTags": "Tag Pencarian",
       "variantsHeading": "Varian ({count})",
       "name": "Nama",
-      "inventory": "Inventaris",
+      "inventory": "Persediaan",
       "listed": "Ditayangkan",
       "status": "Status",
       "subCount": "({count} sub)",
@@ -833,8 +834,8 @@
       "notLoaded": "Produk ini tidak dapat dimuat. Produk mungkin telah dihapus.",
       "stock": {
         "inStock": "Tersedia",
-        "lowStock": "Stok Menipis",
-        "outOfStock": "Stok Habis"
+        "lowStock": "Stok menipis",
+        "outOfStock": "Stok habis"
       }
     },
     "deliverySettings": {
@@ -842,7 +843,7 @@
       "title": "Kenakan biaya pengantaran",
       "enabled": "Biaya pengantaran dihitung berdasarkan tarif Delhivery dan diterapkan saat checkout.",
       "disabled": "Pengantaran GRATIS untuk setiap pesanan. Biaya pengiriman yang dihitung akan diabaikan.",
-      "thresholdLabel": "Ambang batas gratis ongkir",
+      "thresholdLabel": "Batas minimum gratis ongkir",
       "thresholdHint": "Subtotal minimum agar pengiriman gratis di semua zona. Isi 0 untuk menonaktifkan.",
       "preview": "Pratinjau (biaya dasar ₹{amount})",
       "subtotal": "Subtotal ₹{amount}",
@@ -865,7 +866,7 @@
       "callFailed": "Panggilan AI gagal",
       "failed": "Pengayaan gagal",
       "networkError": "Kesalahan jaringan",
-      "undo": "Batalkan pengayaan AI",
+      "undo": "Urungkan pengayaan AI",
       "enrich": "Perkaya dengan AI",
       "write": "Tulis dengan AI",
       "button": "Perkaya dengan AI"
@@ -905,8 +906,8 @@
       "format": "Format",
       "rows": "Baris",
       "from": "Dari",
-      "to": "hingga",
-      "toLabel": "Kepada",
+      "to": "sampai",
+      "toLabel": "Sampai",
       "counting": "Menghitung {noun}…",
       "noMatch": "Tidak ada {noun} yang sesuai dengan pilihan ini.",
       "willExport": "{count} {noun} akan diekspor.",
@@ -919,8 +920,8 @@
       "columnsHint": "{picked} dari {total}",
       "selectAll": "Pilih semua",
       "keyOnly": "Hanya kolom utama",
-      "resetOrder": "Setel ulang urutan",
-      "keyBadge": "utama",
+      "resetOrder": "Atur ulang urutan",
+      "keyBadge": "kunci",
       "moveUp": "Pindahkan {column} ke atas",
       "moveDown": "Pindahkan {column} ke bawah",
       "tablesNote": "Beberapa laporan menambahkan tabel tetap (ringkasan, HSN) setelah kolom yang Anda pilih.",
@@ -953,7 +954,7 @@
       "deleted": "Produk yang dihapus",
       "productSales": "Penjualan produk",
       "unitsSold": "Unit terjual",
-      "productViews": "Tampilan produk",
+      "productViews": "Tayangan produk",
       "grossMargin": "Margin kotor",
       "catalogueComplete": "Katalog lengkap",
       "repriced": "Harga diubah",
@@ -978,7 +979,7 @@
       "margin": "Margin",
       "mostViewed": "Paling banyak dilihat",
       "noViews": "Tidak ada produk yang dilihat pada periode ini",
-      "views": "Tampilan",
+      "views": "Dilihat",
       "orders": "Pesanan",
       "viewToOrder": "Dilihat ke pesanan",
       "neverSold": "Belum pernah terjual",
@@ -988,7 +989,7 @@
       "listed": "Ditayangkan",
       "recentlyAdded": "Baru ditambahkan",
       "noneAdded": "Tidak ada produk yang ditambahkan dalam periode ini",
-      "complete": "Selesai",
+      "complete": "Lengkap",
       "added": "Ditambahkan",
       "priceChanges": "Perubahan harga",
       "manualCount": "{shown} manual",
@@ -999,8 +1000,8 @@
       "averageChange": "Rata-rata perubahan {rate}",
       "noPriceChanges": "Tidak ada perubahan harga dalam periode ini",
       "from": "Dari",
-      "to": "Kepada",
-      "change": "Ubah",
+      "to": "Sampai",
+      "change": "Perubahan",
       "source": "Sumber",
       "when": "Waktu",
       "bulkSource": "Massal",
@@ -1008,16 +1009,16 @@
     },
     "page": {
       "title": "Produk",
-      "description": "Kelola inventaris produk Anda",
+      "description": "Kelola persediaan produk Anda",
       "tabOverview": "Ringkasan",
       "tabDrafts": "Draf",
       "addNew": "Tambah Produk Baru"
     },
     "stats": {
-      "inventoryValue": "Nilai stok inventaris",
+      "inventoryValue": "Nilai stok persediaan",
       "total": "Total produk",
       "featured": "Unggulan",
-      "featuredSub": "Ditampilkan di beranda toko",
+      "featuredSub": "Ditampilkan di beranda situs toko",
       "categories": "Kategori"
     },
     "columns": {
@@ -1041,7 +1042,7 @@
     },
     "stockShort": {
       "out": "Habis",
-      "low": "Rendah",
+      "low": "Menipis",
       "inStock": "Tersedia"
     },
     "table": {
@@ -1050,11 +1051,11 @@
       "noVariantData": "Tidak ada data varian.",
       "listed": "Tayang:",
       "online": "Online:",
-      "fromPrice": "Mulai dari Rs. {price}",
+      "fromPrice": "Mulai Rs. {price}",
       "clickRow": "Klik baris untuk melihat detail lengkap",
       "clickDeactivate": "Klik untuk menonaktifkan",
       "clickActivate": "Klik untuk mengaktifkan",
-      "emptyTitle": "Tidak ada produk yang ditemukan.",
+      "emptyTitle": "Produk tidak ditemukan.",
       "emptyBody": "Coba hapus filter atau tambahkan produk baru.",
       "viewDetails": "Lihat Detail",
       "editProduct": "Edit Produk",
@@ -1072,9 +1073,9 @@
       "variantRequired": "Tambahkan setidaknya satu varian, atau nonaktifkan varian.",
       "createFailed": "Gagal membuat produk. Silakan coba lagi.",
       "variantName": "Setiap varian harus memiliki nama.",
-      "openOrders": "Tidak dapat menerbitkan: {count} pesanan terbuka ({orders}) masih berstatus tertunda/dikonfirmasi. Lanjutkan pesanan tersebut melewati status 'dikonfirmasi' atau batalkan sebelum menerbitkan.",
+      "openOrders": "Tidak dapat dipublikasikan: {count} pesanan terbuka ({orders}) masih tertunda/terkonfirmasi. Pindahkan pesanan tersebut melewati tahap 'terkonfirmasi' atau batalkan sebelum memublikasikan.",
       "gone": "Produk ini sudah tidak ada. Produk mungkin telah dihapus di tab lain.",
-      "noDraft": "Produk ini sudah tayang dan tidak memiliki draf tertunda (mungkin telah diterbitkan atau dibuang di tab lain). Muat ulang halaman sebelum menyimpan.",
+      "noDraft": "Produk ini sudah tayang dan tidak memiliki draf tertunda (mungkin sudah dipublikasikan atau dibuang di tab lain). Muat ulang halaman sebelum menyimpan.",
       "liveChanged": "Versi tayang berubah saat Anda mengedit",
       "publishFailed": "Draf tersimpan, tetapi penerbitan gagal: {reason}",
       "subVariantPrices": "Produk tersimpan, tetapi harga langganan sub-varian gagal disimpan: {reason}",
@@ -1088,7 +1089,7 @@
       "remove": "Hapus dari unggulan",
       "maxReached": "Batas maksimal 6 produk unggulan tercapai",
       "mark": "Tandai sebagai unggulan",
-      "feature": "Fitur"
+      "feature": "Tampilkan"
     },
     "mobile": {
       "activateTitle": "Aktifkan Produk",
@@ -1105,12 +1106,12 @@
       "openProduct": "Buka {name}",
       "differentUnits": "Varian dijual dalam satuan yang berbeda",
       "actions": "Tindakan",
-      "inv": "Stok",
+      "inv": "Persediaan",
       "listed": "Ditayangkan"
     },
     "detail": {
-      "inventoryStock": "Stok Inventaris",
-      "acrossVariants": "(seluruh varian)",
+      "inventoryStock": "Stok Persediaan",
+      "acrossVariants": "(semua varian)",
       "onlineStatus": "Status Online",
       "hsnCode": "Kode HSN",
       "description": "Deskripsi"
@@ -1140,12 +1141,12 @@
       "none": "Tidak ada",
       "noData": "Data label tidak ditemukan",
       "preview": "Pratinjau",
-      "printHintStock": "Jenis lembar: {name}. Cetak dengan ukuran sebenarnya (100%), bukan disesuaikan dengan halaman.",
+      "printHintStock": "Kertas lembar: {name}. Cetak dalam ukuran sebenarnya (100%), bukan sesuaikan dengan halaman.",
       "printHint": "Cetak dengan ukuran sebenarnya (100%), bukan disesuaikan dengan halaman."
     },
     "issues": {
       "noPrice": "Tanpa harga",
-      "noImage": "Tanpa gambar",
+      "noImage": "Tidak ada gambar",
       "noHsn": "Tanpa kode HSN",
       "noGst": "Tanpa tarif GST",
       "noCost": "Tanpa harga pokok",
@@ -1153,7 +1154,7 @@
       "outOfStock": "Stok habis"
     },
     "insights": {
-      "title": "Produk yang ditambahkan",
+      "title": "Produk ditambahkan",
       "unit": "ditambahkan",
       "noun": "produk",
       "empty": "Tidak ada produk yang ditambahkan dalam rentang ini.",
@@ -1177,13 +1178,13 @@
       "category": "Kategori *"
     },
     "add": {
-      "description": "Buat produk baru di inventaris Anda"
+      "description": "Buat produk baru di persediaan Anda"
     },
     "edit": {
       "errorTitle": "Halaman edit produk tidak dapat dimuat",
       "errorBody": "Terjadi kesalahan tak terduga saat menampilkan halaman ini.",
       "reference": "Referensi: {digest}",
-      "reload": "Muat Ulang",
+      "reload": "Muat ulang",
       "title": "Edit Produk",
       "draftTitle": "Edit Draf",
       "draftTitleNamed": "Edit Draf · {name}",
@@ -1211,7 +1212,7 @@
         "stockShipping": "Stok & Pengiriman",
         "pricingFinance": "Harga & Keuangan",
         "subscription": "Langganan",
-        "sellingUnits": "Satuan Penjualan",
+        "sellingUnits": "Satuan Jual",
         "physicalCompliance": "Fisik & Kepatuhan",
         "commercial": "Komersial",
         "legalMetrology": "Deklarasi produk",
@@ -1232,15 +1233,15 @@
         "condition": "Kondisi",
         "grade": "Grade",
         "slug": "Slug",
-        "listedOnline": "Terdaftar (Online)",
-        "stockStatus": "Status Stok",
+        "listedOnline": "Ditayangkan (Online)",
+        "stockStatus": "Status stok",
         "weight": "Berat",
         "weightG": "Berat (g)",
         "netWeightG": "Berat Bersih (g)",
         "volumeMl": "Volume (ml)",
         "dimensions": "Dimensi",
-        "packageType": "Jenis Kemasan",
-        "handlingDays": "Hari Pemrosesan",
+        "packageType": "Jenis kemasan",
+        "handlingDays": "Hari Penanganan",
         "extraDeliveryDays": "Hari Pengantaran Tambahan",
         "shippingClass": "Kelas Pengiriman",
         "volumetricWeightG": "Berat Volumetrik (g)",
@@ -1268,9 +1269,9 @@
         "launchDate": "Tanggal Peluncuran",
         "discontinueDate": "Tanggal Dihentikan",
         "sortOrder": "Urutan",
-        "views": "Tampilan",
+        "views": "Dilihat",
         "sales": "Penjualan",
-        "bundle": "Paket Bundel",
+        "bundle": "Bundel",
         "digitalProduct": "Produk Digital",
         "downloadableByDefault": "Dapat Diunduh secara Default",
         "licenseType": "Jenis Lisensi",
@@ -1293,7 +1294,7 @@
         "bestBefore": "Baik Digunakan Sebelum",
         "consumerCare": "Layanan Konsumen",
         "inTheBox": "Isi Kemasan",
-        "usage": "Pemakaian",
+        "usage": "Penggunaan",
         "care": "Perawatan",
         "safetyWarnings": "Peringatan Keselamatan",
         "notes": "Catatan",
@@ -1301,9 +1302,9 @@
         "metaTitle": "Judul Meta",
         "metaDescription": "Deskripsi Meta",
         "metaKeywords": "Kata Kunci Meta",
-        "ageRating": "Batasan Usia",
+        "ageRating": "Batas Usia",
         "searchable": "Dapat Dicari",
-        "targetGender": "Sasaran Jenis Kelamin",
+        "targetGender": "Target Jenis Kelamin",
         "targetAudience": "Target Audiens",
         "ageRange": "Rentang Usia"
       },
@@ -1326,8 +1327,8 @@
         "billingCycles": "Siklus Penagihan",
         "untilCancelled": "Hingga dibatalkan",
         "minimumCycles": "Siklus Penagihan Minimum",
-        "item": "Barang",
-        "oneTime": "Sekali bayar",
+        "item": "Item",
+        "oneTime": "Sekali",
         "sameAsOneTime": "Sama dengan pembelian sekali bayar"
       },
       "featuredBadge": "Unggulan",
@@ -1337,7 +1338,7 @@
         "variantLabel": "Varian: {name}",
         "supplier": "Pemasok",
         "buyPrice": "Harga Beli",
-        "preferred": "Diutamakan",
+        "preferred": "Pilihan Utama",
         "leadDays": "Waktu Tunggu (hari)",
         "best": "Terbaik",
         "lowestPaid": "Harga terendah yang pernah dibayar (PO)",
@@ -1346,7 +1347,7 @@
         "poNumber": "No. PO",
         "date": "Tanggal",
         "qty": "Jml",
-        "unitCost": "Biaya per Unit",
+        "unitCost": "Biaya Satuan",
         "total": "Total",
         "noun": "pembelian",
         "title": "Detail Pemasok",
@@ -1372,8 +1373,8 @@
         "image": "Gambar",
         "variant": "Varian",
         "priceInclGst": "Harga (termasuk GST)",
-        "inventory": "Inventaris",
-        "shelf": "Ambalan",
+        "inventory": "Persediaan",
+        "shelf": "Tingkat Rak",
         "matchedVia": "dicocokkan melalui {source}",
         "seeSubVariants": "lihat subvarian"
       },
@@ -1391,13 +1392,13 @@
         "type": "Jenis",
         "description": "Deskripsi AI",
         "originalDescription": "Deskripsi Asli",
-        "application": "Aplikasi",
+        "application": "Penggunaan",
         "whoUses": "Siapa Penggunanya",
         "useCases": "Kegunaan",
         "keywords": "Kata Kunci",
         "features": "Fitur",
         "searchTags": "Tag Pencarian",
-        "embedError": "Kesalahan Sematan",
+        "embedError": "Kesalahan Embedding",
         "approveFailed": "Gagal menyetujui pengayaan",
         "rejectFailed": "Gagal menolak pengayaan",
         "approved": "Pengayaan disetujui",
@@ -1413,7 +1414,7 @@
       "description": "Analitik produk",
       "loading": "Memuat analitik produk",
       "daysShort": "{days} hr",
-      "views": "Tampilan",
+      "views": "Dilihat",
       "cartAdds": "Ditambahkan ke Keranjang",
       "orders": "Pesanan",
       "revenue": "Pendapatan",
@@ -1427,7 +1428,7 @@
       "stock": "Stok: <v>{stock}</v>",
       "more": "+{count} lainnya",
       "viewAll": "Lihat semua ({count}) →",
-      "traffic": "Lalu lintas",
+      "traffic": "Lalu Lintas",
       "topReferrers": "Perujuk Teratas",
       "variantBreakdown": "Rincian Varian",
       "recentBuyers": "Pembeli Terbaru",
@@ -1451,8 +1452,8 @@
         "monthly": "Bulan"
       },
       "series": {
-        "views": "Tampilan",
-        "carts": "Penambahan ke keranjang",
+        "views": "Dilihat",
+        "carts": "Tambah ke keranjang",
         "orders": "Pesanan"
       },
       "seriesCount": {
@@ -1462,7 +1463,7 @@
       }
     },
     "abroad": {
-      "fromPrice": "Mulai dari {price}",
+      "fromPrice": "Mulai {price}",
       "perView": "{amount}/tayangan",
       "costedLines": "baris dengan biaya",
       "price": "Harga",
@@ -1487,14 +1488,14 @@
     "labels": {
       "category": "Kategori",
       "slug": "Slug",
-      "order": "Pesanan",
+      "order": "Urutan",
       "status": "Status",
       "actions": "Tindakan",
       "subcategories": "Subkategori",
       "products": "Produk",
       "description": "Deskripsi",
       "displayOrder": "Urutan Tampilan",
-      "parent": "Induk",
+      "parent": "Kategori induk",
       "skuPrefix": "Prefiks SKU",
       "returnPolicy": "Kebijakan pengembalian barang",
       "replacementPolicy": "Kebijakan penggantian"
@@ -1528,7 +1529,7 @@
       "product": "Produk",
       "productCount": "{count, plural, other {{count} produk}}",
       "showing": "Menampilkan 20 dari {total}",
-      "skuPrefix": "Awalan SKU",
+      "skuPrefix": "Prefiks SKU",
       "subcategory": "Subkategori",
       "topLevel": "- (tingkat teratas)",
       "totalProducts": "Total produk"
@@ -1545,7 +1546,7 @@
     },
     "policy": {
       "heading": "Kebijakan Pengembalian Barang & Penggantian",
-      "returns": "Pengembalian barang",
+      "returns": "Pengembalian Barang",
       "replacement": "Penggantian",
       "nDays": "{days} hari",
       "notAllowed": "Tidak diizinkan",
@@ -1556,7 +1557,7 @@
       "noReturns": "Tanpa pengembalian barang",
       "replacementShort": "Penggantian {days} hari",
       "noReplacement": "Tanpa penggantian",
-      "override": "Ganti",
+      "override": "Ganti pengaturan",
       "reset": "Kembalikan ke pengaturan warisan",
       "days": "hari",
       "saving": "Menyimpan…",
@@ -1689,7 +1690,7 @@
       "details": "Detail merek",
       "noProducts": "Belum ada produk yang ditetapkan untuk merek ini.",
       "logo": "Logo",
-      "logoSet": "Atur"
+      "logoSet": "Diatur"
     }
   },
   "categoryForm": {
@@ -1697,7 +1698,7 @@
       "saveDraft": "Simpan sebagai Draf",
       "saving": "Menyimpan…",
       "publishing": "Memublikasikan…",
-      "updatePublish": "Perbarui & Terbitkan",
+      "updatePublish": "Perbarui & Publikasikan",
       "update": "Perbarui Kategori",
       "create": "Buat Kategori"
     },
@@ -1715,7 +1716,7 @@
         "description": "Banner di halaman kategori, serta waktu untuk mengingatkan pelanggan agar memesan ulang."
       },
       "faqs": {
-        "title": "Tanya Jawab",
+        "title": "FAQ",
         "description": "Ditampilkan di halaman kategori dan dalam skema FAQPage-nya. Disimpan secara terpisah, tidak bersama draf."
       }
     },
@@ -1725,11 +1726,11 @@
       "image": "Gambar kategori",
       "parent": "Kategori Induk",
       "displayOrder": "Urutan Tampilan *",
-      "skuPrefix": "Awalan SKU",
-      "googleCategory": "Google Product Category",
+      "skuPrefix": "Prefiks SKU",
+      "googleCategory": "Kategori Produk Google",
       "description": "Deskripsi",
       "returnDays": "Batas waktu pengembalian barang (hari)",
-      "replacementDays": "Jangka waktu penggantian (hari)",
+      "replacementDays": "Batas waktu penggantian (hari)",
       "bannerDesktop": "Banner (desktop)",
       "bannerMobile": "Banner (seluler)",
       "reorderDays": "Pengingat pemesanan ulang (hari)",
@@ -1760,7 +1761,7 @@
       "parent": "Biarkan kosong untuk membuat kategori utama. Kategori apa pun dapat menjadi induk, pada tingkat mana pun.",
       "displayOrder": "Angka yang lebih kecil ditampilkan lebih dahulu",
       "skuPrefix": "Digunakan untuk membuat SKU produk secara otomatis (mis. BOLT-001). Jika kosong, 3 huruf pertama dari nama akan digunakan.",
-      "googleCategory": "Digunakan oleh Merchant Center. Jika dibiarkan kosong, akan dicocokkan secara otomatis berdasarkan nama saat Anda menyimpan. <a>Google Product Taxonomy</a>",
+      "googleCategory": "Digunakan oleh Merchant Center. Jika dikosongkan, kategori akan dicocokkan secara otomatis berdasarkan nama saat Anda menyimpan. <a>Google Product Taxonomy</a>",
       "bannerDesktop": "Gambar lebar di bagian atas halaman kategori.",
       "bannerMobile": "Biarkan kosong untuk menggunakan banner desktop di ponsel.",
       "reorderSubcategory": "Jumlah hari setelah pengantaran untuk mengingatkan pelanggan agar membeli lagi. Biarkan kosong untuk menggunakan nilai dari induk.",
@@ -1785,7 +1786,7 @@
         "description": "Nilai default HSN, GST, dan satuan untuk produk baru; faktur akan menggunakan nilai ini jika tidak ada data lain."
       },
       "fulfilment": {
-        "title": "Pemenuhan Pesanan",
+        "title": "Pemenuhan pesanan",
         "description": "Nilai default penanganan, pengiriman, dan COD untuk produk baru."
       }
     },
@@ -1814,8 +1815,8 @@
       "saveDraft": "Simpan sebagai Draf",
       "saving": "Menyimpan…",
       "publishing": "Memublikasikan…",
-      "updatePublish": "Perbarui & Terbitkan",
-      "savePublish": "Simpan & Terbitkan",
+      "updatePublish": "Perbarui & Publikasikan",
+      "savePublish": "Simpan & Publikasikan",
       "update": "Perbarui Merek",
       "create": "Buat Merek"
     },
@@ -1856,7 +1857,7 @@
       "logo": "Logo",
       "description": "Deskripsi",
       "returnDays": "Batas waktu pengembalian barang (hari)",
-      "replacementDays": "Jangka waktu penggantian (hari)",
+      "replacementDays": "Batas waktu penggantian (hari)",
       "returnsAllowed": "Pengembalian Barang Diizinkan",
       "replacementAllowed": "Penggantian Diizinkan"
     },
@@ -1946,17 +1947,17 @@
       "originalDescription": "Deskripsi Asli",
       "whoUsesIt": "Siapa Penggunanya",
       "useCases": "Kasus Penggunaan ({count})",
-      "keywords": "Kata Kunci ({count})",
+      "keywords": "Kata kunci ({count})",
       "features": "Fitur ({count})",
       "searchTags": "Tag Pencarian ({count})",
-      "embedError": "Kesalahan Sematan"
+      "embedError": "Kesalahan Embedding"
     },
     "fields": {
       "description": "Deskripsi",
-      "useCases": "Kasus penggunaan",
+      "useCases": "Kegunaan",
       "keywords": "Kata Kunci",
-      "whoUsesIt": "Siapa yang menggunakannya",
-      "application": "Aplikasi",
+      "whoUsesIt": "Siapa penggunanya",
+      "application": "Penggunaan",
       "productType": "Jenis produk",
       "features": "Fitur",
       "searchTags": "Tag pencarian"
@@ -2020,7 +2021,7 @@
     "selectCategory": "Pilih kategori untuk menampilkan produknya",
     "selectBrand": "Pilih merek untuk menampilkan produknya",
     "loadingProducts": "Memuat produk…",
-    "noProducts": "Produk tidak ditemukan",
+    "noProducts": "Tidak ada produk yang ditemukan",
     "preview": "Pratinjau",
     "pages": "{count, plural, other {{count} halaman}}",
     "nothingSelected": "Belum ada yang dipilih",
@@ -2095,8 +2096,8 @@
     },
     "toast": {
       "finalizeDraftFailed": "Gagal memfinalisasi draf",
-      "publishFailed": "Gagal menerbitkan perubahan",
-      "publishedAs": "Perubahan diterbitkan sebagai {number}",
+      "publishFailed": "Gagal memublikasikan amandemen",
+      "publishedAs": "Amandemen dipublikasikan sebagai {number}",
       "finalizeFailed": "Gagal memfinalisasi",
       "finalized": "Faktur {number} telah difinalisasi",
       "loadForEditFailed": "Gagal memuat faktur untuk diedit",
@@ -2107,16 +2108,18 @@
       "saveDraftFailed": "Gagal menyimpan draf",
       "savedAsDraft": "Faktur disimpan sebagai draf",
       "draftSaved": "Draf disimpan",
-      "published": "Perubahan diterbitkan",
+      "published": "Amandemen dipublikasikan",
       "autosaveFailed": "Penyimpanan otomatis draf gagal",
       "saveInvoiceFailed": "Gagal menyimpan faktur",
       "savedAsDraftNoStock": "Disimpan sebagai draf — stok tidak mencukupi",
-      "created": "Faktur {number} berhasil dibuat",
+      "created": "Faktur {number} dibuat",
       "createdNoNumber": "Faktur dibuat",
       "movedToDraft": "Faktur dipindahkan ke draf — stok tidak mencukupi",
       "updated": "Faktur diperbarui",
       "saveFailed": "Gagal menyimpan",
-      "cannotFinalize": "Tidak dapat difinalisasi — stok tidak mencukupi"
+      "cannotFinalize": "Tidak dapat difinalisasi — stok tidak mencukupi",
+      "finalizedNotEmailed": "Faktur {number} telah difinalisasi. Email ke pelanggan tidak terkirim: {reason}",
+      "updatedNotEmailed": "Faktur diperbarui. Email ke pelanggan tidak terkirim: {reason}"
     },
     "validation": {
       "customerName": "Nama pelanggan wajib diisi",
@@ -2142,7 +2145,7 @@
       "searchCustomer": "Cari pelanggan yang ada…",
       "name": "Nama",
       "namePlaceholder": "Nama lengkap atau perusahaan",
-      "addressLine1": "Alamat Baris 1",
+      "addressLine1": "Baris Alamat 1",
       "addressLine1Placeholder": "Alamat jalan",
       "addressLine2": "Alamat Baris 2",
       "addressLine2Placeholder": "Apartemen, area, patokan",
@@ -2150,7 +2153,7 @@
       "state": "Negara bagian",
       "statePlaceholder": "Tamil Nadu",
       "postalCode": "Kode Pos",
-      "taxId": "Nomor pokok wajib pajak",
+      "taxId": "NPWP / ID Pajak",
       "buyerHeading": "Pembeli <muted>(Tagih ke)</muted>",
       "buyerTitle": "Pembeli (Tagih ke)",
       "sameAsConsignee": "Sama dengan penerima",
@@ -2160,18 +2163,18 @@
       "serialsSelected": "Nomor seri — {have} dari {needed} dipilih",
       "autoSaving": "Menyimpan otomatis…",
       "autoSaved": "Tersimpan otomatis",
-      "autoSaveFailed": "Penyimpanan otomatis gagal",
+      "autoSaveFailed": "Gagal menyimpan otomatis",
       "saving": "Menyimpan…",
       "saveAsDraft": "Simpan sebagai Draf",
       "publishing": "Memublikasikan…",
-      "publishAmendment": "Terbitkan Amandemen",
+      "publishAmendment": "Publikasikan Amandemen",
       "finalizing": "Memfinalisasi…",
       "saveFinalize": "Simpan & Finalisasi",
       "creating": "Membuat…",
       "saveChanges": "Simpan Perubahan",
       "showQr": "Tampilkan QR pembayaran",
       "create": "Buat Faktur",
-      "lineItems": "Rincian Item",
+      "lineItems": "Item Baris",
       "product": "Produk",
       "quantity": "Jumlah",
       "price": "Harga"
@@ -2181,7 +2184,7 @@
       "emptyBody": "Faktur yang disimpan sebagai draf menunggu di sini hingga difinalisasi.",
       "title": "Draf Faktur",
       "subtitle": "Draf faktur yang menunggu finalisasi atau publikasi perubahan",
-      "finalize": "Selesaikan"
+      "finalize": "Finalkan"
     },
     "list": {
       "emptyTitle": "Faktur tidak ditemukan.",
@@ -2197,7 +2200,7 @@
     },
     "modal": {
       "receiptPdf": "PDF Bukti Pembayaran",
-      "invoicePdf": "PDF Faktur",
+      "invoicePdf": "PDF faktur",
       "order": "Pesanan",
       "taxable": "Kena pajak"
     },
@@ -2220,13 +2223,13 @@
     },
     "detail": {
       "cols": {
-        "item": "Barang",
+        "item": "Item",
         "qty": "Jml",
         "unitPrice": "Harga satuan",
         "tax": "Pajak",
         "disc": "Disk."
       },
-      "lineItems": "Rincian item",
+      "lineItems": "Item baris",
       "changeLog": "Riwayat perubahan",
       "invoiceDetails": "Detail faktur",
       "invoiceHash": "No. Faktur",
@@ -2250,12 +2253,12 @@
       "ajioTitle": "Faktur AJIO #{number}",
       "title": "Faktur #{number}",
       "statusCancelled": "dibatalkan",
-      "statusReturned": "dikembalikan",
+      "statusReturned": "Dikembalikan",
       "finalizeInvoice": "Finalisasi Faktur",
       "downloadPdf": "Unduh PDF",
       "amendPending": "Ada draf perubahan yang menunggu untuk faktur ini.",
       "viewDraft": "Lihat draf ({number})",
-      "custom": "Kustom – tidak ada di inventaris",
+      "custom": "Kustom – tidak ada di persediaan",
       "qtyPrice": "Jml {qty} × {price}",
       "subtotal": "Subtotal",
       "couponDiscount": "Diskon kupon",
@@ -2283,13 +2286,13 @@
     "overview": {
       "clamped": "Ringkasan mencakup maksimal {days} hari: menampilkan {from} hingga {to}.",
       "series": {
-        "value": "Ditagihkan",
+        "value": "Telah difakturkan",
         "invoices": "Faktur",
         "gst": "GST"
       },
       "kpi": {
         "invoicedValue": "Nilai yang difakturkan",
-        "gstCollected": "GST terkumpul",
+        "gstCollected": "PPN terkumpul",
         "averageInvoice": "Rata-rata faktur",
         "paid": "Lunas",
         "unpaid": "Belum dibayar",
@@ -2310,10 +2313,10 @@
       "needsAttention": "Perlu perhatian",
       "unpaidByAge": "Belum dibayar menurut umur",
       "agingNote": "Jumlah hari sejak tanggal faktur; tidak ada termin kredit yang disimpan.",
-      "overTime": "Nilai tagihan dari waktu ke waktu",
+      "overTime": "Nilai faktur dari waktu ke waktu",
       "chartAria": "Nilai tagihan dan faktur dari waktu ke waktu",
       "paidVsUnpaid": "Dibayar vs belum dibayar",
-      "byChannel": "Berdasarkan saluran",
+      "byChannel": "Menurut saluran",
       "byGstRate": "Berdasarkan tarif GST",
       "noLines": "Tidak ada baris faktur dalam periode ini",
       "rate": "Tarif",
@@ -2407,7 +2410,7 @@
       "available": "Tersedia",
       "take": "Ambil",
       "location": "Lokasi",
-      "low": "⚠ rendah",
+      "low": "⚠ menipis",
       "overAllocated": "⚠ Alokasi {allocated} melebihi kebutuhan {required}",
       "serializedProducts": "Produk Berseri",
       "back": "← Kembali",
@@ -2438,7 +2441,7 @@
       "conversionFailed": "Konversi gagal",
       "savedDraftNoStock": "{count, plural, other {Disimpan sebagai draf faktur — stok tidak mencukupi untuk {shown} barang}}",
       "orderWaitsForStock": "{count, plural, other {Pesanan dibuat — dikirim setelah stok untuk {shown} barang tersedia}}",
-      "invoiceCreated": "Faktur {number} berhasil dibuat",
+      "invoiceCreated": "Faktur {number} dibuat",
       "invoiceCreatedPlain": "Faktur dibuat",
       "convertFailed": "Gagal mengonversi penawaran harga",
       "notSaved": "Belum tersimpan — {error}",
@@ -2449,7 +2452,9 @@
       "downloadFailed": "Gagal mengunduh",
       "deleteFailed": "Gagal menghapus",
       "emailFailed": "Gagal mengirim email",
-      "emailSent": "Email penawaran harga telah dikirim"
+      "emailSent": "Email penawaran harga telah dikirim",
+      "invoiceCreatedNotEmailed": "Faktur {number} telah dibuat. Email ke pelanggan tidak terkirim: {reason}",
+      "finalNotEmailed": "Penawaran harga telah difinalisasi. Email ke pelanggan tidak terkirim: {reason}"
     },
     "validation": {
       "consigneeName": "Nama penerima wajib diisi",
@@ -2462,7 +2467,7 @@
       "nameForDraft": "Tambahkan nama penerima untuk menyimpan draf"
     },
     "form": {
-      "quoteDetails": "Detail Penawaran",
+      "quoteDetails": "Detail Penawaran Harga",
       "quoteNumber": "Nomor Penawaran",
       "autoNumber": "Dibuat otomatis saat disimpan",
       "notesOptional": "Catatan (opsional)",
@@ -2481,15 +2486,15 @@
       "sameAsConsignee": "Sama dengan penerima",
       "usingSame": "Menggunakan alamat yang sama dengan penerima",
       "phoneEmail": "Telepon & Email",
-      "lineItems": "Rincian Item",
+      "lineItems": "Item Baris",
       "product": "Produk",
       "quantity": "Jumlah",
       "rate": "Tarif",
-      "finalisedDescription": "Penawaran ini sudah final dan tidak dapat diubah",
-      "updateDescription": "Perbarui dan finalisasi penawaran",
+      "finalisedDescription": "Penawaran harga ini telah difinalisasi dan tidak dapat diedit",
+      "updateDescription": "Perbarui dan finalisasi penawaran harga",
       "newDescription": "Isi detail dan tambahkan item",
-      "convertedBanner": "Penawaran ini telah dikonversi menjadi faktur.",
-      "finalisedBanner": "Penawaran ini telah difinalisasi. Unduh PDF atau konversikan menjadi faktur.",
+      "convertedBanner": "Penawaran harga ini telah dikonversi menjadi faktur.",
+      "finalisedBanner": "Penawaran harga ini telah difinalisasi. Unduh PDF atau konversikan menjadi faktur.",
       "convertCta": "→ Konversi ke Faktur",
       "unsaved": "Perubahan belum disimpan…",
       "saving": "Menyimpan…",
@@ -2497,9 +2502,9 @@
       "saveAsDraft": "Simpan sebagai Draf",
       "saveFinalize": "Simpan & Finalisasi"
     },
-    "metaTitle": "Penawaran — Admin {name}",
+    "metaTitle": "Penawaran Harga — Admin {name}",
     "page": {
-      "description": "Buat dan kelola penawaran B2B"
+      "description": "Buat dan kelola penawaran harga B2B"
     },
     "tabs": {
       "overview": "Ringkasan",
@@ -2510,46 +2515,46 @@
       "draft": "Draf"
     },
     "detail": {
-      "lineItems": "Rincian item",
+      "lineItems": "Item baris",
       "changeLog": "Riwayat perubahan",
-      "details": "Detail penawaran",
+      "details": "Detail penawaran harga",
       "name": "Nama",
       "email": "Email",
       "cols": {
-        "item": "Barang",
+        "item": "Item",
         "unit": "Satuan",
         "qty": "Jml",
         "disc": "Disk%",
         "amount": "Jumlah"
       },
-      "finalizeTitle": "Finalisasi Penawaran?",
-      "finalizeMessage": "Tindakan ini akan menandai penawaran sebagai Final dan mengirim email konfirmasi kepada pelanggan jika alamat email tersedia. Tindakan ini tidak dapat dibatalkan.",
+      "finalizeTitle": "Finalisasi Penawaran Harga?",
+      "finalizeMessage": "Tindakan ini akan menandai penawaran harga sebagai Final dan mengirim email konfirmasi kepada pelanggan jika alamat email tersedia. Tindakan ini tidak dapat dibatalkan.",
       "yesFinalize": "Ya, Finalisasi",
       "finalizeFailed": "Gagal memfinalisasi",
-      "notFound": "Penawaran tidak ditemukan.",
-      "backToList": "Kembali ke Penawaran",
+      "notFound": "Penawaran harga tidak ditemukan.",
+      "backToList": "Kembali ke Penawaran Harga",
       "viewInvoice": "Lihat Faktur",
       "viewInvoiceExternal": "Lihat Faktur ↗",
       "customerAccepted": "Pelanggan menerima",
       "customerDeclined": "Pelanggan menolak",
       "finalizing": "Memfinalisasi…",
-      "finalizeQuotation": "Finalisasi Penawaran",
-      "custom": "Kustom – tidak ada di inventaris",
+      "finalizeQuotation": "Finalisasi Penawaran Harga",
+      "custom": "Kustom – tidak ada di persediaan",
       "qtyPrice": "Jml {qty} {unit} × {price}",
       "pcs": "{count} pcs",
       "notes": "Catatan",
       "converted": "Dikonversi"
     },
     "mobile": {
-      "deleteTitle": "Hapus penawaran ini?",
-      "deleteMessage": "Penawaran {number} telah dihapus.",
+      "deleteTitle": "Hapus penawaran harga ini?",
+      "deleteMessage": "Penawaran harga {number} telah dihapus.",
       "viewDetail": "Lihat detail",
       "sendEmail": "Kirim email",
       "convert": "Ubah menjadi faktur",
       "viewInvoice": "Lihat faktur",
-      "delete": "Hapus penawaran",
-      "open": "Buka penawaran {number}",
-      "invoiced": "Ditagihkan"
+      "delete": "Hapus penawaran harga",
+      "open": "Buka penawaran harga {number}",
+      "invoiced": "Telah difakturkan"
     },
     "overview": {
       "series": {
@@ -2583,26 +2588,26 @@
       },
       "note": "Jumlah terkirim dan konversi menghitung penawaran final yang bertanggal dalam periode ini; diterima berarti telah diubah menjadi faktur. Penawaran tidak memiliki tanggal berlaku, sehingga terbuka berarti sudah final dan belum dikonversi dalam {days} hari sejak tanggal penawaran.",
       "needsAttention": "Perlu perhatian",
-      "expiringSoon": "Segera berakhir",
-      "noOpen": "Tidak ada penawaran terbuka",
+      "expiringSoon": "Segera kedaluwarsa",
+      "noOpen": "Tidak ada penawaran harga terbuka",
       "cols": {
         "quote": "Penawaran",
         "left": "Sisa",
         "value": "Nilai",
-        "quotes": "Penawaran harga",
+        "quotes": "Penawaran",
         "quoted": "Ditawarkan",
         "acceptedValue": "Nilai diterima"
       },
       "overTime": "Penawaran dari waktu ke waktu",
-      "chartAria": "Penawaran terkirim dan diterima dari waktu ke waktu",
+      "chartAria": "Penawaran harga yang dikirim dan diterima dari waktu ke waktu",
       "topCustomers": "Pelanggan teratas",
-      "noneSent": "Tidak ada penawaran yang dikirim dalam periode ini"
+      "noneSent": "Tidak ada penawaran harga yang dikirim dalam periode ini"
     },
     "insights": {
-      "title": "Penawaran terkirim",
+      "title": "Penawaran harga terkirim",
       "unit": "penawaran",
-      "noun": "penawaran terkirim",
-      "empty": "Tidak ada penawaran yang dikirim dalam rentang ini.",
+      "noun": "penawaran harga terkirim",
+      "empty": "Tidak ada penawaran harga yang dikirim dalam rentang ini.",
       "weekly": "Menunggu vs dikonversi · mingguan"
     }
   },
@@ -2614,6 +2619,7 @@
       "held": "Tagihan ditahan",
       "overview": "Ringkasan"
     },
+    "tillNote": "Beberapa negara mewajibkan perangkat lunak kasir bersertifikat. Penjualan di konter ini tidak memilikinya: tanyakan kepada konsultan pajak Anda sebelum menerima uang tunai di sini.",
     "columns": {
       "receiptNo": "No. Bukti Pembayaran",
       "date": "Tanggal",
@@ -2624,8 +2630,8 @@
     },
     "detail": {
       "back": "Faktur",
-      "lineItems": "Rincian Item",
-      "item": "Barang",
+      "lineItems": "Item Baris",
+      "item": "Item",
       "gstPercent": "GST%",
       "qty": "Jml",
       "unitPrice": "Harga Satuan",
@@ -2650,14 +2656,14 @@
       "averageBill": "Rata-rata tagihan",
       "perTradingDay": "Per hari dagang",
       "unitsSold": "Unit terjual",
-      "gstCollected": "GST terkumpul",
+      "gstCollected": "PPN terkumpul",
       "cancelled": "Dibatalkan",
       "needsAttention": "Perlu perhatian",
       "byPaymentMode": "Menurut metode pembayaran",
       "salesOverTime": "Penjualan dari waktu ke waktu",
       "byHour": "Menurut jam (IST)",
       "topItems": "Barang terlaris",
-      "item": "Barang",
+      "item": "Item",
       "units": "Unit",
       "sales": "Penjualan",
       "todaySub": "{bills} tagihan; selisih dibandingkan hari yang sama minggu lalu",
@@ -2683,12 +2689,12 @@
     },
     "discard": {
       "title": "Buang tagihan yang ditahan",
-      "namedMessage": "Buang \"{name}\"? Barangnya tidak terjual dan stok tersedia tidak berubah.",
+      "namedMessage": "Buang \"{name}\"? Barangnya tidak terjual dan stok tidak berubah.",
       "confirm": "Buang",
       "keep": "Simpan",
       "failed": "Tidak dapat membuang tagihan",
       "done": "Tagihan yang ditahan telah dibuang",
-      "message": "Buang tagihan yang ditahan ini? Barangnya tidak terjual dan stok tersedia tidak berubah."
+      "message": "Buang tagihan yang ditahan ini? Barangnya tidak terjual dan stok tidak berubah."
     },
     "held": {
       "fallbackName": "Tagihan ditahan",
@@ -2724,7 +2730,7 @@
       "card": "kartu"
     },
     "paymentStatus": {
-      "paid": "lunas",
+      "paid": "dibayar",
       "unpaid": "belum dibayar",
       "refunded": "dana dikembalikan",
       "cancelled": "dibatalkan"
@@ -2732,7 +2738,7 @@
     "cancel": {
       "title": "Batalkan Penjualan",
       "confirm": "Batalkan Penjualan",
-      "message": "Batalkan penjualan tunai ini? Stok akan dikembalikan. Tindakan ini tidak dapat dibatalkan.",
+      "message": "Batalkan penjualan tunai ini? Barang akan dikembalikan ke stok. Tindakan ini tidak dapat dibatalkan.",
       "failed": "Gagal membatalkan",
       "done": "Penjualan tunai dibatalkan dan stok dikembalikan",
       "failedSale": "Gagal membatalkan penjualan",
@@ -2777,7 +2783,7 @@
       "recorded": "Penjualan tunai dicatat"
     },
     "receipt": {
-      "title": "Bukti Pembayaran",
+      "title": "Bukti pembayaran",
       "completed": "Penjualan tunai selesai",
       "paid": "Lunas",
       "rate": "Tarif",
@@ -2811,7 +2817,7 @@
     }
   },
   "inventory": {
-    "title": "Inventaris",
+    "title": "Persediaan",
     "description": "Tingkat stok, pergerakan, dan valuasi",
     "tabs": {
       "overview": "Ringkasan",
@@ -2856,10 +2862,10 @@
       "nothing": "Saat ini tidak ada yang perlu diperhatikan.",
       "stockAtCost": "Nilai stok berdasarkan biaya",
       "atSellingPrice": "Berdasarkan harga jual",
-      "unitsOnHand": "Unit tersedia",
+      "unitsOnHand": "Unit di gudang",
       "skusLowOut": "SKU menipis / habis",
-      "openPos": "PO Terbuka",
-      "overduePos": "PO Jatuh Tempo",
+      "openPos": "PO terbuka",
+      "overduePos": "PO lewat jatuh tempo",
       "unitsSold": "Unit terjual",
       "cogs": "Harga pokok penjualan",
       "turnover": "Perputaran persediaan",
@@ -2868,9 +2874,9 @@
       "unitsOut": "Unit keluar",
       "reorder": "Saran pemesanan ulang",
       "deadStock": "Stok mati",
-      "expiringSoon": "Segera berakhir",
+      "expiringSoon": "Segera kedaluwarsa",
       "recent": "Pergerakan stok terbaru",
-      "onHand": "Stok tersedia",
+      "onHand": "Di gudang",
       "soldPerDay": "Terjual / hari",
       "leadTime": "Waktu tunggu",
       "reorderQty": "Jumlah pesan ulang",
@@ -2899,7 +2905,7 @@
       "overCost": "{percent}% di atas biaya",
       "acrossSkus": "Dari {count} SKU",
       "inStockOf": "{inStock} tersedia dari {total}",
-      "onOrder": "{value} dalam pemesanan",
+      "onOrder": "{value} sedang dipesan",
       "late": "{value} terlambat",
       "onSchedule": "Semua sesuai jadwal",
       "netOfReturns": "Setelah dikurangi pengembalian barang",
@@ -2933,9 +2939,9 @@
       "purchaseOrders": "Pesanan pembelian",
       "daysLate": "Terlambat {days} hari, {value}",
       "negative": "{count} SKU menunjukkan stok negatif",
-      "negativeDetail": "Jumlah terjual melebihi stok yang tercatat di gudang. Hitung stok di rak lalu sesuaikan, atau terima GRN yang tertunda.",
+      "negativeDetail": "Jumlah terjual melebihi stok yang tercatat. Hitung tingkat rak lalu sesuaikan, atau terima GRN yang tertunda.",
       "onHand": "{qty} di gudang",
-      "noCost": "{count} SKU yang tersedia tidak memiliki harga pokok",
+      "noCost": "{count} SKU yang tersedia belum memiliki harga pokok",
       "noCostDetail": "Dinilai berdasarkan harga jual tanpa GST ({value} dari nilai stok), sehingga nilainya terlalu tinggi dan margin tidak terlihat. Tetapkan harga pokok pada produk.",
       "batchesExpired": "{count} batch kedaluwarsa",
       "expireSoon": "{count} akan kedaluwarsa dalam 30 hari",
@@ -2951,7 +2957,7 @@
       "date": "Tanggal",
       "product": "Produk",
       "type": "Jenis",
-      "change": "Ubah",
+      "change": "Perubahan",
       "balance": "Saldo",
       "reference": "Referensi",
       "batch": "Batch",
@@ -3003,7 +3009,7 @@
       "expandBatch": "Luaskan detail batch",
       "note": "Catatan (opsional)",
       "warehouseOption": "— gudang —",
-      "openShelf": "— rak terbuka —",
+      "openShelf": "— tingkat rak terbuka —",
       "noBatches": "Tidak ada batch dengan sisa stok untuk produk ini.",
       "lotBatch": "Lot / Batch",
       "expiry": "Kedaluwarsa",
@@ -3057,7 +3063,7 @@
     "available": "Tersedia",
     "take": "Ambil",
     "location": "Lokasi",
-    "low": "⚠ rendah",
+    "low": "⚠ menipis",
     "over": "⚠ Alokasi {allocated} melebihi kebutuhan {required} — kurangi jumlah di salah satu batch yang dipilih.",
     "confirm": "Konfirmasi Penetapan Batch",
     "cameraTitle": "Pindai nomor lot atau serial",
@@ -3089,18 +3095,18 @@
       "discount": "diskon",
       "product": "produk"
     },
-    "title": "Rincian Item",
+    "title": "Item Baris",
     "scanAdd": "Pindai untuk menambahkan item",
     "scan": "Pindai",
     "scanningOnTitle": "Pemindaian barcode aktif — pindai produk untuk menambahkannya",
     "scanningOffTitle": "Pemindaian barcode nonaktif",
     "scanOn": "Pindai: aktif",
     "scanOff": "Pindai: nonaktif",
-    "customTitle": "Tambahkan item yang tidak ada di toko — item ini ditagihkan tetapi tidak memengaruhi inventaris",
+    "customTitle": "Tambahkan item yang tidak ada di toko — item ini ditagihkan tetapi tidak memengaruhi persediaan",
     "customItem": "+ Item kustom",
     "addItem": "Tambah Item",
     "itemN": "Item {number}",
-    "customBadge": "Kustom – tidak ada di inventaris",
+    "customBadge": "Kustom – tidak ada di persediaan",
     "searchStore": "Cari di toko saja",
     "itemNameLabel": "Nama / deskripsi item",
     "itemNamePlaceholder": "mis. Biaya pemasangan",
@@ -3115,7 +3121,7 @@
       "category": "Kategori",
       "scanner": "Pemindai"
     },
-    "notInStoreTitle": "Tidak ada di toko? Tagih sebagai item khusus (tanpa inventaris)",
+    "notInStoreTitle": "Tidak ada di toko? Tagihkan sebagai item kustom (tanpa persediaan)",
     "namePlaceholder": "Cari berdasarkan nama produk...",
     "skuPlaceholder": "mis. JFS-1234",
     "categoryPlaceholder": "— Pilih kategori —",
@@ -3158,7 +3164,7 @@
     "filtersActive": "{count} filter",
     "clearFilters": "Hapus filter",
     "noMatchingProducts": "Tidak ada produk yang sesuai dengan filter ini",
-    "loadingMore": "Memuat lebih banyak…",
+    "loadingMore": "Memuat lainnya…",
     "filters": "Filter",
     "showFilters": "Tampilkan filter",
     "hideFilters": "Sembunyikan filter",
@@ -3183,7 +3189,7 @@
       "confirmed": "Dikonfirmasi",
       "processing": "Diproses",
       "shipped": "Dikirim",
-      "outForDelivery": "Dalam pengantaran",
+      "outForDelivery": "Sedang diantar",
       "delivered": "Terkirim",
       "granted": "Akses diberikan",
       "cancelRequested": "Pembatalan diajukan",
@@ -3211,7 +3217,7 @@
     },
     "stockState": {
       "none": "Tidak ada stok yang diambil",
-      "deducted": "Stok dikurangi",
+      "deducted": "Stok telah dikurangi",
       "restored": "Stok dikembalikan",
       "short": "Stok kurang",
       "unmatched": "SKU tidak cocok"
@@ -3259,7 +3265,7 @@
     "actions": {
       "packingSlip": "Slip Pengemasan",
       "shippingLabel": "Label Pengiriman",
-      "invoicePdf": "PDF Faktur",
+      "invoicePdf": "PDF faktur",
       "viewDetails": "Lihat Detail"
     },
     "mobile": {
@@ -3303,13 +3309,13 @@
         "orderValue": "Nilai pesanan",
         "excludesCancelled": "Tidak termasuk yang dibatalkan",
         "averageOrder": "Rata-rata pesanan",
-        "paidRevenue": "Pendapatan yang dibayar",
+        "paidRevenue": "Pendapatan terbayar",
         "cancelRate": "Tingkat pembatalan",
         "cancelledSub": "{count} dibatalkan",
         "codShare": "Porsi COD",
         "codSplit": "{cod} COD, {prepaid} prabayar",
         "shipped": "Dikirim",
-        "timeToDispatch": "Waktu hingga dikirim",
+        "timeToDispatch": "Waktu hingga penyerahan ke kurir",
         "target": "Target {days} hari",
         "delivered": "Terkirim",
         "timeInTransit": "Waktu dalam perjalanan",
@@ -3317,12 +3323,12 @@
         "onTime": "Tepat waktu",
         "byPromisedDate": "Terkirim sebelum tanggal yang dijanjikan",
         "rtoRate": "Tingkat RTO",
-        "returnedToOrigin": "{count} dikembalikan ke asal"
+        "returnedToOrigin": "{count} dikembalikan ke pengirim"
       },
       "clamped": "Ringkasan mencakup maksimal {max} hari: menampilkan {from} hingga {to}.",
       "openOrdersNow": "Pesanan terbuka saat ini",
       "toConfirm": "Perlu dikonfirmasi",
-      "toShip": "Perlu dikirim",
+      "toShip": "Siap dikirim",
       "lateToShip": "Terlambat dikirim",
       "ordersOverTime": "Pesanan dari waktu ke waktu",
       "chartLabel": "Pesanan dan nilai pesanan selama periode ini",
@@ -3332,11 +3338,11 @@
       "centerOrders": "pesanan",
       "noOrdersInPeriod": "Tidak ada pesanan dalam periode ini.",
       "codValue": "Nilai COD {value}",
-      "byChannel": "Berdasarkan saluran",
+      "byChannel": "Menurut saluran",
       "ordersCount": "{count} pesanan",
       "cancellationsByReason": "Pembatalan berdasarkan alasan",
-      "topStates": "Negara bagian teratas",
-      "state": "Negara bagian",
+      "topStates": "Provinsi teratas",
+      "state": "Status",
       "value": "Nilai",
       "share": "Pangsa"
     },
@@ -3346,7 +3352,7 @@
       "noun": "pesanan dibuat",
       "empty": "Tidak ada pesanan dalam rentang ini.",
       "channel": "Saluran",
-      "allChannels": "Semua kanal",
+      "allChannels": "Semua saluran",
       "onlineStore": "Toko online",
       "cod": "Bayar di tempat",
       "business": "Bisnis",
@@ -3359,19 +3365,19 @@
       "accept": {
         "label": "Terima",
         "done": "{count, plural, other {{count} pesanan}} diterima.",
-        "partial": "{done} diterima; {failed} gagal: {error}"
+        "partial": "Diterima {done}; {failed} gagal: {error}"
       },
       "pack": {
         "label": "Tandai sudah dikemas",
         "done": "{count, plural, other {{count} pesanan}} dikemas.",
-        "partial": "{done} dikemas; {failed} gagal: {error}"
+        "partial": "Dikemas {done}; {failed} gagal: {error}"
       },
       "readyToDispatch": {
-        "label": "Siap dikirim",
-        "done": "{count, plural, other {{count} pesanan}} ditandai siap dikirim.",
-        "partial": "{done} ditandai siap dikirim; {failed} gagal: {error}"
+        "label": "Siap diserahkan ke kurir",
+        "done": "{count, plural, other {{count} pesanan}} ditandai siap diserahkan ke kurir.",
+        "partial": "Ditandai siap diserahkan ke kurir {done}; {failed} gagal: {error}"
       },
-      "selectForManifest": "Pilih pesanan AJIO atau Flipkart yang siap dikirim.",
+      "selectForManifest": "Pilih pesanan AJIO atau Flipkart yang siap diserahkan ke kurir.",
       "manifestLimit": "Satu manifes memuat maksimal {max} paket; {count} dipilih.",
       "manifestCreated": "Manifes {id} dibuat untuk {count, plural, other {{count} paket}}.",
       "manifestFailed": "Tidak dapat membuat manifes",
@@ -3424,7 +3430,7 @@
         },
         "refundAmount": {
           "label": "Jumlah pengembalian dana",
-          "description": "Jumlah dana yang dikembalikan (atau total pesanan)"
+          "description": "Jumlah pengembalian dana (atau total pesanan)"
         },
         "paymentUrl": {
           "label": "Tautan pembayaran",
@@ -3439,7 +3445,7 @@
       "generationFailed": "Gagal membuat",
       "networkError": "Kesalahan jaringan",
       "confirmTitle": "{count, plural, other {Kirim email ke {shown} pesanan?}}",
-      "confirmMessage": "Satu email dikirim ke pelanggan setiap pesanan yang sesuai dengan filter saat ini. Email yang sudah dikirim tidak dapat ditarik kembali.",
+      "confirmMessage": "Satu email akan dikirim ke pelanggan dari setiap pesanan yang sesuai dengan filter saat ini. Email yang sudah terkirim tidak dapat ditarik kembali.",
       "confirmLabel": "{count, plural, other {Kirim {shown} email}}",
       "sentWithReply": "Email terkirim. Balasan mereka akan muncul di pesanan ini.",
       "sent": "Email terkirim.",
@@ -3465,7 +3471,7 @@
       "generateWithAi": "Buat dengan AI",
       "scenarioPlaceholder": "Jelaskan situasinya, misalnya 'Minta maaf atas keterlambatan pengiriman dan tawarkan diskon 10% untuk pesanan berikutnya'",
       "generating": "Membuat…",
-      "regenerate": "Buat Ulang",
+      "regenerate": "Buat ulang",
       "generate": "Buat",
       "subject": "Subjek",
       "storeLayout": "Header & footer toko",
@@ -3505,12 +3511,12 @@
       "owedReturned": "Pesanan ini telah dikembalikan, tetapi pembayaran sebesar <b>{amount}</b> belum dikembalikan.",
       "owedCancelled": "Pesanan ini telah dibatalkan, tetapi pembayaran sebesar <b>{amount}</b> belum dikembalikan.",
       "gatewayNote": "Pengembalian dana dikirim ke pelanggan melalui cara mereka membayar, dan mereka menerima email. Jika Anda sudah mengembalikan uangnya dengan cara lain, catat saja.",
-      "manualNote": "Pembayaran ini tidak diterima melalui Razorpay (COD, tunai, atau ditandai lunas secara manual), jadi kembalikan dana langsung kepada pelanggan dan catat di sini.",
+      "manualNote": "Pembayaran ini tidak diterima melalui Razorpay (COD, tunai, atau ditandai lunas secara manual), jadi lakukan pengembalian dana langsung kepada pelanggan dan catat di sini.",
       "processing": "Memproses...",
       "confirm": "Konfirmasi Pengembalian Dana",
       "initiate": "Mulai Pengembalian Dana {amount}",
-      "anotherWay": "Dikembalikan dengan cara lain",
-      "markRefunded": "Tandai dana telah dikembalikan {amount}",
+      "anotherWay": "Dana dikembalikan dengan cara lain",
+      "markRefunded": "Tandai dana dikembalikan {amount}",
       "abroad": {
         "manualNote": "Lakukan pengembalian dana langsung kepada pelanggan sesuai metode pembayaran yang digunakan, lalu catat di sini."
       },
@@ -3558,7 +3564,7 @@
       "approving": "Menyetujui…"
     },
     "retryEmail": {
-      "sent": "Email pemesanan ulang telah dikirim.",
+      "sent": "Email pemesanan ulang terkirim.",
       "failed": "Tidak dapat mengirim email pemesanan ulang.",
       "confirmTitle": "Kirim email pemesanan ulang?",
       "confirmMessage": "Email akan segera dikirim kepada pelanggan.",
@@ -3574,7 +3580,7 @@
       "retry": "Coba ulang pengembalian dana",
       "failed": "Tidak dapat mencoba ulang pengembalian dana.",
       "sent": "Pengembalian dana telah dikirim ulang.",
-      "retrying": "Mencoba ulang…"
+      "retrying": "Mencoba lagi…"
     },
     "unavailable": {
       "cardTitle": "Barang tidak ada saat pengemasan?",
@@ -3592,7 +3598,7 @@
       "askedBy": "Pelanggan telah ditanya melalui {channels}.",
       "asked": "Pelanggan telah ditanya.",
       "failed": "Tidak dapat menghubungi pelanggan.",
-      "customerAsked": "Pelanggan telah ditanya",
+      "customerAsked": "Pelanggan bertanya",
       "askAgain": "Tanyakan lagi",
       "askLabel": "Tidak tersedia: tanyakan kepada pelanggan"
     },
@@ -3652,11 +3658,11 @@
       "optional": "Opsional",
       "note": "Catatan",
       "notify": "Kirim email kepada pelanggan bahwa pengembalian dana telah dilakukan",
-      "submit": "Tandai sebagai dana dikembalikan",
-      "linkNote": "Untuk sengketa atau chargeback Razorpay, pengembalian dana dari dasbor Razorpay, atau dana yang dikembalikan melalui transfer bank atau tunai. Pesanan akan ditandai sebagai dana dikembalikan.",
+      "submit": "Tandai dana dikembalikan",
+      "linkNote": "Untuk sengketa atau chargeback Razorpay, pengembalian dana dari dasbor Razorpay, atau uang yang dikembalikan melalui transfer bank atau tunai. Pesanan akan ditandai sebagai dana dikembalikan.",
       "linkButton": "Catat pengembalian dana yang dilakukan di luar aplikasi",
       "abroad": {
-        "linkNote": "Untuk dana yang Anda kembalikan di luar aplikasi, misalnya melalui transfer bank, PayPal, atau tunai. Pesanan akan ditandai sebagai dana dikembalikan.",
+        "linkNote": "Untuk uang yang Anda kembalikan di luar aplikasi, misalnya melalui transfer bank, PayPal, atau tunai. Pesanan akan ditandai sebagai dana dikembalikan.",
         "hintBank": "Referensi transaksi"
       }
     },
@@ -3709,20 +3715,20 @@
       "actionDone": "{action} selesai.",
       "recordPortal": "Catat {action} (selesai di portal)",
       "recordMessage": "Catat langkah ini sebagai selesai di portal penjual {channel}? Tidak ada yang dikirim ke {channel}.",
-      "record": "Rekam",
+      "record": "Catat",
       "qcOkTitle": "Diterima dan lolos QC",
-      "qcFailed": "Gagal QC",
+      "qcFailed": "QC gagal",
       "qcOkMessage": "Barang sudah kembali dan dapat dijual; stoknya telah dipulihkan. Tambahkan catatan (opsional).",
       "qcFailedMessage": "Stok tidak dipulihkan. Jelaskan masalahnya (opsional).",
       "note": "Catatan",
-      "markQcOk": "Tandai lolos QC",
-      "markQcFailed": "Tandai gagal QC",
+      "markQcOk": "Tandai QC lolos",
+      "markQcFailed": "Tandai QC gagal",
       "returnUpdated": "Pengembalian barang diperbarui.",
       "returnFailed": "Tidak dapat memperbarui pengembalian barang",
       "mode": {
         "live": "live",
         "sandbox": "sandbox",
-        "mock": "mock"
+        "mock": "tiruan"
       },
       "title": "Dipenuhi di {channel}",
       "mockHint": "Mode mock: tidak ada yang dikirim ke {channel} yang sebenarnya.",
@@ -3736,29 +3742,29 @@
         "mode": "Mode",
         "placed": "Dibuat",
         "acceptBy": "Terima sebelum",
-        "dispatchBy": "Kirim sebelum",
+        "dispatchBy": "Serahkan ke kurir sebelum",
         "stock": "Stok",
         "tracking": "Nomor resi",
         "courier": "Kurir",
         "packet": "Paket",
         "manifest": "Manifes",
-        "pickup": "Ambil di toko",
-        "dispatched": "Dikirim",
+        "pickup": "Pengambilan",
+        "dispatched": "Diserahkan ke kurir",
         "delivered": "Terkirim"
       },
       "rawStatus": "Status dari {channel}: {status}",
-      "documents": "Documents",
+      "documents": "Dokumen",
       "notAvailable": "Belum tersedia",
       "noDocuments": "Tidak ada dokumen untuk pesanan ini.",
       "shipment": "Pengiriman",
       "noShipment": "Belum ada pengiriman. Pengiriman akan muncul setelah pesanan dikemas atau dikirim.",
-      "returns": "Pengembalian barang",
-      "receivedQcOk": "Diterima / lolos QC",
+      "returns": "Pengembalian Barang",
+      "receivedQcOk": "Diterima / QC lolos",
       "refundLine": "Pengembalian dana Rs. {amount}",
-      "restocked": "Stok dipulihkan",
+      "restocked": "Stok diisi ulang",
       "portalReturns": "Tangani pengembalian barang dan pengembalian dana {channel} di portal penjualnya.",
-      "recentEvents": "Aktivitas terbaru",
-      "event": "Acara",
+      "recentEvents": "Peristiwa terbaru",
+      "event": "Peristiwa",
       "openPortal": "Buka di portal penjual {channel}"
     },
     "marketDialog": {
@@ -3767,11 +3773,11 @@
         "outOfStock": "Stok habis",
         "priceError": "Kesalahan harga atau listing",
         "damaged": "Barang rusak",
-        "cannotDispatch": "Tidak dapat mengirim tepat waktu",
+        "cannotDispatch": "Tidak dapat menyerahkan ke kurir tepat waktu",
         "other": "Lainnya"
       },
-      "slotsFailed": "Tidak dapat memuat jadwal ambil di toko",
-      "noSlots": "Saat ini tidak ada jadwal ambil di toko yang tersedia.",
+      "slotsFailed": "Tidak dapat memuat slot pengambilan",
+      "noSlots": "Tidak ada slot pengambilan yang tersedia saat ini.",
       "failed": "Tindakan gagal",
       "portalDescription": "Tidak ada yang dikirim ke {channel}. Ini mencatat langkah yang sudah Anda lakukan di portal penjualnya.",
       "working": "Memproses...",
@@ -3785,7 +3791,7 @@
       "length": "Panjang (cm)",
       "breadth": "Lebar (cm)",
       "height": "Tinggi (cm)",
-      "pickupSlot": "Jadwal ambil di toko",
+      "pickupSlot": "Slot pengambilan",
       "loadingSlots": "Memuat jadwal..."
     },
     "adjust": {
@@ -3844,7 +3850,8 @@
       "agreeMessage": "Perubahan diterapkan sekarang, seolah pelanggan sudah mengonfirmasinya. {kind, select, refund {Setelah itu {amount} terutang kepada pelanggan: kembalikan dananya dengan “{heading}”.} delivery {Pelanggan membayar {amount} saat pengantaran.} pays {Pelanggan membayar {amount}, bukan {before}.} other {Jumlah yang dibayar pelanggan tidak berubah.}} Riwayat pesanan mencantumkan Anda sebagai pencatatnya.",
       "agreeConfirm": "Terapkan perubahan",
       "agreed": "Perubahan diterapkan",
-      "agreeFailed": "Tidak dapat menerapkan perubahan"
+      "agreeFailed": "Tidak dapat menerapkan perubahan",
+      "einvoiceMismatch": "Faktur ini terdaftar untuk faktur elektronik, sehingga tetap seperti semula. Pesanan diubah pada {date} dan tidak lagi sesuai dengan faktur ini: buat nota kredit untuk selisihnya."
     },
     "addressChange": {
       "status": {
@@ -3887,10 +3894,10 @@
         "confirmed": "Dikonfirmasi",
         "processing": "Diproses",
         "shipped": "Dikirim",
-        "outForDelivery": "Dalam Pengantaran",
+        "outForDelivery": "Sedang Diantar",
         "delivered": "Terkirim",
         "granted": "Akses diberikan",
-        "cancelRequested": "Pembatalan Diajukan",
+        "cancelRequested": "Pembatalan Diminta",
         "cancelRejected": "Pembatalan Ditolak",
         "cancelled": "Dibatalkan",
         "returnRequested": "Pengembalian Barang Diajukan",
@@ -3925,7 +3932,7 @@
       "terminal": "Pesanan ini sudah berada pada status akhir dan tidak dapat diubah.",
       "terminalNormalFlow": "Pesanan ini sudah berada pada status akhir dan tidak dapat diubah melalui alur biasa.",
       "overrideStatus": "Timpa status",
-      "override": "Ganti",
+      "override": "Ganti pengaturan",
       "overrideHint": "Tetapkan status apa pun tanpa mengikuti aturan transisi biasa. Dicatat dalam log audit.",
       "reason": "Alasan",
       "reasonPlaceholder": "Mengapa penimpaan ini diperlukan? Dicatat pada akun admin Anda.",
@@ -3941,7 +3948,7 @@
         "defective": "Produk cacat",
         "wrongItem": "Barang yang dikirim salah",
         "notAsDescribed": "Tidak sesuai deskripsi",
-        "damaged": "Rusak dalam pengiriman",
+        "damaged": "Rusak selama pengiriman",
         "other": "Lainnya",
         "withdrawal": "Pembatalan, tanpa alasan"
       },
@@ -4004,9 +4011,9 @@
       "reverseCharge": "Biaya pengantaran balik (Rs)",
       "chargeExample": "mis. 80",
       "saveCharge": "Simpan biaya",
-      "walletNote": "Dibebankan ke dompet tenant untuk penjemputan balik. Menyimpan ulang akan memperbarui jumlahnya.",
+      "walletNote": "Dibebankan ke dompet tenant untuk pengambilan balik. Menyimpan ulang akan memperbarui jumlahnya.",
       "creating": "Membuat...",
-      "createRvp": "Buat Penjemputan RVP (Delhivery QC)",
+      "createRvp": "Buat Pengambilan RVP (Delhivery QC)",
       "warehouseTitle": "Gudang tujuan penjemputan pengembalian barang",
       "trackingOptional": "Nomor resi pengembalian barang (opsional)",
       "trackingExample": "mis. 123456789012",
@@ -4045,7 +4052,7 @@
       "recordStatus": {
         "completed": "selesai",
         "refunded": "dana dikembalikan",
-        "pending": "menunggu",
+        "pending": "tertunda",
         "failed": "gagal"
       },
       "thisItem": "barang ini",
@@ -4066,7 +4073,7 @@
       "replacementFor": "Pengganti untuk <link>#{number}</link>",
       "placed": "Dibuat",
       "sourceOrder": "Pesanan {source}",
-      "settled": "Selesai",
+      "settled": "Diselesaikan",
       "amountOnDate": "{amount} pada {date}",
       "downloadPackingSlip": "Unduh Slip Pengepakan",
       "printPackingSlip": "Cetak Slip Pengepakan",
@@ -4084,7 +4091,7 @@
       "gstIncluded": "GST (termasuk)",
       "codFee": "Biaya penanganan COD",
       "total": "Total",
-      "inventoryStatus": "Status Inventaris",
+      "inventoryStatus": "Status Persediaan",
       "ordered": "Dipesan: {qty}",
       "qtyPieces": "{qty} ({pieces} pcs)",
       "lowStock": "Stok menipis",
@@ -4114,23 +4121,23 @@
       "noShippingAddress": "Tidak ada alamat pengiriman",
       "noEdd": "Belum ada tanggal perkiraan pengantaran",
       "refundRecorded": "Pengembalian dana (tercatat)",
-      "variantTopUp": "Tambahan pembayaran perubahan varian",
-      "changesTopUp": "Tambahan pembayaran perubahan pesanan",
+      "variantTopUp": "Isi saldo perubahan varian",
+      "changesTopUp": "Isi saldo perubahan pesanan",
       "orderPayment": "Pembayaran pesanan",
       "method": "Metode",
-      "transactionId": "ID transaksi",
+      "transactionId": "ID Transaksi",
       "gateway": "Gateway",
       "collectedVia": "Diterima melalui",
       "paidWith": "Dibayar dengan",
       "razorpayFee": "Biaya Razorpay (termasuk GST)",
-      "captured": "Berhasil dibayar",
+      "captured": "Tertagih",
       "settlement": "Penyelesaian dana",
       "settledOn": "Diselesaikan pada {date}",
       "awaiting": "Menunggu",
       "awaitingEstimate": "Menunggu (perkiraan {date})",
       "yourShare": "Bagian Anda",
       "paidOut": "Dibayarkan kepada Anda pada {date}",
-      "transferred": "Sudah ditransfer, menunggu pencairan ke rekening bank Anda",
+      "transferred": "Sudah ditransfer, menunggu pencairan dana ke bank Anda",
       "awaitingTransfer": "Menunggu transfer",
       "amount": "Jumlah",
       "partialRefund": "Pengembalian dana sebagian",
@@ -4153,10 +4160,10 @@
         "needsResponse": "Perlu tanggapan",
         "underReview": "Sedang ditinjau",
         "won": "Dimenangkan",
-        "lost": "Hilang",
-        "closed": "Tutup",
+        "lost": "Kalah",
+        "closed": "Ditutup",
         "respondBy": "Tanggapi paling lambat {date}",
-        "overdue": "(terlambat)",
+        "overdue": "(lewat jatuh tempo)",
         "today": "(hari ini)",
         "daysLeft": "(tersisa {days} hari)",
         "respondOnRazorpay": "Tanggapi di Razorpay",
@@ -4309,9 +4316,9 @@
       "cameraLabel": "Pindai nomor seri dengan kamera",
       "cameraTitle": "Pindai nomor seri",
       "loading": "Memuat nomor seri…",
-      "none": "Tidak ada nomor seri yang tersedia untuk produk ini",
+      "none": "Tidak ditemukan nomor seri yang tersedia untuk produk ini",
       "scanSerial": "Pindai nomor seri {number}",
-      "scanHint": "Pindai atau ketik setiap nomor seri. Harus cocok dengan nomor seri yang tersedia untuk produk ini ({count} tersedia).",
+      "scanHint": "Pindai atau ketik setiap nomor seri. Nomor seri harus sesuai dengan nomor seri yang tersedia untuk produk ini ({count} tersedia).",
       "someNotInStock": "Beberapa nomor seri tidak tersedia.",
       "duplicates": "Ada nomor seri ganda yang dimasukkan.",
       "filter": "Filter nomor seri atau lot…",
@@ -4347,7 +4354,7 @@
       "basicInfo": "Informasi Dasar",
       "bankDetails": "Detail Bank & Pembayaran",
       "name": "Nama",
-      "paymentTermsDays": "Termin Pembayaran (hari)",
+      "paymentTermsDays": "Ketentuan Pembayaran (hari)",
       "contactName": "Nama Kontak",
       "phone": "Telepon",
       "email": "Email",
@@ -4356,8 +4363,8 @@
       "ifscCode": "Kode IFSC",
       "bankName": "Nama Bank",
       "accountNumber": "Nomor Rekening",
-      "upiId": "ID UPI",
-      "taxId": "Nomor pokok wajib pajak",
+      "upiId": "UPI ID",
+      "taxId": "NPWP / ID Pajak",
       "bic": "BIC / SWIFT",
       "namePlaceholder": "Nama pemasok atau perusahaan",
       "ifscPlaceholder": "mis. HDFC0001234",
@@ -4403,8 +4410,8 @@
       "bank": "Bank",
       "account": "Akun",
       "noContact": "Tidak ada kontak",
-      "noGstin": "Tidak ada GSTIN",
-      "noTaxId": "Tidak ada NPWP",
+      "noGstin": "Tanpa GSTIN",
+      "noTaxId": "Tanpa NPWP",
       "termsAndPos": "{days} hr · {count, plural, other {{count} PO}}",
       "view": "Lihat pemasok",
       "deactivate": "Nonaktifkan",
@@ -4417,7 +4424,7 @@
         "received": "Pembelian diterima",
         "raised": "PO dibuat",
         "paid": "Dibayarkan ke pemasok",
-        "openPos": "PO Terbuka",
+        "openPos": "PO terbuka",
         "onTime": "Pengantaran tepat waktu",
         "leadTime": "Rata-rata waktu tunggu",
         "payables": "Utang jatuh tempo",
@@ -4432,7 +4439,7 @@
         "received": "Diterima",
         "onTime": "Tepat waktu",
         "lead": "Waktu tunggu",
-        "openPos": "PO Terbuka",
+        "openPos": "PO terbuka",
         "payable": "Utang"
       },
       "series": {
@@ -4474,7 +4481,7 @@
         "product": "Produk",
         "variantSub": "Varian / Sub-varian",
         "buyPrice": "Harga Beli",
-        "preferred": "Diutamakan",
+        "preferred": "Pilihan Utama",
         "leadDays": "Waktu Tunggu (hari)",
         "variant": "Varian",
         "totalQty": "Total Jml",
@@ -4521,7 +4528,7 @@
       "notFound": "Pemasok tidak ditemukan",
       "loadFailed": "Gagal memuat pemasok",
       "saveDraftFailed": "Gagal menyimpan draf",
-      "publishFailed": "Gagal menerbitkan",
+      "publishFailed": "Gagal memublikasikan",
       "discardFailed": "Gagal membuang draf",
       "editDraftNamed": "Edit Draf · {title}",
       "editDraft": "Edit Draf",
@@ -4530,13 +4537,13 @@
       "saveAsDraft": "Simpan sebagai Draf",
       "saving": "Menyimpan…",
       "publishing": "Memublikasikan…",
-      "updatePublish": "Perbarui & Terbitkan"
+      "updatePublish": "Perbarui & Publikasikan"
     },
     "catalogue": {
       "hint": "Produk yang mereka pasok, beserta harga dan ketentuannya. Harga baru tetap menyimpan harga lama di riwayat harga.",
       "search": "Cari produk, SKU, atau kode pemasok",
       "export": "Unduh sebagai CSV",
-      "addTitle": "Tambah produk",
+      "addTitle": "Tambahkan produk",
       "editTitle": "Edit baris katalog",
       "addHint": "Pilih salah satu produk Anda, lalu masukkan harga dan ketentuan dari pemasok ini untuk produk tersebut.",
       "add": "Tambahkan ke katalog",
@@ -4579,7 +4586,7 @@
         "prices": "Harga dari pemasok ini",
         "purchases": "Pesanan pembelian terbaru",
         "from": "Dari",
-        "current": "Saat Ini",
+        "current": "Saat ini",
         "qty": "Jml",
         "unitCost": "Biaya per unit",
         "noPrices": "Belum ada harga yang dicatat.",
@@ -4599,7 +4606,7 @@
         "failed": "Tidak dapat mengimpor daftar harga",
         "noLines": "File tidak berisi baris apa pun.",
         "colLine": "Baris",
-        "colItem": "Barang",
+        "colItem": "Item",
         "colStatus": "Status",
         "colDetail": "Detail",
         "priceChange": "{from} hingga {to}",
@@ -4607,7 +4614,7 @@
         "badField": "Periksa {field}",
         "status": {
           "new": "Baru",
-          "update": "Perbarui",
+          "update": "Diperbarui",
           "same": "Tidak ada perubahan",
           "error": "Kesalahan"
         },
@@ -4650,11 +4657,11 @@
       "expectedDate": "Tanggal Perkiraan",
       "status": "Status",
       "notes": "Catatan",
-      "lineItems": "Rincian Item"
+      "lineItems": "Item Baris"
     },
     "insights": {
-      "title": "Pesanan pembelian dibuat",
-      "subject": "Pesanan pembelian dibuat",
+      "title": "Pesanan pembelian yang dibuat",
+      "subject": "Pesanan pembelian yang dibuat",
       "unit": "PO",
       "noun": "pesanan pembelian",
       "empty": "Tidak ada pesanan pembelian dalam rentang ini.",
@@ -4680,8 +4687,8 @@
         "raised": "PO dibuat",
         "goodsReceived": "Barang diterima",
         "avgValue": "Rata-rata nilai PO",
-        "openPos": "PO Terbuka",
-        "overdue": "Pengantaran terlambat",
+        "openPos": "PO terbuka",
+        "overdue": "Pengantaran lewat jatuh tempo",
         "partial": "Diterima sebagian",
         "onTime": "Tepat waktu (selesai)",
         "payables": "Utang jatuh tempo"
@@ -4690,7 +4697,7 @@
       "raisedVsReceived": "Dibuat vs diterima",
       "openByStatus": "PO terbuka menurut status",
       "topBySpend": "Pemasok teratas menurut pengeluaran",
-      "overdueTitle": "Pengantaran terlambat",
+      "overdueTitle": "Pengantaran lewat jatuh tempo",
       "partialTitle": "Diterima sebagian",
       "reorderTitle": "Saran pemesanan ulang",
       "series": {
@@ -4715,8 +4722,8 @@
       "itemsApprox": "{count, plural, other {{shown} barang}} · sekitar {value} belum termasuk GST",
       "draftPo": "Draf PO",
       "cols": {
-        "item": "Barang",
-        "onHand": "Stok tersedia",
+        "item": "Item",
+        "onHand": "Di gudang",
         "onOrder": "Dalam pesanan",
         "cover": "Ketersediaan",
         "suggested": "Disarankan"
@@ -4762,10 +4769,10 @@
     "detail": {
       "progress": "{pct}% dari jumlah · {lines}/{total} baris selesai",
       "expectedDelivery": "Perkiraan pengantaran",
-      "reschedule": "Jadwalkan Ulang",
+      "reschedule": "Jadwalkan ulang",
       "updateFailed": "Gagal memperbarui",
       "dateUpdated": "Tanggal perkiraan diperbarui",
-      "daysOverdue": "Terlambat {days} hari",
+      "daysOverdue": "Lewat jatuh tempo {days} hari",
       "openDocument": "Buka dokumen PO",
       "duplicate": "Duplikat",
       "subtotal": "Subtotal",
@@ -4773,7 +4780,7 @@
       "details": "Detail",
       "product": "Produk",
       "qty": "Jml",
-      "unitCost": "Biaya per Unit",
+      "unitCost": "Biaya Satuan",
       "taxPct": "Pajak %",
       "receiptHistory": "Riwayat Penerimaan",
       "itemNumber": "Item #{number}",
@@ -4782,7 +4789,7 @@
     },
     "email": {
       "confirmTitle": "Kirim email ke pemasok?",
-      "confirmMessage": "{number} akan dikirim melalui email ke {email}.",
+      "confirmMessage": "{number} dikirim melalui email ke {email}.",
       "confirmLabel": "Kirim email",
       "failed": "Gagal mengirim email",
       "sent": "Email pesanan pembelian terkirim"
@@ -4792,7 +4799,8 @@
       "emailed": "{number} akan ditandai sebagai terkirim dan dikirim melalui email ke {email}.",
       "marked": "{number} akan ditandai sebagai terkirim.",
       "markedThis": "Pesanan pembelian ini akan ditandai sebagai terkirim.",
-      "confirm": "Kirim"
+      "confirm": "Kirim",
+      "notEmailed": "Ditandai sebagai terkirim. Email ke pemasok tidak terkirim: {reason}"
     },
     "cancel": {
       "title": "Batalkan pesanan pembelian?",
@@ -4825,14 +4833,14 @@
       "shelfLocation": "Lokasi Rak",
       "none": "— tidak ada —",
       "serialNumbers": "Nomor Seri",
-      "required": "({count} wajib)",
+      "required": "({count} diperlukan)",
       "enteredDone": "{entered}/{needed} dimasukkan ✓",
       "entered": "{entered}/{needed} dimasukkan",
       "generateAll": "Buat Semua",
       "autoGenerate": "Buat otomatis",
       "auto": "Otomatis",
       "warehouse": "Gudang <hint>(tujuan stok)</hint>",
-      "warehouseNote": "Stok tanpa lokasi rak tertentu akan ditempatkan di rak terbuka. Ubah per item di bawah.",
+      "warehouseNote": "Stok tanpa bin tertentu akan ditempatkan di tingkat rak terbuka. Ubah per item di bawah.",
       "discardFailed": "Tidak dapat membuang draf",
       "saveAsDraft": "Simpan sebagai Draf",
       "confirmReceipt": "Konfirmasi Penerimaan",
@@ -4847,7 +4855,8 @@
       "expiryRequired": "Tanggal kedaluwarsa wajib diisi untuk: {names}",
       "serialCount": "Jumlah nomor seri harus sama dengan jumlah yang diterima untuk: {names}",
       "failed": "Gagal menerima barang",
-      "labelFailed": "Gagal mencetak label"
+      "labelFailed": "Gagal mencetak label",
+      "notEmailed": "Barang diterima. Pemberitahuan ke pemasok tidak terkirim: {reason}"
     },
     "form": {
       "purchaseUnits": {
@@ -4858,7 +4867,7 @@
         "bag": "Kantong",
         "drum": "Drum",
         "pallet": "Palet",
-        "bundle": "Paket Bundel",
+        "bundle": "Bundel",
         "roll": "Gulungan",
         "pack": "Pak",
         "dozen": "Lusin (12)",
@@ -4897,7 +4906,7 @@
       "supplierFirst": "Pilih pemasok terlebih dahulu",
       "supplierFirstHint": "Pilih pemasok di atas untuk menambahkan produk beserta satuan pembeliannya.",
       "itemNumber": "Item {number}",
-      "change": "Ubah",
+      "change": "Perubahan",
       "modeName": "Nama",
       "modeCategory": "Kategori",
       "modeScanner": "Pemindai",
@@ -4943,7 +4952,7 @@
       "colStock": "Stok",
       "colSold": "Terjual ({days} hr)",
       "colSuggested": "Disarankan",
-      "colQty": "Pesanan",
+      "colQty": "Jml. pesanan",
       "inactive": "Tidak aktif",
       "supplierCode": "Kode pemasok {code}",
       "perUnit": "per {unit}",
@@ -5010,7 +5019,7 @@
       "customers": "Pelanggan",
       "revenue": "Pendapatan",
       "expires": "Kedaluwarsa",
-      "used": "Bekas",
+      "used": "Digunakan",
       "created": "Dibuat"
     },
     "addPage": {
@@ -5051,7 +5060,7 @@
       "eligibleHint": "Opsional — batasi kupon ini untuk pelanggan tertentu. Kosongkan untuk mengizinkan semua pengguna.",
       "draftPending": "Draf tertunda",
       "saveAsDraft": "Simpan sebagai Draf",
-      "updateAndPublish": "Perbarui & Terbitkan",
+      "updateAndPublish": "Perbarui & Publikasikan",
       "saveChanges": "Simpan Perubahan"
     },
     "errors": {
@@ -5072,7 +5081,7 @@
       "expiringSub": "{count, plural, other {{shown} berakhir dalam 7 hari}}",
       "redemptionsAndDiscount": "Penukaran dan diskon",
       "chartLabel": "Penukaran kupon dan diskon dari waktu ke waktu",
-      "bySource": "Berdasarkan sumber",
+      "bySource": "Menurut sumber",
       "manual": "Manual",
       "autoGenerated": "Dibuat otomatis",
       "usesUnit": "penggunaan",
@@ -5105,7 +5114,7 @@
       "dateExpired": "{date} (kedaluwarsa)",
       "emptyTitle": "Kupon tidak ditemukan",
       "emptyBody": "Coba kata kunci pencarian lain atau hapus filter.",
-      "edit": "Edit Kupon",
+      "edit": "Edit",
       "view": "Lihat Kupon",
       "expired": "Kedaluwarsa",
       "campaign": "Kampanye: {name}"
@@ -5139,7 +5148,7 @@
       "email": "Email",
       "redeemed": "Ditukarkan",
       "removeTitle": "Hapus pelanggan ini?",
-      "removeMessage": "{email} telah dihapus dari daftar pelanggan yang memenuhi syarat untuk kupon ini.",
+      "removeMessage": "{email} telah dihapus dari daftar pelanggan yang berhak atas kupon ini.",
       "restrict": "Batasi untuk pengguna tertentu",
       "addUser": "Tambah pengguna",
       "restrictWarning": "Menambahkan pengguna akan membatasi kupon ini — hanya mereka yang dapat menukarkannya",
@@ -5208,12 +5217,12 @@
       "vip": "VIP",
       "loyal": "Setia",
       "b2b": "B2B",
-      "repeat": "Pelanggan Berulang",
+      "repeat": "Berulang",
       "new": "Baru",
       "atRisk": "Berisiko",
-      "dormant": "Tidak Aktif",
-      "oneTime": "Sekali bayar",
-      "lead": "Waktu tunggu"
+      "dormant": "Tidak aktif",
+      "oneTime": "Sekali",
+      "lead": "Prospek"
     }
   },
   "financial": {
@@ -5228,11 +5237,11 @@
       "pl": "Laba Rugi",
       "cashflow": "Arus Kas",
       "codRemittance": "Setoran COD",
-      "razorpay": "Penyelesaian Razorpay",
+      "razorpay": "Penyelesaian dana Razorpay",
       "settlements": "Penyelesaian dana",
       "marketplaces": "Marketplace",
       "disputes": "Sengketa",
-      "messaging": "Messaging",
+      "messaging": "Perpesanan",
       "aiCosts": "Biaya AI"
     },
     "payMethod": {
@@ -5241,13 +5250,13 @@
       "cheque": "Cek"
     },
     "settlement": {
-      "paid": "lunas",
-      "partial": "sebagian",
+      "paid": "dibayar",
+      "partial": "dibayar sebagian",
       "unpaid": "belum dibayar"
     },
     "payoutStatus": {
       "queued": "dalam antrean",
-      "pending": "menunggu",
+      "pending": "tertunda",
       "processing": "diproses",
       "processed": "diproses",
       "rejected": "ditolak",
@@ -5259,7 +5268,7 @@
       "title": "Pendapatan dan pengembalian dana",
       "noun": "pendapatan + pengembalian dana (INR)",
       "empty": "Tidak ada penjualan dalam rentang ini.",
-      "allChannels": "Semua kanal",
+      "allChannels": "Semua saluran",
       "onlineStore": "Toko online",
       "business": "Bisnis",
       "offline": "Offline",
@@ -5303,7 +5312,7 @@
     "method": {
       "online": "Online (prabayar)",
       "cod": "Bayar di tempat",
-      "upiQr": "QR UPI",
+      "upiQr": "UPI QR",
       "credit": "Kredit (B2B)",
       "card": "Kartu",
       "website": "Situs web",
@@ -5317,37 +5326,37 @@
       "paidSales": "Penjualan yang telah dibayar",
       "supplierAndRefunds": "Pembayaran pemasok dan pengembalian dana",
       "moreWentOut": "Arus keluar lebih besar daripada arus masuk",
-      "refundedCount": "{count, plural, other {{count} dikembalikan dananya}}",
+      "refundedCount": "{count} dana dikembalikan",
       "outputLessItc": "Pajak keluaran {output} dikurangi kredit pajak masukan {itc}",
       "callCount": "{count, plural, other {{count} panggilan}}",
       "unpaidOver30": "{count, plural, other {{count} belum dibayar, {amount} lebih dari 30 hari}}",
-      "amountOverdue": "{amount} jatuh tempo",
+      "amountOverdue": "{amount} lewat jatuh tempo",
       "amountOpen": "{amount} belum dibayar",
       "deliveredCount": "{count, plural, other {{count} terkirim}}",
       "noSalesOrPayments": "Tidak ada penjualan atau pembayaran dalam periode ini.",
       "daysSinceInvoiceHint": "Hari sejak faktur",
-      "daysPastDue": "Hari lewat jatuh tempo",
+      "daysPastDue": "Hari lewat tanggal jatuh tempo",
       "unpaidCount": "{count} belum dibayar",
       "openCount": "{count} terbuka",
       "unknownSupplier": "Pemasok tidak dikenal"
     },
     "attention": {
-      "overdueReceivables": "Piutang jatuh tempo (lebih dari 30 hari)",
+      "overdueReceivables": "Piutang lewat jatuh tempo (lebih dari 30 hari)",
       "sinceInvoice": "{count, plural, other {{count} hari sejak faktur}}",
       "supplierBills": "Tagihan pemasok yang jatuh tempo minggu ini atau sudah lewat jatuh tempo",
       "daysOverdue": "{count, plural, other {Lewat jatuh tempo {count} hari}}",
       "dueOn": "Jatuh tempo {date}",
       "codStale": "COD terkirim tetapi belum disetorkan lebih dari {days} hari",
-      "codRemittance": "Penyetoran dana COD",
+      "codRemittance": "Setoran COD",
       "deliveredAgo": "{count, plural, other {Terkirim {count} hari lalu}}",
-      "notRefunded": "Dibatalkan atau dikembalikan tetapi pengembalian dana belum dilakukan",
-      "returnedStillPaid": "{count, plural, other {Dikembalikan {count} hari lalu, masih berstatus dibayar}}",
+      "notRefunded": "Dibatalkan atau dikembalikan tetapi dana belum dikembalikan",
+      "returnedStillPaid": "{count, plural, other {Dikembalikan {count} hari lalu, masih dibayar}}",
       "cancelledStillPaid": "{count, plural, other {Dibatalkan {count} hari lalu, masih berstatus dibayar}}",
       "returnLabel": "Pengembalian barang",
       "returnPending": "{count, plural, other {Pengembalian barang {count} hari lalu, pengembalian dana tertunda}}",
       "adjustmentPending": "{count, plural, other {Pengembalian dana penyesuaian tertunda selama {count} hari}}",
-      "failedPayouts": "Pembayaran ke pemasok yang gagal",
-      "payoutStatus": "Pembayaran {status}",
+      "failedPayouts": "Pencairan dana pemasok yang gagal",
+      "payoutStatus": "Pencairan dana {status}",
       "nothing": "Saat ini tidak ada yang perlu diperhatikan."
     },
     "col": {
@@ -5368,8 +5377,8 @@
       "openBills": "Tagihan terbuka",
       "overdue": "Lewat jatuh tempo",
       "method": "Metode",
-      "inflow": "Arus masuk",
-      "outflow": "Arus keluar",
+      "inflow": "Uang masuk",
+      "outflow": "Uang keluar",
       "net": "Bersih",
       "txns": "Transaksi",
       "counterparty": "Pihak lawan",
@@ -5393,7 +5402,7 @@
       "direction": "Arah",
       "sends": "Pengiriman",
       "spent": "Terpakai",
-      "template": "Template",
+      "template": "Templat",
       "channel": "Saluran",
       "campaign": "Kampanye",
       "recipient": "Penerima",
@@ -5405,7 +5414,7 @@
       "reason": "Alasan",
       "respondBy": "Tanggapi paling lambat",
       "opened": "Dibuka",
-      "settled": "Selesai",
+      "settled": "Diselesaikan",
       "settlement": "Penyelesaian dana",
       "utr": "UTR",
       "toBank": "Ke bank",
@@ -5413,12 +5422,12 @@
       "lines": "Baris",
       "payment": "Pembayaran",
       "expectedBy": "Diperkirakan pada",
-      "paidOut": "Sudah dicairkan",
+      "paidOut": "Dicairkan",
       "payout": "Pencairan dana",
       "payments": "Pembayaran",
       "yourShare": "Bagian Anda",
       "marketplace": "Marketplace",
-      "payouts": "Pembayaran",
+      "payouts": "Pencairan dana",
       "sales": "Penjualan",
       "commissionFees": "Komisi + biaya",
       "tcsTds": "TCS / TDS",
@@ -5433,8 +5442,8 @@
     "kpi": {
       "netSales": "Penjualan bersih",
       "grossMargin": "Margin kotor",
-      "inflow": "Arus masuk",
-      "outflow": "Arus keluar",
+      "inflow": "Uang masuk",
+      "outflow": "Uang keluar",
       "netCash": "Kas bersih",
       "refundsIssued": "Pengembalian dana yang diberikan",
       "payablesDue7": "Utang jatuh tempo dalam 7 hari",
@@ -5452,9 +5461,9 @@
       "netRevenue": "Pendapatan bersih",
       "cogs": "HPP",
       "grossProfit": "Laba kotor",
-      "opExpenses": "Biaya operasional",
+      "opExpenses": "Pengeluaran operasional",
       "opProfit": "Laba operasional",
-      "gstCollected": "GST terkumpul",
+      "gstCollected": "PPN terkumpul",
       "orders": "Pesanan",
       "cashIn": "Kas masuk",
       "cashOut": "Kas keluar",
@@ -5470,13 +5479,13 @@
       "chargedToWallet": "Dibebankan ke dompet",
       "calls": "Panggilan",
       "unpaid": "Belum dibayar",
-      "open": "Buka",
+      "open": "Terbuka",
       "dueIn3": "Jatuh tempo dalam 3 hari",
-      "lost": "Hilang",
+      "lost": "Kalah",
       "won": "Dimenangkan",
       "settledToBank": "Dicairkan ke bank",
       "rzpFees": "Biaya Razorpay + GST",
-      "awaitingSettlement": "Menunggu penyelesaian",
+      "awaitingSettlement": "Menunggu penyelesaian dana",
       "onlineSales": "Penjualan online",
       "platformCommission": "Komisi platform",
       "gatewayFees": "Biaya gateway",
@@ -5516,10 +5525,10 @@
       "byStatus": "Per status",
       "orders": "Pesanan",
       "spendByChannel": "Pengeluaran per kanal",
-      "byChannel": "Berdasarkan saluran",
+      "byChannel": "Menurut saluran",
       "byDirection": "Per arah",
       "byTemplate": "Per templat",
-      "byCampaign": "Berdasarkan kampanye",
+      "byCampaign": "Per kampanye",
       "topRecipients": "Penerima teratas",
       "chargedByProvider": "Biaya yang dibebankan ke dompet per penyedia",
       "byCapability": "Per kapabilitas",
@@ -5527,11 +5536,11 @@
       "byProvider": "Per penyedia",
       "chargebacks": "Chargeback",
       "settlements": "Penyelesaian dana",
-      "awaitingSettlement": "Menunggu penyelesaian",
+      "awaitingSettlement": "Menunggu penyelesaian dana",
       "payoutsToBank": "Pencairan dana ke rekening bank Anda",
       "notPaidOut": "Belum dicairkan",
       "byMarketplace": "Per marketplace",
-      "payouts": "Pembayaran"
+      "payouts": "Pencairan dana"
     },
     "txnMethod": {
       "bankTransfer": "Transfer bank",
@@ -5581,7 +5590,7 @@
       "markedPaid": "Ditandai sebagai lunas.",
       "markPaidFailed": "Tidak dapat menandai sebagai lunas.",
       "noUnpaidCustomers": "Tidak ada pelanggan yang belum membayar.",
-      "nothingOverdue": "Tidak ada yang jatuh tempo dalam periode ini."
+      "nothingOverdue": "Tidak ada yang lewat jatuh tempo pada periode ini."
     },
     "txn": {
       "cashSale": "Penjualan tunai",
@@ -5606,11 +5615,11 @@
       "orders": "{count} pesanan",
       "sends": "{count} pengiriman",
       "failed": "{count} gagal",
-      "settlements": "{count} penyelesaian",
+      "settlements": "{count} penyelesaian dana",
       "payments": "{count} pembayaran",
       "refundedAmount": "{amount} dikembalikan",
-      "payouts": "{count} pencairan",
-      "overdue": "{count} jatuh tempo",
+      "payouts": "{count} pencairan dana",
+      "overdue": "{count} lewat jatuh tempo",
       "disputes": "{count} sengketa"
     },
     "pl": {
@@ -5624,7 +5633,7 @@
       "monthTitle": "{month} - Laba Rugi",
       "drill": "Lihat rincian bulan ini",
       "ordersIn": "Pesanan pada {month}",
-      "ordersInvoiced": "Pesanan yang ditagih pada bulan ini",
+      "ordersInvoiced": "Pesanan yang difakturkan bulan ini",
       "billsAndPayments": "Tagihan dan pembayaran pemasok",
       "allTransactions": "Semua transaksi keuangan",
       "onInvoices": "Pada setiap faktur, lunas atau belum",
@@ -5632,8 +5641,8 @@
     },
     "filter": {
       "all": "Semua",
-      "open": "Buka",
-      "closed": "Tutup"
+      "open": "Terbuka",
+      "closed": "Ditutup"
     },
     "cod": {
       "marked": "{count} pesanan ditandai sudah disetorkan.",
@@ -5705,15 +5714,15 @@
     "route": {
       "stage": {
         "awaiting": "Menunggu transfer",
-        "onHold": "Ditahan hingga pencairan",
+        "onHold": "Ditahan hingga pencairan dana",
         "failed": "Transfer gagal"
       },
       "ownKeysPending": "Kunci Razorpay Anda sendiri belum disimpan, sehingga pembayaran masih melalui akun platform dan dicairkan di bawah ini.",
-      "noBank": "Belum ada rekening bank yang ditautkan untuk pencairan. Bagian Anda disimpan oleh platform hingga Anda menambahkannya di portal Ecom Anda.",
+      "noBank": "Belum ada rekening bank yang ditautkan untuk pencairan dana. Bagian Anda disimpan oleh platform hingga Anda menambahkannya di portal Ecom Anda.",
       "razorpayInclGst": "Razorpay, termasuk GST",
       "paidDaily": "Dicairkan setiap hari",
       "paidWeekly": "Dicairkan setiap minggu",
-      "noPayouts": "Tidak ada pencairan dalam periode ini.",
+      "noPayouts": "Tidak ada pencairan dana pada periode ini.",
       "notPaidOutFailed": "Belum dicairkan · {count} gagal",
       "allPaid": "Bagian dari setiap pembayaran telah dicairkan."
     },
@@ -5723,10 +5732,10 @@
       "receivableSub": "Pesanan marketplace yang terkirim tanpa penyelesaian dana",
       "overdueSub": "Belum diselesaikan lebih dari 20 hari setelah pengantaran",
       "note": "Pencairan dibaca langsung dari marketplace jika marketplace menyediakannya, atau berasal dari laporan penyelesaian dana yang diimpor di tab Settlements-nya. Penyelesaian dana Amazon dibaca oleh proses laporan Amazon dan ditampilkan di sini apa adanya.",
-      "noPayouts": "Tidak ada pencairan marketplace dalam periode ini."
+      "noPayouts": "Tidak ada pencairan dana marketplace pada periode ini."
     },
     "aiCosts": {
-      "refundedToZero": "Dikembalikan ke 0",
+      "refundedToZero": "Dikembalikan hingga 0",
       "shortWallet": "Berjalan dengan saldo dompet kurang",
       "unpaidBanner": "{count} panggilan AI berjalan saat saldo dompet tidak mencukupi. Isi ulang dompet agar fitur AI tetap berjalan.",
       "noUsage": "Tidak ada penggunaan AI dalam periode ini.",
@@ -5738,8 +5747,8 @@
         "needsResponse": "Perlu tanggapan",
         "underReview": "Sedang ditinjau",
         "won": "Dimenangkan",
-        "lost": "Hilang",
-        "closed": "Tutup"
+        "lost": "Kalah",
+        "closed": "Ditutup"
       },
       "overdue": "lewat jatuh tempo",
       "today": "hari ini",
@@ -5784,7 +5793,7 @@
       "noneMatching": "Tidak ada pembayaran yang cocok."
     },
     "detail": {
-      "payoutId": "ID Pencairan",
+      "payoutId": "ID pencairan dana",
       "notFound": "Pengeluaran tidak ditemukan.",
       "backToPayables": "Kembali ke Utang",
       "total": "Total",
@@ -5798,7 +5807,7 @@
       "baseAmount": "Jumlah Dasar",
       "tax": "Pajak",
       "linkedPo": "Pesanan Pembelian Terkait",
-      "viewInInventory": "Lihat di Inventaris",
+      "viewInInventory": "Lihat di Persediaan",
       "poNumber": "No. PO",
       "poStatus": "Status PO",
       "orderDate": "Tanggal Pesanan",
@@ -5903,10 +5912,10 @@
         "other": "Lainnya"
       },
       "records": {
-        "razorpay_settlement": "Penyelesaian Razorpay",
-        "route_payout": "Pencairan Route",
-        "marketplace_settlement": "Penyelesaian marketplace",
-        "amazon_settlement": "Penyelesaian Amazon",
+        "razorpay_settlement": "Penyelesaian dana Razorpay",
+        "route_payout": "Pencairan dana Route",
+        "marketplace_settlement": "Penyelesaian dana marketplace",
+        "amazon_settlement": "Penyelesaian dana Amazon",
         "order": "Pesanan",
         "bank_transfer_proof": "Bukti transfer bank",
         "upi_payment": "Pembayaran UPI",
@@ -5972,7 +5981,7 @@
       },
       "filters": {
         "all": "Semua",
-        "open": "Buka",
+        "open": "Terbuka",
         "status": "Status",
         "title": "Filter",
         "account": "Akun",
@@ -5982,7 +5991,7 @@
         "channel": "Saluran",
         "anyChannel": "Semua saluran",
         "from": "Dari",
-        "to": "Kepada",
+        "to": "Sampai",
         "reset": "Atur ulang",
         "apply": "Terapkan",
         "search": "Cari baris",
@@ -5999,7 +6008,7 @@
       },
       "accounts": {
         "title": "Rekening bank",
-        "all": "Semua akun",
+        "all": "Semua rekening",
         "count": "{count, plural, other {{count} akun}}",
         "add": "Tambah akun",
         "edit": "Edit akun",
@@ -6009,11 +6018,11 @@
         "archivedDone": "Akun diarsipkan",
         "restored": "Akun dipulihkan",
         "remove": "Hapus akun",
-        "removeConfirm": "Akun yang memiliki baris laporan rekening akan diarsipkan, sehingga tidak ada data yang hilang.",
+        "removeConfirm": "Rekening yang memiliki baris mutasi akan diarsipkan, sehingga tidak ada data yang hilang.",
         "removed": "Akun dihapus",
         "cancel": "Batal",
         "save": "Simpan",
-        "saved": "Akun disimpan",
+        "saved": "Rekening disimpan",
         "showArchived": "Tampilkan yang diarsipkan",
         "hideArchived": "Sembunyikan yang diarsipkan",
         "last4Hint": "Hanya empat digit terakhir yang disimpan.",
@@ -6039,7 +6048,7 @@
         "date": "Tanggal",
         "narration": "Keterangan",
         "in": "Masuk",
-        "out": "Habis",
+        "out": "Keluar",
         "status": "Status",
         "linkedTo": "Ditautkan ke",
         "more": "+{count} lainnya"
@@ -6054,7 +6063,7 @@
         "channel": "Saluran",
         "utr": "UTR",
         "reference": "Referensi",
-        "vpa": "ID UPI",
+        "vpa": "UPI ID",
         "valueDate": "Tanggal valuta",
         "balance": "Saldo setelahnya",
         "file": "File rekening koran",
@@ -6062,11 +6071,11 @@
         "noLinks": "Belum ditautkan ke apa pun.",
         "auto": "Otomatis",
         "manual": "Secara manual",
-        "unlink": "Lepas tautan",
+        "unlink": "Lepaskan tautan",
         "unlinked": "Tautan dihapus",
         "suggestions": "Saran",
         "noSuggestions": "Tidak ditemukan kecocokan yang mungkin. Cari di bawah.",
-        "link": "Tautan",
+        "link": "Tautkan",
         "linkAll": "Tautkan semua {count}",
         "linked": "Ditautkan",
         "search": "Cari catatan",
@@ -6144,8 +6153,8 @@
         "importedOn": "Diimpor {date}",
         "lines": "{imported} dari {total} baris baru",
         "auto": "{count} dicocokkan otomatis",
-        "undo": "Batalkan impor",
-        "undoConfirm": "Baris yang belum ditautkan, dikategorikan, atau diabaikan akan dihapus. Baris lainnya tetap disimpan.",
+        "undo": "Urungkan impor",
+        "undoConfirm": "Baris yang belum ditautkan, dikategorikan, atau diabaikan akan dihapus. Baris lainnya tetap ada.",
         "undone": "Dibatalkan",
         "undoneDone": "{removed} baris dihapus, {kept} baris dipertahankan"
       },
@@ -6193,7 +6202,7 @@
       }
     },
     "abroad": {
-      "taxId": "Nomor pokok wajib pajak",
+      "taxId": "NPWP / ID Pajak",
       "confirmationsDescription": "Pembayaran yang dikirim langsung kepada Anda melalui transfer bank, PayPal, atau Wise. Periksa masing-masing dengan akun Anda, lalu setujui atau tolak.",
       "insightsNoun": "pendapatan + pengembalian dana ({currency})"
     }
@@ -6212,7 +6221,7 @@
       "custom": "Kustom"
     },
     "from": "Dari",
-    "to": "Kepada",
+    "to": "Sampai",
     "fetching": "Mengambil…",
     "fetch": "Ambil Laporan",
     "revenueSources": "Sumber pendapatan",
@@ -6298,15 +6307,16 @@
       "ackDate": "Tanggal Ack",
       "status": "Status",
       "supplier": "Pemasok",
-      "noGstin": "Tidak ada GSTIN",
+      "noGstin": "Tanpa GSTIN",
       "badGstin": "GSTIN tidak valid",
       "pos": "PO",
       "itcTax": "ITC (Pajak)",
       "poNo": "No. PO",
       "product": "Produk",
       "qty": "Jml",
-      "unitCost": "Biaya per Unit",
+      "unitCost": "Biaya Satuan",
       "gstPct": "GST %",
+      "refundedOn": "Dana dikembalikan pada",
       "receivedOn": "Diterima pada",
       "shippingBill": "Pemberitahuan Ekspor",
       "invoiceValue": "Nilai Faktur"
@@ -6317,13 +6327,13 @@
       "export": "Ekspor"
     },
     "cred": {
-      "title": "API e-way bill dan e-invoice",
+      "title": "API e-way bill dan e-faktur",
       "provider": {
         "ewaybill": "API e-way bill",
-        "einvoice": "API e-invoice (IRP)"
+        "einvoice": "API e-faktur (IRP)"
       },
-      "intro": "E-way bill dan e-invoice dibuat atas GSTIN Anda dengan akses API milik Anda sendiri dari GSP Anda atau portal NIC. Tanpa akses tersebut, keduanya tidak dapat dibuat.",
-      "introGstin": "E-way bill dan e-invoice dibuat atas GSTIN {gstin} Anda dengan akses API milik Anda sendiri dari GSP Anda atau portal NIC. Tanpa akses tersebut, keduanya tidak dapat dibuat.",
+      "intro": "E-way bill dan e-faktur dibuat atas GSTIN Anda dengan akses API Anda sendiri dari GSP atau portal NIC. Tanpa akses tersebut, dokumen ini tidak dapat dibuat.",
+      "introGstin": "E-way bill dan e-faktur dibuat atas GSTIN Anda {gstin} dengan akses API Anda sendiri dari GSP atau portal NIC. Tanpa akses tersebut, dokumen ini tidak dapat dibuat.",
       "addGstin": "Tambahkan GSTIN Anda terlebih dahulu di Site Controls (detail bisnis).",
       "removeTitle": "Hapus kredensial ini?",
       "removeMessage": "Data masuk {name} yang tersimpan akan dihapus.",
@@ -6340,13 +6350,18 @@
       "clientId": "Client ID",
       "clientSecret": "Client secret",
       "baseUrl": "URL dasar API (opsional)",
-      "help": "Daftarkan akses API di portal NIC (atau melalui GSP Anda) untuk GSTIN Anda, lalu tempelkan kredensial yang diberikan. Data rahasia disimpan dalam bentuk terenkripsi dan tidak akan ditampilkan lagi.",
+      "help": "Daftarkan akses API di portal NIC (atau melalui GSP Anda) untuk GSTIN Anda, lalu tempelkan kredensial yang diberikan. Secret disimpan dalam bentuk terenkripsi dan tidak akan ditampilkan lagi.",
       "replace": "Ganti kredensial",
       "test": "Uji"
     },
+    "unpaidNote": "{count, plural, other {{count} faktur ini belum dibayar. GST terutang saat faktur diterbitkan, jadi faktur tersebut tetap dihitung.}}",
     "refunds": {
+      "title": "Dana dikembalikan pada periode ini ({count})",
+      "note": "Pengembalian dana tidak dikurangkan di atas. Akuntan Anda mencatat nota kredit untuk masing-masing.",
+      "full": "Dana dikembalikan sepenuhnya",
       "allUnpaid": "Semua barang kembali tanpa dibayar",
-      "partUnpaid": "Sebagian barang kembali tanpa dibayar"
+      "partUnpaid": "Sebagian barang kembali tanpa dibayar",
+      "notInTotals": "Faktur tidak termasuk dalam total"
     }
   },
   "wallet": {
@@ -6383,11 +6398,11 @@
     "aiSpendTitle": "Pengeluaran AI, {days} hari terakhir",
     "unpaidCalls": "{count} panggilan belum dibayar",
     "category": {
-      "shippingForward": "Pengiriman — ke pelanggan",
-      "shippingRvp": "Pengiriman — penjemputan pengembalian barang",
+      "shippingForward": "Pengiriman — pengantaran",
+      "shippingRvp": "Pengiriman — pengambilan pengembalian barang",
       "shippingCorrection": "Pengiriman — koreksi",
       "shippingCancelCredit": "Pengiriman — dibatalkan (kredit)",
-      "recharge": "Isi ulang",
+      "recharge": "Isi ulang saldo",
       "goodwillCredit": "Kredit kompensasi",
       "campaign": "Kampanye",
       "email": "Email",
@@ -6425,7 +6440,7 @@
       "history": "Terapkan dan riwayat"
     },
     "col": {
-      "mrpExGst": "MRP (Belum termasuk GST)",
+      "mrpExGst": "MRP (belum termasuk GST)",
       "mrpInclGst": "MRP (termasuk GST)",
       "sellingExGst": "Harga Jual (belum termasuk GST)",
       "sellingInclGst": "Harga Jual (termasuk GST)",
@@ -6435,15 +6450,15 @@
       "products": "Produk",
       "appliedBy": "Diterapkan oleh",
       "date": "Tanggal",
-      "change": "Ubah",
-      "state": "Negara bagian",
+      "change": "Perubahan",
+      "state": "Status",
       "when": "Waktu"
     },
     "allBrands": "Semua Merek",
     "rollbackTitle": "Batalkan Perubahan Harga?",
     "rollbackMessage": "Tindakan ini akan memulihkan harga dari snapshot yang diambil saat pembaruan ini dilakukan. Apakah Anda yakin?",
     "rollbackConfirm": "Ya, batalkan",
-    "rollbackFailed": "Pembatalan gagal",
+    "rollbackFailed": "Gagal mengembalikan ke semula",
     "previewFailed": "Gagal memuat pratinjau",
     "applyFailed": "Gagal menerapkan kenaikan harga",
     "applied": "+{percentage}% diterapkan pada {count, plural, other {{count} produk}} di \"{name}\".",
@@ -6470,8 +6485,8 @@
     "history": "Riwayat Kenaikan Harga",
     "retry": "Coba lagi",
     "empty": "Belum ada kenaikan harga yang diterapkan.",
-    "rollback": "Batalkan perubahan",
-    "rolledBack": "Dibatalkan",
+    "rollback": "Kembalikan ke semula",
+    "rolledBack": "Dikembalikan ke semula",
     "rolledBackOn": "Dibatalkan {date}",
     "runsNoun": "proses",
     "rollingBack": "Membatalkan...",
@@ -6485,12 +6500,12 @@
       "runs": "Proses perubahan harga",
       "productsAffected": "Produk terdampak",
       "averageChange": "Rata-rata perubahan",
-      "lastRun": "Proses terakhir",
+      "lastRun": "Terakhir dijalankan",
       "notRepriced": "Harga belum diubah"
     },
     "categoriesCount": "{count} kategori",
     "perProduct": "per produk terdampak",
-    "never": "Belum pernah",
+    "never": "Tidak pernah",
     "staleSub": "kategori, 180 hari",
     "recentRuns": "Proses terbaru",
     "noRuns": "Belum ada perubahan harga massal",
@@ -6505,17 +6520,17 @@
     "description": "Pengiriman, penerimaan, ambil di toko, dan setoran COD",
     "tabs": {
       "overview": "Ringkasan",
-      "pickups": "Permintaan ambil di toko"
+      "pickups": "Permintaan pengambilan"
     },
-    "slotNote": "Pesanan dengan AWB yang belum dimasukkan ke dalam permintaan ambil di toko. Slot ambil di toko: 14:00–18:00.",
+    "slotNote": "Pesanan dengan AWB yang belum dimasukkan ke dalam permintaan pengambilan. Slot pengambilan: 14:00–18:00.",
     "col": {
       "order": "Pesanan",
       "customer": "Pelanggan",
       "destination": "Tujuan",
       "placed": "Dibuat",
       "status": "Status",
-      "pickupDate": "Tanggal Ambil di Toko",
-      "pickupDateShort": "Tanggal ambil di toko",
+      "pickupDate": "Tanggal Pengambilan",
+      "pickupDateShort": "Tanggal pengambilan",
       "delhiveryId": "ID {carrier}",
       "requestedAt": "Diminta Pada",
       "request": "Permintaan",
@@ -6529,7 +6544,7 @@
     "ownNote": "Toko ini mengirim menggunakan akun {carrier} miliknya sendiri dan ditagih langsung oleh {carrier}. Pemilik toko mengelola kredensial dari portal ecom.",
     "centralNote": "Akun pusat, dikelola di controller.",
     "wh": {
-      "title": "Gudang Penjemputan",
+      "title": "Gudang Pengambilan",
       "registered": "{count} terdaftar",
       "hide": "Sembunyikan",
       "addToggle": "+ Tambah gudang",
@@ -6542,8 +6557,8 @@
       "state": "Negara bagian",
       "address": "Alamat *",
       "add": "Tambah gudang",
-      "defaultPickup": "Penjemputan default",
-      "defaultBadge": "Default",
+      "defaultPickup": "Pengambilan default",
+      "defaultBadge": "Utama",
       "identity": "Identitas penjemputan terdaftar yang digunakan pada pengiriman",
       "inactive": "tidak aktif",
       "setDefault": "Jadikan default",
@@ -6558,73 +6573,73 @@
     "adding": "Menambahkan…",
     "networkError": "Kesalahan jaringan",
     "identity": {
-      "locationName": "Nama lokasi penjemputan",
-      "locationHint": "Nama lokasi penjemputan Delhivery yang terdaftar.",
+      "locationName": "Nama lokasi pengambilan",
+      "locationHint": "Nama lokasi pengambilan yang terdaftar di Delhivery.",
       "sellerName": "Nama penjual",
       "sellerHint": "Nama penjual/pengembalian barang pada pengiriman.",
       "address": "Alamat penjemputan / pengembalian barang",
       "addressHint": "Alamat gudang yang digunakan untuk penjemputan dan pengembalian barang.",
       "phone": "Telepon penjemputan / pengembalian barang",
-      "pincode": "Kode pos penjemputan",
+      "pincode": "Kode pos pengambilan",
       "pincodeHint": "Kode pos asal pengiriman untuk alamat penjemputan ini, digunakan untuk tarif Delhivery & pembuatan pengiriman."
     },
     "status": {
-      "pending": "menunggu",
+      "pending": "tertunda",
       "pickedUp": "telah dijemput",
       "failed": "gagal",
       "rescheduled": "dijadwalkan ulang"
     },
-    "pickedUpOption": "Telah Dijemput",
+    "pickedUpOption": "Sudah Diambil",
     "msg": {
       "failed": "Gagal",
-      "sent": "Permintaan ambil di toko telah dikirim untuk {count, plural, other {{count} pesanan}} pada {date}.",
+      "sent": "Permintaan pengambilan dikirim untuk {count, plural, other {{count} pesanan}} pada {date}.",
       "requestFailed": "Permintaan gagal",
       "addAwbFailed": "Gagal menambahkan AWB",
-      "awbAdded": "AWB {awb} telah ditambahkan ke permintaan ambil di toko.",
-      "refreshFailed": "Gagal memperbarui",
-      "statusUpdated": "Status ambil di toko #{id} diperbarui menjadi {status}.",
+      "awbAdded": "AWB {awb} ditambahkan ke permintaan pengambilan.",
+      "refreshFailed": "Gagal memuat ulang",
+      "statusUpdated": "Status pengambilan #{id} diperbarui menjadi {status}.",
       "noChange": "Tidak ada perubahan — masih {status}.",
       "labelsFailed": "Tidak dapat membuat label"
     },
     "eligible": {
       "title": "Pesanan yang Memenuhi Syarat",
       "found": "{count} ditemukan",
-      "pickupAddress": "Alamat ambil di toko",
-      "empty": "Tidak ada pesanan yang memenuhi syarat. Semua pesanan dengan AWB sudah termasuk dalam permintaan ambil di toko yang tertunda.",
+      "pickupAddress": "Alamat pengambilan",
+      "empty": "Tidak ada pesanan yang memenuhi syarat. Semua pesanan dengan AWB sudah masuk dalam permintaan pengambilan yang tertunda.",
       "ordersNoun": "pesanan",
       "selected": "{selected} dari {total} dipilih",
       "sending": "Mengirim…",
-      "request": "Minta Ambil di Toko — {count, plural, other {{count} pesanan}}"
+      "request": "Minta Pengambilan — {count, plural, other {{count} pesanan}}"
     },
     "history": {
-      "title": "Riwayat Permintaan Ambil di Toko",
-      "hint": "Perbarui setiap permintaan setelah Anda mengonfirmasi hasil ambil di toko dengan Delhivery",
+      "title": "Riwayat Permintaan Pengambilan",
+      "hint": "Perbarui setiap permintaan setelah Anda mengonfirmasi hasil pengambilan dengan Delhivery",
       "actions": "Tindakan",
       "labelsTitle": "Unduh semua label pengiriman dalam permintaan ambil di toko ini (satu PDF)",
       "labels": "Label",
-      "pollTitle": "Periksa pelacakan AWB untuk status ambil di toko terkini",
+      "pollTitle": "Periksa pelacakan AWB untuk status pengambilan terkini",
       "addAwb": "+ Tambah AWB",
-      "addOrderTo": "Tambahkan pesanan ke ambil di toko ini:",
+      "addOrderTo": "Tambahkan pesanan ke pengambilan ini:",
       "selectOrder": "— pilih pesanan —",
-      "pickupsNoun": "ambil di toko"
+      "pickupsNoun": "pengambilan"
     },
     "mobile": {
       "viewOrder": "Lihat pesanan",
-      "removeFromPickup": "Hapus dari ambil di toko",
-      "includeInPickup": "Sertakan dalam ambil di toko",
+      "removeFromPickup": "Hapus dari pengambilan",
+      "includeInPickup": "Sertakan dalam pengambilan",
       "openOrder": "Buka pesanan {id}",
       "selectOrder": "Pilih pesanan {id}",
       "generating": "Membuat label...",
       "download": "Unduh label",
-      "refreshing": "Memperbarui...",
+      "refreshing": "Memuat ulang...",
       "refresh": "Perbarui status",
       "mark": "Tandai {status}",
-      "openPickup": "Buka ambil di toko {id}",
-      "pickupTitle": "Ambil di toko {id}",
+      "openPickup": "Buka pengambilan {id}",
+      "pickupTitle": "Pengambilan {id}",
       "requested": "Diminta"
     },
     "kpi": {
-      "shipments": "Kiriman",
+      "shipments": "Pengiriman",
       "delivered": "Terkirim",
       "inTransit": "Sedang dalam perjalanan",
       "ndr": "Upaya gagal (NDR)",
@@ -6634,12 +6649,12 @@
       "freightPerOrder": "Biaya angkut per pesanan",
       "freightBilled": "Biaya angkut yang ditagih",
       "codCollected": "COD diterima",
-      "codRemitted": "COD yang telah disetorkan",
-      "pickupRequests": "Permintaan ambil di toko"
+      "codRemitted": "COD disetorkan",
+      "pickupRequests": "Permintaan pengambilan"
     },
     "sub": {
       "pastPromised": "{count} melewati tanggal yang dijanjikan",
-      "openNow": "Sudah dibuka",
+      "openNow": "Masih terbuka",
       "rto": "{rto} RTO, {open} masih dalam proses pengembalian",
       "byPromised": "Sesuai tanggal yang dijanjikan",
       "billed": "{count} ditagih",
@@ -6650,7 +6665,7 @@
     },
     "section": {
       "attention": "Perlu perhatian",
-      "pickupsNotCollected": "Penjemputan yang belum diambil",
+      "pickupsNotCollected": "Pengambilan yang belum dilakukan",
       "shippedDelivered": "Dikirim dan terkirim",
       "zoneTime": "Waktu pengantaran per zona"
     },
@@ -6659,14 +6674,14 @@
       "chartAria": "Pengiriman dan pengantaran selama periode ini",
       "awaiting": "{awaiting} pengiriman memiliki AWB tetapi belum ada permintaan penjemputan. {pending} permintaan tertunda.",
       "awaitingMissed": "{awaiting} pengiriman memiliki AWB tetapi belum ada permintaan penjemputan. {pending} permintaan tertunda, {missed} melewati tanggalnya.",
-      "noPickups": "Semua permintaan penjemputan telah diambil.",
+      "noPickups": "Semua permintaan pengambilan sudah diambil.",
       "noDeliveries": "Tidak ada pengantaran dalam periode ini.",
       "days": "{count} hari",
       "zonesNote": "Zona dan jumlah hari yang dijanjikan berasal dari pengaturan estimasi pengantaran."
     },
     "insights": {
       "title": "Pengiriman Delhivery",
-      "subject": "Kiriman",
+      "subject": "Pengiriman",
       "unit": "pengiriman",
       "empty": "Tidak ada pengiriman dalam rentang ini.",
       "status": "Status",
@@ -6709,7 +6724,7 @@
       "drafts": "Draf"
     },
     "overview": {
-      "noEnd": "Tanpa batas akhir",
+      "noEnd": "Tanpa batas waktu",
       "scheduled": "{count, plural, other {{shown} terjadwal}}",
       "productOffers": "Penawaran produk",
       "empty": "Belum ada penawaran produk",
@@ -6732,7 +6747,7 @@
       "status": {
         "live": "Aktif",
         "scheduled": "Terjadwal",
-        "ended": "Telah berakhir",
+        "ended": "Berakhir",
         "hidden": "Disembunyikan"
       }
     },
@@ -6745,11 +6760,11 @@
         "wallet": "Dompet"
       },
       "loadFailed": "Tidak dapat memuat penawaran dari Razorpay",
-      "updateFailed": "Pembaruan gagal",
+      "updateFailed": "Gagal memperbarui",
       "updated": "Penawaran diperbarui",
-      "intro": "Penawaran dibuat di dasbor Razorpay, bukan di sini — API Razorpay tidak mengizinkan pembuatan penawaran. Halaman ini mengatur penawaran mana dari akun Anda yang muncul di halaman produk, bagaimana teksnya, dan urutannya.",
+      "intro": "Penawaran dibuat di dasbor Razorpay, bukan di sini, karena API Razorpay tidak mengizinkan pembuatannya. Halaman ini mengatur penawaran mana dari akun Anda yang muncul di halaman produk, bagaimana teksnya, dan dalam urutan apa.",
       "readFailed": "Tidak dapat membaca penawaran dari Razorpay — lihat di bawah.",
-      "summary": "{active, plural, other {{active} aktif di akun}} · {shown, plural, other {{shown} ditampilkan di toko}}",
+      "summary": "{active, plural, other {{active} aktif di akun}} · {shown, plural, other {{shown} ditampilkan di situs toko}}",
       "testMode": "Penawaran tidak dapat ditampilkan dengan kunci uji",
       "noKeys": "Kunci Razorpay belum dikonfigurasi",
       "unreachable": "Tidak dapat terhubung ke Razorpay",
@@ -6779,7 +6794,7 @@
         "products": "Produk",
         "status": "Status"
       },
-      "noImage": "Tanpa gambar",
+      "noImage": "Tidak ada gambar",
       "intro": "Penawaran mengelompokkan produk dalam satu tema (misalnya promo musim panas) dengan tanggal mulai dan berakhir sendiri. Buka penawaran untuk mengatur judul, tanggal, dan produk di dalamnya.",
       "cardHint": "Gambar kartu, warna, dan lencana diatur di Pengaturan > Beranda > Slider Penawaran.",
       "search": "Cari penawaran...",
@@ -6795,7 +6810,7 @@
     "detail": {
       "lockedByOther": "Orang lain sedang mengedit penawaran ini",
       "saveFailed": "Gagal menyimpan",
-      "publishFailed": "Gagal menerbitkan",
+      "publishFailed": "Gagal memublikasikan",
       "published": "Penawaran dipublikasikan",
       "discardTitle": "Buang draf ini?",
       "discardMessage": "Perubahan di dalamnya akan hilang; penawaran yang sudah dipublikasikan tidak terpengaruh.",
@@ -6837,8 +6852,8 @@
     "addSingle": "Tambahkan satu produk",
     "searchPlaceholder": "Cari produk berdasarkan nama atau SKU…",
     "searching": "Mencari…",
-    "alreadyAdded": "ditambahkan",
-    "noMatches": "Tidak ada yang cocok",
+    "alreadyAdded": "sudah ditambahkan",
+    "noMatches": "Tidak ada hasil yang cocok",
     "byCategory": "Tetapkan berdasarkan kategori",
     "chooseCategory": "Pilih kategori",
     "categoryHint": "Termasuk subkategorinya. Hanya produk aktif yang ditambahkan.",
@@ -6931,14 +6946,14 @@
         "verify": "Verifikasi"
       },
       "loadFailed": "Tidak dapat memuat ringkasan",
-      "compare": "{count, plural, other {dibandingkan {from} hingga {to}. Penilaian toko {rating} dari {shown} ulasan yang diterbitkan.}}",
+      "compare": "{count, plural, other {dibandingkan {from} hingga {to}. Penilaian toko {rating} dari {shown} ulasan yang dipublikasikan.}}",
       "verifiedCount": "{count, plural, other {{shown} pembelian terverifikasi}}",
       "reviewCount": "{count, plural, other {{shown} ulasan}}",
       "ofReviews": "{share} dari ulasan",
       "pendingSub": "terlama {days} hari, {negative} bintang 1-2",
       "allCaughtUp": "Semua sudah ditangani",
       "nothingAttention": "Tidak ada yang perlu ditindaklanjuti pada periode ini.",
-      "repliesNote": "Balasan ulasan belum disimpan, sehingga ulasan bintang 1-2 dicantumkan untuk ditindaklanjuti dengan pelanggan.",
+      "repliesNote": "Balasan untuk ulasan belum disimpan, sehingga ulasan bintang 1-2 dicantumkan untuk ditindaklanjuti dengan pelanggan.",
       "noReviews": "Tidak ada ulasan pada periode ini.",
       "campaigns": "Kampanye",
       "funnel": {
@@ -6946,7 +6961,7 @@
         "messages": "{count, plural, other {{shown} pesan ({emails} email)}}",
         "opened": "Dibuka",
         "clicked": "Diklik",
-        "reviewed": "Ditinjau"
+        "reviewed": "Diulas"
       },
       "conversion": "Konversi {rate}. Pembukaan dan klik hanya dilacak untuk email.",
       "conversionPrevious": "{count, plural, other {Konversi {rate} (sebelumnya {previous} dari {orders} pesanan). Pembukaan dan klik hanya dilacak untuk email.}}",
@@ -6959,7 +6974,7 @@
       "ratingFrom": "{rating} dari {total}",
       "noNegative": "Tidak ada ulasan bintang 1-2 pada periode ini.",
       "negativeOfNew": "{negative} dari {total} baru",
-      "footnote": "Penilaian produk menggunakan semua ulasan hingga {date} (diterbitkan dan tertunda), minimal {min} ulasan."
+      "footnote": "Penilaian produk menggunakan semua ulasan hingga {date} (yang dipublikasikan dan yang tertunda), minimal {min} ulasan."
     }
   },
   "subscriptions": {
@@ -6971,9 +6986,9 @@
     },
     "status": {
       "active": "Aktif",
-      "authenticated": "Mulai",
+      "authenticated": "Memulai",
       "created": "Menunggu pembayaran",
-      "pending": "Pembayaran sedang dicoba ulang",
+      "pending": "Pembayaran dicoba ulang",
       "halted": "Pembayaran gagal",
       "paused": "Dijeda",
       "cancelled": "Dibatalkan",
@@ -7029,7 +7044,7 @@
       "haltedSub": "{halted} dihentikan, {retrying} sedang dicoba ulang",
       "note": "Aktif, MRR, dan perpanjangan gagal dihitung per saat ini; MRR menormalkan paket mingguan, triwulanan, dan tahunan menjadi bulanan. Churn adalah jumlah pembatalan dalam periode dibagi langganan yang aktif di awal periode.",
       "noFailedRenewals": "Tidak ada perpanjangan gagal",
-      "halted": "Terhenti",
+      "halted": "Dihentikan",
       "retrying": "Sedang dicoba ulang",
       "chartAria": "Langganan baru dan dibatalkan serta penagihan dari waktu ke waktu",
       "noneDue": "Tidak ada perpanjangan yang jatuh tempo minggu ini"
@@ -7039,7 +7054,7 @@
       "unit": "langganan",
       "noun": "langganan dimulai",
       "empty": "Tidak ada langganan yang dimulai dalam rentang ini.",
-      "billing": "Tagihan",
+      "billing": "Penagihan",
       "allBilling": "Semua penagihan",
       "weekly": "Langganan · mingguan"
     },
@@ -7070,7 +7085,7 @@
       "syncRazorpay": "Sinkronkan dari Razorpay",
       "pause": "Jeda",
       "resume": "Lanjutkan",
-      "retryPayment": "Coba lagi pembayaran",
+      "retryPayment": "Coba bayar lagi",
       "cancelAtEnd": "Batalkan di akhir siklus",
       "cancelNow": "Batalkan sekarang",
       "failed": "Tindakan gagal",
@@ -7106,7 +7121,7 @@
     }
   },
   "returns": {
-    "title": "Pengembalian barang",
+    "title": "Pengembalian Barang",
     "description": "Tingkat pengembalian barang, alasan, dan pengembalian dana, serta permintaan aktif untuk ditinjau, dilacak, dan dinilai",
     "tabs": {
       "overview": "Ringkasan",
@@ -7117,8 +7132,8 @@
       "intro": "Pernyataan pembatalan dari halaman pembatalan toko Anda. Periksa pesanan dan apakah setiap pernyataan masuk tepat waktu, lakukan pengembalian dana secara manual, lalu tandai sebagai sudah ditangani.",
       "show": "Tampilkan",
       "status": {
-        "open": "Buka",
-        "handled": "Sudah ditangani",
+        "open": "Terbuka",
+        "handled": "Ditangani",
         "all": "Semua"
       },
       "received": "Diterima {when}",
@@ -7129,8 +7144,8 @@
       "email": "Email",
       "handledBy": "Ditangani oleh {name} pada {when}",
       "handledOn": "Ditangani pada {when}",
-      "markHandled": "Tandai selesai",
-      "handledToast": "Ditandai sebagai sudah ditangani",
+      "markHandled": "Tandai sudah ditangani",
+      "handledToast": "Ditandai sudah ditangani",
       "empty": {
         "open": "Tidak ada pembatalan yang terbuka",
         "handled": "Belum ada pembatalan yang ditangani",
@@ -7164,7 +7179,7 @@
       "valueRequested": "Nilai yang diminta",
       "refunded": "Dana dikembalikan",
       "timeToClose": "Waktu penyelesaian",
-      "openNow": "Sudah dibuka",
+      "openNow": "Masih terbuka",
       "ofDelivered": "Dari {count} yang terkirim",
       "unitsSub": "{count, plural, other {{shown} unit}}",
       "closedSub": "{count, plural, other {{shown} selesai}}",
@@ -7185,7 +7200,7 @@
     },
     "stage": {
       "waitingApproval": "Menunggu persetujuan",
-      "noPickup": "Disetujui, penjemputan belum dipesan",
+      "noPickup": "Disetujui, belum ada pengambilan yang dijadwalkan",
       "comingBack": "Dalam perjalanan kembali",
       "toInspect": "Diterima, perlu diperiksa",
       "toRefund": "Diperiksa, perlu pengembalian dana"
@@ -7206,7 +7221,7 @@
       "defective": "Cacat",
       "wrongItem": "Barang salah",
       "notAsDescribed": "Tidak sesuai deskripsi",
-      "damaged": "Rusak dalam pengiriman",
+      "damaged": "Rusak selama pengiriman",
       "other": "Lainnya",
       "withdrawal": "Pembatalan, tanpa alasan"
     },
@@ -7251,7 +7266,7 @@
       "photos": "Foto pelanggan ({count})",
       "photoN": "Foto pengembalian barang {n}",
       "completeRestock": "Penilaian selesai — <b>{condition}</b> (akan dimasukkan kembali ke stok)",
-      "completeNoRestock": "Penilaian selesai — <b>{condition}</b> (tidak dimasukkan kembali ke stok)",
+      "completeNoRestock": "Penilaian selesai — <b>{condition}</b> (tidak dikembalikan ke stok)",
       "itemValuation": "Penilaian Barang",
       "notes": "Catatan penilaian (opsional)",
       "notesPlaceholder": "mis. layar retak, kemasan sobek...",
@@ -7292,7 +7307,7 @@
     },
     "overview": {
       "rate": "Tingkat penggantian",
-      "closed": "Tutup",
+      "closed": "Ditutup",
       "waitingSub": "{count, plural, other {{shown} menunggu persetujuan}}"
     },
     "card": {
@@ -7309,8 +7324,8 @@
     },
     "optionHint": {
       "good": "Penggantian dapat dikirim",
-      "defective": "Penggantian tidak dapat dikirim",
-      "damaged": "Penggantian tidak dapat dikirim"
+      "defective": "Tidak dapat mengirim barang pengganti",
+      "damaged": "Tidak dapat mengirim barang pengganti"
     },
     "empty": {
       "filtered": "Tidak ada penggantian yang sesuai dengan filter ini",
@@ -7321,7 +7336,7 @@
     }
   },
   "shelving": {
-    "title": "Rak",
+    "title": "Penataan rak",
     "description": "Gudang, lokasi, dan penempatan stok",
     "tabs": {
       "overview": "Ringkasan",
@@ -7334,16 +7349,16 @@
         "utilisation": "Pemanfaatan",
         "productsShelved": "Produk di rak",
         "unshelvedProducts": "Produk belum di rak",
-        "shelfMovements": "Pergerakan rak",
+        "shelfMovements": "Pergerakan tingkat rak",
         "unitsMoved": "Unit dipindahkan"
       },
       "needsAttention": "Perlu perhatian"
     },
     "insights": {
-      "title": "Pergerakan rak",
+      "title": "Pergerakan tingkat rak",
       "unit": "pergerakan",
       "noun": "pergerakan",
-      "empty": "Tidak ada pergerakan rak dalam rentang ini.",
+      "empty": "Tidak ada pergerakan tingkat rak dalam rentang ini.",
       "weekly": "Ditambahkan dan dikeluarkan · mingguan"
     },
     "errors": {
@@ -7367,7 +7382,7 @@
       "aisle": "Lorong",
       "selectWarehouseFirst": "Pilih gudang terlebih dahulu",
       "rack": "Rak",
-      "shelf": "Ambalan",
+      "shelf": "Tingkat Rak",
       "off": "nonaktif",
       "editWarehouse": "Edit gudang",
       "deleteWarehouse": "Hapus gudang"
@@ -7400,8 +7415,8 @@
       "allAisles": "Semua lorong",
       "rack": "Rak",
       "allRacks": "Semua rak",
-      "shelfBin": "Ambalan / Bin",
-      "allShelves": "Semua ambalan",
+      "shelfBin": "Tingkat rak / Bin",
+      "allShelves": "Semua tingkat rak",
       "locations": "Lokasi",
       "all": "Semua",
       "none": "Tidak ada",
@@ -7424,15 +7439,15 @@
       "namePlaceholder": "Toko Utama",
       "code": "Kode (ID singkat)",
       "address": "Alamat (opsional)",
-      "codeLocked": "Terkunci: label ambalan sudah menggunakan kode ini."
+      "codeLocked": "Terkunci: label tingkat rak sudah menggunakan kode ini."
     },
     "saving": "Menyimpan…",
     "locationForm": {
-      "required": "Lorong, rak, dan ambalan wajib diisi",
+      "required": "Lorong, rak, dan tingkat rak wajib diisi",
       "aisle": "Lorong",
       "rack": "Rak",
-      "shelf": "Ambalan",
-      "bin": "Rak",
+      "shelf": "Tingkat Rak",
+      "bin": "Bin",
       "optional": "(opsional)",
       "notes": "Catatan (opsional)",
       "notesPlaceholder": "mis. Khusus barang pecah belah"
@@ -7465,8 +7480,8 @@
       "title": "Tetapkan stok ke <loc>{code}</loc>",
       "productSku": "Produk / SKU",
       "searchPlaceholder": "Cari produk atau SKU…",
-      "totalInventory": "Total inventaris",
-      "onShelves": "Di rak: <b>{amount} {unit}</b>",
+      "totalInventory": "Total persediaan",
+      "onShelves": "Di tingkat rak: <b>{amount} {unit}</b>",
       "available": "{amount} tersedia",
       "allAllocated": "Semua sudah dialokasikan",
       "quantity": "Jumlah yang ditetapkan ({unit})",
@@ -7498,7 +7513,7 @@
     "downloadCount": "Unduh PDF — {count, plural, other {{count} label}}",
     "downloadFailed": "Gagal mengunduh",
     "preview": "Pratinjau",
-    "sheetStock": "Jenis lembar: {name}.",
+    "sheetStock": "Stok lembar: {name}.",
     "actualSize": "Cetak dengan ukuran sebenarnya (100%), bukan disesuaikan dengan halaman.",
     "size": "Ukuran",
     "format": "Format",
@@ -7508,7 +7523,7 @@
   "batchLabels": {
     "addedSerial": "Nomor seri {serial} ditambahkan",
     "notFound": "Tidak ditemukan: {code}",
-    "noSerials": "Tidak ada nomor seri yang tersedia untuk produk ini",
+    "noSerials": "Tidak ada nomor serial yang tersedia untuk produk ini",
     "lookupFailed": "Pencarian gagal",
     "productCodeScanLot": "Itu adalah kode produk. Pindai barcode lot.",
     "noBatchMatches": "Tidak ada batch yang cocok dengan {code}",
@@ -7528,7 +7543,7 @@
     "selectSerials": "Pilih nomor seri",
     "serialHint": "Pilih produk bernomor seri untuk mencetak stiker nomor serinya. Anda juga dapat memindai produk/nomor seri dengan pemindai perangkat keras.",
     "serialSearchPlaceholder": "Cari produk bernomor seri berdasarkan nama atau SKU…",
-    "noSerialProducts": "Tidak ada produk bernomor seri dengan nomor seri yang tersedia.",
+    "noSerialProducts": "Tidak ada produk berserial dengan nomor serial yang tersedia.",
     "inStock": "{count} tersedia",
     "productName": "Produk: <b>{name}</b>",
     "changeProduct": "Ganti produk",
@@ -7543,7 +7558,7 @@
     "tabs": {
       "product": "Produk",
       "batch": "Produk batch",
-      "serial": "Produk bernomor seri"
+      "serial": "Produk serial"
     },
     "generateFailed": "Gagal membuat label",
     "selectToDownload": "Pilih produk untuk diunduh",
@@ -7552,7 +7567,7 @@
     "allCategories": "Semua kategori",
     "allSubcategories": "Semua subkategori",
     "searchPlaceholder": "Cari berdasarkan nama, varian, atau SKU…",
-    "noProducts": "Produk tidak ditemukan",
+    "noProducts": "Tidak ada produk yang ditemukan",
     "selectedCount": "Dipilih — {count, plural, other {{count} item}}",
     "clearAll": "Hapus semua",
     "qty": "jml",
@@ -7602,7 +7617,7 @@
       "delivered": "Terkirim",
       "granted": "Akses diberikan",
       "cancelled": "Dibatalkan",
-      "cancelRequested": "Pembatalan Diajukan",
+      "cancelRequested": "Pembatalan Diminta",
       "cancelRejected": "Pembatalan Ditolak",
       "returnRequested": "Pengembalian Barang Diajukan",
       "returnApproved": "Pengembalian Barang Disetujui",
@@ -7632,7 +7647,7 @@
     "orderLookupFailed": "Tidak dapat mencari pesanan. Periksa koneksi Anda.",
     "productLookupFailed": "Tidak dapat mencari produk. Periksa koneksi Anda.",
     "serverError": "Kesalahan server {status}",
-    "updateFailed": "Pembaruan gagal",
+    "updateFailed": "Gagal memperbarui",
     "start": "Mulai Memindai",
     "enterManually": "Masukkan nomor pesanan secara manual",
     "closeScanner": "Tutup pemindai",
@@ -7654,12 +7669,12 @@
       "number": "Nomor Pesanan",
       "customer": "Pelanggan",
       "noUpdates": "Tidak ada pembaruan status lebih lanjut untuk pesanan ini.",
-      "updateTo": "Perbarui status menjadi:"
+      "updateTo": "Ubah status menjadi:"
     },
     "product": {
       "title": "Detail Produk",
       "stock": "Stok",
-      "inventory": "Inventaris",
+      "inventory": "Persediaan",
       "listed": "Ditayangkan",
       "pricing": "Harga (termasuk GST)",
       "sellingPrice": "Harga Jual",
@@ -7668,7 +7683,7 @@
       "category": "Kategori",
       "gtin": "GTIN / Barcode",
       "shelfLocations": "Lokasi Rak",
-      "noShelf": "Belum ditempatkan di rak mana pun"
+      "noShelf": "Belum ditetapkan ke tingkat rak mana pun"
     },
     "scanNext": "Pindai Berikutnya",
     "confirmShipped": "Konfirmasi Dikirim",
@@ -7685,9 +7700,9 @@
     },
     "kpi": {
       "productsWithBarcode": "Produk dengan barcode",
-      "serialInStock": "Unit berseri yang tersedia",
+      "serialInStock": "Unit serial tersedia",
       "serialSold": "Unit berseri terjual",
-      "serialReturned": "Unit berseri dikembalikan"
+      "serialReturned": "Unit serial dikembalikan"
     },
     "abroad": {
       "pricing": "Harga",
@@ -7705,10 +7720,10 @@
     "needsAttention": "Perlu perhatian",
     "kpi": {
       "toPack": "Perlu dikemas sekarang",
-      "late": "Terlambat dikirim",
+      "late": "Terlambat diserahkan ke kurir",
       "shippedToday": "Dikirim hari ini",
       "shippedInPeriod": "Dikirim dalam periode",
-      "avgDispatch": "Rata-rata waktu pengiriman"
+      "avgDispatch": "Rata-rata waktu penyerahan ke kurir"
     },
     "ordersNoun": "Pesanan",
     "footerNoun": "pesanan",
@@ -7720,7 +7735,7 @@
       "status": "Status",
       "total": "Total"
     },
-    "documents": "Documents",
+    "documents": "Dokumen",
     "status": {
       "pending": "Menunggu",
       "confirmed": "Dikonfirmasi",
@@ -7728,9 +7743,9 @@
       "shipped": "Dikirim",
       "out_for_delivery": "Dalam Pengantaran",
       "delivered": "Terkirim",
-      "granted": "Disetujui",
+      "granted": "Diberikan",
       "cancelled": "Dibatalkan",
-      "cancel_requested": "Pembatalan Diajukan",
+      "cancel_requested": "Pembatalan Diminta",
       "cancel_rejected": "Pembatalan Ditolak",
       "return_requested": "Pengembalian Barang Diajukan",
       "return_approved": "Pengembalian Barang Disetujui",
@@ -7822,11 +7837,11 @@
     "unsupportedType": "{name}: jenis file tidak didukung",
     "tooLarge": "{name} berukuran {size} MB; batasnya {limit} MB",
     "tooLong": "Durasi {name} {seconds} dtk; batasnya {limit} dtk",
-    "scopeFull": "Cakupan ini dapat memuat hingga {max} item.",
+    "scopeFull": "Bagian ini dapat memuat hingga {max} item.",
     "spinFrames": "Tampilan 360° memerlukan minimal 2 bingkai",
     "badVideoLink": "Tempel tautan YouTube atau Vimeo",
     "product": "Produk",
-    "scopeNav": "Cakupan media",
+    "scopeNav": "Bagian media",
     "savedVariantsHint": "Varian yang disimpan akan muncul di sini.",
     "itemCount": "{count}/{max} item",
     "ownMedia": "media sendiri",
@@ -7930,19 +7945,19 @@
     "sacSuggestions": "Kode SAC umum",
     "gstSlab": "GST {rate}%",
     "sacCodes": {
-      "9987": "Layanan pemeliharaan, perbaikan, dan pemasangan (pos)",
-      "996511": "Angkutan barang melalui jalan darat (GTA: 18% dengan ITC, atau 5% tanpa ITC)",
-      "996812": "Layanan kurir",
-      "997139": "Asuransi non-jiwa lainnya (paket perlindungan yang dijamin perusahaan asuransi)",
-      "998346": "Pengujian dan analisis teknis, termasuk kalibrasi",
       "998540": "Layanan pengemasan (pengemasan ditagih sebagai layanan tersendiri)",
-      "998711": "Pemeliharaan dan perbaikan produk logam fabrikasi, mesin, dan peralatan",
-      "998717": "Pemeliharaan dan perbaikan mesin komersial dan industri",
-      "998719": "Pemeliharaan dan perbaikan mesin dan peralatan lainnya (AMC, garansi yang dijual terpisah)",
+      "996812": "Layanan kurir",
+      "996511": "Angkutan barang melalui jalan darat (GTA: 18% dengan ITC, atau 5% tanpa ITC)",
       "998732": "Pemasangan mesin dan peralatan industri serta jasa",
       "998736": "Pemasangan mesin dan aparatus listrik",
       "998739": "Pemasangan barang lainnya",
-      "999293": "Pelatihan dan pembinaan komersial"
+      "998717": "Pemeliharaan dan perbaikan mesin komersial dan industri",
+      "998719": "Pemeliharaan dan perbaikan mesin dan peralatan lainnya (AMC, garansi yang dijual terpisah)",
+      "998711": "Pemeliharaan dan perbaikan produk logam fabrikasi, mesin, dan peralatan",
+      "998346": "Pengujian dan analisis teknis, termasuk kalibrasi",
+      "999293": "Pelatihan dan pembinaan komersial",
+      "997139": "Asuransi non-jiwa lainnya (paket perlindungan yang dijamin perusahaan asuransi)",
+      "9987": "Layanan pemeliharaan, perbaikan, dan pemasangan (pos)"
     }
   },
   "productExtras": {
@@ -7954,7 +7969,7 @@
     "enriched": "Diperkaya {date}",
     "notEnriched": "Belum diperkaya",
     "enrichPending": "Pengayaan AI berjalan setelah dipublikasikan dan mengisi bagian ini untuk pencarian.",
-    "faqs": "Tanya Jawab",
+    "faqs": "FAQ",
     "questionCount": "{count, plural, other {{count} pertanyaan}}",
     "faqFailed": "Tidak dapat membuat FAQ",
     "noFaqs": "Tidak ada FAQ. Ditampilkan di halaman produk di bawah deskripsi.",
@@ -7984,9 +7999,9 @@
     "aiRows": {
       "productType": "Jenis produk",
       "description": "Deskripsi",
-      "whoUsesIt": "Siapa yang menggunakannya",
-      "application": "Aplikasi",
-      "useCases": "Kasus penggunaan",
+      "whoUsesIt": "Siapa penggunanya",
+      "application": "Penggunaan",
+      "useCases": "Kegunaan",
       "features": "Fitur",
       "keywords": "Kata Kunci",
       "searchTags": "Tag pencarian"
@@ -7996,9 +8011,9 @@
     "override": {
       "title": "Stok yang ada menghalangi perubahan ini",
       "message": {
-        "product": "{reason}\n\nTimpa: atur stok menjadi 0 dan hapus semua nomor seri, lokasi rak, dan batch untuk produk ini (serta semua yang mewarisinya) saat Anda memublikasikan. Nomor seri yang sudah terjual atau dipesan akan tetap disimpan. Tindakan ini tidak dapat dibatalkan setelah dipublikasikan. Lanjutkan?",
-        "variant": "{reason}\n\nTimpa: atur stok menjadi 0 dan hapus semua nomor seri, lokasi rak, dan batch untuk varian ini (serta semua yang mewarisinya) saat Anda memublikasikan. Nomor seri yang sudah terjual atau dipesan akan tetap disimpan. Tindakan ini tidak dapat dibatalkan setelah dipublikasikan. Lanjutkan?",
-        "subVariant": "{reason}\n\nTimpa: atur stok menjadi 0 dan hapus semua nomor seri, lokasi rak, dan batch untuk subvarian ini (serta semua yang mewarisinya) saat Anda memublikasikan. Nomor seri yang sudah terjual atau dipesan akan tetap disimpan. Tindakan ini tidak dapat dibatalkan setelah dipublikasikan. Lanjutkan?"
+        "product": "{reason}\n\nPenimpaan: saat dipublikasikan, stok akan diatur menjadi 0 dan semua nomor seri, lokasi rak, serta batch untuk produk ini (dan semua yang mewarisinya) akan dihapus. Nomor seri yang sudah terjual atau dipesan tetap disimpan. Tindakan ini tidak dapat dibatalkan setelah dipublikasikan. Lanjutkan?",
+        "variant": "{reason}\n\nPenimpaan: saat dipublikasikan, stok akan diatur menjadi 0 dan semua nomor seri, lokasi rak, serta batch untuk varian ini (dan semua yang mewarisinya) akan dihapus. Nomor seri yang sudah terjual atau dipesan tetap disimpan. Tindakan ini tidak dapat dibatalkan setelah dipublikasikan. Lanjutkan?",
+        "subVariant": "{reason}\n\nPenimpaan: saat dipublikasikan, stok akan diatur menjadi 0 dan semua nomor seri, lokasi rak, serta batch untuk sub-varian ini (dan semua yang mewarisinya) akan dihapus. Nomor seri yang sudah terjual atau dipesan tetap disimpan. Tindakan ini tidak dapat dibatalkan setelah dipublikasikan. Lanjutkan?"
       },
       "confirm": "Timpa saat dipublikasikan",
       "keep": "Pertahankan satuan saat ini"
@@ -8011,7 +8026,7 @@
       "message": {
         "product": "Satuan yang diatur pada produk ini akan dihapus.",
         "variant": "Satuan yang diatur pada varian ini akan dihapus.",
-        "subVariant": "Satuan yang diatur pada subvarian ini akan dihapus."
+        "subVariant": "Satuan yang diatur pada sub-varian ini akan dihapus."
       },
       "confirm": "Atur ulang"
     },
@@ -8035,9 +8050,9 @@
     "delete": {
       "title": "Hapus satuan ini?",
       "message": {
-        "product": "{name} telah dihapus dari produk ini.",
-        "variant": "{name} telah dihapus dari varian ini.",
-        "subVariant": "{name} telah dihapus dari subvarian ini."
+        "product": "{name} akan dihapus dari produk ini.",
+        "variant": "{name} akan dihapus dari varian ini.",
+        "subVariant": "{name} akan dihapus dari sub-varian ini."
       }
     },
     "noneConfigured": "Belum ada satuan jual yang diatur.",
@@ -8145,7 +8160,7 @@
     "activeTitle": "Aktif — klik untuk menonaktifkan",
     "inactiveTitle": "Nonaktif — klik untuk mengaktifkan",
     "on": "aktif",
-    "off": "nonaktif",
+    "off": "diskon",
     "minQty": "Jml min.",
     "minQtyPlaceholder": "mis. 10 {unit}",
     "priceExGst": "Harga (belum termasuk GST)",
@@ -8165,7 +8180,7 @@
     "productPriceTitle": "Harga jual produk (termasuk GST) per satuan DASAR",
     "resetVariant": "Kembalikan ke default varian",
     "resetProduct": "Kembalikan ke default produk",
-    "override": "Ganti",
+    "override": "Ganti pengaturan",
     "editUnit": "Edit satuan",
     "setUnit": "Atur satuan",
     "dimensionLabel": "Dimensi",
@@ -8213,9 +8228,9 @@
       "subVariantOf": "Subvarian \"{name}\" dari \"{variant}\""
     },
     "price": {
-      "notNumber": "{field, select, price {Harga jual} mrp {MRP} priceExGst {Harga jual (tanpa GST)} mrpExGst {MRP (tanpa GST)} cost {Harga pokok} other {Harga pokok}} harus berupa angka.",
-      "negative": "{field, select, price {Harga jual} mrp {MRP} priceExGst {Harga jual (tanpa GST)} mrpExGst {MRP (tanpa GST)} cost {Harga pokok} other {Harga pokok}} tidak boleh negatif.",
-      "tooLarge": "{field, select, price {Harga jual} mrp {MRP} priceExGst {Harga jual (tanpa GST)} mrpExGst {MRP (tanpa GST)} cost {Harga pokok} other {Harga pokok}} terlalu besar.",
+      "notNumber": "{field, select, price {Harga jual} mrp {MRP} priceExGst {Harga jual (belum termasuk GST)} mrpExGst {MRP (belum termasuk GST)} cost {Harga pokok} other {Harga pokok}} harus berupa angka.",
+      "negative": "{field, select, price {Harga jual} mrp {MRP} priceExGst {Harga jual (belum termasuk GST)} mrpExGst {MRP (belum termasuk GST)} cost {Harga pokok} other {Harga pokok}} tidak boleh negatif.",
+      "tooLarge": "{field, select, price {Harga jual} mrp {MRP} priceExGst {Harga jual (belum termasuk GST)} mrpExGst {MRP (belum termasuk GST)} cost {Harga pokok} other {Harga pokok}} terlalu besar.",
       "discountRange": "Diskon harus antara 0 dan 100%.",
       "priceRequired": "Harga jual wajib diisi untuk memublikasikan.",
       "aboveMrp": "Harga jual (₹{price}) tidak boleh lebih tinggi dari MRP (₹{mrp}).",
@@ -8242,7 +8257,7 @@
       "sameSku": "Varian \"{first}\" dan \"{second}\" memiliki SKU yang sama, yaitu \"{sku}\". Ganti nama salah satunya.",
       "nameNeedsAlnum": "Nama varian \"{name}\" harus mengandung huruf atau angka (nama ini digunakan untuk membentuk SKU).",
       "usedByProduct": "SKU \"{sku}\" sudah digunakan oleh produk \"{name}\". Gunakan SKU lain.",
-      "usedByOther": "SKU \"{sku}\" sudah digunakan oleh {kind, select, variant {varian} other {sub-varian}} dari \"{name}\". Ubah SKU produk ini atau ganti nama varian."
+      "usedByOther": "SKU \"{sku}\" sudah digunakan oleh {kind, select, variant {varian} other {subvarian}} dari \"{name}\". Ubah SKU produk ini atau ganti nama varian tersebut."
     },
     "db": {
       "skuExists": "Produk dengan SKU \"{value}\" sudah ada. Gunakan SKU lain.",
@@ -8278,9 +8293,9 @@
     "tab": "Add-on",
     "intro": "Biaya terpisah seperti pengemasan, pengantaran, atau kunjungan pemasangan. Tambahkan ke penawaran harga, faktur, atau penjualan tunai mana pun sebagai baris biasa yang dapat diedit.",
     "empty": "Belum ada biaya tambahan. Tambahkan biaya yang Anda tagih secara terpisah, seperti pengemasan atau pengantaran, lalu pilih dari penawaran harga, faktur, atau penjualan tunai mana pun.",
-    "loading": "Memuat biaya tambahan",
+    "loading": "Memuat add-on",
     "loadFailed": "Tidak dapat memuat add-on: {error}",
-    "add": "Tambah biaya tambahan",
+    "add": "Tambah add-on",
     "name": "Nama",
     "namePlaceholder": "Pengemasan dan penanganan",
     "description": "Deskripsi",
@@ -8302,7 +8317,7 @@
     "save": "Simpan",
     "saving": "Menyimpan",
     "delete": "Hapus",
-    "deleteConfirm": "Hapus biaya tambahan \"{name}\"? Baris yang sudah ada di dokumen tidak akan berubah.",
+    "deleteConfirm": "Hapus add-on \"{name}\"? Baris yang sudah ada di dokumen tidak akan berubah.",
     "saveFailed": "Tidak dapat menyimpan biaya tambahan.",
     "deleteFailed": "Tidak dapat menghapus biaya tambahan.",
     "noPermission": "Anda tidak memiliki akses ke biaya tambahan.",
@@ -8317,12 +8332,12 @@
       "tooMany": "Anda telah mencapai batas biaya tambahan."
     },
     "picker": {
-      "button": "Tambah biaya tambahan",
+      "button": "Tambah add-on",
       "title": "Sisipkan biaya terpisah seperti pengemasan atau pengantaran",
       "search": "Cari biaya tambahan",
       "list": "Add-on",
       "empty": "Belum ada biaya tambahan. Tambahkan di tab Biaya tambahan.",
-      "loading": "Memuat biaya tambahan",
+      "loading": "Memuat add-on",
       "forbidden": "Anda tidak memiliki akses ke biaya tambahan.",
       "failed": "Tidak dapat memuat biaya tambahan.",
       "gstOfGoods": "GST barang",
@@ -8332,7 +8347,7 @@
   "manualPay": {
     "tab": "Transfer bank dan metode lainnya",
     "txnMethod": "Metode pembayaran manual",
-    "reference": "ID transaksi",
+    "reference": "ID Transaksi",
     "paidOn": "Tanggal pembayaran",
     "copyReference": "Salin ID transaksi",
     "noFiles": "Tidak ada tangkapan layar yang dikirim. Periksa pembayaran di akun Anda.",
@@ -8373,11 +8388,11 @@
     "addBand": "Tambah rentang",
     "removeBand": "Hapus rentang",
     "freeThreshold": "Gratis mulai dari",
-    "freeThresholdHint": "Pesanan dengan subtotal sebesar atau di atas jumlah ini mendapatkan gratis ongkir. Biarkan kosong jika tidak ada gratis ongkir.",
-    "transit": "Hari dalam perjalanan",
+    "freeThresholdHint": "Pesanan dengan subtotal sebesar ini atau lebih mendapat gratis ongkir. Kosongkan jika tidak ada gratis ongkir.",
+    "transit": "Hari dalam pengiriman",
     "transitHint": "Ditampilkan sebagai perkiraan pengantaran. Opsional.",
-    "transitMin": "Dari",
-    "transitMax": "Kepada",
+    "transitMin": "Minimum",
+    "transitMax": "Maksimum",
     "moveUp": "Pindahkan ke atas",
     "moveDown": "Pindahkan ke bawah",
     "remove": "Hapus zona",

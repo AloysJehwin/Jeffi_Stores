@@ -1,69 +1,146 @@
 {
   "metaTitle": "Stasiun pengemasan",
   "title": "Stasiun pengemasan",
+  "description": "Kemas pesanan keluar, segel kotaknya, dan serahkan paket ke kurir.",
   "tabs": {
     "overview": "Ringkasan",
-    "dispatch": "Kirim",
+    "bench": "Meja kemas",
+    "dispatch": "Penyerahan ke kurir",
+    "hold": "Ditahan",
+    "packaging": "Kemasan",
     "settings": "Pengaturan"
   },
   "overview": {
     "kpi": {
-      "toPack": "Untuk dikemas",
+      "toPack": "Siap dikemas",
+      "onHold": "Ditahan",
       "packed": "Dikemas",
-      "awaitingPickup": "Menunggu penjemputan",
-      "handedOver": "Telah diserahkan"
-    }
+      "awaitingPickup": "Menunggu penjemputan kurir",
+      "handedOver": "Diserahkan",
+      "cod": "Bayar di tempat perlu dikemas"
+    },
+    "sub": {
+      "toPack": "Pesanan terkonfirmasi yang menunggu meja kemas",
+      "onHold": "Ditahan untuk ditangani tim",
+      "packed": "Sudah disegel, belum dijemput",
+      "awaitingPickup": "Siap untuk kurir",
+      "handedOver": "Dalam 3 hari terakhir",
+      "cod": "Bayar di tempat di antara pesanan yang menunggu"
+    },
+    "waiting": "Terlama menunggu",
+    "held": "Terlama ditahan",
+    "allClear": "Tidak ada yang menunggu.",
+    "noneHeld": "Tidak ada yang ditahan.",
+    "open": "Buka meja kemas",
+    "viewHolds": "Lihat semua yang ditahan"
   },
   "warehouse": {
-    "none": "Gudang"
+    "none": "Gudang",
+    "empty": "Belum ada gudang aktif. Tambahkan di menu Gudang."
   },
   "scan": {
+    "placeholder": "Pindai pesanan, AWB, SKU, atau rak",
     "camera": "Pindai dengan kamera",
-    "saveToDismiss": "Nanti saja"
+    "cameraTitle": "Pindai kode",
+    "opened": "{order} dibuka",
+    "bin": "Rak {bin}: {count, plural, =0 {tidak ada barang dari pesanan ini} other {{count} barang untuk diambil}}",
+    "unknown": "Kode {code} tidak dikenali",
+    "openFirst": "Buka pesanan di meja kemas terlebih dahulu",
+    "packed": "{name} dikemas ({packed}/{qty})",
+    "full": "Barang tersebut sudah dikemas seluruhnya",
+    "wrong": "Barang salah: {code} tidak ada dalam pesanan ini",
+    "saveTo": "Simpan barcode {code} ke barang yang sedang Anda pegang:",
+    "saveToDismiss": "Nanti saja",
+    "barcodeSaved": "Barcode {code} disimpan ke produk",
+    "abroad": {
+      "placeholder": "Pindai pesanan, nomor resi, SKU, atau rak"
+    }
   },
   "badge": {
     "cod": "COD",
+    "codAmount": "COD {amount}",
     "note": "Catatan",
+    "gift": "Hadiah",
     "draft": "Draf"
   },
   "status": {
-    "packing": "Pengemasan",
+    "packing": "Dikemas",
+    "on_hold": "Ditahan",
     "packed": "Disegel",
-    "awaiting_pickup": "Menunggu penjemputan",
-    "handed_over": "Telah diserahkan",
+    "labelled": "Berlabel",
+    "awaiting_pickup": "Menunggu penjemputan kurir",
+    "handed_over": "Diserahkan",
     "cancelled": "Dibatalkan"
   },
   "queue": {
     "title": "Antrean",
+    "empty": "Tidak ada pesanan yang menunggu untuk gudang ini.",
+    "filter": "Filter berdasarkan pesanan, nama, atau kota",
     "noMatch": "Tidak ada yang cocok dengan filter ini.",
     "items": "{count, plural, other {{count} item}}"
   },
   "pick": {
-    "title": "Daftar pengambilan",
-    "toggle": "Daftar pengambilan"
+    "title": "Daftar ambil",
+    "toggle": "Daftar ambil",
+    "empty": "Tidak ada yang perlu diambil.",
+    "noBin": "Tanpa rak",
+    "filter": "Filter berdasarkan rak atau barang"
   },
   "bench": {
+    "inBox": "di dalam kotak, dibuka {time}",
+    "pickOne": "Pilih pesanan dari antrean atau pindai pesanan.",
+    "nothing": "Tidak ada yang menunggu. Pesanan baru yang sudah dikonfirmasi akan muncul di sini.",
+    "readOnly": "Anda dapat melihat stasiun ini. Untuk mengemas, diperlukan izin tulis pengemasan.",
+    "saveDraft": "Simpan draf",
+    "draftSaved": "{order} disimpan sebagai draf",
+    "draftSub": "Pesanan ini menunggu di urutan teratas antrean. Buka pesanan atau tautannya untuk melanjutkan.",
+    "copyLink": "Salin tautan ke pesanan ini",
     "linkCopied": "Tautan disalin"
   },
   "item": {
     "packed": "Dikemas",
-    "short": "Pendek",
+    "unpack": "Keluarkan satu",
+    "short": "Kurang",
     "damaged": "Rusak",
+    "done": "Sudah dikemas seluruhnya",
     "serialized": "Nomor seri",
     "lot": "Lot",
-    "add": "Tambah"
+    "shortN": "Kurang {count}",
+    "damagedN": "{count} rusak",
+    "serialPlaceholder": "Pindai atau ketik nomor seri",
+    "add": "Tambah",
+    "packedToast": "{name} dikemas",
+    "unpackedToast": "Satu {name} dikeluarkan",
+    "shortToast": "{name} ditandai kurang",
+    "damagedToast": "{name} ditandai rusak"
   },
   "box": {
     "title": "Kotak",
-    "suggested": "Disarankan"
+    "none": "Belum ada kotak. Tambahkan di Kemasan.",
+    "suggested": "Disarankan",
+    "own": "Paket tersendiri",
+    "fit": "Sesuai ukuran"
   },
   "weight": {
     "label": "Berat",
+    "unit": "Beralih antara gram dan kilogram",
     "expected": "Perkiraan sekitar {weight}"
+  },
+  "packages": {
+    "title": "Kotak dalam pesanan ini",
+    "add": "Tambah kotak lain",
+    "box": "Kotak {n}",
+    "remove": "Hapus kotak ini",
+    "assignHint": "Jumlah setiap barang yang dimasukkan ke kotak yang dipilih.",
+    "assignQty": "Jumlah {name} di kotak yang dipilih"
   },
   "photos": {
     "title": "Foto bukti",
-    "take": "Ambil foto"
+    "take": "Ambil foto",
+    "uploading": "Mengunggah",
+    "none": "Belum ada foto.",
+    "alt": "Foto {kind}",
+    "saved": "Foto disimpan"
   },
   "print": {
     "slip": "Slip pengemasan",
@@ -72,82 +149,222 @@
   },
   "labels": {
     "title": "Label",
+    "hint": "Untuk bagian atas setiap kemasan: nama barang dan jumlah isinya.",
     "count": "{count, plural, other {{count} label}}",
+    "mode": "Label per baris",
     "perLine": "Satu per baris",
+    "perUnit": "Satu per unit",
     "size": "Ukuran label",
     "sheet": "Lembar A4",
-    "print": "Cetak"
+    "pick": "Label {name}",
+    "times": "x{count}",
+    "capped": "Maksimal {max} label per baris.",
+    "preview": "Pratinjau, {size}",
+    "print": "Cetak",
+    "download": "Unduh"
   },
   "tally": {
     "packed": "Dikemas",
+    "packedOf": "{packed} dari {total}",
     "box": "Kotak",
     "weight": "Berat",
+    "issues": "Kurang atau rusak",
     "seal": "Stempel",
+    "sealNext": "Segel & lanjut {next}",
+    "next": "Paket berikutnya {next}",
     "close": "Selesai"
   },
   "seal": {
-    "booked": "AWB {awb}"
+    "blocked": "Belum siap disegel",
+    "done": "{order} disegel",
+    "booked": "AWB {awb}",
+    "problems": {
+      "incomplete": "Beberapa item belum dikemas",
+      "noBox": "Pilih kotak",
+      "noWeight": "Masukkan berat",
+      "noPhoto": "Ambil foto kotak yang sudah disegel",
+      "unassigned": "Tetapkan setiap item yang sudah dikemas ke sebuah kotak",
+      "noPackage": "Tambahkan kotak",
+      "weightOff": "Berat tidak sesuai dengan item"
+    }
   },
   "hold": {
+    "button": "Tahan",
+    "note": "Catatan untuk tim (opsional)",
+    "confirm": "Tahan pesanan",
+    "release": "Kembalikan ke meja kemas",
+    "banner": "Ditahan: {reason}",
+    "done": "Pesanan {order} ditahan",
     "reasons": {
+      "short": "Stok kurang",
       "damaged": "Rusak",
       "wrong_item": "Barang salah",
+      "address": "Masalah alamat",
       "other": "Lainnya"
     }
   },
+  "holds": {
+    "empty": "Tidak ada yang ditahan.",
+    "filter": "Filter berdasarkan pesanan, nama, atau alasan",
+    "age": "ditahan {age}",
+    "by": "oleh {name}",
+    "task": "Tugas",
+    "release": "Kembalikan ke meja kemas",
+    "reassign": "Pindahkan ke gudang lain",
+    "cancel": "Batalkan sesi",
+    "confirmCancel": "Konfirmasi pembatalan",
+    "noOtherWarehouse": "Tidak ada gudang aktif lainnya.",
+    "done": {
+      "release": "Pesanan {order} dikembalikan ke meja kemas",
+      "cancel": "Sesi pesanan {order} dibatalkan",
+      "reassign": "Pesanan {order} dipindahkan ke gudang lain"
+    }
+  },
   "dispatch": {
-    "title": "Kirim",
+    "title": "Penyerahan ke kurir",
+    "waiting": "Menunggu dikirim",
+    "parcelUnit": "{count, plural, other {paket}}",
+    "oldest": "Paling lama dikemas pada {time}",
+    "allClear": "Tidak ada yang menunggu. Paket yang sudah disegel akan muncul di sini.",
+    "stages": "Tahap penyerahan ke kurir",
+    "scanNext": "Pindai untuk menyerahkan",
+    "scanOn": "Serahkan saat dipindai",
+    "scanOnHint": "Setiap pemindaian menyerahkan satu paket",
+    "scanOffHint": "Pemindaian hanya mencari paket",
+    "conveyor": "Paket di konveyor",
+    "gate": "PINDAI",
+    "beltEmpty": "Tidak ada paket yang menunggu dikirim.",
     "columns": {
       "packed": "Dikemas",
-      "awaiting_pickup": "Menunggu penjemputan",
-      "handed_over": "Telah diserahkan"
+      "labelled": "Berlabel",
+      "awaiting_pickup": "Menunggu penjemputan kurir",
+      "handed_over": "Diserahkan"
     },
     "columnEmpty": "Tidak ada apa pun di sini.",
     "unbooked": "Belum dipesan",
     "noAwb": "Belum ada AWB",
     "boxes": "{count, plural, other {{count} kotak}}",
+    "book": "Pesan kurir",
+    "booked": "Dipesan {awb}",
     "printLabel": "Cetak label",
-    "markAwaiting": "Menunggu penjemputan",
-    "handOver": "Serahkan",
+    "markAwaiting": "Tandai menunggu penjemputan kurir",
+    "handOver": "Serahkan ke kurir",
+    "labelled": "Label {order} telah dicetak",
+    "awaiting": "Pesanan {order} menunggu dijemput kurir",
+    "handedOver": "{order} telah diserahkan",
+    "scanUnknown": "Tidak ada paket untuk {code} dalam penyerahan ke kurir",
     "abroad": {
-      "addTracking": "Tambahkan pelacakan"
+      "addTracking": "Tambahkan pelacakan",
+      "noTracking": "Belum ada nomor resi"
     }
   },
   "settings": {
-    "loading": "Memuat"
+    "open": "Pengaturan stasiun",
+    "title": "Pengaturan stasiun",
+    "loading": "Memuat",
+    "saved": "Pengaturan disimpan",
+    "tolerance": "Toleransi berat",
+    "toggles": {
+      "requireBox": {
+        "label": "Wajibkan kotak",
+        "hint": "Kotak harus dipilih sebelum disegel."
+      },
+      "requireWeight": {
+        "label": "Wajibkan berat",
+        "hint": "Setiap kotak harus ditimbang sebelum disegel."
+      },
+      "requireSealedPhoto": {
+        "label": "Wajibkan foto bukti",
+        "hint": "Minimal satu foto sebelum disegel."
+      },
+      "scanEachUnit": {
+        "label": "Hitung satu unit per kali",
+        "hint": "Tombol Dikemas menambahkan satu unit per tekan, bukan seluruh baris."
+      },
+      "autoBookOnSeal": {
+        "label": "Pesan pengiriman saat disegel",
+        "hint": "Memesan ke kurir segera setelah kotak disegel."
+      },
+      "autoPrintLabel": {
+        "label": "Cetak label saat disegel",
+        "hint": "Membuka label pengiriman setelah pemesanan berhasil."
+      }
+    }
   },
   "packaging": {
+    "add": "Tambah kemasan",
+    "addTitle": "Tambahkan kemasan",
+    "editTitle": "Edit kemasan",
+    "formHint": "Ukuran dalam dalam cm. Produk memilih kemasan berdasarkan kodenya.",
+    "search": "Cari nama, kode, atau barcode",
+    "filter": "Filter menurut jenis",
     "all": "Semua",
     "kinds": {
       "box": "Kotak",
-      "poly": "Plastik pembungkus",
+      "poly": "Plastik poly",
       "tube": "Tabung",
       "case": "Peti",
+      "envelope": "Amplop",
       "other": "Lainnya"
     },
+    "loading": "Memuat kemasan",
+    "emptyTitle": "Belum ada kemasan",
+    "emptyBody": "Tambahkan kotak, plastik poly, tabung, dan amplop yang Anda gunakan untuk pengiriman.",
+    "noMatch": "Tidak ada kemasan yang cocok.",
+    "inner": "Ukuran dalam",
+    "maxWeight": "Berat maks.",
+    "tare": "Tara",
     "cost": "Biaya",
+    "usedBy": "Digunakan oleh {count, plural, other {{count} produk}}",
+    "active": "{name} sedang digunakan",
+    "edit": "Edit {name}",
+    "delete": "Hapus {name}",
+    "deleteTitle": "Hapus kemasan ini?",
+    "deleteBody": "{count, plural, =0 {{name} akan dihapus.} other {{name} digunakan oleh {count} produk, jadi kemasan ini dinonaktifkan, bukan dihapus.}}",
     "name": "Nama",
     "code": "Kode",
+    "codeHint": "Kode yang disimpan produk, misalnya drill_box.",
     "kind": "Jenis",
     "length": "Panjang (cm)",
     "breadth": "Lebar (cm)",
     "height": "Tinggi (cm)",
+    "tareG": "Tara (g)",
+    "tareHint": "Berat kemasan kosong.",
+    "maxG": "Berat maks. (g)",
+    "costRs": "Biaya (Rs)",
     "barcode": "Barcode",
     "cancel": "Batal",
     "save": "Simpan",
     "toast": {
-      "deleted": "{name} dihapus"
+      "added": "Kemasan ditambahkan",
+      "updated": "Kemasan disimpan",
+      "on": "Kemasan diaktifkan",
+      "off": "Kemasan dinonaktifkan",
+      "deleted": "{name} dihapus",
+      "kept": "{name} sedang digunakan, jadi kemasan ini dinonaktifkan"
     }
   },
   "proof": {
-    "title": "Pengemasan"
+    "title": "Pengemasan",
+    "packedBy": "dikemas oleh {name}"
   },
   "events": {
     "scan": "Dipindai",
     "pack": "Dikemas",
+    "short": "Ditandai kurang",
+    "damaged": "Ditandai rusak",
+    "unpack": "Dikeluarkan",
     "wrong_item": "Barang salah",
+    "box": "Kotak dipilih",
+    "weight": "Berat ditetapkan",
+    "photo": "Foto diambil",
+    "hold": "Tahan pesanan",
+    "release": "Dilepas",
     "seal": "Disegel",
-    "handover": "Telah diserahkan",
+    "label": "Label dicetak",
+    "book": "Pengiriman dipesan",
+    "pickup": "Ditandai menunggu pengambilan",
+    "handover": "Diserahkan",
     "note": "Catatan"
   },
   "toast": {

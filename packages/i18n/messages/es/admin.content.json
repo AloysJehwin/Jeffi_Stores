@@ -16,8 +16,8 @@
       "none": "Falta",
       "pending": "Traduciendo",
       "stale": "Desactualizada",
-      "failed": "Error",
-      "done": "Listo"
+      "failed": "Fallido",
+      "done": "Completado"
     },
     "fields": {
       "subject": "Asunto",
@@ -46,13 +46,13 @@
       "cta_label": "Texto del botón",
       "badge_text": "Distintivo",
       "meta_tagline": "Eslogan",
-      "about_copy": "Sobre la tienda",
+      "about_copy": "Acerca de la tienda",
       "business_hours": "Horario de apertura",
       "title_override": "Título de la oferta",
       "question": "Pregunta",
       "answer": "Respuesta",
       "alt": "Descripción de la imagen",
-      "caption": "Texto",
+      "caption": "Pie de foto",
       "text": "Texto",
       "comment": "Comentario",
       "in_the_box": "Contenido de la caja",
@@ -60,7 +60,7 @@
       "care_instructions": "Instrucciones de cuidado",
       "safety_warnings": "Advertencias de seguridad",
       "best_before": "Consumir preferentemente antes de",
-      "replacement_policy": "Política de reemplazos",
+      "replacement_policy": "Política de reemplazo",
       "ai_who_uses_it": "Quién lo usa",
       "ai_application": "Aplicaciones",
       "ai_features": "Características",
@@ -83,17 +83,17 @@
       "badge": "Distintivo",
       "text": "Texto",
       "heading": "Encabezado",
-      "subheading": "Subtítulo",
+      "subheading": "Subencabezado",
       "body": "Texto",
       "description": "Descripción",
       "label": "Etiqueta",
-      "caption": "Texto",
+      "caption": "Pie de foto",
       "alt": "Descripción de la imagen",
       "question": "Pregunta",
       "answer": "Respuesta",
       "q": "Pregunta",
       "a": "Respuesta",
-      "quote": "Presupuesto",
+      "quote": "Cita",
       "note": "Nota",
       "message": "Mensaje",
       "placeholder": "Texto de ejemplo",
@@ -101,7 +101,7 @@
       "statLabel": "Pie de figura",
       "meta_tagline": "Eslogan",
       "meta_description": "Descripción de la tienda",
-      "about_copy": "Sobre la tienda",
+      "about_copy": "Acerca de la tienda",
       "business_hours": "Horario de apertura"
     },
     "groups": {
@@ -142,7 +142,7 @@
       "free": "Traducción automática"
     },
     "tabs": {
-      "details": "Datos",
+      "details": "Detalles",
       "translations": "Traducciones"
     },
     "run": {
@@ -208,8 +208,8 @@
     "failed": "Se produjo un error. Inténtalo de nuevo.",
     "progress": {
       "title": "Progreso",
-      "running": "En curso",
-      "done": "Listo",
+      "running": "En ejecución",
+      "done": "Completado",
       "startedAt": "Iniciada: {time}",
       "estimate": "Estimación inicial: {amount}",
       "entityDone": "{entity}: listo",
@@ -225,7 +225,7 @@
   "glossary": {
     "title": "Glosario",
     "description": "Términos de atributos, especificaciones y opciones de tu catálogo, en cada idioma. Corrige una traducción o aprueba la automática.",
-    "search": "Buscar términos",
+    "search": "Términos de búsqueda",
     "filterLabel": "Mostrar",
     "filters": {
       "all": "Todos",
