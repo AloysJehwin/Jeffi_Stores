@@ -68,6 +68,16 @@ export function Stock({ of }: { of: { stock: number | null; stock_status: string
   return <span className={`tabular-nums ${tone}`}>{f.number(of.stock)}</span>
 }
 
+/** The stock where no column head names it. */
+function NamedStock(props: Parameters<typeof Stock>[0]) {
+  const t = useTranslations('admin.marketing')
+  return (
+    <>
+      {t('amazon.cols.stock')} <Stock {...props} />
+    </>
+  )
+}
+
 const Sku = ({ sku }: { sku: string | null }) =>
   sku ? (
     <span className="inline-flex min-w-0 max-w-full items-center gap-1 font-mono text-xs text-foreground-muted">
@@ -218,7 +228,7 @@ export function OptionList({
               <Price of={own} />
               <span className="md:hidden">
                 {' · '}
-                <Stock of={own} />
+                <NamedStock of={own} />
               </span>
             </p>
             <p className="text-sm max-md:hidden md:text-end">
@@ -296,7 +306,7 @@ export function ProductCard({
         <div className="min-w-0 flex-1">
           <Head p={p}>
             <p className="mt-1 text-xs text-foreground-secondary">
-              <Price of={p} /> · <Stock of={p} />
+              <Price of={p} /> · <NamedStock of={p} />
               {(p.brand || p.category) && <span className="text-foreground-muted"> · {[p.brand, p.category].filter(Boolean).join(' · ')}</span>}
             </p>
           </Head>

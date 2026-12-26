@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { OptionList, Price, StateCell, Stock } from '@/components/admin/channels/ChannelProductParts'
+import { OptionList, Price, ProductCard, StateCell, Stock } from '@/components/admin/channels/ChannelProductParts'
 import { res, routeFetch } from '../admin-marketplace/marketplace-kit'
 
 const standing = { states: {}, reason: null, still: 0, kept: 0, listed: 1, options: 0, active: true }
@@ -27,9 +27,22 @@ describe('where a product stands on a channel', () => {
     expect(text(<Stock of={{ stock: null, stock_status: null }} />)).toBe('-')
   })
 
+  const p = { ...standing, id: 'p2', name: 'Box', sku: 'BX', brand: null, category: null, image: null, price: 1, price_to: null, stock: 1, stock_status: null, options: 2, theirs: 0 }
+
+  it('says on a phone, where no column does, which number is the stock', async () => {
+    const unit = { variant_id: 'v1', sub_variant_id: null, option: 'Red', sub_option: null, sku: 'BX-R', price: 1, stock: 7, stock_status: 'In Stock', listed: true, state: 'live' as const, reason: null, still: false, theirs: false }
+    routeFetch([['/products/p2', res({ units: [unit] })]])
+    render(
+      <ProductCard channel="amazon" row={{ p, open: true, onOpen: vi.fn() }} picked={false} toggle={null}>
+        <OptionList channel="amazon" p={p} version={0} canWrite onSwitch={vi.fn()} />
+      </ProductCard>
+    )
+    expect(screen.getByText(/₹1\.00/).closest('p')).toHaveTextContent('₹1.00 · Stock 1')
+    expect((await screen.findByText('Red')).closest('li')).toHaveTextContent('₹1.00 · Stock 7')
+  })
+
   it('shows why the options could not be loaded', async () => {
     routeFetch([['/products/p2', res({ error: 'The product is gone.' }, false)]])
-    const p = { ...standing, id: 'p2', name: 'Box', sku: 'BX', brand: null, category: null, image: null, price: 1, price_to: null, stock: 1, stock_status: null, options: 2, theirs: 0 }
     render(<OptionList channel="amazon" p={p} version={0} canWrite onSwitch={vi.fn()} />)
     expect(await screen.findByText('The product is gone.')).toBeInTheDocument()
   })
