@@ -187,7 +187,7 @@ interface Parcel {
 
 /** Outside India: the parcel as the order page saves one (carrier, number, tracking page). Null when none was given, a
  *  string when something is missing. */
-function readParcel(input: Record<string, unknown>): Parcel | string | null {
+function readParcel(input: Record<string, unknown>, country: string): Parcel | string | null {
   const number = cleanTrackingNumber(str(input.trackingNumber) || str(input.awbNumber))
   const name = str(input.carrier).replace(/\s+/g, ' ')
   if (!number && !name) return null
@@ -199,7 +199,7 @@ function readParcel(input: Record<string, unknown>): Parcel | string | null {
   const services = listed ? [] : MANUAL_CARRIERS.filter(c => c.name.toLowerCase().startsWith(`${name.toLowerCase()} `))
   if (services.length > 1) return `Which ${name} service has the parcel: ${services.map(c => c.name).join(', ')}? Ask the user.`
   const carrier = listed ?? services[0] ?? null
-  const url = str(input.trackingUrl) || trackingLink(carrier, number)
+  const url = str(input.trackingUrl) || trackingLink(carrier, number, country)
   if (url && !isTrackingUrl(url)) return 'trackingUrl must be a full web address.'
   return { number, carrier: carrier?.name ?? name, url }
 }
@@ -346,8 +346,9 @@ async function proposeStatus(
   const ov = readOverride(input, actor)
   if (typeof ov === 'string') return err(ov)
   const paymentStatus = str(input.paymentStatus).toLowerCase() || undefined
-  const away = !(await storeRegion()).isIndia
-  const parcel = away ? readParcel(input) : null
+  const region = await storeRegion()
+  const away = !region.isIndia
+  const parcel = away ? readParcel(input, region.country) : null
   if (typeof parcel === 'string') return err(parcel)
   const awb = (away ? parcel?.number : str(input.awbNumber)) || null
   if (awb && awb.length > 64) return err('awbNumber is too long (max 64).')
