@@ -269,6 +269,9 @@ describe.skipIf(!API_DB_ENABLED)('working on enquiries (real DB)', () => {
     expect(all.rows.map(r => r.waiting)).toEqual([false, true, false])
     // The one from before the account was connected waits for nobody.
     expect(await list.enquiryCounts({})).toEqual({ fresh: 3, waiting: 1, quoted: 0, won: 0 })
+    const { getDashboardInsights } = await import('@/lib/shared/dashboard-insights')
+    const week = { startExpr: `now() - interval '7 days'`, prevStartExpr: `now() - interval '14 days'`, prevEndExpr: `now() - interval '7 days'` }
+    expect((await getDashboardInsights(week, { revenue: 0, revenuePrev: 0 })).attention.waitingEnquiries).toBe(1)
 
     const found = async (q: Record<string, string>) => (await list.listEnquiries(q, 1, 25)).rows.map(r => r.id)
     expect(await found({ waiting: 'true' })).toEqual([id])

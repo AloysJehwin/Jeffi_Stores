@@ -1873,6 +1873,7 @@
       "aiAgent": "AI Agent",
       "traffic": "Traffic",
       "rfqs": "RFQs",
+      "enquiries": "Enquiries",
       "delhivery": "Delhivery",
       "settings": "Settings"
     },
@@ -1898,6 +1899,7 @@
       "overdueTasks": "{count} overdue tasks",
       "churnHigh": "{count} high churn risk",
       "pendingRfqs": "{count} pending RFQs",
+      "waitingEnquiries": "{count, plural, one {{count} enquiry} other {{count} enquiries}} waiting longer than a day",
       "overdueBills": "{count} overdue bills"
     },
     "alertGroups": {
