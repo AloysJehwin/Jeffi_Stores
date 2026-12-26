@@ -273,6 +273,8 @@ export default function RequestQuoteButton({
       prev.map((f, idx) => {
         if (idx !== activeIdx) return f
         const newMin = unitMeta.min
+        // The page's quantity stays while it is in this unit and fits it; another unit starts at its minimum.
+        const keep = f.unit === unitMeta.key && f.quantity >= newMin && (unitMeta.max == null || f.quantity <= unitMeta.max)
         return {
           ...f,
           unit: unitMeta.key,
@@ -281,8 +283,7 @@ export default function RequestQuoteButton({
           unitStep: unitMeta.step,
           unitFactor: unitMeta.factor,
           unitDimension: unitMeta.dimension,
-          quantity: newMin,
-          quantityRaw: String(newMin),
+          ...(keep ? {} : { quantity: newMin, quantityRaw: String(newMin) }),
         }
       })
     )
