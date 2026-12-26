@@ -257,11 +257,11 @@ const indian: Policy[] = [
     title: 'Terms & Conditions',
     description:
       'The rules of using Jeffi Stores — accounts, orders, payments, returns, and what we expect from each other.',
-    lastUpdated: '7 Oct 2026',
+    lastUpdated: '26 Dec 2026',
     sections: [
       {
         heading: '1. Accepting these terms',
-        body: 'By creating an account, placing an order, or otherwise using jeffistores.in (and our subdomains), you accept these terms and our Privacy Policy. If you do not agree, please do not use the platform.',
+        body: 'By creating an account, placing an order, or otherwise using jeffistores.in (and our subdomains), you accept these terms and our Privacy Policy. If you do not agree, please do not use our shop.',
       },
       {
         heading: '2. Eligibility',
@@ -274,9 +274,9 @@ const indian: Policy[] = [
       {
         heading: '3. Your account',
         body: [
-          'You are responsible for keeping your sign-in credentials safe. We use OTP-based sign-in by default to reduce password risk, but if you set a password, do not share it.',
+          'You are responsible for keeping your sign-in details safe. You normally sign in with a one-time code we send you; if you set a password, do not share it.',
           'Tell us immediately at support@jeffistores.in if you suspect unauthorised access.',
-          'We may suspend or close accounts that violate these terms, attempt to abuse coupons or RFQ flows, or use the site to harm other users or our infrastructure.',
+          'We may suspend or close accounts that violate these terms, attempt to abuse coupons or quote requests, or use the site to harm other users or our systems.',
         ],
       },
       {
@@ -293,7 +293,7 @@ const indian: Policy[] = [
           'An order placed online is an offer to buy. We accept the order when we dispatch it (or, for business credit orders, when we issue the invoice).',
           'We accept Razorpay (cards/UPI/netbanking), UPI QR, bank transfer, and approved-business credit terms.',
           'Tax invoices are emailed and available in your account. Provide a valid GSTIN at checkout if you want input tax credit on the invoice.',
-          'For business RFQs: a quoted price is valid for the period stated on the quotation; after that we may revise it based on stock and input cost.',
+          'For quotes to business customers: a quoted price is valid for the period stated on the quotation; after that we may revise it based on stock and input cost.',
         ],
       },
       {
@@ -322,10 +322,10 @@ const indian: Policy[] = [
         body: 'See the dedicated Cancellation Policy and Return & Refund Policy. In short: cancellable until dispatch; returnable for manufacturing defects or wrong-item shipped within 7 days of delivery; refunds settle to the original payment method within 7 working days of pickup confirmation.',
       },
       {
-        heading: '7. Use of the platform',
+        heading: '7. Use of our shop',
         body: [
           'No scraping, automated probing, or denial-of-service activity.',
-          'No reverse-engineering the API or attempting to access data that is not yours.',
+          'No reverse engineering of the software behind the shop, and no attempts to reach data that is not yours.',
           'No reselling Jeffi-Stores-only-priced products (business discount catalog) on other marketplaces — abuse will result in account termination.',
           'Reviews and submissions must be your own work and not contain illegal, defamatory, or infringing content.',
         ],
@@ -337,7 +337,7 @@ const indian: Policy[] = [
       {
         heading: '9. Liability',
         body: [
-          'We do not guarantee uninterrupted availability — we run at normal SaaS uptime and may schedule maintenance.',
+          'We do not guarantee that the shop is always available: there can be faults, and we may take it offline for maintenance.',
           'Our liability for any single order is capped at the order value. We are not liable for indirect or consequential losses.',
           'Manufacturer warranty applies as marked on the product detail page. We facilitate warranty claims but the manufacturer remains the warranty principal.',
         ],
@@ -378,7 +378,7 @@ const indian: Policy[] = [
           'This limit applies across all orders — regardless of the reason or the type of request (refund or replacement).',
           'The limit resets on the 1st of each month.',
           'Requests that are rejected by our team do not count toward this limit.',
-          'This policy exists because every return pickup (RVP) incurs a logistics cost that we bear on your behalf, and we want to keep prices fair for all customers.',
+          'This policy exists because every return pickup incurs a logistics cost that we bear on your behalf, and we want to keep prices fair for all customers.',
         ],
       },
       {

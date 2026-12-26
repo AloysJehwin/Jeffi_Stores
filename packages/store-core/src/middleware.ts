@@ -24,6 +24,7 @@ import type { PageKey } from '@jeffi/site-blocks'
 import { LOCALE_HEADER, PATH_HEADER, isLocalizablePath } from '@jeffi/i18n'
 import { storefrontLocale, type StorefrontLocale } from './lib/i18n/middleware-locale'
 import { ecomLocale } from './lib/i18n/ecom-locale'
+import { movedPage } from './lib/edge/moved-pages'
 import { applyEdgeCache } from './lib/edge/page-cache'
 import { originLockRefuses } from './lib/edge/origin-lock'
 import { requestBodyLimit } from './lib/shared/upload-limits'
@@ -143,10 +144,8 @@ async function hasPublishedSitePage(page: PageKey, ua: string | null): Promise<b
   const { siteBuilderEnabled, getPublishedPage } = await import('./lib/site/store')
   if (!(await siteBuilderEnabled())) return false
   const { surfaceForUA } = await import('./lib/catalog/web-surface')
-  const surface = surfaceForUA(ua)
-  const ref = { audience: 'store' as const, page, surface: surface === 'web' ? ('web' as const) : ('web_mobile' as const), slug: '' }
-  if (await getPublishedPage(ref)) return true
-  return ref.surface === 'web_mobile' && !!(await getPublishedPage({ ...ref, surface: 'web' }))
+  const has = async (surface: 'web' | 'web_mobile') => !!(await getPublishedPage({ audience: 'store', page, surface, slug: '' }))?.doc.order.length
+  return (surfaceForUA(ua) !== 'web' && (await has('web_mobile'))) || has('web')
 }
 
 // public/ static files (screenshots, logos, fonts …) must be served as-is on EVERY host.
@@ -939,6 +938,11 @@ async function handle(request: NextRequest, i18n: StorefrontLocale | null) {
         NextResponse.rewrite(new URL(`/admin${slug}${search}`, request.url), { request: { headers: stripped } })
       )
     }
+  }
+
+  const moved = isAdminSubdomain ? null : movedPage(pathname, request.nextUrl.search)
+  if (moved && (request.method === 'GET' || request.method === 'HEAD')) {
+    return addSecurityHeaders(NextResponse.redirect(buildRedirectUrl(request, moved), 308))
   }
 
   const sitePageRedirect = SITE_PAGE_REDIRECTS[pathname]

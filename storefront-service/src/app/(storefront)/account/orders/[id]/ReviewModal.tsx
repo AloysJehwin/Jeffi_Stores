@@ -146,6 +146,7 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
     if (hasError) return
 
     setIsSubmitting(true)
+    let message = ''
     try {
       await Promise.all(
         items.map(async (item, i) => {
@@ -175,8 +176,10 @@ export default function ReviewModal({ items, orderId, reviewMap, onClose, onSucc
           if (!res.ok) throw new Error(data.error || t('reviewModal.submitFailed', { product: item.productName }))
           onSuccess(item.productId, data.review)
           update(i, { submitted: true })
+          message ||= data.message ?? ''
         })
       )
+      if (message) showToast(message, 'success')
       onClose()
     } catch (err: any) {
       showToast(err?.message || tCommon('empty.error'), 'error')

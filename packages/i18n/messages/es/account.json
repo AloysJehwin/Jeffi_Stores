@@ -392,7 +392,7 @@
       "loginRequired": "Inicia sesión para enviar una reseña",
       "createFieldsRequired": "Se requieren el ID del producto, la valoración y el comentario",
       "alreadyReviewed": "Ya has escrito una reseña de este producto",
-      "submitted": "¡Reseña enviada correctamente!",
+      "submitted": "¡Gracias por tu reseña! Aparecerá cuando la tienda la haya revisado.",
       "submitFailed": "No se ha podido enviar la reseña",
       "missingToken": "Falta el token",
       "invalidToken": "Token no válido o caducado",

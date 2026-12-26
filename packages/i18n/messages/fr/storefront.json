@@ -38,6 +38,7 @@
       "heading": "Trier par",
       "label": "Trier par :",
       "featured": "Mis en avant",
+      "bestSellers": "Meilleures ventes",
       "newest": "Plus récents d'abord",
       "priceAsc": "Prix : croissant",
       "priceDesc": "Prix : décroissant",
@@ -716,6 +717,7 @@
     "clearFilter": "Effacer le filtre",
     "showing": "Affichage de {count, plural, one {{count} avis} many {{count} avis} other {{count} avis}} avec {stars, plural, one {{stars} étoile} many {{stars} étoiles} other {{stars} étoiles}}",
     "verified": "Vérifié",
+    "waiting": "Visible uniquement par vous tant que la boutique ne l'a pas vérifié.",
     "readMore": "Lire la suite",
     "translatedFrom": "Traduit de : {language}",
     "showOriginal": "Afficher l'original",
@@ -1306,8 +1308,8 @@
       "returnPolicy": "Retour possible sous 7 jours",
       "genuine": "Produits authentiques",
       "authentic": "Articles 100 % authentiques",
-      "support": "Assistance 24 h/24, 7 j/7",
-      "help": "Toujours là pour vous aider"
+      "support": "Assistance",
+      "help": "Nous vous aidons avec plaisir"
     },
     "review": {
       "loading": "Chargement du récapitulatif de la commande",
@@ -1494,8 +1496,8 @@
         "body": "Nous ne proposons que des produits authentiques et de grande qualité issus de marques de confiance comme TVS, UNBRAKO, Taparia et bien d'autres."
       },
       "support": {
-        "title": "Assistance 24 h/24, 7 j/7",
-        "body": "Bénéficiez d'une assistance 24 h/24 et 7 j/7, toujours disponible lorsque vous en avez besoin !"
+        "title": "Assistance",
+        "body": "Nous vous aidons avec plaisir."
       },
       "range": {
         "title": "Large choix",

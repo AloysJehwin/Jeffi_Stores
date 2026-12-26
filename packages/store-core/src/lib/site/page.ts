@@ -9,10 +9,18 @@ export interface SitePageRef {
   slug?: string
 }
 
+type Layout = { doc: PageDoc; title?: string | null }
+
+/** Phone browsers use the desktop layout until there is something on the phone one. */
+async function layoutFor(surface: SiteSurface, load: (s: SiteSurface) => Promise<Layout | null>): Promise<Layout | null> {
+  const own = await load(surface)
+  return surface === 'web_mobile' && !own?.doc.order.length ? ((await load('web')) ?? own) : own
+}
+
 /**
  * The document a content page renders: with a Site Builder preview token, the draft's version (blocks selectable);
- * otherwise the published one while Site Builder is live. Phone browsers use the desktop layout until the page has
- * a phone layout of its own. Null: render the store's built-in page.
+ * otherwise the published one while Site Builder is live. Null: render the store's built-in page, also for a page
+ * without a block (a theme leaves those it has no design for like that); an owner's own page (/p/<slug>) stays.
  */
 export async function loadSitePage(
   ref: SitePageRef,
@@ -24,15 +32,15 @@ export async function loadSitePage(
     const raw = await getWebSurface(params.layout, true)
     const surface: SiteSurface = raw === 'web' ? 'web' : 'web_mobile'
     const draft = await getSiteDraft(preview.draftId)
-    const own = (s: SiteSurface) => draft?.docs.pages?.[pageRefKey(at(s))]
-    const doc =
-      own(surface) ??
-      (await getPublishedPage(at(surface)))?.doc ??
-      (surface === 'web_mobile' ? (own('web') ?? (await getPublishedPage(at('web')))?.doc) : undefined)
-    return { doc: await canvasDoc(normalizeDoc(doc ?? emptyDoc()), ref.page), surface, selectable: true, title: null }
+    const page = await layoutFor(surface, async s => {
+      const own = draft?.docs.pages?.[pageRefKey(at(s))]
+      return own ? { doc: normalizeDoc(own) } : getPublishedPage(at(s))
+    })
+    return { doc: await canvasDoc(page?.doc ?? emptyDoc(), ref.page), surface, selectable: true, title: null }
   }
   if (!(await siteBuilderEnabled())) return null
   const surface: SiteSurface = (await getWebSurface()) === 'web' ? 'web' : 'web_mobile'
-  const page = (await getShopperPage(at(surface))) ?? (surface === 'web_mobile' ? await getShopperPage(at('web')) : null)
-  return page ? { doc: page.doc, surface, selectable: false, title: page.title } : null
+  const page = await layoutFor(surface, s => getShopperPage(at(s)))
+  if (!page || (!page.doc.order.length && ref.page !== 'custom')) return null
+  return { doc: page.doc, surface, selectable: false, title: page.title ?? null }
 }

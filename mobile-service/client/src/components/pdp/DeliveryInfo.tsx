@@ -143,7 +143,7 @@ export function DeliveryInfo({
         tr('payment.confirmation'),
       ],
       tone: 'green',
-      href: '/legal/terms',
+      href: '/legal/terms-and-conditions',
       hrefLabel: tr('payment.link'),
     },
   ]

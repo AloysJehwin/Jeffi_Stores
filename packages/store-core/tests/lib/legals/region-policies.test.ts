@@ -129,6 +129,23 @@ describe('tenant policies of a store outside Europe', () => {
   })
 })
 
+describe('the words of a store’s ready-made pages', () => {
+  // Words of the software, not of a shop. "Jeffi Commerce platform" explains the name on a bank statement.
+  const JARGON = /\bSaaS\b|\bOTPs?\b|\bRFQs?\b|\bRVP\b|\bAPIs?\b|\bUI\b|\buptime\b|\bflows\b|\binfrastructure\b|(?<!Jeffi Commerce )\bplatform\b/i
+  // Left out: the privacy policy, which promises to ask for consent again with every change of its text.
+  const shopperPages = (list: Policy[]) => list.filter(p => p.slug !== 'privacy-policy')
+
+  it.each([
+    ['an Indian store', buildTenantPolicies(indianStore, INDIA_REGION)],
+    ['a German store', buildTenantPolicies(germanStore, DE)],
+    ['a store in the US', buildTenantPolicies(germanStore, abroad('US'))],
+  ])('are a shop’s own: %s', (_store, list) => {
+    const lines = text(shopperPages(list)).split('\n')
+    expect(lines.length).toBeGreaterThan(100)
+    expect(lines.filter(line => JARGON.test(line))).toEqual([])
+  })
+})
+
 describe('legalTerms', () => {
   it('reads the country, city, currency and whether European consumer rules apply', () => {
     expect(legalTerms({ country: 'DE', currency: 'EUR' }, ' München ')).toMatchObject({ code: 'DE', country: 'Germany', place: 'München, Germany', europe: true })
@@ -158,7 +175,7 @@ describe('a store’s return charge in its return policy', () => {
     const p = returns({ ...indianStore, returnCharge: '₹100' }, INDIA_REGION)
     expect(text([p])).toContain('Step 5: Refund, less the return charge of ₹100, issued within 7–10 business days of receiving the returned item.')
     expect(refunds(p).at(-1)).toBe('A return charge of ₹100 is kept back from the refund of each return.')
-    expect(text([p])).toContain('every return pickup (RVP) incurs a logistics cost, and we want to keep prices fair for all customers.')
+    expect(text([p])).toContain('every return pickup incurs a logistics cost, and we want to keep prices fair for all customers.')
     expect(text([p])).not.toMatch(/bear on your behalf/)
   })
 

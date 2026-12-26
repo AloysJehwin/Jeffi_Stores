@@ -337,8 +337,8 @@
       "returnPolicy": "Política de devolución de 7 días",
       "genuine": "Productos originales",
       "authentic": "Artículos 100 % auténticos",
-      "support": "Soporte 24×7",
-      "alwaysHelp": "Siempre aquí para ayudarte"
+      "support": "Soporte",
+      "alwaysHelp": "Te ayudamos con gusto"
     },
     "summary": {
       "title": "Resumen del pedido",
@@ -535,8 +535,8 @@
       "body": "Solo ofrecemos productos originales y de alta calidad de marcas de confianza."
     },
     "support": {
-      "title": "Soporte 24/7",
-      "body": "Recibe asistencia a cualquier hora con nuestro soporte 24/7: ¡siempre disponibles cuando nos necesites!"
+      "title": "Soporte",
+      "body": "Te ayudamos con gusto."
     },
     "range": {
       "title": "Amplia variedad",

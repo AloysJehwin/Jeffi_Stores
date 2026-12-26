@@ -171,6 +171,6 @@ describe('POST /api/reviews/from-token', () => {
       .mockResolvedValueOnce(review as any) // INSERT review
     const res = await POST(makePostReq({ token: 't', rating: 5, comment: 'great', title: 'Nice' }))
     expect(res.status).toBe(200)
-    expect((await res.json()).message).toMatch(/submitted/)
+    expect((await res.json()).message).toMatch(/appears once the store has looked at it/)
   })
 })

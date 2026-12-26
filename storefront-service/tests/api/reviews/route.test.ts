@@ -223,7 +223,7 @@ describe('POST /api/reviews', () => {
     )
     expect(res.status).toBe(200)
     const json = await res.json()
-    expect(json.message).toContain('submitted')
+    expect(json.message).toBe('Thank you for your review! It appears once the store has looked at it.')
   })
 
   it('creates auto task for low rating (<=2)', async () => {

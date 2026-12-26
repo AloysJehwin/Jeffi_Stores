@@ -38,6 +38,7 @@
       "heading": "Ordenar por",
       "label": "Ordenar por:",
       "featured": "Destacados",
+      "bestSellers": "Más vendidos",
       "newest": "Más recientes primero",
       "priceAsc": "Precio: de menor a mayor",
       "priceDesc": "Precio: de mayor a menor",
@@ -716,6 +717,7 @@
     "clearFilter": "Borrar filtro",
     "showing": "Mostrando {count, plural, one {{count} reseña} many {{count} reseñas} other {{count} reseñas}} con {stars, plural, one {{stars} estrella} many {{stars} estrellas} other {{stars} estrellas}}",
     "verified": "Verificada",
+    "waiting": "Solo la ves tú hasta que la tienda la revise.",
     "readMore": "Leer más",
     "translatedFrom": "Traducido del {language}",
     "showOriginal": "Ver original",
@@ -1306,8 +1308,8 @@
       "returnPolicy": "Política de devolución de 7 días",
       "genuine": "Productos originales",
       "authentic": "Artículos 100 % auténticos",
-      "support": "Asistencia 24×7",
-      "help": "Siempre aquí para ayudarte"
+      "support": "Asistencia",
+      "help": "Te ayudamos con gusto"
     },
     "review": {
       "loading": "Cargando la revisión del pedido",
@@ -1494,8 +1496,8 @@
         "body": "Solo ofrecemos productos originales y de alta calidad de marcas de confianza como TVS, UNBRAKO, Taparia y muchas más."
       },
       "support": {
-        "title": "Atención 24/7",
-        "body": "Recibe asistencia en todo momento con nuestro soporte 24/7: ¡siempre disponibles cuando nos necesites!"
+        "title": "Atención",
+        "body": "Te ayudamos con gusto."
       },
       "range": {
         "title": "Amplio surtido",

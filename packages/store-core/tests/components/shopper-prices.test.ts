@@ -36,15 +36,15 @@ describe('band amounts', () => {
 })
 
 describe('plainPrice', () => {
-  it('prints rupees as the cards always did: the sign before a plain Indian-grouped number', () => {
-    for (const n of [0, 0.5, 499, 1234, 1234.5, 1234.567, 12345678.9]) {
+  it('prints whole rupees as the cards always did: the sign before a plain Indian-grouped number', () => {
+    for (const n of [0, 499, 1234, 12345678]) {
       expect(plainPrice(n, 'INR')).toBe(`\u20B9${n.toLocaleString('en-IN')}`)
       expect(plainPrice(n, 'INR', 'hi')).toBe(`\u20B9${n.toLocaleString('en-IN')}`)
     }
   })
 
-  it('caps rupee decimals at maxDigits', () => {
-    expect(plainPrice(1234.567, 'INR', 'en', 2)).toBe(`\u20B9${(1234.567).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`)
+  it('keeps both decimals of any other rupee price', () => {
+    expect([0.5, 23.6, 1234.567, 12345678.9].map(n => plainPrice(n, 'INR'))).toEqual(['\u20B90.50', '\u20B923.60', '\u20B91,234.57', '\u20B91,23,45,678.90'])
   })
 
   it('reads India when the currency is unknown', () => {

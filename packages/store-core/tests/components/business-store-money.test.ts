@@ -11,10 +11,11 @@ describe('business portal money', () => {
     expect(currencySymbol('XYZ', 'en')).toBe('₹')
   })
 
-  it("prints India's loose amounts exactly as the rupee sign and en-IN grouping did", () => {
-    for (const v of [0, 99, 2500, 2500.5, 1999.99, 1234567.891]) {
+  it("prints India's loose amounts whole or with both decimals", () => {
+    for (const v of [0, 99, 2500, 1999.99, 1234567]) {
       expect(looseMoney(v, 'INR', 'en')).toBe(`\u20B9${v.toLocaleString('en-IN')}`)
     }
+    expect(looseMoney(2500.5, 'INR', 'en')).toBe('\u20B92,500.50')
   })
 
   it("prints another currency with that currency's own decimals", () => {

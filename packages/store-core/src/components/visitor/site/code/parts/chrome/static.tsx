@@ -16,10 +16,13 @@ const LINKS_FROM: Record<NavFrom, string> = { md: 'hidden md:block', lg: 'hidden
 /** Menu links; below `from` a menu button (the store's drawer), a scrolling row, hidden, or as-is. */
 export function NavList({ links, items, mobile = 'menu', from = 'lg', className }: { links: ChromeLink[]; items?: ReactNode[]; mobile?: NavMobile; from?: NavFrom; className?: string }) {
   const t = useTranslations('storefront.chrome.menu')
+  // A scrolling row keeps each link's width, else they shrink over each other. A menu's label may break where the row is
+  // full, else it pushes the cart out of the header.
+  const item = mobile === 'scroll' ? 'shrink-0' : undefined
   const list = (
     <ul className={className || NAV_LIST}>
       {links.map((l, i) => (
-        <li key={`${l.href}:${i}`}>
+        <li key={`${l.href}:${i}`} className={item}>
           {items ? (
             items[i]
           ) : (

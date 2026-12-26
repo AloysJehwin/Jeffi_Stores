@@ -541,6 +541,7 @@
     "allBrands": "सभी ब्रांड",
     "sorts": {
       "featured": "फ़ीचर्ड",
+      "bestSellers": "बेस्ट सेलर",
       "newest": "नए पहले",
       "priceAsc": "कीमत: कम से ज़्यादा",
       "priceDesc": "कीमत: ज़्यादा से कम",
@@ -929,6 +930,7 @@
     "noneWithStars": "{stars}-स्टार वाली कोई समीक्षा नहीं",
     "showMore": "और समीक्षाएँ दिखाएँ ({count} बाकी)",
     "verified": "सत्यापित",
+    "waiting": "स्टोर के देख लेने तक यह सिर्फ़ आपको दिखता है।",
     "editYours": "अपनी समीक्षा बदलें",
     "readMore": "और पढ़ें",
     "photoNumber": "समीक्षा फ़ोटो {number}",

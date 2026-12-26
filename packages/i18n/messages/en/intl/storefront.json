@@ -13,6 +13,10 @@
     "trust": { "gstInvoice": "Invoice with every order" }
   },
   "preview": { "mobilePlaceholder": "Phone number", "paidByUpi": "Paid by card" },
-  "skeleton": { "support": { "policies": { "grievance": "Complaints" } } },
+  "skeleton": {
+    "trust": { "support": "Support", "help": "We are happy to help" },
+    "about": { "support": { "title": "Support", "body": "We are happy to help." } },
+    "support": { "policies": { "grievance": "Complaints" } }
+  },
   "siteProduct": { "preview": { "enterPincode": "Enter postcode" } }
 }

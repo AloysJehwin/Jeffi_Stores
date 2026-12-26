@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "6324cc8cabe38416a61527d25d24cc78c5bc5281d5d9cc4cd5201013597e007e",
+ "manifestHash": "8d699cec441ad788d374b18cda927f3b711b2eb0005d8e692cac62248fcf436e",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -51944,6 +51944,42 @@
    "command": "site-builder-drafts editor"
   },
   {
+   "id": "admin GET /api/admin/site-builder/drafts/{id}/pack",
+   "host": "admin",
+   "method": "GET",
+   "path": "/api/admin/site-builder/drafts/{id}/pack",
+   "gatewayPath": "/v1/admin/site-builder/drafts/{id}/pack",
+   "file": "admin-service/src/app/api/(admin)/admin/site-builder/drafts/[id]/pack/route.ts",
+   "pathParams": [
+    {
+     "name": "id",
+     "catchAll": false,
+     "optional": false
+    }
+   ],
+   "query": [
+    "packId"
+   ],
+   "queryParams": [
+    {
+     "name": "packId",
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "scope": "settings:write",
+   "scopeSource": "literal",
+   "scopes": [
+    "settings:write"
+   ],
+   "guard": "auth",
+   "platform": null,
+   "body": null,
+   "summary": "GET ?packId=: { back }, the pages of the draft's present design that this one lacks and takes back to the built-in page. The editor names their number before it applies the pack.",
+   "command": "site-builder-drafts pack"
+  },
+  {
    "id": "admin POST /api/admin/site-builder/drafts/{id}/pack",
    "host": "admin",
    "method": "POST",
@@ -51981,7 +52017,7 @@
    "bodySource": "zod",
    "bodyContentType": "application/json",
    "summary": "POST { packId }: apply a site pack to the draft: every page it has (desktop and phone) and its theme. Live only on publish. A ready-made theme comes as `theme:<style>.<palette>` (lib/site/themes): its pages and palette, the same way.",
-   "command": "site-builder-drafts pack"
+   "command": "site-builder-drafts pack-create"
   },
   {
    "id": "admin GET /api/admin/site-builder/drafts/{id}/preview",

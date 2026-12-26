@@ -38,6 +38,7 @@
       "heading": "Ordenar por",
       "label": "Ordenar por:",
       "featured": "Destaques",
+      "bestSellers": "Mais vendidos",
       "newest": "Mais recentes primeiro",
       "priceAsc": "Preço: menor para maior",
       "priceDesc": "Preço: maior para menor",
@@ -716,6 +717,7 @@
     "clearFilter": "Limpar filtro",
     "showing": "Mostrando {count, plural, one {{count} avaliação} many {{count} avaliações} other {{count} avaliações}} com {stars, plural, one {{stars} estrela} many {{stars} estrelas} other {{stars} estrelas}}",
     "verified": "Verificada",
+    "waiting": "Só você vê esta avaliação até a loja verificá-la.",
     "readMore": "Leia mais",
     "translatedFrom": "Traduzido do {language}",
     "showOriginal": "Mostrar original",
@@ -1306,8 +1308,8 @@
       "returnPolicy": "Política de devolução de 7 dias",
       "genuine": "Produtos originais",
       "authentic": "Itens 100% autênticos",
-      "support": "Suporte 24×7",
-      "help": "Sempre prontos para ajudar"
+      "support": "Suporte",
+      "help": "Ajudamos com prazer"
     },
     "review": {
       "loading": "Carregando revisão do pedido",
@@ -1494,8 +1496,8 @@
         "body": "Trabalhamos apenas com produtos originais e de alta qualidade de marcas confiáveis como TVS, UNBRAKO, Taparia e outras."
       },
       "support": {
-        "title": "Suporte 24/7",
-        "body": "Conte com assistência a qualquer hora com nosso suporte 24/7, sempre disponível quando você precisar!"
+        "title": "Suporte",
+        "body": "Ajudamos com prazer."
       },
       "range": {
         "title": "Ampla variedade",

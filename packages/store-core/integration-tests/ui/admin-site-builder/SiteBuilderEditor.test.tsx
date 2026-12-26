@@ -48,8 +48,11 @@ vi.mock('@/components/admin/site-builder/SidePanels', () => ({
       </button>
     </div>
   ),
-  TemplatePanel: ({ onSave }: any) => (
+  TemplatePanel: ({ onSave, onApplyPack }: any) => (
     <div data-testid="templates">
+      <button type="button" onClick={() => onApplyPack({ id: 'theme:glass.aurora', name: 'Glass · Aurora', pages: [{ page: 'home' }, { page: 'products' }] })}>
+        apply theme
+      </button>
       <button type="button" onClick={() => onSave('My layout')}>
         save template
       </button>
@@ -240,6 +243,24 @@ describe('SiteBuilderEditor', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Theme' }))
       fireEvent.click(await screen.findByRole('button', { name: 'change theme' }))
       await waitFor(() => expect(callsTo(f, DRAFT).some(([, i]) => (i as RequestInit)?.method === 'PUT' && String((i as RequestInit).body).includes('#abcdef'))).toBe(true), { timeout: 3000 })
+    })
+
+    it.each([
+      [['legal', 'support'], '2 pages go back to the standard look'],
+      [['legal'], '1 page goes back to the standard look'],
+      [[], null],
+    ])('says before a theme is applied how many pages go back to the standard look (%j)', async (back, line) => {
+      const f = draftRoutes([['/drafts/d1/pack', (_u: string, init?: RequestInit) => (init?.method === 'POST' ? res({ pages: 2 }) : res({ back }))]])
+      setup({ initialDraftId: 'd1' })
+      await screen.findByText('Fresh in')
+      fireEvent.click(screen.getByRole('button', { name: 'Templates' }))
+      fireEvent.click(screen.getByRole('button', { name: 'apply theme' }))
+      await waitFor(() => expect(callsTo(f, '/drafts/d1/pack').some(([, i]) => (i as RequestInit)?.method === 'POST')).toBe(true))
+      expect(String(callsTo(f, '/drafts/d1/pack')[0][0])).toContain('packId=theme%3Aglass.aurora')
+      const asked = showConfirm.mock.calls.at(-1)![0].message as string
+      expect(asked).toContain('2 page layouts')
+      if (line) expect(asked).toContain(line)
+      else expect(asked).not.toContain('standard look')
     })
 
     it('switches to the phone layout, which has its own key', async () => {

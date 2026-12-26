@@ -10,7 +10,7 @@ export type ShopperPrices = ReturnType<typeof useShopperPrices>
 
 const TWO_DIGITS: Intl.NumberFormatOptions = { minimumFractionDigits: 2, maximumFractionDigits: 2 }
 
-/** The store's currency on shopper pages: `money` with the currency's digits, `plain` without forced zeros (product
+/** The store's currency on shopper pages: `money` with the currency's digits, `plain` without a whole rupee's zeros (small
  *  cards), and the sign for labels such as "Min {currency}". India's until the store's region is known. */
 export function useShopperPrices() {
   const fmt = useStoreFormatters()
@@ -23,7 +23,7 @@ export function useShopperPrices() {
       rupees,
       money: fmt.money,
       number: fmt.number,
-      plain: (amount: number, maxDigits?: number) => plainPrice(amount, currency, locale, maxDigits),
+      plain: (amount: number) => plainPrice(amount, currency, locale),
       sign: currencySign(currency, locale),
       withSign: (text: string) => withSign(text, currency, locale),
       /** Rupees keep the page's own rupee message ("Rs. {amount}", two decimals); other currencies print the formatted

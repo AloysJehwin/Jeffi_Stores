@@ -1,7 +1,7 @@
 // Store prices on shopper pages, for the styles the store formatters lack. Rupees keep the styles Indian pages have
 // always printed, so an Indian store sees no change; other currencies print their own digits. No React: server routes
 // use these too, and client components reach them through useShopperPrices.
-import { currencySymbol, formatMoney, numberTagFor } from '@jeffi/i18n'
+import { currencySymbol, formatMoney } from '@jeffi/i18n'
 import { INDIA_REGION } from '@/lib/region/store-region'
 
 /** The currency the pages always printed in, and kept their own styles for. */
@@ -15,18 +15,13 @@ export function storeCurrency(currency: string | null | undefined): string {
 }
 
 /**
- * A price with no forced zeros, as product cards print rupees: "₹1,234", "₹1,234.5", at most `maxDigits` decimals.
- * Other currencies print their own digits ("$1,234.50", "¥1,235").
+ * A price as small cards print it: whole rupees without decimals ("₹1,234"), any other amount with its currency's own
+ * ("₹1,234.50", "$1,234.00", "¥1,235").
  */
-export function plainPrice(amount: number, currency: string | null | undefined, locale = 'en', maxDigits = 3): string {
+export function plainPrice(amount: number, currency: string | null | undefined, locale = 'en'): string {
   const code = storeCurrency(currency)
-  if (!isRupees(code)) return formatMoney(amount, { currency: code, locale })
-  return new Intl.NumberFormat(numberTagFor(code, locale), {
-    style: 'currency',
-    currency: code,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: maxDigits,
-  }).format(amount)
+  const whole = isRupees(code) && Number.isInteger(Number(amount))
+  return formatMoney(amount, { currency: code, locale, ...(whole ? { fractionDigits: 0 } : {}) })
 }
 
 /** The sign printed before an amount: "₹", "$", "€", or a code where the currency has no sign ("CHF"). */

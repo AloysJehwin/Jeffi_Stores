@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import TrustBadges, { TRUST_ICONS, badgeColumns } from '@/components/visitor/site/code/parts/checkout/TrustBadges'
+import { storeAbroad } from '../../../../tests/helpers/next-intl'
 
 let region: Record<string, unknown> | undefined
 vi.mock('@/contexts/StoreConfigContext', async importOriginal => {
@@ -28,6 +29,18 @@ describe('TrustBadges', () => {
     render(<TrustBadges />)
     expect(screen.getByText('14-day return policy')).toBeInTheDocument()
     expect(screen.queryByText('7-day return policy')).toBeNull()
+  })
+
+  it('offers help without naming hours in a store abroad', () => {
+    storeAbroad()
+    try {
+      render(<TrustBadges />)
+    } finally {
+      storeAbroad(false)
+    }
+    expect(screen.getByText('Support')).toBeInTheDocument()
+    expect(screen.getByText('We are happy to help')).toBeInTheDocument()
+    expect(screen.queryByText('24×7 Support')).toBeNull()
   })
 
   it('shows the design\'s own badges, with the text optional', () => {

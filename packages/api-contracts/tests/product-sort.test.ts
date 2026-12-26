@@ -3,6 +3,7 @@ import {
   PRODUCT_SORTS,
   DEFAULT_PRODUCT_SORT,
   PRODUCT_TABLE_COLUMNS,
+  filterOn,
   normalizeProductSort,
   productSortKey,
   productSortOption,
@@ -14,6 +15,7 @@ describe('normalizeProductSort', () => {
   it('maps aliases and lowercases/trims', () => {
     expect(normalizeProductSort(' Base_Price ')).toBe('price')
     expect(normalizeProductSort('newest')).toBe('created_at')
+    expect(normalizeProductSort('new')).toBe('created_at')
     expect(normalizeProductSort('popular')).toBe('') // alias → ''
     expect(normalizeProductSort('featured')).toBe('')
   })
@@ -41,6 +43,7 @@ describe('productSortKey', () => {
   it('uses the per-key default direction when dir is absent/garbage', () => {
     expect(productSortKey('price')).toBe('price_asc') // DEFAULT_DIR.price = asc
     expect(productSortKey('created_at')).toBe('newest') // DEFAULT_DIR.created_at = desc
+    expect(productSortKey('best_sellers')).toBe('best_sellers')
     expect(productSortKey('price', 'sideways')).toBe('price_asc') // garbage dir → default
   })
   it('falls back to the sort-only option when no dir matches', () => {
@@ -104,9 +107,16 @@ describe('nextTableSort', () => {
   })
 })
 
+describe('filterOn', () => {
+  it('reads 1 and true as on, anything else as off', () => {
+    expect(['1', 'true'].map(filterOn)).toEqual([true, true])
+    expect(['0', 'false', 'yes', '', null, undefined].some(filterOn)).toBe(false)
+  })
+})
+
 describe('catalog shape', () => {
-  it('PRODUCT_SORTS has the five known ids in order', () => {
-    expect(PRODUCT_SORTS.map(o => o.id)).toEqual(['featured', 'newest', 'price_asc', 'price_desc', 'name_asc'])
+  it('PRODUCT_SORTS has the six known ids in order', () => {
+    expect(PRODUCT_SORTS.map(o => o.id)).toEqual(['featured', 'best_sellers', 'newest', 'price_asc', 'price_desc', 'name_asc'])
   })
   it('PRODUCT_TABLE_COLUMNS has the four columns with natural directions', () => {
     expect(PRODUCT_TABLE_COLUMNS).toEqual([

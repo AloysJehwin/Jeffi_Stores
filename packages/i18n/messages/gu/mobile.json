@@ -541,6 +541,7 @@
     "allBrands": "બધી બ્રાન્ડ",
     "sorts": {
       "featured": "ફીચર્ડ",
+      "bestSellers": "બેસ્ટ સેલર",
       "newest": "નવી પહેલા",
       "priceAsc": "કિંમત: ઓછીથી વધુ",
       "priceDesc": "કિંમત: વધુથી ઓછી",
@@ -929,6 +930,7 @@
     "noneWithStars": "{stars}-સ્ટાર વાળો કોઈ રિવ્યૂ નથી",
     "showMore": "વધુ રિવ્યૂ બતાવો ({count} બાકી)",
     "verified": "ચકાસાયેલ",
+    "waiting": "સ્ટોર જોઈ લે ત્યાં સુધી આ ફક્ત તમને જ દેખાય છે.",
     "editYours": "તમારો રિવ્યૂ બદલો",
     "readMore": "વધુ વાંચો",
     "photoNumber": "રિવ્યૂ ફોટો {number}",

@@ -6,15 +6,14 @@ import type { Money, PriorView } from './types'
 export type MoneyFormat = (value: number) => string
 
 /**
- * Theme prices in `currency`, India's by default. They drop zero decimals, as Indian themes always have (1,299 and
- * 1,299.5); other currencies show cents in full when there are any (12 and 12.50).
+ * Theme prices in `currency`, India's by default: a whole amount without decimals, any other with all of them (1,299
+ * and 1,299.50).
  */
 export function moneyFormat(currency?: string | null, locale?: string): MoneyFormat {
   const code = currency && isSupportedStoreCurrency(currency) ? currency : DEFAULT_CURRENCY
   const tag = numberTagFor(code, locale ?? 'en')
   const digits = currencyDigits(code)
   const whole = new Intl.NumberFormat(tag, { style: 'currency', currency: code, minimumFractionDigits: 0, maximumFractionDigits: digits })
-  if (code === DEFAULT_CURRENCY) return value => whole.format(value)
   const cents = new Intl.NumberFormat(tag, { style: 'currency', currency: code, minimumFractionDigits: digits, maximumFractionDigits: digits })
   return value => (Number.isInteger(value) ? whole : cents).format(value)
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { indianPromise } from '../../client/src/lib/indianTiles'
+import { indianPromise, reviewPromises } from '../../client/src/lib/indianTiles'
 
 // Home tiles a store abroad leaves out: GST invoices, cash on delivery, UPI.
 describe('indianPromise', () => {
@@ -15,5 +15,12 @@ describe('indianPromise', () => {
     expect(indianPromise('In stock and ready to ship', null, undefined)).toBe(false)
     expect(indianPromise('Encoded', 'Upcoming')).toBe(false)
     expect(indianPromise()).toBe(false)
+  })
+})
+
+describe('reviewPromises', () => {
+  it('names a dispatch time only in an Indian store', () => {
+    expect(reviewPromises(true)).toEqual(['sameDay', 'tracked', 'packaging'])
+    expect(reviewPromises(false)).toEqual(['tracked', 'packaging'])
   })
 })

@@ -541,6 +541,7 @@
     "allBrands": "All Brands",
     "sorts": {
       "featured": "Featured",
+      "bestSellers": "Best sellers",
       "newest": "Newest first",
       "priceAsc": "Price: low to high",
       "priceDesc": "Price: high to low",
@@ -929,6 +930,7 @@
     "noneWithStars": "No {stars}-star reviews",
     "showMore": "Show more reviews ({count} remaining)",
     "verified": "Verified",
+    "waiting": "Only you see this until the store has looked at it.",
     "editYours": "Edit your review",
     "readMore": "Read more",
     "photoNumber": "Review photo {number}",

@@ -37,6 +37,13 @@ describe('NavList', () => {
     expect(screen.queryByTestId('menu')).toBeNull()
   })
 
+  it('keeps the links apart in a scrolling row, and lets a menu label break where its row is full', () => {
+    const { rerender } = render(<NavList links={links} items={[<b key="1">Shop</b>, <b key="2">About Us</b>]} mobile="scroll" />)
+    for (const li of screen.getAllByRole('listitem')) expect(li).toHaveClass('shrink-0')
+    rerender(<NavList links={links} items={[<b key="1">Shop</b>, <b key="2">About Us</b>]} />)
+    for (const li of screen.getAllByRole('listitem')) expect(li).not.toHaveAttribute('class')
+  })
+
   it('draws the design\'s own items instead of plain links', () => {
     render(<NavList links={links} items={[<b key="1">Custom one</b>, <b key="2">Custom two</b>]} mobile="show" />)
     expect(screen.getByText('Custom one')).toBeInTheDocument()

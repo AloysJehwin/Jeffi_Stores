@@ -21,7 +21,14 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }) }))
 let flags: Record<string, boolean>
 let region: any
 vi.mock('@/contexts/StoreConfigContext', () => ({ useStoreConfig: () => ({ flags, identity: { name: 'Halo' }, region }) }))
-vi.mock('@/components/visitor/AddressFormModal', () => ({ default: () => <div data-testid="address-modal" /> }))
+const added = vi.hoisted(() => ({ address: null as any }))
+vi.mock('@/components/visitor/AddressFormModal', () => ({
+  default: ({ onSaved, isFirst }: any) => (
+    <div data-testid="address-modal" data-first={String(!!isFirst)}>
+      <button onClick={() => onSaved(added.address)}>save-new-address</button>
+    </div>
+  ),
+}))
 vi.mock('@/components/shared/ProductWarningBadges', () => ({ default: () => null }))
 vi.mock('@/components/visitor/CouponHintBanner', () => ({ default: () => null }))
 vi.mock('@/components/ui/ImgWithSkeleton', () => ({ default: ({ alt }: any) => <img alt={alt} /> }))
@@ -95,7 +102,22 @@ describe('CheckoutReviewPage', () => {
     expect(await screen.findByText('No saved addresses found')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Place Order/ })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Add Delivery Address' }))
-    expect(screen.getByTestId('address-modal')).toBeInTheDocument()
+    expect(screen.getByTestId('address-modal')).toHaveAttribute('data-first', 'true')
+  })
+
+  it('sends the order to an address just added, though the account has another default', async () => {
+    const chennai = { ...address, id: 'a4', full_name: 'Arun Kumar', address_line1: '5 Mount Road', city: 'Chennai', state: 'TN', postal_code: '600001', is_default: false }
+    added.address = chennai
+    let saved = [address]
+    const base = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: any) => (url === '/api/user/addresses' ? ok({ addresses: saved }) : base(url, init)))
+    render(<CheckoutReviewPage />)
+    await screen.findByText('Priya Shah')
+    expect(screen.getByTestId('address-modal')).toHaveAttribute('data-first', 'false')
+    saved = [address, chennai]
+    fireEvent.click(screen.getByRole('button', { name: 'save-new-address' }))
+    const radio = (await screen.findByText('Arun Kumar')).closest('label')!.querySelector('input')!
+    await waitFor(() => expect(radio).toBeChecked())
   })
 
   it('applies a coupon and shows the discount, then removes it', async () => {
@@ -216,6 +238,7 @@ describe('CheckoutReviewPage', () => {
     const locality = (await screen.findByText('Pune, MH 411001')).closest('p')!
     expect(locality.nextElementSibling).toHaveTextContent('Phone: 9800000000')
     expect(screen.getByText('Price inclusive of all taxes')).toBeInTheDocument()
+    expect(screen.getByText('Orders placed before 5 PM are dispatched the same day')).toBeInTheDocument()
   })
 
   it('writes a German address in its own order with its country, and drops the all-taxes note, in a German store', async () => {
@@ -230,6 +253,9 @@ describe('CheckoutReviewPage', () => {
     expect(screen.queryByText(/Berlin,/)).toBeNull()
     expect(screen.getByText('Order Summary')).toBeInTheDocument()
     expect(screen.queryByText('Price inclusive of all taxes')).toBeNull()
+    // The delivery box stays, without the dispatch time nobody has set.
+    expect(screen.getByText('Our Delivery Promise').parentElement!.querySelectorAll('li')).toHaveLength(2)
+    expect(screen.queryByText(/the same day/)).toBeNull()
   })
 
   it("clears the last address's price abroad and keeps the order button off while the new address has none", async () => {

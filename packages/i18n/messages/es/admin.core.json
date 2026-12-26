@@ -7102,6 +7102,7 @@
       "pack": {
         "title": "¿Aplicar \"{name}\" a todo el sitio?",
         "message": "{count, plural, one {Su tema y {count} diseño de página (ordenador y teléfono) reemplazan esa página en este borrador. Los productos, las categorías y las marcas se completan con tu catálogo; revisa los textos, añade tus imágenes y luego publica.} many {Su tema y {count} diseños de página (ordenador y teléfono) reemplazan esas páginas en este borrador. Los productos, las categorías y las marcas se completan con tu catálogo; revisa los textos, añade tus imágenes y luego publica.} other {Su tema y {count} diseños de página (ordenador y teléfono) reemplazan esas páginas en este borrador. Los productos, las categorías y las marcas se completan con tu catálogo; revisa los textos, añade tus imágenes y luego publica.}}",
+        "back": "{count, plural, one {{count} página vuelve} other {{count} páginas vuelven}} al aspecto estándar, porque este estilo no tiene un diseño para {count, plural, one {ella} other {ellas}}; las páginas que creaste tú se quedan como están.",
         "confirm": "Aplicar estilo",
         "applying": "Aplicando {name}",
         "writing": "{count, plural, one {Escribiendo {count} página… esto tarda hasta un minuto} many {Escribiendo {count} páginas… esto tarda hasta un minuto} other {Escribiendo {count} páginas… esto tarda hasta un minuto}}",

@@ -392,7 +392,7 @@
       "loginRequired": "Silakan masuk untuk mengirim ulasan",
       "createFieldsRequired": "ID produk, penilaian, dan komentar wajib diisi",
       "alreadyReviewed": "Anda sudah memberikan ulasan untuk produk ini",
-      "submitted": "Ulasan berhasil dikirim!",
+      "submitted": "Terima kasih atas ulasan Anda! Ulasan akan muncul setelah dicek oleh toko.",
       "submitFailed": "Gagal mengirim ulasan",
       "missingToken": "Token tidak ada",
       "invalidToken": "Token tidak valid atau sudah kedaluwarsa",

@@ -187,8 +187,8 @@
         "desc": "Fixations, outillage électroportatif, matériel électrique, soudage et des centaines de catégories industrielles."
       },
       "support": {
-        "title": "Assistance 24 h/24, 7 j/7",
-        "desc": "Une équipe d'experts toujours disponible pour vous aider à trouver rapidement le bon produit."
+        "title": "Assistance",
+        "desc": "Nous vous aidons avec plaisir à trouver le bon produit."
       }
     },
     "wasPrice": "Avant : {price}"
@@ -541,6 +541,7 @@
     "allBrands": "Toutes les marques",
     "sorts": {
       "featured": "Mis en avant",
+      "bestSellers": "Meilleures ventes",
       "newest": "Plus récents d'abord",
       "priceAsc": "Prix : croissant",
       "priceDesc": "Prix : décroissant",
@@ -929,6 +930,7 @@
     "noneWithStars": "Aucun avis {stars} étoiles",
     "showMore": "Afficher plus d'avis ({count} restants)",
     "verified": "Vérifié",
+    "waiting": "Visible uniquement par vous tant que la boutique ne l'a pas vérifié.",
     "editYours": "Modifier votre avis",
     "readMore": "Lire la suite",
     "photoNumber": "Photo de l'avis {number}",
@@ -1608,8 +1610,8 @@
           "body": "Nous ne proposons que des produits authentiques et de grande qualité issus de marques de confiance comme TVS, UNBRAKO, Taparia et bien d'autres."
         },
         "support": {
-          "title": "Assistance 24 h/24, 7 j/7",
-          "body": "Bénéficiez d'une assistance 24 h/24 et 7 j/7, toujours disponible lorsque vous en avez besoin !"
+          "title": "Assistance",
+          "body": "Nous vous aidons avec plaisir."
         },
         "range": {
           "title": "Large choix",

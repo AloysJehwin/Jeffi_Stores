@@ -148,7 +148,7 @@ async function SupportBody({ bare = false }: { bare?: boolean }) {
             <div className="divide-y divide-border-default">
               {/* i18n-keys: marketing.support.links.* */}
               {[
-                { key: 'orders', href: '/orders' },
+                { key: 'orders', href: '/account/orders' },
                 { key: 'account', href: '/account' },
                 { key: 'wishlist', href: '/wishlist' },
                 { key: 'products', href: '/products' },

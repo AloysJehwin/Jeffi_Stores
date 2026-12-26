@@ -392,7 +392,7 @@
       "loginRequired": "Bitte melden Sie sich an, um eine Bewertung abzugeben",
       "createFieldsRequired": "Produkt-ID, Bewertung und Kommentar sind erforderlich",
       "alreadyReviewed": "Sie haben dieses Produkt bereits bewertet",
-      "submitted": "Bewertung erfolgreich übermittelt!",
+      "submitted": "Danke für Ihre Bewertung! Sie erscheint, sobald der Shop sie geprüft hat.",
       "submitFailed": "Bewertung konnte nicht abgeschickt werden",
       "missingToken": "Token fehlt",
       "invalidToken": "Ungültiges oder abgelaufenes Token",

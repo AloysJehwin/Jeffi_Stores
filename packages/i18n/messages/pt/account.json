@@ -392,7 +392,7 @@
       "loginRequired": "Faça login para enviar uma avaliação",
       "createFieldsRequired": "O ID do produto, a nota e o comentário são obrigatórios",
       "alreadyReviewed": "Você já avaliou este produto",
-      "submitted": "Avaliação enviada com sucesso!",
+      "submitted": "Obrigado pela avaliação! Ela aparece assim que a loja a verificar.",
       "submitFailed": "Não foi possível enviar a avaliação",
       "missingToken": "Token ausente",
       "invalidToken": "Token inválido ou expirado",

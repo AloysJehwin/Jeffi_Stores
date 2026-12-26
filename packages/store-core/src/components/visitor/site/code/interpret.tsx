@@ -27,7 +27,7 @@ export interface Env {
   /** Numbers the async parts' fragments (renderCmp). */
   seq: { n: number }
   depth: number
-  /** Data components known to have nothing to show (CodeSection counts them first). */
+  /** What is known to have nothing to show: empty data components (CodeSection counts them first) and the words over them. */
   empty: Set<unknown>
   /** Category and brand slugs the section links to that the store has; null when not checked. */
   taxonomy: Taxonomy | null
@@ -121,7 +121,7 @@ function drawsPicture(n: unknown, env: Env, depth = 0): boolean {
 
 // Parts that dress a section but never carry it: a section of only these plus data components that all come up empty
 // (a new store has no products, categories, brands, reviews or offers yet) has nothing to show.
-const DECOR = new Set([
+export const DECOR = new Set([
   'Image', 'Icon', 'Link', 'Reveal', 'Marquee', 'Carousel', 'Tabs', 'Tab', 'Accordion', 'AccordionItem', 'Countdown', 'Store',
   // The card parts draw a product they are given; they never carry a section on their own.
   'QuickAdd', 'WishlistToggle', 'PriceTag', 'DiscountBadge', 'StockBadge', 'RatingStars',
@@ -171,8 +171,11 @@ export function scanData(n: unknown, out: { data: CmpNode[]; other: boolean } = 
   switch (node.t) {
     case 'cmp': {
       const def = codeLibrary().get(node.name)
-      if (def?.count) out.data.push(node)
-      else {
+      if (def?.count) {
+        out.data.push(node)
+        // A footer has more to show than the store's profiles.
+        if (node.name === 'SocialLinks') out.other = true
+      } else {
         if (!DECOR.has(node.name) || (node.name === 'Business' && reads(node, 'about'))) out.other = true
         all(node.children)
         if (node.render) scanData(node.render.body, out, depth + 1)
@@ -233,7 +236,7 @@ export function scanIds(n: unknown, empty: Set<unknown>, out: Anchors, drawn = t
   const all = (list: unknown, on: boolean) => Array.isArray(list) && list.forEach(c => scanIds(c, empty, out, on, depth + 1))
   switch (node.t) {
     case 'el': {
-      const on = drawn && !emptyAnchor(node, empty)
+      const on = drawn && !empty.has(node) && !emptyAnchor(node, empty)
       const id = node.props?.id
       if (id && id.k === 'lit' && typeof id.v === 'string' && ID.test(id.v)) (on ? out.ids : out.gone).add(id.v)
       else if (id && on) out.open = true
@@ -247,7 +250,7 @@ export function scanIds(n: unknown, empty: Set<unknown>, out: Anchors, drawn = t
       return out
     }
     case 'frag':
-      all(node.children, drawn)
+      all(node.children, drawn && !empty.has(node))
       return out
     case 'cond':
       scanIds(node.then, empty, out, drawn, depth + 1)
@@ -500,7 +503,7 @@ function editAttrs(node: Extract<CodeNode, { t: 'cmp' }>, env: Env): Record<stri
 }
 
 export function renderNode(n: unknown, env: Env, key?: Key): ReactNode {
-  if (!n || typeof n !== 'object' || env.depth > MAX_DEPTH * 3 || env.budget.n-- <= 0) return null
+  if (!n || typeof n !== 'object' || env.empty.has(n) || env.depth > MAX_DEPTH * 3 || env.budget.n-- <= 0) return null
   const node = n as CodeNode
   // A row holding a typed stand-in for a detail the business did not give is left out.
   const facts = env.rows?.get(node)

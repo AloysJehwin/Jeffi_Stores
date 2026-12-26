@@ -392,7 +392,7 @@
       "loginRequired": "Veuillez vous connecter pour publier un avis",
       "createFieldsRequired": "L'ID du produit, la note et le commentaire sont requis",
       "alreadyReviewed": "Vous avez déjà donné votre avis sur ce produit",
-      "submitted": "Votre avis a bien été envoyé !",
+      "submitted": "Merci pour votre avis ! Il apparaîtra une fois que la boutique l'aura vérifié.",
       "submitFailed": "Échec de la publication de l'avis",
       "missingToken": "Jeton manquant",
       "invalidToken": "Jeton non valide ou expiré",

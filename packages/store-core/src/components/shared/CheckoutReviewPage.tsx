@@ -393,7 +393,7 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
     }
   }, [cartCount, user, authLoading, cartLoading, router, isBuyNow, intentToken])
 
-  const fetchAddresses = async () => {
+  const fetchAddresses = async (preferId?: string) => {
     try {
       const response = await fetch('/api/user/addresses', {
         credentials: 'include',
@@ -403,9 +403,9 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
         const data = await response.json()
         setAddresses(data.addresses || [])
 
-        const addressIdFromUrl = searchParams.get('addressId')
-        if (addressIdFromUrl) {
-          const addr = data.addresses.find((a: any) => a.id === addressIdFromUrl)
+        const chosenId = preferId ?? searchParams.get('addressId')
+        if (chosenId) {
+          const addr = data.addresses.find((a: any) => a.id === chosenId)
           if (addr) setSelectedAddress(addr)
         } else {
           const defaultAddr = data.addresses.find((a: any) => a.is_default)
@@ -1700,16 +1700,19 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
                 <div>
                   <h3 className="ui-heading font-semibold text-foreground mb-2">{t('promise.title')}</h3>
                   <ul className="space-y-1.5 text-sm text-foreground-secondary">
-                    <li className="flex items-center gap-2">
-                      <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                        <path
-                          fillRule="evenodd"
-                          d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                      {t('promise.sameDay')}
-                    </li>
+                    {/* No store sets a dispatch time; only India's stores keep this line. */}
+                    {!abroad && (
+                      <li className="flex items-center gap-2">
+                        <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                          <path
+                            fillRule="evenodd"
+                            d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                            clipRule="evenodd"
+                          />
+                        </svg>
+                        {t('promise.sameDay')}
+                      </li>
+                    )}
                     <li className="flex items-center gap-2">
                       <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                         <path
@@ -2115,9 +2118,10 @@ function CheckoutReviewPage({ isBusiness }: { isBusiness: boolean }) {
           onClose={() => setShowAddressModal(false)}
           onSaved={newAddress => {
             setShowAddressModal(false)
-            fetchAddresses()
+            fetchAddresses(newAddress.id)
             setSelectedAddress(newAddress)
           }}
+          isFirst={!isLoadingAddresses && addresses.length === 0}
           {...(isBusiness ? { portalHeader: 'business' } : {})}
         />
         <UpiManualDialog

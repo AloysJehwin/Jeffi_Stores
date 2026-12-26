@@ -38,6 +38,7 @@
       "heading": "Urutkan Berdasarkan",
       "label": "Urutkan berdasarkan:",
       "featured": "Unggulan",
+      "bestSellers": "Terlaris",
       "newest": "Terbaru",
       "priceAsc": "Harga: rendah ke tinggi",
       "priceDesc": "Harga: tinggi ke rendah",
@@ -716,6 +717,7 @@
     "clearFilter": "Hapus filter",
     "showing": "Menampilkan {count, plural, other {{count} ulasan}} dengan {stars, plural, other {{stars} bintang}}",
     "verified": "Terverifikasi",
+    "waiting": "Hanya Anda yang melihat ini sampai toko mengeceknya.",
     "readMore": "Baca selengkapnya",
     "translatedFrom": "Diterjemahkan dari {language}",
     "showOriginal": "Tampilkan versi asli",
@@ -1306,8 +1308,8 @@
       "returnPolicy": "Kebijakan pengembalian barang 7 hari",
       "genuine": "Produk Asli",
       "authentic": "Barang 100% asli",
-      "support": "Dukungan 24×7",
-      "help": "Selalu siap membantu"
+      "support": "Dukungan",
+      "help": "Kami dengan senang hati membantu"
     },
     "review": {
       "loading": "Memuat tinjauan pesanan",
@@ -1494,8 +1496,8 @@
         "body": "Kami hanya menyediakan produk asli berkualitas tinggi dari merek tepercaya seperti TVS, UNBRAKO, Taparia, dan lainnya."
       },
       "support": {
-        "title": "Dukungan 24/7",
-        "body": "Dapatkan bantuan kapan saja melalui dukungan 24/7 kami—selalu siap saat Anda membutuhkan kami!"
+        "title": "Dukungan",
+        "body": "Kami dengan senang hati membantu."
       },
       "range": {
         "title": "Pilihan Lengkap",

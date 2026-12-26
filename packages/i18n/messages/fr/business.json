@@ -337,8 +337,8 @@
       "returnPolicy": "Retour possible sous 7 jours",
       "genuine": "Produits authentiques",
       "authentic": "Articles 100 % authentiques",
-      "support": "Assistance 24×7",
-      "alwaysHelp": "Toujours là pour vous aider"
+      "support": "Assistance",
+      "alwaysHelp": "Nous vous aidons avec plaisir"
     },
     "summary": {
       "title": "Récapitulatif de la commande",
@@ -535,8 +535,8 @@
       "body": "Nous ne proposons que des produits authentiques et de haute qualité, issus de marques de confiance."
     },
     "support": {
-      "title": "Assistance 24 h/24, 7 j/7",
-      "body": "Bénéficiez d'une assistance 24 h/24, 7 j/7 : nous sommes toujours là quand vous avez besoin de nous !"
+      "title": "Assistance",
+      "body": "Nous vous aidons avec plaisir."
     },
     "range": {
       "title": "Large choix",

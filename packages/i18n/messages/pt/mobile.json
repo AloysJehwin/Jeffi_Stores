@@ -187,8 +187,8 @@
         "desc": "Fixadores, ferramentas elétricas, materiais elétricos, solda e centenas de categorias industriais."
       },
       "support": {
-        "title": "Suporte 24/7",
-        "desc": "Equipe especializada sempre disponível para ajudar você a encontrar o produto certo rapidamente."
+        "title": "Suporte",
+        "desc": "Ajudamos com prazer a encontrar o produto certo."
       }
     },
     "wasPrice": "Antes {price}"
@@ -541,6 +541,7 @@
     "allBrands": "Todas as marcas",
     "sorts": {
       "featured": "Destaques",
+      "bestSellers": "Mais vendidos",
       "newest": "Mais recentes primeiro",
       "priceAsc": "Preço: menor para maior",
       "priceDesc": "Preço: maior para menor",
@@ -929,6 +930,7 @@
     "noneWithStars": "Nenhuma avaliação com {stars} estrelas",
     "showMore": "Mostrar mais avaliações ({count} restantes)",
     "verified": "Verificada",
+    "waiting": "Só você vê esta avaliação até a loja verificá-la.",
     "editYours": "Editar sua avaliação",
     "readMore": "Leia mais",
     "photoNumber": "Foto da avaliação {number}",
@@ -1608,8 +1610,8 @@
           "body": "Trabalhamos apenas com produtos originais e de alta qualidade de marcas confiáveis como TVS, UNBRAKO, Taparia e outras."
         },
         "support": {
-          "title": "Suporte 24/7",
-          "body": "Conte com assistência a qualquer hora com nosso suporte 24/7, sempre disponível quando você precisar!"
+          "title": "Suporte",
+          "body": "Ajudamos com prazer."
         },
         "range": {
           "title": "Ampla variedade",

@@ -413,6 +413,7 @@ export function SubscribeCheckout({ isBusiness }: { isBusiness: boolean }) {
           setShowAddressModal(false)
           fetchAddresses(a.id)
         }}
+        isFirst={!loadingAddresses && addresses.length === 0}
         {...(isBusiness ? { portalHeader: 'business' } : {})}
       />
     </div>

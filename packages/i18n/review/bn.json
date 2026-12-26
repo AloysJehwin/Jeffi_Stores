@@ -43598,5 +43598,10 @@
   "admin.marketing.socialPosts.post.savedWaiting": "claude (session translation)",
   "admin.commerce.purchaseOrders.form.pickAgain": "claude (session translation)",
   "admin.commerce.purchaseOrders.receive.nothingReceived": "claude (session translation)",
-  "admin.commerce.purchaseOrders.receive.costRequired": "claude (session translation)"
+  "admin.commerce.purchaseOrders.receive.costRequired": "claude (session translation)",
+  "storefront.listing.sort.bestSellers": "claude (session translation)",
+  "storefront.reviews.waiting": "claude (session translation)",
+  "mobile.filters.sorts.bestSellers": "claude (session translation)",
+  "mobile.reviews.waiting": "claude (session translation)",
+  "admin.core.siteBuilder.editor.pack.back": "claude (session translation)"
 }

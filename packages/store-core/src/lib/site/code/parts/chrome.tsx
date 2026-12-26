@@ -7,7 +7,7 @@ import { DEFAULT_FOOTER_COLUMNS, DEFAULT_NAV } from '@/lib/site/chrome-types'
 import { StoreLogoMark } from '@/components/visitor/site/code/parts/chrome/marks'
 import { AccountLinkPart, AnnouncementTextPart, CartIconPart, NewsletterFormPart, SearchBoxPart } from '@/components/visitor/site/code/parts/chrome/client'
 import { FooterColumns, NavList, SOCIAL_LABEL, SOCIAL_NETWORKS, SocialIcons, type SocialNetwork } from '@/components/visitor/site/code/parts/chrome/static'
-import type { StoreView } from '../../data/types'
+import type { SiteData, StoreView } from '../../data/types'
 import { studioPreview } from '../../portal'
 import { cls, settings } from './cart'
 
@@ -172,22 +172,21 @@ defineCodeComponent({
   props: SocialLinksProps,
   binding: { network: SOCIAL_NETWORKS.join(' | '), href: 'profile link', label: 'network name' },
   describe: "Icons linking to the store's social profiles and WhatsApp, as the owner set them (nothing while there are none); `links` replaces them. The optional render function draws each one.",
+  count: async (props, data) => (await profiles(props, data)).links.length,
   render: async (props, ctx) => {
-    let links = settings(SocialLinksProps, props).links
-    let inert = false
-    if (!links) {
-      links = storeSocials(await ctx.data.store())
-      // The studio's sample store has none yet: stand-ins show where they go.
-      if (!links.length && studioPreview(ctx.data)) {
-        links = STAND_INS
-        inert = true
-      }
-    }
-    const shown = links
-    const items = ctx.renderItem ? shown.map((l, i) => ctx.renderItem!({ network: l.network, href: l.href, label: SOCIAL_LABEL[l.network] }, i)) : undefined
-    return <SocialIcons links={shown} items={items} className={cls(props.className)} inert={inert} />
+    const { links, inert } = await profiles(props, ctx.data)
+    const items = ctx.renderItem ? links.map((l, i) => ctx.renderItem!({ network: l.network, href: l.href, label: SOCIAL_LABEL[l.network] }, i)) : undefined
+    return <SocialIcons links={links} items={items} className={cls(props.className)} inert={inert} />
   },
 })
+
+/** The links written in the design, else the store's own; `inert`: the studio's sample store has none yet, stand-ins show where they go. */
+async function profiles(props: Record<string, unknown>, data: SiteData): Promise<{ links: { network: SocialNetwork; href: string }[]; inert: boolean }> {
+  const written = settings(SocialLinksProps, props).links
+  if (written) return { links: written, inert: false }
+  const own = storeSocials(await data.store())
+  return !own.length && studioPreview(data) ? { links: STAND_INS, inert: true } : { links: own, inert: false }
+}
 
 // The store's own subscription is its offer emails (a shopper's notification preferences): there is no list of guest
 // addresses, so a guest signs up by creating an account, which gets them.

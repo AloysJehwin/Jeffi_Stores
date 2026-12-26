@@ -46,6 +46,15 @@ describe('FreeShippingProgress', () => {
     await waitFor(() => expect(container).toBeEmptyDOMElement())
   })
 
+  it("draws a design's wrapper only with the bar in it", async () => {
+    mockRule(null)
+    const none = render(<FreeShippingProgress subtotal={600} className="p-4" />)
+    await waitFor(() => expect(none.container).toBeEmptyDOMElement())
+    mockRule({ freeThreshold: 1000, weightLimitKg: 5 })
+    render(<FreeShippingProgress subtotal={600} className="p-4" />)
+    expect((await screen.findByRole('progressbar')).closest('.p-4')).not.toBeNull()
+  })
+
   it('renders nothing when the threshold is zero (disabled)', async () => {
     mockRule({ freeThreshold: 0, weightLimitKg: 5 })
     const { container } = render(<FreeShippingProgress subtotal={600} />)

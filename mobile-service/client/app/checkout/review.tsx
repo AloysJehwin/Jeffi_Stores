@@ -38,6 +38,7 @@ import { manualChoice } from '../../src/api/manualPay'
 import { fieldPhone } from '../../src/lib/storePhone'
 import { addressCountry, countryUnder, townLine } from '../../src/lib/addressLines'
 import { crossesCustoms, isEuropeanStore } from '../../src/lib/europe'
+import { reviewPromises } from '../../src/lib/indianTiles'
 import { invalidateEddCache } from '../../src/lib/edd'
 import { trackBeginCheckout } from '../../src/lib/analytics'
 import { calendarDate } from '../../src/lib/format'
@@ -514,11 +515,8 @@ export default function CheckoutReviewScreen() {
   }
 
   // ── render ──
-  const promises = [
-    { id: 'sameDay', text: tr('promise.sameDay') },
-    { id: 'tracked', text: tr('promise.tracked', { channels: updatesVia }) },
-    { id: 'packaging', text: tr('promise.packaging') },
-  ]
+  // i18n-keys: mobile.checkout.promise.*
+  const promises = reviewPromises(!abroad).map(id => ({ id, text: tr(`promise.${id}`, { channels: updatesVia }) }))
   // i18n-keys: mobile.checkout.address.type.*
   const typeLabel = (type: string) => (tr.has(`address.type.${type}`) ? tr(`address.type.${type}`) : type.charAt(0).toUpperCase() + type.slice(1))
   const header = <ScreenHeader title={tr('title')} />
@@ -935,7 +933,7 @@ export default function CheckoutReviewScreen() {
         defaults={{
           full_name: user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : '',
           phone: fieldPhone(user?.phone),
-          is_default: true,
+          is_default: addrQ.data?.length === 0,
         }}
         onClose={() => setShowAddressModal(false)}
         onSaved={address => {

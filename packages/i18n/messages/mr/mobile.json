@@ -541,6 +541,7 @@
     "allBrands": "सर्व ब्रँड",
     "sorts": {
       "featured": "विशेष",
+      "bestSellers": "बेस्ट सेलर",
       "newest": "नवीन आधी",
       "priceAsc": "किंमत: कमी ते जास्त",
       "priceDesc": "किंमत: जास्त ते कमी",
@@ -929,6 +930,7 @@
     "noneWithStars": "{stars}-स्टार असलेला रिव्ह्यू नाही",
     "showMore": "आणखी रिव्ह्यू दाखवा ({count} बाकी)",
     "verified": "पडताळलेले",
+    "waiting": "स्टोअरने पाहेपर्यंत हे फक्त तुम्हालाच दिसते.",
     "editYours": "तुमचा रिव्ह्यू बदला",
     "readMore": "पुढे वाचा",
     "photoNumber": "रिव्ह्यू फोटो {number}",

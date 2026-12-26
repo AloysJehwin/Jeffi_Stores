@@ -13,6 +13,12 @@ describe('the app catalogs for a store abroad', () => {
     expect(at(messagesFor('en'), review)).toBe('Our team reviews your business details and GST number.')
   })
 
+  it('promises help abroad without the hours no store has set', () => {
+    expect(at(messagesFor('en', true), 'mobile.info.about.features.support')).toEqual({ title: 'Support', body: 'We are happy to help.' })
+    expect(JSON.stringify(messagesFor('en', true))).not.toMatch(/24\s?[×/]\s?7|round-the-clock/)
+    expect(at(messagesFor('en'), 'mobile.info.about.features.support.title')).toBe('24/7 Support')
+  })
+
   it('gives an Indian language the overlay English abroad and its own text in India', () => {
     expect(at(messagesFor('ta', true), review)).toBe('Our team reviews your business details and tax ID.')
     expect(at(messagesFor('ta'), review)).not.toContain('tax ID')

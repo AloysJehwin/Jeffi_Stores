@@ -38,6 +38,7 @@
       "heading": "Sortieren nach",
       "label": "Sortieren nach:",
       "featured": "Empfohlen",
+      "bestSellers": "Bestseller",
       "newest": "Neueste zuerst",
       "priceAsc": "Preis: aufsteigend",
       "priceDesc": "Preis: absteigend",
@@ -716,6 +717,7 @@
     "clearFilter": "Filter zurücksetzen",
     "showing": "{count, plural, one {{count} Bewertung} other {{count} Bewertungen}} mit {stars, plural, one {{stars} Stern} other {{stars} Sternen}}",
     "verified": "Verifiziert",
+    "waiting": "Nur Sie sehen das, bis der Shop es geprüft hat.",
     "readMore": "Mehr lesen",
     "translatedFrom": "Übersetzt aus dem {language}",
     "showOriginal": "Original anzeigen",
@@ -1306,8 +1308,8 @@
       "returnPolicy": "7 Tage Rücksendung",
       "genuine": "Originalprodukte",
       "authentic": "100 % echte Artikel",
-      "support": "Support rund um die Uhr",
-      "help": "Wir helfen Ihnen jederzeit"
+      "support": "Support",
+      "help": "Wir helfen Ihnen gern"
     },
     "review": {
       "loading": "Bestellübersicht wird geladen",
@@ -1494,8 +1496,8 @@
         "body": "Wir führen ausschließlich originale, hochwertige Produkte von vertrauenswürdigen Marken wie TVS, UNBRAKO, Taparia und weiteren."
       },
       "support": {
-        "title": "Support rund um die Uhr",
-        "body": "Erhalten Sie rund um die Uhr Unterstützung durch unseren 24/7-Support – wir sind immer für Sie da, wenn Sie uns brauchen!"
+        "title": "Support",
+        "body": "Wir helfen Ihnen gern."
       },
       "range": {
         "title": "Große Auswahl",

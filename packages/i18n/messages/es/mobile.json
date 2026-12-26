@@ -187,8 +187,8 @@
         "desc": "Fijaciones, herramientas eléctricas, material eléctrico, soldadura y cientos de categorías industriales."
       },
       "support": {
-        "title": "Atención 24/7",
-        "desc": "Un equipo experto siempre disponible para ayudarte a encontrar rápidamente el producto adecuado."
+        "title": "Atención",
+        "desc": "Te ayudamos con gusto a encontrar el producto adecuado."
       }
     },
     "wasPrice": "Antes {price}"
@@ -541,6 +541,7 @@
     "allBrands": "Todas las marcas",
     "sorts": {
       "featured": "Destacados",
+      "bestSellers": "Más vendidos",
       "newest": "Más recientes primero",
       "priceAsc": "Precio: de menor a mayor",
       "priceDesc": "Precio: de mayor a menor",
@@ -929,6 +930,7 @@
     "noneWithStars": "No hay reseñas de {stars} estrellas",
     "showMore": "Ver más reseñas (quedan {count})",
     "verified": "Verificada",
+    "waiting": "Solo la ves tú hasta que la tienda la revise.",
     "editYours": "Edita tu reseña",
     "readMore": "Leer más",
     "photoNumber": "Foto de la reseña {number}",
@@ -1608,8 +1610,8 @@
           "body": "Solo ofrecemos productos originales y de alta calidad de marcas de confianza como TVS, UNBRAKO, Taparia y muchas más."
         },
         "support": {
-          "title": "Atención 24/7",
-          "body": "Recibe asistencia en todo momento con nuestro soporte 24/7: ¡siempre disponibles cuando nos necesites!"
+          "title": "Atención",
+          "body": "Te ayudamos con gusto."
         },
         "range": {
           "title": "Amplio surtido",

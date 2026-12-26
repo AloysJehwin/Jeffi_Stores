@@ -8,6 +8,7 @@ import { getTranslations } from '../../i18n'
 export {
   PRODUCT_SORTS,
   PRODUCT_TABLE_COLUMNS,
+  filterOn,
   nextTableSort,
   productSortKey,
   tableSortState,
@@ -18,6 +19,7 @@ export {
 
 const SORT_KEYS: Record<ProductSortOption['id'], string> = {
   featured: 'featured',
+  best_sellers: 'bestSellers',
   newest: 'newest',
   price_asc: 'priceAsc',
   price_desc: 'priceDesc',

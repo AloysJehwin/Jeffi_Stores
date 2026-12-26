@@ -187,8 +187,8 @@
         "desc": "Befestigungstechnik, Elektrowerkzeuge, Elektrik, Schweißtechnik und Hunderte weiterer Industriekategorien."
       },
       "support": {
-        "title": "Support rund um die Uhr",
-        "desc": "Unser Expertenteam hilft Ihnen jederzeit, schnell das passende Produkt zu finden."
+        "title": "Support",
+        "desc": "Wir helfen Ihnen gern, das passende Produkt zu finden."
       }
     },
     "wasPrice": "Vorher {price}"
@@ -541,6 +541,7 @@
     "allBrands": "Alle Marken",
     "sorts": {
       "featured": "Empfohlen",
+      "bestSellers": "Bestseller",
       "newest": "Neueste zuerst",
       "priceAsc": "Preis: aufsteigend",
       "priceDesc": "Preis: absteigend",
@@ -929,6 +930,7 @@
     "noneWithStars": "Keine {stars}-Sterne-Bewertungen",
     "showMore": "Weitere Bewertungen anzeigen ({count} verbleibend)",
     "verified": "Verifiziert",
+    "waiting": "Nur Sie sehen das, bis der Shop es geprüft hat.",
     "editYours": "Bewertung bearbeiten",
     "readMore": "Mehr lesen",
     "photoNumber": "Foto zur Bewertung {number}",
@@ -1608,8 +1610,8 @@
           "body": "Wir führen ausschließlich originale, hochwertige Produkte von vertrauenswürdigen Marken wie TVS, UNBRAKO, Taparia und weiteren."
         },
         "support": {
-          "title": "Support rund um die Uhr",
-          "body": "Erhalten Sie rund um die Uhr Unterstützung durch unseren 24/7-Support – wir sind immer für Sie da, wenn Sie uns brauchen!"
+          "title": "Support",
+          "body": "Wir helfen Ihnen gern."
         },
         "range": {
           "title": "Große Auswahl",

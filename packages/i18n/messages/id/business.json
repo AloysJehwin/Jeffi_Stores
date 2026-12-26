@@ -337,8 +337,8 @@
       "returnPolicy": "Kebijakan pengembalian barang 7 hari",
       "genuine": "Produk Asli",
       "authentic": "Barang 100% asli",
-      "support": "Dukungan 24×7",
-      "alwaysHelp": "Selalu siap membantu"
+      "support": "Dukungan",
+      "alwaysHelp": "Kami dengan senang hati membantu"
     },
     "summary": {
       "title": "Ringkasan Pesanan",
@@ -535,8 +535,8 @@
       "body": "Kami hanya menyediakan produk asli berkualitas tinggi dari merek yang kami percayai."
     },
     "support": {
-      "title": "Dukungan 24/7",
-      "body": "Dapatkan bantuan kapan saja melalui dukungan 24/7 kami--selalu siap saat Anda membutuhkan kami!"
+      "title": "Dukungan",
+      "body": "Kami dengan senang hati membantu."
     },
     "range": {
       "title": "Pilihan Lengkap",

@@ -6046,6 +6046,9 @@
       "copy": {
         "confirm": "Ganti"
       },
+      "pack": {
+        "back": "{count} halaman kembali ke tampilan standar karena gaya ini tidak memiliki desain untuknya; halaman yang Anda buat sendiri tetap seperti semula."
+      },
       "draft": {
         "new": "Draf baru",
         "deleteTitle": "Hapus draf ini?"

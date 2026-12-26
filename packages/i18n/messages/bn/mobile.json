@@ -541,6 +541,7 @@
     "allBrands": "সব ব্র্যান্ড",
     "sorts": {
       "featured": "বাছাই করা",
+      "bestSellers": "বেস্ট সেলার",
       "newest": "নতুন আগে",
       "priceAsc": "দাম: কম থেকে বেশি",
       "priceDesc": "দাম: বেশি থেকে কম",
@@ -929,6 +930,7 @@
     "noneWithStars": "{stars}-স্টার কোনো রিভিউ নেই",
     "showMore": "আরও রিভিউ দেখান ({count}টি বাকি)",
     "verified": "যাচাই করা",
+    "waiting": "স্টোর দেখে না নেওয়া পর্যন্ত এটি শুধু আপনিই দেখতে পাবেন।",
     "editYours": "আপনার রিভিউ বদলান",
     "readMore": "আরও পড়ুন",
     "photoNumber": "রিভিউ ছবি {number}",

@@ -81,7 +81,9 @@ export async function SitePage({
       {selectable && <SitePreviewBridge />}
       {selectable && <SiteEditorGate />}
       {blocks.length === 0 && orphans.length === 0 && selectable && (
-        <div className="container mx-auto px-4 py-24 text-center text-foreground-muted">This page has no blocks yet. Add one in Site Builder.</div>
+        <div className="container mx-auto px-4 py-24 text-center text-foreground-muted">
+          {page && page !== 'custom' ? 'Shoppers see the standard page here. Add a block in Site Builder to design your own.' : 'This page has no blocks yet. Add one in Site Builder.'}
+        </div>
       )}
       {blocks.map((b, i) => {
         const row = byId.get(b.id)

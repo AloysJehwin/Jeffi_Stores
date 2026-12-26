@@ -335,6 +335,7 @@ export default function OrderAddressChange({
           setSelectedId(address.id)
           setShowAddForm(false)
         }}
+        isFirst={!loading && !error && addresses.length === 0}
         portalHeader={portalHeader}
       />
     </div>

@@ -9,7 +9,8 @@ interface FreeDeliveryRule {
   weightLimitKg: number
 }
 
-export default function FreeShippingProgress({ subtotal }: { subtotal: number }) {
+/** `className`: a wrapper of the design's own, drawn only with the bar in it. */
+export default function FreeShippingProgress({ subtotal, className }: { subtotal: number; className?: string }) {
   const t = useTranslations('checkout')
   const prices = useShopperPrices()
   const [rule, setRule] = useState<FreeDeliveryRule | null>(null)
@@ -33,7 +34,7 @@ export default function FreeShippingProgress({ subtotal }: { subtotal: number })
   const unlocked = remaining === 0
   const percent = unlocked ? 100 : Math.min(100, (subtotal / rule.freeThreshold) * 100)
 
-  return (
+  const bar = (
     <div className="ui-card mb-4 bg-surface-elevated rounded-lg shadow-sm border border-border-default p-4">
       <p className="text-sm text-foreground" aria-live="polite">
         {unlocked ? (
@@ -63,4 +64,5 @@ export default function FreeShippingProgress({ subtotal }: { subtotal: number })
       </p>
     </div>
   )
+  return className === undefined ? bar : <div className={className}>{bar}</div>
 }

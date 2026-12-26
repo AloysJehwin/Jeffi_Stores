@@ -9,7 +9,7 @@ import { useLocaleRouter } from '@/components/i18n/LocaleRouting'
 import { humanizeLabel } from '@/lib/shared/format'
 import { countryName } from '@/components/visitor/pdp/spec-groups'
 // Deep import: the package index pulls zod into the client bundle.
-import { PRODUCT_SORTS, productSortKey, type ProductSortId } from '@jeffi/api-contracts/src/product-sort'
+import { PRODUCT_SORTS, filterOn, productSortKey, type ProductSortId } from '@jeffi/api-contracts/src/product-sort'
 import { ListingViewContext } from './listing/listing-view'
 import { useSortLabel } from './listing/sort-labels'
 import { priceCuts, shortBandAmount } from './prices'
@@ -172,8 +172,8 @@ export default function MobileFilterSheet({
   const [sortTouched, setSortTouched] = useState(false)
   const [pendingMinPrice, setPendingMinPrice] = useState(searchParams.get('minPrice') || '')
   const [pendingMaxPrice, setPendingMaxPrice] = useState(searchParams.get('maxPrice') || '')
-  const [pendingInStock, setPendingInStock] = useState(searchParams.get('inStock') === '1')
-  const [pendingOnSale, setPendingOnSale] = useState(searchParams.get('onSale') === '1')
+  const [pendingInStock, setPendingInStock] = useState(filterOn(searchParams.get('inStock')))
+  const [pendingOnSale, setPendingOnSale] = useState(filterOn(searchParams.get('onSale')))
   const [pendingOffer, setPendingOffer] = useState(searchParams.get('offer') || '')
   const [pendingMinRating, setPendingMinRating] = useState(searchParams.get('minRating') || '')
   const [pendingColors, setPendingColors] = useState<string[]>(
@@ -208,8 +208,8 @@ export default function MobileFilterSheet({
       setSortTouched(false)
       setPendingMinPrice(searchParams.get('minPrice') || '')
       setPendingMaxPrice(searchParams.get('maxPrice') || '')
-      setPendingInStock(searchParams.get('inStock') === '1')
-      setPendingOnSale(searchParams.get('onSale') === '1')
+      setPendingInStock(filterOn(searchParams.get('inStock')))
+      setPendingOnSale(filterOn(searchParams.get('onSale')))
       setPendingOffer(searchParams.get('offer') || '')
       setPendingMinRating(searchParams.get('minRating') || '')
       setPendingColors(searchParams.get('color')?.split(',').filter(Boolean) || [])
