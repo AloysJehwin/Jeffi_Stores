@@ -422,7 +422,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
               result.total,
               undefined,
               await invoiceUrlForOrder(id),
-              await invoiceReply(id)
+              await invoiceReply(id),
+              { paid: isPaid }
             )
           )
         : null

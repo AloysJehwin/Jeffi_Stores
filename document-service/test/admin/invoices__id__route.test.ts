@@ -281,7 +281,8 @@ describe('PATCH /api/admin/invoices/[id]', () => {
       expect.any(Number),
       undefined,
       'https://invoice-acme.jeffistores.in/TOKEN',
-      null
+      null,
+      { paid: true }
     )
   })
 

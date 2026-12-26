@@ -180,6 +180,18 @@ describe("mails in the store's currency, with the phone for suppliers only", () 
     vi.mocked(storeContactLine).mockImplementation(async (o?: { phone?: boolean }) => (o?.phone ? '99999 | a@b.test' : 'a@b.test'))
   })
 
+  it("tells a paid invoice's buyer the amount paid and asks for no payment; an unpaid one is asked to pay by replying", async () => {
+    const reply = { contextId: 'cx', replyTo: 'r@r.test' }
+    await sendBusinessInvoiceGeneratedEmail('c@x.test', 'Jo', 'INV/B', 'ORD/B', 1234.5, 'https://v', null, { paid: true })
+    expect(shellArgs().content).toContain('Amount paid:</strong>')
+    await sendInvoiceFinalizedEmail('c@x.test', 'Jo', 'INV/1', 1234.5, 'ORD/1', 'https://v', reply, { paid: true })
+    expect(shellArgs().content).toContain('Amount paid:</strong>')
+    expect(shellArgs().content).not.toContain('To pay')
+    await sendInvoiceFinalizedEmail('c@x.test', 'Jo', 'INV/1', 1234.5, 'ORD/1', 'https://v', reply)
+    expect(shellArgs().content).toContain('Total Amount:</strong>')
+    expect(shellArgs().content).toContain('To pay')
+  })
+
   it("prints a German store's amounts in euros in every mail", async () => {
     vi.mocked(getStoreRegion).mockResolvedValue(DE)
     const mails: Array<[() => Promise<unknown>, string[]]> = [
