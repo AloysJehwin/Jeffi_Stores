@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import AddressFormModal from '@/components/visitor/AddressFormModal'
 import { addressCountry, countryLine, localityLine } from '@/lib/site/address-lines'
@@ -100,6 +100,7 @@ export default function OrderAddressChange({
   onChanged,
 }: Props) {
   const [open, setOpen] = useState(false)
+  const titleId = useId()
   const [showAddForm, setShowAddForm] = useState(false)
   const [addresses, setAddresses] = useState<SavedAddress[]>([])
   const [loading, setLoading] = useState(false)
@@ -222,10 +223,10 @@ export default function OrderAddressChange({
 
       {open && !showAddForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm bg-black/30 animate-fade-in">
-          <div className="ui-raised bg-surface-elevated rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-fade-in">
+          <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="ui-raised bg-surface-elevated rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-fade-in">
             <div className="p-4 sm:p-6">
               <div className="flex items-center justify-between mb-1">
-                <h3 className="ui-heading text-lg font-bold text-foreground">{t('title')}</h3>
+                <h3 id={titleId} className="ui-heading text-lg font-bold text-foreground">{t('title')}</h3>
                 <button
                   onClick={() => setOpen(false)}
                   aria-label={tc('actions.close')}
