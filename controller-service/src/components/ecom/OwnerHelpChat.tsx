@@ -148,7 +148,7 @@ export default function OwnerHelpChat({ storeName }: { storeName: string }) {
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
         aria-controls="owner-help-panel"
-        className={`ecom-accent-bg ecom-focus fixed end-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 sm:end-6 sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] h-11 max-md:w-11 items-center max-md:justify-center gap-2 rounded-full px-4 max-md:px-0 text-sm font-semibold shadow-lg ${open ? 'hidden sm:flex' : 'flex'}`}
+        className={`ecom-accent-bg ecom-focus fixed end-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 sm:end-6 sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] h-11 max-md:size-control max-md:hit-44 items-center max-md:justify-center gap-2 rounded-full px-4 max-md:px-0 text-sm font-semibold shadow-lg ${open ? 'hidden sm:flex' : 'flex'}`}
       >
         <LifeBuoy aria-hidden className="h-4 w-4" />
         {/* Phones: a round button with the icon alone; the name stays for screen readers. */}
