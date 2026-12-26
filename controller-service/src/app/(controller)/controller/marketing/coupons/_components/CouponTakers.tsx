@@ -2,27 +2,17 @@
 
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { Badge, Card, CardTable, count, type Col, type Tone } from '@/components/admin/kit'
+import { Card, CardTable, count, type Col } from '@/components/admin/kit'
 import { dateIN } from '@controller/components/admin/ecom/cells'
 import type { AdminCoupon, CouponTaker } from '@controller/lib/platform-coupons/admin'
-import { useGives, useRupees } from './shared'
-
-const DAY = 86_400_000
-const TONES: Record<'open' | 'held' | 'used' | 'over', Tone> = { open: 'blue', held: 'amber', used: 'green', over: 'muted' }
+import { useOutcomeCols } from './outcome-cols'
 
 /** Who took a coupon, and what became of each thing it gives. */
 export default function CouponTakers({ coupon, takers }: { coupon: AdminCoupon; takers: CouponTaker[] }) {
   const t = useTranslations('controller.console')
   const locale = useLocale()
-  const rupees = useRupees()
-  const gives = useGives()
-
-  const left = (x: CouponTaker) => (x.usableUntil ? Math.ceil((Date.parse(x.usableUntil) - Date.now()) / DAY) : Infinity)
-  const daysLeft = (x: CouponTaker) => {
-    const n = left(x)
-    if (x.states.every(s => s === 'used')) return '—'
-    return n === Infinity ? t('coupons.view.noLimit') : t('coupons.view.days', { count: Math.max(0, n) })
-  }
+  const named = coupon.benefits.length > 1
+  const outcome = useOutcomeCols<CouponTaker>(x => x.states.map((state, i) => ({ state, benefit: named ? coupon.benefits[i] : undefined })))
 
   const cols: Col<CouponTaker>[] = [
     {
@@ -56,27 +46,7 @@ export default function CouponTakers({ coupon, takers }: { coupon: AdminCoupon; 
         </>
       ),
     },
-    {
-      key: 'uses',
-      label: t('coupons.takers.uses'),
-      wrap: true,
-      // i18n-keys: controller.console.coupons.uses.*
-      render: x => (
-        <span className="flex flex-col items-start gap-1">
-          {x.states.map((s, i) => {
-            const state = s === 'open' && left(x) <= 0 ? 'over' : s
-            return (
-              <span key={i} className="flex flex-wrap items-center gap-1.5">
-                <Badge tone={TONES[state]}>{t(`coupons.uses.${state}`)}</Badge>
-                {x.states.length > 1 && <span className="text-xs text-foreground-muted">{gives(coupon.benefits[i])}</span>}
-              </span>
-            )
-          })}
-        </span>
-      ),
-    },
-    { key: 'discount', label: t('coupons.takers.saved'), num: true, sort: x => x.discountInr, render: x => rupees(x.discountInr) },
-    { key: 'left', label: t('coupons.takers.daysLeft'), num: true, sort: left, render: daysLeft },
+    ...outcome,
   ]
 
   return (

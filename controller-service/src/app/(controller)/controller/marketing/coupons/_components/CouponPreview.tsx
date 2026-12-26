@@ -1,7 +1,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { formatDate } from '@jeffi/i18n'
+import { TIME_ZONE, formatDate } from '@jeffi/i18n'
 import { AlertTriangle, TicketPercent } from 'lucide-react'
 import { FormSection, count } from '@/components/admin/kit'
 import { AI_DESIGN_COST_INR, freeAiDesign, mostOffInr, mostOwners, type CouponPrices } from '@controller/lib/platform-coupons/cost'
@@ -30,7 +30,7 @@ export function CouponPreview({ code, benefits, useWithinDays }: { code: string;
           })}
           {!benefits.length && <p className="text-foreground-muted">{t('coupons.preview.empty')}</p>}
           {useWithinDays != null && (
-            <p className="text-xs text-foreground-muted">{portal('coupons.until', { date: formatDate(Date.now() + useWithinDays * DAY, locale, { day: 'numeric', month: 'long', year: 'numeric' }) })}</p>
+            <p className="text-xs text-foreground-muted">{portal('coupons.until', { date: formatDate(Date.now() + useWithinDays * DAY, locale, { day: 'numeric', month: 'long', year: 'numeric' }, TIME_ZONE) })}</p>
           )}
         </div>
       </div>

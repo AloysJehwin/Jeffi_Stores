@@ -66,7 +66,7 @@ export default function CouponViewClient({ coupon: c, takers, link, plans }: { c
         confirm: { title: t('coupons.view.deleteTitle', { code: c.code }), message: t('coupons.view.deleteMessage'), confirmLabel: tc('actions.delete'), variant: 'danger' },
         onClick: () => change({ method: 'DELETE' }, t('coupons.view.deleted', { code: c.code }), () => router.push(HOME)),
       }),
-  ].filter(a => !!a)
+  ].filter((a): a is KitAction => !!a)
 
   return (
     <>
