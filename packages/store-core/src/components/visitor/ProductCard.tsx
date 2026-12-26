@@ -382,7 +382,7 @@ export default function ProductCard({
                 {digital ? t('card.instantAccess') : inStock ? t('product.stock.inStock') : t('product.stock.outOfStock')}
               </span>
               <span className="text-accent-500 group-hover:text-accent-600 font-semibold text-xs sm:text-sm whitespace-nowrap transition-all group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
-                {t('card.viewDetails')} &#x2192;
+                {t('card.viewDetails')} <span aria-hidden="true" className="inline-block rtl:-scale-x-100">&#x2192;</span>
               </span>
             </div>
             {eddLabel && (

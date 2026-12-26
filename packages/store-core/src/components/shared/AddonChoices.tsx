@@ -68,7 +68,7 @@ export default function AddonChoices({
                 return (
                   // phone-controls: keep (addonChipCls is min-h-11, 44 at every size)
                   <button key={o.id} type="button" aria-pressed={on} title={o.description ?? undefined} onClick={() => onToggle(o.id)} className={addonChipCls(on)}>
-                    <span>{o.name}</span>
+                    <span><bdi>{o.name}</bdi></span>
                     <span className={on ? 'opacity-90' : 'text-foreground'}>+{fmt.money(o.charged_price)}</span>
                   </button>
                 )
@@ -85,7 +85,7 @@ export default function AddonChoices({
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-3">
                         <span className="min-w-0 text-sm font-medium text-foreground">
-                          {o.name}
+                          <bdi>{o.name}</bdi>
                           {c && <span className={`ms-1 ${ADDON_NOTE_CLS}`}>{c}</span>}
                         </span>
                         <span className={ADDON_PRICE_CLS}>
@@ -93,7 +93,7 @@ export default function AddonChoices({
                           <span className={`ms-1 ${ADDON_NOTE_CLS}`}>{per(o)}</span>
                         </span>
                       </span>
-                      {o.description && <span className="mt-0.5 block text-xs text-foreground-muted">{o.description}</span>}
+                      {o.description && <span className="mt-0.5 block text-xs text-foreground-muted"><bdi>{o.description}</bdi></span>}
                     </span>
                   </label>
                 )

@@ -37,7 +37,7 @@ export function ProductCardSkeleton() {
           </IndiaOnly>
           <div className="flex items-center justify-between gap-1 mt-1 sm:mt-0">
             <Sk className="h-3 w-14" />
-            <span className="text-accent-500 font-semibold text-xs sm:text-sm whitespace-nowrap">{t('card.viewDetails')} &#x2192;</span>
+            <span className="text-accent-500 font-semibold text-xs sm:text-sm whitespace-nowrap">{t('card.viewDetails')} <span aria-hidden="true" className="inline-block rtl:-scale-x-100">&#x2192;</span></span>
           </div>
         </div>
       </div>

@@ -908,8 +908,9 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   text-align: match-parent;
 }
 /* A text the store wrote in a designed section takes the direction of its first letter, so an English sentence ends
-   with its own mark; alignment stays the page's. Not buttons or table cells, which align themselves. */
-:where([dir='rtl'] [data-code-section] :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, dt, dd, figcaption)) {
+   with its own mark; alignment stays the page's. The words of a link too; not buttons or table cells, which align
+   themselves. */
+:where([dir='rtl'] [data-code-section] :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, dt, dd, figcaption, a > span, a:not(:has(*)))) {
   unicode-bidi: plaintext;
   text-align: -webkit-match-parent;
   text-align: match-parent;

@@ -42,6 +42,11 @@ describe('ProductCard digital treatment', () => {
     expect(resolveEdd).not.toHaveBeenCalled()
   })
 
+  it("turns the arrow after View Details round in a right-to-left shop, as no rule turns a typed one", () => {
+    render(<ProductCard {...base} />)
+    expect(screen.getByText('→').className).toContain('rtl:-scale-x-100')
+  })
+
   it('falls back to the physical treatment when the digital master switch is off', () => {
     flags.digitalProductsEnabled = false
     render(<ProductCard {...base} isDigital />)
