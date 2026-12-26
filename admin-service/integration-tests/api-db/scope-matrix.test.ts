@@ -15,7 +15,7 @@ import { ADMIN_SCOPES, TENANT_SCOPE_KEYS, getScopeForPath, hasScope, minRoleFor 
 
 type Handler = (req: any, ctx?: any) => Promise<Response>
 const ID = '00000000-0000-4000-a000-000000000999'
-const load = (dir: string): Promise<Record<string, Handler>> => LOADERS[dir]()
+const load = (dir: string): Promise<Record<string, Handler>> => LOADERS[dir.replace(NAMED, '[$1]')]()
 
 // scope, route dir, accepted statuses
 const READS: Array<[string, string, number[]?]> = [
@@ -30,6 +30,7 @@ const READS: Array<[string, string, number[]?]> = [
   ['myntra:read', 'myntra/settlements'],
   ['ajio:read', 'ajio/settlements'],
   ['flipkart:read', 'flipkart/settlements'],
+  ['jiomart:read', 'marketplaces/[channel=jiomart]/settlements'],
   ['orders:read', 'orders/overview'],
   ['returns:read', 'returns/overview'],
   ['replacements:read', 'replacements/overview'],
@@ -95,6 +96,8 @@ const WRITES: Array<[string, string, string, string]> = [
   ['ajio_orders:write', 'POST', 'ajio/orders/action', 'ajio:write'],
   ['flipkart:write', 'POST', 'flipkart/settlements/import', 'flipkart:read'],
   ['flipkart_orders:write', 'POST', 'flipkart/orders/action', 'flipkart:write'],
+  ['jiomart:write', 'POST', 'marketplaces/[channel=jiomart]/settlements/import', 'jiomart:read'],
+  ['jiomart_orders:write', 'POST', 'marketplaces/[channel=jiomart]/orders/action', 'jiomart:write'],
   ['orders:write', 'POST', 'orders/[id]/cancel', 'orders:read'],
   ['returns:write', 'POST', 'returns/[id]/valuate', 'returns:read'],
   ['replacements:write', 'POST', 'returns/[id]/valuate', 'replacements:read'],
@@ -271,6 +274,9 @@ const LOADERS: Record<string, () => Promise<Record<string, Handler>>> = {
   'labels/overview': () => import('@admin/app/api/(admin)/admin/labels/overview/route') as any,
   'mailer/draft': () => import('@admin/app/api/(admin)/admin/mailer/draft/route') as any,
   'marketing/messaging/overview': () => import('@admin/app/api/(admin)/admin/marketing/messaging/overview/route') as any,
+  'marketplaces/[channel]/orders/action': () => import('@admin/app/api/(admin)/admin/marketplaces/[channel]/orders/action/route') as any,
+  'marketplaces/[channel]/settlements': () => import('@admin/app/api/(admin)/admin/marketplaces/[channel]/settlements/route') as any,
+  'marketplaces/[channel]/settlements/import': () => import('@admin/app/api/(admin)/admin/marketplaces/[channel]/settlements/import/route') as any,
   'merchant/register': () => import('@admin/app/api/(admin)/admin/merchant/register/route') as any,
   'merchant/status': () => import('@admin/app/api/(admin)/admin/merchant/status/route') as any,
   'messaging-templates': () => import('@admin/app/api/(admin)/admin/messaging-templates/route') as any,
@@ -314,7 +320,10 @@ const LOADERS: Record<string, () => Promise<Record<string, Handler>>> = {
   'traffic/insights': () => import('@admin/app/api/(admin)/admin/traffic/insights/route') as any,
 }
 
-const urlOf = (dir: string) => `http://localhost/api/admin/${dir.replace(/\[[^\]]+\]/g, ID)}`
+// `[channel=jiomart]`: the shared route `[channel]`, asked for that channel. Every other parameter is ID.
+const NAMED = /\[(\w+)=(\w+)\]/g
+const urlOf = (dir: string) => `http://localhost/api/admin/${dir.replace(NAMED, '$2').replace(/\[[^\]]+\]/g, ID)}`
+const paramsOf = (dir: string) => new Proxy(Object.fromEntries([...dir.matchAll(NAMED)].map(m => [m[1], m[2]])), { get: (named, k) => named[k as string] ?? ID })
 // The role that may hold the scope: an Owner-only scope is held by an owner session (which holds every scope).
 const roleFor = (scope: string) => (minRoleFor(scope) === 'super_admin' ? 'super_admin' : 'admin')
 const readScopes = READS.map(r => r[0])
@@ -375,7 +384,7 @@ describe.skipIf(!API_DB_ENABLED)('admin scope matrix (real DB)', () => {
     const sid = scope ? await sidFor(Array.isArray(scope) ? scope : [scope], role) : undefined
     const body = method === 'GET' ? undefined : {}
     try {
-      const res = await handler(await apiRequest(method, urlOf(dir), { sid, body }), { params: Promise.resolve(new Proxy({}, { get: () => ID })) })
+      const res = await handler(await apiRequest(method, urlOf(dir), { sid, body }), { params: Promise.resolve(paramsOf(dir)) })
       return res.status
     } catch {
       return 599 // past the scope check: a proxy to a service that is not running here

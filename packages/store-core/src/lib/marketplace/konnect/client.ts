@@ -32,7 +32,6 @@ export const KONNECT_PATHS = {
   invoice: '/oms/v3/shipment/invoice',
   awb: '/oms/v3/shipment/awb',
   status: '/oms/v3/shipment/status',
-  track: '/oms/v3/shipment/track',
   return: '/oms/v3/shipment/return',
 } as const
 
@@ -295,7 +294,6 @@ export function konnectClient(cfg: KonnectConfig) {
     invoicePdf: (orderId: string, printSize: 'a4' | 'a6' | 'pos' = 'a4') => pdf(KONNECT_PATHS.invoice, orderId, printSize),
     ownCourier: (list: { orderId: string; awbNumber: string; courierName: string; autoDispatch: boolean }[]) => orders(KONNECT_PATHS.awb, list, { method: 'PUT' }),
     setStatus: (list: { orderId: string; orderStatus: string }[]) => orders(KONNECT_PATHS.status, list, { method: 'PUT' }),
-    track: (q: { shipment_id?: string; awb_number?: string }) => call('POST', KONNECT_PATHS.track, { body: q }),
     returnReceived: (list: { orderId: string; orderItems: { orderItemId: string; quantity: number; badQc: boolean; reasonCode?: string; remarks?: string }[] }[]) =>
       orders(KONNECT_PATHS.return, list),
   }

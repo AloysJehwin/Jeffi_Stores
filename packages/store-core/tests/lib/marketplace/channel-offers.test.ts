@@ -33,7 +33,7 @@ beforeEach(() => {
 describe('the channels a store can add', () => {
   it('offers every channel of its country, the first four in the menu already', async () => {
     const offers = await channelOffers(true)
-    expect(offers.map(o => o.spec.id)).toEqual(['amazon', 'myntra', 'ajio', 'flipkart', 'demo', 'demo_in'])
+    expect(offers.map(o => o.spec.id)).toEqual(['amazon', 'myntra', 'ajio', 'flipkart', 'jiomart', 'demo', 'demo_in'])
     expect(offers.filter(o => o.listed).map(o => o.spec.id)).toEqual(['amazon', 'myntra', 'ajio', 'flipkart'])
     expect(offers.every(o => !o.connected)).toBe(true)
   })
