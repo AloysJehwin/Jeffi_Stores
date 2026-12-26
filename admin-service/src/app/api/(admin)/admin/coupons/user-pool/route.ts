@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
       )
     } else if (mode === 'segment' && segment) {
       // The segments of the customers list.
-      const segCondition = Object.hasOwn(CUSTOMER_SEGMENTS, segment) && CUSTOMER_SEGMENTS[segment]
+      const segCondition = Object.keys(CUSTOMER_SEGMENTS).includes(segment) && CUSTOMER_SEGMENTS[segment]
       if (!segCondition) return NextResponse.json({ error: 'Unknown segment' }, { status: 400 })
 
       rows = await queryMany<UserRow>(
