@@ -7192,7 +7192,7 @@
       "photos": "Customer photos ({count})",
       "photoN": "Return photo {n}",
       "completeRestock": "Valuation complete — <b>{condition}</b> (will restock)",
-      "completeNoRestock": "Valuation complete — <b>{condition}</b> (no restock)",
+      "completeNoRestock": "Valuation complete — <b>{condition}</b> (not put back in stock)",
       "itemValuation": "Item Valuation",
       "notes": "Valuation notes (optional)",
       "notesPlaceholder": "e.g. screen cracked, packaging torn...",
