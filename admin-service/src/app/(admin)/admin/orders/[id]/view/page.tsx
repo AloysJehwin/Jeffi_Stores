@@ -1043,7 +1043,7 @@ export default async function OrderDetailsPage({
                     <p className="mt-2">{t('orders.addressChange.phone', { phone: india ? `+91 ${order.shipping_address.phone.replace(/^\+91|^91/, '')}` : ltrText(order.shipping_address.phone, locale) })}</p>
                   )}
                   {!isAllDigital && (
-                    <div className="mt-4 rounded-lg border border-border-default bg-surface p-3">
+                    <div data-card="" className="mt-4 rounded-lg border border-border-default bg-surface p-3">
                       {edd ? (
                         <div className="flex items-center gap-3">
                           <Truck className="h-7 w-7 shrink-0 text-green-600 dark:text-green-400" />
@@ -1102,7 +1102,7 @@ export default async function OrderDetailsPage({
                     const external = resp?.external_refund
                     const returnCharge = resp?.returnCharge
                     return (
-                      <div key={p.id || idx} className="rounded-lg border border-border-default p-3 space-y-1.5">
+                      <div key={p.id || idx} data-list-card="" className="rounded-lg border border-border-default p-3 space-y-1.5">
                         <div className="flex items-center justify-between gap-3">
                           <span className="min-w-0 text-xs font-semibold text-foreground">
                             {isRecordedRefund ? t('orders.view.refundRecorded') : isVariantChange ? t('orders.view.variantTopUp') : isAdjustment ? t('orders.view.changesTopUp') : idx === 0 ? t('orders.view.orderPayment') : t('orders.columns.payment')}
@@ -1263,7 +1263,7 @@ export default async function OrderDetailsPage({
                 </div>
               )}
               {refunds.length > 0 && (
-                <div className="mt-3 rounded-lg border border-border-default p-3 space-y-2">
+                <div data-card="" className="mt-3 rounded-lg border border-border-default p-3 space-y-2">
                   <span className="text-xs font-semibold text-foreground">{t('orders.view.refunds')}</span>
                   {refunds.map(r => (
                     <div key={r.id} className="space-y-1 text-sm">

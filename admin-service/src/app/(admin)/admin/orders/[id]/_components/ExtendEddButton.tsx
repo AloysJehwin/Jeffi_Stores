@@ -50,7 +50,7 @@ export default function ExtendEddButton({ orderId, currentEdd }: { orderId: stri
   if (!open) {
     return (
       <RequireWrite scope="orders:write">
-        <button onClick={() => setOpen(true)} className="mt-2 text-xs text-accent-500 hover:underline">
+        <button onClick={() => setOpen(true)} className="mt-2 text-xs text-accent-500 hover:underline max-md:relative max-md:hit-44">
           {currentEdd ? t('orders.eddForm.change') : t('orders.eddForm.set')}
         </button>
       </RequireWrite>

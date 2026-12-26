@@ -355,7 +355,7 @@ export function ManualTrackingUpdates({ orderId, updates, canWrite }: { orderId:
       ) : (
         <ol className="space-y-2">
           {updates.map(u => (
-            <li key={u.id} className="flex items-start justify-between gap-2 rounded-lg border border-border-default p-3">
+            <li key={u.id} data-list-card="" className="flex items-start justify-between gap-2 rounded-lg border border-border-default p-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-medium text-foreground">{statusLabel(u.status)}</p>
