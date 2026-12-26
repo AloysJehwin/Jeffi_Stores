@@ -8,6 +8,7 @@ import { applyMailTheme } from '@/lib/shared/mail-template'
 import { storeMailTheme } from '@/lib/catalog/brand'
 import { pacedSesSend, sesTierFor } from '@/lib/shared/ses-pace'
 import { redactOtpBody } from '@/lib/shared/message-log'
+import { EMAIL_LOG_WIDTHS as W, clip, warnLogInsert } from '@/lib/shared/log-columns'
 import { sesConnections } from '@jeffi/mail-shell'
 
 // Single chokepoint for outbound mail. Wraps transporter.sendMail and writes
@@ -16,7 +17,7 @@ import { sesConnections } from '@jeffi/mail-shell'
 //
 // Failures still surface — we re-throw after logging so existing try/catch in
 // callers continues to work. If the audit insert itself fails, we swallow it
-// so a logging glitch never blocks the actual mail.
+// (one line in the server log) so a logging glitch never blocks the actual mail.
 
 export interface SendAuditedMailOptions {
   to: string | string[]
@@ -111,25 +112,26 @@ async function logMail(opts: {
        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id`,
       [
         opts.userId,
-        opts.to,
-        opts.from,
+        clip(opts.to, W.email),
+        clip(opts.from, W.from),
         opts.cc,
         opts.bcc,
-        opts.subject,
+        clip(opts.subject, W.subject),
         opts.html,
         opts.text,
-        opts.templateName,
-        opts.status,
-        opts.kind,
-        opts.entityType,
-        opts.entityId,
+        clip(opts.templateName, W.templateName),
+        clip(opts.status, W.status),
+        clip(opts.kind, W.kind),
+        clip(opts.entityType, W.entityType),
+        clip(opts.entityId, W.entityId),
         opts.error,
-        opts.messageId,
+        clip(opts.messageId, W.messageId),
         opts.metadata ? JSON.stringify(opts.metadata) : null,
       ]
     )
-  } catch {
+  } catch (err) {
     // Audit must never block real mail flow.
+    warnLogInsert('email_logs', err)
   }
 }
 

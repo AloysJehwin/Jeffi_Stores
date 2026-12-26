@@ -1,9 +1,10 @@
 import { query } from '@/lib/shared/db'
+import { MESSAGE_LOG_WIDTHS as WIDTHS, clip, warnLogInsert } from '@/lib/shared/log-columns'
 
 // Persist an SMS/WhatsApp message to message_logs (outbound sends + inbound replies).
 // OTP messages ARE logged, but the sensitive value (the code itself) is redacted —
 // we keep the message shape/context, never the secret. Fire-and-forget: never
-// throws, never blocks the send path.
+// throws, never blocks the send path; a failed insert leaves one line in the server log.
 
 // Mask the actual secret in OTP/verification messages while keeping the wording.
 // We only mask the CODE itself — a 4–8 char token that is (nearly) all digits —
@@ -48,22 +49,22 @@ export function logMessage(params: {
     `INSERT INTO message_logs (channel, direction, to_number, from_number, body, kind, status, error, provider_sid, user_id, entity_type, entity_id, provider, price, delivery_status, locale)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
     [
-      params.channel,
-      params.direction ?? 'outbound',
-      params.to,
-      params.from,
+      clip(params.channel, WIDTHS.channel),
+      clip(params.direction ?? 'outbound', WIDTHS.direction),
+      clip(params.to, WIDTHS.to),
+      clip(params.from, WIDTHS.from),
       body,
-      params.kind,
-      params.status,
+      clip(params.kind, WIDTHS.kind),
+      clip(params.status, WIDTHS.status),
       params.error ?? null,
-      params.providerSid ?? null,
+      clip(params.providerSid, WIDTHS.providerSid),
       params.userId ?? null,
-      params.entityType ?? null,
-      params.entityId ?? null,
-      params.provider ?? null,
+      clip(params.entityType, WIDTHS.entityType),
+      clip(params.entityId, WIDTHS.entityId),
+      clip(params.provider, WIDTHS.provider),
       params.price ?? null,
-      params.deliveryStatus ?? null,
-      params.locale ?? null,
+      clip(params.deliveryStatus, WIDTHS.deliveryStatus),
+      clip(params.locale, WIDTHS.locale),
     ]
-  ).catch(() => {})
+  ).catch(err => warnLogInsert('message_logs', err))
 }
