@@ -81,11 +81,12 @@ describe('ReceivablesTab', () => {
     fireEvent.click(within(rows()[1]).getByRole('button', { name: 'Mark paid' }))
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('ORD-2 · Customer 2 · ₹250.25')
-    expect(fetchMock).not.toHaveBeenCalled()
+    const sent = () => fetchMock.mock.calls.filter(([url]) => String(url).includes('/payment-status'))
+    expect(sent()).toEqual([])
     fireEvent.click(within(dialog).getByRole('button', { name: 'Mark paid' }))
     await waitFor(() => expect(api.reload).toHaveBeenCalled())
-    expect(fetchMock).toHaveBeenCalledWith('/api/admin/orders/o2/payment-status', expect.objectContaining({ method: 'PATCH' }))
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ payment_status: 'paid', payment_mode: 'bank_transfer', paid_on: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) })
+    expect(sent()).toEqual([['/api/admin/orders/o2/payment-status', expect.objectContaining({ method: 'PATCH' })]])
+    expect(JSON.parse(sent()[0][1].body)).toEqual({ payment_status: 'paid', payment_mode: 'bank_transfer', paid_on: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) })
   })
 
   it('shows a debtor\'s phone once with the country code, however it was typed', () => {
