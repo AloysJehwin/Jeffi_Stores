@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { ap } from '@/lib/shared/admin-path'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { INBOX_INTENT_LABEL, type AiInsight, type CatalogMatch, type ExtractedItem, type OpsContext } from '@/lib/support/inbox-types'
-import { useMoneyText, useOpsApi } from './ops-api'
+import { useAskedText, useMoneyText, useOpsApi } from './ops-api'
 import { Btn, Pill, statusWord, stockText, stockTone } from './ops-ui'
 
 interface Gates {
@@ -22,7 +22,7 @@ type T = ReturnType<typeof useTranslations<'admin.customers'>>
 const intentText = (i: NonNullable<AiInsight['intent']>, t: T) => (t.has(`support.intent.${i}`) ? t(`support.intent.${i}`) : INBOX_INTENT_LABEL[i])
 
 function MatchRow({ m, picked, onPick, canSend, onSendCard }: { m: CatalogMatch; picked?: boolean; onPick?: () => void; canSend: boolean; onSendCard: () => void }) {
-  const money = useMoneyText()
+  const asked = useAskedText()
   const t = useTranslations('admin.customers')
   return (
     <li className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 ${picked ? 'border-primary-400 bg-primary-50/50 dark:bg-primary-900/10' : 'border-border-default'}`}>
@@ -37,7 +37,7 @@ function MatchRow({ m, picked, onPick, canSend, onSendCard }: { m: CatalogMatch;
           )}
         </span>
         <span className="flex flex-wrap items-center gap-1.5 mt-0.5">
-          <span className="text-[11px] tabular-nums text-foreground-secondary">{money(m.price)}</span>
+          <span className="text-[11px] tabular-nums text-foreground-secondary">{asked(m)}</span>
           <Pill tone={stockTone(m.stockStatus)}>{stockText(m.stockStatus, m.stockQty, t)}</Pill>
         </span>
       </span>

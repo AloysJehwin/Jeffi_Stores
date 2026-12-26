@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const m = vi.hoisted(() => ({ query: vi.fn(), queryMany: vi.fn(), queryOne: vi.fn(), postMessage: vi.fn(), getMessage: vi.fn(), sendWa: vi.fn(), restock: vi.fn(), mail: vi.fn(), findUser: vi.fn(), chatPhone: vi.fn(), locale: vi.fn(), overlay: vi.fn() }))
 vi.mock('@/lib/shared/db', () => ({ query: m.query, queryMany: m.queryMany, queryOne: m.queryOne }))
-vi.mock('@/lib/queries/shared', () => ({ PRODUCT_IN_STOCK_SQL: '(p.stock_status IS DISTINCT FROM \'Out of Stock\')' }))
+vi.mock('@/lib/queries/shared', () => ({ PRODUCT_IN_STOCK_SQL: '(p.stock_status IS DISTINCT FROM \'Out of Stock\')', askedSql: () => 'NULL' }))
 vi.mock('@/lib/catalog/brand', () => ({ storeBaseUrlAsync: async () => 'https://shop.example', currentBrandNameAsync: async () => 'Acme' }))
 vi.mock('@/lib/shared/whatsapp', () => ({ normalizeWhatsAppPhone: (p: string | null) => (p ? `+91${p.replace(/\D/g, '').slice(-10)}` : null), sendBackInStockWhatsApp: m.sendWa }))
 vi.mock('@/lib/shared/automation-emails', () => ({ sendRestockEmail: m.restock }))
@@ -35,9 +35,9 @@ describe('withStock', () => {
   it('adds each product\'s stock state and its active variants', async () => {
     m.queryMany
       .mockResolvedValueOnce([{ id: P1, in_stock: false }])
-      .mockResolvedValueOnce([{ id: V1, product_id: P1, variant_name: '2 in', sku: 'S2', price: 95, in_stock: true }])
+      .mockResolvedValueOnce([{ id: V1, product_id: P1, variant_name: '2 in', sku: 'S2', price: 95, asked: { price: 950, pack: 'box', varies: false }, in_stock: true }])
     const out = await withStock([{ productId: P1, variantId: null, name: 'Hook', stockStatus: 'Out of Stock' } as any])
-    expect(out[0]).toMatchObject({ inStock: false, variants: [{ variantId: V1, name: '2 in', price: 95, inStock: true }] })
+    expect(out[0]).toMatchObject({ inStock: false, variants: [{ variantId: V1, name: '2 in', price: 95, asked: { price: 950, pack: 'box' }, inStock: true }] })
     expect(await withStock([])).toEqual([])
   })
 })

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, FileText, Loader2, RefreshCw, Send, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
-import { useMoneyText } from '@/components/admin/support/ops-api'
+import { useAskedText, useMoneyText } from '@/components/admin/support/ops-api'
 import { Btn, Pill } from '@/components/admin/support/ops-ui'
 import { INBOX_INTENT_LABEL, type AiInsight, type CatalogMatch } from '@/lib/support/inbox-types'
 import { chatPath, isWindowClosed, wa } from './api'
@@ -25,6 +25,7 @@ interface Props {
 /** The AI's reading of the newest customer message, above the composer: suggested reply, product matches, quote, summary, payment. Sends only on a click. */
 export default function AiStrip({ chatId, insights, summary, canWrite, canFinancial = false, onUse, onQuote, onInsight, onSummary }: Props) {
   const money = useMoneyText()
+  const asked = useAskedText()
   const t = useTranslations('admin.customers')
   const toast = useActionToast()
   const [open, setOpen] = useState(true)
@@ -164,7 +165,7 @@ export default function AiStrip({ chatId, insights, summary, canWrite, canFinanc
                   {matches.map(m => (
                     <button key={`${m.productId}:${m.variantId}`} type="button" disabled={!canWrite || busy === `card:${m.productId}`} onClick={() => sendProduct(m)} title={t('waThread.ai.sendCard')} className="inline-flex items-center gap-1.5 max-w-full rounded-full border border-border-default bg-surface px-2.5 py-1 text-[11px] text-foreground hover:bg-surface-secondary disabled:opacity-60 max-md:relative max-md:hit-44">
                       <span className="truncate max-w-[12rem]">{m.name}</span>
-                      <span className="tabular-nums text-foreground-secondary">{money(m.price)}</span>
+                      <span className="tabular-nums text-foreground-secondary">{asked(m)}</span>
                     </button>
                   ))}
                 </div>
