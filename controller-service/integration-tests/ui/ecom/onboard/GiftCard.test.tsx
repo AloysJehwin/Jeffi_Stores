@@ -150,6 +150,8 @@ describe('GiftCard', () => {
   it('follows a coupon typed at the payment while it is up, and goes when the design is paid for', async () => {
     draw()
     await card()
+    // It listens for coupons from the moment it tells that it was seen.
+    await waitFor(() => expect(onSeen).toHaveBeenCalled())
     m.get.mockResolvedValue(studio({ ai: 500 }))
     act(() => couponsChanged())
     expect(await screen.findByText('Your AI site design for ₹500')).toBeInTheDocument()
