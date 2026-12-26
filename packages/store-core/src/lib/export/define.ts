@@ -24,6 +24,8 @@ export interface ExportSection {
   totals?: 'auto' | ExportRow | null
   /** Key figures printed under the section (and on the PPTX summary slide). */
   summary?: { label: string; value: unknown; type?: ColumnType }[]
+  /** A sentence the reader needs, printed under the table whether or not the key figures are. */
+  note?: string
 }
 
 export interface ExportRunContext {

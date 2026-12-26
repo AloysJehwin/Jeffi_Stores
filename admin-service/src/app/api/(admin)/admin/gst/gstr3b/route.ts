@@ -61,9 +61,10 @@ function buildGSTR3BCSV(data: Gstr3bReport): string {
   }
   lines.push('')
   lines.push('6. Tax Payable')
-  lines.push('Tax Head,Tax,Cash to Pay')
-  lines.push(`IGST,${data.table6.igst.tax},${data.table6.igst.cashPaid}`)
-  lines.push(`CGST,${data.table6.cgst.tax},${data.table6.cgst.cashPaid}`)
-  lines.push(`SGST,${data.table6.sgst.tax},${data.table6.sgst.cashPaid}`)
+  lines.push('Tax Head,Tax')
+  lines.push(`IGST,${data.table6.igst.tax}`)
+  lines.push(`CGST,${data.table6.cgst.tax}`)
+  lines.push(`SGST,${data.table6.sgst.tax}`)
+  lines.push(`Note (Table 4 - ITC),${data.table4.note}`)
   return lines.join('\n')
 }

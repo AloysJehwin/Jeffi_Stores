@@ -272,6 +272,10 @@ describe('GSTR-3B', () => {
     const csv = Buffer.from(await new Response(out.body).arrayBuffer()).toString('utf8')
     expect(csv).toContain('Total tax payable,306.00')
     expect(csv).toContain('1700.00,0.00,153.00,153.00,0.00')
+    // How the tax is paid (through ITC, in cash) is not the store's to say; the note says where the ITC stands.
+    expect(csv).toMatch(/6\. Payment of tax\r?\nTax head,Tax payable\r?\nIGST,0\.00\r?\nCGST,153\.00\r?\nSGST,153\.00\r?\nCESS,0\.00\r?\n/)
+    expect(csv).not.toMatch(/Paid (through|in)/)
+    expect(csv).toMatch(/Total tax payable,306\.00\r?\n\r?\nNote \(Table 4 — ITC\): Input Tax Credit values are shown in the ITC Ledger tab of the GST page\. .*Verify with purchase invoices before filing\./)
   })
 })
 

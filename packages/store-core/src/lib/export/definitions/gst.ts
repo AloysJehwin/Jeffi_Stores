@@ -186,7 +186,7 @@ export const GSTR1_EXPORT = defineExport({
         title: `Refunded in this period (${r.refunds.length})`,
         columns: REFUND_COLS,
         rows: refundRows(r.refunds),
-        summary: [{ label: 'Note', value: 'Refunds are not taken off the totals. Your accountant enters a credit note for each.' }],
+        note: 'Refunds are not taken off the totals. Your accountant enters a credit note for each.',
       })
     }
     return out
@@ -206,8 +206,6 @@ const RATE_COLS: ExportColumn[] = [
 const TAX_COLS: ExportColumn[] = [
   { key: 'head', label: 'Tax head', id: true },
   money('tax', 'Tax payable'),
-  money('itc', 'Paid through ITC'),
-  money('cash', 'Paid in cash'),
 ]
 
 export const GSTR3B_EXPORT = defineExport({
@@ -252,12 +250,13 @@ export const GSTR3B_EXPORT = defineExport({
         key: 't6',
         title: '6. Payment of tax',
         columns: TAX_COLS,
-        rows: (['igst', 'cgst', 'sgst', 'cess'] as const).map(k => ({ head: k.toUpperCase(), tax: r.table6[k].tax, itc: 0, cash: r.table6[k].cashPaid })),
+        rows: (['igst', 'cgst', 'sgst', 'cess'] as const).map(k => ({ head: k.toUpperCase(), tax: r.table6[k].tax })),
         summary: [
           { label: 'Invoices', value: r.summary.totalInvoices, type: 'int' },
           { label: 'Taxable value', value: r.summary.totalTaxable, type: 'money' },
           { label: 'Total tax payable', value: r.summary.totalTax, type: 'money' },
         ],
+        note: `Note (Table 4 — ITC): ${r.table4.note}`,
       },
     ]
   },

@@ -243,6 +243,22 @@ describe('runExport', () => {
     expect(pptx.subarray(0, 2).toString()).toBe('PK')
   }, 30_000)
 
+  it("prints a section's note under its table in every format, with the key figures or without them", async () => {
+    const NOTE = `The input tax stands in the ledger. ${'Check it with the supplier. '.repeat(4)}End.`
+    const noted = defineExport({ ...def, sections: async ctx => (await def.sections(ctx)).map(s => ({ ...s, note: NOTE })) })
+    for (const summary of [true, false]) {
+      const file = async (format: 'csv' | 'xlsx' | 'pdf' | 'pptx') => bytes((await runExport(noted, admin, { options: opts({ format, branding: { ...DEFAULT_BRANDING, summary } }) })).body)
+      expect((await file('csv')).toString('utf8').trimEnd().split('\r\n').slice(-2)).toEqual(['', NOTE])
+      const sheet = Object.values(XLSX.read(await file('xlsx'), { type: 'buffer' }).Sheets)[0]
+      expect(sheet[`A${XLSX.utils.decode_range(sheet['!ref']!).e.r + 1}`].v).toBe(NOTE)
+      expect((await file('pdf')).toString('latin1').match(/\/Type \/Page\b(?!s)/g)).toHaveLength(1)
+      // On the slide of the table, not on the summary.
+      const deck = XLSX.CFB.read(await file('pptx'), { type: 'buffer' })
+      const slides = deck.FullPaths.flatMap((path, i) => (/ppt\/slides\/slide\d+\.xml$/.test(path) ? [Buffer.from(deck.FileIndex[i].content as Uint8Array).toString('utf8')] : []))
+      expect(slides.filter(s => s.includes(NOTE)).map(s => s.includes('Invoice No'))).toEqual([true])
+    }
+  }, 30_000)
+
   it('pulls streamed rows inside the request tenant', async () => {
     const tc = await import('@/lib/tenancy/tenant-context')
     let current: string | null = null

@@ -402,6 +402,7 @@ const INVOICE_SET = `
         FROM cash_sales cs
        WHERE ${gstCashSale('cs', '$1', '$2')}`
 
+// Table 6 as the form has it. How the tax is paid is the accountant's to enter: the files show only `tax`.
 const tax = (n: number) => ({ tax: n, interestLate: 0, other: 0, tds: 0, itcIgst: 0, itcCgst: 0, itcSgst: 0, cashPaid: n })
 
 /** Pure: GSTR-3B tables from the outward totals and the per-rate lines. */
@@ -454,8 +455,8 @@ export function computeGstr3b(
     },
     table32: { label: '3.2 Inter-state supplies to unregistered persons', supplies: [...supplies.values()].sort((a, b) => a.gstRate - b.gstRate) },
     table4: {
-      label: '4. Eligible ITC (manual entry required — purchase data not available)',
-      note: 'Purchase cycle module required for auto-population',
+      label: '4. Eligible ITC',
+      note: 'Input Tax Credit values are shown in the ITC Ledger tab of the GST page. ITC is eligible only from received POs. Verify with purchase invoices before filing.',
       itcAvailable: { igst: 0, cgst: 0, sgst: 0, cess: 0 },
     },
     table5: { label: '5. Values exempt/nil-rated/non-GST', exempt: 0, nilRated: 0, nonGst: 0 },

@@ -248,6 +248,7 @@ export async function buildDocument(def: ExportDefinition, admin: AdminJWTPayloa
       rows: bindRows(s.rows, run, ctx.cap, () => (doc.truncated = { cap: ctx.cap }), n => (rows += n)),
       totals: s.totals === undefined ? 'auto' : s.totals,
       summary: s.summary,
+      note: s.note,
     }
   })
   return { doc, run, rows: () => rows }
