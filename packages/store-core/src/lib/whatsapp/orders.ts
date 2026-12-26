@@ -17,6 +17,11 @@ import { buildOpsContext } from '@/lib/support/inbox/context'
 import { InboxError, windowClosed } from '@/lib/support/inbox/errors'
 import { attachmentOf, storeChatFile } from '@/lib/support/inbox/files'
 import type { OpsContext } from '@/lib/support/inbox-types'
+import { boughtUnits, type SoldUnit } from '@/lib/catalog/bought-unit'
+import { buyableQuantity } from '@/lib/catalog/selling-unit'
+import { lineFactor } from '@/lib/documents/invoice-line-items'
+import { sellingUnitPrice } from '@jeffi/api-contracts/src/selling-units'
+import { unitSymbol } from '@jeffi/api-contracts/src/unit-symbol'
 import { sendOrderPaidDocuments } from './paid'
 import { takeChat } from './documents'
 
@@ -28,6 +33,8 @@ export interface SellItem {
   productId: string
   variantId?: string | null
   qty: number
+  /** The unit an earlier order was sold in. None: one piece, or the pack of a product sold only in packs. */
+  unit?: string | null
   /** Only for the "unavailable" note when the catalog no longer knows the product. */
   name?: string
 }
@@ -37,9 +44,10 @@ export interface CartLine {
   variantId: string | null
   name: string
   qty: number
-  /** ₹ per piece, GST included, as the catalog sells it right now. */
+  /** ₹ for one of `unit` (one piece when there is none), GST included, as the catalog sells it right now. */
   unitPrice: number
   lineTotal: number
+  unit?: SoldUnit
 }
 
 export interface CartPreview {
@@ -55,17 +63,24 @@ const MAX_LINES = 50
 export async function priceCart(items: SellItem[]): Promise<CartPreview> {
   const merged = new Map<string, SellItem>()
   for (const i of items) {
-    const key = `${i.productId}:${i.variantId ?? ''}`
+    const key = `${i.productId}:${i.variantId ?? ''}:${i.unit ?? ''}`
     const prev = merged.get(key)
     merged.set(key, prev ? { ...prev, qty: prev.qty + i.qty } : { ...i })
   }
   const lines: CartLine[] = []
   const skipped: CartPreview['skipped'] = []
-  for (const i of [...merged.values()].slice(0, MAX_LINES)) {
+  const wanted = [...merged.values()].slice(0, MAX_LINES)
+  const bought = await boughtUnits(wanted.map(i => ({ productId: i.productId, variantId: i.variantId, buyUnit: i.unit })))
+  for (const [k, i] of wanted.entries()) {
     const m = await loadMatch(i.productId, i.variantId ?? null)
     if (!m) skipped.push({ name: i.name || 'An item', reason: 'no longer in the catalogue' })
     else if (/out/i.test(m.stockStatus)) skipped.push({ name: m.name, reason: 'out of stock' })
-    else lines.push({ productId: m.productId, variantId: m.variantId, name: m.name, qty: i.qty, unitPrice: m.price, lineTotal: round2(m.price * i.qty) })
+    else {
+      const { unit, chosen } = bought[k]
+      const qty = unit && chosen ? buyableQuantity(i.qty, unit) : i.qty
+      const unitPrice = unit ? round2(sellingUnitPrice(m.price, unit.factor)) : m.price
+      lines.push({ productId: m.productId, variantId: m.variantId, name: m.name, qty, unitPrice, lineTotal: round2(unitPrice * qty), ...(unit && { unit }) })
+    }
   }
   return { lines, skipped, total: round2(lines.reduce((n, l) => n + l.lineTotal, 0)) }
 }
@@ -90,12 +105,12 @@ export async function reorderPreview(session: SessionRow): Promise<CartPreview &
     [customer.id, p10.length === 10 ? p10 : '']
   )
   if (!last) throw new InboxError('This customer has no earlier order to repeat', 404)
-  const rows = await queryMany<{ product_id: string | null; variant_id: string | null; quantity: string; product_name: string }>(
-    `SELECT product_id::text, variant_id::text, quantity::text, product_name FROM order_items WHERE order_id = $1 AND is_digital IS NOT TRUE ORDER BY created_at, id`,
+  const rows = await queryMany<{ product_id: string | null; variant_id: string | null; quantity: string; buy_unit: string | null; product_name: string }>(
+    `SELECT product_id::text, variant_id::text, quantity::text, buy_unit, product_name FROM order_items WHERE order_id = $1 AND is_digital IS NOT TRUE ORDER BY created_at, id`,
     [last.id]
   )
   const skippedCustom = rows.filter(r => !r.product_id).map(r => ({ name: r.product_name, reason: 'a custom line, add it by hand' }))
-  const cart = await priceCart(rows.filter(r => r.product_id).map(r => ({ productId: r.product_id!, variantId: r.variant_id, qty: Number(r.quantity) || 1, name: r.product_name })))
+  const cart = await priceCart(rows.filter(r => r.product_id).map(r => ({ productId: r.product_id!, variantId: r.variant_id, qty: Number(r.quantity) || 1, unit: r.buy_unit, name: r.product_name })))
   return { ...cart, skipped: [...cart.skipped, ...skippedCustom], orderNumber: last.order_number }
 }
 
@@ -110,6 +125,9 @@ async function invoiceLines(lines: CartLine[]) {
     const p = products.find(x => x.id === l.productId)
     const v = l.variantId ? variants.find(x => x.id === l.variantId) : null
     if (!p) throw new InboxError(`${l.name} is no longer in the catalogue`, 409)
+    const unit = { sell_unit_factor: l.unit?.factor ?? 1, sell_unit_dimension: l.unit?.dimension ?? null, buy_unit: l.unit?.unit ?? null }
+    // An invoice multiplies a pack of pieces out itself, from the price of one piece.
+    const pieces = lineFactor({ product_id: p.id, ...unit })
     return {
       product_id: p.id,
       variant_id: v?.id ?? null,
@@ -118,10 +136,10 @@ async function invoiceLines(lines: CartLine[]) {
       variant_name: v?.variant_name ?? null,
       hsn_code: p.hsn_code,
       gst_rate: p.gst,
-      unit_price: l.unitPrice,
+      unit_price: pieces > 1 ? round2(l.unitPrice / pieces) : l.unitPrice,
       quantity: l.qty,
       discount_pct: 0,
-      sell_unit_factor: 1,
+      ...unit,
     }
   })
 }
@@ -192,7 +210,7 @@ export async function createChatOrder(ctx: { session: SessionRow; admin: AdminJW
   // Only an open window takes a free message; otherwise the order waits and a payment link template can follow.
   if (windowOf(session).open) {
     const taken = await takeChat(session, agent)
-    const text = [`Order #${r.orderNumber} · ${inr(r.totalAmount)}`, ...lines.map(l => `${l.name} × ${l.qty}`)].join('\n')
+    const text = [`Order #${r.orderNumber} · ${inr(r.totalAmount)}`, ...lines.map(l => `${l.name} × ${l.qty}${l.unit ? ` ${unitSymbol(l.unit.display_label ?? l.unit.unit, l.unit.dimension)}` : ''}`)].join('\n')
     await postMessage({ session: taken, sender: 'admin', adminId: agent.adminId, text, entityType: 'order', entityId: r.orderId })
     out.posted = true
   }

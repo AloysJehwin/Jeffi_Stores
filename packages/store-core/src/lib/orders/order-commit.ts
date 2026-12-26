@@ -15,6 +15,8 @@ import { newOrderNumber } from '@/lib/orders/order-number'
 import { grantOrderEntitlements } from '@/lib/orders/entitlements'
 import { digitalUnitError } from '@/lib/catalog/digital-units'
 import { sellingUnitsFor } from '@/lib/catalog/unit-factor'
+import { boughtUnit } from '@/lib/catalog/bought-unit'
+import { buyableQuantity } from '@/lib/catalog/selling-unit'
 import { attachMetaClickIds, attachOrderAttribution } from '@/lib/orders/attribution'
 import { queueAdsConversion } from '@/lib/google-ads/conversions/queue'
 import type { Attribution } from '@/lib/shared/attribution'
@@ -174,6 +176,8 @@ export async function resolveBuyNowItem(input: {
   checkStock?: boolean
   /** Picked services / warranty; ids not offered on this leaf are dropped. */
   addonIds?: string[] | null
+  /** The price of one piece, also of a product sold only in packs. */
+  byPiece?: boolean
 }): Promise<
   | {
       ok: true
@@ -192,9 +196,8 @@ export async function resolveBuyNowItem(input: {
   | { ok: false; error: string }
 > {
   if (!input.productId) return { ok: false, error: 'productId required' }
-  const qty = Number(input.qty)
+  let qty = Number(input.qty)
   if (!Number.isFinite(qty) || qty <= 0 || qty > 10_000) return { ok: false, error: 'Invalid qty' }
-  let buyMode = input.buyMode || 'unit'
 
   const product = await queryOne<{
     id: string
@@ -213,7 +216,6 @@ export async function resolveBuyNowItem(input: {
   if (isDigital) {
     const unitErr = digitalUnitError(input.buyMode, input.buyUnit)
     if (unitErr) return { ok: false, error: unitErr }
-    buyMode = 'unit'
   }
 
   let variant: {
@@ -274,27 +276,17 @@ export async function resolveBuyNowItem(input: {
       : Number(rawPrice ?? 0)
   if (!variant && !subVariant) price = ownUnitPrice(product, gstEnabled)
   const { currency } = await getStoreRegion()
-  // Apply unit factor if buyMode is a real unit key (not 'unit')
-  if (buyMode && buyMode !== 'unit') {
-    const effectiveVariantId = input.variantId || null
-    const effectiveSubVariantId = input.subVariantId || null
-    // The unit within the set in force for this line (the most specific level with units of its own).
-    const unitRow = await queryOne<{ factor: string | number }>(
-      `SELECT pu.factor FROM product_units pu
-       WHERE ${unitScopeSql('pu', '$1', '$3', '$4')} AND pu.unit = $2
-       LIMIT 1`,
-      [input.productId, buyMode, effectiveVariantId, effectiveSubVariantId]
-    )
-    if (unitRow) {
-      price = roundStoreMoney(sellingUnitPrice(price, unitRow.factor), currency)
-    }
-  }
+  const { buyMode, buyUnit, unit, chosen } =
+    isDigital || input.byPiece ? { buyMode: 'unit', buyUnit: null, unit: null, chosen: false } : await boughtUnit(input)
+  if (unit) price = roundStoreMoney(sellingUnitPrice(price, unit.factor), currency)
+  // Whoever named no unit didn't see its least quantity either.
+  if (unit && chosen) qty = buyableQuantity(qty, unit)
   if (!Number.isFinite(price) || price <= 0) return { ok: false, error: 'Could not resolve price for this product' }
   price = roundStoreMoney(price, currency)
 
   if (input.checkStock && !isDigital) {
     const stockError = await checkoutStockError([
-      { product_id: input.productId, variant_id: input.variantId || null, sub_variant_id: input.subVariantId || null, quantity: qty, buy_unit: input.buyUnit || null },
+      { product_id: input.productId, variant_id: input.variantId || null, sub_variant_id: input.subVariantId || null, quantity: qty, buy_unit: buyUnit },
     ])
     if (stockError) return { ok: false, error: stockError }
   }
@@ -318,7 +310,7 @@ export async function resolveBuyNowItem(input: {
       // A digital title is owned once — buy-now is always a single copy.
       qty: isDigital ? 1 : qty,
       buyMode,
-      buyUnit: isDigital ? null : input.buyUnit || null,
+      buyUnit,
       price,
       isDigital,
       addonIds,

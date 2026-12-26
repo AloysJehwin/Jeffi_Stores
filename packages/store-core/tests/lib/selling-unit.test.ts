@@ -4,6 +4,7 @@ import {
   toBaseQuantity,
   isStepMultiple,
   validatePurchaseQuantity,
+  buyableQuantity,
   serialCountForQuantity,
   validateSerializedUnitStep,
   assertUnitChangeAllowed,
@@ -112,6 +113,23 @@ describe('validatePurchaseQuantity', () => {
 
   it('is float-tolerant at the min boundary', () => {
     expect(validatePurchaseQuantity(1, unit({ min_qty: 1, qty_step: 1 })).ok).toBe(true)
+  })
+})
+
+describe('buyableQuantity', () => {
+  const pack = unit({ unit: 'pack', factor: 4, dimension: 'count', min_qty: 5, qty_step: 5 })
+  it('one of a pack sold from 5 up is 5, and the next one is the next step', () => {
+    expect(buyableQuantity(1, pack)).toBe(5)
+    expect(buyableQuantity(1, pack, 5)).toBe(5)
+    expect(buyableQuantity(7, pack)).toBe(10)
+  })
+  it('tops up a line that holds less than can be bought', () => {
+    expect(buyableQuantity(1, pack, 2)).toBe(3)
+  })
+  it('leaves an amount that can be bought as it is', () => {
+    expect(buyableQuantity(1, unit({ min_qty: 1, qty_step: 1 }))).toBe(1)
+    expect(buyableQuantity(0.3, unit({ min_qty: 0.1, qty_step: 0.1 }))).toBe(0.3)
+    expect(buyableQuantity(1, unit({ min_qty: 1, qty_step: 0 }), 2)).toBe(1)
   })
 })
 

@@ -7,6 +7,7 @@ import { signIntent } from '@/lib/orders/checkout-intent'
 import { getFeatureFlags } from '@/lib/catalog/site-controls'
 import { parseBody, zUuid } from '@/lib/shared/validate'
 import { buyNowMoqProblem, cartMoqProblem } from '@/lib/orders/moq-check'
+import { savePackLines } from '@/lib/orders/cart-prices'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
 import { withApiErrors } from '@storefront/lib/api-messages'
 
@@ -42,6 +43,7 @@ async function post(req: NextRequest) {
     const cart = await loadActiveCart(auth.userId)
     if (cart.length === 0) return NextResponse.json({ error: t('errors.checkout.cartEmpty') }, { status: 400 })
     if (isBusinessBuyer(req, auth)) {
+      await savePackLines(auth.userId)
       const moq = await cartMoqProblem(auth.userId)
       if (moq) return NextResponse.json({ error: shopperMessage(moq, t), code: 'BELOW_MOQ' }, { status: 400 })
     }

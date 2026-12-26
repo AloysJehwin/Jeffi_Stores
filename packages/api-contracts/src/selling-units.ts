@@ -66,6 +66,17 @@ export function unitInForce<T extends UnitScopeRow>(
   return set.find(r => r.unit.toLowerCase() === want) ?? null
 }
 
+const holdsOne = (u: UnitScopeRow) => Number(u.factor) === 1
+
+/**
+ * The pack a line is sold by when nobody names a unit: the default of a set in which no unit holds one piece (or one
+ * metre, m², litre, kg). Null when one can be bought, or the product has no units: such a line is one of it.
+ */
+export function packOnlyUnit<T extends UnitScopeRow>(rows: T[], variantId?: string | null, subVariantId?: string | null): T | null {
+  const set = unitsInForce(rows, variantId, subVariantId)
+  return set.some(holdsOne) ? null : (set[0] ?? null)
+}
+
 /**
  * SQL that is true when product_units row `pu` belongs to the set in force for a line. The arguments are SQL
  * expressions (columns, `$n` or NULL); each is cast to uuid, so don't also use the same `$n` as text in the query.
@@ -97,7 +108,7 @@ interface NamedUnit extends UnitScopeRow {
  */
 export function contentLabel(set: NamedUnit[], sold: NamedUnit | null): string | null {
   if (!sold || Number(sold.factor ?? 1) === 1) return null
-  const single = set.find(u => Number(u.factor) === 1 && u.unit !== sold.unit)
+  const single = set.find(u => holdsOne(u) && u.unit !== sold.unit)
   return single?.display_label ?? single?.unit ?? MEASURED_IN[sold.dimension ?? ''] ?? 'pc'
 }
 

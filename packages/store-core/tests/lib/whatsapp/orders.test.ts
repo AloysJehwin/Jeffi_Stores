@@ -25,6 +25,7 @@ vi.mock('@/lib/whatsapp/paid', () => ({ sendOrderPaidDocuments: m.sendOrderPaidD
 vi.mock('@/lib/whatsapp/documents', () => ({ takeChat: m.takeChat }))
 
 import { createChatOrder, orderActionInfo, priceCart, qrFirstSale, reorderPreview } from '@/lib/whatsapp/orders'
+import { invoiceLineSchema, priceInvoiceLines } from '@/lib/documents/invoice-line-items'
 
 const P1 = '11111111-1111-4111-8111-111111111111'
 const P2 = '22222222-2222-4222-8222-222222222222'
@@ -36,6 +37,12 @@ const session = (over: Record<string, unknown> = {}) => ({ id: 's1', channel: 'w
 const CUSTOMER = { id: 'u1', name: 'Ravi', phone: '9876543210', email: 'r@x.in', business: false, gstin: null, since: null }
 const match = (id: string, over: Record<string, unknown> = {}) => ({ productId: id, variantId: null, name: `Item ${id.slice(0, 1)}`, price: 100, stockStatus: 'In Stock', ...over })
 
+// Rows of product_units; none, unless a test sells in packs.
+let units: Record<string, unknown>[] = []
+const unit = (product_id: string, name: string, factor: number, over: Record<string, unknown> = {}) => ({
+  product_id, variant_id: null, sub_variant_id: null, unit: name, display_label: null, factor: String(factor), dimension: 'count', is_base: false, min_qty: '1', max_qty: null, qty_step: '1', ...over,
+})
+
 beforeEach(() => {
   vi.resetAllMocks()
   vi.stubGlobal('fetch', m.fetch)
@@ -43,7 +50,8 @@ beforeEach(() => {
   m.loadMatch.mockImplementation(async (id: string) => match(id))
   m.takeChat.mockImplementation(async (s: any) => s)
   m.postMessage.mockImplementation(async (i: any) => ({ id: 'm1', text: i.text }))
-  m.queryMany.mockImplementation(async (sql: string) => (sql.includes('FROM products') ? [{ id: P1, name: 'Hammer', sku: 'H1', gst: 18, hsn_code: '8205' }, { id: P2, name: 'Nail', sku: 'N1', gst: 18, hsn_code: '7317' }] : []))
+  m.queryMany.mockImplementation(async (sql: string) => (sql.includes('FROM product_units') ? units : sql.includes('FROM products') ? [{ id: P1, name: 'Hammer', sku: 'H1', gst: 18, hsn_code: '8205' }, { id: P2, name: 'Nail', sku: 'N1', gst: 18, hsn_code: '7317' }] : []))
+  units = []
   m.queryOne.mockResolvedValue(null)
   m.createOfflineInvoice.mockResolvedValue({ orderId: OID, orderNumber: 'OFF-1', invoiceNumber: 'INV-1', saveAsDraft: false, insufficientItems: [], shortfalls: [], totalAmount: 300 })
 })
@@ -55,6 +63,25 @@ describe('priceCart', () => {
     expect(r.lines).toEqual([{ productId: P1, variantId: null, name: 'Item 1', qty: 3, unitPrice: 250, lineTotal: 750 }])
     expect(r.skipped).toEqual([{ name: 'Nail', reason: 'out of stock' }, { name: 'Old hook', reason: 'no longer in the catalogue' }])
     expect(r.total).toBe(750)
+  })
+
+  it('a product sold only in packs goes in as its pack, at least the least quantity', async () => {
+    units = [unit(P1, 'box', 10, { is_base: true, display_label: 'Box of 10' }), unit(P2, 'pack', 4, { min_qty: '5', qty_step: '5' })]
+    const r = await priceCart([{ productId: P1, qty: 2 }, { productId: P2, qty: 1 }])
+    expect(r.lines).toMatchObject([
+      { qty: 2, unitPrice: 1000, lineTotal: 2000, unit: { unit: 'box', display_label: 'Box of 10' } },
+      { qty: 5, unitPrice: 400, lineTotal: 2000, unit: { unit: 'pack' } },
+    ])
+    expect(r.total).toBe(4000)
+  })
+
+  it('a product that can be bought by the piece goes in by the piece, unless a pack is named', async () => {
+    units = [unit(P1, 'box', 10, { is_base: true }), unit(P1, 'pc', 1)]
+    const r = await priceCart([{ productId: P1, qty: 2 }, { productId: P1, qty: 1, unit: 'box' }])
+    expect(r.lines).toEqual([
+      { productId: P1, variantId: null, name: 'Item 1', qty: 2, unitPrice: 100, lineTotal: 200 },
+      expect.objectContaining({ qty: 1, unitPrice: 1000, lineTotal: 1000 }),
+    ])
   })
 })
 
@@ -72,6 +99,13 @@ describe('reorderPreview', () => {
     expect(r.lines).toHaveLength(1)
     expect(r.lines[0]).toMatchObject({ qty: 2, unitPrice: 100, lineTotal: 200 })
     expect(r.skipped.map(s => s.name)).toEqual(['Custom job'])
+  })
+
+  it('repeats a box as a box', async () => {
+    m.queryOne.mockResolvedValue({ id: 'old', order_number: '1001' })
+    units = [unit(P1, 'pc', 1, { is_base: true }), unit(P1, 'box', 10)]
+    m.queryMany.mockImplementation(async (sql: string) => (sql.includes('FROM order_items') ? [{ product_id: P1, variant_id: null, quantity: '2', buy_unit: 'box', product_name: 'Hammer' }] : units))
+    expect((await reorderPreview(session())).lines).toMatchObject([{ qty: 2, unitPrice: 1000, lineTotal: 2000, unit: { unit: 'box' } }])
   })
 })
 
@@ -97,6 +131,19 @@ describe('createChatOrder', () => {
     expect(m.queryOne).toHaveBeenCalledWith(expect.stringContaining('UPDATE orders SET user_id'), ['u1', OID])
     expect(m.postMessage).toHaveBeenCalledWith(expect.objectContaining({ entityType: 'order', entityId: OID, text: expect.stringContaining('Order #OFF-1') }))
     expect(r).toMatchObject({ orderId: OID, posted: true })
+  })
+
+  it('invoices a pack as a pack: what the preview said, with the pieces it holds', async () => {
+    units = [unit(P1, 'box', 10, { is_base: true, display_label: 'Box of 10' }), unit(P2, 'sheet', 2.5, { dimension: 'area' })]
+    await createChatOrder(ctx(), { items: [{ productId: P1, qty: 2 }, { productId: P2, qty: 1 }], mode: 'unpaid' })
+    const { items } = m.createOfflineInvoice.mock.calls[1][0]
+    expect(items).toMatchObject([
+      { unit_price: 100, quantity: 2, buy_unit: 'box', sell_unit_factor: 10, sell_unit_dimension: 'count' },
+      { unit_price: 250, quantity: 1, buy_unit: 'sheet', sell_unit_factor: 2.5, sell_unit_dimension: 'area' },
+    ])
+    const invoice = priceInvoiceLines(items.map((i: unknown) => invoiceLineSchema.parse(i)), { gstEnabled: true, orderIsIgst: false })
+    expect(invoice.lines.map(l => [l.total_price, l.base_quantity])).toEqual([[2000, 20], [250, null]])
+    expect(m.postMessage.mock.calls[0][0].text).toContain('Item 1 × 2 Box of 10')
   })
 
   it('with the window closed the order is created but nothing is posted', async () => {

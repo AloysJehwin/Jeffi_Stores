@@ -388,7 +388,7 @@ describe('resolveBuyNowItem', () => {
     mockQueryOne
       .mockResolvedValueOnce({ id: 'p1', is_active: true, base_price: 100 })
       .mockResolvedValueOnce({ id: 'v1', price: 100 })
-      .mockResolvedValueOnce({ factor: '12' }) // unit row — e.g. dozen
+    mockQueryMany.mockResolvedValueOnce([{ product_id: 'p1', variant_id: null, sub_variant_id: null, unit: 'dozen', factor: '12' }])
     const result = await resolveBuyNowItem({ productId: 'p1', variantId: 'v1', qty: 1, buyMode: 'dozen' })
     expect(result).toMatchObject({ ok: true, item: { price: 1200 } })
   })

@@ -64,6 +64,17 @@ describe('SellTools', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ action: 'reorder_preview' })
     expect(await screen.findByText(/Hammer/)).toBeTruthy()
   })
+
+  it('names the pack that is sold, and sends it with the order', async () => {
+    const box = { unit: 'box', display_label: 'Box of 10', dimension: 'count' }
+    fetchMock.mockImplementation(() => json({ lines: [{ productId: 'p1', variantId: null, name: 'Hammer', qty: 2, unitPrice: 1000, lineTotal: 2000, unit: box }], skipped: [], total: 2000, orderNumber: '0999' }))
+    render(<SellTools chat={{ id: 's1' } as any} ctx={{ customer: { id: 'u1' }, orders: [], window: { open: true }, capabilities: {} } as any} reload={vi.fn()} />)
+    fireEvent.click(screen.getByText('Reorder last order'))
+    expect((await screen.findByText(/Hammer/)).textContent).toBe('Hammer × 2 Box of 10')
+    fireEvent.click(screen.getByText(/^Create unpaid order/))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({ action: 'create', items: [{ productId: 'p1', qty: 2, unit: 'box' }] })
+  })
 })
 
 describe('AskAiBridge', () => {

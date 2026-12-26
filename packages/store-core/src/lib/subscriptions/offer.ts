@@ -158,6 +158,8 @@ export async function deriveSubscriptionOffer(input: OfferInput): Promise<Subscr
     subVariantId,
     qty: quantity,
     gstEnabled: flags.gstEnabled,
+    // Subscription prices and the orders of each cycle are by the piece.
+    byPiece: true,
   })
   if (!resolved.ok) throw new SubscriptionError(resolved.error)
 

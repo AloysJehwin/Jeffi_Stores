@@ -1,0 +1,278 @@
+// @vitest-environment node
+//
+// DB-backed API test (jeffi_test tier): a product sold only in packs goes into the cart and into orders as a pack, also
+// when the request names no unit (a card's quick add, "bought together", the wishlist, the app, a cart from before).
+// A product with a unit of one piece, or without units, is bought by the piece as before.
+import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
+import { API_DB_ENABLED, requireTestDb, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
+import { makeCustomerSession, apiRequest, endPool } from '../../../packages/store-core/integration-tests/db/helpers'
+
+vi.mock('next-intl/server', async () => (await import('../../../packages/store-core/tests/helpers/next-intl')).server)
+vi.mock('@/lib/email', () => ({ sendOrderConfirmationEmail: vi.fn(async () => {}), sendNewOrderNotification: vi.fn(async () => {}) }))
+vi.mock('@/lib/shared/sms', () => ({ sendOrderConfirmedSMS: vi.fn(async () => {}) }))
+vi.mock('@/lib/documents/invoice', () => ({ createDraftInvoice: vi.fn(async () => {}) }))
+vi.mock('@/lib/orders/placement', async original => ({ ...(await original<object>()), afterOrderPlaced: vi.fn(async () => {}) }))
+vi.mock('@/lib/shared/auto-tasks', () => ({ createAutoTask: vi.fn(async () => {}) }))
+vi.mock('@/lib/catalog/site-controls', async original => {
+  const real = await original<typeof import('@/lib/catalog/site-controls')>()
+  return { ...real, getFeatureFlags: async () => ({ ...(await real.getFeatureFlags()), gstEnabled: gst.on, codEnabled: true }) }
+})
+const gst = vi.hoisted(() => ({ on: true }))
+
+const tag = uniqueSuffix()
+const uid = (n: number) => `${tag.slice(0, 8)}-${tag.slice(8, 12)}-4000-8000-0000000000${String(n).padStart(2, '0')}`
+const USER = uid(1)
+const BUYER = uid(2)
+// All cost ₹23.60 a piece with 18% GST (₹20.00 without).
+const BOXED = uid(11) // only by the box of 10
+const MIXED = uid(12) // by the box or by the piece
+const PLAIN = uid(13) // no units
+const FIVES = uid(14) // only by the pack of 4, at least 5 packs, 5 at a time
+const SHEET = uid(15) // a sheet of 2.5 m², at ₹23.60 a m²
+const OPTIONS = uid(16) // by the piece, one option only by the dozen
+const [BY_DOZEN, BY_PIECE] = [uid(21), uid(22)]
+const ADDRESS = uid(31)
+const PRODUCTS = [BOXED, MIXED, PLAIN, FIVES, SHEET, OPTIONS]
+
+describe.skipIf(!API_DB_ENABLED)('a product sold only in packs (real DB)', () => {
+  let cart: typeof import('@storefront/app/api/(public)/cart/route')
+  let create: typeof import('@storefront/app/api/(public)/orders/create/route')
+  let direct: typeof import('@storefront/app/api/(public)/orders/create-direct/route')
+  let draft: typeof import('@storefront/app/api/(public)/orders/draft/route')
+  let intents: typeof import('@storefront/app/api/(public)/checkout/intents/route')
+  let intent: typeof import('@storefront/app/api/(public)/checkout/intents/[token]/route')
+  let commit: typeof import('@/lib/orders/order-commit')
+  let drafts: typeof import('@/lib/orders/order-draft')
+  let prices: typeof import('@/lib/orders/cart-prices')
+  let db: typeof import('@/lib/shared/db')
+  let sid = ''
+  let buyerSid = ''
+
+  const call = async (handler: any, method: string, path: string, body?: unknown, as = sid, ctx?: unknown) => {
+    const headers = as === buyerSid ? { 'x-auth-portal': 'business' } : undefined
+    const res: Response = await handler((await apiRequest(method, `http://localhost${path}`, { sid: as, body, headers })) as any, ctx)
+    return { status: res.status, body: await res.json() }
+  }
+  const add = (body: object, as = sid) => call(cart.POST, 'POST', '/api/cart', body, as)
+  const rows = async (productId: string, user = USER) =>
+    (
+      await db.queryMany<any>(
+        'SELECT quantity::float AS qty, price_at_addition::float AS price, buy_mode, buy_unit, saved_for_later FROM cart_items WHERE user_id = $1 AND product_id = $2 ORDER BY buy_mode',
+        [user, productId]
+      )
+    ).map(r => [r.qty, r.price, r.buy_mode, r.buy_unit, ...(r.saved_for_later ? ['saved'] : [])])
+  const oldLine = (productId: string, qty: number, price = 23.6, extra: { variantId?: string; saved?: boolean; user?: string } = {}) =>
+    db.query(
+      `INSERT INTO cart_items (user_id, product_id, variant_id, quantity, price_at_addition, buy_mode, saved_for_later) VALUES ($1, $2, $3, $4, $5, 'unit', $6)`,
+      [extra.user ?? USER, productId, extra.variantId ?? null, qty, price, extra.saved ?? false]
+    )
+  const lastOrder = async () => {
+    const order = await db.queryOne<any>('SELECT id, total_amount::float AS total FROM orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1', [USER])
+    const lines = await db.queryMany<any>(
+      'SELECT product_id, quantity::float AS qty, unit_price::float AS price, total_price::float AS total, buy_mode, buy_unit FROM order_items WHERE order_id = $1',
+      [order.id]
+    )
+    return { total: order.total, lines: lines.map(l => [l.product_id, l.qty, l.price, l.total, l.buy_mode, l.buy_unit]) }
+  }
+
+  beforeAll(async () => {
+    requireTestDb()
+    db = await import('@/lib/shared/db')
+    cart = await import('@storefront/app/api/(public)/cart/route')
+    create = await import('@storefront/app/api/(public)/orders/create/route')
+    direct = await import('@storefront/app/api/(public)/orders/create-direct/route')
+    draft = await import('@storefront/app/api/(public)/orders/draft/route')
+    intents = await import('@storefront/app/api/(public)/checkout/intents/route')
+    intent = await import('@storefront/app/api/(public)/checkout/intents/[token]/route')
+    commit = await import('@/lib/orders/order-commit')
+    drafts = await import('@/lib/orders/order-draft')
+    prices = await import('@/lib/orders/cart-prices')
+    await db.query(
+      `INSERT INTO users (id, email, first_name, last_name, user_type) VALUES ($1::uuid, $3, 'Pack', 'Tester', 'customer'), ($2::uuid, $4, 'Pack', 'Buyer', 'business')`,
+      [USER, BUYER, `apitest-pack-${tag}@jeffi.test`, `apitest-pack-buyer-${tag}@jeffi.test`]
+    )
+    // No postcode: nothing to quote shipping for.
+    await db.query(
+      `INSERT INTO addresses (id, user_id, full_name, phone, address_line1, city, state, postal_code) VALUES ($1, $2, 'Pack Tester', '0000000000', 'Test', 'Test', 'Tamil Nadu', '')`,
+      [ADDRESS, USER]
+    )
+    await db.query(
+      `INSERT INTO products (id, sku, name, slug, base_price, price_ex_gst, gst_percentage, has_variants, is_cod_allowed, is_active, stock_status, inventory_quantity)
+       SELECT id, 'PACK-' || id, 'Pack ' || id, 'pack-' || id, 23.60, 20.00, 18, id = $2, TRUE, TRUE, 'In Stock', 1000 FROM unnest($1::uuid[]) AS id`,
+      [PRODUCTS, OPTIONS]
+    )
+    await db.query(
+      `INSERT INTO product_variants (id, product_id, variant_name, sku, price, price_ex_gst, is_active, stock_status, inventory_quantity)
+       VALUES ($1::uuid, $3, 'Dozen', 'PACK-' || $1::text, 23.60, 20.00, TRUE, 'In Stock', 1000), ($2::uuid, $3, 'Single', 'PACK-' || $2::text, 23.60, 20.00, TRUE, 'In Stock', 1000)`,
+      [BY_DOZEN, BY_PIECE, OPTIONS]
+    )
+    await db.query(
+      `INSERT INTO product_units (product_id, variant_id, unit, display_label, factor, dimension, is_base, min_qty, qty_step) VALUES
+         ($1, NULL, 'box', 'Box of 10', 10, 'count', TRUE, 1, 1), ($1, NULL, 'case', NULL, 100, 'count', FALSE, 1, 1),
+         ($2, NULL, 'box', NULL, 10, 'count', TRUE, 1, 1), ($2, NULL, 'pc', NULL, 1, 'count', FALSE, 1, 1),
+         ($3, NULL, 'pack', NULL, 4, 'count', TRUE, 5, 5), ($4, NULL, 'sheet', NULL, 2.5, 'area', TRUE, 1, 1),
+         ($5, $6, 'dozen', NULL, 12, 'count', TRUE, 1, 1)`,
+      [BOXED, MIXED, FIVES, SHEET, OPTIONS, BY_DOZEN]
+    )
+    const auth = await import('@/lib/auth/auth-sessions')
+    ;({ sid } = await makeCustomerSession(auth, USER))
+    ;({ sid: buyerSid } = await auth.createSession({ principalType: 'business', principalId: BUYER, ttlSeconds: 3600 }))
+  })
+
+  beforeEach(async () => {
+    gst.on = true
+    await db.query('DELETE FROM cart_items WHERE user_id = ANY($1::uuid[])', [[USER, BUYER]])
+    await db.query('UPDATE products SET moq = 1 WHERE id = $1', [BOXED])
+  })
+
+  afterAll(async () => {
+    const users = [USER, BUYER]
+    await db.query('DELETE FROM cart_items WHERE user_id = ANY($1::uuid[])', [users]).catch(() => {})
+    await db.query('DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE user_id = ANY($1::uuid[]))', [users]).catch(() => {})
+    await db.query('DELETE FROM orders WHERE user_id = ANY($1::uuid[])', [users]).catch(() => {})
+    await db.query('DELETE FROM addresses WHERE user_id = ANY($1::uuid[])', [users]).catch(() => {})
+    await db.query('DELETE FROM products WHERE id = ANY($1::uuid[])', [PRODUCTS]).catch(() => {})
+    await db.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [users]).catch(() => {})
+    await endPool()
+  })
+
+  it('goes into the cart as its default pack at the price of the pack, and joins the line the product page made', async () => {
+    expect((await add({ productId: BOXED, quantity: 1 })).status).toBe(200)
+    expect(await rows(BOXED)).toEqual([[1, 236, 'box', 'box']])
+    await add({ productId: BOXED, quantity: 2, buyMode: 'box', buyUnit: 'box' })
+    await add({ productId: BOXED, buyMode: 'unit', buyUnit: 'unit' })
+    expect(await rows(BOXED)).toEqual([[4, 236, 'box', 'box']])
+
+    await add({ productId: SHEET })
+    expect(await rows(SHEET)).toEqual([[1, 59, 'sheet', 'sheet']])
+    await add({ productId: OPTIONS, variantId: BY_DOZEN })
+    expect(await rows(OPTIONS)).toEqual([[1, 283.2, 'dozen', 'dozen']])
+
+    await db.query('DELETE FROM cart_items WHERE user_id = $1', [USER])
+    gst.on = false
+    await add({ productId: BOXED })
+    expect(await rows(BOXED)).toEqual([[1, 200, 'box', 'box']])
+  })
+
+  it('a product with a unit of one piece, or without units, goes in as one piece as before', async () => {
+    for (const body of [{ productId: MIXED }, { productId: PLAIN }, { productId: OPTIONS, variantId: BY_PIECE }]) await add(body)
+    expect(await rows(MIXED)).toEqual([[1, 23.6, 'unit', null]])
+    expect(await rows(PLAIN)).toEqual([[1, 23.6, 'unit', null]])
+    expect(await rows(OPTIONS)).toEqual([[1, 23.6, 'unit', null]])
+    await add({ productId: MIXED, buyMode: 'box', buyUnit: 'box' })
+    expect(await rows(MIXED)).toEqual([[1, 236, 'box', 'box'], [1, 23.6, 'unit', null]])
+  })
+
+  it('a unit the product does not sell in, or two different ones, buys no box at the price of a piece', async () => {
+    await add({ productId: BOXED, buyMode: 'carton', buyUnit: 'carton' })
+    await add({ productId: BOXED, buyMode: 'unit', buyUnit: 'case' })
+    expect(await rows(BOXED)).toEqual([[1, 236, 'box', 'box'], [1, 2360, 'case', 'case']])
+    await add({ productId: MIXED, buyMode: 'pc', buyUnit: 'box' })
+    expect(await rows(MIXED)).toEqual([[1, 236, 'box', 'box']])
+  })
+
+  it('an order from the cart charges the box and says so', async () => {
+    await add({ productId: BOXED, quantity: 2 })
+    expect((await call(create.POST, 'POST', '/api/orders/create', { paymentMethod: 'cod' })).status).toBe(200)
+    expect(await lastOrder()).toEqual({ total: 472, lines: [[BOXED, 2, 236, 472, 'box', 'box']] })
+  })
+
+  it('buy now takes the box: in the checkout link, in a draft and in an order paid on delivery', async () => {
+    const made = await call(intents.POST, 'POST', '/api/checkout/intents', { productId: BOXED, qty: 1, buyMode: 'unit', buyUnit: null })
+    expect(made.status).toBe(200)
+    const read = await call(intent.GET, 'GET', '/api/checkout/intents/x', undefined, sid, { params: Promise.resolve({ token: made.body.intent }) })
+    expect(read.body).toMatchObject({ qty: 1, buyMode: 'box', buyUnit: 'box', price: 236 })
+
+    const drafted = await call(draft.POST, 'POST', '/api/orders/draft', { addressId: ADDRESS, mode: 'buyNow', item: { productId: BOXED, qty: 1 } })
+    expect(drafted.body).toMatchObject({ subtotal: 236 })
+    expect((await drafts.verifyDraftToken(drafted.body.draftToken))?.buyNowItem).toMatchObject({ qty: 1, buyMode: 'box', buyUnit: 'box', price: 236 })
+
+    const placed = await call(direct.POST, 'POST', '/api/orders/create-direct', { paymentMethod: 'cod', item: { productId: BOXED, qty: 1 } })
+    expect(placed.status).toBe(200)
+    expect(await lastOrder()).toEqual({ total: 236, lines: [[BOXED, 1, 236, 236, 'box', 'box']] })
+    // The mail to the customer lists the same.
+    const { sendOrderConfirmationEmail } = await import('@/lib/email')
+    expect(vi.mocked(sendOrderConfirmationEmail).mock.lastCall?.[2]).toMatchObject([{ quantity: 1, unit_price: 236, buy_unit: 'box' }])
+  })
+
+  it('puts in at least the least quantity, by whole steps, when nobody named the pack', async () => {
+    await add({ productId: FIVES })
+    expect(await rows(FIVES)).toEqual([[5, 94.4, 'pack', 'pack']])
+    await add({ productId: FIVES, quantity: 2 })
+    expect(await rows(FIVES)).toEqual([[10, 94.4, 'pack', 'pack']])
+    // The product page says the least quantity: what it asks for is refused, never raised.
+    const one = await add({ productId: FIVES, quantity: 1, buyMode: 'pack', buyUnit: 'pack' })
+    expect(one).toMatchObject({ status: 400, body: { error: 'Quantity must be in multiples of 5 pack.' } })
+    expect(await rows(FIVES)).toEqual([[10, 94.4, 'pack', 'pack']])
+    expect(await commit.resolveBuyNowItem({ productId: FIVES, qty: 1 })).toMatchObject({ item: { qty: 5, buyUnit: 'pack', price: 94.4 } })
+
+    await db.query('DELETE FROM cart_items WHERE user_id = $1', [USER])
+    await oldLine(FIVES, 7)
+    await prices.refreshCartPrices(USER, true)
+    expect(await rows(FIVES)).toEqual([[10, 94.4, 'pack', 'pack']])
+  })
+
+  it('an order of one piece stays one of a piece', async () => {
+    const r = await commit.resolveBuyNowItem({ productId: MIXED, qty: 1, gstEnabled: true })
+    expect(r).toMatchObject({ ok: true, item: { qty: 1, buyMode: 'unit', buyUnit: null, price: 23.6 } })
+    expect(await commit.resolveBuyNowItem({ productId: MIXED, qty: 2, buyMode: 'box', buyUnit: 'box', gstEnabled: true })).toMatchObject({
+      item: { qty: 2, buyMode: 'box', buyUnit: 'box', price: 236 },
+    })
+  })
+
+  it('a line from before is shown as boxes without touching it, and is one when an order starts', async () => {
+    await oldLine(BOXED, 3)
+    await oldLine(OPTIONS, 1, 25, { variantId: BY_DOZEN })
+    await oldLine(MIXED, 2)
+    const { body } = await call(cart.GET, 'GET', '/api/cart')
+    const line = (id: string) => body.items.find((i: any) => i.product_id === id)
+    expect(line(BOXED)).toMatchObject({ quantity: 3, price_at_addition: 236, buy_mode: 'box', buy_unit: 'box', cart_item_unit: { unit: 'box', display_label: 'Box of 10' } })
+    expect(Number(line(BOXED).unit_factor)).toBe(10)
+    // An option keeps the price it was saved at, for each piece of the dozen.
+    expect(line(OPTIONS)).toMatchObject({ price_at_addition: 300, buy_mode: 'dozen' })
+    expect(line(MIXED)).toMatchObject({ buy_mode: 'unit', buy_unit: null })
+    expect(await rows(BOXED)).toEqual([[3, 23.6, 'unit', null]])
+
+    // Paid online: the cart the payment is confirmed with is still the one it started from.
+    const drafted = await call(draft.POST, 'POST', '/api/orders/draft', { addressId: ADDRESS, mode: 'cart' })
+    expect(drafted.body).toMatchObject({ subtotal: 708 + 300 + 47.2 })
+    const started = await drafts.verifyDraftToken(drafted.body.draftToken)
+    await call(cart.GET, 'GET', '/api/cart')
+    expect(started?.cartHash).toBe(drafts.hashCartItems(commit.cartItemsForHash(await commit.loadActiveCart(USER))))
+
+    expect((await call(create.POST, 'POST', '/api/orders/create', { paymentMethod: 'cod' })).status).toBe(200)
+    const { total, lines } = await lastOrder()
+    expect(total).toBe(708 + 300 + 47.2)
+    expect(lines.sort()).toEqual([[BOXED, 3, 236, 708, 'box', 'box'], [MIXED, 2, 23.6, 47.2, 'unit', null], [OPTIONS, 1, 300, 300, 'dozen', 'dozen']].sort())
+  })
+
+  it('a line from before joins the box beside it, and takes the place of one saved for later, as adding it does', async () => {
+    await oldLine(BOXED, 1)
+    await add({ productId: BOXED })
+    expect(await rows(BOXED)).toEqual([[2, 236, 'box', 'box']])
+    await oldLine(BOXED, 3)
+    await prices.refreshCartPrices(USER, true)
+    expect(await rows(BOXED)).toEqual([[5, 236, 'box', 'box']])
+
+    await db.query('UPDATE cart_items SET saved_for_later = TRUE WHERE user_id = $1', [USER])
+    await oldLine(BOXED, 1)
+    await prices.refreshCartPrices(USER, true)
+    expect(await rows(BOXED)).toEqual([[1, 236, 'box', 'box']])
+
+    // Saved for later itself: shown as a box, saved as one once it is back in the cart.
+    await db.query('DELETE FROM cart_items WHERE user_id = $1', [USER])
+    await oldLine(BOXED, 1, 23.6, { saved: true })
+    await prices.refreshCartPrices(USER, true)
+    expect(await rows(BOXED)).toEqual([[1, 23.6, 'unit', null, 'saved']])
+    expect((await call(cart.GET, 'GET', '/api/cart?saved=1')).body.items[0]).toMatchObject({ price_at_addition: 236, buy_unit: 'box' })
+  })
+
+  it("counts a line from before in pieces against a business buyer's minimum", async () => {
+    await db.query('UPDATE products SET moq = 20 WHERE id = $1', [BOXED])
+    await oldLine(BOXED, 2, 23.6, { user: BUYER })
+    expect((await call(intents.POST, 'POST', '/api/checkout/intents', { mode: 'cart' }, buyerSid)).status).toBe(200)
+    const id = (await db.queryOne<any>('SELECT id FROM cart_items WHERE user_id = $1', [BUYER])).id
+    expect((await call(cart.PATCH, 'PATCH', '/api/cart', { cartItemId: id, quantity: 3 }, buyerSid)).status).toBe(200)
+    expect((await call(cart.PATCH, 'PATCH', '/api/cart', { cartItemId: id, quantity: 1 }, buyerSid)).body.code).toBe('BELOW_MOQ')
+  })
+})

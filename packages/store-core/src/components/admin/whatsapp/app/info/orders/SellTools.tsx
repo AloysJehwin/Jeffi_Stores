@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { useMoneyText } from '@/components/admin/support/ops-api'
 import { Pill, stockText, stockTone } from '@/components/admin/support/ops-ui'
+import UnitLabel from '@/components/shared/UnitLabel'
 import type { CatalogMatch, OpsContext } from '@/lib/support/inbox-types'
 import type { SupportSession } from '@/lib/support/types'
 import { chatPath, isWindowClosed, wa } from '../../thread/api'
@@ -20,7 +21,7 @@ interface Line {
   out?: boolean
 }
 interface Review {
-  lines: Array<{ productId: string; variantId: string | null; name: string; qty: number; unitPrice: number; lineTotal: number }>
+  lines: Array<{ productId: string; variantId: string | null; name: string; qty: number; unitPrice: number; lineTotal: number; unit?: { unit: string; display_label: string | null; dimension: string } }>
   skipped: Array<{ name: string; reason: string }>
   total: number
   orderNumber?: string
@@ -145,7 +146,7 @@ export default function SellTools({ chat, ctx, reload }: { chat: SupportSession;
     setDone(null)
     setSent({})
   }
-  const items = () => (review?.lines ?? []).map(l => ({ productId: l.productId, variantId: l.variantId, qty: l.qty }))
+  const items = () => (review?.lines ?? []).map(l => ({ productId: l.productId, variantId: l.variantId, qty: l.qty, ...(l.unit && { unit: l.unit.unit }) }))
   const fail = (r: { status: number; data?: any; error: string | null }, fallback: string) => {
     if (isWindowClosed(r)) setWindowNote(true)
     else toast.error(r.error ?? fallback)
@@ -232,8 +233,8 @@ export default function SellTools({ chat, ctx, reload }: { chat: SupportSession;
               {review.orderNumber && <Note>{t('waApp.sell.linesOf', { number: review.orderNumber })}</Note>}
               <ul className="space-y-0.5">
                 {review.lines.map(l => (
-                  <li key={`${l.productId}:${l.variantId ?? ''}`} className="flex items-baseline gap-2 text-xs">
-                    <span className="min-w-0 flex-1 text-foreground [overflow-wrap:anywhere]">{l.name} × {l.qty}</span>
+                  <li key={`${l.productId}:${l.variantId ?? ''}:${l.unit?.unit ?? ''}`} className="flex items-baseline gap-2 text-xs">
+                    <span className="min-w-0 flex-1 text-foreground [overflow-wrap:anywhere]">{l.name} × {l.qty}{l.unit && <> <UnitLabel label={l.unit.display_label ?? l.unit.unit} dimension={l.unit.dimension} /></>}</span>
                     <span className="shrink-0 text-foreground-secondary">{money(l.lineTotal)}</span>
                   </li>
                 ))}

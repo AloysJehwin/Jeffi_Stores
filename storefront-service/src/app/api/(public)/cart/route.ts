@@ -7,11 +7,12 @@ import { cartOwner, existingCartOwner } from '@/lib/shared/guest-user'
 import { recordImplicitSignal } from '@/lib/shared/ai-feedback'
 import { logActivity } from '@/lib/shared/activity'
 import { parseBody, zUuid } from '@/lib/shared/validate'
-import { toSellingUnit, validatePurchaseQuantity } from '@/lib/catalog/selling-unit'
+import { boughtUnit } from '@/lib/catalog/bought-unit'
+import { buyableQuantity, validatePurchaseQuantity } from '@/lib/catalog/selling-unit'
 import { unitCapError } from '@/lib/catalog/cart-unit-cap'
 import { moqError } from '@/lib/catalog/moq'
 import { cartFullFor } from '@/lib/orders/cart-limit'
-import { withCurrentPrices } from '@/lib/orders/cart-prices'
+import { ADD_TO_LINE, CART_LINE_KEY, savePackLines, withCurrentPrices } from '@/lib/orders/cart-prices'
 import { ownUnitPrice } from '@/lib/catalog/pricing'
 import { shopperMessage } from '@storefront/lib/shopper-messages'
 import { localizeLineItems } from '@/lib/i18n/content/entities/catalog-read'
@@ -72,28 +73,6 @@ async function activeLineQuantity(
 }
 
 const cartFull = (error: string) => NextResponse.json({ error, code: 'CART_PRODUCT_LIMIT' }, { status: 409 })
-
-async function lineUnitConstraint(
-  productId: string,
-  buyUnit: string,
-  variantId: string | null,
-  subVariantId: string | null
-) {
-  return queryOne<{
-    unit: string
-    factor: string
-    dimension: string
-    qty_step: string
-    min_qty: string
-    max_qty: string | null
-  }>(
-    `SELECT pu.unit, pu.factor::text, pu.dimension, pu.qty_step::text, pu.min_qty::text, pu.max_qty::text
-       FROM product_units pu
-      WHERE ${unitScopeSql('pu', '$1', '$3', '$4')} AND pu.unit = $2
-      LIMIT 1`,
-    [productId, buyUnit, variantId, subVariantId]
-  )
-}
 
 async function handleGet(request: NextRequest) {
   try {
@@ -209,9 +188,7 @@ async function post(request: NextRequest) {
     const parsedCart = parseBody(AddCartSchema, body)
     if (!parsedCart.ok) return parsedCart.response
     const { productId, variantId, subVariantId } = parsedCart.data
-    const buyMode = parsedCart.data.buyMode || 'unit'
-    const buyUnit = parsedCart.data.buyUnit
-    const quantity = parsedCart.data.quantity ?? 1
+    let quantity = parsedCart.data.quantity ?? 1
 
     const { authUserId, isBusiness } = await resolveUser(request)
     const userId = await cartOwner(authUserId)
@@ -274,31 +251,22 @@ async function post(request: NextRequest) {
       priceAtAddition = ownUnitPrice(product, (await getFeatureFlags()).gstEnabled)
     }
 
-    // Apply unit factor: if buying by a non-base unit (e.g. 'm' when base is 'pc'),
-    // multiply price by the unit's factor so the stored price is per-selected-unit.
-    if (buyMode && buyMode !== 'unit') {
-      const effectiveVariantId = variantId || null
-      const effectiveSubVariantId = subVariantId || null
-      // The unit within the set in force for this line (the most specific level with units of its own).
-      const unitRow = await queryOne<{ factor: string | number; is_base: boolean }>(
-        `SELECT pu.factor, pu.is_base FROM product_units pu
-         WHERE ${unitScopeSql('pu', '$1', '$3', '$4')} AND pu.unit = $2
-         LIMIT 1`,
-        [productId, buyMode, effectiveVariantId, effectiveSubVariantId]
-      )
-      if (unitRow) {
-        priceAtAddition = roundStoreMoney(sellingUnitPrice(priceAtAddition, unitRow.factor), region.currency)
-      }
+    // The unit bought, with its factor in the price saved and its min / max / step held to here, not only on the page.
+    const { buyMode, buyUnit, unit: sellingUnit, chosen } = await boughtUnit({
+      productId,
+      variantId,
+      subVariantId,
+      buyMode: parsedCart.data.buyMode,
+      buyUnit: parsedCart.data.buyUnit,
+    })
+    if (sellingUnit) {
+      priceAtAddition = roundStoreMoney(sellingUnitPrice(priceAtAddition, sellingUnit.factor), region.currency)
+      await savePackLines(userId)
     }
-
-    // Enforce the selling unit's min/max/qty_step server-side (previously UI-only).
-    // Resolve the unit constraints for the chosen buyUnit; validate the quantity.
-    const constraintRow = buyUnit
-      ? await lineUnitConstraint(productId, buyUnit, variantId || null, subVariantId || null)
-      : null
     // Adds merge into the existing line, so max_qty caps in-cart + adding (rejected, never clamped).
-    const sellingUnit = toSellingUnit(constraintRow)
     const existingQty = sellingUnit ? await activeLineQuantity(userId, productId, variantId, subVariantId, buyMode) : 0
+    // Whoever named no unit didn't see its least quantity either.
+    if (sellingUnit && chosen) quantity = buyableQuantity(quantity, sellingUnit, existingQty)
     if (sellingUnit) {
       const capErr = unitCapError(sellingUnit.max_qty, existingQty, Number(quantity))
       if (capErr) {
@@ -323,23 +291,7 @@ async function post(request: NextRequest) {
     const upsertResult = await query(
       `INSERT INTO cart_items (user_id, product_id, variant_id, sub_variant_id, quantity, price_at_addition, buy_mode, buy_unit, addon_ids)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::uuid[])
-       ON CONFLICT (
-         user_id,
-         product_id,
-         COALESCE(variant_id,     '00000000-0000-0000-0000-000000000000'::uuid),
-         COALESCE(sub_variant_id, '00000000-0000-0000-0000-000000000000'::uuid),
-         buy_mode
-       )
-       DO UPDATE SET
-         quantity = CASE WHEN cart_items.saved_for_later THEN EXCLUDED.quantity ELSE cart_items.quantity + EXCLUDED.quantity END,
-         price_at_addition = CASE WHEN cart_items.saved_for_later OR (cart_items.variant_id IS NULL AND cart_items.sub_variant_id IS NULL)
-                                  THEN EXCLUDED.price_at_addition ELSE cart_items.price_at_addition END,
-         buy_unit = CASE WHEN cart_items.saved_for_later THEN EXCLUDED.buy_unit ELSE cart_items.buy_unit END,
-         addon_ids = CASE WHEN cart_items.saved_for_later THEN EXCLUDED.addon_ids
-                          ELSE ARRAY(SELECT DISTINCT unnest(cart_items.addon_ids || EXCLUDED.addon_ids)) END,
-         saved_for_later = FALSE,
-         saved_at = NULL,
-         updated_at = NOW()
+       ON CONFLICT (${CART_LINE_KEY}) DO UPDATE SET ${ADD_TO_LINE}
        RETURNING quantity, (xmax = 0) AS inserted`,
       [userId, productId, variantId || null, subVariantId || null, quantity, priceAtAddition, buyMode, buyUnit || null, addonIds]
     )
@@ -419,10 +371,16 @@ async function patch(request: NextRequest) {
     }
 
     if (typeof quantity === 'number') {
-      const unit =
-        quantity > 0 && cartItem.buy_unit
-          ? toSellingUnit(await lineUnitConstraint(cartItem.product_id, cartItem.buy_unit, cartItem.variant_id, cartItem.sub_variant_id))
-          : null
+      const { unit } =
+        quantity > 0
+          ? await boughtUnit({
+              productId: cartItem.product_id,
+              variantId: cartItem.variant_id,
+              subVariantId: cartItem.sub_variant_id,
+              buyMode: cartItem.buy_mode,
+              buyUnit: cartItem.buy_unit,
+            })
+          : { unit: null }
       if (unit?.max_qty != null && quantity > unit.max_qty) {
         return NextResponse.json(
           { error: t('errors.cart.maxQty', { max: String(unit.max_qty), unit: unit.unit }), code: 'UNIT_MAX_EXCEEDED' },
