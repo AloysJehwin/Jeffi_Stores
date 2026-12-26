@@ -85,7 +85,7 @@ describe('ReturnReview', () => {
     render(<ReturnReview orderId="o1" returnRequest={valued} {...props} />)
     fireEvent.click(screen.getByRole('button', { name: 'Process Refund' }))
   }
-  const UNPAID = "This order isn't paid yet. When the customer has paid, mark the order paid and finish the return here, then record ₹900 for what came back as refunded."
+  const UNPAID = "This order isn't paid yet. When the customer has paid, mark the order paid in Receivables and finish the return here, then record ₹900 for what came back as refunded."
 
   it('says from the start that part of an unpaid order waits for the payment, and again at the last click', async () => {
     await processWith({ error: 'not paid', code: 'unpaid_part', amount: 900 }, 409, { unpaidPart: { amount: 900 } })

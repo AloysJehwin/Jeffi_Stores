@@ -3998,7 +3998,7 @@
         "closeHint": "Close the return, then refund the customer directly, the way they paid, and record it on this order.",
         "close": "Close the return"
       },
-      "unpaidPart": "This order isn't paid yet. When the customer has paid, mark the order paid and finish the return here, then record {amount} for what came back as refunded.",
+      "unpaidPart": "This order isn't paid yet. When the customer has paid, mark the order paid in Receivables and finish the return here, then record {amount} for what came back as refunded.",
       "nothingPaid": "Return closed. Nothing was paid for this order, so nothing is owed.",
       "partRefund": "Return closed. {sent} went back to the customer and {owed} is still owed. Record the rest on this order once it has gone back another way.",
       "alreadyProcessed": "This return was processed meanwhile. Reload the page to see it."

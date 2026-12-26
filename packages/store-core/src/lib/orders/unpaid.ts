@@ -7,7 +7,7 @@ export const isPaid = (status: unknown): boolean => PAID_STATUSES.includes(Strin
 
 /** Said when part of an order that isn't paid comes back for a refund: the return waits until the order is paid. */
 export const UNPAID_PART =
-  "This order isn't paid yet. When the customer has paid, mark the order paid and finish the return here, then record what came back as refunded."
+  "This order isn't paid yet. When the customer has paid, mark the order paid in Receivables and finish the return here, then record what came back as refunded."
 
 /** The payment status that counts for an order: a replacement's is that of the order it replaced. */
 export async function payingStatus(o: { payment_status?: string | null; original_order_id?: string | null }): Promise<string> {
