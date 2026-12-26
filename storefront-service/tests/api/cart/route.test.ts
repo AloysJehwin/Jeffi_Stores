@@ -703,6 +703,7 @@ describe('PATCH /api/cart — quantity respects max_qty', () => {
         product_id: PRODUCT_ID,
         variant_id: null,
         sub_variant_id: null,
+        buy_mode: 'pc',
         buy_unit: 'pc',
         is_digital: false,
       } as any)
