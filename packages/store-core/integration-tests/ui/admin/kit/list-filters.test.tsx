@@ -106,6 +106,34 @@ describe('ListFilters', () => {
     expect(screen.queryByText(/^Created=/)).toBeNull()
   })
 
+  describe('the period of a list', () => {
+    const dated: any[] = [{ name: ['from', 'to'], label: 'Created', type: 'date-range' }]
+    const lit = () => screen.getAllByRole('button', { pressed: true }).map(b => b.textContent)
+
+    it('is All time while no dates are picked', () => {
+      render(<ListFilters entity="orders" fields={dated} />)
+      expect(lit()).toEqual(['All time'])
+    })
+
+    it('is the last days a list reads until dates are picked, with no All time to pick', () => {
+      const { rerender } = render(<ListFilters entity="inventory.ledger" fields={dated} windowDays={30} />)
+      expect(lit()).toEqual(['30 days'])
+      expect(screen.getByRole('button', { name: 'Choose period' })).toHaveTextContent('30 days')
+      expect(screen.queryByText('All time')).toBeNull()
+      rerender(<ListFilters entity="logs.email" fields={dated} windowDays={7} />)
+      expect(lit()).toEqual(['7 days'])
+    })
+
+    it('is the dates picked, once there are some', () => {
+      search = 'from=2025-01-01&to=2025-01-31'
+      render(<ListFilters entity="inventory.ledger" fields={dated} windowDays={30} />)
+      expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0)
+      expect(screen.getByRole('button', { name: 'Choose period' })).toHaveTextContent('2025')
+      fireEvent.click(screen.getByRole('button', { name: '30 days' }))
+      expect(push.mock.calls[0][0]).toMatch(/^\/admin\/orders\?from=\d{4}-\d\d-\d\d&to=\d{4}-\d\d-\d\d$/)
+    })
+  })
+
   it('rewrites an old alias param and pins the tab with a replace', () => {
     search = 'old=paid'
     render(<ListFilters entity="orders" fields={fields} tab="all" aliases={[{ param: 'old', to: 'status' }]} />)

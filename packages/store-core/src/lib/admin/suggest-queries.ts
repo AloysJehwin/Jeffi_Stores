@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, currencySymbol, numberTagFor } from '@jeffi/i18n'
+import { DEFAULT_LOCALE, currencyDigits, currencySymbol, numberTagFor } from '@jeffi/i18n'
 import { productLabel } from '@/lib/catalog/product-label'
 import { poSuggestionId } from '@/lib/purchasing/prefill'
 import { getStoreRegion } from '@/lib/region/store-region-server'
@@ -13,6 +13,7 @@ import {
 import { buildAttributeFilterClauses, type FilterParams } from '@/lib/catalog/product-attribute-filters'
 import { productQuickClauses } from '@/lib/filters/entities/products'
 import { hasScope } from '@/lib/auth/scopes'
+import { cleanTrackingNumber } from '@/lib/shipping/manual-carriers'
 import { getTranslations } from 'next-intl/server'
 import { unitDefaultOrderSql, unitScopeSql } from '@jeffi/api-contracts/src/selling-units'
 
@@ -76,11 +77,20 @@ function lineSearch(q: string, o: SuggestOpts) {
   return { product: `${sc.clause}${where}`, variant: `${variant}${where}`, sub: `${sub}${where}`, rank: rk.rank, params }
 }
 
-/** The store's currency sign and number grouping for picker sublabels; a sign ending in a letter gets a space. */
-async function storeMoney(): Promise<{ sign: string; tag: string; isIndia: boolean }> {
+/** The store's currency sign for picker sublabels (one ending in a letter gets a space), and an amount with it. The
+ *  amount has the currency's decimals ("€940.20"); whole rupees go without, as in the admin's lists. */
+async function storeMoney(): Promise<{ sign: string; isIndia: boolean; amount: (v: unknown) => string }> {
   const { currency, isIndia } = await getStoreRegion()
-  const sign = currencySymbol(currency)
-  return { sign: /\p{L}$/u.test(sign) ? `${sign} ` : sign, tag: numberTagFor(currency, DEFAULT_LOCALE), isIndia }
+  const symbol = currencySymbol(currency)
+  const sign = /\p{L}$/u.test(symbol) ? `${symbol} ` : symbol
+  const tag = numberTagFor(currency, DEFAULT_LOCALE)
+  const digits = currencyDigits(currency)
+  const amount = (v: unknown) => {
+    const n = Number(v)
+    const least = isIndia && Number.isInteger(n) ? 0 : digits
+    return sign + n.toLocaleString(tag, { minimumFractionDigits: least, maximumFractionDigits: digits })
+  }
+  return { sign, isIndia, amount }
 }
 
 export async function suggestLineItems(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
@@ -252,12 +262,27 @@ export async function suggestProducts(q: string, o: SuggestOpts = DEFAULT_OPTS):
   }))
 }
 
+// A parcel's number, whole or its beginning, from 6 characters: the order's own and those of its boxes. Typed with
+// blanks between the digits it also matches the number saved without them. Null: what was typed is no such number.
+function parcelClause(q: string, startIdx: number): { clause: string; params: string[] } | null {
+  const typed = cleanTrackingNumber(q)
+  const bare = typed.replace(/\s/g, '')
+  if (bare.length < 6 || !/\d/.test(bare)) return null
+  const params = [...new Set([typed, bare])].map(n => `${escapeLike(n)}%`)
+  const startsLike = (col: string) => params.map((_, i) => `${col} ILIKE $${startIdx + i}`).join(' OR ')
+  return {
+    clause: `${startsLike('o.awb_number')} OR o.id = ANY(ARRAY(SELECT op.order_id FROM order_packages op WHERE ${startsLike('op.awb_number')}))`,
+    params,
+  }
+}
+
 export async function suggestOrders(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const sc = buildVectorSearchClause(q, 'o.search_vector', ['o.customer_name'], ['o.order_number'], 1, 'simple')
+  const parcel = parcelClause(q, sc.nextIdx)
   const rows = await queryMany<{ id: string; order_number: string; customer_name: string }>(
     `SELECT o.id, o.order_number, o.customer_name FROM orders o
-     WHERE ${sc.clause} ORDER BY o.created_at DESC ${page(o)}`,
-    sc.params
+     WHERE ${parcel ? `(${sc.clause} OR ${parcel.clause})` : sc.clause} ORDER BY o.created_at DESC ${page(o)}`,
+    [...sc.params, ...(parcel?.params ?? [])]
   )
   return (rows || []).map(r => ({
     id: r.id,
@@ -333,6 +358,28 @@ export async function suggestInvoices(q: string, o: SuggestOpts = DEFAULT_OPTS):
   return (rows || []).map(r => ({ id: r.id, label: r.invoice_number || r.order_number, sublabel: r.customer_name }))
 }
 
+// Counter sales, by receipt number, CS number or customer.
+export async function suggestCashSales(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
+  const sc = buildVectorSearchClause(q, 'cs.search_vector', ['cs.customer_name'], ['cs.invoice_number', 'cs.sale_number'], 1, 'simple')
+  const rows = await queryMany<{ id: string; invoice_number: string | null; sale_number: string; customer_name: string }>(
+    `SELECT cs.id, cs.invoice_number, cs.sale_number, cs.customer_name FROM cash_sales cs
+     WHERE ${sc.clause} ORDER BY cs.created_at DESC ${page(o)}`,
+    sc.params
+  )
+  return (rows || []).map(r => ({ id: r.id, label: r.invoice_number || r.sale_number, sublabel: r.customer_name }))
+}
+
+export async function suggestBusinessRfqs(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
+  const rows = await queryMany<{ id: string; rfq_number: string; buyer: string | null }>(
+    `SELECT r.id, r.rfq_number,
+            COALESCE(NULLIF(bp.company_name, ''), NULLIF(btrim(concat_ws(' ', u.first_name, u.last_name)), ''), u.email) AS buyer
+     FROM business_rfqs r JOIN users u ON u.id = r.user_id LEFT JOIN business_profiles bp ON bp.user_id = r.user_id
+     WHERE r.rfq_number ILIKE $1 ORDER BY r.created_at DESC ${page(o)}`,
+    [`%${escapeLike(q.trim())}%`]
+  )
+  return (rows || []).map(r => ({ id: r.id, label: r.rfq_number, sublabel: r.buyer || undefined }))
+}
+
 export async function suggestQuotations(q: string, o: SuggestOpts = DEFAULT_OPTS): Promise<SuggestItem[]> {
   const sc = buildVectorSearchClause(q, 'q.search_vector', ['q.consignee_name'], ['q.quote_number'], 1, 'simple')
   const rows = await queryMany<{ id: string; quote_number: string; consignee_name: string }>(
@@ -404,11 +451,11 @@ export async function suggestFinancialReceivables(q: string, o: SuggestOpts = DE
      ORDER BY o.created_at DESC ${page(o)}`,
     sc.params
   )
-  const { sign, tag } = await storeMoney()
+  const { amount } = await storeMoney()
   return (rows || []).map(r => ({
     id: r.id,
     label: r.customer_name,
-    sublabel: `${r.order_number} · ${sign}${Number(r.total_amount).toLocaleString(tag)}`,
+    sublabel: `${r.order_number} · ${amount(r.total_amount)}`,
   }))
 }
 
@@ -421,11 +468,11 @@ export async function suggestPurchaseOrders(q: string, o: SuggestOpts = DEFAULT_
      ORDER BY po.order_date DESC ${page(o)}`,
     sc.params
   )
-  const { sign, tag } = await storeMoney()
+  const { amount } = await storeMoney()
   return (rows || []).map(r => ({
     id: r.id,
     label: r.po_number,
-    sublabel: `${r.supplier_name} · ${sign}${Number(r.total_amount).toLocaleString(tag)}`,
+    sublabel: `${r.supplier_name} · ${amount(r.total_amount)}`,
   }))
 }
 
@@ -623,11 +670,11 @@ export async function suggestPayables(q: string, o: SuggestOpts = DEFAULT_OPTS):
      WHERE e.status != 'paid' AND ${sc.clause} ORDER BY e.expense_date DESC ${page(o)}`,
     sc.params
   )
-  const { sign, tag } = await storeMoney()
+  const { amount } = await storeMoney()
   return (rows || []).map(r => ({
     id: r.id,
     label: r.supplier_name,
-    sublabel: `${r.expense_number} · ${sign}${Number(r.total_amount).toLocaleString(tag)}`,
+    sublabel: `${r.expense_number} · ${amount(r.total_amount)}`,
   }))
 }
 

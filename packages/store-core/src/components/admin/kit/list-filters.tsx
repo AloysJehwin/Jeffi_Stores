@@ -21,9 +21,9 @@ import { useShareConfig } from '../share/ShareProvider'
 import { autoSharePath, useHasHeaderShare, useShareLink } from '../share/page-link'
 import { ExportButton } from '@/components/admin/export/ExportButton'
 import { fitLabel } from './fit-label'
-import { ListPeriodBar } from './period'
+import { ListPeriodBar, useStoreDay } from './period'
 import { useListNav } from './list-busy'
-import { isDate, type Period } from '@/lib/overview/period'
+import { addDays, isDate, type Period } from '@/lib/overview/period'
 import { regionFields, regionPlaceholder } from '@/lib/filters/region'
 import { useStoreConfig } from '@/contexts/StoreConfigContext'
 import { AddListCards, ListCards, type ListCardsOpener } from '../widgets/ListCards'
@@ -51,6 +51,9 @@ export interface ListFiltersProps {
   exportable?: boolean
   /** Area key of the list's own KPI cards ('customers.list.kpis'): drawn above it once the shop adds some. */
   cards?: string
+  /** A list that reads only its last N days while no date is picked (its entity's defaultWindowDays): the bar shows
+   *  those days, and offers no All time it could not show. */
+  windowDays?: number
   /** Extra controls at the toolbar's right end. */
   children?: ReactNode
 }
@@ -70,6 +73,7 @@ export function ListFilters({
   share = true,
   exportable = false,
   cards,
+  windowDays,
   children,
 }: ListFiltersProps) {
   const sp = useSearchParams()
@@ -112,6 +116,8 @@ export function ListFilters({
   const from = sp.get(fromKey)
   const to = sp.get(toKey)
   const listPeriod = isDate(from) && isDate(to) && from <= to ? { from, to } : null
+  const { today } = useStoreDay()
+  const shownPeriod = listPeriod ?? (windowDays && !from && !to ? { from: addDays(today, 1 - windowDays), to: today } : null)
   const setPeriod = (p: Period | null, next = basis) => {
     if (!basis || !next) return
     const q = new URLSearchParams(sp.toString())
@@ -168,11 +174,12 @@ export function ListFilters({
 
   return (
     <div className="space-y-2">
-      {cards && <ListCards area={cards} opener={opener} period={listPeriod} />}
+      {cards && <ListCards area={cards} opener={opener} period={shownPeriod} />}
       {basis && (
         <ListPeriodBar
-          value={listPeriod}
+          value={shownPeriod}
           onChange={p => setPeriod(p)}
+          allowAll={!windowDays}
           bases={dates.map(f => ({ id: idOf(f), label: f.label }))}
           basis={idOf(basis)}
           onBasis={pickBasis}

@@ -4696,7 +4696,8 @@
       "price": "ಬೆಲೆ",
       "supplierCode": "ಸರಬರಾಜುದಾರರ ಕೋಡ್: {code}",
       "expectedFromLead": "ಸರಬರಾಜುದಾರರ ಲೀಡ್ ಸಮಯದ ಪ್ರಕಾರ ({days, plural, one {{days} ದಿನ} other {{days} ದಿನಗಳು}})",
-      "optionMissing": "{product} ಗೆ ವೇರಿಯಂಟ್‌ಗಳಿವೆ. ಆರ್ಡರ್ ಮಾಡುತ್ತಿರುವುದನ್ನು ಆಯ್ಕೆಮಾಡಿ."
+      "optionMissing": "{product} ಗೆ ವೇರಿಯಂಟ್‌ಗಳಿವೆ. ಆರ್ಡರ್ ಮಾಡುತ್ತಿರುವುದನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
+      "pickAgain": "ಉತ್ಪನ್ನವನ್ನು ಮತ್ತೆ ಆಯ್ಕೆಮಾಡಿ"
     },
     "supplierProducts": {
       "title": "{supplier} ನಿಂದ ಉತ್ಪನ್ನಗಳು",

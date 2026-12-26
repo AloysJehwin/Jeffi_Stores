@@ -10,7 +10,7 @@ vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), use
 let filterQuery = ''
 vi.mock('@/components/admin/kit/list-filters', () => ({
   useFilterQuery: () => filterQuery,
-  ListFilters: ({ entity, exportable }: any) => <div>filters:{entity}:{String(exportable)}</div>,
+  ListFilters: ({ entity, exportable, windowDays }: any) => <div data-window={windowDays}>filters:{entity}:{String(exportable)}</div>,
 }))
 vi.mock('@admin/app/(admin)/admin/audit/AuditLoadingParts', () => ({ LogRowsSkeleton: () => <div>log-skeleton</div> }))
 vi.mock('@/components/admin/channels/ui', () => ({
@@ -83,7 +83,7 @@ describe('AdminAuditClient', () => {
     expect(screen.getByText('true', { selector: 'span' })).toBeInTheDocument()
     expect(screen.getByText('System')).toBeInTheDocument()
     expect(screen.getByText('New record created')).toBeInTheDocument()
-    expect(screen.getByText('filters:audit:true')).toBeInTheDocument()
+    expect(screen.getByText('filters:audit:true')).toHaveAttribute('data-window', '7')
   })
 
   it('shows the empty state text, with and without filters', async () => {
@@ -178,7 +178,7 @@ describe('AdminAuditClient', () => {
     expect(screen.getByText('(no number)')).toBeInTheDocument()
     fireEvent.click(screen.getByText('+919876543210'))
     expect(screen.getByText('SM123')).toBeInTheDocument()
-    expect(screen.getByText('filters:logs.sms:true')).toBeInTheDocument()
+    expect(screen.getByText('filters:logs.sms:true')).toHaveAttribute('data-window', '7')
   })
 
   it('whatsapp log: queries the whatsapp channel and shows no-body text for an empty message', async () => {

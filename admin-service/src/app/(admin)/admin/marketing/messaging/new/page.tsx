@@ -754,7 +754,7 @@ export default function NewMessagePage() {
       : channels.whatsapp && slots.some(n => !waVars[n]?.trim())
         ? t('messaging.new.waFillSlots')
         : null
-  const previewVars = { firstName: 'Priya', ...vars }
+  const previewVars = { firstName: india ? 'Priya' : 'Alex', ...vars }
   const statusBadge: Record<NonNullable<Recipient['status']>, { label: string; title: string }> = {
     cooldown: { label: t('messaging.new.badge.cooldownLabel'), title: t('messaging.new.badge.cooldownTitle') },
     opted_out: { label: t('messaging.new.badge.optedOutLabel'), title: t('messaging.new.badge.optedOutTitle') },

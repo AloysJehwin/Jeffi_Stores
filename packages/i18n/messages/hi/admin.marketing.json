@@ -1488,6 +1488,9 @@
     "post": {
       "posted": "पोस्ट हो गई",
       "queuedAgain": "फिर कतार में डाली गई",
+      "queuedAgainFor": "{time} के लिए फिर कतार में डाली गई",
+      "waitsForApproval": "पब्लिश होने से पहले इसे मंज़ूरी का इंतज़ार है।",
+      "savedWaiting": "सहेजा गया। पब्लिश होने से पहले इसे मंज़ूरी का इंतज़ार है।",
       "scheduled": "शेड्यूल हो गई",
       "reconnectToDelete": "Instagram पोस्ट हटाने की अनुमति के लिए ‘अकाउंट’ में Facebook फिर से कनेक्ट करें",
       "deleteFailed": "Instagram से हटाया नहीं जा सका",

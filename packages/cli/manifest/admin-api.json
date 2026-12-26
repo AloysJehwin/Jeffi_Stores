@@ -1,6 +1,6 @@
 {
  "version": 1,
- "manifestHash": "37da0da8076bbb7d3446d55c7bd976815f20e06c54d5477fc06c7a5b630d03e1",
+ "manifestHash": "64b0d3e949ea199987121e0f7e87d0446d59fd1a658085ca8a44529f8e1d4728",
  "routes": [
   {
    "id": "admin POST /api/admin/access-request",
@@ -53010,6 +53010,7 @@
    "scope": "social:write",
    "scopeSource": "literal",
    "scopes": [
+    "social:approve",
     "social:write"
    ],
    "guard": "auth",

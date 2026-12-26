@@ -2701,8 +2701,8 @@
     },
     "receiptModes": {
       "cash": "espèces",
-      "upi": "upi",
-      "upiQr": "upi qr",
+      "upi": "UPI",
+      "upiQr": "UPI QR",
       "card": "carte"
     },
     "paymentStatus": {
@@ -4873,7 +4873,8 @@
       "price": "Prix",
       "supplierCode": "Code fournisseur : {code}",
       "expectedFromLead": "D'après le délai de livraison du fournisseur ({days, plural, one {{days} jour} many {{days} jours} other {{days} jours}})",
-      "optionMissing": "{product} existe en plusieurs variantes. Choisissez celle que vous commandez."
+      "optionMissing": "{product} existe en plusieurs variantes. Choisissez celle que vous commandez.",
+      "pickAgain": "Choisissez à nouveau le produit"
     },
     "supplierProducts": {
       "title": "Produits de {supplier}",

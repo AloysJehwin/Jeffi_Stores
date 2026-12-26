@@ -4696,7 +4696,8 @@
       "price": "দাম",
       "supplierCode": "সাপ্লায়ার কোড: {code}",
       "expectedFromLead": "সাপ্লায়ারের লিড টাইম অনুযায়ী ({days, plural, one {{days} দিন} other {{days} দিন}})",
-      "optionMissing": "{product}-এর ভ্যারিয়েন্ট আছে। যেটি অর্ডার করছেন সেটি বেছে নিন।"
+      "optionMissing": "{product}-এর ভ্যারিয়েন্ট আছে। যেটি অর্ডার করছেন সেটি বেছে নিন।",
+      "pickAgain": "পণ্যটি আবার বেছে নিন"
     },
     "supplierProducts": {
       "title": "{supplier}-এর প্রোডাক্ট",

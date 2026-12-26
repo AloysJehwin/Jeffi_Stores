@@ -87,7 +87,15 @@ export const PAGE_TABS: Record<string, AdminPageTab[]> = {
   ],
 
   '/admin/replacements': overviewList('Replacement requests'),
-  '/admin/returns': overviewList('Return requests'),
+  '/admin/returns': [
+    ...overviewList('Return requests'),
+    {
+      id: 'withdrawals',
+      label: 'Withdrawals',
+      keywords: ['withdraw', 'revoke', 'revocation', 'cancel the contract', '14 days', 'cooling off', 'widerruf'],
+      europeOnly: true,
+    },
+  ],
 
   '/admin/purchase-orders': [overview(), { id: 'orders', label: 'Purchase orders', keywords: ['po'] }, drafts()],
 

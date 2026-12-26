@@ -43587,5 +43587,14 @@
   "storefront.siteProduct.preview.addonWarranty": "claude (session translation)",
   "email.core.addonsTotal": "claude (session translation)",
   "email.core.warrantyMonths": "claude (session translation)",
-  "email.core.guaranteeMonths": "claude (session translation)"
+  "email.core.guaranteeMonths": "claude (session translation)",
+  "admin.core.search.tabs.withdrawals": "claude (session translation)",
+  "admin.core.search.entityTypes.cashSales": "claude (session translation)",
+  "admin.core.search.entityTypes.businessRfqs": "claude (session translation)",
+  "admin.core.agent.onThis": "claude (session translation)",
+  "admin.core.agent.kinds.rfq": "claude (session translation)",
+  "admin.marketing.socialPosts.post.queuedAgainFor": "claude (session translation)",
+  "admin.marketing.socialPosts.post.waitsForApproval": "claude (session translation)",
+  "admin.marketing.socialPosts.post.savedWaiting": "claude (session translation)",
+  "admin.commerce.purchaseOrders.form.pickAgain": "claude (session translation)"
 }

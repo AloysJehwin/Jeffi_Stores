@@ -6,6 +6,7 @@ import {
   BUILTIN_TEMPLATE_VARIABLES,
   BUILTIN_VARIABLE_KEYS,
   findTokenKeys,
+  localSamples,
   renderTemplate,
   type TemplateVariableDef,
 } from './variables-shared'
@@ -63,9 +64,9 @@ async function enabledCustom(): Promise<CustomTemplateVariable[]> {
 }
 
 export async function listTemplateVariables(): Promise<TemplateVariableDef[]> {
-  const custom = await enabledCustom()
+  const [custom, region] = await Promise.all([enabledCustom(), storeRegion()])
   return [
-    ...BUILTIN_TEMPLATE_VARIABLES,
+    ...localSamples(BUILTIN_TEMPLATE_VARIABLES, region?.country),
     ...custom.map(c => ({
       key: c.key,
       label: c.label,

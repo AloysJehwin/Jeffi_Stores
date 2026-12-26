@@ -515,6 +515,9 @@
       "close": "Fermer"
     },
     "post": {
+      "queuedAgainFor": "De nouveau en file d'attente pour le {time}",
+      "waitsForApproval": "En attente d'approbation avant sa publication.",
+      "savedWaiting": "Enregistré. En attente d'approbation avant sa publication.",
       "scheduled": "Planifié",
       "schedule": "Planifier",
       "retry": "Réessayer",

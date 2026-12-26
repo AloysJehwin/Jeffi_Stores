@@ -55,13 +55,15 @@ export default function PostGroup({ posts, onChange }: { posts: Post[]; onChange
     const failed = !r.ok || (kind === 'publish' && r.data.ok === false)
     if (failed) showToast(r.data.error || tc('status.failed'), 'error')
     else {
+      const saved: Post | undefined = r.data.post
+      const ahead = saved && new Date(saved.scheduled_at) > new Date()
       const done = {
         publish: t('socialPosts.post.posted'),
-        retry: t('socialPosts.post.queuedAgain'),
+        retry: ahead ? t('socialPosts.post.queuedAgainFor', { time: when(saved.scheduled_at, timeZone) }) : t('socialPosts.post.queuedAgain'),
         cancel: tc('status.cancelled'),
         schedule: t('socialPosts.post.scheduled'),
       }
-      showToast(done[kind], 'success')
+      showToast(saved?.approval_status === 'pending' ? t('socialPosts.post.waitsForApproval') : done[kind], 'success')
     }
     onChange()
   }
@@ -213,7 +215,7 @@ function EditPost({ post, onDone }: { post: Post; onDone: (saved: boolean) => vo
 
   async function save() {
     setSaving(true)
-    const r = await api(`${BASE}/${post.id}`, {
+    const r = await api<{ post?: Post }>(`${BASE}/${post.id}`, {
       method: 'PATCH',
       json: {
         caption: caption.trim() || null,
@@ -227,7 +229,7 @@ function EditPost({ post, onDone }: { post: Post; onDone: (saved: boolean) => vo
     })
     setSaving(false)
     if (!r.ok) return showToast(r.data.error || t('socialPosts.post.saveFailed'), 'error')
-    showToast(tc('status.saved'), 'success')
+    showToast(r.data.post?.approval_status === 'pending' ? t('socialPosts.post.savedWaiting') : tc('status.saved'), 'success')
     onDone(true)
   }
 

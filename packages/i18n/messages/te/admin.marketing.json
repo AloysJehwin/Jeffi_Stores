@@ -1488,6 +1488,9 @@
     "post": {
       "posted": "పోస్ట్ అయింది",
       "queuedAgain": "మళ్లీ క్యూలో పెట్టాం",
+      "queuedAgainFor": "{time} కోసం మళ్లీ క్యూలో పెట్టాం",
+      "waitsForApproval": "ప్రచురించే ముందు ఇది ఆమోదం కోసం వేచి ఉంది.",
+      "savedWaiting": "సేవ్ అయింది. ప్రచురించే ముందు ఇది ఆమోదం కోసం వేచి ఉంది.",
       "scheduled": "షెడ్యూల్ అయింది",
       "reconnectToDelete": "Instagram పోస్ట్‌లను తొలగించడానికి ‘ఖాతాలు’లో Facebookను మళ్లీ కనెక్ట్ చేయండి",
       "deleteFailed": "Instagram నుంచి తొలగించలేకపోయాం",

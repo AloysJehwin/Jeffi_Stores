@@ -59,6 +59,14 @@ describe('ApiCurlHint (render + branches)', () => {
     expect(screen.getByText(/approved by Meta/)).toBeInTheDocument()
   })
 
+  it('writes an example name that fits the store’s country', () => {
+    const { container, unmount } = render(<ApiCurlHint value={base()} />)
+    expect(container.textContent).toContain('"customer_name": "Asha Rao"')
+    unmount()
+    region = GERMANY
+    expect(render(<ApiCurlHint value={base()} />).container.textContent).toContain('"customer_name": "Alex Morgan"')
+  })
+
   it('writes example numbers of the store’s country', () => {
     const { container, unmount } = render(<ApiCurlHint value={base({ channel: 'sms' })} />)
     expect(container.textContent).toContain('+919876543210')

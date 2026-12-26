@@ -111,9 +111,12 @@ describe('built-in registry', () => {
     }
   })
 
-  it("gives a store abroad a phone sample with its own calling code, India's as it was", () => {
-    expect(sampleVariableMap(undefined, 'DE').store_phone).toBe('+49 000 0000000')
+  it("gives a store abroad neutral names and a phone sample with its own calling code, India's as they were", () => {
+    expect(sampleVariableMap(undefined, 'DE')).toMatchObject({
+      customer_first_name: 'Alex', customer_last_name: 'Morgan', customer_name: 'Alex Morgan', store_phone: '+49 000 0000000', store_name: 'Your Store',
+    })
     expect(sampleVariableMap(undefined, 'IN')).toEqual(sampleVariableMap())
+    expect(sampleVariableMap()).toMatchObject({ customer_name: 'Asha Rao', store_phone: '+91 90000 00000' })
     expect(sampleVariableMap(undefined, 'XX')).toEqual(sampleVariableMap())
   })
 })

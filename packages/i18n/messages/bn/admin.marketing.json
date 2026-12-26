@@ -1488,6 +1488,9 @@
     "post": {
       "posted": "পোস্ট হয়েছে",
       "queuedAgain": "আবার সারিতে রাখা হয়েছে",
+      "queuedAgainFor": "{time}-এর জন্য আবার সারিতে রাখা হয়েছে",
+      "waitsForApproval": "প্রকাশের আগে এটি অনুমোদনের অপেক্ষায় আছে।",
+      "savedWaiting": "সংরক্ষিত। প্রকাশের আগে এটি অনুমোদনের অপেক্ষায় আছে।",
       "scheduled": "শিডিউল হয়েছে",
       "reconnectToDelete": "Instagram পোস্ট মোছার অনুমতি দিতে ‘অ্যাকাউন্ট’-এ Facebook আবার কানেক্ট করুন",
       "deleteFailed": "Instagram থেকে মোছা যায়নি",

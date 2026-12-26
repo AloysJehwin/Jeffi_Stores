@@ -92,6 +92,15 @@ describe('listTemplateVariables', () => {
     expect(custom).toMatchObject({ group: 'custom', builtIn: false })
     expect(list.find(v => v.key === 'old_promo')).toBeUndefined()
   })
+
+  it('gives a store abroad neutral examples, and an Indian one its own', async () => {
+    const samples = async () => Object.fromEntries((await listTemplateVariables()).map(v => [v.key, v.sample]))
+    expect(await samples()).toMatchObject({ customer_name: 'Asha Rao', store_phone: '+91 90000 00000', support_hours: '9–6 IST' })
+    region.getStoreRegion.mockResolvedValue({ country: 'DE', ...defaultsForCountry('DE'), isIndia: false })
+    expect(await samples()).toMatchObject({ customer_name: 'Alex Morgan', store_phone: '+49 000 0000000', support_hours: '9–6 IST' })
+    region.getStoreRegion.mockRejectedValue(new Error('db'))
+    expect((await samples()).customer_name).toBe('Asha Rao')
+  })
 })
 
 describe('createTemplateVariableResolver', () => {

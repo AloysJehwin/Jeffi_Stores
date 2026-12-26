@@ -2,10 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { asAdmin, asMember } from '../_support'
 
+let sp = new URLSearchParams()
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => '/admin/packing-slips',
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => sp,
 }))
 const showToast = vi.fn<(...a: any[]) => any>()
 vi.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast }), useToastOptional: () => ({ showToast }) }))
@@ -14,7 +15,7 @@ vi.mock('@/contexts/StoreConfigContext', async orig => {
   const actual = await orig<typeof import('@/contexts/StoreConfigContext')>()
   return { ...actual, useStoreConfig: () => ({ ...actual.useStoreConfig(), region }) }
 })
-vi.mock('@/components/admin/kit/list-filters', async orig => ({ ...(await orig<any>()), ListFilters: () => <div>filters</div> }))
+vi.mock('@/components/admin/kit/list-filters', async orig => ({ ...(await orig<any>()), ListFilters: ({ windowDays }: any) => <div data-window={windowDays}>filters</div> }))
 vi.mock('@admin/app/(admin)/admin/packing-slips/_components/PackingSlipsMobileList', () => ({ default: () => <div>mobile-list</div> }))
 
 const downloadDocuments = vi.fn()
@@ -49,6 +50,7 @@ describe('PackingSlipsClient', () => {
   beforeEach(() => {
     vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
     region = undefined
+    sp = new URLSearchParams()
     downloadDocuments.mockReset()
     downloadDocuments.mockResolvedValue(0)
     fetchMock.mockReset()
@@ -65,6 +67,15 @@ describe('PackingSlipsClient', () => {
     expect(screen.getByText('Shipped')).toBeInTheDocument()
     expect(screen.getByText('₹1,999.50')).toBeInTheDocument()
     expect(screen.getByText(/Showing orders from the last \d+ days/)).toBeInTheDocument()
+    expect(screen.getByText('filters')).toHaveAttribute('data-window', '30')
+  })
+
+  it('a search looks at every order, so no last days are named', async () => {
+    sp = new URLSearchParams('search=ORD-1')
+    render(asAdmin(<PackingSlipsClient />))
+    expect(await screen.findByRole('link', { name: '#ORD-1' })).toBeInTheDocument()
+    expect(screen.queryByText(/Showing orders from the last/)).toBeNull()
+    expect(screen.getByText('filters')).not.toHaveAttribute('data-window')
   })
 
   it('shows the empty state', async () => {

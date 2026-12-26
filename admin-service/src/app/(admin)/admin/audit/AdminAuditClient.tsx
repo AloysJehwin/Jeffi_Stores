@@ -60,6 +60,7 @@ import {
   EMAIL_LOG_FIELDS,
   EMAIL_LOG_SEARCH,
   LOG_COUNT_CAP,
+  LOG_DEFAULT_DAYS,
   MESSAGE_LOG_ALIASES,
   MESSAGE_LOG_FIELDS,
   MESSAGE_LOG_SEARCH,
@@ -699,6 +700,7 @@ export default function AdminAuditClient() {
           <div className="mb-4">
             <ListFilters
               entity="logs.email" cards="audit.email.kpis"
+              windowDays={LOG_DEFAULT_DAYS}
               fields={EMAIL_LOG_FIELDS}
               aliases={EMAIL_LOG_ALIASES}
               search={EMAIL_LOG_SEARCH}
@@ -867,6 +869,7 @@ export default function AdminAuditClient() {
           <div className="mb-4">
             <ListFilters
               entity="logs.sms" cards="audit.sms.kpis"
+              windowDays={LOG_DEFAULT_DAYS}
               fields={MESSAGE_LOG_FIELDS}
               aliases={MESSAGE_LOG_ALIASES}
               search={MESSAGE_LOG_SEARCH}
@@ -1006,6 +1009,7 @@ export default function AdminAuditClient() {
           <div className="mb-4">
             <ListFilters
               entity="logs.whatsapp" cards="audit.whatsapp.kpis"
+              windowDays={LOG_DEFAULT_DAYS}
               fields={MESSAGE_LOG_FIELDS}
               aliases={MESSAGE_LOG_ALIASES}
               search={MESSAGE_LOG_SEARCH}
@@ -1271,6 +1275,7 @@ export default function AdminAuditClient() {
           <div className="mb-4">
             <ListFilters
               entity="audit" cards="audit.list.kpis"
+              windowDays={LOG_DEFAULT_DAYS}
               fields={AUDIT_FIELDS}
               search={AUDIT_SEARCH}
               noun={t('audit.nouns.eventsTitle')}

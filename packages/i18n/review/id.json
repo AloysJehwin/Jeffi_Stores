@@ -2086,8 +2086,8 @@
   "admin.commerce.cashSale.receipt.viewAll": "claude-opus-5-5",
   "admin.commerce.cashSale.receiptModes.card": "claude-opus-5-5",
   "admin.commerce.cashSale.receiptModes.cash": "claude-opus-5-5",
-  "admin.commerce.cashSale.receiptModes.upi": "claude-opus-5-5",
-  "admin.commerce.cashSale.receiptModes.upiQr": "claude-opus-5-5",
+  "admin.commerce.cashSale.receiptModes.upi": "claude (session translation)",
+  "admin.commerce.cashSale.receiptModes.upiQr": "claude (session translation)",
   "admin.commerce.cashSale.tabs.held": "claude-opus-5-5",
   "admin.commerce.cashSale.tabs.overview": "claude-opus-5-5",
   "admin.commerce.cashSale.title": "claude-opus-5-5",
@@ -31811,5 +31811,14 @@
   "admin.api.startProcessing.serials": "claude (session translation)",
   "admin.api.startProcessing.stock": "claude (session translation)",
   "admin.commerce.financial.pl.onInvoices": "claude (session translation)",
-  "admin.commerce.financial.pl.onPaidSales": "claude (session translation)"
+  "admin.commerce.financial.pl.onPaidSales": "claude (session translation)",
+  "admin.core.search.tabs.withdrawals": "claude (session translation)",
+  "admin.core.search.entityTypes.cashSales": "claude (session translation)",
+  "admin.core.search.entityTypes.businessRfqs": "claude (session translation)",
+  "admin.core.agent.onThis": "claude (session translation)",
+  "admin.core.agent.kinds.rfq": "claude (session translation)",
+  "admin.marketing.socialPosts.post.queuedAgainFor": "claude (session translation)",
+  "admin.marketing.socialPosts.post.waitsForApproval": "claude (session translation)",
+  "admin.marketing.socialPosts.post.savedWaiting": "claude (session translation)",
+  "admin.commerce.purchaseOrders.form.pickAgain": "claude (session translation)"
 }

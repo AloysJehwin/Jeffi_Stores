@@ -26,6 +26,7 @@ import { ListFilters, useFilterQuery } from '@/components/admin/kit/list-filters
 import {
   LEDGER_ALIASES,
   LEDGER_COUNT_CAP,
+  LEDGER_DEFAULT_DAYS,
   LEDGER_FIELDS,
   PRODUCT_SEARCH,
   VALUATION_ALIASES,
@@ -878,6 +879,7 @@ function StockTab({ view }: { view: StockView }) {
           <div data-tour="inventory.filters">
           <ListFilters
             entity="inventory.ledger" cards="inventory.ledger.kpis"
+            windowDays={LEDGER_DEFAULT_DAYS}
             fields={LEDGER_FIELDS}
             aliases={LEDGER_ALIASES}
             search={PRODUCT_SEARCH}

@@ -1488,6 +1488,9 @@
     "post": {
       "posted": "पोस्ट झाली",
       "queuedAgain": "पुन्हा रांगेत लावली",
+      "queuedAgainFor": "{time} साठी पुन्हा रांगेत लावली",
+      "waitsForApproval": "प्रकाशित होण्यापूर्वी ती मंजुरीची वाट पाहत आहे.",
+      "savedWaiting": "जतन केले. प्रकाशित होण्यापूर्वी ती मंजुरीची वाट पाहत आहे.",
       "scheduled": "शेड्यूल झाली",
       "reconnectToDelete": "Instagram पोस्ट हटवण्यासाठी ‘खाती’ मध्ये Facebook पुन्हा जोडा",
       "deleteFailed": "Instagram वरून हटवता आले नाही",

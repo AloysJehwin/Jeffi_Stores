@@ -520,6 +520,9 @@
       "close": "Cerrar"
     },
     "post": {
+      "queuedAgainFor": "De nuevo en cola para el {time}",
+      "waitsForApproval": "Espera la aprobación antes de publicarse.",
+      "savedWaiting": "Guardado. Espera la aprobación antes de publicarse.",
       "scheduled": "Programado",
       "schedule": "Programar",
       "retry": "Reintentar",

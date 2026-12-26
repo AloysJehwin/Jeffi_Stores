@@ -7,6 +7,8 @@ export interface TemplateVariableDef {
   description: string
   group: 'customer' | 'store' | 'date' | 'order' | 'custom'
   sample: string
+  /** The example in a store outside India, where India's doesn't fit. */
+  sampleAbroad?: string
   builtIn: boolean
 }
 
@@ -105,12 +107,18 @@ export const BUILTIN_TEMPLATE_VARIABLES: TemplateVariableDef[] = [
 
 export const BUILTIN_VARIABLE_KEYS = new Set(BUILTIN_TEMPLATE_VARIABLES.map(v => v.key))
 
-/** `country`: the store's. Outside India the phone sample takes that country's calling code. */
-export function sampleVariableMap(defs: TemplateVariableDef[] = BUILTIN_TEMPLATE_VARIABLES, country?: string | null): Record<string, string> {
-  const map: Record<string, string> = Object.fromEntries(defs.map(v => [v.key, v.sample]))
+/** The names in the examples of a store abroad: the made-up shopper of lib/site/sample-shopper, not an Indian name. */
+export const ABROAD_NAME_SAMPLES: Record<string, string> = { customer_first_name: 'Alex', customer_last_name: 'Morgan', customer_name: 'Alex Morgan' }
+
+/** The variables with the examples of the store's `country`: outside India their neutral ones, and a phone number with that country's calling code. */
+export function localSamples<T extends Pick<TemplateVariableDef, 'key' | 'sample' | 'sampleAbroad'>>(vars: T[], country?: string | null): T[] {
   const info = country ? countryInfo(country) : null
-  if (info && info.code !== INDIA_REGION.country && map.store_phone) map.store_phone = `+${info.callingCode} 000 0000000`
-  return map
+  if (!info || info.code === INDIA_REGION.country) return vars
+  return vars.map(v => ({ ...v, sample: v.key === 'store_phone' ? `+${info.callingCode} 000 0000000` : (v.sampleAbroad ?? ABROAD_NAME_SAMPLES[v.key] ?? v.sample) }))
+}
+
+export function sampleVariableMap(defs: TemplateVariableDef[] = BUILTIN_TEMPLATE_VARIABLES, country?: string | null): Record<string, string> {
+  return Object.fromEntries(localSamples(defs, country).map(v => [v.key, v.sample]))
 }
 
 // `{key}` and `{{ key }}`, whitespace tolerant, any case.

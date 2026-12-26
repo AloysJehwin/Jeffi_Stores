@@ -2701,8 +2701,8 @@
     },
     "receiptModes": {
       "cash": "tunai",
-      "upi": "upi",
-      "upiQr": "upi qr",
+      "upi": "UPI",
+      "upiQr": "UPI QR",
       "card": "kartu"
     },
     "paymentStatus": {
@@ -4873,7 +4873,8 @@
       "price": "Harga",
       "supplierCode": "Kode pemasok: {code}",
       "expectedFromLead": "Berdasarkan waktu tunggu pemasok ({days, plural, other {{days} hari}})",
-      "optionMissing": "{product} punya varian. Pilih yang akan dipesan."
+      "optionMissing": "{product} punya varian. Pilih yang akan dipesan.",
+      "pickAgain": "Pilih lagi produknya"
     },
     "supplierProducts": {
       "title": "Produk dari {supplier}",

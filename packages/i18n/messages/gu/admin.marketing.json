@@ -1488,6 +1488,9 @@
     "post": {
       "posted": "પોસ્ટ થઈ",
       "queuedAgain": "ફરી કતારમાં મૂકી",
+      "queuedAgainFor": "{time} માટે ફરી કતારમાં મૂકી",
+      "waitsForApproval": "પ્રકાશિત થતાં પહેલાં તે મંજૂરીની રાહ જુએ છે.",
+      "savedWaiting": "સાચવ્યું. પ્રકાશિત થતાં પહેલાં તે મંજૂરીની રાહ જુએ છે.",
       "scheduled": "શેડ્યૂલ થઈ",
       "reconnectToDelete": "Instagram પોસ્ટ કાઢી નાખવા દેવા ‘ખાતાં’માં Facebook ફરી કનેક્ટ કરો",
       "deleteFailed": "Instagram પરથી કાઢી શકાયું નહીં",

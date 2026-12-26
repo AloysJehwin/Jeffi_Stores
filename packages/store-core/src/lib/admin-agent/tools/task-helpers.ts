@@ -1,3 +1,4 @@
+import { kindLabel, resolveRecords } from '@/lib/team-hub/records'
 import type { TeamViewer } from '@/lib/team-hub/types'
 import type { AgentActor } from '@/lib/admin-agent/permissions'
 import { listPeople } from '@/lib/tasks/lookup'
@@ -101,3 +102,13 @@ export function brief(i: Issue) {
 }
 
 export const RECORD_KIND_LIST = ['customer', ...TASK_RECORD_KINDS] as const
+
+// Kinds whose title is a bare name; the others say what they are ("Order #1042").
+const NAME_ONLY = new Set<string>(['customer', 'product', 'variant', 'purchase_order', 'supplier', 'review', 'brand', 'category'])
+
+/** What a person calls the records; "this order" for one that is gone or that the admin may not read. */
+export async function recordNames(actor: AgentActor | undefined, refs: { kind: (typeof RECORD_KIND_LIST)[number]; id: string }[]): Promise<string[]> {
+  if (!refs.length) return []
+  const cards = await resolveRecords(viewerOf(actor), refs)
+  return cards.map(c => (c.access !== 'ok' || !c.title ? `this ${kindLabel(c.kind)}` : NAME_ONLY.has(c.kind) ? `${kindLabel(c.kind)} ${c.title}` : c.title))
+}

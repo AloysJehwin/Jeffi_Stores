@@ -3,6 +3,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const mocks = vi.hoisted(() => ({ queryOne: vi.fn() }))
 const suggest = vi.hoisted(() => ({
   suggestBrands: vi.fn(),
+  suggestBusinessRfqs: vi.fn(),
+  suggestCashSales: vi.fn(),
   suggestCategories: vi.fn(),
   suggestCoupons: vi.fn(),
   suggestCustomers: vi.fn(),
@@ -18,6 +20,7 @@ vi.mock('@/lib/admin/suggest-queries', () => suggest)
 vi.mock('@/lib/shared/db', () => ({ queryOne: mocks.queryOne }))
 
 import { searchAdminEntities, entitySourcesFor, ENTITY_SOURCES } from '@/lib/admin/search/entities'
+import { ENTITY_LIST_PAGES } from '@/lib/admin/search/recent'
 
 const fns = Object.values(suggest)
 const item = (id: string, label = `L${id}`) => ({ id, label })
@@ -97,6 +100,12 @@ describe('entitySourcesFor', () => {
   it('filters by scope', () => {
     expect(entitySourcesFor('super_admin', []).length).toBe(0)
     expect(entitySourcesFor('super_admin', ['inventory:read']).map(s => s.type)).toEqual(['purchase_orders', 'suppliers'])
+    expect(entitySourcesFor('super_admin', ['invoices:read']).map(s => s.type)).toEqual(['invoices', 'cash_sales'])
+    expect(entitySourcesFor('super_admin', ['business_rfqs:read']).map(s => s.type)).toEqual(['business_rfqs'])
     expect(entitySourcesFor('administrator', []).length).toBe(ENTITY_SOURCES.length)
+  })
+
+  it('every kind has the list page its recents are kept by', () => {
+    for (const s of ENTITY_SOURCES) expect(s.href({ id: 'x', label: 'x' }).startsWith(ENTITY_LIST_PAGES[s.type]?.href ?? '-'), s.type).toBe(true)
   })
 })

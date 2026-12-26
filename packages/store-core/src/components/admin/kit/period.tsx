@@ -57,17 +57,19 @@ export type PeriodBasis = { id: string; label: string }
 export function ListPeriodBar({
   value,
   onChange,
+  allowAll = true,
   bases,
   basis,
   onBasis,
 }: {
   value: Period | null
   onChange: (p: Period | null) => void
+  allowAll?: boolean
   bases?: PeriodBasis[]
   basis?: string
   onBasis?: (id: string) => void
 }) {
-  return <PeriodControls value={value} onChange={onChange} allowAll bases={bases} basis={basis} onBasis={onBasis} />
+  return <PeriodControls value={value} onChange={onChange} allowAll={allowAll} bases={bases} basis={basis} onBasis={onBasis} />
 }
 
 function PeriodControls({

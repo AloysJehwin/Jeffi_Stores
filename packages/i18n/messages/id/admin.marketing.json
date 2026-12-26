@@ -515,6 +515,9 @@
       "close": "Tutup"
     },
     "post": {
+      "queuedAgainFor": "Masuk antrean lagi untuk {time}",
+      "waitsForApproval": "Menunggu persetujuan sebelum diterbitkan.",
+      "savedWaiting": "Tersimpan. Menunggu persetujuan sebelum diterbitkan.",
       "scheduled": "Terjadwal",
       "schedule": "Jadwalkan",
       "retry": "Coba lagi",

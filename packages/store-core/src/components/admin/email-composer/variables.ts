@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { TEMPLATE_VARS } from '@/lib/shared/template-vars'
+import { localSamples } from '@/lib/templates/variables-shared'
+import { useStoreConfig } from '@/contexts/StoreConfigContext'
 
 // Structurally identical to TemplateVariableDef in src/lib/templates/variables-shared.ts; `section`
 // lets a caller file its own tokens (e.g. campaign tokens) under a custom picker heading.
@@ -11,6 +13,7 @@ export interface ComposerVariable {
   description: string
   group: 'customer' | 'store' | 'date' | 'order' | 'custom'
   sample: string
+  sampleAbroad?: string
   builtIn: boolean
   section?: string
 }
@@ -48,6 +51,7 @@ export function resetTemplateVariablesCache() {
 }
 
 export function useTemplateVariables(extra?: ComposerVariable[]): ComposerVariable[] {
+  const country = useStoreConfig().region?.country
   const [vars, setVars] = useState<ComposerVariable[]>(FALLBACK)
   useEffect(() => {
     let alive = true
@@ -56,9 +60,9 @@ export function useTemplateVariables(extra?: ComposerVariable[]): ComposerVariab
       alive = false
     }
   }, [])
-  if (!extra?.length) return vars
+  if (!extra?.length) return localSamples(vars, country)
   const seen = new Set(extra.map(v => v.key))
-  return [...extra, ...vars.filter(v => !seen.has(v.key))]
+  return localSamples([...extra, ...vars.filter(v => !seen.has(v.key))], country)
 }
 
 export interface VariableSection {

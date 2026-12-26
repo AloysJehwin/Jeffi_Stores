@@ -197,7 +197,7 @@ describe('CashSaleClient', () => {
     expect(screen.getByText('RC-9')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Print \/ Download Receipt/ })).toHaveAttribute('href', 'https://cdn.test/rc9.pdf')
     expect(screen.getByText('Notes: Gift wrap')).toBeInTheDocument()
-    expect(screen.getByText('upi')).toBeInTheDocument()
+    expect(screen.getByText('UPI')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'View All Sales' }))
     expect(await screen.findByRole('link', { name: 'RC-1' })).toBeInTheDocument()
   })

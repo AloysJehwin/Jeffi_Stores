@@ -30,15 +30,16 @@ describe('POST /api/admin/social-posts/[id]/retry', () => {
     expect(retryPost).not.toHaveBeenCalled()
   })
 
-  it('re-queues a failed post', async () => {
-    vi.mocked(retryPost).mockResolvedValue(true as any)
+  it('re-queues a failed post and says how it stands now', async () => {
+    const post = { id: 'p1', status: 'pending', approval_status: 'pending', scheduled_at: '2031-03-01T10:00:00.000Z' }
+    vi.mocked(retryPost).mockResolvedValue(post as any)
     const res = await POST(req(), ctx)
-    expect(await res.json()).toEqual({ ok: true })
+    expect(await res.json()).toEqual({ ok: true, post })
     expect(retryPost).toHaveBeenCalledWith('t1', 'p1')
   })
 
   it('returns 409 when the post cannot be retried', async () => {
-    vi.mocked(retryPost).mockResolvedValue(false as any)
+    vi.mocked(retryPost).mockResolvedValue(null)
     expect((await POST(req(), ctx)).status).toBe(409)
   })
 })

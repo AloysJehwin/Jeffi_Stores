@@ -71,7 +71,9 @@ const ENTITY_ICONS: Record<string, ReactNode> = {
   products: <Package className="h-4 w-4" />,
   customers: <User className="h-4 w-4" />,
   invoices: <FileText className="h-4 w-4" />,
+  cash_sales: navIconFor('Cash sale'),
   quotations: <ClipboardList className="h-4 w-4" />,
+  business_rfqs: navIconFor('Business RFQs'),
   purchase_orders: <Truck className="h-4 w-4" />,
   suppliers: <Building2 className="h-4 w-4" />,
   categories: <FolderTree className="h-4 w-4" />,
@@ -631,7 +633,8 @@ export default function AdminSearch({ entries, adminId, onToggleSidebar }: Props
             </button>
             <div className="relative flex h-9 min-w-0 flex-1 items-center rounded-lg bg-white/10">
               {ghost && (
-                <div className="pointer-events-none absolute inset-y-0 start-0 end-9 flex items-center overflow-hidden whitespace-pre ps-3 text-base" aria-hidden>
+                // globals.css sets a phone's inputs to 16px, whatever the page's base size.
+                <div className="pointer-events-none absolute inset-y-0 start-0 end-9 flex items-center overflow-hidden whitespace-pre ps-3 text-base max-md:text-[16px]" aria-hidden>
                   <span className="invisible">{query}</span>
                   <span className="text-white/40">{ghost}</span>
                 </div>

@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY, TIME_ZONE, zonedParts, zonedToday, type MessageValues, type Translate } from '@jeffi/i18n'
+import { DEFAULT_CURRENCY, DEFAULT_LOCALE, TIME_ZONE, createFormatters, zonedParts, zonedToday, type MessageValues, type Translate } from '@jeffi/i18n'
 import type { Mail } from '@/lib/email/recipient'
 import { queryMany, queryOne } from '@/lib/shared/db'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
@@ -426,15 +426,19 @@ export interface BriefingContext {
 
 // i18n-keys: email.briefing.*
 /** The words for one recipient's language; without them the briefing reads in English. */
-export type BriefingWords = Pick<Mail, 't' | 'frame'>
+export type BriefingWords = Pick<Mail, 't' | 'f' | 'frame'>
 
 const say = (t: Translate | undefined, key: string, english: string, values?: MessageValues) => (t ? t(key, values) : english)
 
+/** The day it is about, written as the store's other dates are ("25 Dec 2026"). A bare day is the same in every zone. */
+const briefingDay = (data: BriefingData, words?: BriefingWords) =>
+  (words?.f ?? createFormatters(DEFAULT_LOCALE, { timeZone: 'UTC' })).date(data.briefing_date)
+
 /** Fills {store} {date} {orders} {revenue} in the configured subject. */
-export function briefingSubject(template: string, data: BriefingData, brand: string, t?: Translate): string {
-  const v: Record<string, string> = { store: brand, date: data.briefing_date, orders: String(data.yesterday.count), revenue: fmtMoney(data.yesterday.revenue, data.currency) }
+export function briefingSubject(template: string, data: BriefingData, brand: string, words?: BriefingWords): string {
+  const v: Record<string, string> = { store: brand, date: briefingDay(data, words), orders: String(data.yesterday.count), revenue: fmtMoney(data.yesterday.revenue, data.currency) }
   // A subject the store wrote stays as written; the built-in one is translated.
-  if (t && template === DEFAULT_OPS_SUBJECT) return t('subject', v)
+  if (words && template === DEFAULT_OPS_SUBJECT) return words.t('subject', v)
   return template.replace(/\{(store|date|orders|revenue)\}/g, (_, k: string) => v[k]).replace(/\s+/g, ' ').trim()
 }
 
@@ -558,7 +562,7 @@ export function renderBriefingEmail(data: BriefingData, narration: string, ctx: 
   const base = (ctx.adminUrl || '').replace(/\/admin\/?$/, '').replace(/\/$/, '')
   const link = (path: string) => e(`${base}${path}`)
   const t = ctx.words?.t
-  const subject = briefingSubject(cfg.subject, data, brand, t)
+  const subject = briefingSubject(cfg.subject, data, brand, ctx.words)
   const body = cfg.sections
     .filter(s => s.on && s.id in OPS_SECTIONS)
     .map(s => section(s, data, narration, link, t))
@@ -569,7 +573,7 @@ export function renderBriefingEmail(data: BriefingData, narration: string, ctx: 
     brand,
     ...ctx.words?.frame,
     kicker: say(t, 'kicker', 'Daily Ops Briefing'),
-    title: data.briefing_date,
+    title: briefingDay(data, ctx.words),
     documentTitle: subject,
     extraCss: BRIEFING_CSS,
     content: `
