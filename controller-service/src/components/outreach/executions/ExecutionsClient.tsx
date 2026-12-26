@@ -142,7 +142,7 @@ export default function ExecutionsClient() {
   ]
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       {panel === 'settings' && <ExecutionSettings onClose={() => setPanel(null)} />}
       {panel === 'new' && canWrite && (
         <NewExecution

@@ -76,6 +76,14 @@ describe('a German store’s policies', () => {
     expect(section(notice, 'VAT').body).toBe('VAT identification number: DE123456789')
     expect(legalNotice({ registration: '  ' }).sections.map(s => s.heading)).toEqual(['Operator', 'Contact'])
   })
+
+  it('name who acts for the company and the register it stands in', () => {
+    const notice = buildTenantPolicies({ ...germanStore, representative: ' Lena Beispiel, Tom Muster ', register: 'Amtsgericht München', registrationNumber: 'HRB 123456' }, abroad('DE')).at(-1)!
+    expect(notice.sections.map(s => s.heading)).toEqual(['Operator', 'Represented by', 'Contact', 'Register'])
+    expect(section(notice, 'Represented by').body).toBe('Lena Beispiel, Tom Muster')
+    expect(section(notice, 'Register').body).toEqual(['Register: Amtsgericht München', 'Registration number: HRB 123456'])
+    expect(section(legalNotice({ register: 'Companies House' }), 'Register').body).toBe('Register: Companies House')
+  })
 })
 
 describe('stores outside Europe', () => {

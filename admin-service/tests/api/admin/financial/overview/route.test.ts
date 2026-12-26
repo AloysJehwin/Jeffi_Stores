@@ -24,10 +24,8 @@ const totalsRow = {
   orders: '4',
   cogs: '300',
   refunds: '100',
-  refunds_out: '50',
   supplier_payments: '200',
-  refunds_issued: '50',
-  refunds_issued_count: '1',
+  refunds_count: '1',
   gst_output: '90',
   gst_itc: '30',
 }
@@ -62,7 +60,7 @@ describe('GET /api/admin/financial/overview', () => {
     expect(j.previous_range).toEqual({ from: '2026-09-21', to: '2026-09-30' })
     expect(j.bucket).toBe('day')
     expect(j.series).toHaveLength(10)
-    expect(j.current).toMatchObject({ net_sales: 900, gross_profit: 600, outflow: 250, net_cash: 750, gst_payable: 60 })
+    expect(j.current).toMatchObject({ net_sales: 900, gross_profit: 600, outflow: 300, net_cash: 700, refunds_issued: 100, refunds_issued_count: 1, gst_payable: 60 })
     expect(j.receivables.aging.map((b: any) => b.key)).toEqual(['current', 'd1_30', 'd31_60', 'd61_90', 'd90_plus'])
     expect(j.attention.cod_stale_days).toBe(7)
     const firstParams = vi.mocked(queryOne).mock.calls[0][1]

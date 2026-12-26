@@ -70,7 +70,7 @@ const nodeCols = (t: Translate, flagship: Flagship): Col<NodeRow>[] => [
         {n.tenant && <p className="text-[11px] text-foreground-muted">{n.tenant}</p>}
         {n.flagship && flagship && (
           <p className="mt-0.5 flex items-center gap-1.5 text-[11px]">
-            <Link href={`/instances/${flagship.id}`} className="text-accent-600 hover:underline">
+            <Link href={`/instances/${flagship.id}`} className="text-accent-600 hover:underline max-md:relative max-md:hit-44">
               {flagship.name}
             </Link>
             <FlagshipBadge />

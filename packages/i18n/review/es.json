@@ -13747,7 +13747,7 @@
   "admin.core.siteControls.abroad.orderPending": "claude-opus-5-5",
   "admin.core.siteControls.abroad.phoneNeeded": "claude-opus-5-5",
   "admin.core.siteControls.abroad.registration": "claude-opus-5-5",
-  "admin.core.siteControls.abroad.registrationHint": "claude-opus-5-5",
+  "admin.core.siteControls.abroad.registrationHint": "claude (session translation)",
   "admin.core.siteControls.abroad.taxId": "claude-opus-5-5",
   "admin.core.siteControls.abroad.taxIdHint": "claude-opus-5-5",
   "admin.core.siteControls.abroad.warehouse": "claude-opus-5-5",
@@ -32877,5 +32877,11 @@
   "mobile.returns.status.owedLater": "claude (session translation)",
   "admin.commerce.purchaseOrders.supplierProducts.noMatch": "claude (session translation)",
   "admin.commerce.invoices.detail.registeredNote": "claude (session translation)",
-  "storefront.listing.viewAs": "claude (session translation)"
+  "storefront.listing.viewAs": "claude (session translation)",
+  "admin.core.siteControls.abroad.representative": "claude (session translation)",
+  "admin.core.siteControls.abroad.representativeHint": "claude (session translation)",
+  "admin.core.siteControls.abroad.register": "claude (session translation)",
+  "admin.core.siteControls.abroad.registerHint": "claude (session translation)",
+  "controller.ecom.billing.addShort": "claude (session translation)",
+  "controller.ecom.billing.sms.switchBothShort": "claude (session translation)"
 }

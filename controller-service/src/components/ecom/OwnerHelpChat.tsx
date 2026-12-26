@@ -148,10 +148,11 @@ export default function OwnerHelpChat({ storeName }: { storeName: string }) {
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
         aria-controls="owner-help-panel"
-        className={`ecom-accent-bg ecom-focus fixed end-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 sm:end-6 sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-lg ${open ? 'hidden sm:flex' : 'flex'}`}
+        className={`ecom-accent-bg ecom-focus fixed end-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 sm:end-6 sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] h-11 max-md:w-11 items-center max-md:justify-center gap-2 rounded-full px-4 max-md:px-0 text-sm font-semibold shadow-lg ${open ? 'hidden sm:flex' : 'flex'}`}
       >
         <LifeBuoy aria-hidden className="h-4 w-4" />
-        {t('helpChat.help')}
+        {/* Phones: a round button with the icon alone; the name stays for screen readers. */}
+        <span className="max-md:sr-only">{t('helpChat.help')}</span>
         {unread && <span data-testid="help-unread" aria-label={t('helpChat.newReply')} className="absolute -end-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-surface-elevated bg-red-500" />}
       </button>
 

@@ -51,15 +51,15 @@ export default function OverviewTab({ d, owners }: { d: TenantDetailData; owners
   if (!d.isStore) return <ApiOverview tenant={t} owners={owners} approvals={d.approvals} />
 
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
       <ServingBanner t={t} />
 
-      <WidgetArea area="console.tenant.overview.top" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+      <WidgetArea area="console.tenant.overview.top" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 max-md:gap-4">
         <RunningNow key="running" d={d} />
         <CostSummary key="cost" d={d} />
       </WidgetArea>
 
-      <WidgetArea area="console.tenant.overview.details" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+      <WidgetArea area="console.tenant.overview.details" kind="blocks" cols={2} className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 max-md:gap-4">
         <Section key="store" title={tr('tenantTabs.overview.store')}>
           <FieldGrid>
             <Field label={tr('tenantTabs.overview.subdomain')} value={<Mono>{t.slug}.jeffistores.in</Mono>} />
@@ -109,12 +109,12 @@ export function Surfaces({ t }: { t: TenantDetail }) {
   const serving = isServing(t)
   return (
     <Section title={tr('tenantTabs.overview.surfaces')}>
-      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-md:gap-0">
         {surfaces(t.slug, t.plan, t.kind).map(host => (
           <li key={host} className="flex items-center gap-2 text-sm min-w-0">
             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${serving ? 'bg-green-500' : 'bg-foreground-muted'}`} />
             {serving ? (
-              <a href={`https://${host}`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-accent-600 hover:underline break-all">
+              <a href={`https://${host}`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-accent-600 hover:underline break-all max-md:flex max-md:min-h-control max-md:items-center">
                 {host} ↗
               </a>
             ) : (
@@ -163,14 +163,14 @@ export function ApiOverview({ tenant: t, owners, approvals }: { tenant: TenantDe
   const services = (t.service_types ?? []).filter(s => s !== 'store')
   const statusOf = (s: string) => approvals.find(a => a.service === s)?.status ?? 'approved'
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
       <div className="rounded-xl border border-sky-500/40 bg-sky-500/5 p-4 sm:p-5">
         <span className="font-semibold text-foreground">{tr('tenantTabs.overview.apiWorkspace')}</span>
         <span className="ms-2 text-sm text-foreground-muted">
           {tr('tenantTabs.overview.apiWorkspaceNote')}
         </span>
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 max-md:gap-4">
         <Section title={tr('tenantTabs.overview.workspace')}>
           <FieldGrid>
             <Field label={tr('tenantTabs.overview.consoleSlug')} value={<Mono>{t.slug}</Mono>} />

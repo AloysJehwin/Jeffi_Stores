@@ -63,7 +63,7 @@ export default function PublishPanel({
   const host = site ? `${SHOWCASE_HOST_PREFIX}${site.slug}.jeffistores.in` : null
   const offer = { days: SHOWCASE_TRIAL_DAYS, price: showcasePrice(), mono: (chunks: ReactNode) => <span className="break-all font-mono text-foreground">{chunks}</span> }
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-border-default bg-surface-elevated p-5 sm:p-6">
+    <div className="relative overflow-hidden rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6">
       <Zari className="absolute inset-x-0 top-0" />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <span className="org-sage inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl">
@@ -87,7 +87,7 @@ export default function PublishPanel({
             {live ? t('showcase.publish.changes') : paused ? t('showcase.publish.again') : t('showcase.publish.mySite')}
           </button>
           {(live || paused) && host && (
-            <a href={siteUrl ?? `https://${host}`} target="_blank" rel="noopener noreferrer" className="ecom-focus inline-flex max-w-full items-center gap-1 text-xs font-medium text-foreground-secondary hover:text-foreground">
+            <a href={siteUrl ?? `https://${host}`} target="_blank" rel="noopener noreferrer" className="ecom-focus inline-flex max-w-full items-center gap-1 text-xs font-medium text-foreground-secondary hover:text-foreground max-md:relative max-md:hit-44">
               <span className="min-w-0 break-all"><Ltr>{host}</Ltr></span> <ExternalLink className="h-3 w-3 shrink-0" />
             </a>
           )}

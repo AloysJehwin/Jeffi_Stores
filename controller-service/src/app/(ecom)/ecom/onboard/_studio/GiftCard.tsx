@@ -10,7 +10,7 @@ import { paysHere } from './pay'
 
 // The AI site generation at half price (free for owners promised it before payment moved into Your site), announced once
 // when the owner starts onboarding: a card that springs in at the corner with a burst of sparkles. Never blocks the page
-// (no overlay, no focus trap) and can be dismissed.
+// (no overlay, no focus trap) and can be dismissed. On phones it stands in the page above the step, so it covers no button.
 
 const SEEN_KEY = 'jeffi:studio-gift-seen'
 
@@ -73,9 +73,9 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
           animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, rotate: 0 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.94 }}
           transition={reduce ? { duration: 0.2 } : { type: 'spring', stiffness: 260, damping: 18 }}
-          className="fixed z-50 bottom-4 end-4 start-4 sm:start-auto sm:bottom-6 sm:end-6 sm:w-[22rem] pb-[env(safe-area-inset-bottom)]"
+          className="fixed z-50 bottom-4 end-4 start-4 sm:start-auto sm:bottom-6 sm:end-6 sm:w-[22rem] pb-[env(safe-area-inset-bottom)] max-md:static max-md:mb-4 max-md:pb-0"
         >
-          <div className="relative overflow-visible rounded-3xl border border-[var(--org-apricot)] bg-surface-elevated p-5 pe-11 shadow-[0_18px_50px_-12px_rgb(42_16_22/0.35)]">
+          <div className="relative overflow-visible rounded-3xl max-md:rounded-2xl border border-[var(--org-apricot)] bg-surface-elevated p-5 pe-11 max-md:p-4 max-md:pe-11 shadow-[0_18px_50px_-12px_rgb(42_16_22/0.35)]">
             <button
               type="button"
               onClick={() => setOpen(false)}
@@ -119,7 +119,7 @@ export default function GiftCard({ seen, onSeen }: { seen: boolean; onSeen: () =
                       })
                     : t.rich('studio.gift.body', { b: chunks => <span className="font-semibold text-foreground">{chunks}</span> })}
                 </p>
-                <button type="button" onClick={() => setOpen(false)} className="ecom-focus mt-3 text-sm font-semibold org-brown hover:underline">
+                <button type="button" onClick={() => setOpen(false)} className="ecom-focus mt-3 text-sm font-semibold org-brown hover:underline max-md:relative max-md:hit-44">
                   {t('studio.gift.gotIt')}
                 </button>
               </div>

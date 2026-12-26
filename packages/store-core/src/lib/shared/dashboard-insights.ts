@@ -1,6 +1,6 @@
 import { queryOne, queryMany } from '@/lib/shared/db'
 import { STORE_TZ } from '@/lib/filters/entities/shared'
-import { STORE_TODAY } from '@/lib/finance/store-days'
+import { STORE_TODAY, storeDay } from '@/lib/finance/store-days'
 import { gstTotals } from '@/lib/gst/invoice-set'
 import type { AnalyticsRange } from '@/lib/queries'
 
@@ -263,7 +263,7 @@ export async function getDashboardInsights(
         COALESCE(SUM(shipping_amount) FILTER (WHERE payment_status = 'paid'), 0) AS shipping_charged,
         COALESCE(SUM(COALESCE(delhivery_billed_amount, COALESCE(delhivery_freight_charge, 0) + COALESCE(delhivery_cod_charge, 0) + COALESCE(delhivery_oda_charge, 0))) FILTER (WHERE awb_number IS NOT NULL), 0) AS shipping_cost,
         COUNT(*) FILTER (WHERE awb_number IS NOT NULL) AS shipped_via_delhivery,
-        (SELECT g.tax FROM (${gstTotals(`(${startExpr} AT TIME ZONE ${STORE_TZ})::date`, STORE_TODAY)}) g) AS gst_collected,
+        (SELECT g.tax FROM (${gstTotals(storeDay(`(${startExpr})`), STORE_TODAY)}) g) AS gst_collected,
         COALESCE(SUM(cod_fee_amount) FILTER (WHERE payment_status = 'paid'), 0) AS cod_fees,
         (SELECT COUNT(*) FROM coupon_usage WHERE created_at >= ${startExpr}) AS coupon_uses,
         (SELECT COALESCE(SUM(discount_amount), 0) FROM coupon_usage WHERE created_at >= ${startExpr}) AS coupon_discount

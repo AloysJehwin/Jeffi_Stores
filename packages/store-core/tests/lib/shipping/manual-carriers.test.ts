@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { carrierById, carrierByName, isAutoTrackingLink, trackingLink } from '@/lib/shipping/manual-carriers'
+import { MANUAL_CARRIERS, carrierById, carrierByName, isAutoTrackingLink, isTrackingUrl, trackingLink } from '@/lib/shipping/manual-carriers'
 
-// None of these links has been opened with a real number: they follow delivery research (WooCommerce's provider data).
+// Opened in a browser on 2026-12-26 with made-up numbers, never with a real parcel's.
 describe('trackingLink', () => {
-  const link = (id: string, n: string) => trackingLink(carrierById(id), n)
+  const link = (id: string, n: string, country?: string) => trackingLink(carrierById(id), n, country)
 
   it('sends each DHL number to its own service by prefix', () => {
     expect(link('dhl_express', '1234567890')).toBe('https://www.dhl.com/en/express/tracking.html?AWB=1234567890')
@@ -18,7 +18,21 @@ describe('trackingLink', () => {
     expect(link('deutsche_post', 'RX123456789DE')).toBe('https://www.deutschepost.de/sendung/simpleQuery.html?piececode=RX123456789DE')
     expect(link('india_post', 'EE123456789IN')).toBeNull()
     expect(link('blue_dart', '12345678901')).toBeNull()
-    expect(link('evri', ' H01 234 ')).toBe('https://www.evri.com/track/H01234')
+    expect(link('evri', ' H01 234 ')).toBe('https://www.evri.com/track/parcel/H01234/details')
+    expect(link('postnl', '3SABCD1234567')).toBe('https://jouw.postnl.nl/track-and-trace/')
+    for (const c of MANUAL_CARRIERS) for (const u of [c.url, ...Object.values(c.byCountry ?? {})]) if (u) expect(isTrackingUrl(u), c.name).toBe(true)
+  })
+
+  it("opens DPD's page of the store's country, and the group's anywhere else", () => {
+    expect(link('dpd', '01234567890123', 'DE')).toBe('https://my.dpd.de/redirect.aspx?action=1&pno=01234567890123')
+    expect(link('dpd', '15501234567890', 'GB')).toBe('https://track.dpd.co.uk/search?reference=15501234567890')
+    const group = 'https://www.dpdgroup.com/be/mydpd/my-parcels/search?lang=en&parcelNumber=05212345678901'
+    expect(link('dpd', '05212345678901', 'ES')).toBe(group)
+    expect(link('dpd', '05212345678901')).toBe(group)
+    // A link saved in one country stays the automatic one.
+    expect(isAutoTrackingLink(carrierById('dpd'), '01234567890123', 'https://my.dpd.de/redirect.aspx?action=1&pno=01234567890123')).toBe(true)
+    // Other carriers have one page for all.
+    expect(link('ups', '1Z999', 'DE')).toBe(link('ups', '1Z999'))
   })
 
   it("reads a saved link as automatic when it is the carrier's or holds the number, and a typed one as typed", () => {

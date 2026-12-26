@@ -23,7 +23,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         ${buyerTaxId('o')} AS buyer_gstin, o.is_igst,
         o.subtotal, o.tax_amount, o.taxable_amount,
         o.cgst_amount, o.sgst_amount, o.igst_amount, o.tax_lines, o.prices_include_tax,
-        o.total_amount, o.discount_amount, o.business_discount_amount, o.shipping_amount,
+        o.total_amount, o.discount_amount, o.business_discount_amount, o.shipping_amount, o.cod_fee_amount, o.addons_amount,
         o.payment_status, o.payment_mode, o.status, o.source, o.notes,
         COALESCE(NULLIF(o.tracking_number, ''), o.awb_number) AS tracking_number,
         COALESCE(CASE WHEN o.shipping_provider = 'manual' THEN o.courier_name END, o.shipping_method) AS shipping_method, o.shipped_at,

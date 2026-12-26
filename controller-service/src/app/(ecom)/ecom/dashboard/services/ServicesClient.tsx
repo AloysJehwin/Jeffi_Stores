@@ -100,7 +100,7 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
   }
 
   return (
-    <section className="ecom-lift relative flex w-full min-w-0 flex-col overflow-hidden rounded-[2rem] border border-border-default bg-surface-elevated p-5 sm:p-6">
+    <section className="ecom-lift relative flex w-full min-w-0 flex-col overflow-hidden rounded-[2rem] border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6">
       <Zari className="absolute inset-x-8 top-0" />
       <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
         <div className="flex min-w-0 items-center gap-3">
@@ -173,8 +173,8 @@ function ServiceCard({ service, state, prices, compact, kyb }: { service: ApiSer
           </button>
         )}
         {state.status === 'pending' && !blocked && <span className="text-sm text-foreground-secondary">{t('services.reviewing', { reviewTime: t('shared.reviewTime') })}</span>}
-        {compact && <Link href="/dashboard/services" className="text-sm font-semibold ecom-accent-text hover:underline">{t('services.learnMore')}</Link>}
-        {state.status !== 'off' && <Link href="/dashboard/api-keys" className="text-sm font-semibold text-foreground-secondary hover:text-foreground">{t('services.apiKeys')}</Link>}
+        {compact && <Link href="/dashboard/services" className="max-md:relative max-md:hit-44 text-sm font-semibold ecom-accent-text hover:underline">{t('services.learnMore')}</Link>}
+        {state.status !== 'off' && <Link href="/dashboard/api-keys" className="max-md:relative max-md:hit-44 text-sm font-semibold text-foreground-secondary hover:text-foreground">{t('services.apiKeys')}</Link>}
       </div>
     </section>
   )

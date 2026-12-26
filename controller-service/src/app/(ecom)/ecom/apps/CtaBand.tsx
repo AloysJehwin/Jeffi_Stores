@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import Link from '../EcomLink'
 import { Reveal, Zari } from '@controller/app/(ecom)/ecom/_ui/motion'
 
-const button = 'inline-flex min-h-12 w-full sm:w-auto items-center justify-center rounded-full px-7 py-3 text-center text-base font-display font-bold focus-visible:outline-[var(--org-gold)]'
+const button = 'inline-flex min-h-12 max-md:min-h-control w-full sm:w-auto items-center justify-center rounded-full px-7 py-3 text-center text-base font-display font-bold focus-visible:outline-[var(--org-gold)]'
 
 /** The burgundy closing band of the apps pages. */
 export default function CtaBand({ title, body, note, primary, secondary, after }: {

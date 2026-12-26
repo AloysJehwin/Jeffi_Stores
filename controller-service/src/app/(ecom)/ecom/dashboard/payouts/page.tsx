@@ -61,7 +61,7 @@ export default async function PayoutsPage() {
       <PageHeader eyebrow={t('payouts.eyebrow')} title={t('payouts.title')} description={t('payouts.description')} />
       <div className="space-y-6 max-md:space-y-4">
         {paid.length > 0 && (
-          <WidgetArea area="portal.payouts.summary" kind="blocks" cols={1}>
+          <WidgetArea area="portal.payouts.summary" kind="blocks" cols={1} className="max-md:space-y-4">
             <MoneyHero key="paid">
               <HeroLabel>{t('payouts.summary.label')}</HeroLabel>
               <p className={`mt-2 ${heroFigure}`}><Money value={sum('amount')} /></p>
@@ -119,7 +119,7 @@ export default async function PayoutsPage() {
             <ol className="grid gap-3 sm:grid-cols-3">
               {/* i18n-keys: controller.ecom.payouts.how.* */}
               {STEPS.map((step, i) => (
-                <Rise as="li" key={step} i={i * 3} className="ecom-lift min-w-0 break-words rounded-2xl org-sand p-4">
+                <Rise as="li" key={step} i={i * 3} listCard className="ecom-lift min-w-0 break-words rounded-2xl org-sand p-4">
                   <span aria-hidden className="org-burgundy-bg flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold">{i + 1}</span>
                   <p className="mt-3 text-sm font-semibold text-foreground">{t(`payouts.how.${step}Title`)}</p>
                   <p className="mt-1 text-xs text-foreground-secondary">{t(`payouts.how.${step}`)}</p>

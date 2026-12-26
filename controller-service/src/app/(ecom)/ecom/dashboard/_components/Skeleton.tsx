@@ -87,7 +87,7 @@ function CardRowsLoading({ rows, className }: { rows: number; className: string 
   return (
     <ul className={`divide-y divide-border-default sm:hidden ${className}`} aria-busy="true">
       {Array.from({ length: rows }).map((_, r) => (
-        <li key={r} className="flex items-start justify-between gap-3 px-6 py-3">
+        <li key={r} className="flex items-start justify-between gap-3 px-6 max-md:px-4 py-3">
           <div className="min-w-0 flex-1 space-y-2">
             <Sk className={`h-3.5 ${widths[r % widths.length]}`} />
             <Sk className="h-3 w-24" />
@@ -100,7 +100,7 @@ function CardRowsLoading({ rows, className }: { rows: number; className: string 
 }
 
 /** A table inside a Card (sand heading row) with its real column names; `edge` undoes the card padding. Phones get card rows. */
-export function SandTableLoading({ columns, rows = 5, minWidth = 'min-w-[640px]', edge = '-mx-6 -mb-6' }: { columns: string[]; rows?: number; minWidth?: string; edge?: string }) {
+export function SandTableLoading({ columns, rows = 5, minWidth = 'min-w-[640px]', edge = '-mx-6 -mb-6 max-md:-mx-4 max-md:-mb-4' }: { columns: string[]; rows?: number; minWidth?: string; edge?: string }) {
   return (
     <>
     <CardRowsLoading rows={rows} className={edge} />

@@ -93,7 +93,7 @@ export function SpendLinesCard({ spend, className = '' }: { spend: Spend; classN
         </div>
       )}
       {spend.credits.lines.length > 0 && (
-        <div className="mt-4 rounded-xl bg-surface-secondary p-3">
+        <div data-card="" className="mt-4 rounded-xl bg-surface-secondary p-3">
           <p className="text-xs font-semibold text-foreground">{t('profitability.expenses.credits')}</p>
           <ul className="mt-1 divide-y divide-border-default">
             {spend.credits.lines.map(c => (

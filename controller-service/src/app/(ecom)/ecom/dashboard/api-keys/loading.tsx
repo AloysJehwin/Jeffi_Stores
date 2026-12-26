@@ -15,7 +15,7 @@ export default function Loading() {
             {Array.from({ length: 5 }).map((_, i) => <Sk key={i} className="h-8 w-28 rounded-full" />)}
           </div>
         </CardLoading>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 max-md:gap-4 sm:grid-cols-3">
           {[0, 1, 2].map(i => <Sk key={i} className="h-24 w-full rounded-2xl" />)}
         </div>
         <CardLoading title={t('apiKeys.keys')}>

@@ -10,7 +10,7 @@ export default function Loading() {
   return (
     <ShellLoading steps={steps} done={steps.length}>
       <div className="w-full min-w-0">
-        <section className="org-band-burgundy rounded-[2rem] px-5 py-12 text-center sm:px-10 sm:py-16">
+        <section className="org-band-burgundy rounded-[2rem] px-5 max-md:px-4 py-12 text-center sm:px-10 sm:py-16">
           <div className="mx-auto flex max-w-xl flex-col items-center">
             <span className="h-16 w-16 rounded-full border-2 border-[var(--org-gold)] sm:h-20 sm:w-20" />
             <div className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-[var(--org-gold-soft)]">{t('onboard.success.eyebrow')}</div>
@@ -22,7 +22,7 @@ export default function Loading() {
         <h2 className="mb-3 mt-8 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('onboard.success.nextHeading')}</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="space-y-3 rounded-[1.5rem] org-sand p-5">
+            <div key={i} className="space-y-3 rounded-[1.5rem] max-md:rounded-2xl org-sand p-5 max-md:p-4">
               <Sk className="h-10 w-10 rounded-full" />
               <Sk className="h-4 w-2/3" />
               <Sk className="h-3.5 w-full" />

@@ -82,6 +82,13 @@ describe('InvoiceDetailClient', () => {
     expect(screen.getByRole('link', { name: /View Order/ })).toHaveAttribute('href', expect.stringContaining('/admin/orders/o1/view'))
   })
 
+  it('names the delivery fee of a cash order and its paid services among the totals', async () => {
+    setup({ cod_fee_amount: '30', addons_amount: '236' })
+    render(asAdmin(<InvoiceDetailClient id="i1" />))
+    expect((await screen.findByText('COD handling fee')).nextSibling).toHaveTextContent('₹30.00')
+    expect(screen.getByText('Services').nextSibling).toHaveTextContent('₹236.00')
+  })
+
   it('shows IGST instead of CGST/SGST for an inter-state invoice, and the IRN stub', async () => {
     setup({ is_igst: true, igst_amount: '180', irn_status: 'pending' })
     render(asAdmin(<InvoiceDetailClient id="i1" />))

@@ -999,7 +999,7 @@ export default function OnboardWizard({
               ) : (
               <>
               {reusingPreviousDetails && (
-                <div className="mb-6 rounded-2xl border border-border-default bg-surface-elevated px-5 py-3">
+                <div className="mb-6 rounded-2xl border border-border-default bg-surface-elevated px-5 max-md:px-4 py-3">
                   <p className="text-sm text-foreground">
                     {t('onboard.wizard.plan.carriedTitle')}
                   </p>
@@ -1023,7 +1023,7 @@ export default function OnboardWizard({
               </div>
               </Card>
               {(totalMonth != null || pickedIds.length > 0) && (
-                <Reveal className="relative mt-4 overflow-hidden rounded-[2rem] org-burgundy-bg p-6 sm:p-7">
+                <Reveal className="relative mt-4 overflow-hidden rounded-[2rem] org-burgundy-bg p-6 max-md:px-4 sm:p-7">
                   <Zari className="absolute inset-x-0 top-0" />
                   <div className="text-xs font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--org-gold-soft)' }}>{t('compute.row.plan')}</div>
                   {selectedPlan && <div className="mt-1 font-display text-2xl font-black break-words">{selectedPlan.name}</div>}

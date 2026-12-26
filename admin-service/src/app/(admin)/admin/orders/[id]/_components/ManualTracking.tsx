@@ -112,7 +112,8 @@ export function TrackingDialog({ orderId, shipment, onClose, onSaved }: { orderI
   const [shippedAt, setShippedAt] = useState(() => clock.wall(new Date()))
 
   const carrier = carrierById(carrierId)
-  const link = ownUrl ? url : (trackingLink(carrier, number) ?? '')
+  const country = useStoreConfig().region?.country
+  const link = ownUrl ? url : (trackingLink(carrier, number, country) ?? '')
   const carrierName = carrierId === OTHER ? name.trim() : (carrier?.name ?? '')
   const badLink = !!link.trim() && !isTrackingUrl(link.trim())
   const ready = !!carrierName && !!number.trim() && !badLink && (!!shipment || !!shippedAt)

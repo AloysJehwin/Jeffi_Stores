@@ -58,7 +58,7 @@ export function DeliveryTimeline({ rows }: { rows: Row[] | null }) {
   const t = useTranslations('controller.ecom')
   const { look, attrs } = useOwnCard()
   return (
-    <section {...attrs} className="rounded-2xl border border-border-default bg-surface-elevated p-5 sm:p-6">
+    <section {...attrs} className="rounded-2xl border border-border-default bg-surface-elevated p-5 max-md:p-4 sm:p-6">
       <h2 className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">
         {t('messaging.timeline.title')}
         <LookNote look={look} />

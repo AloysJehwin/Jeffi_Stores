@@ -61,7 +61,7 @@ export function TenantDetailLoading({ back, section, children }: { back: string;
 }
 
 export function DetailGrid({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">{children}</div>
+  return <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 max-md:gap-4">{children}</div>
 }
 
 /** FieldGrid with real labels; `wide` labels span both columns. */
@@ -176,7 +176,7 @@ function OwnersLoading() {
 export function OverviewTabLoading() {
   const t = useTranslations('controller.console')
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
       <BannerLoading />
       <DetailGrid>
         <RunningNowLoading />
@@ -200,7 +200,7 @@ export function OverviewTabLoading() {
 export function HealthLoading() {
   const t = useTranslations('controller.console')
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
       <BannerLoading />
       <FieldsSection title={t('skeletons.detail.sections.health')} labels={[t('skeletons.detail.fields.serving'), t('skeletons.detail.fields.pods'), t('skeletons.detail.fields.database'), t('skeletons.detail.fields.compute'), t('skeletons.detail.fields.instanceState'), t('skeletons.detail.fields.lastJob'), t('skeletons.detail.fields.lastChange'), t('skeletons.detail.fields.workerTicks')]} />
     </div>
@@ -215,7 +215,7 @@ export function InfrastructureLoading() {
   const s3Bucket = t('skeletons.detail.fields.s3Bucket')
   const cloudFront = t('skeletons.detail.fields.cloudFront')
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
       <LoadingSection title={t('skeletons.detail.sections.servers')}>
         <LoadingTable columns={[t('skeletons.detail.fields.instance'), t('skeletons.detail.fields.name'), t('skeletons.detail.fields.type'), t('skeletons.detail.fields.state'), t('skeletons.detail.fields.zone'), t('skeletons.detail.fields.launched')]} rows={2} bare />
         <dl className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4">

@@ -52,7 +52,7 @@ export default function InsightsClient() {
   const t = data?.totals
   const h = data?.health
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <AdminSelect ariaLabel={ti('workflowAria')} className="w-64 max-w-full" value={workflowId} onChange={setWorkflowId} options={[{ value: '', label: ti('allWorkflows') }, ...workflows.map(w => ({ value: w.id, label: w.name }))]} />
         <AdminSelect ariaLabel={ti('rangeAria')} className="w-40" value={String(days)} onChange={v => setDays(Number(v))} options={RANGES.map(d => ({ value: String(d), label: ti('lastDays', { days: d }) }))} />
@@ -62,7 +62,7 @@ export default function InsightsClient() {
         {!data || !t || !h ? (
           <p className="text-sm text-foreground-muted">{ti('loading')}</p>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-5 max-md:space-y-4">
             <WidgetArea area="console.workflows.insights.kpis">
               <Kpi key="runs_started" label={ti('runsStarted')} value={String(t.started)} sub={ti('completedCancelled', { completed: t.completed, cancelled: t.cancelled })} />
               <Kpi key="failure_rate" label={ti('failureRate')} value={pct(t.failureRate)} sub={ti('failedCount', { count: t.failed })} highlight={t.failureRate >= 0.1} />

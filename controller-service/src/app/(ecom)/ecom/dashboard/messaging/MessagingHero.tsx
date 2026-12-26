@@ -27,7 +27,7 @@ export default function MessagingHero({ storeName }: { storeName?: string }) {
   return (
     <section className="org-band-burgundy overflow-hidden rounded-[2rem]">
       <Zari />
-      <div className="grid grid-cols-1 gap-8 p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_20rem] md:items-center">
+      <div className="grid grid-cols-1 gap-8 p-5 max-md:p-4 sm:p-8 md:grid-cols-[minmax(0,1fr)_20rem] md:items-center">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-widest opacity-75">{t('site.api.messagingEyebrow')}</p>
           <h2 className="mt-2 font-display text-2xl font-black leading-tight [overflow-wrap:anywhere] sm:text-3xl">{t('site.api.messagingTitle')}</h2>

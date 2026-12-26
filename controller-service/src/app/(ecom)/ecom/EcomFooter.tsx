@@ -32,7 +32,7 @@ export default async function EcomFooter() {
   const phone = phoneParts((await getStoreIdentity().catch(() => null))?.phone)
   const t = await getTranslations('controller.ecom')
   const tChrome = await getTranslations('storefront.chrome')
-  const link = 'hover:text-white hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center'
+  const link = 'hover:text-white hover:underline max-md:inline-flex max-md:min-h-11 max-md:min-w-control max-md:items-center max-md:justify-center'
   const social = socialProfiles()
   const head = 'text-xs font-semibold uppercase tracking-widest text-[var(--org-gold)]'
   return (

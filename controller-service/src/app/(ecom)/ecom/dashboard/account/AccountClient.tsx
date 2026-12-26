@@ -44,7 +44,7 @@ function Hero({ email, done }: { email: string; done: number }) {
   const t = useTranslations('controller.ecom')
   const reduce = useReducedMotion()
   return (
-    <Reveal className="org-band-burgundy relative overflow-hidden rounded-[2rem] p-5 sm:p-6">
+    <Reveal className="org-band-burgundy relative overflow-hidden rounded-[2rem] p-5 max-md:p-4 sm:p-6">
       <span aria-hidden className="ecom-float-slow pointer-events-none absolute -end-6 -top-8 h-28 w-28 rounded-full" style={{ background: 'rgb(201 162 78 / 0.22)' }} />
       <div className="relative flex items-center gap-4">
         <span aria-hidden className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-display text-2xl font-black" style={{ background: 'var(--org-gold)', color: 'var(--org-band)' }}>

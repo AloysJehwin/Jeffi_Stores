@@ -5259,14 +5259,18 @@
       "taxId": "Nomor pokok wajib pajak",
       "taxIdHint": "Opsional. Nomor PPN Anda atau nomor registrasi pajak lainnya. Toko di Eropa menampilkannya di informasi hukum.",
       "registration": "Nomor pendaftaran",
-      "registrationHint": "Opsional. Daftar dan nomor tempat usaha Anda terdaftar. Informasi hukum Anda menampilkannya.",
+      "registrationHint": "Opsional. Nomor usaha Anda dalam daftar itu. Informasi hukum Anda menampilkannya.",
       "phoneNeeded": "Toko di UE wajib menampilkan nomor telepon di informasi hukumnya. Tambahkan di sini; pembeli hanya melihatnya di halaman hukum Anda.",
       "emailNeeded": "Informasi hukum Anda memerlukan alamat email yang dapat dihubungi pembeli. Sebelum Anda menambahkannya, yang ditampilkan adalah alamat no-reply.",
       "orderPending": "Pesanan yang sudah dibayar menunggu konfirmasi Anda.",
       "orderConfirmed": "Pesanan dikonfirmasi setelah Anda menyetujui pembayaran; Anda memindahkannya ke tahap pemrosesan, yang memeriksa dan mengurangi stok.",
       "delivery": "Berat default untuk produk yang tidak memiliki berat sendiri.",
       "warehouse": "Pesanan dikirim dari gudang default, dan pengembalian barang dikirim kembali ke sana.",
-      "bankOnPapers": "Opsional. Rekening bank yang dicetak pada faktur dan penawaran harga Anda. Yang dilihat pelanggan saat checkout diatur di Pembayaran & pajak."
+      "bankOnPapers": "Opsional. Rekening bank yang dicetak pada faktur dan penawaran harga Anda. Yang dilihat pelanggan saat checkout diatur di Pembayaran & pajak.",
+      "representative": "Diwakili oleh",
+      "representativeHint": "Opsional. Siapa yang boleh menandatangani atas nama perusahaan Anda, misalnya direkturnya. Informasi hukum Anda menampilkan nama mereka.",
+      "register": "Daftar perusahaan",
+      "registerHint": "Opsional. Pengadilan atau kantor yang menyimpan pendaftaran Anda, misalnya Amtsgericht München. Informasi hukum Anda menampilkannya."
     }
   },
   "homepage": {

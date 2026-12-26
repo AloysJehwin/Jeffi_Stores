@@ -105,7 +105,7 @@ function StyleCard({
   return (
     // Entrance is CSS so it leaves no transform behind; the tilt under the pointer takes over after it.
     <li
-      className={`relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border-2 bg-surface-elevated motion-safe:animate-fade-in-up motion-safe:duration-300 ${current ? 'border-[var(--org-burgundy)]' : 'border-border-default'} ${
+      className={`relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] max-md:rounded-2xl border-2 bg-surface-elevated motion-safe:animate-fade-in-up motion-safe:duration-300 ${current ? 'border-[var(--org-burgundy)]' : 'border-border-default'} ${
         ready ? 'motion-safe:hover:[transform:perspective(900px)_rotateX(2deg)_rotateY(-2deg)_translateY(-3px)] hover:shadow-[0_22px_44px_-26px_rgb(42_16_22/0.45)]' : 'opacity-70'
       }`}
       style={{ animationDelay: `${order * 70}ms`, animationDuration: '450ms', animationFillMode: 'backwards', transitionProperty: 'transform, box-shadow, border-color' }}
@@ -139,7 +139,7 @@ function StyleCard({
                 title={p.name}
                 tabIndex={on ? 0 : -1}
                 onClick={() => onPalette(p)}
-                className={`ecom-focus rounded-full p-0.5 transition-shadow max-sm:p-1 ${on ? 'shadow-[0_0_0_2px_var(--sel-bg)]' : 'hover:shadow-[0_0_0_2px_var(--color-border-secondary)]'}`}
+                className={`ecom-focus rounded-full p-0.5 transition-shadow max-md:p-2 ${on ? 'shadow-[0_0_0_2px_var(--sel-bg)]' : 'hover:shadow-[0_0_0_2px_var(--color-border-secondary)]'}`}
               >
                 <Swatch p={p} />
               </button>
@@ -151,10 +151,10 @@ function StyleCard({
         </p>
       </div>
       <div className="flex border-t border-border-default">
-        <button type="button" onClick={onPreview} disabled={!ready || busy} className="ecom-focus ecom-hover org-square flex min-w-0 flex-1 items-center justify-center gap-1.5 px-2 py-3 text-center text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
+        <button type="button" onClick={onPreview} disabled={!ready || busy} className="ecom-focus ecom-hover org-square flex min-w-0 flex-1 items-center justify-center gap-1.5 px-2 py-3 max-md:min-h-control text-center text-xs font-semibold text-foreground-secondary hover:text-foreground disabled:opacity-40">
           <Eye className="h-3.5 w-3.5" /> {t('studio.themes.preview')}
         </button>
-        <button type="button" onClick={onApply} disabled={!ready || busy || wearing} className="ecom-focus ecom-hover org-square flex min-w-0 flex-1 items-center justify-center gap-1.5 border-s border-border-default px-2 py-3 text-center text-xs font-semibold text-foreground hover:text-foreground disabled:opacity-40">
+        <button type="button" onClick={onApply} disabled={!ready || busy || wearing} className="ecom-focus ecom-hover org-square flex min-w-0 flex-1 items-center justify-center gap-1.5 border-s border-border-default px-2 py-3 max-md:min-h-control text-center text-xs font-semibold text-foreground hover:text-foreground disabled:opacity-40">
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} {useLabel ?? t('studio.themes.use')}
         </button>
       </div>
@@ -317,7 +317,7 @@ export default function ThemeGallery({
       )}
 
       {preview && previewId && (
-        <div className="rounded-2xl border border-border-default bg-surface-elevated p-3 motion-safe:animate-fade-in sm:p-4">
+        <div className="rounded-2xl border border-border-default bg-surface-elevated p-3 max-md:p-4 motion-safe:animate-fade-in sm:p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="text-sm font-semibold break-words text-foreground">{themeName(preview.style, preview.palette)}</div>
@@ -328,7 +328,7 @@ export default function ThemeGallery({
               <button type="button" onClick={() => choose(preview.style, preview.palette)} disabled={!!busy || (wearing?.style === preview.style && wearing.palette.id === preview.palette.id)} className={`${primaryBtn} px-4 py-2 max-md:min-h-control`}>
                 {busy === previewId ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {useLabel ?? t('studio.themes.use')}
               </button>
-              <button type="button" onClick={() => setPreview(null)} aria-label={t('studio.themes.closePreview')} className="ecom-focus rounded-full p-2 text-foreground-muted ecom-hover hover:text-foreground">
+              <button type="button" onClick={() => setPreview(null)} aria-label={t('studio.themes.closePreview')} className="ecom-focus rounded-full p-2 text-foreground-muted ecom-hover hover:text-foreground max-md:grid max-md:size-control max-md:place-items-center">
                 <X className="h-4 w-4" />
               </button>
             </div>

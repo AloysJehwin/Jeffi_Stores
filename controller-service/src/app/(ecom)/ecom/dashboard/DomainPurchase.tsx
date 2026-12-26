@@ -170,7 +170,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
   }
 
   return (
-    <section className="rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4">
+    <section data-card="" className="rounded-2xl border border-border-default bg-surface-elevated p-6 max-md:p-4">
       <h2 className="mb-1 text-xs font-semibold uppercase tracking-widest text-foreground-muted">{t('domains.buy.title')}</h2>
       {siteId ? (
         <p className="mb-4 text-sm text-foreground-secondary">
@@ -195,7 +195,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
             const shortRenewal = r?.status === 'due' && r.last_error === 'wallet balance too low'
             return (
               <Reveal as="li" key={o.id} delay={i * 0.07} y={12}>
-                <div className="ecom-lift rounded-2xl border border-border-default bg-surface p-4 text-sm">
+                <div data-list-card="" className="ecom-lift rounded-2xl border border-border-default bg-surface p-4 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="min-w-0 break-all font-mono text-base text-foreground"><Ltr>{o.domain}</Ltr></span>
                     <FadeSwap id={o.status}>
@@ -239,7 +239,7 @@ export default function DomainPurchase({ tenantId, tenantSlug, siteId }: { tenan
                         {o.hosts.map(h => (
                           <li key={h.host} className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
                             <span className="shrink-0 break-words text-xs text-foreground-muted sm:w-28">{hostLabel(o, h.host)}</span>
-                            <a href={`https://${h.host}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 font-mono text-xs text-foreground underline-offset-2 hover:underline">
+                            <a href={`https://${h.host}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 max-md:relative max-md:hit-44 font-mono text-xs text-foreground underline-offset-2 hover:underline">
                               <span className="min-w-0 break-all"><Ltr>{h.host}</Ltr></span> <ExternalLink className="h-3 w-3 shrink-0" />
                             </a>
                             {!h.live && <span className="text-[10px] text-foreground-muted">{t('domains.issuingHttps')}</span>}

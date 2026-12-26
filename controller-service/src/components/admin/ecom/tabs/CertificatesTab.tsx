@@ -59,7 +59,7 @@ export default function CertificatesTab({
   const canIssue = !!t.rds_endpoint
 
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
       <Section
         title={tr('tenantTabs.certificates.ownerAccess')}
         action={canIssue ? <IssueCertButton tenantId={t.id} ownerEmail={ownerEmail} hasActive={state === 'active'} /> : undefined}

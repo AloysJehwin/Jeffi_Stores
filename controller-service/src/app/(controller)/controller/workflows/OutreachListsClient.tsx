@@ -130,7 +130,7 @@ function PreviewPanel({ p, fields }: { p: Preview; fields: ListField[] }) {
       )}
       {p.invalid > p.rows.filter(r => r.errors.length).length && !!p.errors.length && (
         <details className="text-xs">
-          <summary className="cursor-pointer text-foreground-muted">{t('outreach.lists.allErrors', { count: `${p.errors.length}${p.invalid > p.errors.length ? '+' : ''}` })}</summary>
+          <summary className="cursor-pointer text-foreground-muted max-md:relative max-md:hit-44">{t('outreach.lists.allErrors', { count: `${p.errors.length}${p.invalid > p.errors.length ? '+' : ''}` })}</summary>
           <ul className="mt-1 space-y-0.5 max-h-48 overflow-auto break-words">
             {p.errors.map((e, i) => (
               <li key={i} className="text-red-600 dark:text-red-400">{t('outreach.lists.rowError', { row: String(e.row), reason: e.reason })}</li>

@@ -223,7 +223,7 @@ function Photos({ subject, shape, busy, run, place, fail }: PaneProps & { subjec
                     </span>
                   )}
                 </button>
-                <a href={h.pageUrl} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-[11px] text-foreground-muted hover:text-foreground hover:underline">
+                <a href={h.pageUrl} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-[11px] text-foreground-muted hover:text-foreground hover:underline max-md:min-h-control">
                   {t('showcase.picture.by', { name: h.by || STOCK_SOURCES[h.source].label, library: STOCK_SOURCES[h.source].label })}
                 </a>
               </li>
@@ -265,7 +265,7 @@ function Upload({ own, kind, siteId, busy, run, place, fail }: PaneProps & { own
           setOver(false)
           take(e.dataTransfer.files?.[0])
         }}
-        className={`flex min-h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed p-6 text-center transition-colors focus-within:border-accent-500 hover:border-accent-500 ${over ? 'border-accent-500 bg-surface-secondary' : 'border-border-default bg-surface'}`}
+        className={`flex min-h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed p-6 max-md:p-4 text-center transition-colors focus-within:border-accent-500 hover:border-accent-500 ${over ? 'border-accent-500 bg-surface-secondary' : 'border-border-default bg-surface'}`}
       >
         {busy === 'upload' ? <Loader2 className="h-7 w-7 animate-spin text-foreground-muted" /> : <ImageUp className="h-7 w-7 text-foreground-muted" />}
         <span className="text-sm font-semibold text-foreground">{busy === 'upload' ? t('showcase.picture.uploading') : t('showcase.picture.drop')}</span>

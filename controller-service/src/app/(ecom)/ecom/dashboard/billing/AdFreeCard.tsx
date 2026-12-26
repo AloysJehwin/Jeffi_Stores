@@ -53,10 +53,18 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
     }
   }
 
-  const btn = 'ecom-focus inline-block max-w-full shrink-0 text-center px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+  const btn = 'ecom-focus inline-block max-md:inline-flex max-md:items-center max-md:justify-center max-w-full shrink-0 text-center px-4 py-2 max-md:min-h-control rounded-xl max-md:rounded-full text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
   const primary = `${btn} border border-transparent ecom-accent-bg ecom-sheen`
   const ghost = `${btn} border border-border-default text-foreground hover:bg-surface-secondary`
   const price = t('billing.priceMonth', { amount: inr(s.priceInr) })
+  // On phones the button keeps to one line: the price stands in the text above it.
+  const label = (full: string, short: string) => (
+    <>
+      <span className="block min-w-0 truncate md:hidden">{short}</span>
+      <span className="block truncate max-md:hidden">{full}</span>
+    </>
+  )
+  const priceLine = <div className="mt-0.5 text-sm font-semibold text-foreground md:hidden">{price}</div>
 
   const removeControl = confirming ? (
     <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-3">
@@ -98,9 +106,10 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
         <div className="min-w-0 flex-1 basis-48">
           <div className="text-lg font-bold text-foreground">{s.endsAt ? t('billing.adFree.until', { date: fmtDate(s.endsAt, locale) }) : t('billing.adFree.ending')}</div>
           <div className="text-sm text-foreground-muted mt-0.5">{t('billing.adFree.endingText')}</div>
+          {priceLine}
         </div>
-        <button onClick={() => act('add')} disabled={busy} title={t('billing.adFree.keep', { price })} className={`${primary} ms-auto`}>
-          {clip(t('billing.adFree.keep', { price }))}
+        <button onClick={() => act('add')} disabled={busy} title={t('billing.adFree.keep', { price })} className={`${primary} ms-auto max-md:w-full`}>
+          {label(t('billing.adFree.keep', { price }), t('billing.keepIt'))}
         </button>
       </div>
     )
@@ -146,8 +155,8 @@ export default function AdFreeCard({ initial, tenantSlug }: { initial: AdFreeSta
             b: chunks => <span className="font-semibold text-foreground">{chunks}</span>,
           })}
         </p>
-        <button onClick={() => act('add')} disabled={busy} title={t('billing.addToSubscription', { price })} className={primary}>
-          {clip(busy ? t('billing.adding') : t('billing.addToSubscription', { price }))}
+        <button onClick={() => act('add')} disabled={busy} title={t('billing.addToSubscription', { price })} className={`${primary} max-md:w-full`}>
+          {busy ? clip(t('billing.adding')) : label(t('billing.addToSubscription', { price }), t('billing.addShort'))}
         </button>
       </div>
     )

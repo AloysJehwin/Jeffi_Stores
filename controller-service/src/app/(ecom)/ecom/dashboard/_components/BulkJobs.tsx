@@ -108,14 +108,14 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
         )}
       </div>
       <Card>
-        {jobs === null ? <SandTableLoading columns={headers} rows={4} edge="-m-6" minWidth="min-w-[720px]" /> : jobs.length === 0 ? (
+        {jobs === null ? <SandTableLoading columns={headers} rows={4} edge="-m-6 max-md:-m-4" minWidth="min-w-[720px]" /> : jobs.length === 0 ? (
           <p className="text-sm text-foreground-secondary">{t('bulkJobs.empty')}</p>
         ) : (
           phone ? (
-          <ul className="-m-6 divide-y divide-border-default overflow-hidden rounded-2xl">
+          <ul className="-m-6 max-md:-m-4 divide-y divide-border-default overflow-hidden rounded-2xl">
             {jobs.map((j, i) => (
               <li key={j.id} className={RISE} style={rise(Math.min(i, 10) * 40)}>
-                <button type="button" onClick={() => setOpen(j)} className="block w-full px-6 py-3 text-start ecom-hover ecom-focus">
+                <button type="button" onClick={() => setOpen(j)} className="block w-full px-6 max-md:px-4 py-3 text-start ecom-hover ecom-focus">
                   <span className="flex items-start justify-between gap-3">
                     <span className="min-w-0">
                       <span className="block text-sm [overflow-wrap:anywhere]">{j.reference ?? <span className="font-mono text-foreground-muted">{j.id.slice(0, 8)}</span>}</span>
@@ -130,7 +130,7 @@ export default function BulkJobs({ base, form, columns, row, refreshKey = 0 }: {
             ))}
           </ul>
           ) : (
-          <div className="-m-6 overflow-x-auto rounded-2xl">
+          <div className="-m-6 max-md:-m-4 overflow-x-auto rounded-2xl">
             <table className="w-full min-w-[720px] text-sm">
               <thead className="org-sand text-foreground-secondary"><tr>{headers.map(h => <th key={h} className="px-6 py-2 text-start text-xs font-semibold">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-border-default">
@@ -219,11 +219,11 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
         options={['all', 'done', 'failed', 'skipped', 'pending'].map(k => ({ value: k === 'all' ? '' : k, label: t(`bulkJobs.label.${k}`) }))} />
       <Card>
         <ListBusy nav={false} busy={loadedKey !== reqKey} dim={data !== null}>
-        {data === null ? <SandTableLoading columns={['#', ...columns, t('bulkJobs.columns.status')]} rows={6} edge="-m-6" minWidth="min-w-[720px]" /> : data.items.length === 0 ? <p className="text-sm text-foreground-secondary">{t('bulkJobs.nothing')}</p> : (
+        {data === null ? <SandTableLoading columns={['#', ...columns, t('bulkJobs.columns.status')]} rows={6} edge="-m-6 max-md:-m-4" minWidth="min-w-[720px]" /> : data.items.length === 0 ? <p className="text-sm text-foreground-secondary">{t('bulkJobs.nothing')}</p> : (
           phone ? (
-          <ul className="-m-6 divide-y divide-border-default">
+          <ul className="-m-6 max-md:-m-4 divide-y divide-border-default">
             {data.items.map(it => (
-              <li key={it.seq} className="px-6 py-3">
+              <li key={it.seq} className="px-6 max-md:px-4 py-3">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-xs tabular-nums text-foreground-muted">#{it.seq}</span>
                   <Pill s={it.status} />
@@ -241,7 +241,7 @@ function JobDetail({ base, job, columns, row, onBack, onAct }: {
             ))}
           </ul>
           ) : (
-          <div className="-m-6 overflow-x-auto">
+          <div className="-m-6 max-md:-m-4 overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
               <thead className="org-sand text-foreground-secondary"><tr>{['#', ...columns, t('bulkJobs.columns.status')].map(h => <th key={h} className="px-6 py-2 text-start text-xs font-semibold">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-border-default">

@@ -133,7 +133,7 @@ export function FileField({ id, label, fileName, onFile, onRemove }: { id: strin
         <div className={`flex items-center gap-2 rounded-xl border border-[var(--org-sage-deep)] org-sage px-3 motion-safe:animate-fade-in ${fieldRow}`}>
           <PopCheck className="h-4 w-4 bg-[var(--org-sage-deep)] text-white" iconClassName="h-2.5 w-2.5" />
           <span className="min-w-0 flex-1 truncate text-sm org-sage-text" title={fileName}>{fileName}</span>
-          <button type="button" onClick={onRemove} className="shrink-0 text-xs text-foreground-muted hover:text-foreground">
+          <button type="button" onClick={onRemove} className="shrink-0 text-xs text-foreground-muted hover:text-foreground max-md:relative max-md:hit-44">
             {tc('actions.remove')}
           </button>
         </div>

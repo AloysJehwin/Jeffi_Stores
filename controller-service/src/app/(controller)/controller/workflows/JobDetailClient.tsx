@@ -243,7 +243,7 @@ export default function JobDetailClient({ jobId, onBack }: { jobId: string; onBa
                   {data.say && <p className="break-words text-xs text-foreground-muted">{tx('outreach.jobDetail.said', { text: String(data.say) })}</p>}
                   {data.args && Object.keys(data.args).length > 0 && (
                     <details className="text-xs">
-                      <summary className="cursor-pointer text-foreground-muted">{tx('outreach.jobDetail.arguments')}</summary>
+                      <summary className="cursor-pointer text-foreground-muted max-md:relative max-md:hit-44">{tx('outreach.jobDetail.arguments')}</summary>
                       <pre dir="ltr" className="mt-1 max-h-40 overflow-auto rounded-lg bg-surface-secondary p-2 whitespace-pre-wrap break-words">{JSON.stringify(data.args, null, 2)}</pre>
                     </details>
                   )}

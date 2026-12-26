@@ -113,14 +113,14 @@ export default function KycTab({
   const verification = kyb ? (
     <KybSection tenantId={t.id} kyb={kyb} files={files} storeRequest={!!t.store_request} />
   ) : (
-    <section className="rounded-xl border border-border-default p-4 sm:p-5 bg-surface-elevated min-w-0">
+    <section data-card="" className="rounded-xl border border-border-default p-4 sm:p-5 bg-surface-elevated min-w-0">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-1">{tr('tenantTabs.kyc.verificationTitle')}</h2>
       <p className="text-sm text-foreground-muted">{tr('tenantTabs.kyc.verificationFailed')}</p>
     </section>
   )
   if (!kyc) {
     return (
-      <div className="space-y-5 sm:space-y-6 min-w-0">
+      <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
         <Section title={tr('tenantTabs.kyc.title')}>
           <p className="text-sm text-foreground-muted">{tr('tenantTabs.kyc.notSubmitted')}</p>
         </Section>
@@ -148,7 +148,7 @@ export default function KycTab({
   const showLicences = store || documents.length > 0 || legacyGst
 
   return (
-    <div className="space-y-5 sm:space-y-6 min-w-0">
+    <div className="space-y-5 sm:space-y-6 max-md:space-y-4 min-w-0">
     <section className={`rounded-xl border p-4 sm:p-5 bg-surface-elevated min-w-0 ${BORDER[kyc.status] || BORDER.rejected}`}>
       <div className={`flex items-center justify-between flex-wrap gap-3 ${showFields || showLicences ? 'mb-4' : ''}`}>
         <div className="flex flex-wrap items-center gap-3">

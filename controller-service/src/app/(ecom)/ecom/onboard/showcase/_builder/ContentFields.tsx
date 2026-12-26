@@ -160,7 +160,7 @@ function Stars({ value, onChange }: { value: number | undefined; onChange: (v: n
           aria-checked={value === n}
           aria-label={t('showcase.content.stars', { count: n })}
           onClick={() => onChange(value === n ? undefined : n)}
-          className="ecom-focus rounded p-0.5 text-[var(--org-gold)] transition-transform motion-safe:hover:scale-110"
+          className="ecom-focus rounded p-0.5 text-[var(--org-gold)] transition-transform motion-safe:hover:scale-110 max-md:grid max-md:size-control max-md:place-items-center"
         >
           <Star className={`h-5 w-5 ${value && n <= value ? 'fill-current' : 'opacity-35'}`} />
         </button>

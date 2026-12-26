@@ -59,6 +59,104 @@
       "reason": "the hero's 64 px photo beside the 44 px sign-out button; the photo is a picture, so the line keeps both"
     },
     {
+      "rule": "tap",
+      "text": "^Adjust the cards here$",
+      "reason": "the keyboard's way into adjusting the cards (widgets/Adjustable): hidden (sr-only) until it has focus, so no finger taps it; on a phone a person holds a card instead"
+    },
+    {
+      "rule": "radius",
+      "at": "inline-flex w-fit h-control max-w-full overflow-x-auto gap-0\\.5 p-0\\.5",
+      "reason": "the frame of the kit's SegmentedControl, not a card: its options are the controls (36 inside the 44 frame, which the segment check takes)"
+    },
+    {
+      "rule": "pad",
+      "at": "inline-flex w-fit h-control max-w-full overflow-x-auto gap-0\\.5 p-0\\.5",
+      "reason": "the frame of the kit's SegmentedControl, not a card: its 3 px inset holds the 36 px options inside the 44 px frame"
+    },
+    {
+      "rule": "height",
+      "path": "^/$",
+      "at": "snap-x\\.snap-mandatory\\.scroll-px-3",
+      "reason": "the console assistant's suggestions are cards of a question and a line under it, side by side in a scroller; two lines do not fit the one-line 44"
+    },
+    {
+      "rule": "radius",
+      "path": "^/$",
+      "at": "rounded-3xl border border-border-default bg-surface-elevated p-3 shadow-sm focus-within:ring-2",
+      "reason": "the console assistant's message box is a text field with its send button inside, not a card; its round corners are the field's"
+    },
+    {
+      "rule": "pad",
+      "path": "^/$",
+      "at": "rounded-3xl border border-border-default bg-surface-elevated p-3 shadow-sm focus-within:ring-2",
+      "reason": "the console assistant's message box is a text field with its send button inside, not a card; its 12 px inset is the field's"
+    },
+    {
+      "rule": "radius",
+      "path": "^/(accessibility|apps(/[^/]+)?|partners|pricing|signin|signup|tools(/[^/]+)?)?$",
+      "at": "org-sand|org-chrome|org-burgundy-bg|ecom-zari|rounded-3xl sm:rounded-\\[2rem\\]|rounded-3xl border border-border-default|rounded-2xl bg-surface-elevated divide-y|rounded-full border border-\\[var\\(--org-gold\\)\\]",
+      "reason": "the public ecom pages (ecom.jeffistores.in) keep their own look on phones: cards, plans and tool panels with 16 to 32 px corners, a pill badge and the round plan switch"
+    },
+    {
+      "rule": "pad",
+      "path": "^/(accessibility|apps(/[^/]+)?|partners|pricing|signin|signup|tools(/[^/]+)?)?$",
+      "at": "org-sand|org-chrome|org-burgundy-bg|ecom-zari|rounded-3xl sm:rounded-\\[2rem\\]|rounded-3xl border border-border-default|rounded-2xl bg-surface-elevated divide-y|rounded-full border border-\\[var\\(--org-gold\\)\\]",
+      "reason": "the public ecom pages (ecom.jeffistores.in) keep their own look on phones: 20 to 28 px inside cards, plans and tool panels; the badge, the plan switch and the 2 px zari frame are no cards"
+    },
+    {
+      "rule": "gap",
+      "path": "^/(accessibility|apps(/[^/]+)?|partners|pricing|signin|signup|tools(/[^/]+)?)?$",
+      "at": "org-sand|org-chrome|org-burgundy-bg|ecom-zari|rounded-3xl sm:rounded-\\[2rem\\]|rounded-3xl border border-border-default|rounded-2xl bg-surface-elevated divide-y|rounded-full border border-\\[var\\(--org-gold\\)\\]",
+      "reason": "the public ecom pages (ecom.jeffistores.in) keep their own look on phones: 24 or 32 px between large cards (a tool's form and its result, the plans, the feature cards)"
+    },
+    {
+      "rule": "nested",
+      "path": "^/(apps(/[^/]+)?)?$",
+      "at": "org-chrome|ecom-zari",
+      "reason": "a picture of the product: the demo store in its browser frame (home) and the app walkthrough in its zari frame (apps pages) are one picture, the cards inside are the demo's own"
+    },
+    {
+      "rule": "nested",
+      "path": "^/tools/store-policy-generator$",
+      "at": "rounded-3xl sm:rounded-\\[2rem\\]",
+      "reason": "inside the tool panel are a tinted note ('a template, not legal advice') and the generated policy in a tinted read-only box: a note and an output field, not cards"
+    },
+    {
+      "rule": "edge",
+      "path": "^/(pricing)?$",
+      "at": "org-sand|rounded-full border border-\\[var\\(--org-gold\\)\\]",
+      "reason": "centred on purpose: the 'Razorpay and Delhivery built in' badge under the home title and the monthly/yearly switch above the plans are narrower than the page and sit in its middle"
+    },
+    {
+      "rule": "header-icon",
+      "path": "^/(accessibility|apps(/[^/]+)?|partners|signin|signup|tools(/[^/]+)?)$",
+      "reason": "the public ecom pages' titles are display headlines without a page icon (their own look)"
+    },
+    {
+      "rule": "header-icon",
+      "path": "^/$",
+      "text": "^Sell anything",
+      "reason": "the public ecom home's title is a display headline without a page icon (its own look); the console home at the same path keeps its own check"
+    },
+    {
+      "rule": "header-icon",
+      "path": "^/pricing$",
+      "text": "^Pricing$",
+      "detail": "^title at x 16,",
+      "reason": "the public ecom pricing page's title is a display headline without a page icon (its own look). The console's /pricing has the same path and title and gets its icon from the shared PageHeader, so losing it there would show on every console page"
+    },
+    {
+      "rule": "header-icon",
+      "path": "^/dashboard(/.*)?$",
+      "reason": "the owner portal keeps its own look: serif titles with no page icon, a path line above the title instead. The store admin's /admin/dashboard is recorded as /dashboard too; its kit header has a page icon, so nothing of it is covered today"
+    },
+    {
+      "rule": "radius",
+      "path": "^/(dashboard|onboard)(/.*)?$",
+      "detail": "^radius (16|32), ",
+      "reason": "the owner portal and the sign-up wizard keep their own look: cards with radius 16, the dark hero and bands with radius 32 (other radii there are still findings)"
+    },
+    {
       "rule": "pad",
       "text": "^Press and hold a card to adjust it\\.$",
       "reason": "the hold hint is a one-line pill above the cards, not a card: px-3 py-1 is its own padding; it shows on touch screens until it is dismissed"

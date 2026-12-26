@@ -37,7 +37,7 @@ export default function EcomCustomersOverview() {
       key: 'name',
       label: t('tenants.overview.columns.store'),
       render: r => (
-        <Link href={`/tenants/${r.id}`} className="font-medium text-foreground hover:text-accent-600">
+        <Link href={`/tenants/${r.id}`} className="font-medium text-foreground hover:text-accent-600 max-md:relative max-md:hit-44">
           {r.name}
         </Link>
       ),
@@ -125,12 +125,12 @@ export default function EcomCustomersOverview() {
                   centerLabel={t('tenants.overview.tenants')}
                   centerValue={count(d.snapshot.total)}
                 />
-                <ul className="text-sm space-y-1 w-full">
+                <ul className="text-sm space-y-1 max-md:space-y-0 w-full">
                   {Object.entries(d.by_status).map(([s, n]) => (
-                    <li key={s} className="flex justify-between gap-3">
+                    <li key={s} className="flex justify-between gap-3 max-md:items-center">
                       <Link
                         href={`/tenants?tab=list&status=${s}`}
-                        className="text-foreground-secondary hover:text-accent-600"
+                        className="text-foreground-secondary hover:text-accent-600 max-md:flex max-md:min-h-control max-md:items-center"
                       >
                         {statusText(s)}
                       </Link>
@@ -151,7 +151,7 @@ export default function EcomCustomersOverview() {
               />
               <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
                 {(['store', 'both', 'services'] as const).map(k => (
-                  <div key={k} className="rounded-lg bg-surface-secondary p-2">
+                  <div key={k} data-card="" className="rounded-lg bg-surface-secondary p-2">
                     <p className="text-lg font-semibold text-foreground tabular-nums">{count(d.by_product[k])}</p>
                     <p className="text-foreground-muted break-words">
                       {k === 'store' ? t('tenants.overview.storeOnly') : k === 'both' ? t('tenants.overview.storeAndApi') : t('tenants.overview.apiOnly')}

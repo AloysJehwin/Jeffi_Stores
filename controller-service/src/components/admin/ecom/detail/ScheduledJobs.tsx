@@ -48,7 +48,7 @@ export default function ScheduledJobs({ jobs }: { jobs: StoreCronJobView[] }) {
       ) : (
         // Collapsed unless something is failing.
         <details open={failing > 0} className="group">
-          <summary className="flex items-center gap-2 cursor-pointer list-none text-sm text-foreground [&::-webkit-details-marker]:hidden">
+          <summary className="flex items-center gap-2 cursor-pointer list-none text-sm text-foreground max-md:min-h-control [&::-webkit-details-marker]:hidden">
             <ChevronRight className="w-4 h-4 shrink-0 text-foreground-muted transition-transform group-open:rotate-90" aria-hidden />
             <span>{t('tenantDetail.cron.ok', { count: ok })}</span>
             {failing > 0 && <span className="text-red-600 dark:text-red-400">{t('tenantDetail.cron.failing', { count: failing })}</span>}

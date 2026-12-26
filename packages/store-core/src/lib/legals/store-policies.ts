@@ -45,7 +45,7 @@ async function tenantLegalInfo(slug: string, country?: string, currency?: string
   const reach = country && country !== INDIA_REGION.country ? (await controls.getSiteControls().catch(() => null))?.reach : null
   const rows = await queryMany<{ key: string; value: string }>(
     `SELECT key, value FROM site_settings WHERE key = ANY($1::text[])`,
-    [['business_legal_name', 'business_address', 'business_gstin', 'business_city', 'business_state', 'business_seal_url', 'business_reg_number', 'business_vat_id']]
+    [['business_legal_name', 'business_address', 'business_gstin', 'business_city', 'business_state', 'business_seal_url', 'business_representative', 'business_register', 'business_reg_number', 'business_vat_id']]
   ).catch(() => [])
   const m = Object.fromEntries(rows.map(r => [r.key, (r.value ?? '').trim()]))
   return {
@@ -63,6 +63,8 @@ async function tenantLegalInfo(slug: string, country?: string, currency?: string
     city: m.business_city || undefined,
     logoUrl: identity.logoUrl || undefined,
     sealUrl: m.business_seal_url || undefined,
+    representative: m.business_representative || undefined,
+    register: m.business_register || undefined,
     registrationNumber: m.business_reg_number || undefined,
     vatId: m.business_vat_id || undefined,
     returnCharge: await returnCharge(currency),
@@ -88,7 +90,7 @@ async function load(): Promise<{ slug: string | null; value: Policy[]; info: Ten
 }
 
 /** Settings a tenant's policy text is built from (tenantLegalInfo), minus the images. */
-export const POLICY_INPUT_KEYS = ['return_standard_charge', 'business_name', 'business_email', 'business_phone', 'business_web', 'business_legal_name', 'business_address', 'business_gstin', 'business_city', 'business_state', 'business_reg_number', 'business_vat_id']
+export const POLICY_INPUT_KEYS = ['return_standard_charge', 'business_name', 'business_email', 'business_phone', 'business_web', 'business_legal_name', 'business_address', 'business_gstin', 'business_city', 'business_state', 'business_representative', 'business_register', 'business_reg_number', 'business_vat_id']
 
 /** Drops this process's copy of the store's policies, after one of their inputs changed. */
 export function invalidateStorePolicies(slug?: string | null) {

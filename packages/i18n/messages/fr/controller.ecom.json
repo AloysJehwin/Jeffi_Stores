@@ -2005,6 +2005,7 @@
     "notNow": "Pas maintenant",
     "adding": "Ajout…",
     "addToSubscription": "Ajouter à l'abonnement · {price}",
+    "addShort": "Ajouter à l'abonnement",
     "onSubscriptionPrice": "Inclus dans votre abonnement · {price}.",
     "keepItPrice": "Conserver · {price}",
     "adFree": {
@@ -2034,6 +2035,7 @@
       "confirmRemove": "Supprimer l'option SMS et WhatsApp ? L'envoi reste actif jusqu'à la fin de la période payée.",
       "pitch": "{price} dans votre abonnement. Les messages que vous envoyez sont débités de votre portefeuille comme d'habitude. Jeffi attribue ensuite vos numéros d'expéditeur ; chaque canal s'active dans Site Controls dès que son numéro est en place.",
       "switchBoth": "Passer à SMS et WhatsApp · {price}",
+      "switchBothShort": "Passer à SMS et WhatsApp",
       "tierUntil": "{tier} jusqu'au {date}",
       "endingText": "Supprimée de votre abonnement. L'envoi sera désactivé à la fin de la période payée.",
       "walletText": "Payée depuis votre portefeuille. Transférez-la vers votre abonnement pour continuer à envoyer des messages.",

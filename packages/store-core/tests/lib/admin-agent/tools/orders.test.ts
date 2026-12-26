@@ -81,6 +81,8 @@ describe('marking an order shipped', () => {
     expect(r.payload).toMatchObject({ awbNumber: trackingNumber, carrier: 'DHL Paket', trackingUrl: expect.stringContaining(trackingNumber) })
     expect(r.confirmation).toBe(`Move order ORD-1 from processing to shipped with the DHL Paket tracking number ${trackingNumber}?`)
     expect(JSON.stringify([r.ui_blocks, (await ship({}, 'EUR')).ui_blocks])).not.toMatch(/AWB|Delhivery/)
+    // DPD tracks per country: the store's own page.
+    expect((await ship({ trackingNumber: '01234567890123', carrier: 'DPD' }, 'EUR')).payload.trackingUrl).toBe('https://my.dpd.de/redirect.aspx?action=1&pno=01234567890123')
   })
 })
 

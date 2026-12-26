@@ -52,8 +52,10 @@ const EDITABLE_KEYS = [
   'social_pinterest',
   // Invoice / legal / bank identity (previously DB-seeded, now editable)
   'business_gstin',
-  // Outside India: the tax ID and register entry a European legal notice prints (lib/legals/store-policies.ts)
+  // Outside India: what a European legal notice prints besides name and address (lib/legals/store-policies.ts)
   'business_vat_id',
+  'business_representative',
+  'business_register',
   'business_reg_number',
   'business_legal_name',
   'business_trade_name',

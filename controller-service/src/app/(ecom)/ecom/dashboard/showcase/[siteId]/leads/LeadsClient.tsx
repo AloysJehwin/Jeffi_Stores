@@ -118,7 +118,7 @@ export default function LeadsClient({ initial, pageSize, siteId, tenantSlug }: {
       <ListBusy nav={false} busy={busy === 'filter'}>
         {shown === 0 ? (
           <Reveal>
-            <section className="flex flex-col items-center gap-3 rounded-[2rem] border border-border-default bg-surface-elevated px-6 py-14 text-center">
+            <section className="flex flex-col items-center gap-3 rounded-[2rem] border border-border-default bg-surface-elevated px-6 max-md:px-4 py-14 text-center">
               <span className="ecom-float inline-flex h-14 w-14 items-center justify-center rounded-full org-rose org-burgundy-text">
                 <Inbox className="h-7 w-7" />
               </span>
