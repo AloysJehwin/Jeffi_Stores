@@ -115,6 +115,8 @@ export function useDraftLock({ resourceType, resourceId, initial, mode = 'edit',
       if (wasMine.current && !next.isMine) {
         if (ownAction.current) {
           /* released or handed over from this tab */
+        } else if (l?.closedAt && l.closedById && l.closedById === next.me) {
+          /* one's own publishing or discarding has said so itself */
         } else if (l?.closedAt) toast.info(t('draftLock.closedToast', { name: l.closedByName ?? t('draftLock.someone'), reason: closedReasonText(t, l.closedReason) }))
         else if (l?.via === 'takeover') {
           const name = l.ownerName ?? t('draftLock.anOwner')
