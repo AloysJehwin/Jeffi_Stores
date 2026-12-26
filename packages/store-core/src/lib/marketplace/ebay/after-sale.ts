@@ -50,7 +50,7 @@ export function mutationDone(node: unknown, what: string): void {
 /** Return status words to ours, by what they say (the code list is not published in full). */
 export function returnStatusOf(code: string | null | undefined): ReturnStatus {
   const c = String(code ?? '').toUpperCase()
-  if (/CANCEL|DECLINED|DENIED/.test(c)) return 'cancelled'
+  if (/CANCEL|DECLINED|DENIED|WITHDRAW/.test(c)) return 'cancelled'
   if (/CLOSED|REFUND(ED)?_?(ISSUED|DONE|COMPLETED)?$|COMPLETED/.test(c)) return 'closed'
   if (/RECEIVED|DELIVERED/.test(c)) return 'received'
   if (/SHIPPED|TRANSIT/.test(c)) return 'in_transit'
@@ -89,6 +89,8 @@ export function returnInfoOf(r: EbayReturn, refundAmount?: number | null): Retur
   return { externalReturnId: r.returnId, type: 'customer', status: r.status, reason: r.reason, lineIds: Object.keys(pieces), pieces, refundAmount: refundAmount ?? null, trackingNumber: null }
 }
 
+const CLOSED_DAYS = 30
+
 export type AfterSale = ReturnType<typeof ebayAfterSale>
 
 export function ebayAfterSale(client: EbayClient, site: string) {
@@ -96,19 +98,24 @@ export function ebayAfterSale(client: EbayClient, site: string) {
 
   return {
     /** Returns waiting on the seller and those under way, all pages. */
-    async returns(presets: string[] = ['AWAITING_ACTION_FROM_SELLER', 'IN_PROGRESS']): Promise<EbayReturn[]> {
+    async returns(presets: string[] = ['AWAITING_ACTION_FROM_SELLER', 'IN_PROGRESS', 'CLOSED'], now = Date.now()): Promise<EbayReturn[]> {
       const out: EbayReturn[] = []
+      // Closed and withdrawn ones only from the last 30 days, newest first: enough to close ours.
+      const since = now - CLOSED_DAYS * 86_400_000
       for (const preset of presets) {
+        const closed = preset === 'CLOSED'
         let cursor: string | null = null
         for (let page = 0; page < 20; page++) {
           const input: Obj = cursor
             ? { nextPage: { cursor }, pagination: { maxPageSize: 50 } }
-            : { initialPage: { filter: { presets: preset }, sort: { sortField: 'REQUESTED_AT', sortOrder: 'ASC' } }, pagination: { maxPageSize: 50 } }
+            : { initialPage: { filter: { presets: preset }, sort: { sortField: 'REQUESTED_AT', sortOrder: closed ? 'DESC' : 'ASC' } }, pagination: { maxPageSize: 50 } }
           const data = await call(EBAY_GQL.returns, input, 'sellerOrderReturns')
           const r = unionResult<Obj>(data?.sellerOrderReturns, 'SellerOrderReturns')
-          out.push(...arr(r.orderReturns).map(parseReturn))
+          const list = arr(r.orderReturns).map(parseReturn)
+          const recent = closed ? list.filter(x => !x.requestedAt || Date.parse(x.requestedAt) >= since) : list
+          out.push(...recent)
           cursor = r.pagination?.nextCursor ?? null
-          if (!cursor) break
+          if (!cursor || recent.length < list.length) break
         }
       }
       return [...new Map(out.map(r => [r.returnId, r])).values()]

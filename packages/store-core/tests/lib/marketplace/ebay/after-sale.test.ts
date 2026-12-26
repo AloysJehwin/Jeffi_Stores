@@ -64,6 +64,25 @@ describe('eBay cancellations', () => {
 })
 
 describe('eBay returns', () => {
+  it('reads closed and withdrawn returns of the last 30 days to close ours, and tells staff when a site can\'t be read', async () => {
+    const fake = withTokens(fakeEbay())
+    const old = { ...orderReturn, returnId: 'R-OLD', requestedAt: '2026-10-01T00:00:00.000Z', status: { code: 'CLOSED' } }
+    const fresh = { ...orderReturn, returnId: 'R-NEW', requestedAt: '2026-12-20T00:00:00.000Z', status: { code: 'WITHDRAWN' } }
+    graphql(fake, { sellerOrderReturns: v => ({ __typename: 'SellerOrderReturns', pagination: { nextCursor: 'more' }, orderReturns: v.initialPage?.filter?.presets === 'CLOSED' ? [fresh, old] : [] }) })
+    const got = await adapter().afterSale('EBAY_US').returns(undefined, Date.parse('2026-12-26T00:00:00Z'))
+    expect(got.map(r => [r.returnId, r.status])).toEqual([['R-NEW', 'cancelled']])
+    expect(returnStatusOf('CLOSED')).toBe('closed')
+    const { returnPollFindings } = await import('@/lib/marketplace/ebay/job')
+    expect(returnPollFindings({ EBAY_DE: 'eBay is down' })).toMatchObject([{ rule: 'ebay_returns_poll', key: 'ebay_returns_poll:EBAY_DE', severity: 'warning' }])
+    const failed = vi.fn(async () => {})
+    const broken = withTokens(fakeEbay())
+    broken.on('GET', '/sell/fulfillment/v1/order', () => ({ total: 0, orders: [] }))
+    broken.on('POST', '/graphql', () => ({ errors: [{ message: 'down' }] }))
+    await ebayAdapter({ mode: 'live', fields: connectedFields() }, { perSecond: 0, retryDelays: [], returnsPolled: failed } as any).pollOrders!(new Date('2026-12-27T00:00:00Z'))
+    expect(failed.mock.calls.every(c => typeof c[1] === 'string')).toBe(true)
+    expect(failed).toHaveBeenCalled()
+  })
+
   it('a polled return comes into the store\'s own list against its order', async () => {
     const fake = withTokens(fakeEbay())
     fake.on('GET', '/sell/fulfillment/v1/order', () => ({ total: 0, orders: [] }))

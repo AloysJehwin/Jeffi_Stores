@@ -31,6 +31,8 @@ export interface EbayAdapterOptions {
   rateSource?: RateSource
   /** The rate an order was first kept at, when it is in this currency. */
   storedRate?: (orderId: string, currency: string) => Promise<number | null>
+  /** Each site's returns poll: the failure's words, or null when it worked. */
+  returnsPolled?: (site: string, failure: string | null) => Promise<void>
   /** The store's currency, country and GST standing; read when an order is hydrated. */
   standing?: () => Promise<StoreStanding>
   /** The SKU table: our SKUs to eBay's per site, with the offer ids. */
@@ -187,8 +189,12 @@ export function ebayAdapter(creds: Pick<MarketplaceCreds, 'mode' | 'fields'>, op
       for (const site of sites.length ? sites.map(x => x.id) : [mainSite]) {
         try {
           for (const r of await afterSale(site).returns()) events.push(returnEvent(r))
+          await opts.returnsPolled?.(site, null)
         } catch (e) {
-          console.warn('[ebay] returns poll failed', site, e instanceof Error ? e.message : 'unknown')
+          const why = e instanceof Error ? e.message : 'unknown'
+          console.warn('[ebay] returns poll failed', site, why)
+          // Staff hear of it through the channel's alerts.
+          await opts.returnsPolled?.(site, why).catch(() => {})
         }
       }
       return events

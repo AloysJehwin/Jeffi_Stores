@@ -27,6 +27,7 @@ export function ebayKitAdapter(creds: Parameters<MarketplaceKit['adapter']>[0]):
       return (await skuRows()).filter(r => want.has(r.ourSku))
     },
     stopped: async ourSkus => (await import('./store')).stoppedSkus(ourSkus),
+    returnsPolled: async (site, failure) => (await import('./store')).noteReturnsPoll(site, failure),
     ourSkus: async ebaySkus => (await import('./store')).ourSkusFor(ebaySkus),
     sent: async rows => (await import('./store')).recordSent(rows),
     storedRate: async (orderId, currency) => (await import('./store')).storedRate(orderId, currency),

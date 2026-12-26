@@ -232,3 +232,21 @@ export async function saveListingRows(rows: { productId: string; variantId: stri
     )
   }
 }
+
+/** Sites whose returns poll failed last time, with eBay's words; a site that works again leaves the list. */
+export async function noteReturnsPoll(site: string, failure: string | null): Promise<void> {
+  await query(
+    `INSERT INTO site_settings (key, value, updated_at) VALUES ('ebay_returns_poll', $1, now())
+     ON CONFLICT (key) DO UPDATE SET value = (COALESCE(NULLIF(site_settings.value, ''), '{}')::jsonb - $2::text || $1::jsonb)::text, updated_at = now()`,
+    [JSON.stringify(failure ? { [site]: failure.slice(0, 300) } : {}), site]
+  )
+}
+
+export async function failedReturnPolls(): Promise<Record<string, string>> {
+  const v = await queryOne<{ value: string }>(`SELECT value FROM site_settings WHERE key = 'ebay_returns_poll'`)
+  try {
+    return JSON.parse(v?.value || '{}')
+  } catch {
+    return {}
+  }
+}

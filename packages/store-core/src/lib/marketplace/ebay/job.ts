@@ -10,7 +10,7 @@ import { parseSites, siteById } from './config'
 import { limitLeft } from './limits'
 import { parsePriceRules } from './pricing'
 import { ebayRateSource, type RateSource } from './rates'
-import { lastSent, listedTotals, offeredProductIds, recordSent, skuRows, typedPrices } from './store'
+import { failedReturnPolls, lastSent, listedTotals, offeredProductIds, recordSent, skuRows, typedPrices } from './store'
 import { planPriceStock, sendPriceStock } from './sync'
 
 // eBay's own step at the end of the shared sync (orders, payouts and stock run there): each site gets the prices that
@@ -70,7 +70,18 @@ export async function ebayAfterSync(a: Pick<EbayAdapter, 'client' | 'limits'>, c
     const amount = totals.filter(t => siteById(t.site)?.currency === limit.currency).reduce((n, t) => n + t.amount, 0)
     left = limitLeft(limit, { quantity: totals.reduce((n, t) => n + t.quantity, 0), amount })
   }
-  return { counts, findings: [...ebayFindings({ fields: creds.fields, limit, left }), ...(await waitingForRate())] }
+  return { counts, findings: [...ebayFindings({ fields: creds.fields, limit, left }), ...(await waitingForRate()), ...returnPollFindings(await failedReturnPolls())] }
+}
+
+/** A site whose returns could not be read: returns there may wait unseen. */
+export function returnPollFindings(failed: Record<string, string>): Finding[] {
+  return Object.entries(failed).map(([site, why]) => ({
+    rule: 'ebay_returns_poll',
+    key: `ebay_returns_poll:${site}`,
+    severity: 'warning' as const,
+    title: `eBay returns on ${siteById(site)?.name ?? site} could not be read`,
+    message: `The last sync could not read returns there (${why}). New returns may wait unseen until it works again; check them in eBay's Seller Hub meanwhile.`,
+  }))
 }
 
 /** Orders kept for want of a rate: one alert per currency, until a rate is typed or the day's rate arrives. */
