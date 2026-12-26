@@ -42,4 +42,12 @@ test.describe('admin signed in (UI)', () => {
     await expectPageVisible(page)
     expect(errors()).toEqual([])
   })
+
+  // Only a browser with the real stylesheet can tell: the menu was in the page, its rules kept it hidden.
+  test('on a phone the page keeps its actions behind "…", and the menu opens', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 })
+    await page.goto(`${ADMIN}/products/${PRODUCT_ID}/view`)
+    await page.getByRole('button', { name: 'More actions' }).filter({ visible: true }).first().click()
+    await expect(page.getByRole('menuitem').filter({ visible: true }).first()).toBeVisible()
+  })
 })

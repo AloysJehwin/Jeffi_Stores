@@ -400,6 +400,15 @@ function foldBoxes(panel: HTMLElement): HTMLElement[] {
   return Array.from(panel.children).flatMap(boxes).filter(b => b.matches(CONTROL) || !!b.querySelector(CONTROL))
 }
 
+/** A box's rows: the box itself, a pair of controls side by side (view and download), else the first control inside. */
+function rowsOf(b: HTMLElement): HTMLElement[] {
+  if (b.matches(CONTROL)) return [b]
+  const own = (Array.from(b.children) as HTMLElement[]).filter(c => c.matches(CONTROL))
+  if (own.length > 1) return own
+  const first = b.querySelector<HTMLElement>(CONTROL)
+  return first ? [first] : []
+}
+
 type Marked = { role: string | null; tabindex: string | null; box: HTMLElement }
 
 function unmarkItem(el: HTMLElement, m: Marked) {
@@ -433,15 +442,14 @@ function useFoldMenu(box: React.RefObject<HTMLDivElement | null>, panel: React.R
     const keep = new Set<HTMLElement>()
     if (menu) {
       for (const b of boxes) {
-        const ctl = b.matches(CONTROL) ? b : b.querySelector<HTMLElement>(CONTROL)
-        if (!ctl) continue
-        keep.add(ctl)
-        if (marked.current.has(ctl)) continue
-        marked.current.set(ctl, { role: ctl.getAttribute('role'), tabindex: ctl.getAttribute('tabindex'), box: b })
-        ctl.setAttribute('role', 'menuitem')
-        ctl.setAttribute('tabindex', '-1')
-        ctl.setAttribute('data-fold-item', '')
-        if (b !== ctl) b.setAttribute('data-fold-box', '')
+        for (const ctl of rowsOf(b)) {
+          keep.add(ctl)
+          if (marked.current.has(ctl)) continue
+          marked.current.set(ctl, { role: ctl.getAttribute('role'), tabindex: ctl.getAttribute('tabindex'), box: b })
+          ctl.setAttribute('role', 'menuitem')
+          ctl.setAttribute('tabindex', '-1')
+          ctl.setAttribute('data-fold-item', '')
+        }
       }
     } else setOpen(false)
     // Gone, hidden or back inline: what was theirs goes back.
@@ -449,6 +457,10 @@ function useFoldMenu(box: React.RefObject<HTMLDivElement | null>, panel: React.R
       if (keep.has(el)) return
       unmarkItem(el, m)
       marked.current.delete(el)
+    })
+    // Last: two rows can share a box, and one of them may just have gone.
+    marked.current.forEach((m, el) => {
+      if (m.box !== el) m.box.setAttribute('data-fold-box', '')
     })
   }, [panel])
 
@@ -488,6 +500,8 @@ function useFoldMenu(box: React.RefObject<HTMLDivElement | null>, panel: React.R
       if (!text && name) el.setAttribute('data-fold-name', name)
       else el.removeAttribute('data-fold-name')
     }
+    // Opened near the lower edge of the screen, the menu scrolls into it.
+    panel.current.scrollIntoView?.({ block: 'nearest' })
     const f = focusOnOpen.current
     focusOnOpen.current = null
     const list = items()

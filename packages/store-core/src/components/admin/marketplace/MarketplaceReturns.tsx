@@ -8,6 +8,7 @@ import MobileCard from '@/components/admin/MobileCard'
 import RowActions, { type RowAction } from '@/components/admin/RowActions'
 import { Badge, api, money, when } from '@/components/admin/kit/core'
 import { DataTable, type DataCol } from '@/components/admin/kit/data-table'
+import { SegmentedControl } from '@/components/admin/kit/segmented'
 import { useActionToast } from '@/components/admin/kit/toast'
 import { usePrompt } from '@/contexts/ConfirmContext'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
@@ -151,18 +152,14 @@ export default function MarketplaceReturns({ channel }: { channel: Channel | 'am
       exportKey={`${channel}.returns`}
       toolbar={
         <>
-          <div className="flex w-fit h-control gap-0.5 rounded-lg border border-border-default bg-surface-elevated p-0.5">
-          {(['open', 'all'] as const).map(s => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => setScopeView(s)}
-              className={`flex items-center rounded-md px-3 text-xs font-medium ${scopeView === s ? 'bg-accent-500 text-white' : 'text-foreground-muted hover:text-foreground'}`}
-            >
-              {s === 'open' ? t('marketplace.returns.open') : t('marketplace.returns.all')}
-            </button>
-          ))}
-          </div>
+          <SegmentedControl
+            value={scopeView}
+            onChange={setScopeView}
+            options={[
+              { value: 'open', label: t('marketplace.returns.open') },
+              { value: 'all', label: t('marketplace.returns.all') },
+            ]}
+          />
           <AddListCards opener={cardsOpener} />
           <ExportButton exportKey={`${channel}.returns`} query={`scope=${scopeView}`} />
         </>

@@ -692,14 +692,14 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
 
 @media (max-width: 767.98px) {
   /* Two or more actions fold behind "…", and so does a customise action alone (CSS guesses before the script counts, so
-     the first paint has its height). */
+     the first paint has its height). :where, not :is: the guess must weigh less than the rule that opens the menu. */
   .action-corner {
     position: relative;
   }
-  .action-corner:is([data-fold='menu'], :not([data-fold]):has(> [data-fold-panel] > :nth-child(2)), :not([data-fold]):has(> [data-fold-panel] [data-fold-always])) > [data-fold-more] {
+  .action-corner:where([data-fold='menu'], :not([data-fold]):has(> [data-fold-panel] > :nth-child(2)), :not([data-fold]):has(> [data-fold-panel] [data-fold-always])) > [data-fold-more] {
     display: inline-flex;
   }
-  .action-corner:is([data-fold='menu'], :not([data-fold]):has(> [data-fold-panel] > :nth-child(2)), :not([data-fold]):has(> [data-fold-panel] [data-fold-always])) > [data-fold-panel] {
+  .action-corner:where([data-fold='menu'], :not([data-fold]):has(> [data-fold-panel] > :nth-child(2)), :not([data-fold]):has(> [data-fold-panel] [data-fold-always])) > [data-fold-panel] {
     display: none;
   }
   .action-corner[data-fold='menu'][data-open] > [data-fold-panel] {
@@ -718,8 +718,11 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   .action-corner[data-fold='menu'] [data-fold-item]:is([class*='text-red-'], [class*='border-red-']) {
     @apply text-red-600 dark:text-red-400;
   }
-  .action-corner[data-fold='menu'] [data-fold-item]:hover {
+  .action-corner[data-fold='menu'] [data-fold-item]:is(:hover, [aria-pressed='true']) {
     @apply bg-surface-secondary;
+  }
+  .action-corner[data-fold='menu'] [data-fold-item][aria-pressed='true'] {
+    @apply font-medium text-accent-600 dark:text-accent-400;
   }
   .action-corner[data-fold='menu'] [data-fold-item]:focus-visible {
     @apply outline-none ring-2 ring-inset ring-accent-500;

@@ -59,6 +59,32 @@ describe('ActionCorner on phones', () => {
     for (const i of items()) expect(i).toHaveAttribute('tabindex', '-1')
   })
 
+  it('makes a row of each button of a pair', () => {
+    const { container } = render(
+      <ActionCorner className="flex">
+        <button type="button">Export</button>
+        <span>
+          <a href="/invoice/1">Invoice</a>
+          <a href="/invoice/1.pdf" aria-label="Download invoice PDF">
+            <svg aria-hidden />
+          </a>
+        </span>
+      </ActionCorner>
+    )
+    expect(items().map(i => i.textContent || i.getAttribute('aria-label'))).toEqual(['Export', 'Invoice', 'Download invoice PDF'])
+    fireEvent.click(more(), { detail: 1 })
+    expect(screen.getByRole('menuitem', { name: 'Download invoice PDF' })).toHaveAttribute('data-fold-name', 'Download invoice PDF')
+    expect(container.querySelectorAll('[data-fold-box]')).toHaveLength(1)
+  })
+
+  it('scrolls into view when it opens near the lower edge', () => {
+    corner()
+    const menu = screen.getByRole('menu')
+    menu.scrollIntoView = vi.fn()
+    fireEvent.click(more(), { detail: 1 })
+    expect(menu.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+  })
+
   it('leaves a single action as it is', () => {
     const { container } = render(
       <ActionCorner className="flex">
