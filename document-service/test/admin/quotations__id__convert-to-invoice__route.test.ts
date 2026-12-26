@@ -294,7 +294,7 @@ describe('POST /api/admin/quotations/[id]/convert-to-invoice', () => {
     }
 
     // 2 × 100 at 18%, the GST switch on in both stores.
-    expect(await convert()).toEqual(['India', 'IN', 200, 36, 236])
+    expect(await convert()).toEqual(['India', 'IN', 236, 36, 236])
     vi.mocked(queryOne).mockResolvedValueOnce(FINAL_QUOTATION as any).mockResolvedValueOnce(null as any)
     vi.mocked(getSiteControls).mockResolvedValue({ region: { country: 'DE', isIndia: false, ...defaultsForCountry('DE') } } as any)
     expect(await convert()).toEqual(['Germany', 'DE', 200, 0, 200])
@@ -429,6 +429,21 @@ describe('POST /api/admin/quotations/[id]/convert-to-invoice', () => {
     expect(res.status).toBe(200)
     const order = client.query.mock.calls.find((c: any[]) => String(c[0]).includes('INSERT INTO orders'))!
     expect(order[1][17]).toBe(81347)
+  })
+
+  it("stores the order's subtotal with its GST, as every order holds it: the total the quote charged, a paisa of the lines' rounding included", async () => {
+    const { lineItemExGst: real } = await vi.importActual<any>('@/lib/catalog/pricing')
+    vi.mocked(lineItemExGst).mockImplementation(real)
+    // Two typed lines of 10.0035 at 18 %: 11.80 each with GST, 23.61 together as the quote rounds once.
+    const line = { ...QUOT_ITEMS[0], product_id: null, description: 'Fitting', unit: 'JOB', quantity: '1', rate: '10.0035', amount: '10.0035' }
+    vi.mocked(queryMany).mockResolvedValue([line, { ...line, id: 'qi-2' }] as any)
+    const client = makeTransactionClient()
+    vi.mocked(withTransaction).mockImplementation(async (fn: any) => fn(client))
+    const res = await POST(postReq({ paymentMode: 'cash' }), { params: Promise.resolve({ id: QUOT_ID }) })
+    expect(res.status).toBe(200)
+    const order = client.query.mock.calls.find((c: any[]) => String(c[0]).includes('INSERT INTO orders'))!
+    // subtotal, tax, total
+    expect([order[1][11], order[1][12], order[1][17]]).toEqual([23.61, 3.6, 23.61])
   })
 
   it('a paid QR conversion short of stock fails instead of saving a draft', async () => {
