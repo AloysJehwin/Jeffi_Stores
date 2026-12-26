@@ -128,6 +128,10 @@ export interface MarketplaceAdapter {
   hydrate?(event: PushEvent): Promise<PushEvent>
   /** The order an event describes, or null for events that are not about an order. */
   normalize(event: PushEvent): NormalizedOrder | null
+  /** An event about no order (an account deletion): handled here instead of normalize; true when it was. */
+  handleEvent?(event: PushEvent): Promise<boolean>
+  /** After the order an event describes was written: what the channel keeps beside it (eBay: the currency paid in, the label address). */
+  afterOrder?(orderId: string, order: NormalizedOrder): Promise<void>
   /** Tokens test() obtained that must be kept with the credentials. */
   session?(): Record<string, string> | null
   /** Tells the marketplace the orders were received, where it expects that. */
