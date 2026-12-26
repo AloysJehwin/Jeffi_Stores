@@ -91,17 +91,31 @@ async function byAging({ AGE_CASE }: InvoiceDays): Promise<ReceivableAgingRow[]>
   return AGING_KEYS.map(k => ({ key: k, ...(map.get(k) ?? { count: 0, amount: 0 }) }))
 }
 
+// One line per customer: the account; for an invoice without one, its GSTIN, else its phone (last ten digits, so a number
+// written with or without the country code is one; a single digit repeated is no number), its mail address, its name, else
+// the invoice itself. An invoice with an account never joins one without.
+const DIGITS = `regexp_replace(COALESCE(o.customer_phone, ''), '\\D', '', 'g')`
+const GSTIN = `NULLIF(upper(regexp_replace(COALESCE(o.buyer_gstin, ''), '\\s', '', 'g')), '')`
+const DEBTOR = `CASE WHEN o.user_id IS NOT NULL THEN 'u:' || o.user_id::text
+    WHEN ${GSTIN} IS NOT NULL THEN 'g:' || ${GSTIN}
+    WHEN length(${DIGITS}) >= 7 AND ${DIGITS} !~ '^(\\d)\\1*$' THEN 'p:' || right(${DIGITS}, 10)
+    WHEN NULLIF(lower(trim(o.customer_email)), '') IS NOT NULL THEN 'e:' || lower(trim(o.customer_email))
+    WHEN NULLIF(lower(trim(o.customer_name)), '') IS NOT NULL THEN 'n:' || lower(trim(o.customer_name))
+    ELSE 'o:' || o.id::text END`
+/** A line's value from its newest open invoice that has one. */
+const NEWEST = (col: string) => `(array_agg(${col} ORDER BY (NULLIF(${col}, '') IS NULL), ${INV} DESC, o.created_at DESC))[1]`
+
 async function topDebtors({ DAYS }: InvoiceDays): Promise<ReceivableDebtorRow[]> {
   const rows = await queryMany<Record<string, string | number | null>>(
     `SELECT MIN(o.user_id::text) AS user_id,
-       (array_agg(o.id::text ORDER BY o.created_at DESC))[1] AS order_id,
-       MIN(o.customer_name) AS customer_name,
-       MIN(o.customer_phone) AS customer_phone,
+       (array_agg(o.id::text ORDER BY ${INV} DESC, o.created_at DESC))[1] AS order_id,
+       ${NEWEST('o.customer_name')} AS customer_name,
+       ${NEWEST('o.customer_phone')} AS customer_phone,
        COUNT(*) AS invoice_count,
        COALESCE(SUM(o.total_amount), 0) AS outstanding,
        MAX(${DAYS}) AS oldest_days
      FROM orders o WHERE ${OPEN}
-     GROUP BY o.user_id ORDER BY outstanding DESC LIMIT 10`
+     GROUP BY ${DEBTOR} ORDER BY outstanding DESC, oldest_days DESC, order_id LIMIT 10`
   ).catch(() => [])
   return rows.map(r => ({
     user_id: (r.user_id as string | null) ?? null,

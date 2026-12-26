@@ -133,7 +133,7 @@ function Body({ d, onChanged }: { d: Receivables; onChanged: () => void }) {
           {r.customer_name || t('financial.receivables.guest')}
           {r.customer_phone &&
             (india ? (
-              <span className="ms-2 text-xs text-foreground-muted">+91 {r.customer_phone}</span>
+              <span className="ms-2 text-xs text-foreground-muted">+91 {r.customer_phone.replace(/\D/g, '').slice(-10)}</span>
             ) : (
               <span className="ms-2 text-xs text-foreground-muted"><Ltr>{r.customer_phone}</Ltr></span>
             ))}

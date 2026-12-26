@@ -83,6 +83,15 @@ describe('ReceivablesTab', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/admin/orders/o2/payment-status', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ payment_status: 'paid' }) }))
   })
 
+  it('shows a debtor\'s phone once with the country code, however it was typed', () => {
+    const debtor = { user_id: null, order_id: 'o9', customer_name: 'Devi Sample', customer_phone: '+91 90000 00061', outstanding: 1944.5, invoice_count: 2, oldest_days: 40 }
+    api.data = { ...OWED, top_debtors: [debtor] }
+    render(asAdmin(<ReceivablesTab />))
+    const link = screen.getByRole('link', { name: /Devi Sample/ })
+    expect(link).toHaveTextContent('Devi Sample+91 9000000061')
+    expect(link).toHaveAttribute('href', '/admin/orders/o9/view')
+  })
+
   it('says so when nothing is owed', () => {
     api.data = { ...OWED, current: { outstanding: 0, invoice_count: 0, overdue: 0, avg_days: 0 }, by_aging: [], open_invoices: [] }
     render(asAdmin(<ReceivablesTab />))

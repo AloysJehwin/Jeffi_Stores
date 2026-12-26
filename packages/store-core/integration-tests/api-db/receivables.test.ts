@@ -39,6 +39,13 @@ describe.skipIf(!API_DB_ENABLED)('receivables owed today (real DB)', () => {
       [`RCV-${tag}-${name}`, status, payment, total, `Kunde ${name}`, days]
     )
   const mine = (rows: { order_number: string }[]) => rows.filter(r => r.order_number.startsWith(`RCV-${tag}-`))
+  /** An open invoice for a customer as staff typed it. */
+  const billed = (no: string, days: number, total: number, who: { name: string; phone?: string; gstin?: string; email?: string; user?: string }) =>
+    c.query(
+      `INSERT INTO orders (order_number, status, payment_status, source, subtotal, total_amount, customer_name, customer_phone, buyer_gstin, customer_email, user_id, invoice_date)
+       VALUES ($1, 'delivered', 'unpaid', 'online', $2, $2, $3, $4, $5, $6, $7, now() - make_interval(days => $8))`,
+      [`RCV-${tag}-${no}`, total, who.name, who.phone ?? null, who.gstin ?? null, who.email ?? null, who.user ?? null, days]
+    )
 
   beforeAll(async () => {
     requireTestDb()
@@ -101,5 +108,42 @@ describe.skipIf(!API_DB_ENABLED)('receivables owed today (real DB)', () => {
     const named = d.top_debtors.filter(r => r.customer_name.startsWith('Kunde '))
     expect(cents(named.reduce((s, r) => s + r.outstanding, 0))).toBe(10000)
     expect(Math.max(...named.map(r => r.oldest_days))).toBe(70)
+  })
+
+  it('gives each customer one line: the account, else the GSTIN, the phone however written, the mail address, the name', async () => {
+    const ACCOUNT = '00000000-0000-4000-a000-0000000000c1'
+    // One buyer twice, the phone written two ways; the newer invoice names her.
+    await billed('d1', 40, 944, { name: 'D. Sample', phone: '9000000061' })
+    await billed('d2', 10, 1000.5, { name: 'Devi Sample', phone: '+91 90000 00061' })
+    // A company by its GSTIN, whatever phone each invoice carries; the phone shown is the newest there is.
+    await billed('t1', 60, 127500, { name: 'Test Buyer Trading', gstin: '33AAACT1234B1Z5', phone: '8000000071' })
+    await billed('t2', 30, 500.25, { name: 'Test Buyer Trading', gstin: '33 aaact1234b1z5', phone: '8000000072' })
+    await billed('t3', 5, 99.75, { name: 'Test Buyer Trading Co', gstin: '33AAACT1234B1Z5' })
+    // An account with that same phone stays apart from the invoices typed without one.
+    await billed('a1', 15, 300, { name: 'API Customer', phone: '9000000061', user: ACCOUNT })
+    // Known by name only, written two ways; by mail address; a placeholder phone is no phone.
+    await billed('k1', 20, 75.75, { name: '  Kumar Stores ' })
+    await billed('k2', 3, 24.25, { name: 'kumar stores' })
+    await billed('e1', 25, 10.1, { name: 'Asha', email: 'Asha@Example.com' })
+    await billed('e2', 2, 9.9, { name: 'Asha R', email: ' asha@example.com ' })
+    await billed('z1', 1, 1, { name: 'Walk-in A', phone: '0000000000' })
+    await billed('z2', 1, 2, { name: 'Walk-in B', phone: '0000000000' })
+
+    const d = await overview({ from: '2001-01-01', to: '2001-01-31' })
+    expect(d.top_debtors.map(r => [r.customer_name, r.customer_phone, r.invoice_count, cents(r.outstanding), r.oldest_days, r.user_id])).toEqual([
+      ['Test Buyer Trading Co', '8000000072', 3, 12810000, 60, null],
+      ['Devi Sample', '+91 90000 00061', 2, 194450, 40, null],
+      ['API Customer', '9000000061', 1, 30000, 15, ACCOUNT],
+      ['kumar stores', null, 2, 10000, 20, null],
+      ['Asha R', null, 2, 2000, 25, null],
+      ['Walk-in B', '0000000000', 1, 200, 1, null],
+      ['Walk-in A', '0000000000', 1, 100, 1, null],
+    ])
+    // A line without an account opens its newest invoice.
+    const { rows } = await c.query(`SELECT id::text FROM orders WHERE order_number = $1`, [`RCV-${tag}-t3`])
+    expect(d.top_debtors[0].order_id).toBe(rows[0].id)
+    // The figure above stays what is owed, and the lines add up to it.
+    expect(cents(d.current.outstanding)).toBe(cents(d.top_debtors.reduce((s, r) => s + r.outstanding, 0)))
+    expect(d.current.invoice_count).toBe(12)
   })
 })
