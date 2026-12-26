@@ -13,7 +13,7 @@ import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { hasScope } from '@/lib/auth/scopes'
 import { getFilteredCategories } from '@/lib/queries'
-import { getCategoriesSummary, queryCategoryTree } from '@/lib/queries/category-list'
+import { categoryProductCounts, getCategoriesSummary, queryCategoryTree } from '@/lib/queries/category-list'
 import { CATEGORIES_ENTITY } from '@/lib/filters/entities/categories'
 import { CATEGORY_ALIASES, CATEGORY_FIELDS, CATEGORY_SEARCH } from '@/lib/filters/fields/categories'
 import { queryMany } from '@/lib/shared/db'
@@ -167,22 +167,7 @@ async function CategoryPendingDrafts() {
 
 async function CategoriesListContent({ resolvedSearchParams }: { resolvedSearchParams: SP }) {
   const q = normalizeQuery(CATEGORIES_ENTITY, resolvedSearchParams)
-  const [categories, productCountRows] = await Promise.all([
-    queryCategoryTree(q),
-    queryMany<{ category_id: string; parent_category_id: string | null; count: string; on_sale: number }>(
-      `SELECT p.category_id, c.parent_category_id, COUNT(*) as count, (COUNT(*) FILTER (WHERE NOT p.is_draft))::int AS on_sale
-         FROM products p JOIN categories c ON c.id = p.category_id
-        WHERE p.is_active = true GROUP BY p.category_id, c.parent_category_id`
-    ),
-  ])
-
-  const productCounts: Record<string, number> = {}
-  // What goes off sale with each category: its sub-categories' products too.
-  const onSale: Record<string, number> = {}
-  productCountRows.forEach(r => {
-    productCounts[r.category_id] = parseInt(r.count, 10)
-    for (const c of [r.category_id, r.parent_category_id]) if (c) onSale[c] = (onSale[c] ?? 0) + r.on_sale
-  })
+  const [categories, { productCounts, onSale }] = await Promise.all([queryCategoryTree(q), categoryProductCounts()])
 
   return (
     <CategoriesClient

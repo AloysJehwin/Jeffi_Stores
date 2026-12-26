@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server'
 import { ap } from '@/lib/shared/admin-path'
 import { getHost } from '@/lib/tenancy/get-host'
 import { getAllCategories } from '@/lib/queries'
+import { categoryProductCounts } from '@/lib/queries/category-list'
 import { queryOne } from '@/lib/shared/db'
 import CategoryForm from '@/components/admin/CategoryForm'
 import { Badge, FormPage, PageHeader } from '@/components/admin/kit'
@@ -58,7 +59,7 @@ export default async function EditCategoryPage({
     ? await Promise.all([draftBehind(categoryDrafts, lockId), draftsOf(categoryDrafts, id).then(d => d.length - 1)])
     : [null, 0]
 
-  const categories = await getAllCategories()
+  const [categories, counts] = await Promise.all([getAllCategories(), category.is_active ? categoryProductCounts() : null])
   const backUrl = back && back.startsWith('/admin/categories') ? back : '/admin/categories'
 
   const initialLock = await initialDraftLock('category', lockId)
@@ -91,6 +92,7 @@ export default async function EditCategoryPage({
           lockId={lockId}
           categories={categories || []}
           category={categoryForForm}
+          onSale={counts?.onSale[id]}
           action={updateCategory.bind(null, id, isDraft ? lockId : null)}
           backUrl={backUrl}
           isDraft={isDraft || isCreateDraft}

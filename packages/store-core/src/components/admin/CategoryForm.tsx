@@ -17,6 +17,7 @@ import { RequireWrite, RequireAi } from '@/contexts/AdminScopesContext'
 import { useEditSession } from '@/hooks/useEditSession'
 import { DraftLockBanner, FormButton, FormFooter, FormSection, LockedFieldset, fieldInputCls, useActionToast } from '@/components/admin/kit'
 import { useDraftLock } from '@/hooks/useDraftLock'
+import { useOffSaleConfirm } from '@/hooks/useOffSaleConfirm'
 import type { DraftLockState } from '@/lib/client/draft-lock-client'
 import { submittedData } from '@/lib/client/submitted-data'
 
@@ -106,6 +107,8 @@ interface CategoryFormProps {
   initialLock?: DraftLockState | null
   /** The draft being edited (its lock id); the category id for a create-draft. */
   lockId?: string | null
+  /** Products on sale that go off with the category. */
+  onSale?: number
 }
 
 function IconPreview({ name, className }: { name: string; className?: string }) {
@@ -281,6 +284,7 @@ export default function CategoryForm({
   discardAction,
   initialLock,
   lockId,
+  onSale = 0,
 }: CategoryFormProps) {
   const t = useTranslations('admin.commerce')
   const india = useStoreIsIndia()
@@ -319,6 +323,7 @@ export default function CategoryForm({
     category?.replacement_window_days ?? parentCat?.replacement_window_days ?? 7
   )
   const nameRef = useRef<HTMLInputElement>(null)
+  const confirmOffSale = useOffSaleConfirm()
   const lockKey = lockId ?? category?.id ?? null
   const lock = useDraftLock({ resourceType: 'category', resourceId: lockKey, initial: initialLock })
   const edit = useEditSession({ resourceType: 'category', resourceId: lockKey, lock })
@@ -349,9 +354,11 @@ export default function CategoryForm({
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    const data = submittedData(e)
+    if (!isActive && data.get('intent') !== 'draft' && !(await confirmOffSale(categoryName, onSale))) return
     setIsSubmitting(true)
     try {
-      await action(submittedData(e))
+      await action(data)
     } catch (err: any) {
       if (err?.digest?.startsWith('NEXT_REDIRECT')) throw err
       toast.error(t('categoryForm.errors.saveFailed'))
