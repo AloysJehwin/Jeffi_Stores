@@ -154,6 +154,15 @@ CREATE TABLE public.orders (
     paid_at timestamp with time zone,
     -- How it was paid, where that differs from the order's terms (payment_mode); NULL = its payment says, or the terms.
     paid_via character varying(50),
+    -- A sale abroad of an Indian store (packages/gst export.ts): 'lut' = without tax under a letter of undertaking,
+    -- 'igst' = with IGST; NULL = no export.
+    export_type text,
+    -- The number of that letter, so the invoice of an earlier year keeps it.
+    export_lut_no character varying(40),
+    -- Its shipping bill, once customs gave one.
+    export_port_code character varying(10),
+    export_shipping_bill_no character varying(20),
+    export_shipping_bill_date date,
     CONSTRAINT orders_shipment_status_check CHECK (((shipment_status IS NULL) OR (shipment_status = ANY (ARRAY['created'::text, 'picked_up'::text, 'in_transit'::text, 'out_for_delivery'::text, 'delivery_attempted'::text, 'delivered'::text, 'rto_initiated'::text, 'rto_in_transit'::text, 'rto_out_for_return'::text, 'rto_delivered'::text]))))
 );
 
