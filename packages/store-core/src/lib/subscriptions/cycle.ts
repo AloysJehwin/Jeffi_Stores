@@ -5,6 +5,7 @@ import { getBusinessValues, getFeatureFlags } from '@/lib/catalog/site-controls'
 import { resolveCheckoutEdd } from '@/lib/shipping/edd-resolve'
 import { lineExtraDays, optionDelivery } from '@/lib/shipping/option-delivery'
 import { grantOrderEntitlements } from '@/lib/orders/entitlements'
+import { recordBuyerTaxId } from '@/lib/orders/business-buyer'
 import { afterOrderCommitted } from '@/lib/orders/after-commit'
 import { createDraftInvoice, generateOrderInvoice } from '@/lib/documents/invoice'
 import { notifyAccessGranted } from '@/lib/shared/notify'
@@ -270,6 +271,9 @@ export async function commitCycle(input: CommitCycleInput): Promise<CommitCycleR
         !isDigital,
       ]
     )
+
+    // India's, as its currency above.
+    await recordBuyerTaxId(client, order.id, user, INDIA_REGION.country)
 
     await client.query(
       `INSERT INTO payments (order_id, payment_method, payment_gateway, transaction_id, amount, status, gateway_response)

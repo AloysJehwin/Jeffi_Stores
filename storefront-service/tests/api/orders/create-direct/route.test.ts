@@ -1061,17 +1061,24 @@ describe('POST /api/orders/create-direct — shipping zones abroad', () => {
     expect(insert.filter(v => typeof v === 'string' && v.startsWith('{')).map(v => JSON.parse(v as string).address_line2)).toEqual(['Flat 5', 'Flat 5'])
   })
 
-  it("puts a business buyer's tax ID on the order abroad, and leaves an Indian and a private buyer's alone", async () => {
+  it("puts a business buyer's tax ID on the order, in India only a GSTIN, and leaves a private buyer's alone", async () => {
     const steps = () => client.query.mock.calls.filter((c: any[]) => String(c[0]).includes('SET buyer_gstin')).map((c: any[]) => c[1])
     const business = { ...MOCK_USER, user_type: 'business' }
+    const mumbai = { postalCode: '400001', state: 'MH' }
     const berlin = { postalCode: '10117', country: 'DE', city: 'Berlin' }
-    expect((await buy({ postalCode: '400001', state: 'MH' }, business)).status).toBe(200)
+    const typed = (gst_number: string) => client.query.mockResolvedValue({ rows: [{ id: 'order-created', order_number: 'ORD-001', total_amount: '1000', status: 'pending', gst_number }] })
+    typed('Applied for')
+    expect((await buy(mumbai, business)).status).toBe(200)
+    typed(' 33aaaps1234s1zh ')
+    expect((await buy(mumbai)).status).toBe(200)
+    expect(steps()).toEqual([])
+    expect((await buy(mumbai, business)).status).toBe(200)
+    expect(steps()).toEqual([['order-created', '33AAAPS1234S1ZH']])
 
     store.region = GERMANY
     expect((await buy(berlin)).status).toBe(200)
-    expect(steps()).toEqual([])
     expect((await buy(berlin, business)).status).toBe(200)
-    expect(steps()).toEqual([['order-created']])
+    expect(steps().slice(1)).toEqual([['order-created']])
   })
 
   it('refuses an order without an address abroad, where India places it at the amount shown', async () => {
