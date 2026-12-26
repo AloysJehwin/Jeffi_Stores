@@ -793,6 +793,10 @@ body:has([data-bottom-bar='cart'], [data-bottom-bar='checkout']):has([data-botto
   [data-card] [data-list-card]:last-child {
     border-bottom-width: 0;
   }
+  /* Its "…" (44 px wide, the mark 12 px inside) follows the words to the edge, else it touches the amount beside it. */
+  [data-card] [data-list-card] > [data-list-more] {
+    inset-inline-end: -0.75rem;
+  }
 
   /* Buttons that end a form or card share the width: one fills it, two share it, with more the main (last) one fills
      the first line and the others go two per line below it. In a dialog the main one fills the last line. */
