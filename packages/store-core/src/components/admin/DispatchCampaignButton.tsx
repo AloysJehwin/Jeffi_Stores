@@ -1,27 +1,19 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useCanWrite } from '@/contexts/AdminScopesContext'
 import { useToast } from '@/contexts/ToastContext'
 
-export default function DispatchCampaignButton({ id, scheduledAt }: { id: string; scheduledAt?: string | null }) {
+/** Sends a message now, on a press only: planned ones go out by the dispatch-mailer job, drafts wait. */
+export default function DispatchCampaignButton({ id }: { id: string }) {
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
   const router = useRouter()
   const { showToast } = useToast()
   const canWrite = useCanWrite('mailer:write')
   const t = useTranslations('admin.customers')
-
-  // Auto-dispatch if scheduled time has passed
-  useEffect(() => {
-    if (!canWrite) return
-    if (!scheduledAt) return
-    const due = new Date(scheduledAt) <= new Date()
-    if (!due) return
-    dispatch()
-  }, [])
 
   async function dispatch() {
     if (loading || done) return
