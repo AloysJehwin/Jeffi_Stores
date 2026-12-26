@@ -11,6 +11,9 @@ import type { CouponBenefit } from '@controller/lib/platform-coupons/types'
 export const API = '/api/controller/marketing/coupons'
 export const HOME = '/marketing/coupons'
 
+/** Two fields side by side where the form is wide enough: from lg its preview stands beside it. */
+export const pairCls = 'grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2'
+
 /** Whole rupees, as the portal writes them. */
 export function useRupees(): (inr: number) => string {
   const money = usePlatformMoney()

@@ -88,6 +88,8 @@ describe.skipIf(!API_DB_ENABLED)('coupons in the console (real DB)', () => {
     expect(await call('PATCH', `/${other.id}`, { code: `MADE-${tag}` })).toMatchObject({ status: 409, problem: 'codeTaken' })
     expect(await call('POST', '', { code: `BAD-${tag}`, name: 'Bad', benefits: [{ ...design, percentOff: 0 }] })).toMatchObject({ status: 400, problem: 'percent', field: 'benefits.0.percentOff' })
     expect(await call('POST', '', { code: `BAD-${tag}`, name: 'Bad', benefits: [design, { ...plan, plans: ['no-such-plan'] }] })).toMatchObject({ status: 400, problem: 'planUnknown', field: 'benefits.1.plans' })
+    // A page's address with a word for an id finds nothing instead of failing.
+    expect(await admin.getCoupon('new')).toBeNull()
   })
 
   it('counts who took it and what they saved', async () => {

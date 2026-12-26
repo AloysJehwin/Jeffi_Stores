@@ -9,7 +9,7 @@ import { SHOWCASE_MULTILINGUAL_PRICE_INR, SHOWCASE_PRICE_INR } from '@/lib/showc
 import { DESIGN_PRICES } from '@controller/lib/site-studio/allowance'
 import { toCoupon } from './claims'
 import type { CouponPrices } from './cost'
-import { CouponInput, asInput, couponProblems, couponState, dayEnd, dayStart, sameBenefits, type CouponProblem, type CouponState } from './schema'
+import { CouponInput, asInput, couponProblems, couponState, dayEnd, dayStart, isCouponId, sameBenefits, type CouponProblem, type CouponState } from './schema'
 import type { CouponBenefit, CouponSource, CouponStatus, PlatformCoupon } from './types'
 
 // The console's side of the coupons: making and changing them, and what became of them. Owners take and use them in
@@ -78,6 +78,7 @@ export async function listCoupons(f: { state?: string; search?: string } = {}): 
 }
 
 export async function getCoupon(id: string): Promise<AdminCoupon | null> {
+  if (!isCouponId(id)) return null
   const r = (await controlPlanePool().query(`${COUPONS} WHERE p.id = $1`, [id])).rows[0]
   return r ? toAdminCoupon(r) : null
 }

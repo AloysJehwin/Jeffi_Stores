@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireController } from '@/lib/controller-auth/gate'
 import { couponTakers, deleteCoupon, getCoupon, setCouponStatus, updateCoupon } from '@controller/lib/platform-coupons/admin'
+import { isCouponId } from '@controller/lib/platform-coupons/schema'
 import { COUPON_STATUSES } from '@controller/lib/platform-coupons/types'
 
 export const dynamic = 'force-dynamic'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 type Ctx = { params: Promise<{ id: string }> }
 
 const notFound = () => NextResponse.json({ error: 'No such coupon', problem: 'gone' }, { status: 404 })
@@ -25,7 +25,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
   const me = await requireController(req, 'marketing:read')
   if (me instanceof NextResponse) return me
   const { id } = await params
-  if (!UUID.test(id)) return notFound()
+  if (!isCouponId(id)) return notFound()
   try {
     const [coupon, takers] = await Promise.all([getCoupon(id), couponTakers(id)])
     return coupon ? NextResponse.json({ coupon, takers }) : notFound()
@@ -39,7 +39,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   const me = await requireController(req, 'marketing:write')
   if (me instanceof NextResponse) return me
   const { id } = await params
-  if (!UUID.test(id)) return notFound()
+  if (!isCouponId(id)) return notFound()
   const body = await req.json().catch(() => null)
   if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ error: 'Nothing to change' }, { status: 400 })
   const by = { userId: me.userId, email: me.email, request: req }
@@ -57,7 +57,7 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
   const me = await requireController(req, 'marketing:write')
   if (me instanceof NextResponse) return me
   const { id } = await params
-  if (!UUID.test(id)) return notFound()
+  if (!isCouponId(id)) return notFound()
   try {
     const r = await deleteCoupon(id, { userId: me.userId, email: me.email, request: req })
     return r.ok ? NextResponse.json({ ok: true }) : answer(r)

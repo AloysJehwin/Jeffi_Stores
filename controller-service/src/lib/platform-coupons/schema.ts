@@ -22,7 +22,7 @@ const whole = (min: number, max: number, problem: CouponProblem) => z.number(pro
 const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v)
 const day = z.string().refine(isDay, p('day')).nullable().default(null)
 
-const benefit = z.discriminatedUnion('kind', [
+export const BenefitInput = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('design'), design: z.enum(['ai', 'theme', 'any']), percentOff: whole(1, 100, 'percent') }),
   z
     .object({
@@ -47,7 +47,7 @@ export const CouponInput = z
     name: z.string().trim().min(1, p('name')).max(COUPON_LIMITS.nameMax, p('name')),
     note: z.string().trim().max(COUPON_LIMITS.noteMax, p('note')).transform(v => v || null).nullable().default(null),
     benefits: z
-      .array(benefit)
+      .array(BenefitInput)
       .min(1, p('noBenefit'))
       .max(COUPON_LIMITS.benefits, p('tooManyBenefits'))
       .superRefine((list, ctx) => {
@@ -71,6 +71,8 @@ export const CouponInput = z
   })
   .refine(c => !c.startsOn || !c.endsOn || c.startsOn <= c.endsOn, { message: p('dayOrder'), path: ['endsOn'] })
 export type CouponInput = z.output<typeof CouponInput>
+
+export const isCouponId = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
 
 /** Its problems by field ('benefits.0.percentOff'), the first of each. */
 export function couponProblems(error: z.ZodError): Record<string, CouponProblem> {
