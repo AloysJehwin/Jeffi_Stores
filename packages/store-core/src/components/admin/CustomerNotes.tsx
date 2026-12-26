@@ -192,7 +192,7 @@ export default function CustomerNotes({
                 key={tag}
                 type="button"
                 onClick={() => toggleTag(tag)}
-                className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors max-md:relative max-md:hit-44 ${tags.includes(tag) ? 'bg-accent-500 text-white border-accent-500' : 'bg-surface border-border-secondary text-foreground-secondary hover:bg-surface-secondary'}`}
+                className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors max-md:relative max-md:min-h-control max-md:hit-44 ${tags.includes(tag) ? 'bg-accent-500 text-white border-accent-500' : 'bg-surface border-border-secondary text-foreground-secondary hover:bg-surface-secondary'}`}
               >
                 {tagLabel(tag)}
               </button>
