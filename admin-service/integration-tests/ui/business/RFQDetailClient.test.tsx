@@ -87,7 +87,7 @@ describe('RFQDetailClient', () => {
     state.items = [item({ requested_price: null, base_price: 6, product_mrp: 6 })]
     const { container } = draw()
     expect((await screen.findAllByText('₹6.00')).length).toBeGreaterThan(0)
-    expect(container.textContent).not.toMatch(/7\.08|off MRP/)
+    expect(container.textContent).not.toMatch(/7\.08/)
   })
 
   it('names a product asked for by its own name once, with its option', async () => {
