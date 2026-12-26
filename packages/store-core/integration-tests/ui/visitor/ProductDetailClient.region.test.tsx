@@ -131,4 +131,14 @@ describe('visitor product page payments by store region', () => {
     expect(screen.getByText('Easy Returns')).toBeInTheDocument()
     expect(screen.getByText('100% Genuine').closest('button')).toHaveClass('col-span-2')
   })
+
+  it('keeps "Secure Payment" on one line abroad, where no badges stand beside it', () => {
+    const { unmount } = render(<DeliveryInfo {...policy} />)
+    expect(screen.getByText('Secure Payment')).toHaveClass('w-10')
+    unmount()
+    store.region = GERMANY
+    render(<DeliveryInfo {...policy} />)
+    expect(screen.getByText('Secure Payment')).not.toHaveClass('w-10')
+    expect(screen.getByText('Secure Payment')).toHaveClass('whitespace-nowrap')
+  })
 })
