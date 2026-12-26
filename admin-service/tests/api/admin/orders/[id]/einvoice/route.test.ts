@@ -94,6 +94,14 @@ describe('einvoice route', () => {
       expect((upd[1] as unknown[])[5]).toBe('o1')
     })
 
+    it("names the day the invoice was made in India, not the server's", async () => {
+      vi.mocked(queryOne).mockResolvedValueOnce({ ...order, invoice_date: '2025-03-31T20:00:00Z' }).mockResolvedValueOnce(null)
+      vi.mocked(queryMany).mockResolvedValueOnce([]).mockResolvedValueOnce([])
+      vi.mocked(generateIRN).mockResolvedValue({ irn: 'IRN9', status: 'generated' } as never)
+      expect((await post()).status).toBe(200)
+      expect(vi.mocked(generateIRN).mock.calls[0][0].invoiceDate).toBe('01/04/2025')
+    })
+
     it('sends CGST and SGST of a line alike when its tax has an odd paisa', async () => {
       const line = (taxable: string, cgst: string, sgst: string, igst = '0') => ({ product_name: 'P', quantity: 1, unit_price: taxable, total_price: taxable, taxable_amount: taxable, cgst_amount: cgst, sgst_amount: sgst, igst_amount: igst, gst_rate: '18' })
       vi.mocked(queryOne).mockResolvedValueOnce({ ...order, taxable_amount: '199.67', cgst_amount: '17.98', sgst_amount: '17.96', total_amount: '235.61' }).mockResolvedValueOnce(null)

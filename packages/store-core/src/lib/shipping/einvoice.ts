@@ -10,6 +10,7 @@ export interface EInvoiceItem {
   unit: string
   unitPrice: number
   totalAmount: number
+  discount?: number
   assAmt: number
   gstRate: number
   igstAmt: number
@@ -45,6 +46,10 @@ export interface EInvoicePayload {
   cgstVal: number
   sgstVal: number
   igstVal: number
+  /** Beside the lines, tax in them: delivery and the cash fee, a discount on the order, and the paise that remain. */
+  othChrg?: number
+  discount?: number
+  rndOffAmt?: number
   totalInvVal: number
 }
 
@@ -152,7 +157,7 @@ function buildIRPPayload(p: EInvoicePayload): object {
       Unit: item.unit,
       UnitPrice: item.unitPrice,
       TotAmt: item.totalAmount,
-      Discount: 0,
+      Discount: item.discount ?? 0,
       AssAmt: item.assAmt,
       GstRt: item.gstRate,
       IgstAmt: item.igstAmt,
@@ -174,9 +179,9 @@ function buildIRPPayload(p: EInvoicePayload): object {
       IgstVal: p.igstVal,
       CesVal: 0,
       StCesVal: 0,
-      Discount: 0,
-      OthChrg: 0,
-      RndOffAmt: 0,
+      Discount: p.discount ?? 0,
+      OthChrg: p.othChrg ?? 0,
+      RndOffAmt: p.rndOffAmt ?? 0,
       TotInvVal: p.totalInvVal,
     },
     ...(p.exported

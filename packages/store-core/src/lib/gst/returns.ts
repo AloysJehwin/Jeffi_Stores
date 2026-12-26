@@ -7,6 +7,7 @@ import { buyerStateCode } from '@/lib/shipping/buyer-state'
 import { orderItemFactorSql, saleItemPiecesSql } from '@/lib/orders/unit-conversion'
 import { itcLines } from './input-tax'
 import { CASH_SALE_PAID, ORDER_PAID, STORE_STATE_CODE, gstCashSale, gstOrder, refundsInPeriod } from './invoice-set'
+import { countedQuantity } from './line-quantity'
 
 // GSTR-1 and GSTR-3B from the period's invoices as invoice-set.ts counts them: orders (every channel) and counter
 // cash sales, paid or not. The GST page and its exports both call these, so an export's totals are the page's
@@ -26,6 +27,8 @@ export interface GstItem {
   product_name: string
   hsn_code: string
   uqc: string
+  /** A digital product or a service bought with the goods. */
+  service?: boolean | null
   gst_rate: number | string
   quantity: number | string
   /** The single pieces in it: a box of 10 is 10 (order and counter lines; add-ons give the quantity). */
@@ -145,9 +148,6 @@ export function summarizeGstr1(rows: GstInvoice[]): Gstr1Summary {
   }
 }
 
-// The codes that count single pieces. A category with another one (BOX, KGS…) sells by that unit: the quantity stands.
-const PIECE_UQC = new Set(['NOS', 'PCS', 'UNT'])
-
 export function buildHsnSummary(rows: GstInvoice[]): HsnRow[] {
   const map: Record<string, { hsnCode: string; gstRate: number; uqc: string; qty: number; taxableVal: number; igst: number; cgst: number; sgst: number }> = {}
   for (const row of rows) {
@@ -157,7 +157,7 @@ export function buildHsnSummary(rows: GstInvoice[]): HsnRow[] {
       if (!map[key]) {
         map[key] = { hsnCode: item.hsn_code || '9999', gstRate: num(item.gst_rate ?? 18), uqc, qty: 0, taxableVal: 0, igst: 0, cgst: 0, sgst: 0 }
       }
-      map[key].qty += num(PIECE_UQC.has(uqc.toUpperCase()) ? (item.pieces ?? item.quantity) : item.quantity)
+      map[key].qty += countedQuantity(item)
       map[key].taxableVal += num(item.taxable_amount)
       map[key].igst += num(item.igst_amount)
       map[key].cgst += num(item.cgst_amount)
@@ -240,8 +240,9 @@ const CATS = (t: string) => `LEFT JOIN products p ON p.id = ${t}.product_id
 // HSN as the line resolves it, without the 9999 fallback: a 99xx code is a SAC, a service (UQC NA).
 const LINE_HSN = (t: string) => `COALESCE(NULLIF(${t}.hsn_code, ''), c.default_hsn_code, pc.default_hsn_code)`
 
-const ITEM_OBJ = (t: string, pieces = `${t}.quantity`) => `json_build_object(
+const ITEM_OBJ = (t: string, pieces = `${t}.quantity`, service = 'NULL') => `json_build_object(
           'product_name', ${t}.product_name,
+          'service', ${service},
           -- Lines saved without HSN fall back to the product's category default.
           'hsn_code', COALESCE(${LINE_HSN(t)}, '9999'),
           'uqc', CASE WHEN ${LINE_HSN(t)} LIKE '99%' THEN 'NA' ELSE COALESCE(NULLIF(c.default_uqc, ''), NULLIF(pc.default_uqc, ''), 'NOS') END,
@@ -258,11 +259,12 @@ const ITEM_OBJ = (t: string, pieces = `${t}.quantity`) => `json_build_object(
 const ITEM_JSON = (t: string, pieces?: string) => `${ITEM_OBJ(t, pieces)} ORDER BY ${t}.created_at`
 
 // Product add-ons (warranty, install) are in the order's tax totals, so they join its lines after the items.
-const ORDER_ITEMS_JSON = `(SELECT json_agg(x.j ORDER BY x.grp, x.created_at) FROM (
-               SELECT 0 AS grp, oi.created_at, ${ITEM_OBJ('oi', `oi.quantity * COALESCE(${orderItemFactorSql('oi')}, 1)`)} AS j FROM order_items oi ${CATS('oi')} WHERE oi.order_id = o.id
+const ORDER_ITEMS_JSON = `(SELECT json_agg(x.j ORDER BY x.grp, x.created_at, x.id) FROM (
+               SELECT 0 AS grp, oi.created_at, oi.id, ${ITEM_OBJ('oi', `oi.quantity * COALESCE(${orderItemFactorSql('oi')}, 1)`, 'oi.is_digital')} AS j FROM order_items oi ${CATS('oi')} WHERE oi.order_id = o.id
                UNION ALL
-               SELECT 1, ad.created_at, json_build_object(
+               SELECT 1, ad.created_at, ad.id, json_build_object(
                  'product_name', ad.name,
+                 'service', TRUE,
                  'hsn_code', COALESCE(NULLIF(ad.hsn_code, ''), '9999'),
                  'uqc', CASE WHEN ad.hsn_code LIKE '99%' THEN 'NA' ELSE 'NOS' END,
                  'gst_rate', COALESCE(ad.gst_rate, 18),
@@ -274,6 +276,16 @@ const ORDER_ITEMS_JSON = `(SELECT json_agg(x.j ORDER BY x.grp, x.created_at) FRO
                  'total_price', ad.total_price)
                  FROM order_item_addons ad WHERE ad.order_id = o.id
              ) x)`
+
+/** The lines of one order's invoice as the returns count them, for its e-invoice. */
+export const loadInvoiceLines = (orderId: string): Promise<GstItem[]> =>
+  queryMany<GstItem>(
+    `SELECT l.* FROM orders o CROSS JOIN LATERAL json_to_recordset(${ORDER_ITEMS_JSON}) AS l(
+       product_name text, hsn_code text, uqc text, service boolean, gst_rate numeric, quantity numeric, pieces numeric,
+       taxable_amount numeric, cgst_amount numeric, sgst_amount numeric, igst_amount numeric, total_price numeric)
+     WHERE o.id = $1`,
+    [orderId]
+  )
 
 // A counter sale is supplied at the store: its place of supply is the store's own state.
 const STORE_STATE = `(SELECT NULLIF(TRIM(value), '') FROM site_settings WHERE key = 'business_state' LIMIT 1)`
