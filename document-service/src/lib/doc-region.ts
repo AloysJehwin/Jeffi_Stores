@@ -1,4 +1,5 @@
-import { DATE_FORMAT, DEFAULT_CURRENCY, INDIA_REGION, calendarDay, currencyDigits, formatDate, formatMoney, numberTagFor, roundMoney, startOfZonedDay, zonedToday, type StoreRegion } from '@jeffi/i18n'
+import { isUnitSymbol, normUnit, unitSymbol } from '@jeffi/api-contracts'
+import { DATE_FORMAT, DEFAULT_CURRENCY, INDIA_REGION, calendarDay, currencyDigits, formatDate, formatMoney, numberTagFor, roundMoney, startOfZonedDay, zonedToday, type StoreRegion, type Translate } from '@jeffi/i18n'
 import { countryName } from './address-lines'
 import type { DocText } from './doc-text'
 import { round2 } from './gst'
@@ -72,6 +73,16 @@ export function quantityFormat(currency: string): (n: number, decimals?: number)
   const tag = numberTagFor(currency, 'en')
   return (n, decimals) =>
     n.toLocaleString(tag, decimals == null ? { maximumFractionDigits: 3 } : { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+}
+
+/** A line's unit on a paper: India's codes (NOS, KG) and English ones as before; in another language the shop's word
+ *  (Stk., ud., pce) from `units` (ui.units), area and volume symbols and the store's own words as written. */
+export function paperUnit(unit: string | null | undefined, india: boolean, units?: Translate | null): string {
+  if (india || !units) return unit ? unit.toUpperCase() : india ? 'NOS' : 'UNIT'
+  if (isUnitSymbol(unit)) return unitSymbol(unit)
+  const key = normUnit(unit || 'pc')
+  // i18n-keys: ui.units.*
+  return /^[a-z]+$/.test(key) && units.has(key) ? units(key) : (unit ?? '')
 }
 
 /** A calendar day as the online pages write it in English: '15 Jan 2026'. */

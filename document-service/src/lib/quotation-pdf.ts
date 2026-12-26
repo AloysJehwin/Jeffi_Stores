@@ -451,7 +451,8 @@ export async function generateQuotationPDF(
       { label: t('tally.col.description'), w: gst ? 172 : 216, align: 'left' as const },
       ...(gst ? [{ label: 'HSN/SAC', w: 44, align: 'center' as const }] : []),
       { label: t('tally.col.quantity'), w: 50, align: 'right' as const },
-      { label: t('tally.rate'), w: 54, align: 'right' as const },
+      // tally.rate also heads India's tax-rate columns: elsewhere the price column takes the unit-price word.
+      { label: t(india ? 'tally.rate' : 'page.rate'), w: 54, align: 'right' as const },
       { label: t('tally.col.per'), w: 24, align: 'center' as const },
       { label: t('tally.col.discPct'), w: 32, align: 'center' as const },
       { label: t('tally.col.amount'), w: 76, align: 'right' as const },
@@ -509,12 +510,13 @@ export async function generateQuotationPDF(
       tableTop = y
     }
 
-    function closePageTable(endY: number) {
+    // `clear`: the column lines left of the amount that a long total word crosses stop above its row.
+    function closePageTable(endY: number, clear?: { from: number; y: number }) {
       rect(doc, LM, tableTop, pw, endY - tableTop)
       let cx = LM
       for (let i = 0; i < cols.length - 1; i++) {
         cx += cols[i].w
-        vline(doc, cx, tableTop, endY)
+        vline(doc, cx, tableTop, clear && cx > clear.from && cx < amtX ? clear.y : endY)
       }
     }
 
@@ -636,6 +638,7 @@ export async function generateQuotationPDF(
     }
 
     hline(doc, LM, R, y)
+    const totalClear = { from: amtX - 12 - doc.font(FB).fontSize(8).widthOfString(t('tally.total')), y }
     doc
       .font(FB)
       .fontSize(8)
@@ -646,7 +649,7 @@ export async function generateQuotationPDF(
       .text(`${inr ? '₹' : currency} ${fmt2(total)}`, amtX + 2, y + 5, { width: amtW - 4, align: 'right', lineBreak: false })
     y += 20
 
-    closePageTable(y)
+    closePageTable(y, totalClear)
 
     // Amount in words is for rupees only.
     if (inr) {

@@ -326,6 +326,40 @@ describe('quotation-pdf', () => {
       expect(india).toContain('Raipur')
     })
 
+    it("heads a German quotation's price column Einzelpreis and keeps its total word clear of the column lines; an English one and an Indian store's read as before", async () => {
+      // A paper in another language wraps the text call: each render keeps the mock that records it.
+      const render = async (...args: Parameters<typeof generateQuotationPDF>) => {
+        let doc: any
+        let text: any
+        const make = vi.mocked(PDFDocument).getMockImplementation() as any
+        vi.mocked(PDFDocument).mockImplementationOnce(function (this: unknown, ...a: unknown[]) {
+          doc = make.apply(this, a)
+          // Words as wide as they print.
+          doc.widthOfString = vi.fn((s: string) => String(s).length * 4)
+          text = doc.text
+          return doc
+        } as any)
+        await generateQuotationPDF(...args)
+        // Column lines that run down to the table's foot.
+        const from = doc.moveTo.mock.calls as number[][]
+        const down = (doc.lineTo.mock.calls as number[][]).map((b, i) => [from[i], b]).filter(([a, b]) => a[0] === b[0] && b[1] > a[1])
+        const foot = Math.max(...down.map(([, b]) => b[1]))
+        return { lines: (text.mock.calls as any[][]).map(c => String(c[0])), full: down.filter(([, b]) => b[1] === foot).length }
+      }
+      const euro: QuotationData = { ...mockData, currency: 'EUR', subtotal: 1000, cgst_amount: 0, sgst_amount: 0, total_amount: 1000 }
+      const line = [{ ...mockItems[0], gst_rate: 0 }]
+      const german = await render({ ...euro, recipient_locale: 'de' }, line, { ...mockBusiness, region: DE })
+      expect(german.lines).toContain('Einzelpreis')
+      expect(german.lines).not.toContain('Satz')
+      const english = await render(euro, line, { ...mockBusiness, region: DE })
+      expect(english.lines).toContain('Rate')
+      // "Gesamtsumme" reaches past the discount column: its line stops above the total row, "Total" leaves it.
+      expect(german.full).toBe(english.full - 1)
+      // In India the word also heads the tax-rate columns of the HSN summary.
+      expect((await render({ ...mockData, recipient_locale: 'de' }, mockItems, mockBusiness)).lines).toContain('Satz')
+      vi.mocked(PDFDocument).mockClear()
+    })
+
     it('names the tax a German quotation holds, and adds an American one above the total', async () => {
       const row = { ...mockData, subtotal: 100, cgst_amount: 0, sgst_amount: 0 }
       await generateQuotationPDF({ ...row, currency: 'EUR', total_amount: 100, tax_lines: [{ name: 'VAT', rate: 19, taxable: 84.03, amount: 15.97 }], prices_include_tax: true }, mockItems, { ...mockBusiness, taxId: 'DE123456789', region: DE })
