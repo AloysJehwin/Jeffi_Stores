@@ -132,6 +132,8 @@
     "near": "அருகில்: {landmark}",
     "pin": "பின்: {code}",
     "noAddress": "அனுப்பும் முகவரி பதிவில் இல்லை",
+    "shipToReference": "குறிப்பு எண்: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "ஆர்டர் பொருட்கள்",
     "product": "பொருள்",
     "qty": "அளவு",

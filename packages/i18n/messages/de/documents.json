@@ -132,6 +132,8 @@
     "near": "In der Nähe von: {landmark}",
     "pin": "PLZ: {code}",
     "noAddress": "Keine Lieferadresse hinterlegt",
+    "shipToReference": "Ref.: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "BESTELLTE ARTIKEL",
     "product": "PRODUKT",
     "qty": "MENGE",

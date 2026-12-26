@@ -2478,6 +2478,27 @@
             "placeholder": "LOC…"
           }
         },
+        "ebay": {
+          "client_id": {
+            "label": "App ID (Client ID)",
+            "placeholder": "eBay డెవలపర్ ఖాతా › Application keys"
+          },
+          "client_secret": {
+            "label": "Cert ID (Client Secret)"
+          },
+          "ru_name": {
+            "label": "RuName (eBay Redirect URL పేరు)",
+            "placeholder": "User Tokens › Get a Token from eBay via Your Application"
+          },
+          "sites": {
+            "label": "eBay సైట్‌లు",
+            "placeholder": "EBAY_US,EBAY_GB,EBAY_DE"
+          },
+          "location_key": {
+            "label": "వస్తువులు పంపే ప్రదేశం పేరు",
+            "placeholder": "మొదటిసారి లిస్ట్ చేసినప్పుడు eBayలో తయారవుతుంది; అక్షరాలు, అంకెలు"
+          }
+        },
         "jiomart": {
           "connect_via": {
             "label": "కనెక్ట్ చేసే విధానం",
@@ -2825,6 +2846,10 @@
       },
       "amazon": {
         "needs": "Amazon Seller Central ఖాతా, మీ సొంత SP-API యాప్: దాని LWA క్లయింట్ ID, సీక్రెట్, యాప్ ID."
+      },
+      "ebay": {
+        "description": "మీరు అమ్మే ప్రతి సైట్ నుండి eBay ఆర్డర్లు, ఒక్కో సైట్ కరెన్సీలో ధరలు, ట్రాకింగ్, రిటర్న్‌లు, పేఅవుట్‌లు",
+        "needs": "eBay సెల్లర్ ఖాతా, developer.ebay.comలో మీ సొంత డెవలపర్ యాప్: దాని App ID, Cert ID, RuName."
       }
     },
     "offers": {
@@ -2892,6 +2917,102 @@
       "test": "పరీక్షించండి",
       "saveAndConnect": "సేవ్ చేసి కనెక్ట్ చేయండి",
       "disconnect": "డిస్‌కనెక్ట్ చేయండి",
+      "ebay": {
+        "title": "eBay ఎలా కనెక్ట్ అవుతుంది",
+        "keys": "మీ <link>eBay డెవలపర్ ఖాతాలో</link> Application keys తెరిచి, ఒక Production keyset సృష్టించండి (ముందుగా ప్రయత్నించడానికి Sandbox). పైన దాని App ID, Cert ID నమోదు చేయండి.",
+        "deletion": "Alerts & Notificationsలో Marketplace account deletion ఎంచుకుని, ఈ అడ్రస్, టోకెన్ నమోదు చేయండి. eBay అడ్రస్‌ను వెంటనే తనిఖీ చేస్తుంది; అడ్రస్ నుండి జవాబు వచ్చాకే లైవ్ కీలు పనిచేస్తాయి.",
+        "deletionAddress": "ఖాతా తొలగింపు నోటిఫికేషన్ అడ్రస్",
+        "copyDeletionAddress": "ఖాతా తొలగింపు నోటిఫికేషన్ అడ్రస్ కాపీ చేయండి",
+        "token": "Verification token",
+        "copyToken": "Verification token కాపీ చేయండి",
+        "tokenAfterSave": "ముందుగా కీలను సేవ్ చేయండి: టోకెన్ ఇక్కడ కనిపిస్తుంది.",
+        "ruName": "User Tokensలో ఒక eBay Redirect URL (RuName) జోడించండి. దాని Accepted URLలో ఈ అడ్రస్ నమోదు చేసి, తర్వాత పైన RuName నమోదు చేయండి.",
+        "callback": "Accepted URL",
+        "copyCallback": "Accepted URL కాపీ చేయండి",
+        "signIn": "సేవ్ చేసి, తర్వాత eBayతో సైన్ ఇన్ చేయండి. ఈ సైన్-ఇన్ సుమారు 18 నెలలు ఉంటుంది; ముగియడానికి 30 రోజుల ముందు మీకు గుర్తు చేస్తాం.",
+        "signInButton": "eBayతో సైన్ ఇన్ చేయండి",
+        "signInAgain": "eBayతో మళ్లీ సైన్ ఇన్ చేయండి",
+        "saveFirst": "సైన్ ఇన్ చేయడానికి ముందు కీలను సేవ్ చేయండి.",
+        "choose": "eBayకు వెళ్లే ఉత్పత్తులను ఎంచుకోండి. మీరు ఎంచుకునే వరకు ఏదీ లిస్ట్ కాదు.",
+        "signedIn": "eBayతో సైన్ ఇన్ అయ్యారు.",
+        "signedInUntil": "eBayతో సైన్ ఇన్ అయ్యారు, {date} వరకు చెల్లుతుంది.",
+        "categories": {
+          "title": "eBay కేటగిరీలు",
+          "none": "ముందుగా eBay కోసం ఉత్పత్తులను ఎంచుకోండి: వాటి కేటగిరీలు ఇక్కడ కనిపిస్తాయి.",
+          "uncategorised": "కేటగిరీ లేనివి",
+          "notChosen": "ఇంకా ఎంచుకోలేదు: ఈ కేటగిరీ ఉత్పత్తులు ఈ సైట్‌లో లిస్ట్ కావు.",
+          "find": "eBay కేటగిరీని వెతకండి",
+          "change": "మార్చండి",
+          "noSuggestions": "ఈ పదాలకు eBay ఏమీ సూచించడం లేదు."
+        },
+        "pricing": {
+          "title": "ఒక్కో సైట్ ధరలు",
+          "hint": "ఒక్కో సైట్ ధరను ఇలా లెక్కిస్తాం: స్టోర్ ధరను ఆ రోజు మారకపు రేటుతో సైట్ కరెన్సీలోకి మార్చి, మీ శాతం కలిపి, మీరు ఎంచుకున్న చివరి అంకెలకు రౌండ్ చేస్తాం. రోజువారీ రేటు లేని రోజుల్లో ధరలకు, ఆర్డర్లకు మీరు నమోదు చేసిన రేటు వాడతాం.",
+          "percent": "కలపండి (%)",
+          "ending": "ధర చివరి అంకెలు",
+          "noRounding": "రౌండ్ చేయవద్దు",
+          "typedRate": "1 {currency} = … {store}",
+          "typedOn": "{date}న నమోదు చేశారు",
+          "dailyRate": "ఈ రోజు మారకపు రేటు: {rate}",
+          "noRate": "రోజువారీ రేటు లేదు: ఒక రేటు నమోదు చేయండి, లేకపోతే ఈ కరెన్సీ ఆర్డర్లు వేచి ఉంటాయి",
+          "save": "సేవ్ చేయండి",
+          "saved": "సేవ్ అయింది"
+        },
+        "prices": {
+          "title": "eBay ధరలు",
+          "site": "సైట్",
+          "none": "ఈ సైట్‌లో ఇంకా ఏ ఉత్పత్తీ లిస్ట్ కాలేదు.",
+          "byRule": "నియమం ప్రకారం: {price} {currency}",
+          "typed": "మీరే నమోదు చేసిన ధర ({currency})",
+          "save": "సేవ్ చేయండి",
+          "useRule": "నియమాన్ని వాడండి"
+        },
+        "refund": {
+          "title": "రిటర్న్‌కు రీఫండ్ ఇవ్వండి",
+          "return": "రిటర్న్",
+          "choose": "రిటర్న్ ఎంచుకోండి",
+          "withhold": "రీఫండ్‌లో కోత (%)",
+          "why": "ఎందుకు",
+          "reasons": {
+            "RETURNED_ITEM_DAMAGED": "పాడై తిరిగి వచ్చింది",
+            "RETURNED_ITEM_USED": "వాడిన తర్వాత తిరిగి వచ్చింది",
+            "RETURNED_ITEM_MISSING_PARTS": "కొన్ని భాగాలు లేవు",
+            "OTHER": "ఇతర"
+          },
+          "ask": "రీఫండ్…",
+          "confirmTitle": "ఈ రీఫండ్ పంపాలా?",
+          "confirm": "కొనుగోలుదారుకు {amount} {currency} తిరిగి వస్తాయి (సుమారు {store} {storeCurrency}). eBay ఈ డబ్బును వెంటనే పంపుతుంది; దాన్ని వెనక్కి తీసుకోలేరు.",
+          "confirmNoRate": "కొనుగోలుదారుకు {amount} {currency} తిరిగి వస్తాయి. eBay ఈ డబ్బును వెంటనే పంపుతుంది; దాన్ని వెనక్కి తీసుకోలేరు.",
+          "send": "రీఫండ్ పంపండి",
+          "sent": "రీఫండ్ eBayకు పంపబడింది"
+        },
+        "cancel": {
+          "title": "eBay ఆర్డర్ రద్దు చేయండి",
+          "order": "ఆర్డర్",
+          "choose": "ఆర్డర్ ఎంచుకోండి",
+          "reason": "కారణం",
+          "chooseReason": "కారణం ఎంచుకోండి",
+          "reasons": {
+            "BUYER_REQUESTED": "కొనుగోలుదారు కోరడంతో",
+            "OUT_OF_STOCK": "స్టాక్ లేదు",
+            "SHIPPING_ADDRESS_ISSUES": "అడ్రస్‌లో సమస్య",
+            "UNPAID_CONTRACT": "చెల్లించలేదు"
+          },
+          "outOfStock": "“స్టాక్ లేదు” ఎంచుకుంటే eBayలో సెల్లర్‌గా మీ మంచి పేరు దెబ్బతింటుంది.",
+          "button": "ఆర్డర్ రద్దు చేయండి",
+          "confirm": "eBay ఆర్డర్‌ను రద్దు చేసి, కొనుగోలుదారుకు రీఫండ్ ఇస్తుంది. దీన్ని వెనక్కి తీసుకోలేరు.",
+          "done": "eBayలో రద్దయింది"
+        },
+        "limit": {
+          "title": "అమ్మకాల పరిమితి",
+          "none": "ఈ ఖాతాకు eBay నెలవారీ అమ్మకాల పరిమితి ఏదీ పెట్టలేదు.",
+          "items": "ఈ నెల మిగిలిన వస్తువులు",
+          "ofItems": "{count}లో",
+          "value": "మిగిలిన విలువ ({currency})",
+          "ofValue": "{amount} {currency}లో",
+          "reached": "పరిమితి చేరుకుంది: వచ్చే నెల వరకు లేదా పరిమితి పెరిగే వరకు eBay కొత్త లిస్టింగ్‌లను తీసుకోదు."
+        }
+      },
       "ajio": {
         "title": "AJIO ఎలా కనెక్ట్ అవుతుంది",
         "intro": "AJIO సెల్లర్లకు API ఇవ్వదు, కాబట్టి AJIOకు ఏదీ పంపబడదు, అక్కడి నుండి తీసుకోబడదు. మీరు AJIO Seller Central ఫైళ్లతో పని చేస్తారు.",

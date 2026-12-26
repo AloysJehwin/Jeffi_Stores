@@ -132,6 +132,8 @@
     "near": "जवळ: {landmark}",
     "pin": "पिन: {code}",
     "noAddress": "पाठवायचा पत्ता नोंदलेला नाही",
+    "shipToReference": "संदर्भ: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "ऑर्डरमधील वस्तू",
     "product": "उत्पादन",
     "qty": "नग",

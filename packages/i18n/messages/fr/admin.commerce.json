@@ -2587,7 +2587,7 @@
       "noOpen": "Aucun devis en cours",
       "cols": {
         "quote": "Devis",
-        "left": "Gauche",
+        "left": "Restant",
         "value": "Valeur",
         "quotes": "Devis",
         "quoted": "Montant des devis",

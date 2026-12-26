@@ -893,6 +893,27 @@
             "label": "ID Aplikasi"
           }
         },
+        "ebay": {
+          "client_id": {
+            "label": "App ID (Client ID)",
+            "placeholder": "Akun developer eBay › Application keys"
+          },
+          "client_secret": {
+            "label": "Cert ID (Client Secret)"
+          },
+          "ru_name": {
+            "label": "RuName (nama eBay Redirect URL)",
+            "placeholder": "User Tokens › Get a Token from eBay via Your Application"
+          },
+          "sites": {
+            "label": "Situs eBay",
+            "placeholder": "EBAY_US,EBAY_GB,EBAY_DE"
+          },
+          "location_key": {
+            "label": "Nama lokasi asal pengiriman",
+            "placeholder": "Dibuat di eBay saat Anda pertama kali menayangkan produk; huruf dan angka"
+          }
+        },
         "jiomart": {
           "connect_via": {
             "label": "Cara menghubungkan",
@@ -1080,6 +1101,10 @@
       },
       "amazon": {
         "needs": "Akun Amazon Seller Central dan aplikasi SP-API Anda sendiri: LWA client ID dan client secret-nya, serta ID aplikasi."
+      },
+      "ebay": {
+        "description": "Pesanan eBay dari semua situs tempat Anda berjualan, harga dalam mata uang tiap situs, pelacakan, pengembalian barang, dan pembayaran",
+        "needs": "Akun penjual eBay dan aplikasi developer Anda sendiri di developer.ebay.com: App ID, Cert ID, dan RuName-nya."
       }
     },
     "offers": {
@@ -1103,6 +1128,102 @@
       "sending": "Mengirim...",
       "test": "Uji",
       "disconnect": "Putuskan sambungan",
+      "ebay": {
+        "title": "Cara eBay terhubung",
+        "keys": "Di <link>akun developer eBay</link> Anda, buka Application keys dan buat Production keyset (Sandbox untuk mencoba dulu). Masukkan App ID dan Cert ID-nya di atas.",
+        "deletion": "Di Alerts & Notifications, pilih Marketplace account deletion, lalu masukkan alamat dan token ini. eBay langsung memeriksa alamatnya; kunci produksi baru berfungsi setelah alamat itu menjawab.",
+        "deletionAddress": "Alamat notifikasi penghapusan",
+        "copyDeletionAddress": "Salin alamat notifikasi penghapusan",
+        "token": "Verification token",
+        "copyToken": "Salin Verification token",
+        "tokenAfterSave": "Simpan kuncinya dulu: token muncul di sini.",
+        "ruName": "Di User Tokens, tambahkan eBay Redirect URL (RuName). Isi Accepted URL-nya dengan alamat ini, lalu masukkan RuName di atas.",
+        "callback": "Accepted URL",
+        "copyCallback": "Salin Accepted URL",
+        "signIn": "Simpan, lalu masuk dengan eBay. Sesi masuk ini berlaku sekitar 18 bulan; Anda diingatkan 30 hari sebelum berakhir.",
+        "signInButton": "Masuk dengan eBay",
+        "signInAgain": "Masuk lagi dengan eBay",
+        "saveFirst": "Simpan kuncinya sebelum masuk.",
+        "choose": "Pilih produk yang dikirim ke eBay. Tidak ada yang ditayangkan sampai Anda memilih.",
+        "signedIn": "Sudah masuk dengan eBay.",
+        "signedInUntil": "Sudah masuk dengan eBay, berlaku sampai {date}.",
+        "categories": {
+          "title": "Kategori eBay",
+          "none": "Pilih dulu produk untuk eBay: kategorinya muncul di sini.",
+          "uncategorised": "Tanpa kategori",
+          "notChosen": "Belum dipilih: produk kategori ini tidak ditayangkan di situs ini.",
+          "find": "Cari kategori eBay",
+          "change": "Ubah",
+          "noSuggestions": "eBay tidak menyarankan apa pun untuk kata-kata ini."
+        },
+        "pricing": {
+          "title": "Harga per situs",
+          "hint": "Harga tiap situs adalah harga toko dalam mata uangnya dengan kurs hari itu, ditambah persentase Anda, dibulatkan ke akhiran yang Anda pilih. Pada hari tanpa kurs harian, kurs yang Anda masukkan dipakai untuk harga dan untuk pesanan.",
+          "percent": "Tambah (%)",
+          "ending": "Harga berakhir dengan",
+          "noRounding": "Tanpa pembulatan",
+          "typedRate": "1 {currency} = … {store}",
+          "typedOn": "Dimasukkan pada {date}",
+          "dailyRate": "Kurs hari ini: {rate}",
+          "noRate": "Tidak ada kurs harian: masukkan satu, atau pesanan dalam mata uang ini menunggu",
+          "save": "Simpan",
+          "saved": "Tersimpan"
+        },
+        "prices": {
+          "title": "Harga eBay",
+          "site": "Situs",
+          "none": "Belum ada produk yang ditayangkan di situs ini.",
+          "byRule": "Menurut aturan: {price} {currency}",
+          "typed": "Harga manual ({currency})",
+          "save": "Simpan",
+          "useRule": "Pakai aturan"
+        },
+        "refund": {
+          "title": "Kembalikan dana untuk barang yang dikembalikan",
+          "return": "Pengembalian barang",
+          "choose": "Pilih pengembalian barang",
+          "withhold": "Tahan sebagian (%)",
+          "why": "Mengapa",
+          "reasons": {
+            "RETURNED_ITEM_DAMAGED": "Kembali dalam keadaan rusak",
+            "RETURNED_ITEM_USED": "Kembali dalam keadaan bekas pakai",
+            "RETURNED_ITEM_MISSING_PARTS": "Ada bagian yang hilang",
+            "OTHER": "Lainnya"
+          },
+          "ask": "Kembalikan dana…",
+          "confirmTitle": "Kirim pengembalian dana ini?",
+          "confirm": "Pembeli menerima kembali {amount} {currency} (sekitar {store} {storeCurrency}). eBay langsung mengirimnya; dana tidak bisa ditarik kembali.",
+          "confirmNoRate": "Pembeli menerima kembali {amount} {currency}. eBay langsung mengirimnya; dana tidak bisa ditarik kembali.",
+          "send": "Kirim pengembalian dana",
+          "sent": "Pengembalian dana dikirim ke eBay"
+        },
+        "cancel": {
+          "title": "Batalkan pesanan eBay",
+          "order": "Pesanan",
+          "choose": "Pilih pesanan",
+          "reason": "Alasan",
+          "chooseReason": "Pilih alasan",
+          "reasons": {
+            "BUYER_REQUESTED": "Atas permintaan pembeli",
+            "OUT_OF_STOCK": "Stok habis",
+            "SHIPPING_ADDRESS_ISSUES": "Masalah alamat",
+            "UNPAID_CONTRACT": "Belum dibayar"
+          },
+          "outOfStock": "Alasan Stok habis menurunkan reputasi Anda sebagai penjual di eBay.",
+          "button": "Batalkan pesanan",
+          "confirm": "eBay membatalkan pesanan dan mengembalikan dana pembeli. Tindakan ini tidak dapat dibatalkan.",
+          "done": "Dibatalkan di eBay"
+        },
+        "limit": {
+          "title": "Batas penjualan",
+          "none": "eBay tidak menetapkan batas penjualan bulanan untuk akun ini.",
+          "items": "Sisa barang bulan ini",
+          "ofItems": "dari {count}",
+          "value": "Sisa nilai ({currency})",
+          "ofValue": "dari {amount} {currency}",
+          "reached": "Batas sudah tercapai: eBay menolak listing baru sampai bulan depan atau sampai batasnya naik."
+        }
+      },
       "generate": "Buat token",
       "jiomart": {
         "filesTitle": "JioMart dengan file",

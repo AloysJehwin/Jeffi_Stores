@@ -132,6 +132,8 @@
     "near": "സമീപം: {landmark}",
     "pin": "പിൻ: {code}",
     "noAddress": "അയയ്ക്കേണ്ട വിലാസം രേഖപ്പെടുത്തിയിട്ടില്ല",
+    "shipToReference": "റഫ്: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "ഓർഡർ ഇനങ്ങൾ",
     "product": "ഉൽപ്പന്നം",
     "qty": "അളവ്",

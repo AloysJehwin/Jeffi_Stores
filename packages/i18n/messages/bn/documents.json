@@ -132,6 +132,8 @@
     "near": "কাছে: {landmark}",
     "pin": "পিন: {code}",
     "noAddress": "কোনো শিপিং ঠিকানা নথিভুক্ত নেই",
+    "shipToReference": "রেফ: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "অর্ডারের পণ্য",
     "product": "পণ্য",
     "qty": "সংখ্যা",

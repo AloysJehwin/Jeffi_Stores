@@ -132,6 +132,8 @@
     "near": "पास में: {landmark}",
     "pin": "पिन: {code}",
     "noAddress": "कोई शिपिंग पता दर्ज नहीं है",
+    "shipToReference": "संदर्भ: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "ऑर्डर की वस्तुएँ",
     "product": "उत्पाद",
     "qty": "मात्रा",

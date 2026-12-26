@@ -132,6 +132,8 @@
     "near": "Dekat: {landmark}",
     "pin": "Kode Pos: {code}",
     "noAddress": "Tidak ada alamat pengiriman yang tersimpan",
+    "shipToReference": "Ref.: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "ITEM PESANAN",
     "product": "PRODUK",
     "qty": "JML",

@@ -132,6 +132,8 @@
     "near": "సమీపంలో: {landmark}",
     "pin": "పిన్: {code}",
     "noAddress": "షిప్పింగ్ చిరునామా నమోదు కాలేదు",
+    "shipToReference": "రిఫ్: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "ఆర్డర్ వస్తువులు",
     "product": "ఉత్పత్తి",
     "qty": "సంఖ్య",

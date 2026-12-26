@@ -904,6 +904,27 @@
             "label": "ID de la aplicación"
           }
         },
+        "ebay": {
+          "client_id": {
+            "label": "App ID (Client ID)",
+            "placeholder": "Cuenta de desarrollador de eBay › Application keys"
+          },
+          "client_secret": {
+            "label": "Cert ID (Client Secret)"
+          },
+          "ru_name": {
+            "label": "RuName (nombre de la eBay Redirect URL)",
+            "placeholder": "User Tokens › Get a Token from eBay via Your Application"
+          },
+          "sites": {
+            "label": "Sitios de eBay",
+            "placeholder": "EBAY_US,EBAY_GB,EBAY_DE"
+          },
+          "location_key": {
+            "label": "Nombre del lugar desde el que envías",
+            "placeholder": "Se crea en eBay al publicar por primera vez; letras y cifras"
+          }
+        },
         "jiomart": {
           "connect_via": {
             "label": "Cómo conectar",
@@ -1091,6 +1112,10 @@
       },
       "amazon": {
         "needs": "Una cuenta de Amazon Seller Central y una app de SP-API propia: su client ID y client secret de LWA, y el ID de la app."
+      },
+      "ebay": {
+        "description": "Pedidos de eBay de todos los sitios en los que vendes, precios en la moneda de cada sitio, seguimiento, devoluciones y pagos",
+        "needs": "Una cuenta de vendedor de eBay y una app de desarrollador propia en developer.ebay.com: su App ID, su Cert ID y su RuName."
       }
     },
     "offers": {
@@ -1114,6 +1139,102 @@
       "sending": "Enviando...",
       "test": "Probar",
       "disconnect": "Desconectar",
+      "ebay": {
+        "title": "Cómo se conecta eBay",
+        "keys": "En tu <link>cuenta de desarrollador de eBay</link>, abre Application keys y crea un Production keyset (Sandbox para probar primero). Introduce arriba su App ID y su Cert ID.",
+        "deletion": "En Alerts & Notifications, elige Marketplace account deletion e introduce esta dirección y este token. eBay comprueba la dirección al momento; las claves de producción solo funcionan después de que responda.",
+        "deletionAddress": "Dirección de avisos de eliminación",
+        "copyDeletionAddress": "Copiar la dirección de avisos de eliminación",
+        "token": "Verification token",
+        "copyToken": "Copiar el Verification token",
+        "tokenAfterSave": "Guarda primero las claves: el token aparece aquí.",
+        "ruName": "En User Tokens, añade una eBay Redirect URL (RuName). Pon esta dirección como su Accepted URL y luego introduce arriba el RuName.",
+        "callback": "Accepted URL",
+        "copyCallback": "Copiar la Accepted URL",
+        "signIn": "Guarda y luego inicia sesión con eBay. La sesión dura unos 18 meses; recibirás un aviso 30 días antes de que termine.",
+        "signInButton": "Iniciar sesión con eBay",
+        "signInAgain": "Volver a iniciar sesión con eBay",
+        "saveFirst": "Guarda las claves antes de iniciar sesión.",
+        "choose": "Elige los productos que van a eBay. No se publica nada hasta que elijas.",
+        "signedIn": "Sesión iniciada con eBay.",
+        "signedInUntil": "Sesión iniciada con eBay hasta el {date}.",
+        "categories": {
+          "title": "Categorías de eBay",
+          "none": "Elige primero productos para eBay: sus categorías aparecen aquí.",
+          "uncategorised": "Sin categoría",
+          "notChosen": "Aún sin elegir: los productos de esta categoría no se publican en este sitio.",
+          "find": "Buscar la categoría de eBay",
+          "change": "Cambiar",
+          "noSuggestions": "eBay no sugiere nada para estas palabras."
+        },
+        "pricing": {
+          "title": "Precios por sitio",
+          "hint": "El precio de cada sitio es el precio de la tienda en su moneda al tipo de cambio del día, más tu porcentaje, redondeado a la terminación que elijas. Los días sin tipo de cambio diario se usa el que hayas introducido, para precios y para pedidos.",
+          "percent": "Añadir (%)",
+          "ending": "Los precios terminan en",
+          "noRounding": "Sin redondear",
+          "typedRate": "1 {currency} = … {store}",
+          "typedOn": "Introducido el {date}",
+          "dailyRate": "Tipo de cambio de hoy: {rate}",
+          "noRate": "Sin tipo de cambio diario: introduce uno o los pedidos en esta moneda quedan en espera",
+          "save": "Guardar",
+          "saved": "Guardado"
+        },
+        "prices": {
+          "title": "Precios de eBay",
+          "site": "Sitio",
+          "none": "Aún no hay ningún producto publicado en este sitio.",
+          "byRule": "Según la regla: {price} {currency}",
+          "typed": "Precio manual ({currency})",
+          "save": "Guardar",
+          "useRule": "Usar la regla"
+        },
+        "refund": {
+          "title": "Reembolsar una devolución",
+          "return": "Devolución",
+          "choose": "Elige una devolución",
+          "withhold": "Retener (%)",
+          "why": "Por qué",
+          "reasons": {
+            "RETURNED_ITEM_DAMAGED": "Devuelto dañado",
+            "RETURNED_ITEM_USED": "Devuelto usado",
+            "RETURNED_ITEM_MISSING_PARTS": "Faltan piezas",
+            "OTHER": "Otro"
+          },
+          "ask": "Reembolsar…",
+          "confirmTitle": "¿Enviar este reembolso?",
+          "confirm": "El comprador recibirá {amount} {currency} de vuelta (unos {store} {storeCurrency}). eBay lo envía al momento y no se puede recuperar.",
+          "confirmNoRate": "El comprador recibirá {amount} {currency} de vuelta. eBay lo envía al momento y no se puede recuperar.",
+          "send": "Enviar reembolso",
+          "sent": "Reembolso enviado a eBay"
+        },
+        "cancel": {
+          "title": "Cancelar un pedido de eBay",
+          "order": "Pedido",
+          "choose": "Elige un pedido",
+          "reason": "Motivo",
+          "chooseReason": "Elige un motivo",
+          "reasons": {
+            "BUYER_REQUESTED": "Lo pidió el comprador",
+            "OUT_OF_STOCK": "Agotado",
+            "SHIPPING_ADDRESS_ISSUES": "Problema con la dirección",
+            "UNPAID_CONTRACT": "Sin pagar"
+          },
+          "outOfStock": "El motivo Agotado perjudica tu reputación de vendedor en eBay.",
+          "button": "Cancelar pedido",
+          "confirm": "eBay cancela el pedido y reembolsa al comprador. Esta acción no se puede deshacer.",
+          "done": "Cancelado en eBay"
+        },
+        "limit": {
+          "title": "Límite de venta",
+          "none": "eBay no fija ningún límite de venta mensual en esta cuenta.",
+          "items": "Artículos restantes este mes",
+          "ofItems": "de {count}",
+          "value": "Valor restante ({currency})",
+          "ofValue": "de {amount} {currency}",
+          "reached": "Se ha alcanzado el límite: eBay rechaza nuevas publicaciones hasta el mes que viene o hasta que suba el límite."
+        }
+      },
       "generate": "Generar token",
       "jiomart": {
         "filesTitle": "JioMart con archivos",

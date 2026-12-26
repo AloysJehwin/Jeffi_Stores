@@ -132,6 +132,8 @@
     "near": "Perto de: {landmark}",
     "pin": "CEP: {code}",
     "noAddress": "Nenhum endereço de entrega cadastrado",
+    "shipToReference": "Ref.: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "ITENS DO PEDIDO",
     "product": "PRODUTO",
     "qty": "QTD",

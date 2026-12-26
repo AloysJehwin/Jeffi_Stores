@@ -2478,6 +2478,27 @@
             "placeholder": "LOC…"
           }
         },
+        "ebay": {
+          "client_id": {
+            "label": "App ID (Client ID)",
+            "placeholder": "eBay डेव्हलपर खाते › Application keys"
+          },
+          "client_secret": {
+            "label": "Cert ID (Client Secret)"
+          },
+          "ru_name": {
+            "label": "RuName (eBay Redirect URL चे नाव)",
+            "placeholder": "User Tokens › Get a Token from eBay via Your Application"
+          },
+          "sites": {
+            "label": "eBay साइट्स",
+            "placeholder": "EBAY_US,EBAY_GB,EBAY_DE"
+          },
+          "location_key": {
+            "label": "माल पाठवण्याच्या ठिकाणाचे नाव",
+            "placeholder": "पहिल्यांदा लिस्ट करताना eBay वर तयार होते; अक्षरे आणि अंक"
+          }
+        },
         "jiomart": {
           "connect_via": {
             "label": "कनेक्ट करण्याची पद्धत",
@@ -2825,6 +2846,10 @@
       },
       "amazon": {
         "needs": "Amazon Seller Central खाते आणि तुमचे स्वतःचे SP-API ॲप: त्याचा LWA क्लायंट ID आणि सीक्रेट, आणि ॲप ID."
+      },
+      "ebay": {
+        "description": "तुम्ही विकता त्या प्रत्येक साइटवरील eBay ऑर्डर्स, प्रत्येक साइटच्या चलनात किमती, ट्रॅकिंग, रिटर्न्स आणि पेआउट्स",
+        "needs": "eBay विक्रेता खाते आणि developer.ebay.com वर तुमचे स्वतःचे डेव्हलपर ॲप: त्याचे App ID, Cert ID आणि RuName."
       }
     },
     "offers": {
@@ -2892,6 +2917,102 @@
       "test": "तपासा",
       "saveAndConnect": "सेव्ह करून कनेक्ट करा",
       "disconnect": "डिस्कनेक्ट करा",
+      "ebay": {
+        "title": "eBay कसे जोडले जाते",
+        "keys": "तुमच्या <link>eBay डेव्हलपर खात्यात</link> Application keys उघडा आणि Production keyset तयार करा (आधी करून पाहण्यासाठी Sandbox). वरील रकान्यांत त्याचे App ID आणि Cert ID टाका.",
+        "deletion": "Alerts & Notifications मध्ये Marketplace account deletion निवडा आणि हा पत्ता व टोकन टाका. eBay पत्ता लगेच तपासते; पत्त्याकडून उत्तर आल्यावरच लाइव्ह की चालतात.",
+        "deletionAddress": "खाते हटवण्याच्या सूचनेचा पत्ता",
+        "copyDeletionAddress": "खाते हटवण्याच्या सूचनेचा पत्ता कॉपी करा",
+        "token": "Verification token",
+        "copyToken": "Verification token कॉपी करा",
+        "tokenAfterSave": "आधी या की सेव्ह करा: टोकन इथे दिसेल.",
+        "ruName": "User Tokens मध्ये एक eBay Redirect URL (RuName) जोडा. त्याच्या Accepted URL मध्ये हा पत्ता टाका, मग वरील रकान्यात RuName टाका.",
+        "callback": "Accepted URL",
+        "copyCallback": "Accepted URL कॉपी करा",
+        "signIn": "सेव्ह करा, मग eBay ने साइन इन करा. हे साइन-इन सुमारे 18 महिने चालते; संपण्याच्या 30 दिवस आधी तुम्हाला आठवण करून दिली जाईल.",
+        "signInButton": "eBay ने साइन इन करा",
+        "signInAgain": "eBay ने पुन्हा साइन इन करा",
+        "saveFirst": "साइन इन करण्यापूर्वी या की सेव्ह करा.",
+        "choose": "eBay वर जाणारी उत्पादने निवडा. तुम्ही निवडेपर्यंत काहीही लिस्ट होत नाही.",
+        "signedIn": "eBay ने साइन इन झाले आहे.",
+        "signedInUntil": "eBay ने साइन इन झाले आहे, {date} पर्यंत वैध.",
+        "categories": {
+          "title": "eBay कॅटेगरी",
+          "none": "आधी eBay साठी उत्पादने निवडा: त्यांच्या कॅटेगरी इथे दिसतील.",
+          "uncategorised": "कॅटेगरीशिवाय",
+          "notChosen": "अजून निवडलेली नाही: या कॅटेगरीतील उत्पादने या साइटवर लिस्ट होत नाहीत.",
+          "find": "eBay ची कॅटेगरी शोधा",
+          "change": "बदला",
+          "noSuggestions": "या शब्दांसाठी eBay काहीही सुचवत नाही."
+        },
+        "pricing": {
+          "title": "प्रत्येक साइटच्या किमती",
+          "hint": "प्रत्येक साइटची किंमत अशी ठरते: स्टोअरची किंमत त्या दिवसाच्या विनिमय दराने साइटच्या चलनात बदलून, त्यात तुमची टक्केवारी जोडून, तुम्ही निवडलेल्या शेवटच्या अंकांवर राउंड केली जाते. ज्या दिवशी दैनिक दर नसतो, त्या दिवशी किमती आणि ऑर्डर्स दोन्हींसाठी तुम्ही टाकलेला दर वापरला जातो.",
+          "percent": "जोडा (%)",
+          "ending": "किमतीचे शेवटचे अंक",
+          "noRounding": "राउंड करू नका",
+          "typedRate": "1 {currency} = … {store}",
+          "typedOn": "{date} रोजी टाकलेला",
+          "dailyRate": "आजचा विनिमय दर: {rate}",
+          "noRate": "दैनिक दर नाही: एक दर टाका, नाहीतर या चलनातील ऑर्डर्स थांबून राहतील",
+          "save": "सेव्ह करा",
+          "saved": "सेव्ह झाले"
+        },
+        "prices": {
+          "title": "eBay वरील किमती",
+          "site": "साइट",
+          "none": "या साइटवर अजून कोणतेही उत्पादन लिस्ट नाही.",
+          "byRule": "नियमानुसार: {price} {currency}",
+          "typed": "स्वतः टाकलेली किंमत ({currency})",
+          "save": "सेव्ह करा",
+          "useRule": "नियम वापरा"
+        },
+        "refund": {
+          "title": "रिटर्नचा परतावा द्या",
+          "return": "रिटर्न",
+          "choose": "रिटर्न निवडा",
+          "withhold": "परताव्यातून कापा (%)",
+          "why": "का",
+          "reasons": {
+            "RETURNED_ITEM_DAMAGED": "खराब होऊन परत आले",
+            "RETURNED_ITEM_USED": "वापरून परत आले",
+            "RETURNED_ITEM_MISSING_PARTS": "काही भाग नाहीत",
+            "OTHER": "इतर"
+          },
+          "ask": "परतावा…",
+          "confirmTitle": "हा परतावा पाठवायचा?",
+          "confirm": "खरेदीदाराला {amount} {currency} परत मिळतील (सुमारे {store} {storeCurrency}). eBay ही रक्कम लगेच पाठवते; ती परत घेता येणार नाही.",
+          "confirmNoRate": "खरेदीदाराला {amount} {currency} परत मिळतील. eBay ही रक्कम लगेच पाठवते; ती परत घेता येणार नाही.",
+          "send": "परतावा पाठवा",
+          "sent": "परतावा eBay ला पाठवला"
+        },
+        "cancel": {
+          "title": "eBay ऑर्डर रद्द करा",
+          "order": "ऑर्डर",
+          "choose": "ऑर्डर निवडा",
+          "reason": "कारण",
+          "chooseReason": "कारण निवडा",
+          "reasons": {
+            "BUYER_REQUESTED": "खरेदीदाराच्या विनंतीवरून",
+            "OUT_OF_STOCK": "स्टॉक संपला",
+            "SHIPPING_ADDRESS_ISSUES": "पत्त्यात समस्या",
+            "UNPAID_CONTRACT": "पेमेंट झाले नाही"
+          },
+          "outOfStock": "“स्टॉक संपला” मुळे eBay वर विक्रेता म्हणून तुमची पत कमी होते.",
+          "button": "ऑर्डर रद्द करा",
+          "confirm": "eBay ऑर्डर रद्द करते आणि खरेदीदाराला परतावा देते. हे परत घेता येणार नाही.",
+          "done": "eBay वर रद्द झाली"
+        },
+        "limit": {
+          "title": "विक्री मर्यादा",
+          "none": "eBay ने या खात्यावर मासिक विक्री मर्यादा ठेवलेली नाही.",
+          "items": "या महिन्यात शिल्लक वस्तू",
+          "ofItems": "{count} पैकी",
+          "value": "शिल्लक मूल्य ({currency})",
+          "ofValue": "{amount} {currency} पैकी",
+          "reached": "मर्यादा पूर्ण झाली आहे: पुढील महिन्यापर्यंत किंवा मर्यादा वाढेपर्यंत eBay नवीन लिस्टिंग स्वीकारणार नाही."
+        }
+      },
       "ajio": {
         "title": "AJIO कसे जोडले जाते",
         "intro": "AJIO विक्रेत्यांना API देत नाही, त्यामुळे AJIO ला काहीही पाठवले किंवा तिथून आणले जात नाही. तुम्ही AJIO Seller Central मधील फाइल्सवर काम करता.",

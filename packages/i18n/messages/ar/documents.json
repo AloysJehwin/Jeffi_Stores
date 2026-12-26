@@ -132,6 +132,8 @@
     "near": "بالقرب من: {landmark}",
     "pin": "الرمز البريدي: {code}",
     "noAddress": "لا يوجد عنوان شحن مسجّل",
+    "shipToReference": "المرجع: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "عناصر الطلب",
     "product": "المنتج",
     "qty": "الكمية",

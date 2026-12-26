@@ -132,6 +132,8 @@
     "near": "À proximité : {landmark}",
     "pin": "Code postal : {code}",
     "noAddress": "Aucune adresse de livraison enregistrée",
+    "shipToReference": "Réf. : {reference}",
+    "customsRef": "{name} : {value}",
     "items": "ARTICLES DE LA COMMANDE",
     "product": "PRODUIT",
     "qty": "QTÉ",

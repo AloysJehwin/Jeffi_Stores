@@ -893,6 +893,27 @@
             "label": "ID de l'application"
           }
         },
+        "ebay": {
+          "client_id": {
+            "label": "App ID (Client ID)",
+            "placeholder": "Compte développeur eBay › Application keys"
+          },
+          "client_secret": {
+            "label": "Cert ID (Client Secret)"
+          },
+          "ru_name": {
+            "label": "RuName (nom de l'eBay Redirect URL)",
+            "placeholder": "User Tokens › Get a Token from eBay via Your Application"
+          },
+          "sites": {
+            "label": "Sites eBay",
+            "placeholder": "EBAY_US,EBAY_GB,EBAY_DE"
+          },
+          "location_key": {
+            "label": "Nom du lieu d'expédition",
+            "placeholder": "Créé sur eBay à la première mise en vente ; lettres et chiffres"
+          }
+        },
         "jiomart": {
           "connect_via": {
             "label": "Mode de connexion",
@@ -1080,6 +1101,10 @@
       },
       "amazon": {
         "needs": "Un compte Amazon Seller Central et votre propre application SP-API : son ID client et son secret client LWA, et l'ID de l'application."
+      },
+      "ebay": {
+        "description": "Commandes eBay de tous les sites où vous vendez, prix dans la devise de chaque site, suivi, retours et versements",
+        "needs": "Un compte vendeur eBay et votre propre application développeur sur developer.ebay.com : son App ID, son Cert ID et son RuName."
       }
     },
     "offers": {
@@ -1103,6 +1128,102 @@
       "sending": "Envoi en cours...",
       "test": "Tester",
       "disconnect": "Déconnecter",
+      "ebay": {
+        "title": "Comment eBay se connecte",
+        "keys": "Dans votre <link>compte développeur eBay</link>, ouvrez Application keys et créez un Production keyset (Sandbox pour essayer d'abord). Saisissez ci-dessus son App ID et son Cert ID.",
+        "deletion": "Sous Alerts & Notifications, choisissez Marketplace account deletion et saisissez cette adresse et ce jeton. eBay vérifie l'adresse aussitôt ; les clés de production ne fonctionnent qu'après sa réponse.",
+        "deletionAddress": "Adresse des notifications de suppression",
+        "copyDeletionAddress": "Copier l'adresse des notifications de suppression",
+        "token": "Verification token",
+        "copyToken": "Copier le Verification token",
+        "tokenAfterSave": "Enregistrez d'abord les clés : le jeton apparaît ici.",
+        "ruName": "Sous User Tokens, ajoutez une eBay Redirect URL (RuName). Indiquez cette adresse comme Accepted URL, puis saisissez le RuName ci-dessus.",
+        "callback": "Accepted URL",
+        "copyCallback": "Copier l'Accepted URL",
+        "signIn": "Enregistrez, puis connectez-vous avec eBay. La connexion dure environ 18 mois ; vous recevez un rappel 30 jours avant la fin.",
+        "signInButton": "Se connecter avec eBay",
+        "signInAgain": "Se reconnecter avec eBay",
+        "saveFirst": "Enregistrez les clés avant de vous connecter.",
+        "choose": "Choisissez les produits qui vont sur eBay. Rien n'est mis en vente tant que vous n'avez pas choisi.",
+        "signedIn": "Connecté avec eBay.",
+        "signedInUntil": "Connecté avec eBay jusqu'au {date}.",
+        "categories": {
+          "title": "Catégories eBay",
+          "none": "Choisissez d'abord des produits pour eBay : leurs catégories apparaissent ici.",
+          "uncategorised": "Sans catégorie",
+          "notChosen": "Pas encore choisie : les produits de cette catégorie ne sont pas mis en vente sur ce site.",
+          "find": "Trouver la catégorie eBay",
+          "change": "Modifier",
+          "noSuggestions": "eBay ne suggère rien pour ces mots."
+        },
+        "pricing": {
+          "title": "Prix par site",
+          "hint": "Le prix de chaque site est le prix de la boutique dans sa devise au taux de change du jour, plus votre pourcentage, arrondi à la terminaison choisie. Les jours sans taux quotidien, c'est le taux que vous avez saisi qui sert, pour les prix et pour les commandes.",
+          "percent": "Ajouter (%)",
+          "ending": "Les prix finissent par",
+          "noRounding": "Sans arrondi",
+          "typedRate": "1 {currency} = … {store}",
+          "typedOn": "Saisi le {date}",
+          "dailyRate": "Taux de change du jour : {rate}",
+          "noRate": "Pas de taux quotidien : saisissez-en un, sinon les commandes dans cette devise restent en attente",
+          "save": "Enregistrer",
+          "saved": "Enregistré"
+        },
+        "prices": {
+          "title": "Prix eBay",
+          "site": "Site",
+          "none": "Aucun produit n'est encore en vente sur ce site.",
+          "byRule": "Selon la règle : {price} {currency}",
+          "typed": "Prix saisi ({currency})",
+          "save": "Enregistrer",
+          "useRule": "Utiliser la règle"
+        },
+        "refund": {
+          "title": "Rembourser un retour",
+          "return": "Retour",
+          "choose": "Choisissez un retour",
+          "withhold": "Retenir (%)",
+          "why": "Pourquoi",
+          "reasons": {
+            "RETURNED_ITEM_DAMAGED": "Retourné endommagé",
+            "RETURNED_ITEM_USED": "Retourné après utilisation",
+            "RETURNED_ITEM_MISSING_PARTS": "Pièces manquantes",
+            "OTHER": "Autre"
+          },
+          "ask": "Rembourser…",
+          "confirmTitle": "Envoyer ce remboursement ?",
+          "confirm": "L'acheteur récupère {amount} {currency} (environ {store} {storeCurrency}). eBay envoie la somme aussitôt ; elle ne peut pas être reprise.",
+          "confirmNoRate": "L'acheteur récupère {amount} {currency}. eBay envoie la somme aussitôt ; elle ne peut pas être reprise.",
+          "send": "Envoyer le remboursement",
+          "sent": "Remboursement envoyé à eBay"
+        },
+        "cancel": {
+          "title": "Annuler une commande eBay",
+          "order": "Commande",
+          "choose": "Choisissez une commande",
+          "reason": "Motif",
+          "chooseReason": "Choisissez un motif",
+          "reasons": {
+            "BUYER_REQUESTED": "À la demande de l'acheteur",
+            "OUT_OF_STOCK": "En rupture de stock",
+            "SHIPPING_ADDRESS_ISSUES": "Problème d'adresse",
+            "UNPAID_CONTRACT": "Non payée"
+          },
+          "outOfStock": "Le motif En rupture de stock nuit à votre réputation de vendeur sur eBay.",
+          "button": "Annuler la commande",
+          "confirm": "eBay annule la commande et rembourse l'acheteur. Cette action est irréversible.",
+          "done": "Annulée sur eBay"
+        },
+        "limit": {
+          "title": "Limite de vente",
+          "none": "eBay n'impose aucune limite de vente mensuelle à ce compte.",
+          "items": "Articles restants ce mois-ci",
+          "ofItems": "sur {count}",
+          "value": "Valeur restante ({currency})",
+          "ofValue": "sur {amount} {currency}",
+          "reached": "La limite est atteinte : eBay refuse les nouvelles annonces jusqu'au mois prochain ou jusqu'à ce que la limite augmente."
+        }
+      },
       "generate": "Générer un jeton",
       "jiomart": {
         "filesTitle": "JioMart avec des fichiers",

@@ -132,6 +132,8 @@
     "near": "ಹತ್ತಿರ: {landmark}",
     "pin": "ಪಿನ್: {code}",
     "noAddress": "ರವಾನೆ ವಿಳಾಸ ದಾಖಲಾಗಿಲ್ಲ",
+    "shipToReference": "ಉಲ್ಲೇಖ: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "ಆರ್ಡರ್ ವಸ್ತುಗಳು",
     "product": "ಉತ್ಪನ್ನ",
     "qty": "ಪ್ರಮಾಣ",

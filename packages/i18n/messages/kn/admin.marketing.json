@@ -2478,6 +2478,27 @@
             "placeholder": "LOC…"
           }
         },
+        "ebay": {
+          "client_id": {
+            "label": "App ID (Client ID)",
+            "placeholder": "eBay ಡೆವಲಪರ್ ಖಾತೆ › Application keys"
+          },
+          "client_secret": {
+            "label": "Cert ID (Client Secret)"
+          },
+          "ru_name": {
+            "label": "RuName (eBay Redirect URL ಹೆಸರು)",
+            "placeholder": "User Tokens › Get a Token from eBay via Your Application"
+          },
+          "sites": {
+            "label": "eBay ಸೈಟ್‌ಗಳು",
+            "placeholder": "EBAY_US,EBAY_GB,EBAY_DE"
+          },
+          "location_key": {
+            "label": "ವಸ್ತುಗಳನ್ನು ಕಳುಹಿಸುವ ಸ್ಥಳದ ಹೆಸರು",
+            "placeholder": "ಮೊದಲ ಬಾರಿ ಪಟ್ಟಿ ಮಾಡಿದಾಗ eBay ನಲ್ಲಿ ರಚನೆಯಾಗುತ್ತದೆ; ಅಕ್ಷರಗಳು ಮತ್ತು ಅಂಕಿಗಳು"
+          }
+        },
         "jiomart": {
           "connect_via": {
             "label": "ಸಂಪರ್ಕಿಸುವ ವಿಧಾನ",
@@ -2825,6 +2846,10 @@
       },
       "amazon": {
         "needs": "Amazon Seller Central ಖಾತೆ ಮತ್ತು ನಿಮ್ಮದೇ SP-API ಆ್ಯಪ್: ಅದರ LWA ಕ್ಲೈಂಟ್ ID ಮತ್ತು ಸೀಕ್ರೆಟ್, ಹಾಗೂ ಆ್ಯಪ್ ID."
+      },
+      "ebay": {
+        "description": "ನೀವು ಮಾರುವ ಪ್ರತಿ ಸೈಟ್‌ನ eBay ಆರ್ಡರ್‌ಗಳು, ಆಯಾ ಸೈಟ್‌ನ ಕರೆನ್ಸಿಯಲ್ಲಿ ಬೆಲೆಗಳು, ಟ್ರ್ಯಾಕಿಂಗ್, ರಿಟರ್ನ್‌ಗಳು ಮತ್ತು ಪೇಔಟ್‌ಗಳು",
+        "needs": "eBay ಮಾರಾಟಗಾರ ಖಾತೆ ಮತ್ತು developer.ebay.com ನಲ್ಲಿ ನಿಮ್ಮದೇ ಡೆವಲಪರ್ ಆ್ಯಪ್: ಅದರ App ID, Cert ID ಮತ್ತು RuName."
       }
     },
     "offers": {
@@ -2892,6 +2917,102 @@
       "test": "ಪರೀಕ್ಷಿಸಿ",
       "saveAndConnect": "ಉಳಿಸಿ ಸಂಪರ್ಕಿಸಿ",
       "disconnect": "ಸಂಪರ್ಕ ಕಡಿತಗೊಳಿಸಿ",
+      "ebay": {
+        "title": "eBay ಹೇಗೆ ಸಂಪರ್ಕವಾಗುತ್ತದೆ",
+        "keys": "ನಿಮ್ಮ <link>eBay ಡೆವಲಪರ್ ಖಾತೆಯಲ್ಲಿ</link> Application keys ತೆರೆದು, ಒಂದು Production keyset ರಚಿಸಿ (ಮೊದಲು ಪ್ರಯತ್ನಿಸಲು Sandbox). ಮೇಲೆ ಅದರ App ID ಮತ್ತು Cert ID ನಮೂದಿಸಿ.",
+        "deletion": "Alerts & Notifications ನಲ್ಲಿ Marketplace account deletion ಆಯ್ಕೆಮಾಡಿ, ಈ ವಿಳಾಸ ಮತ್ತು ಟೋಕನ್ ನಮೂದಿಸಿ. eBay ವಿಳಾಸವನ್ನು ತಕ್ಷಣ ಪರಿಶೀಲಿಸುತ್ತದೆ; ವಿಳಾಸದಿಂದ ಉತ್ತರ ಬಂದ ನಂತರವೇ ಲೈವ್ ಕೀಗಳು ಕೆಲಸ ಮಾಡುತ್ತವೆ.",
+        "deletionAddress": "ಖಾತೆ ಅಳಿಸುವ ಅಧಿಸೂಚನೆ ವಿಳಾಸ",
+        "copyDeletionAddress": "ಖಾತೆ ಅಳಿಸುವ ಅಧಿಸೂಚನೆ ವಿಳಾಸ ನಕಲಿಸಿ",
+        "token": "Verification token",
+        "copyToken": "Verification token ನಕಲಿಸಿ",
+        "tokenAfterSave": "ಮೊದಲು ಕೀಗಳನ್ನು ಉಳಿಸಿ: ಟೋಕನ್ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",
+        "ruName": "User Tokens ನಲ್ಲಿ ಒಂದು eBay Redirect URL (RuName) ಸೇರಿಸಿ. ಅದರ Accepted URL ನಲ್ಲಿ ಈ ವಿಳಾಸ ನಮೂದಿಸಿ, ನಂತರ ಮೇಲೆ RuName ನಮೂದಿಸಿ.",
+        "callback": "Accepted URL",
+        "copyCallback": "Accepted URL ನಕಲಿಸಿ",
+        "signIn": "ಉಳಿಸಿ, ನಂತರ eBay ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ. ಈ ಸೈನ್-ಇನ್ ಸುಮಾರು 18 ತಿಂಗಳು ಇರುತ್ತದೆ; ಮುಗಿಯುವ 30 ದಿನಗಳ ಮೊದಲು ನಿಮಗೆ ನೆನಪಿಸಲಾಗುತ್ತದೆ.",
+        "signInButton": "eBay ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ",
+        "signInAgain": "eBay ಮೂಲಕ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ",
+        "saveFirst": "ಸೈನ್ ಇನ್ ಮಾಡುವ ಮೊದಲು ಕೀಗಳನ್ನು ಉಳಿಸಿ.",
+        "choose": "eBay ಗೆ ಹೋಗುವ ಉತ್ಪನ್ನಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ. ನೀವು ಆಯ್ಕೆ ಮಾಡುವವರೆಗೆ ಏನನ್ನೂ ಪಟ್ಟಿ ಮಾಡುವುದಿಲ್ಲ.",
+        "signedIn": "eBay ಮೂಲಕ ಸೈನ್ ಇನ್ ಆಗಿದೆ.",
+        "signedInUntil": "eBay ಮೂಲಕ ಸೈನ್ ಇನ್ ಆಗಿದೆ, {date} ವರೆಗೆ ಮಾನ್ಯ.",
+        "categories": {
+          "title": "eBay ವರ್ಗಗಳು",
+          "none": "ಮೊದಲು eBay ಗಾಗಿ ಉತ್ಪನ್ನಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ: ಅವುಗಳ ವರ್ಗಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
+          "uncategorised": "ವರ್ಗ ಇಲ್ಲದವು",
+          "notChosen": "ಇನ್ನೂ ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ: ಈ ವರ್ಗದ ಉತ್ಪನ್ನಗಳನ್ನು ಈ ಸೈಟ್‌ನಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡುವುದಿಲ್ಲ.",
+          "find": "eBay ವರ್ಗ ಹುಡುಕಿ",
+          "change": "ಬದಲಿಸಿ",
+          "noSuggestions": "ಈ ಪದಗಳಿಗೆ eBay ಏನನ್ನೂ ಸೂಚಿಸುತ್ತಿಲ್ಲ."
+        },
+        "pricing": {
+          "title": "ಪ್ರತಿ ಸೈಟ್‌ನ ಬೆಲೆಗಳು",
+          "hint": "ಪ್ರತಿ ಸೈಟ್‌ನ ಬೆಲೆಯನ್ನು ಹೀಗೆ ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ: ಅಂಗಡಿಯ ಬೆಲೆಯನ್ನು ಆ ದಿನದ ವಿನಿಮಯ ದರದಲ್ಲಿ ಸೈಟ್‌ನ ಕರೆನ್ಸಿಗೆ ಬದಲಿಸಿ, ನಿಮ್ಮ ಶೇಕಡಾವಾರು ಸೇರಿಸಿ, ನೀವು ಆಯ್ಕೆ ಮಾಡಿದ ಕೊನೆಯ ಅಂಕಿಗಳಿಗೆ ರೌಂಡ್ ಮಾಡಲಾಗುತ್ತದೆ. ದೈನಂದಿನ ದರ ಇಲ್ಲದ ದಿನಗಳಲ್ಲಿ ಬೆಲೆಗಳಿಗೂ ಆರ್ಡರ್‌ಗಳಿಗೂ ನೀವು ನಮೂದಿಸಿದ ದರ ಬಳಸಲಾಗುತ್ತದೆ.",
+          "percent": "ಸೇರಿಸಿ (%)",
+          "ending": "ಬೆಲೆಯ ಕೊನೆಯ ಅಂಕಿಗಳು",
+          "noRounding": "ರೌಂಡ್ ಮಾಡಬೇಡಿ",
+          "typedRate": "1 {currency} = … {store}",
+          "typedOn": "{date} ರಂದು ನಮೂದಿಸಿದ್ದು",
+          "dailyRate": "ಇಂದಿನ ವಿನಿಮಯ ದರ: {rate}",
+          "noRate": "ದೈನಂದಿನ ದರ ಇಲ್ಲ: ಒಂದು ದರ ನಮೂದಿಸಿ, ಇಲ್ಲದಿದ್ದರೆ ಈ ಕರೆನ್ಸಿಯ ಆರ್ಡರ್‌ಗಳು ಕಾಯುತ್ತವೆ",
+          "save": "ಉಳಿಸಿ",
+          "saved": "ಉಳಿಸಲಾಗಿದೆ"
+        },
+        "prices": {
+          "title": "eBay ಬೆಲೆಗಳು",
+          "site": "ಸೈಟ್",
+          "none": "ಈ ಸೈಟ್‌ನಲ್ಲಿ ಇನ್ನೂ ಯಾವುದೇ ಉತ್ಪನ್ನವನ್ನು ಪಟ್ಟಿ ಮಾಡಿಲ್ಲ.",
+          "byRule": "ನಿಯಮದ ಪ್ರಕಾರ: {price} {currency}",
+          "typed": "ನೀವೇ ನಮೂದಿಸಿದ ಬೆಲೆ ({currency})",
+          "save": "ಉಳಿಸಿ",
+          "useRule": "ನಿಯಮ ಬಳಸಿ"
+        },
+        "refund": {
+          "title": "ರಿಟರ್ನ್‌ಗೆ ಮರುಪಾವತಿ ನೀಡಿ",
+          "return": "ರಿಟರ್ನ್",
+          "choose": "ರಿಟರ್ನ್ ಆಯ್ಕೆಮಾಡಿ",
+          "withhold": "ಮರುಪಾವತಿಯಲ್ಲಿ ಕಡಿತ (%)",
+          "why": "ಏಕೆ",
+          "reasons": {
+            "RETURNED_ITEM_DAMAGED": "ಹಾನಿಯಾಗಿ ಮರಳಿ ಬಂದಿದೆ",
+            "RETURNED_ITEM_USED": "ಬಳಸಿದ ನಂತರ ಮರಳಿ ಬಂದಿದೆ",
+            "RETURNED_ITEM_MISSING_PARTS": "ಕೆಲವು ಭಾಗಗಳಿಲ್ಲ",
+            "OTHER": "ಇತರೆ"
+          },
+          "ask": "ಮರುಪಾವತಿ…",
+          "confirmTitle": "ಈ ಮರುಪಾವತಿ ಕಳುಹಿಸಬೇಕೇ?",
+          "confirm": "ಖರೀದಿದಾರರಿಗೆ {amount} {currency} ಮರಳಿ ಸಿಗುತ್ತದೆ (ಸುಮಾರು {store} {storeCurrency}). eBay ಈ ಹಣವನ್ನು ತಕ್ಷಣ ಕಳುಹಿಸುತ್ತದೆ; ಅದನ್ನು ಹಿಂಪಡೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+          "confirmNoRate": "ಖರೀದಿದಾರರಿಗೆ {amount} {currency} ಮರಳಿ ಸಿಗುತ್ತದೆ. eBay ಈ ಹಣವನ್ನು ತಕ್ಷಣ ಕಳುಹಿಸುತ್ತದೆ; ಅದನ್ನು ಹಿಂಪಡೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+          "send": "ಮರುಪಾವತಿ ಕಳುಹಿಸಿ",
+          "sent": "ಮರುಪಾವತಿಯನ್ನು eBay ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ"
+        },
+        "cancel": {
+          "title": "eBay ಆರ್ಡರ್ ರದ್ದುಮಾಡಿ",
+          "order": "ಆರ್ಡರ್",
+          "choose": "ಆರ್ಡರ್ ಆಯ್ಕೆಮಾಡಿ",
+          "reason": "ಕಾರಣ",
+          "chooseReason": "ಕಾರಣ ಆಯ್ಕೆಮಾಡಿ",
+          "reasons": {
+            "BUYER_REQUESTED": "ಖರೀದಿದಾರರು ಕೇಳಿದ್ದರಿಂದ",
+            "OUT_OF_STOCK": "ಸ್ಟಾಕ್ ಇಲ್ಲ",
+            "SHIPPING_ADDRESS_ISSUES": "ವಿಳಾಸದಲ್ಲಿ ಸಮಸ್ಯೆ",
+            "UNPAID_CONTRACT": "ಪಾವತಿಯಾಗಿಲ್ಲ"
+          },
+          "outOfStock": "“ಸ್ಟಾಕ್ ಇಲ್ಲ” ಆಯ್ಕೆ ಮಾಡಿದರೆ eBay ನಲ್ಲಿ ಮಾರಾಟಗಾರರಾಗಿ ನಿಮ್ಮ ಒಳ್ಳೆಯ ಹೆಸರಿಗೆ ಧಕ್ಕೆಯಾಗುತ್ತದೆ.",
+          "button": "ಆರ್ಡರ್ ರದ್ದುಮಾಡಿ",
+          "confirm": "eBay ಆರ್ಡರ್ ರದ್ದುಮಾಡಿ, ಖರೀದಿದಾರರಿಗೆ ಮರುಪಾವತಿ ನೀಡುತ್ತದೆ. ಇದನ್ನು ಹಿಂಪಡೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+          "done": "eBay ನಲ್ಲಿ ರದ್ದಾಗಿದೆ"
+        },
+        "limit": {
+          "title": "ಮಾರಾಟ ಮಿತಿ",
+          "none": "ಈ ಖಾತೆಗೆ eBay ಯಾವುದೇ ಮಾಸಿಕ ಮಾರಾಟ ಮಿತಿ ಹಾಕಿಲ್ಲ.",
+          "items": "ಈ ತಿಂಗಳು ಉಳಿದ ವಸ್ತುಗಳು",
+          "ofItems": "{count} ರಲ್ಲಿ",
+          "value": "ಉಳಿದ ಮೌಲ್ಯ ({currency})",
+          "ofValue": "{amount} {currency} ರಲ್ಲಿ",
+          "reached": "ಮಿತಿ ತಲುಪಿದೆ: ಮುಂದಿನ ತಿಂಗಳವರೆಗೆ ಅಥವಾ ಮಿತಿ ಹೆಚ್ಚಾಗುವವರೆಗೆ eBay ಹೊಸ ಲಿಸ್ಟಿಂಗ್‌ಗಳನ್ನು ಸ್ವೀಕರಿಸುವುದಿಲ್ಲ."
+        }
+      },
       "ajio": {
         "title": "AJIO ಹೇಗೆ ಸಂಪರ್ಕವಾಗುತ್ತದೆ",
         "intro": "AJIO ಮಾರಾಟಗಾರರಿಗೆ API ನೀಡುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ AJIO ಗೆ ಏನನ್ನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ ಅಥವಾ ಅಲ್ಲಿಂದ ಪಡೆಯುವುದಿಲ್ಲ. ನೀವು AJIO Seller Central ನ ಫೈಲ್‌ಗಳೊಂದಿಗೆ ಕೆಲಸ ಮಾಡುತ್ತೀರಿ.",

@@ -2587,7 +2587,7 @@
       "noOpen": "No hay presupuestos abiertos",
       "cols": {
         "quote": "Presupuesto",
-        "left": "Izquierda",
+        "left": "Restante",
         "value": "Valor",
         "quotes": "Presupuestos",
         "quoted": "Presupuestado",

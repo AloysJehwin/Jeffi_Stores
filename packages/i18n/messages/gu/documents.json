@@ -132,6 +132,8 @@
     "near": "નજીક: {landmark}",
     "pin": "પિન: {code}",
     "noAddress": "મોકલવાનું સરનામું નોંધાયેલું નથી",
+    "shipToReference": "સંદર્ભ: {reference}",
+    "customsRef": "{name}: {value}",
     "items": "ઓર્ડરની વસ્તુઓ",
     "product": "ઉત્પાદન",
     "qty": "નંગ",
