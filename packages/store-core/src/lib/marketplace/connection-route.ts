@@ -143,6 +143,8 @@ function mergeCreds(channel: MarketplaceChannel, current: MarketplaceCreds | nul
     const typed = body.fields[f.key]?.trim()
     if (typed) fields[f.key] = typed
   }
+  // The day the way of connecting changed: orders placed before it are only updated through the new way.
+  if (current?.fields?.connect_via && fields.connect_via !== current.fields.connect_via) fields.connect_via_since = new Date().toISOString()
   return { ...(current ?? {}), mode: body.mode, fields }
 }
 

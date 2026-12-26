@@ -4,7 +4,7 @@ import { actorOf, channelError } from '@/lib/channels/route'
 import { runChange } from '@/lib/channels/change-log'
 import { readSetting, writeSettings } from '@/lib/google-ads/notify'
 import { resolveMarketplaceCreds } from '@/lib/integrations/resolve'
-import { queryMany } from '@/lib/shared/db'
+import { queryMany, queryOne } from '@/lib/shared/db'
 import { marketplaceKit, type ChannelFileKind } from './registry'
 import { CHANNEL_LABEL, type MarketplaceChannel } from './types'
 
@@ -34,10 +34,15 @@ async function savedMapping(channel: string, kind: string, def: ChannelFileKind,
   return def.problems(kept, headers).length ? null : kept
 }
 
-/** The kinds of file a channel takes, with their columns. */
-export function channelFilesGet(channel: MarketplaceChannel): NextResponse {
+/** The kinds of file a channel takes, with their columns, and how many orders were left out after the way of connecting changed. */
+export async function channelFilesGet(channel: MarketplaceChannel): Promise<NextResponse> {
   const files = marketplaceKit(channel)?.files ?? {}
-  return NextResponse.json({ kinds: Object.entries(files).map(([kind, f]) => ({ kind, direction: f.direction, fields: f.fields })) })
+  const { LEFT_OUT_BEFORE_SWITCH } = await import('./ingest')
+  const left = await queryOne<{ n: number }>(
+    `SELECT count(DISTINCT external_order_id)::int AS n FROM marketplace_webhook_events WHERE channel = $1 AND status = 'ignored' AND last_error = $2`,
+    [channel, LEFT_OUT_BEFORE_SWITCH]
+  )
+  return NextResponse.json({ kinds: Object.entries(files).map(([kind, f]) => ({ kind, direction: f.direction, fields: f.fields })), leftOut: left?.n ?? 0 })
 }
 
 export async function channelFilePost(request: NextRequest, channel: MarketplaceChannel, kind: string, admin: AdminJWTPayload): Promise<NextResponse> {

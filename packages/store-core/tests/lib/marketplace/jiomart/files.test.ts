@@ -40,18 +40,20 @@ describe('JioMart Order & Return Report', () => {
     expect(orderReportProblems(mapping, sheet.headers)).toEqual([])
   })
 
-  it('makes the order and its return, to the paisa, and names an unknown status', () => {
+  it('makes the order and, apart, its return; names an unknown status', () => {
     const { events, errors } = orderReportEvents(sheet, mapping, known)
     expect(errors).toEqual(['Row 5 (order JM-200): unknown status "Lost in space". The order is left out until the status is known.'])
     const a = jiomartAdapter({ mode: 'live', fields: { connect_via: 'files' } })
-    const [order, ret] = events.map(e => a.normalize(e)!)
+    const [sold, back] = events
+    const order = a.normalize(sold)!
+    // The return row is not a sale and not the order's state: the order stays as sold.
     expect(order).toMatchObject({ externalOrderId: 'JM-100', status: 'delivered', total: 3499.01, invoiceRef: 'JIO-INV-7', shipping: { state: 'Karnataka' } })
     expect(order.lines).toEqual([
       expect.objectContaining({ lineId: 'JM-100-1', sku: 'DRILL-500', quantity: 1, unitPrice: 2499, unitTax: 381.2 }),
       expect.objectContaining({ lineId: 'JM-100-2', sku: 'BITS-3', quantity: 3, unitPrice: 333.34, unitTax: 50.85 }),
     ])
-    expect(ret).toMatchObject({ status: 'returned', invoiceRef: null, returnInfo: { externalReturnId: 'JM-100-R', status: 'received', lineIds: ['JM-100-2'] } })
-    expect(ret.lines[0]).toMatchObject({ sku: 'BITS-3', quantity: 1, unitPrice: 333.34 })
+    expect(back).toMatchObject({ type: 'report-return', externalOrderId: 'JM-100' })
+    expect(back.payload).toEqual({ orderId: 'JM-100', returnId: 'JM-100-R-JIO-CN-7', type: 'customer', status: 'received', pieces: { 'JM-100-2': 1 }, refundAmount: 333.34, creditNote: 'JIO-CN-7' })
   })
 
   it('the same report twice gives the same events', () => {

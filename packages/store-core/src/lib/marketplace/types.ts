@@ -108,6 +108,10 @@ export interface NormalizedOrder {
   /** The buyer asked to cancel (Amazon); the seller decides. */
   buyerCancelRequested?: boolean | null
   externalOrderId: string
+  /** The order's other number (JioMart's own beside Konnect's id): either finds the order. */
+  altOrderId?: string | null
+  /** Orders placed before this time are updated, never written anew (the way of connecting changed then). */
+  noCreateBefore?: string | null
   status: MarketStatus
   rawStatus?: string | null
   /** When the marketplace says this status happened; drives the stale-event guard. */
@@ -138,6 +142,8 @@ export interface ReturnInfo {
   status?: ReturnStatus | null
   reason?: string | null
   lineIds?: string[]
+  /** Pieces that came back per line, when fewer than the line holds may come back. */
+  pieces?: Record<string, number> | null
   refundAmount?: number | null
   trackingNumber?: string | null
 }

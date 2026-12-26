@@ -1,6 +1,6 @@
-import { eventKey, type PushEvent } from '../adapter'
+import { AdapterUnavailableError, eventKey, type PushEvent } from '../adapter'
 import { pick, pickArr, pickIso, pickNum, pickStr } from '../mapping'
-import type { Logistics, MarketStatus, NormalizedLine, NormalizedOrder, OrderChannel, ReturnStatus } from '../types'
+import { CHANNEL_LABEL, type Logistics, type MarketStatus, type NormalizedLine, type NormalizedOrder, type OrderChannel, type ReturnStatus } from '../types'
 import { isObj, konnectList, type KonnectClient, type Obj } from './client'
 
 // Konnect orders (GET /oms/v3/shipment and the order notices) in our normalised form. Field names are the
@@ -79,17 +79,34 @@ export const KONNECT_STATUS: Record<string, MarketStatus> = {
   RETURN_PROCESSING: 'returned',
   RETURN_DELIVERED: 'returned',
   CREDIT_NOTE_GENERATED: 'returned',
+  // A refused or undelivered parcel comes back: RTO and its long form.
+  RTO: 'returned',
   RTO_INITIATED: 'returned',
+  RTO_IN_TRANSIT: 'returned',
   RTO_DELIVERED: 'returned',
+  RTO_COMPLETED: 'returned',
+  RETURN_TO_ORIGIN: 'returned',
+  RETURNED_TO_ORIGIN: 'returned',
+  REFUSED: 'returned',
+  DELIVERY_REFUSED: 'returned',
 }
 
+// A return first heard of when JioMart has closed it still waits for our check: received, not closed.
 const RETURN_STATUS: Record<string, ReturnStatus> = {
   RETURN_PROCESSING: 'initiated',
+  RTO: 'in_transit',
   RTO_INITIATED: 'in_transit',
+  RTO_IN_TRANSIT: 'in_transit',
+  RETURN_TO_ORIGIN: 'in_transit',
+  REFUSED: 'in_transit',
+  DELIVERY_REFUSED: 'in_transit',
   RETURN_DELIVERED: 'received',
   RTO_DELIVERED: 'received',
-  CREDIT_NOTE_GENERATED: 'closed',
+  RTO_COMPLETED: 'received',
+  RETURNED_TO_ORIGIN: 'received',
+  CREDIT_NOTE_GENERATED: 'received',
 }
+const isRto = (raw: string) => /^(RTO|RETURN(ED)?_TO_ORIGIN|REFUSED|DELIVERY_REFUSED)/.test(raw)
 
 // Order notices (webhooks/order-events.md) and the state each implies, for a notice whose body has no status.
 export const KONNECT_EVENTS: Record<string, string> = {
@@ -161,23 +178,35 @@ export function normalizeKonnectOrder(channel: OrderChannel, channelCode: string
   if (own && own !== code(channelCode)) return null
   const raw = konnectStatus(rec)
   const status = KONNECT_STATUS[raw]
-  if (!status) return null
+  // Kept, said once in words, and read again once the state is known: never thrown away.
+  if (!status) throw new AdapterUnavailableError(channel, `${CHANNEL_LABEL[channel]} order ${id} has a state ("${raw || 'none'}") this store doesn't know yet; it is kept and read again later.`)
   const lines = pickArr(rec, KONNECT_ORDER.items)
     .filter(isObj)
     .map(i => line(i, status))
     .filter((l): l is NormalizedLine => !!l)
+  const alt = pickStr(rec, KONNECT_ORDER.marketplaceId)
   const awb = pickArr(rec, KONNECT_ORDER.awb).map(String).filter(Boolean)
   const tracking = awb[0] ?? pickStr(rec, KONNECT_ORDER.awb)
   const selfShip = pick(rec, KONNECT_ORDER.selfShip)
   const logistics: Logistics = selfShip === true || selfShip === 'true' ? 'self' : 'marketplace'
   const invoice = konnectInvoice(rec)
   const ret = RETURN_STATUS[raw]
-  const rto = raw.startsWith('RTO') || (event?.type ?? '').startsWith('rto')
+  const rto = isRto(raw) || (event?.type ?? '').startsWith('rto')
+  // The lines this return holds: those whose own state says returned, else all; each return of an order its own row.
+  const ownBack = new Set(
+    pickArr(rec, KONNECT_ORDER.items)
+      .filter(isObj)
+      .filter(i => KONNECT_STATUS[code(pickStr(i, KONNECT_ORDER.item.status))] === 'returned')
+      .map(i => pickStr(i, KONNECT_ORDER.item.id))
+  )
+  const back = lines.filter(l => ownBack.has(l.lineId))
+  const returned = back.length ? back : lines
   const total = pickNum(rec, KONNECT_ORDER.total)
   return {
     channel,
     logistics,
     externalOrderId: id,
+    altOrderId: alt && alt !== id ? alt : null,
     status,
     rawStatus: raw,
     eventAt: pickIso(rec, KONNECT_ORDER.updatedAt) ?? event?.occurredAt ?? null,
@@ -195,11 +224,12 @@ export function normalizeKonnectOrder(channel: OrderChannel, channelCode: string
     shipment: tracking || pickStr(rec, KONNECT_ORDER.courier) ? { packetId: id, trackingNumber: tracking ?? null, courier: pickStr(rec, KONNECT_ORDER.courier) } : null,
     returnInfo: ret
       ? {
-          externalReturnId: pickStr(rec, KONNECT_ORDER.returnId) ?? `${id}-${rto ? 'RTO' : 'R'}`,
+          externalReturnId: (pickStr(rec, KONNECT_ORDER.returnId) ?? [id, rto ? 'RTO' : 'R', ...returned.map(l => l.lineId).sort()].join('-')).slice(0, 200),
           type: rto ? 'rto' : 'customer',
           status: ret,
           reason: pickStr(rec, KONNECT_ORDER.returnReason),
-          lineIds: lines.map(l => l.lineId),
+          lineIds: returned.map(l => l.lineId),
+          pieces: Object.fromEntries(returned.map(l => [l.lineId, l.quantity])),
         }
       : null,
     lines,

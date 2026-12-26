@@ -3595,6 +3595,7 @@
       "set": "Set"
     },
     "channelFiles": {
+      "leftOut": "{count} orders placed before you changed the way of connecting were left out: they are only updated, never added anew.",
       "title": "Files from the seller portal",
       "needsAccess": "Reading and filling files needs write access to this channel.",
       "readFailed": "Could not read the file",
@@ -3638,13 +3639,14 @@
       }
     },
     "returnPieces": {
-      "intro": "Count each piece that came back; the marketplace hears each one. Stock comes back only when every piece is good: otherwise add the good ones back on the product.",
+      "title": "Check the pieces",
+      "intro": "Count each piece that came back. The good ones go back into stock, the bad ones don't, in one step.",
       "good": "Good",
       "bad": "Bad",
       "remarks": "Remarks",
       "tooMany": "More pieces than the return holds.",
       "saveGood": "All good: pass QC",
-      "saveBad": "Record the check",
+      "saveBad": "Record the check: good pieces back in stock",
       "saved": "The check is recorded."
     }
   },

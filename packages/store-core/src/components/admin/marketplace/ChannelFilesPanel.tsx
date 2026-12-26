@@ -161,14 +161,17 @@ export default function ChannelFilesPanel({ channel }: { channel: string }) {
   const t = useTranslations('admin.marketing')
   const canWrite = useCanWrite(channel)
   const [kinds, setKinds] = useState<Kind[] | null>(null)
+  const [leftOut, setLeftOut] = useState(0)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let live = true
-    api<{ kinds: Kind[] }>(`${consoleApiBase(channel)}/files`).then(r => {
+    api<{ kinds: Kind[]; leftOut?: number }>(`${consoleApiBase(channel)}/files`).then(r => {
       if (!live) return
-      if (r.ok) setKinds(r.data.kinds)
-      else setError(r.data.error || t('marketplace.common.requestFailed'))
+      if (r.ok) {
+        setKinds(r.data.kinds)
+        setLeftOut(r.data.leftOut ?? 0)
+      } else setError(r.data.error || t('marketplace.common.requestFailed'))
     })
     return () => {
       live = false
@@ -180,6 +183,7 @@ export default function ChannelFilesPanel({ channel }: { channel: string }) {
       <div className="space-y-3">
         {!canWrite && <p className="text-sm text-foreground-muted">{t('marketplace.channelFiles.needsAccess')}</p>}
         {error && <Banner ok={false}>{error}</Banner>}
+        {leftOut > 0 && <Banner ok={false}>{t('marketplace.channelFiles.leftOut', { count: count(leftOut) })}</Banner>}
         {kinds?.map(k => (
           <FileKind key={k.kind} channel={channel} kind={k} canWrite={canWrite} />
         ))}

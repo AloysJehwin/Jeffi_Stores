@@ -3,7 +3,7 @@ import { createAdminNotification } from '@/lib/shared/admin-notify'
 import { withTransaction } from '@/lib/shared/db'
 import { AJIO_MAP } from './ajio'
 import { pickIso, pickStr } from './mapping'
-import type { NormalizedOrder } from './types'
+import { CHANNEL_LABEL, type NormalizedOrder, type OrderChannel } from './types'
 import type { UpsertOutcome } from './upsert'
 
 // AJIO buys each item from the store (B2B) and raises that invoice in its own systems. We have no way
@@ -95,21 +95,28 @@ export async function flagAjioCreditNote(order: Pick<NormalizedOrder, 'channel' 
   if (!whole && !lines.length) return
   // A return report can cover only part of the order, so it is not called a returned order.
   const what = whole ? (outcome.status === 'returned' ? 'reported a return on this order' : 'cancelled this order') : `cancelled or returned ${lines.join(', ')}`
+  await flagCreditNote(order.channel, outcome.orderId, what, outcome.orderNumber)
+}
+
+/** A cancel or return after the order was invoiced: note "credit note needed" on the order and tell staff, once. */
+export async function flagCreditNote(channel: OrderChannel, orderId: string, what: string, orderNumber?: string): Promise<void> {
   const noted = await withTransaction(async db => {
-    const row = (await db.query<{ invoice_number: string | null }>(`SELECT invoice_number FROM orders WHERE id = $1 FOR UPDATE`, [outcome.orderId])).rows[0]
+    const row = (await db.query<{ invoice_number: string | null }>(`SELECT invoice_number FROM orders WHERE id = $1 FOR UPDATE`, [orderId])).rows[0]
     if (!row?.invoice_number) return null
-    const note = `AJIO ${what} after invoice ${row.invoice_number}: record the credit note with your accountant.`
-    return (await addNote(db, outcome.orderId, note)) ? note : null
+    const note = `${CHANNEL_LABEL[channel]} ${what} after invoice ${row.invoice_number}: record the credit note with your accountant.`
+    if (!(await addNote(db, orderId, note))) return null
+    const number = orderNumber ?? (await db.query<{ order_number: string }>(`SELECT order_number FROM orders WHERE id = $1`, [orderId])).rows[0]?.order_number
+    return { note, number }
   })
   if (!noted) return
   await createAdminNotification({
     type: 'marketplace_credit_note',
     category: 'orders',
-    title: `Credit note needed for ${outcome.orderNumber}`,
-    message: noted,
-    link: `/admin/orders/${outcome.orderId}`,
+    title: `Credit note needed for ${noted.number}`,
+    message: noted.note,
+    link: `/admin/orders/${orderId}`,
     entityType: 'order',
-    entityId: outcome.orderId,
+    entityId: orderId,
     severity: 'warning',
     scope: 'orders:read',
   })

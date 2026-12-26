@@ -2,7 +2,9 @@
 //
 // DB-backed: JioMart through a fake Fynd Konnect, from the listing to the payout. Listed → an order in, JioMart's stock
 // down → accepted, our stock down → packed under our invoice number, label → a second order cancelled by the customer,
-// JioMart's stock back → the first returned, one piece bad → the payout file read, to the paisa.
+// JioMart's stock back → the first returned, one piece bad → the payout file read, to the paisa. Then the review's
+// cases: the portal's report (item states, return rows, a later correction), one order under both numbers, orders
+// before a change of connection, an undelivered parcel checked in here, a return first heard of when closed.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { NextRequest } from 'next/server'
 import { API_DB_ENABLED, requireTestDb, FIXTURES, uniqueSuffix } from '../../../packages/store-core/integration-tests/db/harness'
@@ -135,6 +137,8 @@ describe.skipIf(!API_DB_ENABLED)('JioMart from listing to payout (real DB, fake 
       expect.objectContaining({ orderItemId: `${first}-1`, quantity: 1, badQc: true, remarks: 'Cracked case' }),
     ])
     expect((await db.queryOne<{ status: string }>(`SELECT status FROM marketplace_returns WHERE id = $1`, [ret!.id]))!.status).toBe('qc_failed')
+    // The two good pieces are back in stock in the same step; the bad one is not.
+    expect(await stock()).toBe(9)
   })
 
   it('reads the payout file, to the paisa', async () => {
@@ -155,5 +159,114 @@ describe.skipIf(!API_DB_ENABLED)('JioMart from listing to payout (real DB, fake 
       [`UTR-${tag}`]
     )
     expect(sum).toEqual({ net: '1449.98', tax: '16.66', n: 2 })
+  })
+
+  const HEAD = 'Order ID,Order Item ID,Seller SKU,Order Status,Item Quantity,Final Invoice Amount,Buyer Invoice ID,Buyer Invoice Date'
+  const readReport = async (rows: string[]) => {
+    const { channelFilePost } = await import('@/lib/marketplace/files-route')
+    const form = new FormData()
+    form.set('file', new File([[HEAD, ...rows].join('\n')], 'report.csv', { type: 'text/csv' }))
+    form.set('commit', '1')
+    const req = new NextRequest('https://acme.jeffistores.in/api/admin/marketplaces/jiomart/files/order_report', { method: 'POST', body: form })
+    const res = await channelFilePost(req, 'jiomart', 'order_report', admin)
+    expect(res.status, JSON.stringify(await res.clone().json())).toBe(200)
+  }
+  const check = async (id: string, body: object) => {
+    const { returnsActionPost } = await import('@/lib/marketplace/orders-route')
+    const req = new NextRequest('https://acme.jeffistores.in/api/admin/marketplaces/jiomart/returns/action', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, ...body }) })
+    return returnsActionPost(req, 'jiomart', admin)
+  }
+  const returnsOf = (marketplaceOrderId: string) =>
+    db.queryMany<{ id: string; external_return_id: string; return_type: string; status: string; pieces: Record<string, number> | null }>(
+      `SELECT id, external_return_id, return_type, status, raw->'pieces' AS pieces FROM marketplace_returns WHERE marketplace_order_id = $1 ORDER BY created_at`,
+      [marketplaceOrderId]
+    )
+  const total = async (id: string) => Number((await db.queryOne<{ t: string }>(`SELECT o.total_amount AS t FROM orders o JOIN marketplace_orders m ON m.order_id = o.id WHERE m.channel = 'jiomart' AND m.external_order_id = $1`, [id]))!.t)
+
+  it('reads the report: item states make the order state, a return row is a return, a later report corrects by the difference', async () => {
+    const r = `R-${tag}`
+    const report = [
+      `${r},${r}-1,${sku},Shipped,2,666.66,INV-${tag},2026-12-24`,
+      `${r},${r}-2,${sku},Cancelled,1,333.33,INV-${tag},2026-12-24`,
+      `${r},${r}-1,${sku},Returned,-1,-333.33,CN-${tag},2026-12-25`,
+    ]
+    await readReport(report)
+    const m = (await market(r))!
+    // Shipped as long as one item is; cancelled only when all are; the return doesn't make it "returned".
+    expect(m.status).toBe('shipped')
+    // A part return leaves the total as sold; the cancelled item is not in it.
+    expect(await total(r)).toBe(666.66)
+    expect(await stock()).toBe(7)
+    const [ret] = await returnsOf(m.id)
+    expect(ret).toMatchObject({ external_return_id: `${r}-R-CN-${tag}`, status: 'received', pieces: { [`${r}-1`]: 1 } })
+    // The same report again changes nothing.
+    await readReport(report)
+    expect(await stock()).toBe(7)
+    expect(await returnsOf(m.id)).toHaveLength(1)
+    // A later report says three were sold: one more piece leaves, once.
+    const corrected = [`${r},${r}-1,${sku},Shipped,3,999.99,INV-${tag},2026-12-24`, `${r},${r}-2,${sku},Cancelled,1,333.33,INV-${tag},2026-12-24`]
+    await readReport(corrected)
+    await readReport(corrected)
+    expect(await total(r)).toBe(999.99)
+    expect(await stock()).toBe(6)
+    // Only the piece of the return row can come back, and the check takes numbers, not a yes.
+    expect((await check(ret.id, { action: 'qc_pass' })).status).not.toBe(200)
+    expect((await check(ret.id, { action: 'qc_pass', pieces: [{ lineId: `${r}-1`, good: 2, bad: 0 }] })).status).not.toBe(200)
+    expect((await check(ret.id, { action: 'qc_pass', pieces: [{ lineId: `${r}-1`, good: 1, bad: 0 }] })).status).toBe(200)
+    expect(await stock()).toBe(7)
+    expect(await total(r)).toBe(999.99)
+  })
+
+  it('finds an order under either number and keeps both', async () => {
+    const k = `K3-${tag}`
+    await readReport([`JM-${k},JM-${k}-1,${sku},Delivered,1,333.33,INV3-${tag},2026-12-24`])
+    expect(await stock()).toBe(6)
+    fake.add({ id: k, orderStatus: 'DELIVERED', orderDate: new Date(Date.now() - 3_600_000).toISOString(), orderItems: [{ orderItemId: `JM-${k}-1`, sku, quantity: 1, orderItemPrice: { totalMarkedPrice: 400, discount: 66.67, transferPrice: 280, totalItemPrice: 333.33 } }] })
+    await sync.runMarketplaceSync('jiomart')
+    const rows = await db.queryMany<{ external_order_id: string; alt_order_id: string | null }>(
+      `SELECT external_order_id, alt_order_id FROM marketplace_orders WHERE channel = 'jiomart' AND (external_order_id = ANY($1) OR alt_order_id = ANY($1))`,
+      [[k, `JM-${k}`]]
+    )
+    expect(rows).toEqual([{ external_order_id: k, alt_order_id: `JM-${k}` }])
+    expect(await stock()).toBe(6)
+  })
+
+  it('leaves out orders placed before the way of connecting changed, and counts them', async () => {
+    const creds = (await resolve.resolveMarketplaceCreds('jiomart'))!
+    await resolve.saveMarketplaceCreds('jiomart', { ...creds, fields: { ...creds.fields, connect_via_since: new Date().toISOString() } } as any)
+    const k = `K4-${tag}`
+    order(k, 1)
+    await sync.runMarketplaceSync('jiomart')
+    expect(await market(k)).toBeNull()
+    const { channelFilesGet } = await import('@/lib/marketplace/files-route')
+    expect((await (await channelFilesGet('jiomart')).json()).leftOut).toBeGreaterThanOrEqual(1)
+    await resolve.saveMarketplaceCreds('jiomart', creds as any)
+  })
+
+  it('checks an undelivered parcel in here, without Konnect, and its good pieces come back', async () => {
+    const k = `K5-${tag}`
+    fake.add({ id: k, orderStatus: 'TRANSIT', orderDate: new Date(Date.now() - 3_600_000).toISOString(), orderItems: [{ orderItemId: `${k}-1`, sku, quantity: 1, orderItemPrice: { totalMarkedPrice: 400, discount: 66.67, transferPrice: 280, totalItemPrice: 333.33 } }] })
+    await sync.runMarketplaceSync('jiomart')
+    expect(await stock()).toBe(5)
+    later(k, 'RTO_DELIVERED')
+    await sync.runMarketplaceSync('jiomart')
+    const [ret] = await returnsOf((await market(k))!.id)
+    expect(ret).toMatchObject({ return_type: 'rto', status: 'received' })
+    const calls = fake.path('/oms/v3/shipment/return').length
+    expect((await check(ret.id, { action: 'qc_pass', pieces: [{ lineId: `${k}-1`, good: 1, bad: 0 }] })).status).toBe(200)
+    expect(fake.path('/oms/v3/shipment/return')).toHaveLength(calls)
+    expect(await stock()).toBe(6)
+  })
+
+  it('a return first heard of when closed still waits for our check; a second return gets its own row', async () => {
+    const k = `K6-${tag}`
+    fake.add({ id: k, orderStatus: 'DELIVERED', orderDate: new Date(Date.now() - 3_600_000).toISOString(), orderItems: [{ orderItemId: `${k}-1`, sku, quantity: 2, orderItemPrice: { totalMarkedPrice: 800, discount: 133.34, transferPrice: 560, totalItemPrice: 666.66 } }] })
+    await sync.runMarketplaceSync('jiomart')
+    later(k, 'CREDIT_NOTE_GENERATED')
+    await sync.runMarketplaceSync('jiomart')
+    const id = (await market(k))!.id
+    expect((await returnsOf(id))[0].status).toBe('received')
+    await readReport([`JM-${k},${k}-1,${sku},Returned,-1,-333.33,CN6-${tag},2026-12-26`])
+    expect(await returnsOf(id)).toHaveLength(2)
   })
 })

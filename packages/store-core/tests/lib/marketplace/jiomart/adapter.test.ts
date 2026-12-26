@@ -184,7 +184,7 @@ describe('JioMart through Fynd Konnect: an order', () => {
     api.add({ id: 'K8', orderStatus: 'RETURN_DELIVERED' })
     const a = jiomartAdapter(creds())
     const [ev] = konnectEvents({ data: [api.orders.get('K8')] }, 'poll')
-    expect(a.normalize(ev)).toMatchObject({ status: 'returned', returnInfo: { externalReturnId: 'K8-R', type: 'customer', status: 'received' } })
+    expect(a.normalize(ev)).toMatchObject({ status: 'returned', returnInfo: { externalReturnId: 'K8-R-K8-1', type: 'customer', status: 'received' } })
     const r = await jiomartReturnChecked(jiomartKonnect(creds()), 'K8', [{ orderItemId: 'K8-1', good: 2, bad: 1, remarks: 'Cracked casing' }])
     expect(r).toEqual({ ok: true })
     expect(api.path('/oms/v3/shipment/return')[0].body).toEqual([

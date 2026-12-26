@@ -35,6 +35,8 @@ export interface UpsertOutcome {
   returnedLineIds?: string[]
   /** Units this event cancelled out of a live order. */
   unitsCancelled?: number
+  /** Not written: placed before the way of connecting changed, and not known here. */
+  leftOut?: boolean
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100
@@ -212,15 +214,29 @@ async function upsertShipment(db: Db, marketplaceOrderId: string, orderId: strin
 
 async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
   const channel = o.channel
-  const ext = o.externalOrderId.trim()
-  const legacyNumber = orderNumberFor(channel, ext)
-  await db.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`marketplace_order:${channel}:${ext}`])
+  let ext = o.externalOrderId.trim()
+  const alt = o.altOrderId?.trim() && o.altOrderId.trim() !== ext ? o.altOrderId.trim() : null
+  // Either number finds the order, so both are locked, in one order.
+  for (const id of [ext, alt].filter((v): v is string => !!v).sort()) await db.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`marketplace_order:${channel}:${id}`])
+  const ids = alt ? [ext, alt] : [ext]
   const prior = (
-    await db.query<{ id: string; order_id: string | null; status: MarketStatus; event_at: string | Date | null; stock_state: StockState; logistics: Logistics; buyer_cancel_requested: boolean }>(
-      `SELECT id, order_id, status, event_at, stock_state, logistics, buyer_cancel_requested FROM marketplace_orders WHERE channel = $1 AND external_order_id = $2 FOR UPDATE`,
-      [channel, ext]
+    await db.query<{ id: string; external_order_id: string; order_id: string | null; status: MarketStatus; event_at: string | Date | null; stock_state: StockState; logistics: Logistics; buyer_cancel_requested: boolean }>(
+      `SELECT id, external_order_id, order_id, status, event_at, stock_state, logistics, buyer_cancel_requested FROM marketplace_orders
+        WHERE channel = $1 AND (external_order_id = ANY($2::text[]) OR alt_order_id = ANY($2::text[]))
+        ORDER BY (external_order_id = $3) DESC, created_at LIMIT 1 FOR UPDATE`,
+      [channel, ids, ext]
     )
   ).rows[0]
+  if (prior?.external_order_id && prior.external_order_id !== ext) {
+    // Known under the other number: the event that knows both (Konnect's) gives the row its id for the calls.
+    if (alt && prior.external_order_id === alt) {
+      await db.query(`UPDATE marketplace_orders SET external_order_id = $2, alt_order_id = $3, updated_at = now() WHERE id = $1`, [prior.id, ext, alt])
+    } else ext = prior.external_order_id
+  }
+  if (!prior && o.noCreateBefore && o.placedAt && Date.parse(o.placedAt) < Date.parse(o.noCreateBefore)) {
+    return { marketplaceOrderId: '', orderId: '', orderNumber: '', created: false, applied: false, status: o.status, stock: 'none', stockState: 'none', returnedLineIds: [], leftOut: true }
+  }
+  const legacyNumber = orderNumberFor(channel, ext)
   const units = prior ? await loadUnits(db, prior.id) : []
   const plan = planEvent(prior ? { status: prior.status, eventAt: prior.event_at ? new Date(prior.event_at).toISOString() : null } : null, units, o)
   const t = plan.transition
@@ -331,9 +347,10 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
 
   const mo = await db.query<{ id: string; ship_state: string | null }>(
     `INSERT INTO marketplace_orders (channel, external_order_id, order_id, status, raw_status, status_rank, event_at, placed_at, accept_by, dispatch_by,
-       order_total, currency, ship_city, ship_state, ship_postal_code, invoice_ref, po_number, po_date, po_amount, raw, logistics, buyer_cancel_requested, updated_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb,$21,$22,now())
+       order_total, currency, ship_city, ship_state, ship_postal_code, invoice_ref, po_number, po_date, po_amount, raw, logistics, buyer_cancel_requested, alt_order_id, updated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb,$21,$22,$23,now())
      ON CONFLICT (channel, external_order_id) DO UPDATE SET
+       alt_order_id = COALESCE(marketplace_orders.alt_order_id, NULLIF(EXCLUDED.alt_order_id, marketplace_orders.external_order_id)),
        order_id = EXCLUDED.order_id, status = EXCLUDED.status, raw_status = EXCLUDED.raw_status, status_rank = EXCLUDED.status_rank,
        event_at = COALESCE(EXCLUDED.event_at, marketplace_orders.event_at),
        placed_at = COALESCE(marketplace_orders.placed_at, EXCLUDED.placed_at),
@@ -374,6 +391,7 @@ async function upsertInTx(db: Db, o: NormalizedOrder): Promise<UpsertOutcome> {
       JSON.stringify(redactBuyerPii(o.raw ?? {})),
       logistics,
       buyerCancel,
+      alt && alt !== ext ? alt : null,
     ]
   )
   const marketplaceOrderId = mo.rows[0].id

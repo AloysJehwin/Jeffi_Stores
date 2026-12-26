@@ -16,10 +16,10 @@ export interface ReturnLine {
 
 /** A return checked piece by piece: per line how many came back good and how many bad. All good passes QC (stock
  * back once); any bad piece records QC failed and the marketplace hears each piece. */
-export default function ReturnPiecesCheck({ channel, returnId, lines, onDone }: { channel: string; returnId: string; lines: ReturnLine[]; onDone?: () => void }) {
+export default function ReturnPiecesCheck({ channel, returnId, lines, allBad = false, onDone }: { channel: string; returnId: string; lines: ReturnLine[]; allBad?: boolean; onDone?: () => void }) {
   const t = useTranslations('admin.marketing')
   const toast = useActionToast()
-  const [counts, setCounts] = useState<Record<string, { good: number; bad: number }>>(() => Object.fromEntries(lines.map(l => [l.lineId, { good: l.quantity, bad: 0 }])))
+  const [counts, setCounts] = useState<Record<string, { good: number; bad: number }>>(() => Object.fromEntries(lines.map(l => [l.lineId, allBad ? { good: 0, bad: l.quantity } : { good: l.quantity, bad: 0 }])))
   const [remarks, setRemarks] = useState('')
   const [busy, setBusy] = useState(false)
 

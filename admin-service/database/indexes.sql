@@ -1943,6 +1943,7 @@ CREATE INDEX IF NOT EXISTS idx_razorpay_settlement_items_scope ON public.razorpa
 
 -- Marketplaces (database/marketplace.sql).
 CREATE INDEX IF NOT EXISTS idx_marketplace_orders_order_id ON public.marketplace_orders USING btree (order_id) WHERE (order_id IS NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_marketplace_orders_alt_order_id ON public.marketplace_orders USING btree (channel, alt_order_id) WHERE (alt_order_id IS NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_marketplace_orders_channel_status ON public.marketplace_orders USING btree (channel, status, placed_at DESC);
 CREATE INDEX IF NOT EXISTS idx_marketplace_orders_stock_attention ON public.marketplace_orders USING btree (channel) WHERE ((stock_state)::text = ANY (ARRAY['short'::text, 'unmatched'::text]));
 CREATE INDEX IF NOT EXISTS idx_marketplace_order_items_sku ON public.marketplace_order_items USING btree (channel, sku);

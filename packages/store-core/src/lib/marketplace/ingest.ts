@@ -84,6 +84,9 @@ async function adapterFor(ev: EventRow): Promise<MarketplaceAdapter> {
   return adapter
 }
 
+/** Why an event was not written: the order was placed before the way of connecting changed. Counted for the console. */
+export const LEFT_OUT_BEFORE_SWITCH = 'Placed before the way of connecting changed, and not known here: left out.'
+
 /** Processes one pending, due event. 'skipped' when it is not due, already handled, or leased. */
 export async function processEvent(id: string): Promise<ProcessResult> {
   const ev = await queryOne<EventRow>(
@@ -114,6 +117,10 @@ export async function processEvent(id: string): Promise<ProcessResult> {
     }
     if (order.channel !== ev.channel) throw new Error(`Event for ${order.channel} recorded under ${ev.channel}`)
     const r = await upsertMarketplaceOrder(order)
+    if (r.leftOut) {
+      await query(`UPDATE marketplace_webhook_events SET status = 'ignored', processed_at = now(), last_error = $2 WHERE id = $1`, [ev.id, LEFT_OUT_BEFORE_SWITCH])
+      return { outcome: 'ignored' }
+    }
     if (adapter.afterOrder) await adapter.afterOrder(r.orderId, order)
     await afterOrderEvent(order, r)
     await query(`UPDATE marketplace_webhook_events SET status = 'done', processed_at = now(), last_error = NULL, marketplace_order_id = $2 WHERE id = $1`, [

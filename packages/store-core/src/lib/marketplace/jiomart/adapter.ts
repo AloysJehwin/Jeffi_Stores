@@ -8,6 +8,8 @@ import { noticeValid, type NoticeSecret } from '../konnect/notices'
 import { KONNECT_ORDER, konnectEvents, konnectInvoice, konnectOrderId, konnectStatus, normalizeKonnectOrder, readKonnectOrder } from '../konnect/orders'
 import { JIOMART, JIOMART_KONNECT_CODE, connectVia, jiomartFieldProblems, locationIds } from './channel'
 import { recordJiomartInvoice } from './gst'
+import { REPORT_RETURN_EVENT, type ReportReturn } from './order-report'
+import { correctFromReport, recordReportReturn } from './report-orders'
 
 // The JioMart adapter. Through Konnect: sign-in, orders by polling (and notices that only make us read an order
 // again), accept, our invoice number, courier, pack, label and invoice, dispatch, own courier, cancel before
@@ -24,7 +26,7 @@ export const KONNECT_BAD_QC_REASON = '122'
 
 // How far back a poll looks for state changes of orders placed earlier (Konnect filters by order date).
 export const POLL_LOOKBACK_DAYS = 20
-const POLL_STATES = ['CREATED', 'CONFIRMED', 'PROCESSING', 'COMPLETED', 'TRANSIT', 'DELIVERED', 'CANCELLED', 'RETURN_PROCESSING', 'RETURN_DELIVERED', 'CREDIT_NOTE_GENERATED']
+const POLL_STATES = ['CREATED', 'CONFIRMED', 'PROCESSING', 'COMPLETED', 'TRANSIT', 'DELIVERED', 'CANCELLED', 'RETURN_PROCESSING', 'RETURN_DELIVERED', 'CREDIT_NOTE_GENERATED', 'RTO_INITIATED', 'RTO_DELIVERED']
 
 const channel: OrderChannel = JIOMART
 
@@ -66,19 +68,36 @@ async function fetchDocument(got: { contentType: string; body: Buffer } | { url:
   return { contentType: res.headers.get('content-type') || 'application/pdf', filename, body: Buffer.from(await res.arrayBuffer()) }
 }
 
-/** The file-only adapter: reads what is imported, calls nobody. */
-// After an order is written: JioMart's own invoice goes on it, or ours stays (either way, the way of connecting).
-async function afterOrder(_orderId: string, order: NormalizedOrder): Promise<void> {
+// Orders placed before the way of connecting changed are updated, never written anew.
+function sinceSwitch(creds: Creds, o: NormalizedOrder | null): NormalizedOrder | null {
+  const since = creds.fields?.connect_via_since
+  return o && since ? { ...o, noCreateBefore: since } : o
+}
+
+// After an order is written: a later report corrects it, then JioMart's own invoice goes on it, or ours stays.
+async function afterOrder(orderId: string, order: NormalizedOrder): Promise<void> {
+  await correctFromReport(orderId, order)
   await recordJiomartInvoice(order)
 }
+
+// A return row of the report is a return of the order, whichever way the store connects.
+async function handleEvent(event: PushEvent): Promise<boolean> {
+  if (event.type !== REPORT_RETURN_EVENT) return false
+  await recordReportReturn(event.payload as ReportReturn)
+  return true
+}
+
+/** The file-only adapter: reads what is imported, calls nobody. */
 
 function filesAdapter(creds: Creds): MarketplaceAdapter {
   const noApi = () => Promise.reject(Object.assign(new AdapterUnavailableError(channel, JIOMART_NO_API), { status: 409 }))
   return {
     channel,
     afterOrder,
+    handleEvent,
     mode: creds.mode === 'sandbox' ? 'sandbox' : 'live',
     fileOnly: true,
+    countsReturnPieces: true,
     async test() {
       return { ok: true, message: 'Saved. With files nothing is checked with JioMart: read the portal’s Order & Return Report in here.' }
     },
@@ -86,7 +105,7 @@ function filesAdapter(creds: Creds): MarketplaceAdapter {
       return []
     },
     normalize(event) {
-      return normalizeKonnectOrder(channel, JIOMART_KONNECT_CODE, event.payload, event)
+      return sinceSwitch(creds, normalizeKonnectOrder(channel, JIOMART_KONNECT_CODE, event.payload, event))
     },
     async ack() {},
     pushInventory: noApi,
@@ -138,7 +157,15 @@ export function jiomartAdapter(creds: Creds, opts: JiomartAdapterOptions = {}): 
   return {
     channel,
     afterOrder,
+    handleEvent,
+    countsReturnPieces: true,
     mode: creds.mode === 'sandbox' ? 'sandbox' : 'live',
+    // Prices go out with the stock, to the location that carries it; a price above MRP is refused here.
+    async pushPrices(updates) {
+      const rows = updates.map(u => ({ sku: u.sku, price: u.price, mrp: Number(u.mrp) || 0, location: u.warehouseId ?? null }))
+      const res = await jiomartPushPrices(client, rows, { locations, currency: updates[0]?.currency || opts.currency || 'INR' })
+      return res.map(r => ({ sku: r.sku, warehouseId: r.location, ok: r.ok, ...(r.error ? { error: r.error } : {}) }))
+    },
     async test() {
       const missing = jiomartFieldProblems(creds.fields)
       if (missing.length) return { ok: false, message: missing.join(' ') }
@@ -170,7 +197,7 @@ export function jiomartAdapter(creds: Creds, opts: JiomartAdapterOptions = {}): 
       return { ...event, payload: rec }
     },
     normalize(event) {
-      return normalizeKonnectOrder(channel, JIOMART_KONNECT_CODE, event.payload, event)
+      return sinceSwitch(creds, normalizeKonnectOrder(channel, JIOMART_KONNECT_CODE, event.payload, event))
     },
     async ack() {},
     async pollOrders(since) {
@@ -246,9 +273,11 @@ export function jiomartAdapter(creds: Creds, opts: JiomartAdapterOptions = {}): 
       return fetchDocument(got, `jiomart-${kind}-${externalOrderId}.pdf`)
     },
     async returnAction(input) {
-      const orderId = input.externalReturnId.replace(/-(R|RTO)$/, '')
       if (input.action !== 'qc_pass' && input.action !== 'qc_fail' && input.action !== 'receive')
         return { ok: false, message: 'JioMart decides returns itself; record the goods when they come back.' }
+      // A parcel that came back undelivered, or a return only we recorded, is checked in here alone.
+      if (input.returnType === 'rto' || /^(RTO|RET)-/.test(input.externalReturnId)) return { ok: true }
+      const orderId = input.externalOrderId || input.externalReturnId.replace(/-(R|RTO)(-.*)?$/, '')
       try {
         // Piece by piece: one line of 2 can be 1 good and 1 bad.
         if (input.pieces?.length && input.action !== 'receive')
