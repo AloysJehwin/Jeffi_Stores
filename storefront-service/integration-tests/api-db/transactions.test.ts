@@ -108,6 +108,45 @@ describe.skipIf(!API_DB_ENABLED)('storefront transactions API (real DB)', () => 
     expect(body.transactions.length).toBe(2)
   })
 
+  it('GET lists a payment closed by a refund of one line as paid, with what went back beside it', async () => {
+    const { makeAdminSession } = await import('../../../packages/store-core/integration-tests/db/helpers')
+    const auth = await import('@/lib/auth/auth-sessions')
+    const refund = (await import('@storefront/app/api/(public)/orders/[id]/refund/route')).POST as (req: any, ctx: any) => Promise<Response>
+    const admin = await makeAdminSession(auth, FIXTURES.adminId, ['orders:write'])
+    const buyer = `00000000-0000-4000-d555-${sfx.slice(0, 12)}`
+    await db.query(`INSERT INTO users (id, email, is_active) VALUES ($1, $2, true)`, [buyer, `part-txn-${sfx}@jeffi.test`])
+    const { sid: mine } = await makeCustomerSession(auth, buyer)
+    const orders = ['P', 'F', 'T', 'S'].map((k, i) => ({ k, id: `00000000-0000-4000-d66${i}-${sfx.slice(0, 12)}` }))
+    try {
+      for (const o of orders) {
+        await seedOrder(o.id, buyer, `ORD-TXN-${sfx}-${o.k}`)
+        await db.query(`UPDATE orders SET total_amount = 914.80 WHERE id = $1`, [o.id])
+        await seedPayment(o.id, `BANK-${sfx}-${o.k}`, 914.8, 'completed', 'bank_transfer', 'bank_transfer')
+      }
+      // A top-up beside it: the refund drew on the first payment only, and closed both.
+      await seedPayment(orders[2].id, `BANK-${sfx}-T2`, 20, 'completed', 'bank_transfer', 'bank_transfer')
+      for (const [i, amount] of [10.9, 914.8, 10.9].entries()) {
+        const req = await apiRequest('POST', 'http://localhost/api/test', { sid: admin.sid, body: { amount, notify: false, external: { method: 'bank_transfer', reference: 'SEPA-7' } } })
+        const res = await refund(req, { params: Promise.resolve({ id: orders[i].id }) })
+        expect(res.status, JSON.stringify(await res.clone().json())).toBe(200)
+      }
+      // Standing, with a part the gateway sent back.
+      await db.query(`UPDATE payments SET gateway_response = $2 WHERE order_id = $1`, [orders[3].id, JSON.stringify({ partial_refunds: [{ id: 'rfnd_1', amount: 40.1, purpose: 'order_adjustment' }] })])
+      const { transactions, total } = await (await GET((await apiRequest('GET', 'http://localhost/api/transactions', { sid: mine })) as any)).json()
+      const of = (k: string) => transactions.filter((t: any) => t.orderNumber.endsWith(`-${k}`)).map((t: any) => [t.status, t.amount, t.transactionId])
+      expect(of('P').sort()).toEqual([['completed', 914.8, `BANK-${sfx}-P`], ['refunded', 10.9, null]])
+      expect(of('F')).toEqual([['refunded', 914.8, `BANK-${sfx}-F`]])
+      expect(of('T').sort()).toEqual([['completed', 20, `BANK-${sfx}-T2`], ['completed', 914.8, `BANK-${sfx}-T`], ['refunded', 10.9, null]])
+      expect(of('S').sort()).toEqual([['completed', 914.8, `BANK-${sfx}-S`], ['refunded', 40.1, 'rfnd_1']])
+      expect(total).toBe(8)
+      expect(JSON.stringify(transactions)).not.toContain('SEPA-7')
+    } finally {
+      await db.query(`DELETE FROM orders WHERE user_id = $1`, [buyer])
+      await db.query(`DELETE FROM auth_sessions WHERE principal_id = $1 OR id = $2`, [buyer, admin.id])
+      await db.query(`DELETE FROM users WHERE id = $1`, [buyer])
+    }
+  })
+
   it('GET clamps a non-positive page to 1', async () => {
     const res = await GET(await apiRequest('GET', 'http://localhost/api/transactions?page=0', { sid }) as any)
     expect(res.status).toBe(200)

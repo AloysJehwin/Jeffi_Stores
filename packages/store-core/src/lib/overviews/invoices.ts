@@ -18,6 +18,7 @@ import {
 } from './sales-documents'
 import { CURRENCY_COL, amountParam, billsInRupees, wholeMoney } from './store-figures'
 import { gstLeftOut } from '@/lib/gst/invoice-set'
+import { REFUNDED_BACK } from '@/lib/finance/money-back'
 
 // Invoices = numbered orders (not cash_sale-sourced) plus numbered cash sales, the same union the
 // invoice list shows. A cancelled order or cash sale is a voided invoice. Unpaid ages from the
@@ -26,6 +27,8 @@ import { gstLeftOut } from '@/lib/gst/invoice-set'
 
 const PAID = `('paid', 'cod_collected')`
 const UNPAID = `('unpaid', 'partial', 'cod_pending')`
+// Closed with a refund of part of its money (`back`): the rest stayed.
+const PART_REFUNDED = `(payment_status = 'refunded' AND back > 0 AND amount - back > 0.01)`
 // Receivable = unpaid on an order that is still live (Finance receivables definition).
 const RECEIVABLE = `payment_status IN ('unpaid', 'partial') AND status NOT IN ('cancelled', 'returned', 'draft', 'cancel_rejected')`
 export const OVERDUE_DAYS = 30
@@ -60,6 +63,7 @@ const TAX_LINES = (t: string) => `jsonb_to_recordset(${t}.tax_lines) AS l(name t
 
 /** `a` scopes the queries bound after the three period args, `z` the ones without args. */
 const invoiceSql = (a: InvoiceScope, z: InvoiceScope) => ({
+  // What went back on an invoice is refunded, the rest of its money paid.
   kpis: `WITH ${BOUNDS}, ${INV(a)}
     SELECT CASE WHEN at >= b.c0 THEN 'cur' ELSE 'prev' END AS period,
            COUNT(*) FILTER (WHERE NOT voided) AS invoices,
@@ -67,15 +71,15 @@ const invoiceSql = (a: InvoiceScope, z: InvoiceScope) => ({
            COALESCE(SUM(amount) FILTER (WHERE NOT voided), 0) AS value,
            COALESCE(SUM(taxable) FILTER (WHERE NOT voided), 0) AS taxable,
            COALESCE(SUM(gst) FILTER (WHERE NOT voided), 0) AS gst,
-           COALESCE(SUM(amount) FILTER (WHERE NOT voided AND payment_status IN ${PAID}), 0) AS paid_value,
-           COUNT(*) FILTER (WHERE NOT voided AND payment_status IN ${PAID}) AS paid,
+           COALESCE(SUM(amount - back) FILTER (WHERE NOT voided AND (payment_status IN ${PAID} OR ${PART_REFUNDED})), 0) AS paid_value,
+           COUNT(*) FILTER (WHERE NOT voided AND (payment_status IN ${PAID} OR ${PART_REFUNDED})) AS paid,
            COALESCE(SUM(amount) FILTER (WHERE NOT voided AND payment_status IN ${UNPAID}), 0) AS unpaid_value,
            COUNT(*) FILTER (WHERE NOT voided AND payment_status IN ${UNPAID}) AS unpaid,
-           COALESCE(SUM(amount) FILTER (WHERE NOT voided AND payment_status = 'refunded'), 0) AS refunded_value,
+           COALESCE(SUM(back) FILTER (WHERE NOT voided), 0) AS refunded_value,
            COUNT(*) FILTER (WHERE NOT voided AND gstin IS NOT NULL) AS b2b,
            COUNT(*) FILTER (WHERE NOT voided AND gstin IS NOT NULL AND irn_status = 'generated') AS b2b_irn,
            COUNT(DISTINCT customer) FILTER (WHERE NOT voided) AS customers
-      FROM inv, b
+      FROM (SELECT inv.*, LEAST(COALESCE(rb.back, 0), inv.amount) AS back FROM inv LEFT JOIN (${REFUNDED_BACK}) rb ON rb.order_id = inv.id) inv, b
      WHERE at >= b.p0 AND at < b.c1
      GROUP BY 1`,
   aging: `WITH ${INV(z)}
